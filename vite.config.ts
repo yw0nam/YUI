@@ -51,7 +51,7 @@ function serveDir(prefix: string, dir: string): Plugin {
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
 // The app's version, which names the setup skills' tag.
-export const APP_VERSION_DEFINE = {
+const APP_VERSION_DEFINE = {
   __APP_VERSION__: JSON.stringify(
     JSON.parse(readFileSync(resolve(__dirname, "package.json"), "utf8")).version,
   ),

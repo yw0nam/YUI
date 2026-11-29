@@ -68,7 +68,7 @@ describe("createConnectionPage — the socket path", () => {
       "Let your agent set up its side",
     ]);
     const steps = s.shown("a").find((a) => a.textContent === "Read the steps") as HTMLAnchorElement;
-    expect(steps.href).toBe(`https://github.com/yw0nam/YUI/blob/v${__APP_VERSION__}/${SKILL}`);
+    expect(steps.href).toBe(`https://github.com/yw0nam/YUI/blob/v9.9.9/${SKILL}`);
   });
 
   it("Copy prompt writes push, the address and a new key, copies the prompt that carries it, and waits", async () => {
@@ -81,7 +81,7 @@ describe("createConnectionPage — the socket path", () => {
     expect(key).toMatch(/^[0-9a-f]{48}$/);
     expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
     expect(s.clip.writes).toEqual([
-      `Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://raw.githubusercontent.com/yw0nam/YUI/v${__APP_VERSION__}/${SKILL}, run every check in it, and finish by telling me what to do in YUI. Use port 8646 and this key: ${key}.`,
+      `Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/${SKILL}, run every check in it, and finish by telling me what to do in YUI. Use port 8646 and this key: ${key}.`,
     ]);
     expect(s.text(".yui-start__wait")).toEqual([WAITING]);
   });
@@ -187,7 +187,7 @@ describe("createConnectionPage — the socket path", () => {
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(s.clip.writes[1]).toContain("port 8646");
     expect(s.clip.writes[1]).toContain(
-      `https://raw.githubusercontent.com/yw0nam/YUI/v${__APP_VERSION__}/${SKILL}`,
+      `https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/${SKILL}`,
     );
 
     s.click("Try again");

@@ -69,7 +69,7 @@ describe("createConnectionPage — the first row and the token path", () => {
       "Run this in a terminal to print it.",
     ]);
     const steps = s.shown("a").find((a) => a.textContent === "Read the steps") as HTMLAnchorElement;
-    expect(steps.href).toBe(`https://github.com/yw0nam/YUI/blob/v${__APP_VERSION__}/${SKILL}`);
+    expect(steps.href).toBe(`https://github.com/yw0nam/YUI/blob/v9.9.9/${SKILL}`);
     expect(s.text(".yui-start__cmd code")).toEqual(["openclaw gateway auth-token --show"]);
   });
 
@@ -82,7 +82,7 @@ describe("createConnectionPage — the first row and the token path", () => {
     await s.settle();
 
     expect(clip.writes).toEqual([
-      `Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://raw.githubusercontent.com/yw0nam/YUI/v${__APP_VERSION__}/${SKILL}, run every check in it, and finish by telling me what to do in YUI.`,
+      `Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/${SKILL}, run every check in it, and finish by telling me what to do in YUI.`,
     ]);
     expect(s.text(".yui-start__agent-row .yui-pill")).toEqual(["Copied"]);
     expect(s.text(".yui-start__agent-row .yui-row__sub")).toEqual([
@@ -99,9 +99,7 @@ describe("createConnectionPage — the first row and the token path", () => {
     await s.settle();
 
     expect(s.text(".yui-start__copy-text")).toEqual([
-      expect.stringContaining(
-        `at https://raw.githubusercontent.com/yw0nam/YUI/v${__APP_VERSION__}/`,
-      ),
+      expect.stringContaining(`at https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/`),
     ]);
   });
 

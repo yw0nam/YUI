@@ -1,9 +1,11 @@
 import { playwright } from "@vitest/browser-playwright";
 import { configDefaults, defineConfig } from "vitest/config";
-import { APP_VERSION_DEFINE } from "./vite.config";
 
 // unit: node by default; DOM tests opt in per file with // @vitest-environment jsdom.
 // vrt: screenshot tests (*.vrt.test.ts) in real WebKit; `pnpm test:vrt`.
+// A fixed app version, so a test's expected skill URL is a literal.
+const APP_VERSION_DEFINE = { __APP_VERSION__: JSON.stringify("9.9.9") };
+
 export default defineConfig({
   test: {
     projects: [
