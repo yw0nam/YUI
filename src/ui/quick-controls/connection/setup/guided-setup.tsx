@@ -55,6 +55,10 @@ export function GuidedSetup({
     setFreeOpen(false);
     setChoosing(false);
   }, []);
+  const closeChoice = useCallback(() => {
+    setChoosing(false);
+    setPick("");
+  }, []);
   const onAgentConnected = useCallback(() => {
     connectedNow("start.done");
     onConnected.current();
@@ -64,7 +68,10 @@ export function GuidedSetup({
     onWritten: (replaced) => connectedNow(replaced ? "start.key_replaced" : "start.done"),
   });
   const tokenStatus = useTokenStatus(deps.getFetch);
-  const wait = useSocketWait(deps.pushSocket, onAgentConnected);
+  const wait = useSocketWait(deps.pushSocket, {
+    connected: onAgentConnected,
+    unchanged: closeChoice,
+  });
   waitRef.current = wait;
 
   const { endpointsSettings, chatKeySettings } = deps;
@@ -87,6 +94,10 @@ export function GuidedSetup({
       setFreeOpen(true);
     },
     endDone: () => setDone(null),
+    // Row 1 shown above a connection folds away; a pick with no connection yet stays.
+    closeChoice: () => {
+      if (choosing) closeChoice();
+    },
   });
 
   const chat = readChat(deps);
@@ -130,12 +141,14 @@ export function GuidedSetup({
         reconnectPush={() => deps.pushSocket?.reconnectNow()}
         tokenStatus={tokenStatus}
         onChange={
-          agent
-            ? () => {
-                setPick(agent.id);
-                setChoosing(true);
-              }
-            : openHand
+          !agent
+            ? openHand
+            : choosing
+              ? closeChoice
+              : () => {
+                  setPick(agent.id);
+                  setChoosing(true);
+                }
         }
       />
       <NextGroup

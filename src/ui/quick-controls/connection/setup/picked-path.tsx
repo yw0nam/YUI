@@ -51,7 +51,7 @@ export function PickedPath({
       agent={agent}
       deps={deps}
       urlInUse={chat.url}
-      written={chat.preset?.id === agent.id}
+      written={chat.preset?.id === agent.id && chat.url !== ""}
       replaces={replaces}
       wait={wait}
       pushState={pushState}

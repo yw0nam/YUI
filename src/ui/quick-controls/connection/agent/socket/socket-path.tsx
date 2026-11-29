@@ -37,7 +37,7 @@ export function SocketPath({
   deps: Pick<AgentDeps, "endpointsSettings" | "chatKeySettings">;
   /** The chat address in effect before Copy prompt writes. */
   urlInUse: string;
-  /** The stores hold this agent's connection: the line follows its socket. */
+  /** The stores hold this agent's connection with an address: the line follows its socket. */
   written: boolean;
   replaces: boolean;
   /** Null where the panel has no push port: the character's window is not open. */

@@ -37,6 +37,8 @@ function createSocketWait(deps: {
   reconnectNow(): void;
   onChange(): void;
   onConnected(): void;
+  /** Copy prompt changed nothing and the socket is already ready on that address. */
+  onUnchanged(): void;
 }): SocketWait {
   let attempt: {
     url: string;
@@ -76,7 +78,11 @@ function createSocketWait(deps: {
     start(url, change): void {
       attempt = { url, change, sawNonReady: false, last: null };
       startTimer();
-      if (change === "none" && accepts(deps.getState())) complete();
+      if (change === "none" && accepts(deps.getState())) {
+        attempt = null;
+        stopTimer();
+        deps.onUnchanged();
+      }
       deps.onChange();
     },
     cancel(): void {
@@ -115,7 +121,7 @@ function createSocketWait(deps: {
 /** The page's wait over the panel's push port; null where the panel has none. */
 export function useSocketWait(
   port: AgentDeps["pushSocket"],
-  onConnected: () => void,
+  on: { connected: () => void; unchanged: () => void },
 ): SocketWait | null {
   const [, changed] = useReducer((n: number) => n + 1, 0);
   const [wait] = useState(() =>
@@ -124,7 +130,8 @@ export function useSocketWait(
           getState: () => port.getState(),
           reconnectNow: () => port.reconnectNow(),
           onChange: changed,
-          onConnected,
+          onConnected: on.connected,
+          onUnchanged: on.unchanged,
         })
       : null,
   );

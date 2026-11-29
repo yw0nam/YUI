@@ -15,11 +15,11 @@ export interface GuidedSetupHandle {
     opensHand(): boolean;
     /** Reveals the free key's field and focuses it. */
     focusKey(): void;
-    /** The page was entered: the done line ends and, unless "Set it by hand" checks, the connection is checked. */
+    /** The page was entered: the done line and row 1 over a connection end and, unless "Set it by hand" checks, the connection is checked. */
     entered(handOpen: boolean): void;
     /** The window came back to the front: the free key's stored key is checked. */
     windowFocused(): void;
-    /** The panel closed: the done line ends and a check in flight is dropped. */
+    /** The panel closed: the done line and row 1 over a connection end, and a check in flight is dropped. */
     closed(): void;
   } | null;
 }
@@ -36,6 +36,7 @@ export function useGuidedHandle(
     /** Picks No agent yet and opens the free key's rows. */
     revealFree: () => void;
     endDone: () => void;
+    closeChoice: () => void;
   },
 ): void {
   useLayoutEffect(() => {
@@ -53,6 +54,7 @@ export function useGuidedHandle(
       },
       entered(handOpen): void {
         o.endDone();
+        o.closeChoice();
         if (handOpen) return;
         const chat = o.readChat();
         const check = entryCheck(chat);
@@ -63,6 +65,7 @@ export function useGuidedHandle(
       windowFocused: () => quick.entered(),
       closed(): void {
         o.endDone();
+        o.closeChoice();
         tokenStatus.abort();
       },
     };
