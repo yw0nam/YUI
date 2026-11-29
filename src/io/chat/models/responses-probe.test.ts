@@ -27,6 +27,7 @@ describe("probeResponses", () => {
       kind: "http",
       status: 400,
       text: '{"error":{"message":"model: Invalid input"}}',
+      errorObject: true,
     });
     expect(calls).toHaveLength(1);
     expect(calls[0]!.url).toBe(`${BASE}/responses`);
@@ -50,7 +51,29 @@ describe("probeResponses", () => {
       signal,
     });
 
-    expect(result).toEqual({ kind: "http", status: 500, text: "x".repeat(300) });
+    expect(result).toEqual({
+      kind: "http",
+      status: 500,
+      text: "x".repeat(300),
+      errorObject: false,
+    });
+  });
+
+  it("tells a JSON error object from the whole body, past the 300 characters it returns", async () => {
+    const body = JSON.stringify({ error: { message: "m".repeat(400) } });
+    const result = await probeResponses({
+      baseUrl: BASE,
+      key: "tok-1",
+      fetch: async () => new Response(body, { status: 400 }),
+      signal,
+    });
+
+    expect(result).toEqual({
+      kind: "http",
+      status: 400,
+      text: body.slice(0, 300),
+      errorObject: true,
+    });
   });
 
   it("returns unreachable when the request fails", async () => {

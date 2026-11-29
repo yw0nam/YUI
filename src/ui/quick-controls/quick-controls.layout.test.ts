@@ -123,7 +123,7 @@ describe("createQuickControls — settings layout", () => {
     [
       "conn",
       [
-        ".yui-start__setup #yui-start-key",
+        '.yui-start__choice [role="radio"]',
         ".yui-conn-hand > summary",
         '.yui-conn-hand [data-svc="chat"] [data-ep-field="chat_model"]',
         ".yui-conn-hand .yui-effort-seg",

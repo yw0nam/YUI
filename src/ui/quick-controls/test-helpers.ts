@@ -8,9 +8,10 @@
 import { fireEvent } from "@testing-library/react";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 import type { AvatarOption } from "../../config/validators/avatar/types";
 import { createVrmSelection } from "../../io/assets/vrm-selection";
+import type { PushSocketState } from "../../io/chat/push/push-socket";
 import type { McpHost, McpHostManage, PluginHostSnapshot } from "../../io/mcp-host/mcp-host";
 import {
   createSpeakerSelection,
@@ -29,7 +30,10 @@ import {
   createSttKeySettings,
   createTtsKeySettings,
 } from "../../settings/backend/api-key-settings";
-import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
+import {
+  createEndpointsSettings,
+  type EndpointOverrides,
+} from "../../settings/backend/endpoints-settings";
 import { createWorkflowSettings } from "../../settings/backend/workflow-settings";
 import { createProactiveSettings } from "../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../settings/cues/schedule-settings";
@@ -38,6 +42,7 @@ import { createFlagSettings } from "../../settings/persisted-store";
 import { createFillerSettings } from "../../settings/voice/filler-settings";
 import { createReadingsSettings } from "../../settings/voice/readings-settings";
 import { createVadSettings } from "../../settings/voice/vad-settings";
+import { createConnectionPage, type PushSocketPanelPort } from "./connection/connection-page";
 
 // jsdom 29 lacks CSS.escape (browsers have it) — polyfill so selector-escaping paths run.
 // Escapes ASCII chars that aren't safe identifier chars; non-ASCII passes through (safe unescaped).
@@ -339,5 +344,142 @@ export function voiceServerDeps() {
     ttsKeySettings: createTtsKeySettings({ storage: inMemoryApiKeyStorage() }),
     speakerSelection: makeSpeakerSelection(),
     openConnection: vi.fn(),
+  };
+}
+
+/** A push socket port a test drives: `emit` delivers a state to the page, `reconnectNow` is a spy. */
+export function fakePushPort(initial: PushSocketState = { kind: "disconnected" }) {
+  let state = initial;
+  const listeners = new Set<(s: PushSocketState) => void>();
+  return {
+    getState: () => state,
+    onState(cb: (s: PushSocketState) => void) {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    sendReset: () => true,
+    reconnectNow: vi.fn(),
+    emit(next: PushSocketState): void {
+      state = next;
+      act(() => {
+        for (const cb of listeners) cb(next);
+      });
+    },
+  };
+}
+
+/** The clipboard as the page writes to it: `writes` holds each text; `refuse` makes the next writes fail. */
+export function stubClipboard() {
+  const writes: string[] = [];
+  let refused = false;
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      writeText: async (text: string) => {
+        if (refused) throw new Error("denied");
+        writes.push(text);
+      },
+    },
+  });
+  return {
+    writes,
+    refuse: () => {
+      refused = true;
+    },
+  };
+}
+
+/** The Connection page over fresh stores, rendered; `fetch` answers every request the page sends. */
+export function buildConnectionPage(
+  o: {
+    fetch?: typeof globalThis.fetch;
+    pushSocket?: PushSocketPanelPort;
+    getEndpointDefaults?: () => EndpointOverrides | undefined;
+    stores?: (s: {
+      endpointsSettings: ReturnType<typeof createEndpointsSettings>;
+      chatKeySettings: ReturnType<typeof createChatKeySettings>;
+    }) => void;
+  } = {},
+) {
+  const endpointsSettings = createEndpointsSettings();
+  const chatKeySettings = createChatKeySettings();
+  const proactiveSettings = createProactiveSettings({ locale: "en" });
+  const scheduleSettings = createScheduleSettings({ locale: "en" });
+  o.stores?.({ endpointsSettings, chatKeySettings });
+  const fetchMock = vi.fn<typeof globalThis.fetch>(
+    o.fetch ?? (async () => new Response("{}", { status: 500 })),
+  );
+  const onConnected = vi.fn();
+  const onGuide = vi.fn();
+  const openVoice = vi.fn();
+  const guided = {
+    endpointsSettings,
+    chatKeySettings,
+    proactiveSettings,
+    scheduleSettings,
+    getEndpointDefaults: o.getEndpointDefaults,
+    getFetch: async () => fetchMock,
+    pushSocket: o.pushSocket,
+    onConnected,
+    onGuide,
+    openVoice,
+  };
+  const page = renderPage(
+    createConnectionPage({
+      // shortcut: `quick` keeps the page's old deps key until the guided part lands, then goes.
+      quick: guided,
+      guided,
+      detail: {
+        endpointsSettings,
+        chatKeySettings,
+        getEndpointDefaults: o.getEndpointDefaults,
+        agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
+        pushSocket: o.pushSocket,
+        getFetch: async () => fetchMock,
+        getChatApiKey: async () => chatKeySettings.get().apiKey,
+        isOpen: () => true,
+        log: { debug() {}, info() {}, warn() {}, error() {} },
+      },
+    }),
+  );
+  const el = page.el;
+  /** The elements matching `selector` that no closed disclosure or hidden ancestor hides. */
+  const shown = (selector: string) =>
+    [...el.querySelectorAll<HTMLElement>(selector)].filter(
+      (node) => !node.closest("[hidden], details:not([open])"),
+    );
+  const text = (selector: string) => shown(selector).map((node) => node.textContent);
+  const button = (name: string) => {
+    const buttons = shown("button");
+    expect(buttons.map((b) => b.textContent)).toContain(name);
+    return buttons.find((b) => b.textContent === name) as HTMLButtonElement;
+  };
+  return {
+    page,
+    el,
+    endpointsSettings,
+    chatKeySettings,
+    proactiveSettings,
+    scheduleSettings,
+    fetchMock,
+    onConnected,
+    onGuide,
+    openVoice,
+    shown,
+    text,
+    button,
+    hand: () => el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!,
+    /** Picks an option of the Which agent? row. */
+    pick: (name: string) => {
+      const radios = shown('[role="radio"]');
+      expect(radios.map((r) => r.textContent)).toContain(name);
+      act(() => fireEvent.click(radios.find((r) => r.textContent === name)!));
+    },
+    click: (name: string) => act(() => button(name).click()),
+    entered: () => act(() => page.entered()),
+    /** Lets the page's requests and their answers run. */
+    settle: async () => {
+      for (let i = 0; i < 3; i++) await act(() => new Promise<void>((r) => setTimeout(r, 0)));
+    },
   };
 }

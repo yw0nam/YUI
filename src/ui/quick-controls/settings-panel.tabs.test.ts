@@ -143,11 +143,15 @@ describe("createQuickControls — tab rail", () => {
         new Response(JSON.stringify({ data: [{ id: "m" }] }), { status: 200 }),
     });
     qc.open();
-    const panel = qc.el.querySelector<HTMLElement>(".yui-start__setup")!;
+    const panel = qc.el.querySelector<HTMLElement>("#yui-panel-conn")!;
     const button = (name: string) =>
       [...panel.querySelectorAll("button")].find((b) => b.textContent === name)!;
+    act(() =>
+      [...panel.querySelectorAll<HTMLElement>('.yui-start__choice [role="radio"]')].at(-1)!.click(),
+    );
+    act(() => panel.querySelector<HTMLButtonElement>(".yui-start__free-open")!.click());
 
-    panel.querySelector("input")!.value = "AIza-good";
+    panel.querySelector<HTMLInputElement>("#yui-start-key")!.value = "AIza-good";
     button("연결하기").click();
     await new Promise((r) => setTimeout(r, 0));
     await new Promise((r) => setTimeout(r, 0));
