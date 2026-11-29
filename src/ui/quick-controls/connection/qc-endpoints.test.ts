@@ -808,6 +808,7 @@ describe("createQuickControls — endpoints + API keys", () => {
       "Groq",
       "Google Gemini",
       "Hermes Agent",
+      "OpenClaw",
       "직접 입력",
     ]);
 
@@ -833,6 +834,36 @@ describe("createQuickControls — endpoints + API keys", () => {
       act(() => qc.dispose());
       qc.el.remove();
     }
+  });
+
+  it("selecting OpenClaw fills its address and model and switches the chat type to Responses", async () => {
+    endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "chat_completions" });
+    const qc = buildQc();
+    qc.open();
+
+    await expect(pickOption(chatPresetSelect(qc), "OpenClaw")).resolves.toBeUndefined();
+
+    expect(endpointsSettings.get()).toMatchObject({
+      chat_base_url: "http://127.0.0.1:18789/v1",
+      chat_model: "openclaw/main",
+      chat_api: "responses",
+    });
+    expect(chatPresetSelect(qc).textContent).toBe("OpenClaw");
+
+    act(() => qc.dispose());
+  });
+
+  it.each([
+    ["responses", "OpenClaw"],
+    ["chat_completions", "직접 입력"],
+  ])("the OpenClaw address on %s reads %s", (api, shown) => {
+    endpointsSettings.set({ chat_base_url: "http://127.0.0.1:18789/v1", chat_api: api });
+    const qc = buildQc();
+    qc.open();
+
+    expect(chatPresetSelect(qc).textContent).toBe(shown);
+
+    act(() => qc.dispose());
   });
 
   it("selecting the Google Gemini preset shows the model in the Chat model field", async () => {
