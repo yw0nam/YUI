@@ -382,4 +382,65 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-start__copy-text")).toEqual([expect.stringContaining("this key: k-1.")]);
     expect(s.onConnected).not.toHaveBeenCalled();
   });
+
+  /** A clipboard whose write answers when the test says so; `answer` is unset until a write began. */
+  function handClipboard() {
+    const pending: { answer?: () => void } = {};
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: () =>
+          new Promise<void>((resolve) => {
+            pending.answer = resolve;
+          }),
+      },
+    });
+    return pending;
+  }
+
+  it("a new address's socket that is ready before the copy answers connects once", async () => {
+    const s = build();
+    const clip = handClipboard();
+    s.pick("Hermes Agent");
+    s.click("Copy prompt");
+
+    s.port.emit({ kind: "connecting" });
+    s.port.emit(ready(HM_URL));
+    clip.answer?.();
+    await s.settle();
+
+    expect(s.onConnected).toHaveBeenCalledOnce();
+    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["Hermes Agent"]);
+  });
+
+  it("a key-only change whose socket reconnects before the copy answers counts the ready after it", async () => {
+    const s = build({
+      url: HM_URL,
+      api: "push",
+      initial: { kind: "reconnecting", delay_ms: 1000 },
+    });
+    const clip = handClipboard();
+    s.click("Copy prompt");
+
+    s.port.emit({ kind: "connecting" });
+    clip.answer?.();
+    await s.settle();
+    s.port.emit(ready(HM_URL));
+
+    expect(s.onConnected).toHaveBeenCalledOnce();
+    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["Hermes Agent"]);
+  });
+
+  it("a copy that never answers still waits from the write and connects on this attempt's ready", async () => {
+    const s = build();
+    handClipboard();
+    s.pick("Hermes Agent");
+    s.click("Copy prompt");
+
+    s.port.emit({ kind: "connecting" });
+    s.port.emit(ready(HM_URL));
+
+    expect(s.onConnected).toHaveBeenCalledOnce();
+    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["Hermes Agent"]);
+  });
 });
