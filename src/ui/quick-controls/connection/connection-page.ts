@@ -9,7 +9,8 @@ import { createPageRevision, type PageView, pageStack } from "../page-view";
 import { ConnectionPageView } from "./connection-page-view";
 import type { DetailSettingsDeps, DetailSettingsHandle } from "./detail/detail-settings";
 import { createHandEntry } from "./hand-entry";
-import type { GuidedSetupDeps, GuidedSetupHandle } from "./setup/guided-setup";
+import type { GuidedSetupHandle } from "./setup/guided-handle";
+import type { GuidedSetupDeps } from "./setup/guided-setup";
 
 export interface ConnectionPage extends PageView {
   /** Re-reads every source: the open hook. */

@@ -11,6 +11,7 @@ import type { createProactiveSettings } from "../../../../settings/cues/proactiv
 import type { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
 import { GEMINI_PRESET } from "../../constants";
 import { createModelRead } from "../chat/model-read";
+import { freeKeyConnected, readChat } from "../setup/chat-reading";
 import { writeGeminiKey } from "./gemini-connect";
 import {
   INITIAL_KEY_STATE,
@@ -43,12 +44,7 @@ export function useQuickStart(deps: QuickStartDeps & { onWritten: (replaced: boo
 
   const [quick] = useState(() => {
     const { typedKey, showError, requestFocus } = paste;
-    const endpointsUrl = (): string =>
-      deps.endpointsSettings.get().chat_base_url ||
-      deps.getEndpointDefaults?.()?.chat_base_url ||
-      "";
-    const isConnected = (): boolean =>
-      endpointsUrl() === GEMINI_PRESET.url && deps.chatKeySettings.get().apiKey !== "";
+    const isConnected = (): boolean => freeKeyConnected(readChat(deps));
 
     const read = createModelRead({
       getApiKey: async () => typedKey(),
@@ -88,8 +84,6 @@ export function useQuickStart(deps: QuickStartDeps & { onWritten: (replaced: boo
     }
 
     return {
-      endpointsUrl,
-      isConnected,
       read,
       check,
       entered,
@@ -122,13 +116,17 @@ export function useQuickStart(deps: QuickStartDeps & { onWritten: (replaced: boo
     [quick],
   );
 
-  const on = quick.isConnected();
+  const chat = readChat(deps);
+  const on = freeKeyConnected(chat);
   if (!on && keyState !== INITIAL_KEY_STATE) setKeyState(INITIAL_KEY_STATE);
   return {
-    ...quick,
+    entered: quick.entered,
+    focusKey: quick.focusKey,
+    change: quick.change,
+    connect: quick.connect,
     paste,
     reading,
-    url: quick.endpointsUrl(),
+    url: chat.url,
     on,
     view: keyView(on ? keyState : INITIAL_KEY_STATE, on),
   };

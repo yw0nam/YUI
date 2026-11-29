@@ -11,7 +11,8 @@ import {
   type DetailSettingsDeps,
   type DetailSettingsHandle,
 } from "./detail/detail-settings";
-import { GuidedSetup, type GuidedSetupDeps, type GuidedSetupHandle } from "./setup/guided-setup";
+import type { GuidedSetupHandle } from "./setup/guided-handle";
+import { GuidedSetup, type GuidedSetupDeps } from "./setup/guided-setup";
 
 interface ConnectionPageViewProps {
   guided: GuidedSetupDeps;

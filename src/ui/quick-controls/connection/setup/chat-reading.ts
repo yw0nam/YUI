@@ -47,13 +47,17 @@ export function readChat(deps: {
 export const holdsKey = (chat: ChatReading): boolean =>
   chat.server === "none" || chat.server === "free";
 
+/** The free key is connected: its address, with a key stored. */
+export const freeKeyConnected = (chat: ChatReading): boolean =>
+  chat.server === "free" && chat.key !== "";
+
 /** Whether the page shows the connected state: an address, with the free key's stored key, or a socket ready on it. */
 export function isConnected(
   chat: ChatReading,
-  o: { freeKeyStored: boolean; pushState: PushSocketState | undefined; waitPending: boolean },
+  o: { pushState: PushSocketState | undefined; waitPending: boolean },
 ): boolean {
   if (chat.server === "none") return false;
-  if (chat.server === "free") return o.freeKeyStored;
+  if (chat.server === "free") return freeKeyConnected(chat);
   if (chat.api !== "push") return true;
   return !o.waitPending && o.pushState?.kind === "ready" && o.pushState.base_url === chat.url;
 }
@@ -63,3 +67,7 @@ export function entryCheck(chat: ChatReading): "free" | "token" | "socket" | nul
   if (chat.server === "free") return "free";
   return chat.preset?.agent?.setup ?? null;
 }
+
+/** The option row 1 shows: the user's pick, else a socket agent's connection that is not open yet. */
+export const shownPick = (pick: string, chat: ChatReading, connected: boolean): string =>
+  pick || (!connected && chat.server === "agent" ? (chat.preset?.id ?? "") : "");
