@@ -1,49 +1,45 @@
 # Install
 
 [`skills/yui-platform-install/SKILL.md`](../skills/yui-platform-install/SKILL.md) walks a host through
-the whole install, one checked step at a time. The rest of this section is the reference the skill
-draws on.
+the whole install, one checked step at a time: the plugin copy from the release tag, the platform
+config, the gateway restart by the user, and the log lines that prove the connection. The rest of this
+section is the reference the skill draws on.
 
 The plugin needs Hermes Agent v0.23.2 or later.
 
-The gateway loads plugins from `~/.hermes/plugins/`, and from
-`~/.hermes/profiles/<profile>/plugins/` for one profile alone. Link this directory in:
-
-```bash
-ln -s "$PWD/integrations/hermes/platform/yui" ~/.hermes/plugins/yui
-```
-
-A copy works the same way. The directory name is the plugin id, so keep it `yui`.
+The Hermes home is the folder of the file that `hermes config path` prints (add `-p <profile>` to every
+`hermes` command when the gateway runs under a profile). The gateway loads plugins from the `plugins/`
+folder of the Hermes home. The setup skill copies the
+plugin from the release tag that matches the app into `<Hermes home>/plugins/yui`. The directory name
+is the plugin id, so the copy is named `yui`.
 
 ## Enable
 
-Three top-level blocks in the config the profile reads, `~/.hermes/profiles/<profile>/config.yaml`
-for a profile install and `~/.hermes/config.yaml` for the global one:
+The skill enables the plugin, then sets the platform with `hermes config set`. The keys it writes:
 
-```yaml
-plugins:
-  enabled:
-    - yui
-
-platforms:
-  yui:
-    enabled: true
-    extra:
-      host: 127.0.0.1
-      port: 8646
-      key: "<the same chat API key the client sends>"
-
-platform_toolsets:
-  yui: [hermes-cli, delegation, yui]
+```bash
+hermes plugins enable yui --no-allow-tool-override
+hermes config set platforms.yui.enabled true
+hermes config set platforms.yui.extra.host 127.0.0.1
+hermes config set platforms.yui.extra.port 8646
+hermes config set platforms.yui.extra.key "<the key from the setup prompt>"
+hermes config set platform_toolsets.yui '["hermes-cli","delegation","skills","yui"]'
+hermes config set display.platforms.yui.show_reasoning false
 ```
+
+`hermes config set` replaces a list. Read `hermes config get platform_toolsets.yui` first and keep
+the entries it prints. After these commands the user restarts the gateway: `/restart` in a gateway
+chat, or `hermes gateway restart` in their own terminal.
 
 `platform_toolsets.yui` has to be listed: without it the platform falls back to a default toolset
 and the model never sees `generate_express`. The `yui` toolset is this plugin's own; `hermes-cli`
-carries the general tools and `delegation` carries `delegate_task`.
+carries the general tools, `delegation` carries `delegate_task`, and `skills` lets the model read
+skills.
 
 MCP servers reach the platform through the same list. With no MCP server named the platform gets
-every enabled one, with any named it gets only those, and `no_mcp` gives it none. Name the MCP servers the character uses there, or add `no_mcp` when it uses none.
-The yui platform carries `generate_express` itself.
+every enabled one. Naming servers restricts the platform to them, and `no_mcp` gives it none. Leave the
+list as it is unless the user asks to restrict the platform. The yui platform carries
+`generate_express` itself.
 
 On Hermes, expression cues arrive on the push transport only; Chat Completions and Responses carry none, because the Hermes API server does not pass a request's tools to its model.
 
@@ -53,8 +49,9 @@ On Hermes, expression cues arrive on the push transport only; Chat Completions a
 | `port` | `8646` | Port of the WebSocket server |
 | `key` | unset | Key the `hello` frame must carry. `YUI_PLATFORM_KEY` sets it from the environment. With no key set, any `hello` on a loopback `host` is accepted; a `host` reachable from elsewhere is refused until a key is set |
 
-Set `chat_api: "push"` in the client and point `chat_base_url` at this server. A
-`chat_base_url` of `https://host:8646` gives `wss://host:8646/ws`.
+The YUI app connects to this server when the user picks Hermes Agent on its Connection page. YUI makes
+the key and puts it in the setup prompt, so the user pastes nothing, and the app connects once the
+socket accepts.
 
 One display setting is required for a voice client, under `display.platforms.yui`: set
 `show_reasoning: false`, because with it on the gateway prepends the reasoning to the reply text
@@ -81,11 +78,26 @@ plugins:
 With it on the client receives the reasoning as it is written, and the `render` frame carries the
 streamed text.
 
-Run the plugin from the same commit as the client: the frames carry no version field.
+Run the plugin from the same release as the app: the frames carry no version field.
+
+## Development
+
+A developer with a checkout can link the folder instead of copying it:
+
+```bash
+ln -s "$PWD/integrations/hermes/platform/yui" "<Hermes home>/plugins/yui"
+```
 
 ## Reaching it from outside the machine
 
 Expose the WebSocket port, and only that port: the gateway's own API server is a separate
 service and this transport does not use it. Most tunnels forward WebSocket upgrades on an
-ordinary HTTPS route, so `https://<tunnel-host>` as `chat_base_url` is enough. Keep `host` at
+ordinary HTTPS route, so `https://<tunnel-host>` as the chat address (Connection, "Set it by hand") is enough. Keep `host` at
 `127.0.0.1` with the tunnel connecting locally, and set `key` before the port leaves loopback.
+
+## Not measured
+
+- The output of `hermes gateway restart`, and whether it runs at all from a shell that is not the user's terminal.
+- Every command in the skill on Windows.
+- A gateway that runs under a named profile.
+- `/restart` sent while the app is connected.
