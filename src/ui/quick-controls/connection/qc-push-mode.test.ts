@@ -185,21 +185,15 @@ describe("createQuickControls — push mode", () => {
     act(() => qc.dispose());
   });
 
-  it.each([
-    ["Detailed settings", false],
-    ["Quick start", true],
-  ])("from a window showing %s, the reason's link shows Detailed settings and focuses the chat type, keeping push", (_, openOnQuickStart) => {
+  it("the reason's link opens Set it by hand on Connection and focuses the chat type, keeping push", () => {
     endpointsSettings.set({ chat_api: "push" });
-    const qc = buildQc({ openOnQuickStart });
+    const qc = buildQc();
     qc.open({ page: "persona" });
 
     fireEvent.click(qc.el.querySelector<HTMLButtonElement>(".yui-card .yui-push-reason button")!);
 
-    const view = (name: string) =>
-      qc.el.querySelector<HTMLElement>(`.yui-conn-view[data-view="${name}"]`)!;
     expect(qc.selectedTab()).toBe("conn");
-    expect(view("detail").hidden).toBe(false);
-    expect(view("quick").hidden).toBe(true);
+    expect(qc.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!.open).toBe(true);
     expect(document.activeElement).toBe(qc.el.querySelector(".yui-chat-type"));
     // Focus only: the select's popup stays shut.
     expect(document.querySelector('[role="listbox"]')).toBeNull();

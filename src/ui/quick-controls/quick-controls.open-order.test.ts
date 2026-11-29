@@ -28,7 +28,6 @@ vi.mock("./perms/perms-page", () => ({
 vi.mock("./connection/connection-page", () => ({
   createConnectionPage: (): import("./connection/connection-page").ConnectionPage => ({
     view: () => null,
-    quickShown: { get: () => false, subscribe: () => () => {} },
     refresh: rec("connectionPage", "refresh"),
     entered: rec("connectionPage", "entered"),
     windowFocused: () => {},
@@ -71,6 +70,8 @@ vi.mock("./voice/voice-page", () => ({
   createVoicePage: (): import("./voice/voice-page").VoicePage => ({
     view: () => null,
     refresh: rec("voicePage", "refresh"),
+    entered: rec("voicePage", "entered"),
+    commit: () => {},
     close: () => {},
   }),
 }));
@@ -124,7 +125,7 @@ describe("createQuickControls — open order", () => {
       ...defaultQcArgs(mount),
       transcript: createChatHistoryStore(),
       refreshVoiceList: rec("shell", "refreshVoiceList"),
-      openOnQuickStart: true,
+      openOnConnection: true,
     });
 
     qc.open();

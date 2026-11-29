@@ -1,10 +1,10 @@
 /**
- * The Connection page's two views: Quick start and Detailed settings. The switch above them picks
- * which one shows; both stay mounted, so settings search reads the hidden one too.
+ * The Connection page's view: Quick start, then "Set it by hand" with the chat fields. The
+ * disclosure opens on mount when another server than Quick start's is set.
  */
 
-import { type RefObject, useEffect } from "react";
-import { Segment } from "../../controls/segment";
+import { type RefObject, useLayoutEffect } from "react";
+import { Disclosure } from "../../controls/disclosure";
 import { t } from "../../i18n";
 import {
   DetailSettings,
@@ -12,70 +12,34 @@ import {
   type DetailSettingsHandle,
 } from "./detail/detail-settings";
 import { QuickStart, type QuickStartDeps, type QuickStartHandle } from "./quick-start/quick-start";
-import "./connection-page.css";
-
-export type ConnectionView = "quick" | "detail";
 
 interface ConnectionPageViewProps {
-  view: ConnectionView;
-  onView(view: ConnectionView): void;
   quick: QuickStartDeps;
   detail: DetailSettingsDeps;
   quickHandle: QuickStartHandle;
   detailHandle: DetailSettingsHandle;
-  /** The page's element, where settings search asks a hidden view to come forward. */
-  stack: RefObject<HTMLElement | null>;
-  onReveal(e: Event): void;
+  hand: RefObject<HTMLDetailsElement | null>;
 }
 
 export function ConnectionPageView({
-  view,
-  onView,
   quick,
   detail,
   quickHandle,
   detailHandle,
-  stack,
-  onReveal,
+  hand,
 }: ConnectionPageViewProps) {
-  useEffect(() => {
-    const el = stack.current;
-    el?.addEventListener("yui-search-reveal", onReveal);
-    return () => el?.removeEventListener("yui-search-reveal", onReveal);
-  }, [stack, onReveal]);
+  // Quick start's handle is set by now: a child's layout effect runs before its parent's.
+  useLayoutEffect(() => {
+    if (hand.current && quickHandle.current?.holdsKey() === false) hand.current.open = true;
+  }, [hand, quickHandle]);
   return (
     <>
-      <Segment<ConnectionView>
-        className="yui-conn-views"
-        label={t("start.views_aria")}
-        options={[
-          { value: "quick", label: t("start.view_quick") },
-          { value: "detail", label: t("start.view_detail") },
-        ]}
-        value={view}
-        onValueChange={onView}
-      />
-      <div
-        className="yui-conn-view"
-        data-view="quick"
-        data-search-view=""
-        hidden={view !== "quick"}
-      >
-        <div className="yui-tab-stack">
-          <QuickStart {...quick} handle={quickHandle} />
-        </div>
-      </div>
-      <div
-        className="yui-conn-view"
-        data-view="detail"
-        data-search-view=""
-        hidden={view !== "detail"}
-      >
-        <p className="yui-sec__note">{t("start.detail_note")}</p>
+      <QuickStart {...quick} handle={quickHandle} />
+      <Disclosure label={t("start.by_hand")} className="yui-conn-hand" ref={hand}>
         <div className="yui-tab-stack">
           <DetailSettings {...detail} handle={detailHandle} />
         </div>
-      </div>
+      </Disclosure>
     </>
   );
 }

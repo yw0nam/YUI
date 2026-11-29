@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 /**
- * voice-step.test.tsx — Quick start's voice section.
+ * voice-step.test.tsx — the Voice server section's voice step.
  *
- * reflect: an empty effective TTS URL shows the step, a configured one shows the configured line,
- * and a missing default-voice table hides the section. Turning on: an empty key asks for one, an
- * accepted key writes the Fish provider, the key and TTS on, and makes the language's default
- * voice active; a refused or failed check writes nothing. A completion after dispose or after
- * Maybe later writes nothing.
+ * A missing default-voice table hides the step. Turning on: an empty key asks for one, an
+ * accepted key writes the Fish provider, the key and TTS on, makes the language's default voice
+ * active and reports its name; a refused or failed check writes nothing. A completion after
+ * dispose writes nothing.
  */
 
 import { act, cleanup, render } from "@testing-library/react";
@@ -36,11 +35,6 @@ const IRODORI_VOICE_ID = "irodori-tts";
 const OWN_MODEL = { _id: "5f0c1e7a9b2d4c6e8a1b3d5f7e9c2a4b", title: "My voice" };
 const REFUSED = "Fish Audio did not accept this key. Paste the key you copied again.";
 const FAILED = "Could not reach Fish Audio. Check your internet connection and try again.";
-const IS_ON: Record<Locale, string> = {
-  en: "Voice is on. The default voice is Shinobu.",
-  ja: "音声をオンにしました。標準の声は Tokai Teio です。",
-  ko: "음성을 켰습니다. 기본 목소리는 Sylvia입니다.",
-};
 
 // The voice-list refresh outside Tauri falls back to the global fetch, and may run past its test.
 beforeAll(() => {
@@ -65,6 +59,7 @@ function setup(
   opts: { getDefaultVoices?: () => typeof VOICES | undefined } = {},
 ) {
   const fetchMock = vi.fn(fetchImpl);
+  const onTurnedOn = vi.fn();
   const endpointsSettings = createEndpointsSettings();
   const ttsKeySettings = createTtsKeySettings({ storage: inMemoryApiKeyStorage() });
   const ttsSettings = createFlagSettings(false);
@@ -101,6 +96,8 @@ function setup(
       speakerSelection={speakerSelection}
       getDefaultVoices={opts.getDefaultVoices ?? (() => VOICES)}
       getFetch={async () => fetchMock}
+      onTurnedOn={onTurnedOn}
+      hidden={false}
     />
   );
   const rendered = render(view());
@@ -136,6 +133,7 @@ function setup(
   return {
     step,
     fetchMock,
+    onTurnedOn,
     endpointsSettings,
     ttsKeySettings,
     ttsSettings,
@@ -160,28 +158,7 @@ describe("VoiceStep — the state it reads", () => {
     document.body.innerHTML = "";
   });
 
-  it("an empty TTS URL shows the step", () => {
-    const s = setup();
-    expect(s.step.el.hidden).toBe(false);
-    expect(s.el(".yui-start__voice-form").hidden).toBe(false);
-    s.unsubscribe();
-  });
-
-  it("a configured TTS URL shows only the configured line", () => {
-    const s = setup();
-    s.endpointsSettings.set({ tts_base_url: "http://localhost:8088" });
-
-    s.step.reflect();
-
-    expect(s.el(".yui-start__voice-form").hidden).toBe(true);
-    expect(s.visibleText(".yui-start__voice-configured")).toEqual([
-      "Voice is on. You can change the voice in the Voice tab.",
-    ]);
-    expect(s.visibleText(".yui-start__voice-is-on")).toEqual([]);
-    s.unsubscribe();
-  });
-
-  it("no default voices hides the whole section", () => {
+  it("no default voices hides the step", () => {
     const s = setup(undefined, { getDefaultVoices: () => undefined });
     expect(s.step.el.hidden).toBe(true);
     s.unsubscribe();
@@ -217,7 +194,7 @@ describe("VoiceStep — turning voice on", () => {
     expect(s.ttsSettings.get().enabled).toBe(true);
     expect(s.speakerSelection.getActiveId()).toBe(VOICES[locale].id);
     expect(s.speakerSelection.list().some((o) => o.id === VOICES[locale].id)).toBe(true);
-    expect(s.visibleText(".yui-start__voice-is-on")).toEqual([IS_ON[locale]]);
+    expect(s.onTurnedOn).toHaveBeenCalledExactlyOnceWith(VOICES[locale].name);
     expect(s.input.value).toBe("");
     s.unsubscribe();
   });
@@ -265,24 +242,7 @@ describe("VoiceStep — turning voice on", () => {
     s.unsubscribe();
   });
 
-  it("Maybe later hides the step and shows the skipped line", () => {
-    const s = setup();
-    const later = s.step.el.querySelector<HTMLButtonElement>(".yui-start__voice-later")!;
-
-    act(() => later.click());
-
-    expect(s.el(".yui-start__voice-form").hidden).toBe(true);
-    expect(s.visibleText(".yui-start__voice-skipped")).toEqual([
-      "You can turn on voice later in the Voice tab.",
-    ]);
-    s.expectNothingWritten();
-    s.unsubscribe();
-  });
-
-  it.each<[string, (s: ReturnType<typeof setup>) => void]>([
-    ["dispose", (s) => s.step.dispose()],
-    ["Maybe later", (s) => act(() => s.el(".yui-start__voice-later").click())],
-  ])("an ok resolved after %s writes nothing", async (_, interrupt) => {
+  it("an ok resolved after dispose writes nothing", async () => {
     let respond: (res: Response) => void = () => {};
     const s = setup(
       () =>
@@ -297,7 +257,7 @@ describe("VoiceStep — turning voice on", () => {
       s.on.click();
     });
     await settle();
-    interrupt(s);
+    s.step.dispose();
     respond(new Response("{}", { status: 200 }));
     await settle();
     await settle();

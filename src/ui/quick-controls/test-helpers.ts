@@ -331,3 +331,13 @@ export function renderPage<P extends { view(): ReactNode }>(
     },
   });
 }
+
+/** The Voice page's Voice server deps with fresh stores: nothing set, no voice step. */
+export function voiceServerDeps() {
+  return {
+    endpointsSettings: createEndpointsSettings(),
+    ttsKeySettings: createTtsKeySettings({ storage: inMemoryApiKeyStorage() }),
+    speakerSelection: makeSpeakerSelection(),
+    openConnection: vi.fn(),
+  };
+}

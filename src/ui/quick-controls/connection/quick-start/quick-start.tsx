@@ -2,22 +2,15 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import type { EndpointsConfig } from "../../../../contract";
-import type { createSpeakerSelection } from "../../../../io/voice/voices/speaker-selection";
-import type {
-  ApiKeySettingsStore,
-  ChatKeySettingsStore,
-} from "../../../../settings/backend/api-key-settings";
+import type { ChatKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import type {
   createEndpointsSettings,
   EndpointOverrides,
 } from "../../../../settings/backend/endpoints-settings";
 import type { createProactiveSettings } from "../../../../settings/cues/proactive-settings";
 import type { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
-import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import { t } from "../../../i18n";
 import { GEMINI_KEY_URL, GEMINI_PRESET } from "../../constants";
-import { HelpSection } from "../../general/help/help-section";
 import { WARN_GLYPH } from "../../glyphs";
 import { createModelRead } from "../chat/model-read";
 import { writeGeminiKey } from "./gemini-connect";
@@ -32,7 +25,6 @@ import {
 } from "./key-state";
 import { PasteKeyRow, usePasteKey } from "./paste-key-row";
 import { createStoredKeyCheck, isRefused } from "./stored-key-check";
-import { VoiceStep } from "./voice-step";
 import "./quick-start.css";
 
 const DONE_GLYPH = (
@@ -47,8 +39,6 @@ const DONE_GLYPH = (
   </svg>
 );
 
-type SpeakerSelectionStore = ReturnType<typeof createSpeakerSelection>;
-
 export interface QuickStartDeps {
   endpointsSettings: Pick<ReturnType<typeof createEndpointsSettings>, "get" | "set">;
   chatKeySettings: Pick<ChatKeySettingsStore, "get" | "setApiKey">;
@@ -59,16 +49,6 @@ export interface QuickStartDeps {
   getFetch: () => Promise<typeof globalThis.fetch | undefined>;
   /** The key is confirmed and written. */
   onConnected: () => void;
-  /** The connected state carries the Help section. */
-  showHelp: boolean;
-  /** The voice step's stores. An absent TTS flag store keeps the voice step out. */
-  ttsKeySettings?: Pick<ApiKeySettingsStore, "setApiKey">;
-  ttsSettings?: Pick<FlagSettingsStore, "setEnabled">;
-  speakerSelection?: Pick<SpeakerSelectionStore, "list" | "addUserOption" | "pin">;
-  /** The Fish voice per app language, from the bundled config; undefined hides the section. */
-  getDefaultVoices?: () => NonNullable<EndpointsConfig["tts_default_voices"]> | undefined;
-  /** The pet window replays the first conversation. */
-  onReplay?: () => void;
 }
 
 /** What the page calls on Quick start; set while it is mounted. */
@@ -186,18 +166,6 @@ export function QuickStart({ handle, ...deps }: QuickStartDeps & { handle: Quick
   const on = quick.isConnected();
   if (!on && keyState !== INITIAL_KEY_STATE) setKeyState(INITIAL_KEY_STATE);
   const view = keyView(on ? keyState : INITIAL_KEY_STATE, on);
-  const voiceStep =
-    deps.ttsSettings && deps.ttsKeySettings && deps.speakerSelection ? (
-      <VoiceStep
-        endpointsSettings={deps.endpointsSettings}
-        getEndpointDefaults={deps.getEndpointDefaults}
-        ttsKeySettings={deps.ttsKeySettings}
-        ttsSettings={deps.ttsSettings}
-        speakerSelection={deps.speakerSelection}
-        getDefaultVoices={deps.getDefaultVoices ?? (() => undefined)}
-        getFetch={deps.getFetch}
-      />
-    ) : null;
 
   // Rendered under the setup's key section, or under the done line once connected.
   const keys = (
@@ -285,29 +253,6 @@ export function QuickStart({ handle, ...deps }: QuickStartDeps & { handle: Quick
           <span>{t("start.key_rejected")}</span>
         </p>
         {on ? keys : null}
-      </div>
-      <div className="yui-start__connected" hidden={!on}>
-        {voiceStep}
-        {deps.showHelp ? (
-          <HelpSection>
-            {deps.onReplay ? (
-              <div className="yui-row">
-                <div className="yui-row__main">
-                  <span className="yui-row__label">{t("help.replay.label")}</span>
-                  <span className="yui-row__sub">{t("help.replay.sub")}</span>
-                </div>
-                <button
-                  className="yui-link-btn yui-help-btn yui-start__replay"
-                  type="button"
-                  aria-label={t("help.replay.aria")}
-                  onClick={deps.onReplay}
-                >
-                  {t("help.replay.action")}
-                </button>
-              </div>
-            ) : null}
-          </HelpSection>
-        ) : null}
       </div>
     </>
   );

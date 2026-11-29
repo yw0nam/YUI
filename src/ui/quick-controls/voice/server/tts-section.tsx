@@ -1,6 +1,4 @@
-/** The TTS section: the provider select, the URL and model fields, the key, its server line, and its reset. */
-
-import type { ReactNode } from "react";
+/** The TTS section: the provider select, the URL and model fields, the key, and its reset. */
 
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
@@ -11,11 +9,11 @@ import type {
 import { Select } from "../../../controls/select";
 import { t } from "../../../i18n";
 import { TTS_PROVIDER_PRESETS } from "../../constants";
+import type { EndpointForm } from "../../sections/endpoint-fields/endpoint-form";
+import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
+import { ResetRow } from "../../sections/endpoint-fields/reset-row";
+import { SelectRow } from "../../sections/endpoint-fields/select-row";
 import { KeyRow, type KeyRowCommit } from "../../sections/key-row/key-row";
-import type { EndpointForm } from "./endpoint-form";
-import { EndpointRow } from "./endpoint-row";
-import { ResetRow } from "./reset-row";
-import { SelectRow } from "./select-row";
 
 export function TtsSection({
   endpointsSettings,
@@ -23,7 +21,6 @@ export function TtsSection({
   form,
   defaults,
   keyCommit,
-  serverLine,
   log,
 }: {
   endpointsSettings: ReturnType<typeof createEndpointsSettings>;
@@ -31,7 +28,6 @@ export function TtsSection({
   form: EndpointForm;
   defaults?: EndpointOverrides;
   keyCommit: KeyRowCommit;
-  serverLine: ReactNode;
   log: Logger;
 }) {
   // The override, else the bundled default.
@@ -73,7 +69,6 @@ export function TtsSection({
         <EndpointRow field="tts_base_url" form={form} placeholder={defaults?.tts_base_url} />
         <EndpointRow field="tts_model" form={form} placeholder={defaults?.tts_model} />
         <KeyRow idPrefix="ttskey" store={ttsKeySettings} log={log} commit={keyCommit} />
-        {serverLine}
         <ResetRow svc="tts" form={form} />
       </div>
     </section>

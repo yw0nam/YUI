@@ -1,10 +1,15 @@
-/** The Voice page: the TTS switch and the speaker list, the thinking filler, then the message-window row. */
+/** The Voice page: the Voice server, the TTS switch and the speaker list, the thinking filler, then the message-window row. */
 
 import type { Logger } from "../../../logger";
 import type { createFillerSettings } from "../../../settings/voice/filler-settings";
 import type { SwitchRow } from "../switch-row";
 import { DescriptorRow } from "../switches/descriptor-row";
 import { FillerSection } from "./filler/filler-section";
+import {
+  type VoiceServerDeps,
+  type VoiceServerHandle,
+  VoiceServerSection,
+} from "./server/voice-server-section";
 import { SpeakerSection, type SpeakerSectionProps } from "./speaker/speaker-section";
 
 export interface VoicePageViewProps {
@@ -12,6 +17,7 @@ export interface VoicePageViewProps {
   rows: readonly SwitchRow[];
   fillerSettings: ReturnType<typeof createFillerSettings>;
   speaker: Omit<SpeakerSectionProps, "revision">;
+  server: VoiceServerDeps & { handle: VoiceServerHandle };
   log: Logger;
   /** Moves on each open; every source is read again. */
   revision: number;
@@ -21,6 +27,7 @@ export function VoicePageView({
   rows,
   fillerSettings,
   speaker,
+  server,
   log,
   revision,
 }: VoicePageViewProps) {
@@ -32,6 +39,7 @@ export function VoicePageView({
       .map((row) => <DescriptorRow key={row.selector} row={row} log={log} />);
   return (
     <>
+      <VoiceServerSection {...server} />
       <div className="yui-sec">
         <div className="yui-group">{rowsAt(undefined)}</div>
         <SpeakerSection {...speaker} revision={revision} />

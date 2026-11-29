@@ -33,6 +33,8 @@ export interface GeneralPageViewProps {
   userNameSettings: UserNameSettingsStore;
   getPersona?: () => PersonaConfig | undefined;
   onGuide?: (guide: GuideKey, text: string) => void;
+  /** The pet window replays the first conversation; absent keeps the Replay row out. */
+  onReplay?: () => void;
   onOpenDevtools?: () => void;
   log: Logger;
 }
@@ -135,7 +137,26 @@ function DevtoolsRow({ onOpen }: { onOpen: () => void }) {
 export function GeneralPageView(props: GeneralPageViewProps) {
   return (
     <>
-      {props.onGuide ? <HelpSection onGuide={props.onGuide} /> : null}
+      {props.onGuide ? (
+        <HelpSection onGuide={props.onGuide}>
+          {props.onReplay ? (
+            <div className="yui-row">
+              <div className="yui-row__main">
+                <span className="yui-row__label">{t("help.replay.label")}</span>
+                <span className="yui-row__sub">{t("help.replay.sub")}</span>
+              </div>
+              <button
+                className="yui-link-btn yui-help-btn yui-help-replay"
+                type="button"
+                aria-label={t("help.replay.aria")}
+                onClick={props.onReplay}
+              >
+                {t("help.replay.action")}
+              </button>
+            </div>
+          ) : null}
+        </HelpSection>
+      ) : null}
       <div className="yui-sec">
         <div className="yui-group">
           <LanguageRow log={props.log} />

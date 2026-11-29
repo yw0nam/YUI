@@ -12,9 +12,9 @@ import type { Locale } from "../i18n";
 
 export const DEFAULT_PAGE: SettingsPage = "persona";
 
-/** The page the panel opens on. */
-export const initialPageOf = (openOnQuickStart: boolean): SettingsPage =>
-  openOnQuickStart ? "conn" : DEFAULT_PAGE;
+/** The page the panel opens on: Connection while chat is unconfigured. */
+export const initialPageOf = (openOnConnection: boolean): SettingsPage =>
+  openOnConnection ? "conn" : DEFAULT_PAGE;
 
 // Language picker display order (Japanese / English / Korean). Fixed independently of LOCALES.
 export const LANG_PICKER_ORDER: readonly Locale[] = ["ja", "en", "ko"];

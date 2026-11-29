@@ -94,15 +94,8 @@
 
 .yui-start__checking[hidden],
 .yui-start__key-ok[hidden],
-.yui-start__err[hidden],
-.yui-start__connected[hidden] {
+.yui-start__err[hidden] {
   display: none;
-}
-
-.yui-start__connected {
-  display: flex;
-  flex-direction: column;
-  gap: 1.75rem;
 }
 
 /* The done line, or the rejected line in its place, over the key rows. */
@@ -203,14 +196,8 @@
   color: var(--yui-text-mute);
 }
 
-.yui-start__voice-later {
-  margin-top: 0.75rem;
-}
-
 /* Result lines share the done line's look: one calm sentence on the group background. */
-.yui-start__voice-is-on,
-.yui-start__voice-skipped,
-.yui-start__voice-configured {
+.yui-start__voice-is-on {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -222,12 +209,9 @@
   font-weight: 500;
 }
 
-.yui-start__voice[hidden],
 .yui-start__voice-form[hidden],
 .yui-start__voice-checking[hidden],
 .yui-start__voice-err[hidden],
-.yui-start__voice-is-on[hidden],
-.yui-start__voice-skipped[hidden],
-.yui-start__voice-configured[hidden] {
+.yui-start__voice-is-on[hidden] {
   display: none;
 }

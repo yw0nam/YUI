@@ -122,11 +122,13 @@ describe("createQuickControls — endpoints + API keys", () => {
 
   // ── Endpoint section ─────────────────────────────────────────────────────
 
-  it("renders three per-service sections (chat/stt/tts), each with a yui-select", () => {
+  it("renders the per-service sections on their pages (chat on Connection, STT on Listening, TTS on Voice), each with a yui-select", () => {
     const qc = buildQc();
     qc.open();
 
-    const sections = Array.from(qc.el.querySelectorAll<HTMLElement>("#yui-panel-conn .yui-svc"));
+    const sections = ["conn", "listening", "voice"].flatMap((page) =>
+      Array.from(qc.el.querySelectorAll<HTMLElement>(`#yui-panel-${page} .yui-svc`)),
+    );
     expect(sections.map((s) => s.dataset.svc)).toEqual(["chat", "stt", "tts"]);
     // each leads with a type dropdown.
     for (const s of sections) {
@@ -624,7 +626,7 @@ describe("createQuickControls — endpoints + API keys", () => {
 
     const input = keyInput(qc, "ttskey");
     expect(input.type).toBe("password");
-    expect(qc.el.querySelector('#yui-panel-conn .yui-svc[data-svc="tts"]')!.contains(input)).toBe(
+    expect(qc.el.querySelector('#yui-panel-voice .yui-svc[data-svc="tts"]')!.contains(input)).toBe(
       true,
     );
 
@@ -677,7 +679,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     const qc = buildQc();
     qc.open();
 
-    const tts = qc.el.querySelector<HTMLElement>('#yui-panel-conn .yui-svc[data-svc="tts"]')!;
+    const tts = qc.el.querySelector<HTMLElement>('#yui-panel-voice .yui-svc[data-svc="tts"]')!;
     expect(tts.querySelector('.yui-input-row[data-ep-field="tts_base_url"]')).not.toBeNull();
     expect(tts.querySelector('[data-key-prefix="ttskey"]')).not.toBeNull();
     expect(qc.el.querySelector("#yui-panel-voice .yui-spk-scroll")).not.toBeNull();

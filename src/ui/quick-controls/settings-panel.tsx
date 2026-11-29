@@ -22,8 +22,6 @@ interface SettingsPanelProps {
   initial: SettingsPage;
   /** The preset header and each page's scope line render with it. */
   preset?: PresetHeaderProps;
-  /** While it reads true, the Connection page's scope line hides. */
-  connQuickShown?: { get(): boolean; subscribe(cb: () => void): () => void };
   tabs: Ref<TabsHandle>;
   onSelect(id: string): void;
   tooltip: Ref<TooltipHostHandle>;
@@ -38,7 +36,6 @@ export function SettingsPanel({
   views,
   initial,
   preset,
-  connQuickShown,
   tabs: handle,
   onSelect,
   tooltip,
@@ -85,13 +82,7 @@ export function SettingsPanel({
         <div className="yui-quick__body">
           {pages.map((id) => (
             <TabPanel key={id} value={id} className="yui-tabpanel">
-              {preset && (
-                <ScopeLine
-                  page={id}
-                  edited={preset.edited}
-                  hiddenWhile={id === "conn" ? connQuickShown : undefined}
-                />
-              )}
+              {preset && <ScopeLine page={id} edited={preset.edited} />}
               <h1 className="yui-tabpanel__title">{t(`tabs.${id}`)}</h1>
               {views[id]?.()}
             </TabPanel>

@@ -124,6 +124,11 @@ describe("createGeneralPage", () => {
     expect(onReplay).toHaveBeenCalledTimes(1);
   });
 
+  it("carries no First conversation row without a replay handler", () => {
+    const { page } = build({ onGuide: vi.fn() });
+    expect(page.el.querySelector(".yui-help-replay")).toBeNull();
+  });
+
   describe("language picker", () => {
     it("renders a 3-way language segmented control with display names", () => {
       const { page } = build();

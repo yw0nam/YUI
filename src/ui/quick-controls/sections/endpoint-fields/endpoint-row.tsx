@@ -5,6 +5,7 @@ import { isValidEndpointUrl } from "../../../../settings/backend/endpoints-setti
 import { t } from "../../../i18n";
 import { ENDPOINT_FIELDS } from "../../constants";
 import type { EndpointForm, EndpointKey } from "./endpoint-form";
+import "./endpoints-section.css";
 
 /** Enter commits a changed field, as a native change would; an IME's Enter confirms its text instead. */
 export function isCommitEnter(e: { key: string; nativeEvent: KeyboardEvent }): boolean {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * quick-controls.tts-line-open.test.ts — opening the panel on the Connection page, with the
+ * quick-controls.tts-line-open.test.ts — opening the panel on the Voice page, with the
  * open's voice list refresh in flight, shows the TTS line Connected: the line's own check reads
  * the endpoints after the refresh started, so its answer is the one that lands.
  */
@@ -37,7 +37,7 @@ describe("createQuickControls — the TTS line on open", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
-  it("opening on the Connection page leaves the TTS line showing the server the refresh reached", async () => {
+  it("opening on the Voice page leaves the TTS line showing the server the refresh reached", async () => {
     vi.stubGlobal("fetch", (() =>
       Promise.resolve(
         new Response(JSON.stringify({ data: [{ id: "aoi" }] }), { status: 200 }),
@@ -62,10 +62,10 @@ describe("createQuickControls — the TTS line on open", () => {
       }),
     });
 
-    qc.open({ page: "conn" });
+    qc.open({ page: "voice" });
     for (let i = 0; i < 5; i += 1) await tick();
 
-    const line = qc.el.querySelector<HTMLElement>('[data-svc="tts"] .yui-chat-status');
+    const line = qc.el.querySelector<HTMLElement>(".yui-voice-server .yui-chat-status");
     expect(line?.hidden).toBe(false);
     expect(line!.textContent).toContain(t("svc.server_connected", { host: "127.0.0.1:8088" }));
 

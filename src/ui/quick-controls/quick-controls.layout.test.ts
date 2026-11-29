@@ -256,7 +256,7 @@ describe("createQuickControls — settings layout", () => {
     qc.dispose();
   });
 
-  it("renders no <details> except the filler's, the card's and the Proactive page's disclosures", () => {
+  it("renders no <details> except Set it by hand on Connection and Voice, the filler's, the card's and the Proactive page's disclosures", () => {
     const qc = buildFullQc();
     qc.open();
 
@@ -265,6 +265,8 @@ describe("createQuickControls — settings layout", () => {
       d.classList.contains("yui-fold") ? "fold" : d.classList.contains("yui-more") ? "more" : "",
     ]);
     expect(details).toEqual([
+      ["yui-panel-conn", "more"],
+      ["yui-panel-voice", "more"],
       ["yui-panel-voice", "more"],
       ["yui-panel-persona", "more"],
       ["yui-panel-react", "fold"],
