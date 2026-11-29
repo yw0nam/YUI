@@ -4,7 +4,7 @@ import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { isValidEndpointUrl } from "../../../../settings/backend/endpoints-settings";
 import { t } from "../../../i18n";
 import { ENDPOINT_FIELDS } from "../../constants";
-import type { EndpointForm, EndpointKey } from "./endpoint-form";
+import type { EndpointForm } from "./endpoint-form";
 import "./endpoints-section.css";
 
 /** Enter commits a changed field, as a native change would; an IME's Enter confirms its text instead. */
@@ -12,7 +12,7 @@ export function isCommitEnter(e: { key: string; nativeEvent: KeyboardEvent }): b
   return e.key === "Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229;
 }
 
-export function EndpointRow({
+export function EndpointRow<K extends string>({
   field,
   form,
   placeholder,
@@ -22,8 +22,8 @@ export function EndpointRow({
   reason,
   control,
 }: {
-  field: EndpointKey;
-  form: EndpointForm;
+  field: NoInfer<K>;
+  form: EndpointForm<K>;
   /** The bundled default; absent until the config loads. */
   placeholder?: string;
   /** Replaces the generic "leave empty" hint where empty means something specific. */

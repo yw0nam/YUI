@@ -42,7 +42,10 @@ import type { Logger } from "../../logger";
 import type { Renderer, VrmLoadResult } from "../../renderer";
 import { enabledIdleVariants } from "../../settings/avatar/idle-motion-settings";
 import { type EndpointOverrides, mergeEndpoints } from "../../settings/backend/endpoints-settings";
-import type { SttServerOverrides } from "../../settings/backend/stt-server-settings";
+import {
+  mergeSttServer,
+  type SttServerOverrides,
+} from "../../settings/backend/stt-server-settings";
 import type { SettingsStores } from "../../settings/settings-stores";
 
 export function wireVrmSelection(deps: {
@@ -121,7 +124,9 @@ export function createEffectiveEndpoints(deps: {
 }): () => EndpointsConfig | null {
   return () => {
     const bundled = deps.getBundled();
-    return bundled ? mergeEndpoints(bundled, deps.getOverrides()) : null;
+    return bundled
+      ? mergeSttServer(mergeEndpoints(bundled, deps.getOverrides()), deps.getSttServer())
+      : null;
   };
 }
 

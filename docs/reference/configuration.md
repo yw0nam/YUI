@@ -191,9 +191,11 @@ YUI sends audio to `<stt_base_url>/audio/transcriptions`.
 
 If the server requires auth, set `VITE_YUI_STT_KEY` in `.env.local` for a dev run. In any build, set the **STT API key** on the **Listening and bubble** page instead. YUI sends the key as `Authorization: Bearer`.
 
-A hosted API such as Groq also needs a model. You can set it as `stt_model` here (for example `"stt_model": "whisper-large-v3-turbo"`) or in the Connection page's **STT model** field, which overrides the file. To fix the spoken language, set `stt_language` the same way.
+A hosted API such as Groq also needs a model. You can set it as `stt_model` here (for example `"stt_model": "whisper-large-v3-turbo"`) or in the Listening page's **STT model** field, which overrides the file. To fix the spoken language, set `stt_language` the same way.
 
-The Connection page's **STT language** field suggests Auto, English, and Japanese and takes any other ISO-639-1 code.
+The Listening page's **STT language** field suggests Auto, English, and Japanese and takes any other ISO-639-1 code.
+
+The address, model, and language entered on the Listening page are one setting for every character, stored as `yui.stt-server`. A character created from another does not copy them; it reads the same ones.
 
 ## Keys
 

@@ -6,6 +6,10 @@ import {
   type EndpointOverrides,
 } from "../../settings/backend/endpoints-settings";
 import type { RateLimitOverrides } from "../../settings/backend/guardrails-settings";
+import {
+  STT_SERVER_FIELD_SPECS,
+  type SttServerOverrides,
+} from "../../settings/backend/stt-server-settings";
 import type { ScreenOverrides } from "../../settings/capture/screen-settings";
 import type { SettingsPage } from "../../settings/panels/settings-pages";
 import type { Locale } from "../i18n";
@@ -28,22 +32,23 @@ export const SEG_LABEL_KEYS: Record<ReasoningEffort, string> = {
   medium: "reasoning.medium",
 };
 
-// Endpoints section: text-input fields, derived from io/endpoints-settings's ENDPOINT_FIELD_SPECS
+// Endpoints section: text-input fields, derived from the endpoint and STT server field tables
 // (url/string-kind rows only — enum/posInt-kind fields render as a dropdown or devtools input
 // elsewhere, not as a labeled text row here). If url=true, live validation with isValidEndpointUrl.
 interface EndpointFieldDef {
-  key: keyof EndpointOverrides;
+  key: keyof EndpointOverrides | keyof SttServerOverrides;
   labelKey: string;
   url: boolean;
 }
+const FIELD_SPECS = [...ENDPOINT_FIELD_SPECS, ...STT_SERVER_FIELD_SPECS];
 const isTextFieldSpec = (
-  s: (typeof ENDPOINT_FIELD_SPECS)[number],
-): s is Extract<(typeof ENDPOINT_FIELD_SPECS)[number], { kind: "url" | "string" }> =>
+  s: (typeof FIELD_SPECS)[number],
+): s is Extract<(typeof FIELD_SPECS)[number], { kind: "url" | "string" }> =>
   s.kind === "url" || s.kind === "string";
 
-export const ENDPOINT_FIELDS: readonly EndpointFieldDef[] = ENDPOINT_FIELD_SPECS.filter(
-  isTextFieldSpec,
-).map((s) => ({ key: s.key, labelKey: s.labelKey, url: s.kind === "url" }));
+export const ENDPOINT_FIELDS: readonly EndpointFieldDef[] = FIELD_SPECS.filter(isTextFieldSpec).map(
+  (s) => ({ key: s.key, labelKey: s.labelKey, url: s.kind === "url" }),
+);
 
 // Proactive and Together pages: the editable rolling-window caps (io/guardrails-settings's RateLimitOverrides).
 // Each row renders as a numeric input; an empty field means "no override, use the config default".

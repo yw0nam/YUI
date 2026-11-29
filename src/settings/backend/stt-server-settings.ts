@@ -8,7 +8,9 @@ import {
   createOverrideRecordSettings,
   localStorageStore,
   type PersistedStorage,
+  projectOverrides,
 } from "../persisted-store";
+import { coerceField, isValidEndpointUrl } from "./endpoints-settings";
 
 export interface SttServerOverrides {
   stt_base_url: string;
@@ -32,23 +34,34 @@ export const STT_SERVER_FIELD_SPECS = [
 
 const EMPTY: SttServerOverrides = { stt_base_url: "", stt_model: "", stt_language: "" };
 
-// Stub for the test commit: the store keeps whatever it is given and the merge copies the overrides unchecked.
 export function createSttServerSettings(opts?: { storage?: SttServerStorage }) {
   return createOverrideRecordSettings<SttServerOverrides>({
     storage: opts?.storage,
     empty: EMPTY,
-    accept: (_key, v) => v as string,
+    accept: (_key, v) => coerceField(v),
   });
 }
 
+/** Layers the non-empty overrides onto a copy of `base`; an invalid address is ignored, as in mergeEndpoints. */
 export function mergeSttServer(base: EndpointsConfig, ov: SttServerOverrides): EndpointsConfig {
-  return { ...base, ...ov };
+  const out: EndpointsConfig = { ...base };
+  for (const spec of STT_SERVER_FIELD_SPECS) {
+    const t = ov[spec.key].trim();
+    if (t !== "" && (spec.kind !== "url" || isValidEndpointUrl(t))) out[spec.key] = t;
+  }
+  return out;
 }
 
-export function sttServerDefaultsOf(_config: {
+/** The bundled STT server as placeholders, or undefined while the config has not loaded. */
+export function sttServerDefaultsOf(config: {
   get(): { endpoints: EndpointsConfig };
 }): SttServerOverrides | undefined {
-  return EMPTY;
+  try {
+    const e = config.get().endpoints;
+    return projectOverrides(EMPTY, (key) => e[key] ?? "");
+  } catch {
+    return undefined;
+  }
 }
 
 /** localStorage adapter; the key is device-wide, outside the per-preset key list. */

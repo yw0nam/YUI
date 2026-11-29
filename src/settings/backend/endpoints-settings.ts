@@ -23,9 +23,6 @@ export const ENDPOINT_VALUE_MAX_LEN = 2048;
  */
 export interface EndpointOverrides {
   chat_base_url: string;
-  stt_base_url: string;
-  stt_model: string;
-  stt_language: string;
   tts_base_url: string;
   tts_model: string;
   chat_model: string;
@@ -78,14 +75,6 @@ export const ENDPOINT_FIELD_SPECS = [
     labelKey: "endpoints.chat_base_url.label",
     resetGroup: "chat",
   },
-  { key: "stt_base_url", kind: "url", labelKey: "endpoints.stt_base_url.label", resetGroup: "stt" },
-  { key: "stt_model", kind: "string", labelKey: "endpoints.stt_model.label", resetGroup: "stt" },
-  {
-    key: "stt_language",
-    kind: "string",
-    labelKey: "endpoints.stt_language.label",
-    resetGroup: "stt",
-  },
   { key: "tts_base_url", kind: "url", labelKey: "endpoints.tts_base_url.label", resetGroup: "tts" },
   { key: "tts_model", kind: "string", labelKey: "endpoints.tts_model.label", resetGroup: "tts" },
   { key: "chat_model", kind: "string", labelKey: "endpoints.chat_model.label", resetGroup: "chat" },
@@ -111,7 +100,7 @@ const SPEC_BY_KEY: ReadonlyMap<keyof EndpointOverrides, EndpointFieldSpec> = new
   ENDPOINT_FIELD_SPECS.map((s) => [s.key, s]),
 );
 
-function coerceField(v: unknown): string {
+export function coerceField(v: unknown): string {
   if (typeof v !== "string") return "";
   return v.length > ENDPOINT_VALUE_MAX_LEN ? v.slice(0, ENDPOINT_VALUE_MAX_LEN) : v;
 }
@@ -167,7 +156,7 @@ function isOneOf<T extends string>(list: readonly T[], v: string): v is T {
 export function mergeEndpoints(base: EndpointsConfig, ov: EndpointOverrides): EndpointsConfig {
   const out: EndpointsConfig = { ...base };
   for (const spec of ENDPOINT_FIELD_SPECS) {
-    const raw = ov[spec.key] ?? "";
+    const raw = ov[spec.key];
     if (spec.kind === "url") {
       const t = raw.trim();
       if (t !== "" && isValidEndpointUrl(t)) setField(out, spec.key, t);

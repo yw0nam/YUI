@@ -5,15 +5,15 @@ import type { EndpointsConfig } from "../../../../contract";
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
-import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
-import type {
-  createSttServerSettings,
-  SttServerOverrides,
+import {
+  type createSttServerSettings,
+  STT_SERVER_FIELD_SPECS,
+  type SttServerOverrides,
 } from "../../../../settings/backend/stt-server-settings";
 import { Select } from "../../../controls/select";
 import { t } from "../../../i18n";
 import { STT_LANGUAGE_SUGGESTIONS } from "../../constants";
-import { useEndpointForm } from "../../sections/endpoint-fields/endpoint-form";
+import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
 import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
 import { SelectRow } from "../../sections/endpoint-fields/select-row";
@@ -45,12 +45,15 @@ export interface SttServerHandle {
 }
 
 export function SttSection({ handle, ...deps }: SttServerDeps & { handle: SttServerHandle }) {
-  const { getEndpoints, log } = deps;
-  // Stub for the test commit: the fields write to a store of their own, not to sttServerSettings.
-  const [store] = useState(() => createEndpointsSettings());
+  const { sttServerSettings, getEndpoints, log } = deps;
   const [line] = useState<ServerLineRun>(() => ({ current: null }));
   // The shared STT key is not the form's: Reset STT leaves it.
-  const form = useEndpointForm({ endpointsSettings: store, keyStores: {}, log });
+  const form = useFieldForm({
+    store: sttServerSettings,
+    fields: STT_SERVER_FIELD_SPECS,
+    keyStores: {},
+    log,
+  });
 
   useLayoutEffect(() => {
     handle.current = { commit: form.commitDirty, entered: () => line.current?.() };
@@ -59,7 +62,7 @@ export function SttSection({ handle, ...deps }: SttServerDeps & { handle: SttSer
     };
   }, [handle, form, line]);
 
-  const defaults = undefined as SttServerOverrides | undefined;
+  const defaults = deps.getSttServerDefaults?.();
   return (
     <section className="yui-sec yui-endpoints yui-svc" data-svc="stt">
       <div className="yui-sec__head">
@@ -93,7 +96,7 @@ export function SttSection({ handle, ...deps }: SttServerDeps & { handle: SttSer
             check={deps.checkSttServer}
             host={() => hostOf(getEndpoints()?.stt_base_url ?? "")}
             watch={() => getEndpoints()?.stt_base_url ?? ""}
-            subscribe={store.subscribe}
+            subscribe={sttServerSettings.subscribe}
             subscribeKey={deps.sttKeySettings.subscribe}
             isOpen={deps.isOpen}
             run={line}

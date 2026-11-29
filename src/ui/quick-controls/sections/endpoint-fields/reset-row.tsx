@@ -3,7 +3,13 @@
 import { t } from "../../../i18n";
 import type { EndpointForm, ServiceId } from "./endpoint-form";
 
-export function ResetRow({ svc, form }: { svc: ServiceId; form: EndpointForm }) {
+export function ResetRow<K extends string>({
+  svc,
+  form,
+}: {
+  svc: ServiceId;
+  form: EndpointForm<K>;
+}) {
   return (
     <div className="yui-row yui-row--action">
       <button
