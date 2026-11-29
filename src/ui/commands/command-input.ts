@@ -1,4 +1,4 @@
-/** The text field's slash-command layer: interceptSubmit parses /name args and refuses non-commands. */
+/** The text field's slash-command layer: interceptSubmit takes a submitted /name args that names a known command and leaves any other text to send as chat. */
 import type { BackendCommand } from "../../io/chat/push/push-frames";
 import type { SubmitInterception } from "../input/text-input";
 import { createCommandList } from "./command-list";

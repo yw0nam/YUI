@@ -185,7 +185,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       notices/                       # One-off and error notices
       threads/                       # The Threads chip and the Threads window
         chip/                        # The Threads chip: the pill counting waiting Threads the user has not picked
-        window/                      # The Threads window: the panel's grow and hop, the entry Markdown, the relative times, and the turns menu
+        window/                      # The Threads window: its layout, the thread list and rail, the thread pane, the list splitter and resize handles, the panel's grow and hop, the entry Markdown, the relative times, and the turns menu
       ask/                           # The Ask card, its answer area, and the Ask slot's composer
       settings-request/              # The Settings request card
       character-menu/               # The pill menu a right-click on her opens, drawn in the Character menu window, built without React
@@ -262,7 +262,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       i18n/                          # Locale catalogs
       devtools/                      # Developer Tools window, one React root
         motion-preview/              # Motion and emotion preview; its core is lazy-loaded
-      terminal/                      # The Developer Tools Terminal tab's surfaces: the terminal list, the Hangul input, the access line, and the Allow card
+      terminal/                      # The Threads window's Terminal tab surfaces: the terminal list, the Hangul input, the access line, and the Allow card
   src-tauri/                         # The Rust shell: the Tauri config, the per-window capabilities, and the native source
     tauri.conf.json                  # Transparent always-on-top pet window
     capabilities/                    # Per-window permissions; desktop.json holds the desktop-only plugin permissions

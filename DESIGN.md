@@ -307,7 +307,7 @@ A right-click on the character opens the Character menu around her. The menu dra
 The settings window is her stage. A stage area sits on its left and holds her name and her state. The stage is a column on the window's left, on `--yui-stage-bg`, with the panel beside it.
 
 - **Spec:** [`docs/agent-guide/design/settings-stage.md`](docs/agent-guide/design/settings-stage.md)
-- **Surface:** `src/ui/quick-controls`
+- **Surface:** `src/ui/settings-stage`
 
 ### Settings row + switch
 
@@ -391,7 +391,7 @@ A frameless window (`threads/window/`) that moves on its own and is not kept on 
 How a character stands toward the user and toward each other preset, under the preset row of the settings panel (`quick-controls/preset/preset.css`). The relation glyph is five steps on one axis: two 8px × 4px segments each side of a 2px centre notch, the side the sign and the length the strength.
 
 - **Spec:** [`docs/agent-guide/design/relation-glyph-and-relation-line.md`](docs/agent-guide/design/relation-glyph-and-relation-line.md)
-- **Surface:** `src/ui/quick-controls/preset`
+- **Surface:** `src/ui/quick-controls/preset/relations`
 
 ### Named Rules
 **The One-Pulse Rule.** Of the status dots in the character window, only the status pill's dot pulses, and an urgent signal chip's dot while that chip shows: the signal needs the user now. The capture point and the delegation chip's dot hold still, and their state reads from colour and label. The Threads chip never pulses; it wiggles once when a Thread or a request starts waiting. While do-not-disturb is on, an urgent chip's dot holds still as well.
