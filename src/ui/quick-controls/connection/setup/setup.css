@@ -10,38 +10,3 @@
 .yui-start__choice .yui-seg__btn[aria-checked="true"] {
   color: var(--yui-text);
 }
-
-/* Rows that appear after a pick or open rise 6 px as they fade; result and error lines fade. */
-.yui-start__rise {
-  animation: yui-start-rise var(--yui-dur) var(--yui-ease) both;
-}
-
-.yui-start__fade {
-  animation: yui-start-fade var(--yui-dur-fast) var(--yui-ease) both;
-}
-
-@keyframes yui-start-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes yui-start-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-start__rise {
-    animation-name: yui-start-fade;
-  }
-}

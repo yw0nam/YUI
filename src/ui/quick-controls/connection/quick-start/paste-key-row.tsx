@@ -126,7 +126,7 @@ export function PasteKeyRow({
         {t(checkingKey)}
       </p>
       {children}
-      <div className={classes.error} role="alert" hidden={!error}>
+      <div className={`${classes.error} yui-start__fade`} role="alert" hidden={!error}>
         {WARN_GLYPH}
         <div>
           <span className="yui-start__err-text">{error ? t(error.textKey) : ""}</span>{" "}
