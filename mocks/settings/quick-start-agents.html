@@ -92,8 +92,10 @@ body {
 <style id="proposed">
 /* Proposed: the agent row's two actions; the pill reads Copied in Ok. */
 .yui-start__agent-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
-.yui-start__agent-actions .is-copied { color:var(--yui-ok); border-color:var(--yui-ok-soft); }
+.yui-start__agent-actions .is-copied { display:inline-flex; align-items:center; gap:0.25rem; color:var(--yui-ok); border-color:var(--yui-ok-soft); }
 .yui-start__agent-actions svg { width:0.8rem; height:0.8rem; }
+/* Proposed: a shell command inside a line keeps to one line, so it never breaks at its hyphen. */
+.yui-start__cmd { white-space:nowrap; }
 /* Proposed: Set it by hand is the panel's disclosure; what it opens stacks like a page. */
 .yui-more > .yui-tab-stack { margin-top:0.5rem; }
 /* Proposed: a link row under Next. The row's text is the link, at the label's size and weight. */
@@ -108,7 +110,7 @@ body {
 /* The user's own agent chat, outside YUI: neutral and unbranded. */
 .mock-chat { box-sizing:border-box; color:var(--yui-text); font-family:var(--yui-font); font-size:var(--yui-fs-body); line-height:1.5; height:100%; padding:32px; display:flex; flex-direction:column; gap:16px; background:var(--yui-panel-bg); }
 .mock-chat p { max-width:80%; margin:0; padding:12px 16px; border-radius:var(--yui-radius-control); background:var(--yui-group-bg); border:1px solid var(--yui-edge); overflow-wrap:anywhere; }
-.mock-chat p:first-child { align-self:flex-end; background:var(--yui-selected); }
+.mock-chat p.is-user { align-self:flex-end; background:var(--yui-selected); }
 </style>
 </head>
 <body>
@@ -262,6 +264,14 @@ body {
     setup: ["hint.setup_backend", "We're not connected yet · shall we set it up?"],
     setupAction: ["hint.setup_action", "Connect"],
     showKey: ["chatkey.show", "Show key"],
+    // General's Help section: what Learn the controls sends, as its Ask button does.
+    helpAsk: ["help.ask", "Ask"],
+    helpControlsRequest: ["help.controls.request", "How do I control YUI?"],
+    // The TTS server line, as Detailed settings shows it under the TTS rows (server-line-view.ts, model-status.ts).
+    serverConnected: ["svc.server_connected", "Connected · {host}"],
+    serverRefused: ["svc.chat_models_refused", "The server refused the key"],
+    serverUnreachable: ["svc.chat_models_unreachable", "Could not reach {host}"],
+    reconnect: ["svc.chat_status_reconnect", "Reconnect"],
     clearKey: ["chatkey.clear", "Clear key"],
     // Quick start's free-key path, as today.
     freeTitle: ["start.free_title", "Start for free"],
@@ -277,11 +287,8 @@ body {
     pasteLabel: ["start.paste_label", "Paste the key"],
     pastePh: ["start.paste_placeholder", "Paste the key you copied"],
     connect: ["start.connect", "Connect"],
-    checking: ["start.checking", "Checking the key…"],
-    reopen: ["start.reopen", "Open key page again"],
     done: ["start.done", "Connected. You can start talking now."],
     keySub: ["start.key_sub", "You can replace it with a new key at any time."],
-    changeKey: ["input.action_change_key", "Change key"],
     // Quick start's voice step, as today.
     voiceMakeLabel: ["start.voice_make_label", "Make a Fish Audio key"],
     voiceMakeSub: ["start.voice_make_sub", "The free model needs no card. Requests may be used to improve the model, and free access can end."],
@@ -289,7 +296,6 @@ body {
     voicePasteLabel: ["start.voice_paste_label", "Paste the key"],
     voiceOn: ["start.voice_on", "Turn on voice"],
     voiceChecking: ["start.voice_checking", "Checking the key…"],
-    voiceRefused: ["start.voice_refused", "Fish Audio did not accept this key. Paste the key you copied again."],
     voiceIsOn: ["start.voice_is_on", "Voice is on. The default voice is {name}."],
     // The chat fields that Detailed settings holds today.
     svcChat: ["svc.chat", "Chat"],
@@ -396,6 +402,7 @@ body {
     readSteps: ["start.read_steps", "Read the steps", "Connection · row 2"],
     tokenLabel: ["start.gateway_token", "Paste the gateway token", "Connection · row 3, its label and its field's placeholder"],
     tokenHint: ["start.gateway_token_hint", "Print it with: openclaw gateway auth-token --show", "Connection · row 3"],
+    tokenChecking: ["start.gateway_checking", "Checking the token…", "Connection · row 3, while the token is checked"],
     waiting: ["start.hermes_waiting", "Waiting for Hermes on 127.0.0.1:8646…", "Connection · under row 2, Hermes Agent"],
     noAgent: ["start.no_agent_title", "No agent yet?", "Connection · section title"],
     noAgentNote: ["start.no_agent_note", "A free model lets you talk with her. She has no memory or tools until you connect an agent.", "Connection · the line under No agent yet?"],
@@ -425,6 +432,10 @@ body {
     handback: ["mock.agent_handback", "Done on my side. In YUI, paste your gateway token. Print it with: openclaw gateway auth-token --show", "mock only · the agent chat, frame 4"],
     chatProgress: ["mock.agent_progress", "I’m following the setup skill and running its checks.", "mock only · the agent chat, frame 4"],
     chatPrompt: ["mock.agent_prompt_short", "Connect my OpenClaw agent to YUI, the desktop character app I just installed…", "mock only · the agent chat, frame 4"],
+    hmChatPrompt: ["mock.hermes_prompt_short", "Connect my Hermes Agent to YUI, the desktop character app I just installed…", "mock only · the Hermes chat, journey 2 frame 4b"],
+    hmInstalled: ["mock.hermes_installed", "Installed the plugin from the app's release and wrote the port and the key.", "mock only · the Hermes chat, journey 2 frame 4b"],
+    hmHandback: ["mock.hermes_handback", "Send /restart here to restart the gateway, or run hermes gateway restart in a terminal. YUI is waiting and connects by itself.", "mock only · the Hermes chat, journey 2 frame 4b"],
+    hmRestart: ["mock.hermes_restart", "/restart", "mock only · the Hermes chat, the user's reply"],
   };
   /** A string's English, with its placeholders filled: existing and proposed alike. */
   const s = (k, vars) => {
@@ -433,6 +444,8 @@ body {
     return text;
   };
   const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  /** A line's shell command, kept to one line. */
+  const cmd = (text) => text.replace(/openclaw gateway auth-token --show|hermes gateway restart/g, (c) => `<span class="yui-start__cmd">${c}</span>`);
 
   // ── Builders: the real components' markup. ──
   const row = (label, sub, right = "", cls = "") => `<div class="yui-row ${cls}"><div class="yui-row__main"><span class="yui-row__label">${label}</span>${sub ? `<span class="yui-row__sub">${sub}</span>` : ""}</div>${right}</div>`;
@@ -441,11 +454,12 @@ body {
   /** Today's KeyLink: an external page, in the bubble link's treatment. */
   const keyLink = (text, url, cls = "", attrs = "") => `<a class="yui-chat-type__link${cls ? ` ${cls}` : ""}"${attrs ? ` ${attrs}` : ""} href="${url}" target="_blank" rel="noopener noreferrer" tabindex="0">${text}</a>`;
   /** A link inside the panel (to a page, or a step in this storyboard), in the same treatment. */
-  const inLink = (text, go = "", cls = "") => `<a class="yui-chat-type__link${cls ? ` ${cls}` : ""}" href="#" tabindex="0"${go ? ` data-go="${go}"` : ""}>${text}</a>`;
+  const inLink = (text, go = "", cls = "", attrs = "") => `<a class="yui-chat-type__link${cls ? ` ${cls}` : ""}" href="#" tabindex="0"${go ? ` data-go="${go}"` : ""}${attrs ? ` ${attrs}` : ""}>${text}</a>`;
   const segment = (items, label, picked = "") => `<div class="yui-seg" role="radiogroup" aria-label="${label}">${items.map(([name, id]) => `<button class="yui-seg__btn" role="radio" type="button" aria-checked="${name === picked}" tabindex="${name === picked || (!picked && name === items[0][0]) ? 0 : -1}" data-go="${id}">${name}</button>`).join("")}</div>`;
   const switchEl = (cls, on, label) => `<button class="yui-switch ${cls}" type="button" role="switch" aria-checked="${on}" aria-label="${label}"></button>`;
   const select = (value, cls, anchor = false) => `<button type="button" class="yui-select ${cls}" role="combobox" aria-expanded="${anchor}"${anchor ? " data-popup-anchor" : ""}><span>${value}</span></button>`;
-  const statusLine = () => `<p class="yui-chat-status" hidden=""><span class="yui-chat-status__dot" aria-hidden="true"></span><span class="yui-chat-status__text" role="status" aria-live="polite" aria-atomic="true"></span><button class="yui-chat-status__action" type="button" hidden=""></button></p>`;
+  /** Today's StatusLine (chat/chat-status.tsx): hidden with no view, else the dot's state, the text and an optional action. */
+  const statusLine = (view = null) => `<p class="yui-chat-status${view ? ` ${view.dot} mock-result` : ""}"${view ? "" : ' hidden=""'}><span class="yui-chat-status__dot" aria-hidden="true"></span><span class="yui-chat-status__text" role="status" aria-live="polite" aria-atomic="true">${view ? view.text : ""}</span><button class="yui-chat-status__action" type="button"${view?.action ? "" : ' hidden=""'}>${view?.action ?? ""}</button></p>`;
   const resetRow = (svc, text) => `<div class="yui-row yui-row--action"><button class="yui-link-btn yui-svc-reset" type="button" data-svc-reset="${svc}">${text}</button></div>`;
   const pushReason = (text, shown = false) => `<span class="yui-row__sub yui-push-reason"${shown ? "" : " hidden"}>${text} <button class="yui-link-btn yui-push-reason__link" type="button">${s("toTransport")}</button></span>`;
   /** One endpoint field row (detail/endpoint-row.tsx). */
@@ -453,7 +467,7 @@ body {
   /** One secret key row (sections/key-row/key-row.tsx). */
   const keyRow = (prefix, label, sub) => `<div class="yui-row yui-input-row yui-chatkey" data-key-prefix="${prefix}"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-${prefix}-input">${label}</label><span class="yui-input-row__sub">${sub}</span></div><div class="yui-input-wrap yui-chatkey__wrap"><input class="yui-ep-input yui-chatkey__input" id="yui-${prefix}-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${label}" type="password"><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-pressed="false" aria-label="${s("showKey")}">${EYE}</button><button class="yui-iconbtn yui-chatkey__clear" type="button" aria-label="${s("clearKey")}">${CLEAR}</button></div></div>`;
   /** Today's error line under a pasted key: a Danger-faint line with the warning icon. Its sentences wrap as one paragraph, as today's do. */
-  const errLine = (lines, { link = "", url = "", btn = "", btnAttrs = "", cls = "" } = {}) => `<div class="yui-start__err${cls ? ` ${cls}` : ""} mock-result" role="alert">${WARN}<div><span class="yui-start__err-text">${lines.join(" ")}</span>${link ? ` ${keyLink(link, url, "yui-start__reopen")}` : ""}${btn ? ` ${linkBtn(btn, btnAttrs)}` : ""}</div></div>`;
+  const errLine = (lines, { btn = "", btnAttrs = "", cls = "" } = {}) => `<div class="yui-start__err${cls ? ` ${cls}` : ""} mock-result" role="alert">${WARN}<div><span class="yui-start__err-text">${lines.join(" ")}</span>${btn ? ` ${linkBtn(btn, btnAttrs)}` : ""}</div></div>`;
   /** Today's PasteKeyRow: the label (and an optional line under it), the masked field with its reveal toggle, the pill, the checking line and the error. */
   function pasteRow({ id, label, sub = "", ph, value = "", action, rowCls, actionCls, checkingCls, errCls = "", checking = "", busy = false, disabled = false, go = "", err = "", enter = false }) {
     return `<div class="yui-row yui-chatkey ${rowCls}${enter ? " mock-enter" : ""}"><div class="yui-row__main"><label class="yui-input-row__label" for="${id}">${label}</label>${sub ? `<span class="yui-row__sub">${sub}</span>` : ""}</div><div class="yui-input-wrap yui-chatkey__wrap"><input class="yui-ep-input yui-chatkey__input" id="${id}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false" type="password" value="${esc(value)}"${busy || disabled ? " disabled" : ""}><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-pressed="false" aria-label="${s("showKey")}">${EYE}</button></div><button class="yui-pill yui-pill--ok ${actionCls}" type="button"${busy || disabled ? " disabled" : ""}${go && !(busy || disabled) ? ` data-go="${go}"` : ""}>${action}</button>${busy ? `<p class="${checkingCls}" role="status"><i class="yui-start__dot"></i>${checking}</p>` : ""}${err || `<div class="yui-start__err${errCls ? ` ${errCls}` : ""}" role="alert" hidden="">${WARN}<div><span class="yui-start__err-text"></span></div></div>`}</div>`;
@@ -465,10 +479,10 @@ body {
   const promptRow = (picked, copied, { enter = false, focus = false } = {}) => row(s("agentTitle"), s(copied ? "agentNext" : "agentNote"), `<span class="yui-start__agent-actions"><button class="yui-pill${copied ? " is-copied" : ""}" type="button" data-copy-prompt="${picked}">${copied ? DONE + s("copied") : s("copyPrompt")}</button>${keyLink(s("readSteps"), SKILL[picked], "yui-start__key-link", focus ? 'data-focus style="outline:2px solid var(--yui-accent-soft);outline-offset:2px"' : "")}</span>`, enter ? "mock-enter" : "");
   /** Under row 2 for Hermes Agent: today's checking line, and after a minute the check to give the agent. */
   const waitRow = (slow = false) => `<div class="yui-row"><p class="yui-start__checking" role="status"><i class="yui-start__dot"></i>${s("waiting")}</p>${slow ? `<p class="yui-start__checking mock-result" role="status">${s("hmSlow")} ${linkBtn(s("copyAgent"), 'data-copy-message="hmSlow"')}</p>` : ""}</div>`;
-  const tokenRow = ({ checking = false, fail = "", enter = false }) => pasteRow({ id: "yui-start-gateway-token", label: s("tokenLabel"), sub: s("tokenHint"), ph: s("tokenLabel"), value: checking || fail ? TOKEN : "", busy: checking, action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-start__checking", go: "j1-f5", enter,
-    err: fail === "a" ? errLine([s("refused"), s("printAgain")]) : fail === "b" ? errLine([s("endpointOff"), s("errorHelp")], { btn: s("copyError"), btnAttrs: 'data-copy-message="endpointOff"' }) : "" });
+  const tokenRow = ({ checking = false, fail = "", enter = false }) => pasteRow({ id: "yui-start-gateway-token", label: s("tokenLabel"), sub: cmd(s("tokenHint")), ph: s("tokenLabel"), value: checking || fail ? TOKEN : "", busy: checking, checking: s("tokenChecking"), action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-start__checking", go: "j1-f5", enter,
+    err: fail === "a" ? errLine([s("refused"), cmd(s("printAgain"))]) : fail === "b" ? errLine([s("endpointOff"), s("errorHelp")], { btn: s("copyError"), btnAttrs: 'data-copy-message="endpointOff"' }) : "" });
   /** Today's free-key steps, as Quick start draws them. */
-  const geminiSetup = `<div class="yui-tab-stack yui-start__setup mock-enter">${sec(s("freeTitle"), `<div class="yui-group">${row(s("sendLabel"), s("sendSub"))}${row(s("limitLabel"), s("limitSub"))}</div>`, { note: s("freeNote") })}${sec(s("keyTitle"), `<div class="yui-group yui-start__keys">${row(s("makeLabel"), s("makeSub"), keyLink(s("makeLink"), GEMINI_KEY_URL, "yui-start__key-link"))}${pasteRow({ id: "yui-start-key", label: s("pasteLabel"), ph: s("pastePh"), action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-start__checking", reopenCls: "yui-start__reopen" })}</div>`)}</div>`;
+  const geminiSetup = `<div class="yui-tab-stack yui-start__setup mock-enter">${sec(s("freeTitle"), `<div class="yui-group">${row(s("sendLabel"), s("sendSub"))}${row(s("limitLabel"), s("limitSub"))}</div>`, { note: s("freeNote") })}${sec(s("keyTitle"), `<div class="yui-group yui-start__keys">${row(s("makeLabel"), s("makeSub"), keyLink(s("makeLink"), GEMINI_KEY_URL, "yui-start__key-link"))}${pasteRow({ id: "yui-start-key", label: s("pasteLabel"), ph: s("pastePh"), action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-start__checking" })}</div>`)}</div>`;
   const noAgent = (free) => sec(s("noAgent"), free ? geminiSetup : "", { note: `${s("noAgentNote")}${free ? "" : ` ${inLink(s("freeAction"), "j4-f1")}`}` });
   /** The chat section and the effort row, as Detailed settings holds them (chat/chat-section.tsx, detail/effort-row.tsx). */
   function handFields({ api = "chat_completions", provider = "Custom", openclaw = false, popup = false } = {}) {
@@ -488,12 +502,12 @@ body {
     return chat + effort;
   }
   /** A link row under Next: the row's text is the link. */
-  const linkRow = (k, go = "") => `<div class="yui-row">${inLink(s(k), go, "yui-start__row-link")}</div>`;
+  const linkRow = (k, go = "", attrs = "") => `<div class="yui-row">${inLink(s(k), go, "yui-start__row-link", attrs)}</div>`;
   /** The Connection page, on its state: not connected (the agent rows, No agent yet?, Set it by hand), or connected to an agent or to Google Gemini. */
-  function connection({ picked = "", copied = false, checking = false, fail = "", enter = false, free = false, hand = false, popup = false, on = "" } = {}) {
+  function connection({ picked = "", copied = false, checking = false, fail = "", enter = false, free = false, hand = false, handEnter = false, popup = false, on = "" } = {}) {
     if (on) {
-      const connection = on === "gem" ? row("Google Gemini", s("keySub"), linkBtn(s("changeKey"))) : row(AGENT_NAME[on], s(on === "hm" ? "hmFilled" : "ocFilled"), linkBtn(s("change"), `data-go="${on === "hm" ? "j2-f3" : "j1-f3"}"`));
-      const next = sec(s("nextTitle"), `<div class="yui-group">${linkRow("giveVoice", "j3-f1")}${linkRow("learnControls")}${on === "gem" ? row(s("runAgent"), "", linkBtn(s("connectIt"), 'data-go="j1-f2"')) : ""}</div>`);
+      const connection = on === "gem" ? row("Google Gemini", s("keySub"), linkBtn(s("change"))) : row(AGENT_NAME[on], s(on === "hm" ? "hmFilled" : "ocFilled"), linkBtn(s("change"), `data-go="${on === "hm" ? "j2-f3" : "j1-f3"}"`));
+      const next = sec(s("nextTitle"), `<div class="yui-group">${linkRow("giveVoice", "j3-f1")}${linkRow("learnControls", "", 'data-guide="controls"')}${on === "gem" ? row(s("runAgent"), "", linkBtn(s("connectIt"), 'data-go="j1-f2"')) : ""}</div>`);
       return `<div class="yui-start__key-stack"><p class="yui-start__done mock-result" role="status">${DONE}<span class="yui-start__done-text">${s("done")}</span></p><div class="yui-group">${connection}</div></div>${next}${byHand(handFields({ api: on === "hm" ? "push" : "chat_completions" }))}`;
     }
     const rows = row(s("whichAgent"), "", segment(AGENTS.map(([name, , go]) => [name, go]), s("whichAgent"), AGENT_NAME[picked]))
@@ -501,11 +515,11 @@ body {
       + (picked === "hm" && copied && fail !== "d" ? waitRow(fail === "c") : "")
       + (picked === "hm" && fail === "d" ? `<div class="yui-row">${errLine([s("hmRefused")], { btn: s("copyPrompt"), btnAttrs: 'data-copy-prompt="hm"' })}</div>` : "")
       + (picked === "oc" ? tokenRow({ checking, fail, enter }) : "");
-    return `<div class="yui-sec"><p class="yui-sec__note">${s("intro")}</p><div class="yui-group">${rows}</div></div>${noAgent(free)}${byHand(handFields({ api: popup ? "responses" : "chat_completions", provider: popup ? "OpenClaw" : "Custom", openclaw: popup, popup }), hand, hand)}`;
+    return `<div class="yui-sec"><p class="yui-sec__note">${s("intro")}</p><div class="yui-group">${rows}</div></div>${noAgent(free)}${byHand(handFields({ api: popup ? "responses" : "chat_completions", provider: popup ? "OpenClaw" : "Custom", openclaw: popup, popup }), hand, handEnter)}`;
   }
 
   // ── Voice: her voice, end to end. ──
-  const voiceForm = ({ busy = false, enter = false } = {}) => `<div class="yui-start__voice-form"><div class="yui-group">${row(s("voiceMakeLabel"), s("voiceMakeSub"), keyLink(s("voiceMakeLink"), FISH_KEY_URL, "yui-start__voice-link"))}${pasteRow({ id: "yui-start-voice-key", label: s("voicePasteLabel"), ph: s("pastePh"), value: busy ? "fish-0000000000000000000000000000000000000000000000000000000000" : "", busy, action: s("voiceOn"), rowCls: "yui-start__voice-paste", actionCls: "yui-start__voice-turn", checkingCls: "yui-start__voice-checking", checking: s("voiceChecking"), errCls: "yui-start__voice-err", go: "j3-f2", enter })}</div></div>`;
+  const voiceForm = ({ busy = false, enter = false } = {}) => `<div class="yui-start__voice-form"><div class="yui-group">${row(s("voiceMakeLabel"), s("voiceMakeSub"), keyLink(s("voiceMakeLink"), FISH_KEY_URL, "yui-start__key-link"))}${pasteRow({ id: "yui-start-voice-key", label: s("voicePasteLabel"), ph: s("pastePh"), value: busy ? "fish-0000000000000000000000000000000000000000000000000000000000" : "", busy, action: s("voiceOn"), rowCls: "yui-start__voice-paste", actionCls: "yui-start__voice-turn", checkingCls: "yui-start__voice-checking", checking: s("voiceChecking"), errCls: "yui-start__voice-err", go: "j3-f2", enter })}</div></div>`;
   /** The TTS section, as Detailed settings holds it (detail/tts-section.tsx). */
   const ttsFields = () => `<section class="yui-sec yui-endpoints yui-svc" data-svc="tts"><div class="yui-sec__head"><h2 class="yui-sec__title">${s("svcTts")}</h2><span class="yui-endpoints__hint">${s("compat")}</span></div><div class="yui-group"><div class="yui-row"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-svc-tts-provider">${s("ttsProvider")}</label></div>${select("Irodori", "yui-tts-provider")}</div>${epRow("tts_base_url", s("ttsUrl"), { url: true })}${epRow("tts_model", s("ttsModel"), { ph: "irodori-tts" })}${keyRow("ttskey", s("ttsKey"), s("keyDefaultSub"))}${statusLine()}${resetRow("tts", s("resetTts"))}</div></section>`;
   /** The Voice server section: not set, being checked, or set; and Set it by hand under it. */
@@ -513,7 +527,8 @@ body {
     const head = `<div class="yui-sec__head"><h2 class="yui-sec__title">${s("voiceServer")}</h2></div>`;
     const body = state !== "set" ? `<p class="yui-sec__note">${s("voiceServerNote")}</p>${voiceForm({ busy: state === "checking" })}`
       // The row and its line stack as the done line and the key rows do on Connection. A refused key swaps the result line for the error, as a rejected key does there.
-      : `<div class="yui-start__key-stack"><div class="yui-group">${row("Fish Audio", "", linkBtn(s("change"), 'data-go="j3-f1"'))}</div>${refused ? errLine([s("voiceRefused")], { link: s("reopen"), url: FISH_KEY_URL }) : `<p class="yui-start__voice-is-on mock-result" role="status">${s("voiceIsOn", { name: DEFAULT_VOICE })}</p>`}${brain ? "" : `<p class="yui-sec__note mock-result">${s("waitBrain")} ${inLink(s("conn"), "j1-f2")}</p>`}</div>`;
+      // A set server that later refuses the key shows today's TTS server line under its row, as the TTS section does.
+      : `<div class="yui-start__key-stack"><div class="yui-group">${row("Fish Audio", "", linkBtn(s("change"), 'data-go="j3-f1"'))}${refused ? statusLine({ dot: "is-failed", text: s("serverRefused") }) : ""}</div>${refused ? "" : `<p class="yui-start__voice-is-on mock-result" role="status">${s("voiceIsOn", { name: DEFAULT_VOICE })}</p>`}${brain ? "" : `<p class="yui-sec__note mock-result">${s("waitBrain")} ${inLink(s("conn"), "j1-f2")}</p>`}</div>`;
     // Set it by hand is one of this section's next steps, so it sits inside it, a step under the rows, as More phrases does.
     return `<div class="yui-sec">${head}${body}${byHand(ttsFields(), hand, hand)}</div>`;
   }
@@ -591,28 +606,29 @@ body {
   add(1, "j1-f2", "2", { win: "settings", title: "Not connected", sees: "One sentence. The Which agent? row offers OpenClaw and Hermes Agent, none picked. Below the group, No agent yet? with its one line and a link, then Set it by hand.", does: "Picks OpenClaw.", next: "Rows 2 and 3 fade in with a 6 px rise.", owner: () => "<b>Scope line.</b> The page now opens with “Applies to Yui only” like every page: today it hides only while Quick start shows, and nothing hides it any more.<ul><li><b>Agent group.</b> It has no section title. The sentence is its note.</li></ul>", build: settings("conn", connection()) });
   add(1, "j1-f3", "3", { win: "settings", title: "OpenClaw picked", sees: "Row 2, Let your agent set up its side: one line, Copy prompt, and Read the steps. Row 3, Paste the gateway token: the command that prints it, the field, Connect. The two rows enter together.", does: "Chooses Copy prompt.", next: "The pill says it is copied, and the line says to paste it to the agent.", build: settings("conn", connection({ picked: "oc", enter: true })) });
   add(1, "j1-f3b", "3b", { win: "settings", title: "Prompt copied", sees: `The pill reads Copied and the line under the title changes. The copied prompt: “${s("ocPrompt")}”`, does: "Pastes it to the agent.", next: "The agent's chat, outside YUI.", owner: () => "The skill URL names the app's own version tag.", build: settings("conn", connection({ picked: "oc", copied: true })) });
-  add(1, "j1-f4", "4", { win: "chat", title: "The user's agent", sees: "A neutral agent chat; YUI draws none of this.", does: "Answers the agent.", next: "Back in YUI, the gateway token.", build: () => ({}) });
-  add(1, "j1-f5", "5", { win: "settings", title: "Checking the token", sees: "Row 3 holds the pasted token, locked, with the checking line and its pulsing dot.", does: "Waits.", next: "The done line fades in.", build: settings("conn", connection({ picked: "oc", copied: true, checking: true })) });
-  add(1, "j1-f6", "6", { win: "settings", title: "Connected", sees: "The done line. One row, OpenClaw over openclaw/main at 127.0.0.1:18789, with Change. A Next group: Give her a voice, Learn the controls. Set it by hand stays at the end. She greets, and proactive speech stays on.", does: "Reads, or follows a link.", next: "End.", owner: () => "<b>Learn the controls</b> is drawn as asking her for the controls guide, as Ask does on General. Say if it should open General instead.", build: settings("conn", connection({ on: "oc" }), { ...CONNECTED_OC, bubble: GREETING }) });
+  add(1, "j1-f4", "4", { win: "chat", title: "The user's agent", sees: "A neutral agent chat; YUI draws none of this.", does: "Answers the agent.", next: "Back in YUI, the gateway token.", build: () => ({ bubbles: [["user", "chatPrompt"], ["agent", "chatProgress"], ["agent", "handback"]] }) });
+  add(1, "j1-f5", "5", { win: "settings", title: "Checking the token", sees: `Row 3 holds the pasted token, locked, with the checking line and its pulsing dot: “${s("tokenChecking")}”`, does: "Waits.", next: "The done line fades in.", build: settings("conn", connection({ picked: "oc", copied: true, checking: true })) });
+  add(1, "j1-f6", "6", { win: "settings", title: "Connected", sees: `The done line. One row, OpenClaw over openclaw/main at 127.0.0.1:18789, with Change. A Next group: Give her a voice opens the Voice page; Learn the controls asks her for the controls guide exactly as the ${s("helpAsk")} button of General's Help section does, sending “${s("helpControlsRequest")}”. Set it by hand stays at the end. She greets, and proactive speech stays on.`, does: "Reads, or follows a link.", next: "End.", owner: () => "<b>Open point: Replay.</b> Today the First conversation row with Replay lives only in Quick start's Help, and General's Help has the two guide rows alone. With Help gone from Connection, Replay has no place. Recommended: General's Help takes the First conversation row under its guide rows.", build: settings("conn", connection({ on: "oc" }), { ...CONNECTED_OC, bubble: GREETING }) });
 
   // Journey 2: first run with Hermes Agent.
   add(2, "j2-f3", "3", { win: "settings", title: "Hermes Agent picked", sees: "Row 2 enters: Let your agent set up its side, with Copy prompt and Read the steps. There is no row 3. YUI makes the key and puts it in the prompt.", does: "Chooses Copy prompt.", next: "The waiting line.", build: settings("conn", connection({ picked: "hm", enter: true })) });
-  add(2, "j2-f4", "4", { win: "settings", title: "Waiting for Hermes", sees: `The pill reads Copied. Under row 2, the waiting line with its pulsing dot: “${s("waiting")}” The copied prompt: “${s("hmPrompt")}”`, does: "Pastes the prompt to Hermes and answers it.", next: "The done line, when the socket accepts.", build: settings("conn", connection({ picked: "hm", copied: true })) });
+  add(2, "j2-f4", "4", { win: "settings", title: "Waiting for Hermes", sees: `The pill reads Copied. Under row 2, the waiting line with its pulsing dot: “${s("waiting")}” The copied prompt: “${s("hmPrompt")}”`, does: "Pastes the prompt to Hermes.", next: "The Hermes chat, outside YUI.", build: settings("conn", connection({ picked: "hm", copied: true })) });
+  add(2, "j2-f4b", "4b", { win: "chat", title: "The Hermes chat", sees: `The same neutral agent chat; YUI draws none of this. The pasted prompt, then the agent: “${s("hmInstalled")}” It cannot restart the gateway it runs in, so it hands that back: “${s("hmHandback")}” The user's own reply: “${s("hmRestart")}”`, does: "Sends /restart.", next: "Back in YUI, the done line when the socket accepts. The waiting line of frame 4 stays as it is until then.", build: () => ({ bubbles: [["user", "hmChatPrompt"], ["agent", "hmInstalled"], ["agent", "hmHandback"], ["user", "hmRestart"]] }) });
   add(2, "j2-f5", "5", { win: "settings", title: "Connected to Hermes", sees: "The done line. One row, Hermes Agent over 127.0.0.1:8646, with Change. The Next group. She greets.", does: "Reads.", next: "End.", build: settings("conn", connection({ on: "hm" }), { ...CONNECTED_HM, bubble: GREETING }) });
 
   // Journey 3: her voice, at any time.
   add(3, "j3-f1", "1", { win: "settings", title: "Voice server not set", sees: "The Voice page while her brain is not connected. At the top, Voice server: one line, then Make a Fish Audio key, Paste the key with Turn on voice, and Set it by hand. Today's Voice page follows.", does: "Makes a key, pastes it, chooses Turn on voice.", next: "The checking line.", owner: () => "<b>Order is free.</b> The page reads the same whether or not her brain is connected. Only the set state mentions it.", build: settings("voice", voicePage({ state: "unset", brain: false })) });
   add(3, "j3-f2", "2", { win: "settings", title: "Checking the key", sees: "The key is pasted and locked. Today's checking line pulses under the field.", does: "Waits.", next: "The result line fades in.", build: settings("voice", voicePage({ state: "checking", brain: false })) });
   add(3, "j3-f3", "3", { win: "settings", title: "Voice on, brain not connected", sees: "A row, Fish Audio, with Change. The result line, Voice is on. The default voice is Shinobu. Then one more line, She will speak once her brain is connected., with a Connection link.", does: "Follows Connection, or stays.", next: "She speaks once her brain is connected.", build: settings("voice", voicePage({ state: "set", brain: false })) });
-  add(3, "j3-f4", "4", { win: "settings", title: "Voice on, brain connected", sees: "The same section without the brain line. She says the card's greeting aloud.", does: "Listens.", next: "End.", owner: () => "<b>Set state, later.</b> Today's other line for a server set earlier says “You can change the voice in the Voice tab”, which is wrong on this page. The set state needs one line that still holds after the page is reopened.", build: settings("voice", voicePage({ state: "set", brain: true }), { ...CONNECTED_OC, bubble: GREETING }) });
+  add(3, "j3-f4", "4", { win: "settings", title: "Voice on, brain connected", sees: "The same section without the brain line. She says the card's greeting aloud.", does: "Listens.", next: "End.", owner: () => `<b>Open point: the set state, later.</b> The result line holds only right after Turn on voice, and today's line for a server set earlier says “You can change the voice in the Voice tab”, which is wrong on this page. Recommended: under the Fish Audio row, today's TTS server line, “${s("serverConnected", { host: "api.fish.audio" })}”, which holds whenever the page is opened and is the line fail g turns red.`, build: settings("voice", voicePage({ state: "set", brain: true }), { ...CONNECTED_OC, bubble: GREETING }) });
 
   // Journey 4: no agent yet.
-  add(4, "j4-f1", "1", { win: "settings", title: "Start with a free key", sees: "Today's free-key steps fade in under the No agent yet? line, unchanged: Start for free, then Connect a key. The link is gone, and the agent rows stay above.", does: "Makes a key and connects.", next: "Today's connected state.", owner: () => "<b>Three titles.</b> Today's steps keep their two section titles, so No agent yet?, Start for free and Connect a key stack at one weight. Say if the two should lose their titles here, or sit indented.", build: settings("conn", connection({ free: true })) });
-  add(4, "j4-f2", "2", { win: "settings", title: "Connected on Google Gemini", sees: "The done line. One row, Google Gemini, with Change key. The Next group has a third row, Run an agent? with Connect it. She greets.", does: "Can connect an agent.", next: "The agent rows.", owner: () => "<b>Gemini row.</b> The free-key path is unchanged, so the row keeps today's Change key and its line. Only the label names Google Gemini.", build: settings("conn", connection({ on: "gem" }), { bubble: GREETING }) });
+  add(4, "j4-f1", "1", { win: "settings", title: "Start with a free key", sees: "Today's free-key steps fade in under the No agent yet? line, unchanged, with their own two section titles: Start for free, then Connect a key. The link is gone, and the agent rows stay above.", does: "Makes a key and connects.", next: "The connected state on Google Gemini.", build: settings("conn", connection({ free: true })) });
+  add(4, "j4-f2", "2", { win: "settings", title: "Connected on Google Gemini", sees: "The done line. One row, Google Gemini over today's Key row line, with Change, which opens today's key field in place as Change key does now. The Next group has a third row, Run an agent? with Connect it, which returns to the agent rows. She greets.", does: "Can connect an agent.", next: "The agent rows.", build: settings("conn", connection({ on: "gem" }), { bubble: GREETING }) });
 
   // Journey 5: by hand.
   const HAND = ".yui-start__hand";
-  add(5, "j5-f1", "1", { win: "settings", title: "By hand: the Provider list", sees: "Set it by hand is open: the Chat section and Reasoning effort, as Detailed settings held them. The Provider list is open with OpenClaw picked, after Hermes Agent and before Custom.", does: "Picks OpenClaw.", next: "It fills Responses, the address and openclaw/main.", owner: () => "<b>Provider list.</b> Today's order is the providers, then Custom. OpenClaw joins them as a provider. The picked item sits over the trigger, so the list covers the rows above it.", build: settings("conn", connection({ hand: true, popup: true }), { api: "responses", scroll: HAND, popup: "OpenClaw" }) });
+  add(5, "j5-f1", "1", { win: "settings", title: "By hand: the Provider list", sees: "Set it by hand is open: the Chat section and Reasoning effort, as Detailed settings held them. The Provider list is open with OpenClaw picked, after Hermes Agent and before Custom.", does: "Picks OpenClaw.", next: "It fills Responses, the address and openclaw/main.", owner: () => "<b>Provider list.</b> Today's order is the providers, then Custom. OpenClaw joins them as a provider. The picked item sits over the trigger, so the list covers the rows above it.", build: settings("conn", connection({ hand: true, handEnter: true, popup: true }), { api: "responses", scroll: HAND, popup: "OpenClaw" }) });
   add(5, "j5-f1b", "1b", { win: "settings", title: "By hand: OpenClaw filled", sees: "Type reads Responses. The address is http://127.0.0.1:18789/v1 and the model is openclaw/main. The Chat API key row, Reset Chat and Reasoning effort follow. No TTS or STT section is left on this page.", does: "Changes a field, or resets.", next: "The model list read.", build: settings("conn", connection({ hand: true, popup: true }), { api: "responses", scroll: HAND }) });
   add(5, "j5-f2", "2", { win: "settings", title: "By hand on Voice", sees: "Set it by hand under Voice server is open: today's TTS section, with Provider, the address, the model, the key and Reset TTS.", does: "Fills in a server.", next: "The server line.", build: settings("voice", voicePage({ state: "unset", hand: true })) });
   add(5, "j5-f3", "3", { win: "settings", title: "Listening", sees: "The STT section sits directly above the STT key row: Type, the address, the model, the language, Reset STT. Its own scope line says it applies to this character only.", does: "Fills in a server.", next: "The server line.", owner: () => "<b>Open point: scope.</b> These fields are stored per character, but the page sits under Every character and its line says Applies to every character. The section carries its own line for now.<ul><li><b>Voice input row.</b> It takes its own group, so the section sits directly above the key row.</li></ul>", build: settings("listening", listeningPage()) });
@@ -622,9 +638,9 @@ body {
   add(1, "fail-b", "fail b", { fail: true, win: "settings", title: "Another failed check", sees: "The 404 error, then Give this error to the agent that ran the setup. with Copy error. The skill's table maps a 404, a 400, a 500 and a 408 after about 88 seconds to their steps.", does: "Gives the error to the agent.", next: "The agent checks its side.", build: settings("conn", connection({ picked: "oc", copied: true, fail: "b" })) });
   add(2, "fail-c", "fail c", { fail: true, win: "settings", title: "Still waiting", sees: "After a minute the waiting line keeps pulsing and adds what to check: the gateway was restarted, the plugin is enabled. Copy for your agent sits beside it.", does: "Gives the check to the agent.", next: "Keeps waiting.", build: settings("conn", connection({ picked: "hm", copied: true, fail: "c" })) });
   add(2, "fail-d", "fail d", { fail: true, win: "settings", title: "Hermes has another key", sees: "The plugin refused the key: Hermes has a different key. The line offers Copy prompt again.", does: "Copies the prompt to the agent.", next: "The agent checks the key.", build: settings("conn", connection({ picked: "hm", copied: true, fail: "d" })) });
-  add(1, "fail-e", "fail e", { fail: true, win: "settings", title: "No expressions", sees: "She replies in text, so nothing on this page is wrong yet. The skill's last check catches it before the user reaches YUI, and its symptom table names the cause: Tool Search, Code Mode, a tool allowlist, or the Codex runtime, which does not receive YUI's tools.", does: "Follows the skill.", next: "The agent fixes its side.", build: settings("conn", connection({ on: "oc" }), { ...CONNECTED_OC, bubble: GREETING }) });
+  add(1, "fail-e", "fail e", { fail: true, win: "settings", title: "No expressions", sees: "She replies in text, so nothing on this page is wrong yet. The skill's last check catches it before the user reaches YUI, and its symptom table names the cause: Tool Search, Code Mode, a tool allowlist, or a runtime that does not hand over YUI's tools (Codex or a CLI backend).", does: "Follows the skill.", next: "The agent fixes its side.", build: settings("conn", connection({ on: "oc" }), { ...CONNECTED_OC, bubble: GREETING }) });
   add(1, "fail-f", "fail f", { fail: true, win: "settings", title: "No agent with a shell", sees: "Read the steps, focused, opens the skill as a readable page, for someone who has no agent with a shell.", does: "Reads the steps.", next: "Sets up the agent's side by hand.", build: settings("conn", connection({ picked: "oc", fail: "f" })) });
-  add(3, "fail-g", "fail g", { fail: true, win: "settings", title: "Voice key refused", sees: "In the Voice server section, today's line: Fish Audio did not accept this key. Paste the key you copied again. Change and Set it by hand stay as the next steps.", does: "Changes the key, or sets the server by hand.", next: "Voice is on.", build: settings("voice", voicePage({ state: "set", brain: true, refused: true }), CONNECTED_OC) });
+  add(3, "fail-g", "fail g", { fail: true, win: "settings", title: "Voice key refused", sees: `In the Voice server section, under the Fish Audio row, today's TTS server line with its red dot: “${s("serverRefused")}”, with no action, as today. A server that cannot be reached shows today's other line in its place, “${s("serverUnreachable", { host: "api.fish.audio" })}” with ${s("reconnect")}. Change and Set it by hand are the next steps.`, does: "Changes the key, or sets the server by hand.", next: "Voice is on.", build: settings("voice", voicePage({ state: "set", brain: true, refused: true }), CONNECTED_OC) });
 
   // ── Player state. ──
   const JOURNEYS = [[1, "1 OpenClaw"], [2, "2 Hermes Agent"], [3, "3 Voice"], [4, "4 Free key"], [5, "5 By hand"]];
@@ -636,6 +652,8 @@ body {
     const [id, ...rest] = location.hash.replace(/^#/, "").split("&");
     const f = byId(id);
     S.id = f ? f.id : "j1-f1";
+    // A link names only what differs from the defaults, so a hash without a theme or size means the defaults.
+    S.theme = "dawn"; S.size = "default";
     for (const kv of rest) { const [k, v] = kv.split("="); if ((k === "theme" || k === "size") && v) S[k] = v; }
   }
   function writeHash() {
@@ -660,7 +678,7 @@ body {
       w = 702; h = 530;
       scaler.innerHTML = `<div class="mock-win"><div class="mock-tbar"><i></i><i></i><i></i></div></div>`;
       scaler.firstChild.append(iframe);
-      iframe.srcdoc = `${docHead(["../../src/ui/tokens.css"], S.theme)}<body><div class="mock-chat"><p>${s("chatPrompt")}</p><p>${s("chatProgress")}</p><p>${s("handback")}</p></div></body></html>`;
+      iframe.srcdoc = `${docHead(["../../src/ui/tokens.css"], S.theme)}<body><div class="mock-chat">${frame.build().bubbles.map(([who, k]) => `<p${who === "user" ? ' class="is-user"' : ""}>${s(k)}</p>`).join("")}</div></body></html>`;
     } else {
       built = settingsDoc(frame, S.theme, S.size);
       w = built.g.w + 2; h = built.g.h + 30;
