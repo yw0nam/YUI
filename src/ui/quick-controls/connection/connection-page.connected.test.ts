@@ -154,6 +154,34 @@ describe("createConnectionPage — connected", () => {
     expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["OpenClaw"]);
   });
 
+  it.each<[string, (s: ReturnType<typeof setup>) => void]>([
+    ["entering the page again", (s) => s.entered()],
+    ["the panel's close", (s) => act(() => s.page.close())],
+    ["Change pressed again", (s) => s.click("Change")],
+  ])("after an agent's Change, %s closes row 1", (_, close) => {
+    const s = setup({ url: OC_URL, api: "responses", key: "tok-1" });
+    s.click("Change");
+    expect(s.shown(".yui-start__choice")).toHaveLength(1);
+
+    close(s);
+
+    expect(s.shown(".yui-start__choice")).toEqual([]);
+    s.click("Change");
+    expect(s.text('.yui-start__choice [role="radio"][aria-checked="true"]')).toEqual(["OpenClaw"]);
+  });
+
+  it("Change on a server set by hand opens Set it by hand", () => {
+    const s = setup({ url: "http://localhost:11434/v1", model: "llama3" });
+    act(() => {
+      s.hand().open = false;
+    });
+
+    s.click("Change");
+
+    expect(s.hand().open).toBe(true);
+    expect(s.shown(".yui-start__choice")).toEqual([]);
+  });
+
   it("Change on a ready socket agent shows its prompt row and no waiting line", () => {
     const s = setup({ url: HM_URL, api: "push", key: "k-1" });
 

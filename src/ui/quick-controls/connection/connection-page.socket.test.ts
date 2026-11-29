@@ -332,14 +332,31 @@ describe("createConnectionPage — the socket path", () => {
     ]);
   });
 
-  it("Copy prompt that changes nothing on a ready socket connects at once", async () => {
+  it("Copy prompt that changes nothing on a ready socket copies the prompt, closes row 1 and connects nothing", async () => {
     const s = build({ url: HM_URL, api: "push", key: "k-1", initial: ready(HM_URL) });
     s.click("Change");
 
     await s.copyPrompt();
 
     expect(s.chatKeySettings.get().apiKey).toBe("k-1");
-    expect(s.onConnected).toHaveBeenCalledOnce();
-    expect(s.text(".yui-start__done")).toEqual(["Connected. You can start talking now."]);
+    expect(s.clip.writes).toEqual([expect.stringContaining("this key: k-1.")]);
+    expect(s.onConnected).not.toHaveBeenCalled();
+    expect(s.text(".yui-start__done")).toEqual([]);
+    expect(s.shown(".yui-start__choice")).toEqual([]);
+    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["Hermes Agent"]);
+  });
+
+  it("push with no address draws no waiting line, and Copy prompt writes the preset's address with a key", async () => {
+    const s = build({ api: "push" });
+    s.pick("Hermes Agent");
+
+    expect(s.shown(".yui-start__wait")).toEqual([]);
+    await s.copyPrompt();
+
+    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
+    expect(s.clip.writes).toEqual([
+      expect.stringContaining(`Use port 8646 and this key: ${s.chatKeySettings.get().apiKey}.`),
+    ]);
+    expect(s.text(".yui-start__wait")).toEqual([WAITING]);
   });
 });
