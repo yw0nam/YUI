@@ -190,7 +190,7 @@ interface TtsProviderPreset {
   url: string;
   model: string;
 }
-/** The TTS provider preset Quick start's voice step turns on. */
+/** The TTS provider preset the Voice page's voice step turns on. */
 export const FISH_PRESET = {
   id: "fish",
   name: "Fish Audio",

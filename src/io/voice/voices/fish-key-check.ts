@@ -1,4 +1,4 @@
-/** Whether Fish Audio accepts a TTS key — Quick start's voice step asks before it writes anything. */
+/** Whether Fish Audio accepts a TTS key — the Voice page's voice step asks before it writes anything. */
 
 import { createDeadlineSignal, untilAborted } from "../deadline";
 import { VOICES_REQUEST_TIMEOUT_MS } from "./tts-voices";

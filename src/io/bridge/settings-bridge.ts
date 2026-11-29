@@ -632,7 +632,7 @@ export const channels = {
   },
   /** Quick start confirmed its key; this preset's pet window greets. */
   FirstConversationConnected: { name: "yui://first-conversation-connected", scope: "preset" },
-  /** Quick start asked to replay the first conversation; this preset's pet window replays it. */
+  /** General's First conversation row asked for a replay; this preset's pet window replays the first conversation. */
   FirstConversationReplay: { name: "yui://first-conversation-replay", scope: "preset" },
   /** A window with no socket of its own asking the owner to open the socket now. */
   PushReconnect: { name: "yui://push-reconnect", scope: "preset" },
