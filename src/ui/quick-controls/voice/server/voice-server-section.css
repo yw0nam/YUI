@@ -1,4 +1,4 @@
-/* The set server's row with its server line, then the voice-is-on and wait lines. */
+/* The set server's stack (its row, the server line or the voice-is-on line, and the wait line) and the voice-is-on line's look. */
 .yui-voice-server__set {
   display: flex;
   flex-direction: column;
