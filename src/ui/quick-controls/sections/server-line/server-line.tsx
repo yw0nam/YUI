@@ -28,8 +28,11 @@ export function ServerLine(props: {
   /** The panel's open state; notifications read nothing while it is closed. */
   isOpen: () => boolean;
   run: ServerLineRun;
+  /** The refused state's action in place of the recheck, where the line has one. */
+  refusedAction?: { label: string; run: () => void };
 }) {
   const [view, setView] = useState<StatusView | null>(null);
+  const [refused, setRefused] = useState(false);
   // The line keeps the getters and subscriptions it mounted with.
   const [line] = useState(() => {
     const { check, host, watch, subscribe, subscribeKey, isOpen } = props;
@@ -43,9 +46,11 @@ export function ServerLine(props: {
         setView(null);
         return;
       }
+      setRefused(false);
       setView(serverLineView("checking", name));
       const result = await check();
       if (mine !== seq) return;
+      setRefused(result?.kind === "refused");
       setView(result === null ? null : serverLineView(result, name));
     }
     return {
@@ -66,7 +71,7 @@ export function ServerLine(props: {
       },
     };
   });
-  const { run } = props;
+  const { run, refusedAction } = props;
 
   useLayoutEffect(() => {
     run.current = () => void line.run();
@@ -77,5 +82,11 @@ export function ServerLine(props: {
 
   useEffect(() => line.bind(), [line]);
 
-  return <StatusLine view={view} onAction={() => void line.run()} />;
+  const swapped = refused && refusedAction && view;
+  return (
+    <StatusLine
+      view={swapped ? { ...view, action: refusedAction.label } : view}
+      onAction={() => (swapped ? refusedAction.run() : void line.run())}
+    />
+  );
 }
