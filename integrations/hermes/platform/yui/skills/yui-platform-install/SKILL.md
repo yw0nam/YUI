@@ -154,13 +154,15 @@ Finish steps 0 to 2, then tell the user: "Send `/restart` in this chat. Hermes r
 idle. Or run `hermes -p <profile> gateway restart` in a terminal." Wait until the user says the
 restart is done, then run the check below.
 
-Check: after the gateway starts again, run this command. Expected output: `listening`.
+Check: after the gateway starts again, run this command.
 
 ```bash
 python3 -c "import socket;s=socket.socket();s.settimeout(2);print('listening' if s.connect_ex(('127.0.0.1',<port>))==0 else 'not listening');s.close()"
 ```
 
-If it prints `not listening` after a minute, the restart did not happen. Check the symptom table.
+`not listening` after a minute means the restart did not happen: check the symptom table. `listening`
+alone proves nothing, because another program can hold the port (an ssh tunnel to another computer's
+gateway did, on the machine this skill was tested on). Step 4's log line is the proof.
 
 ## 4. Read the gateway log
 
