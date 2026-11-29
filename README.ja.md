@@ -195,7 +195,7 @@ necocoya氏のクリップは、アンテナショップねここや氏の`Emote
 
 同梱している既定のVRMモデル(`resources/vrms/AvatarSample_A.vrm`)は **AvatarSample_A** です。ピクシブ株式会社の[AvatarSample利用条件](https://vroid.pixiv.help/hc/ja/articles/4402394424089)のもとで配布されています。CC0ではありません。クレジット表記は不要です。表記の全文は[`resources/vrms/AvatarSample_A.PROVENANCE.md`](resources/vrms/AvatarSample_A.PROVENANCE.md)をご覧ください。
 
-`public/vad/` にある音声区間検出(VAD)のファイルは、[@ricky0123/vad-web](https://github.com/ricky0123/vad)(ISCライセンス)と、[Silero VAD](https://github.com/snakers4/silero-vad)のモデル(MITライセンス)のものです。著作権表示とライセンス本文は[`public/vad/LICENSE-VAD.txt`](public/vad/LICENSE-VAD.txt)にあります。
+`public/vad/` にある音声区間検出(VAD)のファイルは、[@ricky0123/vad-web](https://github.com/ricky0123/vad)(ISCライセンス)、[Silero VAD](https://github.com/snakers4/silero-vad)のモデル(MITライセンス)、[ONNX Runtime Web](https://www.npmjs.com/package/onnxruntime-web)(MITライセンス)のものです。著作権表示とライセンス本文は[`public/vad/LICENSE-VAD.txt`](public/vad/LICENSE-VAD.txt)にあります。
 
 </details>
 
