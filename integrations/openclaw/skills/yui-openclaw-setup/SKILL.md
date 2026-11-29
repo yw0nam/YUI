@@ -104,7 +104,7 @@ Find the runtime in this order: the `agentRuntime.id` of the entry for that exac
 
 Three outcomes:
 
-- `codex`, or a CLI backend such as `claude-cli`, is named: tell the user now that the app's tools do not reach the model, so the character replies but never changes expression. Measured once on `codex` with `openai/gpt-6-luna`. The Claude CLI backend was not run, and whether it hands the app's tools to the model is unverified.
+- `codex`, or a CLI backend such as `claude-cli`, is named: tell the user now that the app's tools do not reach the model, so the character replies but never changes expression. Measured once on `codex` with `openai/gpt-6-luna`. The Claude CLI backend was read in OpenClaw 2026.11.12's code and not run: its runner never reads the tools a client declares, and OpenClaw's docs say it does not inject tool calls into the CLI protocol (`gateway/cli-backends.md`).
 - `openclaw` is named: the built-in runtime. The app's tools reach the model.
 - Nothing is named: say so to the user. Step 9's final check is the proof.
 

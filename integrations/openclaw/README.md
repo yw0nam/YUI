@@ -18,7 +18,7 @@ Chat and `generate_express` cues, with the three settings the setup skill applie
 
 ## What does not work
 
-- **The Codex runtime.** A model on OpenClaw's Codex runtime (a ChatGPT or Codex subscription) does not receive the app's tools. The character replies but never changes expression. Measured once, with `gpt-6-luna`. The Claude CLI backend was not run; whether it hands the app's tools to the model is unverified.
+- **The Codex runtime.** A model on OpenClaw's Codex runtime (a ChatGPT or Codex subscription) does not receive the app's tools. The character replies but never changes expression. Measured once, with `gpt-6-luna`. The Claude CLI backend was read in code and not run: its runner never reads the tools a client declares, so the same is expected there.
 - **Agent-started speech.** Two routes exist. The cron webhook was measured: OpenClaw's cron webhook posts a body that YUI's `POST /signals` does not accept unchanged, so it needs a translation step. Or the agent posts the signal itself from its shell, as the `yui-wake-character` skill teaches.
 - Features that need the push protocol: backend-started turns, Ask cards, backend commands, delegations, push `reasoning` frames, and the desire system. OpenClaw has no channel that speaks the push frames.
 
