@@ -142,6 +142,7 @@ describe("DESIGN.md component cards", () => {
 
   it("opens each card with the first words of its Spec file", () => {
     for (const { heading, paragraph, spec } of cards) {
+      expect(paragraph.length, `${heading}: the card has no paragraph`).toBeGreaterThan(0);
       const body = readFileSync(spec, "utf8").split("\n").slice(1).join("\n").replace(/^\n+/, "");
       expect(
         body.startsWith(paragraph),
