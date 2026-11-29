@@ -75,7 +75,7 @@ openclaw config get tools
 
 The output is the `tools` object as JSON. A key that is not set prints `Config path is valid but unset:`.
 
-**Check:** the output has no `allow` list, or its `allow` list names all four tools above (`generate_express`, `rate_relation`, `address_character`, `yui_run`, `body_action`). A `deny` list that names any of them must drop those names. To fix a list, set it again with every name it needed plus the five above, for example:
+**Check:** the output has no `allow` list, or its `allow` list names all five tools above (`generate_express`, `rate_relation`, `address_character`, `yui_run`, `body_action`). A `deny` list that names any of them must drop those names. To fix a list, set it again with every name it needed plus the five above, for example:
 
 ```bash
 openclaw config set tools.allow '["generate_express","rate_relation","address_character","yui_run","body_action"]'
