@@ -10,6 +10,12 @@
 
 **Dev proxy (web dev only, not Tauri).** The browser dev build sends Responses-mode chat through the dev server's same-origin mount, which forwards to the configured chat base URL and removes the `Origin` header. The Hermes api-server serves a request without `Origin` and rejects an `Origin` that is not in `API_SERVER_CORS_ORIGINS`, so the dev server needs no entry there.
 
+## Setup
+
+The shortest path is the app's **Connection** page: pick **Hermes Agent** and choose **Copy prompt**, then give the prompt to a Hermes agent on the same computer. The prompt names the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) at the app's version, the port, and a key YUI made for this connection. The skill installs the plugin, enables it, and writes the platform config.
+
+The user pastes nothing into YUI. They restart the gateway: send `/restart` in the same chat, or run `hermes -p <profile> gateway restart` in a terminal. Then YUI connects by itself.
+
 ## Push mode
 
 Set `"chat_api": "push"` in `configs/endpoints.json`, or pick **Hermes Agent** in the settings panel's chat provider dropdown. The Hermes side of this mode is the platform plugin under `integrations/hermes/platform/yui/`, and `chat_base_url` is that plugin's WebSocket base: the client opens `<chat_base_url>/ws` and identifies itself with the key and a per-installation `chat_id`. The frames, the reconnect schedule and the size limits are in [docs/reference/push-transport.md](../../docs/reference/push-transport.md).

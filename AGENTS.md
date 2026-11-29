@@ -10,6 +10,8 @@ The client handles **firing**: it detects a candidate event, chooses which chara
 
 The backend is whichever agent the user selects. No code path, doc, or skill outside `integrations/<agent>/` assumes a specific backend agent's behavior, configuration, or install route; each addresses any agent that speaks the contract in `docs/reference/`. Agent-specific wiring lives under `integrations/<agent>/`. Plugin-discovery files whose names an outside ecosystem fixes (`SKILL.md` frontmatter) are packaging and carry no such assumption. `README.md` recommends backends by capability and names an agent with an adapter under `integrations/` as the worked example.
 
+The client holds one exception: agent-specific data lives only in the chat provider preset table (`src/ui/quick-controls/constants.ts`) and in the Tauri capability allowlist; code reads the table and branches on its fields, never on an agent's name.
+
 A feature lives in the shared consumer; a transport's wiring only turns that transport's frames or stream events into calls on it. A feature ships a producer for every transport whose wire carries its data, in the same PR. A feature only one transport has is limited to what that transport alone can deliver — for the push transport, delivery the client did not request.
 
 ## Development work

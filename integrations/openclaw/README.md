@@ -10,7 +10,9 @@ Chat Completions also works. The client then sends the transcript each turn.
 
 ## Setup
 
-Step-by-step setup and repair, by hand or by a coding agent: [skills/yui-openclaw-setup/SKILL.md](skills/yui-openclaw-setup/SKILL.md).
+The shortest path is the app's **Connection** page: pick **OpenClaw**, choose **Copy prompt**, and give the prompt to an agent with a shell on the gateway's computer. The prompt names the setup skill, [skills/yui-openclaw-setup/SKILL.md](skills/yui-openclaw-setup/SKILL.md), at the app's version, and the agent follows it on the agent's side.
+
+The user runs `openclaw gateway auth-token --show` in their own terminal and pastes the printed token into YUI. The agent never holds the token and never restarts the gateway: the skill's checks that need the token, and any restart, are the user's in their own terminal.
 
 ## What works
 

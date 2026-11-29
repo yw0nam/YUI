@@ -6,7 +6,7 @@ product
 
 ## Users
 
-Personal use first (currently the developer), with one wider promise: someone who can install a desktop app reaches a first conversation with the character without a terminal, a coding agent, or knowing a URL or model name. Past that first conversation, the product serves the developer's own use. The source is public under a noncommercial license.
+The first users are people who already run a personal agent (OpenClaw, Hermes Agent): they hand the setup to that agent and connect it as the character's brain. The second promise is wider: someone who can install a desktop app reaches a first conversation with the character without a terminal, a coding agent, or knowing a URL or model name. Past that first conversation, the product serves the developer's own use. The source is public under a noncommercial license.
 
 Usage context: in front of a computer all day. The YUI character **lives on the desktop** as a transparent, always-on-top overlay. The main experience is a presence in a corner of the workspace. Settings open in a separate utility window. She comes along into it.
 

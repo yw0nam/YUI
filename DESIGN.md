@@ -171,10 +171,10 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Text mute**: disabled text, hints, eyebrows, placeholders.
 - **Hairline**: the thin edge that holds a surface outline against the backdrop; the strong variant marks hover and dividers that need more weight.
 - **Amber**: the accent and the carrier of warmth, as a border, ring, caret, underline or dot. Used in *moments* only: active input border, speech onset caret, focus and hover, the message window's waiting glow (the input border while thinking, the bubble border while responding) and the close end of a relation glyph. The soft and faint variants carry focus rings and underlines.
-- **Amber ink**: the same hue deepened (Dawn) or lifted (Hearth) so amber holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the status pill's notice action, the speech action links.
+- **Amber ink**: the same hue deepened (Dawn) or lifted (Hearth) so amber holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the status pill's notice action, the speech action links and the settings panel's row action links (`.yui-help-btn`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
 - **Ink**: dark text for the count on the folded delegation chip's amber badge, in both themes. Body text on a floating surface stays Text.
 - **Danger**: undo, failure messaging, the failed-delegation dot and the hostile end of a relation glyph. Hue 35 keeps it clear of the amber accent; soft and faint variants match the accent pattern.
-- **Ok**: the status pill's tool-done check, the finished-delegation dot and Quick start's done line (`.yui-start__done`). Hue 150 keeps it clear of both Amber and Danger; the soft variant carries the connected ring in the settings panel.
+- **Ok**: the status pill's tool-done check, the finished-delegation dot, the Connection page's done line (`.yui-start__done`) and Copy prompt's Copied state. Hue 150 keeps it clear of both Amber and Danger; the soft variant carries the connected ring in the settings panel.
 
 ### Panel tokens
 
@@ -206,7 +206,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 
 **Display / Body / Label Font:** Pretendard JP Variable, bundled with the app as a single variable file (`public/fonts/PretendardJPVariable.woff2`) covering Korean, Japanese and Latin; weights 400/500/600 only.
 
-**Character:** one warm, slightly rounded humanist family carries everything. No separate mono, which would read tool-like. The one exception is the Threads window's terminal, which sets the code-span `ui-monospace` stack (`--yui-font-mono`) because shell output aligns by column, at 13px (the body size) by default. With focus in a terminal, Command (macOS) or Control with = or + and - change every terminal's size by 1px between 10px and 24px, 0 resets it, and the size is kept across restarts; there is no indicator. Crisp at small sizes (bubbles, labels), never cold or mechanical.
+**Character:** one warm, slightly rounded humanist family carries everything. No separate mono, which would read tool-like. There are two exceptions. A shell command the user copies into a terminal, the gateway token command row on the Connection page, is set in the code-span `ui-monospace` stack (`--yui-font-mono`) at the sub size. The other is the Threads window's terminal, which sets the code-span `ui-monospace` stack (`--yui-font-mono`) because shell output aligns by column, at 13px (the body size) by default. With focus in a terminal, Command (macOS) or Control with = or + and - change every terminal's size by 1px between 10px and 24px, 0 resets it, and the size is kept across restarts; there is no indicator. Crisp at small sizes (bubbles, labels), never cold or mechanical.
 
 ### Hierarchy
 - **Display** (weight ~600): rare moments only, such as a character name.
@@ -323,11 +323,11 @@ The Plugins page (`quick-controls/plugins/plugins-page.css`) is two sections, **
 - **Spec:** [`docs/agent-guide/design/plugins-page.md`](docs/agent-guide/design/plugins-page.md)
 - **Surface:** `src/ui/quick-controls/plugins`
 
-### Quick start
+### Connection page
 
-The Connection page (`connection/connection-page.css`) carries two views under one switch at its top: **Quick start** and **Detailed settings** as the two cells of the panel's neutral segment control, one checked cell holding the tab stop, a click, Space or Enter, or the arrow keys, Home and End choosing between them, exactly one view showing, and the choice lasting while the window is open.
+The Connection page opens on its state. Not connected, it shows one lead sentence over a choice row, Which agent?, set as the panel's neutral segment control with OpenClaw, Hermes Agent and No agent yet, none checked at first, and only the checked option's path opens under it. Connected, it shows the connection, then a Next group.
 
-- **Spec:** [`docs/agent-guide/design/quick-start.md`](docs/agent-guide/design/quick-start.md)
+- **Spec:** [`docs/agent-guide/design/connection-page.md`](docs/agent-guide/design/connection-page.md)
 - **Surface:** `src/ui/quick-controls/connection`
 
 ### Faces and the photo dialog
