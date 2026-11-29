@@ -7,7 +7,8 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { EndpointsConfig } from "../../../../contract";
-import { checkFishKey, type FishKeyCheck } from "../../../../io/voice/voices/fish-key-check";
+import type { ServerCheck } from "../../../../io/chat/models/server-check";
+import { checkFishKey } from "../../../../io/voice/voices/fish-key-check";
 import type { createSpeakerSelection } from "../../../../io/voice/voices/speaker-selection";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import type { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
@@ -61,19 +62,19 @@ export function VoiceStep(deps: VoiceStepDeps) {
   async function press(key: string): Promise<void> {
     const mySeq = ++seq.current;
     setChecking(true);
-    let result: FishKeyCheck;
+    let result: ServerCheck;
     try {
       const fetchImpl = await deps.getFetch();
       if (disposed.current || mySeq !== seq.current) return;
       result = await checkFishKey({ baseUrl: FISH_PRESET.url, key, fetch: fetchImpl });
     } catch {
-      result = "failed";
+      result = { kind: "unreachable" };
     }
     if (disposed.current || mySeq !== seq.current) return;
     flushSync(() => {
       setChecking(false);
-      if (result === "refused") paste.showError("start.voice_refused", true);
-      else if (result === "failed") paste.showError("start.voice_failed", false);
+      if (result.kind === "refused") paste.showError("start.voice_refused", true);
+      else if (result.kind !== "ok") paste.showError("start.voice_failed", false);
       else turnOn(key);
     });
   }
