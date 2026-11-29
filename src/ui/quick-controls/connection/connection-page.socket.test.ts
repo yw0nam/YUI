@@ -331,4 +331,15 @@ describe("createConnectionPage — the socket path", () => {
       expect.stringContaining("port 8646"),
     ]);
   });
+
+  it("Copy prompt that changes nothing on a ready socket connects at once", async () => {
+    const s = build({ url: HM_URL, api: "push", key: "k-1", initial: ready(HM_URL) });
+    s.click("Change");
+
+    await s.copyPrompt();
+
+    expect(s.chatKeySettings.get().apiKey).toBe("k-1");
+    expect(s.onConnected).toHaveBeenCalledOnce();
+    expect(s.text(".yui-start__done")).toEqual(["Connected. You can start talking now."]);
+  });
 });

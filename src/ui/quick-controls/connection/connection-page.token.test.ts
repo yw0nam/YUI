@@ -4,7 +4,7 @@
  * connects with a pasted gateway token: the prompt, the token's check, and each failure's next step.
  */
 import { act, fireEvent } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "../../i18n";
 import { buildConnectionPage, stubClipboard } from "../test-helpers";
 
@@ -224,5 +224,23 @@ describe("createConnectionPage — the first row and the token path", () => {
     expect(s.text(".yui-start__own")).toEqual([
       "Connecting replaces your current server with OpenClaw.",
     ]);
+  });
+
+  it("a gateway that does not answer in 10 seconds shows the timeout line with Copy error", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const s = build({ fetch: () => new Promise<Response>(() => {}) });
+    s.pick("OpenClaw");
+    act(() => {
+      fireEvent.change(s.token(), { target: { value: "tok-1" } });
+    });
+    s.click("Connect");
+
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+    expect(s.text(".yui-start__paste .yui-start__err-text")).toEqual([
+      "127.0.0.1:18789 did not answer in time",
+    ]);
+    expect(s.text(".yui-start__paste .yui-start__err button")).toEqual(["Copy error"]);
+    vi.useRealTimers();
   });
 });

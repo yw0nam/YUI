@@ -60,6 +60,19 @@ describe("createConnectionPage — the page", () => {
     );
   });
 
+  it("the only radios outside Set it by hand are the choice row's", () => {
+    const s = setup();
+
+    const outside = [...s.el.querySelectorAll('[role="radio"]')].filter(
+      (r) => !s.hand().contains(r),
+    );
+    expect(outside.map((r) => r.closest(".yui-start__choice") !== null)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
   it.each([
     ["no server", "", "", false],
     ["the free key's server", GEMINI_PRESET.url, "", false],

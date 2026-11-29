@@ -114,6 +114,21 @@ describe("the no-agent path", () => {
     expect(key.target).toBe("_blank");
     expect(key.rel).toBe("noopener noreferrer");
   });
+
+  it("says what is sent to Google, and that people may review it, before the Connect that agrees to it", () => {
+    const s = setup();
+    s.openFree();
+
+    const order = s.shown(".yui-row__sub, button").map((el) => el.textContent ?? "");
+    const sent = order.findIndex((text) =>
+      text.startsWith(
+        "Your conversation and the name and window title of the app in front go to Google.",
+      ),
+    );
+    expect(sent).toBeGreaterThan(-1);
+    expect(order[sent]).toContain("people may review them");
+    expect(sent).toBeLessThan(order.indexOf("Connect"));
+  });
 });
 
 describe("the free key", () => {
