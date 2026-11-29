@@ -197,8 +197,7 @@ The app connects by itself and retries every few seconds. Then the file also hol
 
 Ask the user to send one message to the character and tell you whether it replied, or check that YUI
 shows connected. Then search `agent.log` again, after the restart. Check: it holds `yui: client ready chat=<id>`
-and a `yui: client tool declared tool=yui_run chat=<id>` line. The gateway logs each tool once per
-start. This shows that the app's tools reached the plugin; that the model uses them shows in the
+and a `yui: client tool declared tool=yui_run chat=<id>` line. The gateway logs a tool the first time it is declared after a start. This shows that the app's tools reached the plugin; that the model uses them shows in the
 character's replies. No `yui_run` line means the app's release does not match this plugin's (see the
 symptom table).
 
