@@ -244,31 +244,155 @@ Flat by default. Depth comes from a single soft ambient shadow on the one floati
 
 Surfaces are absent at rest and transition in over ~200ms (`--yui-dur`) on an ease-out exponential curve (`cubic-bezier(0.22, 1, 0.36, 1)`), ~140ms (`--yui-dur-fast`) for color shifts; under `prefers-reduced-motion` the slide and scale drop to an opacity-only fade. Implemented CSS lives in `src/ui/`. The main character and the moments she causes may spring or bounce instead (§ Do).
 
-Read the file of each component the change touches.
+Each card is a summary; read the Spec file of each component the change touches.
 
-| Component | File | Surface |
-|---|---|---|
-| Speech bubble | [speech-bubble](docs/agent-guide/design/speech-bubble.md) | `src/ui/message` |
-| Trigger line | [trigger-line](docs/agent-guide/design/trigger-line.md) | `src/ui/message` |
-| Text input | [text-input](docs/agent-guide/design/text-input.md) | `src/ui/input` |
-| Message window | [message-window](docs/agent-guide/design/message-window.md) | `src/ui/message` |
-| Unified chat window | [unified-chat-window](docs/agent-guide/design/unified-chat-window.md) | `src/ui/unified` |
-| Status pill | [status-pill](docs/agent-guide/design/status-pill.md) | `src/ui/chips` |
-| Boot-failure notice | [boot-failure-notice](docs/agent-guide/design/boot-failure-notice.md) | `src/ui/notices` |
-| Character menu | [character-menu](docs/agent-guide/design/character-menu.md) | `src/ui/character-menu` |
-| Settings stage | [settings-stage](docs/agent-guide/design/settings-stage.md) | `src/ui/quick-controls` |
-| Settings row + switch | [settings-row-switch](docs/agent-guide/design/settings-row-switch.md) | `src/ui/quick-controls` |
-| Plugins page | [plugins-page](docs/agent-guide/design/plugins-page.md) | `src/ui/quick-controls/plugins` |
-| Quick start | [quick-start](docs/agent-guide/design/quick-start.md) | `src/ui/quick-controls/connection` |
-| Faces and the photo dialog | [faces-and-the-photo-dialog](docs/agent-guide/design/faces-and-the-photo-dialog.md) | `src/ui/quick-controls/preset/photo-dialog` |
-| Type dropdown (`yui-select`) | [type-dropdown-yui-select](docs/agent-guide/design/type-dropdown-yui-select.md) | `src/ui/controls/select` |
-| Session history accordion | [session-history-accordion](docs/agent-guide/design/session-history-accordion.md) | `src/ui/quick-controls/history` |
-| Delegation list | [delegation-list](docs/agent-guide/design/delegation-list.md) | `src/ui/chips` |
-| Signal chips | [signal-chips](docs/agent-guide/design/signal-chips.md) | `src/ui/chips` |
-| Chip column | [chip-column](docs/agent-guide/design/chip-column.md) | `src/ui/surfaces` |
-| Threads chip | [threads-chip](docs/agent-guide/design/threads-chip.md) | `src/ui/threads/chip` |
-| Threads window | [threads-window](docs/agent-guide/design/threads-window.md) | `src/ui/threads/window` |
-| Relation glyph and relation line | [relation-glyph-and-relation-line](docs/agent-guide/design/relation-glyph-and-relation-line.md) | `src/ui/quick-controls/preset` |
+### Speech bubble
+
+The primary floating surface (`surfaces.css`), built in three layers: a positioning wrapper that places, lifts and fades it, a float layer inside the wrapper, and a frame that holds the box and what rides its edges.
+
+- **Spec:** [`docs/agent-guide/design/speech-bubble.md`](docs/agent-guide/design/speech-bubble.md)
+- **Surface:** `src/ui/message`
+
+### Trigger line
+
+The trigger line is the quote slot's first line on a turn she started, in the signal-line style. It names a schedule cue by its time and label, an idle cue by its label, the first meeting, a screen switch, or another character's name.
+
+- **Spec:** [`docs/agent-guide/design/trigger-line.md`](docs/agent-guide/design/trigger-line.md)
+- **Surface:** `src/ui/message`
+
+### Text input
+
+A slim field summoned by hotkey, sliding up from the bottom (`surfaces.css`). Plate, 12px corners, and a transparent inner field set at the speech size with a Text-mute placeholder kept on one line. The field is multi-line.
+
+- **Spec:** [`docs/agent-guide/design/text-input.md`](docs/agent-guide/design/text-input.md)
+- **Surface:** `src/ui/input`
+
+### Message window
+
+A separate always-on-top window (`message-window.css`) holding the speech bubble and the text input when the surfaces are popped out of the character window. 340px wide, anchored by its top-left corner and grown downward by its content: a name-plate handle, then the bubble, then the input.
+
+- **Spec:** [`docs/agent-guide/design/message-window.md`](docs/agent-guide/design/message-window.md)
+- **Surface:** `src/ui/message`
+
+### Unified chat window
+
+A frameless, transparent, always-on-top window (`unified-window.css`) holding one 340px column, shown while the Unified chat switch is on and two or more presets are open. The window takes the column's height and stays where it was dragged. Top to bottom: the cast row, one dialogue box, then the composer, 8px apart.
+
+- **Spec:** [`docs/agent-guide/design/unified-chat-window.md`](docs/agent-guide/design/unified-chat-window.md)
+- **Surface:** `src/ui/unified`
+
+### Status pill
+
+One pill at the top edge of the character window (`chips/status-pill.css`) carries the three tells above the character: screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a fourth: a still moon with its label, with no dot and no pulse.
+
+- **Spec:** [`docs/agent-guide/design/status-pill.md`](docs/agent-guide/design/status-pill.md)
+- **Surface:** `src/ui/chips`
+
+### Boot-failure notice
+
+A dismissible floating notice (`boot-error.css`) shown when config or VRM loading fails and the transparent window would otherwise stay blank. Plate, Text guidance, and a single Float shadow preserve the legible-on-anything doctrine; a Danger uppercase title names the failure, and a quiet dismiss button removes the notice.
+
+- **Spec:** [`docs/agent-guide/design/boot-failure-notice.md`](docs/agent-guide/design/boot-failure-notice.md)
+- **Surface:** `src/ui/notices`
+
+### Character menu
+
+A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It is built without React, as the pet window is. Left click stays the tap gesture, and there is no long-press.
+
+- **Spec:** [`docs/agent-guide/design/character-menu.md`](docs/agent-guide/design/character-menu.md)
+- **Surface:** `src/ui/character-menu`
+
+### Settings stage
+
+The settings window is her stage. A stage area sits on its left and holds her name and her state. The stage is a column on the window's left, on `--yui-stage-bg`, with the panel beside it.
+
+- **Spec:** [`docs/agent-guide/design/settings-stage.md`](docs/agent-guide/design/settings-stage.md)
+- **Surface:** `src/ui/quick-controls`
+
+### Settings row + switch
+
+The settings panel (`quick-controls.css`, its controls in `controls.css`) is a rail beside a column of sections.
+
+- **Spec:** [`docs/agent-guide/design/settings-row-switch.md`](docs/agent-guide/design/settings-row-switch.md)
+- **Surface:** `src/ui/quick-controls`
+
+### Plugins page
+
+The Plugins page (`quick-controls/plugins/plugins-page.css`) is two sections, **Installed plugins** then **Available plugins**, over the host's snapshot and the catalog.
+
+- **Spec:** [`docs/agent-guide/design/plugins-page.md`](docs/agent-guide/design/plugins-page.md)
+- **Surface:** `src/ui/quick-controls/plugins`
+
+### Quick start
+
+The Connection page (`connection/connection-page.css`) carries two views under one switch at its top: **Quick start** and **Detailed settings** as the two cells of the panel's neutral segment control, one checked cell holding the tab stop, a click, Space or Enter, or the arrow keys, Home and End choosing between them, exactly one view showing, and the choice lasting while the window is open.
+
+- **Spec:** [`docs/agent-guide/design/quick-start.md`](docs/agent-guide/design/quick-start.md)
+- **Surface:** `src/ui/quick-controls/connection`
+
+### Faces and the photo dialog
+
+A preset's face is a circle: its photo, else a dot in a hue taken from its id. A photo shows the square its crop stores, with the preset's hue behind any transparent pixels; a photo with no crop shows centred.
+
+- **Spec:** [`docs/agent-guide/design/faces-and-the-photo-dialog.md`](docs/agent-guide/design/faces-and-the-photo-dialog.md)
+- **Surface:** `src/ui/quick-controls/preset/photo-dialog`
+
+### Type dropdown (`yui-select`)
+
+The shared Select (`controls/select/`, on Base UI's Select) is the type and provider picker in the Connection page's sections and the pace picker of Persona's active hours.
+
+- **Spec:** [`docs/agent-guide/design/type-dropdown-yui-select.md`](docs/agent-guide/design/type-dropdown-yui-select.md)
+- **Surface:** `src/ui/controls/select`
+
+### Session history accordion
+
+The settings panel's History page (`quick-controls/history/history-section.css`), a read-only record. The sessions are rows of one group. Each collapsed row carries its start time, the first thing you said (ellipsized) and its message count. The current session sits at the top, open by default, and older ones expand in place on click (`aria-expanded`).
+
+- **Spec:** [`docs/agent-guide/design/session-history-accordion.md`](docs/agent-guide/design/session-history-accordion.md)
+- **Surface:** `src/ui/quick-controls/history`
+
+### Delegation list
+
+The backend's delegated work as rows (`chips/delegation-rows.css`), shared by the chip's popover beside the avatar and the Session section of the settings panel's History page.
+
+- **Spec:** [`docs/agent-guide/design/delegation-list.md`](docs/agent-guide/design/delegation-list.md)
+- **Surface:** `src/ui/chips`
+
+### Signal chips
+
+One pill per signal group in the chip column at the avatar's upper right (`chips/signal-chips.css`), above the delegation chip and in its pill family: a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Amber ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it.
+
+- **Spec:** [`docs/agent-guide/design/signal-chips.md`](docs/agent-guide/design/signal-chips.md)
+- **Surface:** `src/ui/chips`
+
+### Chip column
+
+The strip at the avatar's upper right (`surfaces/surfaces.css`) holds, top to bottom, the urgent signal chips, the batched signal row, the Threads chip and the delegation chip.
+
+- **Spec:** [`docs/agent-guide/design/chip-column.md`](docs/agent-guide/design/chip-column.md)
+- **Surface:** `src/ui/surfaces`
+
+### Threads chip
+
+The main character's pill for waiting Threads (`threads/chip/threads-chip.css`), in the chip column between the signal chips and the delegation chip and in their pill family: 32px tall on Plate with a Hairline edge and one Float shadow, Text dim at the sub size (500).
+
+- **Spec:** [`docs/agent-guide/design/threads-chip.md`](docs/agent-guide/design/threads-chip.md)
+- **Surface:** `src/ui/threads/chip`
+
+### Threads window
+
+A frameless window (`threads/window/`) that moves on its own and is not kept on top: other apps can cover it. Its first open places it 12px beside the main character's window on the side with more free screen, kept 12px inside the work area.
+
+- **Spec:** [`docs/agent-guide/design/threads-window.md`](docs/agent-guide/design/threads-window.md)
+- **Surface:** `src/ui/threads/window`
+
+### Relation glyph and relation line
+
+How a character stands toward the user and toward each other preset, under the preset row of the settings panel (`quick-controls/preset/preset.css`). The relation glyph is five steps on one axis: two 8px × 4px segments each side of a 2px centre notch, the side the sign and the length the strength.
+
+- **Spec:** [`docs/agent-guide/design/relation-glyph-and-relation-line.md`](docs/agent-guide/design/relation-glyph-and-relation-line.md)
+- **Surface:** `src/ui/quick-controls/preset`
+
 ### Named Rules
 **The One-Pulse Rule.** Of the status dots in the character window, only the status pill's dot pulses, and an urgent signal chip's dot while that chip shows: the signal needs the user now. The capture point and the delegation chip's dot hold still, and their state reads from colour and label. The Threads chip never pulses; it wiggles once when a Thread or a request starts waiting. While do-not-disturb is on, an urgent chip's dot holds still as well.
 
