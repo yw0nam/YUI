@@ -18,7 +18,7 @@ import type {
 import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import { Disclosure } from "../../../controls/disclosure";
 import { t } from "../../../i18n";
-import { TTS_PROVIDER_PRESETS } from "../../constants";
+import { FISH_PRESET, TTS_PROVIDER_PRESETS } from "../../constants";
 import { useEndpointForm } from "../../sections/endpoint-fields/endpoint-form";
 import type { KeyRowCommit } from "../../sections/key-row/key-row";
 import { hostOf } from "../../sections/server-line/host";
@@ -75,7 +75,7 @@ export function VoiceServerSection({
     keyStores: { tts: deps.ttsKeySettings },
     log,
   });
-  // The default voice's name once Turn on voice succeeded in this window.
+  // The default voice's name once Turn on voice succeeded in this window, while its address stays.
   const [turnedOn, setTurnedOn] = useState<string | null>(null);
   const hand = useRef<HTMLDetailsElement>(null);
 
@@ -96,6 +96,7 @@ export function VoiceServerSection({
   const stored = endpointsSettings.current();
   const url = stored.tts_base_url || defaults?.tts_base_url || "";
   const set = url !== "";
+  if (turnedOn !== null && url !== FISH_PRESET.url) setTurnedOn(null);
   const provider = stored.tts_provider || defaults?.tts_provider;
   const name = TTS_PROVIDER_PRESETS.find((p) => p.id === provider)?.name ?? hostOf(url);
   const endpoints = getEndpoints?.();
