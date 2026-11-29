@@ -1,3 +1,4 @@
+/** Builds the per-turn client context, with waited items and the do-not-disturb line, and image attachments. */
 import type {
   AttachedThread,
   BodyState,

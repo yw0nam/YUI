@@ -1,3 +1,4 @@
+/** Main publishes the registry's preset ids to the shell, so a prefixed ingress route can tell a closed window from an unknown id. */
 import { syncPresetIds } from "../../io/bridge/inbox/preset-ids";
 import type { Logger } from "../../logger";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";

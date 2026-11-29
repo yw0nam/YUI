@@ -1,3 +1,4 @@
+/** The delegation chip's lazy mount and its suppression port. */
 import type { DelegationsStore } from "../../../io/bridge/delegations/delegations-store";
 import type { PushSocket } from "../../../io/chat/push/push-socket";
 import {

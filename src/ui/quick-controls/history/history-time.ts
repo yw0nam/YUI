@@ -1,3 +1,4 @@
+/** The wall-clock time of a turn and the start of a session. */
 import { getLocale } from "../../i18n";
 
 /** Locale-aware wall-clock time, 24h so the tabular-nums column stays aligned. */

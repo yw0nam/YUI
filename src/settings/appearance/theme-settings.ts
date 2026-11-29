@@ -1,3 +1,4 @@
+/** The dawn, hearth, or system theme under yui.theme. */
 import {
   createPersistedStore,
   isPlainObject,

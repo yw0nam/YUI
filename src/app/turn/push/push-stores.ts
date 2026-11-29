@@ -1,3 +1,4 @@
+/** The push socket, its chat id, and the delegations and reasoning stores its frames feed. */
 import type { EndpointsConfig } from "../../../contract";
 import {
   createDelegationHistory,

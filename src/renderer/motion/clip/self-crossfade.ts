@@ -1,3 +1,4 @@
+/** Clip-cache key composition and playback clip selection. */
 import type { AnimationClip } from "three";
 
 /**

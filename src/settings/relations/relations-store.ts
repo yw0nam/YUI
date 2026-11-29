@@ -1,3 +1,4 @@
+/** The per-preset store under yui.<id>.relations: bands, the daily cap, the range clamp, the user's own set, and the read of another preset's store. */
 import type { RelationBand } from "../../contract/types";
 import {
   createPersistedStore,

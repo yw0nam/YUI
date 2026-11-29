@@ -1,3 +1,4 @@
+//! Idle conversion, frontmost-window pick, and the listed windows' keep rule for the Threads window.
 use super::WindowAtPoint;
 
 /// Converts idle seconds (f64) to milliseconds (u64), clamping negative to 0.

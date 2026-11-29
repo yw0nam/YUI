@@ -1,3 +1,4 @@
+/** The filler.json phrase-pool and loop-timing types and their validation. */
 import { assertValid, ConfigError, isObject } from "./shared";
 
 /** TTFT filler language — closed union, never crosses the backend wire. */

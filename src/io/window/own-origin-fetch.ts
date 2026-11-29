@@ -1,3 +1,4 @@
+/** Keeps each webview's own origin on native fetch instead of the CORS proxy. */
 type CorsFetchPlugin = { config: (config: { exclude: RegExp[] }) => void };
 
 /** Windows serves bundled assets from http://tauri.localhost, which the cors-fetch proxy can't reach, so same-origin requests stay native. */

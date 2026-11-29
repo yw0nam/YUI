@@ -1,3 +1,4 @@
+/** The DEV console and global handles for inspection and firing dispatcher events. */
 import type { Tier1Engine } from "../../ambient/liveliness/tier1";
 import type { WindowRect } from "../../contract";
 import type { EventBus } from "../../dispatcher/core/event-bus";

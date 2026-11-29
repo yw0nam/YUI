@@ -1,3 +1,4 @@
+/** Dev-only perch globals for the console. */
 import type { Renderer } from "../../../renderer";
 
 export function installPerchHook(renderer: Renderer): void {

@@ -1,3 +1,4 @@
+/** Floor stroll and window-top stroll. */
 import { isObject } from "../shared";
 import {
   int,

@@ -1,3 +1,4 @@
+/** Re-renders a component on each notify of a source it reads itself. */
 import { useSnapshot } from "./use-snapshot";
 
 const fresh = (): object => ({});

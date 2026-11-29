@@ -1,3 +1,4 @@
+//! The /threads/<id> route's parse: method, id shape, and body checks into a ThreadRoute.
 use crate::threads::model::{parse_upsert, Upsert};
 
 const THREAD_ID_MAX_BYTES: usize = 128;

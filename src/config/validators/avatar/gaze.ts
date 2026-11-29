@@ -1,3 +1,4 @@
+/** Cursor tracking angles and damping. */
 import { isObject } from "../shared";
 import { num, type SectionContext } from "./helpers";
 import type { GazeKnobs } from "./types";

@@ -1,3 +1,4 @@
+/** Validates endpoint URLs and models; an empty value leaves the feature off. */
 import type { EndpointsConfig, TtsProviderName } from "../../contract";
 import { TTS_PROVIDERS } from "../tts-provider";
 import { assertValid, ConfigError, isObject } from "./shared";

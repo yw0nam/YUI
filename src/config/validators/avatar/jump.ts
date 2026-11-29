@@ -1,3 +1,4 @@
+/** Window-to-window flight. */
 import { isObject } from "../shared";
 import { int, num, positive, type SectionContext, unit } from "./helpers";
 import type { JumpConfig } from "./types";

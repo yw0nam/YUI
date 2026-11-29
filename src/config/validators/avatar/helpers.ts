@@ -1,3 +1,4 @@
+/** Shared issue-recording field readers and unknown-key check. */
 import type { GestureCueConfig } from "./types";
 
 /** What every section validator receives besides its raw input. */

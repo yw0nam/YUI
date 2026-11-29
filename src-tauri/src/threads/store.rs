@@ -1,3 +1,4 @@
+//! The ThreadStore: entries per thread, snapshots sorted by recency, the entry and thread caps, and the disk sink.
 use super::model::{Entry, Thread, ThreadState, Upsert};
 use serde::Serialize;
 use std::collections::HashMap;

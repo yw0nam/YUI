@@ -1,3 +1,4 @@
+/** Reseeds untouched built-in cues when the display language changes. */
 import { getLocale, type Locale, subscribe as subscribeLocale } from "../../ui/i18n";
 
 interface CueLocaleStore {

@@ -1,3 +1,4 @@
+/** The voice-input and turn-voice wiring; a bound window builds no capture. */
 import type { AppConfig } from "../../../config/load";
 import { STT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../../../config/secrets";
 import type { AttachedThread, EndpointsConfig, UtteranceIdentity } from "../../../contract";

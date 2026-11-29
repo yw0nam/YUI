@@ -1,3 +1,4 @@
+/** The surface=reading dictionary parser and its readings lookup. */
 export type ReadingPair = [surface: string, reading: string];
 
 /** One `surface=reading` pair per line; later duplicates win, longest surface first, bad lines numbered in `skipped`. */

@@ -1,3 +1,4 @@
+//! Serves the MCP server on stdio, removes the socket directory at exit.
 mod cli;
 mod locate;
 mod parse;

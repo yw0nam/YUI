@@ -1,3 +1,4 @@
+/** A surface's command input with its busy guard: refuses while the turn is busy. */
 import { t } from "../i18n";
 import type { createTextInput } from "../input/text-input";
 import { createCommandInput } from "./command-input";

@@ -1,3 +1,4 @@
+/** Keeps a vanilla element, a face or a glyph, first inside a React-rendered host. */
 import { type DependencyList, type RefObject, useLayoutEffect, useRef } from "react";
 
 /**

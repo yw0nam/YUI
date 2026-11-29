@@ -1,3 +1,4 @@
+/** Picks her entry clip from the Entry family of her last backend emotion. */
 import type { StageConfig } from "../../config/validators/avatar/types";
 
 /**

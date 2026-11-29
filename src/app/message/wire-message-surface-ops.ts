@@ -1,3 +1,4 @@
+/** Draws each surface op from the pet window onto the surfaces, which the plate follows. */
 import type { MessageBridge } from "../../io/bridge/message/message-bridge";
 import { receiveSurfaceOp, type SurfacePort } from "../../io/bridge/message/surface-ops";
 import { focusWindow } from "../../io/window/geometry/companion-column";

@@ -1,3 +1,4 @@
+//! The agent_ingress server's tests, with the loopback server and raw TCP client they run against.
 use super::*;
 use crate::agent_ingress::{
     response::{self, status},

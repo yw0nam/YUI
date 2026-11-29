@@ -55,8 +55,10 @@ repositories** and optional — see
 - **UI: storyboard → review existing → propose → mock → implement.** Storyboard
   how the user uses the change in the issue, one frame per step of each journey
   it touches ([`design-context.md`](docs/agent-guide/design-context.md)). Read the existing
-  `src/ui/` screens plus [`DESIGN.md`](DESIGN.md) and [`PRODUCT.md`](PRODUCT.md)
-  before any UI work; propose the text structure, get confirmation, build a
+  `src/ui/` screens plus [`DESIGN.md`](DESIGN.md), the file under
+  [`docs/agent-guide/design/`](docs/agent-guide/design/) for each component the change touches,
+  and [`PRODUCT.md`](PRODUCT.md) before any UI work; propose the text structure, get
+  confirmation, build a
   standalone mock HTML in [`mocks/`](mocks/README.md), then implement.
 - **Verify before asking.** Anything observable (UI rendering, DOM state, logs)
   — verify it yourself and attach the proof to the PR's **Runtime evidence**
@@ -202,6 +204,10 @@ A review checks every diff against the rules above and against these traps:
 - **One source for the contract.** Consumers compile against
   `src/contract/types.ts`. `configs/motions.json` and
   `docs/guide/motions.md` change together.
+- **The architecture map states today.** `pnpm map:check` checks paths and
+  shape, not whether a sentence is still true: grep
+  `docs/agent-guide/architecture/map.js` for every file, symbol and page name
+  the diff moved, renamed or removed.
 
 ## Finding your way
 

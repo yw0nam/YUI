@@ -1,3 +1,4 @@
+/** The persisted text-size scale setting and its store. */
 import {
   createPersistedStore,
   isPlainObject,

@@ -1,3 +1,4 @@
+//! Request parsing, size caps, and event payload types.
 use crate::os_event_watcher::epoch_ms;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

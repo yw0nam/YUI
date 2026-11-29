@@ -1,3 +1,4 @@
+/** Wires filler, TTS, and speech playback to the turn lifecycle. */
 import type { AppConfig } from "../../../config/load";
 import type { EndpointsConfig, UtteranceIdentity } from "../../../contract";
 import type { TurnFailure } from "../../../dispatcher/backend/backend-caller";

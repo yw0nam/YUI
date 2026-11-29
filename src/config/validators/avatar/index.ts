@@ -1,3 +1,4 @@
+/** Router: the early throws, section calls in order, and the result. */
 import { assertValid, ConfigError, isObject } from "../shared";
 import { validateAvailable } from "./available";
 import { validateClimb } from "./climb";

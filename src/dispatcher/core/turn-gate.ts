@@ -1,3 +1,4 @@
+/** The cross-window Web Lock a turn holds from its backend call to the end of its playback. */
 import { createExclusiveHold, type ExclusiveHold } from "../../io/locks/exclusive-hold";
 import type { Logger } from "../../logger";
 import { createLogger } from "../../logger";

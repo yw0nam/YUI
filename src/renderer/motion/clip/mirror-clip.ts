@@ -1,3 +1,4 @@
+/** Mirrors a clip across the YZ plane. */
 import type { AnimationClip } from "three";
 
 /** Mirror a clip across the YZ plane and return a new clip. */

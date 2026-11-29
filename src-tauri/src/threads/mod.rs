@@ -1,3 +1,4 @@
+//! The Threads module: the replayed threads at setup, the managed ThreadStore, and the snapshot event emitted to the webview.
 pub mod commands;
 mod disk;
 pub mod model;

@@ -1,3 +1,4 @@
+/** Ambient window climb. */
 import { isObject } from "../shared";
 import { int, nonNegative, num, positive, requireOrder, type SectionContext } from "./helpers";
 import type { ClimbConfig } from "./types";

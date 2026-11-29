@@ -1,3 +1,4 @@
+/** Walker start and teardown, and the reflex-turn stroll cancel. */
 import type { DescendConfig, WalkConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind } from "../../../contract";
 import { isReflexTurn } from "../../../dispatcher/backend/backend-caller";

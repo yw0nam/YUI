@@ -1,3 +1,4 @@
+/** Creates the settings and conversation store bags and the preset registry of the pet and settings windows and registers each store's teardown. */
 import { createPetWindows, type PetWindows } from "../../settings/preset/pet-windows";
 import { createPresetRegistry, type PresetRegistry } from "../../settings/preset/preset-registry";
 import { createSettingsStores } from "../../settings/settings-stores";

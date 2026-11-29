@@ -1,3 +1,4 @@
+/** Text and image tool results within the push frame's byte cap. */
 import { fitTurnImages } from "../fit-turn-images";
 import type { ToolCallFrame, ToolResultFrame } from "../push-frames";
 import { byteLength, PUSH_FRAME_MAX_BYTES } from "../push-socket";

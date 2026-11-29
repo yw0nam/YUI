@@ -1,3 +1,4 @@
+//! One terminal's Pty: the spawned PTY process, its output into the vt100 parser and the attach channel, resize, and kill.
 use super::input::Input;
 use super::screen;
 use super::store::{lock, Terminal, TerminalOwner, TerminalStore};

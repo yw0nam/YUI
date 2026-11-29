@@ -1,3 +1,4 @@
+/** The signed Y offset that puts a VRM's lowest sole point on the floor. */
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import type { SoleBone } from "./sole-points";

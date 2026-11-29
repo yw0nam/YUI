@@ -1,3 +1,4 @@
+/** The screen.json type and the validation of its frontmost-transition thresholds. */
 import { assertValid, ConfigError, isObject } from "./shared";
 
 /**

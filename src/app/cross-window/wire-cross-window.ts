@@ -1,3 +1,4 @@
+/** Per-window sync for the pet, settings, and devtools windows. */
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import type { Logger } from "../../logger";
 import type { Renderer } from "../../renderer";

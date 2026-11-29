@@ -1,3 +1,4 @@
+/** Validates the emotion registry against the emotion enum. */
 import type { EmotionId, EmotionRegistry, EmotionRegistryEntry } from "../../contract";
 import { assertValid, ConfigError, isObject } from "./shared";
 

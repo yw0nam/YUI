@@ -1,3 +1,4 @@
+/** The dispatcher's utterance sources, built and started. */
 import type { ScreenConfig } from "../../config/validators/screen";
 import type { SignalGroup } from "../../contract";
 import type { EventBus } from "../../dispatcher/core/event-bus";

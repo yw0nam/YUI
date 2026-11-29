@@ -1,3 +1,4 @@
+/** The hotkeys.json summon-accelerator type and its validation. */
 import { assertValid, ConfigError, isObject } from "./shared";
 
 /** configs/hotkeys.json — OS global-hotkey accelerators. */

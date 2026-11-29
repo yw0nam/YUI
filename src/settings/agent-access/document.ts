@@ -1,3 +1,4 @@
+/** Reads the exposed settings as one document, and applies the direct rows of a JSON merge patch and returns the allow changes. */
 import type { SettingsStores } from "../settings-stores";
 import { getIn, leaves, setIn } from "./paths";
 import { ROWS, type SettingAccess } from "./rows";

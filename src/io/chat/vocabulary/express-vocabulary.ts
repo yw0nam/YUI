@@ -1,3 +1,4 @@
+/** Derives the express vocabulary from the loaded config and the motion selection. */
 import type { AppConfig } from "../../../config/load";
 import type { MotionRegistry } from "../../../contract";
 import {
