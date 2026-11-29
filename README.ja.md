@@ -195,10 +195,12 @@ necocoya氏のクリップは、アンテナショップねここや氏の`Emote
 
 同梱している既定のVRMモデル(`resources/vrms/AvatarSample_A.vrm`)は **AvatarSample_A** です。ピクシブ株式会社の[AvatarSample利用条件](https://vroid.pixiv.help/hc/ja/articles/4402394424089)のもとで配布されています。CC0ではありません。クレジット表記は不要です。表記の全文は[`resources/vrms/AvatarSample_A.PROVENANCE.md`](resources/vrms/AvatarSample_A.PROVENANCE.md)をご覧ください。
 
+`public/vad/`にある音声区間検出(VAD)のファイルは、[@ricky0123/vad-web](https://github.com/ricky0123/vad)(ISCライセンス)、[Silero VAD](https://github.com/snakers4/silero-vad)のモデル(MITライセンス)、[ONNX Runtime Web](https://www.npmjs.com/package/onnxruntime-web)(MITライセンス)のものです。著作権表示とライセンス本文は[`public/vad/LICENSE-VAD.txt`](public/vad/LICENSE-VAD.txt)にあります。
+
 </details>
 
 ## ライセンス
 
 YUIはソースアベイラブルです。ソースコードは[PolyForm Noncommercial License 1.0.0](LICENSE)のもとでライセンスされており、クレジットを表記すれば、非商用での利用、改変、再配布は無料です。**商用利用には作者の許可が必要です**([https://github.com/yw0nam](https://github.com/yw0nam))。
 
-同梱のモーションアセット(`public/motions/*.vrma`)は、このライセンスの対象には**含まれません**。それぞれ原作者の条件に従います。上の[クレジット](#クレジット)をご覧ください。
+同梱のモーションアセット(`public/motions/*.vrma`)は、このライセンスの対象には**含まれません**。それぞれ原作者の条件に従います。上の[クレジット](#クレジット)をご覧ください。`public/vad/`の音声区間検出ファイルも、このライセンスの対象には**含まれません**。それぞれ原ライセンスに従い、[クレジット](#クレジット)に挙げています。
