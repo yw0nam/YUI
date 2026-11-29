@@ -18,9 +18,7 @@ type ReadingsSettingsStore = ReturnType<typeof createReadingsSettings>;
 export interface ListeningPage extends PageView {
   /** The page was entered (the panel opened on it, or its rail item was selected): the STT server line runs. */
   entered(): void;
-  /** Lands a dirty STT key draft and the dirty STT fields. */
-  commit(): void;
-  /** The close hook: commits. */
+  /** Lands a dirty STT key draft and the dirty STT fields: the close hook, and the panel's teardown. */
   close(): void;
 }
 
@@ -37,14 +35,12 @@ export function createListeningPage(
 ): ListeningPage {
   const sttKeyCommit: KeyRowCommit = { current: null };
   const stt: SttServerHandle = { current: null };
-  function commit(): void {
-    sttKeyCommit.current?.();
-    stt.current?.commit();
-  }
   return {
     view: () => pageStack(() => createElement(ListeningPageView, { ...deps, sttKeyCommit, stt })),
     entered: () => stt.current?.entered(),
-    commit,
-    close: commit,
+    close(): void {
+      sttKeyCommit.current?.();
+      stt.current?.commit();
+    },
   };
 }

@@ -25,6 +25,7 @@ import { hostOf } from "../../sections/server-line/host";
 import { ServerLine, type ServerLineRun } from "../../sections/server-line/server-line";
 import { TtsSection } from "./tts-section";
 import { VoiceStep } from "./voice-step";
+import "./voice-server-section.css";
 
 export interface VoiceServerDeps {
   endpointsSettings: ReturnType<typeof createEndpointsSettings>;
@@ -122,7 +123,7 @@ export function VoiceServerSection({
           hidden={set}
         />
       ) : null}
-      <div className="yui-start__key-stack" hidden={!set}>
+      <div className="yui-voice-server__set" hidden={!set}>
         <div className="yui-group">
           <div className="yui-row">
             <div className="yui-row__main">
@@ -163,7 +164,7 @@ export function VoiceServerSection({
           </button>
         </p>
       </div>
-      <Disclosure label={t("start.by_hand")} className="yui-voice-hand" ref={hand}>
+      <Disclosure label={t("start.by_hand")} ref={hand}>
         <div className="yui-tab-stack">
           <TtsSection
             endpointsSettings={endpointsSettings}

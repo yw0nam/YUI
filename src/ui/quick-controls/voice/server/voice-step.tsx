@@ -17,7 +17,7 @@ import { KeyLink } from "../../connection/quick-start/key-link";
 import { PasteKeyRow, usePasteKey } from "../../connection/quick-start/paste-key-row";
 import { FISH_KEY_URL, FISH_PRESET } from "../../constants";
 import { turnOnVoice } from "./voice-turn-on";
-import "../../connection/quick-start/quick-start.css";
+import "./voice-step.css";
 
 type EndpointsSettingsStore = ReturnType<typeof createEndpointsSettings>;
 type SpeakerSelectionStore = ReturnType<typeof createSpeakerSelection>;
