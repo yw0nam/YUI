@@ -157,7 +157,7 @@ export const VROID_HUB_URL = "https://hub.vroid.com/en/users/36144806";
 export const CHAT_PRESET_CUSTOM = "custom";
 
 /** How the Connection page connects an agent: a pasted gateway token, or a socket it waits for. */
-export interface ChatAgentSetup {
+interface ChatAgentSetup {
   setup: "token" | "socket";
   /** The agent's address, where the preset has no `url` of its own. */
   url?: string;

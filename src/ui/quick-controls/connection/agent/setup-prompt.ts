@@ -5,7 +5,7 @@ import { type AgentPreset, agentUrl } from "../../constants";
 const REPO = "yw0nam/YUI";
 
 /** The skill's raw file, which an agent fetches. */
-export const skillFileUrl = (agent: AgentPreset, version: string): string =>
+const skillFileUrl = (agent: AgentPreset, version: string): string =>
   `https://raw.githubusercontent.com/${REPO}/v${version}/${agent.agent.skillPath}`;
 
 /** The skill's rendered page, which "Read the steps" opens. */

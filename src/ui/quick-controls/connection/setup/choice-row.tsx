@@ -9,7 +9,7 @@ export const NO_AGENT = "none";
 
 export function ChoiceRow({ value, onPick }: { value: string; onPick: (id: string) => void }) {
   return (
-    <div className="yui-row yui-start__which">
+    <div className="yui-row">
       <div className="yui-row__main">
         <span className="yui-row__label">{t("start.which_agent")}</span>
       </div>

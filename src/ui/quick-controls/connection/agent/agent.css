@@ -65,12 +65,11 @@
 }
 
 /* An error line's next step and its action follow its sentence. */
-.yui-start__err-help + .yui-help-btn,
 .yui-start__err-help ~ .yui-help-btn {
   margin-left: 0.25rem;
 }
 
-/* The waiting line: today's checking dot, still once the wait has gone on past its minute. */
+/* The waiting line: the checking dot, still once the wait has gone on past its minute. */
 .yui-start__dot.is-still {
   animation: none;
 }

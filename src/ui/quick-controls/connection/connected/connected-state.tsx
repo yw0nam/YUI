@@ -56,7 +56,7 @@ export function ConnectedState({
       ) : done ? (
         <p className="yui-start__done yui-start__fade" role="status">
           {DONE_GLYPH}
-          <span className="yui-start__done-text">{t(done)}</span>
+          <span>{t(done)}</span>
         </p>
       ) : null}
       <div className="yui-group yui-start__connected">

@@ -12,7 +12,7 @@ import type { SocketChange } from "./socket-connection";
 // How long the line pulses before it says what to check.
 const SLOW_MS = 60_000;
 
-export type WaitLine = "waiting" | "slow" | "refused";
+type WaitLine = "waiting" | "slow" | "refused";
 
 export interface SocketWait {
   /** Copy prompt wrote the connection on `url`; a changed key asks for a non-ready state before a ready counts. */
@@ -32,7 +32,7 @@ export interface SocketWait {
   dispose(): void;
 }
 
-export function createSocketWait(deps: {
+function createSocketWait(deps: {
   getState(): PushSocketState;
   reconnectNow(): void;
   onChange(): void;

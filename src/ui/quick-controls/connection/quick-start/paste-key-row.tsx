@@ -73,7 +73,8 @@ export function PasteKeyRow({
   placeholderKey?: string;
   actionKey: string;
   checkingKey: string;
-  keyUrl: string;
+  /** The key page the error line links to; absent draws no link. */
+  keyUrl?: string;
   /** The row's own hooks: the row, the pill, the checking line, the error and the key page link. */
   classes: { row: string; action: string; checking: string; error: string; reopen: string };
   inputRef: RefObject<HTMLInputElement | null>;
@@ -130,12 +131,14 @@ export function PasteKeyRow({
         {WARN_GLYPH}
         <div>
           <span className="yui-start__err-text">{error ? t(error.textKey) : ""}</span>{" "}
-          <KeyLink
-            url={keyUrl}
-            labelKey="start.reopen"
-            className={classes.reopen}
-            hidden={!error?.keyLink}
-          />
+          {keyUrl ? (
+            <KeyLink
+              url={keyUrl}
+              labelKey="start.reopen"
+              className={classes.reopen}
+              hidden={!error?.keyLink}
+            />
+          ) : null}
         </div>
       </div>
     </div>

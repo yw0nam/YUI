@@ -102,7 +102,6 @@ export function TokenPath({
         }
         actionKey="start.connect"
         checkingKey="start.gateway_checking"
-        keyUrl=""
         classes={{
           row: "yui-start__paste yui-start__rise",
           action: "yui-start__connect",

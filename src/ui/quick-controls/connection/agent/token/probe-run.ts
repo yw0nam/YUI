@@ -5,7 +5,7 @@ import {
   type ResponsesProbeResult,
 } from "../../../../../io/chat/models/responses-probe";
 
-export interface ProbeRun {
+interface ProbeRun {
   start(baseUrl: string, key: string): void;
   /** Drops the probe in flight; nothing is reported. */
   abort(): void;
