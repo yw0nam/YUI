@@ -66,11 +66,11 @@ openclaw config get agents.entries.<agentId>.models
 
 With Code Mode on, the model writes a program and calls tools from inside it. Measured: with Code Mode on, a turn with one expression cue reached the app. A turn with two cues ran inside one program, and the app received no call.
 
-**Check:** the middle `get` prints `false`. The last `get` prints `Config path is valid but unset` or holds no `codeMode`: a per-model `codeMode` outranks the agent's setting (documented in `tools/code-mode/quickstart.md`, Activation).
+**Check:** the middle `get` prints `false`. The last `get` prints `Config path is valid but unset` or holds no `codeMode: true`: a per-model `codeMode` outranks the agent's setting (documented in `tools/code-mode/quickstart.md`, Override one model).
 
 ## 5. Name the app's tools in any tool allowlist
 
-Each filter level can remove tools. The keys that filter are `tools.allow`, `tools.deny`, `tools.byProvider.<provider>.allow` and `deny`, and the same keys under `agents.entries.<agentId>.tools`. The first two levels are documented in `tools/multi-agent-sandbox-tools.md`, Tool restrictions. An allowlist that does not name the app's tools removes them (documented). A deny of `"*"` removes them (measured). An allowlist that leaves the model no tool fails every turn with HTTP 500 `internal error` (measured).
+Each filter level can remove tools. The keys that filter are `tools.allow`, `tools.deny`, `tools.byProvider.<provider>.allow` and `deny`, and the same keys under `agents.entries.<agentId>.tools`. These levels are listed in `tools/multi-agent-sandbox-tools.md`, Tool restrictions. An allowlist that does not name the app's tools removes them (documented). A deny of `"*"` removes them (measured). An allowlist that leaves the model no tool fails every turn with HTTP 500 `internal error` (measured).
 
 The desktop app declares these tools on each request:
 
@@ -86,7 +86,7 @@ openclaw config get agents.entries.<agentId>.tools
 
 The output is each `tools` object as JSON. A key that is not set prints `Config path is valid but unset:`.
 
-**Check:** no `allow` or `deny` list in either output removes the five names above. If an `allow` list lacks them, show the user their list with the five names added and set it only when they say yes. Use their own names in place of the placeholder:
+**Check:** no `allow` or `deny` list in either output removes the five names above. If an `allow` list lacks them, show the user that list with the five names added and set it only when they say yes. Set the same key that holds the list (`tools.allow` below is the global one), and use their own names in place of the placeholder. If a `deny` list names any of the five, show the user and remove those names on their yes.
 
 ```bash
 openclaw config set tools.allow '["<the names the user already allows>", "generate_express", "rate_relation", "address_character", "yui_run", "body_action"]'
@@ -94,13 +94,15 @@ openclaw config set tools.allow '["<the names the user already allows>", "genera
 
 ## 6. Check the agent's runtime
 
-Take the agent's model from the `Model:` line of step 1, then read the models map:
+Take the agent's model from the `Model:` line of step 1, as `<provider>/<model>`, then read the three places that can name a runtime:
 
 ```bash
+openclaw config get agents.entries.<agentId>.models
 openclaw config get agents.defaults.models
+openclaw config get models.providers.<provider>
 ```
 
-Find the runtime in this order: the `agentRuntime.id` of the entry for that exact model, else the one of a wildcard entry for its provider, such as `"anthropic/*"`. A model entry wins over a provider entry (documented, `agent-runtime-architecture.md`, Runtime Selection). With no entry, OpenAI models may select `codex` on their own, on an official ChatGPT or Platform Responses route (documented, not measured here).
+Find the `agentRuntime.id` in this order (documented, `gateway/config-agents/runtime-and-cli-backends.md`): an entry for that exact model in any of the three outputs; else a `"<provider>/*"` entry in the first two, such as `"anthropic/*"`; else the provider's own `agentRuntime`. With no entry, OpenAI models may select `codex` on their own, on an official ChatGPT or Platform Responses route (documented, not measured here).
 
 Three outcomes:
 
@@ -116,7 +118,7 @@ Step 9 fails on the `codex` runtime, so do not claim expression works there.
 
 The app sends its character card as `instructions`, and OpenClaw adds it to its system prompt beside the workspace files.
 
-A new workspace also holds `BOOTSTRAP.md`, OpenClaw's first-run introduction. The first reply of a fresh agent carried it. Use the `Workspace:` line from step 1:
+A new workspace also holds `BOOTSTRAP.md`, OpenClaw's first-run introduction. The first reply of a fresh agent carried it. Use the `Workspace:` line from step 1. It shortens the home folder to `~`: replace a leading `~` with `$HOME`, because `~` does not expand inside quotes.
 
 ```bash
 ls "<workspace>/BOOTSTRAP.md"
@@ -128,18 +130,20 @@ If the file exists, tell the user what it is and ask whether to rename it. On th
 mv "<workspace>/BOOTSTRAP.md" "<workspace>/BOOTSTRAP.md.done"
 ```
 
-**Check:** the `ls` prints `No such file or directory`, or the user chose to keep the file.
+**Check:** run the `ls` again: it prints `No such file or directory`. Or the user chose to keep the file.
 
 ## 8. Gateway up, checked without the token
 
 The gateway listens on `127.0.0.1:18789` by default. Keep it on loopback. If it is not running, the user starts it in their own terminal with `openclaw gateway run`. It stays in the foreground and is ready 9 to 18 seconds after start (measured; longer with the codex plugin).
 
 ```bash
-curl -sS http://127.0.0.1:18789/healthz
-curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18789/v1/models
+curl -sS http://127.0.0.1:18789/healthz; echo
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:18789/v1/responses -H 'Content-Type: application/json' -d '{}'
 ```
 
-**Check:** the first prints `{"ok":true,"status":"live"}`. The second prints `401`: the endpoint is on, and it wants the token. With the gateway down, the first prints `curl: (7) Failed to connect to 127.0.0.1 port 18789` and the second prints the same line and `000`. `404` means step 2 did not take effect.
+The second request has an empty body and no token, so it starts no model turn.
+
+**Check:** the first prints `{"ok":true,"status":"live"}`. The second prints `401`: the Responses endpoint is on, and it wants the token. `404` means step 2 did not take effect. `503` in the first seconds after the gateway starts means it is still starting: run it again. With the gateway down, the first prints `curl: (7) Failed to connect to 127.0.0.1 port 18789` and the second prints the same line and `000`. Do not use `/v1/models` for this check: it answers `401` while either HTTP endpoint is on.
 
 ## 9. User: the token checks and the final tool check
 
@@ -178,7 +182,7 @@ Tell the user, in these words:
 
 > The agent side is set up. Now in YUI: right-click the character, choose Settings, and open Connection. Pick OpenClaw as the provider and paste the gateway token. To print the token again, run `openclaw gateway auth-token --show` in a terminal.
 >
-> If your agent is not `main`, also set the chat model to `openclaw/<agentId>` under "Set it by hand".
+> If your agent is not `main`, also set the chat model to `openclaw/<agentId>` under "Set it by hand". If the gateway's port is not 18789, set the address there to `http://127.0.0.1:<port>/v1`.
 
 If step 6 found `codex` or a CLI backend, add that the character will reply but will not change expression on this agent's model.
 
@@ -192,11 +196,12 @@ Find the row that matches the output. The step column names the step that owns t
 | --- | --- | --- |
 | `000`, or `curl: (7) Failed to connect` on `127.0.0.1:18789` | The gateway is not running | 8 |
 | `401 Unauthorized` | The token is missing or wrong, in YUI or in a check | 9 |
-| `404 Not Found`, plain text, on `/v1/models` or `/v1/responses` | The Responses endpoint is off | 2 |
+| `404 Not Found`, plain text, on `/v1/responses`, or a `jq` parse error in step 9 (the body was that plain text) | The Responses endpoint is off. `/v1/models` answers 404 only when both HTTP endpoints are off | 2 |
 | `400` with ``Invalid `model`. Use `openclaw` or `openclaw/<agentId>`.`` | The model string is not `openclaw` or `openclaw/<agentId>` | 1 |
 | `400` with `Unknown agent '<id>'.` | The model string names an agent that does not exist | 1 |
 | `500` with `internal error` | A tool allowlist leaves the model no callable tool. The gateway log says `No callable tools remain after resolving explicit tool allowlist` | 5 |
-| `500` with `internal error` on the `codex` runtime | `tools.exec.mode` is `deny`. The gateway log says `Codex app-server local execution is unavailable because effective tools.exec.mode=deny`. Measured with `ask` as the working value | 6 |
+| `500` with `internal error` on the `codex` runtime | `tools.exec.mode` is `deny`. The gateway log says `Codex app-server local execution is unavailable because effective tools.exec.mode=deny`. With the user's yes, set `tools.exec.mode` to `ask` (measured as working) | none |
+| `503` with `Plugin runtime is starting` | The gateway started a few seconds ago | 8 (run the check again) |
 | `408` with `upstream provider timeout` after about 88 s, or a stream that ends in `response.failed` with the same message | The model's provider refused the connection (`ECONNREFUSED`). Fix the provider, outside this skill, then retry | none |
 | A reply takes 3 to 5 model calls, or contains Tool Search's error text | Tool Search is at its default | 3 |
 | The character speaks but never changes expression, and `calls` is empty in step 9 | Tool Search default (step 3), Code Mode on (step 4), a tool allowlist without the app's tools (step 5), or the `codex` or CLI runtime (step 6) | 3, 4, 5 or 6 |
