@@ -249,6 +249,8 @@ describe("pace.rest", () => {
     "focus_25",
     "focus_50",
   ])("asks to start %s, and the allowed write reads it back", async (choice) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(T0);
     const stores = createSettingsStores();
 
     const result = await applyPatch(stores, { pace: { rest: choice } });

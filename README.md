@@ -195,10 +195,12 @@ The locomotion clips `walk`, `jump`, `falling`, `landing` and the climb set (`cl
 
 The bundled default VRM model (`resources/vrms/AvatarSample_A.vrm`) is **AvatarSample_A**, a sample model of [VRoid Studio](https://vroid.com/en/studio) by pixiv Inc., distributed under pixiv's [AvatarSample conditions of use](https://vroid.pixiv.help/hc/ja/articles/4402394424089). It is not CC0; no credit is required. See [`resources/vrms/AvatarSample_A.PROVENANCE.md`](resources/vrms/AvatarSample_A.PROVENANCE.md) for the full notice.
 
+The voice-activity detection files in `public/vad/` come from [@ricky0123/vad-web](https://github.com/ricky0123/vad) (ISC License), the [Silero VAD](https://github.com/snakers4/silero-vad) model (MIT License), and [ONNX Runtime Web](https://www.npmjs.com/package/onnxruntime-web) (MIT License). Their copyright lines and license texts are in [`public/vad/LICENSE-VAD.txt`](public/vad/LICENSE-VAD.txt).
+
 </details>
 
 ## License
 
 YUI is source-available. Its source code is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for noncommercial use, modification, and redistribution with attribution. **Commercial use requires permission from the author** ([https://github.com/yw0nam](https://github.com/yw0nam)).
 
-The bundled motion assets (`public/motions/*.vrma`) are **not** covered by this license. Each follows its original author's terms. See [Credits](#credits) above.
+The bundled motion assets (`public/motions/*.vrma`) are **not** covered by this license. Each follows its original author's terms. See [Credits](#credits) above. The voice-activity detection files in `public/vad/` are not covered either; each follows its original license, listed under [Credits](#credits).
