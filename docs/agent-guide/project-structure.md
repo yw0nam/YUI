@@ -23,7 +23,7 @@ YUI/
   unified.html                       # Unified-chat-window Vite entry
   threads.html                       # Threads-window Vite entry
   character-menu.html                # Character-menu-window Vite entry
-  vite.config.ts                     # Dev port YUI_DEV_PORT|1420, strictPort, host 127.0.0.1, backend proxy plugin
+  vite.config.ts                     # Dev port YUI_DEV_PORT|1420, strictPort, host 127.0.0.1, backend proxy plugin, the app version define
   biome.json                         # Format and lint config (curated rule set)
   scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, dev-backend-proxy.mjs, release.sh, worktree-setup.sh, rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (test-guard.sh, gates.sh, architecture-map.mjs, command-paths.mjs, css-selectors.mjs, logger-namespace.mjs)
   configs/                           # Runtime-loaded config (no hardcoding)
@@ -497,6 +497,7 @@ YUI/
           reset-conversation.ts        # Start fresh: the one conversation reset the History page and the Character menu call
         models/                        # The chat server's model list
           reader.ts                    # Reads the OpenAI-compatible /models list; every failure is a result kind
+          responses-probe.ts           # Asks a Responses endpoint, with an empty request that starts no turn, whether it is on and takes the key
         record/                        # The turn-record JSONL log
           turn-record-log.ts           # Appends one JSONL record per completed turn or skipped fire
       threads/                         # The Thread store's client
@@ -763,7 +764,7 @@ YUI/
         page-view.tsx                # A page as the panel renders it: the page controller's view type, the one `div.yui-tab-stack` around each view, and the page's own redraw, which the open hook bumps so only that page renders again
         panel-shell.ts               # Panel shell: the open and close lifecycle, and Escape closing the settings window
         constants.ts                 # Display constants shared by the panel, its sections, and the chips that reuse its glyphs
-        glyphs.tsx                   # The glyphs the pages render as JSX: the warning glyph of Quick start's and the Plugins page's error lines, the rail's tab icons, the list rows' rename and remove glyphs, the add buttons' plus, and the preset header's photo, copy and manage glyphs
+        glyphs.tsx                   # The glyphs the pages render as JSX: the warning glyph of the Connection page's and the Plugins page's error lines, the done check, the rail's tab icons, the list rows' rename and remove glyphs, the add buttons' plus, and the preset header's photo, copy and manage glyphs
         switch-row.ts                # Switch-row element contract, the row table filling it, and each row's store follower
         row-actions.css              # The rename and remove ghost buttons, hints and keys the preset header and the asset lists share
         asset-list/                  # The state and rules the VRM and speaker radiogroups share
@@ -822,7 +823,7 @@ YUI/
             express-motion-section.css # Express motion styles
         connection/                  # The Connection page, rendered with React
           connection-page.ts         # The page's controller: its view, the entry, the focus requests, the commit and the push port the panel uses
-          connection-page-view.tsx   # Quick start, then the Set it by hand disclosure holding the chat fields, open on mount when another server is set
+          connection-page-view.tsx   # The guided part, then the Set it by hand disclosure holding the chat fields, open on mount when a server the guided part does not name is set
           hand-entry.ts              # When the chat fields under Set it by hand are entered: on page entry while open, and when it opens on the shown page
           detail/                    # The chat fields under Set it by hand, rendered with React
             detail-settings.tsx      # The chat section and the reasoning-effort row, and the commit, entry and close the page calls
@@ -832,20 +833,47 @@ YUI/
             chat-type.tsx            # The chat type row: long names in the popup, the short name on the closed trigger, the description line
             chat-type.css            # The description line of that row, and the key page link look
             chat-status.tsx          # One status line: the dot, the state text and the action button, and the push socket's view
-            chat-status.css          # Chat status line and reconnect action styles
+            chat-status.css          # Chat status line and its action's place
             model-field.tsx          # The chat model field on Base UI's Autocomplete, filtering the server's model ids
             model-field.css          # The model list's popup beneath the field
             model-read.ts            # One model-list read at a time: deduped, superseded, and reported as results
             model-status.ts          # Maps the model-list read's phase and the model text to the status line's view
             push-state-text.ts       # Where the push socket stands, in words, for the status line
-          quick-start/               # The Connection page's Quick start, for the free Gemini path
-            quick-start.tsx          # What is sent, the daily limit, the key page link, the key confirmation, and the connected state
+          setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
+            guided-setup.tsx         # Composes the guided part and the handle the page calls: the key focus, the entry, the window focus, the close
+            chat-reading.ts          # The chat connection the stores hold: which server it is, whether it is connected, and what entering checks
+            choice-row.tsx           # Row 1: one option per agent preset in table order, then No agent yet
+            picked-path.tsx          # The path under row 1 for the picked option
+            setup.css                # Row 1's choice
+          agent/                     # The agent paths: a pasted gateway token, or a socket the page waits for
+            token-path.tsx           # The prompt row, then the token row with its command; Connect probes the agent's Responses endpoint
+            socket-path.tsx          # The prompt row, whose Copy prompt writes the connection with its key, then the line following the socket
+            prompt-row.tsx           # Copy prompt and Read the steps, with the prompt as text where the clipboard refuses it
+            setup-prompt.ts          # The setup skill's file and page at the app's version, the prompt a preset's template makes, and the slow-wait report
+            socket-connection.ts     # Copy prompt's write for a socket agent: push on its address, the stored key or a new one
+            socket-wait.ts           # The wait for this attempt's ready, the minute after which it slows, and the 4401 refusal
+            probe-run.ts             # One Responses probe at a time, superseded by a newer one or dropped
+            token-verdict.ts         # What a probe answer means for Connect and for the connected token agent's status line
+            agent-error.tsx          # An agent path's error line, its next step and its actions
+            replaces-line.tsx        # The note that connecting an agent replaces the server set now
+            copy-text.ts             # The clipboard write, false where the clipboard refuses it
+            agent.css                # Row 2's actions, the command line, and the waiting line
+          connected/                 # The connected state
+            connected-state.tsx      # The done line or the free key's rejected line, the row naming the connection with Change, and its status line
+            next-group.tsx           # Next: give her a voice, learn the controls, and connect an agent where none is
+            token-status.ts          # A connected token agent's status line from one probe per entry
+          quick-start/               # The no-agent path and the free Gemini key
+            quick-start.ts           # The free key's state: the key confirmation, the stored key's check, and the key field's focus
+            no-agent-path.tsx        # No agent yet: the install guides, then the free key on request
+            free-key-rows.tsx        # What is sent, the key page, the paste row and the daily limit
+            gemini-rows.tsx          # The connected free key's row with Change, and the key field Change or a refused key opens
+            paste-gemini-key.tsx     # The free key's paste row
             key-link.tsx             # A key page link that the opener opens and plain Tab reaches
             paste-key-row.tsx        # A pasted key's row: the field and its reveal, the confirming pill, the checking line, the error with its key page link
             gemini-connect.ts        # The write once Gemini confirms a key: the key alone, or the whole connection with check-ins and the schedule off
             stored-key-check.ts      # The stored key's check, its verdict reused on the same key for a minute
             key-state.ts             # The connected key state: the paste row, the stored key's last check and a replacement, as pure transitions
-            quick-start.css          # The key row's layout, the replacement note, the paste row's and key link's looks, and the state lines
+            quick-start.css          # The paste row's and key link's looks, the replacement note, the state lines, the install guides, and the rows' motion
         delegations/                 # The delegated list's sync, which lives with the panel and not with a page
           delegation-feed.ts         # The list's subscription and minute refresh, and the version a page reads to redraw
           delegation-sync.ts         # Minute refresh timer that follows the running delegated items
