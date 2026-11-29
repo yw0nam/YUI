@@ -797,12 +797,11 @@ const ja: Record<string, string> = {
   "start.key_replaced": "キーを替えました",
   "start.key_ok": "このキーはまだ使えます。",
   "start.own_note": "このキーで接続すると、今のサーバー設定が Google Gemini に変わります。",
-  "start.views_aria": "接続方法",
-  "start.view_quick": "クイックスタート",
-  "start.view_detail": "詳細設定",
-  "start.detail_note": "サーバー、モデル、音声サーバーを自分で設定します。",
-  "start.voice_title": "声（任意）",
-  "start.voice_note": "キャラクターが声に出して話します。スキップしても会話できます。",
+  "start.by_hand": "手動で設定",
+  "start.agent_change": "変更",
+  "start.voice_server_title": "音声サーバー",
+  "start.voice_server_note": "音声サーバーを設定するまで、テキストで返事します。",
+  "start.voice_wait_brain": "頭脳を接続すると話し始めます。",
   "start.voice_make_label": "Fish Audio のキーを作る",
   "start.voice_make_sub":
     "無料モデルはカードなしで使えます。リクエストはモデルの改善に使われることがあり、無料提供は終わることがあります。",
@@ -814,10 +813,7 @@ const ja: Record<string, string> = {
     "Fish Audio がこのキーを受け付けませんでした。コピーしたキーをもう一度貼り付けてください。",
   "start.voice_failed":
     "Fish Audio に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
-  "start.voice_later": "あとで",
   "start.voice_is_on": "音声をオンにしました。標準の声は {name} です。",
-  "start.voice_skipped": "音声はあとで「声」タブからオンにできます。",
-  "start.voice_configured": "音声はオンです。声は「声」タブで変えられます。",
 
   // reactions tab
   "reactions.port_label": "リスナーポート",

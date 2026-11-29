@@ -226,7 +226,8 @@
   box-shadow: 0 0 0 2px var(--yui-accent-soft);
 }
 
-.yui-more > .yui-group {
+.yui-more > .yui-group,
+.yui-more > .yui-tab-stack {
   margin-top: 0.5rem;
 }
 

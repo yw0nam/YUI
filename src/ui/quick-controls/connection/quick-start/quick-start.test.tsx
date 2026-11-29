@@ -23,11 +23,7 @@ const models = () => new Response(JSON.stringify({ data: [{ id: "m" }] }), { sta
 
 function setup(
   fetchImpl: typeof globalThis.fetch = async () => models(),
-  opts: {
-    showHelp?: boolean;
-    getEndpointDefaults?: () => EndpointOverrides | undefined;
-    onReplay?: () => void;
-  } = {},
+  opts: { getEndpointDefaults?: () => EndpointOverrides | undefined } = {},
 ) {
   const fetchMock = vi.fn(fetchImpl);
   const endpointsSettings = createEndpointsSettings();
@@ -45,8 +41,6 @@ function setup(
       getEndpointDefaults={opts.getEndpointDefaults}
       getFetch={async () => fetchMock}
       onConnected={onConnected}
-      showHelp={opts.showHelp ?? false}
-      onReplay={opts.onReplay}
       handle={handle}
     />
   );
@@ -259,7 +253,7 @@ describe("QuickStart — the state it reads from the stores", () => {
     s.page.reflect();
 
     expect(s.el(".yui-start__setup").hidden).toBe(true);
-    expect(s.el(".yui-start__connected").hidden).toBe(false);
+    expect(s.el(".yui-start__key-stack").hidden).toBe(false);
   });
 
   it("shows the setup state with no warning for Gemini without a key", () => {
@@ -269,7 +263,7 @@ describe("QuickStart — the state it reads from the stores", () => {
     s.page.reflect();
 
     expect(s.el(".yui-start__setup").hidden).toBe(false);
-    expect(s.el(".yui-start__connected").hidden).toBe(true);
+    expect(s.el(".yui-start__key-stack").hidden).toBe(true);
     expect(s.el(".yui-start__own").hidden).toBe(true);
   });
 
@@ -282,51 +276,6 @@ describe("QuickStart — the state it reads from the stores", () => {
 
     expect(s.el(".yui-start__setup").hidden).toBe(false);
     expect(s.el(".yui-start__own").hidden).toBe(false);
-  });
-
-  it("the connected state carries the two guide buttons", () => {
-    const s = setup(undefined, { showHelp: true });
-    s.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
-    s.chatKeySettings.setApiKey("AIza-good");
-
-    s.page.reflect();
-
-    const connected = s.el(".yui-start__connected");
-    expect(connected.hidden).toBe(false);
-    expect(
-      [...connected.querySelectorAll<HTMLElement>("[data-guide]")].map((b) => b.dataset.guide),
-    ).toEqual(["controls", "capabilities"]);
-  });
-
-  it("the connected state holds the replay row last in the Help group, and its press replays", () => {
-    const onReplay = vi.fn();
-    const s = setup(undefined, { showHelp: true, onReplay });
-    s.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
-    s.chatKeySettings.setApiKey("AIza-good");
-
-    s.page.reflect();
-
-    const rows = [
-      ...s.el(".yui-start__connected").querySelectorAll<HTMLElement>(".yui-group > .yui-row"),
-    ];
-    expect(rows).toHaveLength(3);
-    expect(rows[2]!.querySelector(".yui-row__label")!.textContent).toBe("First conversation");
-    const replay = rows[2]!.querySelector<HTMLButtonElement>(".yui-start__replay")!;
-    expect(replay.getAttribute("aria-label")).toBe("Replay the first conversation");
-
-    act(() => replay.click());
-
-    expect(onReplay).toHaveBeenCalledTimes(1);
-  });
-
-  it("the connected state carries no replay row without a replay handler", () => {
-    const s = setup(undefined, { showHelp: true });
-    s.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
-    s.chatKeySettings.setApiKey("AIza-good");
-
-    s.page.reflect();
-
-    expect(s.el(".yui-start__connected").querySelector(".yui-start__replay")).toBeNull();
   });
 });
 

@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { Select } from "../../../controls/select";
 import { t } from "../../../i18n";
 import { CHAT_APIS, type ChatApi } from "../../constants";
-import { SelectRow } from "../detail/select-row";
+import { SelectRow } from "../../sections/endpoint-fields/select-row";
 import "./chat-type.css";
 
 /** The type's short name: the closed trigger's text and the section's summary hint. */

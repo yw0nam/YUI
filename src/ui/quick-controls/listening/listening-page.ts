@@ -1,4 +1,4 @@
-/** The Listening page: its view, and the STT draft it commits on close and teardown. */
+/** The Listening page: its view, the entry, and the STT drafts it commits on close and teardown. */
 
 import { createElement } from "react";
 import type { Logger } from "../../../logger";
@@ -10,29 +10,37 @@ import type { VoiceInputStatus } from "../../chips/voice-input-status";
 import { type PageView, pageStack } from "../page-view";
 import type { KeyRowCommit } from "../sections/key-row/key-row";
 import { ListeningPageView } from "./listening-page-view";
+import type { SttServerDeps, SttServerHandle } from "./stt-server/stt-section";
 
 type VadSettingsStore = ReturnType<typeof createVadSettings>;
 type ReadingsSettingsStore = ReturnType<typeof createReadingsSettings>;
 
 export interface ListeningPage extends PageView {
-  /** Commits a dirty STT key draft. */
+  /** The page was entered (the panel opened on it, or its rail item was selected): the STT server line runs. */
+  entered(): void;
+  /** Lands a dirty STT key draft and the dirty STT fields: the close hook, and the panel's teardown. */
   close(): void;
 }
 
-export function createListeningPage(deps: {
-  showVoiceInput: boolean;
-  voiceStatus: VoiceInputStatus;
-  vad: VadSettingsStore;
-  sttKeySettings: ApiKeySettingsStore;
-  readingsSettings: ReadingsSettingsStore;
-  bubblePersistSettings?: FlagSettingsStore;
-  log: Logger;
-}): ListeningPage {
+export function createListeningPage(
+  deps: Omit<SttServerDeps, "sttKeySettings"> & {
+    showVoiceInput: boolean;
+    voiceStatus: VoiceInputStatus;
+    vad: VadSettingsStore;
+    sttKeySettings: ApiKeySettingsStore;
+    readingsSettings: ReadingsSettingsStore;
+    bubblePersistSettings?: FlagSettingsStore;
+    log: Logger;
+  },
+): ListeningPage {
   const sttKeyCommit: KeyRowCommit = { current: null };
+  const stt: SttServerHandle = { current: null };
   return {
-    view: () => pageStack(() => createElement(ListeningPageView, { ...deps, sttKeyCommit })),
+    view: () => pageStack(() => createElement(ListeningPageView, { ...deps, sttKeyCommit, stt })),
+    entered: () => stt.current?.entered(),
     close(): void {
       sttKeyCommit.current?.();
+      stt.current?.commit();
     },
   };
 }

@@ -9,8 +9,7 @@ export function HelpSection({
   onGuide,
   children,
 }: {
-  /** Absent where a delegated listener on the panel handles the `data-guide` buttons. */
-  onGuide?: (guide: GuideKey, text: string) => void;
+  onGuide: (guide: GuideKey, text: string) => void;
   children?: ReactNode;
 }) {
   return (
@@ -29,7 +28,7 @@ export function HelpSection({
               className="yui-link-btn yui-help-btn"
               type="button"
               data-guide={guide}
-              onClick={onGuide && (() => onGuide(guide, t(`help.${guide}.request`)))}
+              onClick={() => onGuide(guide, t(`help.${guide}.request`))}
             >
               {t("help.ask")}
             </button>

@@ -15,6 +15,7 @@ import { t } from "../../../i18n";
 import { WARN_GLYPH } from "../../glyphs";
 import { RevealToggle } from "../../sections/key-row/reveal-toggle";
 import { KeyLink } from "./key-link";
+import "./quick-start.css";
 
 /** Why a pasted key was not confirmed; `keyLink` shows the key page link beside it. */
 export interface KeyError {

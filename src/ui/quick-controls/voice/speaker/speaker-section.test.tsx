@@ -14,7 +14,7 @@ import { createFillerSettings } from "../../../../settings/voice/filler-settings
 import { setLocale } from "../../../i18n";
 import { createSwitchRows } from "../../switch-row";
 import "../../test-helpers";
-import { renderPage } from "../../test-helpers";
+import { renderPage, voiceServerDeps } from "../../test-helpers";
 import { createVoicePage } from "../voice-page";
 
 // React's act() only flushes in a test environment that says so.
@@ -42,6 +42,7 @@ function buildPage(
   });
   const page = renderPage(
     createVoicePage({
+      server: voiceServerDeps(),
       rows: createSwitchRows({
         idleThrottleSettings: createFlagSettings(true),
         fillerSettings,

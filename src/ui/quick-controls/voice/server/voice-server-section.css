@@ -1,0 +1,27 @@
+/* The set server's stack (its row, the server line or the voice-is-on line, and the wait line) and the voice-is-on line's look. */
+.yui-voice-server__set {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.yui-voice-server__set[hidden] {
+  display: none;
+}
+
+/* The voice-is-on line shares Quick start's done line look: one calm sentence on the group background. */
+.yui-start__voice-is-on {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+}
+
+.yui-start__voice-is-on[hidden] {
+  display: none;
+}

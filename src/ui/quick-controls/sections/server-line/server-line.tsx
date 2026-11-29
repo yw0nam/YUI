@@ -5,11 +5,11 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
-import { StatusLine } from "../chat/chat-status";
-import type { StatusView } from "../chat/model-status";
+import { StatusLine } from "../../connection/chat/chat-status";
+import type { StatusView } from "../../connection/chat/model-status";
 import { serverLineView } from "./server-line-view";
 
-/** The line's run, which the page calls when Detailed settings is entered. */
+/** The line's run, which the page calls when it is entered. */
 export interface ServerLineRun {
   current: (() => void) | null;
 }

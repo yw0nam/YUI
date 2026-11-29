@@ -9,7 +9,7 @@ import { ModelField } from "./model-field";
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** Holds the field's text like Detailed settings' drafts do. */
+/** Holds the field's text like the endpoint form's drafts do. */
 function Host({
   ids,
   onCommit = () => {},

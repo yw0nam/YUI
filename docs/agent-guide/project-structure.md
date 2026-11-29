@@ -530,7 +530,7 @@ YUI/
           tts-voices.ts                # Lists, uploads, and deletes reference voices on Irodori's voices API
           voice-apis.ts                # Voice list, upload, and delete per TTS provider; OpenAI's fixed built-in list
           fish-voices.ts               # Fish Audio's /model API: the account's voice models, import from a clip, and delete
-          fish-key-check.ts            # The Fish key check of Quick start's voice step: a voice list read that is ok, refused on 401 or 403, or failed
+          fish-key-check.ts            # The Fish key check of the Voice page's voice step: a voice list read that is ok, refused on 401 or 403, or failed
           voice-import.ts              # Voice import: OS picker, native copy, speaker registration
           voice-import-flow.ts         # Two-step voice import so a naming row sits between pick and copy
           voice-id-migration.ts        # Moves imported voices whose stored ids the TTS server would reject onto the ids an import of the same label produces
@@ -771,8 +771,15 @@ YUI/
           rename-input.tsx           # The inline name field: Enter and blur commit, Esc cancels, a refused name stays open, an optional warning after the hint
           asset-list.css             # Radio row, tick, and state styles shared by the monitor, VRM, and speaker lists
         voice/                       # The Voice page, rendered with React
-          voice-page.ts              # The page's controller: its view, the open hook that re-reads every source, and the close hook that stops the audition
-          voice-page-view.tsx        # The TTS switch and the speaker list, the thinking filler, then the message-window row
+          voice-page.ts              # The page's controller: its view, the open hook that re-reads every source, the entry that runs the TTS server line, the commit of the TTS drafts, and the close hook that stops the audition
+          voice-page-view.tsx        # The Voice server, the TTS switch and the speaker list, the thinking filler, then the message-window row
+          server/                    # The Voice server section, on top of the Voice page
+            voice-server-section.tsx # Not set: the voice step; set: the server's name with Change over the TTS server line; then Set it by hand with the TTS section
+            voice-server-section.css # The set server's stack and the voice-is-on line
+            voice-step.tsx           # The Fish Audio key: the key page link, the key check, and Turn on voice
+            voice-step.css           # The voice step's paste row and checking line
+            voice-turn-on.ts         # The write once Fish confirms a key: the Fish preset, the key, TTS on, the default voice active
+            tts-section.tsx          # The TTS section: the provider select, URL, model and key, and its reset
           speaker/                   # The speaker list
             speaker-section.tsx      # The radiogroup, the import row, the naming row, and the paste-a-voice-id field
             speaker-row.tsx          # One speaker radio, with its rename, remove, refresh and preview buttons
@@ -814,18 +821,11 @@ YUI/
             express-motion-section.tsx # Express motion categories: the accordion, each group's tri-state master, and the motion switches
             express-motion-section.css # Express motion styles
         connection/                  # The Connection page, rendered with React
-          connection-page.ts         # The page's controller: its view, the view it shows (Quick start hides the scope line), the entry, the focus requests, the commit and the push port the panel uses
-          connection-page-view.tsx   # The Quick start | Detailed settings switch over both views, both mounted
-          connection-page.css        # The views switch's segment and the view wrappers
-          endpoints-section.css      # Endpoints section, the key fields, and the shared chat-status dot styles
-          detail/                    # Detailed settings, rendered with React
-            detail-settings.tsx      # The chat section, the reasoning-effort row, the STT and TTS sections, and the commit, entry and close the page calls
-            endpoint-form.ts         # The endpoint drafts: typing holds a draft, a commit, blur or close writes it, a reset clears a service
-            endpoint-row.tsx         # One endpoint field row: label, sub line, the field or a control in its place, the URL error
-            select-row.tsx           # A select row: the label, then the control
-            reset-row.tsx            # A service's reset button
-            stt-section.tsx          # The STT section: the disabled type select, URL, model and language, its server line and reset
-            tts-section.tsx          # The TTS section: the provider select, URL, model and key, its server line and reset
+          connection-page.ts         # The page's controller: its view, the entry, the focus requests, the commit and the push port the panel uses
+          connection-page-view.tsx   # Quick start, then the Set it by hand disclosure holding the chat fields, open on mount when another server is set
+          hand-entry.ts              # When the chat fields under Set it by hand are entered: on page entry while open, and when it opens on the shown page
+          detail/                    # The chat fields under Set it by hand, rendered with React
+            detail-settings.tsx      # The chat section and the reasoning-effort row, and the commit, entry and close the page calls
             effort-row.tsx           # The reasoning-effort segment, disabled on push with its reason
           chat/                      # The Chat section of the Connection page, its model list, and its status line
             chat-section.tsx         # The Chat section: the type and preset selects, the model field, the key, the model-list read and its status line
@@ -838,20 +838,14 @@ YUI/
             model-read.ts            # One model-list read at a time: deduped, superseded, and reported as results
             model-status.ts          # Maps the model-list read's phase and the model text to the status line's view
             push-state-text.ts       # Where the push socket stands, in words, for the status line
-          server-line/               # The STT and TTS server lines
-            server-line.tsx          # One line: checks on entry, again when its watched fields or key change, and drops a superseded answer
-            server-line-view.ts      # Maps one server check to the line's view
-            host.ts                  # A URL's host
-          quick-start/               # The Connection page's Quick start view, for the free Gemini path
-            quick-start.tsx          # What is sent, the daily limit, the key page link, the key confirmation, and the connected state with the voice step and Help
-            voice-step.tsx           # The optional Fish Audio key: the key page link, the key check, the default voice for the app language, and the Maybe later button
+          quick-start/               # The Connection page's Quick start, for the free Gemini path
+            quick-start.tsx          # What is sent, the daily limit, the key page link, the key confirmation, and the connected state
             key-link.tsx             # A key page link that the opener opens and plain Tab reaches
             paste-key-row.tsx        # A pasted key's row: the field and its reveal, the confirming pill, the checking line, the error with its key page link
             gemini-connect.ts        # The write once Gemini confirms a key: the key alone, or the whole connection with check-ins and the schedule off
             stored-key-check.ts      # The stored key's check, its verdict reused on the same key for a minute
-            voice-turn-on.ts         # The write once Fish confirms a key: the Fish preset, the key, TTS on, the default voice active
             key-state.ts             # The connected key state: the paste row, the stored key's last check and a replacement, as pure transitions
-            quick-start.css          # The key row's and the voice step's layout, the replacement note, and the view's state lines
+            quick-start.css          # The key row's layout, the replacement note, the paste row's and key link's looks, and the state lines
         delegations/                 # The delegated list's sync, which lives with the panel and not with a page
           delegation-feed.ts         # The list's subscription and minute refresh, and the version a page reads to redraw
           delegation-sync.ts         # Minute refresh timer that follows the running delegated items
@@ -876,10 +870,10 @@ YUI/
             view.ts                  # What the two read: this preset's relations as stored now, a target's name, and the rated targets' order
         general/                     # The General page, rendered with React
           general-page.ts            # The page's controller: its view
-          general-page-view.tsx      # The language, appearance and text size segments, the user name, Help and Developer Tools
+          general-page-view.tsx      # Help with the First conversation row, the language, appearance and text size segments, the user name, and Developer Tools
           text-size-section.css      # The line at the speech size under the text size segment
           help/
-            help-section.tsx         # One Ask button per bundled guide, then the caller's rows; Quick start's connected state shows it too
+            help-section.tsx         # One Ask button per bundled guide, then the caller's rows: the First conversation row with Replay
           user-name/
             user-name-row.tsx        # The device-wide user name field, its fallback placeholder, and the blur that settles on the stored name
         history/                     # The History page, rendered with React
@@ -898,8 +892,10 @@ YUI/
             delegated-rows.tsx       # Mounts the delegation rows the pet window's chip also draws
             session-section.css      # Session context-occupancy readout and meter styles
         listening/                   # The Listening page, rendered with React
-          listening-page.ts          # The page's controller: its view, and the STT draft it commits on close and the panel's teardown
-          listening-page-view.tsx    # The voice switch, the STT key row (a KeyRow), the silence slider, the barge-in and bubble switches, and the reading dictionary
+          listening-page.ts          # The page's controller: its view, the entry that runs the STT server line, and the STT drafts it commits on close and the panel's teardown
+          listening-page-view.tsx    # The voice switch, the STT section, the STT key row (a KeyRow), the silence slider, the barge-in and bubble switches, and the reading dictionary
+          stt-server/                # The STT server fields
+            stt-section.tsx          # The STT section: the disabled type select, URL, model and language, its server line and reset, and the commit and entry the page calls
           silence/
             silence-slider.tsx       # The silence threshold slider: its range, readout and fill from the vad store, and the release log
           readings/
@@ -983,9 +979,19 @@ YUI/
           characters/                # The page's character list
             characters-section.tsx   # One row per preset with an "On the desktop" switch, main locked on, the open-preset cap
             characters-section.css   # Character row styles
-        sections/                    # The page sections the shell mounts, the rows and lines the Connection page and other sections share, and the list helpers
+        sections/                    # The page sections the shell mounts, the rows and lines the Connection, Voice and Listening pages and other sections share, and the list helpers
+          endpoint-fields/           # The endpoint field rows the chat, TTS and STT sections share
+            endpoint-form.ts         # The endpoint drafts: typing holds a draft, a commit, blur or close writes it, a reset clears a service
+            endpoint-row.tsx         # One endpoint field row: label, sub line, the field or a control in its place, the URL error
+            select-row.tsx           # A select row: the label, then the control
+            reset-row.tsx            # A service's reset button
+            endpoints-section.css    # Endpoint sections, the key fields, and the shared chat-status dot styles
+          server-line/               # The STT and TTS server lines
+            server-line.tsx          # One line: checks on entry, again when its watched fields or key change, and drops a superseded answer
+            server-line-view.ts      # Maps one server check to the line's view
+            host.ts                  # A URL's host
           help/                      # The bundled guides
-            help-section.ts          # The guide keys, and the delegated click the composer binds on the Connection page's Help buttons
+            help-section.ts          # The guide keys
           key-row/                   # One secret API key row
             key-row.tsx              # Masked input, reveal and clear, sub line, commit on blur, close and dispose; the chat, TTS and STT rows
             reveal-toggle.tsx        # The eye button that shows or masks a key field, which every key field shares

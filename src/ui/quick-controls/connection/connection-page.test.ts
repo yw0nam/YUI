@@ -1,24 +1,18 @@
 // @vitest-environment jsdom
 /**
- * connection-page.test.ts — the Connection page's two views: the switch over them, the scope
- * line, and what entering the page or switching the view enters.
+ * connection-page.test.ts — the Connection page: Quick start, then the "Set it by hand"
+ * disclosure, what entering the page enters, and where a focus request lands.
  */
-import { within } from "@testing-library/dom";
-import { act, fireEvent } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ServerCheck } from "../../../io/chat/models/server-check";
 import { createAgentSettings } from "../../../settings/backend/agent-settings";
-import {
-  createChatKeySettings,
-  createSttKeySettings,
-  createTtsKeySettings,
-} from "../../../settings/backend/api-key-settings";
+import { createChatKeySettings } from "../../../settings/backend/api-key-settings";
 import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
 import { createProactiveSettings } from "../../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../../settings/cues/schedule-settings";
 import { setLocale } from "../../i18n";
 import { GEMINI_PRESET } from "../constants";
-import { inMemoryAgentStorage, inMemoryApiKeyStorage, renderPage } from "../test-helpers";
+import { inMemoryAgentStorage, renderPage } from "../test-helpers";
 import { createConnectionPage } from "./connection-page";
 
 // React's act() only flushes in a test environment that says so.
@@ -27,61 +21,43 @@ import { createConnectionPage } from "./connection-page";
 const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
 const models = () => new Response(JSON.stringify({ data: [{ id: "m" }] }), { status: 200 });
 
-function setup(initial: "quick" | "detail" = "quick") {
+function setup(chatUrl = "") {
   const endpointsSettings = createEndpointsSettings();
   const chatKeySettings = createChatKeySettings();
-  // Detailed settings is entered when its STT line checks; Quick start when its stored-key check reads.
-  const detailEntered = vi.fn(async (): Promise<ServerCheck | null> => ({ kind: "ok" }));
-  const quickEntered = vi.fn(async () => models());
-  const page = createConnectionPage({
-    initial,
-    quick: {
-      endpointsSettings,
-      chatKeySettings,
-      proactiveSettings: createProactiveSettings({ locale: "en" }),
-      scheduleSettings: createScheduleSettings({ locale: "en" }),
-      getFetch: async () => quickEntered,
-      onConnected: () => {},
-      showHelp: false,
-    },
-    detail: {
-      endpointsSettings,
-      chatKeySettings,
-      ttsKeySettings: createTtsKeySettings({ storage: inMemoryApiKeyStorage() }),
-      sttKeySettings: createSttKeySettings({ storage: inMemoryApiKeyStorage() }),
-      agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
-      checkSttServer: detailEntered,
-      getEndpoints: () => ({
-        chat_base_url: "",
-        stt_base_url: "https://stt.test/v1",
-        tts_base_url: "",
-      }),
-      isOpen: () => true,
-      log: { debug() {}, info() {}, warn() {}, error() {} },
-    },
-  });
-  const panelPage = renderPage(page);
-  const panel = panelPage.el;
-  const connect = () => {
-    endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
-    chatKeySettings.setApiKey("AIza-good");
-  };
-  const wrapper = (view: string) =>
-    panel.querySelector<HTMLElement>(`.yui-conn-view[data-view="${view}"]`)!;
-  const cell = (view: "quick" | "detail") =>
-    within(panel).getByRole("radio", {
-      name: view === "quick" ? "Quick start" : "Detailed settings",
-    });
-  // The panel hides the page's scope line while this reads true.
-  const scopeHidden = () => page.quickShown.get();
-  pages.push(panelPage);
-  return { page, connect, detailEntered, quickEntered, wrapper, cell, scopeHidden };
+  endpointsSettings.set({ chat_base_url: chatUrl });
+  // Set it by hand is entered when its model list read fetches; Quick start when its stored-key check reads.
+  const handFetch = vi.fn(async () => models());
+  const quickFetch = vi.fn(async () => models());
+  const page = renderPage(
+    createConnectionPage({
+      quick: {
+        endpointsSettings,
+        chatKeySettings,
+        proactiveSettings: createProactiveSettings({ locale: "en" }),
+        scheduleSettings: createScheduleSettings({ locale: "en" }),
+        getFetch: async () => quickFetch,
+        onConnected: () => {},
+      },
+      detail: {
+        endpointsSettings,
+        chatKeySettings,
+        agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
+        getFetch: async () => handFetch,
+        getChatApiKey: async () => "key-1",
+        isOpen: () => true,
+        log: { debug() {}, info() {}, warn() {}, error() {} },
+      },
+    }),
+  );
+  pages.push(page);
+  const hand = () => page.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!;
+  return { page, el: page.el, endpointsSettings, chatKeySettings, handFetch, quickFetch, hand };
 }
 
 // Each page a case built, unmounted after it.
 const pages: { unmount(): void }[] = [];
 
-describe("createConnectionPage — the views", () => {
+describe("createConnectionPage — the page", () => {
   beforeEach(() => {
     globalThis.localStorage?.clear();
     setLocale("en");
@@ -91,89 +67,80 @@ describe("createConnectionPage — the views", () => {
     document.body.innerHTML = "";
   });
 
-  it("opens on Quick start: the quick view shows, the detail view and the scope line hide", () => {
-    const s = setup("quick");
+  it("shows Quick start, then a closed Set it by hand that holds the chat fields, and no view switch", () => {
+    const s = setup();
 
-    expect(s.wrapper("quick").hidden).toBe(false);
-    expect(s.wrapper("detail").hidden).toBe(true);
-    expect(s.scopeHidden()).toBe(true);
-    expect(s.cell("quick").getAttribute("aria-checked")).toBe("true");
-    expect(s.cell("quick").tabIndex).toBe(0);
-    expect(s.cell("detail").getAttribute("aria-checked")).toBe("false");
-    expect(s.cell("detail").tabIndex).toBe(-1);
-
-    act(() => s.page.entered());
-    expect(s.detailEntered).not.toHaveBeenCalled();
-  });
-
-  it("clicking Detailed settings shows it, shows the scope line and enters the detail view, not Quick start", async () => {
-    const s = setup("quick");
-    s.connect();
-    // The STT line's store subscription checks once on the first write; the entry is what counts.
-    s.detailEntered.mockClear();
-
-    fireEvent.click(s.cell("detail"));
-    await settle();
-
-    expect(s.wrapper("detail").hidden).toBe(false);
-    expect(s.wrapper("quick").hidden).toBe(true);
-    expect(s.scopeHidden()).toBe(false);
-    expect(s.detailEntered).toHaveBeenCalledTimes(1);
-    expect(s.quickEntered).not.toHaveBeenCalled();
-  });
-
-  it("entering the Connection page while the detail view shows enters it", () => {
-    const s = setup("quick");
-    fireEvent.click(s.cell("detail"));
-    s.detailEntered.mockClear();
-
-    act(() => s.page.entered());
-
-    expect(s.detailEntered).toHaveBeenCalledTimes(1);
-  });
-
-  it("entering the Connection page while Quick start shows enters it", async () => {
-    const s = setup("quick");
-    s.connect();
-
-    act(() => s.page.entered());
-    await settle();
-
-    expect(s.quickEntered).toHaveBeenCalledOnce();
-  });
-
-  it("clicking Quick start goes back and re-reads its state", async () => {
-    const s = setup("quick");
-    fireEvent.click(s.cell("detail"));
-    s.connect();
-
-    fireEvent.click(s.cell("quick"));
-    await settle();
-
-    expect(s.wrapper("quick").hidden).toBe(false);
-    expect(s.wrapper("detail").hidden).toBe(true);
-    expect(s.scopeHidden()).toBe(true);
-    expect(s.wrapper("quick").querySelector<HTMLElement>(".yui-start__connected")!.hidden).toBe(
-      false,
+    const outside = [...s.el.querySelectorAll('[role="radio"]')].filter(
+      (r) => !s.hand().contains(r),
     );
-    expect(s.quickEntered).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(s.cell("quick"));
-    await settle();
-    expect(s.quickEntered).toHaveBeenCalledTimes(1);
+    expect(outside).toEqual([]);
+    expect(s.hand().open).toBe(false);
+    expect(s.hand().querySelector("summary")!.textContent).toBe("Set it by hand");
+    expect(s.hand().querySelector('[data-svc="chat"]')).not.toBeNull();
+    expect(s.el.querySelector(".yui-start__setup")!.compareDocumentPosition(s.hand())).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
-  it("ArrowRight moves the selection to Detailed settings", async () => {
-    const s = setup("quick");
-    act(() => s.cell("quick").focus());
+  it.each([
+    ["no server", "", false],
+    ["Quick start's server", GEMINI_PRESET.url, false],
+    ["another server", "http://localhost:8643/v1", true],
+  ])("with %s set, Set it by hand opens: %s", (_, url, open) => {
+    expect(setup(url).hand().open).toBe(open);
+  });
 
-    // Base UI moves focus in a microtask, so the arrow settles inside the awaited act.
-    await act(async () => {
-      fireEvent.keyDown(s.cell("quick"), { key: "ArrowRight" });
+  it.each([
+    ["Quick start's server: its stored-key check", GEMINI_PRESET.url, "", 1, 0],
+    ["another server: the chat fields' read", "http://localhost:8643/v1", "", 0, 1],
+    ["a push server: nothing", "http://127.0.0.1:8646", "push", 0, 0],
+  ])("entering the page on %s sends the models requests", async (_, url, api, quick, hand) => {
+    const s = setup(url);
+    s.chatKeySettings.setApiKey("AIza-good");
+    s.endpointsSettings.set({ chat_api: api });
+
+    act(() => s.page.entered());
+    await settle();
+    await settle();
+
+    expect(s.quickFetch).toHaveBeenCalledTimes(quick);
+    expect(s.handFetch).toHaveBeenCalledTimes(hand);
+  });
+
+  it("opening Set it by hand on the shown page runs the chat fields' read once", async () => {
+    const s = setup(GEMINI_PRESET.url);
+    s.chatKeySettings.setApiKey("AIza-good");
+    act(() => s.page.entered());
+    await settle();
+    expect(s.handFetch).not.toHaveBeenCalled();
+
+    act(() => {
+      s.hand().open = true;
     });
+    await settle();
+    await settle();
 
-    expect(s.cell("detail").getAttribute("aria-checked")).toBe("true");
-    expect(s.wrapper("detail").hidden).toBe(false);
-    expect(s.detailEntered).toHaveBeenCalledTimes(1);
+    expect(s.handFetch).toHaveBeenCalledOnce();
+  });
+
+  it("focusKey() opens the closed Set it by hand disclosure and focuses the chat key in it", () => {
+    const s = setup();
+    const hand = s.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand");
+    expect(hand?.open).toBe(false);
+    act(() => s.endpointsSettings.set({ chat_base_url: "http://localhost:8643/v1" }));
+
+    act(() => s.page.focusKey());
+
+    expect(hand?.open).toBe(true);
+    expect(document.activeElement).toBe(hand?.querySelector("#yui-chatkey-input"));
+  });
+
+  it("focusKey() on Quick start's server focuses Quick start's key and leaves Set it by hand closed", () => {
+    const s = setup();
+
+    act(() => s.page.focusKey());
+
+    expect(s.hand().open).toBe(false);
+    expect(document.activeElement?.id).toBe("yui-start-key");
   });
 });

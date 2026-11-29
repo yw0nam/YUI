@@ -93,7 +93,7 @@ interface Phase1Handles extends TurnCorePhase1 {
   onSessionReset(cb: (presetId: string) => void): () => void;
   /** Subscribes to Quick start's confirmed key for this preset. */
   onFirstConversationConnected(cb: () => void): () => void;
-  /** Subscribes to Quick start's request to replay the first conversation for this preset. */
+  /** Subscribes to the General page's request to replay the first conversation for this preset. */
   onFirstConversationReplay(cb: () => void): () => void;
   /** Emits this window's replies that named another open character, once their playback ended. */
   emitCharacterAddressed(event: CharacterAddressed): void;

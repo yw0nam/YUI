@@ -792,12 +792,11 @@ const en: Record<string, string> = {
   "start.key_replaced": "Key replaced",
   "start.key_ok": "This key still works.",
   "start.own_note": "Connecting with this key replaces your current server with Google Gemini.",
-  "start.views_aria": "How to connect",
-  "start.view_quick": "Quick start",
-  "start.view_detail": "Detailed settings",
-  "start.detail_note": "Choose the server, model, and voice servers yourself.",
-  "start.voice_title": "Voice (optional)",
-  "start.voice_note": "The character speaks aloud. You can skip this and still talk.",
+  "start.by_hand": "Set it by hand",
+  "start.agent_change": "Change",
+  "start.voice_server_title": "Voice server",
+  "start.voice_server_note": "She answers in text until a voice server is set.",
+  "start.voice_wait_brain": "She will speak once her brain is connected.",
   "start.voice_make_label": "Make a Fish Audio key",
   "start.voice_make_sub":
     "The free model needs no card. Requests may be used to improve the model, and free access can end.",
@@ -807,10 +806,7 @@ const en: Record<string, string> = {
   "start.voice_checking": "Checking the key…",
   "start.voice_refused": "Fish Audio did not accept this key. Paste the key you copied again.",
   "start.voice_failed": "Could not reach Fish Audio. Check your internet connection and try again.",
-  "start.voice_later": "Maybe later",
   "start.voice_is_on": "Voice is on. The default voice is {name}.",
-  "start.voice_skipped": "You can turn on voice later in the Voice tab.",
-  "start.voice_configured": "Voice is on. You can change the voice in the Voice tab.",
 
   // reactions tab
   "reactions.port_label": "Listener port",

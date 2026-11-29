@@ -1,0 +1,34 @@
+/* The paste row mirrors Quick start's key section: label line, field + pill, state lines spanning the row. */
+.yui-start__voice-paste .yui-row__main,
+.yui-start__voice-checking,
+.yui-start__voice-err {
+  flex-basis: 100%;
+}
+
+.yui-start__voice-paste > .yui-input-wrap {
+  flex: 1 1 12rem;
+}
+
+.yui-start__voice-paste .yui-chatkey__wrap {
+  box-shadow: inset 0 0 0 1px var(--yui-edge);
+}
+
+.yui-start__voice-turn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.yui-start__voice-checking {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+
+.yui-start__voice-form[hidden],
+.yui-start__voice-checking[hidden],
+.yui-start__voice-err[hidden] {
+  display: none;
+}

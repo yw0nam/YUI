@@ -14,7 +14,7 @@ import {
 } from "../../../../settings/voice/filler-settings";
 import { setLocale } from "../../../i18n";
 import { createSwitchRows } from "../../switch-row";
-import { makeSpeakerSelection, renderPage } from "../../test-helpers";
+import { makeSpeakerSelection, renderPage, voiceServerDeps } from "../../test-helpers";
 import { createVoicePage } from "../voice-page";
 
 // React's act() only flushes in a test environment that says so.
@@ -44,6 +44,7 @@ function seededFiller(over: Partial<FillerSettings> = {}): FillerSettingsStore {
 function buildRoot(fillerSettings: FillerSettingsStore) {
   const page = renderPage(
     createVoicePage({
+      server: voiceServerDeps(),
       rows: createSwitchRows({
         idleThrottleSettings: createFlagSettings(false),
         fillerSettings,

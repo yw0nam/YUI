@@ -8,23 +8,13 @@ import { readFileSync } from "node:fs";
 import { fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAgentSettings } from "../../../../settings/backend/agent-settings";
-import {
-  createChatKeySettings,
-  createSttKeySettings,
-  createTtsKeySettings,
-} from "../../../../settings/backend/api-key-settings";
+import { createChatKeySettings } from "../../../../settings/backend/api-key-settings";
 import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import { createProactiveSettings } from "../../../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
 import { type Locale, setLocale, t } from "../../../i18n";
 import { CARD_GUIDE_URL } from "../../constants";
-import {
-  inMemoryAgentStorage,
-  inMemoryApiKeyStorage,
-  optionNames,
-  pickOption,
-  renderPage,
-} from "../../test-helpers";
+import { inMemoryAgentStorage, optionNames, pickOption, renderPage } from "../../test-helpers";
 import { createConnectionPage } from "../connection-page";
 
 // React's act() only flushes in a test environment that says so.
@@ -64,7 +54,6 @@ describe("chat type row", () => {
     const chatKeySettings = createChatKeySettings();
     const tab = renderPage(
       createConnectionPage({
-        initial: "detail",
         quick: {
           endpointsSettings,
           chatKeySettings,
@@ -72,13 +61,10 @@ describe("chat type row", () => {
           scheduleSettings: createScheduleSettings({ locale }),
           getFetch: async () => undefined,
           onConnected: () => {},
-          showHelp: false,
         },
         detail: {
           endpointsSettings,
           chatKeySettings,
-          ttsKeySettings: createTtsKeySettings({ storage: inMemoryApiKeyStorage() }),
-          sttKeySettings: createSttKeySettings({ storage: inMemoryApiKeyStorage() }),
           agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
           isOpen: () => true,
           log: { debug() {}, info() {}, warn() {}, error() {} },

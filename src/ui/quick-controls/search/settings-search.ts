@@ -3,8 +3,6 @@
  * the query, case-folded, is in its shown label and sub-line; a section head is a row of its title,
  * its switch, its button and the note under it. While a query is set each rail
  * item shows its page's match count, a page with none dims, and matching rows carry `.is-match`.
- * A page's hidden view (`[data-search-view]`) is searched too; when only such a view holds matches,
- * the first one gets a bubbling `yui-search-reveal` event so the page brings its view forward.
  * A disclosure's summary is a row of its title. Rows inside a folded `<details>` count; the query
  * opens each fold that holds a match, and the next query or clearing it folds again what it opened,
  * except a fold that holds focus.
@@ -25,12 +23,11 @@ export function bindSettingsSearch(root: HTMLElement): () => void {
     tab.insertAdjacentHTML("beforeend", `<span class="yui-tab__count" hidden></span>`);
   }
 
-  // Inside the page: its own panel is hidden while another page shows, and a hidden view can be revealed, so neither counts.
+  // Inside the page: its own panel is hidden while another page shows, so that does not count.
   const shown = (el: Element, panel: Element): boolean => {
-    const hidden = el.closest("[hidden]:not([data-search-view])");
+    const hidden = el.closest("[hidden]");
     return !hidden || hidden === panel;
   };
-  const inHiddenView = (el: Element): boolean => el.closest("[data-search-view][hidden]") !== null;
   // Folds the query opened, closed again on the next query.
   const opened = new Set<HTMLDetailsElement>();
 
@@ -81,9 +78,6 @@ export function bindSettingsSearch(root: HTMLElement): () => void {
           fold.open = true;
           opened.add(fold);
         }
-      }
-      if (matches.length > 0 && matches.every(inHiddenView)) {
-        matches[0]!.dispatchEvent(new CustomEvent("yui-search-reveal", { bubbles: true }));
       }
       badge.textContent = String(matches.length);
       badge.hidden = false;

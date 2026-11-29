@@ -1,6 +1,7 @@
 /** A key page link: Tauri's opener opens target=_blank; WebKit's plain Tab skips links without a tabindex. */
 
 import { t } from "../../../i18n";
+import "./quick-start.css";
 
 export function KeyLink({
   url,

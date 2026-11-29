@@ -7,7 +7,7 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { useRef, useState } from "react";
 import { t } from "../../../i18n";
-import { isCommitEnter } from "../detail/endpoint-row";
+import { isCommitEnter } from "../../sections/endpoint-fields/endpoint-row";
 import "./model-field.css";
 
 export function ModelField({

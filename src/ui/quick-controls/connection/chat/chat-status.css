@@ -1,5 +1,5 @@
 /* ── Chat status line — the push state row and its reconnect action ──
-   The shared line/dot look (and the session's lost line wearing it) stays in ../endpoints-section.css. */
+   The shared line/dot look (and the session's lost line wearing it) stays in ../../sections/endpoint-fields/endpoints-section.css. */
 
 .yui-chat-status {
   margin: 0;

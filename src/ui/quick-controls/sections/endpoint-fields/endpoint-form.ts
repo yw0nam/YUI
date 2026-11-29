@@ -1,5 +1,5 @@
 /**
- * Detailed settings' endpoint drafts: typing holds a draft per field and writes nothing; a commit
+ * A service section's endpoint drafts: typing holds a draft per field and writes nothing; a commit
  * lands one field in the store, a blur or the page's close lands every draft. A field with no draft
  * shows the stored value.
  */
@@ -39,7 +39,7 @@ export function useEndpointForm(deps: {
   /** The chat and TTS key stores a service reset clears. */
   keyStores: Partial<Record<ServiceId, ApiKeySettingsStore>>;
   /** A chat URL, key or protocol commit landed; stable for the page's life. */
-  onChatCommit: () => void;
+  onChatCommit?: () => void;
   log: Logger;
 }): EndpointForm {
   const { endpointsSettings, keyStores, onChatCommit, log } = deps;
@@ -51,7 +51,7 @@ export function useEndpointForm(deps: {
       drafts.delete(key);
       endpointsSettings.set({ [key]: value });
       rerender();
-      if (key === "chat_base_url") onChatCommit();
+      if (key === "chat_base_url") onChatCommit?.();
     }
     return {
       value: (key) => drafts.get(key) ?? endpointsSettings.current()[key],
@@ -83,7 +83,7 @@ export function useEndpointForm(deps: {
         rerender();
         keyStores[svc]?.clear();
         log.info("svc_reset", { svc });
-        if (svc === "chat") onChatCommit();
+        if (svc === "chat") onChatCommit?.();
       },
     };
   });
