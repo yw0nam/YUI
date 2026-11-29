@@ -191,6 +191,7 @@ body {
     "../../src/ui/message/message-plate.css",
     "../../src/ui/quick-controls/settings-window.css",
     "../../src/ui/settings-stage/settings-stage.css",
+    "../../src/ui/quick-controls/general/text-size-section.css",
   ];
   const PET_CSS = ["../../src/styles.css", "../../src/ui/unified/avatar.css", "../../src/ui/surfaces/surfaces.css", "../../src/ui/message/message-plate.css"];
 
@@ -250,6 +251,34 @@ body {
     conn: ["tabs.conn", "Connection"],
     voice: ["tabs.voice", "Voice"],
     listening: ["tabs.listening", "Listening and bubble"],
+    general: ["tabs.general", "General"],
+    // Today's General page (general/general-page-view.tsx) and its Help section (general/help/help-section.tsx).
+    helpSection: ["help.section", "Help"],
+    helpControlsLabel: ["help.controls.label", "Controls"],
+    helpControlsSub: ["help.controls.sub", "She walks you through the shortcuts and mouse controls."],
+    helpCapLabel: ["help.capabilities.label", "What she can do"],
+    helpCapSub: ["help.capabilities.sub", "She introduces what you can do together through this app."],
+    replayLabel: ["help.replay.label", "First conversation"],
+    replaySub: ["help.replay.sub", "Shows the controls hint again. On a new conversation she greets you first."],
+    replayAction: ["help.replay.action", "Replay"],
+    replayAria: ["help.replay.aria", "Replay the first conversation"],
+    langLabel: ["language.label", "Language"],
+    langSub: ["language.sub", "Display language for this app"],
+    langAria: ["language.aria", "Display language"],
+    appearLabel: ["appearance.label", "Appearance"],
+    appearSub: ["appearance.sub", "Dawn is light glass, Hearth is the dark scrim"],
+    appearAria: ["appearance.aria", "Appearance"],
+    appearDawn: ["appearance.dawn", "Dawn"],
+    appearHearth: ["appearance.hearth", "Hearth"],
+    appearSystem: ["appearance.system", "Follow system"],
+    textSizeLabel: ["textsize.label", "Text size"],
+    textSizeSub: ["textsize.sub", "Bubbles, chips, Threads and settings. The terminal keeps its own size."],
+    textSizeSample: ["textsize.sample", "Want to look now, or sort it out together tonight?"],
+    userName: ["card.user_name", "Your name"],
+    userNameSub: ["card.user_name_sub", "Shared by every preset"],
+    devtoolsLabel: ["devtools.label", "Developer Tools"],
+    devtoolsSub: ["devtools.sub", "Inspect sent context and preview motions"],
+    devtoolsOpen: ["devtools.open", "Open"],
     scopeOnly: ["scope.only", "Applies to {name} only"],
     scopeEvery: ["scope.every", "Applies to every character"],
     shownInMain: ["preset.note_main", "{name} is shown in main."],
@@ -523,12 +552,12 @@ body {
   /** The TTS section, as Detailed settings holds it (detail/tts-section.tsx). */
   const ttsFields = () => `<section class="yui-sec yui-endpoints yui-svc" data-svc="tts"><div class="yui-sec__head"><h2 class="yui-sec__title">${s("svcTts")}</h2><span class="yui-endpoints__hint">${s("compat")}</span></div><div class="yui-group"><div class="yui-row"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-svc-tts-provider">${s("ttsProvider")}</label></div>${select("Irodori", "yui-tts-provider")}</div>${epRow("tts_base_url", s("ttsUrl"), { url: true })}${epRow("tts_model", s("ttsModel"), { ph: "irodori-tts" })}${keyRow("ttskey", s("ttsKey"), s("keyDefaultSub"))}${statusLine()}${resetRow("tts", s("resetTts"))}</div></section>`;
   /** The Voice server section: not set, being checked, or set; and Set it by hand under it. */
-  function voiceServer({ state = "unset", brain = true, refused = false, hand = false } = {}) {
+  function voiceServer({ state = "unset", brain = true, refused = false, later = false, hand = false } = {}) {
     const head = `<div class="yui-sec__head"><h2 class="yui-sec__title">${s("voiceServer")}</h2></div>`;
     const body = state !== "set" ? `<p class="yui-sec__note">${s("voiceServerNote")}</p>${voiceForm({ busy: state === "checking" })}`
-      // The row and its line stack as the done line and the key rows do on Connection. A refused key swaps the result line for the error, as a rejected key does there.
-      // A set server that later refuses the key shows today's TTS server line under its row, as the TTS section does.
-      : `<div class="yui-start__key-stack"><div class="yui-group">${row("Fish Audio", "", linkBtn(s("change"), 'data-go="j3-f1"'))}${refused ? statusLine({ dot: "is-failed", text: s("serverRefused") }) : ""}</div>${refused ? "" : `<p class="yui-start__voice-is-on mock-result" role="status">${s("voiceIsOn", { name: DEFAULT_VOICE })}</p>`}${brain ? "" : `<p class="yui-sec__note mock-result">${s("waitBrain")} ${inLink(s("conn"), "j1-f2")}</p>`}</div>`;
+      // The row and its line stack as the done line and the key rows do on Connection. The result line shows only right after
+      // Turn on voice; on a later visit, or when the key is refused, today's TTS server line sits under the row, as the TTS section draws it.
+      : `<div class="yui-start__key-stack"><div class="yui-group">${row("Fish Audio", "", linkBtn(s("change"), 'data-go="j3-f1"'))}${refused ? statusLine({ dot: "is-failed", text: s("serverRefused") }) : later ? statusLine({ dot: "is-ready", text: s("serverConnected", { host: "api.fish.audio" }) }) : ""}</div>${refused || later ? "" : `<p class="yui-start__voice-is-on mock-result" role="status">${s("voiceIsOn", { name: DEFAULT_VOICE })}</p>`}${brain ? "" : `<p class="yui-sec__note mock-result">${s("waitBrain")} ${inLink(s("conn"), "j1-f2")}</p>`}</div>`;
     // Set it by hand is one of this section's next steps, so it sits inside it, a step under the rows, as More phrases does.
     return `<div class="yui-sec">${head}${body}${byHand(ttsFields(), hand, hand)}</div>`;
   }
@@ -552,6 +581,20 @@ body {
 東雲=しののめ"></textarea><p class="yui-input-row__error yui-reading__skipped" role="status"></p></div></div><p class="yui-sec__foot">${s("readingFoot")}</p></div>`;
   }
 
+  // ── General: today's page; its Help section gains the First conversation row, drawn as Quick start's Help draws it today. ──
+  const segOf = (cls, label, items, on) => `<div role="radiogroup" aria-label="${label}" class="yui-seg ${cls}">${items.map(([name, v]) => `<button type="button" class="yui-seg__btn" role="radio" aria-checked="${v === on}" tabindex="${v === on ? 0 : -1}">${name}</button>`).join("")}</div>`;
+  function generalPage() {
+    const guide = (k, label, sub) => row(s(label), s(sub), `<button class="yui-link-btn yui-help-btn" type="button" data-guide="${k}">${s("helpAsk")}</button>`);
+    const replay = row(s("replayLabel"), s("replaySub"), `<button class="yui-link-btn yui-help-btn yui-start__replay" type="button" aria-label="${s("replayAria")}">${s("replayAction")}</button>`);
+    const help = sec(s("helpSection"), `<div class="yui-group">${guide("controls", "helpControlsLabel", "helpControlsSub")}${guide("capabilities", "helpCapLabel", "helpCapSub")}${replay}</div>`);
+    const lang = row(s("langLabel"), s("langSub"), segOf("yui-lang-seg", s("langAria"), [["日本語", "ja"], ["English", "en"], ["한국어", "ko"]], "en"));
+    const appear = row(s("appearLabel"), s("appearSub"), segOf("yui-theme-seg", s("appearAria"), [[s("appearDawn"), "dawn"], [s("appearHearth"), "hearth"], [s("appearSystem"), "system"]], S.theme));
+    const size = `<div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${s("textSizeLabel")}</span><span class="yui-row__sub">${s("textSizeSub")}</span><span class="yui-textsize-sample">${s("textSizeSample")}</span></div>${segOf("yui-textsize-seg", s("textSizeLabel"), [0.9, 1, 1.125, 1.25, 1.4].map((v) => [`${v * 100}%`, v]), 1)}</div>`;
+    const name = `<div class="yui-row yui-input-row"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-user-name">${s("userName")}</label><span class="yui-row__sub">${s("userNameSub")}</span></div><div class="yui-input-wrap"><input class="yui-ep-input" id="yui-user-name" type="text" spellcheck="false" autocomplete="off" placeholder="User"></div></div>`;
+    const devtools = row(s("devtoolsLabel"), s("devtoolsSub"), `<button class="yui-link-btn yui-devtools-open" type="button">${s("devtoolsOpen")}</button>`);
+    return `${help}<div class="yui-sec"><div class="yui-group">${lang}${appear}${size}${name}${devtools}</div></div>`;
+  }
+
   // ── The settings window: the stage (her docked window in its slot, the foot) beside the panel. ──
   function slotSize(w, h) { const fits = Math.min(h - 80, (w - 480) * 1.5); const height = Math.round(Math.min(900, Math.max(560, fits))); return { width: Math.round((height * 2) / 3), height }; }
   function bubble(text, action = "", plateState = "") {
@@ -562,7 +605,7 @@ body {
   /** The panel: the character header, then the rail beside the page. Every page opens with its scope line; the Connection page too, now that nothing hides it. */
   function panelHTML(page, body, meta) {
     const rail = RAIL.map(([id, n]) => id === "g" ? `<p class="yui-tabs__group" role="presentation">${n}</p>` : `<button type="button" role="tab" class="yui-tab" id="yui-tab-${id}" aria-label="${n}" aria-selected="${id === page}"${id === page ? " data-active" : ""}>${svg(TABS[id])}<span class="yui-tab__label">${n}</span></button>`).join("");
-    const scope = page === "listening" ? s("scopeEvery") : s("scopeOnly", { name: NAME });
+    const scope = page === "listening" || page === "general" ? s("scopeEvery") : s("scopeOnly", { name: NAME });
     return `<div class="yui-quick" role="dialog" aria-label="Settings"><div class="yui-preset"><div class="yui-preset__row"><div class="yui-chead" role="group" aria-label="${s("chars")}"><button type="button" class="yui-chead__item" aria-current="true"><span style="--yui-uc-size:28px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 18)" class="yui-uc__dot"></span><span class="yui-chead__text"><span class="yui-chead__name">${NAME}</span><span class="yui-chead__meta">${meta}</span></span></button></div><button class="yui-iconbtn yui-preset__manage" type="button" aria-label="${s("manage")}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div><p class="yui-preset__note">${s("shownInMain", { name: NAME })}</p></div>
       <div class="yui-quick__cols"><div class="yui-rail"><input class="yui-search__input" placeholder="${s("search")}" aria-label="${s("search")}" type="search"><div role="tablist" aria-orientation="vertical" class="yui-tabs">${rail}</div></div>
       <div class="yui-quick__body"><div role="tabpanel" class="yui-tabpanel" style="animation:none"><p class="yui-tabpanel__scope" data-scope-tab="${page}">${scope}</p><h1 class="yui-tabpanel__title">${s(page)}</h1><div class="yui-tab-stack">${body}</div></div></div></div></div>`;
@@ -608,7 +651,7 @@ body {
   add(1, "j1-f3b", "3b", { win: "settings", title: "Prompt copied", sees: `The pill reads Copied and the line under the title changes. The copied prompt: “${s("ocPrompt")}”`, does: "Pastes it to the agent.", next: "The agent's chat, outside YUI.", owner: () => "The skill URL names the app's own version tag.", build: settings("conn", connection({ picked: "oc", copied: true })) });
   add(1, "j1-f4", "4", { win: "chat", title: "The user's agent", sees: "A neutral agent chat; YUI draws none of this.", does: "Answers the agent.", next: "Back in YUI, the gateway token.", build: () => ({ bubbles: [["user", "chatPrompt"], ["agent", "chatProgress"], ["agent", "handback"]] }) });
   add(1, "j1-f5", "5", { win: "settings", title: "Checking the token", sees: `Row 3 holds the pasted token, locked, with the checking line and its pulsing dot: “${s("tokenChecking")}”`, does: "Waits.", next: "The done line fades in.", build: settings("conn", connection({ picked: "oc", copied: true, checking: true })) });
-  add(1, "j1-f6", "6", { win: "settings", title: "Connected", sees: `The done line. One row, OpenClaw over openclaw/main at 127.0.0.1:18789, with Change. A Next group: Give her a voice opens the Voice page; Learn the controls asks her for the controls guide exactly as the ${s("helpAsk")} button of General's Help section does, sending “${s("helpControlsRequest")}”. Set it by hand stays at the end. She greets, and proactive speech stays on.`, does: "Reads, or follows a link.", next: "End.", owner: () => "<b>Open point: Replay.</b> Today the First conversation row with Replay lives only in Quick start's Help, and General's Help has the two guide rows alone. With Help gone from Connection, Replay has no place. Recommended: General's Help takes the First conversation row under its guide rows.", build: settings("conn", connection({ on: "oc" }), { ...CONNECTED_OC, bubble: GREETING }) });
+  add(1, "j1-f6", "6", { win: "settings", title: "Connected", sees: `The done line. One row, OpenClaw over openclaw/main at 127.0.0.1:18789, with Change. A Next group: Give her a voice opens the Voice page; Learn the controls asks her for the controls guide exactly as the ${s("helpAsk")} button of General's Help section does, sending “${s("helpControlsRequest")}”. Set it by hand stays at the end. She greets, and proactive speech stays on. Help is not drawn here any more: it stays on General, which also takes the First conversation row with Replay (journey 5, frame 4, <code>#j5-f4</code>).`, does: "Reads, or follows a link.", next: "End.", build: settings("conn", connection({ on: "oc" }), { ...CONNECTED_OC, bubble: GREETING }) });
 
   // Journey 2: first run with Hermes Agent.
   add(2, "j2-f3", "3", { win: "settings", title: "Hermes Agent picked", sees: "Row 2 enters: Let your agent set up its side, with Copy prompt and Read the steps. There is no row 3. YUI makes the key and puts it in the prompt.", does: "Chooses Copy prompt.", next: "The waiting line.", build: settings("conn", connection({ picked: "hm", enter: true })) });
@@ -617,10 +660,11 @@ body {
   add(2, "j2-f5", "5", { win: "settings", title: "Connected to Hermes", sees: "The done line. One row, Hermes Agent over 127.0.0.1:8646, with Change. The Next group. She greets.", does: "Reads.", next: "End.", build: settings("conn", connection({ on: "hm" }), { ...CONNECTED_HM, bubble: GREETING }) });
 
   // Journey 3: her voice, at any time.
-  add(3, "j3-f1", "1", { win: "settings", title: "Voice server not set", sees: "The Voice page while her brain is not connected. At the top, Voice server: one line, then Make a Fish Audio key, Paste the key with Turn on voice, and Set it by hand. Today's Voice page follows.", does: "Makes a key, pastes it, chooses Turn on voice.", next: "The checking line.", owner: () => "<b>Order is free.</b> The page reads the same whether or not her brain is connected. Only the set state mentions it.", build: settings("voice", voicePage({ state: "unset", brain: false })) });
+  add(3, "j3-f1", "1", { win: "settings", title: "Voice server not set", sees: "The Voice page while her brain is not connected. At the top, Voice server: one line, then Make a Fish Audio key, Paste the key with Turn on voice, and Set it by hand. Today's Voice page follows. The voice step's Maybe later is dropped: leaving the page does the same. Open key page is drawn at the size of the Gemini key link: the implementation gives the voice step's link the class <code>yui-start__key-link</code>, since today's <code>yui-start__voice-link</code> has no size rule and renders at 16 px.", does: "Makes a key, pastes it, chooses Turn on voice.", next: "The checking line.", owner: () => "<b>Order is free.</b> The page reads the same whether or not her brain is connected. Only the set state mentions it.", build: settings("voice", voicePage({ state: "unset", brain: false })) });
   add(3, "j3-f2", "2", { win: "settings", title: "Checking the key", sees: "The key is pasted and locked. Today's checking line pulses under the field.", does: "Waits.", next: "The result line fades in.", build: settings("voice", voicePage({ state: "checking", brain: false })) });
   add(3, "j3-f3", "3", { win: "settings", title: "Voice on, brain not connected", sees: "A row, Fish Audio, with Change. The result line, Voice is on. The default voice is Shinobu. Then one more line, She will speak once her brain is connected., with a Connection link.", does: "Follows Connection, or stays.", next: "She speaks once her brain is connected.", build: settings("voice", voicePage({ state: "set", brain: false })) });
-  add(3, "j3-f4", "4", { win: "settings", title: "Voice on, brain connected", sees: "The same section without the brain line. She says the card's greeting aloud.", does: "Listens.", next: "End.", owner: () => `<b>Open point: the set state, later.</b> The result line holds only right after Turn on voice, and today's line for a server set earlier says “You can change the voice in the Voice tab”, which is wrong on this page. Recommended: under the Fish Audio row, today's TTS server line, “${s("serverConnected", { host: "api.fish.audio" })}”, which holds whenever the page is opened and is the line fail g turns red.`, build: settings("voice", voicePage({ state: "set", brain: true }), { ...CONNECTED_OC, bubble: GREETING }) });
+  add(3, "j3-f4", "4", { win: "settings", title: "Voice on, brain connected", sees: "The same section without the brain line. She says the card's greeting aloud.", does: "Listens.", next: "End.", owner: () => `<b>The result line is a moment.</b> It shows only right after Turn on voice. On a later visit today's TTS server line takes its place under the Fish Audio row (frame 5), and today's “You can change the voice in the Voice tab” line is not used on this page.`, build: settings("voice", voicePage({ state: "set", brain: true }), { ...CONNECTED_OC, bubble: GREETING }) });
+  add(3, "j3-f5", "5", { win: "settings", title: "Voice server, a later visit", sees: `The Voice page opened again later. The Fish Audio row with Change and, under it, today's TTS server line with its green dot: “${s("serverConnected", { host: "api.fish.audio" })}”. No voice-is-on line. This is the line fail g turns red.`, does: "Changes the server, or leaves it.", next: "End.", build: settings("voice", voicePage({ state: "set", brain: true, later: true }), CONNECTED_OC) });
 
   // Journey 4: no agent yet.
   add(4, "j4-f1", "1", { win: "settings", title: "Start with a free key", sees: "Today's free-key steps fade in under the No agent yet? line, unchanged, with their own two section titles: Start for free, then Connect a key. The link is gone, and the agent rows stay above.", does: "Makes a key and connects.", next: "The connected state on Google Gemini.", build: settings("conn", connection({ free: true })) });
@@ -632,6 +676,8 @@ body {
   add(5, "j5-f1b", "1b", { win: "settings", title: "By hand: OpenClaw filled", sees: "Type reads Responses. The address is http://127.0.0.1:18789/v1 and the model is openclaw/main. The Chat API key row, Reset Chat and Reasoning effort follow. No TTS or STT section is left on this page.", does: "Changes a field, or resets.", next: "The model list read.", build: settings("conn", connection({ hand: true, popup: true }), { api: "responses", scroll: HAND }) });
   add(5, "j5-f2", "2", { win: "settings", title: "By hand on Voice", sees: "Set it by hand under Voice server is open: today's TTS section, with Provider, the address, the model, the key and Reset TTS.", does: "Fills in a server.", next: "The server line.", build: settings("voice", voicePage({ state: "unset", hand: true })) });
   add(5, "j5-f3", "3", { win: "settings", title: "Listening", sees: "The STT section sits directly above the STT key row: Type, the address, the model, the language, Reset STT. Its own scope line says it applies to this character only.", does: "Fills in a server.", next: "The server line.", owner: () => "<b>Open point: scope.</b> These fields are stored per character, but the page sits under Every character and its line says Applies to every character. The section carries its own line for now.<ul><li><b>Voice input row.</b> It takes its own group, so the section sits directly above the key row.</li></ul>", build: settings("listening", listeningPage()) });
+
+  add(5, "j5-f4", "4", { win: "settings", title: "General: Help with Replay", sees: `Today's General page: the Help section with its two guide rows, ${s("helpControlsLabel")} and ${s("helpCapLabel")}, each with ${s("helpAsk")}, and last the ${s("replayLabel")} row with its ${s("replayAction")} link button, drawn as Quick start's Help draws it today. Then Language, Appearance, Text size, Your name and Developer Tools, unchanged. This row is the only thing the redesign adds to General.`, does: "Chooses Replay.", next: "The first conversation runs again in her window.", build: () => ({ page: "general", body: generalPage() }) }); // built at draw time: the Appearance cell follows the shown theme
 
   // Failure frames.
   add(1, "fail-a", "fail a", { win: "settings", title: "Token refused", fail: true, sees: "The error line says the gateway refused the token. Its next step is the user's own: print it again and paste it, with the command.", does: "Prints it again and pastes it.", next: "Connect, again.", build: settings("conn", connection({ picked: "oc", copied: true, fail: "a" })) });
