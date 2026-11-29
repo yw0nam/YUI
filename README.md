@@ -31,7 +31,7 @@ You need a Mac with Apple Silicon or a Windows x64 PC. You do not need a termina
 2. Open YUI. She appears on your screen and says she is not connected yet. Choose **Connect**.
 3. On the **Connection** page, pick the agent you already run, **OpenClaw** or **Hermes Agent**, and choose **Copy prompt**. Give the prompt to that agent, and it sets up its side. With OpenClaw, run the command the page shows and paste the gateway token it prints. With Hermes Agent, paste nothing: restart the gateway when your agent asks, and she connects by herself.
    - No agent yet? Choose **No agent yet**, then **Or start now with a free key**. Make a free Google Gemini key in Google AI Studio, paste it, and choose **Connect**. The free tier has a daily limit, and Google may use what you send to improve its products.
-4. When she connects on a new conversation, she greets you. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello.
+4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello. With OpenClaw or a free key she greets you first on a new conversation; with Hermes Agent her persona lives in the agent, so she waits for your first words.
 
 Prefer to let a coding agent install it, or to build from source? See [Install](docs/guide/installation.md).
 

@@ -107,6 +107,8 @@ A preset that has no card of its own sends the default card of the UI language f
 
 After a session reset, and once when the Connection page connects a chat server on an empty session (an agent, or the free key; a replaced key is no connect), the client performs one of the card's greetings through the speech path. It records that greeting as an assistant entry, so the next request carries it as history.
 
+A preset on push, or with Send card off, has no card and performs no greeting.
+
 ## Wording
 
 The backend model reads the block as prose. Every line follows one register:

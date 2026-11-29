@@ -361,7 +361,7 @@ The device-wide list of `surface=reading` pairs the client applies to the text i
 _Avoid_: lexicon, pronunciation dictionary, user dictionary
 
 **Greeting**:
-The card's `first_mes` or one of its `alternate_greetings`, performed by the client after a session reset, once at the first boot of a preset a card import created, and once when the Connection page connects (an agent, or the free key) or the General page's Replay runs, on an empty session, and recorded as an assistant entry.
+The card's `first_mes` or one of its `alternate_greetings`, performed by the client after a session reset, once at the first boot of a preset a card import created, and once when the Connection page connects (an agent, or the free key) or the General page's Replay runs, on an empty session, and recorded as an assistant entry. A preset on push, or with Send card off, has no card to greet from and performs none.
 _Avoid_: first message, opener
 
 **Default voice**:
@@ -380,7 +380,7 @@ _Avoid_: voice step
 The text Copy prompt puts on the clipboard for the user's agent. It names the agent's setup skill at the app's version, and for Hermes Agent it also carries the port and a key the client made.
 
 **First conversation**:
-The flow after the Connection page connects, by any path: the pet window greets, opens the input, and shows the controls hint with Hear the controls and Hear what she can do. General › Help's Replay reruns it: the greeting only on an empty session, then the input and the hint whatever its seen flag says, skipped while a turn runs.
+The flow after the Connection page connects, by any path: the pet window performs the Greeting where the preset has one, opens the input, and shows the controls hint with Hear the controls and Hear what she can do. General › Help's Replay reruns it: the greeting only on an empty session, then the input and the hint whatever its seen flag says, skipped while a turn runs.
 _Avoid_: onboarding, wizard
 
 **Task space**:
