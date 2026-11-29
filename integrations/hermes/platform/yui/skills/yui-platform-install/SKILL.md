@@ -1,7 +1,7 @@
 ---
 name: yui-platform-install
 description: "Install, configure or repair the yui platform plugin on a Hermes host, from a YUI release tag, with no git checkout. Triggers on a request to connect Hermes Agent to YUI, a client that cannot connect to the port, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no tools."
-version: 0.3.0
+version: 0.4.0
 author: yw0nam
 platforms: [linux, macos, windows]
 prerequisites:
@@ -14,56 +14,75 @@ metadata:
 # yui platform install
 
 This skill installs the yui platform plugin on the computer where the Hermes gateway runs. The
-plugin serves the WebSocket that the YUI desktop app connects to. It needs Hermes and Python
-(Python only for the download script, standard library) and no git.
+plugin serves the WebSocket that the YUI desktop app connects to. It needs Hermes and Python (Python
+only for the download script, standard library) and no git.
 
-From the user's prompt, take these values:
+## Conventions
 
-- **The release tag** in the skill's URL, such as `v0.7.0`. Every file comes from this tag. The app
-  and the plugin must come from the same release.
-- **The port**, such as `8646`.
-- **The key**, such as `yui-1a2b3c4d5e6f`.
-- **The Hermes profile**, only if the user runs one. Otherwise use no profile.
+- From the user's prompt, take the release tag in the skill's URL (such as `v0.7.0`; the app and the
+  plugin must come from it), the port (such as `8646`), the key (such as `yui-1a2b3c4d5e6f`) and the
+  profile, if the user runs one.
+- Replace `<tag>`, `<port>`, `<key>` and `<profile>` in every command. When the user runs a profile,
+  every `hermes` command below takes `-p <profile>`; without one, leave it out.
+- `<hermes home>` is the folder that `hermes -p <profile> config path` names. Use it for every path,
+  and do not assume `~/.hermes`.
+- On Windows, run the commands in PowerShell, where `python3` is `py -3`. The single-quoted JSON in
+  step 2 works there. Step 2 gives the form for cmd.
+- Run the steps in order. Each ends with a check. When a check fails, stop, report it, and find the
+  row in the symptom table at the end.
 
-Replace `<tag>`, `<port>`, `<key>` and `<profile>` in every command. Without a profile, leave out
-`-p <profile>` from every `hermes` command.
-
-On Windows, run the commands in PowerShell or cmd. If `python3` does not run, use `python`.
-
-Run the steps in order. Each ends with a check. When a check fails, stop and report the failure
-with the symptom table at the end.
-
-## 0. Find the Hermes home
+## 0. Find the Hermes home and the version
 
 ```bash
 hermes -p <profile> config path
+hermes --version
 ```
 
-Check: prints the full path of a file named `config.yaml`. Its folder is the **Hermes home**, written
-`<hermes home>` below. Use it for every path in this skill, and do not assume `~/.hermes`.
+Check: `config path` prints the full path of a file named `config.yaml`; its folder is `<hermes home>`.
+`--version` prints `Hermes Agent v0.23.2` or a later version. This skill was checked on 0.23.2. On a
+later version, tell the user it has not been checked there.
 
 ## 1. Copy the plugin from the release
 
 Save this script as `yui_copy_plugin.py` in a folder outside the Hermes home:
 
 ```python
-import pathlib, shutil, sys, tempfile, urllib.request, zipfile
+import pathlib, shutil, sys, tempfile, urllib.error, urllib.request, zipfile
 
+sys.stdout.reconfigure(errors="replace")
 tag, target = sys.argv[1], pathlib.Path(sys.argv[2])
+root = "integrations/hermes/platform/yui/"
+url = f"https://github.com/yw0nam/YUI/archive/refs/tags/{tag}.zip"
 work = pathlib.Path(tempfile.mkdtemp(prefix="yui-"))
-archive = work / "yui.zip"
-urllib.request.urlretrieve(f"https://github.com/yw0nam/YUI/archive/refs/tags/{tag}.zip", archive)
-with zipfile.ZipFile(archive) as zf:
-    zf.extractall(work / "src")
-found = list((work / "src").glob("*/integrations/hermes/platform/yui/plugin.yaml"))
-if len(found) != 1:
-    sys.exit(f"expected one plugin.yaml in the archive, found {len(found)}; check the tag")
-source = found[0].parent
-if target.exists():
-    shutil.rmtree(target)
-target.parent.mkdir(parents=True, exist_ok=True)
-shutil.copytree(source, target)
-print("copied", target)
+try:
+    archive = work / "yui.zip"
+    try:
+        urllib.request.urlretrieve(url, archive)
+    except urllib.error.HTTPError as e:
+        sys.exit(f"{url} answered {e.code} {e.reason}; check the tag")
+    with zipfile.ZipFile(archive) as zf:
+        for name in zf.namelist():
+            _, _, rel = name.partition("/")
+            if not rel.startswith(root) or name.endswith("/"):
+                continue
+            sub = pathlib.PurePosixPath(rel[len(root):])
+            if ".." in sub.parts or sub.is_absolute():
+                continue
+            dest = work / "plugin" / sub
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(zf.read(name))
+    if not (work / "plugin" / "plugin.yaml").is_file():
+        sys.exit(f"the archive holds no plugin.yaml under {root}; check the tag")
+    if target.is_symlink():
+        sys.exit(f"{target} is a symlink to {target.readlink()}; nothing was changed. Remove the link or choose another folder")
+    if target.exists():
+        print("replacing", target)
+        shutil.rmtree(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(work / "plugin", target)
+    print("copied", target)
+finally:
+    shutil.rmtree(work, ignore_errors=True)
 ```
 
 Run it, with the plugins folder of the Hermes home as the second argument:
@@ -72,10 +91,11 @@ Run it, with the plugins folder of the Hermes home as the second argument:
 python3 yui_copy_plugin.py <tag> "<hermes home>/plugins/yui"
 ```
 
-The script replaces the `yui` folder if one exists. An older copy is the usual cause of a version
-mismatch, so do not keep it.
+The script replaces an existing `yui` folder, because an older copy is the usual cause of a version
+mismatch. It stops without changing anything when the target is a symlink, and when the tag does not
+exist (a 404 from GitHub).
 
-Check: the script prints `copied` and the folder path. Then run:
+Check: the script prints `copied <path>`. Then run:
 
 ```bash
 python3 -c "import pathlib,sys;p=pathlib.Path(sys.argv[1])/'plugin.yaml';print([l for l in p.read_text(encoding='utf-8').splitlines() if l.startswith('kind:')])" "<hermes home>/plugins/yui"
@@ -85,25 +105,31 @@ Expected output: `['kind: platform']`.
 
 ## 2. Enable the plugin and configure the platform
 
-Enable the plugin. The flag skips the prompt about tool overrides:
+Enable the plugin. The flag skips the prompt about tool overrides. The command installs the plugin's
+Python dependencies, which takes a moment:
 
 ```bash
 hermes -p <profile> plugins enable yui --no-allow-tool-override
 ```
 
-Check: prints `✓ Plugin yui enabled.`, and this lists a `yui` row marked enabled:
+Check: prints `✓ Plugin yui enabled.`. Then this lists a `yui` row marked enabled:
 
 ```bash
 hermes -p <profile> plugins list
 ```
 
-Read the toolset that is already set. Its entries must stay, because the next command replaces the whole list:
+Read the toolset that is already set:
 
 ```bash
 hermes -p <profile> config get platform_toolsets.yui
 ```
 
-Set the platform. Each command prints `✓ Set <key> = <value> in <path>`; the key's value is shown as `***`:
+On a first install this prints `Config key not set: platform_toolsets.yui` and exits 1. Then the next
+command sets the whole list. When it prints a list, with one `- item` line per entry, keep every entry
+and add `yui` to them.
+
+Set the platform. Each command prints `✓ Set <key> = <value> in <path>`. The key is shown masked as its
+first four and last four characters, such as `yui-...5e6f`:
 
 ```bash
 hermes -p <profile> config set platforms.yui.enabled true
@@ -114,12 +140,12 @@ hermes -p <profile> config set platform_toolsets.yui '["hermes-cli","delegation"
 hermes -p <profile> config set display.platforms.yui.show_reasoning false
 ```
 
-The toolset list must include every entry the previous `config get` printed. If the character uses MCP
-servers, add their names to the list, for example `'["hermes-cli","delegation","skills","yui","<mcp name>"]'`.
-A list with `no_mcp` gives the platform no MCP server.
+Add the entries kept from the previous read to the list in the toolset line. Leave MCP servers out of the
+list unless the user asks to restrict the platform to some: with no server named, the platform gets every
+enabled MCP server.
 
-On Windows cmd, the single quotes do not work. Use double quotes around the value and escape the inner
-quotes: `"[\"hermes-cli\",\"delegation\",\"skills\",\"yui\"]"`. This form was not run.
+In cmd, the single quotes do not work. Use double quotes around the value, with the inner quotes escaped:
+`"[\"hermes-cli\",\"delegation\",\"skills\",\"yui\"]"`. This form was not run.
 
 Check: run these three commands.
 
@@ -129,54 +155,48 @@ hermes -p <profile> config get platform_toolsets.yui
 hermes -p <profile> config get plugins.enabled
 ```
 
-Expected output: `8646` (or the prompt's port); the list, one `- item` line per entry, with `hermes-cli`,
-`delegation`, `skills` and `yui`; and `- yui`.
+Expected output: `8646` (or the prompt's port); the list with `hermes-cli`, `delegation`, `skills` and
+`yui`, one `- item` line per entry; and `- yui`.
 
 The runtime footer must stay off. Run `hermes -p <profile> config get display.runtime_footer.enabled`.
 If it prints `true`, run `hermes -p <profile> config set display.runtime_footer.enabled false`. The footer
 is added to the reply text and would be spoken.
 
-## 3. Restart the gateway
+## 3. Ask the user to restart the gateway
 
-The gateway loads the plugin only when it starts. Which restart applies depends on where you run.
+The gateway loads the plugin only when it starts. The restart belongs to the user. Do not run
+`hermes gateway` yourself: from your shell it fails with live sessions, interrupts the user's turns, or
+starts a gateway inside your shell.
 
-**If you run in a shell outside the Hermes gateway** (a coding agent, or a terminal of the user), run:
+- **If you run inside the gateway** (a Hermes chat on a messaging platform), reply to the user:
+  "Send `/restart` in this chat. Hermes restarts when it is idle." The user may run
+  `hermes -p <profile> gateway restart` in a terminal of their own instead.
+- **If you run outside the gateway** (a coding agent, or a Hermes CLI session, where `/restart` is not
+  available), ask the user to run `hermes -p <profile> gateway restart` in their own terminal.
 
-```bash
-hermes -p <profile> gateway restart
-```
+In both cases, wait until the user says the restart is done. Then run `date -u` and keep the UTC time
+for step 4.
 
-Without a profile, run `hermes gateway restart`. The restart waits for turns in progress to finish when
-the gateway is idle.
+## 4. Find the log lines written after the restart
 
-**If you are the Hermes agent inside this gateway**, you cannot restart it from your shell. Do not try.
-Finish steps 0 to 2, then tell the user: "Send `/restart` in this chat. Hermes restarts when it is
-idle. Or run `hermes -p <profile> gateway restart` in a terminal." Wait until the user says the
-restart is done, then run the check below.
+The plugin writes its lines to `agent.log` in the Hermes home. Search that file for the text below with
+your file tool, or with `grep -n "yui: " "<hermes home>/logs/agent.log"` (`Select-String "yui: "` in
+PowerShell). Use only the lines stamped after the time from step 3. The stamp's format and time zone
+were not checked.
 
-Check: after the gateway starts again, run this command.
+Check: the file holds `yui: accepting clients on ws://127.0.0.1:<port>/ws`, written after the restart.
+A listening port proves nothing, because another program can hold it. This line is the proof.
 
-```bash
-python3 -c "import socket;s=socket.socket();s.settimeout(2);print('listening' if s.connect_ex(('127.0.0.1',<port>))==0 else 'not listening');s.close()"
-```
+The app connects by itself and retries every few seconds. Then the file also holds
+`yui: client ready chat=<id>`. If it holds `yui: refused a hello for chat` instead, the key differs
+(see the symptom table).
 
-`not listening` after a minute means the restart did not happen: check the symptom table. `listening`
-alone proves nothing, because another program can hold the port (an ssh tunnel to another computer's
-gateway did, on the machine this skill was tested on). Step 4's log line is the proof.
+## 5. The final check: the app's tools arrived
 
-## 4. Read the gateway log
-
-The plugin's lines go to `agent.log` in the Hermes home:
-
-```bash
-python3 -c "import pathlib,sys;p=pathlib.Path(sys.argv[1])/'logs'/'agent.log';print([l for l in p.read_text(encoding='utf-8',errors='replace').splitlines() if 'yui:' in l][-3:])" "<hermes home>"
-```
-
-Check: the output includes `yui: accepting clients on ws://127.0.0.1:<port>/ws`. The app connects by
-itself, retrying every few seconds. When it connects, the log adds `yui: client ready chat=<id>`. Run
-the command again after the app has been open for a minute. If the line does not appear, the key in the
-app and the key in `config.yaml` differ (see the symptom table). If the accepting line is missing,
-read `<hermes home>/logs/errors.log` for the plugin's load error.
+Ask the user to send one message to the character and tell you whether it replied, or check that YUI
+shows connected. Then search `agent.log` again, after the restart. Check: it holds `yui: client ready chat=<id>`
+and one `yui: client tool declared tool=<name> chat=<id>` line for each tool the app declares. A missing
+tool line means the app's release does not match this plugin's (see the symptom table).
 
 ## Hand back to the user
 
@@ -191,8 +211,8 @@ Say this to the user, in your words:
 | What you see | Cause | Fix |
 |---|---|---|
 | YUI keeps saying it is waiting | The gateway was not restarted, or `yui` is not enabled | Step 3, then step 2's `plugins list` check |
-| `agent.log` says `yui: could not bind 127.0.0.1:<port>` | Another program uses the port | Stop the other program. The port must match the one in the app's setup prompt |
-| The socket closes with code `4401` | The key in the config differs from the key the app sent | Run step 2 with the key from the setup prompt, then step 3 |
-| The character replies, but no expression or tool arrives | The plugin is from a different release than the app, or `yui` is missing from `platform_toolsets.yui` | Run step 1 with the app's release tag, then step 2's check |
-| `agent.log` says `yui: refusing to serve <host> without a key` | The host is not `127.0.0.1` and no key is set | Set `platforms.yui.extra.host` to `127.0.0.1` and the key, then step 2's check |
-| After the restart the plugin does not appear as loaded | The plugin failed to load, for example an import error from a missing dependency | Read `<hermes home>/logs/errors.log` and report the error text to the user. The fix is not verified |
+| `agent.log` says `yui: could not bind` with the port | Another program holds the port | Do not stop it. Find it: `lsof -nP -iTCP:<port> -sTCP:LISTEN` (macOS, Linux), `netstat -ano \| findstr :<port>` (Windows). Tell the user what holds the port and offer another port: set `platforms.yui.extra.port` to it, then tell the user to set the same address in YUI under Connection, "Set it by hand". Then steps 3 and 4 |
+| `agent.log` says `yui: refused a hello for chat`, and the socket closes with code `4401` | The key in the config differs from the key the app sent | Run step 2 with the key from the setup prompt, then steps 3 and 4 |
+| The character replies, but no expression or tool arrives; no `yui: client tool declared` line | The plugin is from a different release than the app, or `yui` is missing from `platform_toolsets.yui` | Run step 1 with the app's release tag, then steps 2 and 3 |
+| `agent.log` says `yui: refusing to serve` with the host and no key | The host is not `127.0.0.1` and no key is set | Set `platforms.yui.extra.host` to `127.0.0.1` and the key, then steps 3 and 4 |
+| After the restart the plugin does not appear as loaded | The plugin failed to load, for example a missing dependency | Read `<hermes home>/logs/errors.log` and report the error text to the user. The fix is not verified |
