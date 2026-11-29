@@ -15,8 +15,10 @@ const SLOW_MS = 60_000;
 type WaitLine = "waiting" | "slow" | "refused";
 
 export interface SocketWait {
-  /** Copy prompt wrote the connection on `url` and the copy answered; a changed key asks for a non-ready state before a ready counts. */
-  start(url: string, change: SocketChange, copied: boolean): void;
+  /** Copy prompt wrote the connection on `url`; states count from here, and a changed key asks for a non-ready one before a ready counts. */
+  begin(url: string, change: SocketChange): void;
+  /** The copy answered: a write that changed nothing on a ready socket closes row 1 once the clipboard took the prompt. */
+  copied(ok: boolean): void;
   /** Another connect replaced the connection: the attempt ends with nothing reported. */
   cancel(): void;
   /** A wait the page shows that no attempt started: the minute runs. */
@@ -47,6 +49,8 @@ function createSocketWait(deps: {
     last: PushSocketState | null;
   } | null = null;
   let slow = false;
+  // The last write changed nothing and found the socket ready: row 1 closes when the copy succeeds.
+  let unchanged = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   function stopTimer(): void {
@@ -75,19 +79,23 @@ function createSocketWait(deps: {
   }
 
   return {
-    start(url, change, copied): void {
+    begin(url, change): void {
       attempt = { url, change, sawNonReady: false, last: null };
-      startTimer();
-      if (change === "none" && accepts(deps.getState())) {
+      unchanged = change === "none" && accepts(deps.getState());
+      if (unchanged) {
         attempt = null;
         stopTimer();
-        // A refused copy keeps row 1, where the prompt shows as text.
-        if (copied) deps.onUnchanged();
-      }
+      } else startTimer();
       deps.onChange();
+    },
+    copied(ok): void {
+      // A refused copy keeps row 1, where the prompt shows as text.
+      if (unchanged && ok) deps.onUnchanged();
+      unchanged = false;
     },
     cancel(): void {
       attempt = null;
+      unchanged = false;
       stopTimer();
       slow = false;
     },
