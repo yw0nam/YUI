@@ -19,6 +19,7 @@ import type { wireVrmSelection } from "./wire-avatar";
 
 export function createPetConfig(deps: {
   endpointsSettings: Pick<SettingsStores["endpointsSettings"], "get">;
+  sttServerSettings: Pick<SettingsStores["sttServerSettings"], "get">;
   guardrailsSettings: Pick<SettingsStores["guardrailsSettings"], "get">;
   chatKeySettings: Pick<SettingsStores["chatKeySettings"], "get">;
   sttKeySettings: Pick<SettingsStores["sttKeySettings"], "get">;

@@ -55,6 +55,10 @@ import type {
   GuardrailsSettingsStore,
   RateLimitDefaults,
 } from "../../settings/backend/guardrails-settings";
+import type {
+  createSttServerSettings,
+  SttServerOverrides,
+} from "../../settings/backend/stt-server-settings";
 import type { createWorkflowSettings } from "../../settings/backend/workflow-settings";
 import type {
   ScreenKnobSettingsStore,
@@ -119,6 +123,7 @@ type TextSizeSettingsStore = ReturnType<typeof createTextSizeSettings>;
 type UserNameSettingsStore = ReturnType<typeof createUserNameSettings>;
 type AgentSettingsStore = ReturnType<typeof createAgentSettings>;
 type EndpointsSettingsStore = ReturnType<typeof createEndpointsSettings>;
+type SttServerSettingsStore = ReturnType<typeof createSttServerSettings>;
 type FillerSettingsStore = ReturnType<typeof createFillerSettings>;
 type ReadingsSettingsStore = ReturnType<typeof createReadingsSettings>;
 type VrmSelectionStore = ReturnType<typeof createVrmSelection>;
@@ -198,6 +203,8 @@ interface QuickControlsOptions {
   textSizeSettings: TextSizeSettingsStore;
   /** User-edited endpoint overrides store. Empty value = fallback. */
   endpointsSettings: EndpointsSettingsStore;
+  /** The STT server (address, model, language), one setting for every character. */
+  sttServerSettings: SttServerSettingsStore;
   /** chat API key overrides store. Empty value = use build-time key. Value is secret — no logging. */
   chatKeySettings: ChatKeySettingsStore;
   /** STT API key overrides store. Same pattern as chat key. Value is secret — no logging. */
@@ -206,6 +213,8 @@ interface QuickControlsOptions {
   ttsKeySettings: ApiKeySettingsStore;
   /** Default bundled-config endpoints to show as placeholder (undefined if not loaded). */
   getEndpointDefaults?: () => EndpointOverrides | undefined;
+  /** The bundled STT server shown as placeholders (undefined if not loaded). */
+  getSttServerDefaults?: () => SttServerOverrides | undefined;
   /** Default bundled-config value for Chat API dropdown when no override (undefined if not loaded). */
   getDefaultChatApi?: () => string | undefined;
   /** The Fish voice per app language, for the Voice server's voice step (undefined if not loaded). */
@@ -371,10 +380,12 @@ export function createQuickControls({
   themeSettings,
   textSizeSettings,
   endpointsSettings,
+  sttServerSettings,
   chatKeySettings,
   sttKeySettings,
   ttsKeySettings,
   getEndpointDefaults,
+  getSttServerDefaults,
   getDefaultChatApi,
   getDefaultVoices,
   getChatApiKey,
@@ -653,8 +664,8 @@ export function createQuickControls({
     voiceStatus,
     vad,
     sttKeySettings,
-    endpointsSettings,
-    getEndpointDefaults,
+    sttServerSettings,
+    getSttServerDefaults,
     getEndpoints,
     checkSttServer,
     isOpen,

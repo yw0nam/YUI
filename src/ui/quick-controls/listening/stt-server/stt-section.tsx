@@ -5,10 +5,11 @@ import type { EndpointsConfig } from "../../../../contract";
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
+import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import type {
-  createEndpointsSettings,
-  EndpointOverrides,
-} from "../../../../settings/backend/endpoints-settings";
+  createSttServerSettings,
+  SttServerOverrides,
+} from "../../../../settings/backend/stt-server-settings";
 import { Select } from "../../../controls/select";
 import { t } from "../../../i18n";
 import { STT_LANGUAGE_SUGGESTIONS } from "../../constants";
@@ -20,11 +21,11 @@ import { hostOf } from "../../sections/server-line/host";
 import { ServerLine, type ServerLineRun } from "../../sections/server-line/server-line";
 
 export interface SttServerDeps {
-  endpointsSettings: ReturnType<typeof createEndpointsSettings>;
+  sttServerSettings: ReturnType<typeof createSttServerSettings>;
   /** The STT key store: the server line checks again when it commits. */
   sttKeySettings: Pick<ApiKeySettingsStore, "subscribe">;
   /** Default bundled-config endpoints to show as placeholder (undefined if not loaded). */
-  getEndpointDefaults?: () => EndpointOverrides | undefined;
+  getSttServerDefaults?: () => SttServerOverrides | undefined;
   /** The window's effective endpoints: the host and watch the line shows are the ones the check reads. */
   getEndpoints?: () => EndpointsConfig | null;
   /** Asks the STT server whether it answers; absent keeps the line hidden. */
@@ -44,10 +45,12 @@ export interface SttServerHandle {
 }
 
 export function SttSection({ handle, ...deps }: SttServerDeps & { handle: SttServerHandle }) {
-  const { endpointsSettings, getEndpoints, log } = deps;
+  const { getEndpoints, log } = deps;
+  // Stub for the test commit: the fields write to a store of their own, not to sttServerSettings.
+  const [store] = useState(() => createEndpointsSettings());
   const [line] = useState<ServerLineRun>(() => ({ current: null }));
   // The shared STT key is not the form's: Reset STT leaves it.
-  const form = useEndpointForm({ endpointsSettings, keyStores: {}, log });
+  const form = useEndpointForm({ endpointsSettings: store, keyStores: {}, log });
 
   useLayoutEffect(() => {
     handle.current = { commit: form.commitDirty, entered: () => line.current?.() };
@@ -56,7 +59,7 @@ export function SttSection({ handle, ...deps }: SttServerDeps & { handle: SttSer
     };
   }, [handle, form, line]);
 
-  const defaults = deps.getEndpointDefaults?.();
+  const defaults = undefined as SttServerOverrides | undefined;
   return (
     <section className="yui-sec yui-endpoints yui-svc" data-svc="stt">
       <div className="yui-sec__head">
@@ -90,7 +93,7 @@ export function SttSection({ handle, ...deps }: SttServerDeps & { handle: SttSer
             check={deps.checkSttServer}
             host={() => hostOf(getEndpoints()?.stt_base_url ?? "")}
             watch={() => getEndpoints()?.stt_base_url ?? ""}
-            subscribe={endpointsSettings.subscribe}
+            subscribe={store.subscribe}
             subscribeKey={deps.sttKeySettings.subscribe}
             isOpen={deps.isOpen}
             run={line}

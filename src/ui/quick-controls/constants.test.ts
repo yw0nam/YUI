@@ -1,6 +1,6 @@
 /**
- * constants.test.ts — pins ENDPOINT_FIELDS as the derived projection of io/endpoints-settings's
- * ENDPOINT_FIELD_SPECS (url/string-kind rows only, in table order) so the panel keeps rendering
+ * constants.test.ts — pins ENDPOINT_FIELDS as the derived projection of the endpoint and STT server field
+ * tables (url/string-kind rows only, in table order) so the panel keeps rendering
  * exactly the text-input rows the declarative table declares.
  */
 import { describe, expect, it } from "vitest";
@@ -10,12 +10,12 @@ describe("ENDPOINT_FIELDS", () => {
   it("lists exactly the 7 url/string-kind fields, in table order, url-validating the 3 urls", () => {
     expect(ENDPOINT_FIELDS.map((f) => [f.key, f.url])).toEqual([
       ["chat_base_url", true],
-      ["stt_base_url", true],
-      ["stt_model", false],
-      ["stt_language", false],
       ["tts_base_url", true],
       ["tts_model", false],
       ["chat_model", false],
+      ["stt_base_url", true],
+      ["stt_model", false],
+      ["stt_language", false],
     ]);
   });
 

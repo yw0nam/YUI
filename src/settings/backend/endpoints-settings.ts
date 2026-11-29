@@ -167,7 +167,7 @@ function isOneOf<T extends string>(list: readonly T[], v: string): v is T {
 export function mergeEndpoints(base: EndpointsConfig, ov: EndpointOverrides): EndpointsConfig {
   const out: EndpointsConfig = { ...base };
   for (const spec of ENDPOINT_FIELD_SPECS) {
-    const raw = ov[spec.key];
+    const raw = ov[spec.key] ?? "";
     if (spec.kind === "url") {
       const t = raw.trim();
       if (t !== "" && isValidEndpointUrl(t)) setField(out, spec.key, t);

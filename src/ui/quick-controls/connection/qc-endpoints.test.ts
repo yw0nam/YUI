@@ -17,6 +17,7 @@ import {
   createTtsKeySettings,
 } from "../../../settings/backend/api-key-settings";
 import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
+import { createSttServerSettings } from "../../../settings/backend/stt-server-settings";
 import { createProactiveSettings } from "../../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../../settings/cues/schedule-settings";
 import { setLocale } from "../../i18n";
@@ -41,6 +42,7 @@ describe("createQuickControls — endpoints + API keys", () => {
   let lipsync: ReturnType<typeof createLipsyncSettings>;
   let agentSettings: ReturnType<typeof createAgentSettings>;
   let endpointsSettings: ReturnType<typeof createEndpointsSettings>;
+  let sttServerSettings: ReturnType<typeof createSttServerSettings>;
   let proactiveSettings: ReturnType<typeof createProactiveSettings>;
   let scheduleSettings: ReturnType<typeof createScheduleSettings>;
   let vrmSelection: ReturnType<typeof createVrmSelection>;
@@ -63,6 +65,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     lipsync = createLipsyncSettings();
     agentSettings = createAgentSettings({ storage: inMemoryAgentStorage() });
     endpointsSettings = createEndpointsSettings();
+    sttServerSettings = createSttServerSettings();
     proactiveSettings = createProactiveSettings();
     scheduleSettings = createScheduleSettings();
     vrmSelection = makeVrmSelection();
@@ -104,6 +107,7 @@ describe("createQuickControls — endpoints + API keys", () => {
       onGainPreviewEnd,
       agentSettings,
       endpointsSettings,
+      sttServerSettings,
       proactiveSettings,
       scheduleSettings,
       vrmSelection,
@@ -155,11 +159,17 @@ describe("createQuickControls — endpoints + API keys", () => {
   it("populates endpoint placeholders from getEndpointDefaults()", () => {
     const defaults = {
       chat_base_url: "http://localhost:8643/v1",
-      stt_base_url: "http://localhost:5517/v1",
       tts_base_url: "http://localhost:8092",
       chat_model: "natsume",
     };
-    const qc = buildQc({ getEndpointDefaults: () => defaults as never });
+    const qc = buildQc({
+      getEndpointDefaults: () => defaults as never,
+      getSttServerDefaults: () => ({
+        stt_base_url: "http://localhost:5517/v1",
+        stt_model: "",
+        stt_language: "",
+      }),
+    });
 
     const ph = (key: string): string =>
       qc.el.querySelector<HTMLInputElement>(`.yui-input-row[data-ep-field="${key}"] .yui-ep-input`)!
@@ -205,7 +215,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(false);
     expect(document.activeElement).toBe(input);
 
-    act(() => endpointsSettings.set({ stt_base_url: "localhost:5517" }));
+    act(() => sttServerSettings.set({ stt_base_url: "localhost:5517" }));
 
     expect(input.value).toBe("localhost:5517");
     expect(input.getAttribute("aria-invalid")).toBe("true");
@@ -243,8 +253,8 @@ describe("createQuickControls — endpoints + API keys", () => {
       chat_base_url: "https://c/v1",
       chat_model: "m",
       chat_api: "chat_completions",
-      stt_base_url: "https://s",
     });
+    sttServerSettings.set({ stt_base_url: "https://s" });
 
     fireEvent.click(
       qc.el.querySelector<HTMLButtonElement>('.yui-svc-reset[data-svc-reset="chat"]')!,
@@ -254,7 +264,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(endpointsSettings.get().chat_api).toBe("");
     expect(chatKeySettings.get().apiKey).toBe("");
     // STT field is untouched by the chat reset.
-    expect(endpointsSettings.get().stt_base_url).toBe("https://s");
+    expect(sttServerSettings.get().stt_base_url).toBe("https://s");
 
     act(() => qc.dispose());
   });
@@ -284,12 +294,12 @@ describe("createQuickControls — endpoints + API keys", () => {
     const qc = buildQc({ sttKeySettings });
     qc.open();
 
-    endpointsSettings.set({ stt_base_url: "https://stt.example.com/v1" });
+    sttServerSettings.set({ stt_base_url: "https://stt.example.com/v1" });
 
     fireEvent.click(
       qc.el.querySelector<HTMLButtonElement>('.yui-svc-reset[data-svc-reset="stt"]')!,
     );
-    expect(endpointsSettings.get().stt_base_url).toBe("");
+    expect(sttServerSettings.get().stt_base_url).toBe("");
     expect(sttKeySettings.get().apiKey).toBe("sk-stt-1");
 
     act(() => qc.dispose());
@@ -927,9 +937,9 @@ describe("createQuickControls — endpoints + API keys", () => {
     const stored = () =>
       field === "#yui-ttskey-input"
         ? ttsKeySettings.get().apiKey
-        : endpointsSettings.get()[
-            field === "#yui-ep-stt_base_url" ? "stt_base_url" : "tts_base_url"
-          ];
+        : field === "#yui-ep-stt_base_url"
+          ? sttServerSettings.get().stt_base_url
+          : endpointsSettings.get().tts_base_url;
 
     fireEvent.input(qc.el.querySelector<HTMLInputElement>(field)!, { target: { value } });
     expect(stored()).toBe("");

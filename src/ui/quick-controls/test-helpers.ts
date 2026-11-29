@@ -30,6 +30,7 @@ import {
   createTtsKeySettings,
 } from "../../settings/backend/api-key-settings";
 import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
+import { createSttServerSettings } from "../../settings/backend/stt-server-settings";
 import { createWorkflowSettings } from "../../settings/backend/workflow-settings";
 import { createProactiveSettings } from "../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../settings/cues/schedule-settings";
@@ -189,6 +190,7 @@ export function defaultQcArgs(mount: HTMLElement) {
     themeSettings: createThemeSettings(),
     textSizeSettings: createTextSizeSettings(),
     endpointsSettings: createEndpointsSettings(),
+    sttServerSettings: createSttServerSettings(),
     proactiveSettings: createProactiveSettings(),
     scheduleSettings: createScheduleSettings(),
     workflowSettings: createWorkflowSettings(),
