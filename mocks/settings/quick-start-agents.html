@@ -93,6 +93,11 @@ body {
 .yui-start__agent-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .yui-start__agent-actions .is-copied { color:var(--yui-ok); border-color:var(--yui-ok-soft); }
 .yui-start__agent-actions svg { width:0.8rem; height:0.8rem; }
+.mock-enter { animation: mock-rise var(--yui-dur) var(--yui-ease) both; }
+.mock-result { animation: mock-fade var(--yui-dur-fast) var(--yui-ease) both; }
+@keyframes mock-rise { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+@keyframes mock-fade { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .mock-enter { animation-name:mock-fade; } .yui-start__dot { animation:none; } }
 .mock-chat { box-sizing:border-box; color:var(--yui-text); font-family:var(--yui-font); font-size:var(--yui-fs-body); line-height:1.5; height:100%; padding:32px; display:flex; flex-direction:column; gap:16px; background:var(--yui-panel-bg); }
 .mock-chat p { max-width:80%; margin:0; padding:12px 16px; border-radius:var(--yui-radius-control); background:var(--yui-group-bg); border:1px solid var(--yui-edge); overflow-wrap:anywhere; }
 .mock-chat p:first-child { align-self:flex-end; background:var(--yui-selected); }
@@ -119,6 +124,7 @@ body {
     <span class="lbl">Show</span>
     <div class="mock-line">
       <div class="mock-seg" id="segTheme" role="group" aria-label="Theme"><button type="button" data-v="dawn">Dawn</button><button type="button" data-v="hearth">Hearth</button></div>
+      <button class="mock-step" id="replayMotion" type="button">Replay motion</button>
       <div class="mock-seg" id="segSize" role="group" aria-label="Settings window size"><button type="button" data-v="default">1160 × 680</button><button type="button" data-v="min">880 × 640</button></div>
     </div>
   </section>
@@ -233,28 +239,35 @@ body {
     setupAction: "Connect",
   };
   const N = {
-    agentTitle: ["start.agent_title", "Let your agent set up its side"],
-    agentNote: ["start.agent_note", "OpenClaw, Hermes Agent, or any agent with a shell on this computer follows the setup skill."],
-    agentNext: ["start.agent_next", "Paste this to your agent."],
-    copyPrompt: ["start.copy_prompt", "Copy prompt"],
-    copied: ["start.prompt_copied", "Copied"],
-    readSteps: ["start.read_steps", "Read the steps"],
-    prompt: ["start.agent_prompt", "Connect my agent to YUI, the desktop character app I just installed, as its chat backend. Read the setup guide for agents at https://github.com/yw0nam/YUI/blob/v0.7.0/integrations/README.md, follow the skill it names for my agent, run every check in it, and finish by telling me what to pick and paste in YUI's settings."],
-    haveAgent: ["start.have_agent", "I run an agent"],
-    noAgent: ["start.no_agent", "I don't have one yet"],
+    intro: ["start.agent_intro", "Connect the agent you already run. She keeps its memory and tools, and speaks first on her own."],
     whichAgent: ["start.which_agent", "Which agent?"],
-    pickFirst: ["start.pick_agent_first", "Pick your agent first"],
+    agentTitle: ["start.agent_title", "Let your agent set up its side"],
+    agentNote: ["start.agent_note", "Your agent follows the setup skill and checks its work."],
+    agentNext: ["start.agent_next", "Paste this to your agent."],
+    copyPrompt: ["start.copy_prompt", "Copy prompt"], copied: ["start.prompt_copied", "Copied"],
+    readSteps: ["start.read_steps", "Read the steps"],
     tokenLabel: ["start.gateway_token", "Paste the gateway token"],
     tokenHint: ["start.gateway_token_hint", "Print it with: openclaw gateway auth-token --show"],
-    hermesHint: ["start.hermes_key_hint", "Leave empty if the setup set no key."],
-    changeDetail: ["start.change_detail", "Change in Detailed settings"],
+    waiting: ["start.hermes_waiting", "Waiting for Hermes on 127.0.0.1:8646…"],
+    noAgent: ["start.no_agent_title", "No agent yet?"],
+    freeNote: ["start.no_agent_note", "A free model lets you talk with her. She has no memory or tools until you connect an agent."],
+    freeAction: ["start.free_action", "Start with a free key"],
+    runAgent: ["start.run_agent", "Run an agent?"], connectIt: ["start.connect_agent", "Connect it"],
+    change: ["start.agent_change", "Change"],
     ocFilled: ["start.openclaw_filled", "openclaw/main at 127.0.0.1:18789"],
     hmFilled: ["start.hermes_filled", "127.0.0.1:8646"],
-    errorHelp: ["svc.agent_error_help", "Give this error to the agent that ran the setup."],
-    copyError: ["svc.copy_error", "Copy error"],
-    handback: ["mock.agent_handback", "In YUI's Quick start, pick OpenClaw and paste your gateway token. Print it with: openclaw gateway auth-token --show"],
+    refused: ["start.gateway_refused", "The gateway refused the token."],
+    printAgain: ["start.print_token_again", "Print it again and paste it: openclaw gateway auth-token --show"],
+    endpointOff: ["start.endpoint_off", "The gateway's Responses endpoint is off."],
+    errorHelp: ["start.agent_error_help", "Give this error to the agent that ran the setup."], copyError: ["start.copy_error", "Copy error"],
+    hmSlow: ["start.hermes_slow", "Check that the gateway was restarted and the plugin is enabled."],
+    copyAgent: ["start.copy_for_agent", "Copy for your agent"],
+    hmRefused: ["start.hermes_key_refused", "Hermes has a different key."],
+    ocPrompt: ["start.openclaw_prompt", "Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://github.com/yw0nam/YUI/blob/v0.7.0/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md, run every check in it, and finish by telling me what to do in YUI."],
+    hmPrompt: ["start.hermes_prompt", "Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://github.com/yw0nam/YUI/blob/v0.7.0/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md, run every check in it, and finish by telling me what to do in YUI. Use port 8646 and this key: yui-1a2b3c4d5e6f."],
+    handback: ["mock.agent_handback", "Done on my side. In YUI, paste your gateway token. Print it with: openclaw gateway auth-token --show"],
     chatProgress: ["mock.agent_progress", "I’m following the setup skill and running its checks."],
-    chatPrompt: ["mock.agent_prompt_short", "Connect my agent to YUI, the desktop character app I just installed…"],
+    chatPrompt: ["mock.agent_prompt_short", "Connect my OpenClaw agent to YUI, the desktop character app I just installed…"],
   };
   const s = (k) => N[k][1];
   const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -277,18 +290,25 @@ body {
   const select = (value, cls = "yui-chat-preset") => `<button type="button" class="yui-select ${cls}" role="combobox" aria-expanded="false"><span>${value}</span></button>`;
 
   const segment = (items, label) => `<div class="yui-seg" role="radiogroup" aria-label="${label}">${items.map(([name, picked, id]) => `<button class="yui-seg__btn" role="radio" type="button" aria-checked="${picked}" data-go="${id}">${name}</button>`).join("")}</div>`;
-  const pathChoice = (agent = true) => segment([[s("haveAgent"), agent, "j1-f2"], [s("noAgent"), !agent, "j2-f1"]], "Quick start");
-  const promptRow = (copied = false, focus = false) => row(s("agentTitle"), copied ? s("agentNext") : s("agentNote"), `<span class="yui-start__agent-actions"><button class="yui-pill${copied ? " is-copied" : ""}" type="button" data-copy-prompt>${copied ? DONE + s("copied") : s("copyPrompt")}</button><a class="yui-link-btn" href="https://github.com/yw0nam/YUI/blob/v0.7.0/integrations/README.md"${focus ? ' style="outline:2px solid var(--yui-accent-soft);outline-offset:2px" data-focus' : ""}>${s("readSteps")}</a></span>`);
-  const agentSetup = ({ picked = "", copied = false, focus = false, fail = false } = {}) => {
-    const choose = segment([["OpenClaw", picked === "oc", "j1-f4"], ["Hermes Agent", picked === "hm", "j1-f4h"]], s("whichAgent"));
-    const details = picked ? `<div class="yui-row__sub">${s(picked === "oc" ? "ocFilled" : "hmFilled")} · <button class="yui-link-btn" type="button" data-go="j3-f1">${s("changeDetail")}</button></div>` : "";
-    const selection = `<div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${s("whichAgent")}</span>${details}</div>${choose}</div>`;
-    const error = fail ? `<div class="yui-start__err" role="alert">${WARN}<div><span class="yui-start__err-text">The server refused the key</span><br><span>${s("errorHelp")}</span> <button class="yui-link-btn" type="button" data-copy-error>${s("copyError")}</button></div></div>` : "";
-    const secret = pasteRow({label: !picked ? s("pickFirst") : picked === "oc" ? s("tokenLabel") : E.pasteLabel, ph: E.pastePh, sub: picked === "oc" ? s("tokenHint") : picked === "hm" ? s("hermesHint") : "", disabled: !picked, focus: picked === "oc" && !fail, errHTML: error });
-    return pathChoice() + `<div class="yui-group yui-start__keys">${promptRow(copied, focus)}${selection}${secret}</div>`;
+  const geminiSetup = `<div class="yui-tab-stack yui-start__setup mock-enter">${sec(E.freeTitle, `<div class="yui-group">${row(E.sendLabel, E.sendSub)}${row(E.limitLabel, E.limitSub)}</div>`, { note: E.freeNote })}${sec(E.keyTitle, `<div class="yui-group yui-start__keys">${row(E.makeLabel, E.makeSub, link(E.makeLink))}${pasteRow({ label: E.pasteLabel, ph: E.pastePh })}</div>`)}</div>`;
+  const freeSection = (opened = false) => sec(s("noAgent"), opened ? geminiSetup : `<a class="yui-link-btn" href="#" data-go="j3-f1">${s("freeAction")}</a>`, {note:s("freeNote")});
+  const setup = ({picked = "", copied = false, focus = false, checking = false, fail = "", enter = false, free = false} = {}) => {
+    const choose = segment([["OpenClaw", picked === "oc", "j1-f3"], ["Hermes Agent", picked === "hm", "j2-f3"]], s("whichAgent"));
+    const selection = row(s("whichAgent"), "", choose);
+    const skill = picked === "hm" ? "https://github.com/yw0nam/YUI/blob/v0.7.0/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md" : "https://github.com/yw0nam/YUI/blob/v0.7.0/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md";
+    const note = fail === "c" ? `<p class="yui-start__checking">${s("hmSlow")} <button class="yui-link-btn" type="button" data-copy-message="hmSlow">${s("copyAgent")}</button></p>` : fail === "d" ? `<div class="yui-start__err mock-result" role="alert">${WARN}<span>${s("hmRefused")} <button class="yui-link-btn" type="button" data-copy-prompt="hm">${s("copyPrompt")}</button></span></div>` : "";
+    const wait = picked === "hm" && (copied || fail === "c") ? `<div class="yui-row"><p class="yui-start__checking" role="status"><i class="yui-start__dot"></i>${s("waiting")}</p>${note}</div>` : fail === "d" ? `<div class="yui-row">${note}</div>` : "";
+    const prompt = picked ? row(s("agentTitle"), copied ? s("agentNext") : s("agentNote"), `<span class="yui-start__agent-actions"><button class="yui-pill${copied ? " is-copied" : ""}" type="button" data-copy-prompt="${picked}">${copied ? DONE + s("copied") : s("copyPrompt")}</button><a class="yui-link-btn" href="${skill}"${focus ? ' data-focus style="outline:2px solid var(--yui-accent-soft);outline-offset:2px"' : ""}>${s("readSteps")}</a></span>`, enter ? "mock-enter" : "") : "";
+    const failure = fail === "a" || fail === "b" ? `<div class="yui-start__err mock-result" role="alert">${WARN}<div>${s(fail === "a" ? "refused" : "endpointOff")}<br>${s(fail === "a" ? "printAgain" : "errorHelp")}${fail === "b" ? ` <button class="yui-link-btn" type="button" data-copy-message="endpointOff">${s("copyError")}</button>` : ""}</div></div>` : "";
+    const secret = picked === "oc" ? pasteRow({label:s("tokenLabel"), ph:s("tokenLabel"), sub:s("tokenHint"), busy:checking, checking:"Checking the key…", filled:checking || !!failure, errHTML:failure}).replace('yui-start__paste"', `yui-start__paste${enter ? " mock-enter" : ""}"`) : "";
+    return `<p class="yui-sec__note">${s("intro")}</p><div class="yui-group yui-start__keys">${selection}${prompt}${wait}${secret}</div>${freeSection(free)}`;
   };
-  const geminiSetup = `<div class="yui-tab-stack yui-start__setup">${sec(E.freeTitle, `<div class="yui-group">${row(E.sendLabel, E.sendSub)}${row(E.limitLabel, E.limitSub)}</div>`, { note: E.freeNote })}${sec(E.keyTitle, `<div class="yui-group yui-start__keys">${row(E.makeLabel, E.makeSub, link(E.makeLink))}${pasteRow({ label: E.pasteLabel, ph: E.pastePh })}</div>`)}</div>`;
-  const connected = () => `<div class="yui-start__key-stack"><p class="yui-start__done" role="status">${DONE}<span class="yui-start__done-text">Connected. You can start talking now.</span></p><div class="yui-group yui-start__keys">${row("Key", "You can replace it with a new key at any time.", `<button class="yui-link-btn yui-start__replace" type="button">Change key</button>`)}</div></div><div class="yui-start__connected">${sec("Voice (optional)", `<div class="yui-start__voice-form"><div class="yui-group">${row("Make a Fish Audio key", "The free model needs no card. Requests may be used to improve the model, and free access can end.", link("Open key page"))}${pasteRow({label: E.pasteLabel, ph: E.pastePh, action: "Turn on voice"})}</div><button class="yui-link-btn yui-start__voice-later" type="button">Maybe later</button></div>`, {note: "The character speaks aloud. You can skip this and still talk.", cls: "yui-start__voice"})}</div>`;
+  const voiceStep = () => sec("Voice (optional)", `<div class="yui-start__voice-form"><div class="yui-group">${row("Make a Fish Audio key", "The free model needs no card. Requests may be used to improve the model, and free access can end.", link("Open key page"))}${pasteRow({label:E.pasteLabel, ph:E.pastePh, action:"Turn on voice"})}</div><button class="yui-link-btn yui-start__voice-later" type="button">Maybe later</button></div>`, {note:"The character speaks aloud. You can skip this and still talk.", cls:"yui-start__voice"});
+  const help = () => sec("Help", `<div class="yui-group">${row("Controls", "She walks you through the shortcuts and mouse controls.", `<button class="yui-link-btn yui-help-btn" type="button">Ask</button>`)}${row("What she can do", "She introduces what you can do together through this app.", `<button class="yui-link-btn yui-help-btn" type="button">Ask</button>`)}${row("First conversation", "Shows the controls hint again. On a new conversation she greets you first.", `<button class="yui-link-btn yui-help-btn" type="button">Replay</button>`)}</div>`);
+  const connected = (agent = "oc") => {
+    const connection = agent === "free" ? row("Key", "You can replace it with a new key at any time.", `<button class="yui-link-btn" type="button">Change key</button>`) : row(agent === "hm" ? "Hermes Agent" : "OpenClaw", s(agent === "hm" ? "hmFilled" : "ocFilled"), `<button class="yui-link-btn" type="button" data-go="j1-f2">${s("change")}</button>`);
+    return `<div class="yui-start__key-stack"><p class="yui-start__done mock-result" role="status">${DONE}<span class="yui-start__done-text">Connected. You can start talking now.</span></p><div class="yui-group yui-start__keys">${connection}</div></div><div class="yui-start__connected">${voiceStep()}${help()}${agent === "free" ? `<div class="yui-group">${row(s("runAgent"), "", `<button class="yui-link-btn" type="button" data-go="j1-f2">${s("connectIt")}</button>`)}</div>` : ""}</div>`;
+  };
 
   // Detailed settings: the chat section or the TTS section, with an open Provider popup.
   function detailChat(picked, open, state = "") {
@@ -348,20 +368,27 @@ body {
   const add = (j, id, label, def) => FR.push({ j, id, label, ...def });
   const first = { win: "pet", title: "First run", sees: `Today's hint: “${E.setup}” with ${E.setupAction}.`, does: "Chooses Connect.", next: "Quick start.", build: () => ({ text: E.setup, action: E.setupAction }) };
   add(1, "j1-f1", "1", first);
-  add(1, "j1-f2", "2", { win: "settings", title: "Connect an agent", sees: "The agent path is selected, with setup, agent choice and disabled secret rows.", does: "Chooses Copy prompt.", next: "The copied state.", build: () => ({ body: agentSetup() }) });
-  add(1, "j1-f2b", "2b", { win: "settings", title: "Prompt copied", sees: `The copied prompt: “${s("prompt")}”`, does: "Pastes it to the agent.", next: "The agent chat.", owner: () => "The version in the address is the app's own version, so the skill matches the app.", build: () => ({ body: agentSetup({copied:true}) }) });
-  add(1, "j1-f3", "3", { win: "chat", title: "The user's agent", sees: "A neutral agent chat: the prompt, the checks, and the hand-back. YUI draws none of this.", does: "Answers the agent and follows its hand-back.", next: "Quick start.", build: () => ({}) });
-  add(1, "j1-f4", "4", { win: "settings", title: "OpenClaw picked", sees: "The selected agent and filled model and address, the gateway token command, and the focused token field.", does: "Pastes the token and chooses Connect.", next: "The connection check.", build: () => ({ body: agentSetup({picked:"oc"}) }) });
-  add(1, "j1-f4h", "4h", { win: "settings", title: "Hermes Agent picked", sees: "The selected agent and address, and a key field that can be left empty.", does: "Pastes the key if one was set and chooses Connect.", next: "The socket connects.", build: () => ({ body: agentSetup({picked:"hm"}) }) });
-  add(1, "j1-f5", "5", { win: "settings", title: "Connected", sees: "Today's Quick start done state and her greeting. Proactive speech stays on.", does: "Reads.", next: "End.", build: () => ({ body: connected(), bubble: GREETING }) });
-  add(1, "j1-fail-a", "fail a", { win: "settings", title: "Connection check fails", fail: true, sees: "Today's 401 line and Copy error appear under the secret. The skill maps 401 to wrong token, 404 to endpoint off, 400 to unknown agent, 500 to a tool allowlist, and 408 after about 88 seconds to a model the gateway cannot reach.", does: "Gives the error to the agent.", next: "The agent checks the skill.", build: () => ({ body: agentSetup({picked:"oc", fail:true}) }) });
-  add(1, "j1-fail-b", "fail b", { win: "settings", title: "No expressions", fail: true, sees: "Nothing new is drawn. The skill's last check catches this before YUI; its symptom table names Tool Search, Code Mode, a tool allowlist and the Codex runtime.", does: "Follows the skill.", next: "The agent checks the cause.", build: () => ({ body: connected(), bubble: GREETING }) });
-  add(1, "j1-fail-c", "fail c", { win: "settings", title: "Read the steps", fail: true, sees: "Read the steps is focused. It opens the skill as a readable page.", does: "Reads the steps.", next: "Sets up the agent.", build: () => ({ body: agentSetup({focus:true}) }) });
-  add(2, "j2-f1", "1", { win: "settings", title: "Start for free", sees: "The no-agent choice shows today's unchanged Gemini free-key steps.", does: "Makes a key and connects.", next: "Today's connected state.", build: () => ({ body: pathChoice(false) + geminiSetup }) });
-  add(3, "j3-f1", "1", { win: "settings", title: "OpenClaw provider", sees: "Detailed settings lists OpenClaw beside today's providers and fills Responses, the address and openclaw/main.", does: "Changes provider.", next: "The connection check.", build: () => ({ view: "detail", body: detailChat("openclaw", true) }) });
+  add(1, "j1-f2", "2", {win:"settings", title:"Choose an agent", sees:"The page opens on the agent, with no choice made; No agent yet? sits below.", does:"Picks OpenClaw.", next:"Two rows enter.", build:()=>({body:setup()})});
+  add(1, "j1-f3", "3", {win:"settings", title:"OpenClaw picked", sees:"The setup and gateway token rows enter together with a 6 px rise.", does:"Chooses Copy prompt.", next:"The copied state.", build:()=>({body:setup({picked:"oc",enter:true})})});
+  add(1, "j1-f3b", "3b", {win:"settings", title:"Prompt copied", sees:`The copied OpenClaw prompt: “${s("ocPrompt")}”`, does:"Pastes it to the agent.", next:"The agent chat.", owner:()=>"The skill URL uses the app's own version.", build:()=>({body:setup({picked:"oc",copied:true})})});
+  add(1, "j1-f4", "4", {win:"chat", title:"The user's agent", sees:"A neutral agent chat; YUI draws none of this.", does:"Answers the agent.", next:"Pastes the token in Quick start.", build:()=>({})});
+  add(1, "j1-f5", "5", {win:"settings", title:"Checking the token", sees:"The pasted token and the checking line with its pulsing dot.", does:"Waits.", next:"Connected.", build:()=>({body:setup({picked:"oc",copied:true,checking:true})})});
+  add(1, "j1-f6", "6", {win:"settings", title:"Connected", sees:"The done line fades in above the OpenClaw connection row and today's voice step. She greets; proactive speech stays on.", does:"Reads.", next:"End.", build:()=>({body:connected(),bubble:GREETING})});
+  add(2, "j2-f3", "3", {win:"settings", title:"Hermes Agent picked", sees:"The setup row enters; there is no key field.", does:"Copies the prompt.", next:"Waiting for Hermes.", build:()=>({body:setup({picked:"hm",enter:true})})});
+  add(2, "j2-f4", "4", {win:"settings", title:"Waiting for Hermes", sees:`The waiting line pulses. The copied prompt: “${s("hmPrompt")}”`, does:"Pastes the prompt to Hermes and answers it.", next:"Connected when the socket accepts.", build:()=>({body:setup({picked:"hm",copied:true})})});
+  add(2, "j2-f5", "5", {win:"settings", title:"Connected to Hermes", sees:"The done line, Hermes address and today's voice step. She greets.", does:"Reads.", next:"End.", build:()=>({body:connected("hm"),bubble:GREETING,meta:"Push · In main"})});
+  add(1, "fail-a", "fail a", {win:"settings",title:"Token refused",fail:true,sees:"The error says to print and paste the token again.",does:"Prints and pastes it.",next:"Tries again.",build:()=>({body:setup({picked:"oc",copied:true,fail:"a"})})});
+  add(1, "fail-b", "fail b", {win:"settings",title:"Endpoint off",fail:true,sees:"The 404 error and Copy error. The skill maps 404, 400, 500 and a 408 after about 88 seconds to their steps.",does:"Gives the error to the agent.",next:"The agent checks the skill.",build:()=>({body:setup({picked:"oc",copied:true,fail:"b"})})});
+  add(2, "fail-c", "fail c", {win:"settings",title:"Still waiting",fail:true,sees:"The waiting line keeps pulsing and names what to check, with Copy for your agent.",does:"Gives the check to the agent.",next:"Keeps waiting.",build:()=>({body:setup({picked:"hm",copied:true,fail:"c"})})});
+  add(2, "fail-d", "fail d", {win:"settings",title:"Hermes key differs",fail:true,sees:"The plugin refused the key; the line offers the prompt again.",does:"Copies the prompt to the agent.",next:"The agent checks the key.",build:()=>({body:setup({picked:"hm",copied:true,fail:"d"})})});
+  add(1, "fail-e", "fail e", {win:"settings",title:"No expressions",fail:true,sees:"The skill's last check catches this before YUI; its symptom table names Tool Search, Code Mode, a tool allowlist and the Codex runtime.",does:"Follows the skill.",next:"The agent checks the cause.",build:()=>({body:connected(),bubble:GREETING})});
+  add(1, "fail-f", "fail f", {win:"settings",title:"Read the steps",fail:true,sees:"Read the steps opens the skill as a readable page for someone without an agent with a shell.",does:"Reads the steps.",next:"Sets up the agent.",build:()=>({body:setup({picked:"oc",focus:true})})});
+  add(3, "j3-f1", "1", {win:"settings",title:"Start with a free key",sees:"Today's unchanged Gemini steps enter under No agent yet?; the agent row stays above.",does:"Makes a key and connects.",next:"Today's connected state.",build:()=>({body:setup({free:true})})});
+  add(3, "j3-f2", "2", {win:"settings",title:"Free key connected",sees:"Today's connected state ends with Run an agent? and Connect it.",does:"Can connect an agent.",next:"End.",build:()=>({body:connected("free"),bubble:GREETING})});
+  add(4, "j4-f1", "1", {win:"settings",title:"OpenClaw provider",sees:"Detailed settings lists OpenClaw beside today's providers and fills Responses, the address and openclaw/main.",does:"Changes provider.",next:"The connection check.",build:()=>({view:"detail",body:detailChat("openclaw",true)})});
 
   // ── Player state. ──
-  const JOURNEYS = [[1, "1 Agent setup"], [2, "2 No agent"], [3, "3 Detailed settings"]];
+  const JOURNEYS = [[1, "1 OpenClaw"], [2, "2 Hermes Agent"], [3, "3 Free key"], [4, "4 Detailed settings"]];
   const S = { id: "j1-f1", theme: "dawn", size: "default" };
   const $ = (id) => document.getElementById(id);
   const byId = (id) => FR.find((f) => f.id === id);
@@ -428,9 +455,11 @@ body {
     if (doc.fonts) doc.fonts.ready.then(apply);
     doc.querySelector("[data-focus]")?.focus({ preventScroll: true });
     doc.addEventListener("click", (e) => {
-      if (e.target.closest("[data-copy-prompt]")) { try { navigator.clipboard?.writeText(s("prompt")).catch(() => {}); } catch (_) {} S.id = "j1-f2b"; render(); return; }
+      const copy = e.target.closest("[data-copy-prompt]");
+      if (copy) { const hm = copy.dataset.copyPrompt === "hm"; try { navigator.clipboard?.writeText(s(hm ? "hmPrompt" : "ocPrompt")).catch(() => {}); } catch (_) {} S.id = hm ? "j2-f4" : "j1-f3b"; render(); return; }
+      const message = e.target.closest("[data-copy-message]");
+      if (message) { try { navigator.clipboard?.writeText(s(message.dataset.copyMessage)).catch(() => {}); } catch (_) {} return; }
       if (e.target.closest("[data-connect-agent]")) { S.id = "j1-f5"; render(); return; }
-      if (e.target.closest("[data-copy-error]")) { try { navigator.clipboard?.writeText("The server refused the key").catch(() => {}); } catch (_) {} return; }
       const go = e.target.closest("[data-go]");
       if (go) { S.id = go.dataset.go; render(); return; }
       if (e.target.closest(".yui-bubble__speech-action button") && S.id.endsWith("-f1")) { S.id = S.id.replace("-f1", "-f2"); render(); }
@@ -465,6 +494,7 @@ body {
   $("segJourney").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.id = FR.find((x) => x.j === Number(b.dataset.j)).id; render(); } });
   $("chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.id = b.dataset.id; render(); } });
   const step = (d) => { const f = byId(S.id); const list = FR.filter((x) => x.j === f.j); const n = list[list.indexOf(f) + d]; if (n) { S.id = n.id; render(); } };
+  $("replayMotion").addEventListener("click", () => render());
   $("btnPrev").addEventListener("click", () => step(-1));
   $("btnNext").addEventListener("click", () => step(1));
   for (const [seg, k] of [["segTheme", "theme"], ["segSize", "size"]]) $(seg).addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) { S[k] = b.dataset.v; render(); } });
