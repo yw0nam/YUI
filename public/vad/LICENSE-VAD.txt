@@ -2,7 +2,7 @@ Third-party notices for the voice-activity detection files in this directory.
 
 Component 1: @ricky0123/vad-web 0.0.30
 File: vad.worklet.bundle.min.js
-Source: https://github.com/ricky0123/vad (LICENSE read from the master branch)
+Source: https://github.com/ricky0123/vad (LICENSE read from the master branch; the Silero VAD license that file also holds is under Component 2)
 License: ISC
 Copyright line: Copyright (c) 2022-present ricky0123
 
@@ -22,34 +22,6 @@ ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
----
-
-The file silero_vad.onnx falls under the following license:
-
----
-
-MIT License
-
-Copyright (c) 2020-present Silero Team
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 Component 2: Silero VAD
 File: silero_vad_legacy.onnx
@@ -83,8 +55,10 @@ SOFTWARE.
 Component 3: ONNX Runtime Web 1.26.0
 Files: ort-wasm-simd-threaded.wasm, ort-wasm-simd-threaded.mjs
 Source: the onnxruntime-web 1.26.0 npm package (https://www.npmjs.com/package/onnxruntime-web)
-License: MIT (the package.json license field)
+License: MIT (the package.json license field and the banner of the package's dist files)
 Copyright line: Copyright (c) Microsoft Corporation. All rights reserved. (the banner of the package's dist files)
+License text: the package ships no license file. The text below is the standard MIT License text with the banner's copyright line. The package README points to https://github.com/microsoft/onnxruntime/blob/main/README.md#license.
+Third-party code: the package ships no notices file for code compiled into ort-wasm-simd-threaded.wasm, so this file carries none.
 
 ----- MIT License text -----
 MIT License
