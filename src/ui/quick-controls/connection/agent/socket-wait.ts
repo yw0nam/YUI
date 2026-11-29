@@ -1,0 +1,135 @@
+/**
+ * A socket agent's wait: Copy prompt starts an attempt, which this attempt's `ready` completes once;
+ * a minute without one slows the line. Which `ready` counts is the attempt's address, and, where only
+ * the key changed, one that follows a non-ready state.
+ */
+
+import { useEffect, useReducer, useState } from "react";
+import type { PushSocketState } from "../../../../io/chat/push/push-socket";
+
+// How long the line pulses before it says what to check.
+const SLOW_MS = 60_000;
+
+export type WaitLine = "waiting" | "slow" | "refused";
+
+export interface SocketWait {
+  /** Copy prompt wrote the connection on `url`; `fresh` asks for a non-ready state before a ready counts. */
+  start(url: string, fresh: boolean): void;
+  /** A wait the page shows that no attempt started: the minute runs. */
+  watch(): void;
+  /** A state the socket reported. */
+  observe(state: PushSocketState): void;
+  /** An attempt is waiting: no ready counts as connected until it completes. */
+  pending(): boolean;
+  line(state: PushSocketState | undefined): WaitLine;
+  /** Try again and Reconnect: the socket opens now, and the minute starts again. */
+  retry(): void;
+  dispose(): void;
+}
+
+export function createSocketWait(deps: {
+  getState(): PushSocketState;
+  reconnectNow(): void;
+  onChange(): void;
+  onConnected(): void;
+}): SocketWait {
+  let attempt: {
+    url: string;
+    fresh: boolean;
+    sawNonReady: boolean;
+    last: PushSocketState | null;
+  } | null = null;
+  let slow = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  function stopTimer(): void {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+  }
+  function startTimer(): void {
+    stopTimer();
+    slow = false;
+    timer = setTimeout(() => {
+      timer = null;
+      slow = true;
+      deps.onChange();
+    }, SLOW_MS);
+  }
+  const accepts = (state: PushSocketState): boolean =>
+    attempt !== null &&
+    state.kind === "ready" &&
+    state.base_url === attempt.url &&
+    (!attempt.fresh || attempt.sawNonReady);
+  function complete(): void {
+    attempt = null;
+    stopTimer();
+    slow = false;
+    deps.onConnected();
+  }
+
+  return {
+    start(url, fresh): void {
+      attempt = { url, fresh, sawNonReady: false, last: null };
+      startTimer();
+      if (!fresh && accepts(deps.getState())) complete();
+      deps.onChange();
+    },
+    watch(): void {
+      if (attempt === null && timer === null && !slow) startTimer();
+    },
+    observe(state): void {
+      if (attempt) {
+        attempt.last = state;
+        if (state.kind !== "ready") attempt.sawNonReady = true;
+        else if (accepts(state)) complete();
+      }
+      deps.onChange();
+    },
+    pending: () => attempt !== null,
+    line(state): WaitLine {
+      // Where only the key changed, the state at the write is the old key's.
+      const seen = attempt?.fresh ? attempt.last : state;
+      if (seen?.kind === "failed" && seen.code === 4401) return "refused";
+      return slow ? "slow" : "waiting";
+    },
+    retry(): void {
+      deps.reconnectNow();
+      startTimer();
+      deps.onChange();
+    },
+    dispose: stopTimer,
+  };
+}
+
+/** The page's wait over the panel's push port; null where the panel has none. */
+export function useSocketWait(
+  port:
+    | {
+        getState(): PushSocketState;
+        onState(cb: (s: PushSocketState) => void): () => void;
+        reconnectNow(): void;
+      }
+    | undefined,
+  onConnected: () => void,
+): SocketWait | null {
+  const [, changed] = useReducer((n: number) => n + 1, 0);
+  const [wait] = useState(() =>
+    port
+      ? createSocketWait({
+          getState: () => port.getState(),
+          reconnectNow: () => port.reconnectNow(),
+          onChange: changed,
+          onConnected,
+        })
+      : null,
+  );
+  useEffect(() => {
+    if (!port || !wait) return;
+    const off = port.onState(wait.observe);
+    return () => {
+      off();
+      wait.dispose();
+    };
+  }, [port, wait]);
+  return wait;
+}

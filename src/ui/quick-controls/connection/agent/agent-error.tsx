@@ -9,15 +9,20 @@ export function AgentError({
   children,
 }: {
   line: string;
-  help: string;
+  help?: string;
   children?: ReactNode;
 }) {
   return (
     <div className="yui-start__err yui-start__fade" role="alert">
       {WARN_GLYPH}
       <div>
-        <span className="yui-start__err-text">{line}</span>{" "}
-        <span className="yui-start__err-help">{help}</span>
+        <span className="yui-start__err-text">{line}</span>
+        {help ? (
+          <>
+            {" "}
+            <span className="yui-start__err-help">{help}</span>
+          </>
+        ) : null}
         {children}
       </div>
     </div>

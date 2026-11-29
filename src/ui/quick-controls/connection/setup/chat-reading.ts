@@ -50,16 +50,16 @@ export const holdsKey = (chat: ChatReading): boolean =>
 /** Whether the page shows the connected state: an address, with the free key's stored key, or a socket ready on it. */
 export function isConnected(
   chat: ChatReading,
-  o: { freeKeyStored: boolean; pushState: PushSocketState | undefined },
+  o: { freeKeyStored: boolean; pushState: PushSocketState | undefined; waitPending: boolean },
 ): boolean {
   if (chat.server === "none") return false;
   if (chat.server === "free") return o.freeKeyStored;
   if (chat.api !== "push") return true;
-  return o.pushState?.kind === "ready" && o.pushState.base_url === chat.url;
+  return !o.waitPending && o.pushState?.kind === "ready" && o.pushState.base_url === chat.url;
 }
 
-/** The one check entering the page runs from the guided part: the free key's stored key, a token agent's probe, or none. */
-export function entryCheck(chat: ChatReading): "free" | "token" | null {
+/** What entering the page runs from the guided part: the free key's stored-key check, a token agent's probe, a socket agent's wait (no request), or nothing. */
+export function entryCheck(chat: ChatReading): "free" | "token" | "socket" | null {
   if (chat.server === "free") return "free";
-  return chat.preset?.agent?.setup === "token" ? "token" : null;
+  return chat.preset?.agent?.setup ?? null;
 }

@@ -13,6 +13,7 @@ import {
 } from "react";
 import type { GuideKey } from "../../../../contract";
 import { t } from "../../../i18n";
+import { useSocketWait } from "../agent/socket-wait";
 import { ConnectedState } from "../connected/connected-state";
 import { NextGroup } from "../connected/next-group";
 import { useTokenStatus } from "../connected/token-status";
@@ -83,6 +84,7 @@ export function GuidedSetup({
     connectedNow("start.done");
     deps.onConnected();
   });
+  const wait = useSocketWait(deps.pushSocket, onAgentConnected);
 
   const { endpointsSettings, chatKeySettings } = deps;
   useEffect(() => {
@@ -114,6 +116,7 @@ export function GuidedSetup({
         const check = entryCheck(chat);
         if (check === "free") quick.entered();
         else if (check === "token") tokenStatus.run(chat.url, chat.key);
+        else if (check === "socket") wait?.watch();
       },
       windowFocused: () => quick.entered(),
       closed(): void {
@@ -127,30 +130,39 @@ export function GuidedSetup({
   });
 
   const chat = readChat(deps);
+  const connected = isConnected(chat, {
+    freeKeyStored: quick.on,
+    pushState,
+    waitPending: wait?.pending() ?? false,
+  });
+  // A socket agent's connection that is not open yet shows its path, waiting.
+  const shownPick = pick || (!connected && chat.server === "agent" ? (chat.preset?.id ?? "") : "");
   const choice = (
     <div className="yui-sec">
       <p className="yui-sec__note">{t("start.agent_intro")}</p>
       <div className="yui-group">
         <ChoiceRow
-          value={pick}
+          value={shownPick}
           onPick={(id) => {
             setPick(id);
             setFreeOpen(false);
           }}
         />
         <PickedPath
-          pick={pick}
+          pick={shownPick}
           chat={chat}
           quick={quick}
           freeOpen={freeOpen}
           onFreeOpen={() => setFreeOpen(true)}
           deps={deps}
           onAgentConnected={onAgentConnected}
+          wait={wait}
+          pushState={pushState}
         />
       </div>
     </div>
   );
-  if (!isConnected(chat, { freeKeyStored: quick.on, pushState })) return choice;
+  if (!connected) return choice;
   return (
     <>
       {choosing ? choice : null}

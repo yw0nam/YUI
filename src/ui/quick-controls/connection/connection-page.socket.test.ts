@@ -84,7 +84,7 @@ describe("createConnectionPage — the socket path", () => {
     ["another protocol on its address", false, { url: HM_URL, api: "responses", key: "k-old" }],
   ])("Copy prompt with %s stored keeps the key: %s", async (_, kept, stored) => {
     const s = build({ ...stored, initial: { kind: "connecting" } });
-    if (s.shown('[role="radio"][aria-checked="true"]').length === 0) {
+    if (s.shown('.yui-start__choice [role="radio"][aria-checked="true"]').length === 0) {
       if (s.shown(".yui-start__choice").length === 0) s.click("Connect it");
       s.pick("Hermes Agent");
     }

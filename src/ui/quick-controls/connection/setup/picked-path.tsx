@@ -1,6 +1,9 @@
 /** The path under row 1 for the picked option: an agent's, by how it connects, or No agent yet's. */
 
+import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import { AGENT_PRESETS } from "../../constants";
+import { SocketPath } from "../agent/socket-path";
+import type { SocketWait } from "../agent/socket-wait";
 import { TokenPath } from "../agent/token-path";
 import { NoAgentPath } from "../quick-start/no-agent-path";
 import type { QuickStart, QuickStartDeps } from "../quick-start/quick-start";
@@ -15,6 +18,8 @@ export function PickedPath({
   onFreeOpen,
   deps,
   onAgentConnected,
+  wait,
+  pushState,
 }: {
   pick: string;
   chat: ChatReading;
@@ -23,6 +28,8 @@ export function PickedPath({
   onFreeOpen: () => void;
   deps: QuickStartDeps;
   onAgentConnected: () => void;
+  wait: SocketWait | null;
+  pushState: PushSocketState | undefined;
 }) {
   if (pick === NO_AGENT) {
     return <NoAgentPath quick={quick} freeOpen={freeOpen} onFreeOpen={onFreeOpen} />;
@@ -38,5 +45,16 @@ export function PickedPath({
       replaces={replaces}
       onConnected={onAgentConnected}
     />
-  ) : null;
+  ) : (
+    <SocketPath
+      key={agent.id}
+      agent={agent}
+      deps={deps}
+      urlInUse={chat.url}
+      written={chat.preset?.id === agent.id}
+      replaces={replaces}
+      wait={wait}
+      pushState={pushState}
+    />
+  );
 }

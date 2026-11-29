@@ -21,3 +21,9 @@ export function setupPrompt(agent: AgentPreset, o: { version: string; key?: stri
   };
   return agent.agent.prompt.replace(/\{(skill|tag|port|key)\}/g, (_, name: string) => fills[name]!);
 }
+
+/** Copy for your agent: the symptom a socket that never opened is, and where the skill looks it up. */
+export function slowReport(agent: AgentPreset, version: string): string {
+  const port = new URL(agentUrl(agent)).port;
+  return `YUI has not connected to the agent's socket on port ${port} for a minute. Look up this symptom in the setup skill at ${skillFileUrl(agent, version)}.`;
+}
