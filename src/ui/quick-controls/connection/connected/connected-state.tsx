@@ -7,7 +7,7 @@ import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import { t } from "../../../i18n";
 import { DONE_GLYPH, WARN_GLYPH } from "../../glyphs";
 import { hostOf } from "../../sections/server-line/host";
-import { pushStatusView, StatusLine } from "../chat/chat-status";
+import { pushStatusView, StatusLine } from "../../sections/status-line/status-line";
 import { GeminiRows } from "../quick-start/gemini-rows";
 import type { QuickStart } from "../quick-start/quick-start";
 import type { ChatReading } from "../setup/chat-reading";

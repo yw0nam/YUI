@@ -10,6 +10,7 @@ import type {
 import type { createProactiveSettings } from "../../../../settings/cues/proactive-settings";
 import type { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
 import { GEMINI_PRESET } from "../../constants";
+import { usePasteKey } from "../../sections/key-entry/paste-key-row";
 import { createModelRead } from "../chat/model-read";
 import { freeKeyConnected, readChat } from "../setup/chat-reading";
 import { writeGeminiKey } from "./gemini-connect";
@@ -21,7 +22,6 @@ import {
   keyWritten,
   openKey,
 } from "./key-state";
-import { usePasteKey } from "./paste-key-row";
 import { createStoredKeyCheck, isRefused } from "./stored-key-check";
 
 export interface QuickStartDeps {

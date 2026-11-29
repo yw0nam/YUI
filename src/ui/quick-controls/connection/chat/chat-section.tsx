@@ -26,7 +26,7 @@ import { SelectRow } from "../../sections/endpoint-fields/select-row";
 import { KeyRow, type KeyRowCommit } from "../../sections/key-row/key-row";
 import { PushReason } from "../../sections/push-reason/push-reason";
 import { hostOf } from "../../sections/server-line/host";
-import { pushStatusView, StatusLine } from "./chat-status";
+import { pushStatusView, StatusLine } from "../../sections/status-line/status-line";
 import { ChatTypeRow, chatTypeName } from "./chat-type";
 import { ModelField } from "./model-field";
 import { createModelRead, modelReadAction } from "./model-read";

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { t } from "../../../i18n";
 import type { AgentPreset } from "../../constants";
 import { DONE_GLYPH } from "../../glyphs";
-import { KeyLink } from "../quick-start/key-link";
+import { KeyLink } from "../../sections/key-entry/key-link";
 import { useCopyText } from "./copy-text";
 import { skillPageUrl } from "./setup-prompt";
 import "./agent.css";

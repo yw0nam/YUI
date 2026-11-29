@@ -5,8 +5,8 @@
 
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import { t } from "../../../i18n";
-import type { StatusView } from "./model-status";
 import { pushStateText } from "./push-state-text";
+import type { StatusView } from "./status-view";
 import "./chat-status.css";
 
 const PUSH_DOT: Record<PushSocketState["kind"], readonly string[]> = {

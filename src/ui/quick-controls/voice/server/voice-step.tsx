@@ -13,9 +13,9 @@ import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-s
 import type { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import { t } from "../../../i18n";
-import { KeyLink } from "../../connection/quick-start/key-link";
-import { PasteKeyRow, usePasteKey } from "../../connection/quick-start/paste-key-row";
 import { FISH_KEY_URL, FISH_PRESET } from "../../constants";
+import { KeyLink } from "../../sections/key-entry/key-link";
+import { PasteKeyRow, usePasteKey } from "../../sections/key-entry/paste-key-row";
 import { turnOnVoice } from "./voice-turn-on";
 import "./voice-step.css";
 
