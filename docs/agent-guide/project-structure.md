@@ -358,6 +358,7 @@ YUI/
         chat-id-settings.ts          # Conversation id this installation sends in every push hello
         endpoints-settings.ts        # User-editable endpoint and model overrides
         guardrails-settings.ts       # User-editable guardrail rate-limit caps
+        stt-server-settings.ts       # The device-wide STT server (address, model, language) under yui.stt-server
         workflow-settings.ts         # Workflow entry list and URL validation
       cues/                          # Proactive and schedule cue lists
         cue-list-settings.ts         # Shared on/off flag plus editable cue list behind the schedule and proactive stores

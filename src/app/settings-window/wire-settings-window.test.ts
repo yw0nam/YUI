@@ -214,7 +214,7 @@ describe("wireSettingsWindow", () => {
     });
 
     const deps = createQuickControls.mock.calls.at(-1)![0];
-    deps.endpointsSettings.set({ stt_base_url: "https://stt.test/v1" });
+    deps.sttServerSettings.set({ stt_base_url: "https://stt.test/v1" });
     deps.sttKeySettings.setApiKey("stt-key-1841");
     await deps.checkSttServer!();
 

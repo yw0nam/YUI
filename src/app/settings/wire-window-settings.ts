@@ -75,6 +75,7 @@ export async function wireWindowSettings(deps: {
   const getEndpoints = createEffectiveEndpoints({
     getBundled: () => (configLoaded ? config.get().endpoints : null),
     getOverrides: () => settingsStores.endpointsSettings.get(),
+    getSttServer: () => settingsStores.sttServerSettings.get(),
   });
 
   // Same speaker wiring the pet window runs — voices live on the server, so no window

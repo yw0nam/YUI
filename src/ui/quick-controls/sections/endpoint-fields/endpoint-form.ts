@@ -15,46 +15,71 @@ import {
 
 type EndpointsSettingsStore = ReturnType<typeof createEndpointsSettings>;
 export type EndpointKey = keyof EndpointOverrides;
+
+/** The store a form writes: a record of string fields (the endpoint overrides, or the STT server). */
+interface FieldStore<K extends string> {
+  subscribe(cb: () => void): () => void;
+  current(): Readonly<Record<K, string>>;
+  set(patch: Partial<Record<K, string>>): void;
+}
+
+/** A field the form can reset: `resetGroup` names the service whose reset clears it. */
+interface FieldRow<K extends string> {
+  key: K;
+  resetGroup?: string;
+}
 export type ServiceId = "chat" | "stt" | "tts";
 
-export interface EndpointForm {
+export interface EndpointForm<K extends string = EndpointKey> {
   /** The field's draft, else its stored value. */
-  value(key: EndpointKey): string;
+  value(key: K): string;
   /** A keystroke: the draft changes; the store does not. */
-  type(key: EndpointKey, value: string): void;
+  type(key: K, value: string): void;
   /** Writes one field and drops its draft; a chat URL commit re-evaluates the model list read. */
-  commitField(key: EndpointKey, value: string): void;
+  commitField(key: K, value: string): void;
   /** Writes the field's draft; a field the user has not changed writes nothing. */
-  commitDraft(key: EndpointKey): void;
+  commitDraft(key: K): void;
   /** Writes every draft. */
   commitDirty(): void;
   /** Drops the drafts of fields another write just set. */
-  drop(keys: readonly EndpointKey[]): void;
+  drop(keys: readonly K[]): void;
   /** Clears the service's fields and its own key; the shared STT key is cleared on the Listening page. */
   reset(svc: ServiceId): void;
 }
 
+/** The Connection and Voice pages' form: the endpoint overrides and their field table. */
 export function useEndpointForm(deps: {
   endpointsSettings: EndpointsSettingsStore;
+  keyStores: Partial<Record<ServiceId, ApiKeySettingsStore>>;
+  onChatCommit?: () => void;
+  log: Logger;
+}): EndpointForm {
+  const { endpointsSettings: store, ...rest } = deps;
+  return useFieldForm({ store, fields: ENDPOINT_FIELD_SPECS, ...rest });
+}
+
+export function useFieldForm<K extends string>(deps: {
+  store: FieldStore<K>;
+  fields: readonly FieldRow<K>[];
   /** The chat and TTS key stores a service reset clears. */
   keyStores: Partial<Record<ServiceId, ApiKeySettingsStore>>;
   /** A chat URL, key or protocol commit landed; stable for the page's life. */
   onChatCommit?: () => void;
   log: Logger;
-}): EndpointForm {
-  const { endpointsSettings, keyStores, onChatCommit, log } = deps;
-  useSyncExternalStore(endpointsSettings.subscribe, endpointsSettings.current);
+}): EndpointForm<K> {
+  const { store, fields, keyStores, onChatCommit, log } = deps;
+  useSyncExternalStore(store.subscribe, store.current);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
-  const [form] = useState<EndpointForm>(() => {
-    const drafts = new Map<EndpointKey, string>();
-    function commitField(key: EndpointKey, value: string): void {
+  const [form] = useState<EndpointForm<K>>(() => {
+    const drafts = new Map<K, string>();
+    function commitField(key: K, value: string): void {
       drafts.delete(key);
-      endpointsSettings.set({ [key]: value });
+      store.set({ [key]: value } as Partial<Record<K, string>>);
       rerender();
       if (key === "chat_base_url") onChatCommit?.();
     }
     return {
-      value: (key) => drafts.get(key) ?? endpointsSettings.current()[key],
+      value: (key) => drafts.get(key) ?? store.current()[key],
       type(key, value) {
         drafts.set(key, value);
         rerender();
@@ -73,13 +98,12 @@ export function useEndpointForm(deps: {
       },
       reset(svc) {
         // Every field tagged with the service, the enum ones (chat_api, tts_provider) included.
-        const fields = ENDPOINT_FIELD_SPECS.filter((s) => s.resetGroup === svc).map((s) => s.key);
-        const patch: Partial<EndpointOverrides> = {};
-        for (const key of fields) {
+        const patch: Partial<Record<K, string>> = {};
+        for (const { key } of fields.filter((f) => f.resetGroup === svc)) {
           patch[key] = "";
           drafts.delete(key);
         }
-        endpointsSettings.set(patch);
+        store.set(patch);
         rerender();
         keyStores[svc]?.clear();
         log.info("svc_reset", { svc });

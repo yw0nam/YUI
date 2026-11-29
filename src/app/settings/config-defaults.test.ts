@@ -6,7 +6,12 @@ const loaded = {
   get: () => ({
     guardrails: { rate_limit: { tier2_max: 7, urgent_max: 8 } },
     screen: { settle_ms: 400 },
-    endpoints: { chat_api: "push", chat_base_url: "http://x" },
+    endpoints: {
+      chat_api: "push",
+      chat_base_url: "http://x",
+      stt_base_url: "http://stt/v1",
+      stt_model: "w",
+    },
     persona: { framing: { en: "f" } },
     motions: {
       idle: { kind: "ambient" },
@@ -30,6 +35,11 @@ describe("quickControlsConfigDefaults", () => {
     expect(d.getScreenDefaults()).toMatchObject({ settle_ms: 400 });
     expect(d.getPersona()).toEqual({ framing: { en: "f" } });
     expect(d.getEndpointDefaults()).toMatchObject({ chat_base_url: "http://x" });
+    expect(d.getSttServerDefaults()).toEqual({
+      stt_base_url: "http://stt/v1",
+      stt_model: "w",
+      stt_language: "",
+    });
     expect(d.getDefaultChatApi()).toBe("push");
     expect(d.getIdlePool()).toEqual({ kind: "ambient" });
     expect(d.getExpressMotions()).toEqual(["wave"]);
@@ -41,6 +51,7 @@ describe("quickControlsConfigDefaults", () => {
     expect(d.getScreenDefaults()).toBeUndefined();
     expect(d.getPersona()).toBeUndefined();
     expect(d.getEndpointDefaults()).toBeUndefined();
+    expect(d.getSttServerDefaults()).toBeUndefined();
     expect(d.getDefaultChatApi()).toBeUndefined();
     expect(d.getIdlePool()).toBeUndefined();
     expect(d.getExpressMotions()).toEqual([]);

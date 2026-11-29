@@ -6,7 +6,7 @@
  * Pins createSettingsStores' complete store bag and reactive store interface.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ClampedIntSettingsStore, FlagSettingsStore } from "./persisted-store";
 import {
   broadcastSyncStores,
@@ -52,6 +52,7 @@ describe("createSettingsStores", () => {
       "endpointsSettings",
       "chatKeySettings",
       "sttKeySettings",
+      "sttServerSettings",
       "ttsKeySettings",
       "cameraSettings",
       "gazeSettings",
@@ -186,6 +187,22 @@ describe("createSettingsStores", () => {
     expect(localStorage.getItem("yui.express_motions")).toBe(
       JSON.stringify({ disabled: ["dance"] }),
     );
+    localStorage.clear();
+  });
+
+  it("broadcasts the STT server so another window's write reaches an open settings window", () => {
+    localStorage.clear();
+    const settingsWindow = createSettingsStores();
+    const otherWindow = createSettingsStores();
+    const seen = vi.fn();
+    settingsWindow.sttServerSettings.subscribe(seen);
+
+    otherWindow.sttServerSettings.set({ stt_base_url: "https://stt.test/v1" });
+    for (const store of reloadSyncStores(settingsWindow)) store.reloadFromStorage();
+
+    expect(broadcastSyncStores(otherWindow)).toContain(otherWindow.sttServerSettings);
+    expect(settingsWindow.sttServerSettings.get().stt_base_url).toBe("https://stt.test/v1");
+    expect(seen).toHaveBeenCalledTimes(1);
     localStorage.clear();
   });
 

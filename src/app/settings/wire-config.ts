@@ -11,6 +11,7 @@ import type { Renderer } from "../../renderer";
 import { enabledIdleVariants } from "../../settings/avatar/idle-motion-settings";
 import { mergeEndpoints } from "../../settings/backend/endpoints-settings";
 import { mergeGuardrails } from "../../settings/backend/guardrails-settings";
+import { mergeSttServer } from "../../settings/backend/stt-server-settings";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
 import type { ConfiguredBootstrapHandles } from "../bootstrap-configured";
@@ -19,6 +20,7 @@ import type { wireVrmSelection } from "./wire-avatar";
 
 export function createPetConfig(deps: {
   endpointsSettings: Pick<SettingsStores["endpointsSettings"], "get">;
+  sttServerSettings: Pick<SettingsStores["sttServerSettings"], "get">;
   guardrailsSettings: Pick<SettingsStores["guardrailsSettings"], "get">;
   chatKeySettings: Pick<SettingsStores["chatKeySettings"], "get">;
   sttKeySettings: Pick<SettingsStores["sttKeySettings"], "get">;
@@ -53,7 +55,11 @@ export function createPetConfig(deps: {
   return {
     config,
     // Effective endpoints with overrides layered on config.endpoints. Evaluated at call time (hot-reload friendly).
-    getEndpoints: () => mergeEndpoints(config.get().endpoints, deps.endpointsSettings.get()),
+    getEndpoints: () =>
+      mergeSttServer(
+        mergeEndpoints(config.get().endpoints, deps.endpointsSettings.get()),
+        deps.sttServerSettings.get(),
+      ),
     // Effective guardrails with the edited caps layered on config.guardrails. Evaluated at call time.
     getGuardrails: () => mergeGuardrails(config.get().guardrails, deps.guardrailsSettings.get()),
   };

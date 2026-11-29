@@ -396,9 +396,6 @@ describe("wireSpeakerSelection — pickVoiceImport / commitVoiceImport", () => {
 describe("createEffectiveEndpoints", () => {
   const overrides = (patch: Partial<EndpointOverrides> = {}): EndpointOverrides => ({
     chat_base_url: "",
-    stt_base_url: "",
-    stt_model: "",
-    stt_language: "",
     tts_base_url: "",
     tts_model: "",
     chat_model: "",
@@ -407,6 +404,7 @@ describe("createEffectiveEndpoints", () => {
     tts_provider: "",
     ...patch,
   });
+  const noSttServer = () => ({ stt_base_url: "", stt_model: "", stt_language: "" });
   const bundled = (patch: Partial<EndpointsConfig> = {}): EndpointsConfig => ({
     chat_base_url: "",
     stt_base_url: "",
@@ -420,15 +418,35 @@ describe("createEffectiveEndpoints", () => {
     const getEndpoints = createEffectiveEndpoints({
       getBundled: () => bundled(),
       getOverrides: () => overrides({ tts_base_url: "http://override.test" }),
+      getSttServer: noSttServer,
     });
 
     expect(getEndpoints()?.tts_base_url).toBe("http://override.test");
+  });
+
+  it("layers the device-wide STT server over the bundled one", () => {
+    const getEndpoints = createEffectiveEndpoints({
+      getBundled: () => bundled({ stt_base_url: "http://bundled.test/v1", stt_model: "base" }),
+      getOverrides: () => overrides(),
+      getSttServer: () => ({
+        stt_base_url: "http://stt.test/v1",
+        stt_model: "",
+        stt_language: "en",
+      }),
+    });
+
+    expect(getEndpoints()).toMatchObject({
+      stt_base_url: "http://stt.test/v1",
+      stt_model: "base",
+      stt_language: "en",
+    });
   });
 
   it("keeps the bundled value when no override is set", () => {
     const getEndpoints = createEffectiveEndpoints({
       getBundled: () => bundled({ tts_base_url: "http://bundled.test" }),
       getOverrides: () => overrides(),
+      getSttServer: noSttServer,
     });
 
     expect(getEndpoints()?.tts_base_url).toBe("http://bundled.test");
@@ -438,6 +456,7 @@ describe("createEffectiveEndpoints", () => {
     const getEndpoints = createEffectiveEndpoints({
       getBundled: () => null,
       getOverrides: () => overrides({ tts_base_url: "http://override.test" }),
+      getSttServer: noSttServer,
     });
 
     expect(getEndpoints()).toBeNull();
@@ -448,6 +467,7 @@ describe("createEffectiveEndpoints", () => {
     const getEndpoints = createEffectiveEndpoints({
       getBundled: () => bundled(),
       getOverrides: () => ov,
+      getSttServer: noSttServer,
     });
 
     expect(getEndpoints()?.tts_base_url).toBe("");
@@ -462,6 +482,7 @@ describe("createEffectiveEndpoints", () => {
       createEffectiveEndpoints({
         getBundled: () => bundled(),
         getOverrides: () => overrides({ tts_base_url: "http://override.test" }),
+        getSttServer: noSttServer,
       });
 
     beforeEach(() => {
@@ -526,6 +547,7 @@ describe("createEffectiveEndpoints", () => {
       const notLoaded = createEffectiveEndpoints({
         getBundled: () => null,
         getOverrides: () => overrides(),
+        getSttServer: noSttServer,
       });
       const {
         refreshVoiceList,
@@ -562,6 +584,7 @@ describe("createEffectiveEndpoints", () => {
     const getEndpoints = createEffectiveEndpoints({
       getBundled: () => bundled(),
       getOverrides: () => overrides({ tts_base_url: "http://override.test" }),
+      getSttServer: noSttServer,
     });
     const refreshVoiceList = createVoiceListRefresh({
       getEndpoints,
