@@ -822,7 +822,8 @@ YUI/
             express-motion-section.tsx # Express motion categories: the accordion, each group's tri-state master, and the motion switches
             express-motion-section.css # Express motion styles
         connection/                  # The Connection page, rendered with React
-          connection-page.ts         # The page's controller: its view, the entry, the focus requests, the commit and the push port the panel uses
+          connection-page.ts         # The page's controller: its view, the entry, the focus requests, the commit and the close
+          push-socket-port.ts        # The push socket as the settings panel uses it: its state, a reset and a reconnect
           connection-page-view.tsx   # The guided part, then the Set it by hand disclosure holding the chat fields, open on mount when a server the guided part does not name is set
           hand-entry.ts              # When the chat fields under Set it by hand are entered: on page entry while open, and when it opens on the shown page
           detail/                    # The chat fields under Set it by hand, rendered with React
@@ -840,24 +841,28 @@ YUI/
             model-status.ts          # Maps the model-list read's phase and the model text to the status line's view
             push-state-text.ts       # Where the push socket stands, in words, for the status line
           setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
-            guided-setup.tsx         # Composes the guided part and the handle the page calls: the key focus, the entry, the window focus, the close
-            chat-reading.ts          # The chat connection the stores hold: which server it is, whether it is connected, and what entering checks
+            guided-setup.tsx         # Composes the guided part: row 1 and its path, or the connected state and Next
+            guided-handle.ts         # The handle the page calls: the key focus, the entry and its one check, the window focus, the close
+            chat-reading.ts          # The chat connection the stores hold: which server it is, whether it is connected, row 1's shown pick, and what entering checks
             choice-row.tsx           # Row 1: one option per agent preset in table order, then No agent yet
             picked-path.tsx          # The path under row 1 for the picked option
             setup.css                # Row 1's choice
           agent/                     # The agent paths: a pasted gateway token, or a socket the page waits for
-            token-path.tsx           # The prompt row, then the token row with its command; Connect probes the agent's Responses endpoint
-            socket-path.tsx          # The prompt row, whose Copy prompt writes the connection with its key, then the line following the socket
+            agent-deps.ts            # What the agent paths read and write: the chat stores, the fetch and the push port
             prompt-row.tsx           # Copy prompt and Read the steps, with the prompt as text where the clipboard refuses it
-            setup-prompt.ts          # The setup skill's file and page at the app's version, the prompt a preset's template makes, and the slow-wait report
-            socket-connection.ts     # Copy prompt's write for a socket agent: push on its address, the stored key or a new one
-            socket-wait.ts           # The wait for this attempt's ready, the minute after which it slows, and the 4401 refusal
-            probe-run.ts             # One Responses probe at a time, superseded by a newer one or dropped
-            token-verdict.ts         # What a probe answer means for Connect and for the connected token agent's status line
+            setup-prompt.ts          # The setup skill's page at the app's version, the prompt a preset's template makes, and the slow-wait report
             agent-error.tsx          # An agent path's error line, its next step and its actions
             replaces-line.tsx        # The note that connecting an agent replaces the server set now
-            copy-text.ts             # The clipboard write, false where the clipboard refuses it
+            copy-text.ts             # The clipboard write, and the text kept to show where the clipboard refuses it
             agent.css                # Row 2's actions, the command line, and the waiting line
+            token/                   # The token path
+              token-path.tsx         # The prompt row, then the token row with its command; Connect probes the agent's Responses endpoint
+              token-verdict.ts       # What a probe answer means for Connect and for the connected token agent's status line
+              probe-run.ts           # One Responses probe at a time, superseded by a newer one or dropped
+            socket/                  # The socket path
+              socket-path.tsx        # The prompt row, whose Copy prompt writes the connection with its key, then the line following the socket
+              socket-connection.ts   # Copy prompt's write: push on the address in use or the preset's, the stored key or a new one
+              socket-wait.ts         # The wait for this attempt's ready, the minute after which it slows, the 4401 refusal, and its end on another connect
           connected/                 # The connected state
             connected-state.tsx      # The done line or the free key's rejected line, the row naming the connection with Change, and its status line
             next-group.tsx           # Next: give her a voice, learn the controls, and connect an agent where none is
