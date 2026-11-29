@@ -3,6 +3,7 @@
  * the connection with its key, then the line that follows this attempt's socket.
  */
 
+import { useRef } from "react";
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
 import { t } from "../../../../i18n";
 import { type AgentPreset, agentUrl } from "../../../constants";
@@ -13,7 +14,7 @@ import { useCopyText } from "../copy-text";
 import { PromptRow } from "../prompt-row";
 import { ReplacesLine } from "../replaces-line";
 import { setupPrompt, slowReport } from "../setup-prompt";
-import { writeSocketConnection } from "./socket-connection";
+import { type SocketChange, writeSocketConnection } from "./socket-connection";
 import type { SocketWait } from "./socket-wait";
 
 function ActionButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -37,7 +38,7 @@ export function SocketPath({
   deps: Pick<AgentDeps, "endpointsSettings" | "chatKeySettings">;
   /** The chat address in effect before Copy prompt writes. */
   urlInUse: string;
-  /** The stores hold this agent's connection with an address: the line follows its socket. */
+  /** The stores hold this agent's connection with an address that parses: the line follows its socket. */
   written: boolean;
   replaces: boolean;
   /** Null where the panel has no push port: the character's window is not open. */
@@ -48,17 +49,20 @@ export function SocketPath({
   const url = written ? urlInUse : agentUrl(agent);
   const vars = { name: agent.name, host: hostOf(url) };
   const copy = useCopyText();
+  // The write the last prompt made; its wait starts once the copy has answered.
+  const lastChange = useRef<SocketChange>("none");
   const makePrompt = (): string => {
     const { key, change } = writeSocketConnection(deps, url, urlInUse);
-    wait?.start(url, change);
+    lastChange.current = change;
     return setupPrompt(agent, { version: __APP_VERSION__, key, url });
   };
+  const afterCopy = (copied: boolean): void => wait?.start(url, lastChange.current, copied);
   const line = wait?.line(pushState, url);
   const copied = copy.shown === null ? null : <p className="yui-start__copy-text">{copy.shown}</p>;
 
   return (
     <>
-      <PromptRow agent={agent} makePrompt={makePrompt} />
+      <PromptRow agent={agent} makePrompt={makePrompt} onCopied={afterCopy} />
       {replaces ? <ReplacesLine name={agent.name} /> : null}
       {!written || line === null ? null : wait === null ? (
         <div className="yui-row">
@@ -72,7 +76,7 @@ export function SocketPath({
             {" "}
             <ActionButton
               label={t("start.copy_prompt")}
-              onClick={() => void copy.copy(makePrompt())}
+              onClick={async () => afterCopy(await copy.copy(makePrompt()))}
             />
             <ActionButton label={t("svc.chat_status_reconnect")} onClick={wait.retry} />
           </AgentError>

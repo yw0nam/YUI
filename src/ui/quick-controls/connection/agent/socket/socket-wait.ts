@@ -15,8 +15,8 @@ const SLOW_MS = 60_000;
 type WaitLine = "waiting" | "slow" | "refused";
 
 export interface SocketWait {
-  /** Copy prompt wrote the connection on `url`; a changed key asks for a non-ready state before a ready counts. */
-  start(url: string, change: SocketChange): void;
+  /** Copy prompt wrote the connection on `url` and the copy answered; a changed key asks for a non-ready state before a ready counts. */
+  start(url: string, change: SocketChange, copied: boolean): void;
   /** Another connect replaced the connection: the attempt ends with nothing reported. */
   cancel(): void;
   /** A wait the page shows that no attempt started: the minute runs. */
@@ -75,13 +75,14 @@ function createSocketWait(deps: {
   }
 
   return {
-    start(url, change): void {
+    start(url, change, copied): void {
       attempt = { url, change, sawNonReady: false, last: null };
       startTimer();
       if (change === "none" && accepts(deps.getState())) {
         attempt = null;
         stopTimer();
-        deps.onUnchanged();
+        // A refused copy keeps row 1, where the prompt shows as text.
+        if (copied) deps.onUnchanged();
       }
       deps.onChange();
     },

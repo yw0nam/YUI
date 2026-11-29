@@ -12,10 +12,13 @@ import "./agent.css";
 export function PromptRow({
   agent,
   makePrompt,
+  onCopied,
 }: {
   agent: AgentPreset;
   /** The prompt to copy, made on each press. */
   makePrompt: () => string;
+  /** The copy answered: whether the clipboard took the prompt. */
+  onCopied?: (copied: boolean) => void;
 }) {
   const [copied, setCopied] = useState(false);
   const copy = useCopyText();
@@ -30,7 +33,11 @@ export function PromptRow({
         <button
           className={copied ? "yui-pill is-copied" : "yui-pill"}
           type="button"
-          onClick={async () => setCopied(await copy.copy(makePrompt()))}
+          onClick={async () => {
+            const ok = await copy.copy(makePrompt());
+            setCopied(ok);
+            onCopied?.(ok);
+          }}
         >
           {copied ? DONE_GLYPH : null}
           {t(copied ? "start.prompt_copied" : "start.copy_prompt")}

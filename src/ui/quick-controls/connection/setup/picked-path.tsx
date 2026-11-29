@@ -2,6 +2,7 @@
 
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import { AGENT_PRESETS } from "../../constants";
+import { hostOf } from "../../sections/server-line/host";
 import { SocketPath } from "../agent/socket/socket-path";
 import type { SocketWait } from "../agent/socket/socket-wait";
 import { TokenPath } from "../agent/token/token-path";
@@ -51,7 +52,7 @@ export function PickedPath({
       agent={agent}
       deps={deps}
       urlInUse={chat.url}
-      written={chat.preset?.id === agent.id && chat.url !== ""}
+      written={chat.preset?.id === agent.id && hostOf(chat.url) !== ""}
       replaces={replaces}
       wait={wait}
       pushState={pushState}
