@@ -1,6 +1,6 @@
 # OpenClaw integration
 
-[OpenClaw](https://docs.openclaw.ai) is one optional backend for YUI. YUI talks to its gateway's OpenAI-compatible HTTP endpoints. Tested with OpenClaw 2026.11.1.
+[OpenClaw](https://docs.openclaw.ai) is one optional backend for YUI. YUI talks to its gateway's OpenAI-compatible HTTP endpoints. Tested with OpenClaw 2026.11.12 (one release, one local model and one Codex-subscription model).
 
 ## Protocol
 
@@ -14,16 +14,18 @@ Step-by-step setup and repair, by hand or by a coding agent: [skills/yui-opencla
 
 ## What works
 
-Chat and `generate_express` cues. The gateway passes every tool the request declares to its model and returns the calls to the client.
+Chat and `generate_express` cues, with the three settings the setup skill applies: the Responses endpoint on, Tool Search in `directory` mode, and Code Mode off for the agent. With them, the gateway hands the app's tools to its model in one model call and returns the calls to the client. A tool allowlist must name the app's tools, or the model loses them.
 
 ## What does not work
 
-Features that need the push protocol: backend-started turns, Ask cards, backend commands, delegations, push `reasoning` frames, and the desire system. OpenClaw has no channel that speaks the push frames.
+- **The Codex runtime.** A model on OpenClaw's Codex runtime (a ChatGPT or Codex subscription) does not receive the app's tools. The character replies but never changes expression. Measured once, with `gpt-6-luna`. The Claude CLI backend was not measured.
+- **Agent-started turns.** OpenClaw's cron webhook posts a body that YUI's `POST /signals` does not accept unchanged, so an agent cannot start a turn over this transport without a translation step.
+- Features that need the push protocol: backend-started turns, Ask cards, backend commands, delegations, push `reasoning` frames, and the desire system. OpenClaw has no channel that speaks the push frames.
 
 ## Security and cost
 
 - The gateway token grants operator access to the agent, including its shell and computer tools. Keep the gateway on loopback.
-- Each request carries OpenClaw's own system prompt and tool catalog. 20k to 98k input tokens per request were measured with Gemini 3.5 Flash Lite, so pick a model with prompt caching.
+- Each turn sends OpenClaw's system prompt and the tool list. With the three settings and a minimal tool profile, a plain reply was one model call of about 8,000 input tokens. With Tool Search at its default, a turn took 3 to 5 model calls and 24,000 to 41,000 input tokens. A normal install with its own tools was not measured.
 
 ## Pointers
 
