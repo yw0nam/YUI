@@ -9,7 +9,7 @@ import type { createSessionStore } from "../../../io/chat/conversation/session-s
 import type { createSignalHistoryStore } from "../../../io/chat/conversation/signal-history-store";
 import type { Logger } from "../../../logger";
 import type { createAgentSettings } from "../../../settings/backend/agent-settings";
-import type { PushSocketPanelPort } from "../connection/connection-page";
+import type { PushSocketPanelPort } from "../connection/push-socket-port";
 import type { DelegationFeed } from "../delegations/delegation-feed";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
 import { editedCharacterName } from "./character-name";

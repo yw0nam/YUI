@@ -17,3 +17,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** The app's version from package.json, set by Vite's `define`. */
+declare const __APP_VERSION__: string;

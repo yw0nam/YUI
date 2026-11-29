@@ -6,11 +6,13 @@ import "./quick-start.css";
 export function KeyLink({
   url,
   labelKey,
+  vars,
   className,
   hidden,
 }: {
   url: string;
   labelKey: string;
+  vars?: Record<string, string>;
   className: string;
   hidden?: boolean;
 }) {
@@ -23,7 +25,7 @@ export function KeyLink({
       tabIndex={0}
       hidden={hidden}
     >
-      {t(labelKey)}
+      {t(labelKey, vars)}
     </a>
   );
 }

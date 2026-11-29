@@ -160,7 +160,22 @@ export const VROID_HUB_URL = "https://hub.vroid.com/en/users/36144806";
 // are display-as-is, never localized. "custom" is the no-autofill entry the dropdown falls back to when
 // nothing matches.
 export const CHAT_PRESET_CUSTOM = "custom";
-interface ChatProviderPreset {
+
+/** How the Connection page connects an agent: a pasted gateway token, or a socket it waits for. */
+interface ChatAgentSetup {
+  setup: "token" | "socket";
+  /** The agent's address, where the preset has no `url` of its own. */
+  url?: string;
+  /** The setup skill's path in the repository, at the app's version tag. */
+  skillPath: string;
+  installUrl: string;
+  /** The setup prompt, in English for the agent: `{skill}`, `{tag}`, `{port}` and `{key}` are filled in. */
+  prompt: string;
+  /** The shell command that prints the token. */
+  tokenCommand?: string;
+}
+
+export interface ChatProviderPreset {
   id: string;
   name: string;
   /** Autofilled chat_base_url. Absent where the address is the user's own deployment. */
@@ -169,6 +184,8 @@ interface ChatProviderPreset {
   model?: string;
   /** Protocol the provider speaks. Absent where the provider speaks the current one. */
   chatApi?: ChatApi;
+  /** Present for an agent the Connection page connects. */
+  agent?: ChatAgentSetup;
 }
 /** The chat provider preset Quick start connects. */
 export const GEMINI_PRESET = {
@@ -183,8 +200,59 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
   { id: "lmstudio", name: "LM Studio", url: "http://localhost:1234/v1" },
   { id: "groq", name: "Groq", url: "https://api.groq.com/openai/v1" },
   GEMINI_PRESET,
-  { id: "hermes", name: "Hermes Agent", chatApi: "push" },
+  {
+    id: "openclaw",
+    name: "OpenClaw",
+    url: "http://127.0.0.1:18789/v1",
+    model: "openclaw/main",
+    chatApi: "responses",
+    agent: {
+      setup: "token",
+      skillPath: "integrations/openclaw/skills/yui-openclaw-setup/SKILL.md",
+      installUrl: "https://docs.openclaw.ai/install",
+      tokenCommand: "openclaw gateway auth-token --show",
+      prompt:
+        "Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI.",
+    },
+  },
+  {
+    id: "hermes",
+    name: "Hermes Agent",
+    chatApi: "push",
+    agent: {
+      setup: "socket",
+      url: "http://127.0.0.1:8646",
+      skillPath: "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md",
+      installUrl: "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
+      prompt:
+        "Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI. Use port {port} and this key: {key}.",
+    },
+  },
 ];
+
+export type AgentPreset = ChatProviderPreset & { agent: ChatAgentSetup };
+
+/** The presets the Connection page offers as agents, in table order. */
+export const AGENT_PRESETS = CHAT_PROVIDER_PRESETS.filter(
+  (p): p is AgentPreset => p.agent !== undefined,
+);
+
+/** An agent preset's address. */
+export const agentUrl = (preset: AgentPreset): string => preset.agent.url ?? preset.url ?? "";
+
+/**
+ * The preset a chat protocol and address are: both must match where the preset names both, the
+ * protocol alone where it names only that, and the address off push where it names only that.
+ */
+export function chatPresetOf(api: string, url: string): ChatProviderPreset | undefined {
+  return CHAT_PROVIDER_PRESETS.find((p) =>
+    p.chatApi !== undefined && p.url !== undefined
+      ? p.chatApi === api && p.url === url
+      : p.chatApi !== undefined
+        ? p.chatApi === api
+        : p.url === url && api !== "push",
+  );
+}
 
 // TTS provider presets (Connection tab, TTS section) — selecting one sets tts_provider and autofills
 // tts_base_url and tts_model. Brand names are display-as-is, never localized. Only providers with a

@@ -1,6 +1,6 @@
 /**
- * A pasted key's row in Quick start: the masked field with its reveal toggle, the pill that
- * confirms it, the checking line, and the error with its key page link.
+ * A pasted key's row: the masked field with its reveal toggle, the pill that confirms it, the
+ * checking line, and the error with its key page link.
  */
 
 import {
@@ -50,6 +50,9 @@ export function usePasteKey() {
 export function PasteKeyRow({
   id,
   labelKey,
+  subKey,
+  before,
+  placeholderKey = "start.paste_placeholder",
   actionKey,
   checkingKey,
   keyUrl,
@@ -63,9 +66,15 @@ export function PasteKeyRow({
 }: {
   id: string;
   labelKey: string;
+  /** A line under the label. */
+  subKey?: string;
+  /** What sits between the label and the field. */
+  before?: ReactNode;
+  placeholderKey?: string;
   actionKey: string;
   checkingKey: string;
-  keyUrl: string;
+  /** The key page the error line links to; absent draws no link. */
+  keyUrl?: string;
   /** The row's own hooks: the row, the pill, the checking line, the error and the key page link. */
   classes: { row: string; action: string; checking: string; error: string; reopen: string };
   inputRef: RefObject<HTMLInputElement | null>;
@@ -84,14 +93,16 @@ export function PasteKeyRow({
         <label className="yui-input-row__label" htmlFor={id}>
           {t(labelKey)}
         </label>
+        {subKey ? <span className="yui-row__sub">{t(subKey)}</span> : null}
       </div>
+      {before}
       <div className="yui-input-wrap yui-chatkey__wrap">
         <input
           ref={inputRef}
           className="yui-ep-input yui-chatkey__input"
           id={id}
           type={revealed ? "text" : "password"}
-          placeholder={t("start.paste_placeholder")}
+          placeholder={t(placeholderKey)}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
@@ -116,16 +127,18 @@ export function PasteKeyRow({
         {t(checkingKey)}
       </p>
       {children}
-      <div className={classes.error} role="alert" hidden={!error}>
+      <div className={`${classes.error} yui-start__fade`} role="alert" hidden={!error}>
         {WARN_GLYPH}
         <div>
           <span className="yui-start__err-text">{error ? t(error.textKey) : ""}</span>{" "}
-          <KeyLink
-            url={keyUrl}
-            labelKey="start.reopen"
-            className={classes.reopen}
-            hidden={!error?.keyLink}
-          />
+          {keyUrl ? (
+            <KeyLink
+              url={keyUrl}
+              labelKey="start.reopen"
+              className={classes.reopen}
+              hidden={!error?.keyLink}
+            />
+          ) : null}
         </div>
       </div>
     </div>

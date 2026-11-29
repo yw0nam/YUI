@@ -17,7 +17,8 @@ import { createProactiveSettings } from "../../../settings/cues/proactive-settin
 import { createScheduleSettings } from "../../../settings/cues/schedule-settings";
 import { setLocale, t } from "../../i18n";
 import { inMemoryAgentStorage, pickOption, renderPage } from "../test-helpers";
-import { createConnectionPage, type PushSocketPanelPort } from "./connection-page";
+import { createConnectionPage } from "./connection-page";
+import type { PushSocketPanelPort } from "./push-socket-port";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -60,7 +61,7 @@ describe("createConnectionPage — Set it by hand", () => {
   }) {
     const tab = renderPage(
       createConnectionPage({
-        quick: {
+        guided: {
           endpointsSettings,
           chatKeySettings,
           proactiveSettings: createProactiveSettings({ locale: "en" }),
@@ -270,7 +271,11 @@ describe("createConnectionPage — Set it by hand", () => {
       const tab = build({
         ...deps,
         getEndpointDefaults: () => defaults,
-        pushSocket: fakeSocket({ kind: "ready", chat_id: "yui-7731" }),
+        pushSocket: fakeSocket({
+          kind: "ready",
+          chat_id: "yui-7731",
+          base_url: "http://127.0.0.1:8646",
+        }),
       });
       tab.entered();
       await tick();
@@ -383,7 +388,11 @@ describe("createConnectionPage — Set it by hand", () => {
       const tab = build({
         ...deps,
         getEndpointDefaults: () => defaults,
-        pushSocket: fakeSocket({ kind: "ready", chat_id: "yui-7731" }),
+        pushSocket: fakeSocket({
+          kind: "ready",
+          chat_id: "yui-7731",
+          base_url: "http://127.0.0.1:8646",
+        }),
       });
       tab.entered();
       await tick();

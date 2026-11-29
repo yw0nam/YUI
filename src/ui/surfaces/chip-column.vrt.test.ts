@@ -85,7 +85,11 @@ function build({ urgent = true } = {}) {
     ),
   );
   const store = createDelegationsStore();
-  const ready: PushSocketState = { kind: "ready", chat_id: "c1" };
+  const ready: PushSocketState = {
+    kind: "ready",
+    chat_id: "c1",
+    base_url: "http://127.0.0.1:8646",
+  };
   const tasks = createDelegationChip({
     mount,
     store,

@@ -130,7 +130,7 @@ export function VoiceServerSection({
               <span className="yui-row__label">{name}</span>
             </div>
             <button
-              className="yui-link-btn yui-voice-server__change"
+              className="yui-link-btn yui-help-btn yui-voice-server__change"
               type="button"
               onClick={() => {
                 if (hand.current) hand.current.open = true;
@@ -151,6 +151,13 @@ export function VoiceServerSection({
               subscribeKey={deps.ttsKeySettings.subscribe}
               isOpen={deps.isOpen}
               run={refs.line}
+              refusedAction={{
+                label: t("input.action_change_key"),
+                run: () => {
+                  if (hand.current) hand.current.open = true;
+                  hand.current?.querySelector<HTMLInputElement>("#yui-ttskey-input")?.focus();
+                },
+              }}
             />
           ) : null}
         </div>

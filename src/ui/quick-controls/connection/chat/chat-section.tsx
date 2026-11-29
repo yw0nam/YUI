@@ -18,7 +18,7 @@ import {
 } from "../../../../settings/backend/endpoints-settings";
 import { Select } from "../../../controls/select";
 import { t } from "../../../i18n";
-import { CHAT_PRESET_CUSTOM, CHAT_PROVIDER_PRESETS } from "../../constants";
+import { CHAT_PRESET_CUSTOM, CHAT_PROVIDER_PRESETS, chatPresetOf } from "../../constants";
 import type { EndpointForm } from "../../sections/endpoint-fields/endpoint-form";
 import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
@@ -148,11 +148,7 @@ export function ChatSection({
   const api = chat.chatApi();
   const push = api === "push";
   const url = endpointsSettings.current().chat_base_url.trim();
-  // A preset that names a protocol is matched on it; the rest on the chat_base_url override.
-  const preset =
-    CHAT_PROVIDER_PRESETS.find((p) =>
-      p.chatApi !== undefined ? p.chatApi === api : p.url === url && !push,
-    )?.id ?? CHAT_PRESET_CUSTOM;
+  const preset = chatPresetOf(api, url)?.id ?? CHAT_PRESET_CUSTOM;
   const defaults = getEndpointDefaults?.();
   const view = push
     ? pushState === undefined

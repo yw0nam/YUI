@@ -180,6 +180,28 @@ describe("createQuickControls — the Voice server section", () => {
     s.qc.dispose();
   });
 
+  it("a refused key's line offers Change key, which opens Set it by hand and focuses the TTS key", async () => {
+    const checkTtsServer = vi.fn(async (): Promise<ServerCheck | null> => ({ kind: "refused" }));
+    const s = build((args) => args.endpointsSettings.set({ tts_base_url: "https://tts.test" }), {
+      checkTtsServer,
+    });
+    await settle();
+    await settle();
+    const hand = s.voice.querySelector<HTMLDetailsElement>(".yui-voice-server details")!;
+    expect(hand.open).toBe(false);
+
+    const action = s.voice.querySelector<HTMLButtonElement>(
+      ".yui-voice-server .yui-chat-status__action",
+    )!;
+    expect(action.textContent).toBe("Change key");
+    act(() => action.click());
+
+    expect(hand.open).toBe(true);
+    expect(document.activeElement?.id).toBe("yui-ttskey-input");
+    expect(checkTtsServer).toHaveBeenCalledTimes(1);
+    s.qc.dispose();
+  });
+
   it("offers Irodori, OpenAI and Fish as TTS providers above a model field", async () => {
     const s = build();
     const select = s.voice.querySelector<HTMLButtonElement>("#yui-svc-tts-provider")!;

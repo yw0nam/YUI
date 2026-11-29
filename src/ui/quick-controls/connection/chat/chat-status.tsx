@@ -37,7 +37,7 @@ export function StatusLine({ view, onAction }: { view: StatusView | null; onActi
         {view?.text ?? ""}
       </span>
       <button
-        className="yui-chat-status__action"
+        className="yui-link-btn yui-help-btn yui-chat-status__action"
         type="button"
         hidden={view?.action === undefined}
         onClick={onAction}

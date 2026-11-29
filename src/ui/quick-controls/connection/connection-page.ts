@@ -5,28 +5,19 @@
 
 import { createElement } from "react";
 import { flushSync } from "react-dom";
-import type { PushSocketState } from "../../../io/chat/push/push-socket";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
 import { ConnectionPageView } from "./connection-page-view";
 import type { DetailSettingsDeps, DetailSettingsHandle } from "./detail/detail-settings";
 import { createHandEntry } from "./hand-entry";
-import type { QuickStartDeps, QuickStartHandle } from "./quick-start/quick-start";
-
-/** The push transport as the settings panel uses it: a state to show and a conversation to reset. */
-export interface PushSocketPanelPort {
-  getState(): PushSocketState;
-  onState(cb: (state: PushSocketState) => void): () => void;
-  sendReset(): boolean;
-  /** Drop the backoff wait and open now — what the status line's button asks for. */
-  reconnectNow(): void;
-}
+import type { GuidedSetupHandle } from "./setup/guided-handle";
+import type { GuidedSetupDeps } from "./setup/guided-setup";
 
 export interface ConnectionPage extends PageView {
   /** Re-reads every source: the open hook. */
   refresh(): void;
   /** The page was entered (the panel opened on it, or its rail item was selected). */
   entered(): void;
-  /** The window came back to the front: Quick start checks the stored key while the page shows. */
+  /** The window came back to the front: the free key's stored key is checked while the page shows. */
   windowFocused(): void;
   /** Focuses the chat key of the server in use, opening "Set it by hand" when it holds it. */
   focusKey(): void;
@@ -34,22 +25,21 @@ export interface ConnectionPage extends PageView {
   focusChatType(): void;
   /** Lands the dirty keys, then the dirty endpoint fields. */
   commit(): void;
-  /** The panel closed: drop the in-flight model list read. */
+  /** The panel closed: drop the checks in flight. */
   close(): void;
 }
 
 export function createConnectionPage(deps: {
-  quick: QuickStartDeps;
+  guided: GuidedSetupDeps;
   detail: DetailSettingsDeps;
 }): ConnectionPage {
-  const { quick, detail } = deps;
+  const { guided, detail } = deps;
   const stack: { current: HTMLDivElement | null } = { current: null };
   const hand: { current: HTMLDetailsElement | null } = { current: null };
-  const quickHandle: QuickStartHandle = { current: null };
+  const guidedHandle: GuidedSetupHandle = { current: null };
   const detailHandle: DetailSettingsHandle = { current: null };
   const revision = createPageRevision();
 
-  const enterQuick = (): void => flushSync(() => quickHandle.current?.entered());
   const shown = (): boolean => !!stack.current && !stack.current.closest("[hidden]");
   const handEntry = createHandEntry({
     isOpen: () => !!hand.current?.open,
@@ -68,11 +58,12 @@ export function createConnectionPage(deps: {
       pageStack(
         () =>
           createElement(ConnectionPageView, {
-            quick,
+            guided,
             detail,
-            quickHandle,
+            guidedHandle,
             detailHandle,
             hand,
+            openHand: () => void openHand(".yui-chat-type"),
             onHandToggle: handEntry.toggled,
           }),
         { revision, ref: stack },
@@ -80,14 +71,14 @@ export function createConnectionPage(deps: {
     refresh: revision.bump,
     entered(): void {
       handEntry.entered();
-      enterQuick();
+      flushSync(() => guidedHandle.current?.entered(!!hand.current?.open));
     },
     windowFocused(): void {
-      if (shown()) enterQuick();
+      if (shown()) flushSync(() => guidedHandle.current?.windowFocused());
     },
     focusKey(): void {
-      if (quickHandle.current?.holdsKey()) {
-        flushSync(() => quickHandle.current?.focusKey());
+      if (guidedHandle.current?.holdsKey()) {
+        flushSync(() => guidedHandle.current?.focusKey());
         return;
       }
       const input = openHand("#yui-chatkey-input");
@@ -96,6 +87,9 @@ export function createConnectionPage(deps: {
     },
     focusChatType: () => openHand(".yui-chat-type")?.focus(),
     commit: () => detailHandle.current?.commit(),
-    close: () => detailHandle.current?.close(),
+    close(): void {
+      detailHandle.current?.close();
+      guidedHandle.current?.closed();
+    },
   };
 }
