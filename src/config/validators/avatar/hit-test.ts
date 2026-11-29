@@ -1,3 +1,4 @@
+/** Click-through polling and the alpha cut. */
 import { isObject } from "../shared";
 import { int, nonNegative, num, positive, type SectionContext } from "./helpers";
 import type { HitTestKnobs } from "./types";

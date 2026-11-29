@@ -1,3 +1,4 @@
+/** The first system message and the post-history text, with {{char}}, {{user}}, {{original}}. */
 import type { Card } from "../../../config/validators/persona/types";
 
 interface MacroValues {

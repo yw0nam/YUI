@@ -1,3 +1,4 @@
+/** A physical screen point as a logical one over a display's scale. */
 export interface ScreenPoint {
   x: number;
   y: number;

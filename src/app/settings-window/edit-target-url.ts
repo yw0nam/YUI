@@ -1,3 +1,4 @@
+/** The settings URL with its `edit` param set to the picked preset, or dropped for the window's own, and its `page` and `focus` params set to the requested page and field. */
 import type { PageRequest } from "../../settings/panels/settings-pages";
 
 /** The settings window's URL editing preset `id`, landing on the requested page and focus when given; the `edit` param drops when `id` is the window's own preset. */

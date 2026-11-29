@@ -1,3 +1,4 @@
+/** Where the push socket stands, in words, for the status line. */
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import { t } from "../../../i18n";
 

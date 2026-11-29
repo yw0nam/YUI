@@ -1,3 +1,4 @@
+/** Real-window travel frame wiring. */
 import {
   type PetWindow,
   type ScreenMonitor,

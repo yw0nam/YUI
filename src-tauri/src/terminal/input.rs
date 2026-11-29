@@ -1,3 +1,4 @@
+//! A terminal's input queue, written in order by its own thread so a stalled terminal never blocks a caller.
 use std::io::Write;
 use std::sync::mpsc;
 

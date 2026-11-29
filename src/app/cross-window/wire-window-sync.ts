@@ -1,3 +1,4 @@
+/** Settings broadcast, guardrail overrides, and the shared cross-window sync core. */
 import type { Guardrails, GuardrailsConfig } from "../../dispatcher/core/guardrails";
 import type { createVrmSelection } from "../../io/assets/vrm-selection";
 import type { WindowKind } from "../../io/bridge/core/bridge-core";

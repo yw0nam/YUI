@@ -1,3 +1,4 @@
+/** The speech turn behind TurnOutput: thinking guard and motion hold, filler availability, failure asides, barge-in. */
 import type { FillerPool } from "../../../config/validators/filler";
 import type { TurnFailure } from "../../../dispatcher/backend/backend-caller";
 import type { TurnOutput } from "../../../dispatcher/turn/turn-output";

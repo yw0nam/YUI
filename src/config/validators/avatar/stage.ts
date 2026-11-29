@@ -1,3 +1,4 @@
+/** The avatar config's stage section validator: her travel onto the settings stage, entry families, and edge entries. */
 import { isObject } from "../shared";
 import { nonNegative, num, positive, type SectionContext, unit } from "./helpers";
 import type { EdgeEntry, EntryFamily, StageConfig } from "./types";

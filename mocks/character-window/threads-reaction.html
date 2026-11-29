@@ -58,7 +58,7 @@ p { margin: 0; }
 .caret { display: inline-block; width: 8px; height: 16px; background: oklch(0.85 0.03 250); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 
-/* Threads window: the panel inside an 8px transparent margin, per DESIGN.md § Threads window */
+/* Threads window: the panel inside an 8px transparent margin, per docs/agent-guide/design/threads-window.md */
 .tw { position: absolute; left: 108px; top: 150px; width: 880px; height: 680px; padding: 8px; z-index: 3; }
 .tw[hidden] { display: none; }
 .tw.under { z-index: 1; }
@@ -115,7 +115,7 @@ p { margin: 0; }
 .ember { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--yui-accent); box-shadow: 0 0 0 4px var(--yui-accent-faint); z-index: 12; pointer-events: none; }
 .ember[hidden] { display: none; }
 
-/* speech bubble, per DESIGN.md § Speech bubble: bottom-anchored at 16%, min(34ch, 78%) wide */
+/* speech bubble, per docs/agent-guide/design/speech-bubble.md: bottom-anchored at 16%, min(34ch, 78%) wide */
 .bubble { position: absolute; left: 50%; bottom: 16%; width: min(34ch, 78%); transform: translateX(-50%); font-size: var(--yui-fs-speech); }
 .bubble[hidden] { display: none; }
 .bubble__box { position: relative; background: var(--yui-scrim); backdrop-filter: blur(10px) saturate(1.1); border-radius: 14px; border: 1px solid var(--yui-accent-soft); box-shadow: var(--yui-float); padding: 26px 18px 30px; min-height: 132px; line-height: 1.75; }

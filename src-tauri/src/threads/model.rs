@@ -1,3 +1,4 @@
+//! The Thread model: states, roles, entries, and the Upsert body's parse with its bounds.
 use serde::{Deserialize, Serialize};
 
 const TEXT_MAX_CHARS: usize = 16384;

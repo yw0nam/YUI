@@ -6,19 +6,20 @@ Speech out and speech in are two separate services. Both are optional.
 
 ## Speak
 
-1. On **Connection**, pick a **Provider** in the TTS section: Irodori, OpenAI, or Fish Audio. The line under the section says whether the TTS server answers. **Reconnect** checks again.
+1. On **Voice**, the **Voice server** section at the top holds the TTS server. Pick a **Provider** under **Set it by hand**: Irodori, OpenAI, or Fish Audio. The line under the section says whether the TTS server answers. **Reconnect** checks again.
 2. Enter the **TTS API key** if the service needs one.
 3. On **Voice**, turn on **Voice output** and pick a voice from the list. **Preview** plays a sample for a voice with a reference clip.
 
-### Quick start's voice step
+### Voice server
 
-Once Quick start has connected, the voice step under its done line takes a Fish Audio key in place of steps 1 and 2.
+The **Voice server** section works before a chat server is connected. Until a voice server is set, she answers in text.
 
-- **Open key page** opens Fish Audio's API key page in your browser.
+- The **Make a Fish Audio key** row has **Open key page**, which opens Fish Audio's API key page in your browser. The **Paste the key** row takes the key.
 - **Turn on voice** checks the pasted key with a voice list read. Only a key that Fish Audio accepts is written: the Fish Audio provider, its URL and model, the key, and TTS on.
 - The **Default voice** for your app language joins the voice list and is selected. It is picked once, when voice is turned on. A later language change keeps it.
-- **Maybe later** hides the step until the panel is rebuilt. Voice can still be turned on from the **Voice** page.
-- With a TTS server already set, the step shows a line that voice is on instead.
+- Right after **Turn on voice**, a line says that voice is on. When her brain is not connected yet, that line adds that she will speak once it is, with a link to **Connection**.
+- Once a voice server is set, the section names it, with **Change**, and shows the server's line: Connected · host, or the refused and unreachable states.
+- **Set it by hand** holds the TTS fields for any provider.
 
 ### When a line cannot be spoken
 
@@ -40,9 +41,11 @@ When the voice server does not answer at all, the bubble shows **Voice server no
 
 ![Settings window, Listening and bubble page](/shots/settings-listening.png)
 
-1. On **Connection**, enter the **Speech recognition (STT) server URL**. Any OpenAI-compatible transcription server works. The line under the section says whether the STT server answers. **Reconnect** checks again.
-2. On **Listening and bubble**, turn on **Voice input**, and enter the **STT API key** if the server needs one.
+1. On **Listening and bubble**, enter the **Speech recognition (STT) server URL** in the STT server section. Any OpenAI-compatible transcription server works. The line under the section says whether the STT server answers. **Reconnect** checks again.
+2. On the same page, turn on **Voice input**, and enter the **STT API key** if the server needs one.
 3. Speak. When you stop, the audio goes to STT and arrives as your message.
+
+The STT address, model, and language are one setting for every character.
 
 ## Providers
 

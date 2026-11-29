@@ -1,3 +1,4 @@
+/** Chat Completions streaming loop with its tool round trips. */
 import type OpenAI from "openai";
 import type {
   ChatCompletionChunk,

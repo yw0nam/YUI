@@ -1,3 +1,4 @@
+/** Side-peek geometry. */
 import { isObject } from "../shared";
 import { num, type SectionContext, unit } from "./helpers";
 import type { PeekConfig } from "./types";

@@ -1,3 +1,4 @@
+/** The fit-to-bounds camera. */
 import { isObject } from "../shared";
 import { nonNegative, num, type SectionContext } from "./helpers";
 import type { FramingConfig } from "./types";

@@ -1,3 +1,4 @@
+//! Calendar-date log rotation with a retention window.
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};

@@ -1,3 +1,4 @@
+/** The relation entries a turn carries: user first, then the other presets in registry order; none while the switch is off. */
 import type { ClientContext } from "../../contract/types";
 import type { PresetEntry } from "../preset/active-preset";
 import { targetLabel } from "./relation-targets";

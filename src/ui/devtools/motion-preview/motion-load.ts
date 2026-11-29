@@ -1,3 +1,4 @@
+/** The Motion panel's load attempts: pending, loaded, failed, and dispose. */
 import { createLogger } from "../../../logger";
 import type { MotionView } from "./motion-preview";
 

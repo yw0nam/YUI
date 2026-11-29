@@ -1,3 +1,4 @@
+/** Responses function-call output, with images as input_image items. */
 import type { ResponseFunctionCallOutputItemList } from "openai/resources/responses/responses";
 import type { ClientToolResult } from "../../tools/client-tools";
 

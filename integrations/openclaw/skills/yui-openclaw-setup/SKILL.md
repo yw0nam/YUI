@@ -182,7 +182,7 @@ The first request after a gateway start can fail. Measured once: the gateway log
 
 Tell the user, in these words:
 
-> The agent side is set up. Now in YUI: right-click the character, choose Settings, and open Connection. Pick OpenClaw as the provider and paste the gateway token. To print the token again, run `openclaw gateway auth-token --show` in a terminal.
+> The agent side is set up. Now in YUI: right-click the character, choose Settings, and open Connection. Under "Which agent?", pick OpenClaw and paste the gateway token. To print the token again, run `openclaw gateway auth-token --show` in a terminal.
 >
 > If your agent is not `main`, also set the chat model to `openclaw/<agentId>` under "Set it by hand". If the gateway's port is not 18789, set the address there to `http://127.0.0.1:<port>/v1`.
 

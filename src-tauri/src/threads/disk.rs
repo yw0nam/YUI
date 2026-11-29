@@ -1,3 +1,4 @@
+//! The threads' dated jsonl file: one append per thread change and the replay that loads them.
 use super::model::Thread;
 use crate::log_rotation::{parse_dated_name, DateRotatingFile};
 use std::collections::HashMap;

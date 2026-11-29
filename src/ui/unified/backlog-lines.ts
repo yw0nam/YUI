@@ -1,3 +1,4 @@
+/** The backlog's lines: the user's under "You → <recipient>" without the @name it repeats, a character's under its name. */
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { t } from "../i18n";
 import type { BacklogLine } from "../message/backlog";

@@ -9,7 +9,7 @@
   display: none;
 }
 
-/* The voice-is-on line shares Quick start's done line look: one calm sentence on the group background. */
+/* The voice-is-on line shares the Connection page's done line look: one calm sentence on the group background. */
 .yui-voice-server__is-on {
   display: flex;
   align-items: center;

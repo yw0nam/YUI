@@ -29,13 +29,14 @@ You need a Mac with Apple Silicon or a Windows x64 PC. You do not need a termina
 
 1. Download the installer from the [Releases page](https://github.com/yw0nam/YUI/releases/latest): the `.dmg` for macOS 11 or later with Safari 16 or later (the app's web view is the system WebKit), or the `-setup.exe` or `.msi` for Windows. The macOS build is signed ad hoc, so on first launch choose System Settings → Privacy & Security → Open Anyway.
 2. Open YUI. She appears on your screen and says she is not connected yet. Choose **Connect**.
-3. In **Quick start**, choose **Open key page**, make a free Google Gemini key in Google AI Studio, paste it, and choose **Connect**. She greets you. The free tier has a daily limit, and Google may use what you send to improve its products.
-4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello.
+3. On the **Connection** page, pick the agent you already run, **OpenClaw** or **Hermes Agent**, and choose **Copy prompt**. Give the prompt to that agent, and it sets up its side. With OpenClaw, run the command the page shows and paste the gateway token it prints. With Hermes Agent, paste nothing: restart the gateway when your agent asks, and she connects by herself.
+   - No agent yet? Choose **No agent yet**, then **Or start now with a free key**. Make a free Google Gemini key in Google AI Studio, paste it, and choose **Connect**. The free tier has a daily limit, and Google may use what you send to improve its products.
+4. When she connects on a new conversation, she greets you. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello.
 
 Prefer to let a coding agent install it, or to build from source? See [Install](docs/guide/installation.md).
 
-- To use another model or server, open **Detailed settings** on the same page (right-click her and choose **Settings**, then **Connection**).
-- To talk by voice, set up speech recognition and a voice provider there. Then choose her voice in **Settings → Voice**.
+- To use another model or server, choose **Set it by hand** on the same page (right-click her and choose **Settings**, then **Connection**).
+- To talk by voice, set up the voice server on the **Voice** page and the speech recognition server on **Listening and bubble**. Then choose her voice in **Settings → Voice**.
 - On a Chat Completions server, use a model with tool-calling support, for example `gpt-5-mini` on OpenAI or `llama-3.3-70b-versatile` on Groq.
 
 ## What she does

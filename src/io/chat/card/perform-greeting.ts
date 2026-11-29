@@ -1,3 +1,4 @@
+/** Speaks a card greeting into the transcript at a session reset. */
 import type { Card } from "../../../config/validators/persona/types";
 import type { UtteranceIdentity } from "../../../contract";
 import type { createChatHistoryStore } from "../conversation/chat-history-store";

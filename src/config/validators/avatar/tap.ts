@@ -1,3 +1,4 @@
+/** Tap regions and touch cues. */
 import { isObject } from "../shared";
 import { cue, int, nonNegative, num, rejectUnknownKeys, type SectionContext, str } from "./helpers";
 import type { TapConfig } from "./types";

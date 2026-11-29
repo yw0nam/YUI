@@ -1,3 +1,4 @@
+/** Validates the motion registry. */
 import type {
   InterruptPolicy,
   MotionKind,

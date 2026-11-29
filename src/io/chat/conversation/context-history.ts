@@ -1,3 +1,4 @@
+/** Capped ring of recent client-context entries. */
 import type { ClientContext } from "../../../contract";
 import {
   createPersistedStore,

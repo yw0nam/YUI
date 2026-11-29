@@ -10,6 +10,8 @@ The client handles **firing**: it detects a candidate event, chooses which chara
 
 The backend is whichever agent the user selects. No code path, doc, or skill outside `integrations/<agent>/` assumes a specific backend agent's behavior, configuration, or install route; each addresses any agent that speaks the contract in `docs/reference/`. Agent-specific wiring lives under `integrations/<agent>/`. Plugin-discovery files whose names an outside ecosystem fixes (`SKILL.md` frontmatter) are packaging and carry no such assumption. `README.md` recommends backends by capability and names an agent with an adapter under `integrations/` as the worked example.
 
+The client holds one exception: agent-specific data lives only in the chat provider preset table (`src/ui/quick-controls/constants.ts`) and in the Tauri capability allowlist; code reads the table and branches on its fields, never on an agent's name.
+
 A feature lives in the shared consumer; a transport's wiring only turns that transport's frames or stream events into calls on it. A feature ships a producer for every transport whose wire carries its data, in the same PR. A feature only one transport has is limited to what that transport alone can deliver — for the push transport, delivery the client did not request.
 
 ## Development work
@@ -64,7 +66,7 @@ Read these when the trigger applies; they are not loaded by default.
 - **Coding-agent Threads (yui-notify plugin)** → `coding-agents/yui-notify/README.md`
 - **Checking how a rule is enforced** → `docs/agent-guide/harness-enforcement.md`
 - **Build / run / find logs** → `docs/agent-guide/build-run.md`
-- **Any UI or visual work** → `docs/agent-guide/design-context.md` (+ `PRODUCT.md`, `DESIGN.md`)
+- **Any UI or visual work** → `docs/agent-guide/design-context.md` (+ `PRODUCT.md`, `DESIGN.md`, and the file under `docs/agent-guide/design/` for each component the change touches)
 - **`generate_express` Express cue contract, or the `client_context` prompt-text format sent to the backend** → `docs/reference/client-context.md`
 - **Adding or changing a tool the client exposes to the backend, or checking what each chat transport carries** → `docs/reference/client-tools.md`, `docs/reference/push-transport.md`
 - **`POST /signals` envelope, buffering, and delivery rules, and the `/presets/<id>/` routes** → `docs/reference/signals-ingress.md`

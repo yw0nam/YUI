@@ -1,3 +1,4 @@
+//! System tray menu and its show and hide actions.
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,

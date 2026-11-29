@@ -1,3 +1,4 @@
+/** Constructs and synchronises the persisted user-setting stores. */
 import {
   createActiveHoursSettings,
   localStorageActiveHoursStorage,

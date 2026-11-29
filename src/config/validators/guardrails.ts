@@ -1,3 +1,4 @@
+/** The guardrails.json debounce, rate-limit, and attachment-cap types and their validation. */
 import { assertValid, ConfigError, isObject } from "./shared";
 
 /** Attach-time caps on one turn's image attachments. */

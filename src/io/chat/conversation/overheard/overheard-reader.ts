@@ -1,3 +1,4 @@
+/** Reads the lines other open presets exchanged since this window last heard them. */
 import type { ClientContext } from "../../../../contract";
 import type { ChatHistoryEntry } from "../chat-history-store";
 import type { OverheardCursor, OverheardStore } from "./overheard-store";

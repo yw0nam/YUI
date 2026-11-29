@@ -1,3 +1,4 @@
+/** The unified composer's per-preset backend commands: the mention's list, a send's pending reply, and the control events. */
 import type { SpeechStream, SpeechStreamControl } from "../../../io/bridge/settings-bridge";
 import type { BackendCommand } from "../../../io/chat/push/push-frames";
 import type { PresetEntry } from "../../../settings/preset/active-preset";

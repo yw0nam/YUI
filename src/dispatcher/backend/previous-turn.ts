@@ -1,3 +1,4 @@
+/** Persisted record of how the last turn that tried to speak ended. */
 import {
   BACKEND_EVENT_NAME,
   type PreviousTurn,

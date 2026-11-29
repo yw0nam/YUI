@@ -1,3 +1,4 @@
+/** The window closing itself turns the Unified chat switch off. */
 import { createLogger } from "../../logger";
 import type { FlagSettingsStore } from "../../settings/persisted-store";
 
