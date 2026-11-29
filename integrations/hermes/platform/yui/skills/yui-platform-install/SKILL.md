@@ -66,7 +66,7 @@ try:
             _, _, rel = name.partition("/")
             if not rel.startswith(root) or name.endswith("/"):
                 continue
-            sub = pathlib.PurePosixPath(rel[len(root):])
+            sub = pathlib.PurePosixPath(rel[len(root) :])
             if ".." in sub.parts or sub.is_absolute():
                 continue
             dest = work / "plugin" / sub
@@ -75,7 +75,9 @@ try:
     if not (work / "plugin" / "plugin.yaml").is_file():
         sys.exit(f"the archive holds no plugin.yaml under {root}; check the tag")
     if target.is_symlink():
-        sys.exit(f"{target} is a symlink to {os.readlink(target)}; nothing was changed. Remove the link or choose another folder")
+        sys.exit(
+            f"{target} is a symlink to {os.readlink(target)}; nothing was changed. Remove the link or choose another folder"
+        )
     if target.exists():
         print("replacing", target)
         shutil.rmtree(target)
