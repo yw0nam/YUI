@@ -3,7 +3,7 @@
  * disclosure opens on mount when another server than Quick start's is set.
  */
 
-import { type RefObject, useLayoutEffect } from "react";
+import { type RefObject, useEffect, useLayoutEffect } from "react";
 import { Disclosure } from "../../controls/disclosure";
 import { t } from "../../i18n";
 import {
@@ -19,6 +19,8 @@ interface ConnectionPageViewProps {
   quickHandle: QuickStartHandle;
   detailHandle: DetailSettingsHandle;
   hand: RefObject<HTMLDetailsElement | null>;
+  /** The disclosure opened or closed, by any hand: the user, a focus request, or settings search. */
+  onHandToggle(): void;
 }
 
 export function ConnectionPageView({
@@ -27,11 +29,17 @@ export function ConnectionPageView({
   quickHandle,
   detailHandle,
   hand,
+  onHandToggle,
 }: ConnectionPageViewProps) {
   // Quick start's handle is set by now: a child's layout effect runs before its parent's.
   useLayoutEffect(() => {
     if (hand.current && quickHandle.current?.holdsKey() === false) hand.current.open = true;
   }, [hand, quickHandle]);
+  useEffect(() => {
+    const el = hand.current;
+    el?.addEventListener("toggle", onHandToggle);
+    return () => el?.removeEventListener("toggle", onHandToggle);
+  }, [hand, onHandToggle]);
   return (
     <>
       <QuickStart {...quick} handle={quickHandle} />

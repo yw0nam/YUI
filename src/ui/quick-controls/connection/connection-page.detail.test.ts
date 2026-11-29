@@ -83,6 +83,8 @@ describe("createConnectionPage — Set it by hand", () => {
         },
       }),
     );
+    // The chat fields under test are shown, as after the user opens Set it by hand.
+    tab.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!.open = true;
     let disposed = false;
     const dispose = (): void => {
       if (disposed) return;

@@ -949,11 +949,12 @@ describe("createQuickControls — endpoints + API keys", () => {
       calls.push(String(url));
       return Promise.resolve(new Response(JSON.stringify({ data: [] }), { status: 200 }));
     };
+    // A server set by hand: Set it by hand opens with the page.
+    endpointsSettings.set({ chat_base_url: "http://localhost:8080/v1" });
     const qc = buildQc({
       getFetch: async () => fetchImpl,
       getChatApiKey: async () => "key-1",
     });
-    endpointsSettings.set({ chat_base_url: "http://localhost:8080/v1" });
     qc.open();
 
     fireEvent.click(qc.el.querySelector<HTMLButtonElement>("#yui-tab-conn")!);

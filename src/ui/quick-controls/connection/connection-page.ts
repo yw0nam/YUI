@@ -49,6 +49,23 @@ export function createConnectionPage(deps: {
   const revision = createPageRevision();
 
   const enterQuick = (): void => flushSync(() => quickHandle.current?.entered());
+  const shown = (): boolean => !!stack.current && !stack.current.closest("[hidden]");
+  // A toggle before the first entry is the mount's own: the entry reads then.
+  let pageEntered = false;
+  // The chat fields were entered since "Set it by hand" last opened.
+  let handEntered = false;
+
+  // The chat fields' entry runs only while "Set it by hand" is open.
+  function enterHand(): void {
+    if (!hand.current?.open) return;
+    handEntered = true;
+    detailHandle.current?.entered();
+  }
+
+  function handToggled(): void {
+    if (!hand.current?.open) handEntered = false;
+    else if (!handEntered && pageEntered && shown()) enterHand();
+  }
 
   // Opens the disclosure and returns the field it holds.
   function openHand(selector: string): HTMLElement | null | undefined {
@@ -59,16 +76,25 @@ export function createConnectionPage(deps: {
   return {
     view: () =>
       pageStack(
-        () => createElement(ConnectionPageView, { quick, detail, quickHandle, detailHandle, hand }),
+        () =>
+          createElement(ConnectionPageView, {
+            quick,
+            detail,
+            quickHandle,
+            detailHandle,
+            hand,
+            onHandToggle: handToggled,
+          }),
         { revision, ref: stack },
       ),
     refresh: revision.bump,
     entered(): void {
-      detailHandle.current?.entered();
+      pageEntered = true;
+      enterHand();
       enterQuick();
     },
     windowFocused(): void {
-      if (stack.current && !stack.current.closest("[hidden]")) enterQuick();
+      if (shown()) enterQuick();
     },
     focusKey(): void {
       if (quickHandle.current?.holdsKey()) {
