@@ -1,3 +1,4 @@
+/** Classifies a tap point into a body region. */
 export type TapRegion = "head" | "chest" | "hips";
 export type CssPoint = { x: number; y: number };
 

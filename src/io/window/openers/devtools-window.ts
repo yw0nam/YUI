@@ -1,3 +1,4 @@
+/** Developer Tools window opener. */
 import { createLogger } from "../../../logger";
 import { isTauri } from "../../../tauri-env";
 

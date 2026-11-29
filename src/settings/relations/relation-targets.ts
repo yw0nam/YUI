@@ -1,3 +1,4 @@
+/** The label a prompt line or the rate_relation enum shows for a preset: one named `user` is disambiguated. */
 import type { PresetEntry } from "../preset/active-preset";
 
 /** The name the client-context lines and the tools show for a preset: a preset named `user` is disambiguated. */

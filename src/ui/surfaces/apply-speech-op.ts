@@ -1,3 +1,4 @@
+/** Draws one bubble op on the unified box through the surface op table. */
 import {
   type MessageSurfaceOp,
   receiveSurfaceOp,

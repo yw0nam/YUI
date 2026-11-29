@@ -1,3 +1,4 @@
+/** The available VRM manifest. */
 import { isObject } from "../shared";
 import type { SectionContext } from "./helpers";
 import type { AvatarOption } from "./types";

@@ -1,3 +1,4 @@
+/** The push socket's backend commands into the surfaces: the list, a send's pending reply card, and the settled text. */
 import type { PushSocket } from "../../../io/chat/push/push-socket";
 import { createLogger } from "../../../logger";
 import { t } from "../../../ui/i18n";

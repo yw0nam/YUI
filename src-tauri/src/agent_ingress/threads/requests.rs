@@ -1,3 +1,4 @@
+//! A PUT /threads/<id> request's handler: the upsert into the ThreadStore and the updated_at answer.
 use super::super::response::{respond_json, HttpResponse};
 use super::routes::ThreadRoute;
 use crate::os_event_watcher::epoch_ms;

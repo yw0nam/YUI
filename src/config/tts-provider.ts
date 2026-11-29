@@ -1,3 +1,4 @@
+/** The tts_provider values and the Irodori default for an unset one. */
 import type { EndpointsConfig, TtsProviderName } from "../contract";
 
 /** Every value `tts_provider` accepts. */

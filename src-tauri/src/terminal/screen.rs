@@ -1,3 +1,4 @@
+//! A terminal screen's text read: the untrusted-content line, scrollback through the scrolled view, and the cap with its cut marker.
 use super::store::{Terminal, TerminalOwner};
 
 const UNTRUSTED: &str =

@@ -1,3 +1,4 @@
+/** The exposed settings rows: path, label, type, range, and the direct or allow tier. */
 import type { FillerLang } from "../../config/validators/filler";
 import { FILLER_LANGS } from "../../config/validators/filler";
 import { createActiveHoursSettings } from "../active-hours/active-hours-settings";

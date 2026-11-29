@@ -1,3 +1,4 @@
+//! The terminal store: owners, snapshots, the per-terminal state lock, and the refusal and terminal caps.
 use serde::Serialize;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};

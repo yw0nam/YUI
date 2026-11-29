@@ -1,3 +1,4 @@
+/** The command reply card: pending, settled, and empty states with a live region and a close button. */
 import "./command-reply.css";
 import type { CommandReplyState } from "../../io/bridge/message/message-bridge";
 import { subscribe, t } from "../i18n";

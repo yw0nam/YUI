@@ -1,3 +1,4 @@
+//! Avatar RPC bridge between HTTP requests and the webview.
 use super::payload::{AvatarRoute, AvatarRpcRequest, AVATAR_RPC_CHANNEL};
 use crate::os_event_watcher::epoch_ms;
 use std::collections::HashMap;

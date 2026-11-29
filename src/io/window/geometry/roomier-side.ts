@@ -1,3 +1,4 @@
+/** Which side of her has more free room in the work area. */
 import type { ScreenRect } from "../../../contract";
 
 /** The side of her with more free room in the work area; the right wins a tie. */

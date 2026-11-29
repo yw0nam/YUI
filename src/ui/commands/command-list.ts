@@ -1,3 +1,4 @@
+/** The command listbox above the field: the matching rows, the footer counts, and the pick and activation keys. */
 import "./command-list.css";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
 import { subscribe, t } from "../i18n";

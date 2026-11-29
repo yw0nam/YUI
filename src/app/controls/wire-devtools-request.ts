@@ -1,3 +1,4 @@
+/** Main's pet window opens Developer Tools when the settings window asks. */
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 
 /** Main's pet window opens Developer Tools when the settings window asks; a bound window never listens. */

@@ -1,3 +1,4 @@
+/** Whether the unified window shows: the switch on, two or more open presets, a window can exist; every pet and settings window reads it. */
 import { isTauri } from "../../tauri-env";
 import type { FlagSettingsStore } from "../persisted-store";
 import { readOpenPresetIds } from "../preset/pet-windows";

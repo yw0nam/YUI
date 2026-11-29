@@ -1,3 +1,4 @@
+/** The chat turn every backend-facing window runs: voice, dispatcher, STT, VRM load, vocabulary, push transport, stop, and submit. */
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
 import type { EndpointsConfig, Usage } from "../../contract";

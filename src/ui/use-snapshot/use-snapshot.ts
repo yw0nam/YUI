@@ -1,3 +1,4 @@
+/** Binds such a source to a component. */
 import { useCallback, useState, useSyncExternalStore } from "react";
 
 /**

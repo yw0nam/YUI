@@ -1,3 +1,4 @@
+/** Sets --yui-text-scale on the window root and follows the text-size store. */
 import type { createTextSizeSettings } from "../../settings/appearance/text-size-settings";
 
 type TextSizeStore = Pick<ReturnType<typeof createTextSizeSettings>, "get" | "subscribe">;

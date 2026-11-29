@@ -1,3 +1,4 @@
+/** Push socket frames into turns, the stop button, and the push mode chip. */
 import type { EndpointsConfig, Usage } from "../../../contract";
 import type { PushTurns } from "../../../dispatcher/turn/push-turn";
 import { createRenderTurn } from "../../../dispatcher/turn/render-turn";

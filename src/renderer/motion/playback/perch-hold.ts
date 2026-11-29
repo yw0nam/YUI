@@ -1,3 +1,4 @@
+/** Held-posture suppression and baseline rules. */
 import type { MotionKind, MotionSignal } from "../../../contract";
 
 /** A held posture ignores idle returns and non-state motion requests. */

@@ -1,3 +1,4 @@
+/** The in-memory exclusive lock the gate tests share. */
 import { vi } from "vitest";
 
 type Options = { ifAvailable?: boolean; signal?: AbortSignal };

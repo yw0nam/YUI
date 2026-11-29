@@ -1,3 +1,4 @@
+/** Holds the current peek side and its lifecycle. */
 import { createLogger } from "../../../logger";
 
 const log = createLogger("peek-state");

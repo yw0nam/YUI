@@ -1,3 +1,4 @@
+/** The persona.json card, framing sentence, and user fallback validation. */
 import { assertValid, ConfigError, isObject } from "../shared";
 import { readCard } from "./read-card";
 import { type Card, EMPTY_CARD, type Locale, type PersonaConfig } from "./types";

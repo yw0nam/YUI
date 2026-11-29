@@ -1,3 +1,4 @@
+/** Tracks which asynchronous motion start owns mixer playback. */
 interface MotionStartGeneration {
   begin(): number;
   invalidate(): void;

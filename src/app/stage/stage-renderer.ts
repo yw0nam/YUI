@@ -1,3 +1,4 @@
+/** The renderer on the stage with its persisted camera and idle throttle, plus Tier 1 liveliness, for the pet window. */
 import { createTier1Engine, type Tier1Engine } from "../../ambient/liveliness/tier1";
 import { createRenderer, type Renderer } from "../../renderer";
 import type { SettingsStores } from "../../settings/settings-stores";

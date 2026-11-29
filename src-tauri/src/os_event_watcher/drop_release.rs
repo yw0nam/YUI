@@ -1,3 +1,4 @@
+//! Drop-release probe that emits window_drop_release with the dragged window's label.
 use super::{platform_lbutton_is_down, WINDOW_DROP_RELEASE_CHANNEL};
 use std::{
     sync::atomic::{AtomicBool, Ordering},

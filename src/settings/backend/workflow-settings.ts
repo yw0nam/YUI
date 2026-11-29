@@ -1,3 +1,4 @@
+/** Workflow entry list and URL validation. */
 import { createPersistedStore, localStorageStore, type PersistedStorage } from "../persisted-store";
 
 export interface WorkflowEntry {

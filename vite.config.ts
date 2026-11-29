@@ -1,3 +1,4 @@
+/** Dev port YUI_DEV_PORT|1420, strictPort, host 127.0.0.1, backend proxy plugin. */
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { extname, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

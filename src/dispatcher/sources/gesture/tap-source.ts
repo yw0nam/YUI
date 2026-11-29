@@ -1,3 +1,4 @@
+/** Turns taps on the character into bus envelopes. */
 import type { TapConfig } from "../../../config/validators/avatar/types";
 import type { SignalGroup } from "../../../contract";
 import { createLogger } from "../../../logger";

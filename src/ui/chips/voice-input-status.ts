@@ -1,3 +1,4 @@
+/** Voice-input status model. */
 import type { VoiceInputState } from "../../io/voice/stt-vad";
 
 export interface VoiceInputStatusSnapshot {

@@ -1,3 +1,4 @@
+/** Takes the URL's page and focus, and answers an opener's page request: switches to the opener's character, then selects the page and focuses the field it names. */
 import type { EndpointsConfig } from "../../contract";
 import { isChatConfigured } from "../../dispatcher/backend/backend-caller";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";

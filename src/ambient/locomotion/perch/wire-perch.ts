@@ -1,3 +1,4 @@
+/** Percher and jumper start and teardown. */
 import type {
   FallConfig,
   JumpConfig,

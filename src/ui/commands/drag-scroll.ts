@@ -1,3 +1,4 @@
+/** Pointer drag-to-scroll over a list: vertical follow and click suppression after a drag. */
 export function attachDragScroll(
   el: HTMLElement,
   onClick?: (target: EventTarget | null) => void,

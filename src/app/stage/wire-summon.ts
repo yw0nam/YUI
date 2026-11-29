@@ -1,3 +1,4 @@
+/** Peek state and exit triggers, tray summon, and the global summon hotkey. */
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import { createPeekState, type PeekState } from "../../io/window/pet/peek-state";
 import { createSummonHotkey, type SummonHotkey } from "../../io/window/pet/summon-hotkey";

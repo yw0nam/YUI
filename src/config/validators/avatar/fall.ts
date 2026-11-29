@@ -1,3 +1,4 @@
+/** Drag-release fall and monitor descent. */
 import { isObject } from "../shared";
 import { int, nonNegative, num, positive, type SectionContext, unit } from "./helpers";
 import type { DescendConfig, FallConfig } from "./types";

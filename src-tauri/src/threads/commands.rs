@@ -1,3 +1,4 @@
+//! The threads_snapshot and thread_read commands over the ThreadStore.
 use super::store::{ThreadStore, ThreadsSnapshot};
 use std::sync::Arc;
 use tauri::State;

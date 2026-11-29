@@ -1,3 +1,4 @@
+/** Shows the Ask slot's frames on the one side the target picks, clearing the previous side, and hears answers from every side. */
 import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { Surfaces } from "../surfaces/surfaces";
 
