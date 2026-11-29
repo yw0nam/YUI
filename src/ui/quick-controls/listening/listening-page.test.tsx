@@ -9,6 +9,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Logger } from "../../../logger";
 import { createSttKeySettings } from "../../../settings/backend/api-key-settings";
+import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
 import { createReadingsSettings } from "../../../settings/voice/readings-settings";
 import {
   createVadSettings,
@@ -33,12 +34,15 @@ function build({ showVoiceInput = true }: { showVoiceInput?: boolean } = {}) {
   const vad = createVadSettings({ storage: { load: () => null, save: () => {} } });
   const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } satisfies Logger;
   const sttKeySettings = createSttKeySettings({ storage: inMemoryApiKeyStorage() });
+  const endpointsSettings = createEndpointsSettings();
   const page = renderPage(
     createListeningPage({
       showVoiceInput,
       voiceStatus,
       vad,
       sttKeySettings,
+      endpointsSettings,
+      isOpen: () => true,
       readingsSettings: createReadingsSettings({
         storage: { load: () => ({ text: "" }), save: () => {} },
       }),
@@ -52,6 +56,7 @@ function build({ showVoiceInput = true }: { showVoiceInput?: boolean } = {}) {
     voiceStatus,
     vad,
     sttKeySettings,
+    endpointsSettings,
     voiceSwitch: page.el.querySelector<HTMLButtonElement>(".yui-voice-switch"),
     keyInput: page.el.querySelector<HTMLInputElement>(".yui-chatkey__input")!,
     slider: page.el.querySelector<HTMLInputElement>(".yui-vad__slider input")!,
@@ -172,6 +177,17 @@ describe("createListeningPage — STT key row", () => {
     expect(keyInput.value).toBe("sk-a");
   });
 
+  it("commits a typed STT server address on close", () => {
+    const { page, endpointsSettings } = build();
+    const url = page.el.querySelector<HTMLInputElement>("#yui-ep-stt_base_url");
+    expect(url).not.toBeNull();
+
+    fireEvent.input(url!, { target: { value: "http://127.0.0.1:5517/v1" } });
+    expect(endpointsSettings.get().stt_base_url).toBe("");
+    act(() => page.close());
+    expect(endpointsSettings.get().stt_base_url).toBe("http://127.0.0.1:5517/v1");
+  });
+
   it("commits a typed draft on close", () => {
     const { page, sttKeySettings, keyInput } = build();
 
@@ -191,6 +207,19 @@ describe("createListeningPage — STT key row", () => {
     fireEvent.input(keyInput, { target: { value: "sk-dispose" } });
     act(() => qc.dispose());
     expect(sttKeySettings.get().apiKey).toBe("sk-dispose");
+  });
+
+  it("the panel's teardown lands a typed STT server field", () => {
+    const mount = document.body.appendChild(document.createElement("div"));
+    const args = defaultQcArgs(mount);
+    const qc = createQuickControls(args);
+    qc.open({ page: "listening" });
+    const model = qc.el.querySelector<HTMLInputElement>("#yui-panel-listening #yui-ep-stt_model");
+    expect(model).not.toBeNull();
+
+    fireEvent.input(model!, { target: { value: "whisper-large-v3-turbo" } });
+    act(() => qc.dispose());
+    expect(args.endpointsSettings.get().stt_model).toBe("whisper-large-v3-turbo");
   });
 
   it("shows the revealed key and keeps it showing across an unrelated re-render", () => {

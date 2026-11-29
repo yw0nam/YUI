@@ -107,6 +107,23 @@ describe("createGeneralPage", () => {
     expect(input.value).toBe("Aki");
   });
 
+  it("holds the First conversation row last in the Help group, and its press replays", () => {
+    const onReplay = vi.fn();
+    const { page } = build({ onGuide: vi.fn(), onReplay });
+
+    const rows = [
+      ...page.el.querySelector<HTMLElement>(".yui-sec")!.querySelectorAll(".yui-group > .yui-row"),
+    ];
+    expect(rows).toHaveLength(3);
+    expect(rows[2]!.querySelector(".yui-row__label")!.textContent).toBe("First conversation");
+    const replay = rows[2]!.querySelector<HTMLButtonElement>(".yui-help-replay")!;
+    expect(replay.getAttribute("aria-label")).toBe("Replay the first conversation");
+
+    act(() => replay.click());
+
+    expect(onReplay).toHaveBeenCalledTimes(1);
+  });
+
   describe("language picker", () => {
     it("renders a 3-way language segmented control with display names", () => {
       const { page } = build();

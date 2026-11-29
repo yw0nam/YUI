@@ -139,6 +139,34 @@ it("finds Detailed settings rows while Quick start shows, and brings Detailed se
   qc.dispose();
 });
 
+it("finds a chat field inside the closed Set it by hand disclosure and opens it", () => {
+  const { qc, search, count } = build();
+  const hand = qc.el.querySelector<HTMLDetailsElement>("#yui-panel-conn details.yui-conn-hand");
+  expect(hand?.open).toBe(false);
+
+  search("Chat server URL");
+
+  expect(count("conn")).toBe("1");
+  expect(hand?.open).toBe(true);
+  expect(
+    hand?.querySelector('[data-ep-field="chat_base_url"]')?.classList.contains("is-match"),
+  ).toBe(true);
+  qc.dispose();
+});
+
+it.each([
+  ["TTS server URL", "voice"],
+  ["STT server URL", "listening"],
+])("counts the %s field under %s, not Connection", (query, page) => {
+  const { qc, search, count } = build();
+
+  search(query);
+
+  expect(count(page)).toBe("1");
+  expect(count("conn")).toBe("0");
+  qc.dispose();
+});
+
 it.each(["Check-ins", "When she steps in", "Advanced"])("finds the fold titled %s", (query) => {
   const { qc, search, count } = build();
 

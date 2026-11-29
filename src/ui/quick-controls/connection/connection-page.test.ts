@@ -61,6 +61,7 @@ function setup(initial: "quick" | "detail" = "quick") {
     },
   });
   const panelPage = renderPage(page);
+  const el = panelPage.el;
   const panel = panelPage.el;
   const connect = () => {
     endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
@@ -75,7 +76,17 @@ function setup(initial: "quick" | "detail" = "quick") {
   // The panel hides the page's scope line while this reads true.
   const scopeHidden = () => page.quickShown.get();
   pages.push(panelPage);
-  return { page, connect, detailEntered, quickEntered, wrapper, cell, scopeHidden };
+  return {
+    page,
+    el,
+    endpointsSettings,
+    connect,
+    detailEntered,
+    quickEntered,
+    wrapper,
+    cell,
+    scopeHidden,
+  };
 }
 
 // Each page a case built, unmounted after it.
@@ -161,6 +172,18 @@ describe("createConnectionPage — the views", () => {
     fireEvent.click(s.cell("quick"));
     await settle();
     expect(s.quickEntered).toHaveBeenCalledTimes(1);
+  });
+
+  it("focusKey() opens the closed Set it by hand disclosure and focuses the chat key in it", () => {
+    const s = setup();
+    const hand = s.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand");
+    expect(hand?.open).toBe(false);
+    act(() => s.endpointsSettings.set({ chat_base_url: "http://localhost:8643/v1" }));
+
+    act(() => s.page.focusKey());
+
+    expect(hand?.open).toBe(true);
+    expect(document.activeElement).toBe(hand?.querySelector("#yui-chatkey-input"));
   });
 
   it("ArrowRight moves the selection to Detailed settings", async () => {

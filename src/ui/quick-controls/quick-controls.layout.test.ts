@@ -123,13 +123,23 @@ describe("createQuickControls — settings layout", () => {
     [
       "conn",
       [
-        '[data-svc="chat"] [data-ep-field="chat_model"]',
-        ".yui-effort-seg",
-        '[data-svc="stt"] [data-ep-field="stt_base_url"]',
-        '[data-svc="tts"] .yui-tts-provider',
+        ".yui-start__setup #yui-start-key",
+        ".yui-conn-hand > summary",
+        '.yui-conn-hand [data-svc="chat"] [data-ep-field="chat_model"]',
+        ".yui-conn-hand .yui-effort-seg",
       ],
     ],
-    ["voice", [".yui-tts-switch", ".yui-spks", ".yui-filler", ".yui-message-window-switch"]],
+    [
+      "voice",
+      [
+        ".yui-voice-server #yui-start-voice-key",
+        '.yui-voice-server details [data-svc="tts"] .yui-tts-provider',
+        ".yui-tts-switch",
+        ".yui-spks",
+        ".yui-filler",
+        ".yui-message-window-switch",
+      ],
+    ],
     ["persona", [".yui-card-switch", '[data-card-field="description"]', ".yui-card-import"]],
     ["body", [".yui-vrms", ".yui-relations__rows", ".yui-viewpoint-reset"]],
     ["hist", [".yui-hist__action", ".yui-session"]],
@@ -147,6 +157,7 @@ describe("createQuickControls — settings layout", () => {
       "listening",
       [
         ".yui-voice-switch",
+        '[data-svc="stt"] [data-ep-field="stt_base_url"]',
         "#yui-sttkey-input",
         ".yui-vad__slider",
         ".yui-bargein-switch",
@@ -188,7 +199,10 @@ describe("createQuickControls — settings layout", () => {
         ".yui-idle-throttle-switch",
       ],
     ],
-    ["general", [".yui-help-btn", ".yui-lang-seg", ".yui-theme-seg", "#yui-user-name"]],
+    [
+      "general",
+      [".yui-help-btn", ".yui-help-replay", ".yui-lang-seg", ".yui-theme-seg", "#yui-user-name"],
+    ],
   ];
 
   it.each(PAGES)("the %s page holds its sections in order", (page, markers) => {
@@ -215,6 +229,7 @@ describe("createQuickControls — settings layout", () => {
       messageWindowSettings: createMessageWindowSettings(),
       bubblePersistSettings: createFlagSettings(false),
       onGuide: vi.fn(),
+      onReplayFirstConversation: vi.fn(),
     });
     qc.open();
 
