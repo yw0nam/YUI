@@ -359,4 +359,27 @@ describe("createConnectionPage — the socket path", () => {
     ]);
     expect(s.text(".yui-start__wait")).toEqual([WAITING]);
   });
+
+  it("a push address that does not parse counts as none: no waiting line, and Copy prompt writes the preset's address", async () => {
+    const s = build({ url: "not a url", api: "push", key: "k-1", initial: { kind: "connecting" } });
+
+    expect(s.shown(".yui-start__wait")).toEqual([]);
+    await s.copyPrompt();
+
+    expect(s.endpointsSettings.get().chat_base_url).toBe(HM_URL);
+    expect(s.clip.writes).toEqual([expect.stringContaining("Use port 8646 and this key: ")]);
+    expect(s.text(".yui-start__wait")).toEqual([WAITING]);
+  });
+
+  it("Copy prompt that changes nothing on a ready socket keeps row 1 open with the prompt as text when the clipboard refuses", async () => {
+    const s = build({ url: HM_URL, api: "push", key: "k-1", initial: ready(HM_URL) });
+    s.clip.refuse();
+    s.click("Change");
+
+    await s.copyPrompt();
+
+    expect(s.shown(".yui-start__choice")).toHaveLength(1);
+    expect(s.text(".yui-start__copy-text")).toEqual([expect.stringContaining("this key: k-1.")]);
+    expect(s.onConnected).not.toHaveBeenCalled();
+  });
 });
