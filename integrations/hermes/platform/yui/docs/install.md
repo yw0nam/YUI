@@ -6,33 +6,28 @@ draws on.
 
 The plugin needs Hermes Agent v0.23.2 or later.
 
-The gateway loads plugins from `~/.hermes/plugins/`, and from
-`~/.hermes/profiles/<profile>/plugins/` for one profile alone. The setup skill copies the plugin
-from the release tag that matches the app into those folders. The directory name is the plugin id,
-so the copy is named `yui`.
+The gateway loads plugins from the `plugins/` folder of the Hermes home. `hermes config path` prints
+the config file of the home, and its folder is the Hermes home; `hermes -p <profile> config path`
+gives a profile's. The setup skill copies the plugin from the release tag that matches the app into
+`<Hermes home>/plugins/yui`. The directory name is the plugin id, so the copy is named `yui`.
 
 ## Enable
 
-The skill enables the plugin with `hermes plugins enable yui`, then writes these blocks into the
-config the profile reads, `~/.hermes/profiles/<profile>/config.yaml` for a profile install and
-`~/.hermes/config.yaml` for the global one:
+The skill enables the plugin, then sets the platform with `hermes config set`, which writes the
+profile's config when `-p <profile>` is given:
 
-```yaml
-plugins:
-  enabled:
-    - yui
-
-platforms:
-  yui:
-    enabled: true
-    extra:
-      host: 127.0.0.1
-      port: 8646
-      key: "<the key from the setup prompt>"
-
-platform_toolsets:
-  yui: [hermes-cli, delegation, skills, yui]
+```bash
+hermes -p <profile> plugins enable yui --no-allow-tool-override
+hermes -p <profile> config set platforms.yui.enabled true
+hermes -p <profile> config set platforms.yui.extra.host 127.0.0.1
+hermes -p <profile> config set platforms.yui.extra.port 8646
+hermes -p <profile> config set platforms.yui.extra.key "<the key from the setup prompt>"
+hermes -p <profile> config set platform_toolsets.yui '["hermes-cli","delegation","skills","yui"]'
+hermes -p <profile> config set display.platforms.yui.show_reasoning false
 ```
+
+`config set platform_toolsets.yui` replaces the whole list, so the skill first reads the list with
+`hermes config get platform_toolsets.yui` and keeps every entry already there.
 
 `platform_toolsets.yui` has to be listed: without it the platform falls back to a default toolset
 and the model never sees `generate_express`. The `yui` toolset is this plugin's own; `hermes-cli`
@@ -86,7 +81,7 @@ Run the plugin from the same release as the app: the frames carry no version fie
 A developer with a checkout can link the folder instead of copying it:
 
 ```bash
-ln -s "$PWD/integrations/hermes/platform/yui" ~/.hermes/plugins/yui
+ln -s "$PWD/integrations/hermes/platform/yui" "<Hermes home>/plugins/yui"
 ```
 
 ## Reaching it from outside the machine
