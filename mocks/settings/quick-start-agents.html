@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick Start Agents</title>
+<!-- Each drawn window is a frame at the window's real content size that links the real stylesheets, so the
+     panel's container queries and the stage's height query fire as in the app; the markup uses their class names.
+     Mock-only staging (the page, the player, the captions, the desktop backdrop, her placeholder figure) lives in
+     the first <style>. The proposed classes, none of which exist in src/ yet, live in <style id="proposed"> and are
+     copied into every drawn window. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<style>
+/* mock:font:start */
+@font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
+/* mock:font:end */
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--yui-panel-bg); }
+body {
+  color: var(--yui-text); font-family: var(--yui-font); font-size: var(--yui-fs-body); line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+}
+.mock-page { max-width: 1360px; margin: 0 auto; padding-block: 24px 64px; display: grid; gap: 16px; min-width: 0; }
+.mock-page h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.mock-page h2 { margin: 0; font-size: var(--yui-fs-head); font-weight: 600; }
+.mock-page p { margin: 0; }
+.mock-lede { color: var(--yui-text-dim); max-width: 80ch; }
+.mock-mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+
+/* The player's controls: one row per kind of choice, labels in one column. */
+.mock-controls { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px 16px; align-items: center; padding: 16px; border-radius: var(--yui-radius-group); background: var(--yui-group-bg); border: 1px solid var(--yui-edge); }
+.mock-controls > .lbl { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text-mute); }
+.mock-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+.mock-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-control); overflow: hidden; }
+.mock-seg button, .mock-step, .mock-chip {
+  font: inherit; font-size: var(--yui-fs-sub); height: 32px; padding: 0 12px; border: 0; background: transparent; color: var(--yui-text-dim); cursor: pointer; white-space: nowrap;
+}
+.mock-seg button + button { border-left: 1px solid var(--yui-edge); }
+.mock-seg button[aria-pressed="true"] { background: var(--yui-selected); color: var(--yui-text); font-weight: 600; }
+.mock-seg button:disabled { color: var(--yui-text-mute); opacity: 0.55; cursor: default; }
+.mock-step { border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-control); color: var(--yui-text); }
+.mock-step:disabled { color: var(--yui-text-mute); cursor: default; opacity: 0.6; }
+.mock-chip { height: 28px; padding: 0 10px; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-pill); }
+.mock-chip[aria-current="true"] { background: var(--yui-selected); color: var(--yui-text); font-weight: 600; border-color: var(--yui-edge-strong); }
+.mock-chip.is-fail { color: var(--yui-danger); }
+.mock-chip.is-fail[aria-current="true"] { color: var(--yui-danger); }
+.mock-seg button:focus-visible, .mock-step:focus-visible, .mock-chip:focus-visible { outline: 2px solid var(--yui-accent-soft); outline-offset: 2px; }
+.mock-count { font-variant-numeric: tabular-nums; color: var(--yui-text-dim); font-size: var(--yui-fs-sub); min-width: 64px; text-align: center; }
+
+/* The caption: what the user sees, does, and what shows next. */
+.mock-cap { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group); background: var(--yui-group-bg); min-width: 0; }
+.mock-cap__head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
+.mock-cap__head b { font-size: var(--yui-fs-head); }
+.mock-cap dl { margin: 0; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 4px 16px; }
+.mock-cap dt { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); font-weight: 600; padding-top: 1px; }
+.mock-cap dd { margin: 0; max-width: 96ch; }
+.mock-cap code, .mock-notes code { font-family: var(--yui-font-mono); font-size: 0.92em; }
+.mock-owner { padding: 8px 12px; border-radius: var(--yui-radius-control); background: var(--yui-selected); color: var(--yui-text-dim); font-size: var(--yui-fs-sub); }
+.mock-owner b { color: var(--yui-text); }
+.mock-owner ul { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 2px; }
+
+/* The windows, at real size, scaled down only when the page is narrower. */
+.mock-canvas { display: grid; gap: 16px; min-width: 0; }
+.mock-canvas.is-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mock-slot { display: grid; gap: 8px; min-width: 0; }
+.mock-slot__lbl { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text-dim); }
+.mock-fit { width: 100%; overflow: hidden; }
+.mock-scaler { transform-origin: 0 0; width: max-content; }
+.mock-win { background: var(--yui-panel-bg); border: 1px solid var(--yui-edge-strong); border-radius: 12px; box-shadow: var(--yui-float); overflow: hidden; }
+.mock-tbar { height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--yui-edge); }
+.mock-tbar i { width: 12px; height: 12px; border-radius: 50%; background: var(--yui-track); }
+.mock-tbar span { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--yui-text-dim); }
+.mock-tbar small { margin-left: auto; font-size: 11px; color: var(--yui-text-mute); font-variant-numeric: tabular-nums; }
+.mock-win iframe, .mock-pet iframe { display: block; border: 0; }
+.mock-pet { width: max-content; border-radius: 8px; overflow: hidden; }
+
+/* The notes under the player. */
+.mock-notes { display: grid; gap: 12px; }
+.mock-notes details { border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group); background: var(--yui-group-bg); }
+.mock-notes summary { cursor: pointer; padding: 12px 16px; font-weight: 600; }
+.mock-notes .inner { padding: 0 16px 16px; display: grid; gap: 8px; }
+.mock-tablewrap { overflow-x: auto; max-width: 100%; }
+.mock-notes table { border-collapse: collapse; font-size: var(--yui-fs-sub); width: 100%; }
+.mock-notes th, .mock-notes td { padding: 6px 10px; border-bottom: 1px solid var(--yui-edge); text-align: left; vertical-align: top; }
+.mock-notes th { color: var(--yui-text-mute); font-weight: 600; white-space: nowrap; }
+.mock-notes td.key { font-family: var(--yui-font-mono); font-size: 11px; color: var(--yui-text-dim); white-space: nowrap; }
+.mock-notes td.long { color: var(--yui-danger); font-weight: 600; white-space: nowrap; }
+@media (max-width: 960px) { .mock-canvas.is-pair { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<style id="proposed">
+/* ── Proposed: none of these classes exist in src/ yet. ── */
+/* The copyable block: a command or a prompt on the field fill, a Copy pill on its head. The one new element. */
+.yui-copy { flex-basis: 100%; min-width: 0; border-radius: var(--yui-radius-control); background: var(--yui-field); box-shadow: inset 0 0 0 1px var(--yui-edge); }
+.yui-copy__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 0 16px; }
+.yui-copy__kind { font-size: var(--yui-fs-caption); font-weight: 600; color: var(--yui-text-mute); }
+.yui-copy__btn { display: inline-flex; align-items: center; gap: 4px; }
+.yui-copy__btn svg { width: 0.8rem; height: 0.8rem; }
+.yui-copy__btn.is-copied, .yui-copy__btn.is-copied:hover { color: var(--yui-ok); border-color: var(--yui-ok-soft); }
+.yui-copy__text { margin: 0; padding: 8px 16px 16px; font: inherit; font-size: var(--yui-fs-sub); line-height: 1.5; color: var(--yui-text); white-space: pre-wrap; overflow-wrap: anywhere; max-height: calc(1.5em * 9 + 24px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--yui-edge-strong) transparent; }
+.yui-copy__slot { font-weight: 600; color: var(--yui-accent-ink); }
+.yui-start__err .yui-copy { margin-top: 8px; }
+/* The agent chooser: the speaker list's radio rows, the name over a sub-line, the found line at the right. */
+.yui-start__run .yui-spk__body { flex-direction: column; align-items: flex-start; gap: 2px; }
+.yui-start__found { flex: none; padding: 0; }
+/* A link button inside the error line, after its text. */
+.yui-start__err .yui-link-btn { margin-left: 4px; color: var(--yui-text); text-decoration: underline; text-decoration-color: var(--yui-accent-soft); text-underline-offset: 0.18em; }
+.yui-start__err ul { margin: 4px 0 0; padding-left: 1.1em; }
+/* The download's progress: the slider's track and fill with no knob. */
+.yui-start__progress { flex-basis: 100%; margin: 0; }
+.yui-start__progress .yui-slider__control { cursor: default; }
+/* A Quick start field beside its label carries the paste field's inset hairline, as on Dawn's light group the key field does. */
+.yui-start__field .yui-input-wrap { box-shadow: inset 0 0 0 1px var(--yui-edge); }
+/* The clip's text field carries the same inset hairline. */
+.yui-start__voice .yui-textarea { box-shadow: inset 0 0 0 1px var(--yui-edge); }
+/* The voice step's last row: Turn on voice at the row's right. */
+.yui-start__voice-act { justify-content: flex-end; }
+</style>
+</head>
+<body>
+<main class="mock-page">
+  <header style="display:grid;gap:8px">
+    <span class="mock-mute">mocks/settings · #2173</span>
+    <h1>Quick start connects OpenClaw, Hermes Agent and Voicebox</h1>
+    <p class="mock-lede">The storyboard of #2173 played frame by frame. Settings window frames are drawn at the 1160 × 680 default content size (stage 400 + panel 760) or the 880 × 640 minimum; the character window at 400 × 600. Every failure frame is its own frame. Deep links: <code>#j1-f3</code>, <code>#j1-fail-b</code>; add <code>&amp;variant=b</code> (or <code>ab</code>), <code>&amp;theme=hearth</code>, <code>&amp;size=min</code>.</p>
+  </header>
+
+  <section class="mock-controls" aria-label="Storyboard player">
+    <span class="lbl">Journey</span>
+    <div class="mock-line"><div class="mock-seg" id="segJourney" role="group" aria-label="Journey"></div></div>
+    <span class="lbl">Frame</span>
+    <div class="mock-line">
+      <button class="mock-step" id="btnPrev" type="button">← Prev</button>
+      <span class="mock-count" id="count" aria-live="polite"></span>
+      <button class="mock-step" id="btnNext" type="button">Next →</button>
+      <div class="mock-line" id="chips"></div>
+    </div>
+    <span class="lbl">Show</span>
+    <div class="mock-line">
+      <div class="mock-seg" id="segVariant" role="group" aria-label="OpenClaw step 1 form"><button type="button" data-v="a">A · Prompt</button><button type="button" data-v="b">B · Terminal</button><button type="button" data-v="ab">A and B</button></div>
+      <div class="mock-seg" id="segTheme" role="group" aria-label="Theme"><button type="button" data-v="dawn">Dawn</button><button type="button" data-v="hearth">Hearth</button></div>
+      <div class="mock-seg" id="segSize" role="group" aria-label="Settings window size"><button type="button" data-v="default">1160 × 680</button><button type="button" data-v="min">880 × 640</button></div>
+    </div>
+  </section>
+
+  <section class="mock-cap" aria-live="polite">
+    <div class="mock-cap__head"><b id="capTitle"></b><span class="mock-mute" id="capMeta"></span></div>
+    <dl>
+      <dt>Sees</dt><dd id="capSees"></dd>
+      <dt>Does</dt><dd id="capDoes"></dd>
+      <dt>Next</dt><dd id="capNext"></dd>
+    </dl>
+    <div class="mock-owner" id="capOwner" hidden></div>
+  </section>
+
+  <div class="mock-canvas" id="canvas"></div>
+
+  <section class="mock-notes">
+    <details id="fills">
+      <summary>What each new Provider entry fills in (journey 5)</summary>
+      <div class="inner"><div class="mock-tablewrap"><table>
+        <thead><tr><th>Section</th><th>Entry</th><th>Type</th><th>Server URL</th><th>Model</th><th>Key</th></tr></thead>
+        <tbody>
+          <tr><td>Chat</td><td>OpenClaw (new)</td><td>Responses</td><td><code>http://127.0.0.1:18789/v1</code></td><td><code>openclaw/default</code></td><td>left as is: the gateway token goes in Chat API key</td></tr>
+          <tr><td>Chat</td><td>Hermes Agent (today)</td><td>Push</td><td>left as is</td><td>left as is</td><td>left as is</td></tr>
+          <tr><td>TTS</td><td>Voicebox (new)</td><td>OpenAI-compatible</td><td><code>http://127.0.0.1:17493</code></td><td>the engine name, placeholder <code>qwen3-tts</code>, to be set with the model in journey 4</td><td>none needed</td></tr>
+        </tbody></table></div></div>
+    </details>
+    <details id="strings">
+      <summary>New strings</summary>
+      <div class="inner">
+        <p class="mock-mute">Proposed English strings with a proposed i18n key. Existing strings in the frames keep their exact <code>en.ts</code> wording and are not listed. "Long" marks a string that takes more lines than its neighbours in the 880 × 640 window or the 400 × 600 character window, measured in the screenshots of this mock: the bubble action wraps to two lines where today's is one, and the unreachable line wraps to two lines beside its link.</p>
+        <div class="mock-tablewrap"><table><thead><tr><th>Key</th><th>String</th><th>Where</th><th>Fit</th></tr></thead><tbody id="stringRows"></tbody></table></div>
+      </div>
+    </details>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  // ── Stylesheets each drawn window links, as the app's windows load them. ──
+  const SETTINGS_CSS = [
+    "../../src/styles.css",
+    "../../src/ui/quick-controls/quick-controls.css",
+    "../../src/ui/quick-controls/controls.css",
+    "../../src/ui/controls/segment/segment.css",
+    "../../src/ui/controls/select/select.css",
+    "../../src/ui/controls/slider/slider.css",
+    "../../src/ui/quick-controls/asset-list/asset-list.css",
+    "../../src/ui/quick-controls/voice/speaker/speaker-list.css",
+    "../../src/ui/quick-controls/connection/chat/chat-status.css",
+    "../../src/ui/quick-controls/connection/chat/chat-type.css",
+    "../../src/ui/quick-controls/connection/chat/model-field.css",
+    "../../src/ui/quick-controls/connection/connection-page.css",
+    "../../src/ui/quick-controls/connection/endpoints-section.css",
+    "../../src/ui/quick-controls/connection/quick-start/quick-start.css",
+    "../../src/ui/quick-controls/preset/preset.css",
+    "../../src/ui/quick-controls/search/settings-search.css",
+    "../../src/ui/unified/avatar.css",
+    "../../src/ui/surfaces/surfaces.css",
+    "../../src/ui/message/message-plate.css",
+    "../../src/ui/quick-controls/settings-window.css",
+    "../../src/ui/settings-stage/settings-stage.css",
+  ];
+  const PET_CSS = ["../../src/styles.css", "../../src/ui/unified/avatar.css", "../../src/ui/surfaces/surfaces.css", "../../src/ui/message/message-plate.css"];
+
+  // ── Glyphs, copied from src/ui (quick-start.tsx, glyphs.tsx, reveal-toggle, disclosure, surfaces.ts). ──
+  const svg = (p, sw = 1.5) => `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${p.replace(/<path /g, `<path stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" `)}</svg>`;
+  const DONE = svg(`<path d="m5 12.5 4.5 4.5L19 7.5"/>`);
+  const WARN = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M12 16.2v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+  const EYE = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.5"/></svg>`;
+  const CHEV = svg(`<path d="M9 6l6 6-6 6"/>`);
+  const PLAY = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`;
+  const POP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg>`;
+  const XX = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+  const SIL = `<svg class="mock-sil" viewBox="0 0 230 520" fill="currentColor" aria-hidden="true"><ellipse cx="115" cy="92" rx="54" ry="60"/><path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/></svg>`;
+  const TABS = {
+    conn: `<path d="M9 7.5V4M15 7.5V4M12 16.5V20"/><path d="M7 7.5h10v4a5 5 0 0 1-10 0v-4Z"/>`,
+    voice: `<path d="M4.5 9.5h3l4.5-3.5v12l-4.5-3.5h-3v-5Z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>`,
+    persona: `<path d="M4 6.8A2.3 2.3 0 0 1 6.3 4.5h11.4A2.3 2.3 0 0 1 20 6.8v6.4a2.3 2.3 0 0 1-2.3 2.3H10l-4.3 3.3v-3.3H6.3A2.3 2.3 0 0 1 4 13.2V6.8Z"/>`,
+    body: `<path d="M12 5.2a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z"/><path d="M5.2 19c1.15-3.4 3.9-5 6.8-5s5.65 1.6 6.8 5"/>`,
+    hist: `<path d="M12 8v4l2.5 2.5"/><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 17v-4h4"/>`,
+    together: `<path d="M9 5.7a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z"/><path d="M3.5 18.5c.9-2.9 3-4.3 5.5-4.3s4.6 1.4 5.5 4.3"/><path d="M15.5 6.2a2.8 2.8 0 0 1 0 5.4M17.2 14.4c1.6.6 2.7 1.9 3.3 4.1"/>`,
+    listening: `<path d="M12 4.5v7"/><path d="M8 9.5v1.8a4 4 0 0 0 8 0V9.5"/><path d="M12 15.5v3"/><path d="M9.5 18.5h5"/>`,
+    perms: `<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="m9.3 12 1.9 1.9 3.6-3.7"/>`,
+    plugins: `<path d="M5 8.5h3.2a.8.8 0 0 0 .7-1.2 2.1 2.1 0 1 1 3.6 0 .8.8 0 0 0 .7 1.2H16v3.2a.8.8 0 0 0 1.2.7 2.1 2.1 0 1 1 0 3.6.8.8 0 0 0-1.2.7V19.5H5v-11Z"/>`,
+    react: `<path d="M13 3 5.5 13h4.7l-1 8L18 11h-4.7l1-8Z"/>`,
+    motion: `<path d="M13.5 3.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6Z"/><path d="m8 20 2.6-5 2.9 2.2V21M10.6 15l1.4-6 3.5 2.6 2.5-.8M12 9l-3.2 1.4L7.5 13"/>`,
+    general: `<path d="M4 6h16M4 12h16M4 18h16"/>`,
+  };
+  const RAIL = [["g", "Yui"], ["conn", "Connection"], ["voice", "Voice"], ["persona", "Persona"], ["body", "Body"], ["hist", "History"], ["g", "Every character"], ["together", "Together"], ["listening", "Listening and bubble"], ["perms", "Permissions"], ["plugins", "Plugins"], ["react", "Proactive"], ["motion", "Motion and desktop"], ["general", "General"]];
+
+  // ── Facts the frames carry. ──
+  const OC_URL = "http://127.0.0.1:18789/v1";
+  const OC_HOST = "127.0.0.1:18789";
+  const HM_HOST = "127.0.0.1:8646";
+  const HM_KEY = "yk_8f3a61c2d97e4b05a1c6f2e9d4b7083c";
+  const HM_CHAT = "yui-1a2b3c4d";
+  const RAW_SKILL = "https://raw.githubusercontent.com/yw0nam/YUI/main/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md";
+  const GREETING = "Hi. I'm right here if you need me.";
+
+  // ── Strings: existing ones exactly as en.ts has them (E), proposed ones (N) listed in the New strings table. ──
+  const E = {
+    setup: "We're not connected yet · shall we set it up?", setupAction: "Connect",
+    quick: "Quick start", detail: "Detailed settings", detailNote: "Choose the server, model, and voice servers yourself.",
+    freeTitle: "Start for free", freeNote: "Talk on the Google Gemini free tier.",
+    sendLabel: "What gets sent", sendSub: "Your conversation and the name and window title of the app in front go to Google. Google may use them to improve its products and people may review them, so keep sensitive details out.",
+    limitLabel: "Daily limit", limitSub: "The free tier has a daily limit. Past it, you can talk again the next day.",
+    keyTitle: "Connect a key", makeLabel: "Make a key", makeSub: "Google AI Studio opens in your browser. You need a Google account.", makeLink: "Open key page",
+    pasteLabel: "Paste the key", pastePh: "Paste the key you copied", connect: "Connect", done: "Connected. You can start talking now.",
+    keyLabel: "Key", keySub: "You can replace it with a new key at any time.", changeKey: "Change key",
+    voiceLater: "Maybe later", voiceSkipped: "You can turn on voice later in the Voice tab.", voiceOn: "Turn on voice",
+    voiceNoteTail: "You can skip this and still talk.",
+    helpTitle: "Help", ctlLabel: "Controls", ctlSub: "She walks you through the shortcuts and mouse controls.", canLabel: "What she can do", canSub: "She introduces what you can do together through this app.", ask: "Ask",
+    replayLabel: "First conversation", replaySub: "Shows the controls hint again. On a new conversation she greets you first.", replay: "Replay",
+    connectedId: (id) => `Connected · ${id}`, serverConnected: (h) => `Connected · ${h}`,
+    addFile: "Add from file…", inUse: "In use", providerLabel: "Provider", typeLabel: "Type", chat: "Chat", tts: "TTS",
+    custom: "Custom", responsesOpt: "Responses", chatUrl: "Chat server URL", chatModel: "Chat model", chatKey: "Chat API key", chatKeySub: "No key saved. Leave empty if none is needed",
+    fieldSub: "Leave empty to use the default", ttsUrl: "Speech synthesis (TTS) server URL", ttsModel: "TTS model", ttsKey: "TTS API key",
+    offline: "Not connected", ttsKeySub: "Using the default: leave empty to use the build-time key", resetChat: "Reset Chat", resetTts: "Reset TTS",
+    respDesc: "The server keeps earlier responses and YUI sends only the new message. Fits servers that keep responses, such as OpenAI.",
+    oaiCompat: "OpenAI-compatible",
+  };
+  const N = {
+    runTitle: ["start.run_title", "What do you already run?"],
+    runNote: ["start.run_note", "She talks through the one you pick."],
+    runOcSub: ["start.run_openclaw_sub", "Your OpenClaw agent answers as her."],
+    runHmSub: ["start.run_hermes_sub", "Your Hermes agent answers as her."],
+    runNone: ["start.run_none", "Nothing yet"],
+    found: ["start.run_found", "Found on this computer"],
+    stepOf: ["start.step_of", "Step {n} of {total}"],
+    copy: ["start.copy", "Copy"], copied: ["start.copied", "Copied"],
+    kindPrompt: ["start.block_prompt", "Prompt"], kindTerminal: ["start.block_terminal", "Terminal"], kindChat: ["start.block_chat", "Chat command"],
+    ocSetupTitle: ["start.oc_setup_title", "Let YUI talk to your gateway"],
+    ocSetupNote: ["start.oc_setup_note", "Two settings change on the OpenClaw side. YUI changes nothing there itself."],
+    ocRespLabel: ["start.oc_responses_label", "The Responses endpoint is switched on"],
+    ocRespSub: ["start.oc_responses_sub", "YUI talks to the gateway through it. It applies at the next request, with no restart."],
+    ocCodeLabel: ["start.oc_codemode_label", "Code Mode is switched off for this agent"],
+    ocCodeSub: ["start.oc_codemode_sub", "With it on, her expressions never reach YUI."],
+    ocPromptLabel: ["start.oc_prompt_label", "Paste this into your OpenClaw agent"],
+    ocPromptSub: ["start.oc_prompt_sub", "It asks you to approve each change. Come back when it says both are set."],
+    ocCmdLabel: ["start.oc_cmd_label", "Run these in a terminal"],
+    ocCmdSub: ["start.oc_cmd_sub", "Replace <agentId> with your agent's id."],
+    ocTokenTitle: ["start.oc_token_title", "Paste the gateway token"],
+    ocGateway: ["start.oc_gateway_label", "Gateway"],
+    ocRemote: ["start.oc_remote", "My gateway is on another computer"],
+    ocAddress: ["start.oc_address_label", "Gateway address"],
+    ocAgent: ["start.oc_agent_label", "Agent"],
+    ocAgentSub: ["start.oc_agent_sub", "Leave empty for the default agent."],
+    ocPrint: ["start.oc_print_label", "Print the token"],
+    ocPrintSub: ["start.oc_print_sub", "Run this in a terminal on the gateway's computer."],
+    ocPaste: ["start.oc_paste_label", "Paste the token"],
+    ocPastePh: ["start.oc_paste_placeholder", "Paste the token you copied"],
+    ocChecking: ["start.oc_checking", "Checking the gateway…"],
+    ocUnreach: ["start.oc_unreachable", "Nothing answers at {host}. Start the gateway, then try again."],
+    ocRefused: ["start.oc_refused", "The gateway did not accept this token. Print it again and paste it."],
+    ocNoResp: ["start.oc_no_responses", "The gateway's Responses endpoint is off. Run step 1 again."],
+    ocBack: ["start.oc_back", "Back to step 1"],
+    tryAgain: ["start.try_again", "Try again"],
+    ocConnSub: ["start.oc_conn_sub", "{agent} at {host}"],
+    change: ["start.change", "Change"],
+    ocNoExpr: ["start.oc_noexpr_label", "Her face never changes?"],
+    ocNoExprSub: ["start.oc_noexpr_sub", "Code Mode may be on for this agent. Run this, then send her a message."],
+    hmTitle: ["start.hm_prompt_title", "Paste this into Hermes"],
+    hmNote: ["start.hm_prompt_note", "Your Hermes agent installs the yui plugin and turns it on. YUI changes nothing there itself."],
+    hmPlugLabel: ["start.hm_plugin_label", "The yui plugin is installed"],
+    hmPlugSub: ["start.hm_plugin_sub", "In ~/.hermes/plugins/yui, from the YUI repository."],
+    hmPortLabel: ["start.hm_port_label", "It listens on {host}"],
+    hmPortSub: ["start.hm_port_sub", "With a key YUI made for this connection."],
+    hmSendLabel: ["start.hm_send_label", "Send this to Hermes"],
+    hmSendSub: ["start.hm_send_sub", "Hermes tells you when it is done."],
+    hmRestartTitle: ["start.hm_restart_title", "Restart the gateway"],
+    hmRestartLabel: ["start.hm_restart_label", "Send this in the same chat"],
+    hmRestartSub: ["start.hm_restart_sub", "Hermes restarts once it is idle."],
+    hmWaiting: ["start.hm_waiting", "Waiting for Hermes on {host}…"],
+    hmRemote: ["start.hm_remote", "Hermes is on another computer"],
+    hmAddress: ["start.hm_address_label", "Hermes address"],
+    hmSlow: ["start.hm_slow", "Still waiting after a minute. Check these, then try again:"],
+    hmChkPlugin: ["start.hm_check_plugin", "The plugin is in ~/.hermes/plugins/yui"],
+    hmChkRestart: ["start.hm_check_restart", "The gateway restarted after the plugin went in"],
+    hmChkAddr: ["start.hm_check_address", "Hermes listens on {host}"],
+    hmKey: ["start.hm_key", "Hermes has a different key for YUI. Send the prompt again."],
+    hmCopyAgain: ["start.hm_copy_again", "Copy the prompt again"],
+    vTitle: ["start.voice_title (changed)", "Give her a voice (optional)"],
+    vNote: ["start.voice_note (changed)", "Voicebox is a free app that speaks on this computer. You can skip this and still talk."],
+    vbLabel: ["start.vb_label", "Voicebox"],
+    vbSub: ["start.vb_sub", "Runs on this computer. No key, no account."],
+    vbGet: ["start.vb_get", "Get Voicebox"],
+    vbOff: ["start.vb_not_running", "Voicebox is not running"],
+    vbOn: ["start.vb_running", "Voicebox is running"],
+    vbCheck: ["start.vb_check", "Check again"],
+    vbModel: ["start.vb_model_label", "Voice model"],
+    vbDownload: ["start.vb_download", "Download"],
+    vbDownloading: ["start.vb_downloading", "Downloading… {done} of {total}"],
+    vbDownloaded: ["start.vb_downloaded", "Downloaded"],
+    vbDlFail: ["start.vb_download_failed", "The download stopped. Check your internet connection and try again."],
+    vbVoice: ["start.vb_voice_label", "Her voice"],
+    vbVoiceSub: ["start.vb_voice_sub", "Pick a Voicebox voice, or add one from a clip of 2 to 30 seconds."],
+    vbSays: ["start.vb_clip_text_label", "What the clip says"],
+    vbSaysSub: ["start.vb_clip_text_sub", "Voicebox wrote this down. Fix any word it got wrong."],
+    vbLang: ["start.vb_clip_language", "Language"],
+    vbAdd: ["start.vb_add_voice", "Add voice"],
+    vbClipLen: ["start.vb_clip_length", "This clip is {s} s long. Pick one from 2 to 30 seconds."],
+    vbIsOn: ["start.vb_is_on", "Voice is on. Her voice is {name}."],
+    vbGone: ["voice.unreachable_action_voicebox", "Voicebox is not open · Open it, then Reconnect"],
+    ocPreset: ["(brand) chat preset", "OpenClaw"],
+    vbPreset: ["(brand) TTS preset", "Voicebox"],
+  };
+  const LONG = new Set(["vbGone", "ocUnreach"]);
+  const s = (k, vars = {}) => N[k][1].replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? `{${v}}`);
+  const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  // ── The prompts and commands, in full. ──
+  const OC_PROMPT = `I want the YUI desktop app to talk to you through this gateway. Please make two changes to your OpenClaw configuration. Ask me to approve each one.
+
+1. Turn on the gateway's Responses endpoint, the same as:
+   openclaw config set gateway.http.endpoints.responses.enabled true
+2. Turn Code Mode off for yourself only (this agent), so the tools YUI declares reach you with their arguments. The same as:
+   openclaw config set agents.entries.<your agent id>.tools.codeMode false
+
+Both apply at the next request, so do not restart the gateway. Do not show me the gateway token. When both are set, read each value back to me.`;
+  const OC_CMDS = `openclaw config set gateway.http.endpoints.responses.enabled true
+openclaw config set agents.entries.<agentId>.tools.codeMode false`;
+  const OC_TOKEN = "openclaw gateway auth-token --show";
+  const OC_RUN = "openclaw gateway run";
+  const OC_RESP = "openclaw config set gateway.http.endpoints.responses.enabled true";
+  const OC_CODE = "openclaw config set agents.entries.<agentId>.tools.codeMode false";
+  const HM_PROMPT = `Please install the YUI platform plugin so the YUI desktop app can talk to you. The install skill is here; read it and follow it with the values below:
+${RAW_SKILL}
+
+1. Put the plugin in ~/.hermes/plugins/yui, from integrations/hermes/platform/yui in the YUI repository (https://github.com/yw0nam/YUI). Keep the directory name yui.
+2. In the config.yaml your gateway reads, set:
+
+plugins:
+  enabled:
+    - yui
+platforms:
+  yui:
+    enabled: true
+    extra:
+      host: 127.0.0.1
+      port: 8646
+      key: "${HM_KEY}"
+platform_toolsets:
+  yui: [hermes-cli, delegation, skills, yui]
+display:
+  platforms:
+    yui:
+      show_reasoning: false
+
+Keep anything else already in those blocks. Do not restart the gateway; I will send /restart myself. When you are done, tell me what you changed.`;
+
+  // ── Builders: the real components' markup. ──
+  const copyBlock = (kind, text, copied = false) => `<div class="yui-copy"><div class="yui-copy__head"><span class="yui-copy__kind">${s(kind)}</span><button class="yui-pill yui-copy__btn${copied ? " is-copied" : ""}" type="button">${copied ? DONE + s("copied") : s("copy")}</button></div><pre class="yui-copy__text">${esc(text).replace(/&lt;(agentId|your agent id)&gt;/g, '<b class="yui-copy__slot">&lt;$1&gt;</b>')}</pre></div>`;
+  const row = (label, sub, right = "", cls = "") => `<div class="yui-row ${cls}"><div class="yui-row__main"><span class="yui-row__label">${label}</span>${sub ? `<span class="yui-row__sub">${sub}</span>` : ""}</div>${right}</div>`;
+  const blockRow = (label, sub, block) => `<div class="yui-row"><div class="yui-row__main" style="flex-basis:100%">${label ? `<span class="yui-row__label">${label}</span>` : ""}${sub ? `<span class="yui-row__sub">${sub}</span>` : ""}</div>${block}</div>`;
+  const sec = (title, inner, { note = "", hint = "", cls = "" } = {}) => `<div class="yui-sec ${cls}"><div class="yui-sec__head"><h2 class="yui-sec__title">${title}</h2>${hint ? `<span class="yui-endpoints__hint">${hint}</span>` : ""}</div>${note ? `<p class="yui-sec__note">${note}</p>` : ""}${inner}</div>`;
+  const status = (text, dot = "", action = "") => `<p class="yui-chat-status ${dot}"><span class="yui-chat-status__dot" aria-hidden="true"></span><span class="yui-chat-status__text" role="status">${text}</span>${action ? `<button class="yui-chat-status__action" type="button">${action}</button>` : ""}</p>`;
+  const link = (t, cls = "") => `<a class="yui-chat-type__link yui-start__key-link ${cls}" href="#" tabindex="0">${t}</a>`;
+  const linkBtn = (t, extra = "") => `<button class="yui-link-btn" type="button" ${extra}>${t}</button>`;
+  const err = (text, more = "") => `<div class="yui-start__err" role="alert">${WARN}<div><span class="yui-start__err-text">${text}</span>${more}</div></div>`;
+  const done = (text = E.done) => `<p class="yui-start__done" role="status">${DONE}<span class="yui-start__done-text">${text}</span></p>`;
+  const inputRow = (label, sub, value, ph = "", focus = false, cls = "") => `<div class="yui-row yui-input-row ${cls}"><div class="yui-row__main"><label class="yui-input-row__label">${label}</label>${sub ? `<span class="yui-input-row__sub">${sub}</span>` : ""}</div><div class="yui-input-wrap"${focus ? ' style="border-color:var(--yui-accent);box-shadow:0 0 0 1px var(--yui-accent-soft)"' : ""}><input class="yui-ep-input yui-ep-input--url" type="text" value="${value}" placeholder="${ph}" spellcheck="false"></div></div>`;
+  function pasteRow({ label, ph, action = E.connect, checking = "", errHTML = "", busy = false, filled = false, focus = false }) {
+    return `<div class="yui-row yui-chatkey yui-start__paste">
+      <div class="yui-row__main"><label class="yui-input-row__label">${label}</label></div>
+      <div class="yui-input-wrap yui-chatkey__wrap"${focus ? ' style="border-color:var(--yui-accent);box-shadow:inset 0 0 0 1px var(--yui-accent), 0 0 0 1px var(--yui-accent-soft)"' : ""}><input class="yui-ep-input yui-chatkey__input" type="password" placeholder="${ph}" value="${filled ? "oc-tok-0000000000000000000000" : ""}" ${busy ? "disabled" : ""}><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-pressed="false" aria-label="Show key">${EYE}</button></div>
+      <button class="yui-pill yui-pill--ok yui-start__connect" type="button" ${busy ? "disabled" : ""}>${action}</button>
+      ${busy ? `<p class="yui-start__checking" role="status"><i class="yui-start__dot"></i>${checking}</p>` : ""}
+      ${errHTML}
+    </div>`;
+  }
+  const disclosure = (label, inner, open = false) => `<details class="yui-more"${open ? " open" : ""}><summary>${CHEV}${label}</summary>${inner}</details>`;
+  const spk = (name, checked, extra = "") => `<div role="radio" class="yui-spk" aria-checked="${checked}" tabindex="${checked ? 0 : -1}"><span class="yui-spk__tick" aria-hidden="true"></span><span class="yui-spk__body"><span class="yui-spk__name">${name}</span></span>${extra}</div>`;
+  const progress = (pct) => `<div class="yui-slider yui-start__progress"><div class="yui-slider__control"><div class="yui-slider__track" style="position:relative"><div class="yui-slider__fill" style="position:relative;height:inherit;width:${pct}%"></div></div></div></div>`;
+  const select = (value, cls = "yui-chat-preset") => `<button type="button" class="yui-select ${cls}" role="combobox" aria-expanded="false"><span>${value}</span></button>`;
+
+  // The chooser of frame 2 (journeys 1 to 3).
+  function chooser(picked = "", found = true) {
+    const choice = (id, name, sub, f) => `<div role="radio" class="yui-spk" aria-checked="${picked === id}" tabindex="${picked === id || (!picked && id === "oc") ? 0 : -1}" data-go="${id === "oc" ? "j1-f3" : id === "hm" ? "j2-f3" : "j3-f3"}"><span class="yui-spk__tick" aria-hidden="true"></span><span class="yui-spk__body"><span class="yui-spk__name">${name}</span><span class="yui-row__sub">${sub}</span></span>${f ? `<span class="yui-chat-status is-ready yui-start__found"><span class="yui-chat-status__dot" aria-hidden="true"></span><span class="yui-chat-status__text">${s("found")}</span></span>` : ""}</div>`;
+    return sec(s("runTitle"), `<div class="yui-group yui-start__run"><div class="yui-spks" role="radiogroup" aria-label="${s("runTitle")}">
+      ${choice("oc", "OpenClaw", s("runOcSub"), found)}${choice("hm", "Hermes Agent", s("runHmSub"), false)}${choice("none", s("runNone"), E.freeNote, false)}</div></div>`, { note: s("runNote") });
+  }
+
+  // OpenClaw step 1, in variant A or B.
+  function ocStep1(v) {
+    const facts = row(s("ocRespLabel"), s("ocRespSub")) + row(s("ocCodeLabel"), s("ocCodeSub"));
+    const how = v === "b" ? blockRow(s("ocCmdLabel"), esc(s("ocCmdSub")), copyBlock("kindTerminal", OC_CMDS)) : blockRow(s("ocPromptLabel"), s("ocPromptSub"), copyBlock("kindPrompt", OC_PROMPT));
+    return sec(s("ocSetupTitle"), `<div class="yui-group">${facts}${how}</div>`, { note: s("ocSetupNote"), hint: s("stepOf", { n: 1, total: 2 }), cls: "mock-step1" });
+  }
+  // OpenClaw step 2: address, agent, the token command, the paste row.
+  function ocStep2(o = {}) {
+    const gw = o.remote ? inputRow(s("ocAddress"), "", OC_URL, "", false, "yui-start__field") : row(s("ocGateway"), OC_URL, linkBtn(s("ocRemote")));
+    return sec(s("ocTokenTitle"), `<div class="yui-group">${gw}${inputRow(s("ocAgent"), s("ocAgentSub"), "", "default", false, "yui-start__field")}${blockRow(s("ocPrint"), s("ocPrintSub"), copyBlock("kindTerminal", OC_TOKEN, o.copied))}${pasteRow({ label: s("ocPaste"), ph: s("ocPastePh"), checking: s("ocChecking"), busy: o.busy, filled: o.busy || !!o.err, focus: o.focus, errHTML: o.err || "" })}</div>`, { hint: s("stepOf", { n: 2, total: 2 }), cls: "mock-step2" });
+  }
+  function hmStep1() {
+    return sec(s("hmTitle"), `<div class="yui-group">${row(s("hmPlugLabel"), s("hmPlugSub"))}${row(s("hmPortLabel", { host: HM_HOST }), s("hmPortSub"))}${blockRow(s("hmSendLabel"), s("hmSendSub"), copyBlock("kindPrompt", HM_PROMPT))}</div>`, { note: s("hmNote"), hint: s("stepOf", { n: 1, total: 2 }), cls: "mock-step1" });
+  }
+  function hmStep2(o = {}) {
+    const line = o.slow ? `<div class="yui-row">${err(s("hmSlow"), `<ul><li>${s("hmChkPlugin")}</li><li>${s("hmChkRestart")}</li><li>${s("hmChkAddr", { host: HM_HOST })}</li></ul>`)}</div>`
+      : o.key ? `<div class="yui-row">${err(s("hmKey"), linkBtn(s("hmCopyAgain")))}</div>`
+      : status(s("hmWaiting", { host: HM_HOST }), "is-waiting is-busy");
+    const addr = o.remote ? inputRow(s("hmAddress"), "", `http://${HM_HOST}`, "", false, "yui-start__field") : `<div class="yui-row yui-row--action">${linkBtn(s("hmRemote"))}</div>`;
+    const retry = o.slow ? status(E.offline, "is-failed", s("tryAgain")) : "";
+    return sec(s("hmRestartTitle"), `<div class="yui-group">${blockRow(s("hmRestartLabel"), s("hmRestartSub"), copyBlock("kindChat", "/restart"))}${line}${retry}${addr}</div>`, { hint: s("stepOf", { n: 2, total: 2 }), cls: "mock-step2" });
+  }
+
+  const help = sec(E.helpTitle, `<div class="yui-group">${row(E.ctlLabel, E.ctlSub, `<button class="yui-link-btn yui-help-btn" type="button">${E.ask}</button>`)}${row(E.canLabel, E.canSub, `<button class="yui-link-btn yui-help-btn" type="button">${E.ask}</button>`)}${row(E.replayLabel, E.replaySub, `<button class="yui-link-btn yui-help-btn" type="button">${E.replay}</button>`)}</div>`);
+
+  // The voice step (journey 4), shared by every path.
+  function voiceStep(st) {
+    const vb = st.running
+      ? row(s("vbLabel"), s("vbSub")) + status(s("vbOn"), "is-ready")
+      : row(s("vbLabel"), s("vbSub"), link(s("vbGet"))) + status(s("vbOff"), "", s("vbCheck"));
+    let model = "";
+    if (st.running) {
+      const name = "Qwen3-TTS 0.6B · 1.2 GB";
+      if (st.model === "none") model = row(s("vbModel"), name, `<button class="yui-pill yui-pill--ok" type="button">${s("vbDownload")}</button>`);
+      else if (st.model === "loading") model = `<div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${s("vbModel")}</span><span class="yui-row__sub">${name}</span></div>${progress(45)}<p class="yui-start__checking" role="status"><i class="yui-start__dot"></i>${s("vbDownloading", { done: "540 MB", total: "1.2 GB" })}</p></div>`;
+      else if (st.model === "failed") model = `<div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${s("vbModel")}</span><span class="yui-row__sub">${name}</span></div><button class="yui-pill yui-pill--ok" type="button">${s("tryAgain")}</button>${err(s("vbDlFail"))}</div>`;
+      else model = row(s("vbModel"), name, `<span class="yui-row__sub">${s("vbDownloaded")}</span>`);
+    }
+    let voices = "";
+    if (st.model === "ready") {
+      const list = [["Natsume", st.picked === "Natsume"], ["Calm narrator", st.picked === "Calm narrator"], ...(st.added ? [["Mio", st.picked === "Mio"]] : [])];
+      const clip = st.clip ? `<div class="yui-row mock-clip"><div class="yui-row__main"><span class="yui-row__label">mio-sample.wav</span><span class="yui-row__sub">${st.clip === "short" ? "1.4 s" : "8.4 s"}</span></div>${st.clip === "short" ? err(s("vbClipLen", { s: "1.4" })) : ""}</div>${st.clip === "short" ? "" : `<div class="yui-stack"><span class="yui-row__label">${s("vbSays")}</span><span class="yui-row__sub">${s("vbSaysSub")}</span><textarea class="yui-textarea yui-textarea--short" rows="2" spellcheck="false">おはよう。今日もいっしょにがんばろうね。少し休憩したら、また声をかけて。</textarea></div><div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${s("vbLang")}</span></div>${select("Japanese", "yui-chat-type")}</div><div class="yui-row yui-row--action yui-start__voice-act"><button class="yui-pill yui-pill--ok" type="button">${s("vbAdd")}</button></div>`}` : "";
+      voices = row(s("vbVoice"), s("vbVoiceSub")) + `<div class="yui-spks" role="radiogroup" aria-label="${s("vbVoice")}">${list.map(([n, c]) => spk(n, c, `<button class="yui-spk__preview" type="button" aria-label="Preview ${n}">${PLAY}</button>`)).join("")}</div>`
+        + `<div class="yui-spk-foot"><button class="yui-spk yui-spk--add is-ready" type="button"><span class="yui-spk__tick" aria-hidden="true"></span><span class="yui-spk__body"><span class="yui-spk__name">${E.addFile}</span></span></button></div>` + clip
+        + (st.clip && st.clip !== "short" ? "" : `<div class="yui-row yui-row--action yui-start__voice-act"><button class="yui-pill yui-pill--ok yui-start__voice-turn" type="button"${st.picked ? "" : " disabled"}>${E.voiceOn}</button></div>`);
+    }
+    if (st.on) return sec(s("vTitle"), `<p class="yui-start__voice-is-on" role="status">${s("vbIsOn", { name: st.picked })}</p>`, { cls: "yui-start__voice" });
+    if (st.later) return sec(s("vTitle"), `<p class="yui-start__voice-skipped">${E.voiceSkipped}</p>`, { cls: "yui-start__voice" });
+    return sec(s("vTitle"), `<div class="yui-start__voice-form"><div class="yui-group">${vb}${model}${voices}</div><button class="yui-link-btn yui-start__voice-later" type="button">${E.voiceLater}</button></div>`, { note: s("vNote"), cls: "yui-start__voice" });
+  }
+
+  // The connected state of an agent path: the done line, the connection row, the voice step, Help.
+  function ocConnected(o = {}) {
+    return `<div class="yui-start__key-stack">${done()}<div class="yui-group">${row("OpenClaw", s("ocConnSub", { agent: "openclaw/default", host: OC_HOST }), linkBtn(s("change")))}</div>${disclosure(s("ocNoExpr"), `<div class="yui-group">${blockRow("", s("ocNoExprSub"), copyBlock("kindTerminal", OC_CODE))}</div>`, o.noexpr)}</div><div class="yui-start__connected">${voiceStep(o.voice || { running: true, model: "none" })}${help}</div>`;
+  }
+  function hmConnected(o = {}) {
+    return `<div class="yui-start__key-stack">${done()}<div class="yui-group">${row("Hermes Agent", "", linkBtn(s("change")))}${status(E.connectedId(HM_CHAT), "is-ready")}</div></div><div class="yui-start__connected">${voiceStep(o.voice || { running: true, model: "none" })}${help}</div>`;
+  }
+  // Today's Gemini setup and connected state (journey 3), unchanged.
+  const geminiSetup = `<div class="yui-tab-stack yui-start__setup">${sec(E.freeTitle, `<div class="yui-group">${row(E.sendLabel, E.sendSub)}${row(E.limitLabel, E.limitSub)}</div>`, { note: E.freeNote, cls: "mock-step1" })}${sec(E.keyTitle, `<div class="yui-group yui-start__keys">${row(E.makeLabel, E.makeSub, link(E.makeLink))}${pasteRow({ label: E.pasteLabel, ph: E.pastePh })}</div>`)}</div>`;
+  const geminiConnected = `<div class="yui-start__key-stack">${done()}<div class="yui-group yui-start__keys">${row(E.keyLabel, E.keySub, linkBtn(E.changeKey))}</div></div><div class="yui-start__connected">${voiceStep({ running: false })}${help}</div>`;
+
+  // Detailed settings (journey 5): the chat section or the TTS section, with an open Provider popup.
+  function detailChat(picked, open) {
+    const items = [E.custom, "OpenAI", "Ollama", "LM Studio", "Groq", "Google Gemini", "Hermes Agent", "OpenClaw"];
+    const pop = open ? `<div class="yui-select-pos" style="position:absolute;right:14px;top:4px;z-index:5"><div class="yui-select-pop" style="min-width:240px">${items.map((n) => `<div class="yui-select-item"${n === E.custom ? " data-selected" : ""}${n === "OpenClaw" ? " data-highlighted" : ""}>${n}</div>`).join("")}</div></div>` : "";
+    const oc = picked === "openclaw";
+    return `<p class="yui-sec__note">${E.detailNote}</p><div class="yui-tab-stack"><section class="yui-sec yui-endpoints yui-svc"><div class="yui-sec__head"><h2 class="yui-sec__title">${E.chat}</h2><span class="yui-endpoints__hint">${E.responsesOpt}</span></div><div class="yui-group">
+      <div class="yui-row"><div class="yui-row__main"><label class="yui-input-row__label">${E.typeLabel}</label></div>${select(E.responsesOpt, "yui-chat-type")}<p class="yui-chat-type__desc">${E.respDesc}</p></div>
+      <div class="yui-row" style="position:relative"><div class="yui-row__main"><label class="yui-input-row__label">${E.providerLabel}</label></div>${select(oc ? "OpenClaw" : E.custom)}${pop}</div>
+      ${inputRow(E.chatUrl, E.fieldSub, oc ? OC_URL : "")}
+      ${inputRow(E.chatModel, E.fieldSub, oc ? "openclaw/default" : "")}
+      <div class="yui-row yui-input-row yui-chatkey"><div class="yui-row__main"><label class="yui-input-row__label">${E.chatKey}</label><span class="yui-input-row__sub">${E.chatKeySub}</span></div><div class="yui-input-wrap yui-chatkey__wrap"${oc ? ' style="border-color:var(--yui-accent);box-shadow:0 0 0 1px var(--yui-accent-soft)"' : ""}><input class="yui-ep-input yui-chatkey__input" type="password" placeholder="${oc ? s("ocPastePh") : ""}"><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-label="Show key">${EYE}</button></div></div>
+      <div class="yui-row yui-row--action"><button class="yui-link-btn yui-svc-reset" type="button">${E.resetChat}</button></div></div></section></div>`;
+  }
+  function detailTts(picked, open) {
+    const items = ["Irodori", "OpenAI", "Fish Audio", "Voicebox"];
+    const pop = open ? `<div class="yui-select-pos" style="position:absolute;right:14px;top:4px;z-index:5"><div class="yui-select-pop" style="min-width:240px">${items.map((n) => `<div class="yui-select-item"${n === "Irodori" ? " data-selected" : ""}${n === "Voicebox" ? " data-highlighted" : ""}>${n}</div>`).join("")}</div></div>` : "";
+    const vb = picked === "voicebox";
+    return `<p class="yui-sec__note">${E.detailNote}</p><div class="yui-tab-stack"><section class="yui-sec yui-endpoints yui-svc"><div class="yui-sec__head"><h2 class="yui-sec__title">${E.tts}</h2><span class="yui-endpoints__hint">${E.oaiCompat}</span></div><div class="yui-group">
+      <div class="yui-row" style="position:relative"><div class="yui-row__main"><label class="yui-input-row__label">${E.providerLabel}</label></div>${select(vb ? "Voicebox" : "Irodori", "yui-tts-provider")}${pop}</div>
+      ${inputRow(E.ttsUrl, E.fieldSub, vb ? "http://127.0.0.1:17493" : "")}
+      ${inputRow(E.ttsModel, E.fieldSub, vb ? "qwen3-tts" : "")}
+      <div class="yui-row yui-input-row yui-chatkey"><div class="yui-row__main"><label class="yui-input-row__label">${E.ttsKey}</label><span class="yui-input-row__sub">${E.ttsKeySub}</span></div><div class="yui-input-wrap yui-chatkey__wrap"><input class="yui-ep-input yui-chatkey__input" type="password"><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-label="Show key">${EYE}</button></div></div>
+      ${vb ? status(E.serverConnected("127.0.0.1:17493"), "is-ready") : ""}
+      <div class="yui-row yui-row--action"><button class="yui-link-btn yui-svc-reset" type="button">${E.resetTts}</button></div></div></section></div>`;
+  }
+
+  // ── The settings window: the stage (her docked window in its slot, the foot) beside the panel. ──
+  function slotSize(w, h) { const fits = Math.min(h - 80, (w - 480) * 1.5); const height = Math.round(Math.min(900, Math.max(560, fits))); return { width: Math.round((height * 2) / 3), height }; }
+  function bubble(text, action = "", plateState = "") {
+    return `<div class="yui-bubble is-visible"><div class="yui-bubble__float"><div class="yui-bubble__tools"><button class="yui-bubble__pop" type="button" aria-label="Pop out">${POP}</button><button class="yui-bubble__close" type="button" aria-label="Dismiss">${XX}</button></div>
+      <div class="yui-bubble__frame"><div class="yui-bubble__box"><div class="yui-bubble__scroll"><span class="yui-bubble__text">${text}</span></div>${action ? `<span class="yui-bubble__speech-action"><button type="button">${action}</button></span>` : ""}</div><span class="yui-bubble__next" aria-hidden="true">▼</span>
+      <div class="yui-plate" data-state="${plateState}"><span class="yui-plate__face"><span class="yui-uc__dot" style="--yui-uc-size:20px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 18)"></span></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state"></span></div></div></div></div>`;
+  }
+  function panelHTML(view, body, meta) {
+    const rail = RAIL.map(([id, n]) => id === "g" ? `<p class="yui-tabs__group" role="presentation">${n}</p>` : `<button type="button" role="tab" class="yui-tab" aria-label="${n}" aria-selected="${id === "conn"}"${id === "conn" ? " data-active" : ""}>${svg(TABS[id])}<span class="yui-tab__label">${n}</span></button>`).join("");
+    return `<div class="yui-quick" role="dialog" aria-label="Settings"><div class="yui-preset"><div class="yui-preset__row"><div class="yui-chead" role="group" aria-label="Characters"><button type="button" class="yui-chead__item" aria-current="true"><span style="--yui-uc-size:28px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 18)" class="yui-uc__dot"></span><span class="yui-chead__text"><span class="yui-chead__name">Yui</span><span class="yui-chead__meta">${meta}</span></span></button></div><button class="yui-iconbtn yui-preset__manage" type="button" aria-label="Manage presets"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div></div>
+      <div class="yui-quick__cols"><div class="yui-rail"><input class="yui-search__input" placeholder="Search settings" aria-label="Search settings" type="search"><div role="tablist" aria-orientation="vertical" class="yui-tabs">${rail}</div></div>
+      <div class="yui-quick__body"><div role="tabpanel" class="yui-tabpanel" style="animation:none">${view === "detail" ? `<p class="yui-tabpanel__scope">Applies to Yui only</p>` : ""}<h1 class="yui-tabpanel__title">Connection</h1><div class="yui-tab-stack">
+        <div role="radiogroup" aria-label="How to connect" class="yui-seg yui-conn-views"><button type="button" class="yui-seg__btn" role="radio" aria-checked="${view === "quick"}">${E.quick}</button><button type="button" class="yui-seg__btn" role="radio" aria-checked="${view === "detail"}">${E.detail}</button></div>
+        <div class="yui-conn-view">${view === "detail" ? body : `<div class="yui-tab-stack">${body}</div>`}</div></div></div></div></div></div>`;
+  }
+  const docHead = (sheets, theme) => `<!doctype html><html lang="en" data-theme="${theme}"><head><meta charset="utf-8">${sheets.map((h) => `<link rel="stylesheet" href="${h}">`).join("")}<style>${document.getElementById("proposed").textContent}${FRAME_CSS}</style></head>`;
+  const FRAME_CSS = `
+    @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
+    .mock-region { position: absolute; top: 0; left: 0; overflow: hidden; }
+    .mock-sil { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 58%; height: 87%; color: var(--mock-sil); }
+    .mock-region .yui-ui, .mock-pet .yui-ui { --yui-bubble-max-h: var(--mock-cap-h); }
+    :root { --mock-sil: oklch(0.45 0.02 60 / 0.22); --mock-desk-a: oklch(0.86 0.01 250); --mock-desk-b: oklch(0.42 0.05 240); --mock-win-edge: oklch(0.25 0.01 250 / 0.5); }
+    :root[data-theme="hearth"] { --mock-sil: oklch(0.7 0.02 70 / 0.28); --mock-desk-a: oklch(0.3 0.006 250); --mock-desk-b: oklch(0.6 0.05 230); --mock-win-edge: oklch(0.95 0.01 250 / 0.45); }
+    .mock-pet { position: relative; width: 400px; height: 600px; background: linear-gradient(90deg, var(--mock-desk-a) 56%, var(--mock-desk-b) 56%); }
+    .mock-pet::after { content: ""; position: absolute; inset: 0; outline: 1px dashed var(--mock-win-edge); outline-offset: -1px; pointer-events: none; }
+    .mock-pet .mock-sil { --mock-sil: oklch(0.45 0.02 60 / 0.35); }
+    body { margin: 0; }`;
+
+  function settingsDoc(frame, theme, size, variant) {
+    const g = size === "min" ? { w: 880, h: 640 } : { w: 1160, h: 680 };
+    const slot = slotSize(g.w, g.h);
+    const b = frame.build(variant);
+    const region = `<div class="mock-region" style="width:${slot.width}px;height:${slot.height}px;--mock-cap-h:${Math.round(slot.height * 0.34)}px">${SIL}${b.bubble ? `<div class="yui-ui">${bubble(b.bubble)}</div>` : ""}</div>`;
+    return { g, html: `${docHead(SETTINGS_CSS, theme)}<body><div id="app" style="height:${g.h}px"><div class="yui-settings-stage" style="position:relative;--yui-stage-slot-w:${slot.width}px;--yui-stage-slot-h:${slot.height}px">${region}<div class="yui-settings-stage__foot"><span class="yui-settings-stage__name">Yui</span><span class="yui-settings-stage__meta">${b.meta || "Responses · In main"}</span></div></div><div class="yui-settings-panel">${panelHTML(b.view || "quick", b.body, b.meta || "Responses · In main")}</div></div></body></html>`, scroll: b.scroll };
+  }
+  function petDoc(frame, theme) {
+    const b = frame.build();
+    return `${docHead(PET_CSS, theme)}<body><div class="mock-pet" style="--mock-cap-h:204px">${SIL}<div class="yui-ui">${bubble(b.text, b.action)}</div></div></body></html>`;
+  }
+
+  // ── The frames. ──
+  const BODY_F2 = (picked = "", found = true) => chooser(picked, found);
+  const greet = { bubble: GREETING };
+  const FR = [];
+  const add = (j, id, label, def) => FR.push({ j, id, label, ...def });
+  const petF1 = {
+    win: "pet", title: "First run: the character asks to set up",
+    sees: `In the 400 × 600 character window she says "${E.setup}" with <b>${E.setupAction}</b> under the line: today's first-run hint, unchanged (hint.setup_backend, hint.setup_action).`,
+    does: `Chooses <b>${E.setupAction}</b>.`, next: "The settings window opens on Connection, in Quick start (frame 2).",
+    build: () => ({ text: E.setup, action: E.setupAction }),
+  };
+  const chooserF2 = (j, pick) => ({
+    win: "settings", title: "What do you already run?",
+    sees: `Quick start opens with one question and three choices: OpenClaw, Hermes Agent, Nothing yet. OpenClaw's gateway answered <code>GET http://127.0.0.1:18789/healthz</code>, which needs no token, so its row says "${s("found")}". Hermes Agent's yui plugin port (${HM_HOST}) only answers once the plugin is installed, so on a first run it is never found.`,
+    does: `Picks <b>${pick}</b>. A pick applies at once, as the speaker and VRM lists do; there is no Continue button.`,
+    next: j === 1 ? "Step 1 and step 2 appear under the choices, and the page scrolls step 1 into view (frame 3)." : j === 2 ? "Hermes steps 1 and 2 appear under the choices (frame 3)." : "Today's free Gemini sections appear under the choices (frame 3).",
+    build: () => ({ body: BODY_F2() }),
+  });
+
+  // Journey 1.
+  add(1, "j1-f1", "1", petF1);
+  add(1, "j1-f2", "2", chooserF2(1, "OpenClaw"));
+  add(1, "j1-f3", "3", {
+    win: "settings", title: "Step 1 · Let YUI talk to your gateway", variants: true,
+    sees: "Step 1 names the two changes on the OpenClaw side, the Responses endpoint switched on and Code Mode switched off for the agent, then how to make them. A: one prompt to paste into the agent. B: two commands to paste into a terminal. Both forms use the one copyable block, with Copy and its Copied state.",
+    does: "Copies the prompt and sends it to the agent, approving each change it asks for (A), or copies the commands and runs them (B).",
+    next: "Scrolls to step 2 (frame 4). YUI cannot see step 1 finish without the token, so step 2 is already on the page.",
+    owner: () => `<b>For the A/B pick (caption only, not UI):</b><ul><li>A: an OpenClaw agent changes its own gateway configuration through a tool that asks the human for approval under the default policy, so the user approves two changes in the agent's chat.</li><li>A: a token printed by the agent stays in that chat's transcript, so step 2 keeps the terminal command for the token in both forms, and the prompt tells the agent not to show it. A still needs a terminal once, in step 2.</li><li>B: the Code Mode command needs the agent's id, which the facts do not give for the default agent (<code>openclaw/default</code> is a model string), so B shows <code>&lt;agentId&gt;</code> for the user to replace. In A the agent fills in its own id.</li></ul>`,
+    build: (v) => ({ body: BODY_F2("oc") + ocStep1(v) + ocStep2(), scroll: ".mock-step1" }),
+  });
+  add(1, "j1-f4", "4", {
+    win: "settings", title: "Step 2 · Paste the gateway token", densest: true,
+    sees: `Step 2: the gateway address filled in (<code>${OC_URL}</code>) with "${s("ocRemote")}" to edit it; the agent field, empty for the default agent; the command that prints the token, <code>${OC_TOKEN}</code>, already copied; and the paste field with <b>${E.connect}</b>, focused.`,
+    does: `Runs the command, pastes the token, chooses <b>${E.connect}</b>.`, next: "Frame 5: Checking…",
+    build: () => ({ body: BODY_F2("oc") + ocStep1("a") + ocStep2({ copied: true, focus: true }), scroll: ".mock-step2" }),
+  });
+  add(1, "j1-f5a", "5a", {
+    win: "settings", title: "Checking the gateway",
+    sees: `The field and <b>${E.connect}</b> lock over "${s("ocChecking")}" with its pulsing dot, the paste row's checking line. YUI reads <code>/v1/models</code> with the token and checks that the Responses endpoint answers.`,
+    does: "Waits.", next: "Frame 5b on success; failure frames a, b or c otherwise.",
+    build: () => ({ body: BODY_F2("oc") + ocStep1("a") + ocStep2({ busy: true }), scroll: ".mock-step2" }),
+  });
+  add(1, "j1-f5b", "5b", {
+    win: "settings", title: "Connected · she greets",
+    sees: `The chooser and the steps give way to the connected state: "${E.done}" (today's done line), a row naming the connection (openclaw/default at ${OC_HOST}) with <b>${s("change")}</b>, the folded "${s("ocNoExpr")}" note, then the voice step and Help. On the stage she performs her card's greeting verbatim ("${GREETING}", the default card's first_mes). Proactive speech stays on.`,
+    does: "Reads; can talk to her now.", next: "Frame 6, the voice step.",
+    build: () => ({ body: ocConnected(), ...greet }),
+  });
+  add(1, "j1-f6", "6", {
+    win: "settings", title: "Give her a voice (optional)",
+    sees: "The voice step under the connected state, shared by every path; journey 4 plays it frame by frame. Here Voicebox is running and its model is not downloaded yet.",
+    does: `Sets a voice (journey 4) or chooses <b>${E.voiceLater}</b>.`, next: "End of journey 1.",
+    build: () => ({ body: ocConnected(), scroll: ".yui-start__voice" }),
+  });
+  add(1, "j1-fail-a", "fail a", {
+    win: "settings", title: "Failure a · nothing answers at the address", fail: true,
+    sees: `The paste row's error line names the address and gives the command that starts the gateway (<code>${OC_RUN}</code>, from the setup skill) with <b>${s("tryAgain")}</b>.`,
+    does: `Starts the gateway, chooses <b>${s("tryAgain")}</b>.`, next: "Frame 5a.",
+    build: () => ({ body: BODY_F2("oc") + ocStep1("a") + ocStep2({ err: err(s("ocUnreach", { host: OC_HOST }), linkBtn(s("tryAgain")) + copyBlock("kindTerminal", OC_RUN)) }), scroll: ".mock-step2" }),
+  });
+  add(1, "j1-fail-b", "fail b", {
+    win: "settings", title: "Failure b · the gateway refuses the token", fail: true,
+    sees: "The line says the gateway did not accept the token and repeats the command that prints it.",
+    does: `Prints the token again, pastes it, chooses <b>${E.connect}</b>.`, next: "Frame 5a.",
+    build: () => ({ body: BODY_F2("oc") + ocStep1("a") + ocStep2({ err: err(s("ocRefused"), copyBlock("kindTerminal", OC_TOKEN)) }), scroll: ".mock-step2" }),
+  });
+  add(1, "j1-fail-c", "fail c", {
+    win: "settings", title: "Failure c · the Responses endpoint is off", fail: true,
+    sees: `The line says the endpoint is off and sends the user back to step 1 with <b>${s("ocBack")}</b>, which scrolls to it. The endpoint's own command follows in both forms: it is the one change missing, and it applies at the next request.`,
+    does: `Runs the command (or step 1's prompt again), chooses <b>${E.connect}</b>.`, next: "Frame 5a.",
+    build: () => ({ body: BODY_F2("oc") + ocStep1("a") + ocStep2({ err: err(s("ocNoResp"), linkBtn(s("ocBack")) + copyBlock("kindTerminal", OC_RESP)) }), scroll: ".mock-step2" }),
+  });
+  add(1, "j1-fail-d", "fail d", {
+    win: "settings", title: "Failure d · she replies but never changes expression", fail: true,
+    sees: `Out of the flow: YUI cannot tell that cues are missing, so the connected state always carries the folded note "${s("ocNoExpr")}" (the panel's Disclosure). Open, it names Code Mode and gives its command.`,
+    does: "Opens the note, runs the command, sends her a message.", next: "She replies with expressions.",
+    build: () => ({ body: ocConnected({ noexpr: true }) }),
+  });
+
+  // Journey 2.
+  add(2, "j2-f1", "1", { ...petF1, sees: "As journey 1 frame 1. " + petF1.sees });
+  add(2, "j2-f2", "2", chooserF2(2, "Hermes Agent"));
+  add(2, "j2-f3", "3", {
+    win: "settings", title: "Step 1 · Paste this into Hermes", densest: true,
+    sees: `Step 1 names what changes on the Hermes side (the yui plugin installed in <code>~/.hermes/plugins/yui</code>; listening on ${HM_HOST} with a key YUI made for this connection) and one prompt that carries the plugin, the port, the key and the config blocks, and names the install skill by its raw URL instead of pasting it. Step 2 sits under it, already waiting.`,
+    does: "Copies the prompt and sends it to their Hermes.", next: "Hermes reports what it changed; step 2 (frame 4).",
+    owner: () => `<b>The key</b> <code>${HM_KEY}</code> is a realistic stand-in for one YUI makes per connection. The prompt uses the global plugin directory and "the config.yaml your gateway reads", as the issue does; the install skill itself links into a profile directory.`,
+    build: () => ({ body: BODY_F2("hm", true) + hmStep1() + hmStep2(), scroll: ".mock-step1", meta: "Push · In main" }),
+  });
+  add(2, "j2-f4", "4", {
+    win: "settings", title: "Step 2 · Restart the gateway",
+    sees: `The <code>/restart</code> chat command to send in the same chat, then the status line "${s("hmWaiting", { host: HM_HOST })}" with its pulsing amber dot, and "${s("hmRemote")}", which opens an address field.`,
+    does: "Sends <code>/restart</code> in the Hermes chat.", next: "Frame 5 once the socket accepts.",
+    build: () => ({ body: BODY_F2("hm", true) + hmStep1() + hmStep2(), scroll: ".mock-step2", meta: "Push · In main" }),
+  });
+  add(2, "j2-f5", "5", {
+    win: "settings", title: "Connected · yui-1a2b3c4d",
+    sees: `The done line, then a Hermes Agent row whose status line reads "${E.connectedId(HM_CHAT)}" (svc.chat_status_connected), then the voice step and Help. She performs her greeting. Proactive speech stays on.`,
+    does: "Reads.", next: "The voice step (journey 4).",
+    build: () => ({ body: hmConnected(), meta: "Push · In main", ...greet }),
+  });
+  add(2, "j2-fail-a", "fail a", {
+    win: "settings", title: "Failure a · still waiting after a minute", fail: true,
+    sees: "The waiting line gives way to a short list (the plugin is linked, the gateway was restarted, the address) and the status line reads &quot;Not connected&quot; (svc.chat_status_offline) with Try again.",
+    does: `Fixes what the list names, chooses <b>${s("tryAgain")}</b>.`, next: "Frame 5 when the socket accepts.",
+    build: () => ({ body: BODY_F2("hm", true) + hmStep1() + hmStep2({ slow: true }), scroll: ".mock-step2", meta: "Push · In main" }),
+  });
+  add(2, "j2-fail-b", "fail b", {
+    win: "settings", title: "Failure b · the plugin refuses the key (close 4401)", fail: true,
+    sees: `The line says the key differs and offers the prompt again: <b>${s("hmCopyAgain")}</b> copies step 1's prompt, with the same key.`,
+    does: "Copies the prompt, sends it to Hermes, then /restart.", next: "Frame 4.",
+    build: () => ({ body: BODY_F2("hm", true) + hmStep1() + hmStep2({ key: true }), scroll: ".mock-step2", meta: "Push · In main" }),
+  });
+
+  // Journey 3.
+  add(3, "j3-f1", "1", { ...petF1, sees: "As journey 1 frame 1. " + petF1.sees });
+  add(3, "j3-f2", "2", chooserF2(3, "Nothing yet"));
+  add(3, "j3-f3", "3", {
+    win: "settings", title: "Today's free Gemini steps", densest: true,
+    sees: `Under the choices, today's Quick start sections, unchanged: ${E.freeTitle} (what is sent, the daily limit) and ${E.keyTitle} (the key page link, the paste row with ${E.connect}).`,
+    does: "Makes a key, pastes it, chooses Connect.", next: "Frame 4, today's connected state; proactive speech is switched off, as today.",
+    build: () => ({ body: BODY_F2("none") + geminiSetup, scroll: ".mock-step1" }),
+  });
+  add(3, "j3-f4", "4", {
+    win: "settings", title: "Connected, as today",
+    sees: "Today's connected state: the done line, the Key row with Change key, the voice step (now the Voicebox one, journey 4), Help. She greets.",
+    does: "Reads.", next: "The voice step.",
+    build: () => ({ body: geminiConnected, ...greet }),
+  });
+
+  // Journey 4.
+  const vfr = (id, label, def) => add(4, id, label, { win: "settings", build: () => ({ body: ocConnected({ voice: def.voice }), scroll: def.voice.clip ? ".mock-clip" : ".yui-start__voice", ...(def.bubble ? { bubble: def.bubble } : {}) }), ...def });
+  vfr("j4-f1a", "1a", { title: "Voicebox not found", voice: { running: false },
+    sees: `"${s("vTitle")}" names Voicebox as a free app that runs on this computer. Nothing answers at <code>127.0.0.1:17493/health</code>, so the status line reads "${s("vbOff")}" with <b>${s("vbCheck")}</b>, and the row carries <b>${s("vbGet")}</b> (opens its site).`,
+    does: `Installs or starts Voicebox, chooses <b>${s("vbCheck")}</b>.`, next: "Frame 1b." });
+  vfr("j4-f1b", "1b", { title: "Voicebox is running", voice: { running: true, model: "none" },
+    sees: `<code>GET /health</code> answers: "${s("vbOn")}". The model row appears: its name and size with <b>${s("vbDownload")}</b>, because Voicebox answered 400 <code>model_not_downloaded</code>.`,
+    does: `Chooses <b>${s("vbDownload")}</b>.`, next: "Frame 2.",
+    owner: () => `<b>Placeholder:</b> <code>Qwen3-TTS 0.6B · 1.2 GB</code> is to be set from a CPU speed measurement.` });
+  vfr("j4-f2", "2", { title: "Downloading the voice model", voice: { running: true, model: "loading" },
+    sees: `<code>POST /models/load</code> runs; the row shows its progress from <code>GET /models/progress/{name}</code> on the slider's track without a knob, over "${s("vbDownloading", { done: "540 MB", total: "1.2 GB" })}".`,
+    does: "Waits.", next: "Frame 3.",
+    owner: () => `<b>Placeholder:</b> model name and size (<code>Qwen3-TTS 0.6B · 1.2 GB</code>) are to be set from a CPU speed measurement.` });
+  vfr("j4-f3a", "3a", { title: "Her voice: the Voicebox profiles", voice: { running: true, model: "ready", picked: "Natsume" },
+    sees: `"${s("vbVoice")}" lists the existing Voicebox profiles (<code>GET /profiles</code>) as the speaker list's radio rows with their preview, and "${E.addFile}" for a reference clip of 2 to 30 s. <b>${E.voiceOn}</b> closes the group.`,
+    does: "Picks a profile, or adds a clip.", next: `Frame 4 after ${E.voiceOn}; frame 3b after a clip is picked.`, densest: true });
+  vfr("j4-f3b", "3b", { title: "A clip picked: its transcript, editable", voice: { running: true, model: "ready", picked: "", clip: "ok" },
+    sees: `The clip's row (file, length), then "${s("vbSays")}" with the text Voicebox wrote down (<code>POST /transcribe</code>) in an editable field, the clip's language, and <b>${s("vbAdd")}</b>, which makes the profile (<code>POST /profiles</code>, then <code>POST /profiles/{id}/samples</code> with the clip and its text).`,
+    does: `Corrects the text, chooses <b>${s("vbAdd")}</b>.`, next: `The new voice joins the list, checked; then ${E.voiceOn} (frame 4).` });
+  vfr("j4-f4", "4", { title: "Voice is on", voice: { running: true, model: "ready", picked: "Mio", on: true }, bubble: GREETING,
+    sees: `After <b>${E.voiceOn}</b> the step shows "${s("vbIsOn", { name: "Mio" })}" on the done line's look, and she says a line in that voice on the stage.`,
+    does: "Listens.", next: "End.",
+    owner: () => `<b>Open:</b> the client writes no words, so the line she says has to come from somewhere other than the client. The mock plays her card's greeting again; the issue does not say which line.` });
+  add(4, "j4-fail-a", "fail a", { win: "pet", title: "Failure a · Voicebox stops answering later", fail: true,
+    sees: `A later reply the voice server did not answer shows today's bubble action, "Voice server not connected · Reconnect" (voice.unreachable_action), named for Voicebox: "${s("vbGone")}". The reply's text still shows.`,
+    does: "Opens the Voicebox app, chooses the action.", next: "Voicebox answers; the next reply speaks.",
+    build: () => ({ text: "Sure. I'll keep an eye on the build while you're away.", action: s("vbGone") }) });
+  vfr("j4-fail-b", "fail b", { title: "Failure b · the clip is too short or too long", fail: true, voice: { running: true, model: "ready", picked: "Natsume", clip: "short" },
+    sees: "The clip's row says the limit: 2 to 30 seconds.", does: `Picks another clip with "${E.addFile}".`, next: "Frame 3b." });
+  vfr("j4-fail-c", "fail c", { title: "Failure c · the download fails", fail: true, voice: { running: true, model: "failed" },
+    sees: `The model row says the download stopped, with <b>${s("tryAgain")}</b>.`, does: `Chooses <b>${s("tryAgain")}</b>.`, next: "Frame 2." });
+  vfr("j4-later", "later", { title: "Maybe later, as today", voice: { later: true },
+    sees: `<b>${E.voiceLater}</b> skips the step, as today: "${E.voiceSkipped}"`, does: "Talks without voice.", next: "End." });
+
+  // Journey 5.
+  const dfr = (id, label, def) => add(5, id, label, { win: "settings", ...def });
+  dfr("j5-f1", "1", { title: "Chat Provider list gains OpenClaw",
+    sees: "Detailed settings › Chat › Provider, open. The list ends with the new OpenClaw entry after Hermes Agent.",
+    does: "Picks OpenClaw.", next: "Frame 2.",
+    build: () => ({ view: "detail", body: detailChat("", true) }) });
+  dfr("j5-f2", "2", { title: "OpenClaw fills in its fields", densest: true,
+    sees: `Type Responses, Chat server URL <code>${OC_URL}</code>, Chat model <code>openclaw/default</code>; the key field takes the gateway token and is focused. The table under the player lists what each entry fills in.`,
+    does: "Pastes the token.", next: "The chat line reads the model list.",
+    build: () => ({ view: "detail", body: detailChat("openclaw", false) }) });
+  dfr("j5-f3", "3", { title: "TTS Provider list gains Voicebox",
+    sees: "Detailed settings › TTS › Provider, open. The list ends with the new Voicebox entry.",
+    does: "Picks Voicebox.", next: "Frame 4.",
+    build: () => ({ view: "detail", body: detailTts("", true) }) });
+  dfr("j5-f4", "4", { title: "Voicebox fills in its fields",
+    sees: `TTS server URL <code>http://127.0.0.1:17493</code>, the model (engine) placeholder <code>qwen3-tts</code>, no key. The status line reads "${E.serverConnected("127.0.0.1:17493")}" from <code>GET /health</code>.`,
+    does: "Picks a voice on the Voice page.", next: "End.",
+    owner: () => "<b>Placeholder:</b> the engine name in TTS model follows the model chosen for journey 4 (to be set from a CPU speed measurement).",
+    build: () => ({ view: "detail", body: detailTts("voicebox", false) }) });
+
+  // ── Player state. ──
+  const JOURNEYS = [[1, "1 OpenClaw"], [2, "2 Hermes Agent"], [3, "3 Nothing yet"], [4, "4 Voice with Voicebox"], [5, "5 Detailed settings"]];
+  const S = { id: "j1-f1", variant: "a", theme: "dawn", size: "default" };
+  const $ = (id) => document.getElementById(id);
+  const byId = (id) => FR.find((f) => f.id === id) || FR.find((f) => f.id === id + "a");
+
+  function parseHash() {
+    const [id, ...rest] = location.hash.replace(/^#/, "").split("&");
+    const f = byId(id);
+    if (f) S.id = f.id;
+    for (const kv of rest) { const [k, v] = kv.split("="); if (k in S && v) S[k] = v; }
+  }
+  function writeHash() {
+    const extra = [S.variant !== "a" ? `variant=${S.variant}` : "", S.theme !== "dawn" ? `theme=${S.theme}` : "", S.size !== "default" ? `size=${S.size}` : ""].filter(Boolean);
+    history.replaceState(null, "", `#${[S.id, ...extra].join("&")}`);
+  }
+
+  function windowEl(frame, variant, label) {
+    const slotEl = document.createElement("div");
+    slotEl.className = "mock-slot";
+    if (label) slotEl.innerHTML = `<span class="mock-slot__lbl">${label}</span>`;
+    const fit = document.createElement("div"); fit.className = "mock-fit";
+    const scaler = document.createElement("div"); scaler.className = "mock-scaler";
+    fit.append(scaler); slotEl.append(fit);
+    const iframe = document.createElement("iframe");
+    let w, h, scroll;
+    if (frame.win === "pet") {
+      w = 400; h = 600;
+      scaler.innerHTML = `<div class="mock-pet"></div>`;
+      scaler.firstChild.append(iframe);
+      iframe.srcdoc = petDoc(frame, S.theme);
+    } else {
+      const d = settingsDoc(frame, S.theme, S.size, variant);
+      w = d.g.w + 2; h = d.g.h + 30; scroll = d.scroll;
+      scaler.innerHTML = `<div class="mock-win"><div class="mock-tbar"><i></i><i></i><i></i><span>YUI Settings</span><small>${d.g.w} × ${d.g.h}</small></div></div>`;
+      scaler.firstChild.append(iframe);
+      iframe.srcdoc = d.html;
+      w = d.g.w + 2; h = d.g.h + 30;
+    }
+    iframe.width = frame.win === "pet" ? 400 : w - 2; iframe.height = frame.win === "pet" ? 600 : h - 30;
+    iframe.title = frame.title;
+    iframe.addEventListener("load", () => wireFrame(iframe, scroll), { once: true });
+    const doFit = () => { const sc = Math.min(1, fit.clientWidth / w); scaler.style.transform = `scale(${sc})`; fit.style.height = `${Math.ceil(h * sc)}px`; };
+    requestAnimationFrame(doFit);
+    fits.push(doFit);
+    return slotEl;
+  }
+  let fits = [];
+
+  // Inside a drawn window: the step scrolled into view, Copy's copied state, and clicks that move the storyboard.
+  function wireFrame(iframe, scroll) {
+    const doc = iframe.contentDocument;
+    if (!doc) return;
+    const apply = () => {
+      if (scroll) {
+        const body = doc.querySelector(".yui-quick__body"), target = doc.querySelector(scroll);
+        if (body && target) body.scrollTop = target.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 16;
+      }
+    };
+    apply();
+    if (doc.fonts) doc.fonts.ready.then(apply);
+    doc.addEventListener("click", (e) => {
+      const btn = e.target.closest(".yui-copy__btn");
+      if (btn) {
+        const text = btn.closest(".yui-copy").querySelector(".yui-copy__text").textContent;
+        try { navigator.clipboard?.writeText(text); } catch (_) { /* file:// may refuse */ }
+        btn.classList.add("is-copied"); btn.innerHTML = DONE + s("copied");
+        setTimeout(() => { btn.classList.remove("is-copied"); btn.textContent = s("copy"); }, 1600);
+        return;
+      }
+      const go = e.target.closest("[data-go]");
+      if (go) { S.id = go.dataset.go; render(); return; }
+      if (e.target.closest(".yui-bubble__speech-action button") && S.id.endsWith("-f1")) { S.id = S.id.replace("-f1", "-f2"); render(); }
+      if (e.target.closest("a")) e.preventDefault();
+    });
+  }
+
+  function render() {
+    const f = byId(S.id);
+    const list = FR.filter((x) => x.j === f.j);
+    const i = list.indexOf(f);
+    document.documentElement.dataset.theme = S.theme;
+    $("segJourney").innerHTML = JOURNEYS.map(([j, n]) => `<button type="button" data-j="${j}" aria-pressed="${j === f.j}">${n}</button>`).join("");
+    $("chips").innerHTML = list.map((x) => `<button type="button" class="mock-chip${x.fail ? " is-fail" : ""}" data-id="${x.id}" aria-current="${x === f}" title="#${x.id}">${x.label}</button>`).join("");
+    $("count").textContent = `${i + 1} / ${list.length}`;
+    $("btnPrev").disabled = i === 0; $("btnNext").disabled = i === list.length - 1;
+    for (const b of $("segVariant").children) { b.setAttribute("aria-pressed", String(b.dataset.v === S.variant)); b.disabled = !f.variants; }
+    for (const b of $("segTheme").children) b.setAttribute("aria-pressed", String(b.dataset.v === S.theme));
+    for (const b of $("segSize").children) { b.setAttribute("aria-pressed", String(b.dataset.v === S.size)); b.disabled = f.win === "pet"; }
+    $("capTitle").textContent = `Journey ${f.j} · frame ${f.label} · ${f.title}`;
+    $("capMeta").textContent = `#${f.id}${f.variants ? ` · variant ${S.variant.toUpperCase()}` : ""}${f.win === "pet" ? " · character window 400 × 600" : ` · settings window ${S.size === "min" ? "880 × 640" : "1160 × 680"}`}${f.densest ? " · densest frame of this journey" : ""}`;
+    $("capSees").innerHTML = f.sees; $("capDoes").innerHTML = f.does; $("capNext").innerHTML = f.next;
+    const own = f.owner ? f.owner() : "";
+    $("capOwner").hidden = !(own && (!f.variants || S.variant !== "b"));
+    $("capOwner").innerHTML = own;
+    const canvas = $("canvas");
+    fits = [];
+    canvas.replaceChildren();
+    canvas.classList.toggle("is-pair", !!f.variants && S.variant === "ab");
+    if (f.variants && S.variant === "ab") canvas.append(windowEl(f, "a", "A · one prompt pasted into the agent"), windowEl(f, "b", "B · commands pasted into a terminal"));
+    else canvas.append(windowEl(f, S.variant, f.variants ? (S.variant === "b" ? "B · commands pasted into a terminal" : "A · one prompt pasted into the agent") : ""));
+    writeHash();
+  }
+
+  $("segJourney").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.id = FR.find((x) => x.j === Number(b.dataset.j)).id; render(); } });
+  $("chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.id = b.dataset.id; render(); } });
+  const step = (d) => { const f = byId(S.id); const list = FR.filter((x) => x.j === f.j); const n = list[list.indexOf(f) + d]; if (n) { S.id = n.id; render(); } };
+  $("btnPrev").addEventListener("click", () => step(-1));
+  $("btnNext").addEventListener("click", () => step(1));
+  for (const [seg, k] of [["segVariant", "variant"], ["segTheme", "theme"], ["segSize", "size"]]) $(seg).addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) { S[k] = b.dataset.v; render(); } });
+  addEventListener("keydown", (e) => { if (e.target.closest("input, textarea")) return; if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+  addEventListener("hashchange", () => { parseHash(); render(); });
+  addEventListener("resize", () => fits.forEach((fn) => fn()));
+
+  // New strings table.
+  const where = (k) => k.startsWith("oc") ? "OpenClaw steps" : k.startsWith("hm") ? "Hermes steps" : k.startsWith("vb") || k.startsWith("v") ? "Voice step" : k.startsWith("run") || k === "found" ? "Chooser" : "Shared";
+  $("stringRows").innerHTML = Object.entries(N).map(([k, [key, str]]) => `<tr><td class="key">${key}</td><td>${esc(str)}</td><td>${k === "vbGone" ? "Speech bubble action" : k.endsWith("Preset") ? "Detailed settings Provider list" : where(k)}</td><td class="${LONG.has(k) ? "long" : ""}">${LONG.has(k) ? "Long" : ""}</td></tr>`).join("");
+
+  parseHash();
+  render();
+})();
+</script>
+</body>
+</html>
