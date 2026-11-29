@@ -7,7 +7,9 @@ section is the reference the skill draws on.
 
 The plugin needs Hermes Agent v0.23.2 or later.
 
-The gateway loads plugins from the `plugins/` folder of the Hermes home. The setup skill copies the
+The Hermes home is the folder of the file that `hermes config path` prints (add `-p <profile>` to every
+`hermes` command when the gateway runs under a profile). The gateway loads plugins from the `plugins/`
+folder of the Hermes home. The setup skill copies the
 plugin from the release tag that matches the app into `<Hermes home>/plugins/yui`. The directory name
 is the plugin id, so the copy is named `yui`.
 
@@ -24,6 +26,10 @@ hermes config set platforms.yui.extra.key "<the key from the setup prompt>"
 hermes config set platform_toolsets.yui '["hermes-cli","delegation","skills","yui"]'
 hermes config set display.platforms.yui.show_reasoning false
 ```
+
+`hermes config set` replaces a list. Read `hermes config get platform_toolsets.yui` first and keep
+the entries it prints. After these commands the user restarts the gateway: `/restart` in a gateway
+chat, or `hermes gateway restart` in their own terminal.
 
 `platform_toolsets.yui` has to be listed: without it the platform falls back to a default toolset
 and the model never sees `generate_express`. The `yui` toolset is this plugin's own; `hermes-cli`
@@ -86,7 +92,7 @@ ln -s "$PWD/integrations/hermes/platform/yui" "<Hermes home>/plugins/yui"
 
 Expose the WebSocket port, and only that port: the gateway's own API server is a separate
 service and this transport does not use it. Most tunnels forward WebSocket upgrades on an
-ordinary HTTPS route, so `https://<tunnel-host>` as `chat_base_url` is enough. Keep `host` at
+ordinary HTTPS route, so `https://<tunnel-host>` as the chat address (Connection, "Set it by hand") is enough. Keep `host` at
 `127.0.0.1` with the tunnel connecting locally, and set `key` before the port leaves loopback.
 
 ## Not measured

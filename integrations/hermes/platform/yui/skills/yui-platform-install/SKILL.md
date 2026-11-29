@@ -23,11 +23,12 @@ only for the download script, standard library) and no git.
   plugin must come from it), the port (such as `8646`), the key (such as `yui-1a2b3c4d5e6f`) and the
   profile, if the user runs one.
 - Replace `<tag>`, `<port>`, `<key>` and `<profile>` in every command. When the user runs a profile,
-  every `hermes` command below takes `-p <profile>`; without one, leave it out.
+  the `hermes` commands below are written with `-p <profile>`; without one, leave it out.
 - `<hermes home>` is the folder that `hermes -p <profile> config path` names. Use it for every path,
   and do not assume `~/.hermes`.
-- On Windows, run the commands in PowerShell, where `python3` is `py -3`. The single-quoted JSON in
-  step 2 works there. Step 2 gives the form for cmd.
+- On Windows, run the commands in PowerShell and use `py -3` for `python3`. The single-quoted JSON in
+  step 2 is expected to work there; step 2 gives the form for cmd. No command here was run on Windows:
+  report any output that differs from a check.
 - Run the steps in order. Each ends with a check. When a check fails, stop, report it, and find the
   row in the symptom table at the end.
 
@@ -47,7 +48,7 @@ later version, tell the user it has not been checked there.
 Save this script as `yui_copy_plugin.py` in a folder outside the Hermes home:
 
 ```python
-import pathlib, shutil, sys, tempfile, urllib.error, urllib.request, zipfile
+import os, pathlib, shutil, sys, tempfile, urllib.error, urllib.request, zipfile
 
 sys.stdout.reconfigure(errors="replace")
 tag, target = sys.argv[1], pathlib.Path(sys.argv[2])
@@ -74,7 +75,7 @@ try:
     if not (work / "plugin" / "plugin.yaml").is_file():
         sys.exit(f"the archive holds no plugin.yaml under {root}; check the tag")
     if target.is_symlink():
-        sys.exit(f"{target} is a symlink to {target.readlink()}; nothing was changed. Remove the link or choose another folder")
+        sys.exit(f"{target} is a symlink to {os.readlink(target)}; nothing was changed. Remove the link or choose another folder")
     if target.exists():
         print("replacing", target)
         shutil.rmtree(target)
@@ -165,8 +166,8 @@ is added to the reply text and would be spoken.
 ## 3. Ask the user to restart the gateway
 
 The gateway loads the plugin only when it starts. The restart belongs to the user. Do not run
-`hermes gateway` yourself: from your shell it fails with live sessions, interrupts the user's turns, or
-starts a gateway inside your shell.
+`hermes gateway` yourself. Per the Hermes source (not run): from your shell it can refuse while sessions
+are live, interrupt the user's turns when forced, or start a gateway inside your shell.
 
 - **If you run inside the gateway** (a Hermes chat on a messaging platform), reply to the user:
   "Send `/restart` in this chat. Hermes restarts when it is idle." The user may run
@@ -174,15 +175,16 @@ starts a gateway inside your shell.
 - **If you run outside the gateway** (a coding agent, or a Hermes CLI session, where `/restart` is not
   available), ask the user to run `hermes -p <profile> gateway restart` in their own terminal.
 
-In both cases, wait until the user says the restart is done. Then run `date -u` and keep the UTC time
-for step 4.
+In both cases, first note the local time: `date "+%Y-%m-%d %H:%M:%S"` (PowerShell:
+`Get-Date -Format "yyyy-MM-dd HH:mm:ss"`). Then ask, and wait until the user says the restart is done.
 
 ## 4. Find the log lines written after the restart
 
 The plugin writes its lines to `agent.log` in the Hermes home. Search that file for the text below with
 your file tool, or with `grep -n "yui: " "<hermes home>/logs/agent.log"` (`Select-String "yui: "` in
-PowerShell). Use only the lines stamped after the time from step 3. The stamp's format and time zone
-were not checked.
+PowerShell). Each line starts with a local-time stamp such as `2026-11-29 19:49:40,339` (measured). Use only the
+lines stamped after the time you noted in step 3: an older `accepting clients` line is from the last
+start.
 
 Check: the file holds `yui: accepting clients on ws://127.0.0.1:<port>/ws`, written after the restart.
 A listening port proves nothing, because another program can hold it. This line is the proof.
@@ -195,8 +197,10 @@ The app connects by itself and retries every few seconds. Then the file also hol
 
 Ask the user to send one message to the character and tell you whether it replied, or check that YUI
 shows connected. Then search `agent.log` again, after the restart. Check: it holds `yui: client ready chat=<id>`
-and one `yui: client tool declared tool=<name> chat=<id>` line for each tool the app declares. A missing
-tool line means the app's release does not match this plugin's (see the symptom table).
+and a `yui: client tool declared tool=yui_run chat=<id>` line. The gateway logs each tool once per
+start. This shows that the app's tools reached the plugin; that the model uses them shows in the
+character's replies. No `yui_run` line means the app's release does not match this plugin's (see the
+symptom table).
 
 ## Hand back to the user
 
