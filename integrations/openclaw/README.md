@@ -18,14 +18,14 @@ Chat and `generate_express` cues, with the three settings the setup skill applie
 
 ## What does not work
 
-- **The Codex runtime.** A model on OpenClaw's Codex runtime (a ChatGPT or Codex subscription) does not receive the app's tools. The character replies but never changes expression. Measured once, with `gpt-6-luna`. The Claude CLI backend was not measured.
-- **Agent-started turns.** OpenClaw's cron webhook posts a body that YUI's `POST /signals` does not accept unchanged, so an agent cannot start a turn over this transport without a translation step.
+- **The Codex runtime.** A model on OpenClaw's Codex runtime (a ChatGPT or Codex subscription) does not receive the app's tools. The character replies but never changes expression. Measured once, with `gpt-6-luna`. The Claude CLI backend was not run; whether it hands the app's tools to the model is unverified.
+- **Agent-started speech.** Two routes exist. The cron webhook was measured: OpenClaw's cron webhook posts a body that YUI's `POST /signals` does not accept unchanged, so it needs a translation step. Or the agent posts the signal itself from its shell, as the `yui-wake-character` skill teaches.
 - Features that need the push protocol: backend-started turns, Ask cards, backend commands, delegations, push `reasoning` frames, and the desire system. OpenClaw has no channel that speaks the push frames.
 
 ## Security and cost
 
 - The gateway token grants operator access to the agent, including its shell and computer tools. Keep the gateway on loopback.
-- Each turn sends OpenClaw's system prompt and the tool list. With the three settings and a minimal tool profile, a plain reply was one model call of about 8,000 input tokens. With Tool Search at its default, a turn took 3 to 5 model calls and 24,000 to 41,000 input tokens. A normal install with its own tools was not measured.
+- Each turn sends OpenClaw's system prompt and the tool list. A plain reply took one model call of about 7,300 input tokens (Gemma-4-26B-A4B-FP8 on a LAN router, minimal tool profile). With Tool Search at its default, a turn took 3 to 5 model calls and 24,000 to 41,000 input tokens. A normal install with its own tools was not measured.
 
 ## Pointers
 
