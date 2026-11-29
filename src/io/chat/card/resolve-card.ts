@@ -1,3 +1,4 @@
+/** The preset's card and its effective name; null on push or with the switch off. */
 import type { Card, Locale, PersonaConfig } from "../../../config/validators/persona/types";
 import type { EndpointsConfig } from "../../../contract";
 import type { AgentSettings } from "../../../settings/backend/agent-settings";

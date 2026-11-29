@@ -1,3 +1,4 @@
+/** Sign that turns a downward head pitch into a normalized bone's local rotation.x. */
 import type { VRM } from "@pixiv/three-vrm";
 
 /**

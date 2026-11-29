@@ -1,3 +1,4 @@
+/** Express-tool and error helpers both streaming loops use. */
 import type { ControlEnvelope, EmotionId, ExpressArgs } from "../../../contract";
 
 export function isExpressTool(name: unknown): boolean {

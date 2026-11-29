@@ -1,3 +1,4 @@
+/** What the two read: this preset's relations as stored now, a target's name, and the rated targets' order. */
 import type { RelationBand } from "../../../../contract/types";
 import type { PresetEntry } from "../../../../settings/preset/active-preset";
 import type { Relations } from "../../../../settings/relations/relations-store";

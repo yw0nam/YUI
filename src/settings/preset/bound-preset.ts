@@ -1,3 +1,4 @@
+/** The page queries that bind a window to one preset (`?preset=`), name the preset a settings window edits (`?edit=`), and the page it opens on (`?page=`). */
 import { isSettingsPage, type SettingsPage } from "../panels/settings-pages";
 
 /** The page query binds a pet window to a preset whose membership the registry validates. */

@@ -1,3 +1,4 @@
+/** The shared combobox and listbox behaviour of a field: roles, one open owner, and the arrow and enter keys. */
 interface Option {
   id: string;
   el: HTMLElement;

@@ -1,3 +1,4 @@
+/** Keeps the details sheet inside the window: lift, then cap and scroll. */
 const MARGIN = 8;
 const LIFT = "--yui-sigdetails-lift";
 

@@ -1,3 +1,4 @@
+/** The store probe a row's value passes before it is written. */
 import type { SettingsStores } from "../settings-stores";
 import { setIn } from "./paths";
 import type { SettingRow } from "./rows";

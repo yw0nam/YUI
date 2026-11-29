@@ -1,3 +1,4 @@
+/** Drag-hold duration and gesture cues. */
 import { isObject } from "../shared";
 import { cue, rejectUnknownKeys, type SectionContext } from "./helpers";
 import type { GestureCuesConfig } from "./types";

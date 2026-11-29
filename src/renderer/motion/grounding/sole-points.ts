@@ -1,3 +1,4 @@
+/** Sole points per foot and toes bone, extracted from the skinned meshes in the rest pose. */
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 import * as THREE from "three";
 

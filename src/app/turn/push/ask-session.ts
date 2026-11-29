@@ -1,3 +1,4 @@
+/** The push socket's Asks fed into the window's Ask queue and their Answers sent back. */
 import type { AskAnswer } from "../../../io/chat/push/push-frames";
 import type { PushSocket } from "../../../io/chat/push/push-socket";
 import type { AskOwner, AskQueue } from "../ask-queue";

@@ -1,3 +1,4 @@
+/** The reply card's resize handle: drag to set a height within the window's room. */
 import { subscribe, t } from "../i18n";
 
 export function createReplyResize({ card, onResize }: { card: HTMLElement; onResize: () => void }) {

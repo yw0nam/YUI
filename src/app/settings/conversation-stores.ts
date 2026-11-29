@@ -1,3 +1,4 @@
+/** Constructs the shared io/chat conversation stores each window owns and disposes. */
 import {
   createChatHistoryStore,
   localStorageChatHistoryStorage,

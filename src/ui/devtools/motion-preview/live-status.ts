@@ -1,3 +1,4 @@
+/** Per-frame status text, fps, and elapsed time; reports each clip change. */
 import type { EmotionId, MotionRegistry } from "../../../contract";
 import { variantName } from "./variants";
 

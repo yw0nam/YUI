@@ -1,3 +1,4 @@
+/** Faller start, the fall switch, and landing events. */
 import type { FallConfig, GestureCuesConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";

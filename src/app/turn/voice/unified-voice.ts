@@ -1,3 +1,4 @@
+/** Main's speech while the unified chat window shows, and the user speaking answered like a stop. */
 import { createLogger } from "../../../logger";
 
 const log = createLogger("unified-voice");

@@ -1,3 +1,4 @@
+/** Climber start, enable latch, and teardown. */
 import type {
   ClimbConfig,
   DescendConfig,

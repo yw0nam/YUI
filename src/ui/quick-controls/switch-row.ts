@@ -1,3 +1,4 @@
+/** Switch-row element contract, the row table filling it, and each row's store follower. */
 import type { createAgentNotifySettings } from "../../settings/backend/agent-notify-settings";
 import type { ScreenKnobSettingsStore } from "../../settings/capture/screen-settings";
 import type { MessageWindowSettingsStore } from "../../settings/panels/message-window-settings";

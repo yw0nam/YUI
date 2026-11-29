@@ -1,3 +1,4 @@
+/** Developer Tools window. */
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import "../styles.css";
 import "../ui/quick-controls/quick-controls.css";

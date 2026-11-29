@@ -1,3 +1,4 @@
+//! Sweeps stale screenshot folders, then serves the MCP server on stdio.
 mod boot;
 mod image_encode;
 mod locate;

@@ -1,3 +1,4 @@
+/** The emotion_text table load, the derived vocabulary, and its change announcements. */
 import { loadEmotionTextTable } from "../../../config/emotion-text";
 import type { AppConfig, ConfigSection } from "../../../config/load";
 import { ttsProviderOf } from "../../../config/tts-provider";

@@ -1,3 +1,4 @@
+/** Answers a screen query from the live monitors and a screenshot. */
 import {
   physicalToLogicalScreenPoint,
   type ScreenPoint,

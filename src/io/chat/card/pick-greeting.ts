@@ -1,3 +1,4 @@
+/** One of the card's greetings at random. */
 import type { Card } from "../../../config/validators/persona/types";
 
 /** One of the card's non-empty greetings at random, as raw text; null when it has none. */

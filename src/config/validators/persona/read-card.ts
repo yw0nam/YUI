@@ -1,3 +1,4 @@
+/** The V1, V2, and V3 card reader with its issues. */
 import { isObject } from "../shared";
 import { CARD_FIELD_MAX_LEN, CARD_TEXT_FIELDS, type Card, EMPTY_CARD } from "./types";
 

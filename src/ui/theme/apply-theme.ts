@@ -1,3 +1,4 @@
+/** Resolves system through OS appearance and follows the store and the OS. */
 import type { createThemeSettings } from "../../settings/appearance/theme-settings";
 
 type ThemeStore = Pick<ReturnType<typeof createThemeSettings>, "get" | "subscribe">;

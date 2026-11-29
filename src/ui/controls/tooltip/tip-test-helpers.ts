@@ -1,3 +1,4 @@
+/** The tooltip's test helpers: the shown tip's text, a hover, and a keyboard focus. */
 import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 

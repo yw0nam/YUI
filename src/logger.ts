@@ -1,3 +1,4 @@
+/** Namespaced frontend logger with a runtime level. */
 import { isTauri } from "./tauri-env";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";

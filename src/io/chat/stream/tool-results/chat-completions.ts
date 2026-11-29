@@ -1,3 +1,4 @@
+/** Chat Completions tool messages, an image following in the next user message. */
 import { type ClientToolResult, toolResultText } from "../../tools/client-tools";
 import type { CCMessage } from "../chat-completions";
 

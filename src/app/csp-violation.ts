@@ -1,3 +1,4 @@
+/** Logs every Content-Security-Policy violation the window reports. */
 import { createLogger } from "../logger";
 
 const log = createLogger("csp-violation");

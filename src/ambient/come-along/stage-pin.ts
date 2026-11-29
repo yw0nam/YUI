@@ -1,3 +1,4 @@
+/** The stage peek pin: arms an edge entry past the window's right edge and lets go when the clip stops or at its play_ms. */
 import type { EdgeEntry } from "../../config/validators/avatar/types";
 import type { MotionKind } from "../../contract";
 import type { Renderer } from "../../renderer";

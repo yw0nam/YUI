@@ -1,3 +1,4 @@
+//! The terminal_* commands: snapshot, open, close, input, resize, attach, the Allow answer, take back, and the tool terminals.
 use super::pty::{self, Store};
 use super::screen;
 use super::store::{AccessKind, TerminalOwner, TerminalSnapshot};

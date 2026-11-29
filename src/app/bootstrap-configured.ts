@@ -1,3 +1,4 @@
+/** Pet window's config-derived bootstrap: runs the turn core and the pet-only wirings in order and drains their teardowns. */
 import type { Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import type { ThreadReactionDeps } from "../ambient/threads-reaction/thread-reaction";

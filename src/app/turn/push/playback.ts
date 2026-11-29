@@ -1,3 +1,4 @@
+/** Reports a failed turn's end to the push socket as a playback frame. */
 import type { PreviousTurnSlot } from "../../../dispatcher/backend/previous-turn";
 import type { PushSocket } from "../../../io/chat/push/push-socket";
 

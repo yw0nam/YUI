@@ -1,3 +1,4 @@
+/** Mirrors the voice toggle to the pet window and the pet window's voice state back; main only. */
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import type { VoiceInputState } from "../../io/voice/stt-vad";
 import type { VoiceInputStatus } from "../../ui/chips/voice-input-status";

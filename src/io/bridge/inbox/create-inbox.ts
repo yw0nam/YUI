@@ -1,3 +1,4 @@
+/** Generic Tauri event-channel subscription seam. */
 import type { Options } from "@tauri-apps/api/event";
 import { createLogger } from "../../../logger";
 import { isTauri } from "../../../tauri-env";

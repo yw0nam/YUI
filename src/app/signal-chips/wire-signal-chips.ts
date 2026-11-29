@@ -1,3 +1,4 @@
+/** The signal chips on every transport, sharing the delegation chip's fold store. */
 import type { SignalGroup } from "../../contract";
 import type { SignalRecord } from "../../io/chat/conversation/signal-history-store";
 import {

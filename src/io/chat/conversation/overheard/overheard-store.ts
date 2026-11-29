@@ -1,3 +1,4 @@
+/** Per other preset, the cursor up to which this window has heard its transcript. */
 import {
   createPersistedStore,
   isPlainObject,

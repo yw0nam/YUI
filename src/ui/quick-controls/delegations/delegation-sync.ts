@@ -1,3 +1,4 @@
+/** Minute refresh timer that follows the running delegated items. */
 import type { DelegationItem } from "../../../io/chat/push/push-frames";
 import { DELEGATION_REFRESH_MS } from "../../chips/delegation-rows";
 

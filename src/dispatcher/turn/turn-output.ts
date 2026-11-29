@@ -1,3 +1,4 @@
+/** Speech lifecycle port between the backend caller and the voice pipeline. */
 import type { ExpressArgs, ToolStatus, UtteranceIdentity } from "../../contract";
 
 /**

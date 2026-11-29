@@ -1,3 +1,4 @@
+/** Bound pet window opener: creates pet-<id> and lists the windows that exist. */
 import type { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { BackgroundThrottlingPolicy } from "@tauri-apps/api/window";
 import { createLogger } from "../../../logger";
