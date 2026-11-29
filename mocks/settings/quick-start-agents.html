@@ -93,7 +93,8 @@ body {
 /* ── Proposed: none of these classes exist in src/ yet. ── */
 /* The copyable block: a command or a prompt on the field fill, a Copy pill on its head. The one new element. */
 .yui-copy { flex-basis: 100%; min-width: 0; border-radius: var(--yui-radius-control); background: var(--yui-field); box-shadow: inset 0 0 0 1px var(--yui-edge); }
-.yui-copy__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 0 16px; }
+.yui-copy__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 0 16px; }
+.yui-copy__actions { display: flex; gap: 8px; margin-left: auto; }
 .yui-copy__kind { font-size: var(--yui-fs-caption); font-weight: 600; color: var(--yui-text-mute); }
 .yui-copy__btn { display: inline-flex; align-items: center; gap: 4px; }
 .yui-copy__btn svg { width: 0.8rem; height: 0.8rem; }
@@ -123,7 +124,7 @@ body {
   <header style="display:grid;gap:8px">
     <span class="mock-mute">mocks/settings · #2173</span>
     <h1>Quick start connects OpenClaw, Hermes Agent and Voicebox</h1>
-    <p class="mock-lede">The storyboard of #2173 played frame by frame. Settings window frames are drawn at the 1160 × 680 default content size (stage 400 + panel 760) or the 880 × 640 minimum; the character window at 400 × 600. Every failure frame is its own frame. Deep links: <code>#j1-f3</code>, <code>#j1-fail-b</code>; add <code>&amp;variant=b</code> (or <code>ab</code>), <code>&amp;theme=hearth</code>, <code>&amp;size=min</code>.</p>
+    <p class="mock-lede">The storyboard of #2173 played frame by frame. Settings window frames are drawn at the 1160 × 680 default content size (stage 400 + panel 760) or the 880 × 640 minimum; the character window at 400 × 600. Every failure frame is its own frame. Deep links: <code>#j1-f3</code>, <code>#j1-fail-b</code>; add <code>&amp;theme=hearth</code>, <code>&amp;size=min</code>.</p>
   </header>
 
   <section class="mock-controls" aria-label="Storyboard player">
@@ -138,7 +139,6 @@ body {
     </div>
     <span class="lbl">Show</span>
     <div class="mock-line">
-      <div class="mock-seg" id="segVariant" role="group" aria-label="OpenClaw step 1 form"><button type="button" data-v="a">A · Prompt</button><button type="button" data-v="b">B · Terminal</button><button type="button" data-v="ab">A and B</button></div>
       <div class="mock-seg" id="segTheme" role="group" aria-label="Theme"><button type="button" data-v="dawn">Dawn</button><button type="button" data-v="hearth">Hearth</button></div>
       <div class="mock-seg" id="segSize" role="group" aria-label="Settings window size"><button type="button" data-v="default">1160 × 680</button><button type="button" data-v="min">880 × 640</button></div>
     </div>
@@ -162,7 +162,7 @@ body {
       <div class="inner"><div class="mock-tablewrap"><table>
         <thead><tr><th>Section</th><th>Entry</th><th>Type</th><th>Server URL</th><th>Model</th><th>Key</th></tr></thead>
         <tbody>
-          <tr><td>Chat</td><td>OpenClaw (new)</td><td>Responses</td><td><code>http://127.0.0.1:18789/v1</code></td><td><code>openclaw/default</code></td><td>left as is: the gateway token goes in Chat API key</td></tr>
+          <tr><td>Chat</td><td>OpenClaw (new)</td><td>Responses</td><td><code>http://127.0.0.1:18789/v1</code></td><td><code>openclaw/main</code></td><td>left as is: the gateway token goes in Chat API key</td></tr>
           <tr><td>Chat</td><td>Hermes Agent (today)</td><td>Push</td><td>left as is</td><td>left as is</td><td>left as is</td></tr>
           <tr><td>TTS</td><td>Voicebox (new)</td><td>OpenAI-compatible</td><td><code>http://127.0.0.1:17493</code></td><td>the engine name, placeholder <code>qwen3-tts</code>, to be set with the model in journey 4</td><td>none needed</td></tr>
         </tbody></table></div></div>
@@ -274,21 +274,29 @@ body {
     copy: ["start.copy", "Copy"], copied: ["start.copied", "Copied"],
     kindPrompt: ["start.block_prompt", "Prompt"], kindTerminal: ["start.block_terminal", "Terminal"], kindChat: ["start.block_chat", "Chat command"],
     ocSetupTitle: ["start.oc_setup_title", "Let YUI talk to your gateway"],
-    ocSetupNote: ["start.oc_setup_note", "Two settings change on the OpenClaw side. YUI changes nothing there itself."],
+    ocSetupNote: ["start.oc_setup_note", "Run these commands on the gateway computer."],
     ocRespLabel: ["start.oc_responses_label", "The Responses endpoint is switched on"],
-    ocRespSub: ["start.oc_responses_sub", "YUI talks to the gateway through it. It applies at the next request, with no restart."],
+    ocRespSub: ["start.oc_responses_sub", "YUI talks to the gateway through it."],
+    ocSearchLabel: ["start.oc_search_label", "Keep YUI's tools in the agent's tool list"],
+    ocSearchSub: ["start.oc_search_sub", "Tool Search keeps the other tools deferred."],
+    ocRestart: ["start.oc_no_restart", "None of these needs a gateway restart."],
+    terminalTitle: ["terminal.title", "Terminal"],
+    terminalCount: ["terminal.count_one", "1 terminal"],
+    terminalNew: ["terminal.new", "New terminal"],
+    terminalYou: ["terminal.owner_user", "You"],
+    terminalRunning: ["terminal.state_running", "Running"],
+    terminalClose: ["terminal.close", "Close"],
+    ocTerminal: ["start.oc_open_terminal", "Open in YUI's Terminal"],
+    ocModelFail: ["start.oc_model_fail", "The gateway could not reach its model. Check its logs."],
+    ocAgentFail: ["start.oc_agent_fail", "The gateway has no agent with this name. List its agents, then check the name."],
     ocCodeLabel: ["start.oc_codemode_label", "Code Mode is switched off for this agent"],
     ocCodeSub: ["start.oc_codemode_sub", "With it on, her expressions never reach YUI."],
-    ocPromptLabel: ["start.oc_prompt_label", "Paste this into your OpenClaw agent"],
-    ocPromptSub: ["start.oc_prompt_sub", "It asks you to approve each change. Come back when it says both are set."],
-    ocCmdLabel: ["start.oc_cmd_label", "Run these in a terminal"],
-    ocCmdSub: ["start.oc_cmd_sub", "Replace <agentId> with your agent's id."],
     ocTokenTitle: ["start.oc_token_title", "Paste the gateway token"],
     ocGateway: ["start.oc_gateway_label", "Gateway"],
     ocRemote: ["start.oc_remote", "My gateway is on another computer"],
     ocAddress: ["start.oc_address_label", "Gateway address"],
     ocAgent: ["start.oc_agent_label", "Agent"],
-    ocAgentSub: ["start.oc_agent_sub", "Leave empty for the default agent."],
+    ocAgentSub: ["start.oc_agent_sub", "This also sets the agent in step 1 and the model name."],
     ocPrint: ["start.oc_print_label", "Print the token"],
     ocPrintSub: ["start.oc_print_sub", "Run this in a terminal on the gateway's computer."],
     ocPaste: ["start.oc_paste_label", "Paste the token"],
@@ -301,8 +309,9 @@ body {
     tryAgain: ["start.try_again", "Try again"],
     ocConnSub: ["start.oc_conn_sub", "{agent} at {host}"],
     change: ["start.change", "Change"],
-    ocNoExpr: ["start.oc_noexpr_label", "Her face never changes?"],
-    ocNoExprSub: ["start.oc_noexpr_sub", "Code Mode may be on for this agent. Run this, then send her a message."],
+    ocNoExpr: ["start.oc_noexpr_label", "Her expression never changes or replies take much longer?"],
+    ocCodexRuntime: ["start.oc_codex_runtime", "An agent on OpenClaw’s Codex runtime does not receive YUI’s tools, so she speaks without expressions there."],
+    ocNoExprSub: ["start.oc_noexpr_sub", "Run these commands, then send her a message."],
     hmTitle: ["start.hm_prompt_title", "Paste this into Hermes"],
     hmNote: ["start.hm_prompt_note", "Your Hermes agent installs the yui plugin and turns it on. YUI changes nothing there itself."],
     hmPlugLabel: ["start.hm_plugin_label", "The yui plugin is installed"],
@@ -340,6 +349,8 @@ body {
     vbVoiceSub: ["start.vb_voice_sub", "Pick a Voicebox voice, or add one from a clip of 2 to 30 seconds."],
     vbSays: ["start.vb_clip_text_label", "What the clip says"],
     vbSaysSub: ["start.vb_clip_text_sub", "Voicebox wrote this down. Fix any word it got wrong."],
+    vbSample: ["start.vb_sample_text", "Good morning. Let’s spend today together."],
+    vbEnglish: ["start.vb_english", "English"],
     vbLang: ["start.vb_clip_language", "Language"],
     vbAdd: ["start.vb_add_voice", "Add voice"],
     vbClipLen: ["start.vb_clip_length", "This clip is {s} s long. Pick one from 2 to 30 seconds."],
@@ -353,20 +364,11 @@ body {
   const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
   // ── The prompts and commands, in full. ──
-  const OC_PROMPT = `I want the YUI desktop app to talk to you through this gateway. Please make two changes to your OpenClaw configuration. Ask me to approve each one.
-
-1. Turn on the gateway's Responses endpoint, the same as:
-   openclaw config set gateway.http.endpoints.responses.enabled true
-2. Turn Code Mode off for yourself only (this agent), so the tools YUI declares reach you with their arguments. The same as:
-   openclaw config set agents.entries.<your agent id>.tools.codeMode false
-
-Both apply at the next request, so do not restart the gateway. Do not show me the gateway token. When both are set, read each value back to me.`;
-  const OC_CMDS = `openclaw config set gateway.http.endpoints.responses.enabled true
-openclaw config set agents.entries.<agentId>.tools.codeMode false`;
   const OC_TOKEN = "openclaw gateway auth-token --show";
   const OC_RUN = "openclaw gateway run";
   const OC_RESP = "openclaw config set gateway.http.endpoints.responses.enabled true";
-  const OC_CODE = "openclaw config set agents.entries.<agentId>.tools.codeMode false";
+  const OC_SEARCH = "openclaw config set tools.toolSearch.mode directory";
+  const ocCode = () => `openclaw config set agents.entries.${S.agent || "main"}.tools.codeMode false`;
   const HM_PROMPT = `Please install the YUI platform plugin so the YUI desktop app can talk to you. The install skill is here; read it and follow it with the values below:
 ${RAW_SKILL}
 
@@ -393,7 +395,7 @@ display:
 Keep anything else already in those blocks. Do not restart the gateway; I will send /restart myself. When you are done, tell me what you changed.`;
 
   // ── Builders: the real components' markup. ──
-  const copyBlock = (kind, text, copied = false) => `<div class="yui-copy"><div class="yui-copy__head"><span class="yui-copy__kind">${s(kind)}</span><button class="yui-pill yui-copy__btn${copied ? " is-copied" : ""}" type="button">${copied ? DONE + s("copied") : s("copy")}</button></div><pre class="yui-copy__text">${esc(text).replace(/&lt;(agentId|your agent id)&gt;/g, '<b class="yui-copy__slot">&lt;$1&gt;</b>')}</pre></div>`;
+  const copyBlock = (kind, text, copied = false) => `<div class="yui-copy"><div class="yui-copy__head"><span class="yui-copy__kind">${s(kind)}</span><span class="yui-copy__actions"><button class="yui-pill yui-copy__btn${copied ? " is-copied" : ""}" type="button">${copied ? DONE + s("copied") : s("copy")}</button>${kind === "kindTerminal" ? `<button class="yui-pill" type="button" data-go="j1-f3t">${s("ocTerminal")}</button>` : ""}</span></div><pre class="yui-copy__text">${esc(text).replace(/&lt;(agentId|your agent id)&gt;/g, '<b class="yui-copy__slot">&lt;$1&gt;</b>')}</pre></div>`;
   const row = (label, sub, right = "", cls = "") => `<div class="yui-row ${cls}"><div class="yui-row__main"><span class="yui-row__label">${label}</span>${sub ? `<span class="yui-row__sub">${sub}</span>` : ""}</div>${right}</div>`;
   const blockRow = (label, sub, block) => `<div class="yui-row"><div class="yui-row__main" style="flex-basis:100%">${label ? `<span class="yui-row__label">${label}</span>` : ""}${sub ? `<span class="yui-row__sub">${sub}</span>` : ""}</div>${block}</div>`;
   const sec = (title, inner, { note = "", hint = "", cls = "" } = {}) => `<div class="yui-sec ${cls}"><div class="yui-sec__head"><h2 class="yui-sec__title">${title}</h2>${hint ? `<span class="yui-endpoints__hint">${hint}</span>` : ""}</div>${note ? `<p class="yui-sec__note">${note}</p>` : ""}${inner}</div>`;
@@ -419,21 +421,23 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
 
   // The chooser of frame 2 (journeys 1 to 3).
   function chooser(picked = "", found = true) {
+    if (picked) return `<div class="yui-group">${row(picked === "oc" ? "OpenClaw" : picked === "hm" ? "Hermes Agent" : s("runNone"), picked === "oc" && found ? s("found") : "", linkBtn(s("change"), `data-go="${picked === "oc" ? "j1-f2" : picked === "hm" ? "j2-f2" : "j3-f2"}"`))}</div>`;
     const choice = (id, name, sub, f) => `<div role="radio" class="yui-spk" aria-checked="${picked === id}" tabindex="${picked === id || (!picked && id === "oc") ? 0 : -1}" data-go="${id === "oc" ? "j1-f3" : id === "hm" ? "j2-f3" : "j3-f3"}"><span class="yui-spk__tick" aria-hidden="true"></span><span class="yui-spk__body"><span class="yui-spk__name">${name}</span><span class="yui-row__sub">${sub}</span></span>${f ? `<span class="yui-chat-status is-ready yui-start__found"><span class="yui-chat-status__dot" aria-hidden="true"></span><span class="yui-chat-status__text">${s("found")}</span></span>` : ""}</div>`;
     return sec(s("runTitle"), `<div class="yui-group yui-start__run"><div class="yui-spks" role="radiogroup" aria-label="${s("runTitle")}">
       ${choice("oc", "OpenClaw", s("runOcSub"), found)}${choice("hm", "Hermes Agent", s("runHmSub"), false)}${choice("none", s("runNone"), E.freeNote, false)}</div></div>`, { note: s("runNote") });
   }
 
-  // OpenClaw step 1, in variant A or B.
-  function ocStep1(v) {
-    const facts = row(s("ocRespLabel"), s("ocRespSub")) + row(s("ocCodeLabel"), s("ocCodeSub"));
-    const how = v === "b" ? blockRow(s("ocCmdLabel"), esc(s("ocCmdSub")), copyBlock("kindTerminal", OC_CMDS)) : blockRow(s("ocPromptLabel"), s("ocPromptSub"), copyBlock("kindPrompt", OC_PROMPT));
-    return sec(s("ocSetupTitle"), `<div class="yui-group">${facts}${how}</div>`, { note: s("ocSetupNote"), hint: s("stepOf", { n: 1, total: 2 }), cls: "mock-step1" });
+  // OpenClaw step 1: each change has its own command.
+  function ocStep1() {
+    const commands = blockRow(s("ocRespLabel"), s("ocRespSub"), copyBlock("kindTerminal", OC_RESP))
+      + blockRow(s("ocSearchLabel"), s("ocSearchSub"), copyBlock("kindTerminal", OC_SEARCH))
+      + blockRow(s("ocCodeLabel"), s("ocCodeSub"), copyBlock("kindTerminal", ocCode()));
+    return sec(s("ocSetupTitle"), `<div class="yui-group">${commands}${row(s("ocRestart"), "")}</div>`, { note: s("ocSetupNote"), hint: s("stepOf", { n: 1, total: 2 }), cls: "mock-step1" });
   }
   // OpenClaw step 2: address, agent, the token command, the paste row.
   function ocStep2(o = {}) {
     const gw = o.remote ? inputRow(s("ocAddress"), "", OC_URL, "", false, "yui-start__field") : row(s("ocGateway"), OC_URL, linkBtn(s("ocRemote")));
-    return sec(s("ocTokenTitle"), `<div class="yui-group">${gw}${inputRow(s("ocAgent"), s("ocAgentSub"), "", "default", false, "yui-start__field")}${blockRow(s("ocPrint"), s("ocPrintSub"), copyBlock("kindTerminal", OC_TOKEN, o.copied))}${pasteRow({ label: s("ocPaste"), ph: s("ocPastePh"), checking: s("ocChecking"), busy: o.busy, filled: o.busy || !!o.err, focus: o.focus, errHTML: o.err || "" })}</div>`, { hint: s("stepOf", { n: 2, total: 2 }), cls: "mock-step2" });
+    return sec(s("ocTokenTitle"), `<div class="yui-group">${gw}${inputRow(s("ocAgent"), s("ocAgentSub"), S.agent, "", !!o.agentFocus, "yui-start__field mock-agent")}${blockRow(s("ocPrint"), s("ocPrintSub"), copyBlock("kindTerminal", OC_TOKEN, o.copied))}${pasteRow({ label: s("ocPaste"), ph: s("ocPastePh"), checking: s("ocChecking"), busy: o.busy, filled: o.busy || !!o.err, focus: o.focus, errHTML: o.err || "" })}</div>`, { hint: s("stepOf", { n: 2, total: 2 }), cls: "mock-step2" });
   }
   function hmStep1() {
     return sec(s("hmTitle"), `<div class="yui-group">${row(s("hmPlugLabel"), s("hmPlugSub"))}${row(s("hmPortLabel", { host: HM_HOST }), s("hmPortSub"))}${blockRow(s("hmSendLabel"), s("hmSendSub"), copyBlock("kindPrompt", HM_PROMPT))}</div>`, { note: s("hmNote"), hint: s("stepOf", { n: 1, total: 2 }), cls: "mock-step1" });
@@ -465,7 +469,7 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
     let voices = "";
     if (st.model === "ready") {
       const list = [["Natsume", st.picked === "Natsume"], ["Calm narrator", st.picked === "Calm narrator"], ...(st.added ? [["Mio", st.picked === "Mio"]] : [])];
-      const clip = st.clip ? `<div class="yui-row mock-clip"><div class="yui-row__main"><span class="yui-row__label">mio-sample.wav</span><span class="yui-row__sub">${st.clip === "short" ? "1.4 s" : "8.4 s"}</span></div>${st.clip === "short" ? err(s("vbClipLen", { s: "1.4" })) : ""}</div>${st.clip === "short" ? "" : `<div class="yui-stack"><span class="yui-row__label">${s("vbSays")}</span><span class="yui-row__sub">${s("vbSaysSub")}</span><textarea class="yui-textarea yui-textarea--short" rows="2" spellcheck="false">おはよう。今日もいっしょにがんばろうね。少し休憩したら、また声をかけて。</textarea></div><div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${s("vbLang")}</span></div>${select("Japanese", "yui-chat-type")}</div><div class="yui-row yui-row--action yui-start__voice-act"><button class="yui-pill yui-pill--ok" type="button">${s("vbAdd")}</button></div>`}` : "";
+      const clip = st.clip ? `<div class="yui-row mock-clip"><div class="yui-row__main"><span class="yui-row__label">mio-sample.wav</span><span class="yui-row__sub">${st.clip === "short" ? "1.4 s" : "8.4 s"}</span></div>${st.clip === "short" ? err(s("vbClipLen", { s: "1.4" })) : ""}</div>${st.clip === "short" ? "" : `<div class="yui-stack"><span class="yui-row__label">${s("vbSays")}</span><span class="yui-row__sub">${s("vbSaysSub")}</span><textarea class="yui-textarea yui-textarea--short" rows="2" spellcheck="false">${s("vbSample")}</textarea></div><div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${s("vbLang")}</span></div>${select(s("vbEnglish"), "yui-chat-type")}</div><div class="yui-row yui-row--action yui-start__voice-act"><button class="yui-pill yui-pill--ok" type="button">${s("vbAdd")}</button></div>`}` : "";
       voices = row(s("vbVoice"), s("vbVoiceSub")) + `<div class="yui-spks" role="radiogroup" aria-label="${s("vbVoice")}">${list.map(([n, c]) => spk(n, c, `<button class="yui-spk__preview" type="button" aria-label="Preview ${n}">${PLAY}</button>`)).join("")}</div>`
         + `<div class="yui-spk-foot"><button class="yui-spk yui-spk--add is-ready" type="button"><span class="yui-spk__tick" aria-hidden="true"></span><span class="yui-spk__body"><span class="yui-spk__name">${E.addFile}</span></span></button></div>` + clip
         + (st.clip && st.clip !== "short" ? "" : `<div class="yui-row yui-row--action yui-start__voice-act"><button class="yui-pill yui-pill--ok yui-start__voice-turn" type="button"${st.picked ? "" : " disabled"}>${E.voiceOn}</button></div>`);
@@ -477,14 +481,14 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
 
   // The connected state of an agent path: the done line, the connection row, the voice step, Help.
   function ocConnected(o = {}) {
-    return `<div class="yui-start__key-stack">${done()}<div class="yui-group">${row("OpenClaw", s("ocConnSub", { agent: "openclaw/default", host: OC_HOST }), linkBtn(s("change")))}</div>${disclosure(s("ocNoExpr"), `<div class="yui-group">${blockRow("", s("ocNoExprSub"), copyBlock("kindTerminal", OC_CODE))}</div>`, o.noexpr)}</div><div class="yui-start__connected">${voiceStep(o.voice || { running: true, model: "none" })}${help}</div>`;
+    return `<div class="yui-start__key-stack">${done()}<div class="yui-group">${row("OpenClaw", s("ocConnSub", { agent: `openclaw/${S.agent || "main"}`, host: OC_HOST }), linkBtn(s("change"), 'data-go="j1-f2"'))}</div>${disclosure(s("ocNoExpr"), `<div class="yui-group">${blockRow("", s("ocNoExprSub"), copyBlock("kindTerminal", OC_SEARCH) + copyBlock("kindTerminal", ocCode()))}${row(s("ocCodexRuntime"), "")}</div>`, o.noexpr)}</div><div class="yui-start__connected">${voiceStep(o.voice || { running: true, model: "none" })}${help}</div>`;
   }
   function hmConnected(o = {}) {
-    return `<div class="yui-start__key-stack">${done()}<div class="yui-group">${row("Hermes Agent", "", linkBtn(s("change")))}${status(E.connectedId(HM_CHAT), "is-ready")}</div></div><div class="yui-start__connected">${voiceStep(o.voice || { running: true, model: "none" })}${help}</div>`;
+    return `<div class="yui-start__key-stack">${done()}<div class="yui-group">${row("Hermes Agent", "", linkBtn(s("change"), 'data-go="j2-f2"'))}${status(E.connectedId(HM_CHAT), "is-ready")}</div></div><div class="yui-start__connected">${voiceStep(o.voice || { running: true, model: "none" })}${help}</div>`;
   }
   // Today's Gemini setup and connected state (journey 3), unchanged.
   const geminiSetup = `<div class="yui-tab-stack yui-start__setup">${sec(E.freeTitle, `<div class="yui-group">${row(E.sendLabel, E.sendSub)}${row(E.limitLabel, E.limitSub)}</div>`, { note: E.freeNote, cls: "mock-step1" })}${sec(E.keyTitle, `<div class="yui-group yui-start__keys">${row(E.makeLabel, E.makeSub, link(E.makeLink))}${pasteRow({ label: E.pasteLabel, ph: E.pastePh })}</div>`)}</div>`;
-  const geminiConnected = `<div class="yui-start__key-stack">${done()}<div class="yui-group yui-start__keys">${row(E.keyLabel, E.keySub, linkBtn(E.changeKey))}</div></div><div class="yui-start__connected">${voiceStep({ running: false })}${help}</div>`;
+  const geminiConnected = `<div class="yui-start__key-stack">${done()}<div class="yui-group yui-start__keys">${row(E.keyLabel, E.keySub, linkBtn(E.changeKey) + linkBtn(s("change"), 'data-go="j3-f2"'))}</div></div><div class="yui-start__connected">${voiceStep({ running: false })}${help}</div>`;
 
   // Detailed settings (journey 5): the chat section or the TTS section, with an open Provider popup.
   function detailChat(picked, open) {
@@ -495,7 +499,7 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
       <div class="yui-row"><div class="yui-row__main"><label class="yui-input-row__label">${E.typeLabel}</label></div>${select(E.responsesOpt, "yui-chat-type")}<p class="yui-chat-type__desc">${E.respDesc}</p></div>
       <div class="yui-row" style="position:relative"><div class="yui-row__main"><label class="yui-input-row__label">${E.providerLabel}</label></div>${select(oc ? "OpenClaw" : E.custom)}${pop}</div>
       ${inputRow(E.chatUrl, E.fieldSub, oc ? OC_URL : "")}
-      ${inputRow(E.chatModel, E.fieldSub, oc ? "openclaw/default" : "")}
+      ${inputRow(E.chatModel, E.fieldSub, oc ? "openclaw/main" : "")}
       <div class="yui-row yui-input-row yui-chatkey"><div class="yui-row__main"><label class="yui-input-row__label">${E.chatKey}</label><span class="yui-input-row__sub">${E.chatKeySub}</span></div><div class="yui-input-wrap yui-chatkey__wrap"${oc ? ' style="border-color:var(--yui-accent);box-shadow:0 0 0 1px var(--yui-accent-soft)"' : ""}><input class="yui-ep-input yui-chatkey__input" type="password" placeholder="${oc ? s("ocPastePh") : ""}"><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-label="Show key">${EYE}</button></div></div>
       <div class="yui-row yui-row--action"><button class="yui-link-btn yui-svc-reset" type="button">${E.resetChat}</button></div></div></section></div>`;
   }
@@ -540,12 +544,18 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
     .mock-pet .mock-sil { --mock-sil: oklch(0.45 0.02 60 / 0.35); }
     body { margin: 0; }`;
 
-  function settingsDoc(frame, theme, size, variant) {
+  function settingsDoc(frame, theme, size) {
     const g = size === "min" ? { w: 880, h: 640 } : { w: 1160, h: 680 };
     const slot = slotSize(g.w, g.h);
-    const b = frame.build(variant);
+    const b = frame.build();
     const region = `<div class="mock-region" style="width:${slot.width}px;height:${slot.height}px;--mock-cap-h:${Math.round(slot.height * 0.34)}px">${SIL}${b.bubble ? `<div class="yui-ui">${bubble(b.bubble)}</div>` : ""}</div>`;
     return { g, html: `${docHead(SETTINGS_CSS, theme)}<body><div id="app" style="height:${g.h}px"><div class="yui-settings-stage" style="position:relative;--yui-stage-slot-w:${slot.width}px;--yui-stage-slot-h:${slot.height}px">${region}<div class="yui-settings-stage__foot"><span class="yui-settings-stage__name">Yui</span><span class="yui-settings-stage__meta">${b.meta || "Responses · In main"}</span></div></div><div class="yui-settings-panel">${panelHTML(b.view || "quick", b.body, b.meta || "Responses · In main")}</div></div></body></html>`, scroll: b.scroll };
+  }
+  function terminalDoc(theme) {
+    const sheets = ["../../src/styles.css", "../../src/ui/threads/window/threads-window.css", "../../src/ui/threads/window/threads-view.css", "../../src/ui/threads/window/thread-list.css", "../../src/ui/threads/window/thread-pane.css", "../../src/ui/threads/window/thread-meta.css", "../../src/ui/terminal/terminal-list.css", "../../src/ui/terminal/terminal-meta.css", "../../src/ui/terminal/terminal-pane.css", "../../src/ui/terminal/terminal-screens.css", "../../src/ui/terminal/terminal-view.css"];
+    const owner = `<span class="yui-threads-source"><span class="yui-threads-source__mark" aria-hidden="true"><span class="yui-terminal-glyph"><svg class="yui-threads-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3"/><path d="M12.5 15H17"/></svg></span></span>${s("terminalYou")}</span>`;
+    const state = `<span class="yui-threads-state">${s("terminalRunning")}</span>`;
+    return `${docHead(sheets, theme)}<body><div style="height:680px;display:flex;flex-direction:column;background:var(--yui-threads-base)"><header style="padding:16px 28px;background:var(--yui-threads-head);border-bottom:1px solid var(--yui-edge)">Threads　 <strong>${s("terminalTitle")}</strong>　<span style="color:var(--yui-text-mute)">${s("terminalCount")}</span></header><div class="yui-threads__panes" style="display:grid;grid-template-columns:300px 1fr;flex:1;min-height:0"><div class="yui-threads-list"><div class="yui-terminal-list__top"><button class="yui-terminal-list__new yui-threads-button">＋ ${s("terminalNew")}</button></div><div class="yui-threads-list__rows"><button class="yui-threads-row" aria-current="true"><span class="yui-threads-row__meta">${owner}${state}</span><span class="yui-terminal-title"><strong>~</strong><span class="yui-terminal-id">t1</span></span></button></div></div><article class="yui-threads-pane yui-terminal-pane"><div class="yui-terminal-pane__head"><header class="yui-threads-pane__head"><div class="yui-threads-pane__line">${owner}${state}</div><div class="yui-terminal-pane__title"><span class="yui-terminal-title"><h2 tabindex="-1">~</h2><span class="yui-terminal-id">t1</span></span><button class="yui-terminal-pane__close yui-threads-button">${s("terminalClose")}</button></div></header></div><div class="yui-terminal-screens"><div class="yui-terminal-screen" style="font-family:var(--yui-font-mono);font-size:13px;overflow-wrap:anywhere">$ ${esc(S.command)}<span style="background:var(--yui-text);color:var(--yui-threads-base)"> </span></div></div></article></div></div></body></html>`;
   }
   function petDoc(frame, theme) {
     const b = frame.build();
@@ -575,34 +585,38 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
   add(1, "j1-f1", "1", petF1);
   add(1, "j1-f2", "2", chooserF2(1, "OpenClaw"));
   add(1, "j1-f3", "3", {
-    win: "settings", title: "Step 1 · Let YUI talk to your gateway", variants: true,
-    sees: "Step 1 names the two changes on the OpenClaw side, the Responses endpoint switched on and Code Mode switched off for the agent, then how to make them. A: one prompt to paste into the agent. B: two commands to paste into a terminal. Both forms use the one copyable block, with Copy and its Copied state.",
-    does: "Copies the prompt and sends it to the agent, approving each change it asks for (A), or copies the commands and runs them (B).",
-    next: "Scrolls to step 2 (frame 4). YUI cannot see step 1 finish without the token, so step 2 is already on the page.",
-    owner: () => `<b>For the A/B pick (caption only, not UI):</b><ul><li>A: an OpenClaw agent changes its own gateway configuration through a tool that asks the human for approval under the default policy, so the user approves two changes in the agent's chat.</li><li>A: a token printed by the agent stays in that chat's transcript, so step 2 keeps the terminal command for the token in both forms, and the prompt tells the agent not to show it. A still needs a terminal once, in step 2.</li><li>B: the Code Mode command needs the agent's id, which the facts do not give for the default agent (<code>openclaw/default</code> is a model string), so B shows <code>&lt;agentId&gt;</code> for the user to replace. In A the agent fills in its own id.</li></ul>`,
-    build: (v) => ({ body: BODY_F2("oc") + ocStep1(v) + ocStep2(), scroll: ".mock-step1" }),
+    win: "settings", title: "Step 1 · Let YUI talk to your gateway",
+    sees: "Three changes, each with its command and Copy and Open in YUI's Terminal. None needs a gateway restart.",
+    does: "Runs the three commands.", next: "Step 2 (frame 4).",
+    build: () => ({ body: BODY_F2("oc") + ocStep1() + ocStep2(), scroll: ".mock-step1" }),
+  });
+  add(1, "j1-f3t", "3t", {
+    win: "terminal", title: "Open in YUI's Terminal",
+    sees: "The Threads window on Terminal, with one terminal and the first command typed at its prompt. The 880 × 680 default panel size comes from src/settings/threads/threads-window-settings.ts. With 16 terminals open, the command row says to close one; Copy stays.",
+    does: "YUI types the command and never presses Enter. The user reads it, presses Enter, then returns to settings.", next: "Step 2 (frame 4).", build: () => ({})
   });
   add(1, "j1-f4", "4", {
     win: "settings", title: "Step 2 · Paste the gateway token", densest: true,
-    sees: `Step 2: the gateway address filled in (<code>${OC_URL}</code>) with "${s("ocRemote")}" to edit it; the agent field, empty for the default agent; the command that prints the token, <code>${OC_TOKEN}</code>, already copied; and the paste field with <b>${E.connect}</b>, focused.`,
+    sees: `Step 2: the gateway address filled in (<code>${OC_URL}</code>) with "${s("ocRemote")}" to edit it; the agent field set to main; changing it updates the step 1 command and the openclaw/&lt;agent id&gt; model; the command that prints the token, <code>${OC_TOKEN}</code>, already copied; and the paste field with <b>${E.connect}</b>, focused.`,
     does: `Runs the command, pastes the token, chooses <b>${E.connect}</b>.`, next: "Frame 5: Checking…",
-    build: () => ({ body: BODY_F2("oc") + ocStep1("a") + ocStep2({ copied: true, focus: true }), scroll: ".mock-step2" }),
+    owner: () => "When My gateway is on another computer is opened, Open in YUI’s Terminal is hidden on every command; Copy stays.",
+    build: () => ({ body: BODY_F2("oc") + ocStep1() + ocStep2({ copied: true, focus: true }), scroll: ".mock-step2" }),
   });
   add(1, "j1-f5a", "5a", {
     win: "settings", title: "Checking the gateway",
-    sees: `The field and <b>${E.connect}</b> lock over "${s("ocChecking")}" with its pulsing dot, the paste row's checking line. YUI reads <code>/v1/models</code> with the token and checks that the Responses endpoint answers.`,
+    sees: `The chooser is hidden while the field and <b>${E.connect}</b> lock over "${s("ocChecking")}" with its pulsing dot, the paste row's checking line. YUI reads <code>/v1/models</code> with the token and checks that the Responses endpoint answers.`,
     does: "Waits.", next: "Frame 5b on success; failure frames a, b or c otherwise.",
-    build: () => ({ body: BODY_F2("oc") + ocStep1("a") + ocStep2({ busy: true }), scroll: ".mock-step2" }),
+    build: () => ({ body: ocStep1() + ocStep2({ busy: true }), scroll: ".mock-step2" }),
   });
   add(1, "j1-f5b", "5b", {
     win: "settings", title: "Connected · she greets",
-    sees: `The chooser and the steps give way to the connected state: "${E.done}" (today's done line), a row naming the connection (openclaw/default at ${OC_HOST}) with <b>${s("change")}</b>, the folded "${s("ocNoExpr")}" note, then the voice step and Help. On the stage she performs her card's greeting verbatim ("${GREETING}", the default card's first_mes). Proactive speech stays on.`,
+    sees: `The connected state replaces the chooser; Change returns to the choices: "${E.done}" (today's done line), a row naming the connection (openclaw/main at ${OC_HOST}) with <b>${s("change")}</b>, the folded "${s("ocNoExpr")}" note, then the voice step and Help. On the stage she performs her card's greeting verbatim ("${GREETING}", the default card's first_mes). Proactive speech stays on.`,
     does: "Reads; can talk to her now.", next: "Frame 6, the voice step.",
     build: () => ({ body: ocConnected(), ...greet }),
   });
   add(1, "j1-f6", "6", {
     win: "settings", title: "Give her a voice (optional)",
-    sees: "The voice step under the connected state, shared by every path; journey 4 plays it frame by frame. Here Voicebox is running and its model is not downloaded yet.",
+    sees: "The voice step under the connected state, with Change on the connection row and no chooser, shared by every path; journey 4 plays it frame by frame. Here Voicebox is running and its model is not downloaded yet.",
     does: `Sets a voice (journey 4) or chooses <b>${E.voiceLater}</b>.`, next: "End of journey 1.",
     build: () => ({ body: ocConnected(), scroll: ".yui-start__voice" }),
   });
@@ -610,25 +624,37 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
     win: "settings", title: "Failure a · nothing answers at the address", fail: true,
     sees: `The paste row's error line names the address and gives the command that starts the gateway (<code>${OC_RUN}</code>, from the setup skill) with <b>${s("tryAgain")}</b>.`,
     does: `Starts the gateway, chooses <b>${s("tryAgain")}</b>.`, next: "Frame 5a.",
-    build: () => ({ body: BODY_F2("oc") + ocStep1("a") + ocStep2({ err: err(s("ocUnreach", { host: OC_HOST }), linkBtn(s("tryAgain")) + copyBlock("kindTerminal", OC_RUN)) }), scroll: ".mock-step2" }),
+    build: () => ({ body: BODY_F2("oc") + ocStep1() + ocStep2({ err: err(s("ocUnreach", { host: OC_HOST }), linkBtn(s("tryAgain")) + copyBlock("kindTerminal", OC_RUN)) }), scroll: ".mock-step2" }),
   });
   add(1, "j1-fail-b", "fail b", {
     win: "settings", title: "Failure b · the gateway refuses the token", fail: true,
     sees: "The line says the gateway did not accept the token and repeats the command that prints it.",
     does: `Prints the token again, pastes it, chooses <b>${E.connect}</b>.`, next: "Frame 5a.",
-    build: () => ({ body: BODY_F2("oc") + ocStep1("a") + ocStep2({ err: err(s("ocRefused"), copyBlock("kindTerminal", OC_TOKEN)) }), scroll: ".mock-step2" }),
+    build: () => ({ body: BODY_F2("oc") + ocStep1() + ocStep2({ err: err(s("ocRefused"), copyBlock("kindTerminal", OC_TOKEN)) }), scroll: ".mock-step2" }),
   });
   add(1, "j1-fail-c", "fail c", {
     win: "settings", title: "Failure c · the Responses endpoint is off", fail: true,
-    sees: `The line says the endpoint is off and sends the user back to step 1 with <b>${s("ocBack")}</b>, which scrolls to it. The endpoint's own command follows in both forms: it is the one change missing, and it applies at the next request.`,
-    does: `Runs the command (or step 1's prompt again), chooses <b>${E.connect}</b>.`, next: "Frame 5a.",
-    build: () => ({ body: BODY_F2("oc") + ocStep1("a") + ocStep2({ err: err(s("ocNoResp"), linkBtn(s("ocBack")) + copyBlock("kindTerminal", OC_RESP)) }), scroll: ".mock-step2" }),
+    sees: `The line says the endpoint is off and sends the user back to step 1 with <b>${s("ocBack")}</b>, which scrolls to it. The endpoint's command follows: it is the one change missing, and it applies at the next request.`,
+    does: `Runs the command, chooses <b>${E.connect}</b>.`, next: "Frame 5a.",
+    build: () => ({ body: BODY_F2("oc") + ocStep1() + ocStep2({ err: err(s("ocNoResp"), linkBtn(s("ocBack")) + copyBlock("kindTerminal", OC_RESP)) }), scroll: ".mock-step2" }),
   });
   add(1, "j1-fail-d", "fail d", {
-    win: "settings", title: "Failure d · she replies but never changes expression", fail: true,
-    sees: `Out of the flow: YUI cannot tell that cues are missing, so the connected state always carries the folded note "${s("ocNoExpr")}" (the panel's Disclosure). Open, it names Code Mode and gives its command.`,
-    does: "Opens the note, runs the command, sends her a message.", next: "She replies with expressions.",
+    win: "settings", title: "Failure d · expressions or slow replies", fail: true,
+    sees: `Below the connected row, whose Change returns to the chooser, the folded note names both symptoms. Open, it gives the Tool Search and Code Mode commands with both actions, followed by the Codex runtime limitation.`,
+    does: "Opens the note and runs the commands.", next: "Sends her a message.",
     build: () => ({ body: ocConnected({ noexpr: true }) }),
+  });
+  add(1, "j1-fail-e", "fail e", {
+    win: "settings", title: "Failure e · model unreachable", fail: true,
+    sees: "The gateway could not reach its model. The reply fails about 88 seconds after it was sent, as measured.",
+    does: "Checks the gateway logs.", next: "Tries again after fixing the model connection.",
+    build: () => ({ body: BODY_F2("oc") + ocStep1() + ocStep2({ err: err(s("ocModelFail"), copyBlock("kindTerminal", "openclaw logs --follow")) }), scroll: ".mock-step2" }),
+  });
+  add(1, "j1-fail-f", "fail f", {
+    win: "settings", title: "Failure f · unknown agent", fail: true,
+    sees: "The gateway has no agent of that name. The agent field is focused and the line offers the command to list agents.",
+    does: "Lists the agents and corrects the name.", next: "Tries connecting again.",
+    build: () => ({ body: BODY_F2("oc") + ocStep1() + ocStep2({ agentFocus: true, err: err(s("ocAgentFail"), copyBlock("kindTerminal", "openclaw agents list")) }), scroll: ".mock-step2" }),
   });
 
   // Journey 2.
@@ -649,7 +675,7 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
   });
   add(2, "j2-f5", "5", {
     win: "settings", title: "Connected · yui-1a2b3c4d",
-    sees: `The done line, then a Hermes Agent row whose status line reads "${E.connectedId(HM_CHAT)}" (svc.chat_status_connected), then the voice step and Help. She performs her greeting. Proactive speech stays on.`,
+    sees: `The done line, then a Hermes Agent row whose status line reads "${E.connectedId(HM_CHAT)}" (svc.chat_status_connected), then the voice step and Help. Change returns to the chooser. She performs her greeting. Proactive speech stays on.`,
     does: "Reads.", next: "The voice step (journey 4).",
     build: () => ({ body: hmConnected(), meta: "Push · In main", ...greet }),
   });
@@ -677,13 +703,13 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
   });
   add(3, "j3-f4", "4", {
     win: "settings", title: "Connected, as today",
-    sees: "Today's connected state: the done line, the Key row with Change key, the voice step (now the Voicebox one, journey 4), Help. She greets.",
+    sees: "Today's connected state: the done line, the Key row with Change key and Change (back to the chooser), the voice step (now the Voicebox one, journey 4), Help. She greets.",
     does: "Reads.", next: "The voice step.",
     build: () => ({ body: geminiConnected, ...greet }),
   });
 
   // Journey 4.
-  const vfr = (id, label, def) => add(4, id, label, { win: "settings", build: () => ({ body: ocConnected({ voice: def.voice }), scroll: def.voice.clip ? ".mock-clip" : ".yui-start__voice", ...(def.bubble ? { bubble: def.bubble } : {}) }), ...def });
+  const vfr = (id, label, def) => add(4, id, label, { win: "settings", build: () => ({ body: ocConnected({ voice: def.voice }), scroll: def.voice.clip ? ".mock-clip" : ".yui-start__voice", ...(def.bubble ? { bubble: def.bubble } : {}) }), ...def, sees: def.sees + " The connected row’s Change returns to the chooser." });
   vfr("j4-f1a", "1a", { title: "Voicebox not found", voice: { running: false },
     sees: `"${s("vTitle")}" names Voicebox as a free app that runs on this computer. Nothing answers at <code>127.0.0.1:17493/health</code>, so the status line reads "${s("vbOff")}" with <b>${s("vbCheck")}</b>, and the row carries <b>${s("vbGet")}</b> (opens its site).`,
     does: `Installs or starts Voicebox, chooses <b>${s("vbCheck")}</b>.`, next: "Frame 1b." });
@@ -702,9 +728,8 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
     sees: `The clip's row (file, length), then "${s("vbSays")}" with the text Voicebox wrote down (<code>POST /transcribe</code>) in an editable field, the clip's language, and <b>${s("vbAdd")}</b>, which makes the profile (<code>POST /profiles</code>, then <code>POST /profiles/{id}/samples</code> with the clip and its text).`,
     does: `Corrects the text, chooses <b>${s("vbAdd")}</b>.`, next: `The new voice joins the list, checked; then ${E.voiceOn} (frame 4).` });
   vfr("j4-f4", "4", { title: "Voice is on", voice: { running: true, model: "ready", picked: "Mio", on: true }, bubble: GREETING,
-    sees: `After <b>${E.voiceOn}</b> the step shows "${s("vbIsOn", { name: "Mio" })}" on the done line's look, and she says a line in that voice on the stage.`,
-    does: "Listens.", next: "End.",
-    owner: () => `<b>Open:</b> the client writes no words, so the line she says has to come from somewhere other than the client. The mock plays her card's greeting again; the issue does not say which line.` });
+    sees: `After <b>${E.voiceOn}</b> the step shows "${s("vbIsOn", { name: "Mio" })}" on the done line's look, and she replays the card's greeting in that voice on the stage; the client writes no new line.`,
+    does: "Listens.", next: "End." });
   add(4, "j4-fail-a", "fail a", { win: "pet", title: "Failure a · Voicebox stops answering later", fail: true,
     sees: `A later reply the voice server did not answer shows today's bubble action, "Voice server not connected · Reconnect" (voice.unreachable_action), named for Voicebox: "${s("vbGone")}". The reply's text still shows.`,
     does: "Opens the Voicebox app, chooses the action.", next: "Voicebox answers; the next reply speaks.",
@@ -723,7 +748,7 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
     does: "Picks OpenClaw.", next: "Frame 2.",
     build: () => ({ view: "detail", body: detailChat("", true) }) });
   dfr("j5-f2", "2", { title: "OpenClaw fills in its fields", densest: true,
-    sees: `Type Responses, Chat server URL <code>${OC_URL}</code>, Chat model <code>openclaw/default</code>; the key field takes the gateway token and is focused. The table under the player lists what each entry fills in.`,
+    sees: `Type Responses, Chat server URL <code>${OC_URL}</code>, Chat model <code>openclaw/main</code>; the key field takes the gateway token and is focused. The table under the player lists what each entry fills in.`,
     does: "Pastes the token.", next: "The chat line reads the model list.",
     build: () => ({ view: "detail", body: detailChat("openclaw", false) }) });
   dfr("j5-f3", "3", { title: "TTS Provider list gains Voicebox",
@@ -738,7 +763,7 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
 
   // ── Player state. ──
   const JOURNEYS = [[1, "1 OpenClaw"], [2, "2 Hermes Agent"], [3, "3 Nothing yet"], [4, "4 Voice with Voicebox"], [5, "5 Detailed settings"]];
-  const S = { id: "j1-f1", variant: "a", theme: "dawn", size: "default" };
+  const S = { id: "j1-f1", theme: "dawn", size: "default", agent: "main", command: OC_RESP };
   const $ = (id) => document.getElementById(id);
   const byId = (id) => FR.find((f) => f.id === id) || FR.find((f) => f.id === id + "a");
 
@@ -746,14 +771,14 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
     const [id, ...rest] = location.hash.replace(/^#/, "").split("&");
     const f = byId(id);
     if (f) S.id = f.id;
-    for (const kv of rest) { const [k, v] = kv.split("="); if (k in S && v) S[k] = v; }
+    for (const kv of rest) { const [k, v] = kv.split("="); if ((k === "theme" || k === "size") && v) S[k] = v; }
   }
   function writeHash() {
-    const extra = [S.variant !== "a" ? `variant=${S.variant}` : "", S.theme !== "dawn" ? `theme=${S.theme}` : "", S.size !== "default" ? `size=${S.size}` : ""].filter(Boolean);
+    const extra = [S.theme !== "dawn" ? `theme=${S.theme}` : "", S.size !== "default" ? `size=${S.size}` : ""].filter(Boolean);
     history.replaceState(null, "", `#${[S.id, ...extra].join("&")}`);
   }
 
-  function windowEl(frame, variant, label) {
+  function windowEl(frame, label) {
     const slotEl = document.createElement("div");
     slotEl.className = "mock-slot";
     if (label) slotEl.innerHTML = `<span class="mock-slot__lbl">${label}</span>`;
@@ -767,8 +792,13 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
       scaler.innerHTML = `<div class="mock-pet"></div>`;
       scaler.firstChild.append(iframe);
       iframe.srcdoc = petDoc(frame, S.theme);
+    } else if (frame.win === "terminal") {
+      w = 882; h = 710;
+      scaler.innerHTML = `<div class="mock-win"><div class="mock-tbar"><i></i><i></i><i></i><span>Threads</span><small>880 × 680</small></div></div>`;
+      scaler.firstChild.append(iframe);
+      iframe.srcdoc = terminalDoc(S.theme);
     } else {
-      const d = settingsDoc(frame, S.theme, S.size, variant);
+      const d = settingsDoc(frame, S.theme, S.size);
       w = d.g.w + 2; h = d.g.h + 30; scroll = d.scroll;
       scaler.innerHTML = `<div class="mock-win"><div class="mock-tbar"><i></i><i></i><i></i><span>YUI Settings</span><small>${d.g.w} × ${d.g.h}</small></div></div>`;
       scaler.firstChild.append(iframe);
@@ -796,7 +826,16 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
       }
     };
     apply();
+    if (S.id === "j1-fail-f") doc.querySelector(".mock-agent input")?.focus({ preventScroll: true });
     if (doc.fonts) doc.fonts.ready.then(apply);
+    doc.addEventListener("input", (e) => {
+      if (!e.target.closest(".mock-agent")) return;
+      S.agent = e.target.value;
+      const agent = S.agent || "main";
+      doc.querySelectorAll(".yui-copy__text").forEach((el) => {
+        if (el.textContent.startsWith("openclaw config set agents.entries.")) el.textContent = `openclaw config set agents.entries.${agent}.tools.codeMode false`;
+      });
+    });
     doc.addEventListener("click", (e) => {
       const btn = e.target.closest(".yui-copy__btn");
       if (btn) {
@@ -806,6 +845,8 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
         setTimeout(() => { btn.classList.remove("is-copied"); btn.textContent = s("copy"); }, 1600);
         return;
       }
+      const terminal = e.target.closest('[data-go="j1-f3t"]');
+      if (terminal) S.command = terminal.closest(".yui-copy").querySelector(".yui-copy__text").textContent;
       const go = e.target.closest("[data-go]");
       if (go) { S.id = go.dataset.go; render(); return; }
       if (e.target.closest(".yui-bubble__speech-action button") && S.id.endsWith("-f1")) { S.id = S.id.replace("-f1", "-f2"); render(); }
@@ -822,21 +863,18 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
     $("chips").innerHTML = list.map((x) => `<button type="button" class="mock-chip${x.fail ? " is-fail" : ""}" data-id="${x.id}" aria-current="${x === f}" title="#${x.id}">${x.label}</button>`).join("");
     $("count").textContent = `${i + 1} / ${list.length}`;
     $("btnPrev").disabled = i === 0; $("btnNext").disabled = i === list.length - 1;
-    for (const b of $("segVariant").children) { b.setAttribute("aria-pressed", String(b.dataset.v === S.variant)); b.disabled = !f.variants; }
     for (const b of $("segTheme").children) b.setAttribute("aria-pressed", String(b.dataset.v === S.theme));
     for (const b of $("segSize").children) { b.setAttribute("aria-pressed", String(b.dataset.v === S.size)); b.disabled = f.win === "pet"; }
     $("capTitle").textContent = `Journey ${f.j} · frame ${f.label} · ${f.title}`;
-    $("capMeta").textContent = `#${f.id}${f.variants ? ` · variant ${S.variant.toUpperCase()}` : ""}${f.win === "pet" ? " · character window 400 × 600" : ` · settings window ${S.size === "min" ? "880 × 640" : "1160 × 680"}`}${f.densest ? " · densest frame of this journey" : ""}`;
+    $("capMeta").textContent = `#${f.id}${f.win === "pet" ? " · character window 400 × 600" : f.win === "terminal" ? " · Threads window 880 × 680" : ` · settings window ${S.size === "min" ? "880 × 640" : "1160 × 680"}`}${f.densest ? " · densest frame of this journey" : ""}`;
     $("capSees").innerHTML = f.sees; $("capDoes").innerHTML = f.does; $("capNext").innerHTML = f.next;
     const own = f.owner ? f.owner() : "";
-    $("capOwner").hidden = !(own && (!f.variants || S.variant !== "b"));
+    $("capOwner").hidden = !own;
     $("capOwner").innerHTML = own;
     const canvas = $("canvas");
     fits = [];
     canvas.replaceChildren();
-    canvas.classList.toggle("is-pair", !!f.variants && S.variant === "ab");
-    if (f.variants && S.variant === "ab") canvas.append(windowEl(f, "a", "A · one prompt pasted into the agent"), windowEl(f, "b", "B · commands pasted into a terminal"));
-    else canvas.append(windowEl(f, S.variant, f.variants ? (S.variant === "b" ? "B · commands pasted into a terminal" : "A · one prompt pasted into the agent") : ""));
+    canvas.append(windowEl(f, ""));
     writeHash();
   }
 
@@ -845,7 +883,7 @@ Keep anything else already in those blocks. Do not restart the gateway; I will s
   const step = (d) => { const f = byId(S.id); const list = FR.filter((x) => x.j === f.j); const n = list[list.indexOf(f) + d]; if (n) { S.id = n.id; render(); } };
   $("btnPrev").addEventListener("click", () => step(-1));
   $("btnNext").addEventListener("click", () => step(1));
-  for (const [seg, k] of [["segVariant", "variant"], ["segTheme", "theme"], ["segSize", "size"]]) $(seg).addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) { S[k] = b.dataset.v; render(); } });
+  for (const [seg, k] of [["segTheme", "theme"], ["segSize", "size"]]) $(seg).addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) { S[k] = b.dataset.v; render(); } });
   addEventListener("keydown", (e) => { if (e.target.closest("input, textarea")) return; if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
   addEventListener("hashchange", () => { parseHash(); render(); });
   addEventListener("resize", () => fits.forEach((fn) => fn()));
