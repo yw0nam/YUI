@@ -39,12 +39,13 @@ openclaw config set gateway.http.endpoints.responses.enabled true
 ## 3. Keep the app's tools in the model's tool list
 
 ```bash
-openclaw config set tools.toolSearch '{"mode":"directory"}'
+openclaw config set tools.toolSearch.mode directory
+openclaw config get tools.toolSearch
 ```
 
 By default a client tool is search-only: the model must find it through `tool_search` first. Measured: 3 to 5 model calls for one turn, and once Tool Search's own error text came back as the reply. `directory` keeps the app's tools in the model's list and leaves the agent's own tools deferred. Measured: one model call.
 
-**Check:** the command prints `Change will apply without restarting the gateway`.
+**Check:** the `set` prints `Updated tools.toolSearch.mode. Change will apply without restarting the gateway.`, and the `get` prints `{"mode":"directory"}`.
 
 ## 4. Turn Code Mode off for the agent
 
@@ -71,6 +72,8 @@ A `tools.deny` of `"*"` removes them too. An allowlist that leaves the model no 
 ```bash
 openclaw config get tools
 ```
+
+The output is the `tools` object as JSON. A key that is not set prints `Config path is valid but unset:`.
 
 **Check:** the output has no `allow` list, or its `allow` list names all four tools above (`generate_express`, `rate_relation`, `address_character`, `yui_run`, `body_action`). A `deny` list that names any of them must drop those names. To fix a list, set it again with every name it needed plus the five above, for example:
 
@@ -157,8 +160,6 @@ Tell the user, in these words:
 > The agent side is set up. Now in YUI: right-click the character, choose Settings, and open Connection. Pick OpenClaw as the provider and paste the gateway token. To print the token again, run `openclaw gateway auth-token --show` in a terminal.
 >
 > If your agent is not `main`, also set the chat model to `openclaw/<agentId>` under "Set it by hand".
->
-> If YUI's provider list has no OpenClaw entry, pick Custom. Set Type to Responses, Chat server URL to `http://127.0.0.1:18789/v1`, Chat model to `openclaw/<agentId>`, and Chat API key to the gateway token.
 
 If step 6 found the Codex runtime, add that the character will reply but will not change expression on this agent's model.
 
