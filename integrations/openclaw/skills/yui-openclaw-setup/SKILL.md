@@ -38,7 +38,7 @@ Both HTTP endpoints are off by default. The app uses Responses.
 openclaw config set gateway.http.endpoints.responses.enabled true
 ```
 
-**Check:** the command prints `Change will apply without restarting the gateway.`, or `No change` when it was already on. If it prints `Restart the gateway to apply.`, ask the user to stop the gateway and start it again with `openclaw gateway run`, then continue.
+**Check:** the command prints `Change will apply without restarting the gateway.`, or `No change` when it was already on. A running gateway applies it at the next request (measured). If it prints `Restart the gateway to apply.`, ask the user to stop the gateway and start it again with `openclaw gateway run`, then continue.
 
 Steps 2 to 5 need no restart unless a command prints `Restart the gateway to apply.`.
 
@@ -86,7 +86,7 @@ openclaw config get agents.entries.<agentId>.tools
 
 The output is each `tools` object as JSON. A key that is not set prints `Config path is valid but unset:`.
 
-**Check:** no `allow` or `deny` list in either output removes the five names above. If an `allow` list lacks them, show the user that list with the five names added and set it only when they say yes. Set the same key that holds the list (`tools.allow` below is the global one), and use their own names in place of the placeholder. If a `deny` list names any of the five, show the user and remove those names on their yes.
+**Check:** no `allow` or `deny` list in either output removes the five names above. If an `allow` list lacks them, show the user that list with the five names added and set it only when they say yes. Set the same key that holds the list (`tools.allow` below is the global one), and use their own names in place of the placeholder. If a `deny` list names any of the five, show the user and remove those names on their yes. A `deny` of `"*"` removes them too: show the user.
 
 ```bash
 openclaw config set tools.allow '["<the names the user already allows>", "generate_express", "rate_relation", "address_character", "yui_run", "body_action"]'
@@ -102,13 +102,15 @@ openclaw config get agents.defaults.models
 openclaw config get models.providers.<provider>
 ```
 
-Find the `agentRuntime.id` in this order (documented, `gateway/config-agents/runtime-and-cli-backends.md`): an entry for that exact model in any of the three outputs; else a `"<provider>/*"` entry in the first two, such as `"anthropic/*"`; else the provider's own `agentRuntime`. With no entry, OpenAI models may select `codex` on their own, on an official ChatGPT or Platform Responses route (documented, not measured here).
+Find the `agentRuntime.id` in this order (documented, `gateway/config-agents/runtime-and-cli-backends.md`): an entry for that exact model in the first two outputs, or the entry in the provider's `models` list whose `id` is `<model>`; else a `"<provider>/*"` entry in the first two, such as `"anthropic/*"`; else the provider's own `agentRuntime`. With no entry, OpenAI models may select `codex` on their own, on an official ChatGPT or Platform Responses route (documented, not measured here).
 
 Three outcomes:
 
 - `codex`, or a CLI backend such as `claude-cli`, is named: tell the user now that the app's tools do not reach the model, so the character replies but never changes expression. Measured once on `codex` with `openai/gpt-6-luna`. The Claude CLI backend was read in OpenClaw 2026.11.12's code and not run: its runner never reads the tools a client declares, and OpenClaw's docs say it does not inject tool calls into the CLI protocol (`gateway/cli-backends.md`).
-- `openclaw` is named: the built-in runtime. The app's tools reach the model.
-- Nothing is named: say so to the user. Step 9's final check is the proof.
+- `openclaw` is named: the built-in runtime.
+- Nothing is named: say so to the user. Measured working with a custom OpenAI-compatible provider and no runtime named.
+
+In the last two cases step 9's final check is the proof.
 
 Step 9 fails on the `codex` runtime, so do not claim expression works there.
 
@@ -118,7 +120,7 @@ Step 9 fails on the `codex` runtime, so do not claim expression works there.
 
 The app sends its character card as `instructions`, and OpenClaw adds it to its system prompt beside the workspace files.
 
-A new workspace also holds `BOOTSTRAP.md`, OpenClaw's first-run introduction. The first reply of a fresh agent carried it. Use the `Workspace:` line from step 1. It shortens the home folder to `~`: replace a leading `~` with `$HOME`, because `~` does not expand inside quotes.
+A new workspace also holds `BOOTSTRAP.md`, OpenClaw's first-run introduction. The first reply of a fresh agent carried it. Use the `Workspace:` line from step 1. It shortens the home folder to `~` (or to `$OPENCLAW_HOME` when that is set): replace a leading `~` with `$HOME`, because `~` does not expand inside quotes.
 
 ```bash
 ls "<workspace>/BOOTSTRAP.md"
@@ -149,7 +151,7 @@ The second request has an empty body and no token, so it starts no model turn.
 
 The user runs these in their own terminal. Do not ask for the token.
 
-The user runs `openclaw gateway auth-token --show`, copies the printed token, then runs:
+The user runs `openclaw gateway auth-token --show` and copies the printed token. If it prints `Refusing to print the Gateway token outside an interactive terminal`, they run it in a plain terminal window. Then they run:
 
 ```bash
 read -rs TOKEN
