@@ -6,6 +6,7 @@
 
 import { useEffect, useReducer, useState } from "react";
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
+import type { SocketChange } from "./socket-connection";
 
 // How long the line pulses before it says what to check.
 const SLOW_MS = 60_000;
@@ -13,15 +14,18 @@ const SLOW_MS = 60_000;
 export type WaitLine = "waiting" | "slow" | "refused";
 
 export interface SocketWait {
-  /** Copy prompt wrote the connection on `url`; `fresh` asks for a non-ready state before a ready counts. */
-  start(url: string, fresh: boolean): void;
+  /** Copy prompt wrote the connection on `url`; a changed key asks for a non-ready state before a ready counts. */
+  start(url: string, change: SocketChange): void;
+  /** Another connect replaced the connection: the attempt ends with nothing reported. */
+  cancel(): void;
   /** A wait the page shows that no attempt started: the minute runs. */
   watch(): void;
   /** A state the socket reported. */
   observe(state: PushSocketState): void;
   /** An attempt is waiting: no ready counts as connected until it completes. */
   pending(): boolean;
-  line(state: PushSocketState | undefined): WaitLine;
+  /** The line under the prompt row; null while the socket is ready on `url` with no attempt running. */
+  line(state: PushSocketState | undefined, url: string): WaitLine | null;
   /** Try again and Reconnect: the socket opens now, and the minute starts again. */
   retry(): void;
   dispose(): void;
@@ -35,7 +39,7 @@ export function createSocketWait(deps: {
 }): SocketWait {
   let attempt: {
     url: string;
-    fresh: boolean;
+    change: SocketChange;
     sawNonReady: boolean;
     last: PushSocketState | null;
   } | null = null;
@@ -59,7 +63,7 @@ export function createSocketWait(deps: {
     attempt !== null &&
     state.kind === "ready" &&
     state.base_url === attempt.url &&
-    (!attempt.fresh || attempt.sawNonReady);
+    (attempt.change !== "key" || attempt.sawNonReady);
   function complete(): void {
     attempt = null;
     stopTimer();
@@ -68,11 +72,16 @@ export function createSocketWait(deps: {
   }
 
   return {
-    start(url, fresh): void {
-      attempt = { url, fresh, sawNonReady: false, last: null };
+    start(url, change): void {
+      attempt = { url, change, sawNonReady: false, last: null };
       startTimer();
-      if (!fresh && accepts(deps.getState())) complete();
+      if (change === "none" && accepts(deps.getState())) complete();
       deps.onChange();
+    },
+    cancel(): void {
+      attempt = null;
+      stopTimer();
+      slow = false;
     },
     watch(): void {
       if (attempt === null && timer === null && !slow) startTimer();
@@ -86,9 +95,10 @@ export function createSocketWait(deps: {
       deps.onChange();
     },
     pending: () => attempt !== null,
-    line(state): WaitLine {
-      // Where only the key changed, the state at the write is the old key's.
-      const seen = attempt?.fresh ? attempt.last : state;
+    line(state, url): WaitLine | null {
+      if (!attempt && state?.kind === "ready" && state.base_url === url) return null;
+      // After a write that changed something, the state at the write is the old socket's.
+      const seen = attempt && attempt.change !== "none" ? attempt.last : state;
       if (seen?.kind === "failed" && seen.code === 4401) return "refused";
       return slow ? "slow" : "waiting";
     },

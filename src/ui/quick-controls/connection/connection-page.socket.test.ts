@@ -88,7 +88,7 @@ describe("createConnectionPage — the socket path", () => {
 
   it.each([
     ["push on its address", true, { url: HM_URL, api: "push", key: "k-old" }],
-    ["push on another address", false, { url: OLD_URL, api: "push", key: "k-old" }],
+    ["push set by hand on another address", true, { url: OLD_URL, api: "push", key: "k-old" }],
     ["another protocol on its address", false, { url: HM_URL, api: "responses", key: "k-old" }],
   ])("Copy prompt with %s stored keeps the key: %s", async (_, kept, stored) => {
     const s = build({ ...stored, initial: { kind: "connecting" } });
@@ -137,11 +137,12 @@ describe("createConnectionPage — the socket path", () => {
 
   it("the old socket's reconnecting and then ready on the old address during a new setup completes nothing", async () => {
     const s = build({
-      url: OLD_URL,
-      api: "push",
-      key: "k-old",
-      initial: { kind: "reconnecting", delay_ms: 1000 },
+      url: "https://generativelanguage.googleapis.com/v1beta/openai",
+      key: "AIza-1",
+      initial: ready(OLD_URL),
     });
+    s.click("Connect it");
+    s.pick("Hermes Agent");
     await s.copyPrompt();
 
     s.port.emit({ kind: "reconnecting", delay_ms: 2000 });

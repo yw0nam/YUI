@@ -9,7 +9,7 @@ import { type AgentPreset, agentUrl } from "../../constants";
 import { hostOf } from "../../sections/server-line/host";
 import type { QuickStartDeps } from "../quick-start/quick-start";
 import { AgentError } from "./agent-error";
-import { copyText } from "./copy-text";
+import { useCopyText } from "./copy-text";
 import { PromptRow } from "./prompt-row";
 import { ReplacesLine } from "./replaces-line";
 import { setupPrompt, slowReport } from "./setup-prompt";
@@ -44,20 +44,23 @@ export function SocketPath({
   wait: SocketWait | null;
   pushState: PushSocketState | undefined;
 }) {
-  const url = agentUrl(agent);
+  // A push connection already written keeps its address; the preset's is the one a first write uses.
+  const url = written ? urlInUse : agentUrl(agent);
   const vars = { name: agent.name, host: hostOf(url) };
+  const copy = useCopyText();
   const makePrompt = (): string => {
-    const { key, fresh } = writeSocketConnection(deps, url, urlInUse);
-    wait?.start(url, fresh);
-    return setupPrompt(agent, { version: __APP_VERSION__, key });
+    const { key, change } = writeSocketConnection(deps, url, urlInUse);
+    wait?.start(url, change);
+    return setupPrompt(agent, { version: __APP_VERSION__, key, url });
   };
-  const line = wait?.line(pushState);
+  const line = wait?.line(pushState, url);
+  const copied = copy.shown === null ? null : <p className="yui-start__copy-text">{copy.shown}</p>;
 
   return (
     <>
       <PromptRow agent={agent} makePrompt={makePrompt} />
       {replaces ? <ReplacesLine name={agent.name} /> : null}
-      {!written ? null : wait === null ? (
+      {!written || line === null ? null : wait === null ? (
         <div className="yui-row">
           <p className="yui-start__checking yui-start__wait">
             <span className="yui-start__wait-text">{t("start.agent_opens_later", vars)}</span>
@@ -69,10 +72,11 @@ export function SocketPath({
             {" "}
             <ActionButton
               label={t("start.copy_prompt")}
-              onClick={() => void copyText(makePrompt())}
+              onClick={() => void copy.copy(makePrompt())}
             />
             <ActionButton label={t("svc.chat_status_reconnect")} onClick={wait.retry} />
           </AgentError>
+          {copied}
         </div>
       ) : line === "slow" ? (
         <div className="yui-row">
@@ -85,9 +89,10 @@ export function SocketPath({
             <span className="yui-start__wait-text">{t("start.agent_slow")}</span>
             <ActionButton
               label={t("start.copy_for_agent")}
-              onClick={() => void copyText(slowReport(agent, __APP_VERSION__))}
+              onClick={() => void copy.copy(slowReport(agent, __APP_VERSION__, url))}
             />
           </p>
+          {copied}
         </div>
       ) : (
         <div className="yui-row">

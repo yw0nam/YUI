@@ -8,12 +8,13 @@ import {
   useEffect,
   useLayoutEffect,
   useReducer,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import type { GuideKey } from "../../../../contract";
 import { t } from "../../../i18n";
-import { useSocketWait } from "../agent/socket-wait";
+import { type SocketWait, useSocketWait } from "../agent/socket-wait";
 import { ConnectedState } from "../connected/connected-state";
 import { NextGroup } from "../connected/next-group";
 import { useTokenStatus } from "../connected/token-status";
@@ -68,8 +69,10 @@ export function GuidedSetup({
     deps.pushSocket?.getState(),
   );
 
-  // Every connect lands here once: the done line, and row 1 folds away.
+  const waitRef = useRef<SocketWait | null>(null);
+  // Every connect lands here once: the done line, and row 1 folds away; a socket attempt it replaced ends.
   const connectedNow = useCallback((doneKey: string) => {
+    waitRef.current?.cancel();
     setDone(doneKey);
     setPick("");
     setFreeOpen(false);
@@ -85,6 +88,7 @@ export function GuidedSetup({
     deps.onConnected();
   });
   const wait = useSocketWait(deps.pushSocket, onAgentConnected);
+  waitRef.current = wait;
 
   const { endpointsSettings, chatKeySettings } = deps;
   useEffect(() => {
@@ -173,7 +177,14 @@ export function GuidedSetup({
         pushState={pushState}
         reconnectPush={() => deps.pushSocket?.reconnectNow()}
         tokenStatus={tokenStatus}
-        onChange={openHand}
+        onChange={() => {
+          if (!chat.preset?.agent) {
+            openHand();
+            return;
+          }
+          setPick(chat.preset.id);
+          setChoosing(true);
+        }}
       />
       <NextGroup
         openVoice={deps.openVoice}

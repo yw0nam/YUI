@@ -9,20 +9,20 @@ function newKey(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/**
- * Returns the key the prompt carries, and whether only the key changed on the address in use, so a
- * socket already open there is the old one until it closes.
- */
+/** What a write changed: nothing, the key on the address in use, or the address. */
+export type SocketChange = "none" | "key" | "address";
+
+/** Returns the key the prompt carries, and what the write changed. */
 export function writeSocketConnection(
   deps: Pick<QuickStartDeps, "endpointsSettings" | "chatKeySettings">,
   url: string,
   urlInUse: string,
-): { key: string; fresh: boolean } {
+): { key: string; change: SocketChange } {
   const stored = deps.endpointsSettings.get();
   const storedKey = deps.chatKeySettings.get().apiKey;
   const reuse = stored.chat_api === "push" && stored.chat_base_url === url && storedKey !== "";
   const key = reuse ? storedKey : newKey();
   deps.endpointsSettings.set({ chat_api: "push", chat_base_url: url });
   if (!reuse) deps.chatKeySettings.setApiKey(key);
-  return { key, fresh: !reuse && urlInUse === url };
+  return { key, change: reuse ? "none" : urlInUse === url ? "key" : "address" };
 }

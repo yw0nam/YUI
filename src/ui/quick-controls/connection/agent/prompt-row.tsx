@@ -5,7 +5,7 @@ import { t } from "../../../i18n";
 import type { AgentPreset } from "../../constants";
 import { DONE_GLYPH } from "../../glyphs";
 import { KeyLink } from "../quick-start/key-link";
-import { copyText } from "./copy-text";
+import { useCopyText } from "./copy-text";
 import { skillPageUrl } from "./setup-prompt";
 import "./agent.css";
 
@@ -18,15 +18,7 @@ export function PromptRow({
   makePrompt: () => string;
 }) {
   const [copied, setCopied] = useState(false);
-  // The prompt as text, where the clipboard refused it.
-  const [shown, setShown] = useState<string | null>(null);
-
-  async function copy(): Promise<void> {
-    const prompt = makePrompt();
-    const ok = await copyText(prompt);
-    setCopied(ok);
-    setShown(ok ? null : prompt);
-  }
+  const copy = useCopyText();
 
   return (
     <div className="yui-row yui-start__agent-row yui-start__rise">
@@ -38,7 +30,7 @@ export function PromptRow({
         <button
           className={copied ? "yui-pill is-copied" : "yui-pill"}
           type="button"
-          onClick={() => void copy()}
+          onClick={async () => setCopied(await copy.copy(makePrompt()))}
         >
           {copied ? DONE_GLYPH : null}
           {t(copied ? "start.prompt_copied" : "start.copy_prompt")}
@@ -49,7 +41,7 @@ export function PromptRow({
           className="yui-start__key-link"
         />
       </span>
-      {shown === null ? null : <p className="yui-start__copy-text">{shown}</p>}
+      {copy.shown === null ? null : <p className="yui-start__copy-text">{copy.shown}</p>}
     </div>
   );
 }

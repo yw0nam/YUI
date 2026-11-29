@@ -12,18 +12,27 @@ export const skillFileUrl = (agent: AgentPreset, version: string): string =>
 export const skillPageUrl = (agent: AgentPreset, version: string): string =>
   `https://github.com/${REPO}/blob/v${version}/${agent.agent.skillPath}`;
 
-export function setupPrompt(agent: AgentPreset, o: { version: string; key?: string }): string {
+// A URL's port, its scheme's default where it names none.
+function portOf(url: string): string {
+  const u = new URL(url);
+  return u.port || (u.protocol === "https:" ? "443" : "80");
+}
+
+/** `url` is the address the agent serves on, the preset's where none is given. */
+export function setupPrompt(
+  agent: AgentPreset,
+  o: { version: string; key?: string; url?: string },
+): string {
   const fills: Record<string, string> = {
     skill: skillFileUrl(agent, o.version),
     tag: `v${o.version}`,
-    port: new URL(agentUrl(agent)).port,
+    port: portOf(o.url ?? agentUrl(agent)),
     key: o.key ?? "",
   };
   return agent.agent.prompt.replace(/\{(skill|tag|port|key)\}/g, (_, name: string) => fills[name]!);
 }
 
 /** Copy for your agent: the symptom a socket that never opened is, and where the skill looks it up. */
-export function slowReport(agent: AgentPreset, version: string): string {
-  const port = new URL(agentUrl(agent)).port;
-  return `YUI has not connected to the agent's socket on port ${port} for a minute. Look up this symptom in the setup skill at ${skillFileUrl(agent, version)}.`;
+export function slowReport(agent: AgentPreset, version: string, url: string): string {
+  return `YUI has not connected to the agent's socket on port ${portOf(url)} for a minute. Look up this symptom in the setup skill at ${skillFileUrl(agent, version)}.`;
 }

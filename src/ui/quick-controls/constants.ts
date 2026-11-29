@@ -196,19 +196,6 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
   { id: "groq", name: "Groq", url: "https://api.groq.com/openai/v1" },
   GEMINI_PRESET,
   {
-    id: "hermes",
-    name: "Hermes Agent",
-    chatApi: "push",
-    agent: {
-      setup: "socket",
-      url: "http://127.0.0.1:8646",
-      skillPath: "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md",
-      installUrl: "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
-      prompt:
-        "Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI. Use port {port} and this key: {key}.",
-    },
-  },
-  {
     id: "openclaw",
     name: "OpenClaw",
     url: "http://127.0.0.1:18789/v1",
@@ -221,6 +208,19 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
       tokenCommand: "openclaw gateway auth-token --show",
       prompt:
         "Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI.",
+    },
+  },
+  {
+    id: "hermes",
+    name: "Hermes Agent",
+    chatApi: "push",
+    agent: {
+      setup: "socket",
+      url: "http://127.0.0.1:8646",
+      skillPath: "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md",
+      installUrl: "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
+      prompt:
+        "Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI. Use port {port} and this key: {key}.",
     },
   },
 ];
