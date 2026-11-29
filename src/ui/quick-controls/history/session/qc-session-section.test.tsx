@@ -75,7 +75,13 @@ function fakeDelegations(initial: DelegationItem[] = []) {
 }
 
 /** The socket as the settings window sees it — a mirror the pet window feeds. */
-function fakePushSocket(initial: PushSocketState = { kind: "ready", chat_id: "yui-3f9a2c1d" }) {
+function fakePushSocket(
+  initial: PushSocketState = {
+    kind: "ready",
+    chat_id: "yui-3f9a2c1d",
+    base_url: "http://127.0.0.1:8646",
+  },
+) {
   let state = initial;
   const subs = new Set<(s: PushSocketState) => void>();
   return {
@@ -323,7 +329,11 @@ describe("createQuickControls — session section delegated list", () => {
       expect(rowsEl(qc).hidden).toBe(false);
 
       act(() => {
-        pushSocket.emit({ kind: "ready", chat_id: "yui-3f9a2c1d" });
+        pushSocket.emit({
+          kind: "ready",
+          chat_id: "yui-3f9a2c1d",
+          base_url: "http://127.0.0.1:8646",
+        });
       });
       act(() => {
         delegations.emit([running("d-1", 4 * 60_000)]);

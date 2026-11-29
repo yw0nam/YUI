@@ -134,7 +134,10 @@ it("draws the lost pill while the mirrored socket is not ready", async () => {
 it("draws the running count once the mirrored socket is ready", async () => {
   await boot();
 
-  answer({ kind: "ready", chat_id: "yui-3f9a2c1d" }, [running("d-1"), running("d-2")]);
+  answer({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" }, [
+    running("d-1"),
+    running("d-2"),
+  ]);
 
   await vi.waitFor(() => expect(label()).toBe(t("deleg.chip_running", { n: 2 })));
   expect(chipEl().hidden).toBe(false);
@@ -143,7 +146,7 @@ it("draws the running count once the mirrored socket is ready", async () => {
 it("stays hidden while the socket is ready with nothing running", async () => {
   await boot();
 
-  answer({ kind: "ready", chat_id: "yui-3f9a2c1d" });
+  answer({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" });
 
   await vi.waitFor(() => expect(chipEl().classList.contains("is-lost")).toBe(false));
   expect(chipEl().hidden).toBe(true);
@@ -183,7 +186,7 @@ it("asks the character window for the settings surface when the lost chip is tap
 // The reasoning opens at the top of the bubble; it draws the mirror's text whatever the socket does.
 it("shows the mirrored reasoning, closed, at the top of the bubble", async () => {
   await boot();
-  answer({ kind: "ready", chat_id: "yui-3f9a2c1d" });
+  answer({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" });
   answerReasoning({ text: "checking the logs", live: true });
 
   await vi.waitFor(() => expect(thinkEl().hidden).toBe(false));

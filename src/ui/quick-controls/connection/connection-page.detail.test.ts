@@ -270,7 +270,11 @@ describe("createConnectionPage — Set it by hand", () => {
       const tab = build({
         ...deps,
         getEndpointDefaults: () => defaults,
-        pushSocket: fakeSocket({ kind: "ready", chat_id: "yui-7731" }),
+        pushSocket: fakeSocket({
+          kind: "ready",
+          chat_id: "yui-7731",
+          base_url: "http://127.0.0.1:8646",
+        }),
       });
       tab.entered();
       await tick();
@@ -383,7 +387,11 @@ describe("createConnectionPage — Set it by hand", () => {
       const tab = build({
         ...deps,
         getEndpointDefaults: () => defaults,
-        pushSocket: fakeSocket({ kind: "ready", chat_id: "yui-7731" }),
+        pushSocket: fakeSocket({
+          kind: "ready",
+          chat_id: "yui-7731",
+          base_url: "http://127.0.0.1:8646",
+        }),
       });
       tab.entered();
       await tick();

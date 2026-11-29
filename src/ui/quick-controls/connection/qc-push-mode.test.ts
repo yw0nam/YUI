@@ -225,7 +225,7 @@ describe("createQuickControls — push mode", () => {
 
   it("names the conversation the socket is connected under", () => {
     endpointsSettings.set({ chat_api: "push" });
-    state = { kind: "ready", chat_id: "yui-3f9a2c1d" };
+    state = { kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
 
@@ -328,7 +328,7 @@ describe("createQuickControls — push mode", () => {
 
   it("offers no button once the socket is ready", () => {
     endpointsSettings.set({ chat_api: "push" });
-    state = { kind: "ready", chat_id: "yui-3f9a2c1d" };
+    state = { kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" };
     const qc = buildQc({ pushSocket: pushSocket() });
     qc.open();
 
@@ -344,7 +344,7 @@ describe("createQuickControls — push mode", () => {
     qc.open();
     expect(actionBtn(qc).hidden).toBe(false);
 
-    act(() => emit({ kind: "ready", chat_id: "yui-0a1b2c3d" }));
+    act(() => emit({ kind: "ready", chat_id: "yui-0a1b2c3d", base_url: "http://127.0.0.1:8646" }));
 
     expect(actionBtn(qc).hidden).toBe(true);
 
@@ -360,7 +360,7 @@ describe("createQuickControls — push mode", () => {
     act(() => emit({ kind: "connecting" }));
     expect(statusEl(qc).textContent).toContain(t("svc.chat_status_connecting"));
 
-    act(() => emit({ kind: "ready", chat_id: "yui-0a1b2c3d" }));
+    act(() => emit({ kind: "ready", chat_id: "yui-0a1b2c3d", base_url: "http://127.0.0.1:8646" }));
     expect(statusEl(qc).textContent).toContain(
       t("svc.chat_status_connected", { id: "yui-0a1b2c3d" }),
     );

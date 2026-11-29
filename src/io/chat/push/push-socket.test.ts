@@ -182,7 +182,11 @@ describe("createPushSocket — handshake", () => {
   it("reports ready once the backend answers, and logs ws_open and ws_ready", async () => {
     await connected();
 
-    expect(socket.getState()).toEqual({ kind: "ready", chat_id: "yui-3f9a2c1d" });
+    expect(socket.getState()).toEqual({
+      kind: "ready",
+      chat_id: "yui-3f9a2c1d",
+      base_url: "http://localhost:8646",
+    });
     expect(logger.info).toHaveBeenCalledWith("ws_open", { url: "ws://localhost:8646/ws" });
     expect(logger.info).toHaveBeenCalledWith("ws_ready", { chat_id: "yui-3f9a2c1d" });
   });
@@ -225,6 +229,21 @@ describe("createPushSocket — handshake", () => {
     expect(FakeSocket.last().url).toBe("wss://agent.example:9000/ws");
   });
 
+  it("names in ready the chat address its socket opened on, not one edited since", async () => {
+    socket = build();
+    socket.connect();
+    await vi.advanceTimersByTimeAsync(0);
+    chatBaseUrl = "https://agent.example:9000";
+    FakeSocket.last().accept();
+    FakeSocket.last().push({ type: "ready", chat_id: "yui-3f9a2c1d" });
+
+    expect(socket.getState()).toEqual({
+      kind: "ready",
+      chat_id: "yui-3f9a2c1d",
+      base_url: "http://localhost:8646",
+    });
+  });
+
   it("notifies state subscribers on every transition", async () => {
     const seen: unknown[] = [];
     socket = build();
@@ -234,7 +253,10 @@ describe("createPushSocket — handshake", () => {
     FakeSocket.last().accept();
     FakeSocket.last().push({ type: "ready", chat_id: "yui-3f9a2c1d" });
 
-    expect(seen).toEqual([{ kind: "connecting" }, { kind: "ready", chat_id: "yui-3f9a2c1d" }]);
+    expect(seen).toEqual([
+      { kind: "connecting" },
+      { kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://localhost:8646" },
+    ]);
   });
 
   it("logs ws_state with the state's own fields once per transition", async () => {
@@ -250,7 +272,7 @@ describe("createPushSocket — handshake", () => {
       .map(([, fields]) => fields);
     expect(states).toEqual([
       { kind: "connecting" },
-      { kind: "ready", chat_id: "yui-3f9a2c1d" },
+      { kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://localhost:8646" },
       { kind: "reconnecting", delay_ms: 1_000 },
       { kind: "connecting" },
       { kind: "failed", code: 4401 },
@@ -355,7 +377,11 @@ describe("createPushSocket — reconnect", () => {
     FakeSocket.last().accept();
     FakeSocket.last().push({ type: "ready", chat_id: "yui-3f9a2c1d" });
 
-    expect(socket.getState()).toEqual({ kind: "ready", chat_id: "yui-3f9a2c1d" });
+    expect(socket.getState()).toEqual({
+      kind: "ready",
+      chat_id: "yui-3f9a2c1d",
+      base_url: "http://localhost:8646",
+    });
   });
 
   it("dispose() closes the socket and stops reconnecting", async () => {
@@ -453,7 +479,11 @@ describe("createPushSocket — reconnectNow", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(FakeSocket.instances).toHaveLength(1);
-    expect(socket.getState()).toEqual({ kind: "ready", chat_id: "yui-3f9a2c1d" });
+    expect(socket.getState()).toEqual({
+      kind: "ready",
+      chat_id: "yui-3f9a2c1d",
+      base_url: "http://localhost:8646",
+    });
   });
 
   it("does nothing once disconnected", async () => {
@@ -593,7 +623,11 @@ describe("createPushSocket — disconnect", () => {
     // The close of the socket left behind by the reopen lands only now.
     abandoned.settleClose();
 
-    expect(socket.getState()).toEqual({ kind: "ready", chat_id: "yui-3f9a2c1d" });
+    expect(socket.getState()).toEqual({
+      kind: "ready",
+      chat_id: "yui-3f9a2c1d",
+      base_url: "http://localhost:8646",
+    });
     expect(socket.sendTurn({ turn_id: "7", client_context: "", text: "hi" })).toBe(true);
     expect(fresh.frames().at(-1)).toMatchObject({ type: "turn" });
 
@@ -653,7 +687,11 @@ describe("createPushSocket — disconnect", () => {
 
     FakeSocket.last().accept();
     FakeSocket.last().push({ type: "ready", chat_id: "yui-3f9a2c1d" });
-    expect(socket.getState()).toEqual({ kind: "ready", chat_id: "yui-3f9a2c1d" });
+    expect(socket.getState()).toEqual({
+      kind: "ready",
+      chat_id: "yui-3f9a2c1d",
+      base_url: "http://localhost:8646",
+    });
   });
 
   it("opens with the key the reconnecting window asked for, not the one already in flight", async () => {

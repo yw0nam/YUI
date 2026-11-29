@@ -27,7 +27,11 @@ function build({ open = true, pushMode = true }: { open?: boolean; pushMode?: bo
   const sessionDiagnostics = createSessionDiagnosticsStore();
   const sessionCounts = countSubscriptions(sessionDiagnostics);
 
-  let pushState: PushSocketState = { kind: "ready", chat_id: "chat-1" };
+  let pushState: PushSocketState = {
+    kind: "ready",
+    chat_id: "chat-1",
+    base_url: "http://127.0.0.1:8646",
+  };
   const pushListeners = new Set<(state: PushSocketState) => void>();
   const pushSocket = {
     getState: () => pushState,
