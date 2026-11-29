@@ -821,8 +821,9 @@ YUI/
             express-motion-section.tsx # Express motion categories: the accordion, each group's tri-state master, and the motion switches
             express-motion-section.css # Express motion styles
         connection/                  # The Connection page, rendered with React
-          connection-page.ts         # The page's controller: its view, the entry (the chat fields' only while Set it by hand is open), the focus requests, the commit and the push port the panel uses
+          connection-page.ts         # The page's controller: its view, the entry, the focus requests, the commit and the push port the panel uses
           connection-page-view.tsx   # Quick start, then the Set it by hand disclosure holding the chat fields, open on mount when another server is set
+          hand-entry.ts              # When the chat fields under Set it by hand are entered: on page entry while open, and when it opens on the shown page
           detail/                    # The chat fields under Set it by hand, rendered with React
             detail-settings.tsx      # The chat section and the reasoning-effort row, and the commit, entry and close the page calls
             effort-row.tsx           # The reasoning-effort segment, disabled on push with its reason
