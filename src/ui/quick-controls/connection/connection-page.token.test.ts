@@ -4,6 +4,7 @@
  * connects with a pasted gateway token: the prompt, the token's check, and each failure's next step.
  */
 import { act, fireEvent } from "@testing-library/react";
+import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "../../i18n";
 import { buildConnectionPage, stubClipboard } from "../test-helpers";
@@ -101,6 +102,17 @@ describe("createConnectionPage — the first row and the token path", () => {
     expect(s.text(".yui-start__copy-text")).toEqual([
       expect.stringContaining(`at https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/`),
     ]);
+  });
+
+  it("an accepted token is stored when another page redraws on the address write", async () => {
+    const s = build({ fetch: async () => ACCEPTED() });
+    // What the Persona page's redraw does on an endpoints change: a synchronous flush of the panel.
+    s.endpointsSettings.subscribe(() => flushSync(() => {}));
+    s.pick("OpenClaw");
+
+    await s.connect("tok-1");
+
+    expect(s.chatKeySettings.get().apiKey).toBe("tok-1");
   });
 
   it("an accepted token writes the address, the model, Responses and the token, and connects once", async () => {
