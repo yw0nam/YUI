@@ -100,13 +100,14 @@ body {
 /* Proposed: a shell command the user runs, drawn as a command: the mono line on the field fill with its inset Hairline, and Copy at its end. */
 .yui-start__cmd { flex-basis:100%; display:flex; align-items:center; gap:0.5rem; min-height:2rem; padding:0 0.5rem 0 0.625rem; border-radius:var(--yui-radius-control); background:var(--yui-field); box-shadow:inset 0 0 0 1px var(--yui-edge); }
 .yui-start__cmd code { flex:1; min-width:0; font-family:var(--yui-font-mono); font-size:var(--yui-fs-sub); color:var(--yui-text); overflow-wrap:anywhere; }
-/* Proposed: row 1's choice is the shared segment on its own line under the label, its cells sharing the width, with a Hairline-strong
-   edge and Text-dim words, so three unpicked cells read as options in Dawn and Hearth. Only this row takes the class. */
-.yui-start__choice { margin-top:0.5rem; box-shadow:inset 0 0 0 1px var(--yui-edge-strong); }
+/* Proposed: row 1's choice is the shared segment as the row's control (under the label when the row has no room), with a
+   Hairline-strong edge and Text-dim words, so three unpicked cells read as options in Dawn and Hearth. Only this row takes the class. */
+.yui-start__choice { box-shadow:inset 0 0 0 1px var(--yui-edge-strong); }
+/* Proposed: the two install guides stack at the recommendation row's end. */
+.yui-start__guides { display:flex; flex-direction:column; align-items:flex-end; gap:0.375rem; }
 .yui-start__choice .yui-seg__btn { color:var(--yui-text-dim); }
 .yui-start__choice .yui-seg__btn[aria-checked="true"] { color:var(--yui-text); }
-/* Proposed: the free-key path's one line of what a bare model lacks, under the choice. */
-.yui-stack > .yui-start__choice-note { margin:0.5rem 0 0; }
+
 /* Proposed: a wait that has gone on past its minute holds its dot still. */
 .yui-start__dot.is-still { animation:none; }
 /* Proposed: a status line's action is the panel's link button at the line's end. */
@@ -246,6 +247,8 @@ body {
   const GREETING = "Hi. I'm right here if you need me."; // configs/persona.json, first_mes
   const DEFAULT_VOICE = "Shinobu"; // configs/endpoints.json, tts_default_voices.en
   const GEMINI_KEY_URL = "https://aistudio.google.com/apikey";
+  // The agents' official install guides (checked 2026-11-29: 200, "Install - OpenClaw" and "Install Hermes Agent: Official Guide").
+  const INSTALL_URL = { oc: "https://docs.openclaw.ai/install", hm: "https://hermes-agent.nousresearch.com/docs/getting-started/installation" };
   const FISH_KEY_URL = "https://fish.audio/app/api-keys/";
   const SKILL = {
     oc: "https://github.com/yw0nam/YUI/blob/v0.7.0/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md",
@@ -447,7 +450,12 @@ body {
     waiting: ["start.hermes_waiting", "Waiting for Hermes on 127.0.0.1:8646…", "Connection · under row 2, Hermes Agent"],
     hmNotYet: ["start.hermes_not_yet", "Hermes has not answered on 127.0.0.1:8646 yet.", "Connection · the waiting line, after a minute"],
     tryAgain: ["start.try_again", "Try again", "Connection · the waiting line, after a minute"],
-    noAgentNote: ["start.no_agent_note", "She has no memory or tools until you connect an agent.", "Connection · under row 1's choice, while No agent yet is picked"],
+    installTitle: ["start.install_title", "Install an agent first", "Connection · No agent yet, the recommendation row"],
+    installNote: ["start.install_note", "With an agent she keeps its memory and tools, and speaks first on her own. Once it runs, come back and pick it above.", "Connection · No agent yet, the recommendation row's line"],
+    installOc: ["start.install_openclaw", "OpenClaw guide", "Connection · No agent yet, the link to OpenClaw's install guide"],
+    installHm: ["start.install_hermes", "Hermes Agent guide", "Connection · No agent yet, the link to Hermes Agent's install guide"],
+    freeOpen: ["start.free_open", "Or start now with a free key", "Connection · No agent yet, under the recommendation"],
+    noAgentNote: ["start.no_agent_note", "She has no memory or tools until you connect an agent.", "Connection · No agent yet, the quiet line that takes the free-key link's place when it opens"],
     byHand: ["start.by_hand", "Set it by hand", "Connection and Voice · the disclosure"],
     change: ["start.agent_change", "Change", "Connection and Voice · the connected row"],
     ocFilled: ["start.openclaw_filled", "openclaw/main at 127.0.0.1:18789", "Connection · the OpenClaw row"],
@@ -522,7 +530,7 @@ body {
   // ── Connection: her brain. ──
   /** Row 1: the label over the choice, the shared segment with a visible edge, the two agents first; picking No agent yet adds the line of what a bare model lacks under it. */
   const CHOICES = [["OpenClaw", "oc", "j1-f3"], ["Hermes Agent", "hm", "j2-f3"], ["noneYet", "free", "j4-f1"]];
-  const choice = (picked) => `<div class="yui-stack"><span class="yui-row__label" id="yui-start-which">${s("whichAgent")}</span><div class="yui-seg yui-start__choice" role="radiogroup" aria-labelledby="yui-start-which">${CHOICES.map(([name, id, go], i) => `<button class="yui-seg__btn" type="button" role="radio" aria-checked="${id === picked}" tabindex="${id === picked || (!picked && i === 0) ? 0 : -1}" data-go="${go}">${id === "free" ? s(name) : name}</button>`).join("")}</div>${picked === "free" ? `<span class="yui-row__sub yui-start__choice-note mock-result">${s("noAgentNote")}</span>` : ""}</div>`;
+  const choice = (picked) => `<div class="yui-row"><div class="yui-row__main"><span class="yui-row__label" id="yui-start-which">${s("whichAgent")}</span></div><div class="yui-seg yui-start__choice" role="radiogroup" aria-labelledby="yui-start-which">${CHOICES.map(([name, id, go], i) => `<button class="yui-seg__btn" type="button" role="radio" aria-checked="${id === picked}" tabindex="${id === picked || (!picked && i === 0) ? 0 : -1}" data-go="${go}">${id === "free" ? s(name) : name}</button>`).join("")}</div></div>`;
   const promptRow = (picked, copied, { enter = false, focus = false } = {}) => row(s("agentTitle"), s(copied ? "agentNext" : "agentNote"), `<span class="yui-start__agent-actions"><button class="yui-pill${copied ? " is-copied" : ""}" type="button" data-copy-prompt="${picked}">${copied ? DONE + s("copied") : s("copyPrompt")}</button>${keyLink(s("readSteps"), SKILL[picked], "yui-start__key-link", focus ? 'data-focus style="outline:2px solid var(--yui-accent-soft);outline-offset:2px"' : "")}</span>`, `yui-start__agent-row${enter ? " mock-enter" : ""}`);
   /** Under row 2 for Hermes Agent: today's checking line; after a minute the dot holds still and the line gives what to check, a copy for the agent, and Try again. */
   const waitRow = (slow = false) => slow
@@ -533,8 +541,12 @@ body {
   const cmdBlock = () => `<div class="yui-start__cmd"><code>${TOKEN_CMD}</code>${act(s("copyCmd"), `data-copy-text="${TOKEN_CMD}"`)}</div>`;
   const tokenRow = ({ checking = false, fail = "", enter = false }) => pasteRow({ id: "yui-start-gateway-token", label: s("tokenLabel"), sub: s("tokenHint"), pre: cmdBlock(), ph: s("tokenLabel"), value: checking || fail === "a" || fail === "b" ? TOKEN : "", busy: checking, checking: s("tokenChecking"), action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-start__checking", go: "j1-f5", enter,
     err: fail === "a" ? errLine([s("refused"), s("printAgain")]) : fail === "b" ? errLine([s("endpointOff"), s("errorHelp")], { btns: [[s("copyError"), 'data-copy-message="endpointOff"']] }) : "" });
-  /** The third option: today's free-key steps as rows of row 1's group, ending in the paste row. */
+  /** The third option, first: the recommendation, an agent, with the official install guides; then, quiet, the way to talk today. */
+  const installRow = (enter) => row(s("installTitle"), s("installNote"), `<span class="yui-start__guides">${keyLink(s("installOc"), INSTALL_URL.oc, "yui-start__key-link")}${keyLink(s("installHm"), INSTALL_URL.hm, "yui-start__key-link")}</span>`, enter ? "mock-enter" : "");
+  const freeLinkRow = (enter) => `<div class="yui-row yui-row--action${enter ? " mock-enter" : ""}">${linkBtn(s("freeOpen"), 'data-go="j4-f1b"')}</div>`;
+  /** Opened in place: the link's quiet row now holds the line of what a bare model lacks; then today's free-key steps as rows of row 1's group, the paste row last. */
   const freeRows = (enter) => [
+    `<div class="yui-row yui-row--action"><span class="yui-row__sub">${s("noAgentNote")}</span></div>`,
     row(s("sendLabel"), s("sendSub")),
     row(s("limitLabel"), s("limitSub")),
     row(s("makeLabel"), s("makeSub"), keyLink(s("makeLink"), GEMINI_KEY_URL, "yui-start__key-link")),
@@ -560,7 +572,7 @@ body {
   const OC_HOST = "127.0.0.1:18789";
   /** The Connection page, on its state: not connected (the choice, its path, Set it by hand), or connected to an agent or to Google Gemini:
    *  right after connecting, the done line over the row; on a later visit, the row with its live status line ("down": could not reach). */
-  function connection({ picked = "", copied = false, checking = false, fail = "", enter = false, hand = false, handEnter = false, popup = false, on = "", later = "" } = {}) {
+  function connection({ picked = "", copied = false, checking = false, fail = "", enter = false, free = false, hand = false, handEnter = false, popup = false, on = "", later = "" } = {}) {
     if (on) {
       const status = later === "up" ? statusLine({ dot: "is-ready", text: s("serverConnected", { host: OC_HOST }) })
         : later === "down" ? statusLine({ dot: "is-failed", text: s("serverUnreachable", { host: OC_HOST }), action: s("reconnect"), attrs: 'data-go="j1-f7"' }) : "";
@@ -573,7 +585,7 @@ body {
       + (picked === "hm" && copied && fail !== "d" ? waitRow(fail === "c") : "")
       + (picked === "hm" && fail === "d" ? `<div class="yui-row">${errLine([s("hmRefused")], { btns: [[s("copyPrompt"), 'data-copy-prompt="hm"'], [s("reconnect"), 'data-go="j2-f5"']] })}</div>` : "")
       + (picked === "oc" ? tokenRow({ checking, fail, enter }) : "")
-      + (picked === "free" ? freeRows(enter) : "");
+      + (picked === "free" ? installRow(enter && !free) + (free ? freeRows(enter) : freeLinkRow(enter)) : "");
     return `<div class="yui-sec"><p class="yui-sec__note">${s("intro")}</p><div class="yui-group">${rows}</div></div>${byHand(handFields({ api: popup ? "responses" : "chat_completions", provider: popup ? "OpenClaw" : "Custom", openclaw: popup, popup }), hand, handEnter)}`;
   }
 
@@ -676,7 +688,7 @@ body {
 
   // Journey 1: first run with OpenClaw.
   add(1, "j1-f1", "1", { win: "pet", title: "First run", sees: `The character window with today's first-run hint: “${s("setup")}” and ${s("setupAction")}.`, does: "Chooses Connect.", next: "The settings window opens on the Connection page, not connected.", build: () => ({ text: s("setup"), action: s("setupAction") }) });
-  add(1, "j1-f2", "2", { win: "settings", title: "Not connected", sees: `One sentence that recommends connecting an agent. Row 1: the label Which agent? over a choice of three cells, none picked: OpenClaw, Hermes Agent, then ${s("noneYet")}. Picking one opens only that path under it. Set it by hand stays a quiet disclosure below.`, does: "Picks OpenClaw.", next: "Rows 2 and 3 fade in with a 6 px rise.", owner: () => "<b>The choice.</b> The shared segment with a visible edge: a Hairline-strong edge round the track and Text-dim words, on its own line under the label so the three cells share the width. Today's segment draws unpicked cells as bare words on a track of nearly the group's colour; the edge makes them read as options in Dawn and Hearth. Only this row takes the proposed class; the shared segment is unchanged. Radio rows (the Permissions page's screen source list) read as a choice as clearly, but they cost 156 px against 84 px, which puts Connect on the No agent yet path under the fold at 880 × 640.<ul><li><b>Scope line.</b> The page opens with “Applies to Yui only” like every page: today it hides only while Quick start shows, and nothing hides it any more.</li><li><b>Agent group.</b> It has no section title. The sentence is its note.</li></ul>", build: settings("conn", connection()) });
+  add(1, "j1-f2", "2", { win: "settings", title: "Not connected", sees: `One sentence that recommends connecting an agent. Row 1: the label Which agent? with a choice of three cells as its control (under the label at 880 × 640), none picked: OpenClaw, Hermes Agent, then ${s("noneYet")}. Picking one opens only that path under it. Set it by hand stays a quiet disclosure below.`, does: "Picks OpenClaw.", next: "Rows 2 and 3 fade in with a 6 px rise.", owner: () => "<b>The choice.</b> The shared segment with a visible edge: a Hairline-strong edge round the track and Text-dim words, as the row's control: beside the label at 1160 × 680, under it at 880 × 640, as any row's control wraps. Today's segment draws unpicked cells as bare words on a track of nearly the group's colour; the edge makes them read as options in Dawn and Hearth. Only this row takes the proposed class; the shared segment is unchanged. Radio rows (the Permissions page's screen source list) read as a choice as clearly, but they cost 156 px against 54 px (80 px wrapped), which the free-key rows of frame 1b cannot spare.<ul><li><b>Scope line.</b> The page opens with “Applies to Yui only” like every page: today it hides only while Quick start shows, and nothing hides it any more.</li><li><b>Agent group.</b> It has no section title. The sentence is its note.</li></ul>", build: settings("conn", connection()) });
   add(1, "j1-f3", "3", { win: "settings", title: "OpenClaw picked", sees: "Row 2, Let your agent set up its side: one line, Copy prompt, and Read the steps. Row 3, Paste the gateway token: one line, then the command that prints the token, drawn as a command (the mono line on the field fill) with Copy, then the field and Connect. The two rows enter together.", does: "Chooses Copy prompt.", next: "The pill says it is copied, and the line says to paste it to the agent.", build: settings("conn", connection({ picked: "oc", enter: true })) });
   add(1, "j1-f3b", "3b", { win: "settings", title: "Prompt copied", sees: `The pill reads Copied and the line under the title changes to one of about the same length, so the row keeps its height. The copied prompt: “${s("ocPrompt")}”`, does: "Pastes it to the agent.", next: "The agent's chat, outside YUI.", owner: () => "The skill URL names the app's own version tag.", build: settings("conn", connection({ picked: "oc", copied: true })) });
   add(1, "j1-f4", "4", { win: "chat", title: "The user's agent", sees: "A neutral agent chat; YUI draws none of this.", does: "Answers the agent.", next: "Back in YUI, the gateway token.", build: () => ({ bubbles: [["user", "chatPrompt"], ["agent", "chatProgress"], ["agent", "handback"]] }) });
@@ -698,7 +710,8 @@ body {
   add(3, "j3-f5", "5", { win: "settings", title: "Voice server, a later visit", sees: `The Voice page opened again later. The Fish Audio row with Change and, under it, today's TTS server line with its green dot: “${s("serverConnected", { host: "api.fish.audio" })}”. No voice-is-on line. This is the line fail g turns red.`, does: "Changes the server, or leaves it.", next: "End.", build: settings("voice", voicePage({ state: "set", brain: true, later: true }), CONNECTED_OC) });
 
   // Journey 4: no agent yet.
-  add(4, "j4-f1", "1", { win: "settings", title: "No agent yet picked", sees: `Row 1 with ${s("noneYet")} picked. Under the choice, one line of what a bare model lacks: “${s("noAgentNote")}” Then, in the same group, today's free-key steps as rows with no headings of their own: ${s("sendLabel")} and ${s("limitLabel")}, the facts to know before sending a key; ${s("makeLabel")} with ${s("makeLink")}; and last the paste row with Connect, in view without scrolling at both window sizes. The agent options stay above.`, does: "Makes a key and connects.", next: "The connected state on Google Gemini.", owner: () => "<b>Dropped:</b> the No agent yet? section with its link, the two section titles of today's steps (Start for free, Connect a key) and their note, Talk on the Google Gemini free tier.: the What gets sent and Daily limit rows already name Google and the free tier. The rows are unchanged.", build: settings("conn", connection({ picked: "free", enter: true })) });
+  add(4, "j4-f1", "1", { win: "settings", title: "No agent yet picked", sees: `Row 1 with ${s("noneYet")} picked. The path opens on the recommendation, one row: “${s("installTitle")}” over “${s("installNote")}”, with two links that open the official install guides in the browser, ${s("installOc")} (docs.openclaw.ai/install) and ${s("installHm")} (hermes-agent.nousresearch.com, Installation). Under it, quiet, one link button: ${s("freeOpen")}.`, does: "Opens a guide and installs an agent, or starts now with a free key.", next: "After installing, the agent's own path above (journey 1 or 2); or the free-key rows open in place.", owner: () => "<b>The rule.</b> An agent is recommended on every path: the lead line says so when nothing is picked, and No agent yet opens on the install guides. The free key is the way to talk today, offered second and quietly, and its rows open only when asked for.<ul><li><b>Guide links</b> take the external-link look of Read the steps and Open key page (KeyLink, <code>yui-chat-type__link yui-start__key-link</code>), not the row-action look: they leave the app.</li></ul>", build: settings("conn", connection({ picked: "free", enter: true })) });
+  add(4, "j4-f1b", "1b", { win: "settings", title: "Start now with a free key", sees: `${s("freeOpen")} opened in place: the link's quiet row now holds the one line of what a bare model lacks, “${s("noAgentNote")}”, and today's free-key rows follow in the same group, under the recommendation, with no headings of their own: ${s("sendLabel")} and ${s("limitLabel")}, the facts to know before sending a key; ${s("makeLabel")} with ${s("makeLink")}; and last the paste row with Connect. The rows rise in.`, does: "Makes a key and connects.", next: "The connected state on Google Gemini.", owner: () => "<b>Dropped:</b> the No agent yet? section with its link, the two section titles of today's steps (Start for free, Connect a key) and their note, Talk on the Google Gemini free tier.: the What gets sent and Daily limit rows already name Google and the free tier. The rows are unchanged.", build: settings("conn", connection({ picked: "free", free: true, enter: true })) });
   add(4, "j4-f2", "2", { win: "settings", title: "Connected on Google Gemini", sees: `The done line, over one row, Google Gemini over today's Key row line, with Change, which opens today's key field in place as Change key does now. The Next group has a third row of the same shape, ${s("runAgent")} with ${s("connectIt")}, which returns to row 1 with nothing picked. She greets.`, does: "Can connect an agent.", next: "Row 1, nothing picked.", build: settings("conn", connection({ on: "gem" }), { bubble: GREETING }) });
 
   // Journey 5: by hand.
