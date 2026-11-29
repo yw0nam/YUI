@@ -34,7 +34,7 @@ Both HTTP endpoints are off by default. The app uses Responses.
 openclaw config set gateway.http.endpoints.responses.enabled true
 ```
 
-**Check:** the command prints `Change will apply without restarting the gateway`. A running gateway applies this at the next request. Steps 2 to 5 need no restart.
+**Check:** the command prints `Change will apply without restarting the gateway`, or `No change` when it was already on. A running gateway applies this at the next request. Steps 2 to 5 need no restart.
 
 ## 3. Keep the app's tools in the model's tool list
 
@@ -95,9 +95,9 @@ Find the entry for the agent's model in the models map. Two cases:
 
 If the agent has its own model entry under `agents.entries.<agentId>`, check that too. A per-agent runtime override was not measured.
 
-If the agent's model is served through the Claude CLI backend, say so to the user. Whether that backend hands the app's tools to the model was not measured.
+If the agent's model runs through a CLI backend such as Claude CLI (`"agentRuntime": {"id": "claude-cli"}`), tell the user the same thing. Read in OpenClaw 2026.11.12's code and not run: that backend never reads the tools a client declares, so they are dropped without an error.
 
-**Check:** you can name the runtime of the agent's model: default, or `codex`.
+**Check:** you can name the runtime of the agent's model: default, `codex`, or a CLI backend. The app's tools reach the model only on the default runtime.
 
 ## 7. The card and the workspace files
 
@@ -117,10 +117,12 @@ The gateway listens on `127.0.0.1:18789` by default. Keep it on loopback. If it 
 
 ```bash
 curl -s http://127.0.0.1:18789/healthz
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18789/v1/models
+curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:18789/v1/responses -H 'Content-Type: application/json' -d '{}'
 ```
 
-**Check:** the first prints `{"ok":true,"status":"live"}`. The second prints `401`: the endpoint is on, and it wants the token. `404` means step 2 did not take effect. `Connection refused` means the gateway is not running.
+The second request has an empty body and no token, so it starts no model turn.
+
+**Check:** the first prints `{"ok":true,"status":"live"}`. The second prints `401`: the Responses endpoint is on, and it wants the token. `404` means step 2 did not take effect. `503` in the first seconds after the gateway starts means it is still starting: run it again. `Connection refused` means the gateway is not running. Do not use `/v1/models` for this check: it answers `401` while either HTTP endpoint is on.
 
 ## 9. User: the token checks and the final tool check
 
@@ -178,5 +180,6 @@ Find the row that matches the output. The step column names the step that owns t
 | `500` with `internal error` | A tool allowlist leaves the model no callable tool | 5 |
 | `408` with `upstream provider timeout` after about 88 s, or a stream that ends in `response.failed` with the same message | The model's provider refused the connection (`ECONNREFUSED`). Fix the provider, outside this skill, then retry | none |
 | A reply takes 3 to 5 model calls, or contains Tool Search's error text | Tool Search is at its default | 3 |
-| The character speaks but never changes expression, and the tool list in step 9 is empty | Tool Search default (step 3), Code Mode on (step 4), a tool allowlist without the app's tools (step 5), or the Codex runtime (step 6) | 3, 4, 5 or 6 |
+| The character speaks but never changes expression, and the tool list in step 9 is empty | Tool Search default (step 3), Code Mode on (step 4), a tool allowlist without the app's tools (step 5), or a runtime that does not hand over the app's tools: Codex or a CLI backend (step 6) | 3, 4, 5 or 6 |
+| `503` with `Plugin runtime is starting` | The gateway started a few seconds ago | 8 (run the check again) |
 | The first reply introduces OpenClaw or asks for a name | `BOOTSTRAP.md` is still in the workspace | 7 |
