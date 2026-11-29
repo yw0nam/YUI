@@ -116,7 +116,7 @@ ls "$(openclaw config get agents.defaults.workspace)/BOOTSTRAP.md"
 The gateway listens on `127.0.0.1:18789` by default. Keep it on loopback. If it is not running, the user starts it in their terminal with `openclaw gateway run`. It stays in the foreground and is ready about 9 seconds after start.
 
 ```bash
-curl -s http://127.0.0.1:18789/healthz
+curl -s http://127.0.0.1:18789/healthz; echo
 curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:18789/v1/responses -H 'Content-Type: application/json' -d '{}'
 ```
 
@@ -128,7 +128,7 @@ The second request has an empty body and no token, so it starts no model turn.
 
 The user runs these in their own terminal. Do not ask for the token.
 
-First the user prints the token. This command works only in an interactive terminal, so it prints nothing when a script captures it:
+First the user prints the token. This command works only in an interactive terminal. Run from a script or by an agent it prints `Refusing to print the Gateway token outside an interactive terminal` and exits with 1:
 
 ```bash
 openclaw gateway auth-token --show
@@ -153,7 +153,7 @@ curl -s http://127.0.0.1:18789/v1/responses -H "Authorization: Bearer $TOKEN" -H
 }' | jq -c '[.output[] | select(.type=="function_call") | {name, arguments}]'
 ```
 
-**Check:** the output holds one `generate_express` entry whose `arguments` contain `emotion_id`. If the list is empty, the user runs the command once more. If it is still empty, report the result and go to the symptom table. The user reports whether a `function_call` came back.
+**Check:** the output holds one `generate_express` entry whose `arguments` contain `emotion_id`. If the list is empty, the user runs the command once more: measured, the first run after a gateway start came back empty and the second held the call. If it is still empty, report the result and go to the symptom table. The user reports whether a `function_call` came back.
 
 ## 10. Hand-back to the user
 
