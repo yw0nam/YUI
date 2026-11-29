@@ -55,8 +55,8 @@ SOFTWARE.
 Component 3: ONNX Runtime Web 1.26.0
 Files: ort-wasm-simd-threaded.wasm, ort-wasm-simd-threaded.mjs
 Source: the onnxruntime-web 1.26.0 npm package (https://www.npmjs.com/package/onnxruntime-web)
-License: MIT (the package.json license field and the banner of the package's dist files)
-Copyright line: Copyright (c) Microsoft Corporation. All rights reserved. (the banner of the package's dist files)
+License: MIT (the package.json license field and the banner of the package's dist/ort.min.js)
+Copyright line: Copyright (c) Microsoft Corporation. All rights reserved. (the banner of the package's dist/ort.min.js)
 License text: the package ships no license file. The text below is the standard MIT License text with the banner's copyright line. The package README points to https://github.com/microsoft/onnxruntime/blob/main/README.md#license.
 Third-party code: the package ships no notices file for code compiled into ort-wasm-simd-threaded.wasm, so this file carries none.
 
