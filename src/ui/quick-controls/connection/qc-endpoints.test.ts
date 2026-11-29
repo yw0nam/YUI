@@ -942,26 +942,46 @@ describe("createQuickControls — endpoints + API keys", () => {
     act(() => qc.dispose());
   });
 
-  it("reads the model list when the Connection tab is selected in the rail", async () => {
+  it.each([
+    [
+      "before the panel mounted: Set it by hand opens with the page, and entering reads",
+      true,
+      1,
+      1,
+    ],
+    [
+      "after the panel mounted: entering reads nothing, and opening Set it by hand reads",
+      false,
+      0,
+      1,
+    ],
+  ])("reads the model list for a server set by hand %s", async (_, before, onEntry, onOpen) => {
     const tick = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
     const calls: string[] = [];
     const fetchImpl: typeof globalThis.fetch = (url) => {
       calls.push(String(url));
       return Promise.resolve(new Response(JSON.stringify({ data: [] }), { status: 200 }));
     };
-    // A server set by hand: Set it by hand opens with the page.
-    endpointsSettings.set({ chat_base_url: "http://localhost:8080/v1" });
+    const setServer = () => endpointsSettings.set({ chat_base_url: "http://localhost:8080/v1" });
+    if (before) setServer();
     const qc = buildQc({
       getFetch: async () => fetchImpl,
       getChatApiKey: async () => "key-1",
     });
     qc.open();
+    if (!before) act(setServer);
 
     fireEvent.click(qc.el.querySelector<HTMLButtonElement>("#yui-tab-conn")!);
     await tick();
     await tick();
+    expect(calls).toHaveLength(onEntry);
 
-    expect(calls).toEqual(["http://localhost:8080/v1/models"]);
+    act(() => {
+      qc.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!.open = true;
+    });
+    await tick();
+    await tick();
+    expect(calls).toEqual(Array(onOpen).fill("http://localhost:8080/v1/models"));
 
     act(() => qc.dispose());
   });
