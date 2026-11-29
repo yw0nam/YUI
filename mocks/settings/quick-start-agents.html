@@ -455,7 +455,6 @@ body {
     installOc: ["start.install_openclaw", "OpenClaw guide", "Connection · No agent yet, the link to OpenClaw's install guide"],
     installHm: ["start.install_hermes", "Hermes Agent guide", "Connection · No agent yet, the link to Hermes Agent's install guide"],
     freeOpen: ["start.free_open", "Or start now with a free key", "Connection · No agent yet, under the recommendation"],
-    noAgentNote: ["start.no_agent_note", "She has no memory or tools until you connect an agent.", "Connection · No agent yet, the quiet line that takes the free-key link's place when it opens"],
     byHand: ["start.by_hand", "Set it by hand", "Connection and Voice · the disclosure"],
     change: ["start.agent_change", "Change", "Connection and Voice · the connected row"],
     ocFilled: ["start.openclaw_filled", "openclaw/main at 127.0.0.1:18789", "Connection · the OpenClaw row"],
@@ -544,13 +543,13 @@ body {
   /** The third option, first: the recommendation, an agent, with the official install guides; then, quiet, the way to talk today. */
   const installRow = (enter) => row(s("installTitle"), s("installNote"), `<span class="yui-start__guides">${keyLink(s("installOc"), INSTALL_URL.oc, "yui-start__key-link")}${keyLink(s("installHm"), INSTALL_URL.hm, "yui-start__key-link")}</span>`, enter ? "mock-enter" : "");
   const freeLinkRow = (enter) => `<div class="yui-row yui-row--action${enter ? " mock-enter" : ""}">${linkBtn(s("freeOpen"), 'data-go="j4-f1b"')}</div>`;
-  /** Opened in place: the link's quiet row now holds the line of what a bare model lacks; then today's free-key steps as rows of row 1's group, the paste row last. */
+  /** Opened in place of the link: today's free-key steps as rows of row 1's group. What gets sent comes before Connect, since connecting
+   *  agrees to it; Daily limit closes the group. */
   const freeRows = (enter) => [
-    `<div class="yui-row yui-row--action"><span class="yui-row__sub">${s("noAgentNote")}</span></div>`,
     row(s("sendLabel"), s("sendSub")),
-    row(s("limitLabel"), s("limitSub")),
     row(s("makeLabel"), s("makeSub"), keyLink(s("makeLink"), GEMINI_KEY_URL, "yui-start__key-link")),
     pasteRow({ id: "yui-start-key", label: s("pasteLabel"), ph: s("pastePh"), action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-start__checking", go: "j4-f2" }),
+    row(s("limitLabel"), s("limitSub")),
   ].map((r) => (enter ? r.replace('class="yui-row ', 'class="yui-row mock-enter ') : r)).join("");
   /** The chat section and the effort row, as Detailed settings holds them (chat/chat-section.tsx, detail/effort-row.tsx). */
   function handFields({ api = "chat_completions", provider = "Custom", openclaw = false, popup = false } = {}) {
@@ -711,7 +710,7 @@ body {
 
   // Journey 4: no agent yet.
   add(4, "j4-f1", "1", { win: "settings", title: "No agent yet picked", sees: `Row 1 with ${s("noneYet")} picked. The path opens on the recommendation, one row: “${s("installTitle")}” over “${s("installNote")}”, with two links that open the official install guides in the browser, ${s("installOc")} (docs.openclaw.ai/install) and ${s("installHm")} (hermes-agent.nousresearch.com, Installation). Under it, quiet, one link button: ${s("freeOpen")}.`, does: "Opens a guide and installs an agent, or starts now with a free key.", next: "After installing, the agent's own path above (journey 1 or 2); or the free-key rows open in place.", owner: () => "<b>The rule.</b> An agent is recommended on every path: the lead line says so when nothing is picked, and No agent yet opens on the install guides. The free key is the way to talk today, offered second and quietly, and its rows open only when asked for.<ul><li><b>Guide links</b> take the external-link look of Read the steps and Open key page (KeyLink, <code>yui-chat-type__link yui-start__key-link</code>), not the row-action look: they leave the app.</li></ul>", build: settings("conn", connection({ picked: "free", enter: true })) });
-  add(4, "j4-f1b", "1b", { win: "settings", title: "Start now with a free key", sees: `${s("freeOpen")} opened in place: the link's quiet row now holds the one line of what a bare model lacks, “${s("noAgentNote")}”, and today's free-key rows follow in the same group, under the recommendation, with no headings of their own: ${s("sendLabel")} and ${s("limitLabel")}, the facts to know before sending a key; ${s("makeLabel")} with ${s("makeLink")}; and last the paste row with Connect. The rows rise in.`, does: "Makes a key and connects.", next: "The connected state on Google Gemini.", owner: () => "<b>Dropped:</b> the No agent yet? section with its link, the two section titles of today's steps (Start for free, Connect a key) and their note, Talk on the Google Gemini free tier.: the What gets sent and Daily limit rows already name Google and the free tier. The rows are unchanged.", build: settings("conn", connection({ picked: "free", free: true, enter: true })) });
+  add(4, "j4-f1b", "1b", { win: "settings", title: "Start now with a free key", sees: `${s("freeOpen")} opened in place: the link gives way to today's free-key rows in the same group, under the recommendation, which already says what an agent adds. No headings of their own: ${s("sendLabel")} first, since connecting agrees to it; ${s("makeLabel")} with ${s("makeLink")}; the paste row with Connect; and last ${s("limitLabel")}. The rows rise in.`, does: "Makes a key and connects.", next: "The connected state on Google Gemini.", owner: () => "<b>Dropped:</b> the No agent yet? section with its link, the two section titles of today's steps (Start for free, Connect a key) and their note, Talk on the Google Gemini free tier.: the What gets sent and Daily limit rows already name Google and the free tier. The rows are unchanged.", build: settings("conn", connection({ picked: "free", free: true, enter: true })) });
   add(4, "j4-f2", "2", { win: "settings", title: "Connected on Google Gemini", sees: `The done line, over one row, Google Gemini over today's Key row line, with Change, which opens today's key field in place as Change key does now. The Next group has a third row of the same shape, ${s("runAgent")} with ${s("connectIt")}, which returns to row 1 with nothing picked. She greets.`, does: "Can connect an agent.", next: "Row 1, nothing picked.", build: settings("conn", connection({ on: "gem" }), { bubble: GREETING }) });
 
   // Journey 5: by hand.
