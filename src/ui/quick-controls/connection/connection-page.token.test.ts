@@ -46,8 +46,8 @@ describe("createConnectionPage — the first row and the token path", () => {
       "Connect the agent you already run. She keeps its memory and tools, and speaks first on her own.",
     );
     expect(s.text('.yui-start__choice [role="radio"]')).toEqual([
-      "Hermes Agent",
       "OpenClaw",
+      "Hermes Agent",
       "No agent yet",
     ]);
     expect(s.shown('[role="radio"][aria-checked="true"]')).toEqual([]);

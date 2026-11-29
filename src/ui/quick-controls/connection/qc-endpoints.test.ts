@@ -807,8 +807,8 @@ describe("createQuickControls — endpoints + API keys", () => {
       "LM Studio",
       "Groq",
       "Google Gemini",
-      "Hermes Agent",
       "OpenClaw",
+      "Hermes Agent",
       "직접 입력",
     ]);
 

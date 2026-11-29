@@ -3,7 +3,7 @@
  * connection-page.socket.test.ts — the path of an agent that connects over the push socket: Copy
  * prompt writes the connection and its key, then the page waits for this attempt's socket.
  */
-import { act } from "@testing-library/react";
+import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PushSocketState } from "../../../io/chat/push/push-socket";
 import { setLocale } from "../../i18n";
@@ -23,11 +23,19 @@ const WAITING = "Waiting for Hermes Agent on 127.0.0.1:8646…";
 
 const pages: { unmount(): void }[] = [];
 function build(
-  o: { initial?: PushSocketState; port?: false; url?: string; api?: string; key?: string } = {},
+  o: {
+    initial?: PushSocketState;
+    port?: false;
+    url?: string;
+    api?: string;
+    key?: string;
+    fetch?: typeof globalThis.fetch;
+  } = {},
 ) {
   const clip = stubClipboard();
   const port = fakePushPort(o.initial ?? { kind: "disconnected" });
   const s = buildConnectionPage({
+    fetch: o.fetch,
     pushSocket: o.port === false ? undefined : port,
     stores: ({ endpointsSettings, chatKeySettings }) => {
       endpointsSettings.set({ chat_base_url: o.url ?? "", chat_api: o.api ?? "" });
@@ -225,5 +233,101 @@ describe("createConnectionPage — the socket path", () => {
 
     expect(s.text('[role="radio"][aria-checked="true"]')).toEqual(["Hermes Agent"]);
     expect(s.text(".yui-start__wait-text")).toEqual([WAITING]);
+  });
+
+  it("a push connection set by hand on another host names that host, and Copy prompt keeps its address and port", async () => {
+    const s = build({
+      url: "http://192.168.1.5:9000",
+      api: "push",
+      key: "k-1",
+      initial: { kind: "connecting" },
+    });
+
+    expect(s.text(".yui-start__wait-text")).toEqual([
+      "Waiting for Hermes Agent on 192.168.1.5:9000…",
+    ]);
+    await s.copyPrompt();
+
+    expect(s.endpointsSettings.get().chat_base_url).toBe("http://192.168.1.5:9000");
+    expect(s.clip.writes[0]).toContain("Use port 9000 and this key: k-1.");
+    expect(s.text(".yui-start__wait-text")).toEqual([
+      "Waiting for Hermes Agent on 192.168.1.5:9000…",
+    ]);
+  });
+
+  it("the old socket's refusal does not show as this attempt's once Copy prompt changed the address", async () => {
+    const s = build({
+      url: "https://generativelanguage.googleapis.com/v1beta/openai",
+      key: "AIza-1",
+      initial: { kind: "failed", code: 4401 },
+    });
+    s.click("Connect it");
+    s.pick("Hermes Agent");
+    await s.copyPrompt();
+
+    expect(s.endpointsSettings.get().chat_base_url).toBe(HM_URL);
+    expect(s.text(".yui-start__err-text")).toEqual([]);
+    expect(s.text(".yui-start__wait-text")).toEqual([WAITING]);
+  });
+
+  it("a token connect made while a socket attempt waits drops that attempt, so a late ready connects nothing", async () => {
+    const s = build({
+      fetch: async () =>
+        new Response('{"error":{"message":"model: Invalid input"}}', { status: 400 }),
+    });
+    s.pick("Hermes Agent");
+    await s.copyPrompt();
+    s.pick("OpenClaw");
+    act(() => {
+      fireEvent.change(s.el.querySelector("#yui-start-gateway-token")!, {
+        target: { value: "tok-1" },
+      });
+    });
+    s.click("Connect");
+    await s.settle();
+
+    s.port.emit({ kind: "connecting" });
+    s.port.emit(ready(HM_URL));
+
+    expect(s.onConnected).toHaveBeenCalledOnce();
+    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["OpenClaw"]);
+    expect(s.text(".yui-start__done")).toEqual(["Connected. You can start talking now."]);
+  });
+
+  it("when the clipboard refuses, the key-differs line's Copy prompt shows the prompt as text", async () => {
+    const s = build();
+    s.pick("Hermes Agent");
+    await s.copyPrompt();
+    s.port.emit({ kind: "failed", code: 4401 });
+    s.clip.refuse();
+
+    act(() =>
+      (
+        s
+          .shown(".yui-start__err button")
+          .find((b) => b.textContent === "Copy prompt") as HTMLButtonElement
+      ).click(),
+    );
+    await s.settle();
+
+    expect(
+      s.text(".yui-start__err ~ .yui-start__copy-text, .yui-start__err .yui-start__copy-text"),
+    ).toEqual([expect.stringContaining(`this key: ${s.chatKeySettings.get().apiKey}.`)]);
+  });
+
+  it("when the clipboard refuses, Copy for your agent shows its text", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const s = build();
+    s.pick("Hermes Agent");
+    s.click("Copy prompt");
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    s.clip.refuse();
+
+    s.click("Copy for your agent");
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    expect(s.text(".yui-start__wait ~ .yui-start__copy-text")).toEqual([
+      expect.stringContaining("port 8646"),
+    ]);
   });
 });

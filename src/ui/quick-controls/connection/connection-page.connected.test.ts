@@ -143,13 +143,29 @@ describe("createConnectionPage — connected", () => {
     expect(s.state().status).toEqual(["Connected · 127.0.0.1:18789"]);
   });
 
-  it("Change on an agent opens Set it by hand", () => {
+  it("Change on a token agent shows its path with it picked above the row, and Set it by hand stays closed", () => {
     const s = setup({ url: OC_URL, api: "responses", key: "tok-1" });
-    expect(s.hand().open).toBe(false);
 
     s.click("Change");
 
-    expect(s.hand().open).toBe(true);
+    expect(s.hand().open).toBe(false);
+    expect(s.text('.yui-start__choice [role="radio"][aria-checked="true"]')).toEqual(["OpenClaw"]);
+    expect(s.shown("#yui-start-gateway-token")).toHaveLength(1);
+    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["OpenClaw"]);
+  });
+
+  it("Change on a ready socket agent shows its prompt row and no waiting line", () => {
+    const s = setup({ url: HM_URL, api: "push", key: "k-1" });
+
+    s.click("Change");
+
+    expect(s.text('.yui-start__choice [role="radio"][aria-checked="true"]')).toEqual([
+      "Hermes Agent",
+    ]);
+    expect(s.text(".yui-start__agent-row .yui-row__label")).toEqual([
+      "Let your agent set up its side",
+    ]);
+    expect(s.shown(".yui-start__wait")).toEqual([]);
   });
 
   it("Give her a voice opens the Voice page, and Ask asks her for the controls guide", () => {

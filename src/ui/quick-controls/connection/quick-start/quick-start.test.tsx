@@ -85,11 +85,11 @@ describe("the no-agent path", () => {
     ]);
     const guides = s.shown(".yui-start__guides a") as HTMLAnchorElement[];
     expect(guides.map((a) => [a.textContent, a.href])).toEqual([
+      ["OpenClaw guide", "https://docs.openclaw.ai/install"],
       [
         "Hermes Agent guide",
         "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
       ],
-      ["OpenClaw guide", "https://docs.openclaw.ai/install"],
     ]);
     expect(s.text("button.yui-link-btn")).toContain("Or start now with a free key");
     expect(s.el.querySelector("#yui-start-key")).toBeNull();
