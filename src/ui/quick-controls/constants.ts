@@ -225,14 +225,15 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
   },
 ];
 
+export type AgentPreset = ChatProviderPreset & { agent: ChatAgentSetup };
+
 /** The presets the Connection page offers as agents, in table order. */
 export const AGENT_PRESETS = CHAT_PROVIDER_PRESETS.filter(
-  (p): p is ChatProviderPreset & { agent: ChatAgentSetup } => p.agent !== undefined,
+  (p): p is AgentPreset => p.agent !== undefined,
 );
 
 /** An agent preset's address. */
-export const agentUrl = (preset: ChatProviderPreset & { agent: ChatAgentSetup }): string =>
-  preset.agent.url ?? preset.url ?? "";
+export const agentUrl = (preset: AgentPreset): string => preset.agent.url ?? preset.url ?? "";
 
 /**
  * The preset a chat protocol and address are: both must match where the preset names both, the

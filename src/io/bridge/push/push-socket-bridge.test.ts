@@ -75,7 +75,11 @@ describe("push socket across windows", () => {
 
     socket.set({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" });
 
-    expect(mirror.getState()).toEqual({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" });
+    expect(mirror.getState()).toEqual({
+      kind: "ready",
+      chat_id: "yui-3f9a2c1d",
+      base_url: "http://127.0.0.1:8646",
+    });
   });
 
   it("notifies the mirror's own subscribers", () => {
@@ -90,12 +94,20 @@ describe("push socket across windows", () => {
   });
 
   it("answers a mirror opened after the socket settled", () => {
-    socket = fakeSocket({ kind: "ready", chat_id: "yui-0a1b2c3d", base_url: "http://127.0.0.1:8646" });
+    socket = fakeSocket({
+      kind: "ready",
+      chat_id: "yui-0a1b2c3d",
+      base_url: "http://127.0.0.1:8646",
+    });
     publish();
 
     const mirror = createMirroredPushSocket({ bridge: settingsBridge });
 
-    expect(mirror.getState()).toEqual({ kind: "ready", chat_id: "yui-0a1b2c3d", base_url: "http://127.0.0.1:8646" });
+    expect(mirror.getState()).toEqual({
+      kind: "ready",
+      chat_id: "yui-0a1b2c3d",
+      base_url: "http://127.0.0.1:8646",
+    });
   });
 
   it("starts disconnected while no pet window answers", () => {
@@ -153,11 +165,19 @@ describe("push socket across windows", () => {
     const mirror = createMirroredPushSocket({ bridge: settingsBridge });
     expect(mirror.getState()).toEqual({ kind: "disconnected" });
 
-    socket = fakeSocket({ kind: "ready", chat_id: "yui-0a1b2c3d", base_url: "http://127.0.0.1:8646" });
+    socket = fakeSocket({
+      kind: "ready",
+      chat_id: "yui-0a1b2c3d",
+      base_url: "http://127.0.0.1:8646",
+    });
     publish();
     mirror.refresh();
 
-    expect(mirror.getState()).toEqual({ kind: "ready", chat_id: "yui-0a1b2c3d", base_url: "http://127.0.0.1:8646" });
+    expect(mirror.getState()).toEqual({
+      kind: "ready",
+      chat_id: "yui-0a1b2c3d",
+      base_url: "http://127.0.0.1:8646",
+    });
   });
 
   it("stops publishing after the pet side is disposed", () => {

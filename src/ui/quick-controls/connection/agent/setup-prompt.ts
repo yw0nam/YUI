@@ -1,10 +1,23 @@
-/** The setup prompt an agent preset's template makes for this app's version. */
+/** The setup skill's two addresses at this app's version, and the prompt an agent preset's template makes. */
 
-import type { ChatAgentSetup, ChatProviderPreset } from "../../constants";
+import { type AgentPreset, agentUrl } from "../../constants";
 
-export function setupPrompt(
-  _preset: ChatProviderPreset & { agent: ChatAgentSetup },
-  _o: { version: string; key?: string },
-): string {
-  return "";
+const REPO = "yw0nam/YUI";
+
+/** The skill's raw file, which an agent fetches. */
+export const skillFileUrl = (agent: AgentPreset, version: string): string =>
+  `https://raw.githubusercontent.com/${REPO}/v${version}/${agent.agent.skillPath}`;
+
+/** The skill's rendered page, which "Read the steps" opens. */
+export const skillPageUrl = (agent: AgentPreset, version: string): string =>
+  `https://github.com/${REPO}/blob/v${version}/${agent.agent.skillPath}`;
+
+export function setupPrompt(agent: AgentPreset, o: { version: string; key?: string }): string {
+  const fills: Record<string, string> = {
+    skill: skillFileUrl(agent, o.version),
+    tag: `v${o.version}`,
+    port: new URL(agentUrl(agent)).port,
+    key: o.key ?? "",
+  };
+  return agent.agent.prompt.replace(/\{(skill|tag|port|key)\}/g, (_, name: string) => fills[name]!);
 }
