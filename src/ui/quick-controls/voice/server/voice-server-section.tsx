@@ -11,15 +11,16 @@ import type { ServerCheck } from "../../../../io/chat/models/server-check";
 import type { createSpeakerSelection } from "../../../../io/voice/voices/speaker-selection";
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
-import type {
-  createEndpointsSettings,
-  EndpointOverrides,
+import {
+  type createEndpointsSettings,
+  ENDPOINT_FIELD_SPECS,
+  type EndpointOverrides,
 } from "../../../../settings/backend/endpoints-settings";
 import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import { Disclosure } from "../../../controls/disclosure";
 import { t } from "../../../i18n";
 import { FISH_PRESET, TTS_PROVIDER_PRESETS } from "../../constants";
-import { useEndpointForm } from "../../sections/endpoint-fields/endpoint-form";
+import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
 import type { KeyRowCommit } from "../../sections/key-row/key-row";
 import { hostOf } from "../../sections/server-line/host";
 import { ServerLine, type ServerLineRun } from "../../sections/server-line/server-line";
@@ -71,8 +72,9 @@ export function VoiceServerSection({
     ttsKey: { current: null } as KeyRowCommit,
     line: { current: null } as ServerLineRun,
   }));
-  const form = useEndpointForm({
-    endpointsSettings,
+  const form = useFieldForm({
+    store: endpointsSettings,
+    fields: ENDPOINT_FIELD_SPECS,
     keyStores: { tts: deps.ttsKeySettings },
     log,
   });
@@ -161,7 +163,7 @@ export function VoiceServerSection({
             />
           ) : null}
         </div>
-        <p className="yui-start__voice-is-on" role="status" hidden={turnedOn === null}>
+        <p className="yui-voice-step__is-on" role="status" hidden={turnedOn === null}>
           {turnedOn === null ? "" : t("start.voice_is_on", { name: turnedOn })}
         </p>
         <p className="yui-sec__note yui-voice-server__brain" hidden={turnedOn === null || !noBrain}>

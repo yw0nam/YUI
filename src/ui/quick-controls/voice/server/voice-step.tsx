@@ -87,7 +87,7 @@ export function VoiceStep(deps: VoiceStepDeps) {
 
   return (
     <div
-      className="yui-group yui-start__voice-form"
+      className="yui-group yui-voice-step__form"
       hidden={deps.hidden || !deps.getDefaultVoices()}
     >
       <div className="yui-row">
@@ -108,11 +108,11 @@ export function VoiceStep(deps: VoiceStepDeps) {
         checkingKey="start.voice_checking"
         keyUrl={FISH_KEY_URL}
         classes={{
-          row: "yui-start__voice-paste",
-          action: "yui-start__voice-turn",
-          checking: "yui-start__voice-checking",
-          error: "yui-start__err yui-start__voice-err",
-          reopen: "yui-start__voice-reopen",
+          row: "yui-voice-step__paste",
+          action: "yui-voice-step__turn",
+          checking: "yui-voice-step__checking",
+          error: "yui-start__err yui-voice-step__err",
+          reopen: "yui-voice-step__reopen",
         }}
         inputRef={paste.inputRef}
         busy={checking}

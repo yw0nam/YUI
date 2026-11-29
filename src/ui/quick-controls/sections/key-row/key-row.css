@@ -1,0 +1,22 @@
+/* ── API key field — the shared field box with inline show/clear icons ── */
+.yui-chatkey__wrap {
+  display: flex;
+  align-items: center;
+  padding-right: 0.18rem;
+}
+
+.yui-chatkey__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.yui-chatkey__toggle,
+.yui-chatkey__clear {
+  flex: 0 0 auto;
+  width: 1.55rem;
+  height: 1.55rem;
+}
+
+.yui-chatkey__toggle[aria-pressed="true"] {
+  color: var(--yui-accent-ink);
+}

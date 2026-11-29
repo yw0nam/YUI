@@ -10,7 +10,7 @@
 }
 
 /* The voice-is-on line shares Quick start's done line look: one calm sentence on the group background. */
-.yui-start__voice-is-on {
+.yui-voice-step__is-on {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -22,6 +22,6 @@
   font-weight: 500;
 }
 
-.yui-start__voice-is-on[hidden] {
+.yui-voice-step__is-on[hidden] {
   display: none;
 }

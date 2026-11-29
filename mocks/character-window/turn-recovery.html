@@ -14,10 +14,11 @@
 <link rel="stylesheet" href="../../src/ui/chips/status-pill.css">
 <link rel="stylesheet" href="../../src/ui/quick-controls/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/quick-controls/controls.css">
-<link rel="stylesheet" href="../../src/ui/quick-controls/connection/endpoints-section.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/sections/endpoint-fields/endpoints-section.css">
 <link rel="stylesheet" href="../../src/ui/controls/select/select.css">
 <link rel="stylesheet" href="../../src/ui/quick-controls/connection/chat/chat-type.css">
-<link rel="stylesheet" href="../../src/ui/quick-controls/connection/connection-page.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/sections/key-entry/key-entry.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/sections/key-row/key-row.css">
 <link rel="stylesheet" href="../../src/ui/quick-controls/connection/quick-start/quick-start.css">
 <style>
 @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
@@ -228,7 +229,7 @@ tr:last-child td { border-bottom: 0; }
       <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">What she can do</span><span class="yui-row__sub">She introduces what you can do together through this app.</span></div><button class="yui-link-btn yui-help-btn" type="button">Ask</button></div>
       <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">First conversation</span><span class="yui-row__sub">Shows the controls hint again. On a new conversation she greets you first.</span></div><button class="yui-link-btn yui-help-btn" type="button">Replay</button></div>
     </div></div>`;
-  const voiceSec = `<div class="yui-sec yui-start__voice"><p class="yui-start__voice-configured">${S.voiceConfigured}</p></div>`;
+  const voiceSec = `<div class="yui-sec yui-voice-step"><p class="yui-voice-step__configured">${S.voiceConfigured}</p></div>`;
   const makeRow = `<div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">Make a key</span><span class="yui-row__sub">Google AI Studio opens in your browser. You need a Google account.</span></div><a class="yui-chat-type__link yui-start__key-link" href="#" tabindex="0">Open key page</a></div>`;
   const pasteRow = (hidden, id) => `<div class="yui-row yui-chatkey yui-start__paste" data-paste${hidden ? " hidden" : ""}>
       <div class="yui-row__main"><label class="yui-input-row__label" for="${id}">Paste the key</label></div>

@@ -1,16 +1,21 @@
-/* The key's label takes a line; the field and Connect share the next, and the state lines span the row. */
+/* The key's label takes a line; the field and its pill share the next, and the state lines span the row. */
 .yui-start__paste .yui-row__main,
+.yui-voice-step__paste .yui-row__main,
 .yui-start__checking,
-.yui-start__err {
+.yui-voice-step__checking,
+.yui-start__err,
+.yui-voice-step__err {
   flex-basis: 100%;
 }
 
-.yui-start__paste > .yui-input-wrap {
+.yui-start__paste > .yui-input-wrap,
+.yui-voice-step__paste > .yui-input-wrap {
   flex: 1 1 12rem;
 }
 
 /* The key field carries its own hairline: the group row's edge stops at the field. */
-.yui-start__paste .yui-chatkey__wrap {
+.yui-start__paste .yui-chatkey__wrap,
+.yui-voice-step__paste .yui-chatkey__wrap {
   box-shadow: inset 0 0 0 1px var(--yui-edge);
 }
 
@@ -19,7 +24,14 @@
   font-size: var(--yui-fs-sub);
 }
 
-.yui-start__checking {
+.yui-start__connect:disabled,
+.yui-voice-step__turn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.yui-start__checking,
+.yui-voice-step__checking {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -43,7 +55,8 @@
   }
 }
 
-.yui-start__err {
+.yui-start__err,
+.yui-voice-step__err {
   display: flex;
   align-items: flex-start;
   gap: 0.4rem;
@@ -55,7 +68,8 @@
   color: var(--yui-text);
 }
 
-.yui-start__err svg {
+.yui-start__err svg,
+.yui-voice-step__err svg {
   flex: none;
   width: 0.85rem;
   height: 0.85rem;
@@ -64,7 +78,9 @@
 }
 
 .yui-start__checking[hidden],
-.yui-start__err[hidden] {
+.yui-voice-step__checking[hidden],
+.yui-start__err[hidden],
+.yui-voice-step__err[hidden] {
   display: none;
 }
 

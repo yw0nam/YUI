@@ -9,10 +9,11 @@ import type { createAgentSettings } from "../../../../settings/backend/agent-set
 import type { ChatKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import {
   type createEndpointsSettings,
+  ENDPOINT_FIELD_SPECS,
   type EndpointOverrides,
   effectiveChatApi,
 } from "../../../../settings/backend/endpoints-settings";
-import { useEndpointForm } from "../../sections/endpoint-fields/endpoint-form";
+import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
 import type { KeyRowCommit } from "../../sections/key-row/key-row";
 import { type ChatPushPort, ChatSection, type ChatSectionHandle } from "../chat/chat-section";
 import { EffortRow } from "./effort-row";
@@ -62,10 +63,16 @@ export function DetailSettings({
     chatKey: { current: null } as KeyRowCommit,
   }));
   const [onChatCommit] = useState(() => () => refs.chat.current?.evaluate());
-  const form = useEndpointForm({
-    endpointsSettings,
+  const form = useFieldForm({
+    store: endpointsSettings,
+    fields: ENDPOINT_FIELD_SPECS,
     keyStores: { chat: deps.chatKeySettings },
-    onChatCommit,
+    onFieldCommit: (key) => {
+      if (key === "chat_base_url") onChatCommit();
+    },
+    onReset: (service) => {
+      if (service === "chat") onChatCommit();
+    },
     log,
   });
 
