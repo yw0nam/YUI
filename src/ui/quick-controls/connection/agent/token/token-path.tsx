@@ -3,7 +3,7 @@
  * the command that prints the token. Connect probes the agent's Responses endpoint with it.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { t } from "../../../../i18n";
 import { type AgentPreset, agentUrl } from "../../../constants";
@@ -38,6 +38,8 @@ export function TokenPath({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const url = agentUrl(agent);
+  // The token the probe carries: the address write can redraw the panel and unmount the field.
+  const probed = useRef("");
 
   const [run] = useState(() =>
     createProbeRun({
@@ -56,7 +58,7 @@ export function TokenPath({
             chat_model: agent.model ?? "",
             chat_api: agent.chatApi ?? "",
           });
-          deps.chatKeySettings.setApiKey(paste.typedKey());
+          deps.chatKeySettings.setApiKey(probed.current);
           onConnected();
         }),
     }),
@@ -72,6 +74,7 @@ export function TokenPath({
       return;
     }
     setBusy(true);
+    probed.current = token;
     run.start(url, token);
   }
 
