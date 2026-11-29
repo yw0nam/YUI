@@ -2,10 +2,12 @@
  * fish-key-check.test.ts — whether Fish Audio accepts a TTS key.
  *
  * checkFishKey: GET {baseUrl}/model?self=true&page_size=1&page_number=1 with the Bearer key.
- * 2xx → ok; 401/403 → refused; any other status, a thrown request or the 10 s deadline → failed.
+ * 2xx → ok; 401/403 → refused; any other status → its http kind; a thrown request → unreachable;
+ * the 10 s deadline → timeout.
  */
 
 import { describe, expect, it, vi } from "vitest";
+import type { ServerCheck } from "../../chat/models/server-check";
 import { checkFishKey } from "./fish-key-check";
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
@@ -13,12 +15,12 @@ type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 const BASE_URL = "https://api.fish.audio";
 
 describe("checkFishKey", () => {
-  it.each<[string, number, "ok" | "refused" | "failed"]>([
-    ["200", 200, "ok"],
-    ["401, a bad key", 401, "refused"],
-    ["403", 403, "refused"],
-    ["500", 500, "failed"],
-  ])("HTTP %s → %s", async (_, status, expected) => {
+  it.each<[string, number, ServerCheck]>([
+    ["200", 200, { kind: "ok" }],
+    ["401, a bad key", 401, { kind: "refused" }],
+    ["403", 403, { kind: "refused" }],
+    ["500", 500, { kind: "http", status: 500 }],
+  ])("HTTP %s → %o", async (_, status, expected) => {
     const fetchMock = vi.fn<FetchFn>(async () => new Response("{}", { status }));
 
     const result = await checkFishKey({
@@ -27,7 +29,7 @@ describe("checkFishKey", () => {
       fetch: fetchMock as unknown as typeof fetch,
     });
 
-    expect(result).toBe(expected);
+    expect(result).toEqual(expected);
   });
 
   it("GETs the model endpoint with the Bearer key", async () => {
@@ -48,15 +50,16 @@ describe("checkFishKey", () => {
     );
   });
 
-  it.each<[string, typeof globalThis.fetch]>([
+  it.each<[string, typeof globalThis.fetch, ServerCheck]>([
     [
       "a thrown request",
       async () => {
         throw new TypeError("network");
       },
+      { kind: "unreachable" },
     ],
-    ["a deadline timeout", () => new Promise<Response>(() => {})],
-  ])("%s → failed", async (_, fetchImpl) => {
+    ["a deadline timeout", () => new Promise<Response>(() => {}), { kind: "timeout" }],
+  ])("%s → %o", async (_, fetchImpl, expected) => {
     vi.useFakeTimers();
     try {
       const pending = checkFishKey({
@@ -65,7 +68,7 @@ describe("checkFishKey", () => {
         fetch: fetchImpl as unknown as typeof fetch,
       });
       await vi.advanceTimersByTimeAsync(10_000);
-      await expect(pending).resolves.toBe("failed");
+      await expect(pending).resolves.toEqual(expected);
     } finally {
       vi.useRealTimers();
     }

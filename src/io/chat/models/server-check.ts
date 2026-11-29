@@ -2,16 +2,15 @@
 
 import { readModels } from "./reader";
 
-export type ServerCheck =
-  | { kind: "ok" }
+/** Why a server did not answer, or answered without a usable result. */
+export type ServerFailure =
   | { kind: "unreachable" }
   | { kind: "timeout" }
-  | { kind: "refused" }
-  | { kind: "http"; status: number }
-  | { kind: "malformed" };
+  | { kind: "refused" } // HTTP 401 or 403
+  | { kind: "http"; status: number } // any other non-2xx
+  | { kind: "malformed" }; // 2xx whose body fails the reading rule
 
-/** Why a server did not answer, or answered without a usable result. */
-export type ServerFailure = Exclude<ServerCheck, { kind: "ok" }>;
+export type ServerCheck = { kind: "ok" } | ServerFailure;
 
 /** Whether a server answers: GET {baseUrl}/models through readModels, with any listing answer counted as ok. */
 export async function checkServer(input: {

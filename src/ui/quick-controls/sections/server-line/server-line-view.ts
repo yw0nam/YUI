@@ -2,8 +2,7 @@
 
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
 import { t } from "../../../i18n";
-import type { StatusView } from "../../connection/chat/model-status";
-import { failureView } from "../../connection/chat/model-status";
+import { failureView, type StatusView } from "../status-line/status-view";
 
 export function serverLineView(result: ServerCheck | "checking", host: string): StatusView {
   if (result === "checking") {

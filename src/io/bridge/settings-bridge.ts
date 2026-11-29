@@ -630,7 +630,7 @@ export const channels = {
       if (typeof presetId === "string") deliver(presetId);
     },
   },
-  /** Quick start confirmed its key; this preset's pet window greets. */
+  /** The Connection page connected; this preset's pet window greets. */
   FirstConversationConnected: { name: "yui://first-conversation-connected", scope: "preset" },
   /** General's First conversation row asked for a replay; this preset's pet window replays the first conversation. */
   FirstConversationReplay: { name: "yui://first-conversation-replay", scope: "preset" },

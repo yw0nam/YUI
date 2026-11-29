@@ -2,7 +2,7 @@
 
 import type { ResponsesProbeResult } from "../../../../../io/chat/models/responses-probe";
 import { t } from "../../../../i18n";
-import { failureView, type StatusView } from "../../chat/model-status";
+import { failureView, type StatusView } from "../../../sections/status-line/status-view";
 
 export type TokenVerdict =
   | { kind: "accepted" }

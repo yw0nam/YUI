@@ -213,7 +213,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           connected/                 # The connected state
           quick-start/               # The no-agent path and the free Gemini key
           detail/                    # The chat fields under Set it by hand, rendered with React
-          chat/                      # The Chat section of the Connection page, its model list, and its status line
+          chat/                      # The Chat section of the Connection page, its model list, and its model status
         delegations/                 # The delegated list's sync, which lives with the panel and not with a page
         preset/                      # Preset header above the rail, rendered with React
           photo-dialog/              # The photo dialog
@@ -248,6 +248,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         sections/                    # The page sections the shell mounts, the rows and lines the Connection, Voice and Listening pages and other sections share, and the list helpers
           endpoint-fields/           # The endpoint field rows the chat, TTS and STT sections share
           server-line/               # The STT and TTS server lines
+          status-line/               # The status line the chat, server and plugin lines share: its dot, text and action
+          key-entry/                 # The pasted-key row and the key page link
           help/                      # The bundled guides
           key-row/                   # One secret API key row
           push-reason/               # Controls the push transport cannot use

@@ -92,7 +92,7 @@ interface Phase1Handles extends TurnCorePhase1 {
   turnNotice: TurnNoticeStore;
   /** Subscribes to resets the preset's other windows announce. */
   onSessionReset(cb: (presetId: string) => void): () => void;
-  /** Subscribes to Quick start's confirmed key for this preset. */
+  /** Subscribes to the Connection page's connect for this preset. */
   onFirstConversationConnected(cb: () => void): () => void;
   /** Subscribes to the General page's request to replay the first conversation for this preset. */
   onFirstConversationReplay(cb: () => void): () => void;

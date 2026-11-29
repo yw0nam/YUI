@@ -153,16 +153,16 @@ describe("quick-controls.css — holds no control rules", () => {
   });
 });
 
-// Same rule on the quick-controls endpoints section: the chat-status line and the
-// session lost line both carry `display: flex`, so without their own [hidden] rule
-// setting `hidden` on either leaves it painted in the layout.
-describe("endpoints-section.css — components with a display rule honour [hidden]", () => {
-  it(".yui-chat-status and .yui-session__deleg-lost set display:none under [hidden]", () => {
-    const css = read("../quick-controls/sections/endpoint-fields/endpoints-section.css");
-    expect(extractBlock(css, ".yui-chat-status,\n.yui-session__deleg-lost")).toMatch(/display:/);
-    expect(
-      extractBlock(css, ".yui-chat-status[hidden],\n.yui-session__deleg-lost[hidden]"),
-    ).toMatch(/display:\s*none/);
+// Same rule on the status line and the session lost line: each carries `display: flex`,
+// so without its own [hidden] rule setting `hidden` on it leaves it painted in the layout.
+describe("status line and session lost line — components with a display rule honour [hidden]", () => {
+  it.each([
+    ["../quick-controls/sections/status-line/chat-status.css", ".yui-chat-status"],
+    ["../quick-controls/history/session/session-section.css", ".yui-session__deleg-lost"],
+  ])("%s hides %s under [hidden]", (path, selector) => {
+    const css = read(path);
+    expect(extractBlock(css, selector)).toMatch(/display:/);
+    expect(extractBlock(css, `${selector}[hidden]`)).toMatch(/display:\s*none/);
   });
 });
 

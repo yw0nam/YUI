@@ -2,8 +2,8 @@
 
 import { t } from "../../../i18n";
 import { AGENT_PRESETS } from "../../constants";
+import { KeyLink } from "../../sections/key-entry/key-link";
 import { FreeKeyRows } from "./free-key-rows";
-import { KeyLink } from "./key-link";
 import type { QuickStart } from "./quick-start";
 
 export function NoAgentPath({

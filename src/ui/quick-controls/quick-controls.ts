@@ -327,7 +327,7 @@ interface QuickControlsOptions {
   showVoiceInput?: boolean;
   /** Chat was unconfigured at window open: the panel opens on Connection. */
   openOnConnection?: boolean;
-  /** Quick start confirmed its key. */
+  /** The Connection page connected. */
   onFirstConversationConnected?: () => void;
   /** General's Replay button: the pet window replays the first conversation. */
   onReplayFirstConversation?: () => void;

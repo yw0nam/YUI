@@ -7,15 +7,16 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { EndpointsConfig } from "../../../../contract";
-import { checkFishKey, type FishKeyCheck } from "../../../../io/voice/voices/fish-key-check";
+import type { ServerCheck } from "../../../../io/chat/models/server-check";
+import { checkFishKey } from "../../../../io/voice/voices/fish-key-check";
 import type { createSpeakerSelection } from "../../../../io/voice/voices/speaker-selection";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import type { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import { t } from "../../../i18n";
-import { KeyLink } from "../../connection/quick-start/key-link";
-import { PasteKeyRow, usePasteKey } from "../../connection/quick-start/paste-key-row";
 import { FISH_KEY_URL, FISH_PRESET } from "../../constants";
+import { KeyLink } from "../../sections/key-entry/key-link";
+import { PasteKeyRow, usePasteKey } from "../../sections/key-entry/paste-key-row";
 import { turnOnVoice } from "./voice-turn-on";
 import "./voice-step.css";
 
@@ -61,19 +62,19 @@ export function VoiceStep(deps: VoiceStepDeps) {
   async function press(key: string): Promise<void> {
     const mySeq = ++seq.current;
     setChecking(true);
-    let result: FishKeyCheck;
+    let result: ServerCheck;
     try {
       const fetchImpl = await deps.getFetch();
       if (disposed.current || mySeq !== seq.current) return;
       result = await checkFishKey({ baseUrl: FISH_PRESET.url, key, fetch: fetchImpl });
     } catch {
-      result = "failed";
+      result = { kind: "unreachable" };
     }
     if (disposed.current || mySeq !== seq.current) return;
     flushSync(() => {
       setChecking(false);
-      if (result === "refused") paste.showError("start.voice_refused", true);
-      else if (result === "failed") paste.showError("start.voice_failed", false);
+      if (result.kind === "refused") paste.showError("start.voice_refused", true);
+      else if (result.kind !== "ok") paste.showError("start.voice_failed", false);
       else turnOn(key);
     });
   }
@@ -87,7 +88,7 @@ export function VoiceStep(deps: VoiceStepDeps) {
 
   return (
     <div
-      className="yui-group yui-start__voice-form"
+      className="yui-group yui-voice-step__form"
       hidden={deps.hidden || !deps.getDefaultVoices()}
     >
       <div className="yui-row">
@@ -108,11 +109,11 @@ export function VoiceStep(deps: VoiceStepDeps) {
         checkingKey="start.voice_checking"
         keyUrl={FISH_KEY_URL}
         classes={{
-          row: "yui-start__voice-paste",
-          action: "yui-start__voice-turn",
-          checking: "yui-start__voice-checking",
-          error: "yui-start__err yui-start__voice-err",
-          reopen: "yui-start__voice-reopen",
+          row: "yui-voice-step__paste",
+          action: "yui-voice-step__turn",
+          checking: "yui-voice-step__checking",
+          error: "yui-start__err yui-voice-step__err",
+          reopen: "yui-voice-step__reopen",
         }}
         inputRef={paste.inputRef}
         busy={checking}
