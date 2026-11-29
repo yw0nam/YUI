@@ -1,6 +1,6 @@
 // The token contract covers bundled type, surface roles, and both themes.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -100,5 +100,68 @@ describe("redesign foundation tokens", () => {
       .filter((path) => path !== join("src", "ui", "tokens.css"))
       .filter((path) => readFileSync(path, "utf8").includes("system-ui"));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("DESIGN.md component cards", () => {
+  function readCards(): { heading: string; paragraph: string; spec: string; surface: string }[] {
+    const lines = readFileSync("DESIGN.md", "utf8").split("\n");
+    const cards: { heading: string; paragraph: string; spec: string; surface: string }[] = [];
+    for (let i = lines.indexOf("## 5. Components"); i < lines.length; i++) {
+      if (lines[i].startsWith("### Named Rules")) break;
+      if (!lines[i].startsWith("### ")) continue;
+      const end = lines.findIndex((line, j) => j > i && line.startsWith("#"));
+      const body = lines.slice(i + 1, end);
+      const bullet = (marker: string): string | undefined =>
+        body.find((line) => line.startsWith(`- **${marker}:**`));
+      const spec = bullet("Spec")?.match(/\((.+)\)/)?.[1] ?? "";
+      const surface = bullet("Surface")?.match(/`(.+)`/)?.[1] ?? "";
+      const paragraph = body
+        .slice(
+          0,
+          body.findIndex((line) => line.startsWith("- ")),
+        )
+        .join("\n")
+        .trim();
+      cards.push({ heading: lines[i].slice(4), paragraph, spec, surface });
+    }
+    return cards;
+  }
+
+  const cards = readCards();
+
+  it("links each card to an existing Spec file and Surface folder", () => {
+    for (const { heading, spec, surface } of cards) {
+      expect(existsSync(spec), `${heading}: Spec file does not exist: ${spec}`).toBe(true);
+      expect(
+        existsSync(surface) && statSync(surface).isDirectory(),
+        `${heading}: Surface folder does not exist: ${surface}`,
+      ).toBe(true);
+    }
+  });
+
+  it("opens each card with the first words of its Spec file", () => {
+    for (const { heading, paragraph, spec } of cards) {
+      const body = readFileSync(spec, "utf8").split("\n").slice(1).join("\n").replace(/^\n+/, "");
+      expect(
+        body.startsWith(paragraph),
+        `${heading}: the card paragraph is not the start of ${spec}`,
+      ).toBe(true);
+    }
+  });
+
+  it("titles each Spec file with its card heading and leaves no file without a card", () => {
+    for (const { heading, spec } of cards) {
+      expect(
+        readFileSync(spec, "utf8").split("\n")[0],
+        `${heading}: ${spec} must open with "# ${heading}"`,
+      ).toBe(`# ${heading}`);
+    }
+    const files = readdirSync("docs/agent-guide/design")
+      .filter((name) => name.endsWith(".md"))
+      .sort();
+    expect(files, "design files without a card").toEqual(
+      cards.map((card) => card.spec.split("/").pop()).sort(),
+    );
   });
 });
