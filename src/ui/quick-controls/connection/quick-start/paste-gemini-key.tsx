@@ -2,7 +2,7 @@
 
 import { t } from "../../../i18n";
 import { GEMINI_KEY_URL } from "../../constants";
-import { PasteKeyRow } from "./paste-key-row";
+import { PasteKeyRow } from "../../sections/key-entry/paste-key-row";
 import type { QuickStart } from "./quick-start";
 
 export function PasteGeminiKey({ quick, hidden }: { quick: QuickStart; hidden?: boolean }) {

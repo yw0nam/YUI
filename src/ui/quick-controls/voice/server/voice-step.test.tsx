@@ -107,7 +107,7 @@ function setup(
     dispose: () => rendered.unmount(),
   };
   const input = step.el.querySelector<HTMLInputElement>("#yui-start-voice-key")!;
-  const on = step.el.querySelector<HTMLButtonElement>(".yui-start__voice-turn")!;
+  const on = step.el.querySelector<HTMLButtonElement>(".yui-voice-step__turn")!;
   const press = async (key: string) => {
     act(() => {
       input.value = key;
@@ -216,7 +216,7 @@ describe("VoiceStep — turning voice on", () => {
     await s.press("fish-bad");
 
     expect(s.visibleText('[role="alert"] span')).toEqual([REFUSED]);
-    const link = s.el(".yui-start__voice-reopen") as HTMLAnchorElement;
+    const link = s.el(".yui-voice-step__reopen") as HTMLAnchorElement;
     expect(link.href).toBe("https://fish.audio/app/api-keys/");
     expect(link.closest("[hidden]")).toBeNull();
     s.expectNothingWritten();

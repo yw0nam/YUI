@@ -2,7 +2,7 @@
 
 import { t } from "../../../i18n";
 import { GEMINI_KEY_URL, GEMINI_PRESET } from "../../constants";
-import { KeyLink } from "./key-link";
+import { KeyLink } from "../../sections/key-entry/key-link";
 import { PasteGeminiKey } from "./paste-gemini-key";
 import type { QuickStart } from "./quick-start";
 

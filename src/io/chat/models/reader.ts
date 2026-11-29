@@ -4,15 +4,9 @@
  */
 
 import { createDeadlineSignal, untilAborted } from "../../voice/deadline";
+import type { ServerFailure } from "./server-check";
 
-export type ModelListResult =
-  | { kind: "ok"; ids: string[] }
-  | { kind: "unreachable" }
-  | { kind: "timeout" }
-  | { kind: "refused" } // HTTP 401 or 403
-  | { kind: "no_list" } // HTTP 404
-  | { kind: "http"; status: number } // any other non-2xx
-  | { kind: "malformed" }; // 2xx whose body fails the parsing rule
+export type ModelListResult = { kind: "ok"; ids: string[] } | ServerFailure | { kind: "no_list" }; // HTTP 404
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 

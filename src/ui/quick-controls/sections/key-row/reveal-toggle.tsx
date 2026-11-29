@@ -3,6 +3,7 @@
 import { Tip } from "../../../controls/tooltip";
 import { t } from "../../../i18n";
 import { CHATKEY_EYE_OFF_SVG, CHATKEY_EYE_SVG } from "../../constants";
+import "./key-row.css";
 
 export function RevealToggle({
   idPrefix,

@@ -532,7 +532,7 @@ YUI/
           tts-voices.ts                # Lists, uploads, and deletes reference voices on Irodori's voices API
           voice-apis.ts                # Voice list, upload, and delete per TTS provider; OpenAI's fixed built-in list
           fish-voices.ts               # Fish Audio's /model API: the account's voice models, import from a clip, and delete
-          fish-key-check.ts            # The Fish key check of the Voice page's voice step: a voice list read that is ok, refused on 401 or 403, or failed
+          fish-key-check.ts            # The Fish key check of the Voice page's voice step: a voice list read that is ok, refused on 401 or 403, or failed as http, unreachable or timeout
           voice-import.ts              # Voice import: OS picker, native copy, speaker registration
           voice-import-flow.ts         # Two-step voice import so a naming row sits between pick and copy
           voice-id-migration.ts        # Moves imported voices whose stored ids the TTS server would reject onto the ids an import of the same label produces
@@ -779,7 +779,7 @@ YUI/
             voice-server-section.tsx # Not set: the voice step; set: the server's name with Change over the TTS server line; then Set it by hand with the TTS section
             voice-server-section.css # The set server's stack and the voice-is-on line
             voice-step.tsx           # The Fish Audio key: the key page link, the key check, and Turn on voice
-            voice-step.css           # The voice step's paste row and checking line
+            voice-step.css           # The voice step's form while hidden
             voice-turn-on.ts         # The write once Fish confirms a key: the Fish preset, the key, TTS on, the default voice active
             tts-section.tsx          # The TTS section: the provider select, URL, model and key, and its reset
           speaker/                   # The speaker list
@@ -834,13 +834,10 @@ YUI/
             chat-section.tsx         # The Chat section: the type and preset selects, the model field, the key, the model-list read and its status line
             chat-type.tsx            # The chat type row: long names in the popup, the short name on the closed trigger, the description line
             chat-type.css            # The description line of that row, and the key page link look
-            chat-status.tsx          # One status line: the dot, the state text and the action button, and the push socket's view
-            chat-status.css          # Chat status line and its action's place
             model-field.tsx          # The chat model field on Base UI's Autocomplete, filtering the server's model ids
             model-field.css          # The model list's popup beneath the field
             model-read.ts            # One model-list read at a time: deduped, superseded, and reported as results
             model-status.ts          # Maps the model-list read's phase and the model text to the status line's view
-            push-state-text.ts       # Where the push socket stands, in words, for the status line
           setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
             guided-setup.tsx         # Composes the guided part: row 1 and its path, or the connected state and Next
             guided-handle.ts         # The handle the page calls: the key focus, the entry and its one check, the window focus, the close
@@ -874,12 +871,10 @@ YUI/
             free-key-rows.tsx        # What is sent, the key page, the paste row and the daily limit
             gemini-rows.tsx          # The connected free key's row with Change, and the key field Change or a refused key opens
             paste-gemini-key.tsx     # The free key's paste row
-            key-link.tsx             # A key page link that the opener opens and plain Tab reaches
-            paste-key-row.tsx        # A pasted key's row: the field and its reveal, the confirming pill, the checking line, the error with its key page link
             gemini-connect.ts        # The write once Gemini confirms a key: the key alone, or the whole connection with check-ins and the schedule off
             stored-key-check.ts      # The stored key's check, its verdict reused on the same key for a minute
             key-state.ts             # The connected key state: the paste row, the stored key's last check and a replacement, as pure transitions
-            quick-start.css          # The paste row's and key link's looks, the replacement note, the state lines, the install guides, and the rows' motion
+            quick-start.css          # The replacement note, the key's state lines, the install guides, and the rows' motion
         delegations/                 # The delegated list's sync, which lives with the panel and not with a page
           delegation-feed.ts         # The list's subscription and minute refresh, and the version a page reads to redraw
           delegation-sync.ts         # Minute refresh timer that follows the running delegated items
@@ -1019,16 +1014,26 @@ YUI/
             endpoint-row.tsx         # One endpoint field row: label, sub line, the field or a control in its place, the URL error
             select-row.tsx           # A select row: the label, then the control
             reset-row.tsx            # A service's reset button
-            endpoints-section.css    # Endpoint sections, the key fields, and the shared chat-status dot styles
+            endpoints-section.css    # Endpoint section header, hint, and URL field styles
+          key-entry/                 # The pasted-key row and the key page link the sections share
+            paste-key-row.tsx        # A pasted key's row: the field and its reveal, the confirming pill, the checking line, the error with its key page link
+            key-link.tsx             # A key page link that the opener opens and plain Tab reaches
+            key-entry.css            # The paste row's and key link's looks, the checking dot and the error line
           server-line/               # The STT and TTS server lines
             server-line.tsx          # One line: checks on entry, again when its watched fields or key change, and drops a superseded answer
             server-line-view.ts      # Maps one server check to the line's view
             host.ts                  # A URL's host
+          status-line/               # The status line the service rows share
+            status-line.tsx          # One status line: the dot, the state text, the action button, and the push socket's view
+            status-view.ts           # The line's view and the one view for a read with no usable answer
+            chat-status.css          # The line, its dot states, and its action's place
+            push-state-text.ts       # Where the push socket stands, in words, for the status line
           help/                      # The bundled guides
             help-section.ts          # The guide keys
           key-row/                   # One secret API key row
             key-row.tsx              # Masked input, reveal and clear, sub line, commit on blur, close and dispose; the chat, TTS and STT rows
             reveal-toggle.tsx        # The eye button that shows or masks a key field, which every key field shares
+            key-row.css              # The key field box and its inline reveal and clear buttons
           push-reason/               # Controls the push transport cannot use
             push-reason.tsx          # The reason line under such a control, and the delegated click of its link to the chat protocol select
             push-reason.css          # Reason line styles

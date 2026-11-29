@@ -16,6 +16,7 @@ import { isConnected, readChat, shownPick } from "./chat-reading";
 import { ChoiceRow, NO_AGENT } from "./choice-row";
 import { type GuidedSetupHandle, useGuidedHandle } from "./guided-handle";
 import { PickedPath } from "./picked-path";
+import "../quick-start/quick-start.css";
 import "./setup.css";
 
 export interface GuidedSetupDeps extends QuickStartDeps {

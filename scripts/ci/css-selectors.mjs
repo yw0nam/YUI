@@ -8,10 +8,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 // Declared in two sheets today; delete an entry when the block gets one owner.
 const KNOWN = new Set([
-  ".yui-chat-status",
   ".yui-hist__foot",
   ".yui-mon__badge",
-  ".yui-session__deleg-lost",
   ".yui-spk__badge",
   ".yui-spk__body",
   ".yui-spk__name",

@@ -7,13 +7,8 @@
 import { useReducer, useState, useSyncExternalStore } from "react";
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
-import {
-  type createEndpointsSettings,
-  ENDPOINT_FIELD_SPECS,
-  type EndpointOverrides,
-} from "../../../../settings/backend/endpoints-settings";
+import type { EndpointOverrides } from "../../../../settings/backend/endpoints-settings";
 
-type EndpointsSettingsStore = ReturnType<typeof createEndpointsSettings>;
 export type EndpointKey = keyof EndpointOverrides;
 
 /** The store a form writes: a record of string fields (the endpoint overrides, or the STT server). */
@@ -35,7 +30,7 @@ export interface EndpointForm<K extends string = EndpointKey> {
   value(key: K): string;
   /** A keystroke: the draft changes; the store does not. */
   type(key: K, value: string): void;
-  /** Writes one field and drops its draft; a chat URL commit re-evaluates the model list read. */
+  /** Writes one field and drops its draft. */
   commitField(key: K, value: string): void;
   /** Writes the field's draft; a field the user has not changed writes nothing. */
   commitDraft(key: K): void;
@@ -47,27 +42,18 @@ export interface EndpointForm<K extends string = EndpointKey> {
   reset(svc: ServiceId): void;
 }
 
-/** The Connection and Voice pages' form: the endpoint overrides and their field table. */
-export function useEndpointForm(deps: {
-  endpointsSettings: EndpointsSettingsStore;
-  keyStores: Partial<Record<ServiceId, ApiKeySettingsStore>>;
-  onChatCommit?: () => void;
-  log: Logger;
-}): EndpointForm {
-  const { endpointsSettings: store, ...rest } = deps;
-  return useFieldForm({ store, fields: ENDPOINT_FIELD_SPECS, ...rest });
-}
-
 export function useFieldForm<K extends string>(deps: {
   store: FieldStore<K>;
   fields: readonly FieldRow<K>[];
   /** The chat and TTS key stores a service reset clears. */
   keyStores: Partial<Record<ServiceId, ApiKeySettingsStore>>;
-  /** A chat URL, key or protocol commit landed; stable for the page's life. */
-  onChatCommit?: () => void;
+  /** A field of this form was committed. Read once, at mount. */
+  onFieldCommit?: (key: K) => void;
+  /** A service reset cleared the form's fields. Read once, at mount. */
+  onReset?: (service: ServiceId) => void;
   log: Logger;
 }): EndpointForm<K> {
-  const { store, fields, keyStores, onChatCommit, log } = deps;
+  const { store, fields, keyStores, onFieldCommit, onReset, log } = deps;
   useSyncExternalStore(store.subscribe, store.current);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [form] = useState<EndpointForm<K>>(() => {
@@ -76,7 +62,7 @@ export function useFieldForm<K extends string>(deps: {
       drafts.delete(key);
       store.set({ [key]: value } as Partial<Record<K, string>>);
       rerender();
-      if (key === "chat_base_url") onChatCommit?.();
+      onFieldCommit?.(key);
     }
     return {
       value: (key) => drafts.get(key) ?? store.current()[key],
@@ -107,7 +93,7 @@ export function useFieldForm<K extends string>(deps: {
         rerender();
         keyStores[svc]?.clear();
         log.info("svc_reset", { svc });
-        if (svc === "chat") onChatCommit?.();
+        onReset?.(svc);
       },
     };
   });

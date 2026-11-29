@@ -5,8 +5,8 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
-import { StatusLine } from "../../connection/chat/chat-status";
-import type { StatusView } from "../../connection/chat/model-status";
+import { StatusLine } from "../status-line/status-line";
+import type { StatusView } from "../status-line/status-view";
 import { serverLineView } from "./server-line-view";
 
 /** The line's run, which the page calls when it is entered. */
