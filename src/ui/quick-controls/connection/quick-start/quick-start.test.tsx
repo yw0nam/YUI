@@ -79,7 +79,10 @@ describe("the no-agent path", () => {
 
     s.pick("No agent yet");
 
-    expect(s.text(".yui-row__label")).toEqual(["Which agent?", "Install an agent first"]);
+    expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
+      "Which agent?",
+      "Install an agent first",
+    ]);
     const guides = s.shown(".yui-start__guides a") as HTMLAnchorElement[];
     expect(guides.map((a) => [a.textContent, a.href])).toEqual([
       [
@@ -97,7 +100,7 @@ describe("the no-agent path", () => {
 
     s.openFree();
 
-    expect(s.text(".yui-row__label")).toEqual([
+    expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
       "Which agent?",
       "Install an agent first",
       "What gets sent",

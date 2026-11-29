@@ -499,16 +499,21 @@ export function createQuickControls({
     log,
   });
 
-  // ── Connection page — Quick start (data use · daily limit · key confirmation), then the chat fields set by hand ──
+  // ── Connection page — the choice of agent and its path, or the connection; then the chat fields set by hand ──
   const connectionPage = createConnectionPage({
-    quick: {
+    guided: {
       endpointsSettings,
       getEndpointDefaults,
+      getDefaultChatApi,
       chatKeySettings,
       proactiveSettings,
       scheduleSettings,
       getFetch: async () => getFetch?.(),
+      pushSocket,
       onConnected: () => onFirstConversationConnected?.(),
+      onGuide,
+      // Runs on a click, after the tab rail exists.
+      openVoice: () => tabs.current?.select("voice"),
     },
     detail: {
       endpointsSettings,

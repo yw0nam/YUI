@@ -10,6 +10,19 @@ export const WARN_GLYPH = (
   </svg>
 );
 
+/** The check of a done line and of a Copied pill. */
+export const DONE_GLYPH = (
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="m5 12.5 4.5 4.5L19 7.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 // Rail icons — the line-icon vocabulary of the icon buttons (1.5 stroke, 24x24 viewBox); Listening reuses the voice input row's path.
 export const TAB_ICONS: Record<SettingsPage, React.JSX.Element> = {
   conn: (

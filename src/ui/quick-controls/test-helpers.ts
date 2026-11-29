@@ -426,8 +426,6 @@ export function buildConnectionPage(
   };
   const page = renderPage(
     createConnectionPage({
-      // shortcut: `quick` keeps the page's old deps key until the guided part lands, then goes.
-      quick: guided,
       guided,
       detail: {
         endpointsSettings,

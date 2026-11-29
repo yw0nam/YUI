@@ -166,3 +166,11 @@
     animation: none;
   }
 }
+
+/* The install guides stack at the recommendation row's end. */
+.yui-start__guides {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.375rem;
+}

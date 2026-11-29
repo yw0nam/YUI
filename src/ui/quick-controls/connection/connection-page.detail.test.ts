@@ -60,7 +60,7 @@ describe("createConnectionPage — Set it by hand", () => {
   }) {
     const tab = renderPage(
       createConnectionPage({
-        quick: {
+        guided: {
           endpointsSettings,
           chatKeySettings,
           proactiveSettings: createProactiveSettings({ locale: "en" }),

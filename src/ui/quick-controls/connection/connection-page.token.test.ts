@@ -51,7 +51,7 @@ describe("createConnectionPage — the first row and the token path", () => {
       "No agent yet",
     ]);
     expect(s.shown('[role="radio"][aria-checked="true"]')).toEqual([]);
-    expect(s.text(".yui-row__label")).toEqual(["Which agent?"]);
+    expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual(["Which agent?"]);
   });
 
   it("picking OpenClaw shows the prompt row with its skill page and the token row with the command", () => {
@@ -59,7 +59,7 @@ describe("createConnectionPage — the first row and the token path", () => {
 
     s.pick("OpenClaw");
 
-    expect(s.text(".yui-row__label")).toEqual([
+    expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
       "Which agent?",
       "Let your agent set up its side",
       "Paste the gateway token",

@@ -1,0 +1,80 @@
+/* Row 2's two actions; the pill reads Copied in Ok and keeps its width, and the line under the title keeps two lines. */
+.yui-start__agent-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.yui-start__agent-actions .yui-pill {
+  min-width: 6.25rem;
+  justify-content: center;
+  text-align: center;
+}
+
+.yui-start__agent-actions .is-copied {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--yui-ok);
+  border-color: var(--yui-ok-soft);
+}
+
+.yui-start__agent-actions svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.yui-start__agent-row .yui-row__sub {
+  min-height: 2.9em;
+}
+
+/* The prompt as text where the clipboard refused it: selectable, across the row. */
+.yui-start__copy-text {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  font-size: var(--yui-fs-sub);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* A shell command the user runs: the mono line on the field fill with its inset Hairline, and Copy at its end. */
+.yui-start__cmd {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0 0.5rem 0 0.625rem;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  box-shadow: inset 0 0 0 1px var(--yui-edge);
+}
+
+.yui-start__cmd code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* An error line's next step and its action follow its sentence. */
+.yui-start__err-help + .yui-help-btn,
+.yui-start__err-help ~ .yui-help-btn {
+  margin-left: 0.25rem;
+}
+
+/* The waiting line: today's checking dot, still once the wait has gone on past its minute. */
+.yui-start__dot.is-still {
+  animation: none;
+}
+
+.yui-start__wait > .yui-help-btn:first-of-type {
+  margin-left: auto;
+}

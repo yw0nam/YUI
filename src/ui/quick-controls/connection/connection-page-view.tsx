@@ -1,6 +1,6 @@
 /**
- * The Connection page's view: Quick start, then "Set it by hand" with the chat fields. The
- * disclosure opens on mount when another server than Quick start's is set.
+ * The Connection page's view: the guided part, then "Set it by hand" with the chat fields. The
+ * disclosure opens on mount when a server is set that the guided part does not name.
  */
 
 import { type RefObject, useEffect, useLayoutEffect } from "react";
@@ -11,30 +11,33 @@ import {
   type DetailSettingsDeps,
   type DetailSettingsHandle,
 } from "./detail/detail-settings";
-import { QuickStart, type QuickStartDeps, type QuickStartHandle } from "./quick-start/quick-start";
+import { GuidedSetup, type GuidedSetupDeps, type GuidedSetupHandle } from "./setup/guided-setup";
 
 interface ConnectionPageViewProps {
-  quick: QuickStartDeps;
+  guided: GuidedSetupDeps;
   detail: DetailSettingsDeps;
-  quickHandle: QuickStartHandle;
+  guidedHandle: GuidedSetupHandle;
   detailHandle: DetailSettingsHandle;
   hand: RefObject<HTMLDetailsElement | null>;
+  /** Opens "Set it by hand": the connected row's Change. */
+  openHand: () => void;
   /** The disclosure opened or closed, by any hand: the user, a focus request, or settings search. */
   onHandToggle(): void;
 }
 
 export function ConnectionPageView({
-  quick,
+  guided,
   detail,
-  quickHandle,
+  guidedHandle,
   detailHandle,
   hand,
+  openHand,
   onHandToggle,
 }: ConnectionPageViewProps) {
-  // Quick start's handle is set by now: a child's layout effect runs before its parent's.
+  // The guided part's handle is set by now: a child's layout effect runs before its parent's.
   useLayoutEffect(() => {
-    if (hand.current && quickHandle.current?.holdsKey() === false) hand.current.open = true;
-  }, [hand, quickHandle]);
+    if (hand.current && guidedHandle.current?.opensHand()) hand.current.open = true;
+  }, [hand, guidedHandle]);
   useEffect(() => {
     const el = hand.current;
     el?.addEventListener("toggle", onHandToggle);
@@ -42,7 +45,7 @@ export function ConnectionPageView({
   }, [hand, onHandToggle]);
   return (
     <>
-      <QuickStart {...quick} handle={quickHandle} />
+      <GuidedSetup {...guided} handle={guidedHandle} openHand={openHand} />
       <Disclosure label={t("start.by_hand")} className="yui-conn-hand" ref={hand}>
         <div className="yui-tab-stack">
           <DetailSettings {...detail} handle={detailHandle} />

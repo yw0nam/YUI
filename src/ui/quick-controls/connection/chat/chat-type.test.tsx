@@ -54,7 +54,7 @@ describe("chat type row", () => {
     const chatKeySettings = createChatKeySettings();
     const tab = renderPage(
       createConnectionPage({
-        quick: {
+        guided: {
           endpointsSettings,
           chatKeySettings,
           proactiveSettings: createProactiveSettings({ locale }),

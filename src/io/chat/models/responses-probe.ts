@@ -6,7 +6,8 @@
 import { createDeadlineSignal, untilAborted } from "../../voice/deadline";
 
 export type ResponsesProbeResult =
-  | { kind: "http"; status: number; text: string }
+  /** `errorObject`: the whole body parses as JSON with an `error` object, as an endpoint's own answer does. */
+  | { kind: "http"; status: number; text: string; errorObject: boolean }
   | { kind: "unreachable" }
   | { kind: "timeout" };
 
@@ -15,6 +16,16 @@ const TEXT_MAX = 300;
 
 // selectFetch()'s native fetch takes maxRedirections; 0 builds a no-redirect policy.
 type FetchInit = RequestInit & { maxRedirections?: number };
+
+function holdsErrorObject(text: string): boolean {
+  try {
+    const body: unknown = JSON.parse(text);
+    const error = (body as { error?: unknown } | null)?.error;
+    return typeof error === "object" && error !== null;
+  } catch {
+    return false;
+  }
+}
 
 export async function probeResponses(input: {
   baseUrl: string;
@@ -40,7 +51,12 @@ export async function probeResponses(input: {
       signal,
     );
     const text = await untilAborted(res.text(), signal);
-    return { kind: "http", status: res.status, text: text.slice(0, TEXT_MAX) };
+    return {
+      kind: "http",
+      status: res.status,
+      text: text.slice(0, TEXT_MAX),
+      errorObject: holdsErrorObject(text),
+    };
   } catch (err) {
     if (input.signal.aborted) throw err;
     if (deadline.signal.aborted) return { kind: "timeout" };

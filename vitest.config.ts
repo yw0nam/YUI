@@ -5,10 +5,10 @@ import { APP_VERSION_DEFINE } from "./vite.config";
 // unit: node by default; DOM tests opt in per file with // @vitest-environment jsdom.
 // vrt: screenshot tests (*.vrt.test.ts) in real WebKit; `pnpm test:vrt`.
 export default defineConfig({
-  define: APP_VERSION_DEFINE,
   test: {
     projects: [
       {
+        define: APP_VERSION_DEFINE,
         test: {
           name: "unit",
           environment: "node",
@@ -18,6 +18,7 @@ export default defineConfig({
         },
       },
       {
+        define: APP_VERSION_DEFINE,
         test: {
           name: "vrt",
           include: ["src/**/*.vrt.test.ts"],
