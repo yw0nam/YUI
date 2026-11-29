@@ -77,6 +77,7 @@ describe("createQuickControls — the Voice server section", () => {
     const s = build();
     const input = s.voice.querySelector<HTMLInputElement>(".yui-voice-server #yui-start-voice-key");
     expect(input).not.toBeNull();
+    expect(input!.closest("[hidden]")).toBeNull();
 
     act(() => {
       input!.value = "fish-key";
@@ -102,6 +103,25 @@ describe("createQuickControls — the Voice server section", () => {
     act(() => s.voice.querySelector<HTMLButtonElement>(".yui-voice-server__brain button")!.click());
     expect(s.qc.selectedTab()).toBe("conn");
 
+    s.qc.dispose();
+  });
+
+  it("drops the voice-is-on line once the server it turned on is reset, and a server set by hand gets its server line", async () => {
+    const checkTtsServer = vi.fn(async (): Promise<ServerCheck | null> => ({ kind: "ok" }));
+    const s = build(undefined, { checkTtsServer });
+    act(() => {
+      s.voice.querySelector<HTMLInputElement>("#yui-start-voice-key")!.value = "fish-key";
+      s.voice.querySelector<HTMLButtonElement>(".yui-start__voice-turn")!.click();
+    });
+    await settle();
+    await settle();
+    expect(s.shown(".yui-start__voice-is-on")).toHaveLength(1);
+
+    act(() => s.voice.querySelector<HTMLButtonElement>('[data-svc-reset="tts"]')!.click());
+    act(() => s.args.endpointsSettings.set({ tts_base_url: "http://127.0.0.1:8088" }));
+
+    expect(s.shown(".yui-start__voice-is-on")).toEqual([]);
+    expect(s.voice.querySelector(".yui-voice-server .yui-chat-status")).not.toBeNull();
     s.qc.dispose();
   });
 

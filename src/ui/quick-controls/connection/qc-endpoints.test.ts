@@ -916,18 +916,28 @@ describe("createQuickControls — endpoints + API keys", () => {
     act(() => qc.dispose());
   });
 
-  it("commits a pending endpoint edit when the window closes without a change event", () => {
-    const qc = buildQc({ onCloseWindow: vi.fn() });
+  it.each([
+    ["the STT address", "#yui-ep-stt_base_url", "http://localhost:5517"],
+    ["the TTS address", "#yui-ep-tts_base_url", "http://127.0.0.1:8088"],
+    ["the TTS key", "#yui-ttskey-input", "tts-key-5521"],
+  ])("commits a pending edit of %s when the window closes without a change event", (_, field, value) => {
+    const ttsKeySettings = createTtsKeySettings({ storage: inMemoryApiKeyStorage() });
+    const qc = buildQc({ onCloseWindow: vi.fn(), ttsKeySettings });
     qc.open();
+    const stored = () =>
+      field === "#yui-ttskey-input"
+        ? ttsKeySettings.get().apiKey
+        : endpointsSettings.get()[
+            field === "#yui-ep-stt_base_url" ? "stt_base_url" : "tts_base_url"
+          ];
 
-    const input = qc.el.querySelector<HTMLInputElement>("#yui-ep-stt_base_url")!;
-    fireEvent.input(input, { target: { value: "http://localhost:5517" } });
-    expect(endpointsSettings.get().stt_base_url).toBe("");
+    fireEvent.input(qc.el.querySelector<HTMLInputElement>(field)!, { target: { value } });
+    expect(stored()).toBe("");
 
     act(() => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
-    expect(endpointsSettings.get().stt_base_url).toBe("http://localhost:5517");
+    expect(stored()).toBe(value);
 
     act(() => qc.dispose());
   });

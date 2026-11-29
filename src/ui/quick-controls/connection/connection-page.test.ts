@@ -90,14 +90,36 @@ describe("createConnectionPage — the page", () => {
     expect(setup(url).hand().open).toBe(open);
   });
 
-  it("entering the page enters Quick start and the chat fields", async () => {
-    const s = setup(GEMINI_PRESET.url);
+  it.each([
+    ["Quick start's server: its stored-key check", GEMINI_PRESET.url, "", 1, 0],
+    ["another server: the chat fields' read", "http://localhost:8643/v1", "", 0, 1],
+    ["a push server: nothing", "http://127.0.0.1:8646", "push", 0, 0],
+  ])("entering the page on %s sends the models requests", async (_, url, api, quick, hand) => {
+    const s = setup(url);
     s.chatKeySettings.setApiKey("AIza-good");
+    s.endpointsSettings.set({ chat_api: api });
 
     act(() => s.page.entered());
     await settle();
+    await settle();
 
-    expect(s.quickFetch).toHaveBeenCalledOnce();
+    expect(s.quickFetch).toHaveBeenCalledTimes(quick);
+    expect(s.handFetch).toHaveBeenCalledTimes(hand);
+  });
+
+  it("opening Set it by hand on the shown page runs the chat fields' read once", async () => {
+    const s = setup(GEMINI_PRESET.url);
+    s.chatKeySettings.setApiKey("AIza-good");
+    act(() => s.page.entered());
+    await settle();
+    expect(s.handFetch).not.toHaveBeenCalled();
+
+    act(() => {
+      s.hand().open = true;
+    });
+    await settle();
+    await settle();
+
     expect(s.handFetch).toHaveBeenCalledOnce();
   });
 
