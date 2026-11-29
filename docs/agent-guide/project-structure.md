@@ -532,7 +532,7 @@ YUI/
           tts-voices.ts                # Lists, uploads, and deletes reference voices on Irodori's voices API
           voice-apis.ts                # Voice list, upload, and delete per TTS provider; OpenAI's fixed built-in list
           fish-voices.ts               # Fish Audio's /model API: the account's voice models, import from a clip, and delete
-          fish-key-check.ts            # The Fish key check of the Voice page's voice step: a voice list read that is ok, refused on 401 or 403, or failed
+          fish-key-check.ts            # The Fish key check of the Voice page's voice step: a voice list read that is ok, refused on 401 or 403, or failed as http, unreachable or timeout
           voice-import.ts              # Voice import: OS picker, native copy, speaker registration
           voice-import-flow.ts         # Two-step voice import so a naming row sits between pick and copy
           voice-id-migration.ts        # Moves imported voices whose stored ids the TTS server would reject onto the ids an import of the same label produces

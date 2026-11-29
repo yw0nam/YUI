@@ -47,9 +47,9 @@ export function useFieldForm<K extends string>(deps: {
   fields: readonly FieldRow<K>[];
   /** The chat and TTS key stores a service reset clears. */
   keyStores: Partial<Record<ServiceId, ApiKeySettingsStore>>;
-  /** A field of this form was committed; stable for the page's life. */
+  /** A field of this form was committed. Read once, at mount. */
   onFieldCommit?: (key: K) => void;
-  /** A service reset cleared the form's fields; stable for the page's life. */
+  /** A service reset cleared the form's fields. Read once, at mount. */
   onReset?: (service: ServiceId) => void;
   log: Logger;
 }): EndpointForm<K> {

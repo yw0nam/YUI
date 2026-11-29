@@ -93,7 +93,7 @@ describe("createQuickControls — the Voice server section", () => {
     });
     expect(s.args.ttsKeySettings.get().apiKey).toBe("fish-key");
     expect(s.ttsSettings.get().enabled).toBe(true);
-    expect(s.shown(".yui-voice-step__is-on")).toEqual([
+    expect(s.shown(".yui-voice-server__is-on")).toEqual([
       "Voice is on. The default voice is Shinobu.",
     ]);
     expect(s.shown(".yui-voice-server__brain")).toEqual([
@@ -115,12 +115,12 @@ describe("createQuickControls — the Voice server section", () => {
     });
     await settle();
     await settle();
-    expect(s.shown(".yui-voice-step__is-on")).toHaveLength(1);
+    expect(s.shown(".yui-voice-server__is-on")).toHaveLength(1);
 
     act(() => s.voice.querySelector<HTMLButtonElement>('[data-svc-reset="tts"]')!.click());
     act(() => s.args.endpointsSettings.set({ tts_base_url: "http://127.0.0.1:8088" }));
 
-    expect(s.shown(".yui-voice-step__is-on")).toEqual([]);
+    expect(s.shown(".yui-voice-server__is-on")).toEqual([]);
     expect(s.voice.querySelector(".yui-voice-server .yui-chat-status")).not.toBeNull();
     s.qc.dispose();
   });

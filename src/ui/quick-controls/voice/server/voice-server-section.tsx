@@ -163,7 +163,7 @@ export function VoiceServerSection({
             />
           ) : null}
         </div>
-        <p className="yui-voice-step__is-on" role="status" hidden={turnedOn === null}>
+        <p className="yui-voice-server__is-on" role="status" hidden={turnedOn === null}>
           {turnedOn === null ? "" : t("start.voice_is_on", { name: turnedOn })}
         </p>
         <p className="yui-sec__note yui-voice-server__brain" hidden={turnedOn === null || !noBrain}>

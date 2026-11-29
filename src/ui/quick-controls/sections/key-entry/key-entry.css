@@ -3,8 +3,7 @@
 .yui-voice-step__paste .yui-row__main,
 .yui-start__checking,
 .yui-voice-step__checking,
-.yui-start__err,
-.yui-voice-step__err {
+.yui-start__err {
   flex-basis: 100%;
 }
 
@@ -55,8 +54,7 @@
   }
 }
 
-.yui-start__err,
-.yui-voice-step__err {
+.yui-start__err {
   display: flex;
   align-items: flex-start;
   gap: 0.4rem;
@@ -68,8 +66,7 @@
   color: var(--yui-text);
 }
 
-.yui-start__err svg,
-.yui-voice-step__err svg {
+.yui-start__err svg {
   flex: none;
   width: 0.85rem;
   height: 0.85rem;
@@ -79,8 +76,7 @@
 
 .yui-start__checking[hidden],
 .yui-voice-step__checking[hidden],
-.yui-start__err[hidden],
-.yui-voice-step__err[hidden] {
+.yui-start__err[hidden] {
   display: none;
 }
 
