@@ -5,19 +5,19 @@
 
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { t } from "../../../i18n";
-import { type AgentPreset, agentUrl } from "../../constants";
-import { hostOf } from "../../sections/server-line/host";
-import { PasteKeyRow, usePasteKey } from "../quick-start/paste-key-row";
-import type { QuickStartDeps } from "../quick-start/quick-start";
-import { AgentError } from "./agent-error";
-import { copyText } from "./copy-text";
+import { t } from "../../../../i18n";
+import { type AgentPreset, agentUrl } from "../../../constants";
+import { hostOf } from "../../../sections/server-line/host";
+import { PasteKeyRow, usePasteKey } from "../../quick-start/paste-key-row";
+import type { AgentDeps } from "../agent-deps";
+import { AgentError } from "../agent-error";
+import { copyText } from "../copy-text";
+import { PromptRow } from "../prompt-row";
+import { ReplacesLine } from "../replaces-line";
+import { setupPrompt } from "../setup-prompt";
 import { createProbeRun } from "./probe-run";
-import { PromptRow } from "./prompt-row";
-import { ReplacesLine } from "./replaces-line";
-import { setupPrompt } from "./setup-prompt";
 import { type TokenVerdict, tokenVerdict } from "./token-verdict";
-import "./agent.css";
+import "../agent.css";
 
 type Failure = Exclude<TokenVerdict, { kind: "accepted" }>;
 
@@ -28,7 +28,7 @@ export function TokenPath({
   onConnected,
 }: {
   agent: AgentPreset;
-  deps: Pick<QuickStartDeps, "endpointsSettings" | "chatKeySettings" | "getFetch">;
+  deps: Pick<AgentDeps, "endpointsSettings" | "chatKeySettings" | "getFetch">;
   /** Another server is set, which connecting replaces. */
   replaces: boolean;
   /** The token was accepted and written. */

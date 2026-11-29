@@ -1,8 +1,8 @@
 /** What a Responses probe's answer means: for a token's Connect, and for the token agent's status line. */
 
-import type { ResponsesProbeResult } from "../../../../io/chat/models/responses-probe";
-import { t } from "../../../i18n";
-import { failureView, type StatusView } from "../chat/model-status";
+import type { ResponsesProbeResult } from "../../../../../io/chat/models/responses-probe";
+import { t } from "../../../../i18n";
+import { failureView, type StatusView } from "../../chat/model-status";
 
 export type TokenVerdict =
   | { kind: "accepted" }

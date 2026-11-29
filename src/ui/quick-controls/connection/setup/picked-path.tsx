@@ -2,9 +2,9 @@
 
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import { AGENT_PRESETS } from "../../constants";
-import { SocketPath } from "../agent/socket-path";
-import type { SocketWait } from "../agent/socket-wait";
-import { TokenPath } from "../agent/token-path";
+import { SocketPath } from "../agent/socket/socket-path";
+import type { SocketWait } from "../agent/socket/socket-wait";
+import { TokenPath } from "../agent/token/token-path";
 import { NoAgentPath } from "../quick-start/no-agent-path";
 import type { QuickStart, QuickStartDeps } from "../quick-start/quick-start";
 import type { ChatReading } from "./chat-reading";

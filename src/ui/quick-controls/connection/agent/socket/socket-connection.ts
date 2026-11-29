@@ -1,6 +1,6 @@
 /** Copy prompt's write for a socket agent: push on the agent's address, with the stored key where it already serves that connection, else a new one. */
 
-import type { QuickStartDeps } from "../quick-start/quick-start";
+import type { AgentDeps } from "../agent-deps";
 
 const KEY_BYTES = 24;
 
@@ -14,7 +14,7 @@ export type SocketChange = "none" | "key" | "address";
 
 /** Returns the key the prompt carries, and what the write changed. */
 export function writeSocketConnection(
-  deps: Pick<QuickStartDeps, "endpointsSettings" | "chatKeySettings">,
+  deps: Pick<AgentDeps, "endpointsSettings" | "chatKeySettings">,
   url: string,
   urlInUse: string,
 ): { key: string; change: SocketChange } {

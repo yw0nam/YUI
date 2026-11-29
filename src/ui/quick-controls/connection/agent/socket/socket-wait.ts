@@ -5,7 +5,8 @@
  */
 
 import { useEffect, useReducer, useState } from "react";
-import type { PushSocketState } from "../../../../io/chat/push/push-socket";
+import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
+import type { AgentDeps } from "../agent-deps";
 import type { SocketChange } from "./socket-connection";
 
 // How long the line pulses before it says what to check.
@@ -113,13 +114,7 @@ export function createSocketWait(deps: {
 
 /** The page's wait over the panel's push port; null where the panel has none. */
 export function useSocketWait(
-  port:
-    | {
-        getState(): PushSocketState;
-        onState(cb: (s: PushSocketState) => void): () => void;
-        reconnectNow(): void;
-      }
-    | undefined,
+  port: AgentDeps["pushSocket"],
   onConnected: () => void,
 ): SocketWait | null {
   const [, changed] = useReducer((n: number) => n + 1, 0);

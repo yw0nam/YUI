@@ -3,7 +3,7 @@
 import {
   probeResponses,
   type ResponsesProbeResult,
-} from "../../../../io/chat/models/responses-probe";
+} from "../../../../../io/chat/models/responses-probe";
 
 export interface ProbeRun {
   start(baseUrl: string, key: string): void;

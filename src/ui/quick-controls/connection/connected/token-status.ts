@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { hostOf } from "../../sections/server-line/host";
-import { createProbeRun } from "../agent/probe-run";
-import { tokenStatusView } from "../agent/token-verdict";
+import { createProbeRun } from "../agent/token/probe-run";
+import { tokenStatusView } from "../agent/token/token-verdict";
 import type { StatusView } from "../chat/model-status";
 
 export function useTokenStatus(getFetch: () => Promise<typeof globalThis.fetch | undefined>) {

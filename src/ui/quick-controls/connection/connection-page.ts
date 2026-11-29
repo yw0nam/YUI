@@ -5,21 +5,11 @@
 
 import { createElement } from "react";
 import { flushSync } from "react-dom";
-import type { PushSocketState } from "../../../io/chat/push/push-socket";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
 import { ConnectionPageView } from "./connection-page-view";
 import type { DetailSettingsDeps, DetailSettingsHandle } from "./detail/detail-settings";
 import { createHandEntry } from "./hand-entry";
 import type { GuidedSetupDeps, GuidedSetupHandle } from "./setup/guided-setup";
-
-/** The push transport as the settings panel uses it: a state to show and a conversation to reset. */
-export interface PushSocketPanelPort {
-  getState(): PushSocketState;
-  onState(cb: (state: PushSocketState) => void): () => void;
-  sendReset(): boolean;
-  /** Drop the backoff wait and open now — what the status line's button asks for. */
-  reconnectNow(): void;
-}
 
 export interface ConnectionPage extends PageView {
   /** Re-reads every source: the open hook. */

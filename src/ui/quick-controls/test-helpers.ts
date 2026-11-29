@@ -42,7 +42,8 @@ import { createFlagSettings } from "../../settings/persisted-store";
 import { createFillerSettings } from "../../settings/voice/filler-settings";
 import { createReadingsSettings } from "../../settings/voice/readings-settings";
 import { createVadSettings } from "../../settings/voice/vad-settings";
-import { createConnectionPage, type PushSocketPanelPort } from "./connection/connection-page";
+import { createConnectionPage } from "./connection/connection-page";
+import type { PushSocketPanelPort } from "./connection/push-socket-port";
 
 // jsdom 29 lacks CSS.escape (browsers have it) — polyfill so selector-escaping paths run.
 // Escapes ASCII chars that aren't safe identifier chars; non-ASCII passes through (safe unescaped).

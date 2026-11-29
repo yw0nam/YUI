@@ -14,11 +14,11 @@ import {
 } from "react";
 import type { GuideKey } from "../../../../contract";
 import { t } from "../../../i18n";
-import { type SocketWait, useSocketWait } from "../agent/socket-wait";
+import { type SocketWait, useSocketWait } from "../agent/socket/socket-wait";
 import { ConnectedState } from "../connected/connected-state";
 import { NextGroup } from "../connected/next-group";
 import { useTokenStatus } from "../connected/token-status";
-import type { PushSocketPanelPort } from "../connection-page";
+import type { PushSocketPanelPort } from "../push-socket-port";
 import { type QuickStartDeps, useQuickStart } from "../quick-start/quick-start";
 import { entryCheck, holdsKey, isConnected, readChat } from "./chat-reading";
 import { ChoiceRow, NO_AGENT } from "./choice-row";

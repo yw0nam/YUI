@@ -17,7 +17,8 @@ import { createProactiveSettings } from "../../../settings/cues/proactive-settin
 import { createScheduleSettings } from "../../../settings/cues/schedule-settings";
 import { setLocale, t } from "../../i18n";
 import { inMemoryAgentStorage, pickOption, renderPage } from "../test-helpers";
-import { createConnectionPage, type PushSocketPanelPort } from "./connection-page";
+import { createConnectionPage } from "./connection-page";
+import type { PushSocketPanelPort } from "./push-socket-port";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

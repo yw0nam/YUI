@@ -3,16 +3,16 @@
  * the connection with its key, then the line that follows this attempt's socket.
  */
 
-import type { PushSocketState } from "../../../../io/chat/push/push-socket";
-import { t } from "../../../i18n";
-import { type AgentPreset, agentUrl } from "../../constants";
-import { hostOf } from "../../sections/server-line/host";
-import type { QuickStartDeps } from "../quick-start/quick-start";
-import { AgentError } from "./agent-error";
-import { useCopyText } from "./copy-text";
-import { PromptRow } from "./prompt-row";
-import { ReplacesLine } from "./replaces-line";
-import { setupPrompt, slowReport } from "./setup-prompt";
+import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
+import { t } from "../../../../i18n";
+import { type AgentPreset, agentUrl } from "../../../constants";
+import { hostOf } from "../../../sections/server-line/host";
+import type { AgentDeps } from "../agent-deps";
+import { AgentError } from "../agent-error";
+import { useCopyText } from "../copy-text";
+import { PromptRow } from "../prompt-row";
+import { ReplacesLine } from "../replaces-line";
+import { setupPrompt, slowReport } from "../setup-prompt";
 import { writeSocketConnection } from "./socket-connection";
 import type { SocketWait } from "./socket-wait";
 
@@ -34,7 +34,7 @@ export function SocketPath({
   pushState,
 }: {
   agent: AgentPreset;
-  deps: Pick<QuickStartDeps, "endpointsSettings" | "chatKeySettings">;
+  deps: Pick<AgentDeps, "endpointsSettings" | "chatKeySettings">;
   /** The chat address in effect before Copy prompt writes. */
   urlInUse: string;
   /** The stores hold this agent's connection: the line follows its socket. */
