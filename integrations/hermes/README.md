@@ -18,6 +18,7 @@ The chat model row is disabled in this mode, with its reason under it — the pl
 
 ## Profile setup
 
+- Push mode install: the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) copies the plugin from the YUI release tag that matches the app, into the Hermes home and the profile, enables it, writes the platform config and restarts the gateway, or asks the user to restart it. It needs no git checkout. The key comes from the setup prompt.
 - Responses mode: expression cues arrive on push only; Chat Completions and Responses carry none, because the Hermes API server does not pass a request's tools to its model.
 - Push mode: the platform plugin takes the vocabulary from the client and carries `generate_express` itself. `platform_toolsets.yui` gives the platform every enabled MCP server until it names some, so name the MCP servers the character uses there, or add `no_mcp` when it uses none, as the plugin's [Enable](platform/yui/docs/install.md#enable) section describes. The list must include `skills` for the model to read any skill.
 - Create a Hermes profile, add `docs/reference/client-context.md` to that profile's context, and instruct it to remember the contract.

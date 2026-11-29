@@ -7,18 +7,15 @@ draws on.
 The plugin needs Hermes Agent v0.23.2 or later.
 
 The gateway loads plugins from `~/.hermes/plugins/`, and from
-`~/.hermes/profiles/<profile>/plugins/` for one profile alone. Link this directory in:
-
-```bash
-ln -s "$PWD/integrations/hermes/platform/yui" ~/.hermes/plugins/yui
-```
-
-A copy works the same way. The directory name is the plugin id, so keep it `yui`.
+`~/.hermes/profiles/<profile>/plugins/` for one profile alone. The setup skill copies the plugin
+from the release tag that matches the app into those folders. The directory name is the plugin id,
+so the copy is named `yui`.
 
 ## Enable
 
-Three top-level blocks in the config the profile reads, `~/.hermes/profiles/<profile>/config.yaml`
-for a profile install and `~/.hermes/config.yaml` for the global one:
+The skill enables the plugin with `hermes plugins enable yui`, then writes these blocks into the
+config the profile reads, `~/.hermes/profiles/<profile>/config.yaml` for a profile install and
+`~/.hermes/config.yaml` for the global one:
 
 ```yaml
 plugins:
@@ -31,15 +28,16 @@ platforms:
     extra:
       host: 127.0.0.1
       port: 8646
-      key: "<the same chat API key the client sends>"
+      key: "<the key from the setup prompt>"
 
 platform_toolsets:
-  yui: [hermes-cli, delegation, yui]
+  yui: [hermes-cli, delegation, skills, yui]
 ```
 
 `platform_toolsets.yui` has to be listed: without it the platform falls back to a default toolset
 and the model never sees `generate_express`. The `yui` toolset is this plugin's own; `hermes-cli`
-carries the general tools and `delegation` carries `delegate_task`.
+carries the general tools, `delegation` carries `delegate_task`, and `skills` lets the model read
+skills.
 
 MCP servers reach the platform through the same list. With no MCP server named the platform gets
 every enabled one, with any named it gets only those, and `no_mcp` gives it none. Name the MCP servers the character uses there, or add `no_mcp` when it uses none.
@@ -81,7 +79,15 @@ plugins:
 With it on the client receives the reasoning as it is written, and the `render` frame carries the
 streamed text.
 
-Run the plugin from the same commit as the client: the frames carry no version field.
+Run the plugin from the same release as the app: the frames carry no version field.
+
+## Development
+
+A developer with a checkout can link the folder instead of copying it:
+
+```bash
+ln -s "$PWD/integrations/hermes/platform/yui" ~/.hermes/plugins/yui
+```
 
 ## Reaching it from outside the machine
 

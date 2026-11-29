@@ -1,11 +1,11 @@
 ---
 name: yui-platform-install
-description: "Install, verify or repair the yui platform plugin on a Hermes host — the WebSocket a YUI client connects to. Triggers on a first install, a client that cannot connect, a socket closing with 4401, a reply spoken with no expression, or a character that calls a motion it has unavailable."
-version: 0.1.0
+description: "Install, configure or repair the yui platform plugin on a Hermes host, from a YUI release tag, with no git checkout. Triggers on a request to connect Hermes Agent to YUI, a client that cannot connect to the port, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no tools."
+version: 0.2.0
 author: yw0nam
-platforms: [linux, macos]
+platforms: [linux, macos, windows]
 prerequisites:
-  commands: [git, hermes, python3]
+  commands: [hermes, python3]
 metadata:
   hermes:
     tags: [yui, platform, push, install, websocket]
@@ -13,200 +13,203 @@ metadata:
 
 # yui platform install
 
-Installs the platform plugin at `integrations/hermes/platform/yui/` in the YUI repository. It
-serves the WebSocket a YUI client opens, turns each `turn` frame into a gateway message, and sends
-the agent's reply back as a `render` frame.
+This skill installs the yui platform plugin on the computer where the Hermes gateway runs. The
+plugin serves the WebSocket that the YUI desktop app connects to. It needs Python and no git.
 
-Run the steps in order. Each ends with a check that is a command and its expected output; when one
-fails, stop there and report it. Link the plugin, so `git pull` in the checkout updates it in
-place.
+From the user's prompt, take these values:
 
-Repairing rather than installing: the symptom table below names the step that owns each failure.
+- **The release tag** in the skill's URL, such as `v0.7.0`. Every file comes from this tag. The app
+  and the plugin must come from the same release.
+- **The port**, such as `8646`.
+- **The key**, such as `yui-1a2b3c4d5e6f`.
+- **The Hermes profile**, only if the user runs one. Otherwise use no profile.
 
-Replace `$YUI` with the absolute path of the YUI checkout and `<profile>` with the Hermes profile
-name. Every `hermes` command takes `-p <profile>`; without it the CLI acts on the global
-`~/.hermes` store.
+Replace `<tag>`, `<port>`, `<key>` and `<profile>` in every command. Without a profile, leave out
+`-p <profile>` from `hermes` commands, and use `~/.hermes` in place of `~/.hermes/profiles/<profile>`.
 
-## 1. Checkout
+On Windows, run the commands in PowerShell or cmd. If `python3` does not run, use `python`.
+
+Run the steps in order. Each ends with a check. When a check fails, stop and report the failure
+with the symptom table at the end.
+
+## 1. Copy the plugin from the release
+
+Save this script as `yui_copy_plugin.py` in a folder outside `~/.hermes`:
+
+```python
+import pathlib, shutil, sys, tempfile, urllib.request, zipfile
+
+tag = sys.argv[1]
+profile = sys.argv[2] if len(sys.argv) > 2 else ""
+home = pathlib.Path.home() / ".hermes"
+targets = [home / "plugins" / "yui"]
+if profile:
+    targets.append(home / "profiles" / profile / "plugins" / "yui")
+
+work = pathlib.Path(tempfile.mkdtemp(prefix="yui-"))
+archive = work / "yui.zip"
+urllib.request.urlretrieve(f"https://github.com/yw0nam/YUI/archive/refs/tags/{tag}.zip", archive)
+with zipfile.ZipFile(archive) as zf:
+    zf.extractall(work / "src")
+found = list((work / "src").glob("*/integrations/hermes/platform/yui/plugin.yaml"))
+if len(found) != 1:
+    sys.exit(f"expected one plugin.yaml in the archive, found {len(found)}; check the tag")
+source = found[0].parent
+for target in targets:
+    if target.exists():
+        shutil.rmtree(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(source, target)
+    print("copied", target)
+```
+
+Run it:
 
 ```bash
-cd $YUI && git pull --ff-only
-grep '^kind:' integrations/hermes/platform/yui/plugin.yaml
+python3 yui_copy_plugin.py <tag> <profile>
 ```
 
-Check: prints `kind: platform`.
+Without a profile, run `python3 yui_copy_plugin.py <tag>`. The script replaces the `yui` folder if one
+exists. An older copy is the usual cause of a version mismatch, so do not keep it.
 
-## 2. Link the plugin
-
-The gateway reads plugins from `~/.hermes/plugins/` and from
-`~/.hermes/profiles/<profile>/plugins/`. The profile directory keeps the plugin off every other
-profile on the host:
+Check: the script prints one `copied` line per folder. Then run:
 
 ```bash
-mkdir -p ~/.hermes/profiles/<profile>/plugins
-ln -sfn $YUI/integrations/hermes/platform/yui ~/.hermes/profiles/<profile>/plugins/yui
-ls -L ~/.hermes/profiles/<profile>/plugins/yui/plugin.yaml
+python3 -c "import pathlib;p=pathlib.Path.home()/'.hermes'/'profiles'/'<profile>'/'plugins'/'yui'/'plugin.yaml';print([l for l in p.read_text(encoding='utf-8').splitlines() if l.startswith('kind:')])"
 ```
 
-The plugin id is the `name` in `plugin.yaml`, and when two directories under `plugins/` carry the
-same name the one that sorts last is loaded. A backup copy such as `plugins/yui.bak` runs in place of
-the link, so keep backups outside `plugins/`.
+Without a profile, use `pathlib.Path.home()/'.hermes'/'plugins'/'yui'/'plugin.yaml'`. Expected output:
+`['kind: platform']`.
 
-Check: the `ls` prints the path.
+## 2. Check the dependency
 
-## 3. Configure the platform
-
-Three top-level blocks in `~/.hermes/profiles/<profile>/config.yaml`:
-
-```yaml
-platforms:
-  yui:
-    enabled: true
-    extra:
-      host: 127.0.0.1
-      port: 8646
-
-platform_toolsets:
-  yui: [hermes-cli, delegation, skills, yui]
-
-plugins:
-  enabled:
-    - yui
-```
-
-`platform_toolsets.yui` is what puts `generate_express` in front of the model. A platform left out
-of it falls back to a default toolset, and its replies arrive as speech with no cues.
-
-MCP servers reach the yui platform through the same list. When `platform_toolsets.yui` names no MCP
-server the platform gets every enabled MCP server, when it names one or more it gets only those, and
-`no_mcp` gives it none. Name the MCP servers the character uses, as in
-`yui: [hermes-cli, delegation, skills, yui, <other MCP server>]`, or add `no_mcp` when it uses
-none, as in `yui: [hermes-cli, delegation, skills, yui, no_mcp]`. Saving this platform's tools
-from Hermes's tool settings removes `no_mcp` and keeps named MCP servers, so run the second
-check below after that. The yui platform carries `generate_express` itself.
-
-A profile reads a skill only when `platform_toolsets.yui` includes the `skills` toolset. A list such
-as `[hermes-cli, delegation, yui]` or `[yui, mcp]` gives the yui platform no `skill_view` tool, so no
-skill is read. A skill linked or copied under `~/.hermes/profiles/<profile>/skills/<name>/` is listed
-and readable. A file outside `~/.hermes/skills/` makes Hermes log a security warning on every
-`skill_view`. The trusted place is `~/.hermes/skills/<name>/SKILL.md`: copy the folder there, or
-install it the way `hermes skills install` does. The YUI skill that applies is the daily
-briefing skill (`skills/yui-daily-briefing/`).
-
-The plugin's [`docs/install.md`](../../docs/install.md) carries what each `extra` key means and what
-to change for a host other than loopback.
+The plugin needs `aiohttp` version 3.12 or later. Check it with the Python that runs Hermes:
 
 ```bash
-python3 -c "import yaml,os;d=yaml.safe_load(open(os.path.expanduser('~/.hermes/profiles/<profile>/config.yaml')));print(d['platforms']['yui']['enabled'],d['platform_toolsets']['yui'],'yui' in d['plugins']['enabled'])"
+python3 -c "import aiohttp;print(aiohttp.__version__)"
 ```
 
-Check: prints `True`, a list that holds `hermes-cli`, `delegation`, `skills` and `yui`, and `True`.
+Check: prints `3.12.0` or a later version. If the import fails, install it with
+`python3 -m pip install "aiohttp>=3.12"`, then run the check again.
+
+## 3. Enable the plugin and write its config
+
+Enable the plugin with the Hermes CLI:
 
 ```bash
-python3 -c "import yaml,os;d=yaml.safe_load(open(os.path.expanduser('~/.hermes/profiles/<profile>/config.yaml')));y=[str(t) for t in d['platform_toolsets']['yui']];m={str(k) for k,v in (d.get('mcp_servers') or {}).items() if isinstance(v,dict) and str(v.get('enabled',True)).strip().lower() not in ('false','0','no','off')};print(sorted(set() if 'no_mcp' in y else (m&set(y) or m)))"
+hermes -p <profile> plugins enable yui
 ```
 
-Check: prints only the MCP servers the character uses, and nothing when the list has `no_mcp`.
-MCP servers a plugin registers are outside this check.
+Then save this script as `yui_configure.py` next to the first one. It backs up `config.yaml` to
+`config.yaml.bak`, then sets the platform block, its toolset and the reasoning display. It keeps
+the other entries. Rewriting the file drops YAML comments.
 
-## 4. Set the key
+```python
+import pathlib, shutil, sys
+import yaml
 
-A `hello` on a loopback `host` is accepted with no key set, and a `host` reachable from elsewhere
-is refused until one is set. Set it under the same `extra` block, to the value the client sends:
+port = int(sys.argv[1])
+key = sys.argv[2]
+profile = sys.argv[3] if len(sys.argv) > 3 else ""
+home = pathlib.Path.home() / ".hermes"
+config = (home / "profiles" / profile if profile else home) / "config.yaml"
 
-```yaml
-      extra:
-        key: "<the value the client sends>"
+if config.exists():
+    shutil.copy2(config, config.with_name(config.name + ".bak"))
+data = (yaml.safe_load(config.read_text(encoding="utf-8")) if config.exists() else None) or {}
+
+yui = data.setdefault("platforms", {}).setdefault("yui", {})
+yui["enabled"] = True
+yui.setdefault("extra", {}).update({"host": "127.0.0.1", "port": port, "key": key})
+
+toolsets = data.setdefault("platform_toolsets", {})
+names = list(toolsets.get("yui") or [])
+toolsets["yui"] = names + [t for t in ["hermes-cli", "delegation", "skills", "yui"] if t not in names]
+
+data.setdefault("display", {}).setdefault("platforms", {}).setdefault("yui", {})["show_reasoning"] = False
+
+config.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+print("written", config)
 ```
 
-`YUI_PLATFORM_KEY` in the profile `.env` sets it from the environment instead.
-
-Check: step 7's ready line appears. A socket closing with `4401` is this step.
-
-## 5. Keep the reply free of gateway text
-
-This client speaks its replies aloud, so `show_reasoning: false` keeps the reasoning out of the
-spoken reply. It is required:
-
-```yaml
-display:
-  platforms:
-    yui:
-      show_reasoning: false
-```
+Run it with the port, the key and the profile, in that order:
 
 ```bash
-python3 -c "import yaml,os;d=yaml.safe_load(open(os.path.expanduser('~/.hermes/profiles/<profile>/config.yaml')));print(d['display']['platforms']['yui']['show_reasoning'])"
+python3 yui_configure.py <port> <key> <profile>
 ```
 
-Check: prints `False`.
+Without a profile, run `python3 yui_configure.py <port> <key>`.
 
-The runtime footer is off by default, and its switch is global to the gateway at
-`display.runtime_footer.enabled`. Turned on, the footer is concatenated into the reply text and
-the model name and working directory get spoken, so a host that turned it on sets it back to
-`false`.
-
-A client that shows the reasoning as it is written wants the live stream as well, one switch
-global to the gateway:
-
-```yaml
-plugins:
-  stream_reasoning_deltas: true
-```
-
-With it on the `render` frame carries the streamed text; with it off it carries no `reasoning`.
-
-## 6. Restart the gateway
-
-The gateway imports the platform adapter at startup, so a fresh link or a config change takes
-effect on the next start. The restart ends every running turn, including the one that issues it,
-so answer first and issue it detached:
+Check: run this command. Expected output: `True 127.0.0.1 <port> True True True`.
 
 ```bash
-setsid nohup sh -c 'sleep 30; hermes -p <profile> gateway restart' >/dev/null 2>&1 &
-sleep 45 && ss -ltn | grep :8646
+python3 -c "import yaml,pathlib;d=yaml.safe_load(pathlib.Path.home().joinpath('.hermes','profiles','<profile>','config.yaml').read_text(encoding='utf-8'));y=d['platforms']['yui'];print(y['enabled'],y['extra']['host'],y['extra']['port'],'yui' in d['plugins']['enabled'],bool(y['extra'].get('key')),d['display']['platforms']['yui']['show_reasoning'] is False)"
 ```
 
-Check: the `grep` prints a listening line.
+Without a profile, use `pathlib.Path.home().joinpath('.hermes','config.yaml')`. The fifth value is `True`
+when the key is set, and the last value is `True` when reasoning is hidden.
 
-An agent that runs inside this gateway cannot restart it: its shell tool refuses the detached
-wrapper, and a foreground restart dies with the gateway it stops. Report the link and config
-changes and leave the restart to the operator.
+The runtime footer must stay off. If `display.runtime_footer.enabled` is `true` in `config.yaml`, set it
+to `false`. The footer is added to the reply text and would be spoken.
 
-## 7. Point the client at it and send one turn
+If the character uses MCP servers, add their names to the `platform_toolsets.yui` list in `config.yaml`.
+The list must keep `skills`, so the model can read skills. A list with `no_mcp` gives the platform no
+MCP server.
 
-In the client set `chat_api` to `push` and `chat_base_url` to this server, in
-`configs/endpoints.json` or from the settings panel's chat provider dropdown. The client appends
-the path: `http://host:8646` gives `ws://host:8646/ws`, and `https://host:8646` gives
-`wss://host:8646/ws`.
+## 4. Restart the gateway
 
-Send one message, then read the gateway log:
+The gateway loads the plugin only when it starts. Which restart applies depends on where you run.
+
+**If you run in a shell outside the Hermes gateway** (a coding agent, or a terminal of the user), run:
 
 ```bash
-grep -E "client ready|turn accepted" ~/.hermes/profiles/<profile>/logs/gateway.log | tail -3
+hermes -p <profile> gateway restart
 ```
 
-Check: a `yui: client ready chat=yui-<id>` line, then a `yui: turn accepted chat=… turn_id=…
-chars=…` line carrying the turn id the client sent. The character speaks the reply with an
-expression.
+Without a profile, run `hermes gateway restart`. The restart waits for turns in progress to finish when
+the gateway is idle.
+
+**If you are the Hermes agent inside this gateway**, you cannot restart it from your shell. Do not try.
+Finish steps 1 to 3, then tell the user: "Send `/restart` in this chat. Hermes restarts when it is
+idle. Or run `hermes -p <profile> gateway restart` in a terminal." Wait until the user says the
+restart is done, then run the check below.
+
+Check: after the gateway starts again, run this command. Expected output: `listening`.
+
+```bash
+python3 -c "import socket;s=socket.socket();s.settimeout(2);print('listening' if s.connect_ex(('127.0.0.1',<port>))==0 else 'not listening');s.close()"
+```
+
+If it prints `not listening` after a minute, the restart did not happen. Check the symptom table.
+
+## 5. Read the gateway log
+
+Run this command:
+
+```bash
+python3 -c "import pathlib;p=pathlib.Path.home().joinpath('.hermes','profiles','<profile>','logs','gateway.log');print([l for l in p.read_text(encoding='utf-8',errors='replace').splitlines() if 'yui:' in l][-3:])"
+```
+
+Check: the output includes `yui: accepting clients on ws://127.0.0.1:<port>/ws`. The app connects by
+itself, retrying every few seconds. When it connects, the log adds `yui: client ready chat=<id>`. Run
+the command again after the app has been open for a minute. If the line does not appear, the key in the
+app and the key in `config.yaml` differ (see the symptom table).
+
+## Hand back to the user
+
+Say this to the user, in your words:
+
+- "Hermes is set up for YUI on port `<port>`. YUI is already waiting and connects by itself. You do not paste anything else."
+- If YUI still says it is waiting after a minute: "The gateway was not restarted, or the plugin is not enabled. Tell me, and I will check."
+- If YUI says Hermes has a different key: "The key in Hermes's `config.yaml` is not the key in the setup prompt. Copy the setup prompt again and run this setup again."
 
 ## Symptoms
 
-| What you see | Step that owns it |
-|---|---|
-| The socket closes with `4401` | 4 |
-| The reply is spoken flat, with no expression or motion | 3, `platform_toolsets.yui` |
-| Nothing is listening on the port | 6 |
-| The gateway log never mentions `hermes_plugins.yui` | 2, then 3 |
-| An empty `turn` draws a `render` with no segments and no `turn_end` | 2, a second `plugin.yaml` named `yui` under `plugins/` |
-| The model name and working directory are read out | 5, `runtime_footer` |
-| The reasoning is read out as part of the reply | 5, `show_reasoning` |
-| The client connects, and a turn draws no reply | the client's own wait, `docs/reference/push-transport.md` |
-
-## Tests (optional, needs uv)
-
-```bash
-cd $YUI/integrations/hermes/platform/yui && uv sync && uv run pytest && uv run ruff check .
-```
-
-The tests stub the gateway modules, so they run without a gateway process.
+| What you see | Cause | Fix |
+|---|---|---|
+| YUI keeps saying it is waiting | The gateway was not restarted, or `yui` is not in `plugins.enabled` | Step 4, then step 3's check |
+| The gateway log says `yui: could not bind 127.0.0.1:<port>` | Another program uses the port | Stop the other program. The port must match the one in the app's setup prompt |
+| The socket closes with code `4401` | The key in `config.yaml` differs from the key the app sent | Run step 3 with the key from the setup prompt, then step 4 |
+| The character replies, but no expression or tool arrives | The plugin is from a different release than the app, or `yui` is missing from `platform_toolsets.yui` | Run step 1 with the app's release tag, then step 3's check |
+| The gateway log says `yui: refusing to serve <host> without a key` | The host is not `127.0.0.1` and no key is set | Set `host` to `127.0.0.1` and the key, then step 3's check |
+| The step 2 import fails | `aiohttp` is missing or older than 3.12 | Step 2 |
