@@ -170,13 +170,25 @@ describe("createSignalChipsModel", () => {
     expect(model.list().map((i) => [i.group.envelope.occurred_at, i.said])).toEqual([[2, null]]);
   });
 
-  it("a group added after its turn was recorded reads the said already stored", () => {
+  it("a state she already spoke about shows no chip when it is sent again, while a silent state keeps its chip", () => {
     const history = fakeHistory();
-    history.set([row("a", "Already said.")]);
     const model = createSignalChipsModel({ history });
+    model.add(group("a"));
+    model.add(group("b"));
+    history.set([row("a", "Build broke."), row("b", null)]);
 
     model.add(group("a"));
+    model.add(group("b"));
 
-    expect(model.list()[0]!.said).toBe("Already said.");
+    expect(model.list().map((i) => [i.group.envelope.event_id, i.said])).toEqual([["b", null]]);
+  });
+
+  it("an older state of a held event id is ignored, and the newer one stays", () => {
+    const model = createSignalChipsModel({ history: fakeHistory() });
+    model.add(group("a", { occurred_at: 2, label: "newer" }));
+
+    model.add(group("a", { occurred_at: 1, label: "older" }));
+
+    expect(model.list().map((i) => i.group.envelope.label)).toEqual(["newer"]);
   });
 });

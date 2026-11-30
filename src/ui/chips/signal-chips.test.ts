@@ -219,6 +219,33 @@ describe("createSignalChips", () => {
     }).toEqual({ unfolded: rowsAttrs, inner: 0 });
   });
 
+  it("when the chip whose details hold focus leaves, the sheet closes and focus goes to its group's newest pill", () => {
+    const { model } = build([group(1, herdr), group(2, herdr)]);
+    click(mount.querySelector(".yui-sigchip__more")!);
+    click(opener(1));
+    const focusedInSheet = mount.querySelector(".yui-sigdetails")?.contains(document.activeElement);
+
+    model.dismiss("e1");
+
+    expect({
+      focusedInSheet,
+      sheet: mount.querySelector(".yui-sigdetails"),
+      focus: document.activeElement === opener(0),
+    }).toEqual({ focusedInSheet: true, sheet: null, focus: true });
+  });
+
+  it("when the chip whose details hold focus folds behind +N, the sheet closes and focus goes to +N", () => {
+    const { model } = build([group(1, herdr)]);
+    click(opener(0));
+
+    model.add(group(2, herdr));
+
+    expect({
+      sheet: mount.querySelector(".yui-sigdetails"),
+      focus: document.activeElement === mount.querySelector(".yui-sigchip__more"),
+    }).toEqual({ sheet: null, focus: true });
+  });
+
   it("the chip shows the event type when the group has no label, and the urgent class", () => {
     build([group(1, { label: undefined, delivery: "urgent" })]);
 
@@ -244,29 +271,13 @@ describe("createSignalChips", () => {
     expect(mount.querySelector(".yui-sigdetails")).toBeNull();
   });
 
-  it("a tap opens the details with what YUI said and the raw items; Escape closes it", () => {
-    history.rows = [
-      {
-        turn_id: "t1",
-        event_id: "e1",
-        source: "src1",
-        event_type: "ci.failed",
-        label: "label 1",
-        delivery: "batched",
-        ts: 1,
-        said: "The build broke.",
-        occurred_at: 1,
-      },
-    ];
+  it("a tap opens the details with the raw items; Escape closes it", () => {
     build([group(1)]);
 
     click(opener(0));
 
     const sheet = mount.querySelector(".yui-sigdetails")!;
     expect(opener(0).getAttribute("aria-expanded")).toBe("true");
-    expect(sheet.querySelector(".yui-sigdetails__said")!.textContent).toBe(
-      "\u201CThe build broke.\u201D",
-    );
     expect(sheet.querySelector(".yui-sigdetails__items")!.textContent).toBe(
       '[\n {\n  "run": 1\n }\n]',
     );
@@ -340,7 +351,7 @@ describe("createSignalChips", () => {
         delivery: "batched",
         ts: 1,
         said: "Seen.",
-        occurred_at: null,
+        occurred_at: 0,
       },
     ];
     for (const cb of history.subs) cb();
