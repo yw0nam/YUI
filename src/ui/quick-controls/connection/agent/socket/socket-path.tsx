@@ -6,27 +6,17 @@
 
 import { useEffect } from "react";
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
-import { t } from "../../../../i18n";
 import { type AgentPreset, agentUrl } from "../../../constants";
 import { PasteKeyRow, usePasteKey } from "../../../sections/key-entry/paste-key-row";
 import { hostOf } from "../../../sections/server-line/host";
 import type { AgentDeps } from "../agent-deps";
-import { AgentError } from "../agent-error";
 import { CommandLine } from "../command-line";
-import { useCopyText } from "../copy-text";
 import { PromptRow } from "../prompt-row";
 import { ReplacesLine } from "../replaces-line";
-import { setupPrompt, slowReport } from "../setup-prompt";
+import { setupPrompt } from "../setup-prompt";
 import { socketChange, writeSocketConnection } from "./socket-connection";
 import type { SocketWait } from "./socket-wait";
-
-function ActionButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button className="yui-link-btn yui-help-btn" type="button" onClick={onClick}>
-      {label}
-    </button>
-  );
-}
+import { WaitLines } from "./wait-lines";
 
 export function SocketPath({
   agent,
@@ -52,8 +42,7 @@ export function SocketPath({
   const url = written ? urlInUse : agentUrl(agent);
   const vars = { name: agent.name, host: hostOf(url) };
   const paste = usePasteKey();
-  const copy = useCopyText();
-  const line = wait?.line(pushState, url);
+  const line = written ? wait?.line(pushState, url) : null;
   const { requestFocus } = paste;
   // A refused key sends the user back to the field to paste again.
   useEffect(() => {
@@ -74,37 +63,6 @@ export function SocketPath({
     if (change !== "none") writeSocketConnection(deps, url, key);
   }
 
-  const copied = copy.shown === null ? null : <p className="yui-start__copy-text">{copy.shown}</p>;
-  const waitLines =
-    !written || line === null ? null : wait === null ? (
-      <p className="yui-start__checking yui-start__wait">
-        <span className="yui-start__wait-text">{t("start.agent_opens_later", vars)}</span>
-      </p>
-    ) : line === "refused" ? (
-      <AgentError line={t("start.agent_key_refused", vars)} help={t("start.print_key_again")} />
-    ) : line === "slow" ? (
-      <>
-        <p className="yui-start__checking yui-start__wait" role="status">
-          <i className="yui-start__dot is-still" />
-          <span className="yui-start__wait-text">{t("start.agent_not_yet", vars)}</span>
-          <ActionButton label={t("start.try_again")} onClick={wait.retry} />
-        </p>
-        <p className="yui-start__checking yui-start__wait yui-start__fade">
-          <span className="yui-start__wait-text">{t("start.agent_slow")}</span>
-          <ActionButton
-            label={t("start.copy_for_agent")}
-            onClick={() => void copy.copy(slowReport(agent, __APP_VERSION__, url))}
-          />
-        </p>
-        {copied}
-      </>
-    ) : (
-      <p className="yui-start__checking yui-start__wait" role="status">
-        <i className="yui-start__dot" />
-        <span className="yui-start__wait-text">{t("start.agent_waiting", vars)}</span>
-      </p>
-    );
-
   return (
     <>
       <PromptRow
@@ -119,7 +77,6 @@ export function SocketPath({
         placeholderKey="start.gateway_key"
         before={<CommandLine command={agent.agent.tokenCommand ?? ""} />}
         actionKey="start.connect"
-        checkingKey="start.gateway_checking"
         classes={{
           row: "yui-start__paste yui-start__rise",
           action: "yui-start__connect",
@@ -132,7 +89,7 @@ export function SocketPath({
         error={paste.error}
         onAction={connect}
       >
-        {waitLines}
+        <WaitLines agent={agent} url={url} vars={vars} line={line} wait={wait} />
       </PasteKeyRow>
     </>
   );

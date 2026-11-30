@@ -72,7 +72,8 @@ export function PasteKeyRow({
   before?: ReactNode;
   placeholderKey?: string;
   actionKey: string;
-  checkingKey: string;
+  /** The checking line's text; absent draws no checking line. */
+  checkingKey?: string;
   /** The key page the error line links to; absent draws no link. */
   keyUrl?: string;
   /** The row's own hooks: the row, the pill, the checking line, the error and the key page link. */
@@ -122,10 +123,12 @@ export function PasteKeyRow({
       >
         {t(actionKey)}
       </button>
-      <p className={classes.checking} role="status" hidden={!busy}>
-        <i className="yui-start__dot" />
-        {t(checkingKey)}
-      </p>
+      {checkingKey ? (
+        <p className={classes.checking} role="status" hidden={!busy}>
+          <i className="yui-start__dot" />
+          {t(checkingKey)}
+        </p>
+      ) : null}
       {children}
       <div className={`${classes.error} yui-start__fade`} role="alert" hidden={!error}>
         {WARN_GLYPH}

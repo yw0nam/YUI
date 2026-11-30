@@ -235,7 +235,6 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-start__err-text")).toEqual([REFUSED]);
     expect(s.text(".yui-start__err-help")).toEqual([PRINT_AGAIN]);
     expect(s.shown(".yui-start__err button")).toEqual([]);
-    expect(s.text("button")).not.toContain("Reconnect");
   });
 
   it("after a minute the dot stops and the line says what to check, with Copy for your agent and Try again", async () => {

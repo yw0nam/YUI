@@ -15,11 +15,7 @@ const SLOW_MS = 60_000;
 type WaitLine = "waiting" | "slow" | "refused";
 
 export interface SocketWait {
-  /**
-   * Connect is about to write `change` on `url`; states count from here, and a changed key asks for
-   * a non-ready one before a ready counts. A write that changes nothing closes row 1 on a ready
-   * socket, and opens the socket now on any other, which an unchanged key never reopens by itself.
-   */
+  /** Connect is about to write `change` on `url`: an unchanged write on a ready socket closes row 1, on any other it reopens the socket. */
   begin(url: string, change: SocketChange): void;
   /** Another connect replaced the connection: the attempt ends with nothing reported. */
   cancel(): void;
