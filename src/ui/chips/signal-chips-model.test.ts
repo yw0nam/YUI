@@ -129,6 +129,36 @@ describe("createSignalChipsModel", () => {
     expect(seen).toHaveBeenCalledTimes(2);
   });
 
+  it("a chip leaves once the character spoke about it after it arrived, and stays while she was silent", () => {
+    const history = fakeHistory();
+    const model = createSignalChipsModel({ history });
+    model.add(group("a", { delivery: "urgent" }));
+    model.add(group("b"));
+    const ids = () => model.list().map((i) => i.group.envelope.event_id);
+
+    history.set([{ ...row("a", null), ts: 1_000_000 }]);
+    expect(ids()).toEqual(["b", "a"]);
+
+    history.set([{ ...row("a", "The agent waits."), ts: 1_000_000 }]);
+    expect(ids()).toEqual(["b"]);
+  });
+
+  it("a spoken record from before a pane's newer state keeps the newer chip", () => {
+    const history = fakeHistory();
+    const model = createSignalChipsModel({ history });
+    model.add(group("a", { delivery: "urgent" }));
+    vi.advanceTimersByTime(MIN);
+    const spoke = { ...row("a", "The agent waits."), ts: Date.now() };
+    vi.advanceTimersByTime(MIN);
+    model.add(group("a", { occurred_at: 2 }));
+
+    history.set([spoke]);
+    expect(model.list().map((i) => i.delivery)).toEqual(["batched"]);
+
+    history.set([spoke, { ...row("a", "It finished."), ts: Date.now() }]);
+    expect(model.list()).toEqual([]);
+  });
+
   it("a group added after its turn was recorded reads the said already stored", () => {
     const history = fakeHistory();
     history.set([row("a", "Already said.")]);

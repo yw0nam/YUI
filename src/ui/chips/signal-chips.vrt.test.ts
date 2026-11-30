@@ -22,8 +22,13 @@ afterEach(() => {
   for (const dispose of disposers.splice(0).reverse()) dispose();
 });
 
-/** Two blocked herdr panes in the chip column. */
-function build(): HTMLElement {
+/** Two signals in the chip column, by default two blocked herdr panes. */
+function build(
+  signals: { source: string; delivery: "urgent" | "batched" }[] = [
+    { source: "herdr", delivery: "urgent" },
+    { source: "herdr", delivery: "urgent" },
+  ],
+): HTMLElement {
   const surfaces = createSurfaces({
     mount: document.querySelector<HTMLElement>(".yui-root")!,
     tool: noTool,
@@ -38,19 +43,20 @@ function build(): HTMLElement {
     model,
     collapsed: createDelegationChipSettings(),
   });
-  for (const n of [1, 2]) {
+  signals.forEach(({ source, delivery }, index) => {
+    const n = index + 1;
     model.add({
       envelope: {
-        source: "herdr",
+        source,
         event_type: "agent_blocked",
         label: `pane ${n}`,
-        delivery: "urgent",
+        delivery,
         event_id: `p${n}`,
         occurred_at: 1,
       },
       items: [],
     });
-  }
+  });
   disposers.push(surfaces.dispose, chips.dispose);
   return surfaces.chipColumn;
 }
@@ -78,6 +84,22 @@ it("an unfolded group draws its source on its first row only, and every row's na
     [true, "Urgent signal from herdr: pane 2"],
     [false, "Urgent signal from herdr: pane 1"],
   ]);
+});
+
+it("an unfolded batched row draws every row's source", async () => {
+  const column = build([
+    { source: "herdr", delivery: "batched" },
+    { source: "github", delivery: "batched" },
+  ]);
+  await settle();
+  column.querySelector<HTMLElement>(".yui-sigchip__more")?.click();
+  await settle();
+
+  expect(
+    listed(column).map(
+      (pill) => pill.querySelector(".yui-sigchip__src")!.getClientRects().length > 0,
+    ),
+  ).toEqual([true, true]);
 });
 
 it("in a 190x284 window a tap on the grouped pill unfolds its group instead of opening its details", async () => {
