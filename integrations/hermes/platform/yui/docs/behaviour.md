@@ -56,7 +56,8 @@
 - Makes the first chat that connects the platform's home channel, which is where the gateway
   delivers cron results and cross-platform messages. It registers `YUI_HOME_CHANNEL` as its cron
   home-channel variable, so a cron job with `deliver: yui` reaches that chat wherever the job was
-  made (Telegram, the CLI); the variable, when set, overrides the saved home channel.
+  made (Telegram, the CLI), and `deliver: all` includes her; for cron delivery the variable, when
+  set, overrides the saved home channel.
 - Reads the answer from the gateway's `on_stream_delta` hook, so the gateway's `streaming` setting
   does not apply to this platform. The hook names no chat, so the answer streams to the sole
   connected client. Text a background review streams is not spoken. The gateway drops a newline
