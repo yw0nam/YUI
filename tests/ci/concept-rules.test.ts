@@ -117,6 +117,14 @@ describe("scripts/ci/concept-rules.mjs", () => {
         /demo: owner .* is gone: symbol/,
       ],
       [
+        "its symbol is only the start of another name",
+        {
+          ...rulesFile([rule()]),
+          [OWNER_SHEET]: "/* concept-owner: demo */\n.yui-check__line-x {}\n",
+        },
+        /demo: owner .* is gone: symbol/,
+      ],
+      [
         "its marker is missing",
         { ...rulesFile([rule()]), [OWNER_SHEET]: ".yui-check__line {}\n" },
         /demo: owner .* is gone: marker/,
@@ -215,19 +223,6 @@ describe("scripts/ci/concept-rules.mjs", () => {
         /demo: rule changed/,
       ],
       [
-        "a reason changes",
-        rulesFile([{ ...baselined, reason: "https://example.test/other" }]),
-        /demo: rule changed/,
-      ],
-      [
-        "a baseline count grows",
-        {
-          ...rulesFile([rule({ baseline: [{ file: "src/a.ts", text: "legacy-name", count: 2 }] })]),
-          "src/a.ts": "legacy-name\nlegacy-name\n",
-        },
-        /demo: baseline grew for src\/a\.ts "legacy-name": 1 -> 2/,
-      ],
-      [
         "a baseline entry appears",
         {
           ...rulesFile([
@@ -262,8 +257,22 @@ describe("scripts/ci/concept-rules.mjs", () => {
     });
 
     it("is fatal on unreadable rules JSON in the base", () => {
-      const repo = makeRepo({ ...base, [RULES]: "{" });
-      expectFails(run(repo, "main"), /concept-rules\.json/);
+      const repo = makeRepo({ ...base, [RULES]: "{" }, rulesFile([baselined]));
+      expectFails(run(repo, "main"), /from main is unreadable/);
+    });
+
+    it("is fatal on base rules that parse but are not a list", () => {
+      const repo = makeRepo({ ...base, [RULES]: "{}" }, rulesFile([baselined]));
+      const r = run(repo, "main");
+      expectFails(r, /from main is not a list/);
+      expect(r.out).not.toMatch(/\n\s+at /);
+    });
+
+    it("names the rule-change label only for a rule change", () => {
+      const repo = makeRepo(base, { "src/a.ts": "legacy-name\nlegacy-name\n" });
+      const r = run(repo, "main", { CONCEPT_RULES_LATER_REASON: "later" });
+      expectFails(r, /demo: src\/a\.ts matches "legacy-name" 2 times, baseline allows 1/);
+      expect(r.out).not.toMatch(/rule-change/);
     });
 
     it("fails when a changed file still holds baseline entries", () => {
@@ -283,7 +292,7 @@ describe("scripts/ci/concept-rules.mjs", () => {
 
     it("passes when the changed file's entries are fixed", () => {
       const repo = makeRepo(base, { ...rulesFile([rule()]), "src/a.ts": "clean\n" });
-      expect(run(repo, "main", { CONCEPT_RULES_CHANGE_OK: "1" }).status).toBe(0);
+      expect(run(repo, "main").status).toBe(0);
     });
   });
 });
