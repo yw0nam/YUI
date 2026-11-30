@@ -5,13 +5,14 @@ import { attachChipColumn, planColumn } from "./chip-column";
 
 type Kind = "urgent" | "signals" | "threads" | "delegation";
 
-const row = (top: number, bottom: number, kind: Kind = "signals", count = 1, age = 0) => ({
-  top,
-  bottom,
-  kind,
-  count,
-  age,
-});
+const row = (
+  top: number,
+  bottom: number,
+  kind: Kind = "signals",
+  count = 1,
+  age = 0,
+  pinned = false,
+) => ({ top, bottom, kind, count, age, pinned });
 
 describe("planColumn", () => {
   it.each([
@@ -65,6 +66,19 @@ describe("planColumn", () => {
         limit: 60,
       },
       { shift: 32, hide: [0, 1, 2, 3], folded: 5, urgentFolded: true },
+    ],
+    [
+      "a row with an open list or sheet never folds: the next oldest urgent group folds in its place",
+      {
+        rows: [
+          row(40, 68, "urgent", 1, 9),
+          row(74, 102, "urgent", 1, 5, true),
+          row(108, 136, "signals", 2),
+        ],
+        top: 40,
+        limit: 90,
+      },
+      { shift: 32, hide: [0, 2], folded: 3, urgentFolded: true },
     ],
   ])("%s", (_name, input, plan) => {
     expect(planColumn({ ...input, edge: 8, gap: 6, foldRowHeight: 28 })).toEqual(plan);
@@ -358,6 +372,39 @@ describe("attachChipColumn", () => {
         text: "+3",
         expanded: "false",
       },
+    });
+  });
+
+  it("tapping the folded delegation chip with +N open keeps the chip and its list shown, and +N opens again", async () => {
+    layout(40, [
+      [40, 28],
+      [74, 28, 3],
+      [108, 28, 2],
+      [142, 28, 1],
+    ]);
+    rows[0]!.toggleAttribute("data-chip-urgent", true);
+    rows[3]!.classList.add("yui-deleg");
+    const list = el("yui-deleg__list", rows[3]!);
+    attach();
+    boxes.set(card, [128, 120]);
+    card.hidden = false;
+    await settle();
+    const fold = column.querySelector<HTMLElement>(".yui-chip-column__fold")!;
+    fold.click();
+    await settle();
+
+    list.classList.add("is-open");
+    await settle();
+    const tapped = {
+      capped: rows.map((r) => r.classList.contains("is-capped")),
+      expanded: fold.getAttribute("aria-expanded"),
+    };
+    fold.click();
+    await settle();
+
+    expect({ tapped, again: fold.getAttribute("aria-expanded") }).toEqual({
+      tapped: { capped: [false, true, true, false], expanded: "false" },
+      again: "true",
     });
   });
 });

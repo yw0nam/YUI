@@ -195,7 +195,7 @@ it("in a 190x284 window over an Ask card folds the other rows and all but one ur
   }).toEqual({ rows: [true, "+7"], dot: true, threadsSlot: 32 });
 });
 
-it("in a 190x200 window over an Ask card only the +N button remains; pressing it shows every row scrolling inside the window with Collapse at the end, and Escape folds them back", async () => {
+it("in a 190x200 window over an Ask card only the +N button remains; pressing it shows every row above the card, scrolling inside the window with Collapse at the end, and Escape folds them back", async () => {
   await page.viewport(190, 200);
   const { surfaces, column } = build();
   surfaces.setAsks([ask]);
@@ -208,17 +208,26 @@ it("in a 190x200 window over an Ask card only the +N button remains; pressing it
   fold?.click();
   await settle();
   const end = fold?.getBoundingClientRect().bottom ?? 0;
+  const chip = column.querySelector(".yui-threadchip")!.getBoundingClientRect();
   const open = {
     rows: rows(),
     collapseAt: Math.round(end),
     scrolls: column.scrollHeight > column.clientHeight,
+    overCard:
+      surfaces.el.querySelector(".yui-ask-card")!.getBoundingClientRect().top < chip.top &&
+      column.contains(document.elementFromPoint(chip.x + chip.width / 2, chip.y + chip.height / 2)),
   };
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
   await settle();
 
   expect({ folded, open, closed: rows() }).toEqual({
     folded: ["+8"],
-    open: { rows: ["1", "1", "3", "2", "1", "Collapse"], collapseAt: 192, scrolls: true },
+    open: {
+      rows: ["1", "1", "3", "2", "1", "Collapse"],
+      collapseAt: 192,
+      scrolls: true,
+      overCard: true,
+    },
     closed: ["+8"],
   });
 });
