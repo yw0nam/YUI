@@ -11,13 +11,13 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - Right-click her to open the Character menu. It replaces the quick card, and its columns hold Talk, **Rest**, Settings, Body, Voice, Pace and More. The main window's menu also holds **Listen** ([Controls](controls.md)).
 - **Rest** holds her own turns until it ends. Pick **For 1 hour**, **Until tonight**, **Until tomorrow morning**, **Until I turn it off**, **Focus 25 min** or **Focus 50 min**, and **End now** stops it. **Until tonight** is not offered from midnight to 8:00 ([Controls](controls.md)).
 - When the settings window opens, she walks onto a stage on its left, and goes home when it closes. If you are dragging her as it opens, she stays on the desktop, and an angry character may stay and sulk ([Controls](controls.md)).
-- Active hours set how often she speaks up first, span by span, and the Proactive page sets one base pace for every character ([Features](features.md#proactive-and-context)).
+- Active hours set how often she speaks up first, span by span, and the Proactive page sets one base pace for every character ([Features](features.md#proactive-and-context), [Configuration](../reference/configuration.md#guardrails)).
 
 #### Threads and plugins
 
 - **Attach to chat** in the Threads window sends chosen Threads with your next message, and the backend reads each one by id ([Threads](../reference/threads.md#attach-to-chat)).
 - Threads are read-only. Replies to outside conversations belong to the backend agent, so YUI keeps no answer path ([Threads](../reference/threads.md)).
-- Thread reactions are on by default. When 3 Threads wait, or a Thread has waited 10 minutes, or you tap the Threads chip, she sits on the Threads window with a curious look and says a line unless the window is already open and not covered. The Proactive page turns it off or changes those thresholds ([Threads](../reference/threads.md#thread-reactions)).
+- Thread reactions are on by default. When 3 Threads wait, or a Thread has waited 10 minutes, or you tap the Threads chip, she sits on the Threads window with a curious look and says a line when the window is closed or covered, except after your tap. The Proactive page turns it off or changes those thresholds ([Threads](../reference/threads.md#thread-reactions)).
 - The official herdr plugin lets a character watch and answer coding agents in herdr panes, and the backend can type into them. Install it from the **Plugins** page. Use it instead of yui-notify for the same agents, since both would report the same session. On Windows it carries the tools only ([herdr](https://github.com/yw0nam/YUI/blob/main/plugins/herdr/README.md)).
 
 #### Settings and backend
@@ -27,7 +27,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - An agent's request to change settings shows as a card. One click allows or denies a single change. With several, check the ones to allow ([Client tools](../reference/client-tools.md#settings-request)).
 - The backend reads and changes YUI through `yui_run`, which runs a short script against the `yui` API ([Client tools](../reference/client-tools.md#yui-run)). It asks a lot of the model's tool calling and coding, and weaker models lose results ([Model requirements](../reference/client-tools.md#model-requirements)).
 - The `yui-control` skill under `skills/` tells the backend to call `help()` once per conversation before any YUI task ([yui-control](https://github.com/yw0nam/YUI/blob/main/skills/yui-control/SKILL.md)).
-- A `.yui` preset file carries a preset's card, VRM and voice. Drop one on the Persona page of the settings window, or use **Import…**, and it becomes a new preset ([Cards](cards.md#preset-file)).
+- A `.yui` preset file carries a preset's card, VRM and voice. Drop one on the settings window, or use **Import…** on the Persona page, and it becomes a new preset ([Cards](cards.md#preset-file)).
 - The Responses and Chat Completions transports work against OpenClaw. The packaged v0.6.0 could not talk to OpenClaw ([Connect a backend](connect-a-backend.md)).
 
 ### Breaking changes
@@ -74,7 +74,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 - Going to and from the settings stage, she vanishes and lands when the stage is on another monitor or far away. An angry character may stay on the desktop and sulk ([#2116](https://github.com/yw0nam/YUI/pull/2116)).
 - The Character menu shifts up to stay inside the window, and it opens, swaps lists and closes in one motion ([#2127](https://github.com/yw0nam/YUI/pull/2127)).
 - The chip column groups urgent signals by source, one row per source, with the newest label and a `+N` button that unfolds the group in place. A chip leaves once the character speaks about its state ([#2131](https://github.com/yw0nam/YUI/pull/2131), [#2181](https://github.com/yw0nam/YUI/pull/2181)).
-- The chip column always fits the window. It moves up for the speech bubble and the Ask card, then folds delegation, batched and Threads rows, and the oldest urgent groups, into `+N` ([#2181](https://github.com/yw0nam/YUI/pull/2181)).
+- The chip column always fits the window. It moves up for the speech bubble and the Ask card, then folds delegation, batched and Threads rows, and the oldest urgent groups, into one `+N` fold button ([#2181](https://github.com/yw0nam/YUI/pull/2181)).
 - The chip details sheet fits again when the chip column moves ([#2140](https://github.com/yw0nam/YUI/pull/2140)). Dismiss on the last signal chip closes the sheet at once ([#1954](https://github.com/yw0nam/YUI/pull/1954)).
 - The motion catalog gains 16 client-played motion ids that the backend cannot choose (`broker_publish: false`). When the purchased `thinking` clip is absent, she plays the free `thinking_free` stand-in ([#2115](https://github.com/yw0nam/YUI/pull/2115)).
 
