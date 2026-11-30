@@ -100,7 +100,7 @@ Releases are listed newest first, and older releases are on [GitHub Releases](ht
 
 ### Known issues
 
-- Fish Audio's `s2.1-pro-free`, which **Turn on voice** on the Voice page sets, is free through November 30, 2026. Speech is expected to fail when free access ends ([#1813](https://github.com/yw0nam/YUI/issues/1813)).
+- Fish Audio announced `s2.1-pro-free`, which **Turn on voice** on the Voice page sets, as free through November 30, 2026. If its free access has ended, speech fails and the bubble says the voice cannot speak ([#1813](https://github.com/yw0nam/YUI/issues/1813)).
 - OpenAI shuts down `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` on January 6, 2027. The OpenAI TTS provider preset sets `gpt-4o-mini-tts` ([#2171](https://github.com/yw0nam/YUI/issues/2171)).
 
 ## v0.6.0
