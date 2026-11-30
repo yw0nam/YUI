@@ -4,7 +4,6 @@ import type { RateLimitDefaults } from "../../../settings/backend/guardrails-set
 import type { ScreenOverrides } from "../../../settings/capture/screen-settings";
 import { t } from "../../i18n";
 import { useSnapshot } from "../../use-snapshot/use-snapshot";
-import type { SwitchRow } from "../switch-row";
 import { AdvancedSection } from "./advanced/advanced-section";
 import { CueListGroup } from "./cue-list/cue-list-group";
 import { PaceSection } from "./pace/pace-section";
@@ -15,11 +14,6 @@ import { ThreadsGroup } from "./threads/threads-group";
 
 const MINUTES = { kind: "minutes", field: "idle_min" } as const;
 const TIME = { kind: "time", field: "time" } as const;
-
-const rowAt = (
-  rows: readonly SwitchRow[],
-  position: SwitchRow["position"],
-): SwitchRow | undefined => rows.find((row) => row.position === position && row.isVisible);
 
 export function ProactivePageView({
   basePaceSettings,
@@ -33,11 +27,12 @@ export function ProactivePageView({
   presenceSettings,
   rateLimitSettings,
   rateLimitDefaults,
-  rows,
+  screenSettings,
   screenKnobSettings,
   screenDefaults,
   agentNotifySettings,
   threadTurnsSettings,
+  threadReactionsSettings,
   threadReactionThresholdsSettings,
   boundId,
   workflowSettings,
@@ -52,9 +47,6 @@ export function ProactivePageView({
   // One read per cue store, shared by everything on the page that shows its entries.
   const proactive = useSnapshot(proactiveSettings.get, proactiveSettings.subscribe);
   const schedule = useSnapshot(scheduleSettings.get, scheduleSettings.subscribe);
-  const screenRow = rowAt(rows, "screen");
-  const threadsRow = rowAt(rows, "threads");
-  const signalsRow = rowAt(rows, "signals");
 
   return (
     <>
@@ -93,20 +85,23 @@ export function ProactivePageView({
           trigger={TIME}
           addLabel={t("cue.schedule_add")}
         />
-        {screenRow && screenKnobSettings ? (
+        {screenSettings && screenKnobSettings ? (
           <ScreenGroup
-            row={screenRow}
+            settings={screenSettings}
             log={log}
             store={screenKnobSettings}
             defaults={screenDefaults}
           />
         ) : null}
-        {threadsRow ? (
-          <ThreadsGroup row={threadsRow} log={log} store={threadReactionThresholdsSettings} />
+        {threadReactionsSettings ? (
+          <ThreadsGroup
+            settings={threadReactionsSettings}
+            log={log}
+            store={threadReactionThresholdsSettings}
+          />
         ) : null}
-        {signalsRow && agentNotifySettings ? (
+        {agentNotifySettings ? (
           <SignalsGroup
-            row={signalsRow}
             log={log}
             store={agentNotifySettings}
             threadTurns={threadTurnsSettings}

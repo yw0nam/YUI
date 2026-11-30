@@ -108,7 +108,6 @@ import { createProactivePage } from "./proactive/proactive-page";
 import { bindSettingsSearch } from "./search/settings-search";
 import { bindTransportLinks } from "./sections/push-reason/push-reason";
 import { SettingsPanel } from "./settings-panel";
-import { createSwitchRows } from "./switch-row";
 import { createTogetherPage } from "./together/together-page";
 import { createVoicePage } from "./voice/voice-page";
 
@@ -252,7 +251,7 @@ interface QuickControlsOptions {
   basePaceSettings?: BasePaceSettingsStore;
   /** Reading dictionary store. */
   readingsSettings: ReadingsSettingsStore;
-  /** TTS speech output on/off store. */
+  /** TTS speech output on/off store. If absent, that toggle row won't render. */
   ttsSettings?: FlagSettingsStore;
   /** One-voice-at-a-time store. If absent, that toggle row won't render. */
   oneVoiceSettings?: FlagSettingsStore;
@@ -457,25 +456,6 @@ export function createQuickControls({
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", t("panel.dialog_label"));
 
-  const rows = createSwitchRows({
-    idleThrottleSettings,
-    ttsSettings,
-    oneVoiceSettings,
-    gazeSettings,
-    climbSettings,
-    fallSettings,
-    agentNotifySettings,
-    fillerSettings,
-    bubblePersistSettings,
-    messageWindowSettings,
-    screenSettings,
-    screenKnobSettings,
-    unifiedChatSwitch,
-    unifiedShown,
-    relationsSwitch,
-    threadReactionsSettings,
-  });
-
   // Attached before the panel renders: Base UI registers a slider's thumb only while it is connected.
   mount.appendChild(el);
 
@@ -488,7 +468,6 @@ export function createQuickControls({
 
   // ── Proactive page (how often she speaks up · her day · the sources · Advanced) ──
   const proactivePage = createProactivePage({
-    rows: rows.filter((row) => row.tab === "react"),
     basePaceSettings,
     activeHoursSettings,
     agentSettings,
@@ -501,10 +480,12 @@ export function createQuickControls({
     presenceSettings,
     rateLimitSettings,
     getRateLimitDefaults,
+    screenSettings,
     screenKnobSettings,
     getScreenDefaults,
     agentNotifySettings,
     threadTurnsSettings,
+    threadReactionsSettings,
     threadReactionThresholdsSettings,
     boundId,
     workflowSettings,
@@ -583,7 +564,10 @@ export function createQuickControls({
 
   // ── Motion page (mouth gain · idle and express motions · motion switch rows) ──
   const motionPage = createMotionPage({
-    rows: rows.filter((row) => row.tab === "motion"),
+    gazeSettings,
+    climbSettings,
+    fallSettings,
+    idleThrottleSettings,
     lipsync,
     onPreview: onGainPreview,
     onPreviewEnd: onGainPreviewEnd,
@@ -614,8 +598,9 @@ export function createQuickControls({
       // Runs on a click, after the tab rail exists.
       openConnection: () => tabs.current?.select("conn"),
     },
-    rows: rows.filter((row) => row.tab === "voice"),
     fillerSettings,
+    messageWindowSettings,
+    unifiedShown,
     speakerSelection,
     swapSpeaker,
     refreshSpeaker,
@@ -682,7 +667,9 @@ export function createQuickControls({
 
   // ── Together page (switch rows · chain cap · characters on the desktop) ──
   const togetherPage = createTogetherPage({
-    rows: rows.filter((row) => row.tab === "together"),
+    unifiedChatSwitch,
+    oneVoiceSettings,
+    relationsSwitch,
     rateLimitSettings,
     getRateLimitDefaults,
     registry: presetRegistry,

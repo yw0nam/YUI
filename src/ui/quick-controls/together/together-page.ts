@@ -8,7 +8,7 @@ import type {
 } from "../../../settings/backend/guardrails-settings";
 import type { PresetRegistry } from "../../../settings/preset/preset-registry";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
-import type { SwitchRow } from "../switch-row";
+import type { SwitchRowStore } from "../switches/switch-row";
 import type { WindowsPort } from "./characters/characters-section";
 import { TogetherPageView } from "./together-page-view";
 
@@ -18,8 +18,12 @@ export interface TogetherPage extends PageView {
 }
 
 export function createTogetherPage(deps: {
-  /** The page's switch-row descriptors, in row-table order. */
-  rows: readonly SwitchRow[];
+  /** The Unified chat switch; absent where the window cannot be opened, and then its row won't render. */
+  unifiedChatSwitch?: SwitchRowStore;
+  /** One-voice-at-a-time store. If absent, that row won't render. */
+  oneVoiceSettings?: SwitchRowStore;
+  /** The Relations switch. If absent, that row won't render. */
+  relationsSwitch?: SwitchRowStore;
   rateLimitSettings?: GuardrailsSettingsStore;
   getRateLimitDefaults?: () => RateLimitDefaults | undefined;
   registry?: Pick<PresetRegistry, "get" | "subscribe">;

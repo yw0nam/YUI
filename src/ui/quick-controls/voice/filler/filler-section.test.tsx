@@ -7,13 +7,11 @@
 import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createFlagSettings } from "../../../../settings/persisted-store";
 import {
   createFillerSettings,
   type FillerSettings,
 } from "../../../../settings/voice/filler-settings";
 import { setLocale } from "../../../i18n";
-import { createSwitchRows } from "../../switch-row";
 import { makeSpeakerSelection, renderPage, voiceServerDeps } from "../../test-helpers";
 import { createVoicePage } from "../voice-page";
 
@@ -45,10 +43,6 @@ function buildRoot(fillerSettings: FillerSettingsStore) {
   const page = renderPage(
     createVoicePage({
       server: voiceServerDeps(),
-      rows: createSwitchRows({
-        idleThrottleSettings: createFlagSettings(false),
-        fillerSettings,
-      }).filter((row) => row.tab === "voice"),
       fillerSettings,
       speakerSelection: makeSpeakerSelection(),
       swapSpeaker: vi.fn(async () => {}),

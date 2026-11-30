@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-/** descriptor-row.test.tsx — the message-window row's lock, through the Voice page that renders it. */
+/** switch-row.test.tsx — the message-window row's lock, through the Voice page that renders it. */
 
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMessageWindowSettings } from "../../../settings/panels/message-window-settings";
-import { createFlagSettings } from "../../../settings/persisted-store";
 import { createFillerSettings } from "../../../settings/voice/filler-settings";
-import { createSwitchRows } from "../switch-row";
 import { makeSpeakerSelection, renderPage, voiceServerDeps } from "../test-helpers";
 import { createVoicePage } from "../voice/voice-page";
 
@@ -36,18 +34,14 @@ function build(messageWindowSettings: ReturnType<typeof createMessageWindowSetti
   const page = renderPage(
     createVoicePage({
       server: voiceServerDeps(),
-      rows: createSwitchRows({
-        idleThrottleSettings: createFlagSettings(true),
-        fillerSettings,
-        messageWindowSettings,
-        unifiedShown: {
-          get: () => shown,
-          subscribe: (cb) => {
-            listeners.add(cb);
-            return () => listeners.delete(cb);
-          },
+      messageWindowSettings,
+      unifiedShown: {
+        get: () => shown,
+        subscribe: (cb) => {
+          listeners.add(cb);
+          return () => listeners.delete(cb);
         },
-      }).filter((row) => row.tab === "voice"),
+      },
       fillerSettings,
       speakerSelection: makeSpeakerSelection(),
       swapSpeaker: vi.fn(async () => {}),
@@ -71,7 +65,7 @@ function build(messageWindowSettings: ReturnType<typeof createMessageWindowSetti
   return { el: page.el, unlock };
 }
 
-describe("DescriptorRow — the message-window lock", () => {
+describe("SwitchRow — the message-window lock", () => {
   it("locks the message window row with its reason while the unified window shows", () => {
     const messageWindowSettings = createMessageWindowSettings();
     const { el, unlock } = build(messageWindowSettings);

@@ -6,13 +6,14 @@ import type {
   RateLimitDefaults,
 } from "../../../settings/backend/guardrails-settings";
 import type { PresetRegistry } from "../../../settings/preset/preset-registry";
-import type { SwitchRow } from "../switch-row";
-import { DescriptorRow } from "../switches/descriptor-row";
+import { SwitchRow, type SwitchRowStore } from "../switches/switch-row";
 import { ChainCapRow } from "./chain-cap/chain-cap-row";
 import { CharactersSection, type WindowsPort } from "./characters/characters-section";
 
 export function TogetherPageView({
-  rows,
+  unifiedChatSwitch,
+  oneVoiceSettings,
+  relationsSwitch,
   rateLimitSettings,
   rateLimitDefaults,
   registry,
@@ -20,7 +21,9 @@ export function TogetherPageView({
   boundId,
   log,
 }: {
-  rows: readonly SwitchRow[];
+  unifiedChatSwitch?: SwitchRowStore;
+  oneVoiceSettings?: SwitchRowStore;
+  relationsSwitch?: SwitchRowStore;
   rateLimitSettings?: GuardrailsSettingsStore;
   /** The bundled defaults, read by a refresh. */
   rateLimitDefaults: RateLimitDefaults | undefined;
@@ -29,15 +32,43 @@ export function TogetherPageView({
   boundId?: string | null;
   log: Logger;
 }) {
-  const visible = rows.filter((row) => row.isVisible);
   return (
     <>
-      {visible.length > 0 || rateLimitSettings ? (
+      {unifiedChatSwitch || oneVoiceSettings || relationsSwitch || rateLimitSettings ? (
         <div className="yui-sec">
           <div className="yui-group">
-            {visible.map((row) => (
-              <DescriptorRow key={row.selector} row={row} log={log} />
-            ))}
+            {unifiedChatSwitch ? (
+              <SwitchRow
+                className="yui-unified-switch"
+                labelKey="unified.enable_label"
+                subKey="unified.enable_sub"
+                ariaKey="unified.enable_label"
+                store={unifiedChatSwitch}
+                logKey="unified_chat_toggle"
+                log={log}
+              />
+            ) : null}
+            {oneVoiceSettings ? (
+              <SwitchRow
+                className="yui-one-voice-switch"
+                labelKey="one_voice.label"
+                subKey="one_voice.sub"
+                ariaKey="one_voice.aria"
+                store={oneVoiceSettings}
+                logKey="one_voice_toggle"
+                log={log}
+              />
+            ) : null}
+            {relationsSwitch ? (
+              <SwitchRow
+                className="yui-relations-switch"
+                labelKey="relations.section"
+                ariaKey="relations.aria"
+                store={relationsSwitch}
+                logKey="relations_toggle"
+                log={log}
+              />
+            ) : null}
             {rateLimitSettings ? (
               <ChainCapRow store={rateLimitSettings} defaults={rateLimitDefaults} />
             ) : null}

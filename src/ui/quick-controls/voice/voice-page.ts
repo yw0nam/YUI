@@ -1,6 +1,9 @@
 /** The Voice page: its view, what the panel's open redraws, the entry, the drafts it commits, and the audition its close stops. */
 
 import { createElement, createRef } from "react";
+import type { MessageWindowSettingsStore } from "../../../settings/panels/message-window-settings";
+import type { UnifiedShown } from "../../../settings/unified/unified-shown";
+import { isTauri } from "../../../tauri-env";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
 import type { VoiceServerDeps, VoiceServerHandle } from "./server/voice-server-section";
 import { createAudition } from "./speaker/audition";
@@ -15,18 +18,43 @@ export interface VoicePage extends PageView {
   close(): void;
 }
 
+/** The message-window row: on is the popped mode, locked off while the unified chat window shows. */
+function messageWindowRow(
+  settings: MessageWindowSettingsStore | undefined,
+  unifiedShown: UnifiedShown | undefined,
+): VoicePageViewProps["messageWindow"] {
+  // The browser dev build has one window, so there is nothing to pop the surfaces into.
+  if (!settings || !isTauri()) return undefined;
+  return {
+    store: {
+      get: () => ({ enabled: settings.get().mode === "popped" }),
+      setEnabled: (on) => settings.setMode(on ? "popped" : "docked"),
+      subscribe: settings.subscribe,
+    },
+    lock: unifiedShown && {
+      reasonKey: "message_window.locked_unified",
+      get: unifiedShown.get,
+      subscribe: (cb) => unifiedShown.subscribe(() => cb()),
+    },
+  };
+}
+
 export function createVoicePage(
-  deps: Omit<VoicePageViewProps, "speaker" | "server" | "revision"> &
+  deps: Omit<VoicePageViewProps, "messageWindow" | "speaker" | "server" | "revision"> &
     Omit<VoicePageViewProps["speaker"], "audition" | "log" | "revision"> & {
       server: Omit<VoiceServerDeps, "log" | "isOpen">;
+      /** Docked/popped message-window mode store. If absent, that row won't render. */
+      messageWindowSettings?: MessageWindowSettingsStore;
+      /** Whether the unified chat window shows; the message window row is locked off meanwhile. */
+      unifiedShown?: UnifiedShown;
     },
 ): VoicePage {
-  const { rows, fillerSettings, log, server, ...speaker } = deps;
+  const { fillerSettings, messageWindowSettings, unifiedShown, log, server, ...speaker } = deps;
   const audition = createAudition();
   const handle = createRef<VoiceServerHandle>();
   const props = {
-    rows,
     fillerSettings,
+    messageWindow: messageWindowRow(messageWindowSettings, unifiedShown),
     log,
     speaker: { ...speaker, log, audition },
     server: { ...server, log, isOpen: speaker.isOpen, handle },

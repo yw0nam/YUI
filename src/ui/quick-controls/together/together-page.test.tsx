@@ -4,9 +4,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createGuardrailsSettings } from "../../../settings/backend/guardrails-settings";
 import { createFlagSettings } from "../../../settings/persisted-store";
-import { createFillerSettings } from "../../../settings/voice/filler-settings";
 import { setLocale, t } from "../../i18n";
-import { createSwitchRows } from "../switch-row";
 import { renderPage } from "../test-helpers";
 import { createTogetherPage } from "./together-page";
 
@@ -16,11 +14,8 @@ import { createTogetherPage } from "./together-page";
 const pages: { unmount(): void }[] = [];
 const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
-function build(
-  rows: Parameters<typeof createTogetherPage>[0]["rows"],
-  extra?: Partial<Parameters<typeof createTogetherPage>[0]>,
-) {
-  const page = renderPage(createTogetherPage({ rows, log, ...extra }));
+function build(extra?: Partial<Parameters<typeof createTogetherPage>[0]>) {
+  const page = renderPage(createTogetherPage({ log, ...extra }));
   pages.push(page);
   return page;
 }
@@ -35,20 +30,17 @@ afterEach(() => {
 
 describe("createTogetherPage — switch rows", () => {
   it("renders no section when there are no rows and no cap", () => {
-    const page = build([]);
+    const page = build();
     expect(page.el.querySelector(".yui-sec")).toBeNull();
   });
 
-  it("renders the three switch rows in descriptor order with their label, sub and aria state", () => {
+  it("renders the three switch rows in page order with their label, sub and aria state", () => {
     setLocale("en");
-    const rows = createSwitchRows({
-      idleThrottleSettings: createFlagSettings(true),
-      fillerSettings: createFillerSettings(),
+    const page = build({
       unifiedChatSwitch: createFlagSettings(false),
       oneVoiceSettings: createFlagSettings(true),
       relationsSwitch: createFlagSettings(true),
-    }).filter((row) => row.tab === "together");
-    const page = build(rows);
+    });
 
     const rowsEl = [...page.el.querySelectorAll<HTMLElement>(".yui-row")];
     expect(rowsEl.map((row) => row.querySelector("button[role=switch]")!.className)).toEqual([
@@ -77,12 +69,7 @@ describe("createTogetherPage — switch rows", () => {
   it("puts the Unified chat row off on the page, and a click flips its store and logs the key", () => {
     setLocale("en");
     const unifiedChatSwitch = createFlagSettings(false);
-    const rows = createSwitchRows({
-      idleThrottleSettings: createFlagSettings(true),
-      fillerSettings: createFillerSettings(),
-      unifiedChatSwitch,
-    }).filter((row) => row.tab === "together");
-    const page = build(rows);
+    const page = build({ unifiedChatSwitch });
     const button = page.el.querySelector<HTMLButtonElement>(".yui-unified-switch")!;
 
     expect(button.getAttribute("aria-checked")).toBe("false");
@@ -99,7 +86,7 @@ describe("createTogetherPage — the chain cap", () => {
     let defaults:
       | { tier2_max: number; urgent_max: number; addressed_chain_max: number }
       | undefined;
-    const page = build([], {
+    const page = build({
       rateLimitSettings: createGuardrailsSettings(),
       getRateLimitDefaults: () => defaults,
     });

@@ -9,10 +9,8 @@ import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSpeakerSelection } from "../../../../io/voice/voices/speaker-selection";
-import { createFlagSettings } from "../../../../settings/persisted-store";
 import { createFillerSettings } from "../../../../settings/voice/filler-settings";
 import { setLocale } from "../../../i18n";
-import { createSwitchRows } from "../../switch-row";
 import "../../test-helpers";
 import { renderPage, voiceServerDeps } from "../../test-helpers";
 import { createVoicePage } from "../voice-page";
@@ -43,10 +41,6 @@ function buildPage(
   const page = renderPage(
     createVoicePage({
       server: voiceServerDeps(),
-      rows: createSwitchRows({
-        idleThrottleSettings: createFlagSettings(true),
-        fillerSettings,
-      }).filter((row) => row.tab === "voice"),
       fillerSettings,
       speakerSelection,
       swapSpeaker: vi.fn(async () => {}),

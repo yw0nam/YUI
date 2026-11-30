@@ -6,6 +6,7 @@ import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Logger } from "../../../logger";
 import { createLipsyncSettings } from "../../../settings/avatar/lipsync-settings";
+import { createFlagSettings } from "../../../settings/persisted-store";
 import { setLocale } from "../../i18n";
 import { renderPage } from "../test-helpers";
 import { createMotionPage } from "./motion-page";
@@ -28,7 +29,7 @@ function build() {
   const onPreviewEnd = vi.fn();
   const page = renderPage(
     createMotionPage({
-      rows: [],
+      idleThrottleSettings: createFlagSettings(true),
       lipsync: createLipsyncSettings({ storage: { load: () => null, save: () => {} } }),
       onPreview: vi.fn(),
       onPreviewEnd,

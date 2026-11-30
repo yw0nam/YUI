@@ -13,21 +13,20 @@ import {
 } from "../../../../settings/threads/thread-turns-settings";
 import { Segment } from "../../../controls/segment/segment";
 import { t } from "../../../i18n";
-import type { SwitchRow } from "../../switch-row";
+import { SwitchRow } from "../../switches/switch-row";
 import { NumberRow } from "../number-row";
 import { SourceGroup } from "../source-group";
 import { WorkflowList } from "../workflows/workflow-list";
 
 export function SignalsGroup({
-  row,
   log,
   store,
   threadTurns,
   boundId,
   workflowStore,
 }: {
-  row: SwitchRow;
   log: Logger;
+  /** External signals on/off and the listener port. */
   store: AgentNotifySettingsStore;
   threadTurns?: ThreadTurnsSettingsStore;
   boundId: string | null;
@@ -36,7 +35,22 @@ export function SignalsGroup({
   const port = useSyncExternalStore(store.subscribe, () => store.get().port);
 
   return (
-    <SourceGroup row={row} log={log} title={t("agentNotify.fold")} aside={String(port)}>
+    <SourceGroup
+      store={store}
+      row={
+        <SwitchRow
+          className="yui-agentnotify-switch"
+          labelKey="agentNotify.label"
+          subKey="agentNotify.sub"
+          ariaKey="agentNotify.aria"
+          store={store}
+          logKey="agent_notify_toggle"
+          log={log}
+        />
+      }
+      title={t("agentNotify.fold")}
+      aside={String(port)}
+    >
       {threadTurns ? <ThreadTurnsRow store={threadTurns} /> : null}
       <NumberRow
         id="yui-agent-port"

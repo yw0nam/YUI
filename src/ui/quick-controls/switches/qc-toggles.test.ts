@@ -276,7 +276,10 @@ describe("createQuickControls — toggles", () => {
   });
 
   it("places the one-voice switch in the Together page, apart from the voice-output switch", () => {
-    const qc = buildQc({ oneVoiceSettings: createFlagSettings(true) });
+    const qc = buildQc({
+      oneVoiceSettings: createFlagSettings(true),
+      ttsSettings: createFlagSettings(true),
+    });
     qc.open();
 
     const row = qc.el.querySelector(".yui-one-voice-switch")!.closest(".yui-row")!;
@@ -357,23 +360,6 @@ describe("createQuickControls — toggles", () => {
 
     act(() => ttsSettings.setEnabled(true));
     expect(ttsSwitch.getAttribute("aria-checked")).toBe("true");
-
-    qc.dispose();
-  });
-
-  it("renders the TTS switch with default aria-checked and clicking is a no-op when ttsSettings is absent", () => {
-    const qc = buildQc();
-    qc.open();
-
-    const ttsSwitch = qc.el.querySelector<HTMLButtonElement>(".yui-tts-switch");
-    expect(ttsSwitch).not.toBeNull();
-    expect(ttsSwitch!.getAttribute("aria-checked")).toBe("true");
-    expect(ttsSwitch!.getAttribute("role")).toBe("switch");
-    expect(ttsSwitch!.closest(".yui-row")!.querySelector(".yui-row__label svg")).not.toBeNull();
-
-    // No ttsSettings injected — clicking must not throw and aria-checked stays put.
-    expect(() => act(() => ttsSwitch!.click())).not.toThrow();
-    expect(ttsSwitch!.getAttribute("aria-checked")).toBe("true");
 
     qc.dispose();
   });
