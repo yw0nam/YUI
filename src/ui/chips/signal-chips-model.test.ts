@@ -127,47 +127,32 @@ describe("createSignalChipsModel", () => {
     expect(seen).toHaveBeenCalledOnce();
   });
 
-  it("a chip leaves once the character spoke about it after it arrived, and stays while she was silent", () => {
+  it("a chip leaves once the character spoke about its state, and stays while she was silent", () => {
     const history = fakeHistory();
     const model = createSignalChipsModel({ history });
     model.add(group("a", { delivery: "urgent" }));
     model.add(group("b"));
     const ids = () => model.list().map((i) => i.group.envelope.event_id);
 
-    history.set([{ ...row("a", null), ts: 1_000_000 }]);
+    history.set([row("a", null)]);
     expect(ids()).toEqual(["b", "a"]);
 
-    history.set([{ ...row("a", "The agent waits."), ts: 1_000_000 }]);
+    history.set([row("a", "The agent waits.")]);
     expect(ids()).toEqual(["b"]);
   });
 
-  it("a spoken record from before a pane's newer state keeps the newer chip", () => {
+  it("a spoken record of a pane's earlier state keeps the chip of its newer state, which leaves once that state is spoken about", () => {
     const history = fakeHistory();
     const model = createSignalChipsModel({ history });
     model.add(group("a", { delivery: "urgent" }));
-    vi.advanceTimersByTime(MIN);
-    const spoke = { ...row("a", "The agent waits."), ts: Date.now() };
-    vi.advanceTimersByTime(MIN);
     model.add(group("a", { occurred_at: 2 }));
+    const earlier = row("a", "The agent waits.", 1);
 
-    history.set([spoke]);
-    expect(model.list().map((i) => i.delivery)).toEqual(["batched"]);
-
-    history.set([spoke, { ...row("a", "It finished.", 2), ts: Date.now() }]);
-    expect(model.list()).toEqual([]);
-  });
-
-  it("a newer state arriving while the earlier state's turn runs keeps its chip when that turn's spoken record lands", () => {
-    const history = fakeHistory();
-    const model = createSignalChipsModel({ history });
-    model.add(group("a", { delivery: "urgent" }));
-    vi.advanceTimersByTime(MIN);
-    model.add(group("a", { occurred_at: 2 }));
-    vi.advanceTimersByTime(MIN);
-
-    history.set([{ ...row("a", "The agent waits.", 1), ts: Date.now() }]);
-
+    history.set([earlier]);
     expect(model.list().map((i) => [i.group.envelope.occurred_at, i.said])).toEqual([[2, null]]);
+
+    history.set([earlier, row("a", "It finished.", 2)]);
+    expect(model.list()).toEqual([]);
   });
 
   it("a state she already spoke about shows no chip when it is sent again, while a silent state keeps its chip", () => {

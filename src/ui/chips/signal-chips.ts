@@ -44,6 +44,9 @@ interface Row {
   more: HTMLButtonElement;
 }
 
+/** Whether a stylesheet rule, such as the narrow column's, draws `el` not at all. */
+const undrawn = (el: HTMLElement): boolean => getComputedStyle(el).display === "none";
+
 export function createSignalChips({
   mount,
   model,
@@ -131,7 +134,7 @@ export function createSignalChips({
     made.open.addEventListener("click", () => {
       const more = pill.querySelector<HTMLElement>(".yui-sigchip__more");
       // A narrow column hides "+N", so the grouped pill unfolds its group instead.
-      if (more && getComputedStyle(more).display === "none") return toggle(made.key);
+      if (more && undrawn(more)) return toggle(made.key);
       openId = openId === eventId ? null : eventId;
       render();
       if (openId !== null) focusIn(".yui-sigdetails__close");
