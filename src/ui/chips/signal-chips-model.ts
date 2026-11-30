@@ -55,23 +55,19 @@ export function createSignalChipsModel({
     emit();
   }
 
-  function saidOf(eventId: string): string | null {
-    const rows = history.records();
-    for (let i = rows.length - 1; i >= 0; i--) {
-      if (rows[i]!.event_id === eventId) return rows[i]!.said;
-    }
-    return null;
+  /** Whether `record` is of `group`'s own state: the same event id and occurred time. */
+  const ofState = (record: SignalRecord, group: SignalGroup): boolean =>
+    record.event_id === group.envelope.event_id &&
+    record.occurred_at === group.envelope.occurred_at;
+
+  function saidOf(group: SignalGroup): string | null {
+    return history.records().findLast((r) => ofState(r, group))?.said ?? null;
   }
 
-  // A chip leaves once a turn recorded after it arrived said something about it.
+  // A chip leaves once a turn said something about its state.
   function dropSpoken(): void {
     const rows = history.records();
-    held = held.filter(
-      (h) =>
-        !rows.some(
-          (r) => r.event_id === h.group.envelope.event_id && r.said && r.ts >= h.received_at,
-        ),
-    );
+    held = held.filter((h) => !rows.some((r) => r.said && ofState(r, h.group)));
     syncTimer();
     emit();
   }
@@ -101,7 +97,7 @@ export function createSignalChipsModel({
         group: h.group,
         delivery: h.group.envelope.delivery,
         received_at: h.received_at,
-        said: saidOf(h.group.envelope.event_id),
+        said: saidOf(h.group),
       }));
     },
 

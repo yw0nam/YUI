@@ -20,6 +20,8 @@ export interface SignalRecord {
   ts: number;
   /** What YUI said on that turn — null while silent or not yet known. */
   said: string | null;
+  /** The group's `occurred_at`, which names its state; null on a stored row without one. */
+  occurred_at: number | null;
 }
 
 export type SignalHistoryStorage = PersistedStorage<SignalRecord[]>;
@@ -47,6 +49,7 @@ function coerceRecord(v: unknown): SignalRecord | null {
     delivery: r.delivery,
     ts: r.ts,
     said: r.said,
+    occurred_at: typeof r.occurred_at === "number" ? r.occurred_at : null,
   };
 }
 
@@ -72,7 +75,8 @@ function equalRecords(a: SignalRecord[], b: SignalRecord[]): boolean {
       r.label === other.label &&
       r.delivery === other.delivery &&
       r.ts === other.ts &&
-      r.said === other.said
+      r.said === other.said &&
+      r.occurred_at === other.occurred_at
     );
   });
 }
