@@ -122,7 +122,7 @@ describe("createConnectionPage — the socket path", () => {
 
     s.click("Connect");
 
-    expect(s.text(".yui-start__err-text")).toEqual(["Paste a key first."]);
+    expect(s.text(".yui-check__err-text")).toEqual(["Paste a key first."]);
     expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "", chat_base_url: "" });
     expect(s.chatKeySettings.get().apiKey).toBe("");
   });
@@ -232,9 +232,9 @@ describe("createConnectionPage — the socket path", () => {
 
     s.port.emit({ kind: "failed", code: 4401 });
 
-    expect(s.text(".yui-start__err-text")).toEqual([REFUSED]);
-    expect(s.text(".yui-start__err-help")).toEqual([PRINT_AGAIN]);
-    expect(s.shown(".yui-start__err button")).toEqual([]);
+    expect(s.text(".yui-check__err-text")).toEqual([REFUSED]);
+    expect(s.text(".yui-check__err-help")).toEqual([PRINT_AGAIN]);
+    expect(s.shown(".yui-check__err button")).toEqual([]);
   });
 
   it("after a minute the dot stops and the line says what to check, with Copy for your agent and Try again", async () => {
@@ -244,10 +244,10 @@ describe("createConnectionPage — the socket path", () => {
     s.connectWith("gw-key-1");
 
     await act(() => vi.advanceTimersByTimeAsync(59_999));
-    expect(s.shown(".yui-start__dot.is-still")).toEqual([]);
+    expect(s.shown(".yui-check__dot.is-still")).toEqual([]);
     await act(() => vi.advanceTimersByTimeAsync(1));
 
-    expect(s.shown(".yui-start__wait .yui-start__dot.is-still")).toHaveLength(1);
+    expect(s.shown(".yui-start__wait .yui-check__dot.is-still")).toHaveLength(1);
     expect(s.text(".yui-start__wait-text")).toEqual([
       "Hermes Agent has not answered on 127.0.0.1:8646 yet.",
       "Check that the agent's gateway was restarted after the setup.",
@@ -290,7 +290,7 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-start__wait-text")).toEqual([
       "She connects to Hermes Agent once her window is open.",
     ]);
-    expect(s.shown(".yui-start__wait .yui-start__dot")).toEqual([]);
+    expect(s.shown(".yui-start__wait .yui-check__dot")).toEqual([]);
   });
 
   it("entering with push set and its socket not ready shows Hermes Agent picked with the waiting line", () => {
@@ -338,7 +338,7 @@ describe("createConnectionPage — the socket path", () => {
     s.connectWith("gw-key-1");
 
     expect(s.endpointsSettings.get().chat_base_url).toBe(HM_URL);
-    expect(s.text(".yui-start__err-text")).toEqual([]);
+    expect(s.text(".yui-check__err-text")).toEqual([]);
     expect(s.text(".yui-start__wait-text")).toEqual([WAITING]);
   });
 

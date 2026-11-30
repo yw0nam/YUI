@@ -1,0 +1,20 @@
+[
+  {
+    "id": "check-line",
+    "concept": "the checking, error and fade lines of a key or server check",
+    "owner": "src/ui/quick-controls/sections/check-line/check-line.css:.yui-check__checking",
+    "patterns": [
+      {
+        "regex": "(?<![A-Za-z0-9_-])yui-start(?:__(?:checking|dot|err-text|err-help|err|fade)|-fade|-pulse)(?![A-Za-z0-9_-])",
+        "paths": ["src/**", "mocks/**"]
+      },
+      {
+        "regex": "\\.yui-check__[A-Za-z0-9_-]+|@keyframes\\s+yui-check-[A-Za-z0-9_-]+",
+        "paths": ["src/**/*.css"],
+        "exclude": ["src/ui/quick-controls/sections/check-line/check-line.css"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2142"
+  }
+]

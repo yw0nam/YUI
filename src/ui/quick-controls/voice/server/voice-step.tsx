@@ -111,8 +111,8 @@ export function VoiceStep(deps: VoiceStepDeps) {
         classes={{
           row: "yui-voice-step__paste",
           action: "yui-voice-step__turn",
-          checking: "yui-voice-step__checking",
-          error: "yui-start__err yui-voice-step__err",
+          checking: "yui-check__checking",
+          error: "yui-check__err yui-voice-step__err",
           reopen: "yui-voice-step__reopen",
         }}
         inputRef={paste.inputRef}

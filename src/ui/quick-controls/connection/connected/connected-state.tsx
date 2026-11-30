@@ -49,12 +49,12 @@ export function ConnectedState({
   return (
     <div className="yui-start__key-stack">
       {rejected ? (
-        <p className="yui-start__rejected yui-start__fade" role="alert">
+        <p className="yui-start__rejected yui-check__fade" role="alert">
           {WARN_GLYPH}
           <span>{t("start.key_rejected")}</span>
         </p>
       ) : done ? (
-        <p className="yui-start__done yui-start__fade" role="status">
+        <p className="yui-start__done yui-check__fade" role="status">
           {DONE_GLYPH}
           <span>{t(done)}</span>
         </p>

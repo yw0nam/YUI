@@ -249,6 +249,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           endpoint-fields/           # The endpoint field rows the chat, TTS and STT sections share
           server-line/               # The STT and TTS server lines
           status-line/               # The status line the chat, server and plugin lines share: its dot, text and action
+          check-line/                # The checking, error and fade lines of a key or server check
           key-entry/                 # The pasted-key row and the key page link
           help/                      # The bundled guides
           key-row/                   # One secret API key row

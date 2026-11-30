@@ -108,10 +108,8 @@ body {
 .yui-start__choice .yui-seg__btn { color:var(--yui-text-dim); }
 .yui-start__choice .yui-seg__btn[aria-checked="true"] { color:var(--yui-text); }
 
-/* Proposed: a wait that has gone on past its minute holds its dot still. */
-.yui-start__dot.is-still { animation:none; }
 /* Proposed: a status line's action is the panel's link button at the line's end. */
-.yui-chat-status > .yui-help-btn, .yui-start__checking > .yui-help-btn:first-of-type { margin-left:auto; }
+.yui-chat-status > .yui-help-btn, .yui-check__checking > .yui-help-btn:first-of-type { margin-left:auto; }
 /* Proposed: Set it by hand is the panel's disclosure; what it opens stacks like a page. */
 .yui-more > .yui-tab-stack { margin-top:0.5rem; }
 /* Motion on the panel's tokens only: rows after a pick and a section that opens rise 6 px as they fade
@@ -120,7 +118,7 @@ body {
 .mock-result { animation: mock-fade var(--yui-dur-fast) var(--yui-ease) both; }
 @keyframes mock-rise { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
 @keyframes mock-fade { from { opacity:0; } to { opacity:1; } }
-@media (prefers-reduced-motion: reduce) { .mock-enter { animation-name:mock-fade; } .yui-start__dot { animation:none; } }
+@media (prefers-reduced-motion: reduce) { .mock-enter { animation-name:mock-fade; } }
 /* The user's own agent chat, outside YUI: neutral and unbranded. */
 .mock-chat { box-sizing:border-box; color:var(--yui-text); font-family:var(--yui-font); font-size:var(--yui-fs-body); line-height:1.5; height:100%; padding:32px; display:flex; flex-direction:column; gap:16px; background:var(--yui-panel-bg); }
 .mock-chat p { max-width:80%; margin:0; padding:12px 16px; border-radius:var(--yui-radius-control); background:var(--yui-group-bg); border:1px solid var(--yui-edge); overflow-wrap:anywhere; }
@@ -196,6 +194,7 @@ body {
     "../../src/ui/quick-controls/connection/chat/chat-type.css",
     "../../src/ui/quick-controls/connection/chat/model-field.css",
     "../../src/ui/quick-controls/sections/endpoint-fields/endpoints-section.css",
+    "../../src/ui/quick-controls/sections/check-line/check-line.css",
     "../../src/ui/quick-controls/sections/key-entry/key-entry.css",
     "../../src/ui/quick-controls/sections/key-row/key-row.css",
     "../../src/ui/quick-controls/connection/quick-start/quick-start.css",
@@ -521,10 +520,10 @@ body {
   /** One secret key row (sections/key-row/key-row.tsx). */
   const keyRow = (prefix, label, sub) => `<div class="yui-row yui-input-row yui-chatkey" data-key-prefix="${prefix}"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-${prefix}-input">${label}</label><span class="yui-input-row__sub">${sub}</span></div><div class="yui-input-wrap yui-chatkey__wrap"><input class="yui-ep-input yui-chatkey__input" id="yui-${prefix}-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${label}" type="password"><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-pressed="false" aria-label="${s("showKey")}">${EYE}</button><button class="yui-iconbtn yui-chatkey__clear" type="button" aria-label="${s("clearKey")}">${CLEAR}</button></div></div>`;
   /** Today's error line under a pasted key: a Danger-faint line with the warning icon. Its sentences wrap as one paragraph, as today's do. */
-  const errLine = (lines, { btns = [], cls = "" } = {}) => `<div class="yui-start__err${cls ? ` ${cls}` : ""} mock-result" role="alert">${WARN}<div><span class="yui-start__err-text">${lines.join(" ")}</span>${btns.map(([text, attrs]) => ` ${act(text, attrs)}`).join("")}</div></div>`;
+  const errLine = (lines, { btns = [], cls = "" } = {}) => `<div class="yui-check__err${cls ? ` ${cls}` : ""} mock-result" role="alert">${WARN}<div><span class="yui-check__err-text">${lines.join(" ")}</span>${btns.map(([text, attrs]) => ` ${act(text, attrs)}`).join("")}</div></div>`;
   /** Today's PasteKeyRow: the label (and an optional line under it), the masked field with its reveal toggle, the pill, the checking line and the error. */
   function pasteRow({ id, label, sub = "", pre = "", ph, value = "", action, rowCls, actionCls, checkingCls, errCls = "", checking = "", busy = false, disabled = false, go = "", err = "", extra = "", enter = false }) {
-    return `<div class="yui-row yui-chatkey ${rowCls}${enter ? " mock-enter" : ""}"><div class="yui-row__main"><label class="yui-input-row__label" for="${id}">${label}</label>${sub ? `<span class="yui-row__sub">${sub}</span>` : ""}</div>${pre}<div class="yui-input-wrap yui-chatkey__wrap"><input class="yui-ep-input yui-chatkey__input" id="${id}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false" type="password" value="${esc(value)}"${busy || disabled ? " disabled" : ""}><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-pressed="false" aria-label="${s("showKey")}">${EYE}</button></div><button class="yui-pill yui-pill--ok ${actionCls}" type="button"${busy || disabled ? " disabled" : ""}${go && !(busy || disabled) ? ` data-go="${go}"` : ""}>${action}</button>${busy ? `<p class="${checkingCls}" role="status"><i class="yui-start__dot"></i>${checking}</p>` : ""}${extra}${err || `<div class="yui-start__err${errCls ? ` ${errCls}` : ""}" role="alert" hidden="">${WARN}<div><span class="yui-start__err-text"></span></div></div>`}</div>`;
+    return `<div class="yui-row yui-chatkey ${rowCls}${enter ? " mock-enter" : ""}"><div class="yui-row__main"><label class="yui-input-row__label" for="${id}">${label}</label>${sub ? `<span class="yui-row__sub">${sub}</span>` : ""}</div>${pre}<div class="yui-input-wrap yui-chatkey__wrap"><input class="yui-ep-input yui-chatkey__input" id="${id}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false" type="password" value="${esc(value)}"${busy || disabled ? " disabled" : ""}><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-pressed="false" aria-label="${s("showKey")}">${EYE}</button></div><button class="yui-pill yui-pill--ok ${actionCls}" type="button"${busy || disabled ? " disabled" : ""}${go && !(busy || disabled) ? ` data-go="${go}"` : ""}>${action}</button>${busy ? `<p class="${checkingCls}" role="status"><i class="yui-check__dot"></i>${checking}</p>` : ""}${extra}${err || `<div class="yui-check__err${errCls ? ` ${errCls}` : ""}" role="alert" hidden="">${WARN}<div><span class="yui-check__err-text"></span></div></div>`}</div>`;
   }
   /** Today's done line: the Ok check and one sentence, shown right after the action that set something. */
   const doneLine = (text) => `<p class="yui-start__done mock-result" role="status">${DONE}<span class="yui-start__done-text">${text}</span></p>`;
@@ -538,17 +537,17 @@ body {
   const promptRow = (picked, copied, { enter = false, focus = false } = {}) => row(s("agentTitle"), s(copied ? "agentNext" : "agentNote"), `<span class="yui-start__agent-actions"><button class="yui-pill${copied ? " is-copied" : ""}" type="button" data-copy-prompt="${picked}">${copied ? DONE + s("copied") : s("copyPrompt")}</button>${keyLink(s("readSteps"), SKILL[picked], "yui-start__key-link", focus ? 'data-focus style="outline:2px solid var(--yui-accent-soft);outline-offset:2px"' : "")}</span>`, `yui-start__agent-row${enter ? " mock-enter" : ""}`);
   /** Under Hermes Agent's key field after Connect: today's checking line; after a minute the dot holds still and the line gives what to check, a copy for the agent, and Try again. */
   const waitLines = (slow = false) => slow
-    ? `<p class="yui-start__checking" role="status"><i class="yui-start__dot is-still"></i>${s("hmNotYet")} ${act(s("tryAgain"), 'data-go="j2-f5"')}</p><p class="yui-start__checking mock-result">${s("hmSlow")} ${act(s("copyAgent"), 'data-copy-message="hmSlow"')}</p>`
-    : `<p class="yui-start__checking" role="status"><i class="yui-start__dot"></i>${s("waiting")}</p>`;
+    ? `<p class="yui-check__checking" role="status"><i class="yui-check__dot is-still"></i>${s("hmNotYet")} ${act(s("tryAgain"), 'data-go="j2-f5"')}</p><p class="yui-check__checking mock-result">${s("hmSlow")} ${act(s("copyAgent"), 'data-copy-message="hmSlow"')}</p>`
+    : `<p class="yui-check__checking" role="status"><i class="yui-check__dot"></i>${s("waiting")}</p>`;
   /** The command that prints the gateway's token or key, drawn as a command with its Copy. */
   const TOKEN_CMD = "openclaw gateway auth-token --show";
   const HM_KEY_CMD = "hermes config get --raw platforms.yui.extra.key";
   const cmdBlock = (cmd) => `<div class="yui-start__cmd"><code>${cmd}</code>${act(s("copyCmd"), `data-copy-text="${cmd}"`)}</div>`;
   /** Hermes Agent's row 3, like the OpenClaw token row: the command, the field and Connect; after Connect the waiting lines, or a refused key. */
-  const gatewayKeyRow = ({ pasted = false, slow = false, refused = false, enter = false }) => pasteRow({ id: "yui-start-gateway-key", label: s("gwKeyLabel"), sub: s("gwKeyHint"), pre: cmdBlock(HM_KEY_CMD), ph: s("gwKeyLabel"), value: pasted || refused ? HM_KEY : "", action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-start__checking", go: "j2-f4", enter,
+  const gatewayKeyRow = ({ pasted = false, slow = false, refused = false, enter = false }) => pasteRow({ id: "yui-start-gateway-key", label: s("gwKeyLabel"), sub: s("gwKeyHint"), pre: cmdBlock(HM_KEY_CMD), ph: s("gwKeyLabel"), value: pasted || refused ? HM_KEY : "", action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-check__checking", go: "j2-f4", enter,
     extra: refused ? "" : pasted ? waitLines(slow) : "",
     err: refused ? errLine([s("hmRefused"), s("printKeyAgain")]) : "" });
-  const tokenRow = ({ checking = false, fail = "", enter = false }) => pasteRow({ id: "yui-start-gateway-token", label: s("tokenLabel"), sub: s("tokenHint"), pre: cmdBlock(TOKEN_CMD), ph: s("tokenLabel"), value: checking || fail === "a" || fail === "b" ? TOKEN : "", busy: checking, checking: s("tokenChecking"), action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-start__checking", go: "j1-f5", enter,
+  const tokenRow = ({ checking = false, fail = "", enter = false }) => pasteRow({ id: "yui-start-gateway-token", label: s("tokenLabel"), sub: s("tokenHint"), pre: cmdBlock(TOKEN_CMD), ph: s("tokenLabel"), value: checking || fail === "a" || fail === "b" ? TOKEN : "", busy: checking, checking: s("tokenChecking"), action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-check__checking", go: "j1-f5", enter,
     err: fail === "a" ? errLine([s("refused"), s("printAgain")]) : fail === "b" ? errLine([s("endpointOff"), s("errorHelp")], { btns: [[s("copyError"), 'data-copy-message="endpointOff"']] }) : "" });
   /** The third option, first: the recommendation, an agent, with the official install guides; then, quiet, the way to talk today. */
   const installRow = (enter) => row(s("installTitle"), s("installNote"), `<span class="yui-start__guides">${keyLink(s("installOc"), INSTALL_URL.oc, "yui-start__key-link")}${keyLink(s("installHm"), INSTALL_URL.hm, "yui-start__key-link")}</span>`, enter ? "mock-enter" : "");
@@ -558,7 +557,7 @@ body {
   const freeRows = (enter) => [
     row(s("sendLabel"), s("sendSub")),
     row(s("makeLabel"), s("makeSub"), keyLink(s("makeLink"), GEMINI_KEY_URL, "yui-start__key-link")),
-    pasteRow({ id: "yui-start-key", label: s("pasteLabel"), ph: s("pastePh"), action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-start__checking", go: "j4-f2" }),
+    pasteRow({ id: "yui-start-key", label: s("pasteLabel"), ph: s("pastePh"), action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-check__checking", go: "j4-f2" }),
     row(s("limitLabel"), s("limitSub")),
   ].map((r) => (enter ? r.replace('class="yui-row ', 'class="yui-row mock-enter ') : r)).join("");
   /** The chat section and the effort row, as Detailed settings holds them (chat/chat-section.tsx, detail/effort-row.tsx). */
@@ -598,7 +597,7 @@ body {
   }
 
   // ── Voice: her voice, end to end. ──
-  const voiceForm = ({ busy = false, enter = false } = {}) => `<div class="yui-voice-step__form"><div class="yui-group">${row(s("voiceMakeLabel"), s("voiceMakeSub"), keyLink(s("voiceMakeLink"), FISH_KEY_URL, "yui-start__key-link"))}${pasteRow({ id: "yui-start-voice-key", label: s("voicePasteLabel"), ph: s("pastePh"), value: busy ? "fish-0000000000000000000000000000000000000000000000000000000000" : "", busy, action: s("voiceOn"), rowCls: "yui-voice-step__paste", actionCls: "yui-voice-step__turn", checkingCls: "yui-voice-step__checking", checking: s("voiceChecking"), errCls: "yui-voice-step__err", go: "j3-f2", enter })}</div></div>`;
+  const voiceForm = ({ busy = false, enter = false } = {}) => `<div class="yui-voice-step__form"><div class="yui-group">${row(s("voiceMakeLabel"), s("voiceMakeSub"), keyLink(s("voiceMakeLink"), FISH_KEY_URL, "yui-start__key-link"))}${pasteRow({ id: "yui-start-voice-key", label: s("voicePasteLabel"), ph: s("pastePh"), value: busy ? "fish-0000000000000000000000000000000000000000000000000000000000" : "", busy, action: s("voiceOn"), rowCls: "yui-voice-step__paste", actionCls: "yui-voice-step__turn", checkingCls: "yui-check__checking", checking: s("voiceChecking"), errCls: "yui-voice-step__err", go: "j3-f2", enter })}</div></div>`;
   /** The TTS section, as Detailed settings holds it (detail/tts-section.tsx). */
   const ttsFields = () => `<section class="yui-sec yui-endpoints yui-svc" data-svc="tts"><div class="yui-sec__head"><h2 class="yui-sec__title">${s("svcTts")}</h2><span class="yui-endpoints__hint">${s("compat")}</span></div><div class="yui-group"><div class="yui-row"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-svc-tts-provider">${s("ttsProvider")}</label></div>${select("Irodori", "yui-tts-provider")}</div>${epRow("tts_base_url", s("ttsUrl"), { url: true })}${epRow("tts_model", s("ttsModel"), { ph: "irodori-tts" })}${keyRow("ttskey", s("ttsKey"), s("keyDefaultSub"))}${statusLine()}${resetRow("tts", s("resetTts"))}</div></section>`;
   /** The Voice server section: not set, being checked, or set; and Set it by hand under it. */

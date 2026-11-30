@@ -19,6 +19,9 @@
 <!-- Door: one-way (hard to undo: a tagged-release config key, stored setting, contract field, or transport behaviour changes; data is deleted) or two-way (a revert undoes it).
      Blast radius: what a defect breaks, in one line (one window, every backend, the push transport only). -->
 
+## Refactor later
+<!-- The reason is one line that starts with `Refactor later:`, naming why a file with entries in scripts/ci/concept-rules.json stays unfixed; read only with the `refactor-later` label. Delete this section otherwise. -->
+
 ## Verification
 - [ ] `pnpm build` passes (includes tsc typecheck)
 - [ ] `pnpm test` passes

@@ -97,8 +97,8 @@ export function TokenPath({
         classes={{
           row: "yui-start__paste yui-start__rise",
           action: "yui-start__connect",
-          checking: "yui-start__checking",
-          error: "yui-start__err",
+          checking: "yui-check__checking",
+          error: "yui-check__err",
           reopen: "yui-start__reopen",
         }}
         inputRef={paste.inputRef}

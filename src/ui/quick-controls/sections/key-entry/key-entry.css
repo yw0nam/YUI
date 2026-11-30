@@ -1,9 +1,6 @@
-/* The key's label takes a line; the field and its pill share the next, and the state lines span the row. */
+/* The key's label takes a line; the field and its pill share the next. */
 .yui-start__paste .yui-row__main,
-.yui-voice-step__paste .yui-row__main,
-.yui-start__checking,
-.yui-voice-step__checking,
-.yui-start__err {
+.yui-voice-step__paste .yui-row__main {
   flex-basis: 100%;
 }
 
@@ -27,61 +24,4 @@
 .yui-voice-step__turn:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.yui-start__checking,
-.yui-voice-step__checking {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  font-size: var(--yui-fs-sub);
-  color: var(--yui-text-mute);
-}
-
-.yui-start__dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--yui-text-mute);
-  animation: yui-start-pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes yui-start-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-.yui-start__err {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.4rem;
-  padding: 0.4rem 0.55rem;
-  border-radius: var(--yui-radius-control);
-  background: var(--yui-danger-faint);
-  font-size: var(--yui-fs-sub);
-  line-height: 1.4;
-  color: var(--yui-text);
-}
-
-.yui-start__err svg {
-  flex: none;
-  width: 0.85rem;
-  height: 0.85rem;
-  margin-top: 0.08rem;
-  color: var(--yui-danger);
-}
-
-.yui-start__checking[hidden],
-.yui-voice-step__checking[hidden],
-.yui-start__err[hidden] {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-start__dot {
-    animation: none;
-  }
 }
