@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The History page through its facade: the open hook that disarms a pending start-fresh confirm. */
+/** The History page through its facade: the refresh that disarms a pending start-fresh confirm. */
 
 import { fireEvent } from "@testing-library/react";
 import { act } from "react";

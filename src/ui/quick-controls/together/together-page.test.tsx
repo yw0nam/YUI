@@ -95,7 +95,7 @@ describe("createTogetherPage — switch rows", () => {
 });
 
 describe("createTogetherPage — the chain cap", () => {
-  it("shows the bundled default that loads after first render once the open hook runs", () => {
+  it("shows the bundled default that loads after first render once its refresh runs", () => {
     let defaults:
       | { tier2_max: number; urgent_max: number; addressed_chain_max: number }
       | undefined;
