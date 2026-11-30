@@ -46,8 +46,10 @@
   box-shadow: none;
 }
 
-/* The rows under the first repeat its source; their names keep it. */
-.yui-sigchips__list .yui-sigchip:not(:first-child) .yui-sigchip__src {
+/* In an urgent group the rows under the first repeat its source; their names keep it. */
+.yui-sigchips__group[data-chip-urgent] .yui-sigchips__list
+  .yui-sigchip:not(:first-child)
+  .yui-sigchip__src {
   display: none;
 }
 

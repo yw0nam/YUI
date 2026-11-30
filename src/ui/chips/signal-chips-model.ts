@@ -63,7 +63,20 @@ export function createSignalChipsModel({
     return null;
   }
 
-  const offHistory = history.subscribe(emit);
+  // A chip leaves once a turn recorded after it arrived said something about it.
+  function dropSpoken(): void {
+    const rows = history.records();
+    held = held.filter(
+      (h) =>
+        !rows.some(
+          (r) => r.event_id === h.group.envelope.event_id && r.said && r.ts >= h.received_at,
+        ),
+    );
+    syncTimer();
+    emit();
+  }
+
+  const offHistory = history.subscribe(dropSpoken);
 
   return {
     add(group: SignalGroup): void {
