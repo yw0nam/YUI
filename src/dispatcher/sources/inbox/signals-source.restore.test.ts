@@ -236,7 +236,12 @@ function setupRestore() {
         handler({ payload: { event_name: "os_idle_tick", ts: NOW, data: { os_idle_ms } } });
     },
     emitInbox: (group: SignalGroup) =>
-      acceptSignals?.({ envelope: group.envelope, signals: group.items, ts: NOW }),
+      acceptSignals?.({
+        envelope: group.envelope,
+        signals: group.items,
+        ts: NOW,
+        ...(group.plugin ? { plugin: group.plugin } : {}),
+      }),
   };
 }
 
@@ -278,6 +283,31 @@ it("restores groups ahead of existing groups by delivery and keeps newer duplica
     ["signals.urgent_catchup", [urgent, bufferedUrgent]],
   ]);
   expect(s.src.drain()).toEqual([restoredBatch, thirdBatched, firstBatched, secondBatched]);
+  s.src.stop();
+});
+
+it("drops a restored batched group while the same plugin's same-id group waits in the urgent buffer", async () => {
+  const s = setupRestore();
+  await s.src.start();
+  s.emitIdle(20_000); // away
+  const urgent = {
+    envelope: { ...envelopeOf(1), delivery: "urgent" as const },
+    items: [{ id: 1 }],
+    plugin: "p",
+  };
+  s.emitInbox(urgent);
+  const stale = { envelope: envelopeOf(1), items: [{ id: 99 }], plugin: "p" };
+  s.src.restore({
+    source: "timer_scheduler",
+    event_name: "signals.catchup",
+    ts: NOW,
+    payload: { signals: [stale] },
+  });
+  expect(s.src.peek()).toEqual([urgent]);
+  s.emitIdle(100);
+  expect(s.pushed.map((env) => [env.event_name, env.payload?.signals])).toEqual([
+    ["signals.urgent_catchup", [urgent]],
+  ]);
   s.src.stop();
 });
 
