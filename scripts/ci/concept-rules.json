@@ -25,7 +25,7 @@
     },
     "patterns": [
       {
-        "regex": "\\{\\s*current:\\s*null\\s*\\}",
+        "regex": "\\{\\s*current:\\s*null\\b",
         "paths": ["src/**"]
       }
     ],
