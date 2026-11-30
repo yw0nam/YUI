@@ -114,19 +114,6 @@ describe("createSignalChipsModel", () => {
     expect(model.list()).toHaveLength(1);
   });
 
-  it("said reads the history record of the chip's own state, not of another event or an older state", () => {
-    const history = fakeHistory();
-    const model = createSignalChipsModel({ history });
-    const seen = vi.fn();
-    model.add(group("a", { occurred_at: 2 }));
-    model.subscribe(seen);
-
-    history.set([row("a", null, 2), row("zzz", "elsewhere", 2), row("a", "Build broke.", 1)]);
-
-    expect(model.list().map((i) => i.said)).toEqual([null]);
-    expect(seen).toHaveBeenCalledOnce();
-  });
-
   it("a chip leaves once the character spoke about its state, and stays while she was silent", () => {
     const history = fakeHistory();
     const model = createSignalChipsModel({ history });
@@ -149,7 +136,7 @@ describe("createSignalChipsModel", () => {
     const earlier = row("a", "The agent waits.", 1);
 
     history.set([earlier]);
-    expect(model.list().map((i) => [i.group.envelope.occurred_at, i.said])).toEqual([[2, null]]);
+    expect(model.list().map((i) => i.group.envelope.occurred_at)).toEqual([2]);
 
     history.set([earlier, row("a", "It finished.", 2)]);
     expect(model.list()).toEqual([]);
@@ -165,7 +152,7 @@ describe("createSignalChipsModel", () => {
     model.add(group("a"));
     model.add(group("b"));
 
-    expect(model.list().map((i) => [i.group.envelope.event_id, i.said])).toEqual([["b", null]]);
+    expect(model.list().map((i) => i.group.envelope.event_id)).toEqual(["b"]);
   });
 
   it("an older state of a held event id is ignored, and the newer one stays", () => {

@@ -317,12 +317,6 @@
   overflow-wrap: anywhere;
 }
 
-.yui-sigdetails__said {
-  margin: 0;
-  color: var(--yui-text-mute);
-  font-style: italic;
-}
-
 .yui-sigdetails__items {
   flex: none;
   max-height: 110px;

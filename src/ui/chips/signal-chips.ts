@@ -324,7 +324,7 @@ export function createSignalChips({
       details = null;
       return;
     }
-    const stale = details?.item.said !== item.said || details?.item.group !== item.group;
+    const stale = details?.item.group !== item.group;
     if (!details || stale) {
       const hadFocus = details?.el.contains(document.activeElement) ?? false;
       details?.el.remove();

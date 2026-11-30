@@ -288,12 +288,10 @@ describe("createSignalChips", () => {
     expect(opener(0).getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("the details say Did not speak while nothing was said, and shows one sheet at a time", () => {
+  it("the details show one sheet at a time", () => {
     build([group(1), group(2, { delivery: "urgent" })]);
 
     click(opener(0));
-    expect(mount.querySelector(".yui-sigdetails__said")!.textContent).toBe("Did not speak");
-
     click(opener(1));
     expect(mount.querySelectorAll(".yui-sigdetails")).toHaveLength(1);
     expect(opener(0).getAttribute("aria-expanded")).toBe("false");
@@ -321,7 +319,7 @@ describe("createSignalChips", () => {
     click(opener(0));
 
     expect(collapsed.get().collapsed).toBe(false);
-    expect(mount.querySelector(".yui-sigdetails__said")!.textContent).toBe("Did not speak");
+    expect(mount.querySelectorAll(".yui-sigdetails")).toHaveLength(1);
   });
 
   it("follows the shared fold store from outside, and a click while folded unfolds", () => {
