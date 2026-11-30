@@ -20,7 +20,7 @@
      Blast radius: what a defect breaks, in one line (one window, every backend, the push transport only). -->
 
 ## Refactor later
-<!-- Refactor later: one line naming why a file with entries in scripts/ci/concept-rules.json stays unfixed; read only with the `refactor-later` label. Delete this section otherwise. -->
+<!-- The reason is one line that starts with `Refactor later:`, naming why a file with entries in scripts/ci/concept-rules.json stays unfixed; read only with the `refactor-later` label. Delete this section otherwise. -->
 
 ## Verification
 - [ ] `pnpm build` passes (includes tsc typecheck)

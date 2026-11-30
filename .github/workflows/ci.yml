@@ -157,7 +157,7 @@ jobs:
           later=
           if grep -qx rule-change <<<"$labels"; then change=1; fi
           if grep -qx refactor-later <<<"$labels"; then
-            later=$(jq -r '.body // ""' <<<"$pr" | sed -n 's/^Refactor later:[[:space:]]*//p' | head -n 1)
+            later=$(jq -r '.body // ""' <<<"$pr" | tr -d '\r' | sed -n 's/^Refactor later:[[:space:]]*//p' | head -n 1)
           fi
           CONCEPT_RULES_CHANGE_OK="$change" CONCEPT_RULES_LATER_REASON="$later" node scripts/ci/concept-rules.mjs "origin/${{ github.event.pull_request.base.ref }}"
 

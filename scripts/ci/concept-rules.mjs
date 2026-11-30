@@ -13,12 +13,17 @@ const fatal = (msg) => {
 const git = (...args) =>
   execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const readRules = (text, from) => {
+  let rules;
   try {
-    return JSON.parse(text);
+    rules = JSON.parse(text);
   } catch (e) {
     return fatal(`${RULES} from ${from} is unreadable: ${e.message}`);
   }
+  return Array.isArray(rules) ? rules : fatal(`${RULES} from ${from} is not a list`);
 };
+// A name ends where the next character cannot continue an identifier.
+const holds = (text, name) =>
+  new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9_-])`).test(text);
 
 function glob(pattern) {
   const body = pattern
@@ -47,8 +52,8 @@ for (const { id, owner } of rules) {
   const [file, symbol] = [owner.slice(0, at), owner.slice(at + 1)];
   const text = existsSync(file) ? readFileSync(file, "utf8") : null;
   if (text === null) gone(`${file} is missing`);
-  else if (!text.includes(symbol)) gone(`symbol ${symbol} is missing from ${file}`);
-  else if (!text.includes(`concept-owner: ${id}`))
+  else if (!holds(text, symbol)) gone(`symbol ${symbol} is missing from ${file}`);
+  else if (!holds(text, `concept-owner: ${id}`))
     gone(`marker "concept-owner: ${id}" is missing from ${file}`);
 }
 
@@ -86,7 +91,7 @@ if (base) {
   } catch {
     fatal(`base ref ${base} is not a commit with a merge base`);
   }
-  let baseText = "[]"; // a base without the rules file is an empty list
+  let baseText;
   try {
     baseText = git("show", `${from}:${RULES}`);
   } catch {
@@ -95,6 +100,7 @@ if (base) {
   const baseRules = readRules(baseText, base);
 
   if (process.env.CONCEPT_RULES_CHANGE_OK !== "1") {
+    const listed = errors.length;
     const before = new Map(baseRules.map((r) => [r.id, r]));
     const shape = (r) => JSON.stringify([r.owner, r.patterns, r.reason]);
     for (const r of rules) {
@@ -112,7 +118,7 @@ if (base) {
           fail(r.id, `baseline grew for ${e.file} "${e.text}": ${prev} -> ${e.count}`);
       }
     }
-    if (errors.length > 0)
+    if (errors.length > listed)
       errors.push("concept-rules: a deliberate rule change takes the rule-change PR label");
   }
 
