@@ -12,9 +12,9 @@
 
 ## Setup
 
-The shortest path is the app's **Connection** page: pick **Hermes Agent** and choose **Copy prompt**, then give the prompt to a Hermes agent on the same computer. The prompt names the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) at the app's version, the port, and a key YUI made for this connection. The skill installs the plugin, enables it, and writes the platform config.
+The shortest path is the app's **Connection** page: pick **Hermes Agent** and choose **Copy prompt**, then give the prompt to a Hermes agent on the same computer. The prompt names the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) at the app's version and the port. The skill installs the plugin, enables it, writes the platform config, and keeps the gateway's key, or creates one when the gateway has none.
 
-The user pastes nothing into YUI. They restart the gateway: send `/restart` in the same chat, or run `hermes -p <profile> gateway restart` in a terminal. Then YUI connects by itself.
+The user restarts the gateway: send `/restart` in the same chat, or run `hermes -p <profile> gateway restart` in a terminal. Then they run `hermes config get --raw platforms.yui.extra.key` where Hermes runs (the page shows it) and paste the key into the page. YUI connects once the socket accepts.
 
 ## Push mode
 
@@ -24,7 +24,7 @@ The chat model row is disabled in this mode, with its reason under it: the plugi
 
 ## Profile setup
 
-- Push mode install: the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) copies the plugin from the YUI release tag that matches the app, into the Hermes home of the chosen profile, enables it, writes the platform config, and asks the user to restart the gateway. It needs no git checkout. The key comes from the setup prompt.
+- Push mode install: the [setup skill](platform/yui/skills/yui-platform-install/SKILL.md) copies the plugin from the YUI release tag that matches the app, into the Hermes home of the chosen profile, enables it, writes the platform config, and asks the user to restart the gateway. It needs no git checkout. The key is the gateway's: the skill keeps an existing one, creates one only when there is none, and never prints it.
 - Responses mode: expression cues arrive on push only; Chat Completions and Responses carry none, because the Hermes API server does not pass a request's tools to its model.
 - Push mode: the platform plugin takes the vocabulary from the client and carries `generate_express` itself. `platform_toolsets.yui` gives the platform every enabled MCP server until it names some, and naming servers there restricts it to them (`no_mcp` gives it none), as the plugin's [Enable](platform/yui/docs/install.md#enable) section describes. The list must include `skills` for the model to read any skill.
 - Create a Hermes profile, add `docs/reference/client-context.md` to that profile's context, and instruct it to remember the contract.

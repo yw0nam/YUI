@@ -377,7 +377,7 @@ The TTS server a character speaks through, set in the Voice page's top section. 
 _Avoid_: voice step
 
 **Setup prompt**:
-The text Copy prompt puts on the clipboard for the user's agent. It names the agent's setup skill at the app's version, and for Hermes Agent it also carries the port and a key the client made.
+The text Copy prompt puts on the clipboard for the user's agent. It names the agent's setup skill at the app's version, and for Hermes Agent it also carries the port. It carries no key.
 
 **First conversation**:
 The flow after the Connection page connects, by any path: the pet window performs the Greeting where the preset has one, opens the input, and shows the controls hint with Hear the controls and Hear what she can do. General › Help's Replay reruns it: the greeting only on an empty session, then the input and the hint whatever its seen flag says, skipped while a turn runs.

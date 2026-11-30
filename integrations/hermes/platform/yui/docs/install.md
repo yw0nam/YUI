@@ -22,10 +22,12 @@ hermes plugins enable yui --no-allow-tool-override
 hermes config set platforms.yui.enabled true
 hermes config set platforms.yui.extra.host 127.0.0.1
 hermes config set platforms.yui.extra.port 8646
-hermes config set platforms.yui.extra.key "<the key from the setup prompt>"
 hermes config set platform_toolsets.yui '["hermes-cli","delegation","skills","yui"]'
 hermes config set display.platforms.yui.show_reasoning false
 ```
+
+The skill keeps the key the gateway has. Only when the gateway has none does it create one, with
+`hermes config set platforms.yui.extra.key`, and it never prints the key.
 
 `hermes config set` replaces a list. Read `hermes config get platform_toolsets.yui` first and keep
 the entries it prints. After these commands the user restarts the gateway: `/restart` in a gateway
@@ -49,9 +51,9 @@ On Hermes, expression cues arrive on the push transport only; Chat Completions a
 | `port` | `8646` | Port of the WebSocket server |
 | `key` | unset | Key the `hello` frame must carry. `YUI_PLATFORM_KEY` sets it from the environment. With no key set, any `hello` on a loopback `host` is accepted; a `host` reachable from elsewhere is refused until a key is set |
 
-The YUI app connects to this server when the user picks Hermes Agent on its Connection page. YUI makes
-the key and puts it in the setup prompt, so the user pastes nothing, and the app connects once the
-socket accepts.
+The YUI app connects to this server when the user picks Hermes Agent on its Connection page. The key
+belongs to the gateway: the user prints it with `hermes config get --raw platforms.yui.extra.key`
+and pastes it into the page, and the app connects once the socket accepts.
 
 One display setting is required for a voice client, under `display.platforms.yui`: set
 `show_reasoning: false`, because with it on the gateway prepends the reasoning to the reply text
