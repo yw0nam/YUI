@@ -335,3 +335,24 @@ From the earlier passes (same folder, still present):
 - /private/tmp/claude-501/-Users-nam-young-woo-Desktop-codes-waifu-2026-YUI/81465099-0837-4572-a442-23cf0042083e/scratchpad/relation-refs/persona5-confidant-wiki-page.png
 - /private/tmp/claude-501/-Users-nam-young-woo-Desktop-codes-waifu-2026-YUI/81465099-0837-4572-a442-23cf0042083e/scratchpad/relation-refs/persona3reload-chihiro-reverse-video-t3m00.png
 - /private/tmp/claude-501/-Users-nam-young-woo-Desktop-codes-waifu-2026-YUI/81465099-0837-4572-a442-23cf0042083e/scratchpad/relation-refs/tokimeki-high-affection-dialogue-t0m15.png
+
+## Part C: text findings from the second pass's sub-agents
+
+Gathered 2026-11-30; each line names its sources. Kept as text only.
+
+- Persona 5: Confidant menu shows next-rank bonus; ♪ notes per reply, stars + one extra sound note when the threshold is crossed (wikiwiki.jp/persona5r/allchart); rank rises in a rank-up event scene; no reversal in P5 (gamedeveloper.com comparison); P3 links reverse/break.
+- Tokimeki Memorial: no on-screen meter, phone Yoshio for a 7-stage face mark; rise shown by behaviour (accepts/asks dates, events); bomb icon + rumor message, explosion lowers all heroines (game.watch.impress.co.jp/docs/kikaku/1593642.html, famitsu 202505/41535).
+- Cupid Parasite: "Love" screen in pause menu; Love Surge animated hearts on a liked answer, can be turned off (nintendo.com store page, nookgaming review).
+- Fire Emblem Three Houses: ranks C..S with "+" arrow; each rank a support conversation; points stall until viewed; points can drop, ranks do not (fireemblemwiki, fe3h.com, rpgsite).
+- Desktop Mate: no bond mechanic; head pat/click plays a voice line (Steam page).
+- VPet: likability shown as heart glyphs on a rank card in the character panel; cap 90+Level*10; no staging when it changes; 40/80 ease happy mode (VPet GitHub source GameSave.cs, MainLogic.cs, winCharacterPanel.xaml).
+- Zeta: no built-in affection; creators write it into prompts (e.g. "머리위에 0/100").
+- Replika: relationship status below XP level; level-up gives coins; no decrease.
+- Uma Musume: colour gauge under each support icon (blue/green/orange/yellow MAX); orange makes the training icon rainbow and triggers a friendship cut-in; event choices can lower it (kamigame, gamerch, appmedia).
+- Gakuen Idolmaster: heart mark with an integer level on select/roster screens; levels unlock scenes (famitsu, game8).
+- SIFAS: bond level per idol; tapping the home 3D idol gives points (5 a day); levels unlock episodes and voice (gamerch, suyo.be).
+- Stardew Valley: 10 hearts per villager; heart icon above the head on a loved gift; heart events as cutscenes; decay -2/day (gamerant).
+- Blue Archive: affection number in the student's MomoTalk profile, cap 20 (3★) to 100 (5★); step up plays a "Relationship Up" voice line (bluearchive.wiki/wiki/Yuuka/audio), then a MomoTalk message; stories, titles, Memorial Lobby (animated home background with petting and cursor-following eyes, bluearchive.wiki/wiki/Memorial_Lobby). No decrease.
+- Genshin: friendship bar + level on the character screen (max 10); unlocks voice-overs, stories, photo expressions, namecard (gamerant). No level-up popup source; no decrease.
+- Honkai Star Rail: no bond system (mobilematters.gg, 2023-07).
+- Zenless Zone Zero: Agent Trust as a named rank with a bar in the Agent's file (Familiar, Friendly, Close, Trusted); each rank-up a fully voiced conversation flagged by an icon over the Agent's head; Lv4 unlocks a dynamic wallpaper; sources conflict on decreases (gamerch, buffget, appmatch, highgroundgaming).
