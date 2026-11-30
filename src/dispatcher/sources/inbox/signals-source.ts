@@ -123,6 +123,8 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   const urgentMayLeave = ({ group }: BufferedGroup): boolean => passesGate(group);
   const sameGroup = (a: SignalGroup, b: SignalGroup): boolean =>
     a.envelope.event_id === b.envelope.event_id && a.plugin === b.plugin;
+  const holdsGroup = (buffer: BufferedGroup[], group: SignalGroup): boolean =>
+    buffer.some((entry) => sameGroup(entry.group, group));
   const deliverable = (): SignalGroup[] =>
     batchBuffer.filter(batchMayLeave).map(({ group }) => group);
   const carriedBy = (firing: InboxFiring): SignalGroup[] => firing.payload.signals as SignalGroup[];
@@ -301,7 +303,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     return true;
   }
 
-  // Restored groups go ahead of buffered ones; a group already buffered keeps the buffered copy.
+  // Restored groups go ahead of buffered ones; a same-id group already buffered, in either buffer, wins.
   function restore(env: BusEnvelope): void {
     const groups = signalsOf(env)?.filter(passesGate);
     if (!groups?.length) return;
@@ -310,8 +312,9 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     let sequence = frontSequence;
     for (const group of groups) {
       const buffer = bufferFor(group.envelope.delivery);
+      const other = otherBuffer(group.envelope.delivery);
       const restoredSequence = sequence++;
-      if (buffer.some((entry) => sameGroup(entry.group, group))) continue;
+      if (holdsGroup(buffer, group) || holdsGroup(other, group)) continue;
       buffer.push({ sequence: restoredSequence, group });
       unheld.add(group);
       buffer.sort((left, right) => left.sequence - right.sequence);

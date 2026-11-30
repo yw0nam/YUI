@@ -109,7 +109,7 @@ There is no fallback timestamp.
 
 A group replaces a buffered group with the same `event_id` and the same sending plugin in the same buffer, at its position; a group without a plugin matches only another without one.
 
-A group with the same `event_id` from the same plugin waiting in the other buffer is removed, so only the newest state is delivered; a group from another origin stays. A delivered group is not compared.
+A group with the same `event_id` from the same plugin waiting in the other buffer is removed; a group with the same `event_id` from another plugin, or from none, stays. A restored group is dropped when either buffer already holds its same-id group. A delivered group is not compared.
 
 ### The label field
 

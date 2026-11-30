@@ -82,7 +82,7 @@ function batch(
   } satisfies SignalsBatch;
 }
 
-const fromPlugin = (envelope: unknown, plugin = "p", items = [{ id: 1 }]): SignalsBatch => ({
+const fromPlugin = (envelope: unknown, items = [{ id: 1 }], plugin = "p"): SignalsBatch => ({
   ...batch(items, 1, envelope),
   plugin,
 });
@@ -754,9 +754,9 @@ describe("signals_source — delivery envelopes", () => {
     const s = setup({ urgentBusy });
     await s.src.start();
     s.emitIdle(idleTick(LOW_IDLE));
-    s.emitInbox(fromPlugin({ ...ENVELOPE, event_id: "x" }, "p"));
-    s.emitInbox(fromPlugin({ ...ENVELOPE, event_id: "x" }, "q"));
-    s.emitInbox(fromPlugin({ ...ENVELOPE, delivery: "urgent", event_id: "x" }, "p"));
+    s.emitInbox(fromPlugin({ ...ENVELOPE, event_id: "x" }));
+    s.emitInbox(fromPlugin({ ...ENVELOPE, event_id: "x" }, [{ id: 1 }], "q"));
+    s.emitInbox(fromPlugin({ ...ENVELOPE, delivery: "urgent", event_id: "x" }));
     expect(s.src.peek()).toEqual([
       {
         envelope: { ...ENVELOPE, delivery: "urgent", event_id: "x" },
@@ -1238,7 +1238,7 @@ describe("signals_source — a plugin's group is ungated", () => {
     s.emitIdle(idleTick(HIGH_IDLE));
     s.emitInbox(batch([{ id: 1 }], 1, envelopeOf(1)));
     s.emitInbox(batch([{ id: 3 }], 1, { ...URGENT, event_id: "http-3" }));
-    s.emitInbox(fromPlugin(envelopeOf(2), "p", [{ id: 2 }]));
+    s.emitInbox(fromPlugin(envelopeOf(2), [{ id: 2 }]));
     enabled = false;
     s.emitIdle(idleTick(HIGH_IDLE));
     enabled = true;
@@ -1252,7 +1252,7 @@ describe("signals_source — a plugin's group is ungated", () => {
     const s = setup(() => enabled);
     await s.src.start();
     s.emitInbox(batch([{ id: 1 }], 1, envelopeOf(1)));
-    s.emitInbox(fromPlugin(envelopeOf(2), "p", [{ id: 2 }]));
+    s.emitInbox(fromPlugin(envelopeOf(2), [{ id: 2 }]));
     enabled = false;
     expect(s.src.drain()).toEqual([{ envelope: envelopeOf(2), items: [{ id: 2 }], plugin: "p" }]);
     enabled = true;
@@ -1286,7 +1286,7 @@ describe("signals_source — a plugin's group is ungated", () => {
       envelope: { ...ENVELOPE, event_id: "thread:t1", event_type: "thread.input_required" },
       items: [{ thread_id: "t1" }],
     };
-    s.emitInbox(fromPlugin(thread.envelope, "p", [{ id: 2 }]));
+    s.emitInbox(fromPlugin(thread.envelope, [{ id: 2 }]));
     s.src.offer(thread);
     s.src.withdraw("thread:t1", "thread.input_required");
     expect(s.src.drain()).toEqual([{ envelope: thread.envelope, items: [{ id: 2 }], plugin: "p" }]);
@@ -1306,7 +1306,7 @@ describe("signals_source — a plugin's group is ungated", () => {
     };
     s.src.hold("thread:t1");
     s.src.offer(thread);
-    s.emitInbox(fromPlugin(thread.envelope, "p", [{ id: 2 }]));
+    s.emitInbox(fromPlugin(thread.envelope, [{ id: 2 }]));
     expect(s.src.fireHeld(["thread:t1"])).toBe(true);
     expect(fired(s.pushed)).toEqual([["signals.batch", [thread]]]);
     expect(s.src.drain()).toEqual([{ envelope: thread.envelope, items: [{ id: 2 }], plugin: "p" }]);
