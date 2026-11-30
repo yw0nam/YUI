@@ -801,7 +801,7 @@ const ko: Record<string, string> = {
   "start.print_token_again": "위 명령을 다시 실행하고 표시된 토큰을 붙여 넣어 주세요.",
   "start.gateway_key": "게이트웨이 키 붙여넣기",
   "start.gateway_key_hint":
-    "Hermes가 실행되는 곳에서 이 명령을 실행하세요. 프로필을 쓰면 에이전트가 명령을 알려 줍니다.",
+    "Hermes가 실행되는 곳에서 이 명령을 실행해 주세요. 프로필이나 .env 파일의 키를 쓰면 에이전트가 방법을 알려 줍니다.",
   "start.print_key_again": "위 명령을 다시 실행하고 표시된 키를 붙여 넣어 주세요.",
   "start.endpoint_off": "게이트웨이의 Responses 엔드포인트가 꺼져 있습니다.",
   "start.agent_error_help": "이 오류를 설정을 진행한 에이전트에게 전해 주세요.",

@@ -23,8 +23,8 @@ only for the download script, standard library) and no git.
   plugin must come from it) and the port (such as `8646`). The profile is the user's, if they run one.
 - Replace `<tag>`, `<port>` and `<profile>` in every command. When the user runs a profile, the
   `hermes` commands below are written with `-p <profile>`; without one, leave it out.
-- The gateway's key belongs to the gateway and the user. Never print it: no `config get --raw` on it,
-  no `echo`, no `cat` of the `.env` file. `config get --raw` is the command the user runs.
+- Decide from the labels each key block prints and from its exit status. The key belongs to the
+  gateway and the user: never print it. `config get --raw` is the command the user runs.
 - `<hermes home>` is the folder that `hermes -p <profile> config path` names. Use it for every path,
   and do not assume `~/.hermes`.
 - On Windows, run the commands in PowerShell and use `py -3` for `python3`. The single-quoted JSON in
@@ -235,11 +235,13 @@ After the restart, ask the user to paste the gateway key in YUI, on the Connecti
 
 - config: `hermes -p <profile> config get --raw platforms.yui.extra.key` (leave out `-p <profile>`
   without a profile).
-- env file: the value of `YUI_PLATFORM_KEY` in `<env path>`, the output of
-  `hermes -p <profile> config env-path`.
+- env file: the command shown in YUI prints `Config key not set` for this source. Tell the user to
+  open `<env path>`, the output of `hermes -p <profile> config env-path`, and copy the value after
+  `YUI_PLATFORM_KEY=`.
 
-The user runs it where Hermes runs. Wait until the user says what YUI shows. Steps 4 and 5 run after
-the user has pasted the key and YUI has connected.
+The user runs the command where Hermes runs. Wait until the user has pasted the key, chosen Connect
+and says what YUI shows. Then run step 4; when YUI still waits or refuses, step 4's lines and the
+symptom table say why. Run step 5 once YUI shows connected.
 
 ## 4. Find the log lines written after the restart
 

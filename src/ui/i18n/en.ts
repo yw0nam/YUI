@@ -806,7 +806,7 @@ const en: Record<string, string> = {
   "start.print_token_again": "Run the command above again and paste the token it prints.",
   "start.gateway_key": "Paste the gateway key",
   "start.gateway_key_hint":
-    "Run this where Hermes runs. Your agent gives the command for a profile.",
+    "Run this where Hermes runs. With a profile or a key in the .env file, your agent gives you the command.",
   "start.print_key_again": "Run the command above again and paste the key it prints.",
   "start.endpoint_off": "The gateway's Responses endpoint is off.",
   "start.agent_error_help": "Give this error to the agent that ran the setup.",

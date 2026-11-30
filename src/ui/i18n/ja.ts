@@ -812,7 +812,7 @@ const ja: Record<string, string> = {
     "上のコマンドをもう一度実行し、表示されたトークンを貼り付けてください。",
   "start.gateway_key": "ゲートウェイキーを貼り付ける",
   "start.gateway_key_hint":
-    "Hermes が動いている場所でこれを実行してください。プロファイルを使う場合は、エージェントがコマンドを伝えます。",
+    "Hermes が動いている場所でこれを実行してください。プロファイルや .env ファイルのキーを使う場合は、エージェントが方法を伝えます。",
   "start.print_key_again": "上のコマンドをもう一度実行し、表示されたキーを貼り付けてください。",
   "start.endpoint_off": "ゲートウェイの Responses エンドポイントがオフです。",
   "start.agent_error_help": "このエラーをセットアップしたエージェントに伝えてください。",

@@ -26,8 +26,8 @@ hermes config set platform_toolsets.yui '["hermes-cli","delegation","skills","yu
 hermes config set display.platforms.yui.show_reasoning false
 ```
 
-The skill keeps the key the gateway has. Only when the gateway has none does it create one, with
-`hermes config set platforms.yui.extra.key`, and it never prints the key.
+The skill keeps the key the gateway has and creates one only when the gateway has none, as its
+step 2 describes. It never prints the key.
 
 `hermes config set` replaces a list. Read `hermes config get platform_toolsets.yui` first and keep
 the entries it prints. After these commands the user restarts the gateway: `/restart` in a gateway
