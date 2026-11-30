@@ -26,6 +26,7 @@ export interface ToolStatus {
 }
 
 export interface StatusPill extends ToolStatus {
+  el: HTMLElement;
   dispose(): void;
 }
 
@@ -325,5 +326,5 @@ export function createStatusPill({
     el.remove();
   }
 
-  return { showTool, finishTool, hideTool, dispose };
+  return { el, showTool, finishTool, hideTool, dispose };
 }

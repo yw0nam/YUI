@@ -1,23 +1,29 @@
 /**
- * Chip column — while an Ask card or the speech bubble shows, moves the column up so it ends 8px above
- * that surface, and folds the non-urgent rows that still do not fit into one "+N" row. The rows are the
- * column's `[data-chip-count]` elements, set by the chips; urgent ones carry `data-chip-urgent`.
+ * Chip column — keeps the column inside the window and clear of a shown Ask card or bubble: it moves up,
+ * then folds rows into one "+N" button, the non-urgent rows first and the oldest urgent groups last. The
+ * button shows the folded rows until Collapse, Escape, a press elsewhere or the window losing focus. The
+ * rows are the column's `[data-chip-count]` elements, set by the chips; urgent groups carry
+ * `data-chip-urgent` and signal rows `data-chip-age`.
  */
 
 import { shiftOf } from "../chips/fit-sheet";
 import { t } from "../i18n";
 
-/** The room kept above the surface under the column, and under the window's top edge. */
+/** The room kept above the surface under the column, and under the window's top edge or the status pill. */
 const CLEARANCE_PX = 8;
 
 /** The class on a row the column hides for want of room. */
 export const CAPPED = "is-capped";
 
+export type RowKind = "urgent" | "signals" | "threads" | "delegation";
+
 export interface ColumnRow {
   top: number;
   bottom: number;
-  urgent: boolean;
+  kind: RowKind;
   count: number;
+  /** When the row's newest chip arrived, in ms; 0 for a row with none. */
+  age: number;
 }
 
 export interface ColumnPlan {
@@ -27,7 +33,16 @@ export interface ColumnPlan {
   hide: number[];
   /** The summed count of the hidden rows, shown by the "+N" row; 0 shows none. */
   folded: number;
+  /** Whether an urgent group is among the hidden rows. */
+  urgentFolded: boolean;
 }
+
+/** The order rows fold in: the delegation chip first, the Threads chip last of the non-urgent rows. */
+const FOLD_ORDER: RowKind[] = ["delegation", "signals", "threads", "urgent"];
+
+/** How far a column at `top` whose last row ends at `bottom` moves up to end at `limit`, its top stopping at `edge`. */
+const moveUp = (bottom: number, top: number, limit: number, edge: number): number =>
+  Math.max(0, Math.min(bottom - limit, top - edge));
 
 /** Plans the column against `limit`, the lowest its last row may end; all values share one coordinate space. */
 export function planColumn({
@@ -48,26 +63,35 @@ export function planColumn({
   foldRowHeight: number;
 }): ColumnPlan {
   const bottom = rows.at(-1)?.bottom ?? top;
-  if (bottom <= limit) return { shift: 0, hide: [], folded: 0 };
-  const shift = Math.max(0, Math.min(bottom - limit, top - edge));
-  if (bottom - shift <= limit) return { shift, hide: [], folded: 0 };
+  const shift = moveUp(bottom, top, limit, edge);
+  if (bottom - shift <= limit) return { shift, hide: [], folded: 0, urgentFolded: false };
 
   const start = top - shift;
-  const height = (row: ColumnRow): number => row.bottom - row.top;
-  const others = rows.flatMap((row, index) => (row.urgent ? [] : [index]));
+  const height = (row: ColumnRow): number => row.bottom - row.top + gap;
   // Every kept row adds its height and the gap after it; the fold row comes last.
-  let used = rows.reduce((sum, row) => (row.urgent ? sum + height(row) + gap : sum), 0);
-  // Only urgent rows may pass the limit: with no room for the fold row, every other row hides unnamed.
-  if (start + used + foldRowHeight > limit) return { shift, hide: others, folded: 0 };
-  let kept = 0;
-  for (const index of others) {
-    const next = used + height(rows[index]!) + gap;
-    if (start + next + foldRowHeight > limit) break;
-    used = next;
-    kept++;
+  let used = rows.reduce((sum, row) => sum + height(row), 0);
+  // Urgent groups fold oldest first; rows of one kind otherwise fold from the bottom up.
+  const order = rows
+    .map((_, index) => index)
+    .sort(
+      (a, b) =>
+        FOLD_ORDER.indexOf(rows[a]!.kind) - FOLD_ORDER.indexOf(rows[b]!.kind) ||
+        rows[a]!.age - rows[b]!.age ||
+        b - a,
+    );
+  const hide: number[] = [];
+  for (const index of order) {
+    hide.push(index);
+    used -= height(rows[index]!);
+    if (start + used + foldRowHeight <= limit) break;
   }
-  const hide = others.slice(kept);
-  return { shift, hide, folded: hide.reduce((sum, index) => sum + rows[index]!.count, 0) };
+  hide.sort((a, b) => a - b);
+  return {
+    shift,
+    hide,
+    folded: hide.reduce((sum, index) => sum + rows[index]!.count, 0),
+    urgentFolded: hide.some((index) => rows[index]!.kind === "urgent"),
+  };
 }
 
 /** The used `top` of a positioned element, which its transform leaves out. */
@@ -80,14 +104,44 @@ function settledBox(el: Element): { top: number; bottom: number } {
   return { top: top - moved, bottom: bottom - moved };
 }
 
-/** Keeps the chip column of the surfaces at `root` clear of their Ask card and bubble; returns its dispose. */
-export function attachChipColumn(root: HTMLElement): () => void {
+/** A row's kind, read from the chip that made it. */
+function kindOf(row: HTMLElement): RowKind {
+  if (row.hasAttribute("data-chip-urgent")) return "urgent";
+  if (row.matches(".yui-deleg")) return "delegation";
+  return row.matches(".yui-threadchip") ? "threads" : "signals";
+}
+
+/** What hangs below a row, which the open column's scroll would clip; showing one folds the rows back. */
+const HANGING = ".yui-sigdetails, .yui-deleg__list.is-open";
+
+/** Keeps the chip column of the surfaces at `root` inside the window and clear of their Ask card and bubble; returns its dispose. */
+export function attachChipColumn(
+  root: HTMLElement,
+  {
+    statusPill,
+    onWindowBlur,
+  }: {
+    /** The status pill, which the column stays 8px under while it shows. */
+    statusPill: HTMLElement;
+    /** Calls `onBlur` each time the window loses focus; resolves to the unlisten. */
+    onWindowBlur: (onBlur: () => void) => Promise<() => void>;
+  },
+): () => void {
   const column = root.querySelector<HTMLElement>(".yui-chip-column")!;
   const bubble = root.querySelector<HTMLElement>(".yui-bubble")!;
   const askSlot = root.querySelector<HTMLElement>(".yui-ask-slot")!;
-  const fold = document.createElement("div");
+  const fold = document.createElement("button");
+  fold.type = "button";
   fold.className = "yui-chip-column__fold";
+  fold.hidden = true;
+  const dot = document.createElement("span");
+  dot.className = "yui-sigchip__dot";
+  dot.setAttribute("aria-hidden", "true");
+  const label = document.createTextNode("");
+  fold.append(dot, label);
+  column.append(fold);
   let frame = 0;
+  let open = false;
 
   function obstacleTop(): number | null {
     const card = askSlot.querySelector<HTMLElement>(".yui-ask-card:not([hidden])");
@@ -99,49 +153,70 @@ export function attachChipColumn(root: HTMLElement): () => void {
     return shown ? usedTop(bubble) : null;
   }
 
-  function uncap(): void {
-    for (const row of column.querySelectorAll(`.${CAPPED}`)) row.classList.remove(CAPPED);
-    fold.remove();
+  function edgeTop(): number {
+    const shown = !statusPill.hidden && statusPill.classList.contains("is-visible");
+    const pillBottom = shown ? settledBox(statusPill).bottom - root.getBoundingClientRect().top : 0;
+    return pillBottom + CLEARANCE_PX;
   }
 
   function apply(): void {
     frame = 0;
-    uncap();
+    const scrolled = column.scrollTop;
+    for (const row of column.querySelectorAll(`.${CAPPED}`)) row.classList.remove(CAPPED);
+    column.style.maxHeight = "";
+    if (column.lastElementChild !== fold) column.append(fold);
+    fold.hidden = false;
+    const rows = [...column.querySelectorAll<HTMLElement>("[data-chip-count]")].filter(
+      (row) => row.getBoundingClientRect().height > 0,
+    );
+    // Rows are read against the column's own box, which moves with them.
+    const top = usedTop(column);
+    const offset = top - column.getBoundingClientRect().top;
+    const boxes = rows.map((row): ColumnRow => {
+      const box = settledBox(row);
+      return {
+        top: box.top + offset,
+        bottom: box.bottom + offset,
+        kind: kindOf(row),
+        count: Number(row.dataset.chipCount),
+        age: Number(row.dataset.chipAge ?? 0),
+      };
+    });
+    const gap = Number.parseFloat(getComputedStyle(column).rowGap) || 0;
+    const foldRowHeight = fold.getBoundingClientRect().height;
+    const edge = edgeTop();
+    const windowLimit = window.innerHeight - root.getBoundingClientRect().top - CLEARANCE_PX;
     const obstacle = obstacleTop();
-    let shift = 0;
-    if (obstacle !== null) {
-      const rows = [...column.querySelectorAll<HTMLElement>("[data-chip-count]")].filter(
-        (row) => row.getBoundingClientRect().height > 0,
-      );
-      column.append(fold);
-      // Rows are read against the column's own box, which moves with them.
-      const top = usedTop(column);
-      const offset = top - column.getBoundingClientRect().top;
-      const plan = planColumn({
-        rows: rows.map((row) => {
-          const box = settledBox(row);
-          return {
-            top: box.top + offset,
-            bottom: box.bottom + offset,
-            urgent: row.hasAttribute("data-chip-urgent"),
-            count: Number(row.dataset.chipCount),
-          };
-        }),
-        top,
-        limit: obstacle - CLEARANCE_PX,
-        edge: CLEARANCE_PX,
-        gap: Number.parseFloat(getComputedStyle(column).rowGap) || 0,
-        foldRowHeight: fold.getBoundingClientRect().height,
-      });
-      shift = plan.shift;
+    const plan = planColumn({
+      rows: boxes,
+      top,
+      limit: obstacle === null ? windowLimit : obstacle - CLEARANCE_PX,
+      edge,
+      gap,
+      foldRowHeight,
+    });
+    if (plan.folded === 0 || column.querySelector(HANGING)) open = false;
+    let shift = plan.shift;
+    if (open) {
+      // Every row shows over the surface, the button last; the window's bottom bounds the column, which scrolls.
+      const end = (boxes.at(-1)?.bottom ?? top) + gap + foldRowHeight;
+      shift = moveUp(end, top, windowLimit, edge);
+      if (end - shift > windowLimit) column.style.maxHeight = `${windowLimit - (top - shift)}px`;
+    } else {
       for (const index of plan.hide) rows[index]!.classList.add(CAPPED);
-      if (plan.folded > 0) {
-        fold.textContent = t("sigchip.more", { n: plan.folded });
-      } else {
-        fold.remove();
-      }
     }
+    fold.hidden = plan.folded === 0;
+    const urgent = plan.urgentFolded && !open;
+    fold.classList.toggle("yui-sigchip--urgent", urgent);
+    dot.hidden = !urgent;
+    label.data = open ? t("sigchip.collapse") : t("sigchip.more", { n: plan.folded });
+    fold.setAttribute(
+      "aria-label",
+      open ? t("sigchip.collapse") : t("sigchip.more_aria", { n: plan.folded }),
+    );
+    fold.setAttribute("aria-expanded", String(open));
     column.style.transform = shift > 0 ? `translateY(${-shift}px)` : "";
+    column.scrollTop = scrolled;
     // The changes this frame made are no news to it.
     mutations.takeRecords();
   }
@@ -150,12 +225,34 @@ export function attachChipColumn(root: HTMLElement): () => void {
     if (frame === 0) frame = requestAnimationFrame(apply);
   }
 
+  function close(): void {
+    if (!open) return;
+    open = false;
+    schedule();
+  }
+
+  fold.addEventListener("click", () => {
+    open = !open;
+    schedule();
+  });
+  function onKeydown(e: KeyboardEvent): void {
+    if (e.key !== "Escape" || !open) return;
+    close();
+    if (column.contains(document.activeElement)) fold.focus({ preventScroll: true });
+  }
+  function onPointerDown(e: PointerEvent): void {
+    if (!column.contains(e.target as Node)) close();
+  }
+  document.addEventListener("keydown", onKeydown);
+  document.addEventListener("pointerdown", onPointerDown, true);
+  const unlistenBlur = onWindowBlur(close);
+
   const mutations = new MutationObserver(schedule);
   mutations.observe(column, {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["hidden", "class", "data-chip-count"],
+    attributeFilter: ["hidden", "class", "data-chip-count", "data-chip-urgent", "data-chip-age"],
   });
   const surfaceAttributes = ["hidden", "class", "style"];
   mutations.observe(bubble, { attributes: true, attributeFilter: surfaceAttributes });
@@ -164,15 +261,22 @@ export function attachChipColumn(root: HTMLElement): () => void {
     attributes: true,
     attributeFilter: surfaceAttributes,
   });
+  mutations.observe(statusPill, { attributes: true, attributeFilter: ["hidden", "class"] });
   const resizes = new ResizeObserver(schedule);
   for (const el of [root, column, bubble, ...askSlot.children]) resizes.observe(el);
   schedule();
 
   return () => {
+    open = false;
     cancelAnimationFrame(frame);
     mutations.disconnect();
     resizes.disconnect();
-    uncap();
+    document.removeEventListener("keydown", onKeydown);
+    document.removeEventListener("pointerdown", onPointerDown, true);
+    void unlistenBlur.then((unlisten) => unlisten());
+    for (const row of column.querySelectorAll(`.${CAPPED}`)) row.classList.remove(CAPPED);
+    fold.remove();
     column.style.transform = "";
+    column.style.maxHeight = "";
   };
 }

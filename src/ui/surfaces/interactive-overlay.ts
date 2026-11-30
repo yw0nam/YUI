@@ -13,8 +13,8 @@ const CHIP_COLUMN = `.yui-ui:not([${MENU_OPEN_ATTR}]) .yui-chip-column`;
  * stays click-through. Of the bubble, the box (a click completes the line), the buttons on its edge,
  * the speech action button under the text, and the backlog's toggle and open panel are targets; the
  * area around them passes through to the character. The status pill takes them on its capture
- * button and on its action button while it offers one. The chips take them while they show and
- * the Character menu is closed, and the Ask card while it shows.
+ * button and on its action button while it offers one. The chips and the column's "+N" button take
+ * them while they show and the Character menu is closed, and the Ask card while it shows.
  */
 export const INTERACTIVE_OVERLAY_SELECTORS = [
   ".yui-input.is-open",
@@ -33,5 +33,6 @@ export const INTERACTIVE_OVERLAY_SELECTORS = [
   `${CHIP_COLUMN} .yui-sigchips.is-visible .yui-sigchip__more`,
   `${CHIP_COLUMN} .yui-sigdetails`,
   `${CHIP_COLUMN} .yui-threadchip:not([hidden])`,
+  `${CHIP_COLUMN} .yui-chip-column__fold:not([hidden])`,
   ".yui-ask-card:not([hidden])",
 ] as const;
