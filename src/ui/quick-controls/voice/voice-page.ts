@@ -1,6 +1,6 @@
 /** The Voice page: its view, what the panel's open redraws, the entry, the drafts it commits, and the audition its close stops. */
 
-import { createElement } from "react";
+import { createElement, createRef } from "react";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
 import type { VoiceServerDeps, VoiceServerHandle } from "./server/voice-server-section";
 import { createAudition } from "./speaker/audition";
@@ -25,7 +25,7 @@ export function createVoicePage(
 ): VoicePage {
   const { rows, fillerSettings, log, server, ...speaker } = deps;
   const audition = createAudition();
-  const handle: VoiceServerHandle = { current: null };
+  const handle = createRef<VoiceServerHandle>();
   const props = {
     rows,
     fillerSettings,

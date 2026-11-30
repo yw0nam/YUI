@@ -1,5 +1,6 @@
 /** The Voice page: the Voice server, the TTS switch and the speaker list, the thinking filler, then the message-window row. */
 
+import type { RefObject } from "react";
 import type { Logger } from "../../../logger";
 import type { createFillerSettings } from "../../../settings/voice/filler-settings";
 import type { SwitchRow } from "../switch-row";
@@ -17,7 +18,7 @@ export interface VoicePageViewProps {
   rows: readonly SwitchRow[];
   fillerSettings: ReturnType<typeof createFillerSettings>;
   speaker: Omit<SpeakerSectionProps, "revision">;
-  server: VoiceServerDeps & { handle: VoiceServerHandle };
+  server: VoiceServerDeps & { handle: RefObject<VoiceServerHandle | null> };
   log: Logger;
   /** Moves on each open; every source is read again. */
   revision: number;

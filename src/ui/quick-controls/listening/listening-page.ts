@@ -1,6 +1,6 @@
 /** The Listening page: its view, the entry, and the STT drafts it commits on close and teardown. */
 
-import { createElement } from "react";
+import { createElement, createRef } from "react";
 import type { Logger } from "../../../logger";
 import type { ApiKeySettingsStore } from "../../../settings/backend/api-key-settings";
 import type { FlagSettingsStore } from "../../../settings/persisted-store";
@@ -33,8 +33,8 @@ export function createListeningPage(
     log: Logger;
   },
 ): ListeningPage {
-  const sttKeyCommit: KeyRowCommit = { current: null };
-  const stt: SttServerHandle = { current: null };
+  const sttKeyCommit = createRef<KeyRowCommit>();
+  const stt = createRef<SttServerHandle>();
   return {
     view: () => pageStack(() => createElement(ListeningPageView, { ...deps, sttKeyCommit, stt })),
     entered: () => stt.current?.entered(),

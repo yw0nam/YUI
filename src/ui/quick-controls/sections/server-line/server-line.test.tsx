@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
+import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
 import { t } from "../../../i18n";
@@ -12,7 +13,7 @@ const tick = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 
 
 /** Renders one line; `run` is what the page calls on entry. */
 function renderLine(props: Omit<Parameters<typeof ServerLine>[0], "run">) {
-  const handle: ServerLineRun = { current: null };
+  const handle = createRef<ServerLineRun>();
   const { container } = render(<ServerLine {...props} run={handle} />);
   return { section: container, run: () => act(() => handle.current!()) };
 }
