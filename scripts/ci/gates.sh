@@ -2,6 +2,22 @@
 # Runs every app check CI runs, one line per gate with its exit code; a failed gate names its log ($GATES_LOG_DIR, else a temp dir).
 set -u
 cd "$(dirname "$0")/../.."
+# One run per machine: parallel runs from several worktrees starve each other into test timeouts.
+lock="/tmp/yui-gates-$(id -u).lock"
+until mkdir "$lock" 2>/dev/null; do
+  holder="$(cat "$lock/pid" 2>/dev/null)"
+  if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+    rm -rf "$lock"
+    continue
+  fi
+  if [ -z "${waiting:-}" ]; then
+    echo "wait    another gates run holds the lock (pid ${holder:-?})"
+    waiting=1
+  fi
+  sleep 5
+done
+echo $$ >"$lock/pid"
+trap 'rm -rf "$lock"' EXIT
 gates=(
   "pnpm test"
   "pnpm typecheck:test"

@@ -265,7 +265,7 @@ pnpm gates                        # every app check CI runs, one line per gate w
 (cd <project> && uv run pytest)   # each Python project under plugins/ or integrations/ the PR touches
 ```
 
-`scripts/ci/gates.sh` lists the gates; a failed gate's line names its log.
+`scripts/ci/gates.sh` lists the gates; a failed gate's line names its log. It runs one at a time per machine: a second run prints a `wait` line and starts when the first ends.
 `uv run pytest` is needed only for the Python projects the PR touches;
 `docs/agent-guide/plugins.md` lists the full per-project check.
 
