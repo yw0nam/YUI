@@ -145,6 +145,7 @@ CI runs it in the `web` job.
 - **Comments: minimal, present-tense only.** One line, only what the code
   cannot say itself — no decision history, spec citations, or issue numbers. A
   numeric constant's comment may name the measurement it came from.
+- **One way per concept.** The rules live in `scripts/ci/concept-rules.json`, checked by `pnpm rules:check`.
 - **Docs: current-state only.** Write what the system *is*, declaratively,
   matching the code — no change narrative, no PR/issue numbers as prose, no
   dated changelogs, no future/unbuilt work. Every page the docs site builds

@@ -28,6 +28,8 @@ jobs:
       - run: pnpm test # vitest run
       - run: pnpm map:check # architecture map matches the tree
       - run: pnpm css:check # one owner per bare class selector across src/**/*.css
+      - run: pnpm rules:check # one-way-per-concept rules; pull requests run it in test-guard against the base
+        if: github.event_name == 'push'
       - run: pnpm logger:check # createLogger namespace equals the file name
       - run: pnpm commands:check # no Tauri command takes a file path from the webview
       - run: pnpm timers:check # timers are called detached, never as a method (WebKit throws)
@@ -144,6 +146,20 @@ jobs:
             skip=1
           fi
           RULE_TESTS_SKIP="$skip" bash scripts/ci/rule-tests.sh "origin/${{ github.event.pull_request.base.ref }}"
+      - name: Keep one way per concept
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Labels and the PR body are read at run time, so re-running the job picks up a label or a "Refactor later:" line added after the PR opened.
+        run: |
+          pr=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}")
+          labels=$(jq -r '.labels[].name' <<<"$pr")
+          change=
+          later=
+          if grep -qx rule-change <<<"$labels"; then change=1; fi
+          if grep -qx refactor-later <<<"$labels"; then
+            later=$(jq -r '.body // ""' <<<"$pr" | sed -n 's/^Refactor later:[[:space:]]*//p' | head -n 1)
+          fi
+          CONCEPT_RULES_CHANGE_OK="$change" CONCEPT_RULES_LATER_REASON="$later" node scripts/ci/concept-rules.mjs "origin/${{ github.event.pull_request.base.ref }}"
 
   readme-pair:
     name: readme-pair (README.md and README.ja.md change together)
