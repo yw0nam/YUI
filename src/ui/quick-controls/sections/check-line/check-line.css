@@ -1,0 +1,85 @@
+/* concept-owner: check-line */
+/* The result lines of a key or server check: the checking line, the error line and the fade both take. */
+.yui-check__checking,
+.yui-check__err {
+  flex-basis: 100%;
+}
+
+.yui-check__checking {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+
+.yui-check__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--yui-text-mute);
+  animation: yui-check-pulse 1.2s ease-in-out infinite;
+}
+
+/* The waiting line: the checking dot, still once the wait has gone on past its minute. */
+.yui-check__dot.is-still {
+  animation: none;
+}
+
+@keyframes yui-check-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.yui-check__err {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-danger-faint);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.4;
+  color: var(--yui-text);
+}
+
+.yui-check__err svg {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-top: 0.08rem;
+  color: var(--yui-danger);
+}
+
+/* An error line's next step and its action follow its sentence. */
+.yui-check__err-help ~ .yui-help-btn {
+  margin-left: 0.25rem;
+}
+
+.yui-check__checking[hidden],
+.yui-check__err[hidden] {
+  display: none;
+}
+
+/* Result and error lines fade in. */
+.yui-check__fade {
+  animation: yui-check-fade var(--yui-dur-fast) var(--yui-ease) both;
+}
+
+@keyframes yui-check-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-check__dot {
+    animation: none;
+  }
+}

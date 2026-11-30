@@ -36,7 +36,7 @@ export function WaitLines({
   if (line === null) return null;
   if (wait === null) {
     return (
-      <p className="yui-start__checking yui-start__wait">
+      <p className="yui-check__checking yui-start__wait">
         <span className="yui-start__wait-text">{t("start.agent_opens_later", vars)}</span>
       </p>
     );
@@ -49,12 +49,12 @@ export function WaitLines({
   if (line === "slow") {
     return (
       <>
-        <p className="yui-start__checking yui-start__wait" role="status">
-          <i className="yui-start__dot is-still" />
+        <p className="yui-check__checking yui-start__wait" role="status">
+          <i className="yui-check__dot is-still" />
           <span className="yui-start__wait-text">{t("start.agent_not_yet", vars)}</span>
           <ActionButton label={t("start.try_again")} onClick={wait.retry} />
         </p>
-        <p className="yui-start__checking yui-start__wait yui-start__fade">
+        <p className="yui-check__checking yui-start__wait yui-check__fade">
           <span className="yui-start__wait-text">{t("start.agent_slow")}</span>
           <ActionButton
             label={t("start.copy_for_agent")}
@@ -66,8 +66,8 @@ export function WaitLines({
     );
   }
   return (
-    <p className="yui-start__checking yui-start__wait" role="status">
-      <i className="yui-start__dot" />
+    <p className="yui-check__checking yui-start__wait" role="status">
+      <i className="yui-check__dot" />
       <span className="yui-start__wait-text">{t("start.agent_waiting", vars)}</span>
     </p>
   );

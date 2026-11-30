@@ -189,9 +189,9 @@ describe("createConnectionPage — the first row and the token path", () => {
 
     await s.connect("tok-1");
 
-    expect(s.text(".yui-start__paste .yui-start__err-text")).toEqual([line]);
-    expect(s.text(".yui-start__paste .yui-start__err-help")).toEqual([help]);
-    const copy = s.shown(".yui-start__paste .yui-start__err button").map((b) => b.textContent);
+    expect(s.text(".yui-start__paste .yui-check__err-text")).toEqual([line]);
+    expect(s.text(".yui-start__paste .yui-check__err-help")).toEqual([help]);
+    const copy = s.shown(".yui-start__paste .yui-check__err button").map((b) => b.textContent);
     expect(copy).toEqual(copied === null ? [] : ["Copy error"]);
     if (copied !== null) {
       s.click("Copy error");
@@ -211,7 +211,7 @@ describe("createConnectionPage — the first row and the token path", () => {
     const s = build({ fetch: () => new Promise<Response>((r) => (answer = r)) });
     s.pick("OpenClaw");
     await s.connect("tok-1");
-    expect(s.text(".yui-start__paste .yui-start__checking")).toEqual(["Checking the token…"]);
+    expect(s.text(".yui-start__paste .yui-check__checking")).toEqual(["Checking the token…"]);
 
     interrupt(s);
     answer(ACCEPTED());
@@ -247,10 +247,10 @@ describe("createConnectionPage — the first row and the token path", () => {
 
     await act(() => vi.advanceTimersByTimeAsync(10_000));
 
-    expect(s.text(".yui-start__paste .yui-start__err-text")).toEqual([
+    expect(s.text(".yui-start__paste .yui-check__err-text")).toEqual([
       "127.0.0.1:18789 did not answer in time",
     ]);
-    expect(s.text(".yui-start__paste .yui-start__err button")).toEqual(["Copy error"]);
+    expect(s.text(".yui-start__paste .yui-check__err button")).toEqual(["Copy error"]);
     vi.useRealTimers();
   });
 });

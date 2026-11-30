@@ -79,13 +79,9 @@
   gap: 0.375rem;
 }
 
-/* Rows that appear after a pick or open rise 6 px as they fade; result and error lines fade. */
+/* Rows that appear after a pick or open rise 6 px as they fade. */
 .yui-start__rise {
   animation: yui-start-rise var(--yui-dur) var(--yui-ease) both;
-}
-
-.yui-start__fade {
-  animation: yui-start-fade var(--yui-dur-fast) var(--yui-ease) both;
 }
 
 @keyframes yui-start-rise {
@@ -99,17 +95,8 @@
   }
 }
 
-@keyframes yui-start-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .yui-start__rise {
-    animation-name: yui-start-fade;
+    animation-name: yui-check-fade;
   }
 }

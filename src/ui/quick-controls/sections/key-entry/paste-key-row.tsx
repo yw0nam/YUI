@@ -15,6 +15,7 @@ import { t } from "../../../i18n";
 import { WARN_GLYPH } from "../../glyphs";
 import { RevealToggle } from "../key-row/reveal-toggle";
 import { KeyLink } from "./key-link";
+import "../check-line/check-line.css";
 import "./key-entry.css";
 
 /** Why a pasted key was not confirmed; `keyLink` shows the key page link beside it. */
@@ -125,15 +126,15 @@ export function PasteKeyRow({
       </button>
       {checkingKey ? (
         <p className={classes.checking} role="status" hidden={!busy}>
-          <i className="yui-start__dot" />
+          <i className="yui-check__dot" />
           {t(checkingKey)}
         </p>
       ) : null}
       {children}
-      <div className={`${classes.error} yui-start__fade`} role="alert" hidden={!error}>
+      <div className={`${classes.error} yui-check__fade`} role="alert" hidden={!error}>
         {WARN_GLYPH}
         <div>
-          <span className="yui-start__err-text">{error ? t(error.textKey) : ""}</span>{" "}
+          <span className="yui-check__err-text">{error ? t(error.textKey) : ""}</span>{" "}
           {keyUrl ? (
             <KeyLink
               url={keyUrl}
