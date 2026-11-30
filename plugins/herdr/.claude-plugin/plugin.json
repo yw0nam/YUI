@@ -1,6 +1,6 @@
 {
   "name": "herdr",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lets a character watch and answer your coding agents in herdr panes, here and on saved SSH machines.",
   "author": {
     "name": "yw0nam"
