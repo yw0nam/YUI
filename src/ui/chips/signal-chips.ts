@@ -15,7 +15,7 @@ import { afterFadeOut } from "../notices/fade-out";
 import { CROSS_SVG } from "../quick-controls/constants";
 import { fitSheet } from "./fit-sheet";
 import { holdToFold } from "./hold-to-fold";
-import { groupChips } from "./signal-chips-groups";
+import { type ChipGroup, groupChips } from "./signal-chips-groups";
 import type { SignalChipItem, SignalChipsModel } from "./signal-chips-model";
 import { renderSignalDetails } from "./signal-details";
 
@@ -260,14 +260,20 @@ export function createSignalChips({
     order = groups.map((g) => g.key);
     for (const g of groups) if (g.items.length < 2) open.delete(g.key);
     for (const key of open) if (!order.includes(key)) open.delete(key);
-    const opened = items.find((i) => i.group.envelope.event_id === openId);
-    if (!opened) openId = null;
-
     const shownIds = new Set(
       groups
         .flatMap((g) => (open.has(g.key) ? g.items : g.items.slice(0, 1)))
         .map((i) => i.group.envelope.event_id),
     );
+    const opened = items.find((i) => i.group.envelope.event_id === openId && shownIds.has(openId));
+    // The sheet closes with its chip, and focus inside it goes to the chip's group.
+    const refocus =
+      openId !== null && !opened && details?.el.contains(document.activeElement)
+        ? (groups.find((g) => g.items.some((i) => i.group.envelope.event_id === openId))?.key ??
+          pills.get(openId)?.key ??
+          null)
+        : null;
+    if (!opened) openId = null;
     for (const [id, pill] of pills) {
       if (shownIds.has(id)) continue;
       pill.fold.dispose();
@@ -285,8 +291,23 @@ export function createSignalChips({
     });
 
     renderDetails(opened && !collapsed.get().collapsed ? opened : undefined, groups.length);
+    if (refocus !== null) focusGroup(refocus, groups);
     setVisible(true);
     refit();
+  }
+
+  /** Focuses what shows `key`'s group: its "+N" while it folds chips away, else its newest pill. */
+  function focusGroup(key: string, groups: ChipGroup[]): void {
+    const group = groups.find((g) => g.key === key);
+    if (!group) {
+      focusIn(".yui-sigchip__open");
+      return;
+    }
+    const target =
+      !open.has(key) && group.items.length > 1
+        ? rows.get(key)?.more
+        : pills.get(group.items[0]!.group.envelope.event_id)?.open;
+    target?.focus({ preventScroll: true });
   }
 
   function refit(): void {
@@ -308,10 +329,7 @@ export function createSignalChips({
       details = {
         el: renderSignalDetails(item, {
           onClose: closeDetails,
-          onDismiss: () => {
-            model.dismiss(id);
-            focusIn(".yui-sigchip__open");
-          },
+          onDismiss: () => model.dismiss(id),
         }),
         item,
       };

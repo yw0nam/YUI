@@ -64,10 +64,13 @@ export function createSignalChipsModel({
     return history.records().findLast((r) => ofState(r, group))?.said ?? null;
   }
 
-  // A chip leaves once a turn said something about its state.
+  /** Whether a turn said something about `group`'s state. */
+  const spoken = (group: SignalGroup): boolean =>
+    history.records().some((r) => r.said && ofState(r, group));
+
+  // A chip leaves once its state is spoken about.
   function dropSpoken(): void {
-    const rows = history.records();
-    held = held.filter((h) => !rows.some((r) => r.said && ofState(r, h.group)));
+    held = held.filter((h) => !spoken(h.group));
     syncTimer();
     emit();
   }
@@ -76,10 +79,12 @@ export function createSignalChipsModel({
 
   return {
     add(group: SignalGroup): void {
+      if (spoken(group)) return;
       const at = held.findIndex((h) => h.group.envelope.event_id === group.envelope.event_id);
       const old = held[at];
-      // A resend keeps its place and time; a newer state arrives anew.
-      if (old && group.envelope.occurred_at <= old.group.envelope.occurred_at)
+      // An older state is ignored, a resend keeps its place and time, and a newer state arrives anew.
+      if (old && group.envelope.occurred_at < old.group.envelope.occurred_at) return;
+      if (old && group.envelope.occurred_at === old.group.envelope.occurred_at)
         held[at] = { group, received_at: old.received_at };
       else held = [{ group, received_at: now() }, ...held.filter((h) => h !== old)];
       syncTimer();
