@@ -55,8 +55,9 @@ describe("createSignalChips", () => {
     vi.useRealTimers();
   });
 
-  function build(groups: SignalGroup[]) {
+  function build(groups: SignalGroup[], now?: () => number) {
     const model = createSignalChipsModel({
+      now,
       history: {
         records: () => history.rows,
         subscribe: (cb) => {
@@ -108,16 +109,16 @@ describe("createSignalChips", () => {
 
     click(more);
 
-    const region = mount.querySelector<HTMLElement>(".yui-sigchips__batched")!;
+    const region = mount.querySelector<HTMLElement>(".yui-sigchips__list")!;
     expect([...region.querySelectorAll<HTMLElement>(".yui-sigchip")].map(srcOf)).toEqual([
       "src3",
       "src2",
       "src1",
     ]);
-    expect(region.dataset.chipCount).toBe("3");
+    expect(region.parentElement!.dataset.chipCount).toBe("3");
     expect(opener(2).getAttribute("aria-label")).toBe("Batched signal from src3: label 3");
     expect(region.querySelectorAll("[data-chip-count]")).toHaveLength(0);
-    expect(region.lastElementChild).toBe(more);
+    expect(region.nextElementSibling).toBe(more);
     expect(more.textContent).toBe("Collapse");
     expect(more.getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(opener(3));
@@ -140,8 +141,82 @@ describe("createSignalChips", () => {
     const root = mount.querySelector(".yui-sigchips")!;
     expect(root.querySelectorAll(":scope > .yui-sigchip--urgent")).toHaveLength(10);
     expect(
-      [...mount.querySelectorAll<HTMLElement>(".yui-sigchips__batched .yui-sigchip")].map(srcOf),
+      [...mount.querySelectorAll<HTMLElement>(".yui-sigchips__list .yui-sigchip")].map(srcOf),
     ).toEqual(["src2", "src1"]);
+  });
+
+  const rows = () => [...mount.querySelectorAll<HTMLElement>(".yui-sigchips > [data-chip-count]")];
+  const textsOf = (root: Element) =>
+    [...root.querySelectorAll(".yui-sigchip__text")].map((text) => text.textContent);
+  const herdr = { source: "herdr", delivery: "urgent" } as const;
+
+  it("urgent chips from one source share one row with the newest label and +N, which unfolds into a scroll box with Collapse under it", () => {
+    build([group(1, herdr), group(2, herdr)]);
+    const more = () => mount.querySelector<HTMLButtonElement>(".yui-sigchip__more");
+
+    expect({
+      rows: rows().length,
+      texts: textsOf(mount),
+      more: more()?.textContent ?? null,
+      cross: rows()[0]!.querySelector<HTMLButtonElement>(".yui-sigchip__x")!.hidden,
+    }).toEqual({ rows: 1, texts: ["label 2"], more: "+1", cross: true });
+
+    click(more()!);
+
+    const [row] = rows();
+    const list = row!.querySelector(".yui-sigchips__list")!;
+    expect({
+      rows: rows().length,
+      parts: [...row!.children].map((part) => part.className),
+      texts: textsOf(list),
+      more: more()!.textContent,
+      focus: document.activeElement === list.querySelectorAll(".yui-sigchip__open")[1],
+    }).toEqual({
+      rows: 1,
+      parts: ["yui-sigchips__list", "yui-sigchip__more"],
+      texts: ["label 2", "label 1"],
+      more: "Collapse",
+      focus: true,
+    });
+
+    click(more()!);
+
+    expect([rows().length, textsOf(mount), more()!.textContent]).toEqual([1, ["label 2"], "+1"]);
+  });
+
+  it("each urgent source keeps one row in the order its first chip arrived, above the batched row; a row carries its count, its newest chip's time and whether it is urgent", () => {
+    let clock = 0;
+    const { model } = build([], () => clock);
+    for (const [n, over] of [
+      [1, herdr],
+      [2, { source: "pr", delivery: "urgent" }],
+      [3, herdr],
+      [4, {}],
+      [5, {}],
+    ] as const) {
+      clock = n * 1000;
+      model.add(group(n, over));
+    }
+    const attrs = () =>
+      rows().map((row) => [
+        srcOf(row),
+        row.dataset.chipCount,
+        row.dataset.chipAge,
+        row.hasAttribute("data-chip-urgent"),
+      ]);
+    const rowsAttrs = [
+      ["herdr", "2", "3000", true],
+      ["pr", "1", "2000", true],
+      ["src5", "2", "5000", false],
+    ];
+    expect(attrs()).toEqual(rowsAttrs);
+
+    click(rows()[0]!.querySelector(".yui-sigchip__more")!);
+
+    expect({
+      unfolded: attrs(),
+      inner: rows()[0]!.querySelectorAll("[data-chip-count], [data-chip-urgent]").length,
+    }).toEqual({ unfolded: rowsAttrs, inner: 0 });
   });
 
   it("the chip shows the event type when the group has no label, and the urgent class", () => {

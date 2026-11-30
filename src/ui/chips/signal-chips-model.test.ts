@@ -71,6 +71,21 @@ describe("createSignalChipsModel", () => {
     expect(second!.received_at).toBe(1_000_000);
   });
 
+  it("a newer state of a held event id moves it to the front with a new received time and delivery", () => {
+    const model = createSignalChipsModel({ history: fakeHistory() });
+    model.add(group("a", { delivery: "urgent" }));
+    model.add(group("b"));
+    vi.advanceTimersByTime(5 * MIN);
+    model.add(group("a", { delivery: "batched", occurred_at: 2 }));
+
+    expect(model.list().map((i) => [i.group.envelope.event_id, i.delivery, i.received_at])).toEqual(
+      [
+        ["a", "batched", 1_300_000],
+        ["b", "batched", 1_000_000],
+      ],
+    );
+  });
+
   it("dismiss removes the chip and tells subscribers", () => {
     const model = createSignalChipsModel({ history: fakeHistory() });
     const seen = vi.fn();
