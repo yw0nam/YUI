@@ -32,3 +32,13 @@ def test_the_platform_hint_sends_long_independent_work_to_a_background_delegatio
     hint = ctx.platform["platform_hint"].lower()
     assert "when a delegation tool is available" in hint
     assert "background delegation" in hint
+
+
+def test_the_platform_registers_a_cron_home_channel_so_deliver_yui_reaches_her(monkeypatch):
+    monkeypatch.setattr(tools, "_ctx", None)
+    monkeypatch.setattr(tools, "_declared", "")
+    ctx = FakeCtx()
+
+    register(ctx)
+
+    assert ctx.platform.get("cron_deliver_env_var") == "YUI_HOME_CHANNEL"
