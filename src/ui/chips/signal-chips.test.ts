@@ -255,6 +255,7 @@ describe("createSignalChips", () => {
         delivery: "batched",
         ts: 1,
         said: "The build broke.",
+        occurred_at: 1,
       },
     ];
     build([group(1)]);
@@ -339,6 +340,7 @@ describe("createSignalChips", () => {
         delivery: "batched",
         ts: 1,
         said: "Seen.",
+        occurred_at: null,
       },
     ];
     for (const cb of history.subs) cb();

@@ -15,6 +15,7 @@ function record(over: Partial<SignalRecord> = {}): SignalRecord {
     delivery: "batched",
     ts: 1_000,
     said: null,
+    occurred_at: 1,
     ...over,
   };
 }
@@ -111,6 +112,18 @@ describe("createSignalHistoryStore", () => {
     });
 
     expect(store.records()).toEqual([record({ event_id: "run-7" })]);
+  });
+
+  it("a stored row keeps its occurred_at, and one stored without it reads as null", () => {
+    const { occurred_at: _, ...without } = record({ turn_id: "old" });
+    const store = createSignalHistoryStore({
+      storage: seeded([without, record({ turn_id: "new", occurred_at: 5 })]),
+    });
+
+    expect(store.records().map((r) => [r.turn_id, r.occurred_at])).toEqual([
+      ["old", null],
+      ["new", 5],
+    ]);
   });
 
   it("a stored non-array leaves the store empty", () => {

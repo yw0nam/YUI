@@ -35,7 +35,7 @@ function fakeHistory() {
   };
 }
 
-const row = (event_id: string, said: string | null): SignalRecord => ({
+const row = (event_id: string, said: string | null, occurred_at = 1): SignalRecord => ({
   turn_id: "t1",
   event_id,
   source: "github",
@@ -44,6 +44,7 @@ const row = (event_id: string, said: string | null): SignalRecord => ({
   delivery: "batched",
   ts: 1,
   said,
+  occurred_at,
 });
 
 describe("createSignalChipsModel", () => {
@@ -113,20 +114,17 @@ describe("createSignalChipsModel", () => {
     expect(model.list()).toHaveLength(1);
   });
 
-  it("said follows the history record with the same event id", () => {
+  it("said reads the history record of the chip's own state, not of another event or an older state", () => {
     const history = fakeHistory();
     const model = createSignalChipsModel({ history });
     const seen = vi.fn();
-    model.add(group("a"));
+    model.add(group("a", { occurred_at: 2 }));
     model.subscribe(seen);
-    expect(model.list()[0]!.said).toBeNull();
 
-    history.set([row("a", null), row("zzz", "elsewhere")]);
-    expect(model.list()[0]!.said).toBeNull();
+    history.set([row("a", null, 2), row("zzz", "elsewhere", 2), row("a", "Build broke.", 1)]);
 
-    history.set([row("a", null), row("a", "Build broke."), row("zzz", "elsewhere")]);
-    expect(model.list()[0]!.said).toBe("Build broke.");
-    expect(seen).toHaveBeenCalledTimes(2);
+    expect(model.list().map((i) => i.said)).toEqual([null]);
+    expect(seen).toHaveBeenCalledOnce();
   });
 
   it("a chip leaves once the character spoke about it after it arrived, and stays while she was silent", () => {
@@ -155,8 +153,21 @@ describe("createSignalChipsModel", () => {
     history.set([spoke]);
     expect(model.list().map((i) => i.delivery)).toEqual(["batched"]);
 
-    history.set([spoke, { ...row("a", "It finished."), ts: Date.now() }]);
+    history.set([spoke, { ...row("a", "It finished.", 2), ts: Date.now() }]);
     expect(model.list()).toEqual([]);
+  });
+
+  it("a newer state arriving while the earlier state's turn runs keeps its chip when that turn's spoken record lands", () => {
+    const history = fakeHistory();
+    const model = createSignalChipsModel({ history });
+    model.add(group("a", { delivery: "urgent" }));
+    vi.advanceTimersByTime(MIN);
+    model.add(group("a", { occurred_at: 2 }));
+    vi.advanceTimersByTime(MIN);
+
+    history.set([{ ...row("a", "The agent waits.", 1), ts: Date.now() }]);
+
+    expect(model.list().map((i) => [i.group.envelope.occurred_at, i.said])).toEqual([[2, null]]);
   });
 
   it("a group added after its turn was recorded reads the said already stored", () => {

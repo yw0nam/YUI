@@ -12,6 +12,7 @@ const record = (turn_id: string, ts: number, source = "gh"): SignalRecord => ({
   delivery: "urgent",
   ts,
   said: null,
+  occurred_at: 1,
 });
 
 const current: ChatSession = {
