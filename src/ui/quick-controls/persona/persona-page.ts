@@ -1,4 +1,4 @@
-/** The Persona page: its view, the card's file actions and drop, and the redraw the open hook runs. */
+/** The Persona page: its view, the card's file actions and drop, and its redraw. */
 
 import { createElement, type RefObject } from "react";
 import type { PersonaConfig } from "../../../config/validators/persona/types";
@@ -18,8 +18,8 @@ import { createCardIo } from "./card/card-io";
 import { PersonaPageView } from "./persona-page-view";
 
 export interface PersonaPage extends PageView {
-  /** Repaints the page from its stores and the edit's own card — the open hook. */
-  reflect(): void;
+  /** Repaints the page from its stores and the edit's own card. */
+  refresh(): void;
 }
 
 export function createPersonaPage(deps: {
@@ -98,6 +98,6 @@ export function createPersonaPage(deps: {
       pageStack(() => createElement(PersonaPageView, { ...deps, io, refresh, sources, openDrop }), {
         revision,
       }),
-    reflect: refresh,
+    refresh,
   };
 }

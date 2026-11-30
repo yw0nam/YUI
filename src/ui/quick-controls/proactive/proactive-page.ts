@@ -1,4 +1,4 @@
-/** The Proactive page: its view, and the open hook that re-reads what no store announces. */
+/** The Proactive page: its view, and the redraw of what no store announces. */
 
 import { createElement } from "react";
 import type { PersonaConfig } from "../../../config/validators/persona/types";
@@ -55,7 +55,7 @@ export interface ProactivePageDeps {
 }
 
 export interface ProactivePage extends PageView {
-  /** Re-reads the bundled defaults, the edited preset's face and name, and the clock: the open hook. */
+  /** Re-reads the bundled defaults, the edited preset's face and name, and the clock. */
   refresh(): void;
 }
 

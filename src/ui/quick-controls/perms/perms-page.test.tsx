@@ -56,7 +56,7 @@ function build({
     view,
     switchBtn: page.el.querySelector<HTMLButtonElement>(".yui-screenshot-switch")!,
     // The composer calls this on open.
-    open: () => act(async () => page.loadMonitorsIfEnabled()),
+    open: () => act(async () => page.refresh()),
   };
 }
 
@@ -104,14 +104,14 @@ describe("createPermsPage", () => {
     expect(log.info).toHaveBeenCalledWith("screenshot_attach_toggle", { enabled: true });
   });
 
-  it("loadMonitorsIfEnabled() lists the monitors only when enabled", async () => {
+  it("refresh() lists the monitors only when enabled", async () => {
     const off = build();
-    off.page.loadMonitorsIfEnabled();
+    off.page.refresh();
     await settle();
     expect(off.listMonitors).not.toHaveBeenCalled();
 
     const on = build({ enabled: true });
-    on.page.loadMonitorsIfEnabled();
+    on.page.refresh();
     await settle();
     expect(on.listMonitors).toHaveBeenCalledTimes(1);
   });
@@ -190,7 +190,7 @@ describe("monitor list", () => {
     expect(notice.className).toBe("yui-mon__empty");
     expect(notice.textContent).toBe("No displays found.");
 
-    page.loadMonitorsIfEnabled();
+    page.refresh();
     await settle();
     expect(listMonitors).toHaveBeenCalledTimes(1);
   });
@@ -210,7 +210,7 @@ describe("monitor list", () => {
       error: "Error: enumeration failed",
     });
 
-    page.loadMonitorsIfEnabled();
+    page.refresh();
     await settle();
     expect(listMonitors).toHaveBeenCalledTimes(2);
     expect(view.getAllByRole("radio")).toHaveLength(1);

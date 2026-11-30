@@ -160,6 +160,24 @@ describe("createQuickControls — the Voice server section", () => {
     expect(s.args.ttsKeySettings.get().apiKey).toBe("tts-key-5521");
   });
 
+  it("Escape lands a typed TTS field and a typed TTS key before the window closes", () => {
+    const closeWindow = vi.fn();
+    const s = build(undefined, { onCloseWindow: closeWindow });
+    fireEvent.input(s.voice.querySelector<HTMLInputElement>("#yui-ep-tts_base_url")!, {
+      target: { value: "http://127.0.0.1:8088" },
+    });
+    fireEvent.input(s.voice.querySelector<HTMLInputElement>("#yui-ttskey-input")!, {
+      target: { value: "tts-key-5521" },
+    });
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+    expect(s.args.endpointsSettings.get().tts_base_url).toBe("http://127.0.0.1:8088");
+    expect(s.args.ttsKeySettings.get().apiKey).toBe("tts-key-5521");
+    expect(closeWindow).toHaveBeenCalledOnce();
+    s.qc.dispose();
+  });
+
   it("the server line under the set server shows Could not reach with Reconnect, and clicking it checks again", async () => {
     const checkTtsServer = vi.fn(
       async (): Promise<ServerCheck | null> => ({ kind: "unreachable" }),

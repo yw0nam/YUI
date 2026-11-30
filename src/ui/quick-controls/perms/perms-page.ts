@@ -12,7 +12,7 @@ type ScreenshotSettingsStore = ReturnType<typeof createScreenshotSettings>;
 
 export interface PermsPage extends PageView {
   /** Loads the monitor list once, when screenshot attach is on. */
-  loadMonitorsIfEnabled(): void;
+  refresh(): void;
 }
 
 export function createPermsPage(deps: {
@@ -25,16 +25,16 @@ export function createPermsPage(deps: {
   const { settings, sourceProvider, log, isOpen } = deps;
   const monitors = createMonitorLoad({ sourceProvider, log });
 
-  function loadMonitorsIfEnabled(): void {
+  function refresh(): void {
     if (settings.current().enabled && !monitors.isLoaded()) void monitors.load();
   }
   const onSettingsChange = (): void => {
-    if (isOpen()) loadMonitorsIfEnabled();
+    if (isOpen()) refresh();
   };
 
   return {
     view: () =>
       pageStack(() => createElement(PermsPageView, { settings, monitors, log, onSettingsChange })),
-    loadMonitorsIfEnabled,
+    refresh,
   };
 }

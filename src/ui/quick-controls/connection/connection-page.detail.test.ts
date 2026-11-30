@@ -112,7 +112,7 @@ describe("createConnectionPage — Set it by hand", () => {
 
   // ── Close contract ────────────────────────────────────────────────────────────────────────
 
-  it("commit() lands dirty key and endpoint inputs, as the panel's teardown runs it first", () => {
+  it("close() lands dirty key and endpoint inputs, as the panel's teardown runs it first", () => {
     const tab = build();
 
     const url = tab.el.querySelector<HTMLInputElement>("#yui-ep-chat_base_url")!;
@@ -120,7 +120,7 @@ describe("createConnectionPage — Set it by hand", () => {
     const key = tab.el.querySelector<HTMLInputElement>("#yui-chatkey-input")!;
     fireEvent.input(key, { target: { value: "throwaway-key-7731" } });
 
-    tab.commit();
+    tab.close();
 
     expect(endpointsSettings.get().chat_base_url).toBe("wss://example.test/ws");
     expect(chatKeySettings.get().apiKey).toBe("throwaway-key-7731");

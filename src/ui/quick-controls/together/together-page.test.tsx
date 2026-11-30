@@ -110,7 +110,7 @@ describe("createTogetherPage — the chain cap", () => {
     expect(input.value).toBe("");
     act(() => input.focus());
     defaults = { tier2_max: 24, urgent_max: 120, addressed_chain_max: 2 };
-    act(() => page.reflect());
+    act(() => page.refresh());
 
     expect(input.value).toBe("2");
   });
