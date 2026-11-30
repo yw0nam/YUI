@@ -81,7 +81,7 @@ globalThis.YUI_MAP =
     {"id":"frame-tool-call","from":"transport/adapter","to":"client","carries":"tool_call {id, turn_id, name, arguments}","kind":"websocket","transport":"push"},
     {"id":"frame-delegations","from":"transport/adapter","to":"client","carries":"delegations {items}","kind":"websocket","transport":"push"},
     {"id":"register-hooks","from":"entry","to":"gateway","carries":"ctx.register_hook: subagent_start, subagent_stop, on_stream_delta twice, pre_tool_call, post_tool_call, post_api_request","kind":"call","transport":"push"},
-    {"id":"register-platform","from":"entry","to":"gateway","carries":"ctx.register_platform(name yui, adapter_factory, check_fn, is_connected, platform_hint)","kind":"call","transport":"push"},
+    {"id":"register-platform","from":"entry","to":"gateway","carries":"ctx.register_platform(name yui, adapter_factory, check_fn, is_connected, platform_hint, cron_deliver_env_var YUI_HOME_CHANNEL)","kind":"call","transport":"push"},
     {"id":"register-express","from":"entry","to":"express/tools","carries":"set_context(ctx), declare(Vocabulary())","kind":"call","transport":"push"},
     {"id":"register-registry","from":"entry","to":"tools/registry","carries":"set_context(ctx)","kind":"call","transport":"push"},
     {"id":"express-register","from":"express/tools","to":"gateway","carries":"ctx.register_tool(generate_express, toolset yui) when the schema changes","kind":"call","transport":"push"},
