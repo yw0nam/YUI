@@ -1,5 +1,5 @@
 /**
- * A socket agent's wait: Copy prompt starts an attempt, which this attempt's `ready` completes once;
+ * A socket agent's wait: Connect starts an attempt, which this attempt's `ready` completes once;
  * a minute without one slows the line. Which `ready` counts is the attempt's address, and, where only
  * the key changed, one that follows a non-ready state.
  */
@@ -15,10 +15,12 @@ const SLOW_MS = 60_000;
 type WaitLine = "waiting" | "slow" | "refused";
 
 export interface SocketWait {
-  /** Copy prompt wrote the connection on `url`; states count from here, and a changed key asks for a non-ready one before a ready counts. */
+  /**
+   * Connect is about to write `change` on `url`; states count from here, and a changed key asks for
+   * a non-ready one before a ready counts. A write that changes nothing closes row 1 on a ready
+   * socket, and opens the socket now on any other, which an unchanged key never reopens by itself.
+   */
   begin(url: string, change: SocketChange): void;
-  /** The copy answered: a write that changed nothing on a ready socket closes row 1 once the clipboard took the prompt. */
-  copied(ok: boolean): void;
   /** Another connect replaced the connection: the attempt ends with nothing reported. */
   cancel(): void;
   /** A wait the page shows that no attempt started: the minute runs. */
@@ -27,9 +29,9 @@ export interface SocketWait {
   observe(state: PushSocketState): void;
   /** An attempt is waiting: no ready counts as connected until it completes. */
   pending(): boolean;
-  /** The line under the prompt row; null while the socket is ready on `url` with no attempt running. */
+  /** The line under the key row; null while the socket is ready on `url` with no attempt running. */
   line(state: PushSocketState | undefined, url: string): WaitLine | null;
-  /** Try again and Reconnect: the socket opens now, and the minute starts again. */
+  /** Try again: the socket opens now, and the minute starts again. */
   retry(): void;
   dispose(): void;
 }
@@ -39,7 +41,7 @@ function createSocketWait(deps: {
   reconnectNow(): void;
   onChange(): void;
   onConnected(): void;
-  /** Copy prompt changed nothing and the socket is already ready on that address. */
+  /** Connect changed nothing and the socket is already ready on that address. */
   onUnchanged(): void;
 }): SocketWait {
   let attempt: {
@@ -49,8 +51,6 @@ function createSocketWait(deps: {
     last: PushSocketState | null;
   } | null = null;
   let slow = false;
-  // The last write changed nothing and found the socket ready: row 1 closes when the copy succeeds.
-  let unchanged = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   function stopTimer(): void {
@@ -81,21 +81,18 @@ function createSocketWait(deps: {
   return {
     begin(url, change): void {
       attempt = { url, change, sawNonReady: false, last: null };
-      unchanged = change === "none" && accepts(deps.getState());
-      if (unchanged) {
+      if (change === "none" && accepts(deps.getState())) {
         attempt = null;
         stopTimer();
-      } else startTimer();
+        deps.onUnchanged();
+      } else {
+        startTimer();
+        if (change === "none") deps.reconnectNow();
+      }
       deps.onChange();
-    },
-    copied(ok): void {
-      // A refused copy keeps row 1, where the prompt shows as text.
-      if (unchanged && ok) deps.onUnchanged();
-      unchanged = false;
     },
     cancel(): void {
       attempt = null;
-      unchanged = false;
       stopTimer();
       slow = false;
     },

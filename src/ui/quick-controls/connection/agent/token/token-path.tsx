@@ -11,6 +11,7 @@ import { PasteKeyRow, usePasteKey } from "../../../sections/key-entry/paste-key-
 import { hostOf } from "../../../sections/server-line/host";
 import type { AgentDeps } from "../agent-deps";
 import { AgentError } from "../agent-error";
+import { CommandLine } from "../command-line";
 import { copyText } from "../copy-text";
 import { PromptRow } from "../prompt-row";
 import { ReplacesLine } from "../replaces-line";
@@ -78,7 +79,6 @@ export function TokenPath({
     run.start(url, token);
   }
 
-  const command = agent.agent.tokenCommand ?? "";
   return (
     <>
       <PromptRow
@@ -91,18 +91,7 @@ export function TokenPath({
         labelKey="start.gateway_token"
         subKey="start.gateway_token_hint"
         placeholderKey="start.gateway_token"
-        before={
-          <div className="yui-start__cmd">
-            <code>{command}</code>
-            <button
-              className="yui-link-btn yui-help-btn"
-              type="button"
-              onClick={() => void copyText(command)}
-            >
-              {t("start.copy_command")}
-            </button>
-          </div>
-        }
+        before={<CommandLine command={agent.agent.tokenCommand ?? ""} />}
         actionKey="start.connect"
         checkingKey="start.gateway_checking"
         classes={{

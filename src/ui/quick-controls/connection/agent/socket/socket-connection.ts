@@ -1,28 +1,33 @@
-/** Copy prompt's write for a socket agent: push on the agent's address, with the stored key where it already serves that connection, else a new one. */
+/** What Connect does to the chat stores for a socket agent: the change it will make, and the write. */
 
 import type { AgentDeps } from "../agent-deps";
 
-const KEY_BYTES = 24;
-
-function newKey(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(KEY_BYTES));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/** What a write changed: nothing, the key on the address in use, or the address. */
+/** What a write changes: nothing, the key on the address in use, or the address. */
 export type SocketChange = "none" | "key" | "address";
 
-/** Returns the key the prompt carries, and what the write changed. */
-export function writeSocketConnection(
+/** What writing push on `url` with `key` would change. */
+export function socketChange(
   deps: Pick<AgentDeps, "endpointsSettings" | "chatKeySettings">,
   url: string,
   urlInUse: string,
-): { key: string; change: SocketChange } {
+  key: string,
+): SocketChange {
   const stored = deps.endpointsSettings.get();
-  const storedKey = deps.chatKeySettings.get().apiKey;
-  const reuse = stored.chat_api === "push" && stored.chat_base_url === url && storedKey !== "";
-  const key = reuse ? storedKey : newKey();
+  if (
+    stored.chat_api === "push" &&
+    stored.chat_base_url === url &&
+    deps.chatKeySettings.get().apiKey === key
+  ) {
+    return "none";
+  }
+  return urlInUse === url ? "key" : "address";
+}
+
+export function writeSocketConnection(
+  deps: Pick<AgentDeps, "endpointsSettings" | "chatKeySettings">,
+  url: string,
+  key: string,
+): void {
   deps.endpointsSettings.set({ chat_api: "push", chat_base_url: url });
-  if (!reuse) deps.chatKeySettings.setApiKey(key);
-  return { key, change: reuse ? "none" : urlInUse === url ? "key" : "address" };
+  deps.chatKeySettings.setApiKey(key);
 }

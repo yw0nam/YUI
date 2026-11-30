@@ -169,9 +169,9 @@ interface ChatAgentSetup {
   /** The setup skill's path in the repository, at the app's version tag. */
   skillPath: string;
   installUrl: string;
-  /** The setup prompt, in English for the agent: `{skill}`, `{tag}`, `{port}` and `{key}` are filled in. */
+  /** The setup prompt, in English for the agent: `{skill}`, `{tag}` and `{port}` are filled in. */
   prompt: string;
-  /** The shell command that prints the token. */
+  /** The shell command that prints the gateway's token or key. */
   tokenCommand?: string;
 }
 
@@ -224,8 +224,9 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
       url: "http://127.0.0.1:8646",
       skillPath: "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md",
       installUrl: "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
+      tokenCommand: "hermes config get --raw platforms.yui.extra.key",
       prompt:
-        "Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI. Use port {port} and this key: {key}.",
+        "Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI. Use port {port}.",
     },
   },
 ];

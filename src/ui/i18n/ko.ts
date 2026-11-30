@@ -799,6 +799,10 @@ const ko: Record<string, string> = {
   "start.gateway_checking": "토큰을 확인하고 있습니다…",
   "start.gateway_refused": "게이트웨이가 토큰을 받지 않았습니다.",
   "start.print_token_again": "위 명령을 다시 실행하고 표시된 토큰을 붙여 넣어 주세요.",
+  "start.gateway_key": "게이트웨이 키 붙여넣기",
+  "start.gateway_key_hint":
+    "Hermes가 실행되는 곳에서 이 명령을 실행하세요. 프로필을 쓰면 에이전트가 명령을 알려 줍니다.",
+  "start.print_key_again": "위 명령을 다시 실행하고 표시된 키를 붙여 넣어 주세요.",
   "start.endpoint_off": "게이트웨이의 Responses 엔드포인트가 꺼져 있습니다.",
   "start.agent_error_help": "이 오류를 설정을 진행한 에이전트에게 전해 주세요.",
   "start.copy_error": "오류 복사",
@@ -808,8 +812,7 @@ const ko: Record<string, string> = {
   "start.agent_slow": "설정 후 에이전트의 게이트웨이를 다시 시작했는지 확인해 주세요.",
   "start.copy_for_agent": "에이전트용으로 복사",
   "start.try_again": "다시 시도",
-  "start.agent_key_refused":
-    "{name} 설정에 다른 키가 들어 있습니다. 프롬프트를 다시 복사해 에이전트에게 전해 주세요.",
+  "start.agent_key_refused": "{name}에서 이 키를 받지 않았습니다.",
   "start.agent_opens_later": "캐릭터 창이 열리면 {name}에 연결합니다.",
   "start.install_title": "먼저 에이전트 설치하기",
   "start.install_note":

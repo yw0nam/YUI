@@ -19,17 +19,13 @@ function portOf(url: string): string {
 }
 
 /** `url` is the address the agent serves on, the preset's where none is given. */
-export function setupPrompt(
-  agent: AgentPreset,
-  o: { version: string; key?: string; url?: string },
-): string {
+export function setupPrompt(agent: AgentPreset, o: { version: string; url?: string }): string {
   const fills: Record<string, string> = {
     skill: skillFileUrl(agent, o.version),
     tag: `v${o.version}`,
     port: portOf(o.url ?? agentUrl(agent)),
-    key: o.key ?? "",
   };
-  return agent.agent.prompt.replace(/\{(skill|tag|port|key)\}/g, (_, name: string) => fills[name]!);
+  return agent.agent.prompt.replace(/\{(skill|tag|port)\}/g, (_, name: string) => fills[name]!);
 }
 
 /** Copy for your agent: the symptom a socket that never opened is, and where the skill looks it up. */

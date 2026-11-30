@@ -804,6 +804,10 @@ const en: Record<string, string> = {
   "start.gateway_checking": "Checking the token…",
   "start.gateway_refused": "The gateway refused the token.",
   "start.print_token_again": "Run the command above again and paste the token it prints.",
+  "start.gateway_key": "Paste the gateway key",
+  "start.gateway_key_hint":
+    "Run this where Hermes runs. Your agent gives the command for a profile.",
+  "start.print_key_again": "Run the command above again and paste the key it prints.",
   "start.endpoint_off": "The gateway's Responses endpoint is off.",
   "start.agent_error_help": "Give this error to the agent that ran the setup.",
   "start.copy_error": "Copy error",
@@ -813,8 +817,7 @@ const en: Record<string, string> = {
   "start.agent_slow": "Check that the agent's gateway was restarted after the setup.",
   "start.copy_for_agent": "Copy for your agent",
   "start.try_again": "Try again",
-  "start.agent_key_refused":
-    "{name} was set up with a different key. Copy the prompt again and give it to your agent.",
+  "start.agent_key_refused": "{name} refused this key.",
   "start.agent_opens_later": "She connects to {name} once her window is open.",
   "start.install_title": "Install an agent first",
   "start.install_note":

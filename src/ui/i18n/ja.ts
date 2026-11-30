@@ -810,6 +810,10 @@ const ja: Record<string, string> = {
   "start.gateway_refused": "ゲートウェイがトークンを受け付けませんでした。",
   "start.print_token_again":
     "上のコマンドをもう一度実行し、表示されたトークンを貼り付けてください。",
+  "start.gateway_key": "ゲートウェイキーを貼り付ける",
+  "start.gateway_key_hint":
+    "Hermes が動いている場所でこれを実行してください。プロファイルを使う場合は、エージェントがコマンドを伝えます。",
+  "start.print_key_again": "上のコマンドをもう一度実行し、表示されたキーを貼り付けてください。",
   "start.endpoint_off": "ゲートウェイの Responses エンドポイントがオフです。",
   "start.agent_error_help": "このエラーをセットアップしたエージェントに伝えてください。",
   "start.copy_error": "エラーをコピー",
@@ -820,8 +824,7 @@ const ja: Record<string, string> = {
     "セットアップのあとにエージェントのゲートウェイを再起動したか確かめてください。",
   "start.copy_for_agent": "エージェント用にコピー",
   "start.try_again": "もう一度試す",
-  "start.agent_key_refused":
-    "{name} は別のキーで設定されています。プロンプトをもう一度コピーしてエージェントに渡してください。",
+  "start.agent_key_refused": "{name} がこのキーを受け付けませんでした。",
   "start.agent_opens_later": "キャラクターのウィンドウが開くと {name} につながります。",
   "start.install_title": "先にエージェントを入れる",
   "start.install_note":
