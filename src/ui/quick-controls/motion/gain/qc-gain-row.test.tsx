@@ -201,6 +201,17 @@ describe("createQuickControls — gain row", () => {
     expect(onGainPreviewEnd).not.toHaveBeenCalled();
   });
 
+  it("disposing the panel while a preview is active calls onGainPreviewEnd", () => {
+    const qc = buildQc();
+    qc.open();
+    fireEvent.keyDown(gainSlider(qc), { key: "ArrowLeft" });
+
+    act(() => qc.dispose());
+    built.length = 0;
+
+    expect(onGainPreviewEnd).toHaveBeenCalledOnce();
+  });
+
   // ── External store update reflects in slider + readout ───────────────────
 
   it("external lipsync.setGain updates slider value and readout while open", () => {
