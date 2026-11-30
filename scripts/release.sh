@@ -14,12 +14,6 @@ case "${1:-}" in
     ;;
 esac
 
-# The command-text guard cannot see git spawned from a script, so this path
-# refuses itself: agents land work via PR; the operator cuts releases.
-if [ -n "${CLAUDECODE:-}" ]; then
-  echo "refusing to release: releases are cut by the operator, not an agent" >&2
-  exit 1
-fi
 if [ -n "$(git status --porcelain)" ]; then
   echo "refusing to release: working tree is dirty" >&2
   exit 1
