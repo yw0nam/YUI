@@ -175,7 +175,7 @@ const $ = (id) => document.getElementById(id);
 const T = {
   more: (n) => `+${n}`, moreAria: (n) => `Show ${n} more signals`, collapse: "Collapse", dismiss: "Dismiss", close: "Close",
   chipAria: (d, s, t) => `${d} from ${s}: ${t}`, urgent: "Urgent signal", batched: "Batched signal",
-  kind: "Kind", label: "Label", received: "Received", detailsAria: "Signal details", silent: "Did not speak",
+  kind: "Kind", label: "Label", received: "Received", detailsAria: "Signal details",
   threadsAria: (n) => `${n} Threads waiting. Open the Threads window`,
   delegOne: "1 task in progress", delegN: (n) => `${n} tasks in progress`,
 };
@@ -183,7 +183,7 @@ const T = {
 const CROSS = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-// ── Signals: herdr's label is machine · agent · title (plugins/herdr/src/watch/signal.rs). ──
+// ── Signals: herdr's label is title · agent · machine (plugins/herdr/src/watch/signal.rs). ──
 const PANES = {
   A: ["ibricks41", "w2:p3", "fix login redirect"], B: ["ibricks41", "w2:p4", "chip column fit"],
   C: ["local", "w1:p1", "release notes"], D: ["ibricks41", "w3:p1", "vad license"],
@@ -195,7 +195,7 @@ function herdr(key, status, at) {
   const [machine, pane, title] = PANES[key];
   return {
     key, source: "herdr", event_type: status === "done" ? "agent_done" : "agent_blocked", at,
-    label: `${machine} · claude · ${title}`,
+    label: `${title} · claude · ${machine}`,
     items: [{ machine, machine_label: machine, pane, agent: "claude", status, title, cwd: `/home/dev/yui-${key.toLowerCase()}` }],
   };
 }
@@ -222,24 +222,24 @@ const FRAMES = [
     shows: "The pet window with her and no chip column rows.",
     next: "A pane on ibricks41 goes blocked." },
   { id: "2", title: "One agent waits", win: W, urgent: [{ items: [FOUR[3]] }],
-    quote: "A pane on ibricks41 goes blocked. One urgent row appears: Danger dot with its halo, herdr, ibricks41 · claude · <title>, a cross.",
+    quote: "A pane on ibricks41 goes blocked. One urgent row appears: Danger dot with its halo, herdr, <title> · claude · ibricks41, a cross.",
     shows: "One urgent signal pill, as today: the pulsing Danger dot, \"herdr\" in Text, the label in Text mute (it ellipsizes inside the 144px column), the cross.",
     next: "Three more panes go blocked." },
   { id: "3", title: "Three more wait", win: W, urgent: [{ items: FOUR }], target: "#sigchips .yui-sigchip__more",
     quote: "Three more panes go blocked. The column still holds one herdr row: the newest label and \"+3\". Nothing moves below the row.",
-    shows: "The herdr group as one row in the grouped batched row's markup: the newest chip (ibricks41 · claude · vad license), its cross replaced by \"+3\", data-chip-count 4.",
+    shows: "The herdr group as one row in the grouped batched row's markup: the newest chip (vad license · claude · ibricks41), its cross replaced by \"+3\", data-chip-count 4.",
     next: "The user clicks \"+3\" (dashed outline)." },
-  { id: "4", title: "The user opens the group", win: W, urgent: [{ items: FOUR, open: true }], target: "#sigchips [data-key=A] .yui-sigchip__open",
+  { id: "4", title: "The user opens the group", win: W, urgent: [{ items: FOUR, open: true }], target: "#sigchips .yui-sigchips__list > .yui-sigchip:last-child .yui-sigchip__open",
     quote: "A click on \"+3\" unfolds four rows in place, newest first, each with its cross, and a Collapse pill after them. If they do not fit above the window bottom, the list scrolls inside the column, as the batched list does.",
-    shows: "The four herdr chips newest first, each with its cross, and the Collapse pill, in the unfolded list box the batched row uses (its pills drop the Float shadow inside the scroll box).",
+    shows: "The herdr group unfolded: its four chips newest first, each with its cross, in a list that scrolls past eight rows, and the Collapse pill under the list, outside the scroll. The rows under the first leave out \"herdr\", which their accessible names keep; the pills and Collapse drop the Float shadow.",
     next: "The user clicks the oldest row, fix login redirect. (Frame 4b first shows the list past eight rows.)" },
   { id: "4b", title: "The user opens the group · eleven panes", win: W, urgent: [{ items: ELEVEN, open: true }],
     quote: "If they do not fit above the window bottom, the list scrolls inside the column, as the batched list does.",
-    shows: "The issue's symptom case, eleven blocked panes, unfolded: eight rows show and the list scrolls inside (Collapse is the last item of the scroll). The column ends above the window's bottom edge.",
+    shows: "The issue's symptom case, eleven blocked panes, unfolded: eight rows show and the list scrolls inside, Collapse staying under it outside the scroll. The column ends above the window's bottom edge.",
     next: "Back to four panes: the user clicks fix login redirect." },
   { id: "5", title: "The user looks at one", win: W, urgent: [{ items: FOUR, open: true }], details: "A",
     quote: "A click on a row opens its details sheet, as today. The user answers that agent at its terminal.",
-    shows: "The details sheet under the column, 18rem wide, 8px inside the window's right edge, lifted only as far as it must to stay 8px inside the bottom edge: the source line, Kind agent_blocked, the label, Received, \"Did not speak\", the raw items, Dismiss.",
+    shows: "The details sheet under the column, 18rem wide, 8px inside the window's right edge, lifted only as far as it must to stay 8px inside the bottom edge: the source line, Kind agent_blocked, the label, Received, the raw items, Dismiss.",
     next: "The user answers the agent; that pane goes done." },
   { id: "6", title: "That agent finishes", win: W, urgent: [{ items: THREE }], batched: [A_DONE],
     quote: "The same pane goes done. Its urgent row leaves the herdr group (now \"+2\") and a batched chip for it joins the batched row (Amber ring). It leaves after 30 minutes or on its cross.",
@@ -265,13 +265,13 @@ const FRAMES = [
     quote: "The column moves up until its last row ends 8 px above the bubble, never above 8 px under the status pill. If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
     shows: "A 400 × 330 window with the status pill at the top: the column stops 8px under the pill. With the non-urgent rows folded, the two urgent rows and the \"+N\" button still pass the limit, so the oldest urgent group folds too: herdr's newest chip is 14:08, github-pr's 14:18, so herdr joins the button, which leads with the urgent dot, and github-pr stays.",
     next: "The window narrows under 400px (frame 9)." },
-  { id: "9", title: "Narrow window", win: { w: 300, h: 600 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, target: "#sigchips [data-group='0'] .yui-sigchip__open",
+  { id: "9", title: "Narrow window", win: { w: 300, h: 600 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, target: "#sigchips > .yui-sigchip:first-child .yui-sigchip__open",
     quote: "In a window under 400 px wide the herdr group shows its dot and its count; a tap unfolds it as at full width. The column never runs past the bottom edge.",
     shows: "A 300 × 600 window: the column is 94px wide inside its padding, under 9rem, so every chip shows its dot and its count. The herdr group shows its Danger dot and 3; github-pr its dot; the batched row its dot; the Threads chip its count; the delegation chip its dot and 1.",
     next: "The user taps the herdr group (dashed outline)." },
   { id: "9b", title: "Narrow window · group unfolded", win: { w: 300, h: 600 }, urgent: [{ items: THREE, open: true }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1,
     quote: "A tap unfolds it as at full width. The column never runs past the bottom edge.",
-    shows: "The herdr group unfolded in the narrow column: three dots, newest first, and Collapse as a minus, as the narrow batched list draws it today.",
+    shows: "The herdr group unfolded in the narrow column: three dots, newest first, and Collapse under them as a minus.",
     next: "The failure path: a short window with the bubble." },
   { id: "F", title: "Failure path · window too short", win: { w: 400, h: 220 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY,
     quote: "The window is too short for even one urgent row and the \"+N\" row. Only the \"+N\" row remains, with the urgent dot; a press on it shows the folded rows, scrolling inside the window.",
@@ -283,9 +283,16 @@ const FRAMES = [
 const root = $("root"), win = $("win"), column = $("column"), sigchips = $("sigchips"), bubble = $("bubble");
 let index = 0, scale = 1, showLimits = false;
 
-function pill(item, delivery, { cross = true, count = "", more = "", open = false } = {}) {
+// A chip's received time, in ms: the mock counts from midnight.
+const ageOf = (at) => { const [h, m] = at.split(":").map(Number); return (h * 60 + m) * 60000; };
+
+/** A group's newest chip, or a lone chip, carries the row's marks; a pill inside an unfolded group carries none. */
+const rowMarks = (items, delivery) =>
+  ` data-chip-count="${items.length}" data-chip-age="${ageOf(items[0].at)}"${delivery === "urgent" ? " data-chip-urgent" : ""}`;
+
+function pill(item, delivery, { cross = true, count = "", more = "", open = false, marks = "" } = {}) {
   const aria = T.chipAria(delivery === "urgent" ? T.urgent : T.batched, item.source, item.label) + (more ? `. ${T.moreAria(more)}` : "");
-  return `<div class="yui-sigchip yui-sigchip--${delivery}" data-key="${item.key}"${delivery === "urgent" ? " data-chip-urgent" : ""}>` +
+  return `<div class="yui-sigchip yui-sigchip--${delivery}"${marks}>` +
     `<button type="button" class="yui-sigchip__open" aria-expanded="${open}" aria-label="${esc(aria)}">` +
     `<span class="yui-sigchip__dot" aria-hidden="true"></span><b class="yui-sigchip__src">${esc(item.source)}</b>` +
     `<span class="yui-sigchip__text">${esc(item.label)}</span><span class="yui-sigchip__count" aria-hidden="true">${count}</span></button>` +
@@ -294,18 +301,18 @@ function pill(item, delivery, { cross = true, count = "", more = "", open = fals
     `</div>`;
 }
 
-/** One row of a group: a lone pill, the grouped pill with "+N", or the unfolded list with Collapse. */
-function groupRow(group, delivery, details, gi) {
+/** One row of a group: a lone pill, the newest pill with "+N", or the unfolded group (its list, then Collapse). */
+function groupRow(group, delivery, details) {
   const { items, open } = group;
-  const urgentAttr = delivery === "urgent" ? " data-chip-urgent" : "";
-  const n = items.length;
+  const n = items.length, marks = rowMarks(items, delivery);
   if (n > 1 && open) {
-    return `<div class="yui-sigchips__batched" data-chip-count="${n}"${urgentAttr} data-group="${gi}" data-age="${items[0].at}">` +
+    return `<div class="yui-sigchips__group"${marks}><div class="yui-sigchips__list">` +
       items.map((it) => pill(it, delivery, { open: details === it.key })).join("") +
-      `<button type="button" class="yui-sigchip__more" aria-label="${T.collapse}" aria-expanded="true">${T.collapse}</button></div>`;
+      `</div><button type="button" class="yui-sigchip__more" aria-label="${T.collapse}" aria-expanded="true">${T.collapse}</button></div>`;
   }
-  const html = n > 1 ? pill(items[0], delivery, { cross: false, count: String(n), more: n - 1 }) : pill(items[0], delivery, { open: details === items[0].key });
-  return html.replace(/^<div /, `<div data-chip-count="${n}" data-group="${gi}" data-age="${items[0].at}" `);
+  return n > 1
+    ? pill(items[0], delivery, { cross: false, count: String(n), more: n - 1, marks })
+    : pill(items[0], delivery, { open: details === items[0].key, marks });
 }
 
 function detailsSheet(item, delivery) {
@@ -315,15 +322,14 @@ function detailsSheet(item, delivery) {
     `<span class="yui-signal-line__class">${delivery === "urgent" ? T.urgent : T.batched}</span><b class="yui-signal-line__src">${esc(item.source)}</b>` +
     `<span class="yui-signal-line__text">${esc(item.label)}</span></span><button type="button" class="yui-sigdetails__close" aria-label="${T.close}">${CROSS}</button></div>` +
     `<dl class="yui-sigdetails__rows">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` +
-    `<p class="yui-sigdetails__said">${T.silent}</p>` +
     `<pre class="yui-sigdetails__items">${esc(JSON.stringify(item.items, null, 1))}</pre>` +
     `<button type="button" class="yui-sigdetails__dismiss">${T.dismiss}</button></div>`;
 }
 
 function renderChips(f) {
   const urgent = f.urgent ?? [], batched = f.batched ?? [];
-  let html = urgent.map((g, i) => groupRow(g, "urgent", f.details, i)).join("");
-  if (batched.length) html += groupRow({ items: batched }, "batched", f.details, urgent.length);
+  let html = urgent.map((g) => groupRow(g, "urgent", f.details)).join("");
+  if (batched.length) html += groupRow({ items: batched }, "batched", f.details);
   if (f.details) {
     const item = [...urgent.flatMap((g) => g.items), ...batched].find((it) => it.key === f.details);
     html += detailsSheet(item, batched.includes(item) ? "batched" : "urgent");
@@ -369,10 +375,19 @@ function renderBubble(f) {
 const CLEARANCE = 8;
 // The order rows fold in: the delegation chip first, the Threads chip last of the non-urgent rows, then urgent groups.
 const FOLD_ORDER = ["delegation", "signals", "threads", "urgent"];
-const DOT = `<span class="yui-sigchip__dot" aria-hidden="true"></span>`;
+// A row whose list or details sheet is open never folds.
+const PINNED = ':has(.yui-deleg__list.is-open, .yui-sigchip__open[aria-expanded="true"])';
+// The "+N" button as chip-fold.ts builds it: the urgent dot, then its label; the column's last child, hidden at 0.
 const fold = document.createElement("button");
 fold.type = "button";
 fold.className = "yui-chip-column__fold";
+fold.hidden = true;
+const foldDot = document.createElement("span");
+foldDot.className = "yui-sigchip__dot";
+foldDot.setAttribute("aria-hidden", "true");
+const foldLabel = document.createTextNode("");
+fold.append(foldDot, foldLabel);
+column.append(fold);
 let foldOpen = false, shownIndex = -1, lastPlan = null;
 fold.addEventListener("click", () => { foldOpen = !foldOpen; show(false); });
 function foldBack() { if (foldOpen) { foldOpen = false; show(false); } }
@@ -393,7 +408,7 @@ function kindOf(el) {
 function planColumn(f) {
   for (const el of column.querySelectorAll(".is-capped")) el.classList.remove("is-capped");
   column.style.maxHeight = "";
-  fold.remove();
+  fold.hidden = false;
   const winH = f.win.h, colTop = column.offsetTop;
   const status = $("status");
   const edge = (status.hidden ? 0 : status.offsetTop + status.offsetHeight) + CLEARANCE;
@@ -402,18 +417,17 @@ function planColumn(f) {
   const limit = obstacle === null ? winLimit : obstacle - CLEARANCE;
   const rows = [...column.querySelectorAll("[data-chip-count]")].filter((r) => r.getBoundingClientRect().height > 0);
   const gap = parseFloat(getComputedStyle(column).rowGap) || 0;
-  column.append(fold);
-  fold.textContent = T.more(9);
+  foldLabel.data = T.more(9);
   const foldH = fold.getBoundingClientRect().height / scale;
   const plan = { shift: 0, hide: [], folded: 0, urgentFolded: false, limit, obstacle, winH, colTop, gap, foldH };
-  const boxes = rows.map((r) => ({ el: r, kind: kindOf(r), count: Number(r.dataset.chipCount), age: r.dataset.age ?? "", ...boxOf(r, colTop) }));
+  const boxes = rows.map((r) => ({ el: r, kind: kindOf(r), count: Number(r.dataset.chipCount), age: Number(r.dataset.chipAge ?? 0), pinned: r.matches(PINNED), ...boxOf(r, colTop) }));
   const bottom = boxes.at(-1)?.bottom ?? colTop;
   plan.shift = Math.max(0, Math.min(bottom - limit, colTop - edge));
   if (bottom - plan.shift > limit) {
     const start = colTop - plan.shift;
     let used = boxes.reduce((s, b) => s + b.height + gap, 0);
-    const order = boxes.map((_, i) => i).sort((a, b) =>
-      FOLD_ORDER.indexOf(boxes[a].kind) - FOLD_ORDER.indexOf(boxes[b].kind) || boxes[a].age.localeCompare(boxes[b].age) || b - a);
+    const order = boxes.map((_, i) => i).filter((i) => !boxes[i].pinned).sort((a, b) =>
+      FOLD_ORDER.indexOf(boxes[a].kind) - FOLD_ORDER.indexOf(boxes[b].kind) || boxes[a].age - boxes[b].age || b - a);
     const hidden = [];
     for (const i of order) {
       hidden.push(boxes[i]);
@@ -434,15 +448,14 @@ function planColumn(f) {
   } else {
     for (const el of plan.hide) el.classList.add("is-capped");
   }
-  if (plan.folded > 0) {
-    const urgent = plan.urgentFolded && !foldOpen;
-    fold.classList.toggle("yui-sigchip--urgent", urgent);
-    fold.innerHTML = (urgent ? DOT : "") + esc(foldOpen ? T.collapse : T.more(plan.folded));
-    fold.setAttribute("aria-label", foldOpen ? T.collapse : T.moreAria(plan.folded));
-    fold.setAttribute("aria-expanded", String(foldOpen));
-  } else {
-    fold.remove();
-  }
+  // chip-fold.ts render().
+  fold.hidden = plan.folded === 0;
+  const dotted = plan.urgentFolded && !foldOpen;
+  fold.classList.toggle("yui-sigchip--urgent", dotted);
+  foldDot.hidden = !dotted;
+  foldLabel.data = foldOpen ? T.collapse : T.more(plan.folded);
+  fold.setAttribute("aria-label", foldOpen ? T.collapse : T.moreAria(plan.folded));
+  fold.setAttribute("aria-expanded", String(foldOpen));
   // The column's last shown row, and the details sheet (fitSheet: lift, then cap and scroll).
   const shown = [...column.querySelectorAll("[data-chip-count]:not(.is-capped), .yui-chip-column__fold")].filter((r) => r.getBoundingClientRect().height > 0);
   plan.bottom = (foldOpen ? boxOf(column, colTop).bottom : shown.length ? boxOf(shown.at(-1), colTop).bottom : colTop) - plan.shift;
