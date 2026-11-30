@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="../../src/ui/chips/signal-chips.css">
 <link rel="stylesheet" href="../../src/ui/threads/chip/threads-chip.css">
 <link rel="stylesheet" href="../../src/ui/chips/delegation-chip.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-pill.css">
 <style>
 /* mock:font:start */
 @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
@@ -92,7 +93,7 @@ body {
   <header style="display:grid;gap:8px">
     <span class="mock-mute">mocks/character-window · #2179</span>
     <h1>Herdr chips group by source, and the chip column fits the window</h1>
-    <p class="mock-lede">The storyboard "answer a waiting agent" played frame by frame in the real 400 × 600 pet window at the screen's right, then in a 300 × 600 window and a short window. Urgent chips from one source share one row with the newest label and "+N", which unfolds in place; a pane that finishes moves to the batched row; the column moves up, then folds the non-urgent rows into "+N", then the oldest urgent groups, and never passes the window's bottom edge. The pills, the "+N" row, the details sheet, the Threads chip, the delegation chip and the bubble are the app's own classes and stylesheets.</p>
+    <p class="mock-lede">The storyboard "answer a waiting agent" played frame by frame in the real 400 × 600 pet window at the screen's right, then in a 300 × 600 window and a short window. Urgent chips from one source share one row with the newest label and "+N", which unfolds in place; a pane that finishes moves to the batched row; the column moves up, then folds the non-urgent rows into a "+N" button, then the oldest urgent groups, and never passes the window's bottom edge; pressing "+N" shows what it folded. The pills, the "+N" button, the status pill, the details sheet, the Threads chip, the delegation chip and the bubble are the app's own classes and stylesheets.</p>
   </header>
 
   <section class="mock-player" aria-label="Storyboard player" style="display:grid;gap:12px">
@@ -115,6 +116,7 @@ body {
           <div class="mock-root" id="root">
             <svg class="mock-sil" id="sil" viewBox="0 0 230 520" fill="currentColor" aria-hidden="true"><ellipse cx="115" cy="92" rx="54" ry="60"/><path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/></svg>
             <div class="yui-ui" id="ui">
+              <div class="yui-status" id="status" role="status" hidden><span class="yui-status__dot" data-tool="running" aria-hidden="true"></span><span class="yui-status__label">Searching the web</span></div>
               <div class="yui-bubble" id="bubble" hidden>
                 <div class="yui-bubble__float">
                   <div class="yui-bubble__tools">
@@ -158,10 +160,10 @@ body {
   <section class="mock-notes">
     <h2>The fit rule this mock plays</h2>
     <ul>
-      <li>The limit is 8px above the bubble's or Ask card's top while one shows, else 8px above the window's bottom edge. Over it, the column first moves up, its top no closer than 8px to the window's top.</li>
-      <li>Still over: the batched, Threads and delegation rows fold from the bottom up into one "+N" row, as today.</li>
-      <li>Still over with an urgent group unfolded: its list scrolls inside, down to three rows. An unfolded list also scrolls past eight rows, as the batched list does.</li>
-      <li>Still over: the oldest urgent groups (by their newest chip) fold into the same "+N" row. The newest urgent group and the "+N" row always show: when even those do not fit, they cover the bubble's top edge, never the window's bottom edge.</li>
+      <li>The limit is 8px above the bubble's or Ask card's top while one shows, else 8px above the window's bottom edge. Over it, the column first moves up, its top no closer than 8px to the window's top, or to the status pill's bottom while the pill shows.</li>
+      <li>Still over: the non-urgent rows fold into one "+N" button, the delegation chip first, then the batched row, the Threads chip last.</li>
+      <li>Still over: the urgent groups fold into the same button, the one whose newest chip is oldest first; an unfolded group folds whole. When even the newest urgent group and the button do not fit, only the button remains.</li>
+      <li>While it holds an urgent group, the button leads with the pulsing urgent dot. Pressing it shows every folded row over the bubble, the column scrolling inside the window's bottom edge, with Collapse at the end; Collapse, Escape or a press elsewhere in the window folds them back.</li>
       <li>Urgent groups keep the order they arrived in, so a new chip in a group never moves the rows under it.</li>
     </ul>
   </section>
@@ -248,16 +250,20 @@ const FRAMES = [
     shows: "github-pr's urgent row under the herdr row, a pill of its own with its cross (a second github-pr chip would group it to \"+1\"). Below, as already there: the batched row, the Threads chip (one waiting Thread, mark G) and the delegation chip (1 task in progress).",
     next: "She speaks." },
   { id: "8", title: "The bubble shows", win: W, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY,
-    quote: "She speaks. The column moves up until its last row ends 8 px above the bubble. If it still does not fit, the batched, Threads and delegation rows fold into one \"+N\" row first, then the oldest urgent groups.",
+    quote: "She speaks. The column moves up until its last row ends 8 px above the bubble, never above 8 px under the status pill. If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
     shows: "Every row still fits once the column moves up: it slides up 200ms until the delegation chip ends 8px above the bubble's top. No row folds.",
     next: "Two more panes go blocked while she speaks, and the user unfolds the herdr group (8b)." },
   { id: "8b", title: "The bubble shows · two more wait", win: W, urgent: [{ items: FIVE, open: true }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY_LONG,
-    quote: "If it still does not fit, the batched, Threads and delegation rows fold into one \"+N\" row first, then the oldest urgent groups.",
-    shows: "A longer line (the bubble at its 34vh cap), two more herdr panes blocked while she spoke, and the user has unfolded the herdr group: moved up as far as it may, the column is still over, so the batched, Threads and delegation rows fold into one \"+3\" row that counts what they hold. Every urgent row shows.",
-    next: "A shorter window (8c)." },
-  { id: "8c", title: "The bubble shows · short window", win: { w: 400, h: 300 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY,
-    quote: "If it still does not fit, the batched, Threads and delegation rows fold into one \"+N\" row first, then the oldest urgent groups.",
-    shows: "A 400 × 300 window: with the non-urgent rows folded, the two urgent rows and the \"+N\" row still pass the limit, so the oldest urgent group folds too. Oldest is read from each group's newest chip: herdr's is 14:08, github-pr's 14:18, so herdr joins the \"+N\" row and github-pr stays.",
+    quote: "If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
+    shows: "A longer line (the bubble at its 34vh cap), two more herdr panes blocked while she spoke, and the user has unfolded the herdr group: moved up as far as it may, the column is still over, so the delegation chip, the batched row and the Threads chip fold into one \"+3\" button that counts what they hold. Every urgent row still fits, so the button carries no urgent dot.",
+    next: "The user presses \"+N\" (8c)." },
+  { id: "8c", title: "The user opens \"+N\"", win: W, urgent: [{ items: FIVE, open: true }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY_LONG, foldOpen: true, target: "#column > .yui-chip-column__fold",
+    quote: "A press on \"+N\" lays the folded rows over the bubble with Collapse at the end; Collapse, Escape or a click elsewhere folds them back.",
+    shows: "Every row shows over the bubble's top, the column back at its place, and the button reads Collapse at its end. Were the rows to pass the window's bottom edge, the column would scroll inside it with Collapse held at its end. Press Collapse, press Escape, or click elsewhere in the window to fold them back.",
+    next: "A shorter window with the status pill showing (8d)." },
+  { id: "8d", title: "The bubble shows · short window, status pill", win: { w: 400, h: 330 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY, status: true,
+    quote: "The column moves up until its last row ends 8 px above the bubble, never above 8 px under the status pill. If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
+    shows: "A 400 × 330 window with the status pill at the top: the column stops 8px under the pill. With the non-urgent rows folded, the two urgent rows and the \"+N\" button still pass the limit, so the oldest urgent group folds too: herdr's newest chip is 14:08, github-pr's 14:18, so herdr joins the button, which leads with the urgent dot, and github-pr stays.",
     next: "The window narrows under 400px (frame 9)." },
   { id: "9", title: "Narrow window", win: { w: 300, h: 600 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, target: "#sigchips [data-group='0'] .yui-sigchip__open",
     quote: "In a window under 400 px wide the herdr group shows its dot and its count; a tap unfolds it as at full width. The column never runs past the bottom edge.",
@@ -268,8 +274,8 @@ const FRAMES = [
     shows: "The herdr group unfolded in the narrow column: three dots, newest first, and Collapse as a minus, as the narrow batched list draws it today.",
     next: "The failure path: a short window with the bubble." },
   { id: "F", title: "Failure path · window too short", win: { w: 400, h: 220 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY,
-    quote: "The window is too short for even one urgent row and the \"+N\" row. The column keeps the newest urgent group and the \"+N\" row; the user widens or moves the window, or opens the details sheet from the kept row.",
-    shows: "A 400 × 220 window with the bubble: the room above the bubble is under one row. The column keeps github-pr (the newest urgent group) and one \"+N\" row for everything else, at 8px under the window's top; they cover the bubble's top edge and end well inside the window's bottom edge.",
+    quote: "The window is too short for even one urgent row and the \"+N\" row. Only the \"+N\" row remains, with the urgent dot; a press on it shows the folded rows, scrolling inside the window.",
+    shows: "A 400 × 220 window with the bubble: the room above the bubble is under one row and the button. Every row folds into the \"+N\" button, which leads with the urgent dot at 8px under the window's top; a press on it shows them all over the bubble, the column ending 8px inside the window's bottom edge.",
     next: "End of the storyboard." },
 ];
 
@@ -294,7 +300,7 @@ function groupRow(group, delivery, details, gi) {
   const urgentAttr = delivery === "urgent" ? " data-chip-urgent" : "";
   const n = items.length;
   if (n > 1 && open) {
-    return `<div class="yui-sigchips__list" data-chip-count="${n}"${urgentAttr} data-group="${gi}" data-age="${items[0].at}">` +
+    return `<div class="yui-sigchips__batched" data-chip-count="${n}"${urgentAttr} data-group="${gi}" data-age="${items[0].at}">` +
       items.map((it) => pill(it, delivery, { open: details === it.key })).join("") +
       `<button type="button" class="yui-sigchip__more" aria-label="${T.collapse}" aria-expanded="true">${T.collapse}</button></div>`;
   }
@@ -359,11 +365,18 @@ function renderBubble(f) {
   scroll.scrollTop = scroll.scrollHeight;
 }
 
-// ── The fit rule (mock model of the proposed chip-column.ts plan). ──
-const CLEARANCE = 8, MIN_LIST_ROWS = 3;
-const fold = document.createElement("div");
+// ── The fit rule (mock model of chip-column.ts). ──
+const CLEARANCE = 8;
+// The order rows fold in: the delegation chip first, the Threads chip last of the non-urgent rows, then urgent groups.
+const FOLD_ORDER = ["delegation", "signals", "threads", "urgent"];
+const DOT = `<span class="yui-sigchip__dot" aria-hidden="true"></span>`;
+const fold = document.createElement("button");
+fold.type = "button";
 fold.className = "yui-chip-column__fold";
-let lastPlan = null;
+let foldOpen = false, shownIndex = -1, lastPlan = null;
+fold.addEventListener("click", () => { foldOpen = !foldOpen; show(false); });
+function foldBack() { if (foldOpen) { foldOpen = false; show(false); } }
+$("win").addEventListener("pointerdown", (e) => { if (!column.contains(e.target)) foldBack(); });
 
 /** `el`'s box in window px, measured against the column so the column's own move drops out. */
 function boxOf(el, colTop) {
@@ -371,66 +384,70 @@ function boxOf(el, colTop) {
   return { top: (r.top - c.top) / scale + colTop, bottom: (r.bottom - c.top) / scale + colTop, height: r.height / scale };
 }
 
+function kindOf(el) {
+  if (el.hasAttribute("data-chip-urgent")) return "urgent";
+  if (el.id === "deleg") return "delegation";
+  return el.id === "threadchip" ? "threads" : "signals";
+}
+
 function planColumn(f) {
   for (const el of column.querySelectorAll(".is-capped")) el.classList.remove("is-capped");
-  for (const el of column.querySelectorAll(".yui-sigchips__list")) el.style.maxHeight = "";
+  column.style.maxHeight = "";
   fold.remove();
   const winH = f.win.h, colTop = column.offsetTop;
+  const status = $("status");
+  const edge = (status.hidden ? 0 : status.offsetTop + status.offsetHeight) + CLEARANCE;
   const obstacle = bubble.hidden ? null : bubble.offsetTop;
-  const limit = (obstacle ?? winH) - CLEARANCE;
+  const winLimit = winH - CLEARANCE;
+  const limit = obstacle === null ? winLimit : obstacle - CLEARANCE;
   const rows = [...column.querySelectorAll("[data-chip-count]")].filter((r) => r.getBoundingClientRect().height > 0);
   const gap = parseFloat(getComputedStyle(column).rowGap) || 0;
   column.append(fold);
   fold.textContent = T.more(9);
   const foldH = fold.getBoundingClientRect().height / scale;
-  fold.remove();
-  const plan = { shift: 0, hide: [], folded: 0, list: null, limit, obstacle, winH, colTop, gap, foldH };
-  const boxes = rows.map((r) => ({ el: r, urgent: r.hasAttribute("data-chip-urgent"), count: Number(r.dataset.chipCount), age: r.dataset.age ?? "", ...boxOf(r, colTop) }));
+  const plan = { shift: 0, hide: [], folded: 0, urgentFolded: false, limit, obstacle, winH, colTop, gap, foldH };
+  const boxes = rows.map((r) => ({ el: r, kind: kindOf(r), count: Number(r.dataset.chipCount), age: r.dataset.age ?? "", ...boxOf(r, colTop) }));
   const bottom = boxes.at(-1)?.bottom ?? colTop;
-  if (bottom > limit) {
-    plan.shift = Math.max(0, Math.min(bottom - limit, colTop - CLEARANCE));
-    if (bottom - plan.shift > limit) {
-      const start = colTop - plan.shift;
-      const urgent = boxes.filter((b) => b.urgent), others = boxes.filter((b) => !b.urgent);
-      let used = urgent.reduce((s, b) => s + b.height + gap, 0);
-      const fits = (u, withFold) => start + u + (withFold ? foldH : -gap) <= limit;
-      // 1. Non-urgent rows fold from the bottom up.
-      let kept = 0;
-      if (fits(used, others.length > 0)) {
-        for (const b of others) { if (!fits(used + b.height + gap, true)) break; used += b.height + gap; kept++; }
-      }
-      const hidden = others.slice(kept);
-      // 2. An unfolded urgent list scrolls inside, down to MIN_LIST_ROWS rows.
-      const withFold = () => hidden.length > 0;
-      const list = urgent.find((b) => b.el.matches(".yui-sigchips__list"));
-      if (list && !fits(used, withFold())) {
-        const rowH = parseFloat(getComputedStyle(list.el.firstElementChild).height);
-        const floor = MIN_LIST_ROWS * rowH + (MIN_LIST_ROWS - 1) * gap;
-        const over = start + used + (withFold() ? foldH : -gap) - limit;
-        const h = Math.max(floor, list.height - over);
-        if (h < list.height) { plan.list = { el: list.el, height: h }; used -= list.height - h; }
-      }
-      // 3. The oldest urgent groups fold; the newest one always shows.
-      const byAge = [...urgent].sort((a, b) => a.age.localeCompare(b.age));
-      byAge.pop();
-      for (const b of byAge) {
-        if (fits(used, true) && hidden.length) break;
-        if (fits(used, withFold())) break;
-        if (b === list && plan.list) used += list.height - plan.list.height, plan.list = null;
-        hidden.push(b); used -= b.height + gap;
-      }
-      plan.hide = hidden.map((b) => b.el);
-      plan.folded = hidden.reduce((s, b) => s + b.count, 0);
-      plan.over = !fits(used, plan.folded > 0);
+  plan.shift = Math.max(0, Math.min(bottom - limit, colTop - edge));
+  if (bottom - plan.shift > limit) {
+    const start = colTop - plan.shift;
+    let used = boxes.reduce((s, b) => s + b.height + gap, 0);
+    const order = boxes.map((_, i) => i).sort((a, b) =>
+      FOLD_ORDER.indexOf(boxes[a].kind) - FOLD_ORDER.indexOf(boxes[b].kind) || boxes[a].age.localeCompare(boxes[b].age) || b - a);
+    const hidden = [];
+    for (const i of order) {
+      hidden.push(boxes[i]);
+      used -= boxes[i].height + gap;
+      if (start + used + foldH <= limit) break;
     }
+    plan.hide = hidden.map((b) => b.el);
+    plan.folded = hidden.reduce((s, b) => s + b.count, 0);
+    plan.urgentFolded = hidden.some((b) => b.kind === "urgent");
   }
-  for (const el of plan.hide) el.classList.add("is-capped");
-  if (plan.list) plan.list.el.style.maxHeight = `${plan.list.height}px`;
-  if (plan.folded > 0) { fold.textContent = T.more(plan.folded); column.append(fold); }
+  if (plan.folded === 0 || column.querySelector(".yui-sigdetails")) foldOpen = false;
+  plan.open = foldOpen;
+  if (foldOpen) {
+    // Every row shows over the bubble, the button last; the window's bottom bounds the column, which scrolls.
+    const end = bottom + gap + foldH;
+    plan.shift = Math.max(0, Math.min(end - winLimit, colTop - edge));
+    if (end - plan.shift > winLimit) column.style.maxHeight = `${winLimit - (colTop - plan.shift)}px`;
+  } else {
+    for (const el of plan.hide) el.classList.add("is-capped");
+  }
+  if (plan.folded > 0) {
+    const urgent = plan.urgentFolded && !foldOpen;
+    fold.classList.toggle("yui-sigchip--urgent", urgent);
+    fold.innerHTML = (urgent ? DOT : "") + esc(foldOpen ? T.collapse : T.more(plan.folded));
+    fold.setAttribute("aria-label", foldOpen ? T.collapse : T.moreAria(plan.folded));
+    fold.setAttribute("aria-expanded", String(foldOpen));
+  } else {
+    fold.remove();
+  }
   // The column's last shown row, and the details sheet (fitSheet: lift, then cap and scroll).
   const shown = [...column.querySelectorAll("[data-chip-count]:not(.is-capped), .yui-chip-column__fold")].filter((r) => r.getBoundingClientRect().height > 0);
-  plan.bottom = (shown.length ? boxOf(shown.at(-1), colTop).bottom : colTop) - plan.shift;
+  plan.bottom = (foldOpen ? boxOf(column, colTop).bottom : shown.length ? boxOf(shown.at(-1), colTop).bottom : colTop) - plan.shift;
   plan.top = colTop - plan.shift;
+  plan.over = !foldOpen && plan.bottom > plan.limit;
   const sheet = column.querySelector(".yui-sigdetails");
   if (sheet) {
     sheet.style.removeProperty("--yui-sigdetails-lift"); sheet.style.removeProperty("max-height");
@@ -454,12 +471,12 @@ function measureLine(f, plan) {
     plan.obstacle !== null ? `bubble top ${r(plan.obstacle)}px, limit ${r(plan.limit)}px` : `limit ${r(plan.limit)}px (window bottom − 8)`,
     `moved up ${r(plan.shift)}px`,
   ];
-  if (plan.folded) parts.push(`"+${plan.folded}" holds ${plan.hide.length} row${plan.hide.length > 1 ? "s" : ""}`);
-  if (plan.list) parts.push(`unfolded list capped to ${r(plan.list.height)}px and scrolls`);
+  if (plan.folded) parts.push(`"+${plan.folded}" holds ${plan.hide.length} row${plan.hide.length > 1 ? "s" : ""}${plan.urgentFolded ? ", an urgent group among them" : ""}`);
+  if (plan.open) parts.push(`"+N" open: every row shows${column.style.maxHeight ? `, the column capped to ${parseFloat(column.style.maxHeight)}px and scrolling` : ""}`);
   if (plan.sheet) parts.push(`sheet lifted ${r(plan.sheet.lift)}px`);
   const inWin = plan.bottom <= f.win.h - CLEARANCE;
   parts.push(inWin ? `inside the window bottom by ${r(f.win.h - plan.bottom)}px` : `PAST the window bottom by ${r(plan.bottom - f.win.h)}px`);
-  if (plan.over) parts.push(`kept rows cover the bubble by ${r(plan.bottom - plan.limit)}px (failure path)`);
+  if (plan.over) parts.push(`the "+N" button alone covers the bubble by ${r(plan.bottom - plan.limit)}px`);
   const m = $("capMeasure");
   m.textContent = "Measured: " + parts.join(" · ");
   m.classList.toggle("is-over", !inWin);
@@ -481,6 +498,7 @@ function fit() {
 
 function show(animate) {
   const f = FRAMES[index], desk = $("desk");
+  if (index !== shownIndex) { foldOpen = !!f.foldOpen; shownIndex = index; }
   if (!animate) desk.classList.add("mock-still");
   win.style.width = `${f.win.w}px`; win.style.height = `${f.win.h}px`;
   root.style.setProperty("--mock-w", `${f.win.w}px`); root.style.setProperty("--mock-h", `${f.win.h}px`);
@@ -488,6 +506,9 @@ function show(animate) {
   sil.style.height = `${silH}px`; sil.style.width = `${silH * 230 / 520}px`;
   renderBubble(f);
   renderChips(f);
+  const status = $("status");
+  status.hidden = !f.status;
+  status.classList.toggle("is-visible", !!f.status);
   const plan = planColumn(f);
   for (const el of desk.querySelectorAll(".mock-target")) el.classList.remove("mock-target");
   if (f.target) desk.querySelector(f.target)?.classList.add("mock-target");
@@ -524,6 +545,7 @@ $("chkLimits").addEventListener("change", (e) => { showLimits = e.target.checked
 $("btnPrev").addEventListener("click", () => go(-1));
 $("btnNext").addEventListener("click", () => go(1));
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") foldBack();
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
   if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }

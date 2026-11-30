@@ -394,7 +394,7 @@ How a character stands toward the user and toward each other preset, under the p
 - **Surface:** `src/ui/quick-controls/preset/relations`
 
 ### Named Rules
-**The One-Pulse Rule.** Of the status dots in the character window, only the status pill's dot pulses, and an urgent signal chip's dot while that chip shows: the signal needs the user now. The capture point and the delegation chip's dot hold still, and their state reads from colour and label. The Threads chip never pulses; it wiggles once when a Thread or a request starts waiting. While do-not-disturb is on, an urgent chip's dot holds still as well.
+**The One-Pulse Rule.** Of the status dots in the character window, only the status pill's dot pulses, and an urgent signal chip's dot while that chip shows, or the chip column's "+N" button's while it holds an urgent group: the signal needs the user now. The capture point and the delegation chip's dot hold still, and their state reads from colour and label. The Threads chip never pulses; it wiggles once when a Thread or a request starts waiting. While do-not-disturb is on, those urgent dots hold still as well.
 
 **The Two-Stroke Rule.** Inline line icons draw at stroke 1.5 when rendered at 0.9rem or larger and at stroke 2 below that, so a 24-viewBox glyph keeps its weight down at 12px.
 

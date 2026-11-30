@@ -55,6 +55,7 @@ import { onTerminalOpen } from "../io/terminal/terminal-open-event";
 import { createThreadsClient } from "../io/threads/threads-client";
 import { micSettingsOpener } from "../io/voice/open-mic-settings";
 import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
+import { listenCurrentWindowBlur } from "../io/window/current-window";
 import { createCharacterMenuWindow } from "../io/window/openers/character-menu-window";
 import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window";
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
@@ -411,7 +412,12 @@ async function bootstrap(): Promise<BootstrapHandle> {
         chatKeySettings: settingsStores.chatKeySettings,
       }),
     );
-    register(attachChipColumn(surfaces.el));
+    register(
+      attachChipColumn(surfaces.el, {
+        statusPill: statusPill.el,
+        onWindowBlur: listenCurrentWindowBlur,
+      }),
+    );
     if (import.meta.env.DEV) {
       try {
         await wireDevGlobals({
