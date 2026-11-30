@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-/** switch-row.test.tsx — the message-window row's lock, through the Voice page that renders it. */
+/** switch-row.test.tsx — the message-window row's lock and the TTS row, through the Voice page that renders them. */
 
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMessageWindowSettings } from "../../../settings/panels/message-window-settings";
+import { createFlagSettings } from "../../../settings/persisted-store";
 import { createFillerSettings } from "../../../settings/voice/filler-settings";
 import { makeSpeakerSelection, renderPage, voiceServerDeps } from "../test-helpers";
 import { createVoicePage } from "../voice/voice-page";
@@ -26,14 +27,20 @@ afterEach(() => {
   delete (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
 });
 
-/** A voice page whose message-window row is locked while `shown` holds. */
-function build(messageWindowSettings: ReturnType<typeof createMessageWindowSettings>) {
+/** A voice page whose message-window row, when given its store, is locked while `shown` holds. */
+function build({
+  messageWindowSettings,
+  ttsSettings,
+}: {
+  messageWindowSettings?: ReturnType<typeof createMessageWindowSettings>;
+  ttsSettings?: ReturnType<typeof createFlagSettings>;
+}) {
   let shown = true;
   const listeners = new Set<(shown: boolean) => void>();
   const fillerSettings = createFillerSettings();
   const page = renderPage(
     createVoicePage({
-      server: voiceServerDeps(),
+      server: { ...voiceServerDeps(), ttsSettings },
       messageWindowSettings,
       unifiedShown: {
         get: () => shown,
@@ -68,7 +75,7 @@ function build(messageWindowSettings: ReturnType<typeof createMessageWindowSetti
 describe("SwitchRow — the message-window lock", () => {
   it("locks the message window row with its reason while the unified window shows", () => {
     const messageWindowSettings = createMessageWindowSettings();
-    const { el, unlock } = build(messageWindowSettings);
+    const { el, unlock } = build({ messageWindowSettings });
     const button = el.querySelector<HTMLButtonElement>(".yui-message-window-switch")!;
     const sub = () => button.closest(".yui-row")?.querySelector(".yui-row__sub")?.textContent;
 
@@ -86,7 +93,7 @@ describe("SwitchRow — the message-window lock", () => {
   it("shows a locked message window row off and its stored popped mode again once unlocked", () => {
     const messageWindowSettings = createMessageWindowSettings();
     messageWindowSettings.setMode("popped");
-    const { el, unlock } = build(messageWindowSettings);
+    const { el, unlock } = build({ messageWindowSettings });
     const button = el.querySelector<HTMLButtonElement>(".yui-message-window-switch")!;
 
     expect(button.getAttribute("aria-checked")).toBe("false");
@@ -95,5 +102,23 @@ describe("SwitchRow — the message-window lock", () => {
     unlock();
 
     expect(button.getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("SwitchRow — the TTS row", () => {
+  it("draws the TTS glyph before the label when the page has a TTS store", () => {
+    const { el } = build({ ttsSettings: createFlagSettings(true) });
+    const row = el.querySelector(".yui-tts-switch")?.closest(".yui-row");
+
+    expect(row?.querySelector(".yui-row__label svg")).not.toBeNull();
+  });
+
+  it("renders no TTS row and no empty group without a TTS store", () => {
+    const { el } = build({});
+
+    expect(el.querySelector(".yui-tts-switch")).toBeNull();
+    expect([...el.querySelectorAll(".yui-group")].filter((g) => g.childElementCount === 0)).toEqual(
+      [],
+    );
   });
 });
