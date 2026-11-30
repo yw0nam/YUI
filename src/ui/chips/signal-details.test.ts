@@ -25,7 +25,6 @@ describe("renderSignalDetails", () => {
         },
         delivery: "batched",
         received_at: new Date(2026, 0, 2, 15, 51).getTime(),
-        said: null,
       },
       { onDismiss: () => {}, onClose: () => {} },
     );

@@ -20,6 +20,8 @@ export interface SignalRecord {
   ts: number;
   /** What YUI said on that turn — null while silent or not yet known. */
   said: string | null;
+  /** The group's `occurred_at`, which names its state. */
+  occurred_at: number;
 }
 
 export type SignalHistoryStorage = PersistedStorage<SignalRecord[]>;
@@ -38,6 +40,7 @@ function coerceRecord(v: unknown): SignalRecord | null {
   if (typeof r.ts !== "number") return null;
   if (r.said !== null && typeof r.said !== "string") return null;
   if (r.delivery !== "urgent" && r.delivery !== "batched") return null;
+  if (typeof r.occurred_at !== "number") return null;
   return {
     turn_id: r.turn_id,
     event_id: r.event_id,
@@ -47,6 +50,7 @@ function coerceRecord(v: unknown): SignalRecord | null {
     delivery: r.delivery,
     ts: r.ts,
     said: r.said,
+    occurred_at: r.occurred_at,
   };
 }
 
@@ -72,7 +76,8 @@ function equalRecords(a: SignalRecord[], b: SignalRecord[]): boolean {
       r.label === other.label &&
       r.delivery === other.delivery &&
       r.ts === other.ts &&
-      r.said === other.said
+      r.said === other.said &&
+      r.occurred_at === other.occurred_at
     );
   });
 }

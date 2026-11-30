@@ -35,7 +35,7 @@ function fakeHistory() {
   };
 }
 
-const row = (event_id: string, said: string | null): SignalRecord => ({
+const row = (event_id: string, said: string | null, occurred_at = 1): SignalRecord => ({
   turn_id: "t1",
   event_id,
   source: "github",
@@ -44,6 +44,7 @@ const row = (event_id: string, said: string | null): SignalRecord => ({
   delivery: "batched",
   ts: 1,
   said,
+  occurred_at,
 });
 
 describe("createSignalChipsModel", () => {
@@ -69,6 +70,21 @@ describe("createSignalChipsModel", () => {
     expect(first!.group.envelope.event_id).toBe("b");
     expect(second!.group.envelope.label).toBe("again");
     expect(second!.received_at).toBe(1_000_000);
+  });
+
+  it("a newer state of a held event id moves it to the front with a new received time and delivery", () => {
+    const model = createSignalChipsModel({ history: fakeHistory() });
+    model.add(group("a", { delivery: "urgent" }));
+    model.add(group("b"));
+    vi.advanceTimersByTime(5 * MIN);
+    model.add(group("a", { delivery: "batched", occurred_at: 2 }));
+
+    expect(model.list().map((i) => [i.group.envelope.event_id, i.delivery, i.received_at])).toEqual(
+      [
+        ["a", "batched", 1_300_000],
+        ["b", "batched", 1_000_000],
+      ],
+    );
   });
 
   it("dismiss removes the chip and tells subscribers", () => {
@@ -98,29 +114,53 @@ describe("createSignalChipsModel", () => {
     expect(model.list()).toHaveLength(1);
   });
 
-  it("said follows the history record with the same event id", () => {
+  it("a chip leaves once the character spoke about its state, and stays while she was silent", () => {
     const history = fakeHistory();
     const model = createSignalChipsModel({ history });
-    const seen = vi.fn();
-    model.add(group("a"));
-    model.subscribe(seen);
-    expect(model.list()[0]!.said).toBeNull();
+    model.add(group("a", { delivery: "urgent" }));
+    model.add(group("b"));
+    const ids = () => model.list().map((i) => i.group.envelope.event_id);
 
-    history.set([row("a", null), row("zzz", "elsewhere")]);
-    expect(model.list()[0]!.said).toBeNull();
+    history.set([row("a", null)]);
+    expect(ids()).toEqual(["b", "a"]);
 
-    history.set([row("a", null), row("a", "Build broke."), row("zzz", "elsewhere")]);
-    expect(model.list()[0]!.said).toBe("Build broke.");
-    expect(seen).toHaveBeenCalledTimes(2);
+    history.set([row("a", "The agent waits.")]);
+    expect(ids()).toEqual(["b"]);
   });
 
-  it("a group added after its turn was recorded reads the said already stored", () => {
+  it("a spoken record of a pane's earlier state keeps the chip of its newer state, which leaves once that state is spoken about", () => {
     const history = fakeHistory();
-    history.set([row("a", "Already said.")]);
     const model = createSignalChipsModel({ history });
+    model.add(group("a", { delivery: "urgent" }));
+    model.add(group("a", { occurred_at: 2 }));
+    const earlier = row("a", "The agent waits.", 1);
+
+    history.set([earlier]);
+    expect(model.list().map((i) => i.group.envelope.occurred_at)).toEqual([2]);
+
+    history.set([earlier, row("a", "It finished.", 2)]);
+    expect(model.list()).toEqual([]);
+  });
+
+  it("a state she already spoke about shows no chip when it is sent again, while a silent state keeps its chip", () => {
+    const history = fakeHistory();
+    const model = createSignalChipsModel({ history });
+    model.add(group("a"));
+    model.add(group("b"));
+    history.set([row("a", "Build broke."), row("b", null)]);
 
     model.add(group("a"));
+    model.add(group("b"));
 
-    expect(model.list()[0]!.said).toBe("Already said.");
+    expect(model.list().map((i) => i.group.envelope.event_id)).toEqual(["b"]);
+  });
+
+  it("an older state of a held event id is ignored, and the newer one stays", () => {
+    const model = createSignalChipsModel({ history: fakeHistory() });
+    model.add(group("a", { occurred_at: 2, label: "newer" }));
+
+    model.add(group("a", { occurred_at: 1, label: "older" }));
+
+    expect(model.list().map((i) => i.group.envelope.label)).toEqual(["newer"]);
   });
 });

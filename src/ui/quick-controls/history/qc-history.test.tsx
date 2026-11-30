@@ -148,6 +148,7 @@ describe("createQuickControls — history tab", () => {
     delivery: "urgent",
     ts,
     said,
+    occurred_at: 1,
   });
 
   it("shows a silent signal turn as its own row with the source line and Did not speak, counted in the session", () => {

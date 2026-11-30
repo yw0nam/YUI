@@ -317,9 +317,7 @@ it("an expanded batched list carried into a 190x284 window keeps an icon-only Co
   await page.viewport(190, 284);
   await settle();
 
-  const collapse = column.querySelector<HTMLElement>(
-    ".yui-sigchips__batched > .yui-sigchip__more",
-  )!;
+  const collapse = column.querySelector<HTMLElement>(".yui-sigchips__group > .yui-sigchip__more")!;
   const narrow = {
     drawn: drawn(collapse),
     name: collapse.getAttribute("aria-label"),
@@ -328,7 +326,7 @@ it("an expanded batched list carried into a 190x284 window keeps an icon-only Co
   };
   collapse.click();
 
-  expect({ narrow, closed: column.querySelector(".yui-sigchips__batched") }).toEqual({
+  expect({ narrow, closed: column.querySelector(".yui-sigchips__list") }).toEqual({
     narrow: { drawn: true, name: "Collapse", glyph: '"\u2212"', inside: true },
     closed: null,
   });
