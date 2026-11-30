@@ -193,9 +193,11 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
   }
 
   function route(item: RoutedGroup): void {
-    for (const { accept, sink } of sinks) {
-      if (accept(item)) sink(item);
-    }
+    const sink = sinks.find(({ accept }) => accept(item))?.sink;
+    if (sink === undefined) return;
+    // A newer state replaces the same source's group waiting in the other buffer.
+    keep(otherBuffer(item.delivery), (entry) => !sameGroup(entry.group, item.group));
+    sink(item);
   }
 
   function offer(group: SignalGroup): void {
@@ -241,6 +243,10 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
 
   function bufferFor(delivery: SignalEnvelope["delivery"]): BufferedGroup[] {
     return delivery === "urgent" ? urgentBuffer : batchBuffer;
+  }
+
+  function otherBuffer(delivery: SignalEnvelope["delivery"]): BufferedGroup[] {
+    return delivery === "urgent" ? batchBuffer : urgentBuffer;
   }
 
   function bufferAdd(item: RoutedGroup): void {
