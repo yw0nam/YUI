@@ -2,7 +2,7 @@
 
 An MCP server that lets a character watch and answer coding agents running in herdr panes, on this computer and on saved herdr SSH machines. If yui-notify is installed for the same agents, uninstall it: both would report the same session. It speaks MCP over stdio and opens no port. The backend reaches its four tools with `yui.plugins.call` in `yui_run`, and its skill with `help("plugin:<name>")`.
 
-While it is on, the watcher sends one urgent signal group when a pane's agent turns `done` or `blocked`, naming the machine, pane, agent, status, title and cwd. The skill states what the states mean and when to use each tool; what to send stays with the backend.
+While it is on, the watcher sends one signal group when a pane's agent turns `done` or `blocked`: `batched` for `done`, `urgent` for `blocked`. It names the machine, pane, agent, status, title and cwd, labels the group `title · agent · machine label` with empty parts left out, and keeps one `event_id` per pane (`<machine>:<pane>`) so a pane's newer state replaces its earlier group. The skill states what the states mean and when to use each tool; what to send stays with the backend.
 
 ## Requirement
 
