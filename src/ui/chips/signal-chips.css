@@ -24,22 +24,31 @@
   pointer-events: auto;
 }
 
-/* The expanded batched chips, below the urgent ones: exactly eight rows show, then the region scrolls
-   inside. The scroll box would clip the Float shadow into a hard edge, so the pills go without it here. */
-.yui-sigchips__batched {
+/* An unfolded group: its chips in a scroll box that shows exactly eight rows, then Collapse under it.
+   The scroll box would clip the Float shadow into a hard edge, so the pills and Collapse go without it. */
+.yui-sigchips__group,
+.yui-sigchips__list {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   align-self: stretch;
   flex-shrink: 0;
   gap: 0.4rem;
+}
+
+.yui-sigchips__list {
   max-height: calc(8 * var(--yui-sigchip-h) + 7 * 0.4rem);
   overflow-y: auto;
 }
 
-.yui-sigchips__batched .yui-sigchip,
-.yui-sigchips__batched .yui-sigchip__more {
+.yui-sigchips__list .yui-sigchip,
+.yui-sigchips__group > .yui-sigchip__more {
   box-shadow: none;
+}
+
+/* The rows under the first repeat its source; their names keep it. */
+.yui-sigchips__list .yui-sigchip:not(:first-child) .yui-sigchip__src {
+  display: none;
 }
 
 .yui-sigchip,
@@ -235,12 +244,12 @@
   }
 
   /* The word gives way to a minus; aria-label keeps the name. */
-  .yui-sigchips__batched > .yui-sigchip__more {
+  .yui-sigchips__group > .yui-sigchip__more {
     padding: 0 0.55rem;
     font-size: 0;
   }
 
-  .yui-sigchips__batched > .yui-sigchip__more::before {
+  .yui-sigchips__group > .yui-sigchip__more::before {
     content: "\2212";
     font-size: var(--yui-fs-sub);
   }

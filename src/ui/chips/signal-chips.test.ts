@@ -89,7 +89,7 @@ describe("createSignalChips", () => {
       group(5, { delivery: "urgent" }),
     ]);
 
-    expect(chipEls().map(srcOf)).toEqual(["src5", "src4", "src3"]);
+    expect(chipEls().map(srcOf)).toEqual(["src4", "src5", "src3"]);
     expect(chipEls().map((c) => [c.dataset.chipCount, c.hasAttribute("data-chip-urgent")])).toEqual(
       [
         ["1", true],
@@ -125,7 +125,7 @@ describe("createSignalChips", () => {
 
     click(more);
 
-    expect(chipEls().map(srcOf)).toEqual(["src5", "src4", "src3"]);
+    expect(chipEls().map(srcOf)).toEqual(["src4", "src5", "src3"]);
     expect(more.textContent).toBe("+2");
     expect(document.activeElement).toBe(more);
   });
@@ -344,8 +344,8 @@ describe("createSignalChips", () => {
     for (const cb of history.subs) cb();
     model.add(group(4, { delivery: "urgent" }));
 
-    expect(chipEls().map(srcOf)).toEqual(["src4", "src3", "src2"]);
-    expect([chipEls()[1]!.isSameNode(urgent!), chipEls()[2]!.isSameNode(grouped!)]).toEqual([
+    expect(chipEls().map(srcOf)).toEqual(["src3", "src4", "src2"]);
+    expect([chipEls()[0]!.isSameNode(urgent!), chipEls()[2]!.isSameNode(grouped!)]).toEqual([
       true,
       true,
     ]);

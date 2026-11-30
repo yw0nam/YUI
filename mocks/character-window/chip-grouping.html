@@ -294,7 +294,7 @@ function groupRow(group, delivery, details, gi) {
   const urgentAttr = delivery === "urgent" ? " data-chip-urgent" : "";
   const n = items.length;
   if (n > 1 && open) {
-    return `<div class="yui-sigchips__batched" data-chip-count="${n}"${urgentAttr} data-group="${gi}" data-age="${items[0].at}">` +
+    return `<div class="yui-sigchips__list" data-chip-count="${n}"${urgentAttr} data-group="${gi}" data-age="${items[0].at}">` +
       items.map((it) => pill(it, delivery, { open: details === it.key })).join("") +
       `<button type="button" class="yui-sigchip__more" aria-label="${T.collapse}" aria-expanded="true">${T.collapse}</button></div>`;
   }
@@ -373,7 +373,7 @@ function boxOf(el, colTop) {
 
 function planColumn(f) {
   for (const el of column.querySelectorAll(".is-capped")) el.classList.remove("is-capped");
-  for (const el of column.querySelectorAll(".yui-sigchips__batched")) el.style.maxHeight = "";
+  for (const el of column.querySelectorAll(".yui-sigchips__list")) el.style.maxHeight = "";
   fold.remove();
   const winH = f.win.h, colTop = column.offsetTop;
   const obstacle = bubble.hidden ? null : bubble.offsetTop;
@@ -402,7 +402,7 @@ function planColumn(f) {
       const hidden = others.slice(kept);
       // 2. An unfolded urgent list scrolls inside, down to MIN_LIST_ROWS rows.
       const withFold = () => hidden.length > 0;
-      const list = urgent.find((b) => b.el.matches(".yui-sigchips__batched"));
+      const list = urgent.find((b) => b.el.matches(".yui-sigchips__list"));
       if (list && !fits(used, withFold())) {
         const rowH = parseFloat(getComputedStyle(list.el.firstElementChild).height);
         const floor = MIN_LIST_ROWS * rowH + (MIN_LIST_ROWS - 1) * gap;

@@ -68,8 +68,11 @@ export function createSignalChipsModel({
   return {
     add(group: SignalGroup): void {
       const at = held.findIndex((h) => h.group.envelope.event_id === group.envelope.event_id);
-      if (at >= 0) held[at] = { group, received_at: held[at]!.received_at };
-      else held = [{ group, received_at: now() }, ...held];
+      const old = held[at];
+      // A resend keeps its place and time; a newer state arrives anew.
+      if (old && group.envelope.occurred_at <= old.group.envelope.occurred_at)
+        held[at] = { group, received_at: old.received_at };
+      else held = [{ group, received_at: now() }, ...held.filter((h) => h !== old)];
       syncTimer();
       emit();
     },
