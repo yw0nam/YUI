@@ -105,3 +105,37 @@ Zeta is described as an anime-style roleplay and story app by Scatter Lab; users
 
 - `/private/tmp/claude-501/-Users-nam-young-woo-Desktop-codes-waifu-2026-YUI/81465099-0837-4572-a442-23cf0042083e/scratchpad/relation-refs/bluearchive-affection-wiki.png`
 - `/private/tmp/claude-501/-Users-nam-young-woo-Desktop-codes-waifu-2026-YUI/81465099-0837-4572-a442-23cf0042083e/scratchpad/relation-refs/genshin-friendship-level-wiki.png`
+
+## Second pass (2026-11-30)
+
+Scope: staging of step-ups with visuals, galge/otome meters, compact at-rest displays, and step-down. Method: YouTube pages read in the browser (ego-browser), video seeked with the player and a frame saved. Screenshots stay under the scratchpad folder and are not committed. Gameuidatabase.com was opened in the browser; its search page did not return Persona results, so no frames from it.
+
+### What was obtained
+
+- **Blue Archive, MomoTalk relationship (at rest and in a reaction video).** Source: https://www.youtube.com/watch?v=kIWmywiMqgQ (reaction video, 43 min, "All MomoTalks and Relationship Stories for Morizuki Suzumi ... extra episode unlocked at Bond Level 15"). Frame at 4:00 shows the MomoTalk relationship-story card with a heart icon and an English subtitle. Sound: the video is narrated by the uploader; the game sound is not captured. Step-up staging: the video description says an extra episode unlocks at Bond Level 15, which matches the wiki's MomoTalk/Relationship Story flow (https://bluearchive.fandom.com/wiki/Affection). The in-game rank-up animation is not in this frame.
+- **Tokimeki Memorial Girl's Side 2, high affection.** Source: https://www.youtube.com/watch?v=-awXmg9YBxk (0:29 clip, title "BF Mode High Affection - About Heart Throbbing"). Frame at 0:15 shows a dialogue scene with a text box ("Heart throbbing") and a character sprite; a Japanese subtitle "[拍手]" is on screen. The affection meter itself is not visible in this frame. Staging: the title says "High Affection" mode; the change is shown as a dialogue line in the scene, not as a meter (from the clip only; not a general claim).
+- **Persona 5 Royal, Confidant page (text and rank staging).** Source: https://megamitensei.fandom.com/wiki/Confidant (browser capture). The page says ranking up grants bonuses to Personas of the correlated Arcana and unlocks a new ability; only the initial and final events are voiced for most Confidants (Justice and a few others are voiced at each rank). This is the staging evidence available; no rank-up screen was captured.
+- **Persona 3 Reload, Chihiro Social Link reversal (context only).** Source: https://www.youtube.com/watch?v=HJymI8smyNg (video "Reversing and Fixing Chihiro's Social Link - Persona 3 Reload", 4:01). Frame at 3:00 shows a dialogue scene in chapter "Awkward encounters"; the reversal notice itself was not captured. Step-down is supported by the P3/P4 Social Link page (https://megamitensei.fandom.com/wiki/Social_Link): reversal and breaking existed in Persona 3, and from Persona 4 only certain links can be reversed by specific choices.
+- **Mystic Messenger (otome, step-down by choice).** Source: https://www.youtube.com/watch?v=2Y6ASXUHR6o ("ranking the bad endings of Mystic Messenger", 51:39). Frame at 10:00 shows bad-ending art; the affection meter is not visible. This video supports only that bad endings exist; no meter UI was confirmed.
+
+### What was not obtained
+
+- Genshin friendship level-up: the friendship farm videos sampled were guides, not the level-up moment. Only the wiki text (section 5) is available.
+- Blue Archive level-up animation and cafe bond increase: not captured.
+- Persona 5 rank-up screen: not captured.
+- Uma Musume friendship gauge stages: the sampled "Training Succeeds & Fails" frame did not show the gauge; not captured.
+- NIKKE and Arknights trust/bond: not searched in this pass.
+- Galge/otome affection meter in a modern otome or VN: not captured beyond the Mystic Messenger note above.
+- Compact at-rest display (list, character select, profile card): not captured in any reference.
+- Step-down in a galge: only Mystic Messenger bad-ending art was seen; no falling meter captured.
+
+### Screenshots saved (under scratchpad/relation-refs, not committed)
+
+- bluearchive-affection-wiki.png: Blue Archive wiki "Affection" page (bond system text and the lobby figures).
+- bluearchive-momotalk-relationship-reaction-t4m00.png: YouTube reaction video at 4:00, MomoTalk relationship-story card with heart icon.
+- tokimeki-high-affection-dialogue-t0m15.png: Tokimeki Memorial Girl's Side 2 clip at 0:15, high-affection dialogue.
+- persona5-confidant-wiki-page.png: Fandom Confidant page capture.
+- persona3reload-chihiro-reverse-video-t3m00.png: Persona 3 Reload reversal video at 3:00 (context; no reversal notice visible).
+- genshin-friendship-level-wiki.png: Genshin Fandom "Friendship Level" page capture.
+
+Note: this second pass did not reach the galge meters, compact displays, or step-down frames the brief asked for. Those stay open in the synthesis below.
