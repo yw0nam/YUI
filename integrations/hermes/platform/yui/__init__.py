@@ -82,6 +82,7 @@ def register(ctx) -> None:
             emoji="\U0001f9cd",
             allow_update_command=False,
             platform_hint=_PLATFORM_HINT,
+            cron_deliver_env_var="YUI_HOME_CHANNEL",
         )
     except Exception:
         logger.warning("YUI: failed to register platform adapter", exc_info=True)
