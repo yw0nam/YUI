@@ -360,7 +360,7 @@ The backend's delegated work as rows (`chips/delegation-rows.css`), shared by th
 
 ### Signal chips
 
-One pill per signal group in the chip column at the avatar's upper right (`chips/signal-chips.css`), above the delegation chip and in its pill family: a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Amber ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it.
+One pill per signal group in the chip column at the avatar's upper right (`chips/signal-chips.css`), above the delegation chip and in its pill family: a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Amber ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it. Urgent chips come first, one row per source in the order the source's first chip arrived; the batched chips share one row after them. A chip leaves once the character has spoken on a turn that ran with its state (the same event id and occurred time), and a state already spoken about shows no chip when it is sent again, while a silent turn keeps its chip; a batched chip also leaves 30 minutes after it arrived, and an urgent chip otherwise stays until dismissed.
 
 - **Spec:** [`docs/agent-guide/design/signal-chips.md`](docs/agent-guide/design/signal-chips.md)
 - **Surface:** `src/ui/chips`
@@ -394,7 +394,7 @@ How a character stands toward the user and toward each other preset, under the p
 - **Surface:** `src/ui/quick-controls/preset/relations`
 
 ### Named Rules
-**The One-Pulse Rule.** Of the status dots in the character window, only the status pill's dot pulses, and an urgent signal chip's dot while that chip shows: the signal needs the user now. The capture point and the delegation chip's dot hold still, and their state reads from colour and label. The Threads chip never pulses; it wiggles once when a Thread or a request starts waiting. While do-not-disturb is on, an urgent chip's dot holds still as well.
+**The One-Pulse Rule.** Of the status dots in the character window, only the status pill's dot pulses, and an urgent signal chip's dot while that chip shows, or the chip column's "+N" button's while it holds an urgent group: the signal needs the user now. The capture point and the delegation chip's dot hold still, and their state reads from colour and label. The Threads chip never pulses; it wiggles once when a Thread or a request starts waiting. While do-not-disturb is on, those urgent dots hold still as well.
 
 **The Two-Stroke Rule.** Inline line icons draw at stroke 1.5 when rendered at 0.9rem or larger and at stroke 2 below that, so a 24-viewBox glyph keeps its weight down at 12px.
 

@@ -19,7 +19,7 @@ pub fn params(
     event: &str,
     occurred_at: u64,
 ) -> Value {
-    let label = [machine_label, row.agent.as_str(), row.title.as_str()]
+    let label = [row.title.as_str(), row.agent.as_str(), machine_label]
         .into_iter()
         .filter(|s| !s.is_empty())
         .collect::<Vec<_>>()
@@ -37,8 +37,9 @@ pub fn params(
         "envelope": {
             "source": "herdr",
             "event_type": event,
-            "delivery": "urgent",
-            "event_id": format!("{machine}:{}:{occurred_at}", row.id),
+            // A blocked pane waits on the user; a done one waits for the next batch.
+            "delivery": if event == "agent_blocked" { "urgent" } else { "batched" },
+            "event_id": format!("{machine}:{}", row.id),
             "occurred_at": occurred_at,
             "label": label
         }

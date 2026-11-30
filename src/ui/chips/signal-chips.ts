@@ -2,9 +2,10 @@
  * Signal chips — one pill per signal group beside the avatar, above the delegation chip.
  *
  * Pure renderer — firing ≠ judgment: source, label, event type and items are drawn verbatim.
- * Urgent groups each keep a row; batched ones share the newest one's row, whose "+N" unfolds the rest
- * in place. A tap opens the group's details, the cross dismisses, and a held press folds the chips with
- * the delegation chip through the shared fold store. Each row root carries `data-chip-count`.
+ * Urgent groups share one row per source, and batched ones one row after them: the newest one's pill,
+ * whose "+N" unfolds the rest in place. A tap opens the group's details, the cross dismisses, and a held
+ * press folds the chips with the delegation chip through the shared fold store. Each row root carries
+ * `data-chip-count`, `data-chip-age` (its newest chip's received time) and, when urgent, `data-chip-urgent`.
  */
 
 import "./signal-chips.css";
@@ -14,6 +15,7 @@ import { afterFadeOut } from "../notices/fade-out";
 import { CROSS_SVG } from "../quick-controls/constants";
 import { fitSheet } from "./fit-sheet";
 import { holdToFold } from "./hold-to-fold";
+import { type ChipGroup, groupChips } from "./signal-chips-groups";
 import type { SignalChipItem, SignalChipsModel } from "./signal-chips-model";
 import { renderSignalDetails } from "./signal-details";
 
@@ -27,11 +29,23 @@ interface Pill {
   open: HTMLButtonElement;
   src: HTMLElement;
   text: HTMLElement;
-  /** The grouped row's batched total, drawn in a narrow column; empty on any other pill. */
+  /** The grouped row's total, drawn in a narrow column; empty on any other pill. */
   count: HTMLElement;
   x: HTMLButtonElement;
   fold: ReturnType<typeof holdToFold>;
+  /** The key of the group the pill is in. */
+  key: string;
 }
+
+/** An unfolded group: its pills in a scroll box, then Collapse; folded, "+N" sits in the newest pill. */
+interface Row {
+  box: HTMLElement;
+  list: HTMLElement;
+  more: HTMLButtonElement;
+}
+
+/** Whether a stylesheet rule, such as the narrow column's, draws `el` not at all. */
+const undrawn = (el: HTMLElement): boolean => getComputedStyle(el).display === "none";
 
 export function createSignalChips({
   mount,
@@ -48,26 +62,38 @@ export function createSignalChips({
   mount.appendChild(el);
 
   let visible = false;
-  let expanded = false;
+  const open = new Set<string>();
+  let order: string[] = [];
   let openId: string | null = null;
   let cancelHide: (() => void) | null = null;
   // One pill per event id: a render updates it in place, so focus and the urgent pulse survive.
   const pills = new Map<string, Pill>();
+  const rows = new Map<string, Row>();
   let details: { el: HTMLElement; item: SignalChipItem } | null = null;
 
-  const more = document.createElement("button");
-  more.type = "button";
-  more.className = "yui-sigchip__more";
-  more.addEventListener("click", () => {
-    expanded = !expanded;
+  function toggle(key: string): void {
+    const unfolding = !open.has(key);
+    if (unfolding) open.add(key);
+    else open.delete(key);
     render();
-    // Expanding focuses the first revealed chip; collapsing keeps focus on "+N".
-    if (expanded) region.children[1]?.querySelector<HTMLElement>(".yui-sigchip__open")?.focus();
-    else more.focus();
-  });
-  // The expanded batched chips scroll here, apart from the urgent ones.
-  const region = document.createElement("div");
-  region.className = "yui-sigchips__batched";
+    const row = rows.get(key);
+    // Unfolding focuses the first revealed chip; folding keeps focus on "+N".
+    if (unfolding) row?.list.children[1]?.querySelector<HTMLElement>(".yui-sigchip__open")?.focus();
+    else row?.more.focus();
+  }
+
+  function createRow(key: string): Row {
+    const box = document.createElement("div");
+    box.className = "yui-sigchips__group";
+    const list = document.createElement("div");
+    list.className = "yui-sigchips__list";
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "yui-sigchip__more";
+    more.addEventListener("click", () => toggle(key));
+    box.append(list);
+    return { box, list, more };
+  }
 
   function setVisible(next: boolean): void {
     if (visible === next) return;
@@ -84,7 +110,7 @@ export function createSignalChips({
     });
   }
 
-  function createPill(eventId: string): Pill {
+  function createPill(eventId: string, key: string): Pill {
     const pill = document.createElement("div");
     pill.innerHTML = `
       <button type="button" class="yui-sigchip__open">
@@ -103,8 +129,12 @@ export function createSignalChips({
       count: pill.querySelector(".yui-sigchip__count")!,
       x: pill.querySelector(".yui-sigchip__x")!,
       fold: holdToFold(pill, collapsed),
+      key,
     };
     made.open.addEventListener("click", () => {
+      const more = pill.querySelector<HTMLElement>(".yui-sigchip__more");
+      // A narrow column hides "+N", so the grouped pill unfolds its group instead.
+      if (more && undrawn(more)) return toggle(made.key);
       openId = openId === eventId ? null : eventId;
       render();
       if (openId !== null) focusIn(".yui-sigdetails__close");
@@ -130,7 +160,6 @@ export function createSignalChips({
     const { source, label, event_type, event_id } = item.group.envelope;
     const text = label ?? event_type;
     pill.el.className = `yui-sigchip yui-sigchip--${item.delivery}`;
-    pill.el.toggleAttribute("data-chip-urgent", item.delivery === "urgent");
     pill.x.hidden = false;
     pill.count.textContent = "";
     pill.src.textContent = source;
@@ -159,84 +188,129 @@ export function createSignalChips({
     if (id !== null) pills.get(id)?.open.focus({ preventScroll: true });
   }
 
+  /** Marks `row` as one of the column's rows, or, with no items, as a pill inside one. */
+  function markRow(row: HTMLElement, items: SignalChipItem[] | null): void {
+    const newest = items?.[0];
+    row.toggleAttribute("data-chip-urgent", newest?.delivery === "urgent");
+    if (!items || !newest) {
+      delete row.dataset.chipCount;
+      delete row.dataset.chipAge;
+      return;
+    }
+    row.dataset.chipCount = String(items.length);
+    row.dataset.chipAge = String(newest.received_at);
+  }
+
+  function pillOf(item: SignalChipItem, key: string): Pill {
+    const id = item.group.envelope.event_id;
+    const pill = pills.get(id) ?? createPill(id, key);
+    pills.set(id, pill);
+    pill.key = key;
+    updatePill(pill, item);
+    return pill;
+  }
+
+  /** Draws one group and returns its row: a lone pill, the newest pill with "+N", or the unfolded list. */
+  function renderRow(key: string, items: SignalChipItem[]): HTMLElement {
+    const row = rows.get(key) ?? createRow(key);
+    rows.set(key, row);
+    const unfolded = open.has(key);
+    const n = items.length - 1;
+    row.more.textContent = unfolded ? t("sigchip.collapse") : t("sigchip.more", { n });
+    row.more.setAttribute(
+      "aria-label",
+      unfolded ? t("sigchip.collapse") : t("sigchip.more_aria", { n }),
+    );
+    row.more.setAttribute("aria-expanded", String(unfolded));
+    if (unfolded) {
+      items.forEach((item, index) => {
+        const pill = pillOf(item, key);
+        markRow(pill.el, null);
+        place(pill.el, index, row.list);
+      });
+      place(row.more, 1, row.box);
+      markRow(row.box, items);
+      return row.box;
+    }
+    row.box.remove();
+    const head = pillOf(items[0]!, key);
+    markRow(head.el, items);
+    if (n === 0) {
+      row.more.remove();
+      return head.el;
+    }
+    // The name carries the "+N" a narrow column hides.
+    head.open.setAttribute(
+      "aria-label",
+      `${head.open.getAttribute("aria-label")}. ${t("sigchip.more_aria", { n })}`,
+    );
+    head.x.hidden = true;
+    head.count.textContent = String(items.length);
+    if (row.more.parentNode !== head.el) head.el.append(row.more);
+    return head.el;
+  }
+
   function render(): void {
     const items = model.list();
     if (items.length === 0) {
       openId = null;
-      expanded = false;
+      open.clear();
       renderDetails(undefined, 0);
       setVisible(false);
       return;
     }
-    const urgent = items.filter((i) => i.delivery === "urgent");
-    const batched = items.filter((i) => i.delivery !== "urgent");
-    if (batched.length < 2) expanded = false;
-    const shownBatched = expanded ? batched : batched.slice(0, 1);
-    const opened = items.find((i) => i.group.envelope.event_id === openId);
+    const groups = groupChips(items, order);
+    order = groups.map((g) => g.key);
+    for (const g of groups) if (g.items.length < 2) open.delete(g.key);
+    for (const key of open) if (!order.includes(key)) open.delete(key);
+    const shownIds = new Set(
+      groups
+        .flatMap((g) => (open.has(g.key) ? g.items : g.items.slice(0, 1)))
+        .map((i) => i.group.envelope.event_id),
+    );
+    const opened = items.find((i) => i.group.envelope.event_id === openId && shownIds.has(openId));
+    // The sheet closes with its chip, and focus inside it goes to the chip's group.
+    const refocus =
+      openId !== null && !opened && details?.el.contains(document.activeElement)
+        ? (groups.find((g) => g.items.some((i) => i.group.envelope.event_id === openId))?.key ??
+          pills.get(openId)?.key ??
+          null)
+        : null;
     if (!opened) openId = null;
-
-    const shownIds = new Set([...urgent, ...shownBatched].map((i) => i.group.envelope.event_id));
     for (const [id, pill] of pills) {
       if (shownIds.has(id)) continue;
       pill.fold.dispose();
       pill.el.remove();
       pills.delete(id);
     }
-    const pillOf = (item: SignalChipItem): Pill => {
-      const id = item.group.envelope.event_id;
-      let pill = pills.get(id);
-      if (!pill) pills.set(id, (pill = createPill(id)));
-      updatePill(pill, item);
-      return pill;
-    };
-    urgent.forEach((item, index) => {
-      const { el: row } = pillOf(item);
-      row.dataset.chipCount = "1";
-      place(row, index);
+    for (const [key, row] of rows) {
+      if (order.includes(key)) continue;
+      row.box.remove();
+      row.more.remove();
+      rows.delete(key);
+    }
+    groups.forEach((g, index) => {
+      place(renderRow(g.key, g.items), index);
     });
 
-    const hiddenCount = batched.length - 1;
-    more.textContent = expanded ? t("sigchip.collapse") : t("sigchip.more", { n: hiddenCount });
-    more.setAttribute(
-      "aria-label",
-      expanded ? t("sigchip.collapse") : t("sigchip.more_aria", { n: hiddenCount }),
-    );
-    more.setAttribute("aria-expanded", String(expanded));
-    let rows = urgent.length;
-    if (expanded) {
-      // The region is the row: its chips carry no count of their own.
-      shownBatched.forEach((item, index) => {
-        const { el: chip } = pillOf(item);
-        delete chip.dataset.chipCount;
-        place(chip, index, region);
-      });
-      place(more, shownBatched.length, region);
-      region.dataset.chipCount = String(batched.length);
-      place(region, rows++);
-    } else {
-      region.remove();
-      const [newest] = shownBatched;
-      if (newest) {
-        const pill = pillOf(newest);
-        pill.el.dataset.chipCount = String(batched.length);
-        place(pill.el, rows++);
-        if (hiddenCount > 0) {
-          // The name carries the "+N" a narrow column hides.
-          pill.open.setAttribute(
-            "aria-label",
-            `${pill.open.getAttribute("aria-label")}. ${t("sigchip.more_aria", { n: hiddenCount })}`,
-          );
-          pill.x.hidden = true;
-          pill.count.textContent = String(batched.length);
-          if (more.parentNode !== pill.el) pill.el.append(more);
-        }
-      }
-      if (hiddenCount === 0) more.remove();
-    }
-
-    renderDetails(opened && !collapsed.get().collapsed ? opened : undefined, rows);
+    renderDetails(opened && !collapsed.get().collapsed ? opened : undefined, groups.length);
+    if (refocus !== null) focusGroup(refocus, groups);
     setVisible(true);
     refit();
+  }
+
+  /** Focuses what shows `key`'s group: its "+N" while it folds chips away, else its newest pill. */
+  function focusGroup(key: string, groups: ChipGroup[]): void {
+    const group = groups.find((g) => g.key === key);
+    if (!group) {
+      focusIn(".yui-sigchip__open");
+      return;
+    }
+    const target =
+      !open.has(key) && group.items.length > 1
+        ? rows.get(key)?.more
+        : pills.get(group.items[0]!.group.envelope.event_id)?.open;
+    target?.focus({ preventScroll: true });
   }
 
   function refit(): void {
@@ -250,7 +324,7 @@ export function createSignalChips({
       details = null;
       return;
     }
-    const stale = details?.item.said !== item.said || details?.item.group !== item.group;
+    const stale = details?.item.group !== item.group;
     if (!details || stale) {
       const hadFocus = details?.el.contains(document.activeElement) ?? false;
       details?.el.remove();
@@ -258,10 +332,7 @@ export function createSignalChips({
       details = {
         el: renderSignalDetails(item, {
           onClose: closeDetails,
-          onDismiss: () => {
-            model.dismiss(id);
-            focusIn(".yui-sigchip__open");
-          },
+          onDismiss: () => model.dismiss(id),
         }),
         item,
       };

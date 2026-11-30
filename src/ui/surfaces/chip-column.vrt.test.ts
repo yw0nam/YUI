@@ -98,7 +98,12 @@ function build({ urgent = true } = {}) {
     onOpenSettings() {},
   });
   store.replace([{ id: "d1", title: "work", started_at: Date.now(), state: "running" }]);
-  const detach = attachChipColumn(surfaces.el);
+  const statusPill = document.createElement("div");
+  statusPill.hidden = true;
+  const detach = attachChipColumn(surfaces.el, {
+    statusPill,
+    onWindowBlur: async () => () => {},
+  });
   disposers.push(surfaces.dispose, signals.dispose, threads.dispose, tasks.dispose, detach);
   return { surfaces, column: mount, threads, typed, collapsed, model };
 }
@@ -174,18 +179,87 @@ it("ends 8px above an Ask card", async () => {
   expect([Math.round(cardTop - columnBottom(column)), shown(column).length]).toEqual([8, 5]);
 });
 
-it("in a 190x284 window over an Ask card keeps the urgent rows and hides the rest, with no room for a +N row", async () => {
+it("in a 190x284 window over an Ask card folds the other rows and all but one urgent row into a +N button with the urgent dot", async () => {
   await page.viewport(190, 284);
   const { surfaces, column, threads } = build();
   surfaces.setAsks([ask]);
   await settle();
 
+  const fold = column.querySelector(".yui-chip-column__fold");
   expect({
     rows: shown(column).map((el) =>
-      el.matches(".yui-chip-column__fold") ? el.textContent : el.hasAttribute("data-chip-urgent"),
+      el === fold ? el.textContent : el.hasAttribute("data-chip-urgent"),
     ),
+    dot: drawn(fold?.querySelector(".yui-sigchip__dot") ?? null),
     threadsSlot: threads.slotRect().height,
-  }).toEqual({ rows: [true, true], threadsSlot: 32 });
+  }).toEqual({ rows: [true, "+7"], dot: true, threadsSlot: 32 });
+});
+
+it("in a 190x200 window over an Ask card only the +N button remains; pressing it shows every row above the card, scrolling inside the window with Collapse at the end, and Escape folds them back", async () => {
+  await page.viewport(190, 200);
+  const { surfaces, column } = build();
+  surfaces.setAsks([ask]);
+  await settle();
+  const fold = column.querySelector<HTMLElement>(".yui-chip-column__fold");
+  const rows = () =>
+    shown(column).map((el) => (el === fold ? el.textContent : el.dataset.chipCount));
+  const folded = rows();
+
+  fold?.click();
+  await settle();
+  const end = fold?.getBoundingClientRect().bottom ?? 0;
+  const chip = column.querySelector(".yui-threadchip")!.getBoundingClientRect();
+  const open = {
+    rows: rows(),
+    collapseAt: Math.round(end),
+    scrolls: column.scrollHeight > column.clientHeight,
+    overCard:
+      surfaces.el.querySelector(".yui-ask-card")!.getBoundingClientRect().top < chip.top &&
+      column.contains(document.elementFromPoint(chip.x + chip.width / 2, chip.y + chip.height / 2)),
+  };
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  await settle();
+
+  expect({ folded, open, closed: rows() }).toEqual({
+    folded: ["+8"],
+    open: {
+      rows: ["1", "1", "3", "2", "1", "Collapse"],
+      collapseAt: 192,
+      scrolls: true,
+      overCard: true,
+    },
+    closed: ["+8"],
+  });
+});
+
+it("in a 400x600 window eleven blocked herdr panes and a bubble at its cap keep the column 8px or more above the bubble and under the window's top, the newest pane shown", async () => {
+  const built = build();
+  const { column, model, surfaces } = built;
+  for (let n = 1; n <= 11; n++) {
+    model.add({
+      envelope: {
+        source: "herdr",
+        event_type: "agent.blocked",
+        label: `pane ${n} · claude · ibricks41`,
+        delivery: "urgent",
+        event_id: `ibricks41:${n}`,
+        occurred_at: n,
+      },
+      items: [],
+    });
+  }
+  await showBubble(built);
+  await settle();
+
+  const bubbleTop = surfaces.el.querySelector(".yui-bubble")!.getBoundingClientRect().top;
+  const tops = shown(column).map((el) => el.getBoundingClientRect().top);
+  expect({
+    aboveBubble: bubbleTop - columnBottom(column) >= 7.5,
+    underTop: Math.min(...tops) >= 7.5,
+    newest: [...column.querySelectorAll(".yui-sigchip__text")].some(
+      (el) => drawn(el) && el.textContent === "pane 11 · claude · ibricks41",
+    ),
+  }).toEqual({ aboveBubble: true, underTop: true, newest: true });
 });
 
 it("fades out while the overlay marks the Character menu open, taking no hits, and returns when it closes", async () => {
@@ -310,16 +384,14 @@ it("in a 190x284 window a held-press fold keeps the grouped row's count apart fr
   ]);
 });
 
-it("an expanded batched list carried into a 190x284 window keeps an icon-only Collapse pill that closes it", async () => {
+it("an expanded batched list carried into a 190x600 window keeps an icon-only Collapse pill that closes it", async () => {
   const { column } = build();
   await settle();
   column.querySelector<HTMLElement>(".yui-sigchip > .yui-sigchip__more")!.click();
-  await page.viewport(190, 284);
+  await page.viewport(190, 600);
   await settle();
 
-  const collapse = column.querySelector<HTMLElement>(
-    ".yui-sigchips__batched > .yui-sigchip__more",
-  )!;
+  const collapse = column.querySelector<HTMLElement>(".yui-sigchips__group > .yui-sigchip__more")!;
   const narrow = {
     drawn: drawn(collapse),
     name: collapse.getAttribute("aria-label"),
@@ -328,7 +400,7 @@ it("an expanded batched list carried into a 190x284 window keeps an icon-only Co
   };
   collapse.click();
 
-  expect({ narrow, closed: column.querySelector(".yui-sigchips__batched") }).toEqual({
+  expect({ narrow, closed: column.querySelector(".yui-sigchips__list") }).toEqual({
     narrow: { drawn: true, name: "Collapse", glyph: '"\u2212"', inside: true },
     closed: null,
   });

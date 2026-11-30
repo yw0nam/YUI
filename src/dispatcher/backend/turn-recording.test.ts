@@ -180,6 +180,7 @@ describe("recordSentTurn", () => {
         delivery: "urgent",
         ts: expect.any(Number),
         said: "Two came.",
+        occurred_at: 1,
       },
       {
         turn_id: "t1",
@@ -190,6 +191,7 @@ describe("recordSentTurn", () => {
         delivery: "batched",
         ts: expect.any(Number),
         said: "Two came.",
+        occurred_at: 1,
       },
     ]);
   });

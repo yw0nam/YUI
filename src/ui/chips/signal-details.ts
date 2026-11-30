@@ -1,4 +1,4 @@
-/** Signal details — one signal group's source line, kind, label, time, what YUI said, and its raw items. */
+/** Signal details — one signal group's source line, kind, label, time, and its raw items. */
 
 import { getLocale, t } from "../i18n";
 import { CROSS_SVG } from "../quick-controls/constants";
@@ -19,7 +19,6 @@ export function renderSignalDetails(
       <button type="button" class="yui-sigdetails__close">${CROSS_SVG}</button>
     </div>
     <dl class="yui-sigdetails__rows"></dl>
-    <p class="yui-sigdetails__said"></p>
     <pre class="yui-sigdetails__items"></pre>
     <button type="button" class="yui-sigdetails__dismiss"></button>
   `;
@@ -53,8 +52,6 @@ export function renderSignalDetails(
     dl.append(dt, dd);
   }
 
-  sheet.querySelector(".yui-sigdetails__said")!.textContent =
-    item.said === null ? t("history.signal_silent") : `“${item.said}”`;
   sheet.querySelector(".yui-sigdetails__items")!.textContent = JSON.stringify(items, null, 1);
 
   const dismiss = sheet.querySelector<HTMLButtonElement>(".yui-sigdetails__dismiss")!;

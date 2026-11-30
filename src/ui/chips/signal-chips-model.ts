@@ -10,8 +10,6 @@ export interface SignalChipItem {
   /** The group's delivery class. */
   delivery: "urgent" | "batched";
   received_at: number;
-  /** What YUI said on the turn that ran this group, null while silent or unknown. */
-  said: string | null;
 }
 
 interface Held {
@@ -55,21 +53,33 @@ export function createSignalChipsModel({
     emit();
   }
 
-  function saidOf(eventId: string): string | null {
-    const rows = history.records();
-    for (let i = rows.length - 1; i >= 0; i--) {
-      if (rows[i]!.event_id === eventId) return rows[i]!.said;
-    }
-    return null;
+  /** Whether a turn said something about `group`'s state: the same event id and occurred time. */
+  const spoken = ({ envelope }: SignalGroup): boolean =>
+    history
+      .records()
+      .some(
+        (r) => r.said && r.event_id === envelope.event_id && r.occurred_at === envelope.occurred_at,
+      );
+
+  // A chip leaves once its state is spoken about.
+  function dropSpoken(): void {
+    held = held.filter((h) => !spoken(h.group));
+    syncTimer();
+    emit();
   }
 
-  const offHistory = history.subscribe(emit);
+  const offHistory = history.subscribe(dropSpoken);
 
   return {
     add(group: SignalGroup): void {
+      if (spoken(group)) return;
       const at = held.findIndex((h) => h.group.envelope.event_id === group.envelope.event_id);
-      if (at >= 0) held[at] = { group, received_at: held[at]!.received_at };
-      else held = [{ group, received_at: now() }, ...held];
+      const old = held[at];
+      // An older state is ignored, a resend keeps its place and time, and a newer state arrives anew.
+      if (old && group.envelope.occurred_at < old.group.envelope.occurred_at) return;
+      if (old && group.envelope.occurred_at === old.group.envelope.occurred_at)
+        held[at] = { group, received_at: old.received_at };
+      else held = [{ group, received_at: now() }, ...held.filter((h) => h !== old)];
       syncTimer();
       emit();
     },
@@ -85,7 +95,6 @@ export function createSignalChipsModel({
         group: h.group,
         delivery: h.group.envelope.delivery,
         received_at: h.received_at,
-        said: saidOf(h.group.envelope.event_id),
       }));
     },
 

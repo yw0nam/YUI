@@ -107,7 +107,9 @@ There is no fallback timestamp.
 
 ### The event_id field
 
-A group replaces a buffered group with the same `event_id` and the same sending plugin in the same buffer, at its position; a group without a plugin matches only another without one. A group with the same `event_id` in another buffer, or from another origin, stays. A delivered group is not compared.
+A group replaces a buffered group with the same `event_id` and the same sending plugin in the same buffer, at its position; a group without a plugin matches only another without one.
+
+A group with the same `event_id` from the same plugin waiting in the other buffer is removed; a group with the same `event_id` from another plugin, or from none, stays. A restored group is dropped when either buffer already holds its same-id group. A delivered group is not compared.
 
 ### The label field
 

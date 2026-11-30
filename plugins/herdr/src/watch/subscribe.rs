@@ -763,12 +763,10 @@ mod tests {
         );
         assert_eq!(params["envelope"]["source"], json!("herdr"));
         assert_eq!(params["envelope"]["event_type"], json!("agent_done"));
-        assert_eq!(params["envelope"]["delivery"], json!("urgent"));
-        assert_eq!(
-            params["envelope"]["event_id"],
-            json!(format!("local:p1:{occurred}"))
-        );
-        assert_eq!(params["envelope"]["label"], json!("local · claude · T1"));
+        assert_eq!(params["envelope"]["delivery"], json!("batched"));
+        let event_id = params["envelope"]["event_id"].clone();
+        assert_eq!(event_id, json!("local:p1"));
+        assert_eq!(params["envelope"]["label"], json!("T1 · claude · local"));
         fake.emit(
             "pane.agent_status_changed",
             json!({"agent": "claude", "agent_status": "done", "pane_id": "p1", "workspace_id": "w1"}),
@@ -798,6 +796,9 @@ mod tests {
         );
         let params = got.unwrap().unwrap();
         assert_eq!(params["envelope"]["event_type"], json!("agent_blocked"));
+        assert_eq!(params["envelope"]["delivery"], json!("urgent"));
+        assert_eq!(params["envelope"]["event_id"], event_id);
+        assert_eq!(params["envelope"]["label"], json!("T1 · claude · local"));
         assert_eq!(params["signals"][0]["status"], json!("blocked"));
         task.abort();
     }

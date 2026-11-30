@@ -83,6 +83,7 @@ export function recordSentTurn(deps: TurnRecordingDeps, log: Logger, turn: SentT
           delivery: group.envelope.delivery,
           ts: Date.now(),
           said: turn.spokeText && assistantText ? assistantText : null,
+          occurred_at: group.envelope.occurred_at,
         }),
       ),
     );

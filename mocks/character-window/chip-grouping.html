@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Chip Grouping Mock</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Real tokens and component stylesheets; only mock-only staging lives in the <style> below. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/signals/source-line.css">
+<link rel="stylesheet" href="../../src/ui/chips/signal-chips.css">
+<link rel="stylesheet" href="../../src/ui/threads/chip/threads-chip.css">
+<link rel="stylesheet" href="../../src/ui/chips/delegation-chip.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-pill.css">
+<style>
+/* mock:font:start */
+@font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
+/* mock:font:end */
+
+/* Layout: a storyboard player, one real-size desktop stage above a caption, controls on top. */
+:root {
+  --mock-desk-a: oklch(0.86 0.01 250); --mock-desk-b: oklch(0.42 0.05 240); --mock-sil: oklch(0.45 0.02 60 / 0.35);
+  --mock-win-edge: oklch(0.25 0.01 250 / 0.5); --mock-app: oklch(0.97 0.004 250); --mock-app-edge: oklch(0.3 0.01 250 / 0.18);
+}
+:root[data-theme="hearth"] {
+  --mock-desk-a: oklch(0.3 0.006 250); --mock-desk-b: oklch(0.6 0.05 230); --mock-sil: oklch(0.7 0.02 70 / 0.45);
+  --mock-win-edge: oklch(0.95 0.01 250 / 0.45); --mock-app: oklch(0.22 0.006 250); --mock-app-edge: oklch(0.9 0.01 250 / 0.14);
+}
+html, body { margin: 0; background: var(--yui-panel-bg); }
+body {
+  color: var(--yui-text); font-family: var(--yui-font); font-size: var(--yui-fs-body); line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+}
+.mock-page { max-width: 1100px; margin: 0 auto; padding-block: 24px 64px; display: grid; gap: 18px; }
+.mock-page h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: balance; }
+.mock-page h2 { margin: 0; font-size: var(--yui-fs-head); font-weight: 600; }
+.mock-page p { margin: 0; }
+.mock-lede { color: var(--yui-text-dim); max-width: 76ch; }
+.mock-mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+.mock-controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.mock-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-control); overflow: hidden; }
+.mock-seg button, .mock-step {
+  font: inherit; font-size: var(--yui-fs-sub); padding: 5px 11px; border: 0; background: transparent; color: var(--yui-text-dim); cursor: pointer;
+}
+.mock-seg button + button { border-left: 1px solid var(--yui-edge); }
+.mock-seg button[aria-pressed="true"] { background: var(--yui-selected); color: var(--yui-text); font-weight: 600; }
+.mock-step { border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-control); color: var(--yui-text); min-width: 34px; font-size: var(--yui-fs-head); line-height: 1; padding: 5px 10px; }
+.mock-step:disabled { color: var(--yui-text-mute); cursor: default; opacity: 0.6; }
+.mock-seg button:focus-visible, .mock-step:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+.mock-count { font-variant-numeric: tabular-nums; color: var(--yui-text-dim); font-size: var(--yui-fs-sub); min-width: 5ch; text-align: center; }
+
+/* The stage scales down to the page width; the desk inside keeps the real px. */
+.mock-stagewrap { width: 100%; overflow: hidden; }
+.mock-desk { position: relative; width: 760px; height: 640px; transform-origin: 0 0; background: var(--mock-desk-a); border-radius: 8px; overflow: hidden; }
+.mock-desk__b { position: absolute; inset: 0 0 0 62%; background: var(--mock-desk-b); }
+/* The app the user works in, on the left of the screen. */
+.mock-app { position: absolute; left: 20px; top: 20px; width: 300px; height: 600px; border-radius: 10px; background: var(--mock-app); border: 1px solid var(--mock-app-edge); }
+.mock-app::before { content: ""; position: absolute; inset: 12px 12px auto; height: 10px; border-radius: 5px; background: var(--mock-app-edge); }
+/* The transparent pet window: a dashed box over the desktop stand-in, at the screen's right. */
+.mock-win { position: absolute; right: 20px; top: 20px; outline: 1px dashed var(--mock-win-edge); outline-offset: -1px; overflow: hidden; }
+.mock-root { position: relative; width: 100%; height: 100%; font-size: 16px; line-height: normal; }
+/* The page's 100vh and 100vw are not the window's: the caps read the pet window's size, as in the app. */
+.mock-root .yui-ui { --yui-bubble-max-h: max(calc(var(--mock-h) * 0.34), var(--yui-bubble-three-lines)); }
+.mock-root .yui-sigdetails { width: min(18rem, calc(var(--mock-w) - 1rem)); }
+.mock-sil { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); color: var(--mock-sil); }
+.mock-still, .mock-still * { transition: none !important; animation-duration: 0s !important; }
+/* Storyboard hints: where the user acts next. */
+.mock-target { outline: 2px dashed var(--yui-accent) !important; outline-offset: 2px !important; }
+/* The window's bottom line and the room the column may use, drawn only with "Show limits". */
+.mock-limit { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--yui-danger); pointer-events: none; }
+.mock-limit::after { content: attr(data-label); position: absolute; right: 4px; top: -15px; font: 600 10px/1 var(--yui-font); color: var(--yui-danger); }
+.mock-limit[hidden] { display: none; }
+
+/* Caption under the window. */
+.mock-cap { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group); background: var(--yui-group-bg); min-width: 0; }
+.mock-cap__head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.mock-cap__head b { font-size: var(--yui-fs-head); }
+.mock-cap blockquote { margin: 0; padding-left: 12px; border-left: 1px solid var(--yui-edge-strong); color: var(--yui-text-dim); max-width: 80ch; }
+.mock-cap dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; }
+.mock-cap dt { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); font-weight: 600; letter-spacing: 0.02em; padding-top: 1px; }
+.mock-cap dd { margin: 0; color: var(--yui-text); max-width: 76ch; }
+.mock-cap__measure { font-variant-numeric: tabular-nums; padding: 8px 10px; border-radius: var(--yui-radius-control); background: var(--yui-selected); font-size: var(--yui-fs-sub); }
+.mock-cap__measure.is-over { color: var(--yui-danger); }
+.mock-notes { display: grid; gap: 8px; }
+.mock-notes ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; color: var(--yui-text-dim); max-width: 84ch; }
+.mock-check { display: inline-flex; gap: 6px; align-items: center; font-size: var(--yui-fs-sub); color: var(--yui-text-dim); }
+</style>
+</head>
+<body>
+<main class="mock-page">
+  <header style="display:grid;gap:8px">
+    <span class="mock-mute">mocks/character-window · #2179</span>
+    <h1>Herdr chips group by source, and the chip column fits the window</h1>
+    <p class="mock-lede">The storyboard "answer a waiting agent" played frame by frame in the real 400 × 600 pet window at the screen's right, then in a 300 × 600 window and a short window. Urgent chips from one source share one row with the newest label and "+N", which unfolds in place; a pane that finishes moves to the batched row; the column moves up, then folds the non-urgent rows into a "+N" button, then the oldest urgent groups, and never passes the window's bottom edge; pressing "+N" shows what it folded. The pills, the "+N" button, the status pill, the details sheet, the Threads chip, the delegation chip and the bubble are the app's own classes and stylesheets.</p>
+  </header>
+
+  <section class="mock-player" aria-label="Storyboard player" style="display:grid;gap:12px">
+    <div class="mock-controls">
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="mock-step" id="btnPrev" type="button" aria-label="Previous frame">‹</button>
+        <span class="mock-count" id="count" aria-live="polite"></span>
+        <button class="mock-step" id="btnNext" type="button" aria-label="Next frame">›</button>
+      </div>
+      <div class="mock-seg" id="segFrame" role="group" aria-label="Frame"></div>
+      <div class="mock-seg" id="segTheme" role="group" aria-label="Theme"><button type="button" data-v="dawn" aria-pressed="true">Dawn</button><button type="button" data-v="hearth" aria-pressed="false">Hearth</button></div>
+      <label class="mock-check"><input type="checkbox" id="chkLimits"> Show limits</label>
+    </div>
+
+    <div class="mock-stagewrap" id="stagewrap">
+      <div class="mock-desk" id="desk">
+        <div class="mock-desk__b"></div>
+        <div class="mock-app" aria-hidden="true"></div>
+        <div class="mock-win" id="win">
+          <div class="mock-root" id="root">
+            <svg class="mock-sil" id="sil" viewBox="0 0 230 520" fill="currentColor" aria-hidden="true"><ellipse cx="115" cy="92" rx="54" ry="60"/><path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/></svg>
+            <div class="yui-ui" id="ui">
+              <div class="yui-status" id="status" role="status" hidden><span class="yui-status__dot" data-tool="running" aria-hidden="true"></span><span class="yui-status__label">Searching the web</span></div>
+              <div class="yui-bubble" id="bubble" hidden>
+                <div class="yui-bubble__float">
+                  <div class="yui-bubble__tools">
+                    <button class="yui-bubble__pop" type="button" aria-label="Pop out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg></button>
+                    <button class="yui-bubble__close" type="button" aria-label="Dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                  </div>
+                  <div class="yui-bubble__frame">
+                    <div class="yui-bubble__box"><div class="yui-bubble__scroll"><div class="yui-bubble__quote" hidden></div><span class="yui-bubble__text" id="bubbleText"></span></div><span class="yui-bubble__speech-action" hidden></span></div>
+                    <span class="yui-bubble__next" aria-hidden="true">▼</span>
+                    <div class="yui-plate" data-state="responding"><span class="yui-plate__face" aria-hidden="true"></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state">Responding</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="yui-chip-column" id="column">
+                <div class="yui-sigchips" id="sigchips" hidden></div>
+                <button type="button" class="yui-threadchip" id="threadchip" hidden><span class="yui-threadchip__marks" aria-hidden="true"></span><span class="yui-threadchip__label">Waiting for you</span><span class="yui-threadchip__count" aria-hidden="true"></span></button>
+                <div class="yui-deleg" id="deleg" hidden>
+                  <button type="button" class="yui-deleg__chip" aria-expanded="false"><span class="yui-deleg__dot" aria-hidden="true"></span><span class="yui-deleg__label"></span><span class="yui-deleg__count" aria-hidden="true"></span></button>
+                  <div class="yui-deleg__list" hidden><div class="yui-deleg__list-title">Delegated tasks</div><div class="yui-deleg__rows"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="mock-limit" id="limitWin" hidden></div>
+            <div class="mock-limit" id="limitObs" hidden></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mock-cap" id="cap" aria-live="polite">
+      <div class="mock-cap__head"><b id="capTitle"></b><span class="mock-mute" id="capMeta"></span></div>
+      <blockquote id="capQuote"></blockquote>
+      <dl>
+        <dt>Drawn</dt><dd id="capShows"></dd>
+        <dt>Next</dt><dd id="capNext"></dd>
+      </dl>
+      <p class="mock-cap__measure" id="capMeasure"></p>
+    </div>
+  </section>
+
+  <section class="mock-notes">
+    <h2>The fit rule this mock plays</h2>
+    <ul>
+      <li>The limit is 8px above the bubble's or Ask card's top while one shows, else 8px above the window's bottom edge. Over it, the column first moves up, its top no closer than 8px to the window's top, or to the status pill's bottom while the pill shows.</li>
+      <li>Still over: the non-urgent rows fold into one "+N" button, the delegation chip first, then the batched row, the Threads chip last.</li>
+      <li>Still over: the urgent groups fold into the same button, the one whose newest chip is oldest first; an unfolded group folds whole. When even the newest urgent group and the button do not fit, only the button remains.</li>
+      <li>While it holds an urgent group, the button leads with the pulsing urgent dot. Pressing it shows every folded row over the bubble, the column scrolling inside the window's bottom edge, with Collapse at the end; Collapse, Escape or a press elsewhere in the window folds them back.</li>
+      <li>Urgent groups keep the order they arrived in, so a new chip in a group never moves the rows under it.</li>
+    </ul>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+
+// ── UI strings verbatim from src/ui/i18n/en.ts. ──
+const T = {
+  more: (n) => `+${n}`, moreAria: (n) => `Show ${n} more signals`, collapse: "Collapse", dismiss: "Dismiss", close: "Close",
+  chipAria: (d, s, t) => `${d} from ${s}: ${t}`, urgent: "Urgent signal", batched: "Batched signal",
+  kind: "Kind", label: "Label", received: "Received", detailsAria: "Signal details",
+  threadsAria: (n) => `${n} Threads waiting. Open the Threads window`,
+  delegOne: "1 task in progress", delegN: (n) => `${n} tasks in progress`,
+};
+// CROSS_SVG from src/ui/quick-controls/constants.ts.
+const CROSS = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// ── Signals: herdr's label is title · agent · machine (plugins/herdr/src/watch/signal.rs). ──
+const PANES = {
+  A: ["ibricks41", "w2:p3", "fix login redirect"], B: ["ibricks41", "w2:p4", "chip column fit"],
+  C: ["local", "w1:p1", "release notes"], D: ["ibricks41", "w3:p1", "vad license"],
+  E: ["local", "w1:p2", "threads store"], F: ["ibricks41", "w3:p2", "push reconnect"], G: ["local", "w1:p3", "tray menu"],
+  H: ["ibricks41", "w4:p1", "herdr watch"], I: ["ibricks41", "w4:p2", "tts cache"], J: ["local", "w2:p1", "bubble cap"],
+  K: ["ibricks41", "w4:p3", "plugin smoke"],
+};
+function herdr(key, status, at) {
+  const [machine, pane, title] = PANES[key];
+  return {
+    key, source: "herdr", event_type: status === "done" ? "agent_done" : "agent_blocked", at,
+    label: `${title} · claude · ${machine}`,
+    items: [{ machine, machine_label: machine, pane, agent: "claude", status, title, cwd: `/home/dev/yui-${key.toLowerCase()}` }],
+  };
+}
+const PR = {
+  key: "PR", source: "github-pr", event_type: "review_requested", at: "14:18", label: "YUI #2181 · review requested",
+  items: [{ repo: "yui", number: 2181, title: "fix: herdr chips group by source", requested: "review" }],
+};
+const blocked = (keys, ats) => keys.map((k, i) => herdr(k, "blocked", ats[i]));
+// Newest first.
+const FOUR = blocked(["D", "C", "B", "A"], ["14:08", "14:06", "14:05", "14:02"]);
+const FIVE = [...blocked(["F", "E"], ["14:21", "14:20"]), ...FOUR.slice(0, 3)];
+const THREE = FOUR.slice(0, 3);
+const ELEVEN = [...blocked(["K", "J", "I", "H", "G", "F", "E"], ["14:13", "14:12", "14:12", "14:11", "14:10", "14:10", "14:09"]), ...FOUR];
+const A_DONE = herdr("A", "done", "14:15");
+
+const REPLY = "Three of your panes are still waiting, and a review request just came in for #2181. The login redirect one finished on its own a few minutes ago.";
+const REPLY_LONG = REPLY + " The release notes pane on your own machine is asking which version to tag, and the other two on ibricks41 are asking for permission to run tests.";
+
+// ── The storyboard: frames 1–9 of #2179 and its failure path. ──
+const W = { w: 400, h: 600 };
+const FRAMES = [
+  { id: "1", title: "Quiet", win: W,
+    quote: "No chips. The user works.",
+    shows: "The pet window with her and no chip column rows.",
+    next: "A pane on ibricks41 goes blocked." },
+  { id: "2", title: "One agent waits", win: W, urgent: [{ items: [FOUR[3]] }],
+    quote: "A pane on ibricks41 goes blocked. One urgent row appears: Danger dot with its halo, herdr, <title> · claude · ibricks41, a cross.",
+    shows: "One urgent signal pill, as today: the pulsing Danger dot, \"herdr\" in Text, the label in Text mute (it ellipsizes inside the 144px column), the cross.",
+    next: "Three more panes go blocked." },
+  { id: "3", title: "Three more wait", win: W, urgent: [{ items: FOUR }], target: "#sigchips .yui-sigchip__more",
+    quote: "Three more panes go blocked. The column still holds one herdr row: the newest label and \"+3\". Nothing moves below the row.",
+    shows: "The herdr group as one row in the grouped batched row's markup: the newest chip (vad license · claude · ibricks41), its cross replaced by \"+3\", data-chip-count 4.",
+    next: "The user clicks \"+3\" (dashed outline)." },
+  { id: "4", title: "The user opens the group", win: W, urgent: [{ items: FOUR, open: true }], target: "#sigchips .yui-sigchips__list > .yui-sigchip:last-child .yui-sigchip__open",
+    quote: "A click on \"+3\" unfolds four rows in place, newest first, each with its cross, and a Collapse pill after them. If they do not fit above the window bottom, the list scrolls inside the column, as the batched list does.",
+    shows: "The herdr group unfolded: its four chips newest first, each with its cross, in a list that scrolls past eight rows, and the Collapse pill under the list, outside the scroll. The rows under the first leave out \"herdr\", which their accessible names keep; the pills and Collapse drop the Float shadow.",
+    next: "The user clicks the oldest row, fix login redirect. (Frame 4b first shows the list past eight rows.)" },
+  { id: "4b", title: "The user opens the group · eleven panes", win: W, urgent: [{ items: ELEVEN, open: true }],
+    quote: "If they do not fit above the window bottom, the list scrolls inside the column, as the batched list does.",
+    shows: "The issue's symptom case, eleven blocked panes, unfolded: eight rows show and the list scrolls inside, Collapse staying under it outside the scroll. The column ends above the window's bottom edge.",
+    next: "Back to four panes: the user clicks fix login redirect." },
+  { id: "5", title: "The user looks at one", win: W, urgent: [{ items: FOUR, open: true }], details: "A",
+    quote: "A click on a row opens its details sheet, as today. The user answers that agent at its terminal.",
+    shows: "The details sheet under the column, 18rem wide, 8px inside the window's right edge, lifted only as far as it must to stay 8px inside the bottom edge: the source line, Kind agent_blocked, the label, Received, the raw items, Dismiss.",
+    next: "The user answers the agent; that pane goes done." },
+  { id: "6", title: "That agent finishes", win: W, urgent: [{ items: THREE }], batched: [A_DONE],
+    quote: "The same pane goes done. Its urgent row leaves the herdr group (now \"+2\") and a batched chip for it joins the batched row (Amber ring). It leaves after 30 minutes or on its cross.",
+    shows: "The herdr group reads \"+2\" (the user pressed Collapse after answering). Under it, the batched row: the same pane as one batched pill with its Amber ring and its cross; its sheet's Kind reads agent_done.",
+    next: "A Threads producer sends an urgent signal." },
+  { id: "7", title: "A second source", win: W, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1,
+    quote: "A Threads producer sends an urgent signal. It gets its own urgent row under the herdr row, also groupable.",
+    shows: "github-pr's urgent row under the herdr row, a pill of its own with its cross (a second github-pr chip would group it to \"+1\"). Below, as already there: the batched row, the Threads chip (one waiting Thread, mark G) and the delegation chip (1 task in progress).",
+    next: "She speaks." },
+  { id: "8", title: "The bubble shows", win: W, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY,
+    quote: "She speaks. The column moves up until its last row ends 8 px above the bubble, never above 8 px under the status pill. If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
+    shows: "Every row still fits once the column moves up: it slides up 200ms until the delegation chip ends 8px above the bubble's top. No row folds.",
+    next: "Two more panes go blocked while she speaks, and the user unfolds the herdr group (8b)." },
+  { id: "8b", title: "The bubble shows · two more wait", win: W, urgent: [{ items: FIVE, open: true }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY_LONG,
+    quote: "If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
+    shows: "A longer line (the bubble at its 34vh cap), two more herdr panes blocked while she spoke, and the user has unfolded the herdr group: moved up as far as it may, the column is still over, so the delegation chip, the batched row and the Threads chip fold into one \"+3\" button that counts what they hold. Every urgent row still fits, so the button carries no urgent dot.",
+    next: "The user presses \"+N\" (8c)." },
+  { id: "8c", title: "The user opens \"+N\"", win: W, urgent: [{ items: FIVE, open: true }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY_LONG, foldOpen: true, target: "#column > .yui-chip-column__fold",
+    quote: "A press on \"+N\" lays the folded rows over the bubble with Collapse at the end; Collapse, Escape or a click elsewhere folds them back.",
+    shows: "Every row shows over the bubble's top, the column back at its place, and the button reads Collapse at its end. Were the rows to pass the window's bottom edge, the column would scroll inside it with Collapse held at its end. Press Collapse, press Escape, or click elsewhere in the window to fold them back.",
+    next: "A shorter window with the status pill showing (8d)." },
+  { id: "8d", title: "The bubble shows · short window, status pill", win: { w: 400, h: 330 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY, status: true,
+    quote: "The column moves up until its last row ends 8 px above the bubble, never above 8 px under the status pill. If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
+    shows: "A 400 × 330 window with the status pill at the top: the column stops 8px under the pill. With the non-urgent rows folded, the two urgent rows and the \"+N\" button still pass the limit, so the oldest urgent group folds too: herdr's newest chip is 14:08, github-pr's 14:18, so herdr joins the button, which leads with the urgent dot, and github-pr stays.",
+    next: "The window narrows under 400px (frame 9)." },
+  { id: "9", title: "Narrow window", win: { w: 300, h: 600 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, target: "#sigchips > .yui-sigchip:first-child .yui-sigchip__open",
+    quote: "In a window under 400 px wide the herdr group shows its dot and its count; a tap unfolds it as at full width. The column never runs past the bottom edge.",
+    shows: "A 300 × 600 window: the column is 94px wide inside its padding, under 9rem, so every chip shows its dot and its count. The herdr group shows its Danger dot and 3; github-pr its dot; the batched row its dot; the Threads chip its count; the delegation chip its dot and 1.",
+    next: "The user taps the herdr group (dashed outline)." },
+  { id: "9b", title: "Narrow window · group unfolded", win: { w: 300, h: 600 }, urgent: [{ items: THREE, open: true }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1,
+    quote: "A tap unfolds it as at full width. The column never runs past the bottom edge.",
+    shows: "The herdr group unfolded in the narrow column: three dots, newest first, and Collapse under them as a minus.",
+    next: "The failure path: a short window with the bubble." },
+  { id: "F", title: "Failure path · window too short", win: { w: 400, h: 220 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY,
+    quote: "The window is too short for even one urgent row and the \"+N\" row. Only the \"+N\" row remains, with the urgent dot; a press on it shows the folded rows, scrolling inside the window.",
+    shows: "A 400 × 220 window with the bubble: the room above the bubble is under one row and the button. Every row folds into the \"+N\" button, which leads with the urgent dot at 8px under the window's top; a press on it shows them all over the bubble, the column ending 8px inside the window's bottom edge.",
+    next: "End of the storyboard." },
+];
+
+// ── Rendering: the DOM signal-chips.ts, threads-chip.ts and delegation-chip.ts produce. ──
+const root = $("root"), win = $("win"), column = $("column"), sigchips = $("sigchips"), bubble = $("bubble");
+let index = 0, scale = 1, showLimits = false;
+
+// A chip's received time, in ms: the mock counts from midnight.
+const ageOf = (at) => { const [h, m] = at.split(":").map(Number); return (h * 60 + m) * 60000; };
+
+/** A group's newest chip, or a lone chip, carries the row's marks; a pill inside an unfolded group carries none. */
+const rowMarks = (items, delivery) =>
+  ` data-chip-count="${items.length}" data-chip-age="${ageOf(items[0].at)}"${delivery === "urgent" ? " data-chip-urgent" : ""}`;
+
+function pill(item, delivery, { cross = true, count = "", more = "", open = false, marks = "" } = {}) {
+  const aria = T.chipAria(delivery === "urgent" ? T.urgent : T.batched, item.source, item.label) + (more ? `. ${T.moreAria(more)}` : "");
+  return `<div class="yui-sigchip yui-sigchip--${delivery}"${marks}>` +
+    `<button type="button" class="yui-sigchip__open" aria-expanded="${open}" aria-label="${esc(aria)}">` +
+    `<span class="yui-sigchip__dot" aria-hidden="true"></span><b class="yui-sigchip__src">${esc(item.source)}</b>` +
+    `<span class="yui-sigchip__text">${esc(item.label)}</span><span class="yui-sigchip__count" aria-hidden="true">${count}</span></button>` +
+    `<button type="button" class="yui-sigchip__x" aria-label="${T.dismiss}"${cross ? "" : " hidden"}>${CROSS}</button>` +
+    (more ? `<button type="button" class="yui-sigchip__more" aria-label="${T.moreAria(more)}" aria-expanded="false">${T.more(more)}</button>` : "") +
+    `</div>`;
+}
+
+/** One row of a group: a lone pill, the newest pill with "+N", or the unfolded group (its list, then Collapse). */
+function groupRow(group, delivery, details) {
+  const { items, open } = group;
+  const n = items.length, marks = rowMarks(items, delivery);
+  if (n > 1 && open) {
+    return `<div class="yui-sigchips__group"${marks}><div class="yui-sigchips__list">` +
+      items.map((it) => pill(it, delivery, { open: details === it.key })).join("") +
+      `</div><button type="button" class="yui-sigchip__more" aria-label="${T.collapse}" aria-expanded="true">${T.collapse}</button></div>`;
+  }
+  return n > 1
+    ? pill(items[0], delivery, { cross: false, count: String(n), more: n - 1, marks })
+    : pill(items[0], delivery, { open: details === items[0].key, marks });
+}
+
+function detailsSheet(item, delivery) {
+  const rows = [[T.kind, item.event_type], [T.label, item.label], [T.received, item.at]];
+  return `<div class="yui-sigdetails" role="dialog" aria-label="${T.detailsAria}">` +
+    `<div class="yui-sigdetails__head"><span class="yui-signal-line yui-signal-line--${delivery}"><span class="yui-signal-line__dot" aria-hidden="true"></span>` +
+    `<span class="yui-signal-line__class">${delivery === "urgent" ? T.urgent : T.batched}</span><b class="yui-signal-line__src">${esc(item.source)}</b>` +
+    `<span class="yui-signal-line__text">${esc(item.label)}</span></span><button type="button" class="yui-sigdetails__close" aria-label="${T.close}">${CROSS}</button></div>` +
+    `<dl class="yui-sigdetails__rows">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` +
+    `<pre class="yui-sigdetails__items">${esc(JSON.stringify(item.items, null, 1))}</pre>` +
+    `<button type="button" class="yui-sigdetails__dismiss">${T.dismiss}</button></div>`;
+}
+
+function renderChips(f) {
+  const urgent = f.urgent ?? [], batched = f.batched ?? [];
+  let html = urgent.map((g) => groupRow(g, "urgent", f.details)).join("");
+  if (batched.length) html += groupRow({ items: batched }, "batched", f.details);
+  if (f.details) {
+    const item = [...urgent.flatMap((g) => g.items), ...batched].find((it) => it.key === f.details);
+    html += detailsSheet(item, batched.includes(item) ? "batched" : "urgent");
+  }
+  sigchips.innerHTML = html;
+  sigchips.hidden = html === "";
+  sigchips.classList.toggle("is-visible", html !== "");
+
+  const tc = $("threadchip");
+  tc.hidden = !f.threads;
+  if (f.threads) {
+    // threadSource("github-pr"): outside the known table, its first letter upper-cased.
+    tc.querySelector(".yui-threadchip__marks").innerHTML = `<span class="yui-threadchip__mark" title="github-pr">G</span>`;
+    tc.querySelector(".yui-threadchip__count").textContent = String(f.threads);
+    tc.setAttribute("aria-label", T.threadsAria(f.threads));
+    tc.dataset.chipCount = String(f.threads);
+  }
+  const dg = $("deleg");
+  dg.hidden = !f.deleg;
+  dg.classList.toggle("is-visible", !!f.deleg);
+  if (f.deleg) {
+    const label = f.deleg === 1 ? T.delegOne : T.delegN(f.deleg);
+    dg.querySelector(".yui-deleg__label").textContent = label;
+    dg.querySelector(".yui-deleg__chip").setAttribute("aria-label", label);
+    dg.querySelector(".yui-deleg__count").textContent = String(f.deleg);
+    dg.dataset.chipCount = String(f.deleg);
+  }
+}
+
+function renderBubble(f) {
+  if (!f.bubble) { bubble.classList.remove("is-visible", "is-scrollable"); bubble.hidden = true; return; }
+  $("bubbleText").innerHTML = `<span><p></p></span>`;
+  $("bubbleText").querySelector("p").textContent = f.bubble;
+  bubble.hidden = false;
+  bubble.classList.add("is-visible");
+  const scroll = bubble.querySelector(".yui-bubble__scroll");
+  const over = scroll.scrollHeight > scroll.clientHeight + 1;
+  bubble.classList.toggle("is-scrollable", over);
+  scroll.scrollTop = scroll.scrollHeight;
+}
+
+// ── The fit rule (mock model of chip-column.ts). ──
+const CLEARANCE = 8;
+// The order rows fold in: the delegation chip first, the Threads chip last of the non-urgent rows, then urgent groups.
+const FOLD_ORDER = ["delegation", "signals", "threads", "urgent"];
+// A row whose list or details sheet is open never folds.
+const PINNED = ':has(.yui-deleg__list.is-open, .yui-sigchip__open[aria-expanded="true"])';
+// The "+N" button as chip-fold.ts builds it: the urgent dot, then its label; the column's last child, hidden at 0.
+const fold = document.createElement("button");
+fold.type = "button";
+fold.className = "yui-chip-column__fold";
+fold.hidden = true;
+const foldDot = document.createElement("span");
+foldDot.className = "yui-sigchip__dot";
+foldDot.setAttribute("aria-hidden", "true");
+const foldLabel = document.createTextNode("");
+fold.append(foldDot, foldLabel);
+column.append(fold);
+let foldOpen = false, shownIndex = -1, lastPlan = null;
+fold.addEventListener("click", () => { foldOpen = !foldOpen; show(false); });
+function foldBack() { if (foldOpen) { foldOpen = false; show(false); } }
+$("win").addEventListener("pointerdown", (e) => { if (!column.contains(e.target)) foldBack(); });
+
+/** `el`'s box in window px, measured against the column so the column's own move drops out. */
+function boxOf(el, colTop) {
+  const c = column.getBoundingClientRect(), r = el.getBoundingClientRect();
+  return { top: (r.top - c.top) / scale + colTop, bottom: (r.bottom - c.top) / scale + colTop, height: r.height / scale };
+}
+
+function kindOf(el) {
+  if (el.hasAttribute("data-chip-urgent")) return "urgent";
+  if (el.id === "deleg") return "delegation";
+  return el.id === "threadchip" ? "threads" : "signals";
+}
+
+function planColumn(f) {
+  for (const el of column.querySelectorAll(".is-capped")) el.classList.remove("is-capped");
+  column.style.maxHeight = "";
+  fold.hidden = false;
+  const winH = f.win.h, colTop = column.offsetTop;
+  const status = $("status");
+  const edge = (status.hidden ? 0 : status.offsetTop + status.offsetHeight) + CLEARANCE;
+  const obstacle = bubble.hidden ? null : bubble.offsetTop;
+  const winLimit = winH - CLEARANCE;
+  const limit = obstacle === null ? winLimit : obstacle - CLEARANCE;
+  const rows = [...column.querySelectorAll("[data-chip-count]")].filter((r) => r.getBoundingClientRect().height > 0);
+  const gap = parseFloat(getComputedStyle(column).rowGap) || 0;
+  foldLabel.data = T.more(9);
+  const foldH = fold.getBoundingClientRect().height / scale;
+  const plan = { shift: 0, hide: [], folded: 0, urgentFolded: false, limit, obstacle, winH, colTop, gap, foldH };
+  const boxes = rows.map((r) => ({ el: r, kind: kindOf(r), count: Number(r.dataset.chipCount), age: Number(r.dataset.chipAge ?? 0), pinned: r.matches(PINNED), ...boxOf(r, colTop) }));
+  const bottom = boxes.at(-1)?.bottom ?? colTop;
+  plan.shift = Math.max(0, Math.min(bottom - limit, colTop - edge));
+  if (bottom - plan.shift > limit) {
+    const start = colTop - plan.shift;
+    let used = boxes.reduce((s, b) => s + b.height + gap, 0);
+    const order = boxes.map((_, i) => i).filter((i) => !boxes[i].pinned).sort((a, b) =>
+      FOLD_ORDER.indexOf(boxes[a].kind) - FOLD_ORDER.indexOf(boxes[b].kind) || boxes[a].age - boxes[b].age || b - a);
+    const hidden = [];
+    for (const i of order) {
+      hidden.push(boxes[i]);
+      used -= boxes[i].height + gap;
+      if (start + used + foldH <= limit) break;
+    }
+    plan.hide = hidden.map((b) => b.el);
+    plan.folded = hidden.reduce((s, b) => s + b.count, 0);
+    plan.urgentFolded = hidden.some((b) => b.kind === "urgent");
+  }
+  if (plan.folded === 0 || column.querySelector(".yui-sigdetails")) foldOpen = false;
+  plan.open = foldOpen;
+  if (foldOpen) {
+    // Every row shows over the bubble, the button last; the window's bottom bounds the column, which scrolls.
+    const end = bottom + gap + foldH;
+    plan.shift = Math.max(0, Math.min(end - winLimit, colTop - edge));
+    if (end - plan.shift > winLimit) column.style.maxHeight = `${winLimit - (colTop - plan.shift)}px`;
+  } else {
+    for (const el of plan.hide) el.classList.add("is-capped");
+  }
+  // chip-fold.ts render().
+  fold.hidden = plan.folded === 0;
+  const dotted = plan.urgentFolded && !foldOpen;
+  fold.classList.toggle("yui-sigchip--urgent", dotted);
+  foldDot.hidden = !dotted;
+  foldLabel.data = foldOpen ? T.collapse : T.more(plan.folded);
+  fold.setAttribute("aria-label", foldOpen ? T.collapse : T.moreAria(plan.folded));
+  fold.setAttribute("aria-expanded", String(foldOpen));
+  // The column's last shown row, and the details sheet (fitSheet: lift, then cap and scroll).
+  const shown = [...column.querySelectorAll("[data-chip-count]:not(.is-capped), .yui-chip-column__fold")].filter((r) => r.getBoundingClientRect().height > 0);
+  plan.bottom = (foldOpen ? boxOf(column, colTop).bottom : shown.length ? boxOf(shown.at(-1), colTop).bottom : colTop) - plan.shift;
+  plan.top = colTop - plan.shift;
+  plan.over = !foldOpen && plan.bottom > plan.limit;
+  const sheet = column.querySelector(".yui-sigdetails");
+  if (sheet) {
+    sheet.style.removeProperty("--yui-sigdetails-lift"); sheet.style.removeProperty("max-height");
+    const b = boxOf(sheet, colTop), room = winH - 2 * CLEARANCE;
+    let lift = b.bottom - plan.shift - (winH - CLEARANCE);
+    if (b.height > room) { sheet.style.maxHeight = `${room}px`; lift = b.top - plan.shift - CLEARANCE; }
+    if (lift > 0) sheet.style.setProperty("--yui-sigdetails-lift", `${lift}px`);
+    plan.sheet = { lift: Math.max(0, lift) };
+  }
+  column.style.transform = plan.shift > 0 ? `translateY(${-plan.shift}px)` : "";
+  lastPlan = plan;
+  return plan;
+}
+
+function measureLine(f, plan) {
+  const r = (v) => Math.round(v);
+  const parts = [
+    `window ${f.win.w} × ${f.win.h}`,
+    `column ${r(column.clientWidth - parseFloat(getComputedStyle(column).paddingLeft))}px wide inside its padding${column.clientWidth - parseFloat(getComputedStyle(column).paddingLeft) < 144 ? " (under 9rem: dots and counts)" : ""}`,
+    `top ${r(plan.top)}px`, `last row ends at ${r(plan.bottom)}px`,
+    plan.obstacle !== null ? `bubble top ${r(plan.obstacle)}px, limit ${r(plan.limit)}px` : `limit ${r(plan.limit)}px (window bottom − 8)`,
+    `moved up ${r(plan.shift)}px`,
+  ];
+  if (plan.folded) parts.push(`"+${plan.folded}" holds ${plan.hide.length} row${plan.hide.length > 1 ? "s" : ""}${plan.urgentFolded ? ", an urgent group among them" : ""}`);
+  if (plan.open) parts.push(`"+N" open: every row shows${column.style.maxHeight ? `, the column capped to ${parseFloat(column.style.maxHeight)}px and scrolling` : ""}`);
+  if (plan.sheet) parts.push(`sheet lifted ${r(plan.sheet.lift)}px`);
+  const inWin = plan.bottom <= f.win.h - CLEARANCE;
+  parts.push(inWin ? `inside the window bottom by ${r(f.win.h - plan.bottom)}px` : `PAST the window bottom by ${r(plan.bottom - f.win.h)}px`);
+  if (plan.over) parts.push(`the "+N" button alone covers the bubble by ${r(plan.bottom - plan.limit)}px`);
+  const m = $("capMeasure");
+  m.textContent = "Measured: " + parts.join(" · ");
+  m.classList.toggle("is-over", !inWin);
+  Object.assign(m.dataset, { bottom: r(plan.bottom), top: r(plan.top), win: f.win.h, limit: r(plan.limit) });
+  const lw = $("limitWin"), lo = $("limitObs");
+  lw.hidden = lo.hidden = !showLimits;
+  lw.style.top = `${f.win.h - CLEARANCE}px`; lw.dataset.label = "window bottom − 8";
+  lo.hidden = !showLimits || plan.obstacle === null;
+  if (plan.obstacle !== null) { lo.style.top = `${plan.limit}px`; lo.dataset.label = "bubble top − 8"; }
+}
+
+// ── Player. ──
+function fit() {
+  const stagewrap = $("stagewrap"), desk = $("desk");
+  scale = Math.min(1, stagewrap.clientWidth / 760);
+  desk.style.transform = scale < 1 ? `scale(${scale})` : "";
+  stagewrap.style.height = `${640 * scale}px`;
+}
+
+function show(animate) {
+  const f = FRAMES[index], desk = $("desk");
+  if (index !== shownIndex) { foldOpen = !!f.foldOpen; shownIndex = index; }
+  if (!animate) desk.classList.add("mock-still");
+  win.style.width = `${f.win.w}px`; win.style.height = `${f.win.h}px`;
+  root.style.setProperty("--mock-w", `${f.win.w}px`); root.style.setProperty("--mock-h", `${f.win.h}px`);
+  const sil = $("sil"), silH = Math.min(f.win.w * 1.3, f.win.h * 0.87);
+  sil.style.height = `${silH}px`; sil.style.width = `${silH * 230 / 520}px`;
+  renderBubble(f);
+  renderChips(f);
+  const status = $("status");
+  status.hidden = !f.status;
+  status.classList.toggle("is-visible", !!f.status);
+  const plan = planColumn(f);
+  for (const el of desk.querySelectorAll(".mock-target")) el.classList.remove("mock-target");
+  if (f.target) desk.querySelector(f.target)?.classList.add("mock-target");
+  if (!animate) { void desk.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => desk.classList.remove("mock-still"))); }
+
+  $("capTitle").textContent = `Frame ${f.id} · ${f.title}`;
+  $("capMeta").textContent = `${index + 1} of ${FRAMES.length}`;
+  $("capQuote").textContent = f.quote;
+  $("capShows").textContent = f.shows;
+  $("capNext").textContent = f.next;
+  measureLine(f, plan);
+  $("count").textContent = `${index + 1} / ${FRAMES.length}`;
+  $("btnPrev").disabled = index === 0; $("btnNext").disabled = index === FRAMES.length - 1;
+  for (const b of $("segFrame").children) b.setAttribute("aria-pressed", String(b.dataset.v === f.id));
+  document.body.dataset.frame = f.id;
+  history.replaceState(null, "", `#${f.id}`);
+}
+
+function go(by) {
+  const next = index + by;
+  if (next < 0 || next >= FRAMES.length) return;
+  index = next;
+  show(by > 0);
+}
+function setTheme(v) {
+  if (v === "hearth") document.documentElement.dataset.theme = "hearth"; else document.documentElement.removeAttribute("data-theme");
+  for (const b of $("segTheme").children) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+}
+
+$("segFrame").innerHTML = FRAMES.map((f) => `<button type="button" data-v="${f.id}" aria-pressed="false" title="${esc(f.title)}">${f.id}</button>`).join("");
+$("segFrame").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; index = FRAMES.findIndex((f) => f.id === b.dataset.v); show(false); });
+$("segTheme").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setTheme(b.dataset.v); });
+$("chkLimits").addEventListener("change", (e) => { showLimits = e.target.checked; show(false); });
+$("btnPrev").addEventListener("click", () => go(-1));
+$("btnNext").addEventListener("click", () => go(1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") foldBack();
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+});
+setTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "hearth" : "dawn");
+function fromHash() {
+  const i = FRAMES.findIndex((f) => `#${f.id}` === location.hash);
+  if (i >= 0) index = i;
+}
+const start = () => { fit(); fromHash(); show(false); };
+addEventListener("resize", () => { fit(); show(false); });
+(document.fonts?.ready ?? Promise.resolve()).then(start);
+</script>
+</body>
+</html>

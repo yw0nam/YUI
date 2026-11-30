@@ -21,8 +21,9 @@
 
 /* ── chip column ──
    A full-width strip at right-shoulder height: the padding keeps the chips beside the
-   character while the strip's right edge anchors their lists inside the window. Over the
-   bubble or an Ask card, chip-column.ts moves it up and caps the rows that still do not fit. */
+   character while the strip's right edge anchors their lists inside the window. chip-column.ts
+   keeps it inside the window and clear of the bubble or an Ask card: it moves it up and caps
+   the rows that still do not fit. */
 .yui-chip-column {
   position: absolute;
   top: 30%;
@@ -44,11 +45,12 @@
 .yui-chip-column > .yui-sigchips:not(:has(> [data-chip-count]:not(.is-capped))) {
   display: none;
 }
-/* The "+N" row of the capped rows, in the signal pill's look; the column takes no clicks. */
+/* The "+N" button of the capped rows, in the signal pill's look; while open it shows them, the column scrolls and it reads Collapse at the end. */
 .yui-chip-column__fold {
   display: flex;
   flex-shrink: 0;
   align-items: center;
+  gap: 0.45rem;
   box-sizing: border-box;
   height: var(--yui-sigchip-h);
   padding: 0 0.66rem;
@@ -57,8 +59,33 @@
   border: 1px solid var(--yui-edge);
   box-shadow: var(--yui-float);
   color: var(--yui-text-mute);
+  font: inherit;
   font-size: var(--yui-fs-sub);
   font-weight: 500;
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* display: flex beats the UA's [hidden] rule. */
+.yui-chip-column__fold[hidden] {
+  display: none;
+}
+.yui-chip-column__fold:hover {
+  color: var(--yui-text);
+  border-color: var(--yui-edge-strong);
+}
+.yui-chip-column__fold:focus-visible {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 2px;
+}
+/* Open, the column paints above the Ask card, which follows it in the overlay. */
+.yui-chip-column:has(> .yui-chip-column__fold[aria-expanded="true"]) {
+  z-index: 1;
+  overflow-y: auto;
+}
+.yui-chip-column__fold[aria-expanded="true"] {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
 }
 /* While the Character menu is open, the column fades out of its way and takes no hits. */
 .yui-ui[data-menu-open] .yui-chip-column {

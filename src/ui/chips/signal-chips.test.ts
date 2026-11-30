@@ -55,8 +55,9 @@ describe("createSignalChips", () => {
     vi.useRealTimers();
   });
 
-  function build(groups: SignalGroup[]) {
+  function build(groups: SignalGroup[], now?: () => number) {
     const model = createSignalChipsModel({
+      now,
       history: {
         records: () => history.rows,
         subscribe: (cb) => {
@@ -88,7 +89,7 @@ describe("createSignalChips", () => {
       group(5, { delivery: "urgent" }),
     ]);
 
-    expect(chipEls().map(srcOf)).toEqual(["src5", "src4", "src3"]);
+    expect(chipEls().map(srcOf)).toEqual(["src4", "src5", "src3"]);
     expect(chipEls().map((c) => [c.dataset.chipCount, c.hasAttribute("data-chip-urgent")])).toEqual(
       [
         ["1", true],
@@ -108,23 +109,23 @@ describe("createSignalChips", () => {
 
     click(more);
 
-    const region = mount.querySelector<HTMLElement>(".yui-sigchips__batched")!;
+    const region = mount.querySelector<HTMLElement>(".yui-sigchips__list")!;
     expect([...region.querySelectorAll<HTMLElement>(".yui-sigchip")].map(srcOf)).toEqual([
       "src3",
       "src2",
       "src1",
     ]);
-    expect(region.dataset.chipCount).toBe("3");
+    expect(region.parentElement!.dataset.chipCount).toBe("3");
     expect(opener(2).getAttribute("aria-label")).toBe("Batched signal from src3: label 3");
     expect(region.querySelectorAll("[data-chip-count]")).toHaveLength(0);
-    expect(region.lastElementChild).toBe(more);
+    expect(region.nextElementSibling).toBe(more);
     expect(more.textContent).toBe("Collapse");
     expect(more.getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(opener(3));
 
     click(more);
 
-    expect(chipEls().map(srcOf)).toEqual(["src5", "src4", "src3"]);
+    expect(chipEls().map(srcOf)).toEqual(["src4", "src5", "src3"]);
     expect(more.textContent).toBe("+2");
     expect(document.activeElement).toBe(more);
   });
@@ -140,8 +141,109 @@ describe("createSignalChips", () => {
     const root = mount.querySelector(".yui-sigchips")!;
     expect(root.querySelectorAll(":scope > .yui-sigchip--urgent")).toHaveLength(10);
     expect(
-      [...mount.querySelectorAll<HTMLElement>(".yui-sigchips__batched .yui-sigchip")].map(srcOf),
+      [...mount.querySelectorAll<HTMLElement>(".yui-sigchips__list .yui-sigchip")].map(srcOf),
     ).toEqual(["src2", "src1"]);
+  });
+
+  const rows = () => [...mount.querySelectorAll<HTMLElement>(".yui-sigchips > [data-chip-count]")];
+  const textsOf = (root: Element) =>
+    [...root.querySelectorAll(".yui-sigchip__text")].map((text) => text.textContent);
+  const herdr = { source: "herdr", delivery: "urgent" } as const;
+
+  it("urgent chips from one source share one row with the newest label and +N, which unfolds into a scroll box with Collapse under it", () => {
+    build([group(1, herdr), group(2, herdr)]);
+    const more = () => mount.querySelector<HTMLButtonElement>(".yui-sigchip__more");
+
+    expect({
+      rows: rows().length,
+      texts: textsOf(mount),
+      more: more()?.textContent ?? null,
+      cross: rows()[0]!.querySelector<HTMLButtonElement>(".yui-sigchip__x")!.hidden,
+    }).toEqual({ rows: 1, texts: ["label 2"], more: "+1", cross: true });
+
+    click(more()!);
+
+    const [row] = rows();
+    const list = row!.querySelector(".yui-sigchips__list")!;
+    expect({
+      rows: rows().length,
+      parts: [...row!.children].map((part) => part.className),
+      texts: textsOf(list),
+      more: more()!.textContent,
+      focus: document.activeElement === list.querySelectorAll(".yui-sigchip__open")[1],
+    }).toEqual({
+      rows: 1,
+      parts: ["yui-sigchips__list", "yui-sigchip__more"],
+      texts: ["label 2", "label 1"],
+      more: "Collapse",
+      focus: true,
+    });
+
+    click(more()!);
+
+    expect([rows().length, textsOf(mount), more()!.textContent]).toEqual([1, ["label 2"], "+1"]);
+  });
+
+  it("each urgent source keeps one row in the order its first chip arrived, above the batched row; a row carries its count, its newest chip's time and whether it is urgent", () => {
+    let clock = 0;
+    const { model } = build([], () => clock);
+    for (const [n, over] of [
+      [1, herdr],
+      [2, { source: "pr", delivery: "urgent" }],
+      [3, herdr],
+      [4, {}],
+      [5, {}],
+    ] as const) {
+      clock = n * 1000;
+      model.add(group(n, over));
+    }
+    const attrs = () =>
+      rows().map((row) => [
+        srcOf(row),
+        row.dataset.chipCount,
+        row.dataset.chipAge,
+        row.hasAttribute("data-chip-urgent"),
+      ]);
+    const rowsAttrs = [
+      ["herdr", "2", "3000", true],
+      ["pr", "1", "2000", true],
+      ["src5", "2", "5000", false],
+    ];
+    expect(attrs()).toEqual(rowsAttrs);
+
+    click(rows()[0]!.querySelector(".yui-sigchip__more")!);
+
+    expect({
+      unfolded: attrs(),
+      inner: rows()[0]!.querySelectorAll("[data-chip-count], [data-chip-urgent]").length,
+    }).toEqual({ unfolded: rowsAttrs, inner: 0 });
+  });
+
+  it("when the chip whose details hold focus leaves, the sheet closes and focus goes to its group's newest pill", () => {
+    const { model } = build([group(1, herdr), group(2, herdr)]);
+    click(mount.querySelector(".yui-sigchip__more")!);
+    click(opener(1));
+    const focusedInSheet = mount.querySelector(".yui-sigdetails")?.contains(document.activeElement);
+
+    model.dismiss("e1");
+
+    expect({
+      focusedInSheet,
+      sheet: mount.querySelector(".yui-sigdetails"),
+      focus: document.activeElement === opener(0),
+    }).toEqual({ focusedInSheet: true, sheet: null, focus: true });
+  });
+
+  it("when the chip whose details hold focus folds behind +N, the sheet closes and focus goes to +N", () => {
+    const { model } = build([group(1, herdr)]);
+    click(opener(0));
+
+    model.add(group(2, herdr));
+
+    expect({
+      sheet: mount.querySelector(".yui-sigdetails"),
+      focus: document.activeElement === mount.querySelector(".yui-sigchip__more"),
+    }).toEqual({ sheet: null, focus: true });
   });
 
   it("the chip shows the event type when the group has no label, and the urgent class", () => {
@@ -169,28 +271,13 @@ describe("createSignalChips", () => {
     expect(mount.querySelector(".yui-sigdetails")).toBeNull();
   });
 
-  it("a tap opens the details with what YUI said and the raw items; Escape closes it", () => {
-    history.rows = [
-      {
-        turn_id: "t1",
-        event_id: "e1",
-        source: "src1",
-        event_type: "ci.failed",
-        label: "label 1",
-        delivery: "batched",
-        ts: 1,
-        said: "The build broke.",
-      },
-    ];
+  it("a tap opens the details with the raw items; Escape closes it", () => {
     build([group(1)]);
 
     click(opener(0));
 
     const sheet = mount.querySelector(".yui-sigdetails")!;
     expect(opener(0).getAttribute("aria-expanded")).toBe("true");
-    expect(sheet.querySelector(".yui-sigdetails__said")!.textContent).toBe(
-      "\u201CThe build broke.\u201D",
-    );
     expect(sheet.querySelector(".yui-sigdetails__items")!.textContent).toBe(
       '[\n {\n  "run": 1\n }\n]',
     );
@@ -201,12 +288,10 @@ describe("createSignalChips", () => {
     expect(opener(0).getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("the details say Did not speak while nothing was said, and shows one sheet at a time", () => {
+  it("the details show one sheet at a time", () => {
     build([group(1), group(2, { delivery: "urgent" })]);
 
     click(opener(0));
-    expect(mount.querySelector(".yui-sigdetails__said")!.textContent).toBe("Did not speak");
-
     click(opener(1));
     expect(mount.querySelectorAll(".yui-sigdetails")).toHaveLength(1);
     expect(opener(0).getAttribute("aria-expanded")).toBe("false");
@@ -234,7 +319,7 @@ describe("createSignalChips", () => {
     click(opener(0));
 
     expect(collapsed.get().collapsed).toBe(false);
-    expect(mount.querySelector(".yui-sigdetails__said")!.textContent).toBe("Did not speak");
+    expect(mount.querySelectorAll(".yui-sigdetails")).toHaveLength(1);
   });
 
   it("follows the shared fold store from outside, and a click while folded unfolds", () => {
@@ -264,13 +349,14 @@ describe("createSignalChips", () => {
         delivery: "batched",
         ts: 1,
         said: "Seen.",
+        occurred_at: 0,
       },
     ];
     for (const cb of history.subs) cb();
     model.add(group(4, { delivery: "urgent" }));
 
-    expect(chipEls().map(srcOf)).toEqual(["src4", "src3", "src2"]);
-    expect([chipEls()[1]!.isSameNode(urgent!), chipEls()[2]!.isSameNode(grouped!)]).toEqual([
+    expect(chipEls().map(srcOf)).toEqual(["src3", "src4", "src2"]);
+    expect([chipEls()[0]!.isSameNode(urgent!), chipEls()[2]!.isSameNode(grouped!)]).toEqual([
       true,
       true,
     ]);
