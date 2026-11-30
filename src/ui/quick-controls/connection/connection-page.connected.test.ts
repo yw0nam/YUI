@@ -182,7 +182,7 @@ describe("createConnectionPage — connected", () => {
     expect(s.shown(".yui-start__choice")).toEqual([]);
   });
 
-  it("Change on a ready socket agent shows its prompt row and no waiting line", () => {
+  it("Change on a ready socket agent shows its prompt row and its gateway key row, and no waiting line", () => {
     const s = setup({ url: HM_URL, api: "push", key: "k-1" });
 
     s.click("Change");
@@ -192,6 +192,10 @@ describe("createConnectionPage — connected", () => {
     ]);
     expect(s.text(".yui-start__agent-row .yui-row__label")).toEqual([
       "Let your agent set up its side",
+    ]);
+    expect(s.text(".yui-input-row__label")).toEqual(["Paste the gateway key"]);
+    expect(s.text(".yui-start__cmd code")).toEqual([
+      "hermes config get --raw platforms.yui.extra.key",
     ]);
     expect(s.shown(".yui-start__wait")).toEqual([]);
   });

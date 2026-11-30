@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * connection-page.socket.test.ts — the path of an agent that connects over the push socket: Copy
- * prompt writes the connection and its key, then the page waits for this attempt's socket.
+ * prompt copies a prompt with no key, then Connect stores the key the user pastes from the gateway
+ * and the page waits for this attempt's socket.
  */
 import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,12 +21,16 @@ const ready = (base_url: string): PushSocketState => ({
   base_url,
 });
 const WAITING = "Waiting for Hermes Agent on 127.0.0.1:8646…";
+const REFUSED = "Hermes Agent refused this key.";
+const PRINT_AGAIN = "Run the command above again and paste the key it prints.";
 
 const pages: { unmount(): void }[] = [];
 function build(
   o: {
     initial?: PushSocketState;
     port?: false;
+    /** The socket reopens as the stores change, as the wiring does: each write reports `connecting`. */
+    wired?: true;
     url?: string;
     api?: string;
     key?: string;
@@ -43,11 +48,22 @@ function build(
     },
   });
   pages.push(s.page);
+  if (o.wired) {
+    s.endpointsSettings.subscribe(() => port.emit({ kind: "connecting" }));
+    s.chatKeySettings.subscribe(() => port.emit({ kind: "connecting" }));
+  }
   const copyPrompt = async () => {
     s.click("Copy prompt");
     await s.settle();
   };
-  return { ...s, clip, port, copyPrompt };
+  const connectWith = (value: string) => {
+    expect(s.shown("#yui-start-gateway-key")).toHaveLength(1);
+    act(() => {
+      fireEvent.change(s.el.querySelector("#yui-start-gateway-key")!, { target: { value } });
+    });
+    s.click("Connect");
+  };
+  return { ...s, clip, port, copyPrompt, connectWith };
 }
 
 describe("createConnectionPage — the socket path", () => {
@@ -58,7 +74,7 @@ describe("createConnectionPage — the socket path", () => {
     document.body.innerHTML = "";
   });
 
-  it("picking Hermes Agent shows the prompt row with its skill page and no token row", () => {
+  it("picking Hermes Agent shows the prompt row with its skill page and the key row with the --raw command", () => {
     const s = build();
 
     s.pick("Hermes Agent");
@@ -66,47 +82,55 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
       "Which agent?",
       "Let your agent set up its side",
+      "Paste the gateway key",
+    ]);
+    expect(s.text(".yui-start__cmd code")).toEqual([
+      "hermes config get --raw platforms.yui.extra.key",
     ]);
     const steps = s.shown("a").find((a) => a.textContent === "Read the steps") as HTMLAnchorElement;
     expect(steps.href).toBe(`https://github.com/yw0nam/YUI/blob/v9.9.9/${SKILL}`);
   });
 
-  it("Copy prompt writes push, the address and a new key, copies the prompt that carries it, and waits", async () => {
+  it("Copy prompt copies a prompt with the port and no key, and writes nothing to the stores", async () => {
     const s = build();
     s.pick("Hermes Agent");
 
     await s.copyPrompt();
 
-    const key = s.chatKeySettings.get().apiKey;
-    expect(key).toMatch(/^[0-9a-f]{48}$/);
-    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
     expect(s.clip.writes).toEqual([
-      `Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/${SKILL}, run every check in it, and finish by telling me what to do in YUI. Use port 8646 and this key: ${key}.`,
+      `Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/${SKILL}, run every check in it, and finish by telling me what to do in YUI. Use port 8646.`,
     ]);
+    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "", chat_base_url: "" });
+    expect(s.chatKeySettings.get().apiKey).toBe("");
+    expect(s.shown(".yui-start__wait")).toEqual([]);
+  });
+
+  it("Connect with a pasted key writes push, the address and exactly that key, and waits", () => {
+    const s = build();
+    s.pick("Hermes Agent");
+
+    s.connectWith(" gw-key-1 ");
+
+    expect(s.chatKeySettings.get().apiKey).toBe("gw-key-1");
+    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
     expect(s.text(".yui-start__wait")).toEqual([WAITING]);
   });
 
-  it.each([
-    ["push on its address", true, { url: HM_URL, api: "push", key: "k-old" }],
-    ["push set by hand on another address", true, { url: OLD_URL, api: "push", key: "k-old" }],
-    ["another protocol on its address", false, { url: HM_URL, api: "responses", key: "k-old" }],
-  ])("Copy prompt with %s stored keeps the key: %s", async (_, kept, stored) => {
-    const s = build({ ...stored, initial: { kind: "connecting" } });
-    if (s.shown('.yui-start__choice [role="radio"][aria-checked="true"]').length === 0) {
-      if (s.shown(".yui-start__choice").length === 0) s.click("Connect it");
-      s.pick("Hermes Agent");
-    }
-
-    await s.copyPrompt();
-
-    expect(s.chatKeySettings.get().apiKey === "k-old").toBe(kept);
-    expect(s.clip.writes[0]).toContain(`this key: ${s.chatKeySettings.get().apiKey}.`);
-  });
-
-  it("a ready on the new address connects once, with the done line", async () => {
+  it("Connect with an empty field says to paste a key and writes nothing", () => {
     const s = build();
     s.pick("Hermes Agent");
-    await s.copyPrompt();
+
+    s.click("Connect");
+
+    expect(s.text(".yui-start__err-text")).toEqual(["Paste a key first."]);
+    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "", chat_base_url: "" });
+    expect(s.chatKeySettings.get().apiKey).toBe("");
+  });
+
+  it("a ready on the new address connects once, with the done line", () => {
+    const s = build();
+    s.pick("Hermes Agent");
+    s.connectWith("gw-key-1");
 
     s.port.emit({ kind: "connecting" });
     s.port.emit(ready(HM_URL));
@@ -118,13 +142,62 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["Hermes Agent"]);
   });
 
-  it("a ready left from the previous key does not complete the new wait; one after a fresh attempt does", async () => {
+  it("Connect with the key already stored on a ready socket at that address shows connected with no wait", () => {
+    const s = build({ url: HM_URL, api: "push", key: "k-1", initial: ready(HM_URL) });
+    s.click("Change");
+
+    s.connectWith("k-1");
+
+    expect(s.chatKeySettings.get().apiKey).toBe("k-1");
+    expect(s.port.reconnectNow).not.toHaveBeenCalled();
+    expect(s.onConnected).not.toHaveBeenCalled();
+    expect(s.shown(".yui-start__choice")).toEqual([]);
+    expect(s.shown(".yui-start__wait")).toEqual([]);
+    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["Hermes Agent"]);
+  });
+
+  it("after a 4401, Connect with the same key reconnects now and the ready that follows connects", () => {
     const s = build({
       url: HM_URL,
       api: "push",
+      key: "k-1",
+      initial: { kind: "failed", code: 4401 },
+    });
+
+    s.connectWith("k-1");
+
+    expect(s.port.reconnectNow).toHaveBeenCalledOnce();
+    s.port.emit({ kind: "connecting" });
+    s.port.emit(ready(HM_URL));
+    expect(s.onConnected).toHaveBeenCalledOnce();
+  });
+
+  it("Connect with a changed key on the address in use connects on the ready after the write's connecting", () => {
+    const s = build({
+      url: HM_URL,
+      api: "push",
+      key: "k-old",
+      initial: ready(HM_URL),
+      wired: true,
+    });
+    s.click("Change");
+
+    s.connectWith("k-new");
+
+    expect(s.chatKeySettings.get().apiKey).toBe("k-new");
+    expect(s.text(".yui-start__wait")).toEqual([WAITING]);
+    s.port.emit(ready(HM_URL));
+    expect(s.onConnected).toHaveBeenCalledOnce();
+  });
+
+  it("a ready left from the previous key does not complete the new wait; one after a fresh attempt does", () => {
+    const s = build({
+      url: HM_URL,
+      api: "push",
+      key: "k-old",
       initial: { kind: "reconnecting", delay_ms: 1000 },
     });
-    await s.copyPrompt();
+    s.connectWith("k-new");
 
     s.port.emit(ready(HM_URL));
     expect(s.text(".yui-start__wait")).toEqual([WAITING]);
@@ -135,7 +208,7 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.onConnected).toHaveBeenCalledOnce();
   });
 
-  it("the old socket's reconnecting and then ready on the old address during a new setup completes nothing", async () => {
+  it("the old socket's reconnecting and then ready on the old address during a new setup completes nothing", () => {
     const s = build({
       url: "https://generativelanguage.googleapis.com/v1beta/openai",
       key: "AIza-1",
@@ -143,7 +216,7 @@ describe("createConnectionPage — the socket path", () => {
     });
     s.click("Connect it");
     s.pick("Hermes Agent");
-    await s.copyPrompt();
+    s.connectWith("gw-key-1");
 
     s.port.emit({ kind: "reconnecting", delay_ms: 2000 });
     s.port.emit(ready(OLD_URL));
@@ -152,27 +225,24 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.onConnected).not.toHaveBeenCalled();
   });
 
-  it("a refused key (4401) says the agent has another key, with Copy prompt and Reconnect", async () => {
+  it("a refused key (4401) says the gateway refused it and to print it again, with no Copy prompt or Reconnect", () => {
     const s = build();
     s.pick("Hermes Agent");
-    await s.copyPrompt();
+    s.connectWith("wrong-key");
 
     s.port.emit({ kind: "failed", code: 4401 });
 
-    expect(s.text(".yui-start__err-text")).toEqual([
-      "Hermes Agent was set up with a different key. Copy the prompt again and give it to your agent.",
-    ]);
-    expect(s.text(".yui-start__err button")).toEqual(["Copy prompt", "Reconnect"]);
-    s.click("Reconnect");
-    expect(s.port.reconnectNow).toHaveBeenCalledOnce();
+    expect(s.text(".yui-start__err-text")).toEqual([REFUSED]);
+    expect(s.text(".yui-start__err-help")).toEqual([PRINT_AGAIN]);
+    expect(s.shown(".yui-start__err button")).toEqual([]);
+    expect(s.text("button")).not.toContain("Reconnect");
   });
 
   it("after a minute the dot stops and the line says what to check, with Copy for your agent and Try again", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const s = build();
     s.pick("Hermes Agent");
-    s.click("Copy prompt");
-    await act(() => vi.advanceTimersByTimeAsync(0));
+    s.connectWith("gw-key-1");
 
     await act(() => vi.advanceTimersByTimeAsync(59_999));
     expect(s.shown(".yui-start__dot.is-still")).toEqual([]);
@@ -185,8 +255,8 @@ describe("createConnectionPage — the socket path", () => {
     ]);
     s.click("Copy for your agent");
     await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(s.clip.writes[1]).toContain("port 8646");
-    expect(s.clip.writes[1]).toContain(
+    expect(s.clip.writes[0]).toContain("port 8646");
+    expect(s.clip.writes[0]).toContain(
       `https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/${SKILL}`,
     );
 
@@ -199,10 +269,10 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.onConnected).toHaveBeenCalledOnce();
   });
 
-  it("a ready after the page's teardown connects nothing", async () => {
+  it("a ready after the page's teardown connects nothing", () => {
     const s = build();
     s.pick("Hermes Agent");
-    await s.copyPrompt();
+    s.connectWith("gw-key-1");
 
     s.page.unmount();
     s.port.emit({ kind: "connecting" });
@@ -211,11 +281,11 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.onConnected).not.toHaveBeenCalled();
   });
 
-  it("with no socket port, Copy prompt writes the connection and says it connects once her window is open", async () => {
+  it("with no socket port, Connect writes the connection and says it connects once her window is open", () => {
     const s = build({ port: false });
     s.pick("Hermes Agent");
 
-    await s.copyPrompt();
+    s.connectWith("gw-key-1");
 
     expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
     expect(s.text(".yui-start__wait-text")).toEqual([
@@ -236,7 +306,7 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-start__wait-text")).toEqual([WAITING]);
   });
 
-  it("a push connection set by hand on another host names that host, and Copy prompt keeps its address and port", async () => {
+  it("a push connection set by hand on another host names that host, and Connect keeps its address and port", async () => {
     const s = build({
       url: "http://192.168.1.5:9000",
       api: "push",
@@ -248,15 +318,17 @@ describe("createConnectionPage — the socket path", () => {
       "Waiting for Hermes Agent on 192.168.1.5:9000…",
     ]);
     await s.copyPrompt();
+    s.connectWith("k-2");
 
+    expect(s.clip.writes[0]).toContain("Use port 9000.");
     expect(s.endpointsSettings.get().chat_base_url).toBe("http://192.168.1.5:9000");
-    expect(s.clip.writes[0]).toContain("Use port 9000 and this key: k-1.");
+    expect(s.chatKeySettings.get().apiKey).toBe("k-2");
     expect(s.text(".yui-start__wait-text")).toEqual([
       "Waiting for Hermes Agent on 192.168.1.5:9000…",
     ]);
   });
 
-  it("the old socket's refusal does not show as this attempt's once Copy prompt changed the address", async () => {
+  it("the old socket's refusal does not show as this attempt's once Connect changed the address", () => {
     const s = build({
       url: "https://generativelanguage.googleapis.com/v1beta/openai",
       key: "AIza-1",
@@ -264,7 +336,7 @@ describe("createConnectionPage — the socket path", () => {
     });
     s.click("Connect it");
     s.pick("Hermes Agent");
-    await s.copyPrompt();
+    s.connectWith("gw-key-1");
 
     expect(s.endpointsSettings.get().chat_base_url).toBe(HM_URL);
     expect(s.text(".yui-start__err-text")).toEqual([]);
@@ -277,7 +349,7 @@ describe("createConnectionPage — the socket path", () => {
         new Response('{"error":{"message":"model: Invalid input"}}', { status: 400 }),
     });
     s.pick("Hermes Agent");
-    await s.copyPrompt();
+    s.connectWith("gw-key-1");
     s.pick("OpenClaw");
     act(() => {
       fireEvent.change(s.el.querySelector("#yui-start-gateway-token")!, {
@@ -295,32 +367,11 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-start__done")).toEqual(["Connected. You can start talking now."]);
   });
 
-  it("when the clipboard refuses, the key-differs line's Copy prompt shows the prompt as text", async () => {
-    const s = build();
-    s.pick("Hermes Agent");
-    await s.copyPrompt();
-    s.port.emit({ kind: "failed", code: 4401 });
-    s.clip.refuse();
-
-    act(() =>
-      (
-        s
-          .shown(".yui-start__err button")
-          .find((b) => b.textContent === "Copy prompt") as HTMLButtonElement
-      ).click(),
-    );
-    await s.settle();
-
-    expect(
-      s.text(".yui-start__err ~ .yui-start__copy-text, .yui-start__err .yui-start__copy-text"),
-    ).toEqual([expect.stringContaining(`this key: ${s.chatKeySettings.get().apiKey}.`)]);
-  });
-
   it("when the clipboard refuses, Copy for your agent shows its text", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const s = build();
     s.pick("Hermes Agent");
-    s.click("Copy prompt");
+    s.connectWith("gw-key-1");
     await act(() => vi.advanceTimersByTimeAsync(60_000));
     s.clip.refuse();
 
@@ -332,115 +383,25 @@ describe("createConnectionPage — the socket path", () => {
     ]);
   });
 
-  it("Copy prompt that changes nothing on a ready socket copies the prompt, closes row 1 and connects nothing", async () => {
-    const s = build({ url: HM_URL, api: "push", key: "k-1", initial: ready(HM_URL) });
-    s.click("Change");
-
-    await s.copyPrompt();
-
-    expect(s.chatKeySettings.get().apiKey).toBe("k-1");
-    expect(s.clip.writes).toEqual([expect.stringContaining("this key: k-1.")]);
-    expect(s.onConnected).not.toHaveBeenCalled();
-    expect(s.text(".yui-start__done")).toEqual([]);
-    expect(s.shown(".yui-start__choice")).toEqual([]);
-    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["Hermes Agent"]);
-  });
-
-  it("push with no address draws no waiting line, and Copy prompt writes the preset's address with a key", async () => {
+  it("push with no address draws no waiting line, and Connect writes the preset's address with the pasted key", () => {
     const s = build({ api: "push" });
     s.pick("Hermes Agent");
 
     expect(s.shown(".yui-start__wait")).toEqual([]);
-    await s.copyPrompt();
+    s.connectWith("gw-key-1");
 
     expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
-    expect(s.clip.writes).toEqual([
-      expect.stringContaining(`Use port 8646 and this key: ${s.chatKeySettings.get().apiKey}.`),
-    ]);
+    expect(s.chatKeySettings.get().apiKey).toBe("gw-key-1");
     expect(s.text(".yui-start__wait")).toEqual([WAITING]);
   });
 
-  it("a push address that does not parse counts as none: no waiting line, and Copy prompt writes the preset's address", async () => {
+  it("a push address that does not parse counts as none: no waiting line, and Connect writes the preset's address", () => {
     const s = build({ url: "not a url", api: "push", key: "k-1", initial: { kind: "connecting" } });
 
     expect(s.shown(".yui-start__wait")).toEqual([]);
-    await s.copyPrompt();
+    s.connectWith("gw-key-1");
 
     expect(s.endpointsSettings.get().chat_base_url).toBe(HM_URL);
-    expect(s.clip.writes).toEqual([expect.stringContaining("Use port 8646 and this key: ")]);
     expect(s.text(".yui-start__wait")).toEqual([WAITING]);
-  });
-
-  it("Copy prompt that changes nothing on a ready socket keeps row 1 open with the prompt as text when the clipboard refuses", async () => {
-    const s = build({ url: HM_URL, api: "push", key: "k-1", initial: ready(HM_URL) });
-    s.clip.refuse();
-    s.click("Change");
-
-    await s.copyPrompt();
-
-    expect(s.shown(".yui-start__choice")).toHaveLength(1);
-    expect(s.text(".yui-start__copy-text")).toEqual([expect.stringContaining("this key: k-1.")]);
-    expect(s.onConnected).not.toHaveBeenCalled();
-  });
-
-  /** A clipboard whose write answers when the test says so; `answer` is unset until a write began. */
-  function handClipboard() {
-    const pending: { answer?: () => void } = {};
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: () =>
-          new Promise<void>((resolve) => {
-            pending.answer = resolve;
-          }),
-      },
-    });
-    return pending;
-  }
-
-  it("a new address's socket that is ready before the copy answers connects once", async () => {
-    const s = build();
-    const clip = handClipboard();
-    s.pick("Hermes Agent");
-    s.click("Copy prompt");
-
-    s.port.emit({ kind: "connecting" });
-    s.port.emit(ready(HM_URL));
-    clip.answer?.();
-    await s.settle();
-
-    expect(s.onConnected).toHaveBeenCalledOnce();
-    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["Hermes Agent"]);
-  });
-
-  it("a key-only change whose socket reconnects before the copy answers counts the ready after it", async () => {
-    const s = build({
-      url: HM_URL,
-      api: "push",
-      initial: { kind: "reconnecting", delay_ms: 1000 },
-    });
-    const clip = handClipboard();
-    s.click("Copy prompt");
-
-    s.port.emit({ kind: "connecting" });
-    clip.answer?.();
-    await s.settle();
-    s.port.emit(ready(HM_URL));
-
-    expect(s.onConnected).toHaveBeenCalledOnce();
-    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["Hermes Agent"]);
-  });
-
-  it("a copy that never answers still waits from the write and connects on this attempt's ready", async () => {
-    const s = build();
-    handClipboard();
-    s.pick("Hermes Agent");
-    s.click("Copy prompt");
-
-    s.port.emit({ kind: "connecting" });
-    s.port.emit(ready(HM_URL));
-
-    expect(s.onConnected).toHaveBeenCalledOnce();
-    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["Hermes Agent"]);
   });
 });
