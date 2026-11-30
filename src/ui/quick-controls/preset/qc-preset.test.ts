@@ -361,22 +361,17 @@ describe("createQuickControls — presets", () => {
     );
   });
 
-  it("hides the Connection page's scope line while Quick start shows", () => {
+  it("shows the Connection page's scope line on a window that opens on Connection", () => {
     qc.dispose();
     qc = createQuickControls({
       ...defaultQcArgs(mount),
       presetRegistry: registry,
-      openOnQuickStart: true,
+      openOnConnection: true,
     });
     qc.open();
-    const scope = () => qc.el.querySelector<HTMLElement>("#yui-panel-conn .yui-tabpanel__scope")!;
-    expect(scope().hidden).toBe(true);
-
-    const detail = [...qc.el.querySelectorAll<HTMLElement>('#yui-panel-conn [role="radio"]')].find(
-      (radio) => radio.textContent === "Detailed settings",
-    )!;
-    act(() => detail.click());
-    expect(scope().hidden).toBe(false);
+    const scope = qc.el.querySelector<HTMLElement>("#yui-panel-conn .yui-tabpanel__scope")!;
+    expect(scope.hidden).toBe(false);
+    expect(scope.textContent).toBe("Applies to natsume only");
   });
 
   it("keeps an open reasons card across a rail switch and closes it when a source notifies", () => {

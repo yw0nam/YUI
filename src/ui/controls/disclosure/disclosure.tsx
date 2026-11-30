@@ -1,16 +1,19 @@
 /** A more fold: a chevron summary over its rows, closed by default. */
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 export interface DisclosureProps {
   /** The summary's text; the caller passes the translated label. */
   label: string;
+  /** Classes beside `yui-more`. */
+  className?: string;
+  ref?: Ref<HTMLDetailsElement>;
   children: ReactNode;
 }
 
-export function Disclosure({ label, children }: DisclosureProps) {
+export function Disclosure({ label, className, ref, children }: DisclosureProps) {
   return (
-    <details className="yui-more">
+    <details ref={ref} className={className ? `yui-more ${className}` : "yui-more"}>
       <summary>
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path

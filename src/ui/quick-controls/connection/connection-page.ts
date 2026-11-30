@@ -1,118 +1,95 @@
 /**
- * The Connection page: the view it shows, and what the panel calls on it — the open, the entry,
- * the window's focus, a focus request and the close.
+ * The Connection page: its view, and what the panel calls on it — the open, the entry, the
+ * window's focus, a focus request and the close.
  */
 
 import { createElement } from "react";
 import { flushSync } from "react-dom";
-import type { PushSocketState } from "../../../io/chat/push/push-socket";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
-import { ConnectionPageView, type ConnectionView } from "./connection-page-view";
+import { ConnectionPageView } from "./connection-page-view";
 import type { DetailSettingsDeps, DetailSettingsHandle } from "./detail/detail-settings";
-import type { QuickStartDeps, QuickStartHandle } from "./quick-start/quick-start";
-
-/** The push transport as the settings panel uses it: a state to show and a conversation to reset. */
-export interface PushSocketPanelPort {
-  getState(): PushSocketState;
-  onState(cb: (state: PushSocketState) => void): () => void;
-  sendReset(): boolean;
-  /** Drop the backoff wait and open now — what the status line's button asks for. */
-  reconnectNow(): void;
-}
+import { createHandEntry } from "./hand-entry";
+import type { GuidedSetupHandle } from "./setup/guided-handle";
+import type { GuidedSetupDeps } from "./setup/guided-setup";
 
 export interface ConnectionPage extends PageView {
-  /** Whether Quick start shows; the page's scope line hides meanwhile. */
-  quickShown: { get(): boolean; subscribe(cb: () => void): () => void };
-  /** Re-reads every source onto both views: the open hook. */
+  /** Re-reads every source: the open hook. */
   refresh(): void;
   /** The page was entered (the panel opened on it, or its rail item was selected). */
   entered(): void;
-  /** The window came back to the front: Quick start checks the stored key while it is in view. */
+  /** The window came back to the front: the free key's stored key is checked while the page shows. */
   windowFocused(): void;
-  /** Shows the view that holds the chat key of the server in use and focuses that field. */
+  /** Focuses the chat key of the server in use, opening "Set it by hand" when it holds it. */
   focusKey(): void;
-  /** Shows Detailed settings and focuses its chat type select without opening it. */
+  /** Opens "Set it by hand" and focuses its chat type select without opening it. */
   focusChatType(): void;
   /** Lands the dirty keys, then the dirty endpoint fields. */
   commit(): void;
-  /** The panel closed: drop the in-flight model list read. */
+  /** The panel closed: drop the checks in flight. */
   close(): void;
 }
 
 export function createConnectionPage(deps: {
-  initial: ConnectionView;
-  quick: QuickStartDeps;
+  guided: GuidedSetupDeps;
   detail: DetailSettingsDeps;
 }): ConnectionPage {
-  const { quick, detail } = deps;
+  const { guided, detail } = deps;
   const stack: { current: HTMLDivElement | null } = { current: null };
-  const quickHandle: QuickStartHandle = { current: null };
+  const hand: { current: HTMLDetailsElement | null } = { current: null };
+  const guidedHandle: GuidedSetupHandle = { current: null };
   const detailHandle: DetailSettingsHandle = { current: null };
-  let view = deps.initial;
   const revision = createPageRevision();
-  const render = revision.bump;
 
-  function enter(): void {
-    if (view === "detail") detailHandle.current?.entered();
-    else flushSync(() => quickHandle.current?.entered());
+  const shown = (): boolean => !!stack.current && !stack.current.closest("[hidden]");
+  const handEntry = createHandEntry({
+    isOpen: () => !!hand.current?.open,
+    isShown: shown,
+    enterChat: () => detailHandle.current?.entered(),
+  });
+
+  // Opens the disclosure and returns the field it holds.
+  function openHand(selector: string): HTMLElement | null | undefined {
+    if (hand.current) hand.current.open = true;
+    return stack.current?.querySelector<HTMLElement>(selector);
   }
-
-  // A switch re-reads the view it shows (the render) and enters it.
-  function select(next: ConnectionView): void {
-    if (view === next) return;
-    view = next;
-    render();
-    enter();
-  }
-
-  // Settings search found matches only in the hidden view.
-  function handleReveal(e: Event): void {
-    const target = (e.target as Element).closest<HTMLElement>("[data-search-view]")?.dataset.view;
-    if (target === "quick" || target === "detail") select(target);
-  }
-
-  const commit = (): void => detailHandle.current?.commit();
 
   return {
     view: () =>
       pageStack(
         () =>
           createElement(ConnectionPageView, {
-            view,
-            onView: select,
-            quick,
+            guided,
             detail,
-            quickHandle,
+            guidedHandle,
             detailHandle,
-            stack,
-            onReveal: handleReveal,
+            hand,
+            openHand: () => void openHand(".yui-chat-type"),
+            onHandToggle: handEntry.toggled,
           }),
         { revision, ref: stack },
       ),
-    quickShown: { get: () => view === "quick", subscribe: revision.subscribe },
-    refresh: render,
-    entered: enter,
+    refresh: revision.bump,
+    entered(): void {
+      handEntry.entered();
+      flushSync(() => guidedHandle.current?.entered(!!hand.current?.open));
+    },
     windowFocused(): void {
-      const quickView = stack.current?.querySelector('.yui-conn-view[data-view="quick"]');
-      if (quickView && !quickView.closest("[hidden]"))
-        flushSync(() => quickHandle.current?.entered());
+      if (shown()) flushSync(() => guidedHandle.current?.windowFocused());
     },
     focusKey(): void {
-      const target = quickHandle.current?.holdsKey() ? "quick" : "detail";
-      select(target);
-      if (target === "quick") {
-        flushSync(() => quickHandle.current?.focusKey());
+      if (guidedHandle.current?.holdsKey()) {
+        flushSync(() => guidedHandle.current?.focusKey());
         return;
       }
-      const input = stack.current?.querySelector<HTMLInputElement>("#yui-chatkey-input");
+      const input = openHand("#yui-chatkey-input");
       input?.scrollIntoView?.({ block: "center" });
       input?.focus({ preventScroll: true });
     },
-    focusChatType(): void {
-      select("detail");
-      stack.current?.querySelector<HTMLElement>(".yui-chat-type")?.focus();
+    focusChatType: () => openHand(".yui-chat-type")?.focus(),
+    commit: () => detailHandle.current?.commit(),
+    close(): void {
+      detailHandle.current?.close();
+      guidedHandle.current?.closed();
     },
-    commit,
-    close: () => detailHandle.current?.close(),
   };
 }

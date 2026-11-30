@@ -11,7 +11,7 @@ import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import type { Logger } from "../../../../logger";
 import { createAgentSettings } from "../../../../settings/backend/agent-settings";
 import { setLocale } from "../../../i18n";
-import type { PushSocketPanelPort } from "../../connection/connection-page";
+import type { PushSocketPanelPort } from "../../connection/push-socket-port";
 import { createDelegationFeed } from "../../delegations/delegation-feed";
 import { countSubscriptions, inMemoryAgentStorage, renderPage } from "../../test-helpers";
 import { createHistoryPage } from "../history-page";
@@ -27,7 +27,11 @@ function build({ open = true, pushMode = true }: { open?: boolean; pushMode?: bo
   const sessionDiagnostics = createSessionDiagnosticsStore();
   const sessionCounts = countSubscriptions(sessionDiagnostics);
 
-  let pushState: PushSocketState = { kind: "ready", chat_id: "chat-1" };
+  let pushState: PushSocketState = {
+    kind: "ready",
+    chat_id: "chat-1",
+    base_url: "http://127.0.0.1:8646",
+  };
   const pushListeners = new Set<(state: PushSocketState) => void>();
   const pushSocket = {
     getState: () => pushState,

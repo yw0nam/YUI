@@ -28,6 +28,7 @@ function fakeKeyStore(apiKey = "") {
 function emptyStores() {
   return {
     endpointsSettings: { get: () => emptyEndpointOverrides },
+    sttServerSettings: { get: () => emptySttServer },
     guardrailsSettings: { get: () => emptyGuardrailOverrides },
     chatKeySettings: fakeKeyStore(),
     sttKeySettings: fakeKeyStore(),
@@ -37,9 +38,6 @@ function emptyStores() {
 
 const emptyEndpointOverrides = {
   chat_base_url: "",
-  stt_base_url: "",
-  stt_model: "",
-  stt_language: "",
   tts_base_url: "",
   tts_model: "",
   chat_model: "",
@@ -47,6 +45,7 @@ const emptyEndpointOverrides = {
   chat_api: "",
   tts_provider: "",
 };
+const emptySttServer = { stt_base_url: "", stt_model: "", stt_language: "" };
 const emptyGuardrailOverrides = {
   tier2_max: 0,
   urgent_max: 0,
@@ -86,6 +85,24 @@ describe("createPetConfig", () => {
     guardrailOverrides = { ...emptyGuardrailOverrides, tier2_max: 42 };
     expect(pet.getEndpoints().chat_base_url).toBe("http://override:9000");
     expect(pet.getGuardrails().rate_limit.tier2_max).toBe(42);
+  });
+
+  it("layers the device-wide STT server over the bundled endpoints at call time", () => {
+    let sttServer = emptySttServer;
+    const pet = createPetConfig({
+      ...emptyStores(),
+      sttServerSettings: { get: () => sttServer },
+      log: { warn: vi.fn() },
+    });
+
+    expect(pet.getEndpoints().stt_base_url).toBeUndefined();
+
+    sttServer = { stt_base_url: "http://stt:5517/v1", stt_model: "m", stt_language: "ja" };
+    expect(pet.getEndpoints()).toMatchObject({
+      stt_base_url: "http://stt:5517/v1",
+      stt_model: "m",
+      stt_language: "ja",
+    });
   });
 
   it("resolves each secret from its own key store", async () => {

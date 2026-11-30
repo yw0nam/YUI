@@ -108,8 +108,8 @@ describe("createQuickControls — tab rail", () => {
     qc.dispose();
   });
 
-  it("opens on Connection with Quick start shown while chat is unconfigured", () => {
-    const qc = buildQc({ openOnQuickStart: true });
+  it("opens on Connection while chat is unconfigured", () => {
+    const qc = buildQc({ openOnConnection: true });
     qc.open();
 
     const conn = tabs(qc)[0]!;
@@ -118,12 +118,6 @@ describe("createQuickControls — tab rail", () => {
     expect(conn.tabIndex).toBe(0);
     expect(qc.selectedTab()).toBe("conn");
     expect(panelFor(qc, conn).hidden).toBe(false);
-    expect(qc.el.querySelector<HTMLElement>('.yui-conn-view[data-view="quick"]')?.hidden).toBe(
-      false,
-    );
-    expect(qc.el.querySelector<HTMLElement>('.yui-conn-view[data-view="detail"]')?.hidden).toBe(
-      true,
-    );
     expect(qc.el.querySelector<HTMLElement>("#yui-panel-persona")?.hidden).toBe(true);
 
     qc.dispose();
@@ -140,38 +134,24 @@ describe("createQuickControls — tab rail", () => {
     qc.dispose();
   });
 
-  it("selecting Connection shows Detailed settings", () => {
-    const qc = buildQc();
-    qc.open();
-
-    qc.el.querySelector<HTMLButtonElement>("#yui-tab-conn")!.click();
-
-    expect(qc.selectedTab()).toBe("conn");
-    expect(qc.el.querySelector<HTMLElement>('.yui-conn-view[data-view="detail"]')?.hidden).toBe(
-      false,
-    );
-    expect(qc.el.querySelector<HTMLElement>('.yui-conn-view[data-view="quick"]')?.hidden).toBe(
-      true,
-    );
-
-    qc.dispose();
-  });
-
   it("Quick start reports a confirmed key", async () => {
     const onFirstConversationConnected = vi.fn();
     const qc = buildQc({
-      openOnQuickStart: true,
+      openOnConnection: true,
       onFirstConversationConnected,
       getFetch: async () => async () =>
         new Response(JSON.stringify({ data: [{ id: "m" }] }), { status: 200 }),
     });
     qc.open();
-    const panel = qc.el.querySelector<HTMLElement>('.yui-conn-view[data-view="quick"]')!;
-    expect(panel).not.toBeNull();
+    const panel = qc.el.querySelector<HTMLElement>("#yui-panel-conn")!;
     const button = (name: string) =>
       [...panel.querySelectorAll("button")].find((b) => b.textContent === name)!;
+    act(() =>
+      [...panel.querySelectorAll<HTMLElement>('.yui-start__choice [role="radio"]')].at(-1)!.click(),
+    );
+    act(() => panel.querySelector<HTMLButtonElement>(".yui-start__free-open")!.click());
 
-    panel.querySelector("input")!.value = "AIza-good";
+    panel.querySelector<HTMLInputElement>("#yui-start-key")!.value = "AIza-good";
     button("연결하기").click();
     await new Promise((r) => setTimeout(r, 0));
     await new Promise((r) => setTimeout(r, 0));
@@ -325,7 +305,7 @@ describe("createQuickControls — tab rail", () => {
     const qc = buildQc({
       transcript: createChatHistoryStore(),
       plugins: { host, manage },
-      openOnQuickStart: true,
+      openOnConnection: true,
     });
     expect(tabs(qc).map((tab) => tab.id)).toEqual(names.map((name) => `yui-tab-${name}`));
 

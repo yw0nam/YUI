@@ -63,7 +63,7 @@ describe("wireSettingsWindow", () => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps the quick start through a locale rebuild after the key connected", async () => {
+  it("keeps opening on Connection through a locale rebuild after the key connected", async () => {
     let chatUrl = "";
     setLocale("en");
     await open(() => chatUrl);
@@ -72,7 +72,7 @@ describe("wireSettingsWindow", () => {
     setLocale("ko");
     await settle();
 
-    expect(createQuickControls.mock.calls.map(([deps]) => deps.openOnQuickStart)).toEqual([
+    expect(createQuickControls.mock.calls.map(([deps]) => deps.openOnConnection)).toEqual([
       true,
       true,
     ]);
@@ -164,10 +164,10 @@ describe("wireSettingsWindow", () => {
     expect(panel.windowFocused).toHaveBeenCalledOnce();
   });
 
-  it("offers no quick start while chat is configured at window open", async () => {
+  it("does not open on Connection while chat is configured at window open", async () => {
     await open(() => "http://localhost:8643/v1");
 
-    expect(createQuickControls.mock.calls[0]![0].openOnQuickStart).toBe(false);
+    expect(createQuickControls.mock.calls[0]![0].openOnConnection).toBe(false);
   });
 
   it("the STT line's check sends the stored STT key", async () => {
@@ -214,7 +214,7 @@ describe("wireSettingsWindow", () => {
     });
 
     const deps = createQuickControls.mock.calls.at(-1)![0];
-    deps.endpointsSettings.set({ stt_base_url: "https://stt.test/v1" });
+    deps.sttServerSettings.set({ stt_base_url: "https://stt.test/v1" });
     deps.sttKeySettings.setApiKey("stt-key-1841");
     await deps.checkSttServer!();
 

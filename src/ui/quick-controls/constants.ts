@@ -6,15 +6,19 @@ import {
   type EndpointOverrides,
 } from "../../settings/backend/endpoints-settings";
 import type { RateLimitOverrides } from "../../settings/backend/guardrails-settings";
+import {
+  STT_SERVER_FIELD_SPECS,
+  type SttServerOverrides,
+} from "../../settings/backend/stt-server-settings";
 import type { ScreenOverrides } from "../../settings/capture/screen-settings";
 import type { SettingsPage } from "../../settings/panels/settings-pages";
 import type { Locale } from "../i18n";
 
 export const DEFAULT_PAGE: SettingsPage = "persona";
 
-/** The page the panel opens on. */
-export const initialPageOf = (openOnQuickStart: boolean): SettingsPage =>
-  openOnQuickStart ? "conn" : DEFAULT_PAGE;
+/** The page the panel opens on: Connection while chat is unconfigured. */
+export const initialPageOf = (openOnConnection: boolean): SettingsPage =>
+  openOnConnection ? "conn" : DEFAULT_PAGE;
 
 // Language picker display order (Japanese / English / Korean). Fixed independently of LOCALES.
 export const LANG_PICKER_ORDER: readonly Locale[] = ["ja", "en", "ko"];
@@ -28,22 +32,23 @@ export const SEG_LABEL_KEYS: Record<ReasoningEffort, string> = {
   medium: "reasoning.medium",
 };
 
-// Endpoints section: text-input fields, derived from io/endpoints-settings's ENDPOINT_FIELD_SPECS
+// Endpoints section: text-input fields, derived from the endpoint and STT server field tables
 // (url/string-kind rows only — enum/posInt-kind fields render as a dropdown or devtools input
 // elsewhere, not as a labeled text row here). If url=true, live validation with isValidEndpointUrl.
 interface EndpointFieldDef {
-  key: keyof EndpointOverrides;
+  key: keyof EndpointOverrides | keyof SttServerOverrides;
   labelKey: string;
   url: boolean;
 }
+const FIELD_SPECS = [...ENDPOINT_FIELD_SPECS, ...STT_SERVER_FIELD_SPECS];
 const isTextFieldSpec = (
-  s: (typeof ENDPOINT_FIELD_SPECS)[number],
-): s is Extract<(typeof ENDPOINT_FIELD_SPECS)[number], { kind: "url" | "string" }> =>
+  s: (typeof FIELD_SPECS)[number],
+): s is Extract<(typeof FIELD_SPECS)[number], { kind: "url" | "string" }> =>
   s.kind === "url" || s.kind === "string";
 
-export const ENDPOINT_FIELDS: readonly EndpointFieldDef[] = ENDPOINT_FIELD_SPECS.filter(
-  isTextFieldSpec,
-).map((s) => ({ key: s.key, labelKey: s.labelKey, url: s.kind === "url" }));
+export const ENDPOINT_FIELDS: readonly EndpointFieldDef[] = FIELD_SPECS.filter(isTextFieldSpec).map(
+  (s) => ({ key: s.key, labelKey: s.labelKey, url: s.kind === "url" }),
+);
 
 // Proactive and Together pages: the editable rolling-window caps (io/guardrails-settings's RateLimitOverrides).
 // Each row renders as a numeric input; an empty field means "no override, use the config default".
@@ -155,7 +160,22 @@ export const VROID_HUB_URL = "https://hub.vroid.com/en/users/36144806";
 // are display-as-is, never localized. "custom" is the no-autofill entry the dropdown falls back to when
 // nothing matches.
 export const CHAT_PRESET_CUSTOM = "custom";
-interface ChatProviderPreset {
+
+/** How the Connection page connects an agent: a pasted gateway token, or a socket it waits for. */
+interface ChatAgentSetup {
+  setup: "token" | "socket";
+  /** The agent's address, where the preset has no `url` of its own. */
+  url?: string;
+  /** The setup skill's path in the repository, at the app's version tag. */
+  skillPath: string;
+  installUrl: string;
+  /** The setup prompt, in English for the agent: `{skill}`, `{tag}` and `{port}` are filled in. */
+  prompt: string;
+  /** The shell command that prints the gateway's token or key. */
+  tokenCommand?: string;
+}
+
+export interface ChatProviderPreset {
   id: string;
   name: string;
   /** Autofilled chat_base_url. Absent where the address is the user's own deployment. */
@@ -164,6 +184,8 @@ interface ChatProviderPreset {
   model?: string;
   /** Protocol the provider speaks. Absent where the provider speaks the current one. */
   chatApi?: ChatApi;
+  /** Present for an agent the Connection page connects. */
+  agent?: ChatAgentSetup;
 }
 /** The chat provider preset Quick start connects. */
 export const GEMINI_PRESET = {
@@ -178,8 +200,60 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
   { id: "lmstudio", name: "LM Studio", url: "http://localhost:1234/v1" },
   { id: "groq", name: "Groq", url: "https://api.groq.com/openai/v1" },
   GEMINI_PRESET,
-  { id: "hermes", name: "Hermes Agent", chatApi: "push" },
+  {
+    id: "openclaw",
+    name: "OpenClaw",
+    url: "http://127.0.0.1:18789/v1",
+    model: "openclaw/main",
+    chatApi: "responses",
+    agent: {
+      setup: "token",
+      skillPath: "integrations/openclaw/skills/yui-openclaw-setup/SKILL.md",
+      installUrl: "https://docs.openclaw.ai/install",
+      tokenCommand: "openclaw gateway auth-token --show",
+      prompt:
+        "Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI.",
+    },
+  },
+  {
+    id: "hermes",
+    name: "Hermes Agent",
+    chatApi: "push",
+    agent: {
+      setup: "socket",
+      url: "http://127.0.0.1:8646",
+      skillPath: "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md",
+      installUrl: "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
+      tokenCommand: "hermes config get --raw platforms.yui.extra.key",
+      prompt:
+        "Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI. Use port {port}.",
+    },
+  },
 ];
+
+export type AgentPreset = ChatProviderPreset & { agent: ChatAgentSetup };
+
+/** The presets the Connection page offers as agents, in table order. */
+export const AGENT_PRESETS = CHAT_PROVIDER_PRESETS.filter(
+  (p): p is AgentPreset => p.agent !== undefined,
+);
+
+/** An agent preset's address. */
+export const agentUrl = (preset: AgentPreset): string => preset.agent.url ?? preset.url ?? "";
+
+/**
+ * The preset a chat protocol and address are: both must match where the preset names both, the
+ * protocol alone where it names only that, and the address off push where it names only that.
+ */
+export function chatPresetOf(api: string, url: string): ChatProviderPreset | undefined {
+  return CHAT_PROVIDER_PRESETS.find((p) =>
+    p.chatApi !== undefined && p.url !== undefined
+      ? p.chatApi === api && p.url === url
+      : p.chatApi !== undefined
+        ? p.chatApi === api
+        : p.url === url && api !== "push",
+  );
+}
 
 // TTS provider presets (Connection tab, TTS section) — selecting one sets tts_provider and autofills
 // tts_base_url and tts_model. Brand names are display-as-is, never localized. Only providers with a
@@ -190,7 +264,7 @@ interface TtsProviderPreset {
   url: string;
   model: string;
 }
-/** The TTS provider preset Quick start's voice step turns on. */
+/** The TTS provider preset the Voice page's voice step turns on. */
 export const FISH_PRESET = {
   id: "fish",
   name: "Fish Audio",

@@ -23,9 +23,6 @@ import {
 
 const EMPTY: EndpointOverrides = {
   chat_base_url: "",
-  stt_base_url: "",
-  stt_model: "",
-  stt_language: "",
   tts_base_url: "",
   tts_model: "",
   chat_model: "",
@@ -75,12 +72,31 @@ describe("createEndpointsSettings — load coercion", () => {
   it("coerces non-string fields to ''", () => {
     const storage: EndpointsStorage = {
       load: () =>
-        ({ ...EMPTY, chat_base_url: 123, stt_base_url: null }) as unknown as EndpointOverrides,
+        ({ ...EMPTY, chat_base_url: 123, tts_base_url: null }) as unknown as EndpointOverrides,
       save: vi.fn(),
     };
     const store = createEndpointsSettings({ storage });
     expect(store.get().chat_base_url).toBe("");
-    expect(store.get().stt_base_url).toBe("");
+    expect(store.get().tts_base_url).toBe("");
+  });
+
+  it("ignores the STT keys of a stored blob: the effective STT server stays the bundled one", () => {
+    const storage = {
+      load: () => ({
+        ...EMPTY,
+        stt_base_url: "http://stale.example/v1",
+        stt_model: "stale-model",
+        stt_language: "ko",
+      }),
+      save: vi.fn(),
+    } as unknown as EndpointsStorage;
+    const base = { ...baseConfig(), stt_model: "bundled-model", stt_language: "ja" };
+    const out = mergeEndpoints(base, createEndpointsSettings({ storage }).get());
+    expect([out.stt_base_url, out.stt_model, out.stt_language]).toEqual([
+      "http://localhost:5517",
+      "bundled-model",
+      "ja",
+    ]);
   });
 
   it("caps each field length to ENDPOINT_VALUE_MAX_LEN", () => {
@@ -301,12 +317,10 @@ describe("mergeEndpoints", () => {
     const out = mergeEndpoints(baseConfig(), {
       ...EMPTY,
       chat_base_url: "http://c",
-      stt_base_url: "http://s",
       tts_base_url: "http://t",
       chat_model: "model-x",
     });
     expect(out.chat_base_url).toBe("http://c");
-    expect(out.stt_base_url).toBe("http://s");
     expect(out.tts_base_url).toBe("http://t");
     expect(out.chat_model).toBe("model-x");
   });
@@ -323,8 +337,8 @@ describe("mergeEndpoints", () => {
 
   it("ignores an invalid URL override (keeps base default)", () => {
     const base = baseConfig();
-    const out = mergeEndpoints(base, { ...EMPTY, stt_base_url: "localhost:5517" });
-    expect(out.stt_base_url).toBe(base.stt_base_url);
+    const out = mergeEndpoints(base, { ...EMPTY, tts_base_url: "localhost:8092" });
+    expect(out.tts_base_url).toBe(base.tts_base_url);
   });
 
   it("ignores an empty override (keeps base default)", () => {
@@ -502,14 +516,14 @@ describe("ENDPOINT_FIELD_SPECS", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it("assigns kind 'url' to the three base-url fields", () => {
+  it("assigns kind 'url' to the chat and TTS base-url fields", () => {
     const urlKeys = ENDPOINT_FIELD_SPECS.filter((s) => s.kind === "url").map((s) => s.key);
-    expect(urlKeys.sort()).toEqual(["chat_base_url", "stt_base_url", "tts_base_url"].sort());
+    expect(urlKeys.sort()).toEqual(["chat_base_url", "tts_base_url"].sort());
   });
 
-  it("assigns kind 'string' to stt_model, stt_language, tts_model and chat_model", () => {
+  it("assigns kind 'string' to tts_model and chat_model", () => {
     const stringKeys = ENDPOINT_FIELD_SPECS.filter((s) => s.kind === "string").map((s) => s.key);
-    expect(stringKeys).toEqual(["stt_model", "stt_language", "tts_model", "chat_model"]);
+    expect(stringKeys).toEqual(["tts_model", "chat_model"]);
   });
 
   it("assigns kind 'posInt' to chat_model_context_window only", () => {
@@ -542,10 +556,6 @@ describe("ENDPOINT_FIELD_SPECS — resetGroup (endpoint-form.ts per-service rese
 
   it("chat reset group is chat_base_url + chat_model + chat_api", () => {
     expect(bySvc("chat")).toEqual(["chat_api", "chat_base_url", "chat_model"].sort());
-  });
-
-  it("stt reset group is stt_base_url + stt_model + stt_language", () => {
-    expect(bySvc("stt")).toEqual(["stt_base_url", "stt_model", "stt_language"].sort());
   });
 
   it("tts reset group is tts_base_url + tts_model + tts_provider", () => {
@@ -602,9 +612,6 @@ describe("endpointDefaultsFromConfig", () => {
   it("projects a bundled EndpointsConfig onto the override shape ('' for unset optionals)", () => {
     expect(endpointDefaultsFromConfig(baseConfig())).toEqual({
       chat_base_url: "http://localhost:8643/v1",
-      stt_base_url: "http://localhost:5517",
-      stt_model: "",
-      stt_language: "",
       tts_base_url: "http://localhost:8092",
       tts_model: "irodori-tts",
       chat_model: "natsume",

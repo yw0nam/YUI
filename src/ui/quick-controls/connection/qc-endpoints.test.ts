@@ -17,6 +17,7 @@ import {
   createTtsKeySettings,
 } from "../../../settings/backend/api-key-settings";
 import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
+import { createSttServerSettings } from "../../../settings/backend/stt-server-settings";
 import { createProactiveSettings } from "../../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../../settings/cues/schedule-settings";
 import { setLocale } from "../../i18n";
@@ -41,6 +42,7 @@ describe("createQuickControls — endpoints + API keys", () => {
   let lipsync: ReturnType<typeof createLipsyncSettings>;
   let agentSettings: ReturnType<typeof createAgentSettings>;
   let endpointsSettings: ReturnType<typeof createEndpointsSettings>;
+  let sttServerSettings: ReturnType<typeof createSttServerSettings>;
   let proactiveSettings: ReturnType<typeof createProactiveSettings>;
   let scheduleSettings: ReturnType<typeof createScheduleSettings>;
   let vrmSelection: ReturnType<typeof createVrmSelection>;
@@ -63,6 +65,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     lipsync = createLipsyncSettings();
     agentSettings = createAgentSettings({ storage: inMemoryAgentStorage() });
     endpointsSettings = createEndpointsSettings();
+    sttServerSettings = createSttServerSettings();
     proactiveSettings = createProactiveSettings();
     scheduleSettings = createScheduleSettings();
     vrmSelection = makeVrmSelection();
@@ -104,6 +107,7 @@ describe("createQuickControls — endpoints + API keys", () => {
       onGainPreviewEnd,
       agentSettings,
       endpointsSettings,
+      sttServerSettings,
       proactiveSettings,
       scheduleSettings,
       vrmSelection,
@@ -122,11 +126,13 @@ describe("createQuickControls — endpoints + API keys", () => {
 
   // ── Endpoint section ─────────────────────────────────────────────────────
 
-  it("renders three per-service sections (chat/stt/tts), each with a yui-select", () => {
+  it("renders the per-service sections on their pages (chat on Connection, STT on Listening, TTS on Voice), each with a yui-select", () => {
     const qc = buildQc();
     qc.open();
 
-    const sections = Array.from(qc.el.querySelectorAll<HTMLElement>("#yui-panel-conn .yui-svc"));
+    const sections = ["conn", "listening", "voice"].flatMap((page) =>
+      Array.from(qc.el.querySelectorAll<HTMLElement>(`#yui-panel-${page} .yui-svc`)),
+    );
     expect(sections.map((s) => s.dataset.svc)).toEqual(["chat", "stt", "tts"]);
     // each leads with a type dropdown.
     for (const s of sections) {
@@ -153,11 +159,17 @@ describe("createQuickControls — endpoints + API keys", () => {
   it("populates endpoint placeholders from getEndpointDefaults()", () => {
     const defaults = {
       chat_base_url: "http://localhost:8643/v1",
-      stt_base_url: "http://localhost:5517/v1",
       tts_base_url: "http://localhost:8092",
       chat_model: "natsume",
     };
-    const qc = buildQc({ getEndpointDefaults: () => defaults as never });
+    const qc = buildQc({
+      getEndpointDefaults: () => defaults as never,
+      getSttServerDefaults: () => ({
+        stt_base_url: "http://localhost:5517/v1",
+        stt_model: "",
+        stt_language: "",
+      }),
+    });
 
     const ph = (key: string): string =>
       qc.el.querySelector<HTMLInputElement>(`.yui-input-row[data-ep-field="${key}"] .yui-ep-input`)!
@@ -203,7 +215,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(false);
     expect(document.activeElement).toBe(input);
 
-    act(() => endpointsSettings.set({ stt_base_url: "localhost:5517" }));
+    act(() => sttServerSettings.set({ stt_base_url: "localhost:5517" }));
 
     expect(input.value).toBe("localhost:5517");
     expect(input.getAttribute("aria-invalid")).toBe("true");
@@ -241,8 +253,8 @@ describe("createQuickControls — endpoints + API keys", () => {
       chat_base_url: "https://c/v1",
       chat_model: "m",
       chat_api: "chat_completions",
-      stt_base_url: "https://s",
     });
+    sttServerSettings.set({ stt_base_url: "https://s" });
 
     fireEvent.click(
       qc.el.querySelector<HTMLButtonElement>('.yui-svc-reset[data-svc-reset="chat"]')!,
@@ -252,7 +264,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(endpointsSettings.get().chat_api).toBe("");
     expect(chatKeySettings.get().apiKey).toBe("");
     // STT field is untouched by the chat reset.
-    expect(endpointsSettings.get().stt_base_url).toBe("https://s");
+    expect(sttServerSettings.get().stt_base_url).toBe("https://s");
 
     act(() => qc.dispose());
   });
@@ -282,12 +294,12 @@ describe("createQuickControls — endpoints + API keys", () => {
     const qc = buildQc({ sttKeySettings });
     qc.open();
 
-    endpointsSettings.set({ stt_base_url: "https://stt.example.com/v1" });
+    sttServerSettings.set({ stt_base_url: "https://stt.example.com/v1" });
 
     fireEvent.click(
       qc.el.querySelector<HTMLButtonElement>('.yui-svc-reset[data-svc-reset="stt"]')!,
     );
-    expect(endpointsSettings.get().stt_base_url).toBe("");
+    expect(sttServerSettings.get().stt_base_url).toBe("");
     expect(sttKeySettings.get().apiKey).toBe("sk-stt-1");
 
     act(() => qc.dispose());
@@ -624,7 +636,7 @@ describe("createQuickControls — endpoints + API keys", () => {
 
     const input = keyInput(qc, "ttskey");
     expect(input.type).toBe("password");
-    expect(qc.el.querySelector('#yui-panel-conn .yui-svc[data-svc="tts"]')!.contains(input)).toBe(
+    expect(qc.el.querySelector('#yui-panel-voice .yui-svc[data-svc="tts"]')!.contains(input)).toBe(
       true,
     );
 
@@ -677,7 +689,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     const qc = buildQc();
     qc.open();
 
-    const tts = qc.el.querySelector<HTMLElement>('#yui-panel-conn .yui-svc[data-svc="tts"]')!;
+    const tts = qc.el.querySelector<HTMLElement>('#yui-panel-voice .yui-svc[data-svc="tts"]')!;
     expect(tts.querySelector('.yui-input-row[data-ep-field="tts_base_url"]')).not.toBeNull();
     expect(tts.querySelector('[data-key-prefix="ttskey"]')).not.toBeNull();
     expect(qc.el.querySelector("#yui-panel-voice .yui-spk-scroll")).not.toBeNull();
@@ -805,6 +817,7 @@ describe("createQuickControls — endpoints + API keys", () => {
       "LM Studio",
       "Groq",
       "Google Gemini",
+      "OpenClaw",
       "Hermes Agent",
       "직접 입력",
     ]);
@@ -831,6 +844,36 @@ describe("createQuickControls — endpoints + API keys", () => {
       act(() => qc.dispose());
       qc.el.remove();
     }
+  });
+
+  it("selecting OpenClaw fills its address and model and switches the chat type to Responses", async () => {
+    endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "chat_completions" });
+    const qc = buildQc();
+    qc.open();
+
+    await expect(pickOption(chatPresetSelect(qc), "OpenClaw")).resolves.toBeUndefined();
+
+    expect(endpointsSettings.get()).toMatchObject({
+      chat_base_url: "http://127.0.0.1:18789/v1",
+      chat_model: "openclaw/main",
+      chat_api: "responses",
+    });
+    expect(chatPresetSelect(qc).textContent).toBe("OpenClaw");
+
+    act(() => qc.dispose());
+  });
+
+  it.each([
+    ["responses", "OpenClaw"],
+    ["chat_completions", "직접 입력"],
+  ])("the OpenClaw address on %s reads %s", (api, shown) => {
+    endpointsSettings.set({ chat_base_url: "http://127.0.0.1:18789/v1", chat_api: api });
+    const qc = buildQc();
+    qc.open();
+
+    expect(chatPresetSelect(qc).textContent).toBe(shown);
+
+    act(() => qc.dispose());
   });
 
   it("selecting the Google Gemini preset shows the model in the Chat model field", async () => {
@@ -914,41 +957,72 @@ describe("createQuickControls — endpoints + API keys", () => {
     act(() => qc.dispose());
   });
 
-  it("commits a pending endpoint edit when the window closes without a change event", () => {
-    const qc = buildQc({ onCloseWindow: vi.fn() });
+  it.each([
+    ["the STT address", "#yui-ep-stt_base_url", "http://localhost:5517"],
+    ["the TTS address", "#yui-ep-tts_base_url", "http://127.0.0.1:8088"],
+    ["the TTS key", "#yui-ttskey-input", "tts-key-5521"],
+  ])("commits a pending edit of %s when the window closes without a change event", (_, field, value) => {
+    const ttsKeySettings = createTtsKeySettings({ storage: inMemoryApiKeyStorage() });
+    const qc = buildQc({ onCloseWindow: vi.fn(), ttsKeySettings });
     qc.open();
+    const stored = () =>
+      field === "#yui-ttskey-input"
+        ? ttsKeySettings.get().apiKey
+        : field === "#yui-ep-stt_base_url"
+          ? sttServerSettings.get().stt_base_url
+          : endpointsSettings.get().tts_base_url;
 
-    const input = qc.el.querySelector<HTMLInputElement>("#yui-ep-stt_base_url")!;
-    fireEvent.input(input, { target: { value: "http://localhost:5517" } });
-    expect(endpointsSettings.get().stt_base_url).toBe("");
+    fireEvent.input(qc.el.querySelector<HTMLInputElement>(field)!, { target: { value } });
+    expect(stored()).toBe("");
 
     act(() => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
-    expect(endpointsSettings.get().stt_base_url).toBe("http://localhost:5517");
+    expect(stored()).toBe(value);
 
     act(() => qc.dispose());
   });
 
-  it("reads the model list when the Connection tab is selected in the rail", async () => {
+  it.each([
+    [
+      "before the panel mounted: Set it by hand opens with the page, and entering reads",
+      true,
+      1,
+      1,
+    ],
+    [
+      "after the panel mounted: entering reads nothing, and opening Set it by hand reads",
+      false,
+      0,
+      1,
+    ],
+  ])("reads the model list for a server set by hand %s", async (_, before, onEntry, onOpen) => {
     const tick = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
     const calls: string[] = [];
     const fetchImpl: typeof globalThis.fetch = (url) => {
       calls.push(String(url));
       return Promise.resolve(new Response(JSON.stringify({ data: [] }), { status: 200 }));
     };
+    const setServer = () => endpointsSettings.set({ chat_base_url: "http://localhost:8080/v1" });
+    if (before) setServer();
     const qc = buildQc({
       getFetch: async () => fetchImpl,
       getChatApiKey: async () => "key-1",
     });
-    endpointsSettings.set({ chat_base_url: "http://localhost:8080/v1" });
     qc.open();
+    if (!before) act(setServer);
 
     fireEvent.click(qc.el.querySelector<HTMLButtonElement>("#yui-tab-conn")!);
     await tick();
     await tick();
+    expect(calls).toHaveLength(onEntry);
 
-    expect(calls).toEqual(["http://localhost:8080/v1/models"]);
+    act(() => {
+      qc.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!.open = true;
+    });
+    await tick();
+    await tick();
+    expect(calls).toEqual(Array(onOpen).fill("http://localhost:8080/v1/models"));
 
     act(() => qc.dispose());
   });

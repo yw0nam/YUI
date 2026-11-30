@@ -5,16 +5,18 @@ Connect any OpenAI-compatible model, or an agent that keeps its own memory.
 ![Settings window, Connection page, Chat section with a provider and a model filled in](/shots/settings-connection.png)
 
 1. Right-click the character and choose **Settings**.
-2. Open **Connection**. With no chat connected, it opens Quick start, which takes a Google Gemini key for the free tier.
-3. Pick a **Provider** (OpenAI, Ollama, LM Studio, Groq, Google Gemini, Hermes Agent, or Custom).
+2. Open **Connection**. With no chat connected, it asks which agent you run: **OpenClaw**, **Hermes Agent**, or **No agent yet**. Only the option you pick opens.
+3. For OpenClaw or Hermes Agent, choose **Copy prompt** and give it to that agent. The agent sets up its side. OpenClaw then needs the gateway token, which you print and paste into YUI. Hermes Agent needs its gateway key the same way, after you restart its gateway.
+4. For **No agent yet**, the page first recommends installing an agent, with each one's install guide. **Or start now with a free key** opens the Google Gemini key steps.
+5. To set a server by hand, choose **Set it by hand**. Pick a **Provider** (OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent, or Custom).
 
-   A preset fills **Chat server URL**. Google Gemini also fills **Chat model**. Enter the **Chat model** yourself when the preset fills no model.
+   A preset fills **Chat server URL**. Google Gemini also fills **Chat model**, and OpenClaw fills `openclaw/main` and sets **Type** to Responses. Enter the **Chat model** yourself when the preset fills no model.
 
    Hermes Agent switches **Type** to Push and fills no URL. Ollama and LM Studio must be running.
 
-4. Enter a **Chat API key** if the provider needs one, close the window, and press `/` to type a message.
+6. Enter a **Chat API key** if the provider needs one, close the window, and press `/` to type a message.
 
-The line under each section says whether that server answers. **Reconnect** checks again.
+The line under a connection says whether that server answers. **Reconnect** checks again.
 
 ## Which protocol
 
@@ -28,7 +30,7 @@ The line under each section says whether that server answers. **Reconnect** chec
 
 ## Tips
 
-- The same OpenAI key goes into **Chat API key** and **TTS API key**, so one key gives chat and voice.
+- The same OpenAI key goes into **Chat API key** and into the **TTS API key** on the Voice page, so one key gives chat and voice.
 - Chat Completions needs a model that calls tools, because YUI always declares its expression tool (for example qwen3 on Ollama).
 - A Responses server that keeps no responses answers 404 on every later turn, and the bubble shows a reset notice. Pick Chat Completions for it.
 - Google Gemini has a free tier with a daily limit, and the key comes from [Google AI Studio](https://aistudio.google.com/apikey). On the free tier, Google may use what you send to improve its products, and people may review it.

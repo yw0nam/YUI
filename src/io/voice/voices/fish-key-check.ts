@@ -1,15 +1,14 @@
-/** Whether Fish Audio accepts a TTS key — Quick start's voice step asks before it writes anything. */
+/** Whether Fish Audio accepts a TTS key — the Voice page's voice step asks before it writes anything. */
 
+import type { ServerCheck } from "../../chat/models/server-check";
 import { createDeadlineSignal, untilAborted } from "../deadline";
-import { VOICES_REQUEST_TIMEOUT_MS } from "./tts-voices";
-
-export type FishKeyCheck = "ok" | "refused" | "failed";
+import { httpFailure, thrownFailure, VOICES_REQUEST_TIMEOUT_MS } from "./tts-voices";
 
 export async function checkFishKey(opts: {
   baseUrl: string;
   key: string;
   fetch?: typeof fetch;
-}): Promise<FishKeyCheck> {
+}): Promise<ServerCheck> {
   const fetchImpl = opts.fetch ?? globalThis.fetch;
   const deadline = createDeadlineSignal(VOICES_REQUEST_TIMEOUT_MS, "Fish key check timed out");
   try {
@@ -21,10 +20,9 @@ export async function checkFishKey(opts: {
       deadline.signal,
     );
     // Measured: a bad key answers 401, a good one 200.
-    if (res.ok) return "ok";
-    return res.status === 401 || res.status === 403 ? "refused" : "failed";
+    return res.ok ? { kind: "ok" } : httpFailure(res.status);
   } catch {
-    return "failed";
+    return thrownFailure(deadline.signal, false);
   } finally {
     deadline.clear();
   }

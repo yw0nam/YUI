@@ -1,22 +1,9 @@
-/* The key's label takes a line; the field and Connect share the next, and the state lines span the row. */
-.yui-start__paste .yui-row__main,
-.yui-start__checking,
-.yui-start__key-ok,
-.yui-start__err {
+/* The key's ok line spans the row. */
+.yui-start__key-ok {
   flex-basis: 100%;
-}
-
-.yui-start__paste > .yui-input-wrap {
-  flex: 1 1 12rem;
-}
-
-/* The key field carries its own hairline: the group row's edge stops at the field. */
-.yui-start__paste .yui-chatkey__wrap {
-  box-shadow: inset 0 0 0 1px var(--yui-edge);
-}
-
-.yui-start__setup[hidden] {
-  display: none;
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
 }
 
 .yui-start__own {
@@ -28,81 +15,13 @@
   color: var(--yui-text);
 }
 
-.yui-start__own[hidden] {
+/* As a row of its own, the note spans it. */
+.yui-row > .yui-start__own {
+  flex: 1;
+}
+
+.yui-start__key-ok[hidden] {
   display: none;
-}
-
-.yui-start__key-link {
-  flex: none;
-  font-size: var(--yui-fs-sub);
-}
-
-.yui-start__connect:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.yui-start__key-ok {
-  margin: 0;
-  font-size: var(--yui-fs-sub);
-  color: var(--yui-text-mute);
-}
-
-.yui-start__checking {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  font-size: var(--yui-fs-sub);
-  color: var(--yui-text-mute);
-}
-
-.yui-start__dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--yui-text-mute);
-  animation: yui-start-pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes yui-start-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-.yui-start__err {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.4rem;
-  padding: 0.4rem 0.55rem;
-  border-radius: var(--yui-radius-control);
-  background: var(--yui-danger-faint);
-  font-size: var(--yui-fs-sub);
-  line-height: 1.4;
-  color: var(--yui-text);
-}
-
-.yui-start__err svg {
-  flex: none;
-  width: 0.85rem;
-  height: 0.85rem;
-  margin-top: 0.08rem;
-  color: var(--yui-danger);
-}
-
-.yui-start__checking[hidden],
-.yui-start__key-ok[hidden],
-.yui-start__err[hidden],
-.yui-start__connected[hidden] {
-  display: none;
-}
-
-.yui-start__connected {
-  display: flex;
-  flex-direction: column;
-  gap: 1.75rem;
 }
 
 /* The done line, or the rejected line in its place, over the key rows. */
@@ -110,15 +29,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-}
-
-.yui-start__keyrow .yui-row__main {
-  min-width: 0;
-}
-
-/* A hidden Key row leaves the next row first in its group, with no hairline above it. */
-.yui-start__keyrow[hidden] + .yui-row {
-  border-top: none;
 }
 
 .yui-start__rejected {
@@ -142,13 +52,6 @@
   color: var(--yui-danger);
 }
 
-.yui-start__key-stack[hidden],
-.yui-start__done[hidden],
-.yui-start__rejected[hidden],
-.yui-start__replace[hidden] {
-  display: none;
-}
-
 .yui-start__done {
   display: flex;
   align-items: center;
@@ -168,66 +71,45 @@
   color: var(--yui-ok);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .yui-start__dot {
-    animation: none;
+/* The install guides stack at the recommendation row's end. */
+.yui-start__guides {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.375rem;
+}
+
+/* Rows that appear after a pick or open rise 6 px as they fade; result and error lines fade. */
+.yui-start__rise {
+  animation: yui-start-rise var(--yui-dur) var(--yui-ease) both;
+}
+
+.yui-start__fade {
+  animation: yui-start-fade var(--yui-dur-fast) var(--yui-ease) both;
+}
+
+@keyframes yui-start-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* The voice step mirrors the key section: label line, field + pill, state lines spanning the row. */
-.yui-start__voice-paste .yui-row__main,
-.yui-start__voice-checking,
-.yui-start__voice-err {
-  flex-basis: 100%;
+@keyframes yui-start-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-.yui-start__voice-paste > .yui-input-wrap {
-  flex: 1 1 12rem;
-}
-
-.yui-start__voice-paste .yui-chatkey__wrap {
-  box-shadow: inset 0 0 0 1px var(--yui-edge);
-}
-
-.yui-start__voice-turn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.yui-start__voice-checking {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  font-size: var(--yui-fs-sub);
-  color: var(--yui-text-mute);
-}
-
-.yui-start__voice-later {
-  margin-top: 0.75rem;
-}
-
-/* Result lines share the done line's look: one calm sentence on the group background. */
-.yui-start__voice-is-on,
-.yui-start__voice-skipped,
-.yui-start__voice-configured {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0.625rem 0.875rem;
-  border-radius: var(--yui-radius-group);
-  background: var(--yui-group-bg);
-  font-size: var(--yui-fs-body);
-  font-weight: 500;
-}
-
-.yui-start__voice[hidden],
-.yui-start__voice-form[hidden],
-.yui-start__voice-checking[hidden],
-.yui-start__voice-err[hidden],
-.yui-start__voice-is-on[hidden],
-.yui-start__voice-skipped[hidden],
-.yui-start__voice-configured[hidden] {
-  display: none;
+@media (prefers-reduced-motion: reduce) {
+  .yui-start__rise {
+    animation-name: yui-start-fade;
+  }
 }

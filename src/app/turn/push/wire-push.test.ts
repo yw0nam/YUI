@@ -834,7 +834,7 @@ describe("wirePushTransport — speech frames", () => {
   it("keeps the open utterance on a ready socket state", () => {
     wire();
     socket.pushSpeech(SPEECH);
-    socket.pushState({ kind: "ready", chat_id: "yui-1" });
+    socket.pushState({ kind: "ready", chat_id: "yui-1", base_url: "http://127.0.0.1:8646" });
 
     expect(turnOutput.end).not.toHaveBeenCalled();
   });

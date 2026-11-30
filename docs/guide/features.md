@@ -49,12 +49,12 @@ The backend can pick all 10 emotions and 8 of the motions. Each emotion has a fa
 | Chat protocols | Chat Completions, Responses, or Push, set on Connection ([push transport](../reference/push-transport.md)) |
 | Expression cues | `generate_express` for emotion, motion, voice tag, and caption ([contract](../reference/client-context.md)) |
 | Browser tool | Web pages in ego lite, in a task space per character, from the official `browser` plugin |
-| Provider presets | OpenAI, Ollama, LM Studio, Groq, Google Gemini, Hermes Agent, and a custom endpoint |
+| Provider presets | OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent, and a custom endpoint |
 | Per-turn context | The time, the frontmost app, a screenshot, posture, and the last outcome ([format](../reference/client-context.md)) |
 | Silence | An empty reply or a bare `[SILENT]` token, taken as a silent turn |
 | Delegated tasks | On push, a chip for background work, with saved history |
 | Backend commands | Slash commands a push backend offers, run from the text input |
-| Quick start | The Connection page's free Google Gemini path; the key is saved only after a model-list check |
+| Agent setup | The Connection page connects OpenClaw or Hermes Agent through a copied setup prompt; under No agent yet, the free Google Gemini key is saved only after a model-list check |
 | Reasoning effort | How deeply the model thinks, set on Connection; a push backend decides it itself |
 
 ## Proactive and context
@@ -72,7 +72,7 @@ The backend can pick all 10 emotions and 8 of the motions. Each emotion has a fa
 | Witness log | App switches and idle periods, kept for 14 days ([format](../reference/witness-log.md)) |
 | Workflows | Saved endpoints fired from a button on Proactive; the first run is a connection test |
 
-Quick start greets once when it connects and turns the greetings and check-ins off.
+Connecting the free Google Gemini key turns Scheduled greetings and Quiet for a while off the first time it connects. Connecting an agent turns nothing off.
 
 ## Extensibility
 

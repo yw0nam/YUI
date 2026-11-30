@@ -105,7 +105,9 @@ No other macro is replaced. The string is the same bytes on every turn while the
 A preset that has no card of its own sends the default card of the UI language from `configs/persona.json`. Push sends no card, and a push backend carries its own persona.
 :::
 
-After a session reset, and once when Quick start connects on an empty session, the client performs one of the card's greetings through the speech path. It records that greeting as an assistant entry, so the next request carries it as history.
+After a session reset, and once when the Connection page connects a chat server on an empty session (an agent, or the free key; a replaced key is no connect), the client performs one of the card's greetings through the speech path. It records that greeting as an assistant entry, so the next request carries it as history.
+
+A preset on push, or with Send card off, has no card and performs no greeting.
 
 ## Wording
 

@@ -11,7 +11,27 @@
 }
 
 .yui-session__deleg-lost {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
   margin: 0 0 0.25rem;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.35;
+  color: var(--yui-text-mute);
+}
+
+/* display: flex beats the UA's [hidden] rule, so hide it explicitly. */
+.yui-session__deleg-lost[hidden] {
+  display: none;
+}
+
+.yui-session__deleg-lost-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--yui-danger);
+  box-shadow: 0 0 0 3px var(--yui-danger-faint);
 }
 
 .yui-session__deleg-rows .yui-deleg__item {

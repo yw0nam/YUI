@@ -24,7 +24,7 @@ Install YUI from a release build, with a coding agent, or from source.
 
 ## First launch
 
-With no chat connected, she says so, and **Connect** opens Quick start. Quick start gets you from a free Google Gemini key to the first greeting.
+With no chat connected, she says so, and **Connect** opens the Connection page. There you connect the agent you already run, or start now with a free Google Gemini key.
 
 ## Load your own VRM model
 

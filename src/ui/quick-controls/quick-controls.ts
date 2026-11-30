@@ -55,6 +55,10 @@ import type {
   GuardrailsSettingsStore,
   RateLimitDefaults,
 } from "../../settings/backend/guardrails-settings";
+import type {
+  createSttServerSettings,
+  SttServerOverrides,
+} from "../../settings/backend/stt-server-settings";
 import type { createWorkflowSettings } from "../../settings/backend/workflow-settings";
 import type {
   ScreenKnobSettingsStore,
@@ -85,7 +89,8 @@ import type { TabsHandle } from "../controls/tabs";
 import type { TooltipHostHandle } from "../controls/tooltip";
 import { t } from "../i18n";
 import { createBodyPage } from "./body/body-page";
-import { createConnectionPage, type PushSocketPanelPort } from "./connection/connection-page";
+import { createConnectionPage } from "./connection/connection-page";
+import type { PushSocketPanelPort } from "./connection/push-socket-port";
 import { initialPageOf } from "./constants";
 import { createDelegationFeed } from "./delegations/delegation-feed";
 import { createGeneralPage } from "./general/general-page";
@@ -101,7 +106,6 @@ import { createEditedPreset } from "./preset/edited-preset";
 import type { PresetHeaderHandle } from "./preset/preset-header";
 import { createProactivePage } from "./proactive/proactive-page";
 import { bindSettingsSearch } from "./search/settings-search";
-import { bindHelpSection } from "./sections/help/help-section";
 import { bindTransportLinks } from "./sections/push-reason/push-reason";
 import { SettingsPanel } from "./settings-panel";
 import { createSwitchRows } from "./switch-row";
@@ -120,6 +124,7 @@ type TextSizeSettingsStore = ReturnType<typeof createTextSizeSettings>;
 type UserNameSettingsStore = ReturnType<typeof createUserNameSettings>;
 type AgentSettingsStore = ReturnType<typeof createAgentSettings>;
 type EndpointsSettingsStore = ReturnType<typeof createEndpointsSettings>;
+type SttServerSettingsStore = ReturnType<typeof createSttServerSettings>;
 type FillerSettingsStore = ReturnType<typeof createFillerSettings>;
 type ReadingsSettingsStore = ReturnType<typeof createReadingsSettings>;
 type VrmSelectionStore = ReturnType<typeof createVrmSelection>;
@@ -199,6 +204,8 @@ interface QuickControlsOptions {
   textSizeSettings: TextSizeSettingsStore;
   /** User-edited endpoint overrides store. Empty value = fallback. */
   endpointsSettings: EndpointsSettingsStore;
+  /** The STT server (address, model, language), one setting for every character. */
+  sttServerSettings: SttServerSettingsStore;
   /** chat API key overrides store. Empty value = use build-time key. Value is secret — no logging. */
   chatKeySettings: ChatKeySettingsStore;
   /** STT API key overrides store. Same pattern as chat key. Value is secret — no logging. */
@@ -207,19 +214,21 @@ interface QuickControlsOptions {
   ttsKeySettings: ApiKeySettingsStore;
   /** Default bundled-config endpoints to show as placeholder (undefined if not loaded). */
   getEndpointDefaults?: () => EndpointOverrides | undefined;
+  /** The bundled STT server shown as placeholders (undefined if not loaded). */
+  getSttServerDefaults?: () => SttServerOverrides | undefined;
   /** Default bundled-config value for Chat API dropdown when no override (undefined if not loaded). */
   getDefaultChatApi?: () => string | undefined;
-  /** The Fish voice per app language, for Quick start's voice step (undefined if not loaded). */
+  /** The Fish voice per app language, for the Voice server's voice step (undefined if not loaded). */
   getDefaultVoices?: () => NonNullable<EndpointsConfig["tts_default_voices"]> | undefined;
   /** Resolves the chat key the chat turn would send, per request (SecretProvider path). */
   getChatApiKey?: () => Promise<string | undefined>;
   /** Environment fetch for the model list read (selectFetch()), undefined → globalThis.fetch. */
   getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
-  /** Asks the STT server whether it answers, for the Connection page's STT line; undefined hides the line. */
+  /** Asks the STT server whether it answers, for the Listening page's STT line; undefined hides the line. */
   checkSttServer?: () => Promise<ServerCheck | null>;
-  /** Asks the TTS server whether it answers, for the Connection page's TTS line; undefined hides the line. */
+  /** Asks the TTS server whether it answers, for the Voice page's TTS line; undefined hides the line. */
   checkTtsServer?: () => Promise<ServerCheck | null>;
-  /** The window's effective endpoints, backing the Connection page's STT and TTS lines. */
+  /** The window's effective endpoints, backing the STT and TTS lines and the Voice page's chat check. */
   getEndpoints?: () => EndpointsConfig | null;
   /** Push transport — the chat section shows its state, and "Start fresh" resets the conversation on it. */
   pushSocket?: PushSocketPanelPort;
@@ -316,11 +325,11 @@ interface QuickControlsOptions {
   /** The preset header picks the preset the window edits. */
   onEditTarget: (id: string) => void;
   showVoiceInput?: boolean;
-  /** Chat was unconfigured at window open: the panel opens on Connection, Quick start. */
-  openOnQuickStart?: boolean;
-  /** Quick start confirmed its key. */
+  /** Chat was unconfigured at window open: the panel opens on Connection. */
+  openOnConnection?: boolean;
+  /** The Connection page connected. */
   onFirstConversationConnected?: () => void;
-  /** Quick start's replay button: the pet window replays the first conversation. */
+  /** General's Replay button: the pet window replays the first conversation. */
   onReplayFirstConversation?: () => void;
 }
 
@@ -372,10 +381,12 @@ export function createQuickControls({
   themeSettings,
   textSizeSettings,
   endpointsSettings,
+  sttServerSettings,
   chatKeySettings,
   sttKeySettings,
   ttsKeySettings,
   getEndpointDefaults,
+  getSttServerDefaults,
   getDefaultChatApi,
   getDefaultVoices,
   getChatApiKey,
@@ -435,7 +446,7 @@ export function createQuickControls({
   boundId,
   onEditTarget,
   showVoiceInput = true,
-  openOnQuickStart = false,
+  openOnConnection = false,
   onFirstConversationConnected,
   onReplayFirstConversation,
 }: QuickControlsOptions): QuickControls {
@@ -500,32 +511,25 @@ export function createQuickControls({
     log,
   });
 
-  // ── Connection page — Quick start (data use · daily limit · key confirmation) or Detailed settings ──
+  // ── Connection page — the choice of agent and its path, or the connection; then the chat fields set by hand ──
   const connectionPage = createConnectionPage({
-    initial: openOnQuickStart ? "quick" : "detail",
-    quick: {
+    guided: {
       endpointsSettings,
       getEndpointDefaults,
+      getDefaultChatApi,
       chatKeySettings,
       proactiveSettings,
       scheduleSettings,
       getFetch: async () => getFetch?.(),
+      pushSocket,
       onConnected: () => onFirstConversationConnected?.(),
-      showHelp: !!onGuide,
-      ttsKeySettings,
-      ttsSettings,
-      speakerSelection,
-      getDefaultVoices,
-      onReplay: onReplayFirstConversation,
+      onGuide,
+      // Runs on a click, after the tab rail exists.
+      openVoice: () => tabs.current?.select("voice"),
     },
     detail: {
       endpointsSettings,
       chatKeySettings,
-      ttsKeySettings,
-      sttKeySettings,
-      checkSttServer,
-      checkTtsServer,
-      getEndpoints,
       getEndpointDefaults,
       getDefaultChatApi,
       pushSocket,
@@ -595,8 +599,21 @@ export function createQuickControls({
     log,
   });
 
-  // ── Voice page (switch rows · speaker list · thinking filler) ──
+  // ── Voice page (Voice server · switch rows · speaker list · thinking filler) ──
   const voicePage = createVoicePage({
+    server: {
+      endpointsSettings,
+      ttsKeySettings,
+      ttsSettings,
+      speakerSelection,
+      getEndpointDefaults,
+      getDefaultVoices,
+      getEndpoints,
+      checkTtsServer,
+      getFetch,
+      // Runs on a click, after the tab rail exists.
+      openConnection: () => tabs.current?.select("conn"),
+    },
     rows: rows.filter((row) => row.tab === "voice"),
     fillerSettings,
     speakerSelection,
@@ -642,16 +659,22 @@ export function createQuickControls({
     userNameSettings,
     getPersona,
     onGuide,
+    onReplay: onReplayFirstConversation,
     onOpenDevtools,
     log,
   });
 
-  // ── Listening page (voice switch · STT key · silence threshold · barge-in · bubble · readings) ──
+  // ── Listening page (voice switch · STT server · STT key · silence threshold · barge-in · bubble · readings) ──
   const listeningPage = createListeningPage({
     showVoiceInput,
     voiceStatus,
     vad,
     sttKeySettings,
+    sttServerSettings,
+    getSttServerDefaults,
+    getEndpoints,
+    checkSttServer,
+    isOpen,
     readingsSettings,
     bubblePersistSettings,
     log,
@@ -701,7 +724,7 @@ export function createQuickControls({
           motion: motionPage.view,
           general: generalPage.view,
         },
-        initial: initialPageOf(openOnQuickStart),
+        initial: initialPageOf(openOnConnection),
         preset: presetRegistry && {
           // The window reloads into the picked preset; until then it keeps showing this one.
           edited: createEditedPreset(presetRegistry, presetIdForWindow(), (state) =>
@@ -721,10 +744,11 @@ export function createQuickControls({
           endpointsSettings,
           handle: presetHeader,
         },
-        connQuickShown: connectionPage.quickShown,
         tabs,
         onSelect: (id) => {
           if (id === "conn") connectionPage.entered();
+          if (id === "voice") voicePage.entered();
+          if (id === "listening") listeningPage.entered();
           if (id === "plugins") pluginsPage?.entered();
         },
         tooltip,
@@ -739,10 +763,6 @@ export function createQuickControls({
     connectionPage.focusChatType();
   });
   const unbindSearch = bindSettingsSearch(el);
-  // Quick start's Help rows are the delegated ones; the General page handles its own.
-  const unbindHelp = onGuide
-    ? bindHelpSection(el.querySelector<HTMLElement>("#yui-panel-conn")!, onGuide)
-    : undefined;
 
   // ── shell (open/close lifecycle) ──
   const shell = createPanelShell({
@@ -759,8 +779,10 @@ export function createQuickControls({
       bodyPage.refresh();
       motionPage.refresh();
       voicePage.refresh();
-      // Opening on the Connection page counts as entering it — the model list read follows.
+      // Opening on a page counts as entering it — the model list read or the server line follows.
       if (rail.selected() === "conn") connectionPage.entered();
+      if (rail.selected() === "voice") voicePage.entered();
+      if (rail.selected() === "listening") listeningPage.entered();
       if (rail.selected() === "plugins") pluginsPage?.entered();
       // Server may have come up after the app — refetch its voice list (store subscription re-renders).
       refreshVoiceList?.();
@@ -770,6 +792,7 @@ export function createQuickControls({
     onClose: () => {
       listeningPage.close();
       connectionPage.commit();
+      voicePage.commit();
       connectionPage.close();
       motionPage.close();
       voicePage.close();
@@ -799,8 +822,8 @@ export function createQuickControls({
     // The typed keys and endpoints land first: the locale remount and the window's teardown rely on it.
     listeningPage.close();
     connectionPage.commit();
+    voicePage.commit();
     delegationFeed.dispose();
-    unbindHelp?.();
     unbindTransportLinks();
     unbindSearch();
     root.unmount();

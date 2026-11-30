@@ -1,5 +1,5 @@
 /** Dev port YUI_DEV_PORT|1420, strictPort, host 127.0.0.1, backend proxy plugin. */
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { extname, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
@@ -51,8 +51,16 @@ function serveDir(prefix: string, dir: string): Plugin {
 // clearScreen: false → keeps tauri CLI logs from being hidden by vite logs.
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
+// The app's version, which names the setup skills' tag.
+const APP_VERSION_DEFINE = {
+  __APP_VERSION__: JSON.stringify(
+    JSON.parse(readFileSync(resolve(__dirname, "package.json"), "utf8")).version,
+  ),
+};
+
 export default defineConfig(() => ({
   clearScreen: false,
+  define: APP_VERSION_DEFINE,
   server: {
     port: resolveVitePort(),
     strictPort: true,

@@ -36,10 +36,11 @@ The meaning of `chat_base_url` depends on the mode:
 - `chat_completions` and `responses` modes: the API root, including `/v1`. The client appends `/chat/completions` or `/responses`.
 - `push` mode: the WebSocket base, without `/v1`. The client opens `<chat_base_url>/ws`.
 
-In the Connection page's chat section, a provider preset (OpenAI, Ollama, LM Studio, Groq, Google Gemini, Hermes Agent) sets the endpoint. Each preset fills in:
+In the Connection page's chat section, a provider preset (OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent) sets the endpoint. Each preset fills in:
 
-- Each preset except Hermes Agent autofills `chat_base_url`.
-- Google Gemini also fills `chat_model`.
+- Each preset except Hermes Agent autofills `chat_base_url`. OpenClaw fills `http://127.0.0.1:18789/v1`.
+- Google Gemini and OpenClaw also fill `chat_model`. OpenClaw fills `openclaw/main`.
+- OpenClaw sets the protocol to `responses`.
 - Hermes Agent sets the protocol to `push`.
 
 Who keeps the conversation: the client on Chat Completions, the server on Responses, the backend on push. [Push transport](../reference/push-transport.md#what-each-chat-transport-carries) lists what each transport carries, row by row.
@@ -122,7 +123,7 @@ The **Card** section works the same way: its fields stay in place, disabled, wit
 | `tts_default_voices` | `en` Shinobu, `ja` Tokai Teio, `ko` Sylvia | One `{ "id", "name" }` per app language, each a Fish Audio voice; when the key is present, all three languages need a non-blank `id` and `name` |
 | `tts_max_inflight` | `3` | Concurrent TTS synthesis requests |
 
-Quick start's voice step reads `tts_default_voices` through `getDefaultVoices`. When voice is turned on, it adds the voice for the app language to the voice list and selects it.
+The Voice page's Voice server section reads `tts_default_voices` through `getDefaultVoices`. When voice is turned on, it adds the voice for the app language to the voice list and selects it.
 
 Each provider has its own endpoint shape. Each one decides how the cue's `emotion_text` and `caption` ride in the request, and where the voice list comes from.
 
@@ -150,7 +151,7 @@ When the server lists no voice that a local clip was imported under, the voice l
 ### OpenAI
 
 1. Create a key at [https://platform.openai.com/api-keys](https://platform.openai.com/api-keys).
-2. In the Connection page's TTS section, pick **OpenAI** as the provider. The server URL becomes `https://api.openai.com` and the model `gpt-4o-mini-tts`.
+2. On the Voice page, open **Set it by hand** in the Voice server section and pick **OpenAI** as the provider. The server URL becomes `https://api.openai.com` and the model `gpt-4o-mini-tts`.
 3. Paste the key into the **TTS API key** field.
 
 The voice section lists OpenAI's 13 built-in voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`, `verse`, `marin`, `cedar`.
@@ -164,7 +165,7 @@ The `tts-1` and `tts-1-hd` models ignore `instructions` and speak only `alloy`, 
 Fish Audio is a hosted service. To set it up:
 
 1. Sign in at [https://fish.audio/](https://fish.audio/) and create an API key.
-2. In the Connection page's TTS section, pick **Fish Audio** as the provider. The server URL becomes `https://api.fish.audio` and the model `s2.1-pro-free`.
+2. On the Voice page, open **Set it by hand** in the Voice server section and pick **Fish Audio** as the provider. The server URL becomes `https://api.fish.audio` and the model `s2.1-pro-free`.
 3. Paste the key into the **TTS API key** field.
 
 The model field takes any S2-family model id (`s2-pro`, `s2.1-pro`, `s2.1-pro-free`, `drama-3-preview`). An unknown id falls back to `s2.1-pro` on Fish's side.
@@ -191,9 +192,11 @@ YUI sends audio to `<stt_base_url>/audio/transcriptions`.
 
 If the server requires auth, set `VITE_YUI_STT_KEY` in `.env.local` for a dev run. In any build, set the **STT API key** on the **Listening and bubble** page instead. YUI sends the key as `Authorization: Bearer`.
 
-A hosted API such as Groq also needs a model. You can set it as `stt_model` here (for example `"stt_model": "whisper-large-v3-turbo"`) or in the Connection page's **STT model** field, which overrides the file. To fix the spoken language, set `stt_language` the same way.
+A hosted API such as Groq also needs a model. You can set it as `stt_model` here (for example `"stt_model": "whisper-large-v3-turbo"`) or in the **STT model** field on **Listening and bubble**, which overrides the file. To fix the spoken language, set `stt_language` the same way.
 
-The Connection page's **STT language** field suggests Auto, English, and Japanese and takes any other ISO-639-1 code.
+The **STT language** field on **Listening and bubble** suggests Auto, English, and Japanese and takes any other ISO-639-1 code.
+
+The address, model, and language entered on **Listening and bubble** are one setting for every character, stored as `yui.stt-server`. A character created from another does not copy them; it reads the same ones.
 
 ## Keys
 
@@ -203,7 +206,7 @@ The Connection page's **STT language** field suggests Auto, English, and Japanes
 | --- | --- | --- |
 | `VITE_YUI_CHAT_KEY` | Chat | **Connection**, **Chat API key** |
 | `VITE_YUI_STT_KEY` | STT | **Listening and bubble**, **STT API key** |
-| `VITE_YUI_TTS_KEY` | TTS | **Connection**, **TTS API key** |
+| `VITE_YUI_TTS_KEY` | TTS | **Voice**, **TTS API key** |
 
 The key set in the panel wins. The environment value is the fallback, used when the panel field is empty. YUI sends each key as `Authorization: Bearer`.
 

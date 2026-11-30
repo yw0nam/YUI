@@ -64,7 +64,8 @@ export interface PushVocabulary {
 export type PushSocketState =
   | { kind: "disconnected" }
   | { kind: "connecting" }
-  | { kind: "ready"; chat_id: string }
+  /** `base_url` is the chat address the socket opened on. */
+  | { kind: "ready"; chat_id: string; base_url: string }
   | { kind: "reconnecting"; delay_ms: number }
   | { kind: "failed"; code: number };
 
@@ -251,7 +252,7 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
     }
   }
 
-  function handleFrame(data: unknown): void {
+  function handleFrame(data: unknown, baseUrl: string): void {
     if (typeof data !== "string") return;
     if (byteLength(data) > PUSH_FRAME_MAX_BYTES) {
       log.warn("frame_oversize", { bytes: byteLength(data), direction: "in" });
@@ -284,7 +285,7 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
         // The vocabulary and tools may have moved while the handshake was in flight; hello carried the old ones.
         syncVocabulary();
         syncTools();
-        setState({ kind: "ready", chat_id: chatId });
+        setState({ kind: "ready", chat_id: chatId, base_url: baseUrl });
         return;
       }
       case "command_reply": {
@@ -439,6 +440,7 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
     let key: string | undefined;
     let socket: WebSocket;
     let url: string;
+    let baseUrl: string;
     opening = true;
     try {
       let mine = epoch;
@@ -453,7 +455,8 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
         opening = false;
         return;
       }
-      url = pushSocketUrl(deps.chatBaseUrl());
+      baseUrl = deps.chatBaseUrl();
+      url = pushSocketUrl(baseUrl);
       socket = new WS(url);
     } catch (err) {
       // A rejected key or a constructor the platform refuses leaves nothing to close — retry from here.
@@ -493,7 +496,7 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
 
     socket.onmessage = (ev: { data: unknown }) => {
       if (ws !== socket) return;
-      handleFrame(ev.data);
+      handleFrame(ev.data, baseUrl);
     };
 
     socket.onclose = (ev: { code: number }) => {

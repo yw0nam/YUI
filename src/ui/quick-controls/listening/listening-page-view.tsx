@@ -1,4 +1,4 @@
-/** The Listening page: the voice switch, the STT key, the silence threshold, barge-in, the bubble row and the reading dictionary. */
+/** The Listening page: the voice switch, the STT server, the STT key, the silence threshold, barge-in, the bubble row and the reading dictionary. */
 
 import { type ReactNode, useSyncExternalStore } from "react";
 import type { Logger } from "../../../logger";
@@ -12,6 +12,7 @@ import { t } from "../../i18n";
 import { KeyRow, type KeyRowCommit } from "../sections/key-row/key-row";
 import { ReadingsSection } from "./readings/readings-section";
 import { SilenceSlider } from "./silence/silence-slider";
+import { SttSection, type SttServerDeps, type SttServerHandle } from "./stt-server/stt-section";
 
 type VadSettingsStore = ReturnType<typeof createVadSettings>;
 type ReadingsSettingsStore = ReturnType<typeof createReadingsSettings>;
@@ -118,7 +119,9 @@ export function ListeningPageView({
   bubblePersistSettings,
   log,
   sttKeyCommit,
-}: {
+  stt,
+  ...server
+}: Omit<SttServerDeps, "sttKeySettings" | "log"> & {
   showVoiceInput: boolean;
   voiceStatus: VoiceInputStatus;
   vad: VadSettingsStore;
@@ -127,12 +130,20 @@ export function ListeningPageView({
   bubblePersistSettings?: FlagSettingsStore;
   log: Logger;
   sttKeyCommit: KeyRowCommit;
+  stt: SttServerHandle;
 }) {
   return (
     <>
+      {showVoiceInput ? (
+        <div className="yui-sec">
+          <div className="yui-group">
+            <VoiceRow voiceStatus={voiceStatus} log={log} />
+          </div>
+        </div>
+      ) : null}
+      <SttSection {...server} sttKeySettings={sttKeySettings} log={log} handle={stt} />
       <div className="yui-sec">
         <div className="yui-group">
-          {showVoiceInput ? <VoiceRow voiceStatus={voiceStatus} log={log} /> : null}
           <KeyRow idPrefix="sttkey" store={sttKeySettings} log={log} commit={sttKeyCommit} />
           <SilenceSlider vad={vad} log={log} />
           <BargeInRow vad={vad} log={log} />

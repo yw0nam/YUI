@@ -1,119 +1,146 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from "@testing-library/react";
+/**
+ * quick-start.test.tsx — the no-agent path through the Connection page: the recommendation with the
+ * agents' install guides, and the free Gemini key, confirmed by a model-list read and checked again once stored.
+ */
+import { act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createChatKeySettings } from "../../../../settings/backend/api-key-settings";
-import {
-  createEndpointsSettings,
-  type EndpointOverrides,
-} from "../../../../settings/backend/endpoints-settings";
-import { createProactiveSettings } from "../../../../settings/cues/proactive-settings";
-import { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
+import type { EndpointOverrides } from "../../../../settings/backend/endpoints-settings";
+import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import { setLocale } from "../../../i18n";
 import { GEMINI_PRESET } from "../../constants";
-import { QuickStart, type QuickStartHandle } from "./quick-start";
+import { buildConnectionPage } from "../../test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const REFUSED = "Google did not accept this key. Paste the key you copied again.";
 const FAILED = "Could not reach Google. Check your internet connection and try again.";
+const DONE = "Connected. You can start talking now.";
 const OWN_SERVER_URL = "http://localhost:8643/v1";
 
-const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
 const models = () => new Response(JSON.stringify({ data: [{ id: "m" }] }), { status: 200 });
 
+const pages: { unmount(): void }[] = [];
 function setup(
   fetchImpl: typeof globalThis.fetch = async () => models(),
-  opts: {
-    showHelp?: boolean;
+  o: {
     getEndpointDefaults?: () => EndpointOverrides | undefined;
-    onReplay?: () => void;
+    url?: string;
+    key?: string;
+    chatApi?: string;
+    model?: string;
   } = {},
 ) {
-  const fetchMock = vi.fn(fetchImpl);
-  const endpointsSettings = createEndpointsSettings();
-  const chatKeySettings = createChatKeySettings();
-  const proactiveSettings = createProactiveSettings({ locale: "en" });
-  const scheduleSettings = createScheduleSettings({ locale: "en" });
-  const onConnected = vi.fn();
-  const handle: QuickStartHandle = { current: null };
-  const view = () => (
-    <QuickStart
-      endpointsSettings={endpointsSettings}
-      chatKeySettings={chatKeySettings}
-      proactiveSettings={proactiveSettings}
-      scheduleSettings={scheduleSettings}
-      getEndpointDefaults={opts.getEndpointDefaults}
-      getFetch={async () => fetchMock}
-      onConnected={onConnected}
-      showHelp={opts.showHelp ?? false}
-      onReplay={opts.onReplay}
-      handle={handle}
-    />
-  );
-  const rendered = render(view());
-  const page = {
-    el: rendered.container,
-    reflect: () => rendered.rerender(view()),
-    focusKey: () => act(() => handle.current!.focusKey()),
-    entered: () => act(() => handle.current!.entered()),
-    dispose: () => rendered.unmount(),
+  const s = buildConnectionPage({
+    fetch: fetchImpl,
+    getEndpointDefaults: o.getEndpointDefaults,
+    stores: ({ endpointsSettings, chatKeySettings }) => {
+      endpointsSettings.set({
+        chat_base_url: o.url ?? "",
+        chat_api: o.chatApi ?? "",
+        chat_model: o.model ?? "",
+      });
+      if (o.key) chatKeySettings.setApiKey(o.key);
+    },
+  });
+  pages.push(s.page);
+  const input = () => s.el.querySelector<HTMLInputElement>("#yui-start-key")!;
+  /** Picks No agent yet and opens the free-key rows. */
+  const openFree = () => {
+    s.pick("No agent yet");
+    s.click("Or start now with a free key");
   };
-  // The key group renders under the setup or over the done line, so each read finds the one shown.
-  const input = () => page.el.querySelector<HTMLInputElement>("#yui-start-key")!;
-  const button = () =>
-    [...page.el.querySelectorAll("button")].find((b) => b.textContent === "Connect")!;
   const connect = async (key: string) => {
     act(() => {
       input().value = key;
-      button().click();
     });
-    await settle();
-    await settle();
+    s.click("Connect");
+    await s.settle();
   };
   const expectNothingWritten = () => {
-    expect(endpointsSettings.get().chat_base_url).toBe("");
-    expect(endpointsSettings.get().chat_model).toBe("");
-    expect(chatKeySettings.get().apiKey).toBe("");
-    expect(proactiveSettings.get().enabled).toBe(true);
-    expect(scheduleSettings.get().enabled).toBe(true);
-    expect(onConnected).not.toHaveBeenCalled();
+    expect(s.endpointsSettings.get().chat_base_url).toBe(o.url ?? "");
+    expect(s.chatKeySettings.get().apiKey).toBe(o.key ?? "");
+    expect(s.proactiveSettings.get().enabled).toBe(true);
+    expect(s.scheduleSettings.get().enabled).toBe(true);
+    expect(s.onConnected).not.toHaveBeenCalled();
   };
-  const visibleText = (selector: string) =>
-    [...page.el.querySelectorAll<HTMLElement>(selector)]
-      .filter((el) => !el.closest("[hidden]"))
-      .map((el) => el.textContent);
-  const el = (selector: string) => page.el.querySelector<HTMLElement>(selector)!;
-  return {
-    page,
-    fetchMock,
-    endpointsSettings,
-    chatKeySettings,
-    proactiveSettings,
-    scheduleSettings,
-    onConnected,
-    get input() {
-      return input();
-    },
-    get button() {
-      return button();
-    },
-    connect,
-    expectNothingWritten,
-    visibleText,
-    el,
-  };
+  return { ...s, input, openFree, connect, expectNothingWritten };
 }
 
-describe("QuickStart", () => {
+describe("the no-agent path", () => {
   beforeEach(() => setLocale("en"));
   afterEach(() => {
-    act(() => cleanup());
+    for (const page of pages.splice(0)) page.unmount();
+    document.body.innerHTML = "";
+  });
+
+  it("recommends an agent with both install guides, then offers the free key as a link", () => {
+    const s = setup();
+
+    s.pick("No agent yet");
+
+    expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
+      "Which agent?",
+      "Install an agent first",
+    ]);
+    const guides = s.shown(".yui-start__guides a") as HTMLAnchorElement[];
+    expect(guides.map((a) => [a.textContent, a.href])).toEqual([
+      ["OpenClaw guide", "https://docs.openclaw.ai/install"],
+      [
+        "Hermes Agent guide",
+        "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
+      ],
+    ]);
+    expect(s.text("button.yui-link-btn")).toContain("Or start now with a free key");
+    expect(s.el.querySelector("#yui-start-key")).toBeNull();
+  });
+
+  it("the free-key link opens what is sent, the key page, the paste row and the daily limit, in that order", () => {
+    const s = setup();
+
+    s.openFree();
+
+    expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
+      "Which agent?",
+      "Install an agent first",
+      "What gets sent",
+      "Make a key",
+      "Paste the key",
+      "Daily limit",
+    ]);
+    expect(s.text("button.yui-link-btn")).not.toContain("Or start now with a free key");
+    const key = s.shown("a").find((a) => a.textContent === "Open key page") as HTMLAnchorElement;
+    expect(key.href).toBe("https://aistudio.google.com/apikey");
+    expect(key.target).toBe("_blank");
+    expect(key.rel).toBe("noopener noreferrer");
+  });
+
+  it("says what is sent to Google, and that people may review it, before the Connect that agrees to it", () => {
+    const s = setup();
+    s.openFree();
+
+    const order = s.shown(".yui-row__sub, button").map((el) => el.textContent ?? "");
+    const sent = order.findIndex((text) =>
+      text.startsWith(
+        "Your conversation and the name and window title of the app in front go to Google.",
+      ),
+    );
+    expect(sent).toBeGreaterThan(-1);
+    expect(order[sent]).toContain("people may review them");
+    expect(sent).toBeLessThan(order.indexOf("Connect"));
+  });
+});
+
+describe("the free key", () => {
+  beforeEach(() => setLocale("en"));
+  afterEach(() => {
+    for (const page of pages.splice(0)) page.unmount();
     document.body.innerHTML = "";
   });
 
   it("a confirmed key writes the URL, model and key, turns check-ins and the schedule off, and connects once", async () => {
-    const s = setup();
-    s.endpointsSettings.set({ chat_api: "push" });
+    const s = setup(undefined, { chatApi: "push" });
+    s.openFree();
 
     await s.connect(" AIza-good ");
 
@@ -121,16 +148,16 @@ describe("QuickStart", () => {
     const [url, init] = s.fetchMock.mock.calls[0]!;
     expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/openai/models");
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer AIza-good");
-    expect(s.endpointsSettings.get().chat_base_url).toBe(
-      "https://generativelanguage.googleapis.com/v1beta/openai",
-    );
-    expect(s.endpointsSettings.get().chat_model).toBe("models/gemini-3.5-flash-lite");
-    expect(s.endpointsSettings.get().chat_api).toBe("chat_completions");
+    expect(s.endpointsSettings.get()).toMatchObject({
+      chat_base_url: "https://generativelanguage.googleapis.com/v1beta/openai",
+      chat_model: "models/gemini-3.5-flash-lite",
+      chat_api: "chat_completions",
+    });
     expect(s.chatKeySettings.get().apiKey).toBe("AIza-good");
     expect(s.proactiveSettings.get().enabled).toBe(false);
     expect(s.scheduleSettings.get().enabled).toBe(false);
     expect(s.onConnected).toHaveBeenCalledTimes(1);
-    expect(s.visibleText('[role="status"]')).toEqual(["Connected. You can start talking now."]);
+    expect(s.text('[role="status"]')).toEqual([DONE]);
   });
 
   it.each([
@@ -139,14 +166,14 @@ describe("QuickStart", () => {
     ["http 400, a bad Gemini key", 400],
   ])("%s shows the refused line with the key page link and writes nothing", async (_, status) => {
     const s = setup(async () => new Response("{}", { status }));
+    s.openFree();
 
     await s.connect("AIza-bad");
 
-    expect(s.visibleText('[role="alert"] span')).toEqual([REFUSED]);
-    const link = s.page.el.querySelector<HTMLAnchorElement>('[role="alert"] a')!;
+    expect(s.text('[role="alert"] span')).toEqual([REFUSED]);
+    const link = s.shown('[role="alert"] a')[0] as HTMLAnchorElement;
     expect(link.href).toBe("https://aistudio.google.com/apikey");
     expect(link.textContent).toBe("Open key page again");
-    expect(link.closest("[hidden]")).toBeNull();
     s.expectNothingWritten();
   });
 
@@ -161,20 +188,22 @@ describe("QuickStart", () => {
     ["malformed", async () => new Response("not json", { status: 200 })],
   ])("%s shows the failed line without the key link and writes nothing", async (_, fetchImpl) => {
     const s = setup(fetchImpl);
+    s.openFree();
 
     await s.connect("AIza-any");
 
-    expect(s.visibleText('[role="alert"] span')).toEqual([FAILED]);
-    expect(s.visibleText('[role="alert"] a')).toEqual([]);
+    expect(s.text('[role="alert"] span')).toEqual([FAILED]);
+    expect(s.text('[role="alert"] a')).toEqual([]);
     s.expectNothingWritten();
   });
 
   it("an empty key shows the need-key line and sends no request", async () => {
     const s = setup();
+    s.openFree();
 
     await s.connect("   ");
 
-    expect(s.visibleText('[role="alert"] span')).toEqual(["Paste a key first."]);
+    expect(s.text('[role="alert"] span')).toEqual(["Paste a key first."]);
     expect(s.fetchMock).not.toHaveBeenCalled();
     s.expectNothingWritten();
   });
@@ -182,176 +211,84 @@ describe("QuickStart", () => {
   it("locks the key field and the button while the key is read, and unlocks them on a failure", async () => {
     let respond: (res: Response) => void = () => {};
     const s = setup(() => new Promise((r) => (respond = r)));
+    s.openFree();
 
     await s.connect("AIza-slow");
 
-    expect(s.input.disabled).toBe(true);
-    expect(s.button.disabled).toBe(true);
-    expect(s.visibleText('[role="status"]')).toEqual(["Checking the key…"]);
+    expect(s.input().disabled).toBe(true);
+    expect(s.button("Connect").disabled).toBe(true);
+    expect(s.text('[role="status"]')).toEqual(["Checking the key…"]);
 
     respond(new Response("{}", { status: 401 }));
-    await settle();
-    await settle();
+    await s.settle();
 
-    expect(s.input.disabled).toBe(false);
-    expect(s.button.disabled).toBe(false);
-    expect(s.visibleText('[role="status"]')).toEqual([]);
+    expect(s.input().disabled).toBe(false);
+    expect(s.button("Connect").disabled).toBe(false);
+    expect(s.text('[role="status"]')).toEqual([]);
   });
 
-  it("a read still in flight at dispose writes nothing", async () => {
+  it("a read still in flight at the page's teardown writes nothing", async () => {
     let respond: (res: Response) => void = () => {};
     const s = setup(() => new Promise((r) => (respond = r)));
+    s.openFree();
 
     await s.connect("AIza-slow");
-    s.page.dispose();
+    s.page.unmount();
     respond(models());
-    await settle();
-    await settle();
+    await s.settle();
 
     s.expectNothingWritten();
   });
 
-  it("states what is sent and the daily limit before the key field, and links the key page", () => {
-    const s = setup();
+  it.each([
+    ["a server stored", { url: OWN_SERVER_URL }],
+    [
+      "the bundled config's server",
+      {
+        getEndpointDefaults: () => ({
+          ...createEndpointsSettings().get(),
+          chat_base_url: OWN_SERVER_URL,
+        }),
+      },
+    ],
+  ])("with %s, the free-key rows warn that the key replaces it", (_, o) => {
+    const s = setup(undefined, o);
+    s.click("Connect it");
 
-    const text = s.page.el.textContent!;
-    const beforeField = text.slice(0, text.indexOf("Paste the key"));
-    expect(beforeField).toContain("Talk on the Google Gemini free tier.");
-    expect(beforeField).toContain(
-      "Your conversation and the name and window title of the app in front go to Google.",
-    );
-    expect(beforeField).toContain("people may review them");
-    expect(beforeField).toContain("The free tier has a daily limit.");
+    s.openFree();
 
-    const key = [...s.page.el.querySelectorAll("a")].find(
-      (a) => a.textContent === "Open key page",
-    )!;
-    expect(key.href).toBe("https://aistudio.google.com/apikey");
-    expect(key.target).toBe("_blank");
-    expect(key.rel).toBe("noopener noreferrer");
-  });
-});
-
-describe("QuickStart — the state it reads from the stores", () => {
-  beforeEach(() => setLocale("en"));
-  afterEach(() => {
-    act(() => cleanup());
-    document.body.innerHTML = "";
-  });
-
-  it("warns that the key replaces the server already configured", () => {
-    const s = setup();
-    s.endpointsSettings.set({ chat_base_url: OWN_SERVER_URL });
-
-    s.page.reflect();
-
-    expect(s.el(".yui-start__own").hidden).toBe(false);
-    expect(s.el(".yui-start__own").textContent).toBe(
+    expect(s.text(".yui-start__own")).toEqual([
       "Connecting with this key replaces your current server with Google Gemini.",
-    );
+    ]);
   });
 
-  it("shows the connected state for Gemini with a saved key", () => {
-    const s = setup();
-    s.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
-    s.chatKeySettings.setApiKey("AIza-good");
+  it("with the Gemini address and no key, the page stays on the first row with no warning", () => {
+    const s = setup(undefined, { url: GEMINI_PRESET.url });
 
-    s.page.reflect();
+    s.openFree();
 
-    expect(s.el(".yui-start__setup").hidden).toBe(true);
-    expect(s.el(".yui-start__connected").hidden).toBe(false);
-  });
-
-  it("shows the setup state with no warning for Gemini without a key", () => {
-    const s = setup();
-    s.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
-
-    s.page.reflect();
-
-    expect(s.el(".yui-start__setup").hidden).toBe(false);
-    expect(s.el(".yui-start__connected").hidden).toBe(true);
-    expect(s.el(".yui-start__own").hidden).toBe(true);
-  });
-
-  it("warns about the bundled config's server when no URL is stored", () => {
-    const bundled = { ...createEndpointsSettings().get(), chat_base_url: OWN_SERVER_URL };
-    const s = setup(undefined, { getEndpointDefaults: () => bundled });
-    s.endpointsSettings.set({ chat_base_url: "" });
-
-    s.page.reflect();
-
-    expect(s.el(".yui-start__setup").hidden).toBe(false);
-    expect(s.el(".yui-start__own").hidden).toBe(false);
-  });
-
-  it("the connected state carries the two guide buttons", () => {
-    const s = setup(undefined, { showHelp: true });
-    s.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
-    s.chatKeySettings.setApiKey("AIza-good");
-
-    s.page.reflect();
-
-    const connected = s.el(".yui-start__connected");
-    expect(connected.hidden).toBe(false);
-    expect(
-      [...connected.querySelectorAll<HTMLElement>("[data-guide]")].map((b) => b.dataset.guide),
-    ).toEqual(["controls", "capabilities"]);
-  });
-
-  it("the connected state holds the replay row last in the Help group, and its press replays", () => {
-    const onReplay = vi.fn();
-    const s = setup(undefined, { showHelp: true, onReplay });
-    s.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
-    s.chatKeySettings.setApiKey("AIza-good");
-
-    s.page.reflect();
-
-    const rows = [
-      ...s.el(".yui-start__connected").querySelectorAll<HTMLElement>(".yui-group > .yui-row"),
-    ];
-    expect(rows).toHaveLength(3);
-    expect(rows[2]!.querySelector(".yui-row__label")!.textContent).toBe("First conversation");
-    const replay = rows[2]!.querySelector<HTMLButtonElement>(".yui-start__replay")!;
-    expect(replay.getAttribute("aria-label")).toBe("Replay the first conversation");
-
-    act(() => replay.click());
-
-    expect(onReplay).toHaveBeenCalledTimes(1);
-  });
-
-  it("the connected state carries no replay row without a replay handler", () => {
-    const s = setup(undefined, { showHelp: true });
-    s.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
-    s.chatKeySettings.setApiKey("AIza-good");
-
-    s.page.reflect();
-
-    expect(s.el(".yui-start__connected").querySelector(".yui-start__replay")).toBeNull();
+    expect(s.text(".yui-start__own")).toEqual([]);
+    expect(s.el.querySelector(".yui-start__key-stack")).toBeNull();
   });
 });
 
-describe("QuickStart — Change key", () => {
+describe("the free key — connected", () => {
   beforeEach(() => setLocale("en"));
   afterEach(() => {
-    act(() => cleanup());
+    for (const page of pages.splice(0)) page.unmount();
+    vi.useRealTimers();
     document.body.innerHTML = "";
   });
 
-  it("a confirmed replacement writes only the key and says Key replaced", async () => {
-    const s = setup();
-    s.endpointsSettings.set({
-      chat_base_url: GEMINI_PRESET.url,
-      chat_model: "models/custom",
-      chat_api: "responses",
+  it("Change opens the key field, and a confirmed replacement writes only the key and says Key replaced", async () => {
+    const s = setup(undefined, {
+      url: GEMINI_PRESET.url,
+      model: "models/custom",
+      chatApi: "responses",
+      key: "AIza-old",
     });
-    s.chatKeySettings.setApiKey("AIza-old");
-    s.page.reflect();
-    const replace = [...s.page.el.querySelectorAll("button")].find(
-      (b) => b.textContent === "Change key",
-    );
-    expect(replace?.closest("[hidden]")).toBeNull();
 
-    act(() => replace!.click());
+    s.click("Change");
     await s.connect("AIza-new");
 
     expect(s.chatKeySettings.get().apiKey).toBe("AIza-new");
@@ -363,63 +300,51 @@ describe("QuickStart — Change key", () => {
     expect(s.proactiveSettings.get().enabled).toBe(true);
     expect(s.scheduleSettings.get().enabled).toBe(true);
     expect(s.onConnected).not.toHaveBeenCalled();
-    expect(s.visibleText('[role="status"]')).toEqual(["Key replaced"]);
+    expect(s.text('[role="status"]')).toEqual(["Key replaced"]);
   });
 
-  it("a stored-key check that answers after Replace wrote a new key shows nothing", async () => {
+  it("a stored-key check that answers after a replacement wrote a new key shows nothing", async () => {
     let answerOld: (res: Response) => void = () => {};
-    const s = setup((_, init) => {
-      const auth = new Headers(init?.headers).get("Authorization");
-      return auth === "Bearer AIza-old"
-        ? new Promise<Response>((r) => (answerOld = r))
-        : Promise.resolve(models());
-    });
-    s.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
-    s.chatKeySettings.setApiKey("AIza-old");
-    s.page.reflect();
-    s.page.focusKey();
-    await settle();
+    const s = setup(
+      (_, init) => {
+        const auth = new Headers(init?.headers).get("Authorization");
+        return auth === "Bearer AIza-old"
+          ? new Promise<Response>((r) => (answerOld = r))
+          : Promise.resolve(models());
+      },
+      { url: GEMINI_PRESET.url, key: "AIza-old" },
+    );
+    act(() => s.page.focusKey());
+    await s.settle();
 
     await s.connect("AIza-new");
     answerOld(new Response("{}", { status: 400 }));
-    await settle();
-    await settle();
+    await s.settle();
 
     expect(s.chatKeySettings.get().apiKey).toBe("AIza-new");
-    expect(s.visibleText('[role="alert"]')).toEqual([]);
-    expect(s.visibleText('[role="status"]')).toEqual(["Key replaced"]);
+    expect(s.text('[role="alert"]')).toEqual([]);
+    expect(s.text('[role="status"]')).toEqual(["Key replaced"]);
   });
 
   it("reuses the verdict on the same key checked less than 60 seconds ago", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    const s = setup();
-    s.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
-    s.chatKeySettings.setApiKey("AIza-old");
-    s.page.reflect();
-    const settled = async () => {
-      await settle();
-      await settle();
-    };
+    const s = setup(undefined, { url: GEMINI_PRESET.url, key: "AIza-old" });
 
-    s.page.entered();
-    await settled();
-    s.page.focusKey();
-    await settled();
+    s.entered();
+    await s.settle();
+    act(() => s.page.focusKey());
+    await s.settle();
 
     expect(s.fetchMock).toHaveBeenCalledTimes(1);
-    expect(s.visibleText('[role="status"]')).toEqual([
-      "Connected. You can start talking now.",
-      "This key still works.",
-    ]);
+    expect(s.text('[role="status"]')).toEqual(["This key still works."]);
 
-    s.chatKeySettings.setApiKey("AIza-other");
-    s.page.entered();
-    await settled();
+    act(() => s.chatKeySettings.setApiKey("AIza-other"));
+    s.entered();
+    await s.settle();
     vi.setSystemTime(Date.now() + 60_000);
-    s.page.entered();
-    await settled();
+    s.entered();
+    await s.settle();
 
     expect(s.fetchMock).toHaveBeenCalledTimes(3);
-    vi.useRealTimers();
   });
 });

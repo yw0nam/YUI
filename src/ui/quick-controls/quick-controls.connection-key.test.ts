@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 /**
  * quick-controls.connection-key.test.ts — a request to focus the chat key lands on the key field
- * of the connection the user set up, whichever Connection view the window shows.
+ * of the connection the user set up: the free key's, or the one under "Set it by hand".
  */
 
-import { within } from "@testing-library/dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "../i18n";
 import { GEMINI_PRESET } from "./constants";
@@ -38,45 +37,27 @@ describe("createQuickControls — the chat key focus", () => {
     vi.restoreAllMocks();
   });
 
-  function build(
-    opts: { openOnQuickStart: boolean; url: string; key?: string },
-    fetchImpl: typeof globalThis.fetch = async () => models(),
-  ) {
+  function build(opts: { url: string; key?: string }) {
     const args = defaultQcArgs(mount);
     args.endpointsSettings.set({ chat_base_url: opts.url });
     if (opts.key) args.chatKeySettings.setApiKey(opts.key);
-    const fetchMock = vi.fn(fetchImpl);
-    const qc = createQuickControls({
-      ...args,
-      openOnQuickStart: opts.openOnQuickStart,
-      getFetch: async () => fetchMock,
-    });
-    const view = (name: string) =>
-      qc.el.querySelector<HTMLElement>(`.yui-conn-view[data-view="${name}"]`)!;
-    return { qc, view, fetchMock };
+    const qc = createQuickControls({ ...args, getFetch: async () => async () => models() });
+    const hand = () => qc.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!;
+    return { qc, hand };
   }
 
   it.each([
-    [
-      "a custom server, on a window showing Quick start",
-      { openOnQuickStart: true, url: "http://localhost:8643/v1" },
-      "detail",
-      "yui-chatkey-input",
-    ],
-    [
-      "the Quick start server, on a window showing Detailed settings",
-      { openOnQuickStart: false, url: GEMINI_PRESET.url, key: "AIza-old" },
-      "quick",
-      "yui-start-key",
-    ],
-  ] as const)("with %s, the request shows the view holding the key and focuses its field", async (_, opts, shown, fieldId) => {
-    const { qc, view } = build(opts);
+    ["a custom server", { url: "http://localhost:8643/v1" }, true, "yui-chatkey-input"],
+    ["the free key's server", { url: GEMINI_PRESET.url, key: "AIza-old" }, false, "yui-start-key"],
+    ["no server", { url: "" }, false, "yui-start-key"],
+  ] as const)("with %s, the request focuses the field holding its key", async (_, opts, handOpen, fieldId) => {
+    const { qc, hand } = build(opts);
     qc.open({ page: "persona" });
 
     qc.open({ page: "conn", focus: "chat_key" });
     await settle();
 
-    expect(view(shown).hidden).toBe(false);
+    expect(hand().open).toBe(handOpen);
     expect(document.activeElement?.id).toBe(fieldId);
     expect(document.activeElement?.closest("[hidden]")).toBeNull();
 
@@ -86,7 +67,6 @@ describe("createQuickControls — the chat key focus", () => {
 
 describe("createQuickControls — the stored key check", () => {
   let mount: HTMLElement;
-  const DONE = "Connected. You can start talking now.";
   const REJECTED = "Google no longer accepts this key. Paste a new key to keep talking.";
 
   beforeEach(() => {
@@ -110,7 +90,7 @@ describe("createQuickControls — the stored key check", () => {
     vi.restoreAllMocks();
   });
 
-  /** A Quick start user's window on Detailed settings switches to Quick start. */
+  /** A free-key user's window opens the Connection page. */
   async function showQuickStart(fetchImpl: typeof globalThis.fetch) {
     const args = defaultQcArgs(mount);
     args.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
@@ -118,20 +98,19 @@ describe("createQuickControls — the stored key check", () => {
     const fetchMock = vi.fn(fetchImpl);
     const qc = createQuickControls({ ...args, getFetch: async () => fetchMock });
     qc.open({ page: "conn" });
-    within(qc.el).getByRole("radio", { name: "Quick start" }).click();
     await settle();
     await settle();
-    const quick = qc.el.querySelector<HTMLElement>('.yui-conn-view[data-view="quick"]')!;
+    const quick = qc.el.querySelector<HTMLElement>("#yui-panel-conn")!;
     const visible = (selector: string) =>
       [...quick.querySelectorAll<HTMLElement>(selector)]
-        .filter((el) => !el.closest("[hidden]"))
+        .filter((el) => !el.closest("[hidden], details:not([open])"))
         .map((el) => el.textContent);
     const sentKeys = () =>
       fetchMock.mock.calls.map(([, init]) => new Headers(init?.headers).get("Authorization"));
     return { qc, quick, visible, sentKeys };
   }
 
-  it("a refused stored key swaps Connected for Key rejected and opens the key field", async () => {
+  it("a refused stored key shows Key rejected and opens the key field", async () => {
     const s = await showQuickStart(async () => new Response("{}", { status: 400 }));
 
     expect(s.sentKeys()).toEqual(["Bearer AIza-old"]);
@@ -152,25 +131,26 @@ describe("createQuickControls — the stored key check", () => {
       },
     ],
     ["a server error", async () => new Response("{}", { status: 500 })],
-  ])("with %s, the check keeps Connected", async (_, fetchImpl) => {
+  ])("with %s, the check shows no line on a later visit", async (_, fetchImpl) => {
     const s = await showQuickStart(fetchImpl);
 
     expect(s.sentKeys()).toEqual(["Bearer AIza-old"]);
-    expect(s.visible('[role="status"]')).toEqual([DONE]);
+    expect(s.visible('[role="status"]')).toEqual([]);
     expect(s.visible('[role="alert"]')).toEqual([]);
+    expect(s.visible(".yui-row__label")[0]).toBe("Google Gemini");
 
     s.qc.dispose();
   });
 
-  it("a focus request opens the key field at once, and a key that passes keeps Connected and says it still works", async () => {
+  it("a focus request opens the key field at once, and a key that passes says it still works", async () => {
     const args = defaultQcArgs(mount);
     args.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
     args.chatKeySettings.setApiKey("AIza-old");
     const qc = createQuickControls({ ...args, getFetch: async () => async () => models() });
-    const quick = qc.el.querySelector<HTMLElement>('.yui-conn-view[data-view="quick"]')!;
+    const quick = qc.el.querySelector<HTMLElement>("#yui-panel-conn")!;
     const visible = (selector: string) =>
       [...quick.querySelectorAll<HTMLElement>(selector)]
-        .filter((el) => !el.closest("[hidden]"))
+        .filter((el) => !el.closest("[hidden], details:not([open])"))
         .map((el) => el.textContent);
 
     qc.open({ page: "conn", focus: "chat_key" });
@@ -178,26 +158,26 @@ describe("createQuickControls — the stored key check", () => {
     await settle();
     await settle();
 
-    expect(visible('[role="status"]')).toEqual([DONE, "This key still works."]);
+    expect(visible('[role="status"]')).toEqual(["This key still works."]);
     expect(document.activeElement?.id).toBe("yui-start-key");
 
     qc.dispose();
   });
 
-  it("the window coming back to the front checks the stored key only while Quick start shows", async () => {
+  it("the window coming back to the front checks the stored key only while the Connection page shows", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const args = defaultQcArgs(mount);
     args.endpointsSettings.set({ chat_base_url: GEMINI_PRESET.url });
     args.chatKeySettings.setApiKey("AIza-old");
     const fetchMock = vi.fn(async () => models());
     const qc = createQuickControls({ ...args, getFetch: async () => fetchMock });
-    qc.open({ page: "conn" });
+    qc.open({ page: "persona" });
 
     qc.windowFocused();
     await settle();
     expect(fetchMock).not.toHaveBeenCalled();
 
-    within(qc.el).getByRole("radio", { name: "Quick start" }).click();
+    qc.open({ page: "conn" });
     await settle();
     vi.setSystemTime(Date.now() + 61_000);
     qc.windowFocused();

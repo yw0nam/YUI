@@ -41,6 +41,10 @@ import {
   createGuardrailsSettings,
   localStorageGuardrailsStorage,
 } from "./backend/guardrails-settings";
+import {
+  createSttServerSettings,
+  localStorageSttServerStorage,
+} from "./backend/stt-server-settings";
 import { createWorkflowSettings, localStorageWorkflowStorage } from "./backend/workflow-settings";
 import { createScreenKnobSettings, localStorageScreenKnobStorage } from "./capture/screen-settings";
 import {
@@ -200,6 +204,8 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   // Runtime STT/openai-TTS key overrides (localStorage). Empty value = .env.local fallback. Values are secret.
   const sttKeySettings = createSttKeySettings();
   const ttsKeySettings = createTtsKeySettings();
+  // Device-wide STT server (address, model, language): every character reads the one the user entered.
+  const sttServerSettings = createSttServerSettings({ storage: localStorageSttServerStorage() });
   // Camera zoom: applies the persisted scale at boot and streams every change (wheel/cross-window) to the renderer.
   const cameraSettings = createCameraSettings({
     storage: localStorageCameraStorage(),
@@ -266,6 +272,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     endpointsSettings,
     chatKeySettings,
     sttKeySettings,
+    sttServerSettings,
     ttsKeySettings,
     cameraSettings,
     gazeSettings,
@@ -326,6 +333,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   endpointsSettings: "broadcast",
   chatKeySettings: "broadcast",
   sttKeySettings: "broadcast",
+  sttServerSettings: "broadcast",
   ttsKeySettings: "broadcast",
   cameraSettings: "broadcast",
   gazeSettings: "broadcast",

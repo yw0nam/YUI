@@ -1,14 +1,21 @@
 // @vitest-environment jsdom
 /**
- * listening-page.test.tsx — the Listening page renders the voice switch, the STT key, the silence
- * slider, the barge-in and bubble switches and the reading dictionary, and drives their stores.
+ * listening-page.test.tsx — the Listening page renders the voice switch, the STT server, the STT key,
+ * the silence slider, the barge-in and bubble switches and the reading dictionary, and drives their stores.
  */
 
 import { fireEvent, within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { EndpointsConfig } from "../../../contract";
+import type { ServerCheck } from "../../../io/chat/models/server-check";
 import type { Logger } from "../../../logger";
 import { createSttKeySettings } from "../../../settings/backend/api-key-settings";
+import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
+import {
+  createSttServerSettings,
+  type SttServerOverrides,
+} from "../../../settings/backend/stt-server-settings";
 import { createReadingsSettings } from "../../../settings/voice/readings-settings";
 import {
   createVadSettings,
@@ -16,7 +23,7 @@ import {
   VAD_SILENCE_MIN,
 } from "../../../settings/voice/vad-settings";
 import { createVoiceInputStatus } from "../../chips/voice-input-status";
-import { setLocale } from "../../i18n";
+import { setLocale, t } from "../../i18n";
 import { createQuickControls } from "../quick-controls";
 import { defaultQcArgs, inMemoryApiKeyStorage, pressSlider, renderPage } from "../test-helpers";
 import { createListeningPage } from "./listening-page";
@@ -28,17 +35,34 @@ type RenderedPage = ReturnType<typeof renderPage<ReturnType<typeof createListeni
 
 const pages: { unmount(): void }[] = [];
 
-function build({ showVoiceInput = true }: { showVoiceInput?: boolean } = {}) {
+function build({
+  showVoiceInput = true,
+  checkSttServer,
+  getEndpoints,
+  getSttServerDefaults,
+}: {
+  showVoiceInput?: boolean;
+  checkSttServer?: () => Promise<ServerCheck | null>;
+  getEndpoints?: () => EndpointsConfig | null;
+  getSttServerDefaults?: () => SttServerOverrides | undefined;
+} = {}) {
   const voiceStatus = createVoiceInputStatus();
   const vad = createVadSettings({ storage: { load: () => null, save: () => {} } });
   const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } satisfies Logger;
   const sttKeySettings = createSttKeySettings({ storage: inMemoryApiKeyStorage() });
+  const endpointsSettings = createEndpointsSettings();
+  const sttServerSettings = createSttServerSettings();
   const page = renderPage(
     createListeningPage({
       showVoiceInput,
       voiceStatus,
       vad,
       sttKeySettings,
+      sttServerSettings,
+      getSttServerDefaults,
+      checkSttServer,
+      getEndpoints,
+      isOpen: () => true,
       readingsSettings: createReadingsSettings({
         storage: { load: () => ({ text: "" }), save: () => {} },
       }),
@@ -52,6 +76,8 @@ function build({ showVoiceInput = true }: { showVoiceInput?: boolean } = {}) {
     voiceStatus,
     vad,
     sttKeySettings,
+    endpointsSettings,
+    sttServerSettings,
     voiceSwitch: page.el.querySelector<HTMLButtonElement>(".yui-voice-switch"),
     keyInput: page.el.querySelector<HTMLInputElement>(".yui-chatkey__input")!,
     slider: page.el.querySelector<HTMLInputElement>(".yui-vad__slider input")!,
@@ -206,6 +232,101 @@ describe("createListeningPage — STT key row", () => {
     expect(vad.get().bargeIn).toBe(false);
     expect(keyInput.type).toBe("text");
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("createListeningPage — STT server", () => {
+  it("commits a typed STT server address on close", () => {
+    const { page, sttServerSettings } = build();
+    const url = page.el.querySelector<HTMLInputElement>("#yui-ep-stt_base_url");
+    expect(url).not.toBeNull();
+
+    fireEvent.input(url!, { target: { value: "http://127.0.0.1:5517/v1" } });
+    expect(sttServerSettings.get().stt_base_url).toBe("");
+    act(() => page.close());
+    expect(sttServerSettings.get().stt_base_url).toBe("http://127.0.0.1:5517/v1");
+  });
+
+  it("persists stt_model to the STT server store and resets it with the STT service, leaving the STT key and the endpoint overrides", () => {
+    const { page, endpointsSettings, sttServerSettings, sttKeySettings } = build();
+    sttKeySettings.setApiKey("sk-stt-1");
+    endpointsSettings.set({ chat_base_url: "https://chat.test/v1" });
+    const model = page.el.querySelector<HTMLInputElement>("#yui-ep-stt_model")!;
+
+    fireEvent.change(model, { target: { value: "whisper-large-v3-turbo" } });
+    fireEvent.keyDown(model, { key: "Enter" });
+    expect(sttServerSettings.get().stt_model).toBe("whisper-large-v3-turbo");
+    sttServerSettings.set({ stt_base_url: "https://stt.test/v1", stt_language: "ja" });
+
+    fireEvent.click(page.el.querySelector<HTMLButtonElement>('[data-svc-reset="stt"]')!);
+    expect(sttServerSettings.get()).toEqual({ stt_base_url: "", stt_model: "", stt_language: "" });
+    expect(model.value).toBe("");
+    expect(sttKeySettings.get().apiKey).toBe("sk-stt-1");
+    expect(endpointsSettings.get().chat_base_url).toBe("https://chat.test/v1");
+  });
+
+  it("shows the bundled STT server as the fields' placeholders", () => {
+    const { page } = build({
+      getSttServerDefaults: () => ({
+        stt_base_url: "http://localhost:5517/v1",
+        stt_model: "whisper-1",
+        stt_language: "ja",
+      }),
+    });
+
+    const placeholder = (id: string) =>
+      page.el.querySelector<HTMLInputElement>(`#yui-ep-${id}`)!.placeholder;
+    expect([
+      placeholder("stt_base_url"),
+      placeholder("stt_model"),
+      placeholder("stt_language"),
+    ]).toEqual(["http://localhost:5517/v1", "whisper-1", "ja"]);
+  });
+
+  it("offers Auto / en / ja for the STT language field and says an empty field auto-detects", () => {
+    const { page } = build();
+
+    const lang = page.el.querySelector<HTMLInputElement>("#yui-ep-stt_language")!;
+    const options = [
+      ...page.el.querySelectorAll<HTMLOptionElement>(`#${lang.getAttribute("list")} option`),
+    ];
+    expect(options.map((o) => o.value)).toEqual(["auto", "en", "ja"]);
+    const sub = page.el.querySelector('[data-ep-field="stt_language"] .yui-input-row__sub');
+    expect(sub?.textContent).toBe(t("endpoints.stt_language.sub"));
+  });
+
+  it("the STT line shows the server the check reached on entering the page", async () => {
+    const checkSttServer = vi.fn(async (): Promise<ServerCheck | null> => ({ kind: "ok" }));
+    const { page } = build({
+      checkSttServer,
+      getEndpoints: () => ({
+        chat_base_url: "",
+        stt_base_url: "https://stt.test/v1",
+        tts_base_url: "",
+      }),
+    });
+
+    act(() => page.entered());
+    await act(() => new Promise<void>((r) => setTimeout(r, 0)));
+    await act(() => new Promise<void>((r) => setTimeout(r, 0)));
+
+    const line = page.el.querySelector<HTMLElement>('[data-svc="stt"] .yui-chat-status')!;
+    expect(line.hidden).toBe(false);
+    expect(line.textContent).toContain(t("svc.server_connected", { host: "stt.test" }));
+    expect(checkSttServer).toHaveBeenCalledOnce();
+  });
+
+  it("the panel's teardown lands a typed STT server field", () => {
+    const mount = document.body.appendChild(document.createElement("div"));
+    const args = defaultQcArgs(mount);
+    const qc = createQuickControls(args);
+    qc.open({ page: "listening" });
+    const model = qc.el.querySelector<HTMLInputElement>("#yui-panel-listening #yui-ep-stt_model");
+    expect(model).not.toBeNull();
+
+    fireEvent.input(model!, { target: { value: "whisper-large-v3-turbo" } });
+    act(() => qc.dispose());
+    expect(args.sttServerSettings.get().stt_model).toBe("whisper-large-v3-turbo");
   });
 });
 

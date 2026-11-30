@@ -71,7 +71,13 @@ describe("createDelegationChip", () => {
   });
 
   /** Stands in for the socket, so a test can move it through its states. */
-  function fakePushState(initial: PushSocketState = { kind: "ready", chat_id: "yui-3f9a2c1d" }) {
+  function fakePushState(
+    initial: PushSocketState = {
+      kind: "ready",
+      chat_id: "yui-3f9a2c1d",
+      base_url: "http://127.0.0.1:8646",
+    },
+  ) {
     let state = initial;
     const subs = new Set<(s: PushSocketState) => void>();
     return {
@@ -527,7 +533,7 @@ describe("createDelegationChip", () => {
       );
       store.replace([running("d-1", 60_000)]);
 
-      pushState.set({ kind: "ready", chat_id: "yui-3f9a2c1d" });
+      pushState.set({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" });
 
       expect(chipEl().classList.contains("is-lost")).toBe(false);
       expect(mount.querySelector<HTMLElement>(".yui-deleg__label")!.textContent).toBe(
@@ -539,7 +545,7 @@ describe("createDelegationChip", () => {
       const { store, pushState } = build();
       store.replace([running("d-1", 4 * 60_000)]);
       pushState.set({ kind: "reconnecting", delay_ms: 1_000 });
-      pushState.set({ kind: "ready", chat_id: "yui-3f9a2c1d" });
+      pushState.set({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" });
       chipButton().click();
       expect(listEl().querySelector<HTMLElement>(".yui-deleg__item-time")!.textContent).toBe("4분");
 
@@ -556,7 +562,7 @@ describe("createDelegationChip", () => {
       );
       expect(chipEl().hidden).toBe(false);
 
-      pushState.set({ kind: "ready", chat_id: "yui-3f9a2c1d" });
+      pushState.set({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" });
 
       settle();
       expect(chipEl().hidden).toBe(true);

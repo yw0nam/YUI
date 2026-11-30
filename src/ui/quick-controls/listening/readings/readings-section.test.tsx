@@ -9,6 +9,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Logger } from "../../../../logger";
 import { createSttKeySettings } from "../../../../settings/backend/api-key-settings";
+import { createSttServerSettings } from "../../../../settings/backend/stt-server-settings";
 import { createReadingsSettings } from "../../../../settings/voice/readings-settings";
 import { createVadSettings } from "../../../../settings/voice/vad-settings";
 import { createVoiceInputStatus } from "../../../chips/voice-input-status";
@@ -29,6 +30,8 @@ function setup(text = "") {
       voiceStatus: createVoiceInputStatus(),
       vad: createVadSettings({ storage: { load: () => null, save: () => {} } }),
       sttKeySettings: createSttKeySettings({ storage: inMemoryApiKeyStorage() }),
+      sttServerSettings: createSttServerSettings(),
+      isOpen: () => true,
       readingsSettings: store,
       log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } satisfies Logger,
     }),

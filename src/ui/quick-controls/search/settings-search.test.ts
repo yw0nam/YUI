@@ -21,11 +21,10 @@ afterEach(() => {
   localStorage.removeItem("yui.windows");
 });
 
-function build(openOnQuickStart = false) {
+function build() {
   const mount = document.body.appendChild(document.createElement("div"));
   const qc = createQuickControls({
     ...defaultQcArgs(mount),
-    openOnQuickStart,
     gazeSettings: createFlagSettings(true),
     onResetViewpoint: vi.fn(),
     presetRegistry: createPresetRegistry(),
@@ -127,15 +126,31 @@ it("matches the cap reason only on the row that shows it", () => {
   qc.dispose();
 });
 
-it("finds Detailed settings rows while Quick start shows, and brings Detailed settings into view", () => {
-  const { qc, search, count } = build(true);
-  const detail = qc.el.querySelector<HTMLElement>('.yui-conn-view[data-view="detail"]')!;
-  expect(detail.hidden).toBe(true);
+it("finds a chat field inside the closed Set it by hand disclosure and opens it", () => {
+  const { qc, search, count } = build();
+  const hand = qc.el.querySelector<HTMLDetailsElement>("#yui-panel-conn details.yui-conn-hand");
+  expect(hand?.open).toBe(false);
 
-  search("model");
+  search("Chat server URL");
 
-  expect(count("conn")).toBe("3");
-  expect(detail.hidden).toBe(false);
+  expect(count("conn")).toBe("1");
+  expect(hand?.open).toBe(true);
+  expect(
+    hand?.querySelector('[data-ep-field="chat_base_url"]')?.classList.contains("is-match"),
+  ).toBe(true);
+  qc.dispose();
+});
+
+it.each([
+  ["TTS server URL", "voice"],
+  ["STT server URL", "listening"],
+])("counts the %s field under %s, not Connection", (query, page) => {
+  const { qc, search, count } = build();
+
+  search(query);
+
+  expect(count(page)).toBe("1");
+  expect(count("conn")).toBe("0");
   qc.dispose();
 });
 

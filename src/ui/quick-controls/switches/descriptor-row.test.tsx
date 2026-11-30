@@ -7,7 +7,7 @@ import { createMessageWindowSettings } from "../../../settings/panels/message-wi
 import { createFlagSettings } from "../../../settings/persisted-store";
 import { createFillerSettings } from "../../../settings/voice/filler-settings";
 import { createSwitchRows } from "../switch-row";
-import { makeSpeakerSelection, renderPage } from "../test-helpers";
+import { makeSpeakerSelection, renderPage, voiceServerDeps } from "../test-helpers";
 import { createVoicePage } from "../voice/voice-page";
 
 // React's act() only flushes in a test environment that says so.
@@ -35,6 +35,7 @@ function build(messageWindowSettings: ReturnType<typeof createMessageWindowSetti
   const fillerSettings = createFillerSettings();
   const page = renderPage(
     createVoicePage({
+      server: voiceServerDeps(),
       rows: createSwitchRows({
         idleThrottleSettings: createFlagSettings(true),
         fillerSettings,

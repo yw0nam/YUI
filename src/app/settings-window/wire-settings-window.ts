@@ -31,7 +31,7 @@ import { wireCueLocaleSync } from "../settings/wire-cue-locale-sync";
 import { wirePresetSwitch } from "../settings/wire-preset";
 import { wireWindowSettings } from "../settings/wire-window-settings";
 import { editTargetUrl } from "./edit-target-url";
-import { opensOnQuickStart, takeRequestedPage, wireSettingsPage } from "./wire-settings-page";
+import { opensOnConnection, takeRequestedPage, wireSettingsPage } from "./wire-settings-page";
 import { wireVoiceMirror } from "./wire-voice-mirror";
 
 const log = createLogger("settings-bootstrap");
@@ -121,6 +121,7 @@ export async function wireSettingsWindow(deps: {
     themeSettings,
     textSizeSettings,
     endpointsSettings,
+    sttServerSettings,
     chatKeySettings,
     sttKeySettings,
     ttsKeySettings,
@@ -178,7 +179,7 @@ export async function wireSettingsWindow(deps: {
   const cardImportGate = createImportGate();
 
   // Read once: a locale change rebuilds the panel, and the page stays until the window closes.
-  const openOnQuickStart = opensOnQuickStart(shared.getEndpoints());
+  const openOnConnection = opensOnConnection(shared.getEndpoints());
 
   // The window is a row: the stage, then the panel's host.
   const stage = createSettingsStage({
@@ -274,6 +275,7 @@ export async function wireSettingsWindow(deps: {
       getEndpoints: shared.getEndpoints,
       onResetViewpoint: () => cameraSettings.resetOrbit(),
       endpointsSettings,
+      sttServerSettings,
       chatKeySettings,
       sttKeySettings,
       ttsKeySettings,
@@ -297,7 +299,7 @@ export async function wireSettingsWindow(deps: {
       boundId,
       onEditTarget: (id) => reloadOnCharacter(id),
       showVoiceInput: boundId === null,
-      openOnQuickStart,
+      openOnConnection,
       onFirstConversationConnected: bridge.emitFirstConversationConnected,
       onReplayFirstConversation: bridge.emitFirstConversationReplay,
       onOpenDevtools: bridge.emitOpenDevtools,

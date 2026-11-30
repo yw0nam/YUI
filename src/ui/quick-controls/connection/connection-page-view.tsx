@@ -1,81 +1,57 @@
 /**
- * The Connection page's two views: Quick start and Detailed settings. The switch above them picks
- * which one shows; both stay mounted, so settings search reads the hidden one too.
+ * The Connection page's view: the guided part, then "Set it by hand" with the chat fields. The
+ * disclosure opens on mount when a server is set that the guided part does not name.
  */
 
-import { type RefObject, useEffect } from "react";
-import { Segment } from "../../controls/segment";
+import { type RefObject, useEffect, useLayoutEffect } from "react";
+import { Disclosure } from "../../controls/disclosure";
 import { t } from "../../i18n";
 import {
   DetailSettings,
   type DetailSettingsDeps,
   type DetailSettingsHandle,
 } from "./detail/detail-settings";
-import { QuickStart, type QuickStartDeps, type QuickStartHandle } from "./quick-start/quick-start";
-import "./connection-page.css";
-
-export type ConnectionView = "quick" | "detail";
+import type { GuidedSetupHandle } from "./setup/guided-handle";
+import { GuidedSetup, type GuidedSetupDeps } from "./setup/guided-setup";
 
 interface ConnectionPageViewProps {
-  view: ConnectionView;
-  onView(view: ConnectionView): void;
-  quick: QuickStartDeps;
+  guided: GuidedSetupDeps;
   detail: DetailSettingsDeps;
-  quickHandle: QuickStartHandle;
+  guidedHandle: GuidedSetupHandle;
   detailHandle: DetailSettingsHandle;
-  /** The page's element, where settings search asks a hidden view to come forward. */
-  stack: RefObject<HTMLElement | null>;
-  onReveal(e: Event): void;
+  hand: RefObject<HTMLDetailsElement | null>;
+  /** Opens "Set it by hand": the connected row's Change. */
+  openHand: () => void;
+  /** The disclosure opened or closed, by any hand: the user, a focus request, or settings search. */
+  onHandToggle(): void;
 }
 
 export function ConnectionPageView({
-  view,
-  onView,
-  quick,
+  guided,
   detail,
-  quickHandle,
+  guidedHandle,
   detailHandle,
-  stack,
-  onReveal,
+  hand,
+  openHand,
+  onHandToggle,
 }: ConnectionPageViewProps) {
+  // The guided part's handle is set by now: a child's layout effect runs before its parent's.
+  useLayoutEffect(() => {
+    if (hand.current && guidedHandle.current?.opensHand()) hand.current.open = true;
+  }, [hand, guidedHandle]);
   useEffect(() => {
-    const el = stack.current;
-    el?.addEventListener("yui-search-reveal", onReveal);
-    return () => el?.removeEventListener("yui-search-reveal", onReveal);
-  }, [stack, onReveal]);
+    const el = hand.current;
+    el?.addEventListener("toggle", onHandToggle);
+    return () => el?.removeEventListener("toggle", onHandToggle);
+  }, [hand, onHandToggle]);
   return (
     <>
-      <Segment<ConnectionView>
-        className="yui-conn-views"
-        label={t("start.views_aria")}
-        options={[
-          { value: "quick", label: t("start.view_quick") },
-          { value: "detail", label: t("start.view_detail") },
-        ]}
-        value={view}
-        onValueChange={onView}
-      />
-      <div
-        className="yui-conn-view"
-        data-view="quick"
-        data-search-view=""
-        hidden={view !== "quick"}
-      >
-        <div className="yui-tab-stack">
-          <QuickStart {...quick} handle={quickHandle} />
-        </div>
-      </div>
-      <div
-        className="yui-conn-view"
-        data-view="detail"
-        data-search-view=""
-        hidden={view !== "detail"}
-      >
-        <p className="yui-sec__note">{t("start.detail_note")}</p>
+      <GuidedSetup {...guided} handle={guidedHandle} openHand={openHand} />
+      <Disclosure label={t("start.by_hand")} className="yui-conn-hand" ref={hand}>
         <div className="yui-tab-stack">
           <DetailSettings {...detail} handle={detailHandle} />
         </div>
-      </div>
+      </Disclosure>
     </>
   );
 }

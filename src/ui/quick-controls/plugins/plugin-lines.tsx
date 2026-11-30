@@ -3,7 +3,7 @@
 import { Fragment, type ReactNode } from "react";
 import type { PluginHostPlugin, PluginHostServer } from "../../../io/mcp-host/mcp-host";
 import { t } from "../../i18n";
-import "../connection/endpoints-section.css";
+import "../sections/status-line/chat-status.css";
 import { KeyedBlock, Spinner, withSlot } from "./plugin-parts";
 
 const DOT_CLASS: Record<PluginHostServer["status"], string> = {

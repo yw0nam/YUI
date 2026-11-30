@@ -196,6 +196,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         voice/                       # The Voice page, rendered with React
           speaker/                   # The speaker list
           filler/                    # The thinking filler
+          server/                    # The Voice server section, on top of the Voice page
         body/                        # The Body page, rendered with React
           vrm/                       # The VRM radiogroup
           relations/                 # Relations section
@@ -205,10 +206,14 @@ YUI/                                 # The repository: the app, the Rust shell, 
           idle-motion/               # Ambient idle pool
           express-motion/            # Express motion vocabulary
         connection/                  # The Connection page, rendered with React
-          detail/                    # Detailed settings, rendered with React
-          chat/                      # The Chat section of the Connection page, its model list, and its status line
-          server-line/               # The STT and TTS server lines
-          quick-start/               # The Connection page's Quick start view, for the free Gemini path
+          setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
+          agent/                     # The agent paths: a pasted gateway token, or a socket the page waits for
+            token/                   # The token path
+            socket/                  # The socket path
+          connected/                 # The connected state
+          quick-start/               # The no-agent path and the free Gemini key
+          detail/                    # The chat fields under Set it by hand, rendered with React
+          chat/                      # The Chat section of the Connection page, its model list, and its model status
         delegations/                 # The delegated list's sync, which lives with the panel and not with a page
         preset/                      # Preset header above the rail, rendered with React
           photo-dialog/              # The photo dialog
@@ -221,6 +226,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         listening/                   # The Listening page, rendered with React
           silence/                   # The Listening page's silence threshold slider
           readings/                  # The Listening page's reading dictionary: the textarea, its edits, and the skipped lines
+          stt-server/                # The STT server fields
         perms/                       # The Permissions page, rendered with React
           monitors/                  # The screen source list
         persona/                     # The Persona page, rendered with React
@@ -239,7 +245,11 @@ YUI/                                 # The repository: the app, the Rust shell, 
         together/                    # The Together page, rendered with React
           chain-cap/                 # The cap on characters addressing each other
           characters/                # The page's character list
-        sections/                    # The page sections the shell mounts, the rows and lines the Connection page and other sections share, and the list helpers
+        sections/                    # The page sections the shell mounts, the rows and lines the Connection, Voice and Listening pages and other sections share, and the list helpers
+          endpoint-fields/           # The endpoint field rows the chat, TTS and STT sections share
+          server-line/               # The STT and TTS server lines
+          status-line/               # The status line the chat, server and plugin lines share: its dot, text and action
+          key-entry/                 # The pasted-key row and the key page link
           help/                      # The bundled guides
           key-row/                   # One secret API key row
           push-reason/               # Controls the push transport cannot use

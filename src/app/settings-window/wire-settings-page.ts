@@ -17,8 +17,8 @@ export function takeRequestedPage(): PageRequest | null {
   return isSettingsFocus(focus) ? { page, focus } : { page };
 }
 
-/** Whether the window leads with the Connection page's Quick start; no page while the config failed to load. */
-export function opensOnQuickStart(endpoints: EndpointsConfig | null): boolean {
+/** Whether the panel's first page is Connection: chat is unconfigured; not while the config failed to load. */
+export function opensOnConnection(endpoints: EndpointsConfig | null): boolean {
   return endpoints !== null && !isChatConfigured(endpoints);
 }
 
