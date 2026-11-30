@@ -22,6 +22,22 @@ export interface ListeningPage extends PageView {
   close(): void;
 }
 
+/** The voice input status and the VAD's barge-in, each as the on/off store a switch row follows. */
+function switchStores(voiceStatus: VoiceInputStatus, vad: VadSettingsStore) {
+  return {
+    voiceInput: {
+      get: () => ({ enabled: voiceStatus.get().state !== "idle" }),
+      setEnabled: (on: boolean) => voiceStatus.set(on ? "listening" : "idle"),
+      subscribe: voiceStatus.subscribe,
+    },
+    bargeIn: {
+      get: () => ({ enabled: vad.current().bargeIn }),
+      setEnabled: vad.setBargeIn,
+      subscribe: vad.subscribe,
+    },
+  };
+}
+
 export function createListeningPage(
   deps: Omit<SttServerDeps, "sttKeySettings"> & {
     showVoiceInput: boolean;
@@ -33,10 +49,12 @@ export function createListeningPage(
     log: Logger;
   },
 ): ListeningPage {
+  const { voiceStatus, ...view } = deps;
+  const props = { ...view, ...switchStores(voiceStatus, deps.vad) };
   const sttKeyCommit = createRef<KeyRowCommit>();
   const stt = createRef<SttServerHandle>();
   return {
-    view: () => pageStack(() => createElement(ListeningPageView, { ...deps, sttKeyCommit, stt })),
+    view: () => pageStack(() => createElement(ListeningPageView, { ...props, sttKeyCommit, stt })),
     entered: () => stt.current?.entered(),
     close(): void {
       sttKeyCommit.current?.();

@@ -1,12 +1,8 @@
 /** A source group: its switch row over a fold that dims and reads Off while the source is off. */
 
-import { type ReactNode, useSyncExternalStore } from "react";
-import type { Logger } from "../../../logger";
+import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react";
 import { t } from "../../i18n";
-import type { SwitchRow } from "../switch-row";
-import { DescriptorRow } from "../switches/descriptor-row";
-
-const subscribeNever = () => () => {};
+import { SwitchRow } from "../switches/switch-row";
 
 export function SourceFold({
   title,
@@ -41,21 +37,21 @@ export function SourceFold({
 
 export function SourceGroup({
   row,
-  log,
   title,
   aside,
   children,
 }: {
-  row: SwitchRow;
-  log: Logger;
+  /** The source's switch row; its store also dims the fold. */
+  row: ComponentProps<typeof SwitchRow>;
   title: string;
   aside: string;
   children?: ReactNode;
 }) {
-  const enabled = useSyncExternalStore(row.subscribe ?? subscribeNever, () => row.getEnabled());
+  const { store } = row;
+  const enabled = useSyncExternalStore(store.subscribe, () => store.get().enabled);
   return (
     <div className="yui-group">
-      <DescriptorRow row={row} log={log} />
+      <SwitchRow {...row} />
       {children === undefined ? null : (
         <SourceFold title={title} aside={aside} off={!enabled}>
           {children}

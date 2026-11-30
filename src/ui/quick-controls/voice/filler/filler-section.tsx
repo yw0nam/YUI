@@ -7,14 +7,10 @@ import { Disclosure } from "../../../controls/disclosure";
 import { Segment } from "../../../controls/segment";
 import { Switch } from "../../../controls/switch";
 import { t } from "../../../i18n";
-import type { SwitchRow } from "../../switch-row";
 import { parseToolLines, serializeToolLines } from "./filler-tool-lines";
 
 type FillerSettingsStore = ReturnType<typeof createFillerSettings>;
 type PoolField = (typeof FIELDS)[number];
-
-// A row with no store has nothing to follow.
-const subscribeNever = () => () => {};
 
 const LANG_OPTIONS = [
   { value: "ja", label: "日本語" },
@@ -65,17 +61,13 @@ function Field({
 
 export function FillerSection({
   settings,
-  row,
   revision,
 }: {
   settings: FillerSettingsStore;
-  /** The enable switch's descriptor. */
-  row: SwitchRow;
   /** Moves on each open; the textareas are written from the store again. */
   revision: number;
 }) {
   const state = useSyncExternalStore(settings.subscribe, settings.current);
-  const enabled = useSyncExternalStore(row.subscribe ?? subscribeNever, row.getEnabled);
   const refs = useRef<Partial<Record<PoolField["key"], HTMLTextAreaElement | null>>>({});
   const setRef = (key: PoolField["key"], el: HTMLTextAreaElement | null): void => {
     refs.current[key] = el;
@@ -121,13 +113,13 @@ export function FillerSection({
       <div className="yui-sec__head">
         <h2 className="yui-sec__title">{t("filler.section")}</h2>
         <Switch
-          className={row.selector.slice(1)}
-          checked={enabled}
-          label={t(row.ariaKey)}
-          onCheckedChange={(next) => row.setEnabled(next)}
+          className="yui-filler-switch"
+          checked={state.enabled}
+          label={t("filler.enable_label")}
+          onCheckedChange={(next) => settings.setEnabled(next)}
         />
       </div>
-      {row.subKey ? <p className="yui-sec__note">{t(row.subKey)}</p> : null}
+      <p className="yui-sec__note">{t("filler.enable_sub")}</p>
       <div className="yui-group">
         <div className="yui-row">
           <div className="yui-row__main">

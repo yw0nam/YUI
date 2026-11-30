@@ -18,11 +18,10 @@ import type {
 } from "../../../settings/capture/screen-settings";
 import type { createProactiveSettings } from "../../../settings/cues/proactive-settings";
 import type { createScheduleSettings } from "../../../settings/cues/schedule-settings";
-import type { ClampedIntSettingsStore } from "../../../settings/persisted-store";
+import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../../settings/persisted-store";
 import type { ThreadReactionThresholdsSettingsStore } from "../../../settings/threads/thread-reaction-thresholds-settings";
 import type { ThreadTurnsSettingsStore } from "../../../settings/threads/thread-turns-settings";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
-import type { SwitchRow } from "../switch-row";
 import { ProactivePageView } from "./proactive-page-view";
 import "./proactive-page.css";
 
@@ -40,14 +39,17 @@ export interface ProactivePageDeps {
   rateLimitSettings?: GuardrailsSettingsStore;
   /** Bundled config caps a field falls back to when it carries no override (undefined if not loaded). */
   getRateLimitDefaults?: () => RateLimitDefaults | undefined;
-  /** The page's switch-row descriptors, in row-table order. */
-  rows: readonly SwitchRow[];
-  /** Screen-watch threshold overrides. With its row, the Screen changes group renders. */
+  /** Screen-watch on/off. With the knob store, the Screen changes group renders. */
+  screenSettings?: FlagSettingsStore;
+  /** Screen-watch threshold overrides. With the on/off store, the Screen changes group renders. */
   screenKnobSettings?: ScreenKnobSettingsStore;
   /** Bundled config thresholds a knob falls back to when it carries no override (undefined if not loaded). */
   getScreenDefaults?: () => ScreenOverrides | undefined;
+  /** External signals on/off and port. If absent, the External signals group won't render. */
   agentNotifySettings?: ReturnType<typeof createAgentNotifySettings>;
   threadTurnsSettings?: ThreadTurnsSettingsStore;
+  /** Thread reactions on/off. If absent, the Thread reactions group won't render. */
+  threadReactionsSettings?: FlagSettingsStore;
   threadReactionThresholdsSettings?: ThreadReactionThresholdsSettingsStore;
   boundId?: string | null;
   workflowSettings: ReturnType<typeof createWorkflowSettings>;

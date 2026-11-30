@@ -38,7 +38,7 @@ function build(boundId: string | null = null) {
   const registry = createPresetRegistry();
   const petWindows = createPetWindows();
   if (boundId) petWindows.open(boundId);
-  const page = renderPage(createTogetherPage({ rows: [], registry, petWindows, boundId, log }));
+  const page = renderPage(createTogetherPage({ registry, petWindows, boundId, log }));
   pages.push(page);
   const row = (name: string) =>
     [...page.el.querySelectorAll<HTMLElement>(".yui-chars__row")].find(

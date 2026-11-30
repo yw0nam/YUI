@@ -20,9 +20,7 @@ import { createFlagSettings } from "../../../settings/persisted-store";
 import { createPacerGapStore, createPresenceStore } from "../../../settings/settings-stores";
 import { createThreadReactionThresholdsSettings } from "../../../settings/threads/thread-reaction-thresholds-settings";
 import { createThreadTurnsSettings } from "../../../settings/threads/thread-turns-settings";
-import { createFillerSettings } from "../../../settings/voice/filler-settings";
 import { setLocale } from "../../i18n";
-import { createSwitchRows } from "../switch-row";
 import { countSubscriptions, inMemoryAgentStorage, renderPage } from "../test-helpers";
 import { createProactivePage } from "./proactive-page";
 
@@ -55,7 +53,6 @@ function build(extra?: Partial<Deps>) {
     scheduleSettings: createScheduleSettings({ locale: "en" }),
     proactiveSettings: createProactiveSettings({ locale: "en" }),
     openPersona: vi.fn(),
-    rows: [],
     workflowSettings: createWorkflowSettings(),
     log: makeLog(),
     ...extra,
@@ -449,7 +446,6 @@ describe("createProactivePage — Advanced", () => {
         scheduleSettings: createScheduleSettings({ locale: "en" }),
         proactiveSettings: createProactiveSettings({ locale: "en" }),
         openPersona: vi.fn(),
-        rows: [],
         workflowSettings: createWorkflowSettings(),
         log: makeLog(),
         ...deps,
@@ -546,19 +542,6 @@ describe("createProactivePage — the source groups", () => {
     long_session_ms: 2_700_000,
   };
 
-  function sourceRows(stores: {
-    screenSettings?: ReturnType<typeof createFlagSettings>;
-    screenKnobSettings?: ReturnType<typeof createScreenKnobSettings>;
-    agentNotifySettings?: ReturnType<typeof createAgentNotifySettings>;
-    threadReactionsSettings?: ReturnType<typeof createFlagSettings>;
-  }) {
-    return createSwitchRows({
-      idleThrottleSettings: createFlagSettings(true),
-      fillerSettings: createFillerSettings(),
-      ...stores,
-    }).filter((row) => row.tab === "react");
-  }
-
   function buildSources(
     options: {
       stores?: {
@@ -585,16 +568,12 @@ describe("createProactivePage — the source groups", () => {
       options.stores?.threadReactionThresholdsSettings ?? createThreadReactionThresholdsSettings();
     const workflowSettings = options.workflowSettings ?? createWorkflowSettings();
     const built = build({
-      rows: sourceRows({
-        screenSettings,
-        screenKnobSettings,
-        agentNotifySettings,
-        threadReactionsSettings,
-      }),
+      screenSettings,
       screenKnobSettings,
       getScreenDefaults: () => SCREEN_DEFAULTS,
       agentNotifySettings,
       threadTurnsSettings,
+      threadReactionsSettings,
       threadReactionThresholdsSettings,
       workflowSettings,
       boundId: options.boundId ?? null,
@@ -707,7 +686,7 @@ describe("createProactivePage — the source groups", () => {
       const screenKnobSettings = options.screenKnobSettings ?? createScreenKnobSettings();
       return {
         ...build({
-          rows: sourceRows({ screenSettings, screenKnobSettings }),
+          screenSettings,
           screenKnobSettings,
           getScreenDefaults: () => SCREEN_DEFAULTS,
         }),
@@ -735,7 +714,7 @@ describe("createProactivePage — the source groups", () => {
       ];
 
       for (const { stores, present } of cases) {
-        const { page } = build({ rows: sourceRows(stores), ...stores });
+        const { page } = build(stores);
         expect(page.el.querySelector("#yui-screen-settle") !== null).toBe(present);
         disposeNow(page);
       }

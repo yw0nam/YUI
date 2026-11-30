@@ -8,7 +8,7 @@ import type {
 } from "../../../../settings/capture/screen-settings";
 import { t } from "../../../i18n";
 import { SCREEN_KNOB_FIELDS } from "../../constants";
-import type { SwitchRow } from "../../switch-row";
+import type { SwitchRowStore } from "../../switches/switch-row";
 import { NumberRow } from "../number-row";
 import { SourceGroup } from "../source-group";
 
@@ -20,12 +20,13 @@ const effective = (
 ): number => (overrides[key] > 0 ? overrides[key] : (defaults?.[key] ?? 0));
 
 export function ScreenGroup({
-  row,
+  settings,
   log,
   store,
   defaults,
 }: {
-  row: SwitchRow;
+  /** Screen watch on/off. */
+  settings: SwitchRowStore;
   log: Logger;
   store: ScreenKnobSettingsStore;
   defaults: ScreenOverrides | undefined;
@@ -41,7 +42,19 @@ export function ScreenGroup({
     .join(" · ");
 
   return (
-    <SourceGroup row={row} log={log} title={t("screen.timing")} aside={aside}>
+    <SourceGroup
+      row={{
+        className: "yui-screen-switch",
+        labelKey: "screen.label",
+        subKey: "screen.sub",
+        ariaKey: "screen.aria",
+        store: settings,
+        logKey: "screen_watch_toggle",
+        log,
+      }}
+      title={t("screen.timing")}
+      aside={aside}
+    >
       {SCREEN_KNOB_FIELDS.map((field) => {
         const ms = effective(overrides, defaults, field.key);
         return (

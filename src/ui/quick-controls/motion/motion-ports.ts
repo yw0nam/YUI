@@ -14,7 +14,7 @@ import type {
   createLipsyncSettings,
   LipsyncSettings,
 } from "../../../settings/avatar/lipsync-settings";
-import type { SwitchRow } from "../switch-row";
+import type { SwitchRowStore } from "../switches/switch-row";
 
 type Subscribe = (cb: () => void) => () => void;
 type LipsyncStore = ReturnType<typeof createLipsyncSettings>;
@@ -46,15 +46,21 @@ export interface MotionPorts {
     /** Agent-triggerable motion ids from the loaded catalog; empty until configs load. */
     getVocabulary(): readonly string[];
   };
-  /** The page's switch rows, in row-table order. */
-  rows: readonly SwitchRow[];
+  /** Each motion switch row's store; an absent one's row is not rendered. */
+  gaze?: SwitchRowStore;
+  climb?: SwitchRowStore;
+  fall?: SwitchRowStore;
+  idleThrottle: SwitchRowStore;
 }
 
 export function createMotionPorts(deps: {
   lipsync: LipsyncStore;
   idleMotion?: { settings: IdleMotionSettingsStore; getPool: () => IdleVariantPool | undefined };
   expressMotion?: { settings: ExpressMotionSettingsStore; getVocabulary: () => readonly string[] };
-  rows: readonly SwitchRow[];
+  gazeSettings?: SwitchRowStore;
+  climbSettings?: SwitchRowStore;
+  fallSettings?: SwitchRowStore;
+  idleThrottleSettings: SwitchRowStore;
   isOpen: () => boolean;
 }): MotionPorts {
   const { lipsync, idleMotion, expressMotion, isOpen } = deps;
@@ -65,6 +71,10 @@ export function createMotionPorts(deps: {
       subscribe(() => {
         if (isOpen()) flushSync(cb);
       });
+  const rowStore = (store: SwitchRowStore): SwitchRowStore => ({
+    ...store,
+    subscribe: whileOpen(store.subscribe),
+  });
   return {
     lipsync: { ...lipsync, subscribe: whileOpen(lipsync.subscribe) },
     idleMotion: idleMotion && {
@@ -78,9 +88,9 @@ export function createMotionPorts(deps: {
       },
       getVocabulary: expressMotion.getVocabulary,
     },
-    rows: deps.rows.map((row) => ({
-      ...row,
-      subscribe: row.subscribe && whileOpen(row.subscribe),
-    })),
+    gaze: deps.gazeSettings && rowStore(deps.gazeSettings),
+    climb: deps.climbSettings && rowStore(deps.climbSettings),
+    fall: deps.fallSettings && rowStore(deps.fallSettings),
+    idleThrottle: rowStore(deps.idleThrottleSettings),
   };
 }

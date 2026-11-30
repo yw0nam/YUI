@@ -209,7 +209,7 @@ body {
   ];
   const PET_CSS = ["../../src/styles.css", "../../src/ui/unified/avatar.css", "../../src/ui/surfaces/surfaces.css", "../../src/ui/message/message-plate.css"];
 
-  // ── Glyphs, copied from src/ui (quick-start.tsx, glyphs.tsx, reveal-toggle, disclosure, switch-row.ts, speaker-row.tsx, surfaces.ts). ──
+  // ── Glyphs, copied from src/ui (quick-start.tsx, glyphs.tsx, reveal-toggle, disclosure, voice/voice-page-view.tsx, speaker-row.tsx, surfaces.ts). ──
   const svg = (p, sw = 1.5) => `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${p.replace(/<path /g, `<path stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" `)}</svg>`;
   const DONE = svg(`<path d="m5 12.5 4.5 4.5L19 7.5"/>`);
   const WARN = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M12 16.2v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
