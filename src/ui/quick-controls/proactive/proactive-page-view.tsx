@@ -46,7 +46,7 @@ export function ProactivePageView({
 }: Omit<ProactivePageDeps, "getRateLimitDefaults" | "getScreenDefaults"> & {
   rateLimitDefaults: RateLimitDefaults | undefined;
   screenDefaults: ScreenOverrides | undefined;
-  /** Bumped by the open hook, so the page re-reads the defaults, her face and name, and the clock. */
+  /** Bumped by a refresh, so the page re-reads the defaults, her face and name, and the clock. */
   revision: number;
 }) {
   // One read per cue store, shared by everything on the page that shows its entries.

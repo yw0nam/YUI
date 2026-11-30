@@ -630,7 +630,7 @@ export function createQuickControls({
   });
 
   // ── Persona page (active hours above the card · the card fields · its file actions) ──
-  const persona = createPersonaPage({
+  const personaPage = createPersonaPage({
     dropHost,
     activeHoursSettings,
     agentSettings,
@@ -713,7 +713,7 @@ export function createQuickControls({
         views: {
           conn: connectionPage.view,
           voice: voicePage.view,
-          persona: persona.view,
+          persona: personaPage.view,
           body: bodyPage.view,
           hist: historyPage?.view,
           together: togetherPage.view,
@@ -778,7 +778,7 @@ export function createQuickControls({
     onOpen: () => {
       // Each page's own redraw, one after another.
       proactivePage.refresh();
-      persona.refresh();
+      personaPage.refresh();
       connectionPage.refresh();
       delegationFeed.sync();
       historyPage?.refresh();

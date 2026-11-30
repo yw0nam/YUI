@@ -1,7 +1,7 @@
 /**
  * Panel shell — the open/close lifecycle of the panel that fills the settings window.
- * Content refresh (reflect/render/monitor) is delegated to the onOpen callback;
- * gain/audition/key-commit cleanup is delegated to the onClose callback.
+ * Each page's refresh is delegated to the onOpen callback;
+ * each page's close (committing drafts, stopping the gain preview and the audition) to the onClose callback.
  */
 
 interface PanelShellDeps {
@@ -9,9 +9,9 @@ interface PanelShellDeps {
   root: HTMLElement;
   /** Injected by the host when Escape must close the OS window. Without it, Escape is a no-op. */
   closeWindow?: () => void;
-  /** Refresh content on open (reflect/render/monitor load). */
+  /** Refreshes every page on open. */
   onOpen: () => void;
-  /** Cleanup before the window closes (gain preview, audition, key commit). */
+  /** Closes every page before the window closes: drafts land, the gain preview and the audition stop. */
   onClose: () => void;
 }
 
@@ -50,7 +50,7 @@ export function createPanelShell(deps: PanelShellDeps): PanelShell {
     // A modal dialog over the panel owns its keys.
     if ((e.target as Element | null)?.closest?.("dialog[open]")) return;
     e.preventDefault();
-    onClose(); // Run cleanup (key commit, audition abort) first.
+    onClose(); // Each page's close (draft commit, audition stop) runs first.
     closeWindow();
   }
 

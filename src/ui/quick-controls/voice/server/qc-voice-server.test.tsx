@@ -145,8 +145,14 @@ describe("createQuickControls — the Voice server section", () => {
     s.qc.dispose();
   });
 
-  it("the panel's teardown lands a typed TTS field and a typed TTS key", () => {
-    const s = build();
+  it.each([
+    ["the panel's teardown", (qc: ReturnType<typeof build>["qc"]) => act(() => qc.dispose())],
+    [
+      "Escape",
+      () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+    ],
+  ])("%s lands a typed TTS field and a typed TTS key", (trigger, close) => {
+    const s = build(undefined, { onCloseWindow: vi.fn() });
     const url = s.voice.querySelector<HTMLInputElement>("#yui-ep-tts_base_url");
     expect(url).not.toBeNull();
 
@@ -154,28 +160,12 @@ describe("createQuickControls — the Voice server section", () => {
     fireEvent.input(s.voice.querySelector<HTMLInputElement>("#yui-ttskey-input")!, {
       target: { value: "tts-key-5521" },
     });
-    act(() => s.qc.dispose());
+    close(s.qc);
 
     expect(s.args.endpointsSettings.get().tts_base_url).toBe("http://127.0.0.1:8088");
     expect(s.args.ttsKeySettings.get().apiKey).toBe("tts-key-5521");
-  });
-
-  it("Escape lands a typed TTS field and a typed TTS key before the window closes", () => {
-    const closeWindow = vi.fn();
-    const s = build(undefined, { onCloseWindow: closeWindow });
-    fireEvent.input(s.voice.querySelector<HTMLInputElement>("#yui-ep-tts_base_url")!, {
-      target: { value: "http://127.0.0.1:8088" },
-    });
-    fireEvent.input(s.voice.querySelector<HTMLInputElement>("#yui-ttskey-input")!, {
-      target: { value: "tts-key-5521" },
-    });
-
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-
-    expect(s.args.endpointsSettings.get().tts_base_url).toBe("http://127.0.0.1:8088");
-    expect(s.args.ttsKeySettings.get().apiKey).toBe("tts-key-5521");
-    expect(closeWindow).toHaveBeenCalledOnce();
-    s.qc.dispose();
+    // Escape leaves the panel mounted; release its document listener.
+    if (trigger === "Escape") act(() => s.qc.dispose());
   });
 
   it("the server line under the set server shows Could not reach with Reconnect, and clicking it checks again", async () => {

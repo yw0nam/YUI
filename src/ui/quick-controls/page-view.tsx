@@ -12,7 +12,7 @@ export interface PageView {
   refresh?(): void;
   /** Its tab showed (the window opened on it, or its rail item was selected). */
   entered?(): void;
-  /** Keeps unsaved input and stops running work: the window closed. */
+  /** Lands (commits) unsaved input and stops running work: the window closed. */
   close?(): void;
 }
 
@@ -36,7 +36,7 @@ function Revised({
   return render(useSyncExternalStore(subscribe, get));
 }
 
-/** A page's own redraw: the open hook bumps it, and only that page's view renders again. */
+/** A page's own redraw: a refresh bumps it, and only that page's view renders again. */
 export function createPageRevision(): PageRevision {
   let revision = 0;
   const subscribers = new Set<() => void>();
