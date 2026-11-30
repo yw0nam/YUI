@@ -8,7 +8,7 @@ import type {
 } from "../../../../settings/capture/screen-settings";
 import { t } from "../../../i18n";
 import { SCREEN_KNOB_FIELDS } from "../../constants";
-import { SwitchRow, type SwitchRowStore } from "../../switches/switch-row";
+import type { SwitchRowStore } from "../../switches/switch-row";
 import { NumberRow } from "../number-row";
 import { SourceGroup } from "../source-group";
 
@@ -43,18 +43,15 @@ export function ScreenGroup({
 
   return (
     <SourceGroup
-      store={settings}
-      row={
-        <SwitchRow
-          className="yui-screen-switch"
-          labelKey="screen.label"
-          subKey="screen.sub"
-          ariaKey="screen.aria"
-          store={settings}
-          logKey="screen_watch_toggle"
-          log={log}
-        />
-      }
+      row={{
+        className: "yui-screen-switch",
+        labelKey: "screen.label",
+        subKey: "screen.sub",
+        ariaKey: "screen.aria",
+        store: settings,
+        logKey: "screen_watch_toggle",
+        log,
+      }}
       title={t("screen.timing")}
       aside={aside}
     >

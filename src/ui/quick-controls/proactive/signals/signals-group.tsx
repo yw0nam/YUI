@@ -13,7 +13,6 @@ import {
 } from "../../../../settings/threads/thread-turns-settings";
 import { Segment } from "../../../controls/segment/segment";
 import { t } from "../../../i18n";
-import { SwitchRow } from "../../switches/switch-row";
 import { NumberRow } from "../number-row";
 import { SourceGroup } from "../source-group";
 import { WorkflowList } from "../workflows/workflow-list";
@@ -36,18 +35,15 @@ export function SignalsGroup({
 
   return (
     <SourceGroup
-      store={store}
-      row={
-        <SwitchRow
-          className="yui-agentnotify-switch"
-          labelKey="agentNotify.label"
-          subKey="agentNotify.sub"
-          ariaKey="agentNotify.aria"
-          store={store}
-          logKey="agent_notify_toggle"
-          log={log}
-        />
-      }
+      row={{
+        className: "yui-agentnotify-switch",
+        labelKey: "agentNotify.label",
+        subKey: "agentNotify.sub",
+        ariaKey: "agentNotify.aria",
+        store,
+        logKey: "agent_notify_toggle",
+        log,
+      }}
       title={t("agentNotify.fold")}
       aside={String(port)}
     >

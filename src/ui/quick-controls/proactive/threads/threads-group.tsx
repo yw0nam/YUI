@@ -1,6 +1,6 @@
 /** Thread reactions: the waiting count and long wait segments, in a fold that dims while the source is off. */
 
-import type { ReactNode } from "react";
+import type { ComponentProps } from "react";
 import type { Logger } from "../../../../logger";
 import {
   REACTION_COUNTS,
@@ -12,7 +12,7 @@ import {
 import { Segment } from "../../../controls/segment/segment";
 import { t } from "../../../i18n";
 import { useSnapshot } from "../../../use-snapshot/use-snapshot";
-import { SwitchRow, type SwitchRowStore } from "../../switches/switch-row";
+import type { SwitchRow, SwitchRowStore } from "../../switches/switch-row";
 import { SourceGroup } from "../source-group";
 
 const countLabel = (n: ReactionCount): string =>
@@ -30,31 +30,27 @@ export function ThreadsGroup({
   log: Logger;
   store?: ThreadReactionThresholdsSettingsStore;
 }) {
-  const row = (
-    <SwitchRow
-      className="yui-thread-reactions-switch"
-      labelKey="threadReactions.label"
-      subKey="threadReactions.sub"
-      ariaKey="threadReactions.aria"
-      store={settings}
-      logKey="thread_reactions_toggle"
-      log={log}
-    />
-  );
+  const row = {
+    className: "yui-thread-reactions-switch",
+    labelKey: "threadReactions.label",
+    subKey: "threadReactions.sub",
+    ariaKey: "threadReactions.aria",
+    store: settings,
+    logKey: "thread_reactions_toggle",
+    log,
+  };
   return store ? (
-    <ThreadsSource settings={settings} row={row} store={store} />
+    <ThreadsSource row={row} store={store} />
   ) : (
-    <SourceGroup store={settings} row={row} title={t("threadReactions.fold")} aside="" />
+    <SourceGroup row={row} title={t("threadReactions.fold")} aside="" />
   );
 }
 
 function ThreadsSource({
-  settings,
   row,
   store,
 }: {
-  settings: SwitchRowStore;
-  row: ReactNode;
+  row: ComponentProps<typeof SwitchRow>;
   store: ThreadReactionThresholdsSettingsStore;
 }) {
   const snapshot = useSnapshot(store.get, store.subscribe);
@@ -67,7 +63,7 @@ function ThreadsSource({
       .join(" · ") || t("threadReactionThresholds.off");
 
   return (
-    <SourceGroup store={settings} row={row} title={t("threadReactions.fold")} aside={aside}>
+    <SourceGroup row={row} title={t("threadReactions.fold")} aside={aside}>
       <div className="yui-row">
         <div className="yui-row__main">
           <span className="yui-row__label">{t("threadReactionThresholds.count_label")}</span>
