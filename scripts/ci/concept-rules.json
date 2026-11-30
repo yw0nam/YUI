@@ -31,5 +31,22 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2142"
+  },
+  {
+    "id": "page-lifecycle",
+    "concept": "the lifecycle names of a settings page controller",
+    "owner": "src/ui/quick-controls/page-view.tsx:PageView",
+    "patterns": [
+      {
+        "regex": "(?:^|\\n)[ \\t]*(?:commit|reflect|loadMonitorsIfEnabled)\\s*[(:]",
+        "paths": ["src/ui/quick-controls/**/*-page.ts"]
+      },
+      {
+        "regex": "\\b\\w+Page\\??\\.(?:commit|reflect|loadMonitorsIfEnabled)\\(",
+        "paths": ["src/ui/quick-controls/quick-controls.ts"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2142"
   }
 ]

@@ -7,7 +7,7 @@ import { createRelationsPort, type RelationsDeps } from "./relations/relations-p
 import type { VrmSectionProps } from "./vrm/vrm-section";
 
 export interface BodyPage extends PageView {
-  /** Re-reads every source, the presets included, and drops an armed remove: the open hook. */
+  /** Re-reads every source, the presets included, and drops an armed remove. */
   refresh(): void;
 }
 

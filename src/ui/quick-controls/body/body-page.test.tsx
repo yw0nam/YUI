@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * body-page.test.tsx — the Body page: the VRM list and the view reset render, and the open hook
+ * body-page.test.tsx — the Body page: the VRM list and the view reset render, and its refresh
  * and the stores redraw them.
  */
 import { act } from "react";

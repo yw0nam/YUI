@@ -13,9 +13,9 @@ import type { GuidedSetupHandle } from "./setup/guided-handle";
 import type { GuidedSetupDeps } from "./setup/guided-setup";
 
 export interface ConnectionPage extends PageView {
-  /** Re-reads every source: the open hook. */
+  /** Re-reads every source. */
   refresh(): void;
-  /** The page was entered (the panel opened on it, or its rail item was selected). */
+  /** Starts the model list read and the server line. */
   entered(): void;
   /** The window came back to the front: the free key's stored key is checked while the page shows. */
   windowFocused(): void;
@@ -23,9 +23,7 @@ export interface ConnectionPage extends PageView {
   focusKey(): void;
   /** Opens "Set it by hand" and focuses its chat type select without opening it. */
   focusChatType(): void;
-  /** Lands the dirty keys, then the dirty endpoint fields. */
-  commit(): void;
-  /** The panel closed: drop the checks in flight. */
+  /** Lands the dirty keys, then the dirty endpoint fields, and drops the checks in flight. */
   close(): void;
 }
 
@@ -86,8 +84,8 @@ export function createConnectionPage(deps: {
       input?.focus({ preventScroll: true });
     },
     focusChatType: () => openHand(".yui-chat-type")?.focus(),
-    commit: () => detailHandle.current?.commit(),
     close(): void {
+      detailHandle.current?.commit();
       detailHandle.current?.close();
       guidedHandle.current?.closed();
     },

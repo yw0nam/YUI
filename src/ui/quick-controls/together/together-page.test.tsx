@@ -95,7 +95,7 @@ describe("createTogetherPage — switch rows", () => {
 });
 
 describe("createTogetherPage — the chain cap", () => {
-  it("shows the bundled default that loads after first render once the open hook runs", () => {
+  it("shows the bundled default that loads after first render once its refresh runs", () => {
     let defaults:
       | { tier2_max: number; urgent_max: number; addressed_chain_max: number }
       | undefined;
@@ -110,7 +110,7 @@ describe("createTogetherPage — the chain cap", () => {
     expect(input.value).toBe("");
     act(() => input.focus());
     defaults = { tier2_max: 24, urgent_max: 120, addressed_chain_max: 2 };
-    act(() => page.reflect());
+    act(() => page.refresh());
 
     expect(input.value).toBe("2");
   });

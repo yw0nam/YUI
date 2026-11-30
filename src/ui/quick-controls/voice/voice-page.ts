@@ -7,13 +7,11 @@ import { createAudition } from "./speaker/audition";
 import { VoicePageView, type VoicePageViewProps } from "./voice-page-view";
 
 export interface VoicePage extends PageView {
-  /** Re-reads every source and drops an armed remove: the open hook. */
+  /** Re-reads every source and drops an armed remove. */
   refresh(): void;
-  /** The page was entered (the panel opened on it, or its rail item was selected): the server line runs. */
+  /** Runs the server line. */
   entered(): void;
-  /** Lands the TTS key draft and the dirty TTS fields. */
-  commit(): void;
-  /** Stops the audition: the close hook, and the last step of the panel's teardown. */
+  /** Lands the TTS key draft and the dirty TTS fields, then stops the audition. */
   close(): void;
 }
 
@@ -39,7 +37,9 @@ export function createVoicePage(
       pageStack((n) => createElement(VoicePageView, { ...props, revision: n }), { revision }),
     refresh: revision.bump,
     entered: () => handle.current?.entered(),
-    commit: () => handle.current?.commit(),
-    close: audition.stop,
+    close(): void {
+      handle.current?.commit();
+      audition.stop();
+    },
   };
 }

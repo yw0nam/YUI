@@ -22,7 +22,7 @@ export function TogetherPageView({
 }: {
   rows: readonly SwitchRow[];
   rateLimitSettings?: GuardrailsSettingsStore;
-  /** The bundled defaults, read by the open hook. */
+  /** The bundled defaults, read by a refresh. */
   rateLimitDefaults: RateLimitDefaults | undefined;
   registry?: Pick<PresetRegistry, "get" | "subscribe">;
   petWindows?: WindowsPort;

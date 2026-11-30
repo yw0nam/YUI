@@ -8,9 +8,9 @@ import { MotionPageView } from "./motion-page-view";
 import { createMotionPorts } from "./motion-ports";
 
 export interface MotionPage extends PageView {
-  /** Re-reads every source, the motion catalog included: the open hook. */
+  /** Re-reads every source, the motion catalog included. */
   refresh(): void;
-  /** Ends a running gain preview: the close hook. */
+  /** Ends a running gain preview. */
   close(): void;
 }
 

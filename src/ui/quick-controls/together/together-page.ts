@@ -1,4 +1,4 @@
-/** The Together page: its view, and the open hook that re-reads the bundled defaults. */
+/** The Together page: its view, and the redraw that re-reads the bundled defaults. */
 
 import { createElement } from "react";
 import type { Logger } from "../../../logger";
@@ -14,7 +14,7 @@ import { TogetherPageView } from "./together-page-view";
 
 export interface TogetherPage extends PageView {
   /** Repaints the page, re-reading the bundled defaults. */
-  reflect(): void;
+  refresh(): void;
 }
 
 export function createTogetherPage(deps: {
@@ -39,6 +39,6 @@ export function createTogetherPage(deps: {
           }),
         { revision },
       ),
-    reflect: revision.bump,
+    refresh: revision.bump,
   };
 }

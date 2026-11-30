@@ -630,7 +630,7 @@ export function createQuickControls({
   });
 
   // ── Persona page (active hours above the card · the card fields · its file actions) ──
-  const persona = createPersonaPage({
+  const personaPage = createPersonaPage({
     dropHost,
     activeHoursSettings,
     agentSettings,
@@ -713,7 +713,7 @@ export function createQuickControls({
         views: {
           conn: connectionPage.view,
           voice: voicePage.view,
-          persona: persona.view,
+          persona: personaPage.view,
           body: bodyPage.view,
           hist: historyPage?.view,
           together: togetherPage.view,
@@ -765,17 +765,24 @@ export function createQuickControls({
   const unbindSearch = bindSettingsSearch(el);
 
   // ── shell (open/close lifecycle) ──
+  // Each page keeps its unsaved input and stops its running work; dispose runs it before the unmount.
+  const closePages = (): void => {
+    listeningPage.close();
+    connectionPage.close();
+    voicePage.close();
+    motionPage.close();
+  };
   const shell = createPanelShell({
     root: el,
     closeWindow: onCloseWindow,
     onOpen: () => {
       // Each page's own redraw, one after another.
       proactivePage.refresh();
-      persona.reflect();
+      personaPage.refresh();
       connectionPage.refresh();
       delegationFeed.sync();
       historyPage?.refresh();
-      togetherPage.reflect();
+      togetherPage.refresh();
       bodyPage.refresh();
       motionPage.refresh();
       voicePage.refresh();
@@ -787,15 +794,10 @@ export function createQuickControls({
       // Server may have come up after the app — refetch its voice list (store subscription re-renders).
       refreshVoiceList?.();
       // Last, so the list the monitors fill is already redrawn.
-      permsPage.loadMonitorsIfEnabled();
+      permsPage.refresh();
     },
     onClose: () => {
-      listeningPage.close();
-      connectionPage.commit();
-      voicePage.commit();
-      connectionPage.close();
-      motionPage.close();
-      voicePage.close();
+      closePages();
       tooltip.current?.close();
       presetHeader.current?.close();
     },
@@ -820,14 +822,11 @@ export function createQuickControls({
   // A plain sequence: the first cleanup that throws stops the rest, and the panel stays mounted.
   function dispose(): void {
     // The typed keys and endpoints land first: the locale remount and the window's teardown rely on it.
-    listeningPage.close();
-    connectionPage.commit();
-    voicePage.commit();
+    closePages();
     delegationFeed.dispose();
     unbindTransportLinks();
     unbindSearch();
     root.unmount();
-    voicePage.close();
     shell.dispose();
     el.remove();
   }

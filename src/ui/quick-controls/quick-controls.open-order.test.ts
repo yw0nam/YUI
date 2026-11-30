@@ -22,7 +22,7 @@ const { order, rec } = vi.hoisted(() => {
 vi.mock("./perms/perms-page", () => ({
   createPermsPage: (): import("./perms/perms-page").PermsPage => ({
     view: () => null,
-    loadMonitorsIfEnabled: rec("perms", "loadMonitorsIfEnabled"),
+    refresh: rec("perms", "refresh"),
   }),
 }));
 vi.mock("./connection/connection-page", () => ({
@@ -33,7 +33,6 @@ vi.mock("./connection/connection-page", () => ({
     windowFocused: () => {},
     focusKey: () => {},
     focusChatType: () => {},
-    commit: () => {},
     close: () => {},
   }),
 }));
@@ -71,7 +70,6 @@ vi.mock("./voice/voice-page", () => ({
     view: () => null,
     refresh: rec("voicePage", "refresh"),
     entered: rec("voicePage", "entered"),
-    commit: () => {},
     close: () => {},
   }),
 }));
@@ -116,7 +114,7 @@ describe("createQuickControls — open order", () => {
       "motionPage.refresh",
       "voicePage.refresh",
       "shell.refreshVoiceList",
-      "perms.loadMonitorsIfEnabled",
+      "perms.refresh",
     ]);
   });
 
@@ -139,7 +137,7 @@ describe("createQuickControls — open order", () => {
       "voicePage.refresh",
       "connectionPage.entered",
       "shell.refreshVoiceList",
-      "perms.loadMonitorsIfEnabled",
+      "perms.refresh",
     ]);
   });
 });

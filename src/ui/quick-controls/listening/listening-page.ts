@@ -16,9 +16,9 @@ type VadSettingsStore = ReturnType<typeof createVadSettings>;
 type ReadingsSettingsStore = ReturnType<typeof createReadingsSettings>;
 
 export interface ListeningPage extends PageView {
-  /** The page was entered (the panel opened on it, or its rail item was selected): the STT server line runs. */
+  /** Runs the STT server line. */
   entered(): void;
-  /** Lands a dirty STT key draft and the dirty STT fields: the close hook, and the panel's teardown. */
+  /** Lands a dirty STT key draft and the dirty STT fields. */
   close(): void;
 }
 
