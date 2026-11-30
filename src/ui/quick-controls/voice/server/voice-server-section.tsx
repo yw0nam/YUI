@@ -4,7 +4,7 @@
  * The page reaches it through `handle`: commit the drafts, enter it.
  */
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import type { EndpointsConfig } from "../../../../contract";
 import { isChatConfigured } from "../../../../dispatcher/backend/backend-caller";
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
@@ -55,23 +55,19 @@ export interface VoiceServerDeps {
 
 /** What the page calls on the section; set while it is mounted. */
 export interface VoiceServerHandle {
-  current: {
-    /** Lands the TTS key draft, then the dirty TTS fields. */
-    commit(): void;
-    /** The page was entered: the server line runs. */
-    entered(): void;
-  } | null;
+  /** Lands the TTS key draft, then the dirty TTS fields. */
+  commit(): void;
+  /** The page was entered: the server line runs. */
+  entered(): void;
 }
 
 export function VoiceServerSection({
   handle,
   ...deps
-}: VoiceServerDeps & { handle: VoiceServerHandle }) {
+}: VoiceServerDeps & { handle: Ref<VoiceServerHandle> }) {
   const { endpointsSettings, getEndpoints, log } = deps;
-  const [refs] = useState(() => ({
-    ttsKey: { current: null } as KeyRowCommit,
-    line: { current: null } as ServerLineRun,
-  }));
+  const ttsKey = useRef<KeyRowCommit>(null);
+  const line = useRef<ServerLineRun>(null);
   const form = useFieldForm({
     store: endpointsSettings,
     fields: ENDPOINT_FIELD_SPECS,
@@ -82,18 +78,17 @@ export function VoiceServerSection({
   const [turnedOn, setTurnedOn] = useState<string | null>(null);
   const hand = useRef<HTMLDetailsElement>(null);
 
-  useLayoutEffect(() => {
-    handle.current = {
+  useImperativeHandle(
+    handle,
+    () => ({
       commit() {
-        refs.ttsKey.current?.();
+        ttsKey.current?.();
         form.commitDirty();
       },
-      entered: () => refs.line.current?.(),
-    };
-    return () => {
-      handle.current = null;
-    };
-  }, [handle, refs, form]);
+      entered: () => line.current?.(),
+    }),
+    [form],
+  );
 
   const defaults = deps.getEndpointDefaults?.();
   const stored = endpointsSettings.current();
@@ -152,7 +147,7 @@ export function VoiceServerSection({
               subscribe={endpointsSettings.subscribe}
               subscribeKey={deps.ttsKeySettings.subscribe}
               isOpen={deps.isOpen}
-              run={refs.line}
+              run={line}
               refusedAction={{
                 label: t("input.action_change_key"),
                 run: () => {
@@ -180,7 +175,7 @@ export function VoiceServerSection({
             ttsKeySettings={deps.ttsKeySettings}
             form={form}
             defaults={defaults}
-            keyCommit={refs.ttsKey}
+            keyCommit={ttsKey}
             log={log}
           />
         </div>

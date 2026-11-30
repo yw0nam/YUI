@@ -3,7 +3,15 @@
  * path, or, once a chat server is set, the connected state and the Next group.
  */
 
-import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type Ref,
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { GuideKey } from "../../../../contract";
 import { t } from "../../../i18n";
 import { type SocketWait, useSocketWait } from "../agent/socket/socket-wait";
@@ -34,7 +42,7 @@ export function GuidedSetup({
   handle,
   openHand,
   ...deps
-}: GuidedSetupDeps & { handle: GuidedSetupHandle; openHand: () => void }) {
+}: GuidedSetupDeps & { handle: Ref<GuidedSetupHandle>; openHand: () => void }) {
   const [pick, setPick] = useState("");
   const [freeOpen, setFreeOpen] = useState(false);
   // "Connect it" and an agent's Change show row 1 above the connection.

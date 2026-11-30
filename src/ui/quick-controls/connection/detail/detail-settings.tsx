@@ -3,7 +3,7 @@
  * The page reaches it through `handle`: commit the drafts, enter it, close it.
  */
 
-import { useLayoutEffect, useState } from "react";
+import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import type { Logger } from "../../../../logger";
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
 import type { ChatKeySettingsStore } from "../../../../settings/backend/api-key-settings";
@@ -43,26 +43,22 @@ export interface DetailSettingsDeps {
 
 /** What the page calls on the chat fields; set while it is mounted. */
 export interface DetailSettingsHandle {
-  current: {
-    /** Lands the dirty keys, then the dirty endpoint fields. */
-    commit(): void;
-    /** The page was entered: the chat section evaluates its read. */
-    entered(): void;
-    /** The panel closed: drop the in-flight model list read. */
-    close(): void;
-  } | null;
+  /** Lands the dirty keys, then the dirty endpoint fields. */
+  commit(): void;
+  /** The page was entered: the chat section evaluates its read. */
+  entered(): void;
+  /** The panel closed: drop the in-flight model list read. */
+  close(): void;
 }
 
 export function DetailSettings({
   handle,
   ...deps
-}: DetailSettingsDeps & { handle: DetailSettingsHandle }) {
+}: DetailSettingsDeps & { handle: Ref<DetailSettingsHandle> }) {
   const { endpointsSettings, isOpen, log } = deps;
-  const [refs] = useState(() => ({
-    chat: { current: null } as ChatSectionHandle,
-    chatKey: { current: null } as KeyRowCommit,
-  }));
-  const [onChatCommit] = useState(() => () => refs.chat.current?.evaluate());
+  const chat = useRef<ChatSectionHandle>(null);
+  const chatKey = useRef<KeyRowCommit>(null);
+  const [onChatCommit] = useState(() => () => chat.current?.evaluate());
   const form = useFieldForm({
     store: endpointsSettings,
     fields: ENDPOINT_FIELD_SPECS,
@@ -76,21 +72,20 @@ export function DetailSettings({
     log,
   });
 
-  useLayoutEffect(() => {
-    handle.current = {
+  useImperativeHandle(
+    handle,
+    () => ({
       commit() {
-        refs.chatKey.current?.();
+        chatKey.current?.();
         form.commitDirty();
       },
       entered() {
-        if (isOpen()) refs.chat.current?.evaluate();
+        if (isOpen()) chat.current?.evaluate();
       },
-      close: () => refs.chat.current?.close(),
-    };
-    return () => {
-      handle.current = null;
-    };
-  }, [handle, refs, form, isOpen]);
+      close: () => chat.current?.close(),
+    }),
+    [form, isOpen],
+  );
 
   const push =
     effectiveChatApi(endpointsSettings.current().chat_api, deps.getDefaultChatApi?.()) === "push";
@@ -106,9 +101,9 @@ export function DetailSettings({
         pushSocket={deps.pushSocket}
         getChatApiKey={deps.getChatApiKey}
         getFetch={deps.getFetch}
-        keyCommit={refs.chatKey}
+        keyCommit={chatKey}
         onChatCommit={onChatCommit}
-        handle={refs.chat}
+        handle={chat}
         log={log}
       />
       <EffortRow agentSettings={deps.agentSettings} push={push} log={log} />

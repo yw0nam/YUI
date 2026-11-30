@@ -4,7 +4,15 @@
  * `commit`, does. The value lives only in the input and the store.
  */
 
-import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type Ref,
+  useCallback,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import { Tip } from "../../../controls/tooltip";
@@ -13,9 +21,7 @@ import { CHATKEY_CLEAR_SVG } from "../../constants";
 import { RevealToggle } from "./reveal-toggle";
 
 /** The row's commit-if-dirty, which the page calls on close and dispose. */
-export interface KeyRowCommit {
-  current: (() => void) | null;
-}
+export type KeyRowCommit = () => void;
 
 export function KeyRow({
   idPrefix,
@@ -28,7 +34,7 @@ export function KeyRow({
   idPrefix: string;
   store: ApiKeySettingsStore;
   log: Logger;
-  commit: KeyRowCommit;
+  commit: Ref<KeyRowCommit>;
   /** After a typed key lands in the store on blur. */
   onCommitted?: () => void;
 }) {
@@ -55,12 +61,7 @@ export function KeyRow({
     }
   }, [apiKey]);
 
-  useLayoutEffect(() => {
-    commit.current = commitIfDirty;
-    return () => {
-      commit.current = null;
-    };
-  }, [commit, commitIfDirty]);
+  useImperativeHandle(commit, () => commitIfDirty, [commitIfDirty]);
 
   function handleBlur(): void {
     const wasDirty = dirty.current;

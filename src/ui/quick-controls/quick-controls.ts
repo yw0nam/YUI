@@ -4,7 +4,7 @@
  * proactive · motion · general) beside the page body.
  */
 
-import { createElement } from "react";
+import { createElement, createRef } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import type { ActiveHoursSettingsStore } from "../../settings/active-hours/active-hours-settings";
@@ -479,10 +479,10 @@ export function createQuickControls({
   // Attached before the panel renders: Base UI registers a slider's thumb only while it is connected.
   mount.appendChild(el);
 
-  const tabs: { current: TabsHandle | null } = { current: null };
-  const tooltip: { current: TooltipHostHandle | null } = { current: null };
-  const presetHeader: { current: PresetHeaderHandle | null } = { current: null };
-  const dropHost: { current: HTMLDivElement | null } = { current: null };
+  const tabs = createRef<TabsHandle>();
+  const tooltip = createRef<TooltipHostHandle>();
+  const presetHeader = createRef<PresetHeaderHandle>();
+  const dropHost = createRef<HTMLDivElement>();
   // The shell exists by the time a page asks: only after the panel renders.
   const isOpen = (): boolean => shell.isOpen();
 

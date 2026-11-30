@@ -4,7 +4,7 @@
  * the model-list read fills.
  */
 
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { type Ref, useEffect, useImperativeHandle, useState, useSyncExternalStore } from "react";
 import type { EndpointsConfig } from "../../../../contract";
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import type { Logger } from "../../../../logger";
@@ -43,12 +43,10 @@ export interface ChatPushPort {
 
 /** What "Set it by hand" calls on the chat section; set while it is mounted. */
 export interface ChatSectionHandle {
-  current: {
-    /** After a trigger (entry, a URL, key or protocol commit, Reconnect): read, clear, or hand over to push. */
-    evaluate(): void;
-    /** The panel closed: drop the in-flight read. */
-    close(): void;
-  } | null;
+  /** After a trigger (entry, a URL, key or protocol commit, Reconnect): read, clear, or hand over to push. */
+  evaluate(): void;
+  /** The panel closed: drop the in-flight read. */
+  close(): void;
 }
 
 const NO_SOCKET = () => () => {};
@@ -80,10 +78,10 @@ export function ChatSection({
   getChatApiKey?: () => Promise<string | undefined>;
   /** Environment fetch for the read (selectFetch()), undefined → globalThis.fetch. */
   getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
-  keyCommit: KeyRowCommit;
+  keyCommit: Ref<KeyRowCommit>;
   /** A chat URL, key or protocol commit landed. */
   onChatCommit: () => void;
-  handle: ChatSectionHandle;
+  handle: Ref<ChatSectionHandle>;
   log: Logger;
 }) {
   const [modelPhase, setModelPhase] = useState<ModelStatusPhase | null>(null);
@@ -136,12 +134,7 @@ export function ChatSection({
     };
   });
 
-  useLayoutEffect(() => {
-    handle.current = chat;
-    return () => {
-      handle.current = null;
-    };
-  }, [handle, chat]);
+  useImperativeHandle(handle, () => chat, [chat]);
 
   useEffect(() => () => chat.read.abort(), [chat]);
 

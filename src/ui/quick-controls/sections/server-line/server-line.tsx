@@ -3,16 +3,14 @@
  * service's key change, and drops whatever a newer run superseded.
  */
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useState } from "react";
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
 import { StatusLine } from "../status-line/status-line";
 import type { StatusView } from "../status-line/status-view";
 import { serverLineView } from "./server-line-view";
 
 /** The line's run, which the page calls when it is entered. */
-export interface ServerLineRun {
-  current: (() => void) | null;
-}
+export type ServerLineRun = () => void;
 
 export function ServerLine(props: {
   /** Asks the server; null says there is nothing to check — the line hides. */
@@ -27,7 +25,7 @@ export function ServerLine(props: {
   subscribeKey: (cb: () => void) => () => void;
   /** The panel's open state; notifications read nothing while it is closed. */
   isOpen: () => boolean;
-  run: ServerLineRun;
+  run: Ref<ServerLineRun>;
   /** The refused state's action in place of the recheck, where the line has one. */
   refusedAction?: { label: string; run: () => void };
 }) {
@@ -73,12 +71,7 @@ export function ServerLine(props: {
   });
   const { run, refusedAction } = props;
 
-  useLayoutEffect(() => {
-    run.current = () => void line.run();
-    return () => {
-      run.current = null;
-    };
-  }, [run, line]);
+  useImperativeHandle(run, () => () => void line.run(), [line]);
 
   useEffect(() => line.bind(), [line]);
 

@@ -17,8 +17,8 @@ import { GuidedSetup, type GuidedSetupDeps } from "./setup/guided-setup";
 interface ConnectionPageViewProps {
   guided: GuidedSetupDeps;
   detail: DetailSettingsDeps;
-  guidedHandle: GuidedSetupHandle;
-  detailHandle: DetailSettingsHandle;
+  guidedHandle: RefObject<GuidedSetupHandle | null>;
+  detailHandle: RefObject<DetailSettingsHandle | null>;
   hand: RefObject<HTMLDetailsElement | null>;
   /** Opens "Set it by hand": the connected row's Change. */
   openHand: () => void;

@@ -1,5 +1,6 @@
 /** The TTS section: the provider select, the URL and model fields, the key, and its reset. */
 
+import type { Ref } from "react";
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import type {
@@ -27,7 +28,7 @@ export function TtsSection({
   ttsKeySettings: ApiKeySettingsStore;
   form: EndpointForm;
   defaults?: EndpointOverrides;
-  keyCommit: KeyRowCommit;
+  keyCommit: Ref<KeyRowCommit>;
   log: Logger;
 }) {
   // The override, else the bundled default.

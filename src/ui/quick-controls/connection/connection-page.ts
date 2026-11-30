@@ -3,7 +3,7 @@
  * window's focus, a focus request and the close.
  */
 
-import { createElement } from "react";
+import { createElement, createRef } from "react";
 import { flushSync } from "react-dom";
 import { createPageRevision, type PageView, pageStack } from "../page-view";
 import { ConnectionPageView } from "./connection-page-view";
@@ -34,10 +34,10 @@ export function createConnectionPage(deps: {
   detail: DetailSettingsDeps;
 }): ConnectionPage {
   const { guided, detail } = deps;
-  const stack: { current: HTMLDivElement | null } = { current: null };
-  const hand: { current: HTMLDetailsElement | null } = { current: null };
-  const guidedHandle: GuidedSetupHandle = { current: null };
-  const detailHandle: DetailSettingsHandle = { current: null };
+  const stack = createRef<HTMLDivElement>();
+  const hand = createRef<HTMLDetailsElement>();
+  const guidedHandle = createRef<GuidedSetupHandle>();
+  const detailHandle = createRef<DetailSettingsHandle>();
   const revision = createPageRevision();
 
   const shown = (): boolean => !!stack.current && !stack.current.closest("[hidden]");

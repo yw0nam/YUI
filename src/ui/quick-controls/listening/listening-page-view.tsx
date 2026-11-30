@@ -1,6 +1,6 @@
 /** The Listening page: the voice switch, the STT server, the STT key, the silence threshold, barge-in, the bubble row and the reading dictionary. */
 
-import { type ReactNode, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, useSyncExternalStore } from "react";
 import type { Logger } from "../../../logger";
 import type { ApiKeySettingsStore } from "../../../settings/backend/api-key-settings";
 import type { FlagSettingsStore } from "../../../settings/persisted-store";
@@ -129,8 +129,8 @@ export function ListeningPageView({
   readingsSettings: ReadingsSettingsStore;
   bubblePersistSettings?: FlagSettingsStore;
   log: Logger;
-  sttKeyCommit: KeyRowCommit;
-  stt: SttServerHandle;
+  sttKeyCommit: RefObject<KeyRowCommit | null>;
+  stt: RefObject<SttServerHandle | null>;
 }) {
   return (
     <>

@@ -16,5 +16,20 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2142"
+  },
+  {
+    "id": "child-handle",
+    "concept": "how a parent reaches a child component or element",
+    "owner": {
+      "library": "react"
+    },
+    "patterns": [
+      {
+        "regex": "\\{\\s*current:\\s*null\\b",
+        "paths": ["src/**"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2142"
   }
 ]

@@ -1,6 +1,6 @@
 /** The STT section: the type the protocol names, the URL, model and language fields, its server line, and its reset. */
 
-import { useLayoutEffect, useState } from "react";
+import { type Ref, useImperativeHandle, useRef } from "react";
 import type { EndpointsConfig } from "../../../../contract";
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
 import type { Logger } from "../../../../logger";
@@ -36,17 +36,15 @@ export interface SttServerDeps {
 
 /** What the page calls on the section; set while it is mounted. */
 export interface SttServerHandle {
-  current: {
-    /** Lands the dirty STT fields. */
-    commit(): void;
-    /** The page was entered: the server line runs. */
-    entered(): void;
-  } | null;
+  /** Lands the dirty STT fields. */
+  commit(): void;
+  /** The page was entered: the server line runs. */
+  entered(): void;
 }
 
-export function SttSection({ handle, ...deps }: SttServerDeps & { handle: SttServerHandle }) {
+export function SttSection({ handle, ...deps }: SttServerDeps & { handle: Ref<SttServerHandle> }) {
   const { sttServerSettings, getEndpoints, log } = deps;
-  const [line] = useState<ServerLineRun>(() => ({ current: null }));
+  const line = useRef<ServerLineRun>(null);
   // The shared STT key is not the form's: Reset STT leaves it.
   const form = useFieldForm({
     store: sttServerSettings,
@@ -55,12 +53,11 @@ export function SttSection({ handle, ...deps }: SttServerDeps & { handle: SttSer
     log,
   });
 
-  useLayoutEffect(() => {
-    handle.current = { commit: form.commitDirty, entered: () => line.current?.() };
-    return () => {
-      handle.current = null;
-    };
-  }, [handle, form, line]);
+  useImperativeHandle(
+    handle,
+    () => ({ commit: form.commitDirty, entered: () => line.current?.() }),
+    [form],
+  );
 
   const defaults = deps.getSttServerDefaults?.();
   return (
