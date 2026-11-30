@@ -24,6 +24,8 @@ export interface ColumnRow {
   count: number;
   /** When the row's newest chip arrived, in ms; 0 for a row with none. */
   age: number;
+  /** Whether the row holds an open list or details sheet, which keeps it from folding. */
+  pinned: boolean;
 }
 
 export interface ColumnPlan {
@@ -73,6 +75,7 @@ export function planColumn({
   // Urgent groups fold oldest first; rows of one kind otherwise fold from the bottom up.
   const order = rows
     .map((_, index) => index)
+    .filter((index) => !rows[index]!.pinned)
     .sort(
       (a, b) =>
         FOLD_ORDER.indexOf(rows[a]!.kind) - FOLD_ORDER.indexOf(rows[b]!.kind) ||
@@ -111,8 +114,11 @@ function kindOf(row: HTMLElement): RowKind {
   return row.matches(".yui-threadchip") ? "threads" : "signals";
 }
 
-/** What hangs below a row, which the open column's scroll would clip; showing one folds the rows back. */
+/** What hangs below a row, which the open column's scroll would clip; one appearing folds the rows back. */
 const HANGING = ".yui-sigdetails, .yui-deleg__list.is-open";
+
+/** A row whose list or details sheet is open. */
+const PINNED = ':has(.yui-deleg__list.is-open, .yui-sigchip__open[aria-expanded="true"])';
 
 /** Keeps the chip column of the surfaces at `root` inside the window and clear of their Ask card and bubble; returns its dispose. */
 export function attachChipColumn(
@@ -142,6 +148,7 @@ export function attachChipColumn(
   column.append(fold);
   let frame = 0;
   let open = false;
+  let hung = false;
 
   function obstacleTop(): number | null {
     const card = askSlot.querySelector<HTMLElement>(".yui-ask-card:not([hidden])");
@@ -180,6 +187,7 @@ export function attachChipColumn(
         kind: kindOf(row),
         count: Number(row.dataset.chipCount),
         age: Number(row.dataset.chipAge ?? 0),
+        pinned: row.matches(PINNED),
       };
     });
     const gap = Number.parseFloat(getComputedStyle(column).rowGap) || 0;
@@ -195,7 +203,9 @@ export function attachChipColumn(
       gap,
       foldRowHeight,
     });
-    if (plan.folded === 0 || column.querySelector(HANGING)) open = false;
+    const hanging = column.querySelector(HANGING) !== null;
+    if (plan.folded === 0 || (hanging && !hung)) open = false;
+    hung = hanging;
     let shift = plan.shift;
     if (open) {
       // Every row shows over the surface, the button last; the window's bottom bounds the column, which scrolls.
@@ -245,7 +255,7 @@ export function attachChipColumn(
   }
   document.addEventListener("keydown", onKeydown);
   document.addEventListener("pointerdown", onPointerDown, true);
-  const unlistenBlur = onWindowBlur(close);
+  const unlistenBlur = onWindowBlur(close).catch(() => () => {});
 
   const mutations = new MutationObserver(schedule);
   mutations.observe(column, {
@@ -263,7 +273,7 @@ export function attachChipColumn(
   });
   mutations.observe(statusPill, { attributes: true, attributeFilter: ["hidden", "class"] });
   const resizes = new ResizeObserver(schedule);
-  for (const el of [root, column, bubble, ...askSlot.children]) resizes.observe(el);
+  for (const el of [root, column, bubble, statusPill, ...askSlot.children]) resizes.observe(el);
   schedule();
 
   return () => {

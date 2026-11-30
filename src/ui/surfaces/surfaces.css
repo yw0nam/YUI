@@ -77,7 +77,9 @@
   outline: 2px solid var(--yui-accent-soft);
   outline-offset: 2px;
 }
+/* Open, the column paints above the Ask card, which follows it in the overlay. */
 .yui-chip-column:has(> .yui-chip-column__fold[aria-expanded="true"]) {
+  z-index: 1;
   overflow-y: auto;
 }
 .yui-chip-column__fold[aria-expanded="true"] {
