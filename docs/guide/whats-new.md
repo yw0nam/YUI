@@ -2,6 +2,107 @@
 
 Releases are listed newest first, and older releases are on [GitHub Releases](https://github.com/yw0nam/YUI/releases).
 
+## v0.7.0
+
+### Highlights
+
+#### Character and windows
+
+- Right-click her to open the Character menu. It replaces the quick card, and its columns hold Talk, **Rest**, Settings, Body, Voice, Pace and More. The main window's menu also holds **Listen** ([Controls](controls.md)).
+- **Rest** holds her own turns until it ends. Pick **For 1 hour**, **Until tonight**, **Until tomorrow morning**, **Until I turn it off**, **Focus 25 min** or **Focus 50 min**, and **End now** stops it. **Until tonight** is not offered from midnight to 8:00 ([Controls](controls.md)).
+- When the settings window opens, she walks onto a stage on its left, and goes home when it closes. If you are dragging her as it opens, she stays on the desktop, and an angry character may stay and sulk ([Controls](controls.md)).
+- Active hours set how often she speaks up first, span by span, and the Proactive page sets one base pace for every character ([Features](features.md#proactive-and-context), [Configuration](../reference/configuration.md#guardrails)).
+
+#### Threads and plugins
+
+- **Attach to chat** in the Threads window sends chosen Threads with your next message, and the backend reads each one by id ([Threads](../reference/threads.md#attach-to-chat)).
+- Threads are read-only. Replies to outside conversations belong to the backend agent, so YUI keeps no answer path ([Threads](../reference/threads.md)).
+- Thread reactions are on by default. When 3 Threads wait, or a Thread has waited 10 minutes, or you tap the Threads chip, she sits on the Threads window with a curious look and says a line when the window is closed or covered, except after your tap. The Proactive page turns it off or changes those thresholds ([Threads](../reference/threads.md#thread-reactions)).
+- The official herdr plugin lets a character watch and answer coding agents in herdr panes, and the backend can type into them. Install it from the **Plugins** page. Use it instead of yui-notify for the same agents, since both would report the same session. On Windows it carries the tools only ([herdr](https://github.com/yw0nam/YUI/blob/main/plugins/herdr/README.md)).
+
+#### Settings and backend
+
+- The Connection page opens on a choice of agent: **OpenClaw**, **Hermes Agent** or **No agent yet**. Copy the agent's setup prompt and let the agent set up its side, then paste the gateway token (OpenClaw) or key (Hermes Agent) it gives you. The Hermes Agent key row names `hermes config get --raw platforms.yui.extra.key` ([Connect a backend](connect-a-backend.md)).
+- Voice and Listening have their own pages. **Voice** holds the voice server, and **Listening and bubble** holds the STT server address, model and language, one setting for every character ([Voice](voice.md)).
+- An agent's request to change settings shows as a card. One click allows or denies a single change. With several, check the ones to allow ([Client tools](../reference/client-tools.md#settings-request)).
+- The backend reads and changes YUI through `yui_run`, which runs a short script against the `yui` API ([Client tools](../reference/client-tools.md#yui-run)). It asks a lot of the model's tool calling and coding, and weaker models lose results ([Model requirements](../reference/client-tools.md#model-requirements)).
+- The `yui-control` skill under `skills/` tells the backend to call `help()` once per conversation before any YUI task ([yui-control](https://github.com/yw0nam/YUI/blob/main/skills/yui-control/SKILL.md)).
+- A `.yui` preset file carries a preset's card, VRM and voice. Drop one on the settings window, or use **Import…** on the Persona page, and it becomes a new preset ([Cards](cards.md#preset-file)).
+- The Responses and Chat Completions transports work against OpenClaw. The packaged v0.6.0 could not talk to OpenClaw ([Connect a backend](connect-a-backend.md)).
+
+### Breaking changes
+
+| Change | What you do |
+| --- | --- |
+| The coding-agent plugins move to `coding-agents/`, and the `yui-plugin` and `yui-wake-character` skills move into the `yui-dev` plugin ([#1909](https://github.com/yw0nam/YUI/pull/1909)). | Nothing, unless your Claude Code or Codex install uses the `plugins/yui-notify` path, or a raw URL under `skills/yui-plugin` or `skills/yui-wake-character`. Install `yui-notify` and `yui-dev` from the `yui` marketplace instead. |
+| The `thread-producer` skill leaves yui-notify for `skills/thread-producer/`, and the backend agent runs it ([#2107](https://github.com/yw0nam/YUI/pull/2107)). | Nothing, unless you invoke `/yui-notify:thread-producer`. Install the skill from `skills/thread-producer` in your backend agent. |
+| The factorio plugin and the rimworld-companion skill leave main ([#1910](https://github.com/yw0nam/YUI/pull/1910), [#1911](https://github.com/yw0nam/YUI/pull/1911)). | Nothing, unless you run one of them. Check out `archive/factorio` or `archive/rimworld-companion`. |
+| The `sit_down` and `stand_up` motions and their clips are removed ([#1914](https://github.com/yw0nam/YUI/pull/1914)). Seat changes crossfade into `window_sit`. | Nothing, unless a custom `configs/motions.json` entry names `sit_down` or `stand_up`. Remove that entry. |
+| The Hermes platform plugin needs Hermes Agent v0.23.2 or later ([#1960](https://github.com/yw0nam/YUI/pull/1960)). | Update Hermes Agent to v0.23.2 or later. Older versions lack `attempt_text_response`, which the plugin calls. |
+| A v0.6.0 Hermes platform plugin does not handle the `tools` frame the client sends, and it waits 20 s for `yui_run` where the current plugin waits 125 s. The plugin runs from the same commit as the client, and its frames carry no version field ([install](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/platform/yui/docs/install.md)). | Copy the plugin from the same commit as the app each time you update the app. |
+| `min_gap_ms` and `quiet_after_turn_ms` leave `configs/screen.json` ([#2011](https://github.com/yw0nam/YUI/pull/2011)). | Nothing, unless you edited those keys: the keys are ignored; delete them. Set the wait after a conversation under **Advanced** on the Proactive page. |
+| The speech-recognition (STT) server address, model and language are one setting for every character, and the per-character STT fields are removed with no migration ([#2178](https://github.com/yw0nam/YUI/pull/2178)). | Enter the STT server address, model and language once more on **Listening and bubble**. |
+| Signal rows recorded before this build drop from the History page on load. The transcript is kept ([#2181](https://github.com/yw0nam/YUI/pull/2181)). | Nothing. |
+| The herdr plugin 0.2.0 sends `done` as a batched signal and gives each pane one event id, and its label leads with the title ([#2181](https://github.com/yw0nam/YUI/pull/2181)). | Update herdr on the **Plugins** page. |
+| The total hourly limit and its pause are removed. `tier2_max` and `urgent_max` remain ([#2068](https://github.com/yw0nam/YUI/pull/2068)). | Nothing, unless you set `overall_max` or `cooldown_ms` in `configs/guardrails.json`: the keys are ignored; delete them. A stored total limit is dropped on load. |
+| The JSON card export, which v0.6.0 labels Export card, is replaced by **Export preset (.yui)** and **Export card only (PNG)…** ([#1939](https://github.com/yw0nam/YUI/pull/1939)). | Export a `.yui` file or a PNG card instead. A `.yui` file holds the card as `card.json`. |
+| The client tools `look`, `yui_tool_describe`, `yui_tool_call` and `plugin_skill`, and the on-demand tools `threads_list`, `threads_search` and `terminal_*`, are removed. The backend reaches them through `yui_run` ([#2084](https://github.com/yw0nam/YUI/pull/2084), [#2148](https://github.com/yw0nam/YUI/pull/2148)). | Nothing, unless your backend calls those tools by name or reads the on-demand tool and plugin skill lines of the client context. Call `yui_run` and use the `yui` namespaces ([Client tools](../reference/client-tools.md#yui-run)). |
+| yui-notify posts Threads without asks, and it no longer waits for an answer. Its `wait` settings and the Claude Code inbox socket are removed ([#2105](https://github.com/yw0nam/YUI/pull/2105)). | Nothing, unless your yui-notify configuration sets `wait.stop` or `wait.permission`: the keys are ignored; delete them. Answer Claude Code and Codex at their own terminals. Update yui-notify with the commands in its [README](https://github.com/yw0nam/YUI/blob/main/coding-agents/yui-notify/README.md). |
+| Threads are read-only. A `PUT` to `/threads/<id>` ignores `ask`, and the answer routes `GET /threads/<id>/answer` and `GET /threads/answers` are removed ([#2106](https://github.com/yw0nam/YUI/pull/2106)). | A producer that waits for answers stops waiting. It posts Threads and reads replies from its own source ([Threads](../reference/threads.md)). |
+| Chat Completions frames the client context in `<client_context>` tags, not in a bare `client_context:` system message ([#2159](https://github.com/yw0nam/YUI/pull/2159)). | Nothing, unless your Chat Completions backend parses the bare prefix. Match the tagged block instead. |
+| `recent_cap` leaves `configs/screen.json`, and the client context drops the `recent switches` lines. Signal stamps read as local time with an age, such as `@12:31 local, 9min ago` ([#2168](https://github.com/yw0nam/YUI/pull/2168)). | Nothing, unless you set `recent_cap` or your backend reads the `recent switches` lines or the ISO signal stamp. |
+
+### Fixes and smaller changes
+
+#### Chat and turns
+
+- A scheduled greeting that came due while the proactive gap held waits for the gap within its 120-minute window, instead of being dropped for the day ([#1980](https://github.com/yw0nam/YUI/pull/1980)).
+- A greeting dropped on the same tick as an idle check-in comes due again once the gap opens ([#2010](https://github.com/yw0nam/YUI/pull/2010)).
+- Sending from the unified chat window counts as your activity for idle check-ins ([#2159](https://github.com/yw0nam/YUI/pull/2159)).
+- Each preset keeps its own delegation history ([#2159](https://github.com/yw0nam/YUI/pull/2159)).
+- A signal payload string cannot carry `<client_context>` tags into the prompt ([#1925](https://github.com/yw0nam/YUI/pull/1925)).
+- An admitted addressed turn carries an `exchange:` line with how far the characters' exchange has gone, and a reply without `address_character` ends it ([#2169](https://github.com/yw0nam/YUI/pull/2169)).
+- Her own lines that cannot speak yet, because Rest, the proactive gap or a running turn holds them, wait in the waiting list and go out together as one turn. The bubble's trigger line says why she spoke ([#2168](https://github.com/yw0nam/YUI/pull/2168)).
+- The client context gains `do not disturb:` and `waited:` lines for backend authors ([Client context](../reference/client-context.md)).
+- Chat Completions and Responses turns run up to eight tool round trips, where v0.6.0 allowed three ([#2141](https://github.com/yw0nam/YUI/pull/2141)).
+
+#### Windows and characters
+
+- A seated character follows her host window when the user moves or resizes it ([#1916](https://github.com/yw0nam/YUI/pull/1916)).
+- Her soles stand on the floor for any VRM during grounded motions ([#1952](https://github.com/yw0nam/YUI/pull/1952)).
+- A sit or stand started while the pet window is hidden finishes at once ([#1950](https://github.com/yw0nam/YUI/pull/1950)).
+- Going to and from the settings stage, she vanishes and lands when the stage is on another monitor or far away. An angry character may stay on the desktop and sulk ([#2116](https://github.com/yw0nam/YUI/pull/2116)).
+- The Character menu shifts up to stay inside the window, and it opens, swaps lists and closes in one motion ([#2127](https://github.com/yw0nam/YUI/pull/2127)).
+- The chip column groups urgent signals by source, one row per source, with the newest label and a `+N` button that unfolds the group in place. A chip leaves once the character speaks about its state ([#2131](https://github.com/yw0nam/YUI/pull/2131), [#2181](https://github.com/yw0nam/YUI/pull/2181)).
+- The chip column always fits the window. It moves up for the speech bubble and the Ask card, then folds delegation, batched and Threads rows, and the oldest urgent groups, into one `+N` fold button ([#2181](https://github.com/yw0nam/YUI/pull/2181)).
+- The chip details sheet fits again when the chip column moves ([#2140](https://github.com/yw0nam/YUI/pull/2140)). Dismiss on the last signal chip closes the sheet at once ([#1954](https://github.com/yw0nam/YUI/pull/1954)).
+- The motion catalog gains 16 client-played motion ids that the backend cannot choose (`broker_publish: false`). When the purchased `thinking` clip is absent, she plays the free `thinking_free` stand-in ([#2115](https://github.com/yw0nam/YUI/pull/2115)).
+
+#### Threads and terminals
+
+- Thread reactions start on a tap of the Threads chip, when the waiting count reaches its threshold (3 by default), or when a Thread has waited its threshold (10 minutes by default). A Thread update alone does not start one ([#1957](https://github.com/yw0nam/YUI/pull/1957)).
+- A Thread reaction plays motion: the Threads window jellies open, hops when raised, and she lands with a bounce ([#1948](https://github.com/yw0nam/YUI/pull/1948)).
+- Thread turns is a device-wide setting, off by default, that can give the main character a turn for notable Thread updates or for every update ([#1921](https://github.com/yw0nam/YUI/pull/1921)).
+
+#### Voice and settings
+
+- The free Google Gemini key on the Connection page checks the key it holds, and a failed turn names its next step ([#2012](https://github.com/yw0nam/YUI/pull/2012)).
+- An Active hours span whose start equals its end covers the whole day ([#1998](https://github.com/yw0nam/YUI/pull/1998)).
+- The settings rail shows icons only when its labels would not fit, and a long character name ellipsizes in it ([#2060](https://github.com/yw0nam/YUI/pull/2060), [#2137](https://github.com/yw0nam/YUI/pull/2137), [#2139](https://github.com/yw0nam/YUI/pull/2139)).
+- Segmented controls in settings select on Space, not Enter; arrows wrap, and Home and End do nothing ([#2071](https://github.com/yw0nam/YUI/pull/2071)).
+
+#### App and plugins
+
+- The macOS build declares 11.0 as its minimum system version, which the binary already required ([#1997](https://github.com/yw0nam/YUI/pull/1997)).
+- A workflow's run button reads the response status, so an HTTP error answer shows a failure ([#2067](https://github.com/yw0nam/YUI/pull/2067)).
+- The plugin release zip includes the plugin's `skills` folder ([#2082](https://github.com/yw0nam/YUI/pull/2082)).
+- A YUI-hosted MCP server sends signal groups through an MCP notification ([#2085](https://github.com/yw0nam/YUI/pull/2085)).
+
+### Known issues
+
+- Fish Audio announced `s2.1-pro-free`, which **Turn on voice** on the Voice page sets, as free through November 30, 2026. If its free access has ended, speech fails and the bubble says the voice cannot speak ([#1813](https://github.com/yw0nam/YUI/issues/1813)).
+- OpenAI shuts down `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` on January 6, 2027. The OpenAI TTS provider preset sets `gpt-4o-mini-tts` ([#2171](https://github.com/yw0nam/YUI/issues/2171)).
+
 ## v0.6.0
 
 ### Highlights
