@@ -9,6 +9,7 @@ use super::lifecycle::LiveServer;
 use super::manifest::{self, Manifest};
 use super::orphans::ProcessGroups;
 use super::server::PluginLog;
+use super::skill_doc;
 use super::snapshot::{self, PluginEntry, ServerView, Snapshot};
 use super::store::{self, Source, State, StoredPlugin};
 use crate::agent_ingress::SignalsPayload;
@@ -292,21 +293,40 @@ impl Host {
         self.calls.cancel_window(window);
     }
 
-    /// The body of a declared skill, read from disk now; hidden and unknown names are refused.
-    pub fn skill(&self, name: &str) -> Result<String, String> {
-        let path = {
+    /// A declared skill's body, or for `<skill>/<rel>` its sibling's, read from disk now; hidden
+    /// and unknown names are refused.
+    pub fn skill(&self, topic: &str) -> Result<String, String> {
+        let (name, path, rel) = {
             let inner = self.lock();
-            inner
+            let declared: Vec<&manifest::Skill> = inner
                 .published
                 .plugins
                 .iter()
-                .find(|p| p.skills.iter().any(|s| s.name == name))
-                .and_then(|p| inner.live.get(&p.id)?.manifest.as_ref().ok())
-                .and_then(|m| m.skills.iter().find(|s| s.name == name))
-                .map(|s| s.path.clone())
-                .ok_or_else(|| format!("unknown plugin skill: {name}"))?
+                .filter_map(|p| Some((p, inner.live.get(&p.id)?.manifest.as_ref().ok()?)))
+                .flat_map(|(p, m)| {
+                    m.skills
+                        .iter()
+                        .filter(|s| p.skills.iter().any(|e| e.name == s.name))
+                })
+                .collect();
+            let exact = declared
+                .iter()
+                .find(|s| s.name == topic)
+                .map(|s| (*s, None));
+            let (skill, rel) = exact
+                .or_else(|| {
+                    declared
+                        .iter()
+                        .filter_map(|s| {
+                            let rel = topic.strip_prefix(s.name.as_str())?.strip_prefix('/')?;
+                            Some((*s, Some(rel)))
+                        })
+                        .max_by_key(|(s, _)| s.name.len())
+                })
+                .ok_or_else(|| format!("unknown plugin skill: {topic}"))?;
+            (skill.name.clone(), skill.path.clone(), rel)
         };
-        manifest::skill_body(&path)
+        skill_doc::serve(&name, &path, rel)
     }
 
     /// Stops every server without publishing.

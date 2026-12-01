@@ -62,6 +62,7 @@ mod lifecycle;
 mod manifest;
 mod orphans;
 mod server;
+mod skill_doc;
 mod snapshot;
 mod store;
 #[cfg(all(test, unix))]

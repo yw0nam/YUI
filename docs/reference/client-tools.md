@@ -526,7 +526,13 @@ Each Plugin tool call carries the preset id of the calling window: the host send
 
 `help` is async, so `return help()` answers the API text, and `help()` returns a Promise to `await`. The text ends with the nine usage rules.
 
-`help("plugin:<name>")` returns the plugin skill's text, which the host reads through `plugin_host_skill` (`src/io/chat/tools/run/help-topic.ts`; `src/io/mcp-host/mcp-host.ts`). Any other topic throws `help: topic must be plugin:<name>`.
+`help("plugin:<name>")` returns the plugin skill's text, which the host reads through `plugin_host_skill` (`src/io/chat/tools/run/help-topic.ts`; `src/io/mcp-host/mcp-host.ts`). Any other topic throws `help: topic must be plugin:<name> or plugin:<name>/<file>.md`.
+
+`help("plugin:<name>/<file>.md")` returns a file of that skill's folder (`src-tauri/src/mcp_host/skill_doc.rs`). An exact skill name wins, then the longest skill name followed by `/`. Neither answers `error: unknown plugin skill: <topic>`.
+
+- The path is one or two plain parts ending in `.md`. Its folder and its file are not symlinks, the file is regular and at most 256 KiB. Any other path answers `error: invalid skill file: <path>`.
+- A missing file answers `error: unknown skill file: <name>/<path>`.
+- Both texts lose their frontmatter. Outside code blocks and code spans, a link `[text](<target>)` whose target, read from the served file's folder, is such a file becomes `[text](help("plugin:<name>/<path>"))`.
 
 ### yui.terminal {#terminal-tools}
 
