@@ -1,5 +1,6 @@
 // Runs one YUI account until OpenClaw stops it: its socket, its turns, and their place for outbound sends.
 import type { ChannelGatewayContextV2 } from "openclaw/plugin-sdk/core";
+import { attachActivity } from "../activity/hub.js";
 import { refusal, type YuiAccount } from "../channel/account.js";
 import type { ChannelRuntime } from "../turns/dispatch.js";
 import { Replies } from "../replies/replies.js";
@@ -33,6 +34,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
     throw refuse(`yui: could not listen on ${host}:${port}: ${error.message}`);
   });
   const untrack = track(accountId, turns);
+  const detach = attachActivity({ find: (sessionKey) => turns.ofSession(sessionKey), send: (chatId, frame) => chats.send(chatId, frame) });
   ctx.log?.info?.(`yui: accepting clients on ws://${host}:${port}/ws`);
   ctx.setStatus({ ...ctx.getStatus(), accountId, running: true, lastError: null });
   await new Promise<void>((resolve) => {
@@ -40,6 +42,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
     else ctx.abortSignal.addEventListener("abort", () => resolve(), { once: true });
   });
   untrack();
+  detach();
   await sockets.close();
   ctx.setStatus({ ...ctx.getStatus(), accountId, running: false });
 }

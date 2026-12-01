@@ -78,6 +78,13 @@ export class Turns {
     return this.deps.replies.started(chatId, text);
   }
 
+  /** The chat whose own session `sessionKey` is, with its newest open turn. */
+  ofSession(sessionKey: string | undefined): { chatId: string; turnId?: string } | undefined {
+    for (const [chatId, chat] of this.chats) {
+      if (chat.route.sessionKey === sessionKey) return { chatId, turnId: chat.open.at(-1) };
+    }
+  }
+
   private chat(chatId: string): ChatTurns {
     let chat = this.chats.get(chatId);
     if (!chat) {
