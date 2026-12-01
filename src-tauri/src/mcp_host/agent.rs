@@ -119,7 +119,7 @@ impl Host {
         self.lock().updating.remove(&id);
         let host = self.clone();
         tokio::spawn(async move { host.start(switched.tickets).await });
-        if let Some(old) = switched.old {
+        if let Some(old) = switched.old.filter(|old| self.agent_folder(old)) {
             if let Err(e) = remove_stopped_dir(&old).await {
                 log::warn!(
                     "mcp_host_old_generation_not_removed path={} error={e}",
@@ -146,6 +146,18 @@ impl Host {
             Ok(())
         })
         .await
+    }
+
+    /// Whether the host made `path`: a folder right under `<dir>/agent`. Logs one it did not.
+    pub(super) fn agent_folder(&self, path: &Path) -> bool {
+        let owned = path.parent() == Some(self.dir.join("agent").as_path());
+        if !owned {
+            log::warn!(
+                "mcp_host_folder_kept path={} reason=outside_agent",
+                path.display()
+            );
+        }
+        owned
     }
 
     /// `<dir>/agent`, created when missing; refused when it is not a real folder.

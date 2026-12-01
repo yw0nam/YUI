@@ -148,7 +148,8 @@ impl Host {
         let mut folders = vec![launch::data_dir(&self.dir, plugin_id)];
         match removed.source {
             Source::Local => {}
-            Source::Agent => folders.push(removed.path),
+            Source::Agent if self.agent_folder(&removed.path) => folders.push(removed.path),
+            Source::Agent => {}
             Source::Official | Source::Community => {
                 folders.push(self.dir.join("installed").join(plugin_id));
             }
