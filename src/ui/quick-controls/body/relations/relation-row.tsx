@@ -1,4 +1,4 @@
-/** One relations row: the glyph, the target's name and sub line, and a slider that previews on drag and commits on release. */
+/** One relations row: the heart icon, the target's name and sub line, and a slider that previews on drag and commits on release. */
 
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import type { Attitude } from "../../../../contract/types";
@@ -11,7 +11,8 @@ import {
 } from "../../../../settings/relations/relations-store";
 import { Slider } from "../../../controls/slider";
 import { t } from "../../../i18n";
-import { ageText, glyphEl } from "../../preset/relations/relation-glyph";
+import { heartsEl, setHearts } from "../../../relation-icon/hearts";
+import { ageText } from "../../preset/relations/relation-atoms";
 import type { RelationsPort } from "./relations-port";
 
 /** `+9`, `−6` with a true minus, `0`. */
@@ -46,20 +47,20 @@ export function RelationRow({
   // The slider's value while it is held; null at rest, when the stored record shows.
   const [draft, setDraft] = useState<number | null>(null);
   const label = useRef<HTMLSpanElement>(null);
-  const glyph = useRef<HTMLElement>(null);
+  const icon = useRef<HTMLElement>(null);
 
   const value = draft ?? record?.value ?? 0;
   const attitude = attitudeOf(value);
   const rated = draft !== null || !!record;
 
   useLayoutEffect(() => {
-    const el = glyphEl("none");
+    const el = heartsEl("none");
     label.current?.prepend(el);
-    glyph.current = el;
+    icon.current = el;
     return () => el.remove();
   }, []);
   useLayoutEffect(() => {
-    if (glyph.current) glyph.current.dataset.attitude = rated ? attitude : "none";
+    if (icon.current) setHearts(icon.current, rated ? attitude : "none", { animate: false });
   }, [rated, attitude]);
 
   function commit(next: number): void {

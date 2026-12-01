@@ -3,11 +3,11 @@
 import { type DOMAttributes, useLayoutEffect, useRef } from "react";
 import { attitudeOf } from "../../../../settings/relations/relations-store";
 import { t } from "../../../i18n";
+import { heartsEl } from "../../../relation-icon/hearts";
 import { usePrepended } from "../use-prepended";
-import { glyphEl } from "./relation-glyph";
 import { type RelationsView, ratedInOrder } from "./view";
 
-/** One relation: the glyph, mounted as a vanilla element the re-renders keep, then the target's name. */
+/** One relation: the heart icon, mounted as a vanilla element the re-renders keep, then the target's name. */
 function RelationChip(p: {
   subject: string;
   target: string;
@@ -16,11 +16,7 @@ function RelationChip(p: {
   name: string;
   describedBy?: string;
 }) {
-  const { host: chip, el: glyph } = usePrepended<HTMLSpanElement>(() => glyphEl("none"), []);
-  // The paint after this commit may move the glyph from its old attitude.
-  useLayoutEffect(() => {
-    if (glyph.current) glyph.current.dataset.attitude = p.attitude;
-  }, [glyph, p.attitude]);
+  const { host: chip } = usePrepended<HTMLSpanElement>(() => heartsEl(p.attitude), []);
   return (
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: a focusable chip its label names for the reasons card
     <span

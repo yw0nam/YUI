@@ -8,10 +8,6 @@
   border-top-color: var(--yui-edge-strong);
 }
 
-.yui-relations__row.is-unrated .yui-glyph {
-  opacity: 0.6;
-}
-
 .yui-relations__ctl {
   position: relative;
   display: flex;

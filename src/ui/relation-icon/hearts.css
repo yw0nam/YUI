@@ -1,0 +1,162 @@
+/* The heart-count attitude icon: five slots filled by attitude, with its idle beat and tremble. */
+
+.yui-hearts {
+  --yui-hearts-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: calc(var(--yui-hearts-size) * 3);
+  height: calc(var(--yui-hearts-size) * 0.6);
+  line-height: 0;
+}
+
+.yui-hearts__slot {
+  display: block;
+  width: calc(var(--yui-hearts-size) * 0.6);
+  height: calc(var(--yui-hearts-size) * 0.6);
+  overflow: visible;
+}
+
+.yui-hearts__outline,
+.yui-hearts__ice,
+.yui-hearts__rose,
+.yui-hearts__half-outline,
+.yui-hearts__glow {
+  stroke-linejoin: round;
+}
+
+.yui-hearts__outline {
+  fill: none;
+  stroke: var(--yui-heart-empty);
+  stroke-width: 2.4;
+}
+
+.yui-hearts__ice {
+  fill: var(--yui-heart-ice);
+  stroke: var(--yui-heart-ice-ink);
+  stroke-width: 2.4;
+}
+
+.yui-hearts__rose {
+  fill: var(--yui-heart-rose);
+  stroke: var(--yui-heart-rose-deep);
+  stroke-width: 2;
+}
+
+.yui-hearts__half {
+  fill: var(--yui-heart-rose);
+}
+
+.yui-hearts__half-outline {
+  fill: none;
+  stroke: var(--yui-heart-rose);
+  stroke-width: 2.2;
+}
+
+.yui-hearts__crack {
+  fill: var(--yui-heart-dark);
+  stroke: var(--yui-heart-dark-ink);
+  stroke-width: 2.6;
+}
+
+.yui-hearts__glow {
+  stroke: var(--yui-heart-rose-deep);
+  stroke-width: 2;
+}
+
+.yui-hearts__gloss {
+  fill: none;
+  stroke: var(--yui-heart-gloss);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.yui-hearts__stop-top {
+  stop-color: var(--yui-heart-rose-hi);
+}
+
+.yui-hearts__stop-mid {
+  stop-color: var(--yui-heart-rose);
+}
+
+.yui-hearts__stop-deep {
+  stop-color: var(--yui-heart-rose-deep);
+}
+
+.yui-hearts[data-attitude="none"] {
+  opacity: 0.6;
+}
+
+.yui-hearts[data-attitude="close"] .yui-hearts__slot {
+  filter: drop-shadow(0 0 calc(var(--yui-hearts-size) * 0.07) var(--yui-heart-glow));
+}
+
+/* Idle: warm and close hearts beat, a hostile heart trembles now and then. */
+@media (prefers-reduced-motion: no-preference) {
+  .yui-hearts[data-attitude="warm"] .yui-hearts__slot:not([data-kind="empty"]),
+  .yui-hearts[data-attitude="close"] .yui-hearts__slot:not([data-kind="empty"]) {
+    animation: yui-hearts-beat 1.9s ease-in-out infinite;
+  }
+
+  .yui-hearts[data-attitude="close"] .yui-hearts__slot {
+    animation-duration: 1.3s;
+  }
+
+  .yui-hearts[data-attitude="close"] .yui-hearts__slot:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+
+  .yui-hearts[data-attitude="close"] .yui-hearts__slot:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+
+  .yui-hearts[data-attitude="close"] .yui-hearts__slot:nth-child(4) {
+    animation-delay: 0.36s;
+  }
+
+  .yui-hearts[data-attitude="close"] .yui-hearts__slot:nth-child(5) {
+    animation-delay: 0.48s;
+  }
+
+  .yui-hearts[data-attitude="hostile"] .yui-hearts__slot:not([data-kind="empty"]) {
+    animation: yui-hearts-tremble 2.6s linear infinite;
+  }
+}
+
+@keyframes yui-hearts-beat {
+  0%,
+  46%,
+  100% {
+    transform: scale(1);
+  }
+  10% {
+    transform: scale(1.14);
+  }
+  20% {
+    transform: scale(0.97);
+  }
+  32% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes yui-hearts-tremble {
+  0%,
+  70%,
+  85%,
+  100% {
+    transform: none;
+  }
+  73% {
+    transform: translateX(-0.6px);
+  }
+  76% {
+    transform: translateX(0.6px);
+  }
+  79% {
+    transform: translateX(-0.5px);
+  }
+  82% {
+    transform: translateX(0.4px);
+  }
+}

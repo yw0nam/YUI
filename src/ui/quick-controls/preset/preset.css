@@ -271,96 +271,6 @@
   cursor: pointer;
 }
 
-/* Relation glyph — two segments each side of a centre notch: the side is the sign, the length the strength. */
-.yui-glyph {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  gap: 2px;
-  height: 12px;
-  padding-inline: 2px;
-}
-
-.yui-glyph__seg {
-  position: relative;
-  display: block;
-  width: 8px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--yui-track);
-}
-
-.yui-glyph__seg::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--yui-text-dim);
-  transform: scaleX(0);
-  transition:
-    transform var(--yui-dur) var(--yui-ease),
-    opacity var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-glyph__seg[data-s="-2"]::after,
-.yui-glyph__seg[data-s="-1"]::after {
-  transform-origin: right center;
-}
-
-.yui-glyph__seg[data-s="1"]::after,
-.yui-glyph__seg[data-s="2"]::after {
-  transform-origin: left center;
-}
-
-.yui-glyph__mid {
-  display: block;
-  width: 2px;
-  height: 10px;
-  margin-inline: 1px;
-  border-radius: 1px;
-  background: var(--yui-text-mute);
-  transition:
-    background var(--yui-dur-fast) var(--yui-ease),
-    transform var(--yui-dur) var(--yui-ease);
-}
-
-.yui-glyph[data-attitude="hostile"] [data-s="-2"]::after,
-.yui-glyph[data-attitude="hostile"] [data-s="-1"]::after,
-.yui-glyph[data-attitude="cold"] [data-s="-1"]::after,
-.yui-glyph[data-attitude="warm"] [data-s="1"]::after,
-.yui-glyph[data-attitude="close"] [data-s="1"]::after,
-.yui-glyph[data-attitude="close"] [data-s="2"]::after {
-  transform: scaleX(1);
-}
-
-.yui-glyph[data-attitude="hostile"] [data-s="-2"]::after {
-  background: var(--yui-danger);
-}
-
-.yui-glyph[data-attitude="close"] [data-s="2"]::after {
-  background: var(--yui-accent);
-}
-
-.yui-glyph[data-attitude="neutral"] .yui-glyph__mid {
-  background: var(--yui-text);
-  transform: scaleY(1.2);
-}
-
-/* A segment the attitude left keeps its colour as a ghost, then drains. */
-.yui-glyph__seg.is-ghost::after {
-  transform: scaleX(1);
-  opacity: 0.4;
-  background: var(--yui-ghost);
-  transition: opacity var(--yui-dur-fast) var(--yui-ease);
-}
-
-.yui-glyph__seg.is-draining::after {
-  opacity: 0.4;
-  background: var(--yui-ghost);
-  transition: transform 400ms var(--yui-ease);
-}
-
 /* Reasons card — the attitude, the engine's note and the last three reasons, on hover or focus of a relation. */
 .yui-reasons {
   position: absolute;
@@ -471,33 +381,11 @@
   }
 }
 
-/* Reduced motion: nothing moves or scales; fills, ghosts and the card change by opacity or at once. */
+/* Reduced motion: the line's chips and the card change by opacity or at once. */
 @media (prefers-reduced-motion: reduce) {
   .yui-relation {
     transition: none;
   }
-  .yui-glyph__seg::after {
-    transform: none;
-    opacity: 0;
-    transition: opacity var(--yui-dur) var(--yui-ease);
-  }
-  .yui-glyph[data-attitude="hostile"] [data-s="-2"]::after,
-  .yui-glyph[data-attitude="hostile"] [data-s="-1"]::after,
-  .yui-glyph[data-attitude="cold"] [data-s="-1"]::after,
-  .yui-glyph[data-attitude="warm"] [data-s="1"]::after,
-  .yui-glyph[data-attitude="close"] [data-s="1"]::after,
-  .yui-glyph[data-attitude="close"] [data-s="2"]::after {
-    opacity: 1;
-  }
-  .yui-glyph__seg.is-ghost::after {
-    opacity: 0.4;
-    transition: none;
-  }
-  .yui-glyph__seg.is-draining::after {
-    opacity: 0;
-    transition: opacity 400ms var(--yui-ease);
-  }
-  .yui-glyph[data-attitude="neutral"] .yui-glyph__mid,
   .yui-reasons {
     transform: none;
   }
