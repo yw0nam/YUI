@@ -240,6 +240,16 @@
   border-color: var(--yui-accent-soft);
 }
 
+/* While a relation shift's staging plays, the label steps aside and takes no hits, as the chip column does for the
+   Character menu; it comes back on its own transition. */
+.yui-root[data-relation-shift] .yui-status {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .yui-status {
     transition-duration: var(--yui-dur-fast) !important;
@@ -256,5 +266,11 @@
   .yui-status__action,
   .yui-status__action-glyph {
     transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-root[data-relation-shift] .yui-status {
+    transition: none !important;
   }
 }

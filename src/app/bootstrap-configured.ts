@@ -52,6 +52,7 @@ import { wireCharacterMenu } from "./character-menu/wire-character-menu";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { wireRelationShift } from "./relation-shift/wire-relation-shift";
+import { wireShiftStaging } from "./relation-shift/wire-shift-staging";
 import { wireRelations } from "./relations/wire-relations";
 import { wireSignalChips } from "./signal-chips/wire-signal-chips";
 import { wireStageGestures } from "./stage/wire-gestures";
@@ -208,6 +209,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       respondAvatarRpc,
       register,
     });
+    // The staging mounts with the stage below, so the detector reads its player late-bound: null until then.
+    let shiftStaging: ReturnType<typeof wireShiftStaging> | null = null;
     // The shift detector reads the store from here on; the attitude at start-up is its baseline and stages nothing.
     wireRelationShift({
       bus,
@@ -215,6 +218,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       relationsSwitch: settings.relationsSwitch,
       replacing: relations.replacing,
       onRelationPreview: phase1.onRelationPreview,
+      onShift: (shift) => shiftStaging?.play(shift),
       register,
     });
     // The producer needs nothing from the turn core, so it exists before the tools that feed it.
@@ -381,6 +385,14 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     register(hitTest.stop);
     wireGaze({ renderer, gazeSettings, cursor, register });
+    shiftStaging = wireShiftStaging({
+      root,
+      stage,
+      overlay: surfaces.el,
+      renderer,
+      relationsSwitch: settings.relationsSwitch,
+      register,
+    });
 
     // The saved geometry applies before the faller places the window.
     const windowGeometry = await wireWindowGeometry({ register });

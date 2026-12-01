@@ -1,0 +1,380 @@
+/* The relation shift staging: two click-through layers around her drawing and the pieces drawn in them.
+   Its colours are the --yui-shift-* tokens; with its glows and filled drawings they fall under DESIGN.md's
+   Relation Expression exception. */
+
+.yui-relation-shift {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint;
+}
+
+/* Positioned like the behind layer before it, her canvas paints over that layer in tree order. */
+.yui-stage > canvas {
+  position: relative;
+}
+
+.yui-relation-shift__node {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.yui-relation-shift__node > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.yui-relation-shift__node.is-glow {
+  filter: drop-shadow(0 0 5px color-mix(in oklch, var(--yui-shift-rose) 75%, transparent))
+    drop-shadow(0 0 14px color-mix(in oklch, var(--yui-shift-rose-hi) 45%, transparent));
+}
+
+.yui-relation-shift__node.is-shadow {
+  filter: drop-shadow(0 6px 12px color-mix(in oklch, var(--yui-shift-shade) 30%, transparent));
+}
+
+.yui-relation-shift__node.is-storm-shadow {
+  filter: drop-shadow(0 8px 14px color-mix(in oklch, var(--yui-shift-dusk) 45%, transparent));
+}
+
+.yui-relation-shift__node.is-ring {
+  border-radius: 50%;
+  border: 2px solid var(--ring);
+}
+
+.yui-relation-shift__node.is-band {
+  overflow: hidden;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklch, var(--yui-shift-rose) 50%, transparent) 14%,
+    color-mix(in oklch, var(--yui-shift-rose-hi) 80%, transparent) 50%,
+    color-mix(in oklch, var(--yui-shift-rose) 50%, transparent) 86%,
+    transparent 100%
+  );
+}
+
+.yui-relation-shift__node.is-band::before,
+.yui-relation-shift__node.is-band::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--yui-shift-gold) 22%,
+    var(--yui-shift-cream) 50%,
+    var(--yui-shift-gold) 78%,
+    transparent
+  );
+}
+
+.yui-relation-shift__node.is-band::before {
+  top: 6px;
+}
+
+.yui-relation-shift__node.is-band::after {
+  bottom: 6px;
+}
+
+.yui-relation-shift__node.is-line {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--yui-shift-gold) 20%,
+    var(--yui-shift-gold) 70%,
+    transparent
+  );
+}
+
+.yui-relation-shift__sheen {
+  position: absolute;
+  top: -12px;
+  bottom: -12px;
+  left: 0;
+  width: 64px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklch, var(--yui-shift-cream) 80%, transparent),
+    transparent
+  );
+  opacity: 0;
+}
+
+.yui-relation-shift__node.is-rays {
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in oklch, var(--yui-shift-peach) 60%, transparent) 0deg 5deg,
+    transparent 5deg 20deg
+  );
+  mask: radial-gradient(circle, transparent 20%, black 32%, transparent 70%);
+}
+
+.yui-relation-shift__node.is-wash {
+  background: radial-gradient(
+    ellipse 50% 48% at 50% 46%,
+    var(--wash) 0%,
+    color-mix(in oklch, var(--wash) 45%, transparent) 55%,
+    transparent 100%
+  );
+}
+
+.yui-relation-shift__node.is-halo {
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklch, var(--yui-shift-light) 90%, transparent) 0%,
+    color-mix(in oklch, var(--yui-shift-light) 35%, transparent) 45%,
+    transparent 70%
+  );
+}
+
+.yui-relation-shift__node.is-shaft {
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--yui-shift-sun) 95%, transparent),
+    color-mix(in oklch, var(--yui-shift-sun) 50%, transparent) 55%,
+    transparent
+  );
+}
+
+.yui-relation-shift__node.is-shaft > i {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 13px,
+    color-mix(in oklch, var(--yui-shift-light) 45%, transparent) 13px 17px
+  );
+  mask: linear-gradient(180deg, black, transparent 85%);
+}
+
+.yui-relation-shift__node.is-vignette {
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 42%,
+    transparent 24%,
+    color-mix(in oklch, var(--yui-shift-dusk) 62%, transparent) 60%,
+    color-mix(in oklch, var(--yui-shift-dusk) 50%, transparent) 80%,
+    transparent 100%
+  );
+}
+
+.yui-relation-shift__node.is-flash {
+  background: var(--yui-shift-light);
+}
+
+/* SVG paint: each drawing names its tones in data-fill, data-stroke and data-stop, and its line width in data-line. */
+.yui-relation-shift [data-fill="scrim"] {
+  fill: var(--yui-scrim-strong);
+}
+
+.yui-relation-shift [data-stroke="edge"] {
+  stroke: var(--yui-edge-strong);
+}
+
+.yui-relation-shift [data-fill="rose"] {
+  fill: var(--yui-shift-rose);
+}
+
+.yui-relation-shift [data-fill="rose-hi"] {
+  fill: var(--yui-shift-rose-hi);
+}
+
+.yui-relation-shift [data-fill="peach"] {
+  fill: var(--yui-shift-peach);
+}
+
+.yui-relation-shift [data-fill="gold"] {
+  fill: var(--yui-shift-gold);
+}
+
+.yui-relation-shift [data-fill="rose-faded"] {
+  fill: var(--yui-shift-rose-faded);
+}
+
+.yui-relation-shift [data-fill="cream"] {
+  fill: var(--yui-shift-cream);
+}
+
+.yui-relation-shift [data-fill="sun"] {
+  fill: var(--yui-shift-sun);
+}
+
+.yui-relation-shift [data-fill="light"] {
+  fill: var(--yui-shift-light);
+}
+
+.yui-relation-shift [data-fill="ash"] {
+  fill: var(--yui-shift-ash);
+}
+
+.yui-relation-shift [data-fill="faded-mid"] {
+  fill: var(--yui-shift-faded-mid);
+}
+
+.yui-relation-shift [data-fill="drop"] {
+  fill: var(--yui-shift-drop);
+}
+
+.yui-relation-shift [data-fill="petal"] {
+  fill: var(--yui-shift-petal);
+}
+
+.yui-relation-shift [data-fill="petal-pale"] {
+  fill: var(--yui-shift-petal-pale);
+}
+
+.yui-relation-shift [data-stroke="cream"] {
+  stroke: var(--yui-shift-cream);
+}
+
+.yui-relation-shift [data-stroke="ink"] {
+  stroke: var(--yui-shift-ink);
+}
+
+.yui-relation-shift [data-stroke="light"] {
+  stroke: var(--yui-shift-light);
+}
+
+.yui-relation-shift [data-stroke="gold"] {
+  stroke: var(--yui-shift-gold);
+}
+
+.yui-relation-shift [data-stroke="rose-hi"] {
+  stroke: var(--yui-shift-rose-hi);
+}
+
+.yui-relation-shift [data-stroke="ash-hi"] {
+  stroke: var(--yui-shift-ash-hi);
+}
+
+.yui-relation-shift [data-stroke="ash"] {
+  stroke: var(--yui-shift-ash);
+}
+
+.yui-relation-shift [data-stroke="chill-rain"] {
+  stroke: var(--yui-shift-chill-rain);
+}
+
+.yui-relation-shift [data-stroke="storm-rain"] {
+  stroke: var(--yui-shift-storm-rain);
+}
+
+.yui-relation-shift [data-stop="rose-hi"] {
+  stop-color: var(--yui-shift-rose-hi);
+}
+
+.yui-relation-shift [data-stop="rose"] {
+  stop-color: var(--yui-shift-rose);
+}
+
+.yui-relation-shift [data-stop="rose-deep"] {
+  stop-color: var(--yui-shift-rose-deep);
+}
+
+.yui-relation-shift [data-stop="ash-hi"] {
+  stop-color: var(--yui-shift-ash-hi);
+}
+
+.yui-relation-shift [data-stop="ash-lo"] {
+  stop-color: var(--yui-shift-ash-lo);
+}
+
+.yui-relation-shift [data-stop="ash-warm-hi"] {
+  stop-color: var(--yui-shift-ash-warm-hi);
+}
+
+.yui-relation-shift [data-stop="ash-warm-lo"] {
+  stop-color: var(--yui-shift-ash-warm-lo);
+}
+
+.yui-relation-shift [data-stop="cloud-hi"] {
+  stop-color: var(--yui-shift-cloud-hi);
+}
+
+.yui-relation-shift [data-stop="cloud-lo"] {
+  stop-color: var(--yui-shift-cloud-lo);
+}
+
+.yui-relation-shift [data-stop="chill-hi"] {
+  stop-color: var(--yui-shift-chill-hi);
+}
+
+.yui-relation-shift [data-stop="chill-lo"] {
+  stop-color: var(--yui-shift-chill-lo);
+}
+
+.yui-relation-shift [data-stop="storm-hi"] {
+  stop-color: var(--yui-shift-storm-hi);
+}
+
+.yui-relation-shift [data-stop="storm"] {
+  stop-color: var(--yui-shift-storm);
+}
+
+.yui-relation-shift [data-stop="faded-hi"] {
+  stop-color: var(--yui-shift-faded-hi);
+}
+
+.yui-relation-shift [data-stop="faded-mid"] {
+  stop-color: var(--yui-shift-faded-mid);
+}
+
+.yui-relation-shift [data-stop="faded-lo"] {
+  stop-color: var(--yui-shift-faded-lo);
+}
+
+/* Line widths, in each drawing's own viewBox units: the drawings bend the Two-Stroke Rule under the exception. */
+
+.yui-relation-shift [data-line="1"] {
+  stroke-width: 1;
+}
+
+.yui-relation-shift [data-line="1.2"] {
+  stroke-width: 1.2;
+}
+
+.yui-relation-shift [data-line="1.5"] {
+  stroke-width: 1.5;
+}
+
+.yui-relation-shift [data-line="1.6"] {
+  stroke-width: 1.6;
+}
+
+.yui-relation-shift [data-line="2"] {
+  stroke-width: 2;
+}
+
+.yui-relation-shift [data-line="2.2"] {
+  stroke-width: 2.2;
+}
+
+.yui-relation-shift [data-line="2.4"] {
+  stroke-width: 2.4;
+}
+
+.yui-relation-shift [data-line="2.6"] {
+  stroke-width: 2.6;
+}
+
+.yui-relation-shift [data-line="3"] {
+  stroke-width: 3;
+}
+
+.yui-relation-shift [data-line="5.5"] {
+  stroke-width: 5.5;
+}
+
+.yui-relation-shift [data-line="7"] {
+  stroke-width: 7;
+}
