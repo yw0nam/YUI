@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="../../src/ui/chips/status-label.css">
 <link rel="stylesheet" href="../../src/ui/character-menu/character-menu.css">
 <link rel="stylesheet" href="../../src/ui/relation-icon/hearts.css">
+<link rel="stylesheet" href="../../src/ui/relation-shift/staging/staging.css">
 <style>
 /* mock:font:start */
 @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
@@ -100,71 +101,6 @@ html.mock-rm .yui-cmenu__col { transform: none !important; }
 .yui-cmenu__attitude .yui-hearts { --yui-hearts-size: 16px; }
 .yui-cmenu__attitude-word { color: var(--yui-text-dim); }
 
-/* ── Proposed for the build (moves to src/ui/chips/status-label.css): while a staging plays, the status label steps aside.
-   The pet root carries data-relation-shift from a staging's start until the latest one ends or is cancelled; the label
-   fades out over 140 ms and comes back on its own transition, as data-menu-open fades the chip column. ── */
-.yui-root[data-relation-shift] .yui-status {
-  opacity: 0;
-  transition: opacity var(--yui-dur-fast) var(--yui-ease);
-}
-@media (prefers-reduced-motion: reduce) {
-  .yui-status {
-    transition: none;
-  }
-}
-/* Mock only: the page's reduced-motion toggle stands in for the media query above. */
-html.mock-rm .yui-status { transition: none !important; }
-
-/* ── Proposed for the build (moves to src/ui/relation-shift/): the staging's two click-through layers and its pieces. ──
-   The behind layer sits in .yui-stage before the canvas, the front layer above the canvas and under .yui-ui.
-   Effect colours sit on the desktop beside her, like her own render, so they do not follow the theme.
-   Colours, glows, filled drawings, the loops, the shake and the lengths fall under DESIGN.md's Relation Expression exception (§ 5, relation icon). */
-:root {
-  --fx-rose: oklch(0.7 0.16 14);
-  --fx-rose-hi: oklch(0.86 0.09 22);
-  --fx-rose-deep: oklch(0.54 0.17 12);
-  --fx-peach: oklch(0.87 0.08 55);
-  --fx-gold: oklch(0.88 0.12 85);
-  --fx-cream: oklch(0.98 0.015 80);
-  --fx-ash: oklch(0.7 0.012 60);
-  --fx-ash-deep: oklch(0.4 0.012 60);
-  --fx-petal: oklch(0.9 0.06 8);
-  --fx-storm: oklch(0.25 0.02 272);
-  --fx-storm-hi: oklch(0.42 0.025 268);
-}
-.yui-relation-shift { position: absolute; inset: 0; overflow: hidden; pointer-events: none; contain: layout paint; }
-.yui-relation-shift__node { position: absolute; pointer-events: none; will-change: transform, opacity; }
-.yui-relation-shift__node > svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.yui-relation-shift__node.is-glow { filter: drop-shadow(0 0 5px oklch(0.75 0.16 14 / 0.75)) drop-shadow(0 0 14px oklch(0.78 0.13 22 / 0.45)); }
-.yui-relation-shift__node.is-shadow { filter: drop-shadow(0 6px 12px oklch(0.2 0.03 60 / 0.3)); }
-.yui-relation-shift__node.is-ring { border-radius: 50%; border: 2px solid var(--c); }
-.yui-relation-shift__node.is-band {
-  overflow: hidden;
-  background: linear-gradient(90deg, transparent 0%, oklch(0.7 0.16 10 / 0.5) 14%, oklch(0.88 0.08 22 / 0.8) 50%, oklch(0.7 0.16 10 / 0.5) 86%, transparent 100%);
-}
-.yui-relation-shift__node.is-band::before, .yui-relation-shift__node.is-band::after {
-  content: ""; position: absolute; left: 0; right: 0; height: 1.5px;
-  background: linear-gradient(90deg, transparent, var(--fx-gold) 22%, var(--fx-cream) 50%, var(--fx-gold) 78%, transparent);
-}
-.yui-relation-shift__node.is-band::before { top: 6px; }
-.yui-relation-shift__node.is-band::after { bottom: 6px; }
-.yui-relation-shift__node.is-line { background: linear-gradient(90deg, transparent, var(--fx-gold) 20%, var(--fx-gold) 70%, transparent); }
-.yui-relation-shift__sheen { position: absolute; top: -12px; bottom: -12px; left: 0; width: 64px; background: linear-gradient(90deg, transparent, oklch(0.99 0.01 85 / 0.8), transparent); opacity: 0; }
-.yui-relation-shift__node.is-rays {
-  border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, oklch(0.95 0.06 50 / 0.6) 0deg 5deg, transparent 5deg 20deg);
-  -webkit-mask: radial-gradient(circle, transparent 20%, black 32%, transparent 70%);
-  mask: radial-gradient(circle, transparent 20%, black 32%, transparent 70%);
-}
-.yui-relation-shift__node.is-wash { background: radial-gradient(ellipse 50% 48% at 50% 46%, var(--wash) 0%, color-mix(in oklch, var(--wash) 45%, transparent) 55%, transparent 100%); }
-.yui-relation-shift__node.is-halo { border-radius: 50%; background: radial-gradient(circle, oklch(0.98 0.02 90 / 0.9) 0%, oklch(0.97 0.02 90 / 0.35) 45%, transparent 70%); }
-.yui-relation-shift__node.is-shaft {
-  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
-  background: linear-gradient(180deg, oklch(0.98 0.05 92 / 0.95), oklch(0.96 0.06 86 / 0.5) 55%, oklch(0.96 0.06 86 / 0));
-}
-.yui-relation-shift__node.is-shaft > i { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 13px, oklch(0.99 0.02 90 / 0.45) 13px 17px); -webkit-mask: linear-gradient(180deg, black, transparent 85%); mask: linear-gradient(180deg, black, transparent 85%); }
-.yui-relation-shift__node.is-vignette { background: radial-gradient(ellipse 50% 50% at 50% 42%, transparent 24%, oklch(0.16 0.03 280 / 0.62) 60%, oklch(0.14 0.03 280 / 0.5) 80%, transparent 100%); }
-.yui-relation-shift__node.is-flash { background: oklch(0.97 0.03 95); }
 </style>
 </head>
 <body>
@@ -422,21 +358,21 @@ const sv = (inner, w = 48, h = w) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="
 const HEART = "M24 42.4C12.4 33.2 5 26.4 5 17.8 5 11.8 9.6 7.2 15.4 7.2c3.6 0 6.8 1.8 8.6 4.6 1.8-2.8 5-4.6 8.6-4.6 5.8 0 10.4 4.6 10.4 10.6 0 8.6-7.4 15.4-19 24.6z";
 const SPARK = "M24 2C25.6 16 32 22.4 46 24 32 25.6 25.6 32 24 46 22.4 32 16 25.6 2 24 16 22.4 22.4 16 24 2Z";
 const WAVE = "M-48 8q6-4.5 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0V60H-48z";
-const gloss = '<path d="M10.5 15.2c.9-3.3 3.8-5.1 6.8-4.6" style="fill:none;stroke:var(--fx-cream);stroke-width:2.4;stroke-linecap:round;opacity:.85"/><circle cx="32" cy="12.6" r="1.4" style="fill:var(--fx-cream);opacity:.55"/>';
-const glossHeart = (id, top = "var(--fx-rose-hi)", mid = "var(--fx-rose)", bot = "var(--fx-rose-deep)") =>
+const gloss = '<path d="M10.5 15.2c.9-3.3 3.8-5.1 6.8-4.6" style="fill:none;stroke:var(--yui-shift-cream);stroke-width:2.4;stroke-linecap:round;opacity:.85"/><circle cx="32" cy="12.6" r="1.4" style="fill:var(--yui-shift-cream);opacity:.55"/>';
+const glossHeart = (id, top = "var(--yui-shift-rose-hi)", mid = "var(--yui-shift-rose)", bot = "var(--yui-shift-rose-deep)") =>
   `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${top}"/><stop offset=".45" style="stop-color:${mid}"/><stop offset="1" style="stop-color:${bot}"/></linearGradient></defs><path d="${HEART}" style="fill:url(#${id})"/>${gloss}`;
-const fillHeart = (id) => `<defs><clipPath id="${id}c"><path d="${HEART}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--fx-rose-hi)"/><stop offset=".5" style="stop-color:var(--fx-rose)"/><stop offset="1" style="stop-color:var(--fx-rose-deep)"/></linearGradient></defs><g clip-path="url(#${id}c)"><g class="lvl"><g class="wav"><path d="${WAVE}" style="fill:url(#${id}g)"/></g></g></g>`;
+const fillHeart = (id) => `<defs><clipPath id="${id}c"><path d="${HEART}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--yui-shift-rose-hi)"/><stop offset=".5" style="stop-color:var(--yui-shift-rose)"/><stop offset="1" style="stop-color:var(--yui-shift-rose-deep)"/></linearGradient></defs><g clip-path="url(#${id}c)"><g class="lvl"><g class="wav"><path d="${WAVE}" style="fill:url(#${id}g)"/></g></g></g>`;
 const SHAPE = {
   heart: (c) => sv(`<path d="${HEART}" style="fill:${c}"/>`),
   spark: (c) => sv(`<path d="${SPARK}" style="fill:${c}"/>`),
   dot: (c) => sv(`<circle cx="24" cy="24" r="15" style="fill:${c}"/>`),
   shard: (c) => sv(`<path d="M8 6 42 18 16 42z" style="fill:${c}"/>`),
-  drop: (c) => sv(`<path d="M24 3C24 3 11 22 11 31a13 13 0 0 0 26 0C37 22 24 3 24 3z" style="fill:${c};stroke:oklch(0.35 0.015 70 / .55);stroke-width:3"/>`),
-  petal: (c) => sv(`<path d="M24 45C11 35 6 21 13 7c4 3 7.5 4 11 1.8 3.5 2.2 7 1.2 11-1.8 7 14 2 28-11 38z" style="fill:${c}"/><path d="M24 40V17" style="stroke:oklch(0.98 0.015 80 / .55);stroke-width:1.6;stroke-linecap:round"/><path d="M16 14c-1.5 4-1.6 8-.4 12" style="fill:none;stroke:oklch(0.99 0.01 80 / .6);stroke-width:2;stroke-linecap:round"/>`),
+  drop: (c) => sv(`<path d="M24 3C24 3 11 22 11 31a13 13 0 0 0 26 0C37 22 24 3 24 3z" style="fill:${c};stroke:color-mix(in oklch, var(--yui-shift-ink) 55%, transparent);stroke-width:3"/>`),
+  petal: (c) => sv(`<path d="M24 45C11 35 6 21 13 7c4 3 7.5 4 11 1.8 3.5 2.2 7 1.2 11-1.8 7 14 2 28-11 38z" style="fill:${c}"/><path d="M24 40V17" style="stroke:color-mix(in oklch, var(--yui-shift-cream) 55%, transparent);stroke-width:1.6;stroke-linecap:round"/><path d="M16 14c-1.5 4-1.6 8-.4 12" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-cream) 60%, transparent);stroke-width:2;stroke-linecap:round"/>`),
 };
-const WARM = ["var(--fx-rose)", "var(--fx-rose-hi)", "var(--fx-peach)", "var(--fx-gold)"];
+const WARM = ["var(--yui-shift-rose)", "var(--yui-shift-rose-hi)", "var(--yui-shift-peach)", "var(--yui-shift-gold)"];
 const BUBBLE = '<path d="M14 2h24a12 12 0 0 1 12 12v10a12 12 0 0 1-12 12h-7l-5 9-5-9h-7A12 12 0 0 1 2 24V14A12 12 0 0 1 14 2z" style="fill:var(--yui-scrim-strong);stroke:var(--yui-edge-strong);stroke-width:1.5"/>';
-const SHADOW = "drop-shadow(0 6px 12px oklch(0.2 0.03 60 / 0.3))";
+const brightness = (t, b) => [t, { filter: `brightness(${b})` }];
 /* Broken-heart halves: the clip edges share one zigzag, which the crack line traces. */
 const ZIG = "21.5 11 27 19 20.5 27.5 25.5 35";
 const HALF_L = `M0 0H24.5L${ZIG} 23 48H0z`, HALF_R = `M24.5 0H48V48H23L25.5 35 20.5 27.5 27 19 21.5 11z`;
@@ -456,18 +392,21 @@ function burst(c, x, y, o) {
     T(p, [K(t0, 0, 0, 0, 0.3), K(t0 + du * 0.16, 1, dx * 0.55, dy * 0.5, 1, rot * 0.4), K(t0 + du, 0, dx, dy, 0.2, rot)]);
   }
 }
-function twinkle(c, x, y, size, t, color = "var(--fx-gold)") {
+function twinkle(c, x, y, size, t, color = "var(--yui-shift-gold)") {
   T(node(c.F, x, y, size, size, SHAPE.spark(color)), [K(t, 0, 0, 0, 0.2, 0), K(t + 170, 1, 0, 0, 1, 45), K(t + 470, 0, 0, 0, 0.3, 90)]);
 }
 function ring(c, x, y, size, color, t, dur = 480) {
   const n = node(c.F, x, y, size, size, "", "is-ring");
-  n.style.setProperty("--c", color);
+  n.style.setProperty("--ring", color);
   T(n, [K(t, 0, 0, 0, 0.25), K(t + 40, 0.9, 0, 0, 0.35), K(t + dur, 0, 0, 0, 1)]);
 }
 /* Her rim glow: a drop-shadow filter on her drawing (the canvas in the app), at opacity o of its colour. */
-const RIM = { rose: "0.7 0.16 14", blue: "0.62 0.1 245" };
-const rimFilter = (lch, o) => `drop-shadow(0 0 6px oklch(${lch} / ${(0.7 * o).toFixed(3)})) drop-shadow(0 0 14px oklch(${lch} / ${(0.45 * o).toFixed(3)}))`;
-function glowRim(c, keys, lch = RIM.rose) { T(c.her, keys.map(([t, o]) => [t, { filter: rimFilter(lch, o) }]), EIO); }
+/* Her rim glow: a drop-shadow on her drawing (the canvas in the app) at strength o of a --yui-shift-* tone. */
+const mixOf = (color, share) => `color-mix(in oklch, ${color} ${Math.round(share * 100)}%, transparent)`;
+function glowRim(c, keys, tone = "rose") {
+  const color = getComputedStyle(c.her).getPropertyValue(`--yui-shift-${tone}`).trim();
+  T(c.her, keys.map(([t, o]) => [t, { filter: `drop-shadow(0 0 6px ${mixOf(color, 0.7 * o)}) drop-shadow(0 0 14px ${mixOf(color, 0.45 * o)})` }]), EIO);
+}
 function wash(c, x, y, w, h, color, keys) {
   const n = node(c.B, x, y, w, h, "", "is-wash");
   n.style.setProperty("--wash", color);
@@ -500,7 +439,7 @@ const SLAB = { l: [22, 36, 46, 20], r: [58, 36, 46, 20] };
 function cloudSvg(id, hi, lo, parts = "lr") {
   const ps = [...parts].flatMap((p) => PUFF[p]), rs = [...parts].map((p) => SLAB[p]);
   const belly = parts === "lr" ? "M26 55h72" : parts === "l" ? "M26 55h38" : "M62 55h36";
-  return sv(`<defs><linearGradient id="${id}${parts}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" style="stop-color:${hi}"/><stop offset="1" style="stop-color:${lo}"/></linearGradient></defs><g style="fill:url(#${id}${parts})">${ps.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}${rs.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>`).join("")}</g><path d="${belly}" style="stroke:oklch(0.18 0.01 260 / .32);stroke-width:3;stroke-linecap:round"/>${parts.includes("l") ? '<path d="M39 17c4-5 10-7 15-6" style="fill:none;stroke:oklch(0.98 0.01 80 / .38);stroke-width:2.2;stroke-linecap:round"/>' : ""}`, 120, 64);
+  return sv(`<defs><linearGradient id="${id}${parts}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" style="stop-color:${hi}"/><stop offset="1" style="stop-color:${lo}"/></linearGradient></defs><g style="fill:url(#${id}${parts})">${ps.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}${rs.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>`).join("")}</g><path d="${belly}" style="stroke:color-mix(in oklch, var(--yui-shift-ink) 32%, transparent);stroke-width:3;stroke-linecap:round"/>${parts.includes("l") ? '<path d="M39 17c4-5 10-7 15-6" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-cream) 38%, transparent);stroke-width:2.2;stroke-linecap:round"/>' : ""}`, 120, 64);
 }
 
 // ── The eight stagings. Pet-window px: her centre x 200, hair top 56, face ~100, chest 182; light from the upper left.
@@ -513,12 +452,12 @@ LIB.thaw = {
   play(c) {
     const x = 200, y = 30, id = c.id, CR = `M22 9.5 ${ZIG} 24 41.5`;
     T(node(c.F, x, y, 78, 78, "", "is-halo"), [K(1300, 0, 0, 0, 0.7), K(1850, 0.6, 0, 0, 1), K(2500, 0.32, 0, -2, 1.05), K(3300, 0, 0, -6, 1.1)], EIO);
-    const g = node(c.F, x, y, 40, 40, sv(`<defs><linearGradient id="${id}a" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" style="stop-color:oklch(0.8 0.008 70)"/><stop offset="1" style="stop-color:oklch(0.5 0.01 70)"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" style="stop-color:oklch(0.92 0.014 60)"/><stop offset="1" style="stop-color:oklch(0.64 0.02 40)"/></linearGradient></defs><path d="${HEART}" style="fill:url(#${id}a)"/><path class="warm" d="${HEART}" style="fill:url(#${id}b);opacity:0"/><path d="${HEART}" style="fill:none;stroke:oklch(0.36 0.01 70 / .45);stroke-width:1.6"/><path d="M10.5 15.2c.9-3.3 3.8-5.1 6.8-4.6" style="fill:none;stroke:oklch(0.97 0.006 80 / .7);stroke-width:2.4;stroke-linecap:round"/><path d="${CR}" style="fill:none;stroke:oklch(0.3 0.01 70);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"/><path class="sg" d="${CR}" pathLength="1" style="fill:none;stroke:oklch(0.98 0.03 90 / .45);stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1"/><path class="sl" d="${CR}" pathLength="1" style="fill:none;stroke:oklch(0.98 0.025 90);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1"/>`), "is-shadow");
+    const g = node(c.F, x, y, 40, 40, sv(`<defs><linearGradient id="${id}a" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" style="stop-color:var(--yui-shift-ash-hi)"/><stop offset="1" style="stop-color:var(--yui-shift-ash-lo)"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" style="stop-color:var(--yui-shift-ash-warm-hi)"/><stop offset="1" style="stop-color:var(--yui-shift-ash-warm-lo)"/></linearGradient></defs><path d="${HEART}" style="fill:url(#${id}a)"/><path class="warm" d="${HEART}" style="fill:url(#${id}b);opacity:0"/><path d="${HEART}" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-ink) 45%, transparent);stroke-width:1.6"/><path d="M10.5 15.2c.9-3.3 3.8-5.1 6.8-4.6" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-cream) 70%, transparent);stroke-width:2.4;stroke-linecap:round"/><path d="${CR}" style="fill:none;stroke:var(--yui-shift-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"/><path class="sg" d="${CR}" pathLength="1" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-light) 45%, transparent);stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1"/><path class="sl" d="${CR}" pathLength="1" style="fill:none;stroke:var(--yui-shift-light);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1"/>`), "is-shadow");
     T(g, [K(0, 0, 0, -10, 0.9, -9), K(700, 1, 0, 0, 1, -9), K(760, 1, 0, 0, 1, -9), K(800, 1, -1.2, 0, 1, -11), K(850, 1, 1, 0, 1, -7), K(900, 1, -0.6, 0, 1, -10), K(960, 1, 0, 0, 1, -9), K(1100, 1, 0, 0, 1, -9, EIO), K(2000, 1, 0, 0, 1, -3), K(2600, 1, 0, 0, 1, -3), K(3400, 0, 0, -8, 0.96, -2)]);
     for (const cls of ["sg", "sl"]) T(g.querySelector("." + cls), [[1000, { strokeDashoffset: 1 }], [2000, { strokeDashoffset: 0.48 }]], EIO);
     T(g.querySelector(".warm"), [[1100, { opacity: 0 }], [2100, { opacity: 0.75 }]], EIO);
     for (const [t, dx, dy] of [[1500, -1, 0], [1900, 3, 6]]) {
-      T(node(c.F, x + dx, y + dy - 4, 4, 4, SHAPE.dot("oklch(0.98 0.03 90)")), [K(t, 0), K(t + 250, 0.9, 1, -6), K(t + 1100, 0, dx * 2, -30, 0.5)], EIO);
+      T(node(c.F, x + dx, y + dy - 4, 4, 4, SHAPE.dot("var(--yui-shift-light)")), [K(t, 0), K(t + 250, 0.9, 1, -6), K(t + 1100, 0, dx * 2, -30, 0.5)], EIO);
     }
   },
 };
@@ -531,18 +470,18 @@ LIB.clear = {
     const shaft = node(c.B, x, 70, 170, 220, "<i></i>", "is-shaft");
     shaft.style.transformOrigin = "50% 0";
     T(shaft, [[700, { opacity: 0, transform: "scaleY(0.25)" }], [1150, { opacity: 0.9, transform: "scaleY(1)" }], [2200, { opacity: 0.7, transform: "scaleY(1)" }], [3000, { opacity: 0, transform: "scaleY(1.04)" }]]);
-    wash(c, x, 96, 190, 150, "oklch(0.96 0.07 88 / .6)", [[900, 0], [1500, 1], [2300, 0.6], [3000, 0]]);
+    wash(c, x, 96, 190, 150, "color-mix(in oklch, var(--yui-shift-sun) 60%, transparent)", [[900, 0], [1500, 1], [2300, 0.6], [3000, 0]]);
     for (const [side, s] of [["l", -1], ["r", 1]]) {
-      const n = node(c.F, x, y, 120, 64, cloudSvg(id, "oklch(0.64 0.012 70)", "oklch(0.42 0.012 70)", side));
+      const n = node(c.F, x, y, 120, 64, cloudSvg(id, "var(--yui-shift-cloud-hi)", "var(--yui-shift-cloud-lo)", side), "is-shadow");
       n.style.transformOrigin = `${s < 0 ? 30 : 70}% 70%`;
       T(n, [K(0, 0, 0, -3, 0.97), K(350, 1, 0, 0, 1), K(500, 1, 0, 0, 1, 0, EIO), K(600, 1, s * 1.5, 1, 1.03), K(650, 1, 0, 0, 1), K(1350, 0.6, s * 62, -4, 0.92, s * 5), K(1750, 0, s * 84, -6, 0.86, s * 8)]);
-      T(n, [[0, { filter: `${SHADOW} brightness(1)` }], [650, { filter: `${SHADOW} brightness(1)` }], [1400, { filter: `${SHADOW} brightness(1.55)` }]]);
+      T(n.firstChild, [brightness(0, 1), brightness(650, 1), brightness(1400, 1.55)]);
     }
     T(node(c.F, x, y - 4, 46, 46, "", "is-halo"), [K(730, 0, 0, 0, 0.5), K(950, 0.9, 0, 0, 1), K(1700, 0, 0, 0, 1.3)]);
-    T(node(c.F, x, y - 4, 26, 26, SHAPE.spark("oklch(0.98 0.05 92)")), [K(750, 0, 0, 0, 0.2, 0), K(950, 1, 0, 0, 1.15, 30), K(1150, 1, 0, 0, 0.9, 45), K(1650, 0, 0, 0, 0.4, 90)]);
+    T(node(c.F, x, y - 4, 26, 26, SHAPE.spark("var(--yui-shift-sun)")), [K(750, 0, 0, 0, 0.2, 0), K(950, 1, 0, 0, 1.15, 30), K(1150, 1, 0, 0, 0.9, 45), K(1650, 0, 0, 0, 0.4, 90)]);
     for (const [dx, t] of [[-22, 900], [2, 1020], [24, 1140]]) {
-      T(node(c.F, x + dx, y + 30, 7, 10, SHAPE.drop("oklch(0.8 0.03 240)")), [K(220, 0, 0, -4, 0.8), K(420, 1, 0, 0, 1), K(t, 1, 0, 0, 1), K(t + 260, 0, 0, -8, 0.3)]);
-      T(node(c.F, x + dx, y + 30, 5, 5, SHAPE.dot("oklch(0.98 0.04 90)")), [K(t + 60, 0, 0, 0, 0.5), K(t + 260, 1, 0, -10, 1), K(t + 1000, 0, dx * 0.3, -34, 0.5)], EIO);
+      T(node(c.F, x + dx, y + 30, 7, 10, SHAPE.drop("var(--yui-shift-drop)")), [K(220, 0, 0, -4, 0.8), K(420, 1, 0, 0, 1), K(t, 1, 0, 0, 1), K(t + 260, 0, 0, -8, 0.3)]);
+      T(node(c.F, x + dx, y + 30, 5, 5, SHAPE.dot("var(--yui-shift-light)")), [K(t + 60, 0, 0, 0, 0.5), K(t + 260, 1, 0, -10, 1), K(t + 1000, 0, dx * 0.3, -34, 0.5)], EIO);
     }
   },
 };
@@ -564,7 +503,7 @@ LIB.pop = {
     h.innerHTML = sv(glossHeart(c.id + "h"));
     bub.append(h);
     T(h, [K(110, 0, 0, 4, 0.3), K(300, 1, 0, 0, 1.35), K(420, 1, 0, 0, 0.92), K(520, 1, 0, 0, 1), K(680, 1, 0, 0, 1), K(740, 1, 0, 0, 1.2), K(820, 1, 0, 0, 1), K(860, 1, 0, 0, 1), K(910, 1, 0, 0, 1.12), K(990, 1, 0, 0, 1)]);
-    for (const [dx, dy, s, t, col] of [[-38, -8, 17, 300, "var(--fx-gold)"], [38, -16, 14, 420, "var(--fx-cream)"], [34, 12, 11, 540, "var(--fx-gold)"]]) twinkle(c, bx + dx, by + dy, s, t, col);
+    for (const [dx, dy, s, t, col] of [[-38, -8, 17, 300, "var(--yui-shift-gold)"], [38, -16, 14, 420, "var(--yui-shift-cream)"], [34, 12, 11, 540, "var(--yui-shift-gold)"]]) twinkle(c, bx + dx, by + dy, s, t, col);
   },
 };
 
@@ -574,34 +513,34 @@ LIB.bloom = {
   play(c) {
     const cx = 200, cy = 182, hy = 182, id = c.id;
     glowRim(c, [[0, 0], [420, 0.95], [2800, 0.75], [3900, 0]]);
-    wash(c, cx, 200, 400, 440, "oklch(0.76 0.13 10 / .5)", [[0, 0], [500, 0.75], [1300, 1], [3000, 0.65], [4100, 0]]);
+    wash(c, cx, 200, 400, 440, "color-mix(in oklch, var(--yui-shift-rose) 50%, transparent)", [[0, 0], [500, 0.75], [1300, 1], [3000, 0.65], [4100, 0]]);
     const band = node(c.B, cx, cy, 400, 92, '<div class="yui-relation-shift__sheen"></div>', "is-band");
     T(band, [[200, { clipPath: "inset(0 100% 0 0)", opacity: 1 }], [650, { clipPath: "inset(0 0% 0 0)", opacity: 1 }], [3000, { clipPath: "inset(0 0% 0 0)", opacity: 1 }], [3450, { clipPath: "inset(0 0% 0 100%)", opacity: 0.6 }]]);
     T(band.firstChild, [[1380, { transform: "translateX(-90px) skewX(-20deg)", opacity: 0 }], [1430, { transform: "translateX(-40px) skewX(-20deg)", opacity: 0.9 }], [2100, { transform: "translateX(440px) skewX(-20deg)", opacity: 0.9 }]], EIO);
     T(node(c.B, cx, cy + 60, 400, 4, "", "is-line"), [[330, { clipPath: "inset(0 100% 0 0)" }], [780, { clipPath: "inset(0 0% 0 0)" }], [2950, { clipPath: "inset(0 0% 0 0)" }], [3400, { clipPath: "inset(0 0% 0 100%)" }]]);
     T(node(c.F, cx, hy, 270, 270, "", "is-rays"), [[1100, { opacity: 0, transform: "rotate(0deg) scale(0.6)" }], [1350, { opacity: 0.8, transform: "rotate(10deg) scale(1.05)" }, "linear"], [2800, { opacity: 0.5, transform: "rotate(42deg) scale(1.1)" }, "linear"], [3300, { opacity: 0, transform: "rotate(52deg) scale(1.12)" }]]);
-    const badge = node(c.F, cx, hy, 92, 92, sv(`<circle cx="46" cy="46" r="40" style="fill:oklch(0.98 0.015 80 / .22);stroke:var(--fx-gold);stroke-width:2"/><circle cx="46" cy="46" r="44.5" style="fill:none;stroke:oklch(0.88 0.12 85 / .5);stroke-width:1;stroke-dasharray:2 3.2"/>${[45, 135, 225, 315].map((a) => `<path d="M46 0.5l2.6 4-2.6 4-2.6-4z" transform="rotate(${a} 46 46)" style="fill:var(--fx-gold)"/>`).join("")}`, 92, 92));
+    const badge = node(c.F, cx, hy, 92, 92, sv(`<circle cx="46" cy="46" r="40" style="fill:color-mix(in oklch, var(--yui-shift-cream) 22%, transparent);stroke:var(--yui-shift-gold);stroke-width:2"/><circle cx="46" cy="46" r="44.5" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-gold) 50%, transparent);stroke-width:1;stroke-dasharray:2 3.2"/>${[45, 135, 225, 315].map((a) => `<path d="M46 0.5l2.6 4-2.6 4-2.6-4z" transform="rotate(${a} 46 46)" style="fill:var(--yui-shift-gold)"/>`).join("")}`, 92, 92));
     T(badge, [K(1340, 0, 0, 0, 0.6, -30), K(1520, 1, 0, 0, 1.08, 4), K(1680, 1, 0, 0, 1, 0), K(3000, 1, 0, 0, 1, 12, "linear"), K(3500, 0, 0, -30, 0.9, 16)]);
-    const h = node(c.F, cx, 226, 62, 62, sv(fillHeart(id) + `<path d="${HEART}" style="fill:none;stroke:var(--fx-rose-hi);stroke-width:2.4"/>${gloss}`), "is-glow");
+    const h = node(c.F, cx, 226, 62, 62, sv(fillHeart(id) + `<path d="${HEART}" style="fill:none;stroke:var(--yui-shift-rose-hi);stroke-width:2.4"/>${gloss}`), "is-glow");
     const up = hy - 226;
     T(h, [K(0, 0, 0, 10, 0.5), K(300, 1, 0, 0, 0.9), K(1000, 1, 0, up, 1), K(1100, 1, 0, up, 0.88), K(1260, 1, 0, up, 1.45), K(1420, 1, 0, up, 0.92), K(1560, 1, 0, up, 1.06), K(1700, 1, 0, up, 1), K(2200, 1, 0, up, 1), K(2300, 1, 0, up, 1.12), K(2440, 1, 0, up, 1), K(3000, 1, 0, up, 1), K(3500, 0, 0, up - 30, 0.9)]);
     T(h.querySelector(".lvl"), [[300, { transform: "translateY(42px)" }], [1000, { transform: "translateY(-4px)" }]], EIO);
     A(h.querySelector(".wav"), [{ transform: "translateX(0)" }, { transform: "translateX(12px)" }], { duration: 360, delay: 300, iterations: 2 });
-    T(node(c.F, cx, hy, 80, 80, SHAPE.dot("var(--fx-cream)")), [K(1290, 0, 0, 0, 0.4), K(1330, 0.95, 0, 0, 1), K(1520, 0, 0, 0, 1.7)]);
-    ring(c, cx, hy, 210, "var(--fx-rose-hi)", 1300, 640);
-    ring(c, cx, hy, 140, "var(--fx-gold)", 1350, 520);
-    ring(c, cx, hy, 300, "var(--fx-cream)", 1420, 780);
+    T(node(c.F, cx, hy, 80, 80, SHAPE.dot("var(--yui-shift-cream)")), [K(1290, 0, 0, 0, 0.4), K(1330, 0.95, 0, 0, 1), K(1520, 0, 0, 0, 1.7)]);
+    ring(c, cx, hy, 210, "var(--yui-shift-rose-hi)", 1300, 640);
+    ring(c, cx, hy, 140, "var(--yui-shift-gold)", 1350, 520);
+    ring(c, cx, hy, 300, "var(--yui-shift-cream)", 1420, 780);
     burst(c, cx, hy, { n: 16, r0: 60, r1: 150, t: 1300, dur: 950, size: 17, kinds: ["heart", "heart", "spark", "heart", "dot"] });
     for (let i = 0; i < 12; i++) {
       const a = -Math.PI / 2 + (i / 11 - 0.5) * Math.PI * 1.6 + (c.r() - 0.5) * 0.3, d = 70 + c.r() * 80;
       const dx = Math.cos(a) * d, dy = Math.sin(a) * d * 0.85, s = 13 + Math.round(c.r() * 6);
       const t0 = 1300 + Math.round(c.r() * 90), t1 = t0 + 280, land = 3300 + Math.round(c.r() * 900);
       const fy = Math.min(dy + 120 + c.r() * 100, 200), sw = 10 + c.r() * 12, r0 = (c.r() - 0.5) * 160;
-      const p = node(c.F, cx, hy, s, s, SHAPE.petal(["var(--fx-rose-hi)", "var(--fx-petal)", "oklch(0.95 0.03 30)"][i % 3]));
+      const p = node(c.F, cx, hy, s, s, SHAPE.petal(["var(--yui-shift-rose-hi)", "var(--yui-shift-petal)", "var(--yui-shift-petal-pale)"][i % 3]));
       const at = (f) => Math.round(t1 + (land - t1) * f);
       T(p, [K(t0, 0, 0, 0, 0.4, r0), K(t1, 1, dx, dy, 1, r0 + 60, EIO), K(at(0.33), 1, dx - sw, dy + (fy - dy) * 0.33, 1, r0 + 140, EIO), K(at(0.66), 0.9, dx + sw, dy + (fy - dy) * 0.66, 1, r0 + 210, EIO), K(land, 0, dx - sw * 0.5, fy, 0.9, r0 + 270)]);
     }
-    [[-78, -40, 10, 1500], [84, -54, 8, 1580], [70, 48, 9, 1680], [-66, 58, 7, 1760], [-12, -92, 9, 1840], [104, 6, 7, 1940]].forEach(([dx, dy, s, t], i) => twinkle(c, cx + dx, hy + dy, s, t, i % 2 ? "var(--fx-cream)" : "var(--fx-gold)"));
+    [[-78, -40, 10, 1500], [84, -54, 8, 1580], [70, 48, 9, 1680], [-66, 58, 7, 1760], [-12, -92, 9, 1840], [104, 6, 7, 1940]].forEach(([dx, dy, s, t], i) => twinkle(c, cx + dx, hy + dy, s, t, i % 2 ? "var(--yui-shift-cream)" : "var(--yui-shift-gold)"));
     for (let i = 0; i < 8; i++) {
       const x = 30 + c.r() * 340, s = 3 + Math.round(c.r() * 3), t0 = 1500 + Math.round(c.r() * 1200), du = 900 + Math.round(c.r() * 400);
       T(node(c.F, x, cy + (c.r() - 0.5) * 50, s, s, SHAPE.dot(WARM[1 + (i % 3)])), [K(t0, 0), K(t0 + 200, 0.9, (c.r() - 0.5) * 8, -10), K(t0 + du, 0, (c.r() - 0.5) * 16, -34 - c.r() * 16)]);
@@ -614,11 +553,11 @@ LIB.wistful = {
   beats: [[0, "The pink glow still rims her"], [450, "A petal sways down from her right shoulder (2.5 s)"], [600, "The glow and the pink wash fade slowly (1.6 s)"], [850, "A petal from above her head on the left, then one beside her left arm"], [1150, "A small heart sways down slowly and loses its colour"], [3400, "End"]],
   play(c) {
     glowRim(c, [[0, 0], [250, 0.85], [600, 0.85], [2300, 0]]);
-    wash(c, 200, 200, 380, 420, "oklch(0.8 0.09 12 / .42)", [[0, 0], [250, 1], [600, 1], [2400, 0]]);
-    drift(c, "petal", "var(--fx-rose-hi)", 252, 158, 19, 450, 2600, 160, 16, 150);
-    drift(c, "petal", "oklch(0.93 0.035 22)", 156, 82, 16, 850, 2400, 140, 13, -130);
-    drift(c, "petal", "var(--fx-petal)", 136, 196, 14, 1300, 2000, 110, 10, 110);
-    const h = drift(c, "heart", "oklch(0.8 0.08 14)", 240, 100, 19, 1150, 2200, 120, 9, 16);
+    wash(c, 200, 200, 380, 420, "color-mix(in oklch, var(--yui-shift-rose-hi) 42%, transparent)", [[0, 0], [250, 1], [600, 1], [2400, 0]]);
+    drift(c, "petal", "var(--yui-shift-rose-hi)", 252, 158, 19, 450, 2600, 160, 16, 150);
+    drift(c, "petal", "var(--yui-shift-petal-pale)", 156, 82, 16, 850, 2400, 140, 13, -130);
+    drift(c, "petal", "var(--yui-shift-petal)", 136, 196, 14, 1300, 2000, 110, 10, 110);
+    const h = drift(c, "heart", "var(--yui-shift-rose-faded)", 240, 100, 19, 1150, 2200, 120, 9, 16);
     T(h, [[1150, { filter: "saturate(1)" }], [3350, { filter: "saturate(0.3)" }]]);
   },
 };
@@ -628,7 +567,7 @@ LIB.sigh = {
   beats: [[0, "A pink heart rises a little over her head"], [450, "It drains from the top in a wave (1 s); the gloss goes first"], [700, "The outline turns from pink to pale grey"], [850, "A small breath puff drifts out to the left and fades"], [1450, "Empty, it squashes once, as if breathing out"], [2100, "The outline-only heart sinks away"], [2800, "End"]],
   play(c) {
     const x = 200, y = 30, id = c.id, end = 1450;
-    const h = node(c.F, x, y, 42, 42, sv(fillHeart(id) + `<path class="o1" d="${HEART}" style="fill:none;stroke:var(--fx-rose-hi);stroke-width:2.6"/><path class="o2" d="${HEART}" style="fill:none;stroke:oklch(0.82 0.012 60);stroke-width:2.6;opacity:0"/><g class="gl">${gloss}</g>`), "is-shadow");
+    const h = node(c.F, x, y, 42, 42, sv(fillHeart(id) + `<path class="o1" d="${HEART}" style="fill:none;stroke:var(--yui-shift-rose-hi);stroke-width:2.6"/><path class="o2" d="${HEART}" style="fill:none;stroke:var(--yui-shift-ash-hi);stroke-width:2.6;opacity:0"/><g class="gl">${gloss}</g>`), "is-shadow");
     T(h, [K(0, 0, 0, 6, 0.7), K(200, 1, 0, -2, 1.08), K(320, 1, 0, 0, 1), K(end, 1, 0, 0, 1), K(end + 130, 1, 0, 3, 1), K(end + 320, 1, 0, 2, 1), K(2100, 1, 0, 2, 1), K(2800, 0, 0, 12, 0.94)]);
     const svg = h.firstChild;
     svg.style.transformOrigin = "50% 90%";
@@ -638,7 +577,7 @@ LIB.sigh = {
     T(h.querySelector(".gl"), [[450, { opacity: 1 }], [800, { opacity: 0 }]], EIO);
     T(h.querySelector(".o1"), [[700, { opacity: 1 }], [end, { opacity: 0 }]], EIO);
     T(h.querySelector(".o2"), [[700, { opacity: 0 }], [end, { opacity: 1 }]], EIO);
-    const puff = node(c.F, x - 36, y + 10, 30, 20, sv('<g style="fill:oklch(0.97 0.008 80 / .9);stroke:oklch(0.62 0.01 70 / .45);stroke-width:1.2"><circle cx="20" cy="11" r="5.5"/><circle cx="13" cy="8.5" r="6"/><circle cx="8" cy="12.5" r="4.5"/></g><circle cx="26.5" cy="14.5" r="1.8" style="fill:oklch(0.97 0.008 80 / .8)"/>', 30, 20), "is-shadow");
+    const puff = node(c.F, x - 36, y + 10, 30, 20, sv('<g style="fill:color-mix(in oklch, var(--yui-shift-cream) 90%, transparent);stroke:color-mix(in oklch, var(--yui-shift-ash) 45%, transparent);stroke-width:1.2"><circle cx="20" cy="11" r="5.5"/><circle cx="13" cy="8.5" r="6"/><circle cx="8" cy="12.5" r="4.5"/></g><circle cx="26.5" cy="14.5" r="1.8" style="fill:color-mix(in oklch, var(--yui-shift-cream) 80%, transparent)"/>', 30, 20), "is-shadow");
     T(puff, [K(850, 0, 8, 2, 0.5), K(1050, 0.95, -2, 0, 1), K(1750, 0, -22, -6, 1.25)]);
   },
 };
@@ -648,15 +587,15 @@ LIB.chill = {
   beats: [[0, "A small dark-blue cloud drops heavily onto her head (0.38 s, gravity)"], [380, "It squashes on landing and springs back"], [450, "A cool blue shade spreads around and behind her (0.8 s)"], [560, "22 rain streaks fall straight on an even beat (2 s)"], [600, "The cloud darkens"], [2600, "Cloud and shade fade where they are"], [3400, "End"]],
   play(c) {
     const x = 200, y = 24, id = c.id;
-    glowRim(c, [[450, 0], [1100, 0.85], [2600, 0.65], [3300, 0]], RIM.blue);
-    wash(c, 200, 230, 400, 480, "oklch(0.55 0.1 245 / .6)", [[400, 0], [1200, 1], [2600, 0.85], [3400, 0]]);
-    const cl = node(c.F, x, y, 108, 58, cloudSvg(id, "oklch(0.58 0.06 242)", "oklch(0.34 0.06 252)"));
+    glowRim(c, [[450, 0], [1100, 0.85], [2600, 0.65], [3300, 0]], "blue");
+    wash(c, 200, 230, 400, 480, "color-mix(in oklch, var(--yui-shift-blue) 60%, transparent)", [[400, 0], [1200, 1], [2600, 0.85], [3400, 0]]);
+    const cl = node(c.F, x, y, 108, 58, cloudSvg(id, "var(--yui-shift-chill-hi)", "var(--yui-shift-chill-lo)"), "is-shadow");
     T(cl, [K(0, 0, 0, -64, 1, 0, FALL), K(380, 1, 0, 0, 1), K(2600, 1, 0, 0, 1), K(3400, 0, 0, -4, 0.97)]);
-    T(cl, [[0, { filter: `${SHADOW} brightness(1)` }], [600, { filter: `${SHADOW} brightness(1)` }], [1500, { filter: `${SHADOW} brightness(0.78)` }]]);
     const svg = cl.firstChild;
+    T(svg, [brightness(0, 1), brightness(600, 1), brightness(1500, 0.78)]);
     svg.style.transformOrigin = "50% 100%";
     T(svg, [[380, { transform: "scale(1, 1)" }], [440, { transform: "scale(1.1, 0.84)" }], [560, { transform: "scale(0.97, 1.04)" }], [680, { transform: "scale(1, 1)" }]]);
-    rain(c, x, y + 30, { n: 22, t: 560, gap: 90, spread: 80, dist: 84, dur: 400, color: "oklch(0.9 0.05 235)", h: 18, w: 3 });
+    rain(c, x, y + 30, { n: 22, t: 560, gap: 90, spread: 80, dist: 84, dur: 400, color: "var(--yui-shift-chill-rain)", h: 18, w: 3 });
   },
 };
 
@@ -666,19 +605,18 @@ LIB.shatter = {
   play(c) {
     const id = c.id, cx = 196, cy = 33, hx = 278, hy = 100;
     T(node(c.B, 200, 300, 400, 600, "", "is-vignette"), [[0, { opacity: 0 }], [300, { opacity: 0.75 }], [840, { opacity: 0.75 }], [900, { opacity: 1 }], [2700, { opacity: 0.9 }], [3700, { opacity: 0 }]], EIO);
-    const sh = "drop-shadow(0 8px 14px oklch(0.15 0.03 280 / 0.45))";
-    const cl = node(c.F, cx, cy, 136, 72, cloudSvg(id, "var(--fx-storm-hi)", "var(--fx-storm)"));
+    const cl = node(c.F, cx, cy, 136, 72, cloudSvg(id, "var(--yui-shift-storm-hi)", "var(--yui-shift-storm)"), "is-storm-shadow");
     T(cl, [K(0, 0, -30, -36, 0.9), K(300, 1, 0, 0, 1.03), K(380, 1, 0, 0, 1), K(2700, 1, 0, 0, 1), K(3600, 0, -24, -12, 0.92)]);
-    T(cl, [[0, { filter: `${sh} brightness(1)` }], [840, { filter: `${sh} brightness(1)` }], [870, { filter: `${sh} brightness(2.4)` }], [1000, { filter: `${sh} brightness(1)` }], [1480, { filter: `${sh} brightness(1)` }], [1510, { filter: `${sh} brightness(1.9)` }], [1620, { filter: `${sh} brightness(1)` }]], "linear");
+    T(cl.firstChild, [brightness(0, 1), brightness(840, 1), brightness(870, 2.4), brightness(1000, 1), brightness(1480, 1), brightness(1510, 1.9), brightness(1620, 1)], "linear");
     A(cl.firstChild, [{ transform: "translateX(-1.5px)" }, { transform: "translateX(1.5px)" }], { duration: 70, delay: 380, iterations: 6, direction: "alternate" });
-    const args = ["oklch(0.76 0.05 15)", "oklch(0.62 0.07 15)", "oklch(0.46 0.07 15)"];
+    const args = ["var(--yui-shift-faded-hi)", "var(--yui-shift-faded-mid)", "var(--yui-shift-faded-lo)"];
     const g = node(c.F, hx, hy, 46, 46, "", "is-shadow");
     const tr = [K(150, 0, 0, 8, 0.7), K(380, 1, 0, -2, 1.06), K(480, 1, 0, 0, 1)];
     for (let i = 0; i < 8; i++) { const a = 1 + i * 0.5, s = i % 2 ? 1 : -1; tr.push(K(520 + i * 42, 1, s * a * 1.1, 0, 1, s * a * 2.4, "linear")); }
     tr.push(K(860, 1, 0, 0, 1.04), K(1000, 1, 0, 0, 1));
     T(g, tr);
     const L = sub(g, halfHeart(id, "l", ...args), "50% 88%"), R = sub(g, halfHeart(id, "r", ...args), "50% 88%");
-    const crack = sub(g, sv(`<path d="M22 9.5 ${ZIG} 24 41.5" pathLength="1" style="fill:none;stroke:oklch(0.97 0.04 95);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1"/>`));
+    const crack = sub(g, sv(`<path d="M22 9.5 ${ZIG} 24 41.5" pathLength="1" style="fill:none;stroke:var(--yui-shift-light);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1"/>`));
     T(crack.querySelector("path"), [[850, { strokeDashoffset: 1 }], [890, { strokeDashoffset: 0 }]], "linear");
     T(crack, [[0, { opacity: 1 }], [1000, { opacity: 1 }], [1040, { opacity: 0 }]]);
     T(L, [K(1000, 1), K(1110, 1, -12, -8, 1, -24, FALL), K(1800, 0.9, -28, 150, 1, -70, "linear"), K(2150, 0, -32, 220, 1, -90)]);
@@ -686,13 +624,13 @@ LIB.shatter = {
     for (let i = 0; i < 9; i++) {
       const a = -Math.PI / 2 + (i / 8 - 0.5) * Math.PI * 1.5 + (c.r() - 0.5) * 0.3, d = 22 + c.r() * 26, s = 5 + Math.round(c.r() * 5);
       const dx = Math.cos(a) * d, dy = Math.sin(a) * d, rot = (c.r() - 0.5) * 540, fall = 150 + c.r() * 90;
-      T(node(c.F, hx, hy, s, s, SHAPE.shard(i % 3 ? "var(--fx-ash)" : args[1])), [K(1000, 0, 0, 0, 0.6), K(1040, 1, dx * 0.4, dy * 0.4, 1, rot * 0.1), K(1180, 1, dx, dy, 1, rot * 0.3, FALL), K(1880 + Math.round(c.r() * 300), 0, dx * 1.3, dy + fall, 0.8, rot)]);
+      T(node(c.F, hx, hy, s, s, SHAPE.shard(i % 3 ? "var(--yui-shift-ash)" : args[1])), [K(1000, 0, 0, 0, 0.6), K(1040, 1, dx * 0.4, dy * 0.4, 1, rot * 0.1), K(1180, 1, dx, dy, 1, rot * 0.3, FALL), K(1880 + Math.round(c.r() * 300), 0, dx * 1.3, dy + fall, 0.8, rot)]);
     }
-    burst(c, hx, hy, { n: 7, r0: 10, r1: 24, t: 1000, dur: 460, size: 4, kinds: ["dot"], colors: ["var(--fx-ash)", "var(--fx-cream)"] });
-    const bolt = node(c.F, 254, 66, 44, 52, sv('<path d="M8 1 20 19 11 23 34 51" pathLength="1" style="fill:none;stroke:oklch(0.92 0.12 92 / .45);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1"/><path d="M8 1 20 19 11 23 34 51" pathLength="1" style="fill:none;stroke:oklch(0.99 0.03 95);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1"/>', 44, 52));
+    burst(c, hx, hy, { n: 7, r0: 10, r1: 24, t: 1000, dur: 460, size: 4, kinds: ["dot"], colors: ["var(--yui-shift-ash)", "var(--yui-shift-cream)"] });
+    const bolt = node(c.F, 254, 66, 44, 52, sv('<path d="M8 1 20 19 11 23 34 51" pathLength="1" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-gold) 45%, transparent);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1"/><path d="M8 1 20 19 11 23 34 51" pathLength="1" style="fill:none;stroke:var(--yui-shift-light);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1"/>', 44, 52));
     for (const p of bolt.querySelectorAll("path")) T(p, [[830, { strokeDashoffset: 1 }], [870, { strokeDashoffset: 0 }]], "linear");
     T(bolt, [[0, { opacity: 0 }], [829, { opacity: 0 }], [830, { opacity: 1 }], [960, { opacity: 1 }], [990, { opacity: 0.3 }], [1020, { opacity: 1 }], [1180, { opacity: 0 }]], "linear");
-    rain(c, cx, cy + 22, { n: 40, t: 950, gap: 40, spread: 130, dist: 140, slant: 10, dur: 360, color: "oklch(0.84 0.025 260)", h: 22, w: 3 });
+    rain(c, cx, cy + 22, { n: 40, t: 950, gap: 40, spread: 130, dist: 140, slant: 10, dur: 360, color: "var(--yui-shift-storm-rain)", h: 22, w: 3 });
     if (c.rm) return;
     // Flash and shake: never under reduced motion.
     T(node(c.F, 200, 300, 400, 600, "", "is-flash"), [[0, { opacity: 0 }], [840, { opacity: 0 }], [860, { opacity: 0.55 }], [1010, { opacity: 0 }], [1490, { opacity: 0 }], [1510, { opacity: 0.22 }], [1640, { opacity: 0 }]], "linear");
