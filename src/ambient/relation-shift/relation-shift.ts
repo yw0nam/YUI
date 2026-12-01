@@ -50,9 +50,12 @@ export function createRelationShift(deps: {
   }
 
   function storeChanged(): void {
-    if (!on) return;
     const record = deps.readUser();
     const attitude = attitudeTowardUser(record);
+    if (!on) {
+      detector.reset(attitude);
+      return;
+    }
     const cause: ShiftCause = deps.replacing()
       ? "replace"
       : record?.log[0]?.why === SET_BY_USER
@@ -86,12 +89,15 @@ export function createRelationShift(deps: {
   function switchChanged(): void {
     const enabled = deps.switchOn();
     if (enabled === on) return;
-    on = enabled;
-    if (!on) {
+    if (!enabled) {
+      on = false;
       setShown(null);
       return;
     }
+    // The switch can reload before the relation in the same cross-window update.
+    deps.reloadUser();
     const attitude = current();
+    on = true;
     detector.reset(attitude);
     setShown(attitude);
   }
