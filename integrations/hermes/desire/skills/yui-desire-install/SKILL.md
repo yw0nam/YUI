@@ -80,6 +80,9 @@ stop with an error naming it, and without either the middleware injects nothing.
 without it, state lives in `desire/` under the profile directory. The plugin reads these settings per profile, so
 a gateway that serves several profiles from one process gives each profile its own values.
 
+`DESIRE_CHAT_PLATFORMS` is a comma-separated list of Hermes platform names (`telegram`, `discord`, `slack`, …); a
+turn from one of them counts as the user speaking even when it carries no `<client_context>`.
+
 The helper runs in the agent's terminal and the gate runs as a cron subprocess; Hermes forwards a profile `.env`
 value to either only for the names the profile's `config.yaml` lists under `terminal.env_passthrough`. Add the
 three they read:
@@ -92,18 +95,22 @@ terminal:
     - YUI_SIGNALS_URL
 ```
 
-`DESIRE_CHAT_PLATFORMS` is a comma-separated list of Hermes platform names (`telegram`, `discord`, `slack`, …); a
-turn from one of them counts as the user speaking even when it carries no `<client_context>`.
-
 `YUI_SIGNALS_URL` must point at YUI's `/signals` ingress. When YUI runs on another machine and reaches this host
-through an SSH reverse tunnel, use the tunnel endpoint instead of port 8770. Check: `grep DESIRE_STATE_DIR` on the
-`.env` file prints the line.
+through an SSH reverse tunnel, use the tunnel endpoint instead of port 8770.
+
+Check: the `.env` holds `DESIRE_AGENT_NAME` and `DESIRE_CHAT_PLATFORMS` lines, and `config.yaml` lists the
+three names under `terminal.env_passthrough`.
 
 ## 4. Gate script (a real file)
 
 A profile's pre-run scripts live under `~/.hermes/profiles/<profile>/scripts/`. Hermes resolves symlinks before
-checking that a script stays under that directory, so a symlink into the checkout is rejected as an escape. Write
-a real file that execs the repository script by absolute path:
+checking that a script stays under that directory, so a symlink into the checkout is rejected as an escape.
+
+Run the last line of the block below on a fresh install only: on a profile that already holds notes it
+prints a wake line and stamps the notes as presented, which keeps the cron from waking for them for six hours.
+On a migrating profile, skip it and read the state directory after the first cron run instead.
+
+Write a real file that execs the repository script by absolute path:
 
 ```bash
 mkdir -p ~/.hermes/profiles/<profile>/scripts
@@ -122,10 +129,6 @@ this `printf`, whose single quotes keep `$PATH` literal, and runs the rest of th
 printf '#!/bin/sh\nPATH=<dir>:$PATH\nexec python3 %s/integrations/hermes/desire/gate.py\n' "$YUI" \
   > ~/.hermes/profiles/<profile>/scripts/<agent>-desire-gate.sh
 ```
-
-Run the first block's last line on a fresh install only: on a profile that already holds notes it prints a wake line and stamps
-the notes as presented, which keeps the cron from waking for them for six hours. On a migrating profile, skip it
-and read the state directory after the first cron run instead.
 
 Check: the last command prints `{"wakeAgent": false}` (nothing waits on a fresh state) and
 
@@ -172,12 +175,8 @@ already exists makes `gh label create` exit non-zero; that is fine.
 ## 6. Cron jobs
 
 The tick and the report are delivered to the user over a channel the profile is connected to; `<target>` below is
-the Hermes delivery target for it, such as `telegram:<chat_id>`. Read the channels and their ids from the profile
-channel directory:
-
-```bash
-python3 -c "import json,os;d=json.load(open(os.path.expanduser('~/.hermes/profiles/<profile>/channel_directory.json')));print({p:[(c['id'],c['type']) for c in v] for p,v in d['platforms'].items()})"
-```
+the Hermes delivery target for it, such as `telegram:<chat_id>`. Read the channels and their ids from
+`~/.hermes/profiles/<profile>/channel_directory.json`: under `platforms`, each channel has an `id` and a `type`.
 
 ```bash
 hermes -p <profile> cron create "every 10m" --name <agent>-desire-tick \
@@ -203,7 +202,7 @@ hermes -p <profile> cron edit <job_id> --script <agent>-desire-gate.sh --monitor
 rm -f ~/.hermes/profiles/<profile>/scripts/<agent>-desire-monitor.sh
 ```
 
-A job that already exists also keeps its own schedule and delivery target when those need changing:
+To change an existing job's schedule or delivery target:
 
 ```bash
 hermes -p <profile> cron edit <job_id> --schedule "every 10m"
@@ -213,10 +212,11 @@ hermes -p <profile> cron edit <job_id> --deliver <target>
 The schedule keeps the `every` prefix: a bare `10m` runs the job once, ten minutes later.
 
 The tick wakes a turn only when the gate prints a wake line: events wait for the agent's reading, or a held note
-can be delivered. Check: `hermes -p <profile> cron list` shows the three jobs, the tick one with
+can be delivered.
+
+Check: `hermes -p <profile> cron list` shows the three jobs, the tick one with
 `Script: <agent>-desire-gate.sh` and no `Monitor:`, and the tick and report ones with `Deliver: <target>`.
-Without `-p`, `hermes cron list` reads the global store and does not show profile jobs. After the first
-10 minutes, the tick job's `last_status` in `~/.hermes/profiles/<profile>/cron/jobs.json` is `ok`.
+After the first 10 minutes, the tick job's `last_status` in `~/.hermes/profiles/<profile>/cron/jobs.json` is `ok`.
 
 ## 7. Kickoff (once)
 
@@ -237,6 +237,8 @@ yui-desire llm_request plugin=yui-desire/0.1.0 outcome=injected reason=None inte
 `outcome=skipped reason=…` explains why a request was left alone; `outcome=error reason=<ExceptionClass>` means the
 plugin failed open.
 The line never contains the desire block, want text, or user content.
+
+Check: `agent.log` gains a `yui-desire llm_request` line with `outcome=injected`.
 
 ## 9. Gateway restart (plugin code changed)
 
