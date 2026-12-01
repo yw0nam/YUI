@@ -1,5 +1,6 @@
 /** The consent panel: step 1's facts, then the starting, started or failed step 2. */
 
+import { visibleSkills } from "../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin } from "../../../io/mcp-host/mcp-host";
 import { t } from "../../i18n";
 import { Commands, HiddenNote, ServerLine, ToolItems } from "./plugin-lines";
@@ -125,11 +126,12 @@ function Starting() {
 }
 
 function Started({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsState }) {
-  const any = plugin.tools.length || plugin.skills.length;
+  const skills = visibleSkills(plugin).length;
+  const any = plugin.tools.length || skills;
   const question = !any
     ? t("plugins.started_none")
-    : plugin.skills.length
-      ? t("plugins.started_both", { n: plugin.tools.length, m: plugin.skills.length })
+    : skills
+      ? t("plugins.started_both", { n: plugin.tools.length, m: skills })
       : t("plugins.started_tools", { n: plugin.tools.length });
   return (
     <KeyedBlock

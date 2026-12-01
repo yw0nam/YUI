@@ -242,6 +242,7 @@ export function wireDispatcher(deps: {
     clientTools: turnTools,
     pushTurn: (frame) => pushSocket?.sendTurn(frame) ?? false,
     pushImageRoom: (frame) => pushSocket?.imageRoom(frame),
+    pushTurnSize: (frame) => pushSocket?.turnSize(frame),
     onPushTurnCut: () => pushTurns.cut(),
     onPushTurnSent: pushTurns.opened,
     pushTurns,

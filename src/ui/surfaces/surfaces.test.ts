@@ -491,3 +491,65 @@ it("sends the mounted Ask card's picked choice to the registered Answer handler"
   s.dispose();
   mount.remove();
 });
+
+describe("Skill commands from the pet window's input", () => {
+  const THREAD = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
+  const SKILLS = [
+    {
+      name: "add-plugin",
+      description: "Add a capability",
+      hint: "what to add",
+      call: { name: "add-plugin" },
+    },
+    {
+      name: "herdr:herdr",
+      description: "Run coding agents",
+      hint: "",
+      call: { name: "herdr", pluginId: "herdr" },
+    },
+  ];
+
+  function send(text: string) {
+    const { s, mount } = makeSurfaces();
+    const submit = vi.fn();
+    s.onSubmit(submit);
+    s.setSkills(SKILLS);
+    s.setThreads([THREAD]);
+    s.summonInput();
+    const field = mount.querySelector<HTMLTextAreaElement>(".yui-input__field")!;
+    field.value = text;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
+    const result = [submit.mock.calls, field.value];
+    s.dispose();
+    mount.remove();
+    return result;
+  }
+
+  it.each([
+    [
+      "sends a plugin skill's line as its typed text with the skill and the attached Threads",
+      "/herdr:herdr  watch the build ",
+      [
+        "watch the build",
+        [],
+        [THREAD],
+        { name: "herdr", pluginId: "herdr", args: "watch the build" },
+      ],
+    ],
+    [
+      "sends the built-in skill without a plugin",
+      "/add-plugin Obsidian vault",
+      ["Obsidian vault", [], [THREAD], { name: "add-plugin", args: "Obsidian vault" }],
+    ],
+    [
+      "sends a line that names no listed skill as plain text",
+      "/obsidian-notes:daily today",
+      ["/obsidian-notes:daily today", [], [THREAD]],
+    ],
+  ])("%s", (_, text, call) => {
+    expect(send(text)).toEqual([[call], ""]);
+  });
+});

@@ -9,10 +9,11 @@ export type TurnOutcome =
   | "network_stall"
   | "http_4xx_drop"
   | "superseded_by_user"
+  | "skill_too_large"
   | "dnd";
 
-/** The server's own failure text for a failed turn, with the HTTP status when the failure had one. */
-export type TurnErrorDetail = { status?: number; message: string };
+/** The server's own failure text for a failed turn, with the HTTP status when the failure had one; a turn too large to send carries its size. */
+export type TurnErrorDetail = { status?: number; message: string; bytes?: number };
 
 /** Every outcome except success and the do-not-disturb hold — what a drop record and the UI error surface deal in. */
 export type TurnFailure = Exclude<TurnOutcome, "ok" | "dnd">;

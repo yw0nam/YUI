@@ -491,6 +491,20 @@
   vertical-align: -1px;
   margin-right: 1px;
 }
+/* The Skill command the message ran, a pill before its text. */
+.yui-bubble__quote-skill {
+  flex: none;
+  align-self: center;
+  padding: 0 7px;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-pill);
+  color: var(--yui-text-dim);
+  font-weight: 600;
+  line-height: 1.45;
+}
+.yui-bubble__quote-skill[hidden] {
+  display: none;
+}
 .yui-bubble__quote-text {
   display: -webkit-box;
   -webkit-line-clamp: 2;

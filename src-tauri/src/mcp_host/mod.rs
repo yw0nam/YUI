@@ -48,7 +48,8 @@
 //! - **Snapshot.** Every change emits `plugin-host-snapshot` to every window with a revision one
 //!   higher, starting from 0 at app start. A built-in client tool, then the plugin enabled
 //!   first, keeps a tool name; the plugin enabled first keeps a skill name. A later plugin's
-//!   colliding name is left out of its declared lists and calls and recorded in its `hidden`.
+//!   colliding name is recorded in its `hidden`; a tool is left out of its list and calls, and a
+//!   skill stays in its list flagged `hidden`, out of `help()` but still a Skill command.
 //! - **Calls.** A call carries the window's preset in `_meta` and ends at the tool's `wait_ms`
 //!   (30 s by default, 120 s at most), when its window cancels it or is destroyed, or when its
 //!   server stops; each sends `notifications/cancelled`. A cancel that arrives before its call

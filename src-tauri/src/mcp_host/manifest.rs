@@ -20,6 +20,11 @@ pub struct Skill {
     pub name: String,
     pub description: String,
     pub path: PathBuf,
+    /// False when the frontmatter sets `disable-model-invocation: true`.
+    pub model_invocable: bool,
+    /// False when the frontmatter sets `user-invocable: false`.
+    pub user_invocable: bool,
+    pub argument_hint: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -101,9 +106,14 @@ fn read_skills(folder: &Path) -> Vec<Skill> {
                 );
                 return None;
             };
+            let (front, _) = split_frontmatter(&text);
+            let field = |key| front_field(&front, key);
             Some(Skill {
                 name,
                 description,
+                model_invocable: field("disable-model-invocation").as_deref() != Some("true"),
+                user_invocable: field("user-invocable").as_deref() != Some("false"),
+                argument_hint: field("argument-hint"),
                 path,
             })
         })

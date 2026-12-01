@@ -343,7 +343,7 @@ impl Host {
                 .flat_map(|(p, m)| {
                     m.skills.iter().filter(move |s| match plugin_id {
                         Some(_) => p.enabled && p.consented,
-                        None => p.skills.iter().any(|e| e.name == s.name),
+                        None => p.skills.iter().any(|e| e.name == s.name && !e.hidden),
                     })
                 })
                 .collect();
@@ -566,7 +566,13 @@ mod tests {
             serde_json::to_value(&a.hidden).unwrap(),
             json!([{"kind": "tool", "name": "body_action", "holder": "builtin"}])
         );
-        assert!(b.tools.is_empty() && b.skills.is_empty());
+        assert!(b.tools.is_empty());
+        let hidden: Vec<(&str, bool)> = b
+            .skills
+            .iter()
+            .map(|s| (s.name.as_str(), s.hidden))
+            .collect();
+        assert_eq!(hidden, [("hello", true)]);
         assert_eq!(
             serde_json::to_value(&b.hidden).unwrap(),
             json!([
@@ -587,7 +593,10 @@ mod tests {
             tool_names(b),
             ["echo_args", "echo_meta", "slow", "spawn_child", "notify"]
         );
-        assert_eq!(b.skills[0].name, "hello");
+        assert_eq!(
+            (b.skills[0].name.as_str(), b.skills[0].hidden),
+            ("hello", false)
+        );
         assert_eq!(
             serde_json::to_value(&b.hidden).unwrap(),
             json!([{"kind": "tool", "name": "body_action", "holder": "builtin"}])
@@ -783,13 +792,48 @@ YUI starts the server on the user's computer, not where this agent runs.
         host.enable("yui-conflict").await.unwrap();
         let snapshot = host.snapshot();
         let entry = plugin(&snapshot, "yui-conflict");
-        let skills: Vec<&str> = entry.skills.iter().map(|s| s.name.as_str()).collect();
-        assert_eq!(skills, ["hello"]);
+        let skills: Vec<(&str, bool)> = entry
+            .skills
+            .iter()
+            .map(|s| (s.name.as_str(), s.hidden))
+            .collect();
+        assert_eq!(skills, [("add-plugin", true), ("hello", false)]);
+        assert_eq!(
+            host.skill(None, "add-plugin").unwrap().lines().next(),
+            Some("# Add a capability")
+        );
         assert_eq!(
             serde_json::to_value(&entry.hidden).unwrap(),
             json!([
                 {"kind": "tool", "name": "body_action", "holder": "builtin"},
                 {"kind": "skill", "name": "add-plugin", "holder": "builtin"}
+            ])
+        );
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_skill_states_its_invocation_flags_and_argument_hint_in_the_snapshot() {
+        require_python();
+        let folder = fixture_copy("yui-flags");
+        let skill = folder.join("skills/notes");
+        std::fs::create_dir(&skill).unwrap();
+        std::fs::write(
+            skill.join("SKILL.md"),
+            "---\nname: notes\ndescription: Reads notes.\ndisable-model-invocation: true\nuser-invocable: false\nargument-hint: \"[date]\"\n---\n\nRead the notes.",
+        )
+        .unwrap();
+        let (host, _) = host_at(&temp_dir());
+        host.add(folder).unwrap();
+        host.enable("yui-flags").await.unwrap();
+        let snapshot = host.snapshot();
+        assert_eq!(
+            serde_json::to_value(&plugin(&snapshot, "yui-flags").skills).unwrap(),
+            json!([
+                {"name": "hello", "description": "Says hello.", "modelInvocable": true,
+                    "userInvocable": true, "argumentHint": null, "hidden": false},
+                {"name": "notes", "description": "Reads notes.", "modelInvocable": false,
+                    "userInvocable": false, "argumentHint": "[date]", "hidden": false}
             ])
         );
         host.shutdown().await;

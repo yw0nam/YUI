@@ -9,7 +9,7 @@
  * pet window alone on a third channel.
  */
 
-import type { AttachedThread } from "../../../contract";
+import type { AttachedThread, SkillCall } from "../../../contract";
 import type { PluginRequestDecision } from "../../chat/tools/plugins/plugin-request-frame";
 import type { AskSlotAnswer } from "../../chat/tools/run/settings-request-frame";
 import { type BridgeTransport, createBridgeCore, type WindowKind } from "../core/bridge-core";
@@ -29,6 +29,8 @@ export interface UserQuote {
   mention?: "character" | "everyone";
   /** The titles of the Threads attached to the message. */
   threads?: string[];
+  /** The Skill command the message ran, without its `/`. */
+  skill?: string;
 }
 
 /** One signal group as the bubble quotes it: its delivery class, its source, and its label. */
@@ -49,7 +51,13 @@ export type MessageControlOp =
   | { op: "ask-answer"; answer: AskSlotAnswer }
   | { op: "command-reply-close" }
   | { op: "command"; name: string; args: string }
-  | { op: "submit"; text: string; images: string[]; threads: AttachedThread[] }
+  | {
+      op: "submit";
+      text: string;
+      images: string[];
+      threads: AttachedThread[];
+      skill?: SkillCall;
+    }
   | { op: "stop" }
   | { op: "input-open"; open: boolean }
   | { op: "input-error-action" }

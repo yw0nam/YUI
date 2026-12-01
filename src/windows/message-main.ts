@@ -31,6 +31,8 @@ import { createMirroredPushSocket } from "../io/bridge/push/push-socket-bridge";
 import { createMirroredReasoning } from "../io/bridge/reasoning/reasoning-bridge";
 import { createSettingsBridge } from "../io/bridge/settings-bridge";
 import { readTranscriptAfterBoundary } from "../io/chat/conversation/chat-history-store";
+import { createMcpHost } from "../io/mcp-host/mcp-host";
+import { watchSkillCommands } from "../io/mcp-host/skill-commands";
 import { startDragging, wireCompanionColumn } from "../io/window/geometry/companion-column";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
@@ -117,9 +119,12 @@ async function bootstrap(): Promise<void> {
     ),
   });
   surfaces.el.classList.add("yui-ui--message");
-  surfaces.onSubmit((text, images, threads) =>
-    bridge.emitControl({ op: "submit", text, images, threads }),
+  surfaces.onSubmit((text, images, threads, skill) =>
+    bridge.emitControl({ op: "submit", text, images, threads, ...(skill ? { skill } : {}) }),
   );
+  const mcpHost = createMcpHost();
+  disposers.register(mcpHost.dispose);
+  disposers.register(watchSkillCommands(mcpHost, surfaces.setSkills));
   // Only main's window draws Thread chips, and main keeps the list.
   surfaces.onThreadRemove((thread) =>
     settingsBridge.emitThreadsAttachRequest({ op: "remove", thread }),

@@ -31,8 +31,9 @@ export interface UserQuoteLine {
 }
 
 export function createUserQuote({ el, bubble, lead }: UserQuoteOptions): UserQuoteLine {
-  el.innerHTML = `<span class="yui-bubble__quote-who"></span><span class="yui-bubble__quote-text"></span><span class="yui-bubble__quote-threads"></span>`;
+  el.innerHTML = `<span class="yui-bubble__quote-who"></span><span class="yui-bubble__quote-skill" hidden></span><span class="yui-bubble__quote-text"></span><span class="yui-bubble__quote-threads"></span>`;
   const whoEl = el.querySelector<HTMLElement>(".yui-bubble__quote-who")!;
+  const skillEl = el.querySelector<HTMLElement>(".yui-bubble__quote-skill")!;
   const textEl = el.querySelector<HTMLElement>(".yui-bubble__quote-text")!;
   const threadsEl = el.querySelector<HTMLElement>(".yui-bubble__quote-threads")!;
   let shown: UserQuote | null = null;
@@ -63,11 +64,13 @@ export function createUserQuote({ el, bubble, lead }: UserQuoteOptions): UserQuo
     shown = quote;
     // The slot may hold source lines, so the spans are put back.
     el.classList.remove("is-sources");
-    el.replaceChildren(whoEl, textEl, threadsEl);
+    el.replaceChildren(whoEl, skillEl, textEl, threadsEl);
     // Hold first, so the reveal keeps the slot.
     bubble.holdForTurn(true);
     bubble.reveal({ clearSpeech: true });
     renderWho();
+    skillEl.textContent = quote.skill ? `/${quote.skill}` : "";
+    skillEl.hidden = !quote.skill;
     textEl.textContent = quoteText(quote);
     renderThreads();
     el.hidden = false;

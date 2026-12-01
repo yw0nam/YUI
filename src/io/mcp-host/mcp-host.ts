@@ -26,6 +26,19 @@ export interface PluginHostServer {
   command: string;
 }
 
+/** One declared skill of an enabled, consented plugin. */
+export interface PluginHostSkill {
+  name: string;
+  description: string;
+  /** False leaves the skill out of the yui_run listing. */
+  modelInvocable?: boolean;
+  /** False leaves the skill out of the `/` list. */
+  userInvocable?: boolean;
+  argumentHint?: string | null;
+  /** Another holder keeps the name for `help()`; the skill still runs as a Skill command. */
+  hidden?: boolean;
+}
+
 /** A tool or skill name another holder (`"builtin"` or a plugin id) keeps first. */
 export interface PluginHostHidden {
   kind: "tool" | "skill";
@@ -45,7 +58,7 @@ export interface PluginHostPlugin {
   error: string | null;
   servers: PluginHostServer[];
   tools: PluginHostTool[];
-  skills: Array<{ name: string; description: string }>;
+  skills: PluginHostSkill[];
   hidden: PluginHostHidden[];
   /** The preset id whose agent added the plugin; null for any other source. */
   addedBy?: string | null;
@@ -118,8 +131,8 @@ export interface McpHost {
   /** Rejects with the host's string (unknown tool, timeout, cancel, server error). */
   call(callId: string, name: string, args: unknown, presetId: string): Promise<PluginToolResult>;
   cancel(callId: string): Promise<void>;
-  /** The skill's SKILL.md body, or a sibling's for `<skill>/<file>.md`; rejects `unknown plugin skill: …`, `invalid skill file: …` or `unknown skill file: …`. */
-  skill(name: string): Promise<string>;
+  /** The skill's SKILL.md body, or a sibling's for `<skill>/<file>.md`; with `pluginId`, that plugin's skill, also one another plugin's skill of the same name hides. Rejects `unknown plugin skill: …`, `invalid skill file: …` or `unknown skill file: …`. */
+  skill(name: string, pluginId?: string): Promise<string>;
   /** Called with each snapshot newer than the one kept; returns the unsubscribe. */
   subscribe(listener: (snapshot: PluginHostSnapshot) => void): () => void;
   /** Reads the host's snapshot now and keeps it when it is newer. */
@@ -209,7 +222,7 @@ export function createMcpHost(): McpHost & { dispose(): void } {
     call: (callId, name, args, presetId) =>
       invoke<PluginToolResult>("plugin_host_call", { callId, name, arguments: args, presetId }),
     cancel: (callId) => invoke<void>("plugin_host_cancel", { callId }),
-    skill: (name) => invoke<string>("plugin_host_skill", { name }),
+    skill: (name, pluginId) => invoke<string>("plugin_host_skill", { name, pluginId }),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {
