@@ -2,7 +2,7 @@
 import type { ClientContext } from "../../contract/types";
 import type { PresetEntry } from "../preset/active-preset";
 import { targetLabel } from "./relation-targets";
-import { bandOf, type Relations } from "./relations-store";
+import { attitudeOf, type Relations } from "./relations-store";
 
 /** This preset's relation entries: `user` first, then the other presets in registry order; unrated targets skipped; none while relations are off. */
 export function readRelationLines(
@@ -25,7 +25,7 @@ export function readRelationLines(
     return [
       {
         target: name,
-        band: bandOf(record.value),
+        attitude: attitudeOf(record.value),
         delta: last?.delta ?? 0,
         why: last?.why ?? "",
         at: last?.at ?? record.updated_at,

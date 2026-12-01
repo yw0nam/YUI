@@ -1,18 +1,18 @@
 /** The preset header's relations: the relation line, the reasons card, and the motion of a changed relation. */
 
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useRef } from "react";
-import type { RelationBand } from "../../../../contract/types";
+import type { Attitude } from "../../../../contract/types";
 import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import type { PresetEntry } from "../../../../settings/preset/active-preset";
 import {
-  bandOf,
+  attitudeOf,
   type Relations,
   type RelationsStore,
 } from "../../../../settings/relations/relations-store";
 import { t } from "../../../i18n";
 import { useSnapshot } from "../../../use-snapshot/use-snapshot";
 import { useReasonsCard } from "./reasons-card";
-import { bandShift, restart } from "./relation-glyph";
+import { attitudeShift, restart } from "./relation-glyph";
 import { observeWidth, RelationLine } from "./relation-line";
 import { type RelationsView, targetName } from "./view";
 
@@ -26,10 +26,10 @@ function paint(header: HTMLElement, self: string, previous: Relations, next: Rel
     );
     for (const relation of relations) {
       if (before)
-        bandShift(
+        attitudeShift(
           relation.querySelector(".yui-glyph")!,
-          bandOf(before.value),
-          bandOf(record.value),
+          attitudeOf(before.value),
+          attitudeOf(record.value),
         );
       else restart(relation, "is-entering");
       restart(relation, "is-fresh");
@@ -73,10 +73,10 @@ export function PresetRelations({
     own,
     targets: ["user", ...presets.map((p) => p.id).filter((id) => id !== self)],
     nameOf,
-    label: (target, band: RelationBand) =>
+    label: (target, attitude: Attitude) =>
       t("relation.card_head", {
         subject: nameOf(self),
-        band: t(`relation.band.${band}`),
+        attitude: t(`relation.attitude.${attitude}`),
         target: nameOf(target),
       }),
   };

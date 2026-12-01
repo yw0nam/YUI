@@ -1,10 +1,10 @@
-/** The relation chip's atoms: the five-step glyph and its band motion, the direction mark, and the age text. */
+/** The relation chip's atoms: the five-step glyph and its attitude motion, the direction mark, and the age text. */
 
-import type { RelationBand } from "../../../../contract/types";
+import type { Attitude } from "../../../../contract/types";
 import { t } from "../../../i18n";
 
-/** Which glyph segments each band lights. */
-const LIT: Record<RelationBand, readonly string[]> = {
+/** Which glyph segments each attitude lights. */
+const LIT: Record<Attitude, readonly string[]> = {
   hostile: ["-2", "-1"],
   cold: ["-1"],
   neutral: [],
@@ -18,10 +18,10 @@ const CHEVRON_SVG = SVG('<path d="M6 9l6 6 6-6"/>');
 const UP_SVG = SVG('<path d="M6 15l6-6 6 6"/>');
 
 /** The glyph; `none` lights nothing and leaves the notch Muted Ash, for a target not rated yet. */
-export function glyphEl(band: RelationBand | "none"): HTMLElement {
+export function glyphEl(attitude: Attitude | "none"): HTMLElement {
   const glyph = document.createElement("span");
   glyph.className = "yui-glyph";
-  glyph.dataset.band = band;
+  glyph.dataset.attitude = attitude;
   glyph.setAttribute("aria-hidden", "true");
   glyph.innerHTML =
     '<span class="yui-glyph__seg" data-s="-2"></span><span class="yui-glyph__seg" data-s="-1"></span>' +
@@ -53,12 +53,12 @@ export function restart(el: HTMLElement, cls: string): void {
 const ghostTimers = new WeakMap<Element, ReturnType<typeof setTimeout>>();
 
 /** Moves the glyph to `to`; the segments `from` lit and `to` does not stay as a ghost, then drain. */
-export function bandShift(glyph: HTMLElement, from: RelationBand, to: RelationBand): void {
+export function attitudeShift(glyph: HTMLElement, from: Attitude, to: Attitude): void {
   for (const seg of glyph.querySelectorAll<HTMLElement>(".yui-glyph__seg")) {
     clearTimeout(ghostTimers.get(seg));
     seg.classList.remove("is-ghost", "is-draining");
   }
-  glyph.dataset.band = from;
+  glyph.dataset.attitude = from;
   void glyph.offsetWidth;
   if (from === to) return;
   const left = LIT[from]
@@ -67,7 +67,7 @@ export function bandShift(glyph: HTMLElement, from: RelationBand, to: RelationBa
   for (const seg of left) {
     seg.style.setProperty("--yui-ghost", getComputedStyle(seg, "::after").backgroundColor);
   }
-  glyph.dataset.band = to;
+  glyph.dataset.attitude = to;
   for (const seg of left) {
     seg.classList.add("is-ghost");
     ghostTimers.set(

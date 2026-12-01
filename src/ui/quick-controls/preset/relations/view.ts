@@ -1,5 +1,5 @@
 /** What the two read: this preset's relations as stored now, a target's name, and the rated targets' order. */
-import type { RelationBand } from "../../../../contract/types";
+import type { Attitude } from "../../../../contract/types";
 import type { PresetEntry } from "../../../../settings/preset/active-preset";
 import type { Relations } from "../../../../settings/relations/relations-store";
 import { t } from "../../../i18n";
@@ -26,6 +26,6 @@ export interface RelationsView {
   targets: readonly string[];
   /** "you" for `user`, else the preset's name. */
   nameOf(id: string): string;
-  /** "{self}: {band} to {target}". */
-  label(target: string, band: RelationBand): string;
+  /** "{self}: {attitude} to {target}". */
+  label(target: string, attitude: Attitude): string;
 }

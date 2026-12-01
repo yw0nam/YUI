@@ -1,5 +1,5 @@
-/** The per-preset store under yui.<id>.relations: bands, the daily cap, the range clamp, the user's own set, and the read of another preset's store. */
-import type { RelationBand } from "../../contract/types";
+/** The per-preset store under yui.<id>.relations: attitudes, the daily cap, the range clamp, the user's own set, and the read of another preset's store. */
+import type { Attitude } from "../../contract/types";
 import {
   createPersistedStore,
   isPlainObject,
@@ -28,7 +28,7 @@ export type Relations = Record<string, RelationRecord>;
 export type RelationsStorage = PersistedStorage<Relations>;
 
 export interface RateOutcome {
-  band: RelationBand;
+  attitude: Attitude;
   applied: number;
   clamped: boolean;
 }
@@ -43,7 +43,7 @@ export const SET_BY_USER = "set by the user";
 /** The accepted step sizes of one change. */
 export const DELTAS: readonly number[] = [-2, -1, 1, 2];
 
-export function bandOf(value: number): RelationBand {
+export function attitudeOf(value: number): Attitude {
   if (value <= -12) return "hostile";
   if (value <= -4) return "cold";
   if (value >= 12) return "close";
@@ -104,7 +104,7 @@ export function createRelationsStore(opts?: { storage?: RelationsStorage }) {
         .reduce((sum, c) => sum + Math.abs(c.delta), 0);
       const sign = Math.sign(delta);
       const allowed = Math.min(Math.abs(delta), DAILY_POINTS - spent, MAX - sign * record.value);
-      if (allowed <= 0) return { band: bandOf(record.value), applied: 0, clamped: true };
+      if (allowed <= 0) return { attitude: attitudeOf(record.value), applied: 0, clamped: true };
       const value = record.value + sign * allowed;
       const change = { at: nowMs, delta: sign * allowed, why: why.trim().slice(0, WHY_LENGTH) };
       core.commit({
@@ -116,16 +116,16 @@ export function createRelationsStore(opts?: { storage?: RelationsStorage }) {
           log: [change, ...record.log].slice(0, LOG_LENGTH),
         },
       });
-      return { band: bandOf(value), applied: allowed, clamped: allowed < Math.abs(delta) };
+      return { attitude: attitudeOf(value), applied: allowed, clamped: allowed < Math.abs(delta) };
     },
     /** Sets the value outright, clamped to the range; no daily cap. Logs the jump as one change. */
     set(target: string, value: number, why: string, nowMs: number): RateOutcome {
       const record = core.current()[target] ?? { value: 0, updated_at: 0, log: [] };
       if (!Number.isFinite(value))
-        return { band: bandOf(record.value), applied: 0, clamped: false };
+        return { attitude: attitudeOf(record.value), applied: 0, clamped: false };
       const next = Math.min(MAX, Math.max(-MAX, Math.round(value)));
       const delta = next - record.value;
-      if (delta === 0) return { band: bandOf(next), applied: 0, clamped: next !== value };
+      if (delta === 0) return { attitude: attitudeOf(next), applied: 0, clamped: next !== value };
       core.commit({
         ...core.current(),
         [target]: {
@@ -138,7 +138,7 @@ export function createRelationsStore(opts?: { storage?: RelationsStorage }) {
           ),
         },
       });
-      return { band: bandOf(next), applied: Math.abs(delta), clamped: next !== value };
+      return { attitude: attitudeOf(next), applied: Math.abs(delta), clamped: next !== value };
     },
     /** Replaces the whole store; false and no write when `next` does not parse. */
     replace(next: unknown): boolean {

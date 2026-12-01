@@ -1,7 +1,7 @@
 /** The relation line under the preset row: this window's preset, one relation per rated target. */
 
 import { type DOMAttributes, useLayoutEffect, useRef } from "react";
-import { bandOf } from "../../../../settings/relations/relations-store";
+import { attitudeOf } from "../../../../settings/relations/relations-store";
 import { t } from "../../../i18n";
 import { usePrepended } from "../use-prepended";
 import { glyphEl } from "./relation-glyph";
@@ -11,16 +11,16 @@ import { type RelationsView, ratedInOrder } from "./view";
 function RelationChip(p: {
   subject: string;
   target: string;
-  band: ReturnType<typeof bandOf>;
+  attitude: ReturnType<typeof attitudeOf>;
   label: string;
   name: string;
   describedBy?: string;
 }) {
   const { host: chip, el: glyph } = usePrepended<HTMLSpanElement>(() => glyphEl("none"), []);
-  // The paint after this commit may move the glyph from its old band.
+  // The paint after this commit may move the glyph from its old attitude.
   useLayoutEffect(() => {
-    if (glyph.current) glyph.current.dataset.band = p.band;
-  }, [glyph, p.band]);
+    if (glyph.current) glyph.current.dataset.attitude = p.attitude;
+  }, [glyph, p.attitude]);
   return (
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: a focusable chip its label names for the reasons card
     <span
@@ -124,14 +124,14 @@ export function RelationLine({
       ) : (
         <>
           {ordered.map((target) => {
-            const band = bandOf(own[target]!.value);
+            const attitude = attitudeOf(own[target]!.value);
             return (
               <RelationChip
                 key={target}
                 subject={view.self}
                 target={target}
-                band={band}
-                label={view.label(target, band)}
+                attitude={attitude}
+                label={view.label(target, attitude)}
                 name={view.nameOf(target)}
                 describedBy={describedBy(target)}
               />

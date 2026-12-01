@@ -1,10 +1,10 @@
 /** One relations row: the glyph, the target's name and sub line, and a slider that previews on drag and commits on release. */
 
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
-import type { RelationBand } from "../../../../contract/types";
+import type { Attitude } from "../../../../contract/types";
 import type { Logger } from "../../../../logger";
 import {
-  bandOf,
+  attitudeOf,
   MAX,
   type RelationRecord,
   SET_BY_USER,
@@ -17,13 +17,13 @@ import type { RelationsPort } from "./relations-port";
 /** `+9`, `−6` with a true minus, `0`. */
 const signed = (v: number): string => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0");
 
-/** The band word, then the last reason and its age; no record reads `fallback`. */
-function subText(band: RelationBand, record: RelationRecord | undefined, fallback: string): string {
+/** The attitude word, then the last reason and its age; no record reads `fallback`. */
+function subText(attitude: Attitude, record: RelationRecord | undefined, fallback: string): string {
   if (!record) return fallback;
   const last = record.log[0];
   const why = last?.why === SET_BY_USER ? t("relations.set_by_you") : (last?.why ?? "");
   const age = ageText(Date.now() - (last?.at ?? record.updated_at));
-  return [t(`relation.band.${band}`), why, age].filter(Boolean).join(" · ");
+  return [t(`relation.attitude.${attitude}`), why, age].filter(Boolean).join(" · ");
 }
 
 export function RelationRow({
@@ -49,7 +49,7 @@ export function RelationRow({
   const glyph = useRef<HTMLElement>(null);
 
   const value = draft ?? record?.value ?? 0;
-  const band = bandOf(value);
+  const attitude = attitudeOf(value);
   const rated = draft !== null || !!record;
 
   useLayoutEffect(() => {
@@ -59,12 +59,12 @@ export function RelationRow({
     return () => el.remove();
   }, []);
   useLayoutEffect(() => {
-    if (glyph.current) glyph.current.dataset.band = rated ? band : "none";
-  }, [rated, band]);
+    if (glyph.current) glyph.current.dataset.attitude = rated ? attitude : "none";
+  }, [rated, attitude]);
 
   function commit(next: number): void {
-    const { band: stored, applied } = store.set(target, next, SET_BY_USER, Date.now());
-    if (applied > 0) log.info("relation_set", { target, value: next, band: stored });
+    const { attitude: stored, applied } = store.set(target, next, SET_BY_USER, Date.now());
+    if (applied > 0) log.info("relation_set", { target, value: next, attitude: stored });
     setDraft(null);
   }
 
@@ -85,9 +85,9 @@ export function RelationRow({
         </span>
         <span className="yui-row__sub">
           {subText(
-            band,
+            attitude,
             record,
-            draft !== null ? t(`relation.band.${band}`) : t("relations.not_rated"),
+            draft !== null ? t(`relation.attitude.${attitude}`) : t("relations.not_rated"),
           )}
         </span>
       </div>
@@ -110,9 +110,11 @@ export function RelationRow({
           onValueCommitted={commit}
           label={t("relations.slider_aria", { name: selfName, target: name })}
           valueText={
-            rated ? `${t(`relation.band.${band}`)}, ${signed(value)}` : t("relations.not_rated")
+            rated
+              ? `${t(`relation.attitude.${attitude}`)}, ${signed(value)}`
+              : t("relations.not_rated")
           }
-          data-band={band}
+          data-attitude={attitude}
         />
         <span className="yui-relations__value">{signed(value)}</span>
       </div>

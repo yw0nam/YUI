@@ -6,7 +6,7 @@ const NOW = 1_787_449_000_000;
 
 function setup(
   targets = [{ id: "aaaa0001", name: "perlica" }],
-  outcome: RateOutcome = { band: "neutral", applied: 2, clamped: false },
+  outcome: RateOutcome = { attitude: "neutral", applied: 2, clamped: false },
 ) {
   const store = { rate: vi.fn(() => outcome) };
   const list = { targets };
@@ -64,7 +64,7 @@ describe("createRateRelationTool — execute", () => {
   it.each([
     { args: { toward: "user", delta: 2, why: "x" }, id: "user" },
     { args: { toward: "perlica", delta: -1, why: "x" }, id: "aaaa0001" },
-  ])("rates $args.toward under the id $id and answers the band", async ({ args, id }) => {
+  ])("rates $args.toward under the id $id and answers the attitude", async ({ args, id }) => {
     const { tool, store } = setup();
 
     expect(await tool.execute(args)).toBe("neutral");
@@ -98,8 +98,8 @@ describe("createRateRelationTool — execute", () => {
     expect(store.rate).toHaveBeenCalledTimes(2);
   });
 
-  it("answers clamped with the band when the store held the value", async () => {
-    const { tool } = setup(undefined, { band: "warm", applied: 0, clamped: true });
+  it("answers clamped with the attitude when the store held the value", async () => {
+    const { tool } = setup(undefined, { attitude: "warm", applied: 0, clamped: true });
 
     expect(await tool.execute({ toward: "user", delta: 2, why: "x" })).toBe("clamped: warm");
   });

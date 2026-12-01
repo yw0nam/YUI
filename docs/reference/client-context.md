@@ -396,19 +396,19 @@ relation: toward alice cold, "trusts the work, doubts the promises" (last change
 
 #### The field
 
-The `ClientContext` field is `relations?: { target, band, delta, why, at, note? }[]`. `target` is `user` or the other preset's name. `band` is one of `hostile`, `cold`, `neutral`, `warm`, or `close`. `at` is in epoch milliseconds.
+The `ClientContext` field is `relations?: { target, attitude, delta, why, at, note? }[]`. `target` is `user` or the other preset's name. `attitude` is one of `hostile`, `cold`, `neutral`, `warm`, or `close`. `at` is in epoch milliseconds.
 
 A preset named `user` appears as `user (character)`, so the bare `user` always means the human.
 
 #### What the line carries
 
-The band is the value's band at the moment of the turn. `docs/reference/client-tools.md` § `rate_relation` has the value, the bands, and the caps.
+The attitude word is the value's attitude at the moment of the turn. `docs/reference/client-tools.md` § `rate_relation` has the value, the attitudes, and the caps.
 
-A quoted summary after the band is the record's `note`. Only an external engine writes it, over the ingress (`docs/reference/signals-ingress.md` § Relations). The line omits it otherwise.
+A quoted summary after the attitude is the record's `note`. Only an external engine writes it, over the ingress (`docs/reference/signals-ingress.md` § Relations). The line omits it otherwise.
 
 The parenthesis names the last accepted change. It gives that change's delta, its age (`Nmin`, `Nh`, or `Nd`), and the reason the backend gave. For a value the user set by hand, it reads `set by the user`. The reason is quoted (Wording rule 5) after the sanitization above.
 
-The line carries no number. The backend reads a band and the reason behind the last move, not a score.
+The line carries no number. The backend reads an attitude word and the reason behind the last move, not a score.
 
 #### One window's own relation
 

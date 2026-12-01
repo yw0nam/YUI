@@ -140,8 +140,8 @@ describe("context builder — tool switches", () => {
 describe("context builder — relations", () => {
   it("carries the relation entries from the provider, and omits the field when there are none", async () => {
     const relations = [
-      { target: "user", band: "warm" as const, delta: 1, why: "stayed up", at: 7 },
-      { target: "perlica", band: "cold" as const, delta: -2, why: "took the chair", at: 8 },
+      { target: "user", attitude: "warm" as const, delta: 1, why: "stayed up", at: 7 },
+      { target: "perlica", attitude: "cold" as const, delta: -2, why: "took the chair", at: 8 },
     ];
 
     const rated = await buildContext(ENV, { getRelations: () => relations });

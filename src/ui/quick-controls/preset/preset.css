@@ -325,29 +325,29 @@
     transform var(--yui-dur) var(--yui-ease);
 }
 
-.yui-glyph[data-band="hostile"] [data-s="-2"]::after,
-.yui-glyph[data-band="hostile"] [data-s="-1"]::after,
-.yui-glyph[data-band="cold"] [data-s="-1"]::after,
-.yui-glyph[data-band="warm"] [data-s="1"]::after,
-.yui-glyph[data-band="close"] [data-s="1"]::after,
-.yui-glyph[data-band="close"] [data-s="2"]::after {
+.yui-glyph[data-attitude="hostile"] [data-s="-2"]::after,
+.yui-glyph[data-attitude="hostile"] [data-s="-1"]::after,
+.yui-glyph[data-attitude="cold"] [data-s="-1"]::after,
+.yui-glyph[data-attitude="warm"] [data-s="1"]::after,
+.yui-glyph[data-attitude="close"] [data-s="1"]::after,
+.yui-glyph[data-attitude="close"] [data-s="2"]::after {
   transform: scaleX(1);
 }
 
-.yui-glyph[data-band="hostile"] [data-s="-2"]::after {
+.yui-glyph[data-attitude="hostile"] [data-s="-2"]::after {
   background: var(--yui-danger);
 }
 
-.yui-glyph[data-band="close"] [data-s="2"]::after {
+.yui-glyph[data-attitude="close"] [data-s="2"]::after {
   background: var(--yui-accent);
 }
 
-.yui-glyph[data-band="neutral"] .yui-glyph__mid {
+.yui-glyph[data-attitude="neutral"] .yui-glyph__mid {
   background: var(--yui-text);
   transform: scaleY(1.2);
 }
 
-/* A segment the band left keeps its colour as a ghost, then drains. */
+/* A segment the attitude left keeps its colour as a ghost, then drains. */
 .yui-glyph__seg.is-ghost::after {
   transform: scaleX(1);
   opacity: 0.4;
@@ -361,7 +361,7 @@
   transition: transform 400ms var(--yui-ease);
 }
 
-/* Reasons card — the band, the engine's note and the last three reasons, on hover or focus of a relation. */
+/* Reasons card — the attitude, the engine's note and the last three reasons, on hover or focus of a relation. */
 .yui-reasons {
   position: absolute;
   z-index: 4;
@@ -481,12 +481,12 @@
     opacity: 0;
     transition: opacity var(--yui-dur) var(--yui-ease);
   }
-  .yui-glyph[data-band="hostile"] [data-s="-2"]::after,
-  .yui-glyph[data-band="hostile"] [data-s="-1"]::after,
-  .yui-glyph[data-band="cold"] [data-s="-1"]::after,
-  .yui-glyph[data-band="warm"] [data-s="1"]::after,
-  .yui-glyph[data-band="close"] [data-s="1"]::after,
-  .yui-glyph[data-band="close"] [data-s="2"]::after {
+  .yui-glyph[data-attitude="hostile"] [data-s="-2"]::after,
+  .yui-glyph[data-attitude="hostile"] [data-s="-1"]::after,
+  .yui-glyph[data-attitude="cold"] [data-s="-1"]::after,
+  .yui-glyph[data-attitude="warm"] [data-s="1"]::after,
+  .yui-glyph[data-attitude="close"] [data-s="1"]::after,
+  .yui-glyph[data-attitude="close"] [data-s="2"]::after {
     opacity: 1;
   }
   .yui-glyph__seg.is-ghost::after {
@@ -497,7 +497,7 @@
     opacity: 0;
     transition: opacity 400ms var(--yui-ease);
   }
-  .yui-glyph[data-band="neutral"] .yui-glyph__mid,
+  .yui-glyph[data-attitude="neutral"] .yui-glyph__mid,
   .yui-reasons {
     transform: none;
   }

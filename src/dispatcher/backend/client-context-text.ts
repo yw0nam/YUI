@@ -103,12 +103,12 @@ function lastTogetherOf(
 }
 
 function renderRelations(relations: ClientContext["relations"], nowMs: number): string[] {
-  return (relations ?? []).map(({ target, band, delta, why, at, note }) => {
+  return (relations ?? []).map(({ target, attitude, delta, why, at, note }) => {
     const summary = note ? `, "${oneLine(note)}"` : "";
     const last = why
       ? ` (last change ${delta > 0 ? "+" : ""}${delta}, ${ageOf(at, nowMs)}: "${oneLine(why)}")`
       : "";
-    return `relation: toward ${oneLine(target)} ${band}${summary}${last}`;
+    return `relation: toward ${oneLine(target)} ${attitude}${summary}${last}`;
   });
 }
 
