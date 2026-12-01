@@ -1,13 +1,22 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "../i18n";
 import { createCommandList } from "./command-list";
 
 const commands = [
   { name: "status", description: "Session info", args: "" },
   { name: "model", description: "Switch model", args: "[name]" },
+];
+const skills = [
+  {
+    name: "add-plugin",
+    description: "Add a capability",
+    hint: "what to add",
+    read: async () => "",
+  },
+  { name: "herdr:herdr", description: "Run coding agents", hint: "", read: async () => "" },
 ];
 let field: HTMLTextAreaElement;
 let mount: HTMLElement;
@@ -102,7 +111,7 @@ it.each([
   rows.scrollTop = 40;
   const stageDown = vi.fn();
   mount.addEventListener("pointerdown", stageDown);
-  const row = rows.firstElementChild!;
+  const row = rows.querySelector('[role="option"]')!;
   const pointer = (type: string, clientY: number) =>
     row.dispatchEvent(
       new PointerEvent(type, {
@@ -123,4 +132,63 @@ it.each([
   expect(rows.scrollTop).toBe(scrollTop);
   expect(document.activeElement).toBe(field);
   expect(stageDown).not.toHaveBeenCalled();
+});
+
+describe("Skill commands beside Backend commands", () => {
+  const groups = () =>
+    [...mount.querySelectorAll('[role="group"]')].map((group) => [
+      group.getAttribute("aria-label"),
+      [...group.querySelectorAll('[role="option"]')].map((row) => row.textContent),
+    ]);
+  const footer = () => mount.querySelector(".yui-cmd-list__footer")!.textContent;
+  function open(withCommands: boolean): void {
+    list.dispose();
+    list = createCommandList({
+      field,
+      mount,
+      commands: () => (withCommands ? commands : []),
+      skills: () => skills,
+    });
+    type("/");
+  }
+
+  it("lists the skills and the commands in two groups, and the arrows walk across both", () => {
+    open(true);
+    key("ArrowDown");
+    key("ArrowDown");
+    const active = document.getElementById(field.getAttribute("aria-activedescendant")!);
+
+    expect([groups(), active?.textContent, footer()]).toEqual([
+      [
+        ["Skills", ["/add-pluginwhat to addAdd a capability", "/herdr:herdrRun coding agents"]],
+        ["Commands", ["/statusSession info", "/model[name]Switch model"]],
+      ],
+      "/statusSession info",
+      "2 skills · 2 commands/status",
+    ]);
+  });
+
+  it("lists the skills alone on a window without Backend commands", () => {
+    open(false);
+
+    expect([groups(), footer()]).toEqual([
+      [["Skills", ["/add-pluginwhat to addAdd a capability", "/herdr:herdrRun coding agents"]]],
+      "2 skills/add-plugin what to add",
+    ]);
+  });
+
+  it("filters on a name holding a colon", () => {
+    open(true);
+    type("/herdr:");
+
+    expect(groups()).toEqual([["Skills", ["/herdr:herdrRun coding agents"]]]);
+  });
+
+  it("completes a picked skill's name with Tab", () => {
+    open(true);
+    type("/add");
+    key("Tab");
+
+    expect(field.value).toBe("/add-plugin ");
+  });
 });

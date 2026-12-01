@@ -264,6 +264,12 @@ describe("every channel", () => {
     ["ThreadsAttached", { threads: [] }, [[{ threads: [] }]]],
     ["ThreadsAttached", { threads: [THREAD, { ...THREAD, title: 7 }] }, []],
     ["ThreadsAttached", { threads: "gmail:18c2" }, []],
+    [
+      "UserTurnRouted",
+      { sendId: "s1", to: "p2", text: "x", skill: { name: "add-plugin", body: "Add.", extra: 1 } },
+      [[{ sendId: "s1", to: "p2", text: "x", skill: { name: "add-plugin", body: "Add." } }]],
+    ],
+    ["UserTurnRouted", { sendId: "s1", to: "p2", text: "x", skill: { name: "add-plugin" } }, []],
   ] as const)("normalizes a raw %s payload %j", (key, payload, calls) => {
     const { t, samePreset } = windows();
     const cb = vi.fn();

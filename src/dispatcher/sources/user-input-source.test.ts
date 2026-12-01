@@ -59,6 +59,25 @@ describe("user_input_source — submit", () => {
     expect(pushed[0].payload).toEqual(payload);
   });
 
+  it("a Skill command's message carries its skill, its text empty or not", () => {
+    const { bus, pushed } = fakeBus();
+    const skill = { name: "add-plugin", body: "Add a plugin." };
+    const thread = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
+    const src = createUserInputSource(bus);
+    src.submit("vault", [], { mention: "character", sendId: "s1" }, [thread], skill);
+    src.submit("", [], undefined, undefined, skill);
+    expect(pushed.map((e) => e.payload)).toEqual([
+      {
+        text: "vault",
+        send_id: "s1",
+        mention: "character",
+        threads_attached: [thread],
+        skill,
+      },
+      { text: "", skill },
+    ]);
+  });
+
   it("ignores empty / whitespace-only text", () => {
     const { bus, pushed } = fakeBus();
     const src = createUserInputSource(bus);

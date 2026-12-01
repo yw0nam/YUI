@@ -357,6 +357,12 @@ export interface TerminalSnapshot {
   requests: AccessRequest[];
 }
 
+/** A Skill command the user ran: its name as typed after `/`, and the skill's body as the host served it. */
+export interface SkillTurn {
+  name: string;
+  body: string;
+}
+
 /** A bundled guide doc the backend answers from. */
 export type GuideKey = "controls" | "capabilities";
 
@@ -495,6 +501,8 @@ export interface ClientContext {
   threads_waiting?: { total: number; by_source: Array<{ source: string; count: number }> };
   /** The Threads the user attached to this turn's message; main's window only, on that turn only. */
   threads_attached?: AttachedThread[];
+  /** The Skill command the user ran with this message, and the text typed after its name; user turns only. */
+  skill?: SkillTurn & { args: string };
   trigger: TriggerMeta;
 }
 

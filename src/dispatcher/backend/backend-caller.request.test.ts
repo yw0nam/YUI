@@ -1105,3 +1105,40 @@ describe("backend_caller — unconfigured chat backend", () => {
 });
 
 // ── transcript recording (both protocol modes) ──────────────────────────────
+
+describe("backend_caller — a Skill command turn", () => {
+  const skillEnv = (body: string): BusEnvelope => ({
+    ...userEnv("vault"),
+    payload: { text: "vault", skill: { name: "add-plugin", body } },
+  });
+
+  it.each([
+    ["Responses", CONFIG],
+    ["Chat Completions", { ...CONFIG, chat_api: "chat_completions" as const }],
+  ])("on %s, sends nothing past 256 KiB and reports the size", async (_, config) => {
+    const details: unknown[] = [];
+    const outcome = await createBackendCaller({
+      config,
+      renderer: { applyDirective } as never,
+      getApiKey: async () => "k",
+      getFetch: async () => undefined,
+      stream: script.stream,
+      turnOutput,
+    }).call(turnOf(skillEnv("x".repeat(300 * 1024))), undefined, (detail) =>
+      details.push(Math.ceil((detail.bytes ?? 0) / 1024)),
+    );
+
+    expect([outcome, script.spy.mock.calls.length, details]).toEqual(["skill_too_large", 0, [301]]);
+  });
+
+  it("sends a skill that fits with its block in the client_context", async () => {
+    script.events = [completedEvent({ speech_text: "" })];
+    await caller.call(turnOf(skillEnv("Add $ARGUMENTS.")));
+    const [, request] = script.spy.mock.calls[0];
+    const user = (request.input as Array<{ role: string; content: string }>)[0]!;
+
+    expect(clientContextTextOf(user.content)).toContain(
+      "trigger: user message\nskill:\nThe user ran the add-plugin skill. Follow it.\nAdd vault.",
+    );
+  });
+});

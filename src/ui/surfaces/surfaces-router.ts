@@ -160,6 +160,7 @@ export function createSurfacesRouter({
       remote.setAttachmentLimits(limits);
     },
 
+    setSkills: local.setSkills,
     setCommands(list) {
       local.setCommands(list);
       remote.setCommands(list);

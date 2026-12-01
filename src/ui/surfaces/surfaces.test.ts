@@ -491,3 +491,61 @@ it("sends the mounted Ask card's picked choice to the registered Answer handler"
   s.dispose();
   mount.remove();
 });
+
+describe("Skill commands from the pet window's input", () => {
+  const THREAD = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
+  const addPlugin = (read: () => Promise<string>) => ({
+    name: "add-plugin",
+    description: "Add a capability",
+    hint: "what to add",
+    read,
+  });
+
+  function send(text: string, skills: ReturnType<typeof addPlugin>[]) {
+    const { s, mount } = makeSurfaces();
+    const submit = vi.fn();
+    s.onSubmit(submit);
+    s.setSkills(skills);
+    s.setThreads([THREAD]);
+    s.summonInput();
+    const field = mount.querySelector<HTMLTextAreaElement>(".yui-input__field")!;
+    field.value = text;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
+    return { s, mount, submit, field };
+  }
+
+  it("sends the typed text with the skill's body and the attached Threads", async () => {
+    const { s, mount, submit, field } = send("/add-plugin Obsidian vault", [
+      addPlugin(async () => "Add a plugin."),
+    ]);
+    await vi.waitFor(() => expect(submit).toHaveBeenCalled());
+
+    expect([submit.mock.calls, field.value]).toEqual([
+      [["Obsidian vault", [], [THREAD], { name: "add-plugin", body: "Add a plugin." }]],
+      "",
+    ]);
+    s.dispose();
+    mount.remove();
+  });
+
+  it.each([
+    ["names no listed skill", "/obsidian-notes:daily today", async () => "Add a plugin."],
+    [
+      "has a body the host cannot read",
+      "/add-plugin Obsidian vault",
+      async () => {
+        throw "unknown plugin skill: add-plugin";
+      },
+    ],
+  ])("sends a line that %s as plain text", async (_, text, read) => {
+    const { s, mount, submit } = send(text, [addPlugin(read)]);
+    await vi.waitFor(() => expect(submit).toHaveBeenCalled());
+
+    expect(submit.mock.calls).toEqual([[text, [], [THREAD]]]);
+    s.dispose();
+    mount.remove();
+  });
+});

@@ -46,6 +46,8 @@ export type {
   SignalEnvelope,
   SignalGroup,
   SignalItem,
+  // A Skill command the user ran with a message
+  SkillTurn,
   // PTY terminal shared by the user and a preset
   Terminal,
   TerminalOwner,

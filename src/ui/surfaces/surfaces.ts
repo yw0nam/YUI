@@ -22,6 +22,7 @@ import type {
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
 import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import { createSlotCards } from "../ask/slot-cards";
 import type { ToolStatus } from "../chips/status-label";
 import { createCommandReply } from "../commands/command-reply";
@@ -46,6 +47,7 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit"> {
   setAsks(frames: AskSlotFrame[]): void;
   onAskAnswer(cb: (answer: AskSlotAnswer) => boolean): void;
   setCommands(list: BackendCommand[]): void;
+  setSkills(list: SkillCommand[]): void;
   onCommand(cb: (name: string, args: string) => boolean): void;
   onCommandReplyClose(cb: () => void): void;
   showCommandReply(reply: CommandReplyState): void;
@@ -313,6 +315,7 @@ export function createSurfaces({
     isInputOpen: input.isInputOpen,
     onSubmit: input.onSubmit,
     setCommands: commandInput.setCommands,
+    setSkills() {},
     onCommand: commandInput.onCommand,
     onCommandReplyClose: commandReply.onClose,
     showCommandReply: commandReply.show,

@@ -143,6 +143,25 @@ describe("pluginLines", () => {
     ]);
   });
 
+  it("leaves out a skill with disable-model-invocation and one another plugin's skill hides", () => {
+    const snapshot = SNAPSHOT({
+      plugins: [
+        PLUGIN({
+          skills: [
+            { name: "notes", description: "Reads notes." },
+            { name: "by-hand", description: "Only by hand.", modelInvocable: false },
+            { name: "hello", description: "Says hello.", hidden: true },
+          ],
+        }),
+      ],
+    });
+
+    expect(pluginLines(snapshot).skills.map((skill) => skill.name)).toEqual([
+      "notes",
+      "add-plugin",
+    ]);
+  });
+
   it("cuts a long summary to 100 characters", () => {
     const snapshot = SNAPSHOT({
       plugins: [

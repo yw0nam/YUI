@@ -55,6 +55,20 @@ describe("createRoutedUserSource", () => {
     ]);
   });
 
+  it("submits the Skill command a routed message carries", () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const { source, submit, emit } = setup();
+    source.start();
+    const threads = [{ id: "gmail:18c2", source: "gmail", title: "Quote reply" }];
+    const skill = { name: "add-plugin", body: "Add a plugin." };
+
+    emit({ sendId: "s1", to: "natsume", text: "vault", mention: "character", threads, skill });
+
+    expect(submit.mock.calls).toEqual([
+      ["vault", [], { mention: "character", sendId: "s1" }, threads, skill],
+    ]);
+  });
+
   it("ignores a message routed to another preset", () => {
     const { source, submit, emit } = setup();
     source.start();

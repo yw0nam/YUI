@@ -160,6 +160,20 @@ describe("createQuotedTurn", () => {
     expect(restoreThreads).toHaveBeenCalledExactlyOnceWith(threads);
   });
 
+  it("quotes a Skill command's turn with its name, and a failure before any utterance puts the command back", () => {
+    const turn = admit({
+      ...userEnv("Obsidian vault"),
+      payload: { text: "Obsidian vault", skill: { name: "add-plugin", body: "Add a plugin." } },
+    });
+
+    quoted.failed(turn);
+
+    expect([surfaces.quoteUser.mock.calls, surfaces.restoreInput.mock.calls]).toEqual([
+      [[{ text: "Obsidian vault", via: "text", images: 0, skill: "add-plugin" }]],
+      [["/add-plugin Obsidian vault", []]],
+    ]);
+  });
+
   it("a guide turn that fails before any utterance clears the quote and restores nothing", () => {
     const turn = admit({
       ...userEnv("YUI 조작법 알려줘"),

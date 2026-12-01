@@ -81,6 +81,7 @@ pub struct ToolEntry {
 pub struct SkillEntry {
     pub name: String,
     pub description: String,
+    pub hidden: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -132,6 +133,7 @@ pub fn plugin_entry(
         .map(|s| SkillEntry {
             name: s.name.clone(),
             description: s.description.clone(),
+            hidden: false,
         })
         .collect();
     PluginEntry {

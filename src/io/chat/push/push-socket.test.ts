@@ -953,6 +953,15 @@ describe("createPushSocket — turn images", () => {
     );
   });
 
+  it.each([
+    [1024, 1024],
+    [undefined, 262_144],
+  ])("states a turn frame's size against the stated size %s, else 256 KiB", async (stated, cap) => {
+    await readyWith(stated);
+
+    expect(socket.turnSize(turnOfBytes(1000))).toEqual({ bytes: 1000, cap });
+  });
+
   it("still caps every other frame at 256 KiB", async () => {
     await readyWith(1024);
 

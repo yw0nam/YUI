@@ -11,6 +11,7 @@ import type {
   UserTurnDone,
   UserTurnRouted,
 } from "../../io/bridge/settings-bridge";
+import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import { createLogger } from "../../logger";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { subscribe as subscribeLocale, t } from "../i18n";
@@ -59,6 +60,7 @@ export interface UnifiedView {
   onInputErrorAction(cb: (preset: string) => void): void;
   /** A Thread chip's ×. */
   onThreadRemove(cb: (thread: AttachedThread) => void): void;
+  setSkills(skills: SkillCommand[]): void;
   dispose(): void;
 }
 
@@ -313,6 +315,7 @@ export function createUnifiedView(deps: {
     onStop: (cb) => void stopCbs.push(cb),
     onInputErrorAction: (cb) => void errorActionCbs.push(cb),
     onThreadRemove: composer.onThreadRemove,
+    setSkills() {},
     dispose() {
       unsubscribeLocale();
       sequence.dispose();
