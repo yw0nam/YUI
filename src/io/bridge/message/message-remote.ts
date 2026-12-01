@@ -9,7 +9,7 @@
  */
 
 import type { AttachmentLimits } from "../../../config/validators/guardrails";
-import type { AttachedThread, UtteranceIdentity } from "../../../contract";
+import type { AttachedThread, SkillTurn, UtteranceIdentity } from "../../../contract";
 import { createLogger } from "../../../logger";
 import type { BackendCommand } from "../../chat/push/push-frames";
 import {
@@ -37,6 +37,14 @@ export interface SpeechAction {
   busy?: boolean;
   onClick(): void;
 }
+
+/** What the user sent from the message window: the text, images and Threads, and the Skill command it ran. */
+type SubmitCallback = (
+  text: string,
+  images: string[],
+  threads: AttachedThread[],
+  skill?: SkillTurn,
+) => void;
 
 /** The half of `Surfaces` the message window owns, plus the dock request it can raise. */
 export interface RemoteSurfaces {
@@ -76,7 +84,7 @@ export interface RemoteSurfaces {
   restoreInput(text: string, images: string[]): void;
   /** Main's attached Threads, drawn as chips in the message window's composer. */
   setThreads(threads: AttachedThread[]): void;
-  onSubmit(cb: (text: string, images: string[], threads: AttachedThread[]) => void): void;
+  onSubmit(cb: SubmitCallback): void;
   onStop(cb: () => void): void;
   /** The dock button on the message window's plate. */
   onDock(cb: () => void): void;
@@ -88,8 +96,7 @@ export interface RemoteSurfaces {
 export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
   const bridge = createCoalescingBridge(rawBridge);
   const log = createLogger("message-remote");
-  const submitHandlers: Array<(text: string, images: string[], threads: AttachedThread[]) => void> =
-    [];
+  const submitHandlers: SubmitCallback[] = [];
   const stopHandlers: Array<() => void> = [];
   const dockHandlers: Array<() => void> = [];
   const openSettingsHandlers: Array<() => void> = [];
@@ -118,7 +125,8 @@ export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
         for (const cb of commandHandlers) cb(op.name, op.args);
         break;
       case "submit":
-        for (const cb of submitHandlers) cb(op.text, op.images, op.threads);
+        for (const cb of submitHandlers)
+          cb(op.text, op.images, op.threads, ...(op.skill ? [op.skill] : []));
         break;
       case "stop":
         for (const cb of stopHandlers) cb();

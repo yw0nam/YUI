@@ -222,7 +222,7 @@ export function createMcpHost(): McpHost & { dispose(): void } {
     call: (callId, name, args, presetId) =>
       invoke<PluginToolResult>("plugin_host_call", { callId, name, arguments: args, presetId }),
     cancel: (callId) => invoke<void>("plugin_host_cancel", { callId }),
-    skill: (name) => invoke<string>("plugin_host_skill", { name }),
+    skill: (name, pluginId) => invoke<string>("plugin_host_skill", { name, pluginId }),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {

@@ -37,6 +37,7 @@ export function createSequence(deps: {
       ...(send.mention ? { mention: send.mention } : {}),
       ...(send.via ? { via: send.via } : {}),
       ...(send.threads?.length ? { threads: send.threads } : {}),
+      ...(send.skill ? { skill: send.skill } : {}),
     });
     timer = setTimeout(() => {
       log.info("sequence_timeout", { preset: to });

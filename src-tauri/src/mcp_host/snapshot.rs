@@ -78,9 +78,14 @@ pub struct ToolEntry {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SkillEntry {
     pub name: String,
     pub description: String,
+    pub model_invocable: bool,
+    pub user_invocable: bool,
+    pub argument_hint: Option<String>,
+    /// Another holder keeps the name for `help()`; the skill still runs as a Skill command.
     pub hidden: bool,
 }
 
@@ -133,6 +138,9 @@ pub fn plugin_entry(
         .map(|s| SkillEntry {
             name: s.name.clone(),
             description: s.description.clone(),
+            model_invocable: s.model_invocable,
+            user_invocable: s.user_invocable,
+            argument_hint: s.argument_hint.clone(),
             hidden: false,
         })
         .collect();
@@ -155,6 +163,7 @@ pub fn plugin_entry(
 }
 
 /// Hides each name another holder keeps: built-ins first, then plugins in `enabled_seq` order.
+/// A hidden tool leaves the list; a hidden skill stays, flagged.
 pub fn resolve(plugins: &mut [PluginEntry]) {
     let builtin: Vec<String> = serde_json::from_str(include_str!(
         "../../../src/contract/builtin-client-tools.json"
@@ -195,6 +204,8 @@ pub fn resolve(plugins: &mut [PluginEntry]) {
                 }
             };
         tools.retain(|t| claim(&mut tool_holders, Kind::Tool, &t.name));
-        skills.retain(|s| claim(&mut skill_holders, Kind::Skill, &s.name));
+        for skill in skills.iter_mut() {
+            skill.hidden = !claim(&mut skill_holders, Kind::Skill, &skill.name);
+        }
     }
 }

@@ -121,6 +121,8 @@ The backend model reads the block as prose. Every line follows one register:
 
 The `guide:` block is outside points 3 and 4. It is one instruction line: it names the guide, says to read it with `yui.guide.read` in `yui_run`, and asks for a short answer.
 
+The `skill:` block is outside points 3 to 5 too. It carries a skill the user picked from the `/` list, which is the user's own instruction.
+
 ## Rendered lines
 
 Everything between the header line and the closing tag is a sequence of `key: value` plain-text lines. `renderClientContext` builds them (`src/dispatcher/backend/client-context-text.ts`). Each fact gets one line, in this fixed order:
@@ -138,6 +140,7 @@ Everything between the header line and the closing tag is a sequence of `key: va
 11. `overheard`
 12. One or more `trigger:`, `exchange`, `cue note`, `last together`, `waited`, or `signal` lines, depending on what fired.
 13. The `guide:` block, when the turn carries one ([Guide](#guide-in-app-help-button)).
+14. The `skill:` block, when the user ran a Skill command ([Skill command](#skill-command)).
 
 A line is omitted outright when its underlying field is absent. For example, there is no `screenshot source:` line when screen capture is off.
 
@@ -539,6 +542,25 @@ The user pressed the in-app help button for the controls guide. Read it with yui
 The block is rendered from the key, so the turn records and the context history hold only the key.
 
 `yui.guide.read(name)` returns the bundled guide, and the text leaves out the doc's Markdown image lines, which are pictures for the docs site. The `controls` guide is `docs/guide/controls.md`. The `capabilities` guide is `docs/guide/capabilities.md`. Both are bundled with the app. Every transport sends the same block.
+
+### Skill command
+
+The user runs a plugin skill, or the built-in `add-plugin` skill, by typing `/<plugin>:<skill>` or `/add-plugin` and the rest of the message in the text input. The turn is an ordinary user turn. Its message is the text typed after the command name. The `skill:` block follows the trigger lines, and the `guide:` block when there is one:
+
+```text
+trigger: user message
+skill:
+The user ran the add-plugin skill. Follow it.
+<the skill's SKILL.md body after its frontmatter>
+```
+
+The body is the whole text the host serves for the skill, its links to sibling documents rewritten to `help("plugin:<skill>/<file>")` calls. Each `$ARGUMENTS` in the body becomes the typed text, as typed. A body without `$ARGUMENTS` gets a blank line and `ARGUMENTS: <typed text>` appended when the user typed any.
+
+The block keeps its line breaks. The tag strip of [Sanitization](#sanitization) applies to the whole block, so the body cannot close the context early.
+
+A turn carrying a skill is measured before it is sent. Push measures the turn frame against the backend's stated `max_turn_bytes`, else 256 KiB. The request transports measure the turn items against 256 KiB.
+
+A larger turn is not sent: the input shows "This skill is too large to send (N KB)." and gets the line back. Every transport sends the same block.
 
 ### Cue (schedule / proactive)
 

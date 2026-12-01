@@ -173,6 +173,7 @@ export const DROP_SEVERITY: Record<DropRecord["reason"], LogLevel> = {
   network_stall: "warn",
   http_4xx_drop: "error",
   superseded_by_user: "info",
+  skill_too_large: "warn",
   degraded_drop: "warn",
   addressed_cap: "info",
   waiting_evicted: "info",

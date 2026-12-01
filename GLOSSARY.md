@@ -186,6 +186,10 @@ _Avoid_: permission prompt, approval dialog, access request
 A command the backend states in `ready.commands` and runs when the user types `/name` in the text input; push transport only. Its output is a Command reply, never a Turn.
 _Avoid_: slash command (for the client side), Trigger
 
+**Skill command**:
+A plugin skill, or the built-in `add-plugin` skill, that the user runs by typing `/<plugin>:<skill>` or `/add-plugin` in the text input, on every transport. Its turn is an ordinary user turn that carries the skill's body; the chat shows the message with a `/<name>` chip.
+_Avoid_: slash command, Backend command
+
 **Command reply**:
 The text a Backend command printed, shown above the input until closed and written to the client log; never spoken and never a Turn. Over push, it travels as a `command_reply` frame.
 _Avoid_: reply panel, Answer

@@ -4,10 +4,12 @@
  * into stop while a reply runs; routing stays with the view.
  */
 
-import type { AttachedThread } from "../../contract";
+import type { AttachedThread, SkillTurn } from "../../contract";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
+import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { createCommandInput } from "../commands/command-input";
+import { createSkillSubmit } from "../commands/skill-submit";
 import { t } from "../i18n";
 import { createTextInput } from "../input/text-input";
 import "../surfaces/surfaces.css";
@@ -16,6 +18,7 @@ import { countedMention, type Mention, typedMention, typedMentionLength } from "
 
 export interface Composer {
   setCommands(commands: BackendCommand[], name?: string): void;
+  setSkills(skills: SkillCommand[]): void;
   onCommand(cb: (name: string, args: string) => boolean): void;
   /** The picked recipient, or null. */
   getMention(): Mention | null;
@@ -32,8 +35,8 @@ export interface Composer {
   fill(text: string): void;
   /** Drops the field's leading @name token, with its space, the way typing does; the rest stays. */
   consumeMentionToken(): void;
-  /** text is trimmed, and empty only when Threads are attached. */
-  onSubmit(cb: (text: string) => void): void;
+  /** text is trimmed, and empty only when Threads are attached or a Skill command runs. */
+  onSubmit(cb: (text: string, skill?: SkillTurn) => void): void;
   /** Draws main's attached Threads as chips above the field. */
   setThreads(threads: AttachedThread[]): void;
   onThreadRemove(cb: (thread: AttachedThread) => void): void;
@@ -118,8 +121,10 @@ export function createComposer(deps: {
       if (!open) input.summonInput();
     },
   );
-  input.interceptSubmit((text, images) => {
-    const command = commandInput.interceptSubmit(text, images);
+  let busy = false;
+  const skills = createSkillSubmit({ commands: commandInput, input, busy: () => busy });
+  input.interceptSubmit((text, images, threads) => {
+    const command = commandInput.interceptSubmit(text, images, threads);
     if (command !== false || hint.hidden) return command;
     const typed = typedMention(text, deps.cast());
     if (typed === null || deps.allowed(typed)) return false;
@@ -151,6 +156,7 @@ export function createComposer(deps: {
       commandInput.setCommands(commands);
     },
     onCommand: commandInput.onCommand,
+    setSkills: commandInput.setSkills,
     getMention: () => mention,
     getExplicitMention: () => named(),
     setMention,
@@ -173,8 +179,8 @@ export function createComposer(deps: {
       field.dispatchEvent(new Event("input", { bubbles: true }));
     },
     onSubmit: (cb) =>
-      input.onSubmit((text) => {
-        cb(text);
+      skills.onSubmit((text, _images, _threads, skill) => {
+        cb(text, skill);
         // The field clears after the submit handlers, with no input event — the recipient follows then.
         queueMicrotask(changed);
       }),
@@ -188,11 +194,15 @@ export function createComposer(deps: {
       if (changedHold) picker.refresh();
     },
     restore: (text) => input.restoreInput(text, []),
-    setBusy: input.setBusy,
+    setBusy(next) {
+      busy = next;
+      input.setBusy(next);
+    },
     onStop: input.onStop,
     showError: (message, action) => input.showInputError(message, action),
     focus: () => field.focus(),
     dispose() {
+      skills.dispose();
       commandInput.dispose();
       picker.dispose();
       input.dispose();

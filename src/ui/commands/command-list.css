@@ -72,3 +72,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.yui-cmd-list__group {
+  padding: 6px 8px 2px;
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.yui-cmd-list__hint {
+  margin-left: 6px;
+  font-size: var(--yui-fs-sub);
+  font-weight: 400;
+  color: var(--yui-text-mute);
+}

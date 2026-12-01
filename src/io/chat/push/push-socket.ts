@@ -95,6 +95,7 @@ export interface PushSocket {
   sendTurn(turn: PushTurnFrame): boolean;
   /** The byte room the stated turn size leaves for the images; undefined with no stated size. */
   imageRoom(turn: PushTurnFrame): number | undefined;
+  /** The turn frame's wire size, and the cap `sendTurn` holds it to. */
   turnSize(turn: PushTurnFrame): { bytes: number; cap: number };
   sendReset(): boolean;
   /** Runs the callback each time a reset frame goes out. */
@@ -621,8 +622,11 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
       return maxTurnBytes - byteLength(JSON.stringify(frame));
     },
 
-    turnSize() {
-      return { bytes: 0, cap: 0 };
+    turnSize(turn) {
+      return {
+        bytes: byteLength(JSON.stringify(turnFrame(turn))),
+        cap: maxTurnBytes ?? PUSH_FRAME_MAX_BYTES,
+      };
     },
 
     sendReset(): boolean {

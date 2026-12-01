@@ -1,6 +1,7 @@
 /** One installed plugin's group: its row, consent panel, disclosures, remove confirm and log. */
 
 import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { visibleSkills } from "../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin } from "../../../io/mcp-host/mcp-host";
 import { Switch } from "../../controls/switch";
 import { t } from "../../i18n";
@@ -11,8 +12,9 @@ import { SOURCES } from "./plugin-sources";
 import type { PluginsState } from "./plugins-state";
 
 function countLabel(plugin: PluginHostPlugin): string {
-  return plugin.skills.length
-    ? t("plugins.count_both", { n: plugin.tools.length, m: plugin.skills.length })
+  const skills = visibleSkills(plugin).length;
+  return skills
+    ? t("plugins.count_both", { n: plugin.tools.length, m: skills })
     : t("plugins.tools_n", { n: plugin.tools.length });
 }
 
@@ -163,7 +165,7 @@ export function PluginGroup({ plugin, state }: { plugin: PluginHostPlugin; state
                 </dl>
               ) : null}
               {plugin.hidden.length ? <HiddenNote plugin={plugin} /> : null}
-              {plugin.tools.length || plugin.skills.length ? (
+              {plugin.tools.length || visibleSkills(plugin).length ? (
                 <>
                   <button
                     className="yui-plg-disc"

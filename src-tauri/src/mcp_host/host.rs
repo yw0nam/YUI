@@ -343,7 +343,7 @@ impl Host {
                 .flat_map(|(p, m)| {
                     m.skills.iter().filter(move |s| match plugin_id {
                         Some(_) => p.enabled && p.consented,
-                        None => p.skills.iter().any(|e| e.name == s.name),
+                        None => p.skills.iter().any(|e| e.name == s.name && !e.hidden),
                     })
                 })
                 .collect();

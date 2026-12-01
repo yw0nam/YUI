@@ -7,6 +7,7 @@ import type {
   GuideKey,
   InputContext,
   PreviousTurn,
+  SkillTurn,
   TriggerMeta,
 } from "../../contract";
 import type { OverheardBlock } from "../../io/chat/conversation/overheard/overheard-reader";
@@ -72,6 +73,14 @@ export function userImagesOf(env: BusEnvelope): string[] | undefined {
 export function threadsAttachedOf(env: BusEnvelope): AttachedThread[] | undefined {
   const threads = env.payload?.threads_attached;
   return Array.isArray(threads) && threads.length > 0 ? (threads as AttachedThread[]) : undefined;
+}
+
+/** The Skill command the user ran with this turn's message. */
+export function skillOf(env: BusEnvelope): SkillTurn | undefined {
+  const skill = env.payload?.skill as Partial<SkillTurn> | undefined;
+  return typeof skill?.name === "string" && typeof skill.body === "string"
+    ? { name: skill.name, body: skill.body }
+    : undefined;
 }
 
 /** The guide the user's help button named on this turn. */
@@ -330,6 +339,7 @@ export async function buildContext(
   const rest = providers.getRest?.();
   const userTurn = triggerKind(env.event_name) === "user";
   const attached = userTurn ? threadsAttachedOf(env) : undefined;
+  const skill = userTurn ? skillOf(env) : undefined;
   const clientContext = {
     ...buildClientContext(
       ctx,
@@ -349,6 +359,7 @@ export async function buildContext(
       ? { threads_waiting: threadsWaiting }
       : {}),
     ...(attached ? { threads_attached: attached } : {}),
+    ...(skill ? { skill: { ...skill, args: userText ?? "" } } : {}),
   };
 
   return { ctx, clientContext, overheard };

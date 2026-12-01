@@ -9,6 +9,7 @@ import type { AttachedThread } from "../../contract";
 import type { SourceLine, UserQuote } from "../../io/bridge/message/message-bridge";
 import {
   guideKeyOf,
+  skillOf,
   threadsAttachedOf,
   userImagesOf,
   userTextOf,
@@ -56,6 +57,7 @@ export function createQuotedTurn(deps: {
         threads: AttachedThread[];
         via: UserQuote["via"];
         guide: boolean;
+        skill: string | undefined;
         spoke: boolean;
       }
     | { kind: "signals"; id: number; lines: SourceLine[]; spoke: boolean }
@@ -93,6 +95,7 @@ export function createQuotedTurn(deps: {
       const images = userImagesOf(turn.trigger) ?? [];
       const threads = threadsAttachedOf(turn.trigger) ?? [];
       const via = routedViaOf(turn.trigger) ?? source;
+      const skill = skillOf(turn.trigger)?.name;
       quoted = {
         kind: "user",
         id: turn.id,
@@ -101,6 +104,7 @@ export function createQuotedTurn(deps: {
         threads,
         via,
         guide: guideKeyOf(turn.trigger) !== undefined,
+        skill,
         spoke: false,
       };
       const mention = mentionOf(turn.trigger);
@@ -110,6 +114,7 @@ export function createQuotedTurn(deps: {
         images: images.length,
         ...(mention ? { mention } : {}),
         ...(threads.length ? { threads: threads.map((t) => t.title) } : {}),
+        ...(skill ? { skill } : {}),
       });
     },
     utteranceStart() {
@@ -130,7 +135,12 @@ export function createQuotedTurn(deps: {
       if (failedQuote.kind !== "user") return;
       // Resending the bare request would lose the guide, so a guide turn restores nothing.
       if (failedQuote.via === "text" && !failedQuote.guide)
-        surfaces.restoreInput(failedQuote.text, failedQuote.images);
+        surfaces.restoreInput(
+          failedQuote.skill
+            ? `/${failedQuote.skill} ${failedQuote.text}`.trimEnd()
+            : failedQuote.text,
+          failedQuote.images,
+        );
       if (failedQuote.threads.length) deps.restoreThreads?.(failedQuote.threads);
       surfaces.clearQuote();
     },

@@ -371,8 +371,8 @@ export async function wireTurnCore(
         socket: pushSocket,
         log,
       });
-      surfaces.onSubmit((text, images, threads) => {
-        userInput.submit(text, images, undefined, threads);
+      surfaces.onSubmit((text, images, threads, skill) => {
+        userInput.submit(text, images, undefined, threads, skill);
         hooks.onSubmit();
       });
       return { vocabulary: published, stopTurn };

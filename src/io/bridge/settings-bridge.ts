@@ -6,7 +6,7 @@
  */
 
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
-import type { AttachedThread, GuideKey, ScreenRect } from "../../contract";
+import type { AttachedThread, GuideKey, ScreenRect, SkillTurn } from "../../contract";
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import { PACES } from "../../settings/active-hours/spans";
@@ -83,6 +83,8 @@ export interface UserTurnRouted {
   via?: "voice";
   /** The Threads the message's composer showed attached. */
   threads?: AttachedThread[];
+  /** The Skill command the message ran. */
+  skill?: SkillTurn;
 }
 
 /** Main's recognized speech for the unified chat window. */
@@ -365,6 +367,12 @@ function attachedThreads(v: unknown): AttachedThread[] | undefined {
   return threads.every((t) => t !== undefined) ? (threads as AttachedThread[]) : undefined;
 }
 
+function skillTurn(v: unknown): SkillTurn | undefined {
+  if (v === null || typeof v !== "object") return undefined;
+  const { name, body } = v as Record<string, unknown>;
+  return isString(name) && isString(body) ? { name, body } : undefined;
+}
+
 function isQuote(v: unknown): boolean {
   if (v === null || typeof v !== "object") return false;
   const q = v as Record<string, unknown>;
@@ -373,7 +381,8 @@ function isQuote(v: unknown): boolean {
     (q.via === "text" || q.via === "voice") &&
     typeof q.images === "number" &&
     isOptional(q.mention, (m) => m === "character" || m === "everyone") &&
-    isOptional(q.threads, (t) => Array.isArray(t) && t.every(isString))
+    isOptional(q.threads, (t) => Array.isArray(t) && t.every(isString)) &&
+    isOptional(q.skill, isString)
   );
 }
 
@@ -720,6 +729,8 @@ export const channels = {
       if (e.via !== undefined && e.via !== "voice") return;
       const threads = e.threads === undefined ? undefined : attachedThreads(e.threads);
       if (e.threads !== undefined && threads === undefined) return;
+      const skill = e.skill === undefined ? undefined : skillTurn(e.skill);
+      if (e.skill !== undefined && skill === undefined) return;
       deliver({
         sendId: e.sendId,
         to: e.to,
@@ -727,6 +738,7 @@ export const channels = {
         ...(mention ? { mention } : {}),
         ...(e.via ? { via: e.via } : {}),
         ...(threads ? { threads } : {}),
+        ...(skill ? { skill } : {}),
       });
     },
   },

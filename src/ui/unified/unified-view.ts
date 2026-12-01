@@ -4,7 +4,7 @@
  * decide whether and what to say; the view renders what their windows stream.
  */
 
-import type { AttachedThread } from "../../contract";
+import type { AttachedThread, SkillTurn } from "../../contract";
 import type {
   SpeechStream,
   SpeechStreamControl,
@@ -60,6 +60,7 @@ export interface UnifiedView {
   onInputErrorAction(cb: (preset: string) => void): void;
   /** A Thread chip's ×. */
   onThreadRemove(cb: (thread: AttachedThread) => void): void;
+  /** The Skill commands the composer's `/` list offers. */
   setSkills(skills: SkillCommand[]): void;
   dispose(): void;
 }
@@ -195,7 +196,7 @@ export function createUnifiedView(deps: {
     paint();
   }
 
-  function route(text: string, via?: UserTurnRouted["via"]): void {
+  function route(text: string, via?: UserTurnRouted["via"], skill?: SkillTurn): void {
     // A spoken send names the pick or a typed @name; the fallback picks the target as for a typed send.
     const explicit = composer.getExplicitMention();
     const send = buildSend({
@@ -214,7 +215,7 @@ export function createUnifiedView(deps: {
       to: recipientOf(send),
       at: deps.now(),
     });
-    sequence.run({ ...send, via, threads: attached });
+    sequence.run({ ...send, via, threads: attached, ...(skill ? { skill } : {}) });
     // A picked chip is cleared by the send; a typed @name leaves the field only when the send used it.
     if (via && composer.getMention() === null && explicit !== null && allowed(explicit))
       composer.consumeMentionToken();
@@ -239,7 +240,7 @@ export function createUnifiedView(deps: {
     log.info("stop");
   }
 
-  composer.onSubmit((text) => route(text));
+  composer.onSubmit((text, skill) => route(text, undefined, skill));
   composer.onChange(paint);
   composer.onStop(stopButton);
 
@@ -315,7 +316,7 @@ export function createUnifiedView(deps: {
     onStop: (cb) => void stopCbs.push(cb),
     onInputErrorAction: (cb) => void errorActionCbs.push(cb),
     onThreadRemove: composer.onThreadRemove,
-    setSkills() {},
+    setSkills: composer.setSkills,
     dispose() {
       unsubscribeLocale();
       sequence.dispose();

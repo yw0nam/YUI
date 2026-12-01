@@ -26,6 +26,7 @@ import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import { createSlotCards } from "../ask/slot-cards";
 import type { ToolStatus } from "../chips/status-label";
 import { createCommandReply } from "../commands/command-reply";
+import type { SkillSubmitHandler } from "../commands/skill-submit";
 import { createSurfaceCommands } from "../commands/surface-commands";
 import { subscribe as subscribeLocale, t } from "../i18n";
 import { createTextInput, type TextInput } from "../input/text-input";
@@ -43,9 +44,11 @@ import { anchorWithInputSlots, liftWithInputSlots } from "./input-slots";
 const POP_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
      stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg>`;
 
-export interface Surfaces extends Omit<TextInput, "interceptSubmit"> {
+export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"> {
   setAsks(frames: AskSlotFrame[]): void;
   onAskAnswer(cb: (answer: AskSlotAnswer) => boolean): void;
+  /** Register a submit callback: the TextInput's, and a Skill command's typed text with its skill. */
+  onSubmit(cb: SkillSubmitHandler): void;
   setCommands(list: BackendCommand[]): void;
   setSkills(list: SkillCommand[]): void;
   onCommand(cb: (name: string, args: string) => boolean): void;
@@ -313,9 +316,9 @@ export function createSurfaces({
     summonInput: input.summonInput,
     dismissInput: input.dismissInput,
     isInputOpen: input.isInputOpen,
-    onSubmit: input.onSubmit,
+    onSubmit: commandInput.onSubmit,
     setCommands: commandInput.setCommands,
-    setSkills() {},
+    setSkills: commandInput.setSkills,
     onCommand: commandInput.onCommand,
     onCommandReplyClose: commandReply.onClose,
     showCommandReply: commandReply.show,

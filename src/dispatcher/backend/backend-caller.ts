@@ -50,6 +50,7 @@ import {
 import { createPushCall, type PushCallDeps } from "./push-call";
 import { composeResponsesInput, encodeInput } from "./request-input";
 import { createReplySettler, type SettleDeps } from "./settle-reply";
+import { refuseOversizedSkill, requestTurnSize } from "./skill-size";
 import { type AttemptResult, createStreamAttempt, type StreamAttemptDeps } from "./stream-attempt";
 import type { TurnErrorDetail, TurnOutcome } from "./turn-outcome";
 import { recordSentTurn } from "./turn-recording";
@@ -234,6 +235,10 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
       const isCC = deps.config.chat_api === "chat_completions";
       const cardText = deps.getCardText?.() ?? null;
       const input = encodeInput(ctx, env, clientContext, nowMs, isCC ? "" : cardText?.postHistory);
+      if (clientContext.skill) {
+        const refused = refuseOversizedSkill(requestTurnSize(input), log, onErrorDetail);
+        if (refused) return refused;
+      }
       log.debug("backend_call", { event_name: env.event_name, seq_id: env.seq_id });
 
       // B2: After resolving fetch/apiKey, streamChat. Pass externalSignal as-is (delegate abort).
