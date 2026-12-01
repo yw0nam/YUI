@@ -285,6 +285,10 @@ describe("validateAvatar — tap", () => {
         tap: {
           spam_count: 6,
           region_motions: { hips: "wave" },
+          closeness_motions: {
+            head_pat: { closer: "head_pat_closer", distant: "head_pat_distant" },
+            body_tap: { closer: "body_tap_closer", distant: "body_tap_distant" },
+          },
           bored_cue: { label: "custom label" },
         },
       }),
@@ -294,7 +298,11 @@ describe("validateAvatar — tap", () => {
       spam_count: 6,
       spam_window_ms: 3000,
       region_radius_frac: 0.18,
-      region_motions: { head: "head_pat", chest: "embarrassed", hips: "wave" },
+      region_motions: { head: "head_pat", chest: "body_tap", hips: "wave" },
+      closeness_motions: {
+        head_pat: { closer: "head_pat_closer", distant: "head_pat_distant" },
+        body_tap: { closer: "body_tap_closer", distant: "body_tap_distant" },
+      },
       bored_cue: { label: "custom label" },
       touch_cue_cooldown_ms: 60_000,
       touch_emotion_hold_ms: 4000,
@@ -357,6 +365,25 @@ describe("validateAvatar — tap", () => {
     expectIssue(
       avatarWith({ tap: { region_motions: { hips: 1 } } }),
       "tap.region_motions.hips must be a non-empty string",
+    );
+  });
+
+  it("rejects a malformed closeness_motions map", () => {
+    expectIssue(
+      avatarWith({ tap: { closeness_motions: [] } }),
+      "tap.closeness_motions must be an object",
+    );
+    expectIssue(
+      avatarWith({ tap: { closeness_motions: { head_pat: "x" } } }),
+      "tap.closeness_motions.head_pat must be an object",
+    );
+    expectIssue(
+      avatarWith({ tap: { closeness_motions: { head_pat: { neutral: "x" } } } }),
+      "tap.closeness_motions.head_pat.neutral is an unknown key",
+    );
+    expectIssue(
+      avatarWith({ tap: { closeness_motions: { head_pat: { closer: 1 } } } }),
+      "tap.closeness_motions.head_pat.closer must be a non-empty string",
     );
   });
 
