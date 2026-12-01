@@ -18,7 +18,7 @@ import { presetIdForWindow } from "../../settings/preset/active-preset";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import { isTauri } from "../../tauri-env";
-import type { ToolStatus } from "../chips/status-pill";
+import type { ToolStatus } from "../chips/status-label";
 import { transcriptBacklog } from "../message/backlog";
 import type { MessagePlate } from "../message/message-plate";
 import { createSurfaces, type Surfaces } from "./surfaces";

@@ -19,9 +19,9 @@ vi.mock("@tauri-apps/api/window", () => ({ availableMonitors: vi.fn(async () => 
 
 import type { Logger } from "../../../logger";
 import type { TravelFrameHandle } from "../travel/wire-travel-frame";
-import { wireStrollReflexCancel, wireWalker } from "./wire-walk";
+import { wireStrollInstantReplyCancel, wireWalker } from "./wire-walk";
 
-describe("wireStrollReflexCancel", () => {
+describe("wireStrollInstantReplyCancel", () => {
   function fakeDispatcher(trigger: string) {
     let cb: ((busy: boolean) => void) | null = null;
     const unsubscribe = vi.fn(() => {
@@ -41,10 +41,10 @@ describe("wireStrollReflexCancel", () => {
     };
   }
 
-  it("cancels a running stroll when a reflex turn opens", () => {
+  it("cancels a running stroll when an instant reply opens", () => {
     const dispatcher = fakeDispatcher("proactive.touch_belly");
     const walker = { cancel: vi.fn() };
-    const stop = wireStrollReflexCancel({ dispatcher, walker });
+    const stop = wireStrollInstantReplyCancel({ dispatcher, walker });
     dispatcher.fire(true);
     expect(walker.cancel).toHaveBeenCalledTimes(1);
     stop();
@@ -56,7 +56,7 @@ describe("wireStrollReflexCancel", () => {
   it("leaves the stroll alone when an ordinary turn opens or a turn closes", () => {
     const dispatcher = fakeDispatcher("user.text_submitted");
     const walker = { cancel: vi.fn() };
-    wireStrollReflexCancel({ dispatcher, walker });
+    wireStrollInstantReplyCancel({ dispatcher, walker });
     dispatcher.fire(true);
     dispatcher.fire(false);
     expect(walker.cancel).not.toHaveBeenCalled();

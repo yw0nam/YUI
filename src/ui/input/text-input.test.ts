@@ -798,7 +798,7 @@ describe("isInputOpen — a failure that arrives while the input fades out", () 
 
     s.dismissInput();
 
-    // The form is still mounted and visible, so only the open state tells the router to use the pill.
+    // The form is still mounted and visible, so only the open state tells the router to use the status label.
     expect(mount.querySelector<HTMLElement>(".yui-input")!.hidden).toBe(false);
     expect(s.isInputOpen()).toBe(false);
     s.dispose();

@@ -122,7 +122,7 @@ The backend cuts `title` and `summary` to their limits, counting Unicode code po
 
 | Name | Value |
 |---|---|
-| `done` or `failed` state held in the status pill's tool segment before it clears | 1.5 s |
+| `done` or `failed` state held in the status label's tool segment before it clears | 1.5 s |
 
 ### Tool call waits
 
@@ -497,7 +497,7 @@ The backend sends `error` only to a client whose `hello` lists `error` in `accep
 
 A turn that gets an `error` frame ends as failed on its `turn_end`. The client speaks its failure line. It shows `message` where it shows the server text of a failed request, as one line cut at 200 characters with no status in front.
 
-A turn the user typed shows it in the input's error line while the input is open, and in the status pill's notice once the input has closed. A turn the user spoke shows it in the status pill.
+A turn the user typed shows it in the input's error line while the input is open, and in the status label's notice once the input has closed. A turn the user spoke shows it in the status label.
 
 The frame counts as a frame of the turn for the frame wait. An `error` frame for a turn the client did not send shows nothing. An `error` frame for a turn the user stopped is dropped.
 
@@ -516,9 +516,9 @@ The backend sends `tool_status` while the turn runs, once per state change of a 
 
 The frame counts as a frame of the turn for the frame wait. It leaves the running state, the thinking motion and speech as they are. A turn may carry none.
 
-A `tool_status` for a turn the client did not send shows the status pill's tool segment and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
+A `tool_status` for a turn the client did not send shows the status label's tool segment and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
 
-A `tool_status` naming a tool the client declared and runs itself, `yui_run`, leaves the status pill as it is. That tool's status comes from the client's own run. The frame still counts as a frame of the turn for the frame wait.
+A `tool_status` naming a tool the client declared and runs itself, `yui_run`, leaves the status label as it is. That tool's status comes from the client's own run. The frame still counts as a frame of the turn for the frame wait.
 
 ### `tool_call` (backend → client) and `tool_result` (client → backend)
 
@@ -560,8 +560,8 @@ A call against a tool the client declared in `hello.tools` or a `tools` frame.
 3. A `tool_call` whose `id` repeats one queued or running is dropped with a log line and not answered. An answer would resolve the original call's waiter.
 4. A result whose frame would pass its applicable size limit is answered `error: result too large` instead. A result the client cannot send (the socket is not ready) is logged and dropped.
 5. A `tool_call` the client cannot read, such as a field of the wrong type, is dropped with a `frame_malformed` log line. It gets no `tool_result`, and the backend's wait answers it.
-6. The status pill takes its tool state from the backend's `tool_status` frames. The client emits no `tool_status` of its own for these calls.
-   - `yui_run` is the exception. The client runs it itself and shows its running and terminal state locally, labelled with the namespace its script's yui call started last, or the plugin tool a `yui.plugins.call` names. A backend `tool_status` naming it does not change the status pill. It still counts as a frame of the turn for the frame wait.
+6. The status label takes its tool state from the backend's `tool_status` frames. The client emits no `tool_status` of its own for these calls.
+   - `yui_run` is the exception. The client runs it itself and shows its running and terminal state locally, labelled with the namespace its script's yui call started last, or the plugin tool a `yui.plugins.call` names. A backend `tool_status` naming it does not change the status label. It still counts as a frame of the turn for the frame wait.
 
 #### Image results
 

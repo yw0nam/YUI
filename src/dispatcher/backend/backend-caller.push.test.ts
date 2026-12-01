@@ -768,7 +768,7 @@ describe("backend_caller — push transport, the thinking bridge", () => {
     expect(turnOutput.thinkingEnd).toHaveBeenCalledTimes(1);
   });
 
-  it("shows no thinking bridge on a reflex turn", async () => {
+  it("shows no thinking bridge on an instant reply", async () => {
     const caller = callerWith(true);
     running(caller.call(turnOf(touchEnv(), 7)));
     await vi.advanceTimersByTimeAsync(0);

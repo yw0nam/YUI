@@ -4,7 +4,7 @@
  * It refuses what the client cannot run (an undeclared name, a turn the user stopped), drops
  * duplicates, and runs the rest one at a time in arrival order, each answered with a
  * `tool_result` on the same id and turn id. Each held call carries a signal that abort() aborts.
- * The status pill takes its tool state from the backend's `tool_status` frames, except for a tool
+ * The status label takes its tool state from the backend's `tool_status` frames, except for a tool
  * that shows its own: this consumer reports that tool's running and terminal state by call id.
  */
 
@@ -80,7 +80,7 @@ export function createPushToolCalls(deps: PushToolCallsDeps): PushToolCalls {
       }
       let statusId = frame.name;
       if (tool.localStatus) deps.onStatus?.(frame.id, "running", statusId);
-      // A tool whose status the backend shows reports nothing: the pill comes from its frames.
+      // A tool whose status the backend shows reports nothing: the status label comes from its frames.
       const report = tool.localStatus
         ? (id: string) => {
             statusId = id;

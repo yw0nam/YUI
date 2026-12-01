@@ -68,10 +68,10 @@ function without(path: string): Record<string, unknown> {
   return raw;
 }
 
-/** Keys a file may leave out: a family besides plain, an edge entry, and an edge entry's play_ms. */
+/** Keys a file may leave out: a set besides plain, an edge entry, and an edge entry's play_ms. */
 const OPTIONAL_PATHS = [
-  "stage.entry_families.glad",
-  "stage.entry_families.glum",
+  "stage.entry_sets.glad",
+  "stage.entry_sets.glum",
   "stage.edge_entries.peek_in",
   "stage.edge_entries.peek",
   "stage.edge_entries.peek.play_ms",
@@ -1031,19 +1031,27 @@ describe("validateAvatar — gaze", () => {
 describe("validateAvatar — stage", () => {
   it.each<[string, Record<string, unknown>, string]>([
     [
-      "a missing plain family",
-      { entry_families: { plain: undefined } },
-      "stage.entry_families.plain must be an object (got: undefined)",
+      "a missing plain entry set",
+      { entry_sets: { plain: undefined } },
+      "stage.entry_sets.plain must be an object (got: undefined)",
     ],
     [
-      "a family with no clips",
-      { entry_families: { glad: { clips: [] } } },
-      "stage.entry_families.glad.clips must be a non-empty array of non-empty strings (got: [])",
+      "an entry set with no clips",
+      { entry_sets: { glad: { clips: [] } } },
+      "stage.entry_sets.glad.clips must be a non-empty array of non-empty strings (got: [])",
     ],
     [
-      "a family emotion that is not a string",
-      { entry_families: { glum: { emotions: ["sad", 3] } } },
-      'stage.entry_families.glum.emotions must be a non-empty array of non-empty strings (got: ["sad",3])',
+      "an entry set emotion that is not a string",
+      { entry_sets: { glum: { emotions: ["sad", 3] } } },
+      'stage.entry_sets.glum.emotions must be a non-empty array of non-empty strings (got: ["sad",3])',
+    ],
+    [
+      "only the old entry_families key",
+      {
+        entry_sets: undefined,
+        entry_families: { plain: { emotions: ["neutral"], clips: ["hi_02"] } },
+      },
+      "stage.entry_sets must be an object (got: undefined)",
     ],
     [
       "an edge inset above 1",
@@ -1359,7 +1367,7 @@ describe("validateAvatar — characterization", () => {
         carry_full_pt: 1200,
         stay_chance: 0.6,
         emotion_decay_min: 30,
-        entry_families: {
+        entry_sets: {
           glad: {
             emotions: ["happy", "surprised"],
             clips: ["excited", "hi_01", "peek_in", "gaow"],

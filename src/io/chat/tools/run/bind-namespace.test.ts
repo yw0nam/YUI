@@ -1,4 +1,4 @@
-/** bind-namespace.test.ts — a bound namespace call names the status pill by its namespace, and hands its images over as handles. */
+/** bind-namespace.test.ts — a bound namespace call names the status label by its namespace, and hands its images over as handles. */
 
 import { describe, expect, it, vi } from "vitest";
 import { bindNamespace } from "./bind-namespace";

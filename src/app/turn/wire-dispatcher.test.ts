@@ -367,7 +367,7 @@ describe("wireDispatcher", () => {
       { message: "Not connected yet", action: { label: "Connect" } },
     ],
     ["voice", "network_stall", undefined, { message: "The connection stopped responding" }],
-  ] as const)("posts a %s %s failure on the pill when the input is not open: %j", (source, reason, detail, expected) => {
+  ] as const)("posts a %s %s failure on the status label when the input is not open: %j", (source, reason, detail, expected) => {
     const s = setup();
 
     s.dispatcherDeps.onUserTurnFailed!(reason, source, detail);
@@ -395,7 +395,7 @@ describe("wireDispatcher", () => {
     expect(s.openSettings).toHaveBeenCalledExactlyOnceWith("conn", "chat_key");
   });
 
-  it("keeps a typed failure on the open input and off the pill", () => {
+  it("keeps a typed failure on the open input and off the status label", () => {
     const s = setup(undefined, {} as EndpointsConfig, createRestSettings(), true);
 
     s.dispatcherDeps.onUserTurnFailed!("http_4xx_drop", "text");

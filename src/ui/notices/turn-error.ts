@@ -101,8 +101,8 @@ type TurnFailureAction =
  * misrouted to the voice error just because the form happens to be closed by
  * the time the failure arrives.
  *  - text + input open   -> the inline input error.
- *  - text + input closed -> a notice on the status pill (the closed input dropped the text).
- *  - voice                -> the status pill's voice error state, and a notice beside it.
+ *  - text + input closed -> a notice on the status label (the closed input dropped the text).
+ *  - voice                -> the status label's voice error state, and a notice beside it.
  */
 export function routeTurnFailure(source: UserTurnSource, isInputOpen: boolean): TurnFailureAction {
   if (source === "voice") return { kind: "voice_error" };

@@ -1,4 +1,4 @@
-/* YUI status pill — the capture, voice and tool tells in one pill at the top of the character
+/* YUI status label — the capture, voice and tool tells in one label at the top of the character
    window. Its dot is the only thing that pulses in that window. Tokens live in ../tokens.css. */
 
 .yui-status {
@@ -31,7 +31,7 @@
     border-color var(--yui-dur-fast) var(--yui-ease);
 }
 
-/* display: inline-flex beats the UA's [hidden] rule, so hide the pill and its segments explicitly. */
+/* display: inline-flex beats the UA's [hidden] rule, so hide the label and its segments explicitly. */
 .yui-status[hidden],
 .yui-status [hidden] {
   display: none;
@@ -61,7 +61,7 @@
   height: 0.9rem;
 }
 
-/* Capture is the pill's one standing action: it opens the settings panel. */
+/* Capture is the label's one standing action: it opens the settings panel. */
 .yui-status__capture {
   pointer-events: auto;
   cursor: pointer;
@@ -90,7 +90,7 @@
 }
 
 /* A voice button that stops the listening takes the pointer; the padding widens its target and the
-   negative margin keeps the pill's layout. */
+   negative margin keeps the label's layout. */
 .yui-status__voice.is-toggle {
   padding: 0.4rem;
   margin: -0.4rem;
@@ -120,7 +120,7 @@
   color: var(--yui-text-mute);
 }
 
-/* A server message or a notice widens the pill to the window's width less its gutters; what still
+/* A server message or a notice widens the label to the window's width less its gutters; what still
    does not fit ends in an ellipsis. */
 .yui-status[data-message] {
   width: max-content;

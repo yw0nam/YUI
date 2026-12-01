@@ -403,7 +403,7 @@ body {
     bargeIn: ["voice_input.bargein_label", "Barge-in"],
     keepBubble: ["bubble_persist.label", "Keep bubble until dismissed"],
     keepBubbleSub: ["bubble_persist.sub", "The speech bubble stays on screen until you close it"],
-    reading: ["reading.section", "Reading dictionary"],
+    reading: ["reading.section", "Pronunciation list"],
     readingNote: ["reading.note", "Changes how the voice reads a word; the speech bubble keeps the original text."],
     readingSub: ["reading.sub", "One per line as word=reading. Applies to replies, greetings and interjections"],
     readingFoot: ["reading.foot", "Case-sensitive. Where words overlap, the longest one is replaced first."],
@@ -621,7 +621,7 @@ body {
   /** The STT section, as Detailed settings holds it (detail/stt-section.tsx). */
   const sttFields = () => `<section class="yui-sec yui-endpoints yui-svc" data-svc="stt"><div class="yui-sec__head"><h2 class="yui-sec__title">${s("svcStt")}</h2><span class="yui-endpoints__hint">${s("sttHint")}</span></div><div class="yui-group"><div class="yui-row"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-svc-stt-type">${s("typeLabel")}</label></div><button type="button" disabled class="yui-select yui-select--single" role="combobox" aria-expanded="false" aria-label="${s("typeLabel")}"><span>${s("sttType")}</span></button></div>${epRow("stt_base_url", s("sttUrl"), { url: true })}${epRow("stt_model", s("sttModel"))}${epRow("stt_language", s("sttLang"), { sub: s("sttLangSub"), list: "yui-ep-list-stt_language" })}${statusLine()}${resetRow("stt", s("resetStt"))}</div></section>`;
   function listeningPage() {
-    return `<div class="yui-sec"><div class="yui-group">${row(`${MIC}${s("voiceInput")}`, s("voiceInputSub"), switchEl("yui-voice-switch", false, s("voiceInput")))}</div></div>${sttFields()}<div class="yui-sec"><div class="yui-group">${keyRow("sttkey", s("sttKey"), s("keyDefaultSub"))}${slider()}${row(s("bargeIn"), "", switchEl("yui-bargein-switch", true, "Barge-in (character stops when you speak)"))}${row(s("keepBubble"), s("keepBubbleSub"), switchEl("yui-bubble-persist-switch", false, "Keep speech bubble until dismissed"))}</div></div><div class="yui-sec yui-reading"><div class="yui-sec__head"><h2 class="yui-sec__title">${s("reading")}</h2></div><p class="yui-sec__note">${s("readingNote")}</p><div class="yui-group"><div class="yui-stack yui-input-row yui-reading__entry"><span class="yui-row__sub">${s("readingSub")}</span><textarea class="yui-textarea yui-textarea--short" spellcheck="false" rows="4" aria-label="Reading dictionary entries" placeholder="小明=シャオミン
+    return `<div class="yui-sec"><div class="yui-group">${row(`${MIC}${s("voiceInput")}`, s("voiceInputSub"), switchEl("yui-voice-switch", false, s("voiceInput")))}</div></div>${sttFields()}<div class="yui-sec"><div class="yui-group">${keyRow("sttkey", s("sttKey"), s("keyDefaultSub"))}${slider()}${row(s("bargeIn"), "", switchEl("yui-bargein-switch", true, "Barge-in (character stops when you speak)"))}${row(s("keepBubble"), s("keepBubbleSub"), switchEl("yui-bubble-persist-switch", false, "Keep speech bubble until dismissed"))}</div></div><div class="yui-sec yui-reading"><div class="yui-sec__head"><h2 class="yui-sec__title">${s("reading")}</h2></div><p class="yui-sec__note">${s("readingNote")}</p><div class="yui-group"><div class="yui-stack yui-input-row yui-reading__entry"><span class="yui-row__sub">${s("readingSub")}</span><textarea class="yui-textarea yui-textarea--short" spellcheck="false" rows="4" aria-label="Pronunciation list entries" placeholder="小明=シャオミン
 東雲=しののめ"></textarea><p class="yui-input-row__error yui-reading__skipped" role="status"></p></div></div><p class="yui-sec__foot">${s("readingFoot")}</p></div>`;
   }
 
@@ -639,8 +639,8 @@ body {
     return `${help}<div class="yui-sec"><div class="yui-group">${lang}${appear}${size}${name}${devtools}</div></div>`;
   }
 
-  // ── The settings window: the stage (her docked window in its slot, the foot) beside the panel. ──
-  function slotSize(w, h) { const fits = Math.min(h - 80, (w - 480) * 1.5); const height = Math.round(Math.min(900, Math.max(560, fits))); return { width: Math.round((height * 2) / 3), height }; }
+  // ── The settings window: the stage (her docked window on its stage spot, the foot) beside the panel. ──
+  function spotSize(w, h) { const fits = Math.min(h - 80, (w - 480) * 1.5); const height = Math.round(Math.min(900, Math.max(560, fits))); return { width: Math.round((height * 2) / 3), height }; }
   function bubble(text, action = "", plateState = "") {
     return `<div class="yui-bubble is-visible"><div class="yui-bubble__float"><div class="yui-bubble__tools"><button class="yui-bubble__pop" type="button" aria-label="Pop out">${POP}</button><button class="yui-bubble__close" type="button" aria-label="Dismiss">${XX}</button></div>
       <div class="yui-bubble__frame"><div class="yui-bubble__box"><div class="yui-bubble__scroll"><span class="yui-bubble__text">${text}</span></div>${action ? `<span class="yui-bubble__speech-action"><button type="button">${action}</button></span>` : ""}</div><span class="yui-bubble__next" aria-hidden="true">▼</span>
@@ -671,10 +671,10 @@ body {
 
   function settingsDoc(frame, theme, size) {
     const g = size === "min" ? { w: 880, h: 640 } : { w: 1160, h: 680 };
-    const slot = slotSize(g.w, g.h);
+    const spot = spotSize(g.w, g.h);
     const b = frame.build();
-    const region = `<div class="mock-region" style="width:${slot.width}px;height:${slot.height}px;--mock-cap-h:${Math.round(slot.height * 0.34)}px">${SIL}${b.bubble ? `<div class="yui-ui">${bubble(b.bubble)}</div>` : ""}</div>`;
-    return { g, scroll: b.scroll, popup: b.popup, html: `${docHead(SETTINGS_CSS, theme)}<body><div id="app" style="height:${g.h}px"><div class="yui-settings-stage" style="position:relative;--yui-stage-slot-w:${slot.width}px;--yui-stage-slot-h:${slot.height}px">${region}<div class="yui-settings-stage__foot"><span class="yui-settings-stage__name">${NAME}</span><span class="yui-settings-stage__meta">${metaFor(b.api)}</span></div></div><div class="yui-settings-panel">${panelHTML(b.page || "conn", b.body, metaFor(b.api))}</div></div></body></html>` };
+    const region = `<div class="mock-region" style="width:${spot.width}px;height:${spot.height}px;--mock-cap-h:${Math.round(spot.height * 0.34)}px">${SIL}${b.bubble ? `<div class="yui-ui">${bubble(b.bubble)}</div>` : ""}</div>`;
+    return { g, scroll: b.scroll, popup: b.popup, html: `${docHead(SETTINGS_CSS, theme)}<body><div id="app" style="height:${g.h}px"><div class="yui-settings-stage" style="position:relative;--yui-stage-spot-w:${spot.width}px;--yui-stage-spot-h:${spot.height}px">${region}<div class="yui-settings-stage__foot"><span class="yui-settings-stage__name">${NAME}</span><span class="yui-settings-stage__meta">${metaFor(b.api)}</span></div></div><div class="yui-settings-panel">${panelHTML(b.page || "conn", b.body, metaFor(b.api))}</div></div></body></html>` };
   }
   function petDoc(frame, theme) {
     const b = frame.build();

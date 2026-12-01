@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../../src/ui/chips/signal-chips.css">
 <link rel="stylesheet" href="../../src/ui/threads/chip/threads-chip.css">
 <link rel="stylesheet" href="../../src/ui/chips/delegation-chip.css">
-<link rel="stylesheet" href="../../src/ui/chips/status-pill.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
 <style>
 /* mock:font:start */
 @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
@@ -93,7 +93,7 @@ body {
   <header style="display:grid;gap:8px">
     <span class="mock-mute">mocks/character-window · #2179</span>
     <h1>Herdr chips group by source, and the chip column fits the window</h1>
-    <p class="mock-lede">The storyboard "answer a waiting agent" played frame by frame in the real 400 × 600 pet window at the screen's right, then in a 300 × 600 window and a short window. Urgent chips from one source share one row with the newest label and "+N", which unfolds in place; a pane that finishes moves to the batched row; the column moves up, then folds the non-urgent rows into a "+N" button, then the oldest urgent groups, and never passes the window's bottom edge; pressing "+N" shows what it folded. The pills, the "+N" button, the status pill, the details sheet, the Threads chip, the delegation chip and the bubble are the app's own classes and stylesheets.</p>
+    <p class="mock-lede">The storyboard "answer a waiting agent" played frame by frame in the real 400 × 600 pet window at the screen's right, then in a 300 × 600 window and a short window. Urgent chips from one source share one row with the newest label and "+N", which unfolds in place; a pane that finishes moves to the batched row; the column moves up, then folds the non-urgent rows into a "+N" button, then the oldest urgent groups, and never passes the window's bottom edge; pressing "+N" shows what it folded. The pills, the "+N" button, the status label, the details sheet, the Threads chip, the delegation chip and the bubble are the app's own classes and stylesheets.</p>
   </header>
 
   <section class="mock-player" aria-label="Storyboard player" style="display:grid;gap:12px">
@@ -160,7 +160,7 @@ body {
   <section class="mock-notes">
     <h2>The fit rule this mock plays</h2>
     <ul>
-      <li>The limit is 8px above the bubble's or Ask card's top while one shows, else 8px above the window's bottom edge. Over it, the column first moves up, its top no closer than 8px to the window's top, or to the status pill's bottom while the pill shows.</li>
+      <li>The limit is 8px above the bubble's or Ask card's top while one shows, else 8px above the window's bottom edge. Over it, the column first moves up, its top no closer than 8px to the window's top, or to the status label's bottom while it shows.</li>
       <li>Still over: the non-urgent rows fold into one "+N" button, the delegation chip first, then the batched row, the Threads chip last.</li>
       <li>Still over: the urgent groups fold into the same button, the one whose newest chip is oldest first; an unfolded group folds whole. When even the newest urgent group and the button do not fit, only the button remains.</li>
       <li>While it holds an urgent group, the button leads with the pulsing urgent dot. Pressing it shows every folded row over the bubble, the column scrolling inside the window's bottom edge, with Collapse at the end; Collapse, Escape or a press elsewhere in the window folds them back.</li>
@@ -250,7 +250,7 @@ const FRAMES = [
     shows: "github-pr's urgent row under the herdr row, a pill of its own with its cross (a second github-pr chip would group it to \"+1\"). Below, as already there: the batched row, the Threads chip (one waiting Thread, mark G) and the delegation chip (1 task in progress).",
     next: "She speaks." },
   { id: "8", title: "The bubble shows", win: W, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY,
-    quote: "She speaks. The column moves up until its last row ends 8 px above the bubble, never above 8 px under the status pill. If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
+    quote: "She speaks. The column moves up until its last row ends 8 px above the bubble, never above 8 px under the status label. If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
     shows: "Every row still fits once the column moves up: it slides up 200ms until the delegation chip ends 8px above the bubble's top. No row folds.",
     next: "Two more panes go blocked while she speaks, and the user unfolds the herdr group (8b)." },
   { id: "8b", title: "The bubble shows · two more wait", win: W, urgent: [{ items: FIVE, open: true }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY_LONG,
@@ -260,10 +260,10 @@ const FRAMES = [
   { id: "8c", title: "The user opens \"+N\"", win: W, urgent: [{ items: FIVE, open: true }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY_LONG, foldOpen: true, target: "#column > .yui-chip-column__fold",
     quote: "A press on \"+N\" lays the folded rows over the bubble with Collapse at the end; Collapse, Escape or a click elsewhere folds them back.",
     shows: "Every row shows over the bubble's top, the column back at its place, and the button reads Collapse at its end. Were the rows to pass the window's bottom edge, the column would scroll inside it with Collapse held at its end. Press Collapse, press Escape, or click elsewhere in the window to fold them back.",
-    next: "A shorter window with the status pill showing (8d)." },
-  { id: "8d", title: "The bubble shows · short window, status pill", win: { w: 400, h: 330 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY, status: true,
-    quote: "The column moves up until its last row ends 8 px above the bubble, never above 8 px under the status pill. If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
-    shows: "A 400 × 330 window with the status pill at the top: the column stops 8px under the pill. With the non-urgent rows folded, the two urgent rows and the \"+N\" button still pass the limit, so the oldest urgent group folds too: herdr's newest chip is 14:08, github-pr's 14:18, so herdr joins the button, which leads with the urgent dot, and github-pr stays.",
+    next: "A shorter window with the status label showing (8d)." },
+  { id: "8d", title: "The bubble shows · short window, status label", win: { w: 400, h: 330 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY, status: true,
+    quote: "The column moves up until its last row ends 8 px above the bubble, never above 8 px under the status label. If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
+    shows: "A 400 × 330 window with the status label at the top: the column stops 8px under the status label. With the non-urgent rows folded, the two urgent rows and the \"+N\" button still pass the limit, so the oldest urgent group folds too: herdr's newest chip is 14:08, github-pr's 14:18, so herdr joins the button, which leads with the urgent dot, and github-pr stays.",
     next: "The window narrows under 400px (frame 9)." },
   { id: "9", title: "Narrow window", win: { w: 300, h: 600 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, target: "#sigchips > .yui-sigchip:first-child .yui-sigchip__open",
     quote: "In a window under 400 px wide the herdr group shows its dot and its count; a tap unfolds it as at full width. The column never runs past the bottom edge.",

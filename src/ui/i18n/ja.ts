@@ -51,7 +51,7 @@ const ja: Record<string, string> = {
   "aria.preview_speaker": "{name} を試聴",
   "aria.voice_input": "音声入力: {label}",
 
-  // surfaces (speech bubble · status pill · text input)
+  // surfaces (speech bubble · status label · text input)
   "aria.back": "戻る",
   "aria.attach_image": "画像を添付",
   "aria.input_field": "YUI に話しかける",
@@ -114,7 +114,7 @@ const ja: Record<string, string> = {
     "VRM モデルが見つかりません。resources/vrms/ に .vrm ファイルを置いて再起動してください。",
   "boot.error_dismiss": "閉じる",
 
-  // status pill (capture)
+  // status label (capture)
   "capture.watching": "画面を見ています",
   "status.resting_until": "休憩中 · {time}まで",
   "status.resting": "休憩中",
@@ -870,7 +870,7 @@ const ja: Record<string, string> = {
   "screen.foot":
     "画面のピクセルを送るかどうかは権限ページのスクリーンショット設定に従います。おやすみモード中は話しかけません。",
 
-  // reading dictionary
+  // pronunciation list
   "reading.section": "読み方辞書",
   "reading.note": "声での読み方だけを置き換えます。吹き出しには元の文字を表示します。",
   "reading.sub": "1行に1つ、単語=読み の形で入力します。返答・あいさつ・あいづちに使われます",

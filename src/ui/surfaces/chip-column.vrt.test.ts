@@ -98,10 +98,10 @@ function build({ urgent = true } = {}) {
     onOpenSettings() {},
   });
   store.replace([{ id: "d1", title: "work", started_at: Date.now(), state: "running" }]);
-  const statusPill = document.createElement("div");
-  statusPill.hidden = true;
+  const statusLabel = document.createElement("div");
+  statusLabel.hidden = true;
   const detach = attachChipColumn(surfaces.el, {
-    statusPill,
+    statusLabel,
     onWindowBlur: async () => () => {},
   });
   disposers.push(surfaces.dispose, signals.dispose, threads.dispose, tasks.dispose, detach);

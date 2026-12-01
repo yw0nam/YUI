@@ -182,7 +182,7 @@ describe("routeTurnFailure", () => {
     expect(routeTurnFailure("text", true)).toEqual({ kind: "show_input_error" });
   });
 
-  it("text turn + input closed (dismissed mid-flight, e.g. Escape) -> a notice on the status pill", () => {
+  it("text turn + input closed (dismissed mid-flight, e.g. Escape) -> a notice on the status label", () => {
     expect(routeTurnFailure("text", false)).toEqual({ kind: "notice" });
   });
 

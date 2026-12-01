@@ -140,13 +140,13 @@ export interface JumpConfig {
   flight_timeout_ms: number;
 }
 
-/** Authored label for one reflex-gesture speech candidate. context is optional user-authored intent. */
+/** Authored label for one instant-reply gesture speech candidate. context is optional user-authored intent. */
 export interface GestureCueConfig {
   label: string;
   context?: string;
 }
 
-/** Reflex-gesture speech cues — drag-hold / window-sit / peek / drop. */
+/** Instant-reply gesture speech cues — drag-hold / window-sit / peek / drop. */
 export interface GestureCuesConfig {
   drag_held: GestureCueConfig;
   window_sit: GestureCueConfig;
@@ -196,8 +196,8 @@ export interface GazeKnobs {
   smooth: number;
 }
 
-/** One Entry family: the backend emotions it answers and the entry clips it picks from. */
-export interface EntryFamily {
+/** One Entry set: the backend emotions it answers and the entry clips it picks from. */
+export interface EntrySet {
   emotions: string[];
   clips: string[];
 }
@@ -222,8 +222,8 @@ export interface StageConfig {
   stay_chance: number;
   /** Minutes after which the last backend emotion counts as neutral. */
   emotion_decay_min: number;
-  /** Entry families by name; an emotion in no family takes `plain`. */
-  entry_families: Record<string, EntryFamily> & { plain: EntryFamily };
+  /** Entry sets by name; an emotion in no set takes `plain`. */
+  entry_sets: Record<string, EntrySet> & { plain: EntrySet };
   /** Entry clips that play pinned at her window's right edge, by motion id. */
   edge_entries: Record<string, EdgeEntry>;
   /** Time (ms) the edge pin takes to ease back to the centre. */
@@ -260,9 +260,9 @@ export interface AvatarConfig {
   jump: JumpConfig;
   /** Settings-stage travel and staying knobs. */
   stage: StageConfig;
-  /** Drag-hold reflex threshold (ms) — proactive.drag_held fires once a drag has been held this long. */
+  /** Drag-hold instant-reply threshold (ms) — proactive.drag_held fires once a drag has been held this long. */
   drag_hold_ms: number;
-  /** Reflex-gesture speech cues (drag-hold / window-sit / peek / drop). */
+  /** Instant-reply gesture speech cues (drag-hold / window-sit / peek / drop). */
   gesture_cues: GestureCuesConfig;
   /** Cursor gaze-tracking knob. */
   gaze: GazeKnobs;

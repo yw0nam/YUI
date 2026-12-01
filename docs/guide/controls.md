@@ -60,7 +60,7 @@ Every key, click, and menu that moves her.
 | --- | --- |
 | Listen | Listen in her Character menu, main window only, or **Voice input** on Listening and bubble |
 | Barge-in | On by default; speaking while she talks cuts her off |
-| Reading dictionary | Changes only the text sent to the voice, never the bubble |
+| Pronunciation list | Changes only the text sent to the voice, never the bubble |
 
 ## Tray and chips
 
@@ -68,7 +68,7 @@ Every key, click, and menu that moves her.
 | --- | --- |
 | Tray menu | Show / Hide Character, Do Not Disturb (a check that mirrors the Character menu's Rest), Settings…, Terminal, and Quit YUI |
 | Waiting for you chip | Threads that wait for you; tap it to open the Threads window |
-| Status pill | The tool she is running; a moon while Do not disturb is on |
+| Status label | The tool she is running; a moon while Do not disturb is on |
 | Signal pill | One per Signal group; tap it for details, the cross dismisses it, and **+N** unfolds the rest |
 | Delegation chip | Lists background work; tap to open it, hold to fold it away |
 

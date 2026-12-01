@@ -1,5 +1,5 @@
 /**
- * The pill's Open mic settings action: it opens the macOS microphone privacy pane through the
+ * The status label's Open mic settings action: it opens the macOS microphone privacy pane through the
  * opener plugin, and is offered only to the desktop app on macOS.
  */
 

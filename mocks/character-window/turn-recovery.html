@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turn Recovery Mock</title>
-<!-- Real tokens and the real input, status pill, message window and settings stylesheets; the markup uses their class names.
+<!-- Real tokens and the real input, status label, message window and settings stylesheets; the markup uses their class names.
      Mock-only staging, and the proposed classes (yui-status__action, yui-status__turn, yui-start__keyrow, yui-start__rejected), live in the style block. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
 <link rel="stylesheet" href="../../src/ui/unified/avatar.css">
 <link rel="stylesheet" href="../../src/ui/message/message-window.css">
 <link rel="stylesheet" href="../../src/ui/message/message-plate.css">
 <link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
-<link rel="stylesheet" href="../../src/ui/chips/status-pill.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
 <link rel="stylesheet" href="../../src/ui/quick-controls/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/quick-controls/controls.css">
 <link rel="stylesheet" href="../../src/ui/quick-controls/sections/endpoint-fields/endpoints-section.css">
@@ -76,7 +76,7 @@ td.new { color: var(--yui-accent-ink); font-weight: 600; }
 tr:last-child td { border-bottom: 0; }
 
 /* ── Proposed: none of these classes exist in src/ yet. ── */
-/* The pill's one action beside its condition text: the fix link's inline-link treatment, on its own button. */
+/* The status label's one action beside its condition text: the fix link's inline-link treatment, on its own button. */
 .yui-status[data-action] { width: max-content; max-width: calc(100% - 1.5rem); }
 .yui-status__action { display: inline-flex; align-items: center; gap: 0.25rem; flex: none; padding: 0; border: 0; background: none; font: inherit; color: var(--yui-text); cursor: pointer; pointer-events: auto; border-radius: 3px; text-decoration: underline; text-decoration-color: var(--yui-accent-soft); text-underline-offset: 0.18em; text-decoration-thickness: 0.08em; transition: color var(--yui-dur-fast) var(--yui-ease), text-decoration-color var(--yui-dur-fast) var(--yui-ease); }
 .yui-status__action svg { width: 0.72rem; height: 0.72rem; color: var(--yui-text-mute); transition: color var(--yui-dur-fast) var(--yui-ease); }
@@ -115,7 +115,7 @@ tr:last-child td { border-bottom: 0; }
   </section>
 
   <section class="part">
-    <h2>3. Mic blocked on the status pill</h2>
+    <h2>3. Mic blocked on the status label</h2>
     <p class="note">Top 150px of the 400 × 600 character window. After: <b>Open mic settings</b> opens the macOS microphone privacy pane (System Settings › Privacy &amp; Security › Microphone). The condition text stays.</p>
     <div class="frames" id="p3"></div>
   </section>
@@ -128,13 +128,13 @@ tr:last-child td { border-bottom: 0; }
 
   <section class="part">
     <h2>5. A typed turn fails after the input was closed (Journey 4)</h2>
-    <p class="note">Decided: option B, the pill note. Today nothing shows, and the typed text is lost (the field is closed, so it is not restored).</p>
+    <p class="note">Decided: option B, the status label note. Today nothing shows, and the typed text is lost (the field is closed, so it is not restored).</p>
     <div class="frames" id="p5"></div>
   </section>
 
   <section class="part">
     <h2>Fit check</h2>
-    <p class="note">Measured live in this page: each pill against the window less its 1.5rem gutters, and each error line's line count.</p>
+    <p class="note">Measured live in this page: each status label against the window less its 1.5rem gutters, and each error line's line count.</p>
     <ul class="meas" id="meas"></ul>
   </section>
 
@@ -150,7 +150,7 @@ tr:last-child td { border-bottom: 0; }
 <script>
 (function () {
   "use strict";
-  // Glyphs copied from src/ui (status-pill.ts, quick-start.ts, plugin-parts.ts ICON_WARN, constants.ts CHATKEY_EYE_SVG, surfaces.ts).
+  // Glyphs copied from src/ui (status-label.ts, quick-start.ts, plugin-parts.ts ICON_WARN, constants.ts CHATKEY_EYE_SVG, surfaces.ts).
   const MIC = `<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg>`;
   const GEAR = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.3v1.9M8 12.8v1.9M14.7 8h-1.9M3.2 8H1.3M12.74 3.26l-1.34 1.34M4.6 11.4l-1.34 1.34M12.74 12.74l-1.34-1.34M4.6 4.6L3.26 3.26"/></svg>`;
   // Proposed: a typed-turn tell for option B (no such glyph in src/ui yet).
@@ -206,8 +206,8 @@ tr:last-child td { border-bottom: 0; }
   const msg = (inner) => `<div class="desk msgwin"><div class="yui-ui yui-ui--message">${plate}${inner}</div></div>`;
   const frame = (caption, body) => `<div class="frame">${caption}${body}</div>`;
 
-  // The status pill as status-pill.ts renders it; hidden parts left out.
-  function pill({ icon, label, action, actionGlyph = "" }) {
+  // The status label as status-label.ts renders it; hidden parts left out.
+  function statusLabel({ icon, label, action, actionGlyph = "" }) {
     const a = action ? `<button type="button" class="yui-status__action">${action}${actionGlyph}</button>` : "";
     return `<div class="yui-status is-visible" role="status"${action ? " data-action" : ""}>${icon}<span class="yui-status__sep" aria-hidden="true"></span><span class="yui-status__dot" data-voice="error" aria-hidden="true"></span><span class="yui-status__label">${label}</span>${a}</div>`;
   }
@@ -267,8 +267,8 @@ tr:last-child td { border-bottom: 0; }
 
   // 3. Mic blocked.
   document.getElementById("p3").innerHTML = [
-    frame(cap("Character window, top 150px", "before"), pet(pill({ icon: micIcon, label: S.micDenied }), true)),
-    frame(cap("Character window, top 150px", "after"), pet(pill({ icon: micIcon, label: S.micDenied, action: S.micSettings, actionGlyph: GEAR }), true)),
+    frame(cap("Character window, top 150px", "before"), pet(statusLabel({ icon: micIcon, label: S.micDenied }), true)),
+    frame(cap("Character window, top 150px", "after"), pet(statusLabel({ icon: micIcon, label: S.micDenied, action: S.micSettings, actionGlyph: GEAR }), true)),
   ].join("");
 
   // 4. Network.
@@ -284,8 +284,8 @@ tr:last-child td { border-bottom: 0; }
   // 5. Journey 4.
   document.getElementById("p5").innerHTML = [
     frame(cap("A · Keep: nothing shows", "open"), pet("")),
-    frame(cap("B · Pill note, key rejected", "open"), pet(pill({ icon: turnIcon, label: S.auth, action: S.changeKey }))),
-    frame(cap("B · Pill note, no response", "open"), pet(pill({ icon: turnIcon, label: S.network, action: S.retry }))),
+    frame(cap("B · Status label note, key rejected", "open"), pet(statusLabel({ icon: turnIcon, label: S.auth, action: S.changeKey }))),
+    frame(cap("B · Status label note, no response", "open"), pet(statusLabel({ icon: turnIcon, label: S.network, action: S.retry }))),
   ].join("");
 
   // Legend.
@@ -295,14 +295,14 @@ tr:last-child td { border-bottom: 0; }
     ["Input, server status", "{status} {message}", `{status} {message} + <b>${S.retry}</b> (5xx and no status only)`, "input.error_http (stays) · input.action_retry", "NEW action"],
     ["Input, stall", S.stall, `${S.stall} + <b>${S.retry}</b>`, "input.error_stall (stays) · input.action_retry", "NEW action"],
     ["Retry, what it does", "the typed text is already restored into the field; the user presses Enter", "<b>Retry</b> sends the field's restored text: one click in place of Enter", "input.action_retry", "note"],
-    ["Retry, voice turn", "pill shows the error; no text is kept", "no Retry offered: a voice turn keeps no text to resend", "(none)", "note"],
+    ["Retry, voice turn", "status label shows the error; no text is kept", "no Retry offered: a voice turn keeps no text to resend", "(none)", "note"],
     ["Input, 429", S.rate, "unchanged, no action", "input.error_rate_limit", "existing"],
-    ["Status pill, mic", S.micDenied, `${S.micDenied} + <b>${S.micSettings}</b>`, "voice.error.mic_denied (stays) · voice.action_mic_settings", "NEW action"],
+    ["Status label, mic", S.micDenied, `${S.micDenied} + <b>${S.micSettings}</b>`, "voice.error.mic_denied (stays) · voice.action_mic_settings", "NEW action"],
     ["Quick start, connected", "(no key row)", `Row <b>${S.keyLabel}</b> · ${S.keySub}`, "start.key_label · start.key_sub", "NEW"],
     ["Quick start, connected", "(no key row)", `<b>${S.replaceKey}</b>`, "input.action_change_key", "reused"],
     ["Quick start, after 401 or 403", S.done, S.rejected, "start.key_rejected", "NEW"],
     ["Quick start, key rows", "Make a key · Open key page · Paste the key · Connect", "same, reused", "start.make_label · start.make_link · start.paste_label · start.connect", "existing"],
-    ["Pill note (option B only)", "(nothing)", "the input's condition text + the same action", "input.error_* · input.action_*", "reused"],
+    ["Status label note (option B only)", "(nothing)", "the input's condition text + the same action", "input.error_* · input.action_*", "reused"],
   ];
   document.getElementById("legend").innerHTML = L.map(([w, b, a, k, n]) =>
     `<tr><td>${w}</td><td>${b}</td><td>${a}</td><td><code>${k}</code></td><td class="${n.startsWith("NEW") ? "new" : ""}">${n}</td></tr>`).join("");
@@ -323,7 +323,7 @@ tr:last-child td { border-bottom: 0; }
       const w = p.getBoundingClientRect().width;
       const label = p.querySelector(".yui-status__label");
       const cut = label.scrollWidth > label.clientWidth + 0.5;
-      add(`pill "${label.textContent}${p.querySelector(".yui-status__action") ? " + " + p.querySelector(".yui-status__action").textContent : ""}": ${w.toFixed(0)} / ${max.toFixed(0)}px${cut ? " (label cut)" : ""}`, w > max + 0.5 || cut);
+      add(`status label "${label.textContent}${p.querySelector(".yui-status__action") ? " + " + p.querySelector(".yui-status__action").textContent : ""}": ${w.toFixed(0)} / ${max.toFixed(0)}px${cut ? " (label cut)" : ""}`, w > max + 0.5 || cut);
     }
     for (const e of document.querySelectorAll(".yui-input.is-error .yui-input__error")) {
       const cs = getComputedStyle(e);

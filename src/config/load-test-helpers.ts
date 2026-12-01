@@ -101,7 +101,7 @@ export function avatarFixture(): AvatarConfig {
       carry_full_pt: 1200,
       stay_chance: 0.6,
       emotion_decay_min: 30,
-      entry_families: {
+      entry_sets: {
         glad: { emotions: ["happy", "surprised"], clips: ["excited", "hi_01", "peek_in", "gaow"] },
         plain: {
           emotions: ["neutral", "relaxed", "curious", "thinking"],

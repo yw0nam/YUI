@@ -235,7 +235,7 @@ Then set `vrm_url` to `/vrms/<file>.vrm` and add a matching `available` entry.
 
 - She is picked up and held still for `pickup_hold_ms`, then carried in `carry_ms`, plus up to `carry_extra_ms` by distance, all of it at `carry_full_pt` logical points. A longer move vanishes and appears.
 - While the last backend emotion is `angry` and under `emotion_decay_min` minutes old, she stays on the desktop with `stay_chance` probability.
-- `entry_families` names each Entry family's `emotions` and entry `clips`. `plain` is required and takes any emotion no family lists.
+- `entry_sets` names each Entry set's `emotions` and entry `clips`. `plain` is required and takes any emotion no entry set lists.
 - `edge_entries` pins an entry clip's hips `inset` × her height beyond her window's right edge. An optional `play_ms` returns her to idle at that play time, and the pin eases back over `edge_release_ms`.
 
 ## Hotkeys

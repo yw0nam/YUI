@@ -1,4 +1,4 @@
-/** The status pill's failed-turn notice: the condition text and, for a keyed failure, its action, cleared by a timer. */
+/** The status label's failed-turn notice: the condition text and, for a keyed failure, its action, cleared by a timer. */
 
 export interface TurnNoticeAction {
   label: string;

@@ -82,7 +82,7 @@ export interface WindowDropSourceDeps {
   peekActive?: () => boolean;
   /** Returns the current side-peek configuration. */
   getPeekConfig: () => PeekConfig;
-  /** Returns the current reflex-gesture speech cues (window_sit / peek used here). */
+  /** Returns the current instant-reply gesture speech cues (window_sit / peek used here). */
   getGestureCues: () => GestureCuesConfig;
   /** A drag release that neither sat nor peeked — the character is left mid-air. */
   onDragMiss?: () => void;

@@ -101,7 +101,7 @@ components:
     textColor: "{colors.text}"
     rounded: "{rounded.input}"
     padding: "0.55rem 0.7rem"
-  status-pill:
+  status-label:
     backgroundColor: "{colors.scrim-strong}"
     textColor: "{colors.text-dim}"
     typography: "{typography.label}"
@@ -126,7 +126,7 @@ YUI's interface is the glow of a fireplace: it burns warmly in a corner of the r
 
 The glow comes in two themes, and the app follows the OS appearance until the user picks one. **Dawn** is the light theme: warm frosted paper over the desktop, dark ink on it, the blur keeping it readable over any window. **Hearth** is the dark theme: the dying embers, a dark scrim under light warm text.
 
-Every surface floats over an arbitrary desktop background in a transparent window, always on top but for the Threads window, so each must be legible against any backdrop without a heavy container. The surfaces that ever appear (speech bubble, text input, status pill, delegation chip, signal chips, Threads chip, message window, Threads window, boot-failure notice, Character menu) are the system's entirety and its signature.
+Every surface floats over an arbitrary desktop background in a transparent window, always on top but for the Threads window, so each must be legible against any backdrop without a heavy container. The surfaces that ever appear (speech bubble, text input, status label, delegation chip, signal chips, Threads chip, message window, Threads window, boot-failure notice, Character menu) are the system's entirety and its signature.
 
 This system explicitly rejects the bottom-right SaaS chatbot widget (Intercom/Drift), the messenger chat list (Discord/Slack/KakaoTalk), and the pushy speech bubbles of the old desktop mascot (Clippy). YUI is not a widget, not a messenger, not a mascot.
 
@@ -135,7 +135,7 @@ This system explicitly rejects the bottom-right SaaS chatbot widget (Intercom/Dr
 - Warm-when-present: when a surface appears, a small amber warmth meets humanist warmth.
 - Legible-on-anything: readable over any background through self-contrast, not the backdrop.
 - Calm motion: feedback transitions, one slow float on the speech bubble, and short travel and reactions for the character that never block input. Under reduced motion, her travel fades and the Character menu only fades.
-- Her stage: the settings window is where she comes along.
+- Her stage: the settings window is where she visits.
 
 ## 2. Colors
 
@@ -165,16 +165,16 @@ Components name a colour by its role, never by a value. Each role below has one 
 ### Roles
 
 - **Surface**: the semi-transparent backdrop under every floating surface.
-- **Plate**: the denser variant under the text input and the small-label chips (the status pill, the name plate), sharpening their definition.
+- **Plate**: the denser variant under the text input and the small-label chips (the status label, the name plate), sharpening their definition.
 - **Text**: primary body and speech text on a floating surface; warm, not pure black or white.
-- **Text dim**: labels, the status pill, secondary text.
+- **Text dim**: labels, the status label, secondary text.
 - **Text mute**: disabled text, hints, eyebrows, placeholders.
 - **Hairline**: the thin edge that holds a surface outline against the backdrop; the strong variant marks hover and dividers that need more weight.
 - **Amber**: the accent and the carrier of warmth, as a border, ring, caret, underline or dot. Used in *moments* only: active input border, speech onset caret, focus and hover, the message window's waiting glow (the input border while thinking, the bubble border while responding) and the close end of a relation glyph. The soft and faint variants carry focus rings and underlines.
-- **Amber ink**: the same hue deepened (Dawn) or lifted (Hearth) so amber holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the status pill's notice action, the speech action links and the settings panel's row action links (`.yui-help-btn`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
+- **Amber ink**: the same hue deepened (Dawn) or lifted (Hearth) so amber holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the status label's notice action, the speech action links and the settings panel's row action links (`.yui-help-btn`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
 - **Ink**: dark text for the count on the folded delegation chip's amber badge, in both themes. Body text on a floating surface stays Text.
 - **Danger**: undo, failure messaging, the failed-delegation dot and the hostile end of a relation glyph. Hue 35 keeps it clear of the amber accent; soft and faint variants match the accent pattern.
-- **Ok**: the status pill's tool-done check, the finished-delegation dot, the Connection page's done line (`.yui-start__done`) and Copy prompt's Copied state. Hue 150 keeps it clear of both Amber and Danger; the soft variant carries the connected ring in the settings panel.
+- **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection page's done line (`.yui-start__done`) and Copy prompt's Copied state. Hue 150 keeps it clear of both Amber and Danger; the soft variant carries the connected ring in the settings panel.
 
 ### Panel tokens
 
@@ -235,7 +235,7 @@ Flat by default. Depth comes from a single soft ambient shadow on the one floati
 
 ### Shadow Vocabulary
 - **Float** (`--yui-float`): the single ambient layer under every floating surface. Dawn `box-shadow: 0 10px 30px oklch(0.2 0.03 60 / 0.22)`, Hearth `box-shadow: 0 8px 32px oklch(0.12 0.02 70 / 0.4)`. No neon glow, no hard drop shadow.
-- **Text Shadow** (`--yui-text-shadow`): exists in Hearth only, `text-shadow: 0 1px 2px oklch(0.1 0.01 70 / 0.55)`, and is `none` in Dawn. The unified chat window and the boot-failure notice wear it. The speech bubble, the text input, the name plate, the status pill and the delegation chip take their contrast from the Surface or Plate alone.
+- **Text Shadow** (`--yui-text-shadow`): exists in Hearth only, `text-shadow: 0 1px 2px oklch(0.1 0.01 70 / 0.55)`, and is `none` in Dawn. The unified chat window and the boot-failure notice wear it. The speech bubble, the text input, the name plate, the status label and the delegation chip take their contrast from the Surface or Plate alone.
 
 ### Named Rules
 **The Float Rule.** A surface floats with exactly one soft ambient shadow. Multiple shadows, hard drop shadows, and neon glows are forbidden.
@@ -281,11 +281,11 @@ A frameless, transparent, always-on-top window (`unified-window.css`) holding on
 - **Spec:** [`docs/agent-guide/design/unified-chat-window.md`](docs/agent-guide/design/unified-chat-window.md)
 - **Surface:** `src/ui/unified`
 
-### Status pill
+### Status label
 
-One pill at the top edge of the character window (`chips/status-pill.css`) carries the three tells above the character: screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a fourth: a still moon with its label, with no dot and no pulse.
+One label at the top edge of the character window (`chips/status-label.css`) carries the three tells above the character: screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a fourth: a still moon with its label, with no dot and no pulse.
 
-- **Spec:** [`docs/agent-guide/design/status-pill.md`](docs/agent-guide/design/status-pill.md)
+- **Spec:** [`docs/agent-guide/design/status-label.md`](docs/agent-guide/design/status-label.md)
 - **Surface:** `src/ui/chips`
 
 ### Boot-failure notice
@@ -394,7 +394,7 @@ How a character stands toward the user and toward each other preset, under the p
 - **Surface:** `src/ui/quick-controls/preset/relations`
 
 ### Named Rules
-**The One-Pulse Rule.** Of the status dots in the character window, only the status pill's dot pulses, and an urgent signal chip's dot while that chip shows, or the chip column's "+N" button's while it holds an urgent group: the signal needs the user now. The capture point and the delegation chip's dot hold still, and their state reads from colour and label. The Threads chip never pulses; it wiggles once when a Thread or a request starts waiting. While do-not-disturb is on, those urgent dots hold still as well.
+**The One-Pulse Rule.** Of the status dots in the character window, only the status label's dot pulses, and an urgent signal chip's dot while that chip shows, or the chip column's "+N" button's while it holds an urgent group: the signal needs the user now. The capture point and the delegation chip's dot hold still, and their state reads from colour and label. The Threads chip never pulses; it wiggles once when a Thread or a request starts waiting. While do-not-disturb is on, those urgent dots hold still as well.
 
 **The Two-Stroke Rule.** Inline line icons draw at stroke 1.5 when rendered at 0.9rem or larger and at stroke 2 below that, so a 24-viewBox glyph keeps its weight down at 12px.
 
@@ -404,11 +404,11 @@ How a character stands toward the user and toward each other preset, under the p
 - **Do** micro-tint every neutral toward amber (chroma ~0.004–0.02) in OKLCH; never `#000`/`#fff`.
 - **Do** keep Amber ≤10% of a surface, ignited only in *moments* (active input, speech onset, hover outside the Character menu, the message window's waiting glow).
 - **Do** give a floating surface its own material, light glass under dark ink in Dawn and dark scrim under light text in Hearth, and only where legibility is needed (the speech bubble), never decoratively.
-- **Do** keep motion Responsive: smooth enter/exit and feedback on an ease-out exponential curve, attenuated under `prefers-reduced-motion`. A pulse that runs on a loop (the status pill's dot, the name plate's breath, the input's ember) reverses on every cycle, so it alone runs `ease-in-out`; every enter, exit and feedback curve stays ease-out, except the spring and bounce below. Spring and bounce belong only to the main character and the moments she causes: her landing on a seat, the Threads chip's wiggle when a Thread or a request starts waiting, the Threads window she opens or raises for a Thread reaction. Each plays once per event and never loops; settings and every other UI transition stay ease-out.
+- **Do** keep motion Responsive: smooth enter/exit and feedback on an ease-out exponential curve, attenuated under `prefers-reduced-motion`. A pulse that runs on a loop (the status label's dot, the name plate's breath, the input's ember) reverses on every cycle, so it alone runs `ease-in-out`; every enter, exit and feedback curve stays ease-out, except the spring and bounce below. Spring and bounce belong only to the main character and the moments she causes: her landing on a seat, the Threads chip's wiggle when a Thread or a request starts waiting, the Threads window she opens or raises for a Thread reaction. Each plays once per event and never loops; settings and every other UI transition stay ease-out.
 - **Do** stay flat, adding the single Float shadow only when a surface lifts.
 - **Do** lay the settings panel out as titled sections of borderless groups with Hairline-split rows, and keep its selection neutral. Amber stays on switches, focus and hover.
 - **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of inline links under the text that wraps with a 14px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
-- **Do** let the Surface's alpha carry contrast on the bubble, the text input, the name plate and the status pill, and trade the bubble's frost for Plate under `prefers-reduced-transparency`.
+- **Do** let the Surface's alpha carry contrast on the bubble, the text input, the name plate and the status label, and trade the bubble's frost for Plate under `prefers-reduced-transparency`.
 - **Do** finish frequent picks in place in the Character menu, and confirm a destructive pick inline, with focus on Cancel.
 - **Do** keep her travel and reactions short, and keep the window usable while they play.
 - **Do** keep amber for ON states and focus in the Character menu.

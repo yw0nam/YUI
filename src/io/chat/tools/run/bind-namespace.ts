@@ -1,13 +1,13 @@
-/** One namespace as a run's sandbox sees it: each call names the status pill, gets the run's signal, and hands its images over as handles. */
+/** One namespace as a run's sandbox sees it: each call names the status label, gets the run's signal, and hands its images over as handles. */
 
 import { isPlainObject } from "../../../../settings/persisted-store";
 import type { YuiNamespace } from "./namespace";
 import type { HostApi } from "./sandbox";
 
-/** The namespaces whose calls name the status pill. */
+/** The namespaces whose calls name the status label. */
 const REPORTED = new Set<string>(["look", "threads", "terminal"]);
 
-/** The id a call shows on the pill: its namespace, a plugin call's tool name, or none. */
+/** The id a call shows on the status label: its namespace, a plugin call's tool name, or none. */
 function statusOf(name: string, method: string, args: unknown[]): string | undefined {
   if (REPORTED.has(name)) return name;
   if (name === "plugins" && method === "call" && typeof args[0] === "string") return args[0];

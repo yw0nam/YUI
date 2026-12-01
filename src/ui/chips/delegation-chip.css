@@ -1,5 +1,5 @@
 /* YUI delegation chip — the backend's background work as a pill beside the avatar, with its
-   tap-to-open list and the folded dot variant. Same pill family as the status pill.
+   tap-to-open list and the folded dot variant. Same pill family as the status label.
    Tokens live in ./tokens.css. */
 
 .yui-deleg {
@@ -47,7 +47,7 @@
   user-select: none;
 }
 
-/* A long lost-state label ends in an ellipsis inside the chip column, as the status pill does. */
+/* A long lost-state label ends in an ellipsis inside the chip column, as the status label does. */
 .yui-deleg__label {
   min-width: 0;
   overflow: hidden;
@@ -58,7 +58,7 @@
   border-color: var(--yui-edge-strong);
 }
 
-/* Steady amber dot — backend work is running; the status pill's dot is the window's one pulse. */
+/* Steady amber dot — backend work is running; the status label's dot is the window's one pulse. */
 .yui-deleg__dot {
   width: 0.5rem;
   height: 0.5rem;

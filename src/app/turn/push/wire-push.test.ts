@@ -714,7 +714,7 @@ describe("wirePushTransport — tool calls", () => {
     expect(toolStatusSink).toHaveBeenLastCalledWith({ state: "running", tool_id: "read_file" });
   });
 
-  it("labels the pill with what a running yui_run reports, until the call settles", async () => {
+  it("labels the status label with what a running yui_run reports, until the call settles", async () => {
     let report: (id: string) => void = () => {};
     let finish: ((result: string) => void) | undefined;
     const run: ClientTool = {

@@ -98,7 +98,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         routed/                      # The unified chat window's messages arriving as user turns
         threads/                     # The Threads firing source: a snapshot diff's signal groups and the Threads that left input-required
     ambient/                         # Backend-independent local liveliness and movement
-      come-along/                    # Her come-along onto the settings stage
+      settings-visit/               # Her Settings visit onto the settings stage
       liveliness/                    # Tier 1 idle-life engine and its cue math
       locomotion/                    # Movement loops: stroll, perch, climb, jump, fall, and sit transitions
         walk/                        # Floor stroll
@@ -182,7 +182,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       unified/                       # The unified chat window
         commands/                    # The unified composer's per-preset backend commands and their reply routing
       signals/                       # The source line of a signal group, shared by the bubble and History
-      chips/                         # Status, signal, and delegation chips beside the avatar and on the message-window plate
+      chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate
       notices/                       # One-off and error notices
       threads/                       # The Threads chip and the Threads window
         chip/                        # The Threads chip: the pill counting waiting Threads the user has not picked
@@ -191,7 +191,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       settings-request/              # The Settings request card
       character-menu/               # The pill menu a right-click on her opens, drawn in the Character menu window, built without React
       use-snapshot/                  # React hooks for sources that return a fresh object each read
-      settings-stage/                # The settings window's stage on its left, its slot following the window's size
+      settings-stage/                # The settings window's stage on its left, its spot following the window's size
       quick-controls/                # Settings panel shell parts and sections
         asset-list/                  # The state and rules the VRM and speaker radiogroups share
         voice/                       # The Voice page, rendered with React
@@ -225,7 +225,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           session/                   # The Session section: the context readout and the delegated work
         listening/                   # The Listening page, rendered with React
           silence/                   # The Listening page's silence threshold slider
-          readings/                  # The Listening page's reading dictionary: the textarea, its edits, and the skipped lines
+          readings/                  # The Listening page's pronunciation list: the textarea, its edits, and the skipped lines
           stt-server/                # The STT server fields
         perms/                       # The Permissions page, rendered with React
           monitors/                  # The screen source list

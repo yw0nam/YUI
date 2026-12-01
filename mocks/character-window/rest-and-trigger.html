@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
 <link rel="stylesheet" href="../../src/ui/message/message-plate.css">
 <link rel="stylesheet" href="../../src/ui/signals/source-line.css">
-<link rel="stylesheet" href="../../src/ui/chips/status-pill.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
 <link rel="stylesheet" href="../../src/ui/character-menu/character-menu.css">
 <style>
 /* mock:font:start */
@@ -105,7 +105,7 @@ body {
   <header style="display:grid;gap:8px">
     <span class="mock-mute">mocks/character-window · #2113 (Part of #2108; #1963, #1964, #1965)</span>
     <h1>Rest with an end, and why she spoke</h1>
-    <p class="mock-lede">Storyboard J1 to J6 played frame by frame in the real 400 × 600 pet window, which widens while the Character menu is open. Rest becomes Rest › with durations and two Focus rows, the Rest pill and the status pill name the end, and the speech bubble's quote slot names the trigger of a self-started turn. The locale switch changes the menu's strings (captions stay in English); the Rest › list takes the right column, and the Body, Voice, Pace and More lists keep the left.</p>
+    <p class="mock-lede">Storyboard J1 to J6 played frame by frame in the real 400 × 600 pet window, which widens while the Character menu is open. Rest becomes Rest › with durations and two Focus rows, the Rest pill and the status label name the end, and the speech bubble's quote slot names the trigger of a self-started turn. The locale switch changes the menu's strings (captions stay in English); the Rest › list takes the right column, and the Body, Voice, Pace and More lists keep the left.</p>
   </header>
 
   <section class="mock-player" aria-label="Storyboard player" style="display:grid;gap:12px">
@@ -129,7 +129,7 @@ body {
           <div class="mock-root" id="root">
             <svg class="mock-sil" viewBox="0 0 230 520" fill="currentColor" aria-hidden="true"><ellipse cx="115" cy="92" rx="54" ry="60"/><path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/></svg>
             <div class="mock-hit" id="hit" hidden></div>
-            <div class="yui-status" id="pill" role="status" hidden><span class="yui-status__dnd"><svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/></svg><span class="yui-status__dnd-label" id="pillLabel"></span></span></div>
+            <div class="yui-status" id="statusLabel" role="status" hidden><span class="yui-status__dnd"><svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/></svg><span class="yui-status__dnd-label" id="statusLabelText"></span></span></div>
             <div class="yui-ui" id="ui">
               <div class="yui-bubble" id="bubble" hidden>
                 <div class="yui-bubble__float">
@@ -305,29 +305,29 @@ const REPLY = "Good morning! You're in early today. Did you sleep all right? You
 
 const FRAMES = {
   J1: [
-    { clock: "21:10", target: "her", shows: "She stands on the desktop. No status pill.", does: "Right-clicks her.", next: "The Character menu opens around her chest: 200ms scale-in from 0.92, both columns together." },
+    { clock: "21:10", target: "her", shows: "She stands on the desktop. No status label.", does: "Right-clicks her.", next: "The Character menu opens around her chest: 200ms scale-in from 0.92, both columns together." },
     { clock: "21:10", menu: { list: "top" }, target: "rest", shows: "The Character menu. Right column Talk, Rest ›, Listen, Settings; left column Body ›, Voice ›, Pace ›, More ›. The window has widened for the menu.", does: "Clicks Rest ›.", next: "The column crossfades to the Rest › list: the old column out in 140ms, the new one in over 200ms from the right." },
-    { clock: "21:10", menu: { list: "rest" }, target: "rest-morning", shows: "Rest › list, 7 pills: ‹ Back, For 1 hour, Until tonight, Until tomorrow morning, Until I turn it off, a divider, Focus 25 min, Focus 50 min. The rows carry no end time; the end shows on the Rest pill and the status pill once picked.", does: "Picks Until tomorrow morning.", next: "The column returns to the top level (crossfade from the left) and the menu stays open. The status pill fades in." },
-    { clock: "21:10", menu: { list: "top", rest: { timed: "08:00" } }, pill: "Resting · until 08:00", shows: "Top level again, the menu still open. Rest is ON in Amber, labelled \"Rest · 08:00\". The status pill fades in at the top with the still moon: \"Resting · until 08:00\".", does: "Presses Esc.", next: "The menu closes at once and the window returns to 400 wide." },
-    { clock: "21:12", pill: "Resting · until 08:00", shows: "The menu is closed; the pill stays. Through the evening her own turns wait (D-71). A touch, another character addressing her and the user's own message still get an answer.", does: "Nothing. The evening passes.", next: "At 08:00 rest ends by itself." },
-    { clock: "08:00", shows: "08:00: rest has ended by itself and the pill has faded out. When the user is at the desk, what waited goes out as one turn (D-73).", does: "Nothing.", next: "End of journey.", note: "Failure path: the app closed and reopened at 07:30 shows the pill again until 08:00 (the end is stored). Reopened at 09:00, rest is off at boot and nothing says it ended; what waited was in memory and does not survive the restart." },
+    { clock: "21:10", menu: { list: "rest" }, target: "rest-morning", shows: "Rest › list, 7 pills: ‹ Back, For 1 hour, Until tonight, Until tomorrow morning, Until I turn it off, a divider, Focus 25 min, Focus 50 min. The rows carry no end time; the end shows on the Rest pill and the status label once picked.", does: "Picks Until tomorrow morning.", next: "The column returns to the top level (crossfade from the left) and the menu stays open. The status label fades in." },
+    { clock: "21:10", menu: { list: "top", rest: { timed: "08:00" } }, statusLabel: "Resting · until 08:00", shows: "Top level again, the menu still open. Rest is ON in Amber, labelled \"Rest · 08:00\". The status label fades in at the top with the still moon: \"Resting · until 08:00\".", does: "Presses Esc.", next: "The menu closes at once and the window returns to 400 wide." },
+    { clock: "21:12", statusLabel: "Resting · until 08:00", shows: "The menu is closed; the status label stays. Through the evening her own turns wait (D-71). A touch, another character addressing her and the user's own message still get an answer.", does: "Nothing. The evening passes.", next: "At 08:00 rest ends by itself." },
+    { clock: "08:00", shows: "08:00: rest has ended by itself and the status label has faded out. When the user is at the desk, what waited goes out as one turn (D-73).", does: "Nothing.", next: "End of journey.", note: "Failure path: the app closed and reopened at 07:30 shows the status label again until 08:00 (the end is stored). Reopened at 09:00, rest is off at boot and nothing says it ended; what waited was in memory and does not survive the restart." },
   ],
   J1alt: [
-    { clock: "21:10", menu: { list: "rest" }, target: "rest-off", shows: "Rest › list, as in J1.", does: "Picks Until I turn it off.", next: "The column returns to the top level from the left; the pill fades in." },
-    { clock: "21:10", menu: { list: "top", rest: { manual: true } }, pill: "Resting", shows: "Rest is ON in Amber with the same \"On\" text other toggles show, and no end. The status pill shows the moon with \"Resting\" (status.resting), as a rest with no end shows.", does: "Presses Esc.", next: "The menu closes at once." },
-    { clock: "21:12", pill: "Resting", shows: "The pill stays until the user ends rest: Rest › End now, or the tray's Do Not Disturb.", does: "Nothing.", next: "End of journey." },
+    { clock: "21:10", menu: { list: "rest" }, target: "rest-off", shows: "Rest › list, as in J1.", does: "Picks Until I turn it off.", next: "The column returns to the top level from the left; the status label fades in." },
+    { clock: "21:10", menu: { list: "top", rest: { manual: true } }, statusLabel: "Resting", shows: "Rest is ON in Amber with the same \"On\" text other toggles show, and no end. The status label shows the moon with \"Resting\" (status.resting), as a rest with no end shows.", does: "Presses Esc.", next: "The menu closes at once." },
+    { clock: "21:12", statusLabel: "Resting", shows: "The status label stays until the user ends rest: Rest › End now, or the tray's Do Not Disturb.", does: "Nothing.", next: "End of journey." },
   ],
   J2: [
-    { clock: "23:30", menu: { list: "top", rest: { timed: "08:00" } }, pill: "Resting · until 08:00", target: "rest", shows: "While resting, the user has right-clicked her: Rest is ON, \"Rest · 08:00\".", does: "Clicks Rest ›.", next: "The column crossfades to the Rest › list from the right." },
-    { clock: "23:30", menu: { list: "rest" }, pill: "Resting · until 08:00", target: "rest-end", shows: "Rest › while resting: a status row, then 7 pills: ‹ Back, End now, For 1 hour, Until tonight, Until I turn it off (Until tomorrow morning, the one running, is not listed), a divider, Focus 25 min, Focus 50 min.", does: "Clicks End now.", next: "Rest turns off, the pill fades out, the column returns to the top level from the left." },
-    { clock: "23:30", menu: { list: "top" }, shows: "Top level with Rest off. The pill has faded out. The menu stays open.", does: "Presses Esc or clicks away.", next: "End of journey." },
+    { clock: "23:30", menu: { list: "top", rest: { timed: "08:00" } }, statusLabel: "Resting · until 08:00", target: "rest", shows: "While resting, the user has right-clicked her: Rest is ON, \"Rest · 08:00\".", does: "Clicks Rest ›.", next: "The column crossfades to the Rest › list from the right." },
+    { clock: "23:30", menu: { list: "rest" }, statusLabel: "Resting · until 08:00", target: "rest-end", shows: "Rest › while resting: a status row, then 7 pills: ‹ Back, End now, For 1 hour, Until tonight, Until I turn it off (Until tomorrow morning, the one running, is not listed), a divider, Focus 25 min, Focus 50 min.", does: "Clicks End now.", next: "Rest turns off, the status label fades out, the column returns to the top level from the left." },
+    { clock: "23:30", menu: { list: "top" }, shows: "Top level with Rest off. The status label has faded out. The menu stays open.", does: "Presses Esc or clicks away.", next: "End of journey." },
   ],
   J3: [
-    { clock: "14:00", menu: { list: "rest" }, target: "focus-25", shows: "Rest › list at 14:00.", does: "Picks Focus 25 min.", next: "The column returns to the top level from the left; the pill fades in." },
-    { clock: "14:00", menu: { list: "top", rest: { focus: 25 } }, pill: "Focus · 25 min left", shows: "Rest is ON in Amber, labelled with the minutes left: \"Focus · 25 min\". The pill shows the still moon and \"Focus · 25 min left\", counting down in minutes.", does: "Presses Esc.", next: "The menu closes at once." },
-    { clock: "14:07", pill: "Focus · 18 min left", target: "her", shows: "Seven minutes later: \"Focus · 18 min left\".", does: "Right-clicks her.", next: "The menu opens." },
-    { clock: "14:07", menu: { list: "top", rest: { focus: 18 } }, pill: "Focus · 18 min left", shows: "The Rest pill reads \"Focus · 18 min\" in the ON look.", does: "Presses Esc.", next: "At 14:25 (or on End now) the pill leaves." },
-    { clock: "14:25", shows: "Focus has ended and the pill has left. What waited goes out as one turn, if it can speak now.", does: "Nothing.", next: "End of journey." },
+    { clock: "14:00", menu: { list: "rest" }, target: "focus-25", shows: "Rest › list at 14:00.", does: "Picks Focus 25 min.", next: "The column returns to the top level from the left; the status label fades in." },
+    { clock: "14:00", menu: { list: "top", rest: { focus: 25 } }, statusLabel: "Focus · 25 min left", shows: "Rest is ON in Amber, labelled with the minutes left: \"Focus · 25 min\". The status label shows the still moon and \"Focus · 25 min left\", counting down in minutes.", does: "Presses Esc.", next: "The menu closes at once." },
+    { clock: "14:07", statusLabel: "Focus · 18 min left", target: "her", shows: "Seven minutes later: \"Focus · 18 min left\".", does: "Right-clicks her.", next: "The menu opens." },
+    { clock: "14:07", menu: { list: "top", rest: { focus: 18 } }, statusLabel: "Focus · 18 min left", shows: "The Rest pill reads \"Focus · 18 min\" in the ON look.", does: "Presses Esc.", next: "At 14:25 (or on End now) the status label leaves." },
+    { clock: "14:25", shows: "Focus has ended and the status label has left. What waited goes out as one turn, if it can speak now.", does: "Nothing.", next: "End of journey." },
   ],
   J4: [
     { clock: "09:00", bubble: { quote: { text: "09:00 Morning" } }, shows: "09:00 schedule greeting: one quote line above her four-line reply, in the slot where a signal turn shows its source today.", does: "Reads.", next: "A bundled turn names the first trigger and the count." },
@@ -335,20 +335,20 @@ const FRAMES = {
     { clock: "09:00", bubble: { quote: null }, shows: "The same four-line reply with no quote line, as a touch or any self-started turn shows today.", does: "Reads.", next: "End of journey." },
   ],
   J5: [
-    { clock: "10:20", pill: "Quiet · until 12:00", target: "her", shows: "During an active-hours span paced Off, the pill shows the moon with \"Quiet · until 12:00\".", does: "Right-clicks her.", next: "The Character menu opens." },
-    { clock: "10:20", menu: { list: "top", rest: { quiet: "12:00" } }, pill: "Quiet · until 12:00", target: "rest", shows: "Rest reads \"Quiet · 12:00\" in the OFF look, not Amber: rest is off, and the active-hours span holds her until 12:00. The menu and the pill agree.", does: "Clicks Rest ›.", next: "The Rest › list, from the right." },
-    { clock: "10:20", menu: { list: "rest" }, pill: "Quiet · until 12:00", shows: "The normal 7-pill Rest › list, with no extra row.", does: "May pick a duration, or close the menu.", next: "End of journey." },
+    { clock: "10:20", statusLabel: "Quiet · until 12:00", target: "her", shows: "During an active-hours span paced Off, the status label shows the moon with \"Quiet · until 12:00\".", does: "Right-clicks her.", next: "The Character menu opens." },
+    { clock: "10:20", menu: { list: "top", rest: { quiet: "12:00" } }, statusLabel: "Quiet · until 12:00", target: "rest", shows: "Rest reads \"Quiet · 12:00\" in the OFF look, not Amber: rest is off, and the active-hours span holds her until 12:00. The menu and the status label agree.", does: "Clicks Rest ›.", next: "The Rest › list, from the right." },
+    { clock: "10:20", menu: { list: "rest" }, statusLabel: "Quiet · until 12:00", shows: "The normal 7-pill Rest › list, with no extra row.", does: "May pick a duration, or close the menu.", next: "End of journey." },
   ],
   J6: [
-    { clock: "21:30", menubar: true, tray: { dnd: true }, pill: "Resting · until 08:00", target: "tray-dnd", shows: "The tray menu while a timed rest runs: Do Not Disturb is checked. The pill reads \"Resting · until 08:00\".", does: "Clicks Do Not Disturb.", next: "Rest ends; the pill fades out." },
-    { clock: "21:30", menubar: true, shows: "The tray menu has closed. Rest has ended and the pill has faded out. Do Not Disturb is now unchecked.", does: "Could click Do Not Disturb again.", next: "Clicking it while no rest runs starts Until I turn it off." },
+    { clock: "21:30", menubar: true, tray: { dnd: true }, statusLabel: "Resting · until 08:00", target: "tray-dnd", shows: "The tray menu while a timed rest runs: Do Not Disturb is checked. The status label reads \"Resting · until 08:00\".", does: "Clicks Do Not Disturb.", next: "Rest ends; the status label fades out." },
+    { clock: "21:30", menubar: true, shows: "The tray menu has closed. Rest has ended and the status label has faded out. Do Not Disturb is now unchecked.", does: "Could click Do Not Disturb again.", next: "Clicking it while no rest runs starts Until I turn it off." },
   ],
 };
 
 // ── DOM ──
 const $ = (id) => document.getElementById(id);
 const desk = $("desk"), stagewrap = $("stagewrap"), win = $("win"), root = $("root"), ui = $("ui"), cmenu = $("cmenu");
-const pill = $("pill"), pillLabel = $("pillLabel"), bubble = $("bubble"), bubbleQuote = $("bubbleQuote"), bubbleText = $("bubbleText"), bubbleScroll = $("bubbleScroll");
+const statusLabel = $("statusLabel"), statusLabelText = $("statusLabelText"), bubble = $("bubble"), bubbleQuote = $("bubbleQuote"), bubbleText = $("bubbleText"), bubbleScroll = $("bubbleScroll");
 let journey = "J1", index = 0, locale = "en", place = "right", cur = null, scale = 1, timers = [];
 let geo = {}, deskGeo = null;
 
@@ -470,16 +470,16 @@ function renderMenu(state, prev, animate) {
   if (old) { from([place === "right" ? right : left], "is-entering"); timers.push(setTimeout(() => old.remove(), 260)); }
 }
 
-function renderPill(label, animate) {
+function renderStatusLabel(label, animate) {
   if (label) {
-    pillLabel.textContent = label;
-    if (pill.hidden) { pill.hidden = false; if (animate) void pill.offsetWidth; }
-    pill.classList.add("is-visible");
+    statusLabelText.textContent = label;
+    if (statusLabel.hidden) { statusLabel.hidden = false; if (animate) void statusLabel.offsetWidth; }
+    statusLabel.classList.add("is-visible");
     return;
   }
-  if (pill.hidden) return;
-  pill.classList.remove("is-visible");
-  if (animate) timers.push(setTimeout(() => { pill.hidden = true; }, 240)); else pill.hidden = true;
+  if (statusLabel.hidden) return;
+  statusLabel.classList.remove("is-visible");
+  if (animate) timers.push(setTimeout(() => { statusLabel.hidden = true; }, 240)); else statusLabel.hidden = true;
 }
 
 function renderBubble(b, animate) {
@@ -521,19 +521,19 @@ function measureBubble() {
   m.dataset.height = h.toFixed(1); m.dataset.cap = cap.toFixed(0); m.dataset.over = String(isOver); m.dataset.lines = String(lines);
 }
 
-/** While the menu is open with the pill showing: her name label against the status pill. */
+/** While the menu is open with the status label showing: her name label against the status label. */
 function measureOverlap() {
   const name = cmenu.querySelector(".yui-cmenu__name");
-  if (!name || pill.hidden) return;
-  const w = win.getBoundingClientRect(), a = pill.getBoundingClientRect(), b = name.getBoundingClientRect();
+  if (!name || statusLabel.hidden) return;
+  const w = win.getBoundingClientRect(), a = statusLabel.getBoundingClientRect(), b = name.getBoundingClientRect();
   const y = (v) => Math.round((v - w.top) / scale);
   const overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
   const note = $("capNote");
   note.hidden = false;
   note.dataset.overlap = String(Math.round(overlap / scale));
   note.textContent = overlap > 0
-    ? `Measured: her name label (y ${y(b.top)}–${y(b.bottom)}px) overlaps the status pill (y ${y(a.top)}–${y(a.bottom)}px) by ${Math.round(overlap / scale)}px. The name sits 8px above her silhouette top, here the stand-in's 80px; the pill sits at 4.5% of the window. Her real silhouette top decides whether they meet.`
-    : `Measured: her name label (y ${y(b.top)}–${y(b.bottom)}px) clears the status pill (y ${y(a.top)}–${y(a.bottom)}px).`;
+    ? `Measured: her name label (y ${y(b.top)}–${y(b.bottom)}px) overlaps the status label (y ${y(a.top)}–${y(a.bottom)}px) by ${Math.round(overlap / scale)}px. The name sits 8px above her silhouette top, here the stand-in's 80px; the status label sits at 4.5% of the window. Her real silhouette top decides whether they meet.`
+    : `Measured: her name label (y ${y(b.top)}–${y(b.bottom)}px) clears the status label (y ${y(a.top)}–${y(a.bottom)}px).`;
 }
 
 function renderTray(state) {
@@ -558,7 +558,7 @@ function show(animate) {
   if (!animate) desk.classList.add("mock-still");
   const width = placeWindow(state);
   renderMenu(state, prev, animate);
-  renderPill(state.pill ?? null, animate);
+  renderStatusLabel(state.statusLabel ?? null, animate);
   renderBubble(state.bubble ?? null, animate);
   renderTray(state);
   for (const el of desk.querySelectorAll(".mock-target")) el.classList.remove("mock-target");
@@ -579,7 +579,7 @@ function show(animate) {
   $("capNote").hidden = !state.note; $("capNote").textContent = state.note ?? ""; delete $("capNote").dataset.overlap;
   $("capMeasure").hidden = true;
   if (state.bubble) timers.push(setTimeout(measureBubble, animate ? 320 : 40));
-  if (state.menu && state.pill) timers.push(setTimeout(measureOverlap, animate ? 320 : 40));
+  if (state.menu && state.statusLabel) timers.push(setTimeout(measureOverlap, animate ? 320 : 40));
   $("count").textContent = `${index + 1} / ${n}`;
   $("btnPrev").disabled = index === 0; $("btnNext").disabled = index === n - 1;
   document.body.dataset.frame = `${journey}-${index + 1}`;

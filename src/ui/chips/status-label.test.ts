@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
 /**
- * The status pill: the capture, voice and tool tells in one pill at the top of the character
+ * The status label: the capture, voice and tool tells in one label at the top of the character
  * window. It draws the state its three sources report and decides nothing.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./status-pill.css", () => ({}));
+vi.mock("./status-label.css", () => ({}));
 
 import { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import type { RestState } from "../../settings/rest/rest-choices";
 import { setLocale, t } from "../i18n";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
-import { createStatusPill } from "./status-pill";
+import { createStatusLabel } from "./status-label";
 import type { TurnNotice } from "./turn-notice";
 import { createVoiceInputStatus } from "./voice-input-status";
 
@@ -82,7 +82,7 @@ function setup(
   const onOpenSettings = vi.fn();
   const onToggleVoice = vi.fn();
   const onOpenMicSettings = vi.fn();
-  const pill = createStatusPill({
+  const statusLabel = createStatusLabel({
     ...(opts.withCaptureSetting === false ? {} : { settings }),
     mount,
     voice,
@@ -98,7 +98,7 @@ function setup(
     mount,
     settings,
     voice,
-    pill,
+    statusLabel,
     onOpenSettings,
     onToggleVoice,
     onOpenMicSettings,
@@ -120,9 +120,9 @@ function setup(
   };
 }
 
-type Pill = ReturnType<typeof setup>;
+type StatusLabelHarness = ReturnType<typeof setup>;
 
-function expectSegmentHidden(p: Pill): void {
+function expectSegmentHidden(p: StatusLabelHarness): void {
   expect(p.sep().hidden).toBe(true);
   expect(p.dot().hidden).toBe(true);
   expect(p.label().hidden).toBe(true);
@@ -146,7 +146,7 @@ afterEach(() => {
   setLocale("en");
 });
 
-describe("status pill — nothing to report", () => {
+describe("status label — nothing to report", () => {
   it("stays hidden with capture off, voice idle and no tool", () => {
     const p = setup();
     expect(p.root().hidden).toBe(true);
@@ -155,7 +155,7 @@ describe("status pill — nothing to report", () => {
   });
 });
 
-describe("status pill — Rest", () => {
+describe("status label — Rest", () => {
   const at = (h: number, m: number) => new Date(2026, 10, 27, h, m).getTime();
   const now = Date.now();
 
@@ -196,7 +196,7 @@ describe("status pill — Rest", () => {
   });
 });
 
-describe("status pill — capture only", () => {
+describe("status label — capture only", () => {
   it("shows the capture button alone, named by the watching label", () => {
     const p = setup({ capture: true });
 
@@ -239,7 +239,7 @@ describe("status pill — capture only", () => {
   });
 });
 
-describe("status pill — voice", () => {
+describe("status label — voice", () => {
   it("shows the mic, separator, dot and the state label for each visible state", () => {
     const p = setup();
     for (const state of ["listening", "asr", "fired", "error"] as const) {
@@ -286,7 +286,7 @@ describe("status pill — voice", () => {
   });
 });
 
-describe("status pill — voice error with the server's message", () => {
+describe("status label — voice error with the server's message", () => {
   it("reads the message in place of the state label", () => {
     const p = setup();
     p.voice.set("error", "network_drop", "rate limit reached");
@@ -315,7 +315,7 @@ describe("status pill — voice error with the server's message", () => {
   });
 });
 
-describe("status pill — mic cause labels", () => {
+describe("status label — mic cause labels", () => {
   it.each([
     ["mic_denied", "Mic blocked"],
     ["no_mic", "No mic"],
@@ -340,7 +340,7 @@ describe("status pill — mic cause labels", () => {
   });
 });
 
-describe("status pill — Open mic settings", () => {
+describe("status label — Open mic settings", () => {
   it("offers the action beside Mic blocked and opens the pane without touching the mic", () => {
     const p = setup({ withMicSettings: true });
     p.voice.set("error", "mic_denied");
@@ -372,7 +372,7 @@ describe("status pill — Open mic settings", () => {
   });
 });
 
-describe("status pill — voice toggle", () => {
+describe("status label — voice toggle", () => {
   it("calls onToggleVoice from the mic button while the voice is live", () => {
     const p = setup({ withToggle: true });
     p.voice.set("listening");
@@ -397,7 +397,7 @@ describe("status pill — voice toggle", () => {
   });
 });
 
-describe("status pill — no capture setting", () => {
+describe("status label — no capture setting", () => {
   it("renders no capture button at all", () => {
     const p = setup({ withCaptureSetting: false });
     p.voice.set("listening");
@@ -408,7 +408,7 @@ describe("status pill — no capture setting", () => {
   });
 });
 
-describe("status pill — failed-turn notice", () => {
+describe("status label — failed-turn notice", () => {
   it("shows the condition and its action as a button that takes OS clicks", () => {
     const p = setup();
     const onClick = vi.fn();
@@ -468,10 +468,10 @@ describe("status pill — failed-turn notice", () => {
   });
 });
 
-describe("status pill — tool running", () => {
+describe("status label — tool running", () => {
   it("shows the pulsing ash dot and the tool label", () => {
     const p = setup();
-    p.pill.showTool("web_search");
+    p.statusLabel.showTool("web_search");
     flushFrames();
 
     expect(p.root().hidden).toBe(false);
@@ -486,7 +486,7 @@ describe("status pill — tool running", () => {
   it("overrides the voice label while the mic keeps showing the voice state", () => {
     const p = setup();
     p.voice.set("error", "network_drop");
-    p.pill.showTool("web_search");
+    p.statusLabel.showTool("web_search");
 
     expect(p.label().textContent).toBe("Searching…");
     expect(p.dot().dataset.tool).toBe("running");
@@ -497,22 +497,22 @@ describe("status pill — tool running", () => {
   });
 });
 
-describe("status pill — tool done", () => {
+describe("status label — tool done", () => {
   it("turns the dot into the check and keeps the tool label", () => {
     const p = setup();
-    p.pill.showTool("web_search");
-    p.pill.finishTool();
+    p.statusLabel.showTool("web_search");
+    p.statusLabel.finishTool();
 
     expect(p.dot().dataset.tool).toBe("done");
     expect(p.label().textContent).toBe("Searching…");
   });
 
-  it("holds done for 1500ms, then falls back to the capture-only pill", () => {
+  it("holds done for 1500ms, then falls back to the capture-only status label", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const p = setup({ capture: true });
-    p.pill.showTool("web_search");
+    p.statusLabel.showTool("web_search");
     flushFrames();
-    p.pill.finishTool();
+    p.statusLabel.finishTool();
 
     vi.advanceTimersByTime(1499);
     expect(p.dot().dataset.tool).toBe("done");
@@ -527,8 +527,8 @@ describe("status pill — tool done", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const p = setup();
     p.voice.set("listening");
-    p.pill.showTool("web_search");
-    p.pill.finishTool();
+    p.statusLabel.showTool("web_search");
+    p.statusLabel.finishTool();
     vi.advanceTimersByTime(1500);
 
     expect(p.dot().dataset.tool).toBeUndefined();
@@ -536,12 +536,12 @@ describe("status pill — tool done", () => {
     expect(p.label().textContent).toBe(t("voice.state.listening"));
   });
 
-  it("hides the pill after the hold when nothing else is reported", () => {
+  it("hides the status label after the hold when nothing else is reported", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const p = setup();
-    p.pill.showTool("web_search");
+    p.statusLabel.showTool("web_search");
     flushFrames();
-    p.pill.finishTool();
+    p.statusLabel.finishTool();
 
     vi.advanceTimersByTime(1500);
     expect(p.root().classList.contains("is-visible")).toBe(false);
@@ -551,8 +551,8 @@ describe("status pill — tool done", () => {
 
   it("hideTool clears the tool segment at once", () => {
     const p = setup({ capture: true });
-    p.pill.showTool("web_search");
-    p.pill.hideTool();
+    p.statusLabel.showTool("web_search");
+    p.statusLabel.hideTool();
 
     expect(p.dot().dataset.tool).toBeUndefined();
     expectSegmentHidden(p);
@@ -560,7 +560,7 @@ describe("status pill — tool done", () => {
 
   it("finishTool is a no-op with no tool showing", () => {
     const p = setup();
-    p.pill.finishTool();
+    p.statusLabel.finishTool();
     expect(p.dot().dataset.tool).toBeUndefined();
     expect(p.root().hidden).toBe(true);
   });
@@ -568,9 +568,9 @@ describe("status pill — tool done", () => {
   it("finishTool(true) marks the segment failed and holds it like done", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const p = setup({ capture: true });
-    p.pill.showTool("body_action");
+    p.statusLabel.showTool("body_action");
     flushFrames();
-    p.pill.finishTool(true);
+    p.statusLabel.finishTool(true);
 
     expect(p.dot().dataset.tool).toBe("failed");
     expect(p.label().textContent).toBe("Body action…");
@@ -583,15 +583,15 @@ describe("status pill — tool done", () => {
     expectSegmentHidden(p);
   });
 
-  it("a re-show during the done hold keeps the pill running", () => {
+  it("a re-show during the done hold keeps the status label running", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const p = setup();
-    p.pill.showTool("web_search");
+    p.statusLabel.showTool("web_search");
     flushFrames();
-    p.pill.finishTool();
+    p.statusLabel.finishTool();
     vi.advanceTimersByTime(1000);
 
-    p.pill.showTool("terminal");
+    p.statusLabel.showTool("terminal");
     vi.advanceTimersByTime(1500);
     flushFrames();
 
@@ -604,12 +604,12 @@ describe("status pill — tool done", () => {
   it("a re-show while the dismiss fade is in flight is not hidden by the stale settle", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const p = setup();
-    p.pill.showTool("web_search");
+    p.statusLabel.showTool("web_search");
     flushFrames();
-    p.pill.finishTool();
+    p.statusLabel.finishTool();
     vi.advanceTimersByTime(1500);
 
-    p.pill.showTool("terminal");
+    p.statusLabel.showTool("terminal");
     vi.advanceTimersByTime(900);
     flushFrames();
 
@@ -617,11 +617,11 @@ describe("status pill — tool done", () => {
     expect(p.root().classList.contains("is-visible")).toBe(true);
   });
 
-  it("never re-shows the pill from a frame deferred past the hide", () => {
+  it("never re-shows the status label from a frame deferred past the hide", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const p = setup();
-    p.pill.showTool("web_search");
-    p.pill.hideTool();
+    p.statusLabel.showTool("web_search");
+    p.statusLabel.hideTool();
     vi.advanceTimersByTime(900);
     flushFrames();
 
@@ -630,16 +630,16 @@ describe("status pill — tool done", () => {
   });
 });
 
-describe("status pill — teardown", () => {
-  it("stops a pending done hold from mutating the pill after dispose", () => {
+describe("status label — teardown", () => {
+  it("stops a pending done hold from mutating the status label after dispose", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const p = setup();
     const root = p.root();
     const dot = p.dot();
-    p.pill.showTool("web_search");
-    p.pill.finishTool();
-    p.pill.dispose();
-    p.pill.showTool("terminal");
+    p.statusLabel.showTool("web_search");
+    p.statusLabel.finishTool();
+    p.statusLabel.dispose();
+    p.statusLabel.showTool("terminal");
     vi.advanceTimersByTime(2600);
 
     expect(dot.dataset.tool).toBe("done");

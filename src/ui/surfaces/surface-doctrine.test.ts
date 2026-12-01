@@ -2,7 +2,7 @@
  * surface-doctrine.test.ts
  *
  * Guards two doctrine rules across the small-label-chip surfaces
- * (the status pill) and the boot-error notice:
+ * (the status label) and the boot-error notice:
  *  - the bubble is the only surface allowed a frosted backdrop-filter;
  *    chips/pills use an opaque-enough scrim instead of blur.
  *  - status colors come from tokens (--yui-accent / --yui-danger), never
@@ -27,12 +27,12 @@ function extractBlock(css: string, selector: string): string {
 }
 
 describe("chip/pill and notice surfaces — no blur, scrim-strong background", () => {
-  for (const file of ["../chips/status-pill.css", "../notices/boot-error.css"]) {
+  for (const file of ["../chips/status-label.css", "../notices/boot-error.css"]) {
     it(`${file} has no backdrop-filter (webkit-prefixed included)`, () => {
       expect(read(file)).not.toMatch(/backdrop-filter/);
     });
 
-    it(`${file} styles the pill with scrim-strong, never bare scrim`, () => {
+    it(`${file} styles the surface with scrim-strong, never bare scrim`, () => {
       const css = read(file);
       expect(css).toMatch(/var\(--yui-scrim-strong\)/);
       const withoutStrong = css.replace(/var\(--yui-scrim-strong\)/g, "");
@@ -41,10 +41,10 @@ describe("chip/pill and notice surfaces — no blur, scrim-strong background", (
   }
 });
 
-describe("status-pill.css — the pill's shape and colors come from tokens", () => {
-  const css = (): string => read("../chips/status-pill.css");
+describe("status-label.css — the status label's shape and colors come from tokens", () => {
+  const css = (): string => read("../chips/status-label.css");
 
-  it("sets the pill on the shared pill tokens, 1.75rem tall at the top edge", () => {
+  it("sets the status label on the shared pill tokens, 1.75rem tall at the top edge", () => {
     const block = extractBlock(css(), ".yui-status");
     expect(block).toMatch(/top:\s*4\.5%/);
     expect(block).toMatch(/height:\s*1\.75rem/);
@@ -83,24 +83,24 @@ describe("status-pill.css — the pill's shape and colors come from tokens", () 
   });
 });
 
-// The pill's action reuses the inline-link idiom .yui-input__error-action already ships, so
+// The status label's action reuses the inline-link idiom .yui-input__error-action already ships, so
 // "this is clickable" reads identically on both error surfaces.
-describe("status-pill.css — the notice action", () => {
+describe("status-label.css — the notice action", () => {
   it("underlines the action in accent-soft at rest", () => {
-    const block = extractBlock(read("../chips/status-pill.css"), ".yui-status__action");
+    const block = extractBlock(read("../chips/status-label.css"), ".yui-status__action");
     expect(block).toMatch(/text-decoration-color:\s*var\(--yui-accent-soft\)/);
   });
 
   it("ignites the action on hover and on keyboard focus alike", () => {
-    const css = read("../chips/status-pill.css");
+    const css = read("../chips/status-label.css");
     expect(css).toContain(".yui-status__action:hover,\n.yui-status__action:focus-visible");
   });
 });
 
-// The One-Pulse Rule: the pill's dot is the only thing that animates in the character window.
+// The One-Pulse Rule: the status label's dot is the only thing that animates in the character window.
 describe("character-window chips — one pulse at a time", () => {
-  it("only the status pill's dot declares an animation in status-pill.css", () => {
-    const rules = read("../chips/status-pill.css").match(
+  it("only the status label's dot declares an animation in status-label.css", () => {
+    const rules = read("../chips/status-label.css").match(
       /^[^{}@]+\{[^}]*animation:\s*yui-[^}]*\}/gm,
     );
     expect(rules?.length).toBeGreaterThan(0);
@@ -166,11 +166,11 @@ describe("status line and session lost line — components with a display rule h
   });
 });
 
-// Same rule on the overlay surfaces: the status pill and its buttons carry `display: inline-flex`,
+// Same rule on the overlay surfaces: the status label and its buttons carry `display: inline-flex`,
 // so without their own [hidden] rule a hidden segment keeps painting.
 describe("surfaces.css — components with a display rule honour [hidden]", () => {
   it(".yui-status and its children set display:none under [hidden]", () => {
-    const css = read("../chips/status-pill.css");
+    const css = read("../chips/status-label.css");
     expect(extractBlock(css, ".yui-status")).toMatch(/display:/);
     expect(extractBlock(css, ".yui-status[hidden],\n.yui-status [hidden]")).toMatch(
       /display:\s*none/,

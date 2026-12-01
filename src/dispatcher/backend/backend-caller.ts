@@ -57,11 +57,11 @@ import { recordSentTurn } from "./turn-recording";
 const baseLog = createLogger("backend-caller");
 
 /**
- * Reflex turns are immediate reactions to physical interaction — they skip the TTFT thinking
- * filler, since a deliberative "thinking" bridge before a reflex reaction feels wrong.
+ * Instant replies are immediate reactions to physical interaction — they skip the TTFT thinking
+ * filler, since a deliberative "thinking" bridge before an instant reply feels wrong.
  * Client-only render policy; never sent to the backend.
  */
-const REFLEX_EVENT_NAMES = new Set([
+const INSTANT_REPLY_EVENT_NAMES = new Set([
   "proactive.head_pat",
   "proactive.drag_held",
   "proactive.window_sit",
@@ -69,8 +69,8 @@ const REFLEX_EVENT_NAMES = new Set([
   "proactive.dropped",
 ]);
 
-export function isReflexTurn(eventName: string): boolean {
-  return eventName.startsWith("proactive.touch_") || REFLEX_EVENT_NAMES.has(eventName);
+export function isInstantReplyTurn(eventName: string): boolean {
+  return eventName.startsWith("proactive.touch_") || INSTANT_REPLY_EVENT_NAMES.has(eventName);
 }
 
 /**
@@ -197,8 +197,8 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         return "not_configured";
       }
       // If filler is active, show first line immediately (synchronous start). Don't start if disabled/pool empty,
-      // or on a reflex turn — a "thinking" bridge before an immediate reaction reads as dissonant.
-      if (deps.turnOutput?.hasFiller() && !isReflexTurn(env.event_name)) {
+      // or on an instant reply — a "thinking" bridge before an immediate reaction reads as dissonant.
+      if (deps.turnOutput?.hasFiller() && !isInstantReplyTurn(env.event_name)) {
         startThinking();
       }
       // B1

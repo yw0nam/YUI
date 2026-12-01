@@ -388,7 +388,7 @@ describe("createYuiRunTool", () => {
     expect(seen?.aborted).toBe(true);
   });
 
-  it("hands a namespace call's report to the status pill, and none for settings, state or info", async () => {
+  it("hands a namespace call's report to the status label, and none for settings, state or info", async () => {
     const tool = toolWith({ look: ns({ body: async () => "ok" }) });
     const status = vi.fn();
 

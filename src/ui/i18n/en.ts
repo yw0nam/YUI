@@ -35,7 +35,7 @@ const en: Record<string, string> = {
   "voice.state.asr": "Transcribing…",
   "voice.state.fired": "Sent",
   "voice.state.error": "Error",
-  // voice failures the pill names; on macOS Mic blocked carries Open mic settings
+  // voice failures the status label names; on macOS Mic blocked carries Open mic settings
   "voice.error.mic_denied": "Mic blocked",
   "voice.error.no_mic": "No mic",
   "voice.error.mic_unavailable": "Mic unavailable",
@@ -52,7 +52,7 @@ const en: Record<string, string> = {
   "aria.preview_speaker": "Preview {name}",
   "aria.voice_input": "Voice input: {label}",
 
-  // surfaces (speech bubble · status pill · text input)
+  // surfaces (speech bubble · status label · text input)
   "aria.back": "Back",
   "aria.attach_image": "Attach image",
   "aria.input_field": "Talk to YUI",
@@ -114,7 +114,7 @@ const en: Record<string, string> = {
   "boot.error_vrm": "No VRM model found. Put a .vrm file in resources/vrms/ and restart.",
   "boot.error_dismiss": "Dismiss",
 
-  // status pill (capture)
+  // status label (capture)
   "capture.watching": "Watching your screen",
   "status.resting_until": "Resting · until {time}",
   "status.resting": "Resting",
@@ -862,11 +862,11 @@ const en: Record<string, string> = {
   "screen.foot":
     "Sending screen pixels follows the screenshot toggle on the Permissions page. Nothing is said while do-not-disturb is on.",
 
-  // reading dictionary
-  "reading.section": "Reading dictionary",
+  // pronunciation list
+  "reading.section": "Pronunciation list",
   "reading.note": "Changes how the voice reads a word; the speech bubble keeps the original text.",
   "reading.sub": "One per line as word=reading. Applies to replies, greetings and interjections",
-  "reading.aria": "Reading dictionary entries",
+  "reading.aria": "Pronunciation list entries",
   "reading.foot": "Case-sensitive. Where words overlap, the longest one is replaced first.",
   "reading.skipped": "Line {lines} is skipped: write it as word=reading",
   "reading.skipped_many": "Lines {lines} are skipped: write each as word=reading",

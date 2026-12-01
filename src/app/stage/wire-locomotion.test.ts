@@ -8,7 +8,7 @@ import type { DescentEdge } from "../../io/window/geometry/screen-geometry";
 const mocks = vi.hoisted(() => ({
   wireTravelFrame: vi.fn(),
   wireWalker: vi.fn(),
-  wireStrollReflexCancel: vi.fn(),
+  wireStrollInstantReplyCancel: vi.fn(),
   wireFaller: vi.fn(),
   wirePercher: vi.fn(),
   wireClimber: vi.fn(),
@@ -22,7 +22,7 @@ vi.mock("../../ambient/locomotion/travel/wire-travel-frame", () => ({
 
 vi.mock("../../ambient/locomotion/walk/wire-walk", () => ({
   wireWalker: mocks.wireWalker,
-  wireStrollReflexCancel: mocks.wireStrollReflexCancel,
+  wireStrollInstantReplyCancel: mocks.wireStrollInstantReplyCancel,
 }));
 
 vi.mock("../../ambient/locomotion/fall/wire-fall", () => ({
@@ -133,8 +133,8 @@ describe("wireLocomotion", () => {
       walkerDeps = deps;
       return walker;
     });
-    mocks.wireStrollReflexCancel.mockImplementation(
-      () => () => teardowns.push("stroll-reflex-cancel"),
+    mocks.wireStrollInstantReplyCancel.mockImplementation(
+      () => () => teardowns.push("stroll-instant-reply-cancel"),
     );
     mocks.createSitter.mockImplementation(() => sitter);
     mocks.wireFaller.mockImplementation((deps) => {
@@ -307,7 +307,7 @@ describe("wireLocomotion", () => {
     const s = setup();
     const released = vi.fn();
     s.locomotion.onHoldReleased(released);
-    s.locomotion.hold("come-along", true);
+    s.locomotion.hold("settings-visit", true);
     s.locomotion.hold("menu", true);
 
     s.locomotion.hold("menu", false);
@@ -315,7 +315,7 @@ describe("wireLocomotion", () => {
       [true, true, true],
     );
 
-    s.locomotion.hold("come-along", false);
+    s.locomotion.hold("settings-visit", false);
     expect([s.walkerDeps.isDragging(), s.climberDeps.isDragging(), s.percherDeps.isBusy()]).toEqual(
       [false, false, false],
     );
@@ -346,7 +346,7 @@ describe("wireLocomotion", () => {
           };
         }),
     );
-    s.locomotion.hold("come-along", true, {
+    s.locomotion.hold("settings-visit", true, {
       onAbort: async () => {
         order.push("let go");
       },
@@ -378,9 +378,9 @@ describe("wireLocomotion", () => {
     const locked = () => s.windowSourcesDeps.isResizeLocked?.();
     const seen = [locked()];
 
-    s.locomotion.hold("come-along", true, { keepsGeometry: true });
+    s.locomotion.hold("settings-visit", true, { keepsGeometry: true });
     seen.push(locked());
-    s.locomotion.hold("come-along", false);
+    s.locomotion.hold("settings-visit", false);
     s.travelFrame.travel.current.mockReturnValue({} as never);
     seen.push(locked());
 
@@ -410,20 +410,20 @@ describe("wireLocomotion", () => {
   it("tells every holder once when an agent move takes her", async () => {
     const s = setup();
     const menuAbort = vi.fn();
-    const comeAlongAbort = vi.fn();
+    const settingsVisitAbort = vi.fn();
     s.locomotion.hold("menu", true, { onAbort: menuAbort });
-    s.locomotion.hold("come-along", true, { onAbort: comeAlongAbort });
+    s.locomotion.hold("settings-visit", true, { onAbort: settingsVisitAbort });
 
     await s.windowSourcesDeps.noteAgentMove();
     await s.windowSourcesDeps.noteAgentMove();
 
-    expect([menuAbort.mock.calls.length, comeAlongAbort.mock.calls.length]).toEqual([1, 1]);
+    expect([menuAbort.mock.calls.length, settingsVisitAbort.mock.calls.length]).toEqual([1, 1]);
   });
 
   it("ends only the holds that end on a drag at a drag start, and its abort travel waits for them", async () => {
     const s = setup();
     let release!: () => void;
-    const comeAlongAbort = vi.fn(
+    const settingsVisitAbort = vi.fn(
       () =>
         new Promise<void>((resolve) => {
           release = resolve;
@@ -431,7 +431,7 @@ describe("wireLocomotion", () => {
     );
     const menuAbort = vi.fn();
     s.locomotion.hold("menu", true, { onAbort: menuAbort });
-    s.locomotion.hold("come-along", true, { onAbort: comeAlongAbort, endsOnDrag: true });
+    s.locomotion.hold("settings-visit", true, { onAbort: settingsVisitAbort, endsOnDrag: true });
 
     s.locomotion.setDragging(true);
     let settled = false;
@@ -440,7 +440,7 @@ describe("wireLocomotion", () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect([comeAlongAbort.mock.calls.length, menuAbort.mock.calls.length, settled]).toEqual([
+    expect([settingsVisitAbort.mock.calls.length, menuAbort.mock.calls.length, settled]).toEqual([
       1,
       0,
       false,
@@ -452,7 +452,7 @@ describe("wireLocomotion", () => {
   it("lets an agent move wait for a holder's release", async () => {
     const s = setup();
     let release!: () => void;
-    s.locomotion.hold("come-along", true, {
+    s.locomotion.hold("settings-visit", true, {
       onAbort: () =>
         new Promise<void>((resolve) => {
           release = resolve;
@@ -475,21 +475,21 @@ describe("wireLocomotion", () => {
 
     s.locomotion.hold("menu", true);
     expect(s.windowSources.setKeepOnScreenPaused).toHaveBeenLastCalledWith("hold", false);
-    s.locomotion.hold("come-along", true, { pausesKeepOnScreen: true });
+    s.locomotion.hold("settings-visit", true, { pausesKeepOnScreen: true });
     s.locomotion.hold("menu", false);
     expect(s.windowSources.setKeepOnScreenPaused).toHaveBeenLastCalledWith("hold", true);
 
-    s.locomotion.hold("come-along", false);
+    s.locomotion.hold("settings-visit", false);
     expect(s.windowSources.setKeepOnScreenPaused).toHaveBeenLastCalledWith("hold", false);
   });
 
   it("saves a resize as her window geometry only while no hold keeps it", () => {
     const s = setup();
     const bounds = { x: 0, y: 0, width: 424, height: 636 };
-    s.locomotion.hold("come-along", true, { keepsGeometry: true });
+    s.locomotion.hold("settings-visit", true, { keepsGeometry: true });
 
     s.windowSourcesDeps.onResizeApplied(bounds);
-    s.locomotion.hold("come-along", false);
+    s.locomotion.hold("settings-visit", false);
     s.windowSourcesDeps.onResizeApplied(bounds);
 
     expect(s.windowGeometry.onResizeApplied.mock.calls).toEqual([[bounds]]);
@@ -516,7 +516,7 @@ describe("wireLocomotion", () => {
     expect(s.teardowns).toEqual([
       "travelFrame.dispose",
       "walker.dispose",
-      "stroll-reflex-cancel",
+      "stroll-instant-reply-cancel",
       "sitter.stop",
       "faller.dispose",
       "windowSources.dispose",

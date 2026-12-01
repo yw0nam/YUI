@@ -9,7 +9,7 @@
  *   io: streamChat(SSE) → express + text stream → renderer / surfaces / tts-pipeline.
  *
  *   - .yui-stage: transparent character stage (drag region). renderer fills with canvas.
- *   - .yui-status: status pill — capture, voice, and tool state (invisible-by-default).
+ *   - .yui-status: status label — capture, voice, and tool state (invisible-by-default).
  *   - .yui-ui:    overlay — speech bubble, text input (invisible-by-default).
  */
 
@@ -66,7 +66,7 @@ import { presetIdForWindow } from "../settings/preset/active-preset";
 import { readBoundPresetId } from "../settings/preset/bound-preset";
 import { userCloseness } from "../settings/relations/user-closeness";
 import { createUnifiedShown } from "../settings/unified/unified-shown";
-import { createStatusPill } from "../ui/chips/status-pill";
+import { createStatusLabel } from "../ui/chips/status-label";
 import { createTurnNotice } from "../ui/chips/turn-notice";
 import { createVoiceInputStatus } from "../ui/chips/voice-input-status";
 import { showBootError } from "../ui/notices/boot-error";
@@ -146,8 +146,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
   register(() => voiceInputStatus.dispose());
   const turnNotice = createTurnNotice();
   register(turnNotice.dispose);
-  // Tool tells stay with the character in both window modes, so the pill backs the local surfaces.
-  const statusPill = createStatusPill({
+  // Tool tells stay with the character in both window modes, so the status label backs the local surfaces.
+  const statusLabel = createStatusLabel({
     mount: root,
     settings: settingsStores.screenshotSettings,
     voice: voiceInputStatus,
@@ -156,7 +156,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     onOpenMicSettings: micSettingsOpener({ tauri: isTauri(), mac: isMacOS() }),
     notice: turnNotice,
   });
-  register(() => statusPill.dispose());
+  register(() => statusLabel.dispose());
 
   // Cross-window settings sync is wired before VRM/speaker selection so those stores can broadcast
   // through the returned callback; the reload half is wired after those selections exist.
@@ -190,7 +190,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     transcript: conversationStores.chatHistoryStore,
     characterName,
     mount: root,
-    tool: statusPill,
+    tool: statusLabel,
     bubblePersistSettings: settingsStores.bubblePersistSettings,
     messageWindowSettings: settingsStores.messageWindowSettings,
     shown: unifiedShown,
@@ -415,7 +415,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     );
     register(
       attachChipColumn(surfaces.el, {
-        statusPill: statusPill.el,
+        statusLabel: statusLabel.el,
         onWindowBlur: listenCurrentWindowBlur,
       }),
     );

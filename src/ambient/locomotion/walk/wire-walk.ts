@@ -1,7 +1,7 @@
-/** Walker start and teardown, and the reflex-turn stroll cancel. */
+/** Walker start and teardown, and the instant-reply stroll cancel. */
 import type { DescendConfig, WalkConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind } from "../../../contract";
-import { isReflexTurn } from "../../../dispatcher/backend/backend-caller";
+import { isInstantReplyTurn } from "../../../dispatcher/backend/backend-caller";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../../dispatcher/dispatcher";
 import { type DescentEdge, toScreenMonitor } from "../../../io/window/geometry/screen-geometry";
@@ -93,15 +93,15 @@ export function wireWalker(deps: {
 }
 
 /**
- * A reflex turn is an immediate reaction to being touched; it cancels a running stroll
+ * An instant reply is an immediate reaction to being touched; it cancels a running stroll
  * the moment it opens. Every other turn leaves the stroll walking.
  */
-export function wireStrollReflexCancel(deps: {
+export function wireStrollInstantReplyCancel(deps: {
   dispatcher: Pick<Dispatcher, "subscribeBusy" | "inFlight">;
   walker: { cancel(): void };
 }): () => void {
   return deps.dispatcher.subscribeBusy((busy) => {
     const trigger = deps.dispatcher.inFlight()?.trigger.event_name;
-    if (busy && trigger !== undefined && isReflexTurn(trigger)) deps.walker.cancel();
+    if (busy && trigger !== undefined && isInstantReplyTurn(trigger)) deps.walker.cancel();
   });
 }

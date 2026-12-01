@@ -1,5 +1,5 @@
 /**
- * drag-hold-source.test.ts — drag-held-past-threshold reflex candidate.
+ * drag-hold-source.test.ts — drag-held-past-threshold instant-reply candidate.
  *
  * Client-firing, backend-judged: a drag held past holdMs pushes ONE tier2
  * proactive.drag_held candidate; the backend decides whether/what to say.

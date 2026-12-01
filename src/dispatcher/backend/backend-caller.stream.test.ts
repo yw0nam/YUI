@@ -649,7 +649,7 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     });
   }
 
-  it("a reflex turn is unchanged by the predicate", async () => {
+  it("an instant reply is unchanged by the predicate", async () => {
     caller = makeCaller(true);
     script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];
     await caller.call(turnOf(touchEnv()));
@@ -697,7 +697,7 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     expect(turnOutput.thinkingEnd).not.toHaveBeenCalled();
   });
 
-  it("reflex turn (proactive.touch_*) skips thinking even when hasFiller true", async () => {
+  it("instant reply (proactive.touch_*) skips thinking even when hasFiller true", async () => {
     caller = makeCaller(true);
     script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];
     await caller.call(turnOf(touchEnv()));
@@ -711,7 +711,7 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     ["proactive.peek", peekEnv],
     ["proactive.head_pat", headPatEnv],
     ["proactive.dropped", droppedEnv],
-  ] as const)("reflex turn (%s) skips thinking even when hasFiller true", async (_name, env) => {
+  ] as const)("instant reply (%s) skips thinking even when hasFiller true", async (_name, env) => {
     caller = makeCaller(true);
     script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];
     await caller.call(turnOf(env()));

@@ -41,7 +41,7 @@ export interface ClientTool {
   /**
    * Runs the call and resolves the text or image result returned to the model. The signal aborts
    * when the wait passes or the turn stops; a tool that ignores it runs on. `call.status` names
-   * what the call does now: the pill shows that id until the next report or the call's end.
+   * what the call does now: the status label shows that id until the next report or the call's end.
    */
   execute(
     args: Record<string, unknown>,
@@ -59,7 +59,7 @@ export interface ClientTool {
   oneWay?: boolean;
   /** The result a wait that passes resolves instead of an error string naming the seconds. */
   timeoutResult?(args: Record<string, unknown>): string;
-  /** Whether a result reads as a failure; the status pill shows it as failed. Unset: the result starts with `error:`. */
+  /** Whether a result reads as a failure; the status label shows it as failed. Unset: the result starts with `error:`. */
   failed?(result: string): boolean;
   /** Push shows this tool's status from the client's own run and ignores the backend's `tool_status` naming it. */
   localStatus?: true;

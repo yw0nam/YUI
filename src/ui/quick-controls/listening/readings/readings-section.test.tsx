@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * readings-section.test.tsx — the reading dictionary of the Listening page: what typing commits,
+ * readings-section.test.tsx — the pronunciation list of the Listening page: what typing commits,
  * when a store change redraws, and the line naming skipped lines.
  */
 

@@ -114,7 +114,7 @@ export interface DispatcherDeps {
    * user.voice_segment_ready) along with its source (which trigger it was) —
    * superseded_by_user is excluded since it is not an error. detail rides when the backend
    * answered the call with an HTTP error (status + bare server message).
-   * main.ts wires this to the UI error surface (showInputError / the status pill's voice segment).
+   * main.ts wires this to the UI error surface (showInputError / the status label's voice segment).
    * proactive/schedule turn failures are only logged and never surface here (silent by design).
    */
   onUserTurnFailed?: (

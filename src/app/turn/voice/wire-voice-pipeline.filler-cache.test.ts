@@ -251,7 +251,7 @@ describe("filler audio cache invalidation", () => {
   });
 });
 
-describe("reading dictionary", () => {
+describe("pronunciation list", () => {
   const READINGS = "秧秧=ヤンヤン";
 
   function synthInputs(): string[] {

@@ -118,7 +118,7 @@ export function wireDispatcher(deps: {
   windowTools?: readonly ClientTool[];
   openSettings?: (tab: SettingsPage, focus?: SettingsFocus) => void;
   showVoiceError: (reason: string, message?: string) => void;
-  /** The status pill's failed-turn notice, posted when no input is open and cleared as a turn starts. */
+  /** The status label's failed-turn notice, posted when no input is open and cleared as a turn starts. */
   turnNotice: Pick<TurnNoticeStore, "show" | "clear">;
   appendTurnRecord: (record: TurnRecord | PacerSkipRecord) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
