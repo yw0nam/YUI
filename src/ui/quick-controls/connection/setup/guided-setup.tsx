@@ -17,7 +17,6 @@ import { t } from "../../../i18n";
 import { type SocketWait, useSocketWait } from "../agent/socket/socket-wait";
 import { ConnectedState } from "../connected/connected-state";
 import { NextGroup } from "../connected/next-group";
-import { useTokenStatus } from "../connected/token-status";
 import type { PushSocketPanelPort } from "../push-socket-port";
 import { type QuickStartDeps, useQuickStart } from "../quick-start/quick-start";
 import { isConnected, readChat, shownPick } from "./chat-reading";
@@ -76,7 +75,6 @@ export function GuidedSetup({
     ...deps,
     onWritten: (replaced) => connectedNow(replaced ? "start.key_replaced" : "start.done"),
   });
-  const tokenStatus = useTokenStatus(deps.getFetch);
   const wait = useSocketWait(deps.pushSocket, {
     connected: onAgentConnected,
     unchanged: closeChoice,
@@ -96,7 +94,6 @@ export function GuidedSetup({
   useGuidedHandle(handle, {
     readChat: () => readChat(deps),
     quick,
-    tokenStatus,
     wait,
     revealFree: () => {
       setPick(NO_AGENT);
@@ -130,7 +127,6 @@ export function GuidedSetup({
           freeOpen={freeOpen}
           onFreeOpen={() => setFreeOpen(true)}
           deps={deps}
-          onAgentConnected={onAgentConnected}
           wait={wait}
           pushState={pushState}
         />
@@ -148,7 +144,6 @@ export function GuidedSetup({
         quick={quick}
         pushState={pushState}
         reconnectPush={() => deps.pushSocket?.reconnectNow()}
-        tokenStatus={tokenStatus}
         onChange={
           !agent
             ? openHand

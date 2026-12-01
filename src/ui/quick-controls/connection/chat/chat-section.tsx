@@ -18,7 +18,7 @@ import {
 } from "../../../../settings/backend/endpoints-settings";
 import { Select } from "../../../controls/select";
 import { t } from "../../../i18n";
-import { CHAT_PRESET_CUSTOM, CHAT_PROVIDER_PRESETS, chatPresetOf } from "../../constants";
+import { agentUrl, CHAT_PRESET_CUSTOM, CHAT_PROVIDER_PRESETS, chatPresetOf } from "../../constants";
 import type { EndpointForm } from "../../sections/endpoint-fields/endpoint-form";
 import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
@@ -160,7 +160,9 @@ export function ChatSection({
     const picked = CHAT_PROVIDER_PRESETS.find((p) => p.id === id);
     // Custom autofills nothing — it is where the select lands when the URL matches no preset.
     if (!picked) return;
-    if (picked.url !== undefined) form.commitField("chat_base_url", picked.url);
+    if (picked.agent !== undefined || picked.url !== undefined) {
+      form.commitField("chat_base_url", agentUrl(picked));
+    }
     if (picked.model !== undefined) form.commitField("chat_model", picked.model);
     if (picked.chatApi !== undefined) {
       endpointsSettings.set({ chat_api: picked.chatApi });
