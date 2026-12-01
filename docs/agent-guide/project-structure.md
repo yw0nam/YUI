@@ -132,7 +132,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         push/                          # The push transport's turn and reply WebSocket
           tool-results/                # Tool results encoded for push frames
         tools/                         # Declared client tools and the yui API namespaces a window has
-          plugins/                     # yui.plugins: the enabled plugins' tools, their results and their argument checks
+          plugins/                     # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
           terminal/                    # yui.terminal: the shared terminals, through the terminal commands
           threads/                     # yui.threads: the user's Threads as text
           run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API
@@ -146,7 +146,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         last-emotion/                  # The last emotion a backend cue carried in this window, in memory only
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
-      mcp-host/                        # The MCP host client and enabled plugin summaries and skills
+      mcp-host/                        # The MCP host client, enabled plugin summaries and skills, and the built-in add-plugin skill's name and description (builtin-skill.ts)
       terminal/                        # The webview side of the terminals: the snapshot and command client, the clipboard, and the tray's terminal-open event
       voice/                           # The voice I/O: STT through VAD, TTS synthesis and playback, fillers, the speaker catalogue, and the mic's status seams
         filler/                        # TTFT filler phrases spoken while a turn is thinking
@@ -189,6 +189,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         window/                      # The Threads window: its layout, the thread list and rail, the thread pane, the list splitter and resize handles, the panel's grow and hop, the entry Markdown, the relative times, and the turns menu
       ask/                           # The Ask card, its answer area, and the Ask slot's composer
       settings-request/              # The Settings request card
+      plugin-request/                # The Plugin request card: an agent's add, update or remove, with a password field per secret
       character-menu/               # The pill menu a right-click on her opens, drawn in the Character menu window, built without React
       use-snapshot/                  # React hooks for sources that return a fresh object each read
       settings-stage/                # The settings window's stage on its left, its spot following the window's size
@@ -283,6 +284,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
     fixtures/mcp-test-plugin/        # Stdlib-only Python MCP server plugin the MCP host tests run
     src/                             # Rust shell
       mcp_host/                      # The MCP host: runs local plugins' MCP servers as YUI-hosted servers
+        agent/                       # Plugins a character's agent adds: the preview and the spec's checks (put and remove are in `agent.rs`)
+        add_plugin/                  # The add-plugin skill YUI ships: SKILL.md and its sibling documents
+        builtin_skill.rs             # The built-in skills the app ships, with their files compiled in
       agent_ingress/                 # The agent-facing HTTP server: signals, avatar RPC, and Threads routes behind the host and origin guard
         threads/                     # The ingress Threads routes: the PUT /threads/<id> parse and its upsert into the ThreadStore
       terminal/                      # The PTY terminals: the terminal_* commands, one Pty per terminal, its ordered input, and the screen reads
