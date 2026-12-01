@@ -10,9 +10,10 @@ import {
   type RelationsStore,
 } from "../../../../settings/relations/relations-store";
 import { t } from "../../../i18n";
+import { setHearts } from "../../../relation-icon/hearts";
 import { useSnapshot } from "../../../use-snapshot/use-snapshot";
 import { useReasonsCard } from "./reasons-card";
-import { attitudeShift, restart } from "./relation-glyph";
+import { restart } from "./relation-atoms";
 import { observeWidth, RelationLine } from "./relation-line";
 import { type RelationsView, targetName } from "./view";
 
@@ -25,13 +26,12 @@ function paint(header: HTMLElement, self: string, previous: Relations, next: Rel
       `.yui-relation[data-subject="${self}"][data-target="${target}"]`,
     );
     for (const relation of relations) {
-      if (before)
-        attitudeShift(
-          relation.querySelector(".yui-glyph")!,
-          attitudeOf(before.value),
-          attitudeOf(record.value),
-        );
-      else restart(relation, "is-entering");
+      if (!before) {
+        restart(relation, "is-entering");
+      } else {
+        const hearts = relation.querySelector<HTMLElement>(".yui-hearts");
+        if (hearts) setHearts(hearts, attitudeOf(record.value), { animate: true });
+      }
       restart(relation, "is-fresh");
     }
   }
