@@ -16,6 +16,7 @@ export interface ShiftDetector {
     cause: ShiftCause,
   ): { stage: Shift | null; turn: Shift | null };
   preview(attitude: Attitude | null): Shift | null;
+  staged(): Attitude | "none";
   reset(attitude: Attitude | "none"): void;
 }
 
@@ -50,6 +51,7 @@ export function createShiftDetector(baseline: Attitude | "none"): ShiftDetector 
       staged = attitude;
       return shift;
     },
+    staged: () => staged,
     reset(attitude) {
       stored = attitude;
       staged = attitude;

@@ -29,12 +29,12 @@ export function createRelationShift(deps: {
   const now = deps.now ?? Date.now;
   const current = (): Attitude | "none" => attitudeTowardUser(deps.readUser());
   let on = deps.switchOn();
-  const baseline = current();
-  const detector = createShiftDetector(baseline);
-  let shown: ShownAttitude = on ? baseline : null;
+  const detector = createShiftDetector(current());
+  let shown: ShownAttitude = on ? detector.staged() : null;
   const shownSubscribers = new Set<(shown: ShownAttitude) => void>();
 
-  function setShown(next: ShownAttitude): void {
+  function publishShown(): void {
+    const next = on ? detector.staged() : null;
     if (next === shown) return;
     shown = next;
     for (const cb of shownSubscribers) cb(next);
@@ -65,7 +65,7 @@ export function createRelationShift(deps: {
     const shift = stage ?? turn;
     if (shift) noteShift(shift, cause);
     if (stage) deps.onShift?.(stage);
-    setShown(attitude);
+    publishShown();
     if (!turn) return;
     const rose = ATTITUDES.indexOf(turn.to) > ATTITUDES.indexOf(turn.from);
     deps.pushTurn({
@@ -83,7 +83,7 @@ export function createRelationShift(deps: {
       noteShift(shift, "preview");
       deps.onShift?.(shift);
     }
-    setShown(attitude ?? current());
+    publishShown();
   }
 
   function switchChanged(): void {
@@ -91,7 +91,7 @@ export function createRelationShift(deps: {
     if (enabled === on) return;
     if (!enabled) {
       on = false;
-      setShown(null);
+      publishShown();
       return;
     }
     // The switch can reload before the relation in the same cross-window update.
@@ -99,7 +99,7 @@ export function createRelationShift(deps: {
     const attitude = current();
     on = true;
     detector.reset(attitude);
-    setShown(attitude);
+    publishShown();
   }
 
   return {
