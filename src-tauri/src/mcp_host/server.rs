@@ -360,7 +360,7 @@ async fn read_stderr(mut stderr: ChildStderr, server: String, log: Arc<PluginLog
             } else if !discarding {
                 line.push(byte);
                 if line.len() == keep {
-                    log.append(&server, &String::from_utf8_lossy(&line), true);
+                    log.append(&server, &String::from_utf8_lossy(whole_chars(&line)), true);
                     line.clear();
                     discarding = true;
                 }
@@ -372,13 +372,26 @@ async fn read_stderr(mut stderr: ChildStderr, server: String, log: Arc<PluginLog
     }
 }
 
+/// `line` without a last character the cut left incomplete, so lossy decoding does not turn
+/// its first bytes into a longer U+FFFD. Invalid bytes elsewhere stay for lossy decoding.
+fn whole_chars(line: &[u8]) -> &[u8] {
+    let lead = (line.len().saturating_sub(3)..line.len())
+        .rev()
+        .find(|&at| line[at] & 0xC0 != 0x80);
+    match lead.map(|at| (at, std::str::from_utf8(&line[at..]))) {
+        Some((at, Err(e))) if e.error_len().is_none() => &line[..at],
+        _ => line,
+    }
+}
+
 /// What the log keeps of `raw`, a line `read_stderr` cut when `was_cut`: its first `c` bytes,
 /// redacted, then cut to `max_line`. Uncut, `c` is the whole line. Cut, `c` starts at the
 /// length less the longest secret's, `L`: a secret that ran past the cut is at most `L` bytes,
 /// so it starts after `c` and is dropped whole. When a run of whole secrets crosses `c`, `c`
 /// moves back to the run's start, so the kept bytes hold no part of any secret that is not
-/// redacted. `read_stderr` keeps `max_line + L` bytes, so the cut drops only the bytes past
-/// `max_line` unless a run crosses it.
+/// redacted. `read_stderr` keeps `max_line + L` bytes and passes only its whole characters, so a
+/// split secret's tail is at most `L` bytes and the cut drops only the bytes past `max_line`,
+/// less the split character, unless a run crosses it.
 fn kept_line(raw: &str, was_cut: bool, secrets: &[String], max_line: usize) -> String {
     let mut kept = raw.len();
     if was_cut {
