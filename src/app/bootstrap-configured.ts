@@ -60,6 +60,7 @@ import { wireGaze, wireHitTest } from "./stage/wire-stage";
 import { wirePeek, wireSummonHotkey } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { createAskQueue } from "./turn/ask-queue";
+import { createPluginRequest } from "./turn/plugin-request";
 import { type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { wireVocabulary } from "./turn/vocabulary/wire-vocabulary";
 import { wireSynthFailureNotice } from "./turn/voice/wire-synth-failure-notice";
@@ -236,6 +237,10 @@ const realFactories: ConfiguredBootstrapFactories = {
       mcpHost,
       threads: phase1.threads,
       waiting: () => waitingRows?.() ?? [],
+      requestPlugin: createPluginRequest({
+        asks,
+        name: () => readPresetName(presetIdForWindow()),
+      }),
       run: wireYuiRun({
         stores: settings,
         asks,

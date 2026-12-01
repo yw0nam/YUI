@@ -1,4 +1,4 @@
-/** The webview side of the MCP host: its latest snapshot, the calling window's call, cancel and skill commands, and the settings window's managing commands. */
+/** The webview side of the MCP host: its latest snapshot, the calling window's call, cancel, skill and agent plugin commands, and the settings window's managing commands. */
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -37,7 +37,7 @@ export interface PluginHostPlugin {
   id: string;
   version: string | null;
   description: string | null;
-  source: "local" | "official" | "community";
+  source: "local" | "official" | "community" | "agent";
   path: string;
   enabled: boolean;
   consented: boolean;
@@ -47,6 +47,8 @@ export interface PluginHostPlugin {
   tools: PluginHostTool[];
   skills: Array<{ name: string; description: string }>;
   hidden: PluginHostHidden[];
+  /** The preset id whose agent added the plugin; null for any other source. */
+  addedBy?: string | null;
 }
 
 /** The host's published state, as `plugin_host_snapshot` and the snapshot event send it. */
@@ -70,6 +72,46 @@ export interface PluginToolResult {
   isError: boolean;
 }
 
+/** A plugin as an agent hands it to `yui.plugins.add`; `secrets` lists key names, never values. */
+export interface AgentSpec {
+  name: string;
+  description: string;
+  mcpServers: Record<string, { command: string; args?: string[]; env?: Record<string, string> }>;
+  files?: Record<string, string>;
+  secrets?: string[];
+}
+
+/** The stored generation a change was allowed against; null when no plugin had the id. */
+export interface AgentApproval {
+  id: string;
+  generation: number | null;
+}
+
+/** What `plugin_host_agent_preview` states about a put, for the Plugin request. */
+export interface AgentPreview {
+  approval: AgentApproval;
+  servers: { name: string; command: string; was: string | null }[];
+  files: { path: string; bytes: number }[];
+  filesChanged: string[] | null;
+  env: string[];
+  secrets: { name: string; saved: boolean }[];
+  skills: string[];
+}
+
+/** The new generation's servers when none is starting any more, or at the deadline. */
+export interface AgentOutcome {
+  revision: number;
+  servers: {
+    name: string;
+    status: PluginHostServer["status"];
+    phase?: NonNullable<PluginHostServer["phase"]>;
+    reason?: string;
+  }[];
+  tools: string[];
+  /** The plugin log's tail, only when a server is not running. */
+  logTail?: string[];
+}
+
 export interface McpHost {
   /** The newest snapshot seen; null until the first arrives and always outside Tauri. */
   snapshot(): PluginHostSnapshot | null;
@@ -80,6 +122,20 @@ export interface McpHost {
   skill(name: string): Promise<string>;
   /** Called with each snapshot newer than the one kept; returns the unsubscribe. */
   subscribe(listener: (snapshot: PluginHostSnapshot) => void): () => void;
+  /** Reads the host's snapshot now and keeps it when it is newer. */
+  readSnapshot(): Promise<PluginHostSnapshot>;
+  /** Rejects `invalid <field>: <why>` or `id taken`. */
+  agentPreview(spec: AgentSpec): Promise<AgentPreview>;
+  agentToken(pluginId: string): Promise<AgentApproval>;
+  /** `deadlineMs` is what is left of the post-Allow deadline; rejects with the host's string. */
+  agentPut(
+    spec: AgentSpec,
+    secrets: Record<string, string>,
+    presetId: string,
+    approval: AgentApproval,
+    deadlineMs: number,
+  ): Promise<AgentOutcome>;
+  agentRemove(approval: AgentApproval, deadlineMs: number): Promise<void>;
 }
 
 /** The settings window's managing commands; each rejects with the host's string. */
@@ -123,11 +179,15 @@ export function createMcpHost(): McpHost & { dispose(): void } {
     for (const listener of listeners) listener(snapshot);
   };
 
+  const readSnapshot = async (): Promise<PluginHostSnapshot> => {
+    const snapshot = await invoke<PluginHostSnapshot>("plugin_host_snapshot");
+    keep(snapshot);
+    return snapshot;
+  };
+
   // The read follows the subscription, so no event is lost between the two.
   const read = (): void => {
-    void invoke<PluginHostSnapshot>("plugin_host_snapshot").then(keep, (err) =>
-      log.warn("snapshot.invoke_failed", { error: String(err) }),
-    );
+    void readSnapshot().catch((err) => log.warn("snapshot.invoke_failed", { error: String(err) }));
   };
 
   if (isTauri()) {
@@ -156,6 +216,19 @@ export function createMcpHost(): McpHost & { dispose(): void } {
         listeners.delete(listener);
       };
     },
+    readSnapshot,
+    agentPreview: (spec) => invoke<AgentPreview>("plugin_host_agent_preview", { spec }),
+    agentToken: (pluginId) => invoke<AgentApproval>("plugin_host_agent_token", { pluginId }),
+    agentPut: (spec, secrets, presetId, approval, deadlineMs) =>
+      invoke<AgentOutcome>("plugin_host_agent_put", {
+        spec,
+        secrets,
+        presetId,
+        approval,
+        deadlineMs,
+      }),
+    agentRemove: (approval, deadlineMs) =>
+      invoke<void>("plugin_host_agent_remove", { approval, deadlineMs }),
     dispose: () => {
       disposed = true;
       unlisten?.();
