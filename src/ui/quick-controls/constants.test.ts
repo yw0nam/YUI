@@ -46,6 +46,14 @@ describe("chatPresetOf", () => {
     ].map((url) => chatPresetOf("push", url)?.id);
 
     // 8647 is another Hermes profile's port, so it names no preset.
-    expect(ids).toEqual(["hermes", "openclaw", "hermes", "openclaw", undefined, undefined, undefined]);
+    expect(ids).toEqual([
+      "hermes",
+      "openclaw",
+      "hermes",
+      "openclaw",
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });
