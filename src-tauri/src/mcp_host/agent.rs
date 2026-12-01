@@ -151,9 +151,13 @@ impl Host {
         .await
     }
 
-    /// Whether the host made `path`: a folder right under `<dir>/agent`. Logs one it did not.
+    /// Whether the host made `path`: a named folder right under a real `<dir>/agent` folder.
+    /// Logs one it did not.
     pub(super) fn agent_folder(&self, path: &Path) -> bool {
-        let owned = path.parent() == Some(self.dir.join("agent").as_path());
+        let agent = self.dir.join("agent");
+        let owned = path.parent() == Some(agent.as_path())
+            && path.file_name().is_some()
+            && std::fs::symlink_metadata(&agent).is_ok_and(|m| m.is_dir());
         if !owned {
             log::warn!(
                 "mcp_host_folder_kept path={} reason=outside_agent",
