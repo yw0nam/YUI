@@ -317,7 +317,7 @@ interface QuickControlsOptions {
   relationsStore?: RelationsStore;
   /** The Relations switch: the Relations section's toggle and the relation line's gate. */
   relationsSwitch: FlagSettingsStore;
-  /** The user row's drag preview reaches this preset's pet window; null at rest. */
+  /** The user row's attitude crossings, `{from, to}`, reach this preset's pet window. */
   onRelationPreview: (preview: RelationPreview) => void;
   /** The Unified chat switch: a Together-page row; absent where the window cannot be opened. */
   unifiedChatSwitch?: FlagSettingsStore;
