@@ -612,6 +612,28 @@ mod tests {
                 "invalid mcpServers: 1 to 4 servers",
             ),
         ];
+        let skill = "---\ndescription: Notes.\n---\nBody";
+        let folder_rule =
+            "skill folder is 1 to 64 of a-z, 0-9 and -, without a leading, trailing or double -";
+        let long = "a".repeat(65);
+        let mut rows: Vec<(Value, String)> = rows
+            .into_iter()
+            .map(|(spec, refusal)| (spec, refusal.to_string()))
+            .collect();
+        for folder in ["Notes", "-a", "a--b", long.as_str()] {
+            let path = format!("skills/{folder}/SKILL.md");
+            rows.push((
+                with("files", json!({&path: skill})),
+                format!("invalid files: {path}: {folder_rule}"),
+            ));
+        }
+        rows.push((
+            with(
+                "files",
+                json!({"skills/notes/SKILL.md": "---\nname: other\ndescription: Notes.\n---\nBody"}),
+            ),
+            "invalid files: skills/notes/SKILL.md: name must equal the folder name".to_string(),
+        ));
         let mut refused = Vec::new();
         let mut expected = Vec::new();
         for (spec, refusal) in rows {
@@ -992,5 +1014,22 @@ mod tests {
         assert_eq!(removed, [Ok(()), Ok(())]);
         assert!(target.join("y-1/keep.txt").is_file());
         assert!(up.join("plugins/keep.txt").is_file());
+    }
+
+    #[test]
+    fn a_skill_folder_by_the_name_rule_is_accepted_with_or_without_a_matching_name() {
+        let (host, _) = host_at(&temp_dir());
+        let previewed = [
+            json!({"skills/notes/SKILL.md": "---\ndescription: Notes.\n---\nBody"}),
+            json!({"skills/notes/SKILL.md": "---\nname: notes\ndescription: Notes.\n---\nBody",
+                "skills/notes/references/x.md": "More."}),
+        ]
+        .map(|files| {
+            let mut spec = spec_json("notes", "env", &[]);
+            spec["files"] = files;
+            let spec: AgentSpec = serde_json::from_value(spec).unwrap();
+            host.agent_preview(&spec).map(|_| ())
+        });
+        assert_eq!(previewed, [Ok(()), Ok(())]);
     }
 }
