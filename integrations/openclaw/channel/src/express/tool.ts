@@ -61,7 +61,7 @@ export function expressTool(vocabulary: Vocabulary, record: (placements: Placeme
     name: EXPRESS_TOOL,
     label: "Expression",
     description: description(vocabulary),
-    // Tool Search would catalog the tool; direct-only keeps it model-visible.
+    // Tool Search catalogs a tool without this; direct-only keeps it model-visible.
     catalogMode: "direct-only",
     parameters: parameters(vocabulary) as unknown as AnyAgentTool["parameters"],
     execute: async (_toolCallId, params) => {

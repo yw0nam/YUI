@@ -41,7 +41,7 @@ afterEach(async () => {
   yui = undefined;
 });
 
-/** A chat whose hello declared body_action, with turn 1 running until the test ends. */
+/** A chat whose hello is `hello`, with turn 1 running until the test ends. */
 async function runningChat(hello: Frame = fixtures.client.hello) {
   const release = gate();
   yui = await startYui({ key: hello.key, dispatch: () => release.promise });
