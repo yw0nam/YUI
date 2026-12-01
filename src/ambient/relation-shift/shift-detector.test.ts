@@ -1,34 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { createShiftDetector } from "./shift-detector";
 
+const RISE = { from: "neutral", to: "warm", steps: 1 };
+const TO_CLOSE = { from: "neutral", to: "close", steps: 2 };
+const TO_HOSTILE = { from: "neutral", to: "hostile", steps: 2 };
+
 describe("shift detector", () => {
-  it("reports nothing while the attitude toward the user stays the same", () => {
-    const detector = createShiftDetector("neutral");
-    expect(detector.store("neutral", "backend")).toEqual({ stage: null, turn: null });
-  });
-
-  it("reports a backend rise of one attitude as one staging and one turn", () => {
-    const detector = createShiftDetector("neutral");
-    expect(detector.store("warm", "backend")).toEqual({
-      stage: { from: "neutral", to: "warm", steps: 1 },
-      turn: { from: "neutral", to: "warm", steps: 1 },
-    });
-  });
-
-  it("reports a backend rise across two attitudes as one staging and one turn of two steps", () => {
-    const detector = createShiftDetector("neutral");
-    expect(detector.store("close", "backend")).toEqual({
-      stage: { from: "neutral", to: "close", steps: 2 },
-      turn: { from: "neutral", to: "close", steps: 2 },
-    });
-  });
-
-  it("reports a backend fall as one staging and one turn", () => {
-    const detector = createShiftDetector("neutral");
-    expect(detector.store("hostile", "backend")).toEqual({
-      stage: { from: "neutral", to: "hostile", steps: 2 },
-      turn: { from: "neutral", to: "hostile", steps: 2 },
-    });
+  it.each([
+    ["backend", "neutral", null, null],
+    ["backend", "warm", RISE, RISE],
+    ["backend", "close", TO_CLOSE, TO_CLOSE],
+    ["backend", "hostile", TO_HOSTILE, TO_HOSTILE],
+    ["by_hand", "warm", RISE, null],
+    ["replace", "warm", RISE, null],
+  ] as const)("store(%s, %s) from a neutral relation stages %j and turns %j", (cause, to, stage, turn) => {
+    expect(createShiftDetector("neutral").store(to, cause)).toEqual({ stage, turn });
   });
 
   it("reports nothing on the first rating of a relation that was not rated", () => {
@@ -36,38 +22,26 @@ describe("shift detector", () => {
     expect(detector.store("warm", "backend")).toEqual({ stage: null, turn: null });
   });
 
-  it("stages a by-hand change and gives no turn", () => {
-    const detector = createShiftDetector("neutral");
-    expect(detector.store("warm", "by_hand")).toEqual({
-      stage: { from: "neutral", to: "warm", steps: 1 },
-      turn: null,
-    });
-  });
-
-  it("stages a replace and gives no turn", () => {
-    const detector = createShiftDetector("neutral");
-    expect(detector.store("warm", "replace")).toEqual({
-      stage: { from: "neutral", to: "warm", steps: 1 },
-      turn: null,
-    });
-  });
-
   it("stages a drag preview once, and nothing more while it rests on the same attitude", () => {
     const detector = createShiftDetector("neutral");
-    expect(detector.preview("warm")).toEqual({ from: "neutral", to: "warm", steps: 1 });
+    expect(detector.preview("warm")).toEqual(RISE);
     expect(detector.preview("warm")).toBeNull();
   });
 
-  it("stages nothing when the slider is released where the drag preview already went", () => {
-    const detector = createShiftDetector("neutral");
-    detector.preview("warm");
-    expect(detector.store("warm", "by_hand")).toEqual({ stage: null, turn: null });
+  it("takes a drag preview from an unrated relation as the next baseline, without a staging", () => {
+    const detector = createShiftDetector("none");
+    expect(detector.preview("warm")).toBeNull();
+    expect(detector.preview("close")).toEqual({ from: "warm", to: "close", steps: 1 });
   });
 
-  it("stages no fall when a by-hand write keeps the stored attitude after a drag preview", () => {
+  it.each([
+    ["by_hand", "neutral", { stage: null, turn: null }],
+    ["by_hand", "warm", { stage: null, turn: null }],
+    ["backend", "warm", { stage: null, turn: RISE }],
+  ] as const)("after a preview of warm, store(%s, %s) gives %j", (cause, to, expected) => {
     const detector = createShiftDetector("neutral");
     detector.preview("warm");
-    expect(detector.store("neutral", "by_hand")).toEqual({ stage: null, turn: null });
+    expect(detector.store(to, cause)).toEqual(expected);
   });
 
   it("keeps the previewed attitude across an unrelated write, so the next preview stages from it", () => {
@@ -77,29 +51,11 @@ describe("shift detector", () => {
     expect(detector.preview("close")).toEqual({ from: "warm", to: "close", steps: 1 });
   });
 
-  it("takes a drag preview from an unrated relation as the next baseline, without a staging", () => {
-    const detector = createShiftDetector("none");
-    expect(detector.preview("warm")).toBeNull();
-    expect(detector.preview("close")).toEqual({ from: "warm", to: "close", steps: 1 });
-  });
-
-  it("gives the turn and no second staging when the backend lands where the drag preview went", () => {
-    const detector = createShiftDetector("neutral");
-    detector.preview("warm");
-    expect(detector.store("warm", "backend")).toEqual({
-      stage: null,
-      turn: { from: "neutral", to: "warm", steps: 1 },
-    });
-  });
-
   it("stages and turns when the drag preview was withdrawn before the backend rose", () => {
     const detector = createShiftDetector("neutral");
     detector.preview("warm");
     expect(detector.preview(null)).toBeNull();
-    expect(detector.store("warm", "backend")).toEqual({
-      stage: { from: "neutral", to: "warm", steps: 1 },
-      turn: { from: "neutral", to: "warm", steps: 1 },
-    });
+    expect(detector.store("warm", "backend")).toEqual({ stage: RISE, turn: RISE });
   });
 
   it("takes the current attitude as the baseline on reset, so the next backend change shifts from there", () => {
