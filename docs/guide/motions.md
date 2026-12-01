@@ -341,13 +341,13 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 
 ### Idle selection
 
-The Motion and desktop page lists the idle pools in three collapsible groups, closer, neutral and distant. Each clip carries an on/off switch, and a clip in two groups is one setting. The selection is a localStorage overlay (`yui.idle_motions`, the disabled set keyed by variant file path), and `configs/motions.json` is never written.
+The Motion and desktop page lists the idle pools in three collapsible groups, Close, Neutral and Distant (가까움, 보통, 멀어짐), one per closeness. Each clip carries an on/off switch, and a clip in two groups is one setting. The selection is a localStorage overlay (`yui.idle_motions`, the disabled set keyed by variant file path), and `configs/motions.json` is never written.
 
 The ambient cycle picks only from the enabled clips of the pool for the current closeness and re-reads the selection on every rotation, so a change lands after the playing variant finishes its cycle. The pool's `vrma_path` (`calm.vrma`) is the fallback baseline and cannot be disabled.
 
 ### Closeness
 
-The closeness is the one the character's relation toward the user gives, and `neutral` while the Relations switch is off.
+The closeness (`closer`, `neutral` or `distant` in the config) is the one the character's relation toward the user gives, and neutral while the Relations switch is off.
 
 A head pat and a chest or hips tap play the clip `tap.closeness_motions` names for it, and idle draws from its pool. A closeness change applies at the next pat, tap or idle rotation, and a playing clip is never cut.
 
