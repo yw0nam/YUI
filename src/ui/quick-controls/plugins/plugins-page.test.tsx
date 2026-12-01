@@ -375,6 +375,21 @@ describe("createPluginsPage", () => {
     );
   });
 
+  it("says an agent added the plugin when the preset that added it is no longer listed", () => {
+    localStorage.setItem(
+      "yui.presets",
+      JSON.stringify({ active: "aaaa0001", list: [{ id: "aaaa0001", name: "Hana" }] }),
+    );
+    const { page } = mountPage({
+      revision: 1,
+      plugins: [plugin({ id: "notes", source: "agent", addedBy: "3fa9c2e1" })],
+    });
+
+    expect(group(page.el, "notes").querySelector(".yui-plg-badge")?.textContent).toBe(
+      "Added by an agent",
+    );
+  });
+
   it("says a running plugin's tool count once, on the tools disclosure", () => {
     const { page } = mountPage({
       revision: 1,
