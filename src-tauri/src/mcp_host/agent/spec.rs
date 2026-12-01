@@ -158,12 +158,22 @@ fn check_files(files: &BTreeMap<String, String>) -> Result<(), String> {
     Ok(())
 }
 
+/// The `<folder>` of `skills/<folder>/SKILL.md`, with `skills` and `SKILL.md` in any case, as a
+/// case-insensitive file system loads it.
+pub(super) fn skill_folder(path: &str) -> Option<&str> {
+    match path.split('/').collect::<Vec<_>>()[..] {
+        [skills, folder, file]
+            if skills.eq_ignore_ascii_case("skills") && file.eq_ignore_ascii_case("SKILL.md") =>
+        {
+            Some(folder)
+        }
+        _ => None,
+    }
+}
+
 /// Why a `skills/<folder>/SKILL.md` breaks the Agent Skills name rule; `None` for other paths.
 fn skill_refusal(path: &str, text: &str) -> Option<&'static str> {
-    let folder = path.strip_prefix("skills/")?.strip_suffix("/SKILL.md")?;
-    if folder.contains('/') {
-        return None;
-    }
+    let folder = skill_folder(path)?;
     let named = (1..=64).contains(&folder.len())
         && folder
             .bytes()

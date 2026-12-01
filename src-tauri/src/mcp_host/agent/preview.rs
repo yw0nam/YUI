@@ -5,6 +5,7 @@ use super::super::host::{writable, Host};
 use super::super::launch;
 use super::super::manifest::{skill_fields, ServerSpec};
 use super::super::store::Source;
+use super::spec::skill_folder;
 use super::{token, AgentSpec, Approval, TAKEN};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -97,8 +98,7 @@ impl Host {
             .files
             .iter()
             .filter_map(|(path, text)| {
-                let folder = path.strip_prefix("skills/")?.strip_suffix("/SKILL.md")?;
-                let (name, _) = skill_fields(text, folder).filter(|_| !folder.contains('/'))?;
+                let (name, _) = skill_fields(text, skill_folder(path)?)?;
                 Some(name)
             })
             .collect();
