@@ -78,12 +78,6 @@ pub(super) fn valid_id(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-/// The `SKILL.md` text after its frontmatter, without leading blank lines.
-pub fn skill_body(path: &Path) -> Result<String, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(split_frontmatter(&text).1)
-}
-
 /// Skills in folder-name order; one without a `description` is skipped.
 fn read_skills(folder: &Path) -> Vec<Skill> {
     let Ok(entries) = std::fs::read_dir(folder.join("skills")) else {
@@ -124,7 +118,7 @@ fn read_skills(folder: &Path) -> Vec<Skill> {
 }
 
 /// The lines between the first two `---` lines, and the text after them without leading blank lines.
-fn split_frontmatter(text: &str) -> (Vec<&str>, String) {
+pub(super) fn split_frontmatter(text: &str) -> (Vec<&str>, String) {
     let mut lines = text.lines();
     if lines.next().map(str::trim_end) != Some("---") {
         return (Vec::new(), text.to_string());

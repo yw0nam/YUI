@@ -12,3 +12,10 @@ export function isMacOS(): boolean {
 export function isWindows(): boolean {
   return /Win/.test(navigator.platform || navigator.userAgent);
 }
+
+/** The operating system the webview runs on, as the backend reads it. */
+export type Os = "macos" | "windows" | "other";
+
+export function currentOs(): Os {
+  return isMacOS() ? "macos" : isWindows() ? "windows" : "other";
+}

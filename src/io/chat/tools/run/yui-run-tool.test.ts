@@ -98,7 +98,7 @@ describe("createYuiRunTool", () => {
       result: [
         "help text",
         { screen_recording: "granted" },
-        { bodies: [], voices: [], monitors: [] },
+        { os: "macos", bodies: [], voices: [], monitors: [] },
       ],
       logs: ["hi 1"],
     });

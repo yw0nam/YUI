@@ -15,6 +15,7 @@ import {
 } from "../../settings/preset/active-preset";
 import { readOpenPresetIds } from "../../settings/preset/pet-windows";
 import type { SettingsStores } from "../../settings/settings-stores";
+import { currentOs } from "../../tauri-env";
 import { t } from "../../ui/i18n";
 import type { wireSpeakerSelection, wireVrmSelection } from "../settings/wire-avatar";
 import type { AskQueue } from "./ask-queue";
@@ -66,6 +67,7 @@ export function wireYuiRun(deps: {
       screenRecording: async () => invoke<string>("screen_recording_permission"),
     }),
     info: createInfoApi({
+      os: currentOs,
       bodies: () => deps.vrm.vrmSelection.list(),
       voices: () => deps.speaker.speakerSelection.list(),
       monitors: () => monitors.listMonitors(),

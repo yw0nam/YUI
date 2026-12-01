@@ -22,9 +22,13 @@
 //!   and, for a Catalog plugin, `installed/<id>/`; a local plugin's folder and the logs stay.
 //! - **Servers.** Each `.mcp.json` server is spawned without a shell, in the plugin folder, with
 //!   `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` (`<app_data>/plugins/data/<id>/`)
-//!   expanded, in its own process tree (a process group, or a job object on Windows). Spawn, `initialize` and
-//!   `tools/list` share a 30 s deadline; a failure names the phase. A server that ends by itself
-//!   shows `exited` and is not restarted; retry or the next app start runs it again.
+//!   expanded, in its own process tree (a process group, or a job object on Windows). A bare
+//!   command is found on the server's PATH (with `PATHEXT` on Windows): the manifest's `PATH`,
+//!   else on macOS the login shell's, read at app start and again at the next start after a failed
+//!   read; a bare command not found fails at spawn. A start waits up to 11 s for that read, once
+//!   for all its servers, before it spawns them. After the spawn, `initialize` and `tools/list`
+//!   share a 30 s deadline; a failure names the phase. A server that ends by itself shows
+//!   `exited` and is not restarted; retry or the next app start runs it again.
 //! - **Logs.** stderr lines, at most 2000 bytes each, and lifecycle lines go to
 //!   `<log dir>/plugins/<id>_YYYY-MM-DD.log` and to a tail of the last 20 lines.
 //! - **Snapshot.** Every change emits `plugin-host-snapshot` to every window with a revision one
@@ -62,6 +66,8 @@ mod lifecycle;
 mod manifest;
 mod orphans;
 mod server;
+mod shell_path;
+mod skill_doc;
 mod snapshot;
 mod store;
 #[cfg(all(test, unix))]
@@ -106,6 +112,7 @@ pub fn setup(app: &App, log_dir: &Path, offset: UtcOffset) {
                 log::warn!("mcp_host_signals_emit_failed error={e}");
             }
         },
+        shell_path::LoginPath::platform(),
     );
     app.manage(host.clone());
     tauri::async_runtime::spawn(async move { host.start_enabled().await });

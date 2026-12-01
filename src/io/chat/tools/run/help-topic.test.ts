@@ -22,7 +22,7 @@ describe("createHelp", () => {
     ["plugin:hello", undefined],
   ])("throws for the topic %j", async (topic, plugins) => {
     await expect(createHelp(() => "api", plugins)(topic)).rejects.toThrow(
-      new TypeError("help: topic must be plugin:<name>"),
+      new TypeError("help: topic must be plugin:<name> or plugin:<name>/<file>.md"),
     );
   });
 });

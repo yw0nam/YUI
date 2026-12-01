@@ -9,6 +9,8 @@ use super::lifecycle::LiveServer;
 use super::manifest::{self, Manifest};
 use super::orphans::ProcessGroups;
 use super::server::PluginLog;
+use super::shell_path::LoginPath;
+use super::skill_doc;
 use super::snapshot::{self, PluginEntry, ServerView, Snapshot};
 use super::store::{self, Source, State, StoredPlugin};
 use crate::agent_ingress::SignalsPayload;
@@ -35,6 +37,7 @@ pub struct Host {
     pub(super) calls: Calls,
     /// The running servers' process groups, in `groups.json`.
     pub(super) groups: Arc<ProcessGroups>,
+    pub(super) login_path: LoginPath,
 }
 
 pub(super) struct Inner {
@@ -61,6 +64,7 @@ impl Host {
         catalog: catalog::Config,
         emit: impl Fn(&Snapshot) + Send + Sync + 'static,
         signals: impl Fn(SignalsPayload) + Send + Sync + 'static,
+        login_path: LoginPath,
     ) -> Arc<Self> {
         // Without an app data dir the state is `Err`, so nothing ever reads or writes `dir`.
         let dir = app_data.as_deref().unwrap_or(Path::new("")).join("plugins");
@@ -106,6 +110,7 @@ impl Host {
             inner: Mutex::new(inner),
             calls: Calls::default(),
             groups,
+            login_path,
         })
     }
 
@@ -292,21 +297,26 @@ impl Host {
         self.calls.cancel_window(window);
     }
 
-    /// The body of a declared skill, read from disk now; hidden and unknown names are refused.
-    pub fn skill(&self, name: &str) -> Result<String, String> {
-        let path = {
+    /// A declared skill's body, or for `<skill>/<file>.md` its sibling's, read from disk now.
+    pub fn skill(&self, topic: &str) -> Result<String, String> {
+        let (skill, rel) = {
             let inner = self.lock();
-            inner
+            let declared: Vec<&manifest::Skill> = inner
                 .published
                 .plugins
                 .iter()
-                .find(|p| p.skills.iter().any(|s| s.name == name))
-                .and_then(|p| inner.live.get(&p.id)?.manifest.as_ref().ok())
-                .and_then(|m| m.skills.iter().find(|s| s.name == name))
-                .map(|s| s.path.clone())
-                .ok_or_else(|| format!("unknown plugin skill: {name}"))?
+                .filter_map(|p| Some((p, inner.live.get(&p.id)?.manifest.as_ref().ok()?)))
+                .flat_map(|(p, m)| {
+                    m.skills
+                        .iter()
+                        .filter(|s| p.skills.iter().any(|e| e.name == s.name))
+                })
+                .collect();
+            skill_doc::resolve(&declared, topic)
+                .map(|(skill, rel)| (skill.clone(), rel))
+                .ok_or_else(|| format!("unknown plugin skill: {topic}"))?
         };
-        manifest::skill_body(&path)
+        skill_doc::serve(&skill, rel)
     }
 
     /// Stops every server without publishing.
@@ -619,6 +629,91 @@ mod tests {
         host.shutdown().await;
     }
 
+    /// A running `yui-docs` whose `hello` skill links sibling documents, beside skills `a` and `a/b`.
+    async fn skill_docs() -> Arc<Host> {
+        require_python();
+        let folder = fixture_copy("yui-docs");
+        let hello = folder.join("skills/hello");
+        let write = |path: &str, text: &str| std::fs::write(hello.join(path), text).unwrap();
+        write(
+            "SKILL.md",
+            "---\nname: hello\ndescription: Says hello.\n---\n\nRead [ref](ref.md), [deep](refs/deep.md), [angle](<ref.md>) and `[ref](ref.md)`, not [web](https://x/y.md), [up](../x.md), [big](big.md), \\[x](ref.md) or ![x](ref.md).\n\n```md\n[ref](ref.md)\n```\n\n    [ref](ref.md)\n",
+        );
+        write("ref.md", "---\ntitle: ref\n---\n\nReference text.\n");
+        std::fs::create_dir(hello.join("refs")).unwrap();
+        write("refs/deep.md", "Deep: [peer](peer.md).\n");
+        write("refs/peer.md", "Peer.\n");
+        write("big.md", &"x".repeat(300 * 1024));
+        std::os::unix::fs::symlink("../../server.py", hello.join("out.md")).unwrap();
+        for (dir, name) in [("a", "a"), ("ab", "a/b")] {
+            let skill = folder.join("skills").join(dir);
+            std::fs::create_dir(&skill).unwrap();
+            let front =
+                format!("---\nname: {name}\ndescription: Skill {name}.\n---\n\nSkill {name}.");
+            std::fs::write(skill.join("SKILL.md"), front).unwrap();
+        }
+        std::fs::write(folder.join("skills/ab/ref.md"), "B ref.").unwrap();
+        let (host, _) = host_at(&temp_dir());
+        host.add(folder).unwrap();
+        host.enable("yui-docs").await.unwrap();
+        host
+    }
+
+    #[tokio::test]
+    async fn a_skill_body_links_its_sibling_documents_through_help_calls() {
+        let host = skill_docs().await;
+        assert_eq!(
+            host.skill("hello"),
+            Ok("Read [ref](help(\"plugin:hello/ref.md\")), [deep](help(\"plugin:hello/refs/deep.md\")), [angle](help(\"plugin:hello/ref.md\")) and `[ref](ref.md)`, not [web](https://x/y.md), [up](../x.md), [big](big.md), \\[x](ref.md) or ![x](ref.md).\n\n```md\n[ref](ref.md)\n```\n\n    [ref](ref.md)".to_string())
+        );
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_sibling_document_is_served_and_a_path_outside_the_rules_is_refused() {
+        let host = skill_docs().await;
+        assert_eq!(
+            host.skill("hello/ref.md"),
+            Ok("Reference text.".to_string())
+        );
+        let refused = [
+            "hello/out.md",
+            "hello/../x.md",
+            "hello/a.txt",
+            "hello/a/b/c.md",
+            "hello/big.md",
+            "hello/a/C:x.md",
+            "hello/a\\b.md",
+        ];
+        assert_eq!(
+            refused.map(|topic| host.skill(topic)),
+            refused.map(|topic| Err(format!("invalid skill file: {topic}")))
+        );
+        assert_eq!(
+            host.skill("hello/none.md"),
+            Err("unknown skill file: hello/none.md".to_string())
+        );
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_skill_name_holding_a_slash_resolves_exactly_and_by_its_longest_prefix() {
+        let host = skill_docs().await;
+        assert_eq!(host.skill("a/b"), Ok("Skill a/b.".to_string()));
+        assert_eq!(host.skill("a/b/ref.md"), Ok("B ref.".to_string()));
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_link_in_a_nested_document_resolves_against_its_folder() {
+        let host = skill_docs().await;
+        assert_eq!(
+            host.skill("hello/refs/deep.md"),
+            Ok("Deep: [peer](help(\"plugin:hello/refs/peer.md\")).\n".to_string())
+        );
+        host.shutdown().await;
+    }
+
     #[tokio::test]
     async fn without_an_app_data_dir_the_host_lists_nothing_and_refuses_every_write() {
         let host = Host::new(
@@ -628,6 +723,7 @@ mod tests {
             no_catalog(),
             |_| {},
             |_| {},
+            LoginPath::none(),
         );
         assert!(host.snapshot().plugins.is_empty());
         let refused = Err("plugin state unreadable: no home folder".to_string());

@@ -64,12 +64,16 @@ YUI reads three fields of `plugin.json` and ignores the rest:
 
 YUI starts `command` with `args` as argv and no shell, so an argument reaches the server as written. It replaces `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` in `command`, in every argument and in every `env` value.
 
+A `command` with no path separator, such as `npx` or `uvx`, is looked up on the server's PATH, and one not found there fails to start. On Windows the lookup also tries each extension in `PATHEXT`, so `npx` finds `npx.cmd`, which runs through `cmd.exe`.
+
 The server gets two folders:
 
 - ROOT is the plugin folder, which is also the working directory.
 - DATA is the plugin's data folder. YUI creates it before the start and deletes it when the user removes the plugin.
 
 The server inherits YUI's environment, with `env` applied over it.
+
+On macOS the server's PATH is the one the user's login shell sets, so a command is found when the user's shell configuration puts its folder on PATH. When the login shell gives no PATH within 10 s, the server keeps YUI's own, and the next plugin start reads it again. A `PATH` in `env` replaces either.
 
 | What YUI expects | What happens |
 |---|---|
@@ -110,7 +114,11 @@ description: Greets the user in one line.
 | `description` | Required. A skill without one is skipped, with a warning in the app log. |
 | `name` | Optional; the folder name when absent. `help("plugin:<name>")` and the `yui_run` description use it. |
 
-`help("plugin:<name>")` returns the text after the frontmatter and nothing else, so the body carries every instruction. YUI serves no other file of the skill folder.
+`help("plugin:<name>")` returns the text after the frontmatter. `help("plugin:<name>/<file>.md")` returns a `.md` file of the skill folder the same way.
+
+The path is a file name, or a folder and a file name. Each part uses only letters, digits, `.`, `_` and `-`, and is not `.` or `..`. The folder and the file are not symlinks, and the file is UTF-8 text of at most 256 KiB. Any other path answers `error: invalid skill file: <name>/<path>`.
+
+In served text, an inline link without a title, `[text](<file>.md)`, becomes `[text](help("plugin:<name>/<file>.md"))` when its target, read from the linking file's folder, meets the path rules and the size limit above. Other links, image targets, escaped targets and code stay as written.
 
 The body is read on each call. The name and description are read at turn-on, so a frontmatter edit needs the plugin off and on again.
 

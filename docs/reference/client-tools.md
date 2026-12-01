@@ -349,7 +349,7 @@ The browser build has no `yui_run`, so it has none of these.
 - `yui.settings.read()` returns the exposed settings document: this character's settings and the global ones.
 - `yui.settings.write(patch, { why })` applies a JSON merge patch (RFC 7396) to that document and answers one result per path in the patch. `why` is a string the user reads on the card.
 - `yui.state.read()` returns `running_since`, `last_together`, the `characters` with their `open` and `me` flags, and `permissions.screen_recording`.
-- `yui.info.read()` returns the `bodies`, `voices` and `monitors` a setting can name, each with its id or index.
+- `yui.info.read()` returns `os` as `"macos"`, `"windows"` or `"other"`, and the `bodies`, `voices` and `monitors` a setting can name, each with its id or index.
 
 A yui call that fails returns its error text as a value. Only a wrong argument throws: each namespace checks its own arguments and throws a `TypeError` whose message starts `yui.<namespace>.<method>:`. The guest reads that as `Error: yui.<namespace>.<method>: …`, because the sandbox hands a host rejection over as a plain `Error`.
 
@@ -526,7 +526,17 @@ Each Plugin tool call carries the preset id of the calling window: the host send
 
 `help` is async, so `return help()` answers the API text, and `help()` returns a Promise to `await`. The text ends with the nine usage rules.
 
-`help("plugin:<name>")` returns the plugin skill's text, which the host reads through `plugin_host_skill` (`src/io/chat/tools/run/help-topic.ts`; `src/io/mcp-host/mcp-host.ts`). Any other topic throws `help: topic must be plugin:<name>`.
+`help("plugin:<name>")` returns the plugin skill's text, which the host reads through `plugin_host_skill` (`src/io/chat/tools/run/help-topic.ts`; `src/io/mcp-host/mcp-host.ts`). An absent topic (`undefined` or `null`) returns the API text. Any other topic that is not a string starting with `plugin:`, and a `plugin:` topic in a window without plugins, throws the TypeError `help: topic must be plugin:<name> or plugin:<name>/<file>.md`.
+
+`help("plugin:<name>/<file>.md")` returns a file of that skill's folder (`src-tauri/src/mcp_host/skill_doc.rs`). An exact skill name wins, then the longest skill name followed by `/`.
+
+A refused topic does not throw: `help()` resolves to `error: ` and the host's text (`src/io/chat/tools/plugins/plugins-api.ts`).
+
+- `unknown plugin skill: <topic>` when no declared skill matches.
+- `invalid skill file: <name>/<path>` when the path is not one or two parts of letters, digits, `.`, `_` and `-` (never `.` or `..`) ending in `.md`. It also answers a symlinked folder or file, a file that is not regular, one over 256 KiB, or one that is not UTF-8 text.
+- `unknown skill file: <name>/<path>` when the file is missing.
+
+Both texts lose their frontmatter. An inline link without a title whose target, read from the served file's folder, meets the path rules and the size limit above becomes `[text](help("plugin:<name>/<path>"))`. An image's own target, autolinks, reference links, a target written with escapes, and anything inside code stay as written.
 
 ### yui.terminal {#terminal-tools}
 
