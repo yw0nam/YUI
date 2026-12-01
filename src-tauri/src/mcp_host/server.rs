@@ -10,7 +10,7 @@ use process_wrap::tokio::ChildWrapper;
 use rmcp::model::Tool;
 use rmcp::service::{Peer, RoleClient, RunningService, ServiceExt};
 use serde::Serialize;
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::ffi::OsStr;
 use std::fmt::Display;
 use std::io::Write;
@@ -27,19 +27,33 @@ type Client = RunningService<RoleClient, HostClient>;
 const TAIL_LINES: usize = 20;
 /// How long a server gets to exit after its stdin closes, so it can act on what it already read.
 const EXIT_GRACE: Duration = Duration::from_secs(1);
-/// Bytes kept of one stderr line; the rest up to its newline is dropped.
+/// Bytes kept of one log line's text; the rest is dropped.
 const MAX_LINE: usize = 2000;
 
-/// One plugin's log file and its last 20 lines.
+/// One plugin's log file and its last 20 lines, with the plugin's secret values replaced.
 pub struct PluginLog {
     plugin_id: String,
+    /// Longest first, so a value inside another is replaced after it.
+    secrets: Vec<String>,
     inner: Mutex<(DateRotatingFile, VecDeque<String>)>,
 }
 
 impl PluginLog {
-    pub fn new(dir: PathBuf, plugin_id: &str, offset: UtcOffset) -> Self {
+    pub fn new(
+        dir: PathBuf,
+        plugin_id: &str,
+        offset: UtcOffset,
+        secrets: &BTreeMap<String, String>,
+    ) -> Self {
+        let mut secrets: Vec<String> = secrets
+            .values()
+            .filter(|v| !v.is_empty())
+            .cloned()
+            .collect();
+        secrets.sort_by_key(|v| std::cmp::Reverse(v.len()));
         Self {
             plugin_id: plugin_id.to_string(),
+            secrets,
             inner: Mutex::new((
                 DateRotatingFile::new(dir, plugin_id.to_string(), "log", offset),
                 VecDeque::new(),
@@ -47,9 +61,21 @@ impl PluginLog {
         }
     }
 
-    /// Appends `[<server>] <text>` to the file and the tail.
+    /// `text` with each secret value replaced by `[secret]`.
+    pub fn redact(&self, text: &str) -> String {
+        self.secrets.iter().fold(text.to_string(), |text, value| {
+            text.replace(value, "[secret]")
+        })
+    }
+
+    /// Bytes of one stderr line kept before its cut: room for a secret that crosses `MAX_LINE`.
+    fn line_bytes(&self) -> usize {
+        MAX_LINE + self.secrets.first().map_or(0, String::len)
+    }
+
+    /// Appends `[<server>] <text>` to the file and the tail, redacted, then cut to `MAX_LINE`.
     pub fn line(&self, server: &str, text: &str) {
-        let line = format!("[{server}] {text}");
+        let line = format!("[{server}] {}", cut(self.redact(text)));
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         let (file, tail) = &mut *guard;
         if let Err(e) = file.write_all(format!("{line}\n").as_bytes()) {
@@ -188,11 +214,12 @@ pub fn spawn(
     spec: &ServerSpec,
     root: &Path,
     data: &Path,
+    secrets: &BTreeMap<String, String>,
     login_path: Option<&OsStr>,
     log: Arc<PluginLog>,
     groups: &Arc<ProcessGroups>,
 ) -> Result<Spawned, Failure> {
-    let (mut child, tree) = launch::command(spec, root, data, login_path)
+    let (mut child, tree) = launch::command(spec, root, data, secrets, login_path)
         .and_then(Tree::start)
         .map_err(|e| failed(&log, &spec.name, Phase::Spawn, e.to_string()))?;
     if let Some(stderr) = child.stderr().take() {
@@ -224,7 +251,10 @@ pub async fn connect(
     let end = |phase: Phase, reason: String| {
         if stopped.load(Ordering::SeqCst) {
             log.stopped(&name);
-            Failure { phase, reason }
+            Failure {
+                phase,
+                reason: log.redact(&reason),
+            }
         } else {
             failed(&log, &name, phase, reason)
         }
@@ -286,6 +316,7 @@ pub async fn connect(
 }
 
 fn failed(log: &PluginLog, server: &str, phase: Phase, reason: String) -> Failure {
+    let reason = log.redact(&reason);
     log.line(server, &format!("failed ({}): {reason}", phase.as_str()));
     log::error!(
         "mcp_server_start.failed plugin={} server={server} phase={} reason={reason}",
@@ -306,8 +337,9 @@ fn within<T, E: Display>(
     }
 }
 
-/// Splits stderr at newlines into the log; a line longer than `MAX_LINE` keeps its start only.
+/// Splits stderr at newlines into the log; a longer line than the log keeps has its rest dropped.
 async fn read_stderr(mut stderr: ChildStderr, server: String, log: Arc<PluginLog>) {
+    let keep = log.line_bytes();
     let mut chunk = [0u8; 4096];
     let mut line = Vec::new();
     let mut discarding = false;
@@ -315,14 +347,14 @@ async fn read_stderr(mut stderr: ChildStderr, server: String, log: Arc<PluginLog
         for &byte in &chunk[..n] {
             if byte == b'\n' {
                 if !discarding {
-                    log.line(&server, &decode(&line));
+                    log.line(&server, &String::from_utf8_lossy(&line));
                 }
                 line.clear();
                 discarding = false;
             } else if !discarding {
                 line.push(byte);
-                if line.len() == MAX_LINE {
-                    log.line(&server, &decode(&line));
+                if line.len() == keep {
+                    log.line(&server, &String::from_utf8_lossy(&line));
                     line.clear();
                     discarding = true;
                 }
@@ -330,13 +362,12 @@ async fn read_stderr(mut stderr: ChildStderr, server: String, log: Arc<PluginLog
         }
     }
     if !line.is_empty() {
-        log.line(&server, &decode(&line));
+        log.line(&server, &String::from_utf8_lossy(&line));
     }
 }
 
-/// Lossy UTF-8, cut to at most `MAX_LINE` bytes at a char boundary.
-fn decode(bytes: &[u8]) -> String {
-    let mut text = String::from_utf8_lossy(bytes).into_owned();
+/// `text` cut to at most `MAX_LINE` bytes at a char boundary.
+fn cut(mut text: String) -> String {
     let mut end = text.len().min(MAX_LINE);
     while !text.is_char_boundary(end) {
         end -= 1;
@@ -380,7 +411,12 @@ mod tests {
         }
         let base = temp_dir();
         let (log_dir, data) = (base.join("logs"), base.join("data/yui-test"));
-        let log = Arc::new(PluginLog::new(log_dir.clone(), "yui-test", UtcOffset::UTC));
+        let log = Arc::new(PluginLog::new(
+            log_dir.clone(),
+            "yui-test",
+            UtcOffset::UTC,
+            &BTreeMap::new(),
+        ));
         let (tx, exit) = tokio::sync::oneshot::channel();
         let on_exit = move |reason| {
             let _ = tx.send(reason);
@@ -389,6 +425,7 @@ mod tests {
             &spec,
             &fixture(),
             &data,
+            &BTreeMap::new(),
             None,
             log.clone(),
             &ProcessGroups::open(None),

@@ -1,7 +1,7 @@
 //! Reads a plugin folder: `.claude-plugin/plugin.json`, `.mcp.json`, and `skills/*/SKILL.md`.
 
 use indexmap::IndexMap;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -22,7 +22,7 @@ pub struct Skill {
     pub path: PathBuf,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ServerSpec {
     #[serde(skip)]
     pub name: String,

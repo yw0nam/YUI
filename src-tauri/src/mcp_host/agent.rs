@@ -1,28 +1,26 @@
 //! Plugins a character's agent adds: write, start, update and remove.
 
-use super::host::Host;
-use super::manifest::ServerSpec;
+mod spec;
+
+use super::host::{writable, Host, Inner};
+use super::install::{remove_dir, remove_stopped_dir};
+use super::lifecycle::{Stopping, Ticket};
+use super::manifest::{self, Manifest};
 use super::server::Phase;
 use super::snapshot::Status;
-use indexmap::IndexMap;
+use super::store::{Source, State, StoredPlugin};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::time::Instant;
 
-/// What `yui.plugins.add` hands the host.
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AgentSpec {
-    pub name: String,
-    pub description: String,
-    #[serde(default)]
-    pub mcp_servers: IndexMap<String, ServerSpec>,
-    #[serde(default)]
-    pub files: BTreeMap<String, String>,
-    #[serde(default)]
-    pub secrets: Vec<String>,
-}
+pub use spec::AgentSpec;
+
+const TAKEN: &str = "id taken";
+const CHANGED: &str = "changed while waiting";
+const TIMED_OUT: &str = "timed out";
 
 /// The generation the user allowed a change to; `None` when no plugin had the id.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -37,6 +35,7 @@ pub struct AgentOutcome {
     pub revision: u64,
     pub servers: Vec<ServerOutcome>,
     pub tools: Vec<String>,
+    /// The plugin log's tail, only when a server is not running.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub log_tail: Vec<String>,
 }
@@ -51,31 +50,278 @@ pub struct ServerOutcome {
     pub reason: Option<String>,
 }
 
+/// What the switch to a new generation hands back to finish outside the host lock.
+struct Switched {
+    stopping: Stopping,
+    tickets: Vec<Ticket>,
+    old: Option<PathBuf>,
+}
+
 impl Host {
+    /// The approval token for `plugin_id` as it is stored now.
     pub fn agent_token(&self, plugin_id: &str) -> Approval {
-        Approval {
-            id: plugin_id.to_string(),
-            generation: None,
+        token(self.lock().state.as_ref().ok(), plugin_id)
+    }
+
+    /// Writes the plugin into a new generation folder, saves it enabled and consented, stops
+    /// the old generation, and waits until `deadline` for the new servers to leave `starting`.
+    pub async fn agent_put(
+        self: &Arc<Self>,
+        spec: AgentSpec,
+        secrets: BTreeMap<String, String>,
+        added_by: String,
+        approval: &Approval,
+        deadline: Instant,
+    ) -> Result<AgentOutcome, String> {
+        spec.check()?;
+        let _installs = tokio::time::timeout_at(deadline, self.installs.lock())
+            .await
+            .map_err(|_| TIMED_OUT.to_string())?;
+        let id = spec.name.clone();
+        let (secrets, generation) = {
+            let inner = self.lock();
+            let state = writable(&inner.state)?;
+            let current = state.plugin(&id);
+            if current.is_some_and(|p| p.source != Source::Agent) {
+                return Err(TAKEN.to_string());
+            }
+            if *approval != token(Some(state), &id) {
+                return Err(CHANGED.to_string());
+            }
+            if Instant::now() >= deadline {
+                return Err(TIMED_OUT.to_string());
+            }
+            inner.not_updating(&id)?;
+            let secrets = spec.secret_values(&secrets, current.map(|p| &p.secrets))?;
+            (secrets, state.next_generation)
+        };
+        let (folder, generation) = new_folder(&self.agent_dir()?, &id, generation)?;
+        let plugin = StoredPlugin {
+            id: id.clone(),
+            source: Source::Agent,
+            path: folder.clone(),
+            enabled: true,
+            approved_path: Some(folder.clone()),
+            enabled_seq: None,
+            secrets,
+            added_by: Some(added_by),
+            generation: Some(generation),
+        };
+        let switched = write(&folder, &spec)
+            .and_then(|()| manifest::read(&folder))
+            .and_then(|manifest| self.switch(plugin, manifest, deadline));
+        let switched = switched.inspect_err(|_| {
+            let _ = remove_dir(&folder);
+        })?;
+        self.stop(switched.stopping).await;
+        self.lock().updating.remove(&id);
+        let host = self.clone();
+        tokio::spawn(async move { host.start(switched.tickets).await });
+        if let Some(old) = switched.old {
+            if let Err(e) = remove_stopped_dir(&old).await {
+                log::warn!(
+                    "mcp_host_old_generation_not_removed path={} error={e}",
+                    old.display()
+                );
+            }
+        }
+        self.wait_started(&id, deadline).await;
+        Ok(self.outcome(&id))
+    }
+
+    /// Removes an agent plugin, its folder and its data when `approval` still holds.
+    pub async fn agent_remove(&self, approval: &Approval, deadline: Instant) -> Result<(), String> {
+        self.remove_entry(&approval.id, |plugin| {
+            if plugin.generation != approval.generation {
+                return Err(CHANGED.to_string());
+            }
+            if Instant::now() >= deadline {
+                return Err(TIMED_OUT.to_string());
+            }
+            if plugin.source != Source::Agent {
+                return Err("not added by an agent".to_string());
+            }
+            Ok(())
+        })
+        .await
+    }
+
+    /// `<dir>/agent`, created when missing; refused when it is not a real folder.
+    fn agent_dir(&self) -> Result<PathBuf, String> {
+        let agent = self.dir.join("agent");
+        let at = |e: std::io::Error| format!("{}: {e}", agent.display());
+        std::fs::create_dir_all(&agent).map_err(at)?;
+        if !std::fs::symlink_metadata(&agent).map_err(at)?.is_dir() {
+            return Err(format!("{}: not a folder", agent.display()));
+        }
+        Ok(agent)
+    }
+
+    /// Saves `plugin` over the stored entry, then swaps the live entry and marks its servers
+    /// starting; the old servers keep running until the save succeeded.
+    fn switch(
+        &self,
+        mut plugin: StoredPlugin,
+        manifest: Manifest,
+        deadline: Instant,
+    ) -> Result<Switched, String> {
+        let mut inner = self.lock();
+        let mut state = writable(&inner.state)?.clone();
+        let id = plugin.id.clone();
+        let stored = state.plugin(&id);
+        // An `add` ran while the folder was written.
+        if stored.is_some_and(|p| p.source != Source::Agent) {
+            return Err(TAKEN.to_string());
+        }
+        if Instant::now() >= deadline {
+            return Err(TIMED_OUT.to_string());
+        }
+        let old = stored.map(|p| p.path.clone());
+        plugin.enabled_seq = stored.and_then(|p| p.enabled_seq).or_else(|| {
+            state.next_seq += 1;
+            Some(state.next_seq - 1)
+        });
+        state.next_generation = plugin.generation.map_or(state.next_generation, |g| g + 1);
+        let live = self.live(&plugin, Ok(manifest));
+        match state.plugin_mut(&id) {
+            Some(stored) => *stored = plugin,
+            None => state.plugins.push(plugin),
+        }
+        self.save(&mut inner, state)?;
+        let stopping = inner.stop_servers(|plugin_id, _| plugin_id == id);
+        inner.live.insert(id.clone(), live);
+        inner.updating.insert(id.clone());
+        let tickets = inner.tickets(&id, |_| true);
+        self.publish(&mut inner);
+        Ok(Switched {
+            stopping,
+            tickets,
+            old,
+        })
+    }
+
+    /// Returns once no server of the plugin is starting, or at `deadline`.
+    async fn wait_started(&self, plugin_id: &str, deadline: Instant) {
+        loop {
+            let changed = self.changed.notified();
+            if !starting(&self.lock(), plugin_id) {
+                return;
+            }
+            if tokio::time::timeout_at(deadline, changed).await.is_err() {
+                return;
+            }
         }
     }
 
-    pub async fn agent_put(
-        self: &Arc<Self>,
-        _spec: AgentSpec,
-        _secrets: BTreeMap<String, String>,
-        _added_by: String,
-        _approval: &Approval,
-        _deadline: Instant,
-    ) -> Result<AgentOutcome, String> {
-        Err("unimplemented".to_string())
+    fn outcome(&self, plugin_id: &str) -> AgentOutcome {
+        let inner = self.lock();
+        let live = inner.live.get(plugin_id);
+        let servers: Vec<ServerOutcome> = live
+            .iter()
+            .flat_map(|live| &live.servers)
+            .map(|ls| ServerOutcome {
+                name: ls.entry.name.clone(),
+                status: ls.entry.status,
+                phase: ls.entry.phase,
+                reason: ls.entry.reason.clone(),
+            })
+            .collect();
+        let tools = inner
+            .published
+            .plugins
+            .iter()
+            .filter(|p| p.id == plugin_id)
+            .flat_map(|p| p.tools.iter().map(|t| t.name.clone()))
+            .collect();
+        let log_tail = match live {
+            Some(live) if servers.iter().any(|s| s.status != Status::Running) => live.log.tail(),
+            _ => Vec::new(),
+        };
+        AgentOutcome {
+            revision: inner.published.revision,
+            servers,
+            tools,
+            log_tail,
+        }
     }
+}
 
-    pub async fn agent_remove(
-        &self,
-        _approval: &Approval,
-        _deadline: Instant,
-    ) -> Result<(), String> {
-        Err("unimplemented".to_string())
+fn token(state: Option<&State>, plugin_id: &str) -> Approval {
+    Approval {
+        id: plugin_id.to_string(),
+        generation: state
+            .and_then(|s| s.plugin(plugin_id))
+            .and_then(|p| p.generation),
+    }
+}
+
+fn starting(inner: &Inner, plugin_id: &str) -> bool {
+    inner.live.get(plugin_id).is_some_and(|live| {
+        live.servers
+            .iter()
+            .any(|ls| ls.entry.status == Status::Starting)
+    })
+}
+
+/// Creates `<agent>/<id>-<generation>`, taking the next number while a folder holds the name.
+fn new_folder(agent: &Path, id: &str, mut generation: u64) -> Result<(PathBuf, u64), String> {
+    loop {
+        let folder = agent.join(format!("{id}-{generation}"));
+        match std::fs::create_dir(&folder) {
+            Ok(()) => return Ok((folder, generation)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => generation += 1,
+            Err(e) => return Err(format!("{}: {e}", folder.display())),
+        }
+    }
+}
+
+/// Writes the agent's files and the generated `.claude-plugin/plugin.json` and `.mcp.json`.
+fn write(folder: &Path, spec: &AgentSpec) -> Result<(), String> {
+    let plugin = serde_json::json!({"name": spec.name, "description": spec.description});
+    let servers = serde_json::json!({"mcpServers": spec.mcp_servers});
+    let generated = [
+        (".claude-plugin/plugin.json".to_string(), plugin.to_string()),
+        (".mcp.json".to_string(), servers.to_string()),
+    ];
+    for (rel, text) in spec
+        .files
+        .iter()
+        .chain(generated.iter().map(|(r, t)| (r, t)))
+    {
+        let path = folder.join(rel);
+        let written = path
+            .parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|()| {
+                std::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(&path)
+            })
+            .and_then(|mut file| file.write_all(text.as_bytes()));
+        written.map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    Ok(())
+}
+
+/// Deletes the folders under `<dir>/agent/` no stored plugin names: ones a crash left.
+pub(super) fn sweep(dir: &Path, state: &State) {
+    let Ok(entries) = std::fs::read_dir(dir.join("agent")) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let named = state.plugins.iter().any(|p| p.path == path);
+        if named || !entry.file_type().is_ok_and(|t| t.is_dir()) {
+            continue;
+        }
+        match remove_dir(&path) {
+            Ok(()) => log::info!("mcp_host_orphan_removed path={}", path.display()),
+            Err(e) => log::warn!(
+                "mcp_host_orphan_not_removed path={} error={e}",
+                path.display()
+            ),
+        }
     }
 }
 

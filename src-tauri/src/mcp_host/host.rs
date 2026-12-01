@@ -1,6 +1,7 @@
 //! The host: the listed plugins, the stored state, the published snapshot, and the commands'
 //! entry points.
 
+use super::agent;
 use super::calls::Calls;
 use super::catalog;
 use super::client::SignalsSink;
@@ -14,7 +15,7 @@ use super::skill_doc;
 use super::snapshot::{self, PluginEntry, ServerView, Snapshot};
 use super::store::{self, Source, State, StoredPlugin};
 use crate::agent_ingress::SignalsPayload;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use time::UtcOffset;
@@ -34,6 +35,8 @@ pub struct Host {
     emit: Emit,
     pub(super) signals: SignalsSink,
     inner: Mutex<Inner>,
+    /// Woken by every published revision.
+    pub(super) changed: tokio::sync::Notify,
     pub(super) calls: Calls,
     /// The running servers' process groups, in `groups.json`.
     pub(super) groups: Arc<ProcessGroups>,
@@ -44,7 +47,7 @@ pub(super) struct Inner {
     /// `Err` while `state.json` is unreadable: nothing is listed and nothing is written.
     pub(super) state: Result<State, String>,
     pub(super) live: HashMap<String, Live>,
-    published: Snapshot,
+    pub(super) published: Snapshot,
     pub(super) next_epoch: u64,
     /// Plugins whose old servers stop during an update; enable and retry refuse them.
     pub(super) updating: HashSet<String>,
@@ -72,13 +75,20 @@ impl Host {
         // Windows records no groups: a server's job object ends its tree when the app dies.
         let groups =
             ProcessGroups::open((app_data.is_ok() && cfg!(unix)).then(|| dir.join("groups.json")));
+        let state_path = dir.join("state.json");
         let state = app_data.and_then(|_| {
-            let loaded = store::load(&dir.join("state.json"));
+            let loaded = store::load(&state_path);
             if let Err(e) = &loaded {
                 log::error!("mcp_host_state_unreadable error={e}");
             }
             loaded
         });
+        // The file still exists only when it was there and parsed.
+        if let Ok(state) = &state {
+            if state_path.exists() {
+                agent::sweep(&dir, state);
+            }
+        }
         let live = state
             .iter()
             .flat_map(|s| &s.plugins)
@@ -108,6 +118,7 @@ impl Host {
             emit: Box::new(emit),
             signals: Arc::new(signals),
             inner: Mutex::new(inner),
+            changed: tokio::sync::Notify::new(),
             calls: Calls::default(),
             groups,
             login_path,
@@ -148,6 +159,9 @@ impl Host {
             enabled: false,
             approved_path: None,
             enabled_seq: None,
+            secrets: BTreeMap::new(),
+            added_by: None,
+            generation: None,
         };
         let live = self.live(&plugin, Ok(manifest));
         state.plugins.push(plugin);
@@ -343,6 +357,7 @@ impl Host {
             plugins,
         };
         (self.emit)(&inner.published);
+        self.changed.notify_waiters();
     }
 
     pub(super) fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -351,7 +366,7 @@ impl Host {
 }
 
 impl Inner {
-    fn not_updating(&self, plugin_id: &str) -> Result<(), String> {
+    pub(super) fn not_updating(&self, plugin_id: &str) -> Result<(), String> {
         if self.updating.contains(plugin_id) {
             return Err(format!("plugin update in progress: {plugin_id}"));
         }
@@ -399,7 +414,12 @@ impl Live {
             .collect();
         Self {
             manifest,
-            log: Arc::new(PluginLog::new(log_dir.to_path_buf(), &plugin.id, offset)),
+            log: Arc::new(PluginLog::new(
+                log_dir.to_path_buf(),
+                &plugin.id,
+                offset,
+                &plugin.secrets,
+            )),
             servers,
         }
     }

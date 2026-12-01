@@ -6,6 +6,7 @@ use super::launch;
 use super::manifest;
 use super::store::{Source, StoredPlugin};
 use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -19,7 +20,7 @@ impl Host {
         let _installs = self.installs.lock().await;
         if writable(&self.lock().state)?
             .plugin(plugin_id)
-            .is_some_and(|p| p.source == Source::Local)
+            .is_some_and(|p| matches!(p.source, Source::Local | Source::Agent))
         {
             return Err(listed(plugin_id));
         }
@@ -59,6 +60,9 @@ impl Host {
                     enabled: false,
                     approved_path: None,
                     enabled_seq: None,
+                    secrets: BTreeMap::new(),
+                    added_by: None,
+                    generation: None,
                 };
                 let live = self.live(&plugin, manifest::read(&plugin.path));
                 state.plugins.push(plugin);
@@ -70,8 +74,8 @@ impl Host {
                 self.publish(&mut inner);
                 return Ok(());
             };
-            // An `add` ran while this one downloaded.
-            if plugin.source == Source::Local {
+            // An `add` or an agent's put ran while this one downloaded.
+            if matches!(plugin.source, Source::Local | Source::Agent) {
                 let _ = remove_dir(&path);
                 return Err(listed(plugin_id));
             }
@@ -114,8 +118,17 @@ impl Host {
 
     /// Stops and unlists the plugin, deletes its data and, for a Catalog plugin, its versions.
     pub async fn remove(&self, plugin_id: &str) -> Result<(), String> {
+        self.remove_entry(plugin_id, |_| Ok(())).await
+    }
+
+    /// `remove` of a plugin `allow` accepts; an agent plugin's folder goes too.
+    pub(super) async fn remove_entry(
+        &self,
+        plugin_id: &str,
+        allow: impl Fn(&StoredPlugin) -> Result<(), String>,
+    ) -> Result<(), String> {
         let _installs = self.installs.lock().await;
-        let (stopping, source) = {
+        let (stopping, removed) = {
             let mut inner = self.lock();
             let mut state = writable(&inner.state)?.clone();
             let index = state
@@ -123,17 +136,22 @@ impl Host {
                 .iter()
                 .position(|p| p.id == plugin_id)
                 .ok_or_else(|| unknown(plugin_id))?;
+            allow(&state.plugins[index])?;
             let removed = state.plugins.remove(index);
             self.save(&mut inner, state)?;
             let stopping = inner.stop_servers(|id, _| id == plugin_id);
             inner.live.remove(plugin_id);
             self.publish(&mut inner);
-            (stopping, removed.source)
+            (stopping, removed)
         };
         self.stop(stopping).await;
         let mut folders = vec![launch::data_dir(&self.dir, plugin_id)];
-        if source != Source::Local {
-            folders.push(self.dir.join("installed").join(plugin_id));
+        match removed.source {
+            Source::Local => {}
+            Source::Agent => folders.push(removed.path),
+            Source::Official | Source::Community => {
+                folders.push(self.dir.join("installed").join(plugin_id));
+            }
         }
         let mut first = Ok(());
         for folder in folders {
@@ -206,7 +224,7 @@ fn unpack(
 }
 
 /// Deletes the folder and what it holds; a missing folder is fine.
-fn remove_dir(path: &Path) -> std::io::Result<()> {
+pub(super) fn remove_dir(path: &Path) -> std::io::Result<()> {
     match std::fs::remove_dir_all(path) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
         _ => Ok(()),
@@ -221,7 +239,7 @@ const DELETE_RETRY_FOR: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// `remove_dir` for a folder of a server just stopped. Windows holds a stopped server's
 /// executable for a moment after its process ends, so a failed delete is tried again.
-async fn remove_stopped_dir(path: &Path) -> std::io::Result<()> {
+pub(super) async fn remove_stopped_dir(path: &Path) -> std::io::Result<()> {
     #[cfg(windows)]
     {
         let end = tokio::time::Instant::now() + DELETE_RETRY_FOR;
@@ -540,7 +558,7 @@ mod windows_tests {
     use super::super::orphans::ProcessGroups;
     use super::super::server::{connect, spawn, PluginLog};
     use super::*;
-    use std::collections::HashMap;
+    use std::collections::{BTreeMap, HashMap};
     use std::sync::Arc;
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
     use time::UtcOffset;
@@ -583,11 +601,13 @@ mod windows_tests {
             base.join("logs"),
             "yui-test",
             UtcOffset::UTC,
+            &BTreeMap::new(),
         ));
         let spawned = spawn(
             &spec,
             base,
             &base.join("data"),
+            &BTreeMap::new(),
             None,
             log.clone(),
             &ProcessGroups::open(None),

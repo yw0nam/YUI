@@ -1,13 +1,31 @@
 //! The host's stored state: `<app_data>/plugins/state.json`.
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct State {
     pub plugins: Vec<StoredPlugin>,
     pub next_seq: u64,
+    /// Numbers agent plugin folders; never reused.
+    #[serde(default = "first_generation")]
+    pub next_generation: u64,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            plugins: Vec::new(),
+            next_seq: 0,
+            next_generation: first_generation(),
+        }
+    }
+}
+
+fn first_generation() -> u64 {
+    1
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -16,9 +34,10 @@ pub enum Source {
     Local,
     Official,
     Community,
+    Agent,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StoredPlugin {
     pub id: String,
@@ -29,6 +48,32 @@ pub struct StoredPlugin {
     pub approved_path: Option<PathBuf>,
     /// Orders enabled plugins for the name conflict rule.
     pub enabled_seq: Option<u64>,
+    /// Values given to the plugin's servers as env, by name.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub secrets: BTreeMap<String, String>,
+    /// The preset whose agent added the plugin.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added_by: Option<String>,
+    /// The agent plugin's folder number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub generation: Option<u64>,
+}
+
+/// Names the secrets and never prints their values.
+impl std::fmt::Debug for StoredPlugin {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StoredPlugin")
+            .field("id", &self.id)
+            .field("source", &self.source)
+            .field("path", &self.path)
+            .field("enabled", &self.enabled)
+            .field("approved_path", &self.approved_path)
+            .field("enabled_seq", &self.enabled_seq)
+            .field("secrets", &self.secrets.keys().collect::<Vec<_>>())
+            .field("added_by", &self.added_by)
+            .field("generation", &self.generation)
+            .finish()
+    }
 }
 
 impl State {
