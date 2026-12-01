@@ -19,24 +19,17 @@ const wellFormed = ({ allow, note }: SettingsRequestDecision): boolean =>
   (note === undefined || typeof note === "string");
 
 export function createSettingsRequest(deps: {
-  asks: Pick<AskQueue, "put" | "remove">;
+  asks: Pick<AskQueue, "reserve" | "remove">;
   /** The character's name, as the card's title shows it. */
   name: () => string;
 }): RequestSettings {
-  let open = false;
   return ({ changes, why }, signal) =>
     new Promise((resolve) => {
       if (signal.aborted) {
         resolve("no answer");
         return;
       }
-      if (open) {
-        resolve("busy");
-        return;
-      }
-      open = true;
       const finish = (decision: SettingsDecision): void => {
-        open = false;
         signal.removeEventListener("abort", withdraw);
         resolve(decision);
       };
@@ -58,12 +51,13 @@ export function createSettingsRequest(deps: {
         finish("no answer");
       };
       signal.addEventListener("abort", withdraw);
-      deps.asks.put(owner, {
+      const shown = deps.asks.reserve(owner, {
         type: "settings_request",
         request_id: crypto.randomUUID(),
         name: deps.name(),
         changes,
         why,
       });
+      if (!shown) finish("busy");
     });
 }

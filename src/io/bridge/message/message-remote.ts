@@ -12,7 +12,11 @@ import type { AttachmentLimits } from "../../../config/validators/guardrails";
 import type { AttachedThread, UtteranceIdentity } from "../../../contract";
 import { createLogger } from "../../../logger";
 import type { BackendCommand } from "../../chat/push/push-frames";
-import type { AskSlotAnswer, AskSlotFrame } from "../../chat/tools/run/settings-request-frame";
+import {
+  type AskSlotAnswer,
+  type AskSlotFrame,
+  isPluginDecision,
+} from "../../chat/tools/run/settings-request-frame";
 import { createCoalescingBridge } from "./coalesce-pushes";
 import type { CommandReplyState, MessageBridge, SourceLine, UserQuote } from "./message-bridge";
 import { createSurfaceSender } from "./surface-ops";
@@ -98,10 +102,14 @@ export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
 
   const sender = createSurfaceSender((op) => bridge.emitSurface(op));
 
+  const unlistenDecision = bridge.onDecision((decision) => {
+    for (const cb of askAnswerHandlers) cb(decision);
+  });
   const unlisten = bridge.onControl((op) => {
     switch (op.op) {
       case "ask-answer":
-        for (const cb of askAnswerHandlers) cb(op.answer);
+        // A Plugin request's decision is taken only from the owning window's own channel.
+        if (!isPluginDecision(op.answer)) for (const cb of askAnswerHandlers) cb(op.answer);
         break;
       case "command-reply-close":
         for (const cb of commandReplyCloseHandlers) cb();
@@ -189,6 +197,7 @@ export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
     dispose() {
       bridge.flush();
       unlisten();
+      unlistenDecision();
       submitHandlers.length = 0;
       commandHandlers.length = 0;
       commandReplyCloseHandlers.length = 0;

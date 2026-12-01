@@ -158,26 +158,10 @@ it("answers busy for a second request while one waits, with no second card, and 
 
 it("answers no answer for every request when the window's queue is disposed, and for one asked after", async () => {
   const w = buildAskCard();
-  const abort = new AbortController();
-  const shown = w.request([SCREENSHOT], abort.signal);
-  // A different owner queued ahead, so the next Settings request really waits behind one.
-  const ahead = { answer: () => true };
-  w.asks.put(ahead, {
-    type: "ask",
-    ask: { ask_id: "ahead", prompt: "ahead", choices: [], text: false },
-  });
-  abort.abort();
-  const queued = w.request([SCREENSHOT]);
-  expect(w.shown()).not.toBeNull();
+  const shown = w.request([SCREENSHOT]);
   w.asks.dispose();
   const late = w.request([SCREENSHOT]);
-  await vi.waitFor(() =>
-    expect([shown.value, queued.value, late.value]).toEqual([
-      "no answer",
-      "no answer",
-      "no answer",
-    ]),
-  );
+  await vi.waitFor(() => expect([shown.value, late.value]).toEqual(["no answer", "no answer"]));
   expect(w.setAsks).toHaveBeenLastCalledWith([]);
   expect(w.shown()).toBeNull();
   w.dispose();
@@ -245,7 +229,7 @@ it.each([
 ])("takes no decision shaped %j from the message window and keeps the card", async (bad) => {
   const p = popped();
   expect(shownText(p.root)).toEqual([TITLE, "Attach screenshot (off → on)", SHARED]);
-  p.send({ request_id: p.requestId, ...bad });
+  p.send({ type: "settings_request", request_id: p.requestId, ...bad });
   await Promise.resolve();
   expect([p.result.value, shownText(p.root)?.[0]]).toEqual([undefined, TITLE]);
   p.dispose();

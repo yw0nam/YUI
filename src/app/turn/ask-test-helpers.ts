@@ -1,12 +1,18 @@
-/** A pet window's Ask slot fed by the ask queue, the push session and Settings requests, driven as the user would. */
+/** A pet window's Ask slot fed by the ask queue, the push session, Settings requests and Plugin requests, driven as the user would. */
 
 import { vi } from "vitest";
 import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PushSocket } from "../../io/chat/push/push-socket";
+import type {
+  PluginDecision,
+  PluginOutcome,
+  PluginRequest,
+} from "../../io/chat/tools/plugins/plugin-request-frame";
 import type { AskSlotAnswer } from "../../io/chat/tools/run/settings-request-frame";
 import type { SettingsChange } from "../../settings/agent-access/document";
 import { createSlotCards } from "../../ui/ask/slot-cards";
 import { createAskQueue } from "./ask-queue";
+import { createPluginRequest } from "./plugin-request";
 import { wireAskSession } from "./push/ask-session";
 import { createSettingsRequest, type SettingsDecision } from "./settings-request";
 
@@ -54,6 +60,7 @@ export function buildAskCard() {
     },
   });
   const request = createSettingsRequest({ asks, name: () => "Rin" });
+  const requestPlugin = createPluginRequest({ asks, name: () => "Rin" });
   let ask!: Parameters<PushSocket["onAsk"]>[0];
   let end!: Parameters<PushSocket["onAskEnd"]>[0];
   const sendAnswer = vi.fn(() => true);
@@ -130,6 +137,17 @@ export function buildAskCard() {
       });
       return result;
     },
+    /** Raises a Plugin request; `value` holds its decision and `settle` its outcome call once it resolves. */
+    plug: (plugin: PluginRequest, signal = new AbortController().signal) => {
+      const result: { value?: PluginDecision; settle?: (outcome: PluginOutcome) => void } = {};
+      void requestPlugin(plugin, signal).then(({ decision, settle }) => {
+        result.value = decision;
+        result.settle = settle;
+      });
+      return result;
+    },
+    /** The frames the slot shows now, head first. */
+    frames: () => setAsks.mock.lastCall?.[0] ?? [],
     push: (frame: AskFrame) => ask(frame),
     end: (id: string) => end(id),
     dispose: () => {
