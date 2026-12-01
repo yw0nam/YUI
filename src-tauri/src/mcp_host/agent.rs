@@ -459,7 +459,13 @@ mod tests {
             ],
             [&json!("failed"), &json!("initialize")]
         );
-        assert!(!outcome.log_tail.is_empty());
+        assert!(
+            outcome.log_tail.contains(
+                &"[main] failed (initialize): connection closed: initialize response".to_string()
+            ),
+            "{:?}",
+            outcome.log_tail
+        );
         assert!(in_tail, "{:?}", host.log_tail("leaky"));
         let text = text.unwrap_or_default();
         assert!(text.contains(&format!("{logged}\n")), "{text}");
@@ -720,5 +726,200 @@ mod tests {
         assert_eq!(std::fs::read(&state_path).unwrap(), before);
         assert_eq!(status, Status::Running);
         assert!(!app_data.join("plugins/agent/notes-2").exists());
+    }
+
+    #[tokio::test]
+    async fn a_failure_reason_names_a_secret_as_secret() {
+        let app_data = temp_dir();
+        let (host, _) = host_at(&app_data);
+        let missing = "yui-no-such-command-4242";
+        let mut spec = spec_json("ghost", "env", &["API_KEY"]);
+        spec["mcpServers"]["main"]["command"] = json!(missing);
+        let outcome = put_json(&host, spec, &[("API_KEY", missing)])
+            .await
+            .unwrap();
+        let stored = host.snapshot().plugins[0].servers[0].reason.clone();
+        let reason = "command not found: [secret]".to_string();
+        assert_eq!(outcome.servers[0].reason, Some(reason.clone()));
+        assert_eq!(stored, Some(reason.clone()));
+        assert_eq!(
+            outcome.log_tail,
+            [format!("[main] failed (spawn): {reason}")]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_preview_shows_what_an_add_or_an_update_changes_and_skips_server_caches() {
+        require_python();
+        let app_data = temp_dir();
+        let (host, _) = host_at(&app_data);
+        let spec = |arg: &str, readme: bool| {
+            let mut spec = spec_json("notes", "env", &["API_KEY"]);
+            spec["mcpServers"]["main"]["args"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!(arg));
+            if readme {
+                spec["files"]["README.md"] = json!("Notes.");
+            }
+            spec
+        };
+        let preview = |spec: Value| {
+            let spec: AgentSpec = serde_json::from_value(spec).unwrap();
+            let preview = serde_json::to_value(host.agent_preview(&spec).unwrap()).unwrap();
+            [
+                preview["servers"][0]["was"].clone(),
+                preview["filesChanged"].clone(),
+                preview["secrets"].clone(),
+            ]
+        };
+        let added = preview(spec("a", false));
+        put_json(&host, spec("a", false), &[("API_KEY", "sk-1")])
+            .await
+            .unwrap();
+        let folder = app_data.join("plugins/agent/notes-1");
+        for cache in [
+            "__pycache__/server.cpython-312.pyc",
+            "node_modules/pkg/index.js",
+        ] {
+            std::fs::create_dir_all(folder.join(cache).parent().unwrap()).unwrap();
+            std::fs::write(folder.join(cache), "cache").unwrap();
+        }
+        let updated = preview(spec("b", true));
+        host.shutdown().await;
+        let old = format!("python3 {} a", folder.join("server.py").display());
+        assert_eq!(
+            added,
+            [
+                Value::Null,
+                Value::Null,
+                json!([{"name": "API_KEY", "saved": false}])
+            ]
+        );
+        assert_eq!(
+            updated,
+            [
+                json!(old),
+                json!(["README.md"]),
+                json!([{"name": "API_KEY", "saved": true}])
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_skill_read_by_its_plugin_returns_one_another_plugin_hides() {
+        require_python();
+        let (host, _) = host_at(&temp_dir());
+        host.add(fixture_copy("yui-test")).unwrap();
+        host.enable("yui-test").await.unwrap();
+        let mut spec = spec_json("notes", "env", &[]);
+        spec["files"]["skills/hello/SKILL.md"] =
+            json!("---\nname: hello\ndescription: Agent hello.\n---\n\nAgent body.\n");
+        put_json(&host, spec, &[]).await.unwrap();
+        let read = [
+            host.skill(None, "hello"),
+            host.skill(Some("notes"), "hello"),
+        ];
+        host.shutdown().await;
+        assert_eq!(
+            read,
+            [
+                Ok("Say hello to the user.".to_string()),
+                Ok("Agent body.".to_string())
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_token_from_before_a_remove_is_refused_after_the_id_is_added_again() {
+        require_python();
+        let (host, _) = host_at(&temp_dir());
+        put(&host, "notes", "env", &[], &[]).await.unwrap();
+        let first = host.agent_token("notes");
+        let later = Instant::now() + ALLOWED_FOR;
+        host.agent_remove(&first, later).await.unwrap();
+        put(&host, "notes", "env", &[], &[]).await.unwrap();
+        let spec = serde_json::from_value(spec_json("notes", "env", &[])).unwrap();
+        let results = [
+            host.agent_remove(&first, later).await,
+            host.agent_put(spec, BTreeMap::new(), "preset-1".to_string(), &first, later)
+                .await
+                .map(|_| ()),
+        ];
+        let generation = host.agent_token("notes").generation;
+        host.shutdown().await;
+        let changed = Err("changed while waiting".to_string());
+        assert_eq!(generation, Some(2));
+        assert_eq!(results, [changed.clone(), changed]);
+    }
+
+    #[tokio::test]
+    async fn remove_keeps_a_stored_folder_outside_the_agent_folder() {
+        let app_data = temp_dir();
+        let outside = temp_dir().join("elsewhere");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("keep.txt"), "keep").unwrap();
+        std::fs::create_dir_all(app_data.join("plugins")).unwrap();
+        let stored = json!({"plugins": [
+            {"id": "x", "source": "agent", "path": outside, "enabled": false,
+                "approvedPath": null, "enabledSeq": null, "generation": 1}],
+            "nextSeq": 0});
+        std::fs::write(app_data.join("plugins/state.json"), stored.to_string()).unwrap();
+        let (host, _) = host_at(&app_data);
+        let removed = host
+            .agent_remove(&host.agent_token("x"), Instant::now() + ALLOWED_FOR)
+            .await;
+        assert_eq!(removed, Ok(()));
+        assert!(host.snapshot().plugins.is_empty());
+        assert!(outside.join("keep.txt").is_file());
+    }
+
+    #[test]
+    fn a_new_host_leaves_the_folders_under_a_symlinked_agent_folder() {
+        let app_data = temp_dir();
+        let target = temp_dir().join("target");
+        std::fs::create_dir_all(target.join("y-1")).unwrap();
+        std::fs::create_dir_all(app_data.join("plugins")).unwrap();
+        std::os::unix::fs::symlink(&target, app_data.join("plugins/agent")).unwrap();
+        let stored = json!({"plugins": [], "nextSeq": 0});
+        std::fs::write(app_data.join("plugins/state.json"), stored.to_string()).unwrap();
+        drop(host_at(&app_data));
+        assert!(target.join("y-1").is_dir());
+    }
+
+    #[tokio::test]
+    async fn a_remove_waiting_for_another_change_ends_at_its_deadline() {
+        let (host, _) = host_at(&temp_dir());
+        let _held = host.installs.lock().await;
+        let deadline = Instant::now() + Duration::from_millis(100);
+        let removed = tokio::time::timeout(
+            Duration::from_secs(5),
+            host.agent_remove(&host.agent_token("x"), deadline),
+        )
+        .await;
+        assert_eq!(removed, Ok(Err("timed out".to_string())));
+    }
+
+    #[tokio::test]
+    async fn a_put_waiting_for_its_server_to_start_does_not_hold_up_a_remove() {
+        require_python();
+        let (host, _) = host_at(&temp_dir());
+        let putting = {
+            let host = host.clone();
+            tokio::spawn(async move { put(&host, "slow", "hang", &[], &[]).await.map(|_| ()) })
+        };
+        let listed = eventually(|| host.snapshot().plugins.iter().any(|p| p.id == "slow")).await;
+        let removed = tokio::time::timeout(
+            Duration::from_secs(5),
+            host.agent_remove(&host.agent_token("slow"), Instant::now() + ALLOWED_FOR),
+        )
+        .await;
+        let put = tokio::time::timeout(Duration::from_secs(5), putting)
+            .await
+            .map(|joined| joined.map_err(|e| e.to_string()));
+        host.shutdown().await;
+        assert!(listed);
+        assert_eq!(removed, Ok(Ok(())));
+        assert!(matches!(put, Ok(Ok(Ok(())))), "{put:?}");
     }
 }

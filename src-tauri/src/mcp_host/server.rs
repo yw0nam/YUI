@@ -582,6 +582,55 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_secret_a_line_cut_splits_leaves_no_prefix_in_the_log() {
+        require_python();
+        let log_dir = temp_dir();
+        let (s1, s2) = ("k1".repeat(50), "k2".repeat(50));
+        let secrets =
+            BTreeMap::from([("A".to_string(), s1.clone()), ("B".to_string(), s2.clone())]);
+        let log = Arc::new(PluginLog::new(
+            log_dir.clone(),
+            "p",
+            UtcOffset::UTC,
+            &secrets,
+        ));
+        let x = |n: usize| "x".repeat(n);
+        let lines = [
+            format!("{s1}{}{s1}", x(1950)),
+            format!("{s1}{}{s2}", x(1950)),
+            format!("{s1}{}{s1}{}{s1}", x(100), x(1750)),
+        ];
+        let mut child = tokio::process::Command::new("python3")
+            .args([
+                "-c",
+                "import sys; sys.stderr.write('\\n'.join(sys.argv[1:]) + '\\n')",
+            ])
+            .args(&lines)
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let stderr = child.stderr.take().unwrap();
+        read_stderr(stderr, "main".to_string(), log.clone()).await;
+        child.wait().await.unwrap();
+        let file = std::fs::read_dir(&log_dir)
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        let expected = [
+            format!("[main] [secret]{}", x(1950)),
+            format!("[main] [secret]{}", x(1950)),
+            format!("[main] [secret]{}[secret]{}", x(100), x(1750)),
+        ];
+        assert_eq!(log.tail(), expected);
+        assert_eq!(
+            std::fs::read_to_string(file).unwrap(),
+            format!("{}\n", expected.join("\n"))
+        );
+    }
+
+    #[tokio::test]
     async fn stop_kills_the_servers_children() {
         require_python();
         let started = start_fixture(None, None, Duration::from_secs(30)).await;
