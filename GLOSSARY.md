@@ -2,6 +2,13 @@
 
 Embodied desktop-pet frontend (the body) for the selected backend agent (the brain): it renders a VRM character, fires candidate events at the backend, and performs whatever the backend sends back. Judgment lives in the backend, so the language here is about _firing_ (detecting, routing, ordering, naming a topic) and _performing_, never about writing what a character says. This glossary is the canonical vocabulary; issue titles, test names, and proposals use these terms.
 
+## How terms are named
+
+- A character's relation to the user, or to another character, is a relationship between two people. Its parts are named with the words people use about a relationship.
+- Anything the user sees or feels is named with a plain word that a reader, a non-native English reader too, understands without the code. Measurement and engineering words (band, tier, slot, bucket) are not used for it.
+- Each definition says, in plain words, what the user sees.
+- Internal implementation names that no user sees are outside this rule.
+
 ## Language
 
 ### Split of responsibility
@@ -145,12 +152,16 @@ _Avoid_: cue, page animation
 ### Relations
 
 **Relation**:
-A character's directed value toward the user or toward another preset: −20..20, its band, a log of changes with reasons, and an optional `note` an external engine writes. Sent to the brain as the `relation:` line; moved by the `rate_relation` tool.
+How a character feels about the user, or about another character, as it grows or sours over time. The client keeps it as one number from −20 to 20 with the reason for each change, and the user sees it as an Attitude. Sent to the brain as the `relation:` line; the brain moves it with the `rate_relation` tool.
 _Avoid_: stance, affinity, opinion, feeling
 
-**Band**:
-One of the five named ranges of a relation: `hostile` (≤ −12), `cold` (≤ −4), `neutral`, `warm` (≥ 4), `close` (≥ 12).
-_Avoid_: level, tier, mood
+**Attitude**:
+How a character treats the other person, read from the relation: `hostile` (≤ −12), `cold` (≤ −4), `neutral`, `warm` (≥ 4), `close` (≥ 12). The settings window shows 적대 / 냉담 / 보통 / 호감 / 친밀.
+_Avoid_: band, level, tier, mood
+
+**Closeness**:
+How close a character is to the user, in three steps that pick her touch and idle motions: `closer` (attitude warm or close), `neutral`, `distant` (attitude cold or hostile). The settings window shows 가까움 / 보통 / 멀어짐.
+_Avoid_: band group, stage, level
 
 ### Threads
 
