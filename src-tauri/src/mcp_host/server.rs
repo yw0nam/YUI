@@ -33,7 +33,7 @@ const MAX_LINE: usize = 2000;
 /// One plugin's log file and its last 20 lines, with the plugin's secret values replaced.
 pub struct PluginLog {
     plugin_id: String,
-    /// Longest first, so a value inside another is replaced after it.
+    /// Longest first, for `line_bytes`.
     secrets: Vec<String>,
     inner: Mutex<(DateRotatingFile, VecDeque<String>)>,
 }
@@ -61,39 +61,9 @@ impl PluginLog {
         }
     }
 
-    /// `text` with each run of secret values replaced by one `[secret]`; secrets that overlap
-    /// or touch form one run.
+    /// `text` with each run of secret values replaced by one `[secret]`.
     pub fn redact(&self, text: &str) -> String {
-        let bytes = text.as_bytes();
-        let mut ranges: Vec<(usize, usize)> = self
-            .secrets
-            .iter()
-            .flat_map(|secret| {
-                let secret = secret.as_bytes();
-                bytes
-                    .windows(secret.len())
-                    .enumerate()
-                    .filter(move |(_, window)| *window == secret)
-                    .map(move |(start, _)| (start, start + secret.len()))
-            })
-            .collect();
-        ranges.sort_unstable();
-        let mut runs: Vec<(usize, usize)> = Vec::new();
-        for (start, end) in ranges {
-            match runs.last_mut() {
-                Some(run) if start <= run.1 => run.1 = run.1.max(end),
-                _ => runs.push((start, end)),
-            }
-        }
-        let mut redacted = String::with_capacity(text.len());
-        let mut done = 0;
-        for (start, end) in runs {
-            redacted.push_str(&text[done..start]);
-            redacted.push_str("[secret]");
-            done = end;
-        }
-        redacted.push_str(&text[done..]);
-        redacted
+        redact(text, &self.secrets)
     }
 
     /// Bytes of one stderr line kept before its cut: room for a secret that crosses `MAX_LINE`.
@@ -106,24 +76,12 @@ impl PluginLog {
         self.append(server, text, false);
     }
 
-    /// `line` for `text` that `read_stderr` may have cut. A cut `text` first loses its longest
-    /// trailing part that begins a secret, so the secret the cut split leaves nothing; then every
-    /// whole secret is redacted, and the cut to `MAX_LINE` falls on text without secrets.
+    /// `line` for `text` that `read_stderr` may have cut.
     fn append(&self, server: &str, text: &str, was_cut: bool) {
-        let mut text = text;
-        if was_cut {
-            let fragment = self
-                .secrets
-                .iter()
-                .flat_map(|secret| {
-                    (1..secret.len())
-                        .filter(|&n| text.as_bytes().ends_with(&secret.as_bytes()[..n]))
-                })
-                .max()
-                .unwrap_or(0);
-            text = &text[..text.len() - fragment];
-        }
-        let line = format!("[{server}] {}", cut(self.redact(text)));
+        let line = format!(
+            "[{server}] {}",
+            kept_line(text, was_cut, &self.secrets, MAX_LINE)
+        );
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         let (file, tail) = &mut *guard;
         if let Err(e) = file.write_all(format!("{line}\n").as_bytes()) {
@@ -414,9 +372,62 @@ async fn read_stderr(mut stderr: ChildStderr, server: String, log: Arc<PluginLog
     }
 }
 
-/// `text` cut to at most `MAX_LINE` bytes at a char boundary.
-fn cut(mut text: String) -> String {
-    let mut end = text.len().min(MAX_LINE);
+/// What the log keeps of `raw`, a line `read_stderr` cut when `was_cut`. A cut `raw` first
+/// loses its longest trailing part that begins a secret, so the secret the cut split leaves
+/// nothing; then every whole secret is redacted, and the cut to `max_line` falls on text
+/// without secrets.
+fn kept_line(raw: &str, was_cut: bool, secrets: &[String], max_line: usize) -> String {
+    let mut text = raw;
+    if was_cut {
+        let fragment = secrets
+            .iter()
+            .flat_map(|secret| {
+                (1..secret.len()).filter(|&n| text.as_bytes().ends_with(&secret.as_bytes()[..n]))
+            })
+            .max()
+            .unwrap_or(0);
+        text = &text[..text.len() - fragment];
+    }
+    cut(redact(text, secrets), max_line)
+}
+
+/// `text` with each run of `secrets` replaced by one `[secret]`; secrets that overlap or touch
+/// form one run.
+fn redact(text: &str, secrets: &[String]) -> String {
+    let bytes = text.as_bytes();
+    let mut ranges: Vec<(usize, usize)> = secrets
+        .iter()
+        .flat_map(|secret| {
+            let secret = secret.as_bytes();
+            bytes
+                .windows(secret.len())
+                .enumerate()
+                .filter(move |(_, window)| *window == secret)
+                .map(move |(start, _)| (start, start + secret.len()))
+        })
+        .collect();
+    ranges.sort_unstable();
+    let mut runs: Vec<(usize, usize)> = Vec::new();
+    for (start, end) in ranges {
+        match runs.last_mut() {
+            Some(run) if start <= run.1 => run.1 = run.1.max(end),
+            _ => runs.push((start, end)),
+        }
+    }
+    let mut redacted = String::with_capacity(text.len());
+    let mut done = 0;
+    for (start, end) in runs {
+        redacted.push_str(&text[done..start]);
+        redacted.push_str("[secret]");
+        done = end;
+    }
+    redacted.push_str(&text[done..]);
+    redacted
+}
+
+/// `text` cut to at most `max_line` bytes at a char boundary.
+fn cut(mut text: String, max_line: usize) -> String {
+    let mut end = text.len().min(max_line);
     while !text.is_char_boundary(end) {
         end -= 1;
     }
