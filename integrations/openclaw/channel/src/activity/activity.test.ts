@@ -138,6 +138,30 @@ describe("delegations", () => {
     expect(titles).toEqual([["Later"]]);
   });
 
+  it("forgets the task of a spawn call that carries no call id", async () => {
+    const { hooks, client } = await runningChat();
+    const unpaired = { toolName: "sessions_spawn", params: { task: "Never started" } };
+    await hooks.before_tool_call?.(unpaired, { sessionKey: SESSION, toolName: "sessions_spawn" });
+    await hooks.after_tool_call?.({ ...unpaired, error: "spawn refused" }, { sessionKey: SESSION, toolName: "sessions_spawn" });
+    await hooks.subagent_spawned?.({ ...SPAWN, label: "Later" }, { requesterSessionKey: SESSION });
+    const titles = (await client.take(3)).filter((frame) => frame.type === "delegations").map((frame) => frame.items.map((item: Record<string, unknown>) => item.title));
+    expect(titles).toEqual([["Later"]]);
+  });
+
+  it("leaves no task for a chat from a spawn call made before the session was a YUI chat", async () => {
+    const release = gate();
+    yui = await startYui({ dispatch: () => release.promise });
+    const hooks = registeredHooks();
+    const client = await yui.ready();
+    const early = { toolName: "sessions_spawn", params: { task: "Before the chat existed" }, toolCallId: "t0" };
+    await hooks.before_tool_call?.(early, { sessionKey: SESSION, toolName: "sessions_spawn" });
+    await client.send(turn("1"));
+    await until(() => yui?.dispatched.length === 1);
+    await hooks.subagent_spawned?.({ ...SPAWN, label: "Later" }, { requesterSessionKey: SESSION });
+    const titles = (await client.take(1)).map((frame) => frame.items.map((item: Record<string, unknown>) => item.title));
+    expect(titles).toEqual([["Later"]]);
+  });
+
   it("lists nothing after the chat resets", async () => {
     const { hooks, client } = await runningChat();
     await hooks.subagent_spawned?.(SPAWN, { requesterSessionKey: SESSION });
