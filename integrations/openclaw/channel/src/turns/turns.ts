@@ -1,0 +1,250 @@
+// Each YUI chat's turns: the run that answers each turn, where its replies go, its stop, its end, and the chat's reset.
+import type { OpenClawConfig } from "openclaw/plugin-sdk/core";
+import type { Replies } from "../replies/replies.js";
+import { ReplyStream } from "../replies/stream.js";
+import type { Frame } from "../transport/frames.js";
+import { type ChannelRuntime, type ChatRoute, chatRoute, dispatchMessage, type ReplyOptions } from "./dispatch.js";
+
+type Outcome = { kind: "completed" } | { kind: "aborted" } | { kind: "failed"; message: string };
+type QueuedBatch = Parameters<NonNullable<ReplyOptions["onQueuedFollowupReplyBatch"]>>[0];
+type Payload = QueuedBatch["payloads"][number];
+
+/** One OpenClaw run and the client turns it answers: its own, then any a later turn steered into it. */
+type Run = {
+  turnIds: string[];
+  abort: AbortController;
+  stream: ReplyStream;
+  stopped: boolean;
+  done: boolean;
+  /** The failure text OpenClaw delivered or reported, sent as the run's error at its end. */
+  failure?: string;
+};
+
+type ChatTurns = {
+  route: ChatRoute;
+  /** Turns not yet ended, oldest first; frames go under the newest. */
+  open: string[];
+  runs: Set<Run>;
+  /** The run executing in the chat's session. */
+  active?: Run;
+};
+
+const RUN_FAILED = "Agent run failed";
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** The client_context block, then the utterance, as every YUI transport sends it. */
+function messageText(frame: Frame): string {
+  const parts = [frame.client_context, frame.text].map((part) => (typeof part === "string" ? part.trim() : ""));
+  return parts.filter(Boolean).join("\n\n");
+}
+
+function remove(list: string[], item: string): boolean {
+  const index = list.indexOf(item);
+  if (index >= 0) list.splice(index, 1);
+  return index >= 0;
+}
+
+export type TurnsDeps = {
+  runtime: ChannelRuntime;
+  cfg: OpenClawConfig;
+  accountId: string;
+  replies: Replies;
+  log?: { warn?: (message: string) => void };
+};
+
+export class Turns {
+  private readonly chats = new Map<string, ChatTurns>();
+
+  constructor(private readonly deps: TurnsDeps) {}
+
+  handle(chatId: string, frame: Frame): void {
+    if (frame.type === "turn") this.start(chatId, frame);
+    else if (frame.type === "stop") this.stop(chatId, frame);
+    else if (frame.type === "reset") this.reset(chatId);
+  }
+
+  /** A send OpenClaw routed to the chat: part of the running turn when it comes from the chat's session, else a run the backend started. Returns the turn id it went under. */
+  outbound(chatId: string, text: string, sessionKey: string | undefined): string {
+    const chat = this.chats.get(chatId);
+    if (chat && sessionKey === chat.route.sessionKey) {
+      // The run the client stopped may still send what it was writing.
+      if (chat.active?.stopped) return "";
+      if (chat.open.length) return this.render(chatId, chat, chat.active, text);
+    }
+    return this.deps.replies.started(chatId, text);
+  }
+
+  private chat(chatId: string): ChatTurns {
+    let chat = this.chats.get(chatId);
+    if (!chat) {
+      chat = { route: chatRoute(this.deps.cfg, this.deps.accountId, chatId), open: [], runs: new Set() };
+      this.chats.set(chatId, chat);
+    }
+    return chat;
+  }
+
+  private start(chatId: string, frame: Frame): void {
+    const turnId = typeof frame.turn_id === "string" ? frame.turn_id : "";
+    if (!turnId) return;
+    const text = messageText(frame);
+    if (!text) {
+      this.deps.replies.end(chatId, turnId);
+      return;
+    }
+    const chat = this.chat(chatId);
+    chat.open.push(turnId);
+    const run: Run = {
+      turnIds: [turnId],
+      abort: new AbortController(),
+      stream: new ReplyStream(),
+      stopped: false,
+      done: false,
+    };
+    chat.runs.add(run);
+    chat.active ??= run;
+    void this.dispatch(chatId, chat, run, turnId, text);
+  }
+
+  /** Completion comes from the SDK's run callbacks; a turn queued or steered behind another outlives the dispatch call. */
+  private async dispatch(chatId: string, chat: ChatTurns, run: Run, turnId: string, text: string): Promise<void> {
+    let terminal: Outcome = { kind: "aborted" };
+    const finish = (outcome: Outcome) => this.finish(chatId, chat, run, outcome);
+    const onQueued = Object.assign(
+      async (batch: QueuedBatch) => {
+        const { completion } = batch;
+        if (completion.kind === "progress") return;
+        for (const payload of batch.payloads) this.deliver(chatId, chat, run, payload);
+        finish(
+          completion.kind === "failed"
+            ? { kind: "failed", message: completion.notice ?? completion.error }
+            : { kind: completion.kind },
+        );
+      },
+      { ownsCompletion: (channel: string | undefined) => channel === "yui" },
+    );
+    try {
+      const result = await dispatchMessage({
+        ...this.deps,
+        chatId,
+        route: chat.route,
+        messageId: turnId,
+        text,
+        command: false,
+        replyOptions: {
+          abortSignal: run.abort.signal,
+          onPartialReply: (partial) => this.speak(chatId, chat, run, partial.text ?? ""),
+          onPreparedAgentRunStart: () => {
+            chat.active = run;
+          },
+          onAgentRunTerminalOutcome: (outcome) => {
+            terminal = outcome === "completed" ? { kind: "completed" } : { kind: "failed", message: RUN_FAILED };
+          },
+          onQueuedFollowupReplyBatch: onQueued,
+          onFollowupQueueDisposition: () => finish({ kind: "failed", message: "The turn was dropped from a full queue" }),
+        },
+        delivery: {
+          deliver: async (payload, info) => {
+            if (info.kind === "final") this.deliver(chatId, chat, run, payload);
+          },
+          onError: (error) => {
+            run.failure ??= errorText(error);
+          },
+        },
+      });
+      if (!result || result.admission.kind !== "dispatch" || !result.dispatched) {
+        finish({ kind: "failed", message: "OpenClaw declined the turn" });
+        return;
+      }
+      const deferred = result.dispatchResult.deferredToActiveRun;
+      if (deferred === "followup") return;
+      if (deferred === "steer") this.join(chat, run);
+      finish(terminal);
+    } catch (error) {
+      finish({ kind: "failed", message: errorText(error) });
+    }
+  }
+
+  /** A turn steered into the active run ends when that run ends. */
+  private join(chat: ChatTurns, run: Run): void {
+    const active = chat.active;
+    if (!active || active === run || active.done) return;
+    active.turnIds.push(...run.turnIds);
+    run.turnIds = [];
+  }
+
+  private speak(chatId: string, chat: ChatTurns, run: Run, snapshot: string): void {
+    const turnId = chat.open.at(-1);
+    if (run.stopped || !turnId) return;
+    for (const sentence of run.stream.feed(snapshot)) {
+      if (!this.deps.replies.speak(chatId, turnId, sentence)) {
+        run.stream.stop();
+        return;
+      }
+      run.stream.spoke(sentence);
+    }
+  }
+
+  private deliver(chatId: string, chat: ChatTurns, run: Run, payload: Payload): void {
+    if (run.stopped) return;
+    if (payload.isError) run.failure = payload.text || run.failure;
+    else this.render(chatId, chat, run, payload.text ?? "");
+  }
+
+  private render(chatId: string, chat: ChatTurns, run: Run | undefined, text: string): string {
+    const turnId = chat.open.at(-1);
+    if (!turnId) return this.deps.replies.started(chatId, text);
+    this.deps.replies.render(chatId, turnId, run ? run.stream.unspoken(text) : text);
+    return turnId;
+  }
+
+  private finish(chatId: string, chat: ChatTurns, run: Run, outcome: Outcome): void {
+    if (run.done) return;
+    run.done = true;
+    chat.runs.delete(run);
+    if (chat.active === run) chat.active = undefined;
+    if (run.stopped) return;
+    const failure = run.failure ?? (outcome.kind === "failed" ? outcome.message : undefined);
+    for (const turnId of run.turnIds) {
+      if (!remove(chat.open, turnId)) continue;
+      if (failure !== undefined) this.deps.replies.fail(chatId, turnId, failure);
+      this.deps.replies.end(chatId, turnId);
+    }
+  }
+
+  /** Stops the runs of the named turns, unless one of them also answers a turn the client did not name. */
+  private stop(chatId: string, frame: Frame): void {
+    const named = frame.turn_ids;
+    const chat = this.chats.get(chatId);
+    if (!chat || !Array.isArray(named) || !named.every((id) => typeof id === "string")) return;
+    const live = (run: Run) => run.turnIds.filter((id) => chat.open.includes(id));
+    const runs = [...chat.runs].filter((run) => !run.stopped && live(run).some((id) => named.includes(id)));
+    if (runs.some((run) => live(run).some((id) => !named.includes(id)))) return;
+    for (const run of runs) {
+      run.stopped = true;
+      run.abort.abort();
+      for (const turnId of live(run)) {
+        remove(chat.open, turnId);
+        this.deps.replies.end(chatId, turnId);
+      }
+    }
+  }
+
+  /** The session's own reset trigger starts a fresh session for the chat; its acknowledgement is not spoken. */
+  private reset(chatId: string): void {
+    const chat = this.chat(chatId);
+    const trigger = this.deps.cfg.session?.resetTriggers?.[0] ?? "/new";
+    dispatchMessage({
+      ...this.deps,
+      chatId,
+      route: chat.route,
+      messageId: `reset-${Date.now()}`,
+      text: trigger,
+      command: true,
+      replyOptions: {},
+      delivery: { deliver: async () => {} },
+    }).catch((error) => this.deps.log?.warn?.(`yui: reset failed chat=${chatId}: ${errorText(error)}`));
+  }
+}

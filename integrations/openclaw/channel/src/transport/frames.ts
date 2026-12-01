@@ -1,0 +1,33 @@
+// Push frames, the text frame size cap, and the trimming that keeps an outbound frame under it.
+export type Frame = { type: string; [field: string]: unknown };
+export type Segment = { cues: unknown[]; speech: string };
+
+export const MAX_FRAME_BYTES = 262_144;
+export const SOURCE = "openclaw";
+
+const bytes = (text: string) => Buffer.byteLength(text, "utf8");
+
+/** `text` without its last `count` UTF-8 bytes, never ending in half a character. */
+function cut(text: string, count: number): string {
+  const raw = Buffer.from(text, "utf8");
+  return raw
+    .subarray(0, Math.max(raw.length - count, 0))
+    .toString("utf8")
+    .replace(/�+$/, "");
+}
+
+/** The frame as sent, its last speech (or its message) shortened until it fits; null when nothing left fits. */
+export function fitFrame(frame: Frame): string | null {
+  let body = JSON.stringify(frame);
+  const segments = Array.isArray(frame.segments) ? (frame.segments as Segment[]) : [];
+  while (bytes(body) > MAX_FRAME_BYTES) {
+    const over = bytes(body) - MAX_FRAME_BYTES;
+    const last = segments[segments.length - 1];
+    if (last?.speech) last.speech = cut(last.speech, over);
+    else if (last) segments.pop();
+    else if (typeof frame.message === "string" && frame.message) frame.message = cut(frame.message, over);
+    else return null;
+    body = JSON.stringify(frame);
+  }
+  return body;
+}

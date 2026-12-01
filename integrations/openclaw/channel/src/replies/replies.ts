@@ -1,0 +1,43 @@
+// Reply text as push frames: sentences as `speech`, replies as `render`, failures, turn ends, and the runs the backend starts.
+import type { Chats } from "../transport/chats.js";
+import { SOURCE } from "../transport/frames.js";
+import { splitSentences } from "./sentences.js";
+
+/** One segment per sentence; text with no sentence, such as "" or `[SILENT]`, goes as it is. */
+function segmentsOf(text: string) {
+  const sentences = splitSentences(text);
+  return (sentences.length ? sentences : [text]).map((speech) => ({ cues: [], speech }));
+}
+
+export class Replies {
+  // Client turn ids are decimal digits, so a minted id never collides with one.
+  private minted = 0;
+
+  constructor(private readonly chats: Chats) {}
+
+  /** A `speech` frame is never held; false when it could not go out. */
+  speak(chatId: string, turnId: string, sentence: string): boolean {
+    return this.chats.trySend(chatId, { type: "speech", turn_id: turnId, segments: [{ cues: [], speech: sentence }] });
+  }
+
+  render(chatId: string, turnId: string, text: string): void {
+    this.chats.send(chatId, { type: "render", turn_id: turnId, source: SOURCE, segments: segmentsOf(text) });
+  }
+
+  fail(chatId: string, turnId: string, message: string): void {
+    this.chats.send(chatId, { type: "error", turn_id: turnId, message: message.split(/\s+/).join(" ").trim() });
+  }
+
+  end(chatId: string, turnId: string): void {
+    this.chats.send(chatId, { type: "turn_end", turn_id: turnId });
+  }
+
+  /** A reply no turn of the client asked for, under an id of its own; returns that id. */
+  started(chatId: string, text: string): string {
+    this.minted += 1;
+    const turnId = `openclaw-${this.minted}`;
+    this.render(chatId, turnId, text);
+    this.end(chatId, turnId);
+    return turnId;
+  }
+}

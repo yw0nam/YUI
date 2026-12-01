@@ -67,6 +67,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     windows/                         # One entry file per window, loaded by the matching HTML file
     contract/                        # TS contract types — the wire schema source of truth
       builtin-client-tools.json      # Built-in client tool names; the MCP host's name conflict rule reads them and a Vitest test checks them against the tool registry
+      push-frames.json               # One canonical example of each push frame the backend plugins exchange; the OpenClaw channel plugin's tests read it
     config/                          # Config load, validate, reactive store, hot-reload, and the runtime URL resolver
       validators/                    # The bundled configs' validators: the avatar sections, the persona card, and the other config files' shapes
         avatar/                      # Validates avatar.json, one file per section

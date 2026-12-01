@@ -1,0 +1,58 @@
+# openclaw-yui
+
+An OpenClaw channel plugin that serves YUI's push transport. A YUI client connects to it over a
+local WebSocket, sends its turns, and gets the agent's replies back as push frames, including
+replies the agent sends on its own. The contract both sides speak is
+[`docs/reference/push-transport.md`](https://github.com/yw0nam/YUI/blob/main/docs/reference/push-transport.md).
+
+## Install
+
+```bash
+openclaw plugins install npm:openclaw-yui@<YUI app version> --accept-capabilities
+```
+
+The plugin version equals the YUI app version it ships with.
+
+## Config
+
+The channel reads `channels.yui`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `port` | `8647` | The port the socket listens on. The client connects to `ws://<host>:<port>/ws` |
+| `host` | `127.0.0.1` | The address the socket binds |
+| `key` | none | The key a client's `hello` must carry. Optional on a loopback host, required on any other |
+
+The account counts as configured once `channels.yui` is set.
+
+## Sessions and turn ids
+
+Each YUI chat has its own OpenClaw session, `agent:<agent id>:yui:<account>:direct:<chat_id>`.
+Delivery to the target `yui:<chat_id>` reaches that chat's socket.
+
+A reply the agent starts on its own, such as a cron announcement or a sub-agent result, goes out
+under a turn id the plugin mints, `openclaw-<n>`, counted from 1 each time the gateway starts.
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `src/index.ts` | The plugin entry |
+| `src/channel/` | The channel plugin object, account config, and the `yui:<chat_id>` target |
+| `src/gateway/` | The account's lifecycle, and the outbound sends that reach a running account |
+| `src/transport/` | The socket server and handshake, each chat's client and held frames, the frame size cap |
+| `src/turns/` | Each chat's turns: dispatch into OpenClaw, completion, `stop` and `reset` |
+| `src/replies/` | Reply text as `speech` and `render` frames, and the sentence cutting |
+
+## Development
+
+```bash
+npm ci
+npm run typecheck
+npm test
+npm run validate
+```
+
+The tests drive the plugin's socket with a real WebSocket client against a hand-written fake of
+the OpenClaw runtime, and check every frame against the push-frame fixtures in
+[`src/contract/push-frames.json`](https://github.com/yw0nam/YUI/blob/main/src/contract/push-frames.json).
