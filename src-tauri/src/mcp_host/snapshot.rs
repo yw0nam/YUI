@@ -30,6 +30,7 @@ pub struct PluginEntry {
     pub tools: Vec<ToolEntry>,
     pub skills: Vec<SkillEntry>,
     pub hidden: Vec<Hidden>,
+    pub added_by: Option<String>,
     #[serde(skip)]
     pub enabled_seq: Option<u64>,
 }
@@ -145,6 +146,7 @@ pub fn plugin_entry(
         tools,
         skills,
         hidden: Vec::new(),
+        added_by: plugin.added_by.clone(),
         enabled_seq: plugin.enabled_seq,
     }
 }

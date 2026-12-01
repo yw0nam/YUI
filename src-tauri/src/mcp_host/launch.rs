@@ -3,17 +3,19 @@
 use super::manifest::ServerSpec;
 use super::shell_path;
 use process_wrap::tokio::CommandWrap;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 /// Expands `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` only, resolves the command on the
-/// effective PATH, and creates the data folder.
+/// effective PATH, and creates the data folder. `secrets` join the env after the command is
+/// found, over the manifest's entries.
 pub fn command(
     spec: &ServerSpec,
     root: &Path,
     data: &Path,
+    secrets: &BTreeMap<String, String>,
     login_path: Option<&OsStr>,
 ) -> std::io::Result<CommandWrap> {
     std::fs::create_dir_all(data)?;
@@ -31,6 +33,7 @@ pub fn command(
     )?;
     // The child gets one PATH, the one the command was found on.
     env.retain(|key, _| !shell_path::is_path_key(key));
+    env.extend(secrets.clone());
     Ok(CommandWrap::with_new(program, |c| {
         c.args(spec.args.iter().map(|a| expand(a, &root_text, &data_text)))
             .envs(&env)
@@ -142,7 +145,14 @@ mod windows_tests {
                 args: vec!["a b".to_string(), "c".to_string()],
                 env,
             };
-            let wrapped = command(&spec, &dir, &dir.join("data"), Some(login_path)).unwrap();
+            let wrapped = command(
+                &spec,
+                &dir,
+                &dir.join("data"),
+                &BTreeMap::new(),
+                Some(login_path),
+            )
+            .unwrap();
             let (mut child, _tree) = Tree::start(wrapped).unwrap();
             child.stdin().take();
             let status = child.wait().await.unwrap();

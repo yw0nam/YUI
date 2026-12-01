@@ -1,6 +1,7 @@
 //! The host: the listed plugins, the stored state, the published snapshot, and the commands'
 //! entry points.
 
+use super::agent;
 use super::calls::Calls;
 use super::catalog;
 use super::client::SignalsSink;
@@ -14,7 +15,7 @@ use super::skill_doc;
 use super::snapshot::{self, PluginEntry, ServerView, Snapshot};
 use super::store::{self, Source, State, StoredPlugin};
 use crate::agent_ingress::SignalsPayload;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use time::UtcOffset;
@@ -34,6 +35,8 @@ pub struct Host {
     emit: Emit,
     pub(super) signals: SignalsSink,
     inner: Mutex<Inner>,
+    /// Woken by every published revision.
+    pub(super) changed: tokio::sync::Notify,
     pub(super) calls: Calls,
     /// The running servers' process groups, in `groups.json`.
     pub(super) groups: Arc<ProcessGroups>,
@@ -44,7 +47,7 @@ pub(super) struct Inner {
     /// `Err` while `state.json` is unreadable: nothing is listed and nothing is written.
     pub(super) state: Result<State, String>,
     pub(super) live: HashMap<String, Live>,
-    published: Snapshot,
+    pub(super) published: Snapshot,
     pub(super) next_epoch: u64,
     /// Plugins whose old servers stop during an update; enable and retry refuse them.
     pub(super) updating: HashSet<String>,
@@ -72,13 +75,20 @@ impl Host {
         // Windows records no groups: a server's job object ends its tree when the app dies.
         let groups =
             ProcessGroups::open((app_data.is_ok() && cfg!(unix)).then(|| dir.join("groups.json")));
+        let state_path = dir.join("state.json");
         let state = app_data.and_then(|_| {
-            let loaded = store::load(&dir.join("state.json"));
+            let loaded = store::load(&state_path);
             if let Err(e) = &loaded {
                 log::error!("mcp_host_state_unreadable error={e}");
             }
             loaded
         });
+        // The file still exists only when it was there and parsed.
+        if let Ok(state) = &state {
+            if state_path.exists() {
+                agent::sweep(&dir, state);
+            }
+        }
         let live = state
             .iter()
             .flat_map(|s| &s.plugins)
@@ -108,6 +118,7 @@ impl Host {
             emit: Box::new(emit),
             signals: Arc::new(signals),
             inner: Mutex::new(inner),
+            changed: tokio::sync::Notify::new(),
             calls: Calls::default(),
             groups,
             login_path,
@@ -148,6 +159,9 @@ impl Host {
             enabled: false,
             approved_path: None,
             enabled_seq: None,
+            secrets: BTreeMap::new(),
+            added_by: None,
+            generation: None,
         };
         let live = self.live(&plugin, Ok(manifest));
         state.plugins.push(plugin);
@@ -298,18 +312,22 @@ impl Host {
     }
 
     /// A declared skill's body, or for `<skill>/<file>.md` its sibling's, read from disk now.
-    pub fn skill(&self, topic: &str) -> Result<String, String> {
+    /// With `plugin_id`, any skill of that enabled and consented plugin, also one another
+    /// plugin's skill of the same name hides.
+    pub fn skill(&self, plugin_id: Option<&str>, topic: &str) -> Result<String, String> {
         let (skill, rel) = {
             let inner = self.lock();
             let declared: Vec<&manifest::Skill> = inner
                 .published
                 .plugins
                 .iter()
+                .filter(|p| plugin_id.is_none_or(|id| p.id == id))
                 .filter_map(|p| Some((p, inner.live.get(&p.id)?.manifest.as_ref().ok()?)))
                 .flat_map(|(p, m)| {
-                    m.skills
-                        .iter()
-                        .filter(|s| p.skills.iter().any(|e| e.name == s.name))
+                    m.skills.iter().filter(move |s| match plugin_id {
+                        Some(_) => p.enabled && p.consented,
+                        None => p.skills.iter().any(|e| e.name == s.name),
+                    })
                 })
                 .collect();
             skill_doc::resolve(&declared, topic)
@@ -343,6 +361,7 @@ impl Host {
             plugins,
         };
         (self.emit)(&inner.published);
+        self.changed.notify_waiters();
     }
 
     pub(super) fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -399,7 +418,12 @@ impl Live {
             .collect();
         Self {
             manifest,
-            log: Arc::new(PluginLog::new(log_dir.to_path_buf(), &plugin.id, offset)),
+            log: Arc::new(PluginLog::new(
+                log_dir.to_path_buf(),
+                &plugin.id,
+                offset,
+                &plugin.secrets,
+            )),
             servers,
         }
     }
@@ -455,7 +479,8 @@ mod tests {
         assert_eq!(
             stored,
             json!({"plugins": [{"id": "yui-test", "source": "local", "path": folder,
-                "enabled": true, "approvedPath": folder, "enabledSeq": 0}], "nextSeq": 1})
+                "enabled": true, "approvedPath": folder, "enabledSeq": 0}], "nextSeq": 1,
+                "nextGeneration": 1})
         );
 
         let (again, _) = host_at(&app_data);
@@ -614,11 +639,11 @@ mod tests {
         require_python();
         let host = running("yui-test").await;
         assert_eq!(
-            host.skill("hello"),
+            host.skill(None, "hello"),
             Ok("Say hello to the user.".to_string())
         );
         assert_eq!(
-            host.skill("nope"),
+            host.skill(None, "nope"),
             Err("unknown plugin skill: nope".to_string())
         );
         assert_eq!(
@@ -663,7 +688,7 @@ mod tests {
     async fn a_skill_body_links_its_sibling_documents_through_help_calls() {
         let host = skill_docs().await;
         assert_eq!(
-            host.skill("hello"),
+            host.skill(None, "hello"),
             Ok("Read [ref](help(\"plugin:hello/ref.md\")), [deep](help(\"plugin:hello/refs/deep.md\")), [angle](help(\"plugin:hello/ref.md\")) and `[ref](ref.md)`, not [web](https://x/y.md), [up](../x.md), [big](big.md), \\[x](ref.md) or ![x](ref.md).\n\n```md\n[ref](ref.md)\n```\n\n    [ref](ref.md)".to_string())
         );
         host.shutdown().await;
@@ -673,7 +698,7 @@ mod tests {
     async fn a_sibling_document_is_served_and_a_path_outside_the_rules_is_refused() {
         let host = skill_docs().await;
         assert_eq!(
-            host.skill("hello/ref.md"),
+            host.skill(None, "hello/ref.md"),
             Ok("Reference text.".to_string())
         );
         let refused = [
@@ -686,11 +711,11 @@ mod tests {
             "hello/a\\b.md",
         ];
         assert_eq!(
-            refused.map(|topic| host.skill(topic)),
+            refused.map(|topic| host.skill(None, topic)),
             refused.map(|topic| Err(format!("invalid skill file: {topic}")))
         );
         assert_eq!(
-            host.skill("hello/none.md"),
+            host.skill(None, "hello/none.md"),
             Err("unknown skill file: hello/none.md".to_string())
         );
         host.shutdown().await;
@@ -699,8 +724,8 @@ mod tests {
     #[tokio::test]
     async fn a_skill_name_holding_a_slash_resolves_exactly_and_by_its_longest_prefix() {
         let host = skill_docs().await;
-        assert_eq!(host.skill("a/b"), Ok("Skill a/b.".to_string()));
-        assert_eq!(host.skill("a/b/ref.md"), Ok("B ref.".to_string()));
+        assert_eq!(host.skill(None, "a/b"), Ok("Skill a/b.".to_string()));
+        assert_eq!(host.skill(None, "a/b/ref.md"), Ok("B ref.".to_string()));
         host.shutdown().await;
     }
 
@@ -708,7 +733,7 @@ mod tests {
     async fn a_link_in_a_nested_document_resolves_against_its_folder() {
         let host = skill_docs().await;
         assert_eq!(
-            host.skill("hello/refs/deep.md"),
+            host.skill(None, "hello/refs/deep.md"),
             Ok("Deep: [peer](help(\"plugin:hello/refs/peer.md\")).\n".to_string())
         );
         host.shutdown().await;
