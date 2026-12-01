@@ -152,12 +152,15 @@ impl Host {
         .await
     }
 
-    /// Whether the host made `path`: a named folder right under a real `<dir>/agent` folder.
+    /// Whether the host made `path`: exactly `<dir>/agent/<name>`, a real folder (not a symlink)
+    /// inside a real `<dir>/agent` folder.
     pub(super) fn agent_folder(&self, path: &Path) -> bool {
         let agent = self.dir.join("agent");
-        path.parent() == Some(agent.as_path())
-            && path.file_name().is_some()
-            && std::fs::symlink_metadata(&agent).is_ok_and(|m| m.is_dir())
+        let real_dir = |p: &Path| std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir());
+        path.file_name()
+            .is_some_and(|name| path.as_os_str() == agent.join(name).as_os_str())
+            && real_dir(&agent)
+            && real_dir(path)
     }
 
     /// `<dir>/agent`, created when missing; refused when it is not a real folder.
