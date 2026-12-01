@@ -152,6 +152,7 @@ export function GuidedSetup({
               : () => {
                   setPick(agent.id);
                   setChoosing(true);
+                  setDone(null);
                 }
         }
       />
