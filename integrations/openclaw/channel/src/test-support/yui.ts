@@ -64,6 +64,29 @@ export async function until(condition: () => boolean, waitMs = 1500): Promise<vo
   while (!condition() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
 }
 
+type Tool = { name: string; parameters: unknown; execute: (id: string, params: unknown, signal?: AbortSignal) => Promise<any> };
+type ToolFactory = (ctx: Record<string, unknown>) => Tool | Tool[] | null | undefined;
+
+/** The context OpenClaw gives a run in the YUI chat's own session. */
+export const YUI_RUN = { messageChannel: "yui", nativeChannelId: CHAT, agentAccountId: "default" };
+
+/** The client tools the entry's factories build for one run, as the host would ask for them. */
+export function toolsFor(ctx: Record<string, unknown> = YUI_RUN): Tool[] {
+  const factories: ToolFactory[] = [];
+  entry.register({
+    registrationMode: "full",
+    runtime: {},
+    registerChannel: () => {},
+    registerTool: (factory: ToolFactory) => factories.push(factory),
+    on: () => {},
+  } as never);
+  return factories.flatMap((factory) => factory(ctx) ?? []);
+}
+
+export function toolNamed(name: string): Tool | undefined {
+  return toolsFor().find((tool) => tool.name === name);
+}
+
 export type Client = {
   send: (frame: Frame) => Promise<void>;
   /** The next `count` frames, or fewer when they do not arrive within the wait. */
