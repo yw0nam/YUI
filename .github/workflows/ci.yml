@@ -289,7 +289,7 @@ jobs:
           exit $rc
 
   openclaw-channel:
-    name: openclaw-channel (tsc + vitest + validate)
+    name: openclaw-channel (tsc + vitest + plugins lint)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -318,7 +318,7 @@ jobs:
       - if: github.event_name != 'pull_request' || steps.chg.outputs.channel == 'true'
         run: npm test
       - if: github.event_name != 'pull_request' || steps.chg.outputs.channel == 'true'
-        run: npm run validate
+        run: npm run lint
 
   # Runs unfiltered: 42 s on main (run 38855786059) and not a required check.
   python:

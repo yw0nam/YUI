@@ -19,7 +19,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "validate": "npm run build && openclaw plugins validate --root . --entry ./dist/index.js"
+    "lint": "npm run build && OPENCLAW_HOME=\"$PWD/node_modules/.openclaw-lint\" OPENCLAW_STATE_DIR=\"$PWD/node_modules/.openclaw-lint\" OPENCLAW_CONFIG_PATH=\"$PWD/node_modules/.openclaw-lint/openclaw.json\" openclaw plugins lint --root ."
   },
   "peerDependencies": {
     "openclaw": ">=2026.11.12"

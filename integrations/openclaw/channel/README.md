@@ -50,7 +50,7 @@ under a turn id the plugin mints, `openclaw-<n>`, counted from 1 each time the g
 npm ci
 npm run typecheck
 npm test
-npm run validate
+npm run lint
 ```
 
 The tests drive the plugin's socket with a real WebSocket client against a hand-written fake of
