@@ -101,7 +101,7 @@ describe("relation shift", () => {
     expect(onShown.mock.calls).toEqual([["warm"], ["neutral"]]);
   });
 
-  it("enables silently at the new attitude when the switch reloads before the relation", () => {
+  it("rebases on a switch-first reload and resumes shifts after the microtask", async () => {
     let stored: Relations = { user: { value: 1, updated_at: 1, log: [] } };
     const store = createRelationsStore({ storage: { load: () => stored, save: () => {} } });
     let enabled = true;
@@ -132,6 +132,9 @@ describe("relation shift", () => {
     relationShift.switchChanged();
     store.reloadFromStorage();
 
+    expect(relationShift.shown()).toBeNull();
+    await Promise.resolve();
+
     expect(onShift.mock.calls).toEqual([]);
     expect(pushTurn.mock.calls).toEqual([]);
     expect(onShown.mock.calls).toEqual([[null], ["warm"]]);
@@ -150,5 +153,38 @@ describe("relation shift", () => {
         },
       ],
     ]);
+  });
+
+  it("keeps a rating in memory after enabling Relations when saving failed", async () => {
+    const store = createRelationsStore({
+      storage: {
+        load: () => ({ user: { value: 1, updated_at: 1, log: [] } }),
+        save: () => {
+          throw new Error("disk unavailable");
+        },
+      },
+    });
+    let enabled = false;
+    const onShift = vi.fn<(shift: Shift) => void>();
+    const pushTurn = vi.fn<EventBus["push"]>();
+    const relationShift = createRelationShift({
+      readUser: () => store.current().user,
+      reloadUser: store.reloadFromStorage,
+      switchOn: () => enabled,
+      replacing: () => false,
+      onShift,
+      pushTurn,
+    });
+    store.subscribe(relationShift.storeChanged);
+
+    store.set("user", 4, "Kept our plans", 2);
+    enabled = true;
+    relationShift.switchChanged();
+    await Promise.resolve();
+
+    expect(relationShift.shown()).toBe("warm");
+    expect(store.current().user?.value).toBe(4);
+    expect(onShift.mock.calls).toEqual([]);
+    expect(pushTurn.mock.calls).toEqual([]);
   });
 });
