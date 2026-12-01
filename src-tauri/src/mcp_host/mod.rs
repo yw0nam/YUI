@@ -26,9 +26,9 @@
 //!   command is found on the server's PATH (with `PATHEXT` on Windows): the manifest's `PATH`,
 //!   else on macOS the login shell's, read at app start and again at the next start after a failed
 //!   read; a bare command not found fails at spawn. A start waits up to 11 s for that read, once
-//!   for all its servers, before the 30 s deadline that spawn, `initialize` and `tools/list`
-//!   share; a failure names the phase. A server that ends by itself shows `exited` and is not
-//!   restarted; retry or the next app start runs it again.
+//!   for all its servers, before it spawns them. After the spawn, `initialize` and `tools/list`
+//!   share a 30 s deadline; a failure names the phase. A server that ends by itself shows
+//!   `exited` and is not restarted; retry or the next app start runs it again.
 //! - **Logs.** stderr lines, at most 2000 bytes each, and lifecycle lines go to
 //!   `<log dir>/plugins/<id>_YYYY-MM-DD.log` and to a tail of the last 20 lines.
 //! - **Snapshot.** Every change emits `plugin-host-snapshot` to every window with a revision one
