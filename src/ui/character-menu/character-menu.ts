@@ -228,6 +228,16 @@ export function createCharacterMenu(deps: {
   const attitudeWord = (attitude: Attitude | "none"): string =>
     t(attitude === "none" ? "relations.not_rated" : `relation.attitude.${attitude}`);
 
+  /** The line's accessible name, in the reasons card's words: "Yui: warm to you". */
+  const attitudeLabel = (attitude: Attitude | "none"): string =>
+    attitude === "none"
+      ? t("relation.line_none", { name: deps.name(), attitude: attitudeWord(attitude) })
+      : t("relation.card_head", {
+          subject: deps.name(),
+          attitude: attitudeWord(attitude),
+          target: t("relation.to_you"),
+        });
+
   /** Sets the line under her name to `attitude`, or removes it while Relations are off. */
   function drawAttitude(el: HTMLElement, attitude: MenuState["attitude"]): void {
     const line = el.querySelector<HTMLElement>(".yui-cmenu__attitude");
@@ -236,19 +246,22 @@ export function createCharacterMenu(deps: {
       return;
     }
     const word = attitudeWord(attitude);
+    const label = attitudeLabel(attitude);
     if (line) {
-      const hearts = line.querySelector<HTMLElement>(".yui-hearts");
-      if (!hearts) return;
+      const hearts = line.querySelector<HTMLElement>(".yui-hearts")!;
       if (hearts.dataset.attitude !== attitude) setHearts(hearts, attitude, { animate: true });
       line.querySelector(".yui-cmenu__attitude-word")!.textContent = word;
+      line.setAttribute("aria-label", label);
       return;
     }
     const next = document.createElement("span");
     next.className = "yui-cmenu__attitude";
-    const label = document.createElement("span");
-    label.className = "yui-cmenu__attitude-word";
-    label.textContent = word;
-    next.append(heartsEl(attitude), label);
+    next.setAttribute("role", "note");
+    next.setAttribute("aria-label", label);
+    const wordEl = document.createElement("span");
+    wordEl.className = "yui-cmenu__attitude-word";
+    wordEl.textContent = word;
+    next.append(heartsEl(attitude), wordEl);
     el.append(next);
   }
 
@@ -276,7 +289,8 @@ export function createCharacterMenu(deps: {
     const nameBlock = drawPlate(state.attitude, placement.head);
     for (const el of [...root.children])
       if (el !== nameBlock && !el.classList.contains("is-leaving")) el.remove();
-    root.appendChild(nameBlock);
+    // Re-inserting a connected node restarts the hearts' idle motion, so only move it in once.
+    if (nameBlock.parentNode !== root) root.appendChild(nameBlock);
     for (const { side, key } of columns()) {
       const width = gridWidth(widths[key]);
       const left = columnLeft(side, centre, width);

@@ -52,6 +52,7 @@ export function RelationRow({
   const label = useRef<HTMLSpanElement>(null);
   const icon = useRef<HTMLElement>(null);
   const previewed = useRef<Attitude>(attitudeOf(record?.value ?? 0));
+  const restPreview = useRef(preview);
 
   const value = draft ?? record?.value ?? 0;
   const attitude = attitudeOf(value);
@@ -63,11 +64,14 @@ export function RelationRow({
   }, [record?.value]);
 
   // The pet window stages each crossing as it happens; a release sends nothing and the user row leaving mid-drag rests it.
+  useEffect(() => {
+    restPreview.current = preview;
+  }, [preview]);
   useEffect(
     () => () => {
-      if (target === "user" && held.current !== null) preview(null);
+      if (target === "user" && held.current !== null) restPreview.current(null);
     },
-    [preview, target],
+    [target],
   );
 
   function hold(next: number): void {

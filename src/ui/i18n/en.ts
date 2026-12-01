@@ -297,6 +297,7 @@ const en: Record<string, string> = {
   "relation.rose": "rose",
   "relation.fell": "fell",
   "relation.card_head": "{subject}: {attitude} to {target}",
+  "relation.line_none": "{name}: {attitude}",
   "relations.section": "Relations",
   "relations.aria": "Relations on or off",
   "relations.note":

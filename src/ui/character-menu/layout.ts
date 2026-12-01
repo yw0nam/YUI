@@ -12,8 +12,8 @@ const GRID_PX = 8;
 const ROW_PX = 44;
 /** The least room between a column and the edge of her window or the work area. */
 const EDGE_PX = 8;
-/** Her name plate (24px), the attitude line (20px) and their gap (4px), with 8px clear above. */
-const NAME_BLOCK_PX = 24 + 4 + 20 + 8;
+/** Her name plate (24px), the attitude line (22px), their 4px gap, 8px below to her head and 8px clear above; the stylesheet sets the same. */
+const NAME_BLOCK_PX = 24 + 4 + 22 + 8 + 8;
 
 export type Fold = "none" | "left" | "right";
 

@@ -182,17 +182,27 @@
   transition: opacity var(--yui-dur) var(--yui-ease);
 }
 
-/* Her attitude toward the user: the heart count and the attitude word. */
+/* Her attitude toward the user: a second plate under her name, the heart count and the attitude word. */
 .yui-cmenu__attitude {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 20px;
+  height: 22px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-panel-bg);
   color: var(--yui-text-dim);
+  box-shadow: var(--yui-float);
   font-size: var(--yui-fs-sub);
   font-weight: 600;
   white-space: nowrap;
   transition: opacity var(--yui-dur) var(--yui-ease);
+}
+
+.yui-cmenu__attitude .yui-hearts {
+  --yui-hearts-size: 16px;
 }
 
 /* is-out: before the open and during the exit; is-leaving and is-entering: a list swap's two columns. */
