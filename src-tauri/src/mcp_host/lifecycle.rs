@@ -184,7 +184,15 @@ impl Host {
             host: host.clone(),
             signals: self.signals.clone(),
         };
-        let spawned = server::spawn(&ticket.spec, &ticket.root, &data, ticket.log, &self.groups);
+        let login_path = self.login_path.get().await;
+        let spawned = server::spawn(
+            &ticket.spec,
+            &ticket.root,
+            &data,
+            login_path.as_deref(),
+            ticket.log,
+            &self.groups,
+        );
         let started = match spawned {
             Ok(spawned) => {
                 match self

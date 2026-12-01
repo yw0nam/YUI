@@ -22,7 +22,9 @@
 //!   and, for a Catalog plugin, `installed/<id>/`; a local plugin's folder and the logs stay.
 //! - **Servers.** Each `.mcp.json` server is spawned without a shell, in the plugin folder, with
 //!   `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` (`<app_data>/plugins/data/<id>/`)
-//!   expanded, in its own process tree (a process group, or a job object on Windows). Spawn, `initialize` and
+//!   expanded, in its own process tree (a process group, or a job object on Windows). A bare
+//!   command is found on the server's PATH (with `PATHEXT` on Windows): the manifest's `PATH`,
+//!   else on macOS the login shell's, read once at app start. Spawn, `initialize` and
 //!   `tools/list` share a 30 s deadline; a failure names the phase. A server that ends by itself
 //!   shows `exited` and is not restarted; retry or the next app start runs it again.
 //! - **Logs.** stderr lines, at most 2000 bytes each, and lifecycle lines go to
@@ -107,7 +109,7 @@ pub fn setup(app: &App, log_dir: &Path, offset: UtcOffset) {
                 log::warn!("mcp_host_signals_emit_failed error={e}");
             }
         },
-        || None,
+        shell_path::login_path,
     );
     app.manage(host.clone());
     tauri::async_runtime::spawn(async move { host.start_enabled().await });

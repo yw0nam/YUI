@@ -1,29 +1,46 @@
 //! Builds the command for one MCP server: placeholder expansion, no shell.
 
 use super::manifest::ServerSpec;
+use super::shell_path;
 use process_wrap::tokio::CommandWrap;
+use std::collections::HashMap;
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
-/// Expands `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` only, and creates the data folder.
-pub fn command(spec: &ServerSpec, root: &Path, data: &Path) -> std::io::Result<CommandWrap> {
+/// Expands `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` only, resolves the command on the
+/// effective PATH, and creates the data folder.
+pub fn command(
+    spec: &ServerSpec,
+    root: &Path,
+    data: &Path,
+    login_path: Option<&OsStr>,
+) -> std::io::Result<CommandWrap> {
     std::fs::create_dir_all(data)?;
     let (root_text, data_text) = (root.to_string_lossy(), data.to_string_lossy());
-    Ok(CommandWrap::with_new(
-        expand(&spec.command, &root_text, &data_text),
-        |c| {
-            c.args(spec.args.iter().map(|a| expand(a, &root_text, &data_text)))
-                .envs(
-                    spec.env
-                        .iter()
-                        .map(|(k, v)| (k, expand(v, &root_text, &data_text))),
-                )
-                .current_dir(root)
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped());
-        },
-    ))
+    let env: HashMap<String, String> = spec
+        .env
+        .iter()
+        .map(|(k, v)| (k.clone(), expand(v, &root_text, &data_text)))
+        .collect();
+    let path = shell_path::effective_path(login_path, &env);
+    let program = shell_path::resolve(
+        &expand(&spec.command, &root_text, &data_text),
+        path.as_deref(),
+        root,
+    );
+    Ok(CommandWrap::with_new(program, |c| {
+        // The manifest's own PATH, applied after, keeps its value.
+        if let Some(path) = &path {
+            c.env("PATH", path);
+        }
+        c.args(spec.args.iter().map(|a| expand(a, &root_text, &data_text)))
+            .envs(&env)
+            .current_dir(root)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+    }))
 }
 
 /// The launch command and its arguments after placeholder expansion, joined by spaces.

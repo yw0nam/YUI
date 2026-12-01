@@ -64,12 +64,16 @@ YUI reads three fields of `plugin.json` and ignores the rest:
 
 YUI starts `command` with `args` as argv and no shell, so an argument reaches the server as written. It replaces `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` in `command`, in every argument and in every `env` value.
 
+A `command` with no path separator, such as `npx` or `uvx`, is looked up on the server's PATH. On Windows the lookup also tries each extension in `PATHEXT`, so `npx` finds `npx.cmd`, which runs through `cmd.exe`.
+
 The server gets two folders:
 
 - ROOT is the plugin folder, which is also the working directory.
 - DATA is the plugin's data folder. YUI creates it before the start and deletes it when the user removes the plugin.
 
 The server inherits YUI's environment, with `env` applied over it.
+
+On macOS the server's PATH is the one the user's login shell sets, so a command installed with Homebrew or into `~/.local/bin` is found even when YUI is opened from Finder. When the login shell gives no PATH within 5 s, the server keeps YUI's own. A `PATH` in `env` replaces either.
 
 | What YUI expects | What happens |
 |---|---|

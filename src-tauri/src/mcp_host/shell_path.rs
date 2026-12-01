@@ -1,5 +1,143 @@
 //! The PATH plugin servers start with and resolve their command against.
 
+use std::collections::HashMap;
+use std::ffi::{OsStr, OsString};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
+
+/// The login shell's 5 s kill plus margin.
+const LOGIN_PATH_WAIT: Duration = Duration::from_secs(6);
+
+/// The login shell PATH, read once on its own thread; `None` inside until it is read.
+pub struct LoginPath(Arc<(Mutex<Option<Option<OsString>>>, Condvar)>);
+
+impl LoginPath {
+    /// Runs `read` on a new thread, so the caller never waits on the shell.
+    pub fn start(read: impl FnOnce() -> Option<OsString> + Send + 'static) -> Self {
+        let cell = Arc::new((Mutex::new(None), Condvar::new()));
+        let filled = cell.clone();
+        std::thread::spawn(move || {
+            let path = read();
+            *filled.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(path);
+            filled.1.notify_all();
+        });
+        Self(cell)
+    }
+
+    /// The login PATH once read, or `None` when it failed or is still pending after 6 s.
+    pub async fn get(&self) -> Option<OsString> {
+        let cell = self.0.clone();
+        tokio::task::spawn_blocking(move || {
+            let (lock, ready) = &*cell;
+            let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+            let (guard, _) = ready
+                .wait_timeout_while(guard, LOGIN_PATH_WAIT, |p| p.is_none())
+                .unwrap_or_else(|e| e.into_inner());
+            guard.clone().unwrap_or_else(|| {
+                log::warn!("mcp_host_login_path_pending");
+                None
+            })
+        })
+        .await
+        .ok()
+        .flatten()
+    }
+}
+
+/// The PATH of `$SHELL` (else `/bin/zsh`) started as an interactive login shell.
+#[cfg(target_os = "macos")]
+pub fn login_path() -> Option<OsString> {
+    read_login_path()
+        .inspect_err(|reason| log::warn!("mcp_host_login_path_failed reason={reason}"))
+        .ok()
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn login_path() -> Option<OsString> {
+    None
+}
+
+#[cfg(target_os = "macos")]
+fn read_login_path() -> Result<OsString, String> {
+    use nix::sys::signal::{killpg, Signal};
+    use nix::unistd::Pid;
+    use std::os::unix::ffi::OsStringExt;
+    use std::os::unix::process::CommandExt;
+    use std::process::{Command, Stdio};
+
+    const MARK: &[u8] = b"__YUI_PATH__";
+    let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/zsh".into());
+    let mut command = Command::new(&shell);
+    command
+        .args([
+            "-l",
+            "-i",
+            "-c",
+            r#"printf '\n__YUI_PATH__%s__YUI_PATH__\n' "$PATH""#,
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    // A new session has no controlling terminal, so the interactive shell cannot stop on it.
+    // SAFETY: `setsid` is async-signal-safe.
+    unsafe {
+        command.pre_exec(|| nix::unistd::setsid().map(drop).map_err(Into::into));
+    }
+    let child = command
+        .spawn()
+        .map_err(|e| format!("{} {e}", shell.to_string_lossy()))?;
+    let pid = Pid::from_raw(child.id() as i32);
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(child.wait_with_output()));
+    let output = match rx.recv_timeout(Duration::from_secs(5)) {
+        Ok(output) => output.map_err(|e| e.to_string())?,
+        Err(_) => {
+            let _ = killpg(pid, Signal::SIGKILL);
+            return Err("timeout".to_string());
+        }
+    };
+    let find = |bytes: &[u8]| bytes.windows(MARK.len()).position(|w| w == MARK);
+    let start = find(&output.stdout).map(|i| i + MARK.len());
+    let path = start.and_then(|s| Some(&output.stdout[s..s + find(&output.stdout[s..])?]));
+    match path {
+        Some(path) if !path.is_empty() => Ok(OsString::from_vec(path.to_vec())),
+        _ => Err(format!("no PATH in the output, {}", output.status)),
+    }
+}
+
+/// The manifest's own PATH after expansion, else the login PATH, else `None` to inherit.
+pub fn effective_path(
+    login: Option<&OsStr>,
+    manifest_env: &HashMap<String, String>,
+) -> Option<OsString> {
+    manifest_env
+        .iter()
+        .find(|(key, _)| is_path_key(key))
+        .map(|(_, path)| OsString::from(path))
+        .or_else(|| login.map(OsStr::to_os_string))
+}
+
+/// Environment keys are case-insensitive on Windows.
+fn is_path_key(key: &str) -> bool {
+    if cfg!(windows) {
+        key.eq_ignore_ascii_case("PATH")
+    } else {
+        key == "PATH"
+    }
+}
+
+/// A bare command found on `path` (else the process PATH), with PATHEXT on Windows; any other
+/// command, or one not found, unchanged.
+pub fn resolve(command: &str, path: Option<&OsStr>, cwd: &Path) -> PathBuf {
+    if command.contains(std::path::is_separator) {
+        return PathBuf::from(command);
+    }
+    let process = std::env::var_os("PATH");
+    which::which_in(command, path.or(process.as_deref()), cwd)
+        .unwrap_or_else(|_| PathBuf::from(command))
+}
+
 #[cfg(all(test, unix))]
 mod tests {
     use super::super::server::Phase;
@@ -52,5 +190,45 @@ mod tests {
             start("/usr/bin:/bin", Some(&with_bin)).await,
             (Status::Running, None)
         );
+    }
+}
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::super::launch;
+    use super::super::manifest::ServerSpec;
+    use super::super::tree::Tree;
+    use std::collections::HashMap;
+    use std::ffi::OsStr;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[tokio::test]
+    async fn a_bare_command_runs_a_cmd_file_on_the_path_with_its_arguments_intact() {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        let dir =
+            std::env::temp_dir().join(format!("yui-shell-path-{}-{nanos}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(
+            dir.join("tool.cmd"),
+            "@echo off\r\necho %*> \"%~dp0args.txt\"\r\n",
+        )
+        .unwrap();
+        let spec = ServerSpec {
+            name: "main".to_string(),
+            command: "tool".to_string(),
+            args: vec!["a b".to_string(), "c".to_string()],
+            env: HashMap::new(),
+        };
+        let command =
+            launch::command(&spec, &dir, &dir.join("data"), Some(OsStr::new(&dir))).unwrap();
+        let (mut child, _tree) = Tree::start(command).unwrap();
+        child.stdin().take();
+        let status = child.wait().await.unwrap();
+        let written = std::fs::read_to_string(dir.join("args.txt"));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(status.success(), "{status}");
+        assert_eq!(written.unwrap(), "\"a b\" c\r\n");
     }
 }

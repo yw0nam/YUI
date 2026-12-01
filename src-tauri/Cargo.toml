@@ -45,6 +45,8 @@ tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt"
 tauri-plugin-wdio-webdriver = { version = "1.5.0", optional = true }
 rmcp = { version = "3.8", default-features = false, features = ["client", "transport-async-rw"] }
 process-wrap = { version = "10.0", default-features = false, features = ["tokio1", "process-group", "kill-on-drop"] }
+# Finds a plugin server's bare command on PATH, with PATHEXT on Windows.
+which = "8"
 # Keeps `.mcp.json` servers in file order.
 indexmap = { version = "2", features = ["serde"] }
 # Catalog fetch and plugin downloads; default features keep the rustls stack tauri-plugin-cors-fetch already uses.
@@ -55,9 +57,9 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2-zli
 portable-pty = "0.9.0"
 vt100 = "0.18.1"
 
-# Kills an MCP server's whole process group; the major version process-wrap uses.
+# Kills an MCP server's whole process group and starts the login shell in its own session; the major version process-wrap uses.
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.31", default-features = false, features = ["signal"] }
+nix = { version = "0.31", default-features = false, features = ["process", "signal"] }
 
 [dev-dependencies]
 tiny_http = "0.12"

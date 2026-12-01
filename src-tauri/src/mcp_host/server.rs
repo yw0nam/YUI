@@ -11,6 +11,7 @@ use rmcp::model::Tool;
 use rmcp::service::{Peer, RoleClient, RunningService, ServiceExt};
 use serde::Serialize;
 use std::collections::VecDeque;
+use std::ffi::OsStr;
 use std::fmt::Display;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -187,10 +188,11 @@ pub fn spawn(
     spec: &ServerSpec,
     root: &Path,
     data: &Path,
+    login_path: Option<&OsStr>,
     log: Arc<PluginLog>,
     groups: &Arc<ProcessGroups>,
 ) -> Result<Spawned, Failure> {
-    let (mut child, tree) = launch::command(spec, root, data)
+    let (mut child, tree) = launch::command(spec, root, data, login_path)
         .and_then(Tree::start)
         .map_err(|e| failed(&log, &spec.name, Phase::Spawn, e.to_string()))?;
     if let Some(stderr) = child.stderr().take() {
@@ -387,6 +389,7 @@ mod tests {
             &spec,
             &fixture(),
             &data,
+            None,
             log.clone(),
             &ProcessGroups::open(None),
         ) {

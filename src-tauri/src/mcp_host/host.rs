@@ -9,6 +9,7 @@ use super::lifecycle::LiveServer;
 use super::manifest::{self, Manifest};
 use super::orphans::ProcessGroups;
 use super::server::PluginLog;
+use super::shell_path::LoginPath;
 use super::snapshot::{self, PluginEntry, ServerView, Snapshot};
 use super::store::{self, Source, State, StoredPlugin};
 use crate::agent_ingress::SignalsPayload;
@@ -36,6 +37,7 @@ pub struct Host {
     pub(super) calls: Calls,
     /// The running servers' process groups, in `groups.json`.
     pub(super) groups: Arc<ProcessGroups>,
+    pub(super) login_path: LoginPath,
 }
 
 pub(super) struct Inner {
@@ -62,8 +64,9 @@ impl Host {
         catalog: catalog::Config,
         emit: impl Fn(&Snapshot) + Send + Sync + 'static,
         signals: impl Fn(SignalsPayload) + Send + Sync + 'static,
-        _login_path: impl FnOnce() -> Option<OsString> + Send + 'static,
+        login_path: impl FnOnce() -> Option<OsString> + Send + 'static,
     ) -> Arc<Self> {
+        let login_path = LoginPath::start(login_path);
         // Without an app data dir the state is `Err`, so nothing ever reads or writes `dir`.
         let dir = app_data.as_deref().unwrap_or(Path::new("")).join("plugins");
         let log_dir = log_dir.join("plugins");
@@ -108,6 +111,7 @@ impl Host {
             inner: Mutex::new(inner),
             calls: Calls::default(),
             groups,
+            login_path,
         })
     }
 
