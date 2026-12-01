@@ -619,6 +619,91 @@ mod tests {
         host.shutdown().await;
     }
 
+    /// A running `yui-docs` whose `hello` skill links sibling documents, beside skills `a` and `a/b`.
+    async fn skill_docs() -> Arc<Host> {
+        require_python();
+        let folder = fixture_copy("yui-docs");
+        let hello = folder.join("skills/hello");
+        let write = |path: &str, text: &str| std::fs::write(hello.join(path), text).unwrap();
+        write(
+            "SKILL.md",
+            "---\nname: hello\ndescription: Says hello.\n---\n\nRead [ref](ref.md), [deep](refs/deep.md) and `[ref](ref.md)`, not [web](https://x/y.md) or [up](../x.md).\n\n```md\n[ref](ref.md)\n```\n",
+        );
+        write("ref.md", "---\ntitle: ref\n---\n\nReference text.\n");
+        std::fs::create_dir(hello.join("refs")).unwrap();
+        write("refs/deep.md", "Deep: [peer](peer.md).\n");
+        write("refs/peer.md", "Peer.\n");
+        write("big.md", &"x".repeat(300 * 1024));
+        std::os::unix::fs::symlink("../../server.py", hello.join("out.md")).unwrap();
+        for (dir, name) in [("a", "a"), ("ab", "a/b")] {
+            let skill = folder.join("skills").join(dir);
+            std::fs::create_dir(&skill).unwrap();
+            let front =
+                format!("---\nname: {name}\ndescription: Skill {name}.\n---\n\nSkill {name}.");
+            std::fs::write(skill.join("SKILL.md"), front).unwrap();
+        }
+        std::fs::write(folder.join("skills/ab/ref.md"), "B ref.").unwrap();
+        let (host, _) = host_at(&temp_dir());
+        host.add(folder).unwrap();
+        host.enable("yui-docs").await.unwrap();
+        host
+    }
+
+    #[tokio::test]
+    async fn a_skill_body_links_its_sibling_documents_through_help_calls() {
+        let host = skill_docs().await;
+        assert_eq!(
+            host.skill("hello"),
+            Ok("Read [ref](help(\"plugin:hello/ref.md\")), [deep](help(\"plugin:hello/refs/deep.md\")) and `[ref](ref.md)`, not [web](https://x/y.md) or [up](../x.md).\n\n```md\n[ref](ref.md)\n```".to_string())
+        );
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_sibling_document_is_served_and_a_path_outside_the_rules_is_refused() {
+        let host = skill_docs().await;
+        assert_eq!(
+            host.skill("hello/ref.md"),
+            Ok("Reference text.".to_string())
+        );
+        for (topic, rel) in [
+            ("hello/out.md", "out.md"),
+            ("hello/../x.md", "../x.md"),
+            ("hello/a.txt", "a.txt"),
+            ("hello/a/b/c.md", "a/b/c.md"),
+            ("hello/big.md", "big.md"),
+        ] {
+            assert_eq!(
+                host.skill(topic),
+                Err(format!("invalid skill file: {rel}")),
+                "{topic}"
+            );
+        }
+        assert_eq!(
+            host.skill("hello/none.md"),
+            Err("unknown skill file: hello/none.md".to_string())
+        );
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_skill_name_holding_a_slash_resolves_exactly_and_by_its_longest_prefix() {
+        let host = skill_docs().await;
+        assert_eq!(host.skill("a/b"), Ok("Skill a/b.".to_string()));
+        assert_eq!(host.skill("a/b/ref.md"), Ok("B ref.".to_string()));
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_link_in_a_nested_document_resolves_against_its_folder() {
+        let host = skill_docs().await;
+        assert_eq!(
+            host.skill("hello/refs/deep.md"),
+            Ok("Deep: [peer](help(\"plugin:hello/refs/peer.md\")).\n".to_string())
+        );
+        host.shutdown().await;
+    }
+
     #[tokio::test]
     async fn without_an_app_data_dir_the_host_lists_nothing_and_refuses_every_write() {
         let host = Host::new(
