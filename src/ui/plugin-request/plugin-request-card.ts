@@ -117,8 +117,8 @@ export function createPluginRequestCard(deps: { mount: HTMLElement }): PluginReq
 
     const body = make("div", "yui-settings-card__body yui-plugin-card__body");
     const fade = (): void => {
-      markClipped(fixed);
-      markClipped(body);
+      markClipped(fixed, { top: true });
+      markClipped(body, { top: true });
     };
     renderFacts(body, frame, fade);
     for (const part of [fixed, body]) part.addEventListener("scroll", fade);

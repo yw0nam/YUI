@@ -9,7 +9,7 @@
   margin: 0;
 }
 
-/* The body gives up its room first; past that this part scrolls too, so Deny and Allow stay in the card. */
+/* The fixed part keeps its room; it scrolls only when it alone overflows the card (several secrets), so Deny and Allow stay in the card. */
 .yui-plugin-card__fixed {
   display: flex;
   flex: 0 1 auto;
@@ -64,10 +64,10 @@
   line-height: 1.45;
 }
 
-/* The body shrinks before the fixed part, and keeps a few lines so the facts can always be scrolled to. */
+/* The body gives up all its room before the fixed part gives up any. */
 .yui-plugin-card .yui-plugin-card__body {
   flex-shrink: 1000;
-  min-height: 72px;
+  min-height: 0;
 }
 
 .yui-plugin-card__name {
