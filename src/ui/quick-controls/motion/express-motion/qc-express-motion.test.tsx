@@ -191,7 +191,9 @@ describe("createQuickControls — express motion section", () => {
     act(() => expressMotionSettings.setEnabled("dance", false));
     // The Motion tab is not the selected one, so the query includes hidden elements.
     expect(
-      within(qc.el).getByRole("switch", { name: "dance", hidden: true }).getAttribute("aria-checked"),
+      within(qc.el)
+        .getByRole("switch", { name: "dance", hidden: true })
+        .getAttribute("aria-checked"),
     ).toBe("false");
   });
 

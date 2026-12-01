@@ -46,16 +46,14 @@ function MotionRow({
   settings: ExpressMotionPort["settings"];
   log: Logger;
 }) {
-  const label = t(`express_motion.${id}.label`);
   return (
     <div className="yui-row">
       <div className="yui-row__main">
-        <span className="yui-row__label">{label}</span>
-        <span className="yui-row__sub">{t(`express_motion.${id}.sub`)}</span>
+        <span className="yui-row__label">{id}</span>
       </div>
       <Switch
         checked={enabled}
-        label={label}
+        label={id}
         onCheckedChange={(next) => {
           settings.setEnabled(id, next);
           log.info("express_motion_toggle", { motion: id, enabled: next });

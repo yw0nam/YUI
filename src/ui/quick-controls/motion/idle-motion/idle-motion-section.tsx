@@ -7,10 +7,10 @@ import { Switch } from "../../../controls/switch";
 import { t } from "../../../i18n";
 import type { MotionPorts } from "../motion-ports";
 
-/** i18n key stem for a variant — "/motions/idle_01.vrma" → "idle_motion.idle_01". */
-export function idleMotionKeyStem(path: string): string {
+/** Row label for a variant — its file stem, "/motions/idle_01.vrma" → "idle_01". */
+export function idleMotionStem(path: string): string {
   const file = path.slice(path.lastIndexOf("/") + 1);
-  return `idle_motion.${file.replace(/\.vrma$/, "")}`;
+  return file.replace(/\.vrma$/, "");
 }
 
 export function IdleMotionSection({
@@ -32,24 +32,21 @@ export function IdleMotionSection({
       {/* biome-ignore lint/a11y/useSemanticElements: the row group the panel's shared row CSS styles */}
       <div className="yui-group yui-motions" role="group" aria-label={t("idle_motion.group_aria")}>
         {catalog.map((path) => {
-          const stem = idleMotionKeyStem(path);
-          const label = t(`${stem}.label`);
+          const stem = idleMotionStem(path);
           // The baseline is the missing-clip fallback target, so it stays on and non-interactive.
           const isBaseline = path === pool?.vrma_path;
           return (
             <div className="yui-row" key={path}>
               <div className="yui-row__main">
-                <span className="yui-row__label">{label}</span>
-                <span className="yui-row__sub">
-                  {isBaseline
-                    ? `${t(`${stem}.sub`)} · ${t("idle_motion.always_on")}`
-                    : t(`${stem}.sub`)}
-                </span>
+                <span className="yui-row__label">{stem}</span>
+                {isBaseline ? (
+                  <span className="yui-row__sub">{t("idle_motion.always_on")}</span>
+                ) : null}
               </div>
               <Switch
                 checked={enabled.includes(path)}
                 disabled={isBaseline}
-                label={label}
+                label={stem}
                 onCheckedChange={(next) => {
                   settings.setEnabled(path, next);
                   log.info("idle_motion_toggle", { variant: path, enabled: next });

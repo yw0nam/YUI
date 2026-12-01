@@ -43,21 +43,13 @@ describe("groupExpressMotions", () => {
   });
 });
 
-// Keys derive from configs/motions.json, and t() falls back to the raw key — a motion with no
-// entry would render "express_motion.<id>.label" in the Character tab.
-describe("express motion labels", () => {
+// t() falls back to the raw key — a group with no name would render its key in the Motion tab.
+describe("express motion group names", () => {
   const dicts = [
     ["en", en],
     ["ja", ja],
     ["ko", ko],
   ] as const;
-
-  it.each(dicts)("every agent-triggerable motion has a label and sub in %s", (_locale, dict) => {
-    const missing = vocabulary.flatMap((id) =>
-      [`express_motion.${id}.label`, `express_motion.${id}.sub`].filter((key) => !(key in dict)),
-    );
-    expect(missing).toEqual([]);
-  });
 
   it.each(dicts)("every group, including the fallback, has a name in %s", (_locale, dict) => {
     const groups = [...EXPRESS_MOTION_GROUPS.map((g) => g.id), "other"];
