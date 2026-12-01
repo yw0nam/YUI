@@ -58,7 +58,7 @@ interface Motion {
 }
 const inFlight = new WeakMap<HTMLElement, Motion>();
 
-function slotMarkup(uid: string, kind: Kind): string {
+function slotMarkup(uid: string, kind: Kind, faintState: boolean): string {
   let drawing: string;
   if (kind === "crack") {
     drawing =
@@ -88,16 +88,17 @@ function slotMarkup(uid: string, kind: Kind): string {
   } else {
     drawing = `<path class="yui-hearts__outline" d="${HEART}"/>`;
   }
-  return `<g class="yui-hearts__draw">${drawing}</g>`;
+  const faint = faintState ? " is-faint" : "";
+  return `<g class="yui-hearts__draw${faint}"><g class="yui-hearts__ink">${drawing}</g></g>`;
 }
 
-function slotEl(kind: Kind): SVGSVGElement {
+function slotEl(kind: Kind, faintState: boolean): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
   svg.classList.add("yui-hearts__slot");
   svg.dataset.kind = kind;
-  svg.innerHTML = slotMarkup(`yui-hearts-${++seq}`, kind);
+  svg.innerHTML = slotMarkup(`yui-hearts-${++seq}`, kind, faintState);
   return svg;
 }
 
@@ -107,7 +108,7 @@ export function heartsEl(attitude: Attitude | "none"): HTMLElement {
   el.className = "yui-hearts";
   el.dataset.attitude = attitude;
   el.setAttribute("aria-hidden", "true");
-  for (const kind of kindsOf(attitude)) el.append(slotEl(kind));
+  for (const kind of kindsOf(attitude)) el.append(slotEl(kind, attitude === "none"));
   return el;
 }
 
@@ -138,15 +139,19 @@ export function setHearts(
   const after = kindsOf(to);
   const rise = RANK[to] > RANK[from];
   const reduced = animate && prefersReducedMotion();
+  const faint = to === "none";
+  const dimChanged = (from === "none") !== faint;
   const slots = [...el.children];
   const motion: Motion = { anims: [], swaps: [], removes: [] };
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i]!;
-    if (sameFill(before[i]!, after[i]!)) {
-      if (before[i] !== after[i]) el.replaceChild(slotEl(after[i]!), slot);
+    const changed = before[i] !== after[i];
+    if (!changed && !dimChanged) continue;
+    if ((!changed || sameFill(before[i]!, after[i]!)) && !reduced) {
+      el.replaceChild(slotEl(after[i]!, faint), slot);
       continue;
     }
-    const next = slotEl(after[i]!);
+    const next = slotEl(after[i]!, faint);
     if (!animate) {
       el.replaceChild(next, slot);
     } else if (reduced) {
@@ -155,13 +160,13 @@ export function setHearts(
       while (slot.firstChild) outgoing.append(slot.firstChild);
       next.append(outgoing);
       el.replaceChild(next, slot);
-      const draw = next.querySelector(".yui-hearts__draw");
+      const ink = next.querySelector(".yui-hearts__ink");
       const out = outgoing.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: 200,
         easing: EASE,
         fill: "forwards",
       });
-      const into = draw?.animate([{ opacity: 0 }, { opacity: 1 }], {
+      const into = ink?.animate([{ opacity: 0 }, { opacity: 1 }], {
         duration: 200,
         easing: EASE,
         fill: "forwards",

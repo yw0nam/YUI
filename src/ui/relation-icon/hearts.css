@@ -83,7 +83,7 @@
   stop-color: var(--yui-heart-rose-deep);
 }
 
-.yui-hearts[data-attitude="none"] {
+.yui-hearts__draw.is-faint {
   opacity: 0.6;
 }
 
