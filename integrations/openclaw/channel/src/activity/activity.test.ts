@@ -117,6 +117,27 @@ describe("delegations", () => {
     expect(ids.at(-1)).toBe("agent:main:subagent:50");
   });
 
+  it("titles a delegation with the first line of the task its session spawned it with, once", async () => {
+    const { hooks, client } = await runningChat();
+    const spawn = { toolName: "sessions_spawn", params: { task: "Sort the regression list\nthen report" }, toolCallId: "t1" };
+    await hooks.before_tool_call?.(spawn, { sessionKey: SESSION, toolName: "sessions_spawn" });
+    await hooks.subagent_spawned?.({ ...SPAWN, label: undefined }, { requesterSessionKey: SESSION });
+    await hooks.after_tool_call?.(spawn, { sessionKey: SESSION, toolName: "sessions_spawn" });
+    await hooks.subagent_spawned?.({ ...SPAWN, childSessionKey: "agent:main:subagent:2", label: "Second" }, { requesterSessionKey: SESSION });
+    const titles = (await client.take(5)).filter((frame) => frame.type === "delegations").map((frame) => frame.items.map((item: Record<string, unknown>) => item.title));
+    expect(titles).toEqual([["Sort the regression list"], ["Sort the regression list", "Second"]]);
+  });
+
+  it("forgets the task of a spawn that never started a sub-agent", async () => {
+    const { hooks, client } = await runningChat();
+    const failed = { toolName: "sessions_spawn", params: { task: "Never started" }, toolCallId: "t1" };
+    await hooks.before_tool_call?.(failed, { sessionKey: SESSION, toolName: "sessions_spawn" });
+    await hooks.after_tool_call?.({ ...failed, error: "spawn refused" }, { sessionKey: SESSION, toolName: "sessions_spawn" });
+    await hooks.subagent_spawned?.({ ...SPAWN, label: "Later" }, { requesterSessionKey: SESSION });
+    const titles = (await client.take(3)).filter((frame) => frame.type === "delegations").map((frame) => frame.items.map((item: Record<string, unknown>) => item.title));
+    expect(titles).toEqual([["Later"]]);
+  });
+
   it("lists nothing after the chat resets", async () => {
     const { hooks, client } = await runningChat();
     await hooks.subagent_spawned?.(SPAWN, { requesterSessionKey: SESSION });
