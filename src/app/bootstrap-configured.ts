@@ -51,6 +51,7 @@ import {
 import { wireCharacterMenu } from "./character-menu/wire-character-menu";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
+import { wireRelationShift } from "./relation-shift/wire-relation-shift";
 import { wireRelations } from "./relations/wire-relations";
 import { wireSignalChips } from "./signal-chips/wire-signal-chips";
 import { wireStageGestures } from "./stage/wire-gestures";
@@ -113,6 +114,8 @@ interface Phase1Handles extends TurnCorePhase1 {
   onUserTurnRouted(cb: (event: UserTurnRouted) => void): () => void;
   /** Subscribes to every settings window's stage spot. */
   onSettingsStage: SettingsBridge["onSettingsStage"];
+  /** Subscribes to the settings window's Relations slider previews for this preset. */
+  onRelationPreview: SettingsBridge["onRelationPreview"];
   /** Asks every settings window to send its stage spot again. */
   emitSettingsStageAsk: SettingsBridge["emitSettingsStageAsk"];
   /** Settles once this window's bridge listeners are in place. */
@@ -203,6 +206,15 @@ const realFactories: ConfiguredBootstrapFactories = {
       presetId: presetIdForWindow(),
       onAvatarRpc,
       respondAvatarRpc,
+      register,
+    });
+    // The shift detector reads the store from here on; the attitude at start-up is its baseline and stages nothing.
+    wireRelationShift({
+      bus,
+      relationsStore: phase1.conversation.relationsStore,
+      relationsSwitch: settings.relationsSwitch,
+      replacing: relations.replacing,
+      onRelationPreview: phase1.onRelationPreview,
       register,
     });
     // The producer needs nothing from the turn core, so it exists before the tools that feed it.

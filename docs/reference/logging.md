@@ -83,7 +83,7 @@ The level comes from the reason:
 
 ## Relation events
 
-`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the Body page's Relations section and the Together page's Relations switch (namespace `quick-controls`, in the settings window) log at `info`.
+`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the Body page's Relations section and the Together page's Relations switch (namespace `quick-controls`, in the settings window), and `app/relation-shift/wire-relation-shift.ts` (namespace `wire-relation-shift`, in the pet window) log at `info`.
 
 | Event | Fields | When |
 |---|---|---|
@@ -91,6 +91,7 @@ The level comes from the reason:
 | `relations_replaced` | `targets` | An ingress `PUT /relations` replaced the window's store; `targets` lists its keys. |
 | `relation_set` | `target`, `value`, `attitude` | The user released a Relations slider at a value other than the stored one. See the field notes below. |
 | `relations_toggle` | `enabled` | The user flipped the Relations switch. |
+| `relation_shift` | `from`, `to`, `cause`, `steps` | Her relation toward the user crossed into another attitude. See the field notes below. |
 
 Field notes for `relation_rated`:
 
@@ -102,6 +103,12 @@ Field notes for `relation_set`:
 
 - `value` is the slider's value.
 - `attitude` is the attitude the store holds after the set.
+
+Field notes for `relation_shift`:
+
+- `from` and `to` are the attitude before and after the crossing.
+- `cause` is `backend` for a `rate_relation` change, `by_hand` for a value the user set, `replace` for an ingress `PUT /relations`, `preview` for a slider drag's crossing.
+- `steps` is the number of attitudes crossed.
 
 ## Addressed events
 

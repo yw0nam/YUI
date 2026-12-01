@@ -414,7 +414,7 @@ The line carries no number. The backend reads an attitude word and the reason be
 
 Only this window's own relation is rendered. What another character thinks of this one is never injected. The character learns it the way the user does, from what the other character says ([`overheard`](#overheard)).
 
-The store is `yui.<id>.relations`, read every turn. The backend moves it with the `rate_relation` tool. An external engine reads or replaces it over the ingress (`docs/reference/signals-ingress.md`).
+The store is `yui.<id>.relations`, read every turn. The backend moves it with the `rate_relation` tool. A crossing into another attitude that the tool causes gives her a [Relation shift](#relation-shift) turn. An external engine reads or replaces it over the ingress (`docs/reference/signals-ingress.md`).
 
 ### `open characters`
 
@@ -464,9 +464,9 @@ The `ClientContext` field is `threads_attached?: { id: string; source: string; t
 
 ## Trigger lines
 
-Exactly one headline `trigger: …` line describes what fired the turn. The client chooses it by what the turn actually carries: a screen transition, a cue, a milestone, or a bare kind fallback. Zero or more follow-up lines add detail.
+Exactly one headline `trigger: …` line describes what fired the turn. The client chooses it by what the turn actually carries: a screen transition, a cue, a milestone, a relation shift, or a bare kind fallback. Zero or more follow-up lines add detail.
 
-`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, or `addressed`.
+`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, or `relation`.
 
 | `kind` | What fired | User content |
 |---|---|---|
@@ -476,10 +476,11 @@ Exactly one headline `trigger: …` line describes what fired the turn. The clie
 | `signals` | An external producer POSTed a burst to the `/signals` ingress, or a YUI-hosted MCP server sent one | Background marker |
 | `milestone` | A once-per-day client clock fact fired on the first present tick of the local day | Background marker |
 | `addressed` | Another open character's reply called `address_character` naming this character, and its playback ended | Background marker |
+| `relation` | Her Relation toward the user crossed into another Attitude, and the backend's `rate_relation` caused it | Background marker |
 
 ### Speech and silence
 
-For `schedule`, `proactive`, `signals`, `milestone`, and `addressed` turns, there is no user utterance. The agent reads the trigger lines to decide whether and what to say.
+For `schedule`, `proactive`, `signals`, `milestone`, `addressed`, and `relation` turns, there is no user utterance. The agent reads the trigger lines to decide whether and what to say.
 
 Firing a turn does not guarantee speech. The client renders whatever text the agent returns. Silence means the agent returns empty or no speech text. Once a character has the turn, no client-side gate decides whether it speaks (firing ≠ judgment).
 
@@ -521,6 +522,8 @@ The headline's age appears once the top member has waited a minute or more. An `
 A waited screen reaction is a past event too. The frontmost dwell it measured at fire time does not hold after the wait, so it reads `the user switched to Slack 15min ago` instead of the present-tense dwell line.
 
 An idle cue ages with its wait. Its idle duration is the gap it measured at fire time plus the time it waited.
+
+A relation shift names the two attitudes and the direction, as a past event: `waited: relation toward the user went from neutral to warm (rose) came up 5min ago, at 12:25 local`.
 
 The lines come after the trigger lines and before the `signal` lines.
 
@@ -641,6 +644,20 @@ The `last together:` line follows on `first_activity` when a presence was record
 The day key is latched in `yui.milestone-fired`. So a same-day restart fires nothing. An app left running overnight fires again on the first present tick after midnight.
 
 Buffered `/signals` groups drain into the same turn. They render as `signal` lines under the headline.
+
+### Relation shift
+
+```text
+trigger: relation toward the user went from neutral to warm (rose)
+```
+
+A relation shift is the moment her Relation toward the user crosses into another Attitude, in either direction. The turn fires only when the backend's `rate_relation` caused the crossing. A value the user set by hand on the Relations slider, or a `PUT /relations` replace, plays the shift in her window and gives no turn.
+
+The `ClientContext` field is `trigger.relation?: { from, to, direction }`. `from` and `to` are the Attitude before and after. `direction` is `rose` or `fell`. A jump over several attitudes is one shift.
+
+The candidate is `relation.shift` from `relation_source`, in the waiting list's `now` class. Do-not-disturb holds it, it waits for the user to be present, and it counts toward the per-character caps. It expires 30 minutes after the shift. It rides a user turn like any other waiting candidate.
+
+The bubble's quote slot shows no trigger line for it. Her window's staging is what the user sees at the shift; the words are the backend's.
 
 ## Background markers
 

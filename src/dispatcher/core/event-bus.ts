@@ -7,7 +7,7 @@
  *  - Bus drop conditions: schema invalid / unknown event_name / ts ±60s out of window.
  *
  * Priority (lower = earlier): user.* (0) <
- *   time_milestone.* · proactive.* · schedule.* · signals.* (2) < avatar.* (3).
+ *   time_milestone.* · proactive.* · schedule.* · signals.* · relation.* (2) < avatar.* (3).
  *
  * This module only collects firing + sorts — final tier decision/routing is dispatcher responsibility.
  */
@@ -22,7 +22,8 @@ export interface BusEnvelope {
     | "user_input_source"
     | "screen_watcher"
     | "urgent_signal_source"
-    | "addressed_source";
+    | "addressed_source"
+    | "relation_source";
   /** event_name. ex: "time_milestone.morning". */
   event_name: string;
   /** client epoch ms. */
@@ -64,6 +65,7 @@ const KNOWN_PREFIXES: ReadonlyArray<{ prefix: string; priority: number }> = [
   { prefix: "schedule.", priority: 2 },
   { prefix: "addressed.", priority: 2 },
   { prefix: "signals.", priority: 2 },
+  { prefix: "relation.", priority: 2 },
   { prefix: "avatar.", priority: 3 },
 ];
 
@@ -81,6 +83,7 @@ const VALID_SOURCES = new Set<BusEnvelope["source"]>([
   "screen_watcher",
   "urgent_signal_source",
   "addressed_source",
+  "relation_source",
 ]);
 
 interface QueueItem {

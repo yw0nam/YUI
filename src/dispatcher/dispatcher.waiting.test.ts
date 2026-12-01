@@ -405,10 +405,12 @@ describe("dispatcher — relation shift", () => {
     const d = make();
     bus.push(relationShift());
     await vi.advanceTimersByTimeAsync(20);
-    await vi.advanceTimersByTimeAsync(29 * 60_000);
+    vi.setSystemTime(NOW + 29 * 60_000);
+    await vi.advanceTimersByTimeAsync(20);
     expect(d.waiting().map((w) => w.env.event_name)).toEqual(["relation.shift"]);
 
-    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    vi.setSystemTime(NOW + 31 * 60_000);
+    await vi.advanceTimersByTimeAsync(20);
     expect(d.waiting()).toEqual([]);
     expect(d.recentDrops()).toEqual([
       expect.objectContaining({ event_name: "relation.shift", reason: "waiting_expired" }),

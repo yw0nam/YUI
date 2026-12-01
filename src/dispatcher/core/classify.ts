@@ -32,6 +32,9 @@ export function classify(env: BusEnvelope): Classification {
   if (n.startsWith("signals.")) {
     return { tier: 2, target: "backend_caller" };
   }
+  if (n.startsWith("relation.")) {
+    return { tier: 2, target: "backend_caller" };
+  }
   if (
     n === "user.drag_start" ||
     n === "user.drag_end" ||
@@ -93,8 +96,9 @@ export function mentionOf(env: Pick<BusEnvelope, "payload">): TriggerMeta["menti
  * Which sources the global proactive gap applies to. Loop cues, schedule and the buffered
  * inbox (signals) all push as timer_scheduler — except the urgent signals instance,
  * whose handle-now delivery a hold must not delay; screen transitions as screen_watcher;
- * gesture cues, typed/spoken input and the once-a-day milestone push as os_event_watcher and
- * pass ungated. Record forces a new source value to answer paced-or-not at compile time.
+ * gesture cues, typed/spoken input and the once-a-day milestone as os_event_watcher, and a
+ * relation shift as relation_source, all pass ungated. Record forces a new source value to
+ * answer paced-or-not at compile time.
  */
 export const PACED_SOURCES: Record<BusEnvelope["source"], boolean> = {
   timer_scheduler: true,
@@ -103,6 +107,7 @@ export const PACED_SOURCES: Record<BusEnvelope["source"], boolean> = {
   user_input_source: false,
   urgent_signal_source: false,
   addressed_source: false,
+  relation_source: false,
 };
 
 /**
@@ -117,6 +122,7 @@ const DND_HELD_SOURCES: Record<BusEnvelope["source"], boolean> = {
   user_input_source: false,
   urgent_signal_source: true,
   addressed_source: false,
+  relation_source: true,
 };
 
 /** Whether do-not-disturb holds this envelope: every self-fired trigger, never user input or gestures. */
@@ -150,7 +156,8 @@ export type WaitClass = "now" | "scheduled" | "room";
  * os_event_watcher.
  */
 export function waitClassOf(env: BusEnvelope): WaitClass {
-  if (env.source === "addressed_source" || isGestureReaction(env)) return "now";
+  if (env.source === "addressed_source" || env.source === "relation_source") return "now";
+  if (isGestureReaction(env)) return "now";
   if (env.source === "os_event_watcher" && env.event_name.startsWith("time_milestone.")) {
     return "now";
   }
