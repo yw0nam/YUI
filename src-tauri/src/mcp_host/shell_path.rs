@@ -62,11 +62,9 @@ pub fn login_path() -> Option<OsString> {
 fn read_login_path() -> Result<OsString, String> {
     use nix::sys::signal::{killpg, Signal};
     use nix::unistd::Pid;
-    use std::os::unix::ffi::OsStringExt;
     use std::os::unix::process::CommandExt;
     use std::process::{Command, Stdio};
 
-    const MARK: &[u8] = b"__YUI_PATH__";
     let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/zsh".into());
     let mut command = Command::new(&shell);
     command
@@ -74,7 +72,7 @@ fn read_login_path() -> Result<OsString, String> {
             "-l",
             "-i",
             "-c",
-            r#"printf '\n__YUI_PATH__%s__YUI_PATH__\n' "$PATH""#,
+            r"printf '\n__YUI_PATH__\n'; printenv PATH; printf '__YUI_PATH__\n'",
         ])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -97,13 +95,20 @@ fn read_login_path() -> Result<OsString, String> {
             return Err("timeout".to_string());
         }
     };
+    parse_path(&output.stdout).ok_or_else(|| format!("no PATH in the output, {}", output.status))
+}
+
+/// The PATH `printenv` wrote between two `__YUI_PATH__` lines, without its newline.
+#[cfg(all(unix, any(target_os = "macos", test)))]
+fn parse_path(output: &[u8]) -> Option<OsString> {
+    use std::os::unix::ffi::OsStringExt;
+
+    const MARK: &[u8] = b"__YUI_PATH__\n";
     let find = |bytes: &[u8]| bytes.windows(MARK.len()).position(|w| w == MARK);
-    let start = find(&output.stdout).map(|i| i + MARK.len());
-    let path = start.and_then(|s| Some(&output.stdout[s..s + find(&output.stdout[s..])?]));
-    match path {
-        Some(path) if !path.is_empty() => Ok(OsString::from_vec(path.to_vec())),
-        _ => Err(format!("no PATH in the output, {}", output.status)),
-    }
+    let start = find(output)? + MARK.len();
+    let len = find(&output[start..])?;
+    let path = output[start..start + len].strip_suffix(b"\n")?;
+    (!path.is_empty()).then(|| OsString::from_vec(path.to_vec()))
 }
 
 /// The manifest's own PATH after expansion, else the login PATH, else `None` to inherit.
@@ -145,6 +150,7 @@ mod tests {
     use super::super::test_support::{
         fixture_copy, host_with_login_path, require_python, temp_dir,
     };
+    use super::parse_path;
     use serde_json::{json, Value};
     use std::os::unix::fs::PermissionsExt;
     use std::path::PathBuf;
@@ -175,6 +181,15 @@ mod tests {
         let server = host.snapshot().plugins[0].servers[0].clone();
         host.shutdown().await;
         (server.status, server.phase)
+    }
+
+    #[test]
+    fn the_login_path_is_the_text_between_the_markers() {
+        let output = b"motd\n\n__YUI_PATH__\n/opt/homebrew/bin:/usr/bin\n__YUI_PATH__\n";
+        assert_eq!(
+            parse_path(output),
+            Some("/opt/homebrew/bin:/usr/bin".into())
+        );
     }
 
     #[tokio::test]
