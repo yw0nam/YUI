@@ -9,6 +9,7 @@ import { assertValid, ConfigError, isObject } from "./shared";
 
 const MOTION_KINDS: readonly MotionKind[] = ["ambient", "reactive", "state", "oneshot"];
 const INTERRUPT_POLICIES: readonly InterruptPolicy[] = ["replace", "queue", "ignore"];
+const CLOSENESS_POOLS = ["closer", "distant"] as const;
 const VARIANT_POLICIES: readonly NonNullable<MotionRegistryEntry["variant_policy"]>[] = [
   "random",
   "sequential",
@@ -61,6 +62,41 @@ export function validateMotions(file: string, raw: unknown): MotionRegistry {
         issues.push(`${id}.variants entries must end in .vrma`);
       } else {
         variants = rawVariants as string[];
+      }
+    }
+    // closeness_variants: the idle pool at a non-neutral closeness, in place of `variants`.
+    const rawClosenessVariants = entry.closeness_variants;
+    let closeness_variants: MotionRegistryEntry["closeness_variants"];
+    if (rawClosenessVariants !== undefined) {
+      if (id !== "idle") {
+        issues.push(`${id}.closeness_variants is valid only on the idle entry`);
+      } else if (rawVariants === undefined) {
+        issues.push(`${id}.closeness_variants requires variants`);
+      } else if (!isObject(rawClosenessVariants)) {
+        issues.push(`${id}.closeness_variants must be an object`);
+      } else {
+        const pools: NonNullable<typeof closeness_variants> = {};
+        for (const [key, pool] of Object.entries(rawClosenessVariants)) {
+          const at = `${id}.closeness_variants.${key}`;
+          if (!CLOSENESS_POOLS.some((k) => k === key)) {
+            issues.push(
+              `${id}.closeness_variants key "${key}" must be one of ${CLOSENESS_POOLS.join("|")}`,
+            );
+          } else if (
+            !Array.isArray(pool) ||
+            pool.length === 0 ||
+            pool.some((v) => typeof v !== "string" || !v.endsWith(".vrma"))
+          ) {
+            issues.push(`${at} must be a non-empty array of .vrma paths`);
+          } else if (new Set(pool).size !== pool.length) {
+            issues.push(`${at} must hold unique paths`);
+          } else if (!pool.includes(entry.vrma_path)) {
+            issues.push(`${at} must include the entry's vrma_path`);
+          } else {
+            pools[key as (typeof CLOSENESS_POOLS)[number]] = pool as string[];
+          }
+        }
+        closeness_variants = pools;
       }
     }
     const rawVariantPolicy = entry.variant_policy;
@@ -214,6 +250,7 @@ export function validateMotions(file: string, raw: unknown): MotionRegistry {
     out[id] = {
       vrma_path: entry.vrma_path as string,
       ...(variants !== undefined ? { variants } : {}),
+      ...(closeness_variants !== undefined ? { closeness_variants } : {}),
       ...(fallback !== undefined ? { fallback } : {}),
       ...(variant_policy !== undefined ? { variant_policy } : {}),
       ...(cycle_dwell_ms !== undefined ? { cycle_dwell_ms } : {}),
