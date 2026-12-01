@@ -21,7 +21,8 @@ export function createRelationShift(deps: {
   readUser: () => RelationRecord | undefined;
   switchOn: () => boolean;
   replacing: () => boolean;
-  onShift?: (shift: Shift) => void;
+  /** Plays a shift's staging; the shown attitude waits for the latest one's promise. */
+  onShift?: (shift: Shift) => Promise<void> | void;
   pushTurn: EventBus["push"];
   now?: () => number;
 }) {
@@ -32,8 +33,12 @@ export function createRelationShift(deps: {
   const detector = createShiftDetector(current());
   let shown: ShownAttitude = on ? detector.staged() : null;
   const shownSubscribers = new Set<(shown: ShownAttitude) => void>();
+  /** Counts stagings, so only the latest one that ends settles the shown attitude. */
+  let latest = 0;
+  let playing = false;
 
   function publishShown(): void {
+    if (playing) return;
     const next = on ? detector.staged() : null;
     if (next === shown) return;
     shown = next;
@@ -49,6 +54,23 @@ export function createRelationShift(deps: {
     });
   }
 
+  function stage(shift: Shift): void {
+    const ended = deps.onShift?.(shift);
+    if (!ended) return;
+    const mine = ++latest;
+    playing = true;
+    void ended.then(() => {
+      if (mine !== latest) return;
+      playing = false;
+      publishShown();
+    });
+  }
+
+  function forgetStaging(): void {
+    latest++;
+    playing = false;
+  }
+
   function storeChanged(): void {
     const record = deps.readUser();
     const attitude = attitudeTowardUser(record);
@@ -61,10 +83,10 @@ export function createRelationShift(deps: {
       : record?.log[0]?.why === SET_BY_USER
         ? "by_hand"
         : "backend";
-    const { stage, turn } = detector.store(attitude, cause);
-    const shift = stage ?? turn;
+    const { stage: staged, turn } = detector.store(attitude, cause);
+    const shift = staged ?? turn;
     if (shift) noteShift(shift, cause);
-    if (stage) deps.onShift?.(stage);
+    if (staged) stage(staged);
     publishShown();
     if (!turn) return;
     const rose = ATTITUDES.indexOf(turn.to) > ATTITUDES.indexOf(turn.from);
@@ -81,7 +103,7 @@ export function createRelationShift(deps: {
     const shift = detector.preview(attitude);
     if (shift) {
       noteShift(shift, "preview");
-      deps.onShift?.(shift);
+      stage(shift);
     }
     publishShown();
   }
@@ -91,6 +113,7 @@ export function createRelationShift(deps: {
     if (enabled === on) return;
     on = enabled;
     if (!on) {
+      forgetStaging();
       publishShown();
       return;
     }
@@ -117,6 +140,7 @@ export function createRelationShift(deps: {
     },
     dispose() {
       rebasePending = false;
+      forgetStaging();
       shownSubscribers.clear();
     },
   };

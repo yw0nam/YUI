@@ -26,7 +26,7 @@ export const INTERACTIVE_OVERLAY_SELECTORS = [
   `${BUBBLE} .yui-bubble__backlog-toggle:not([hidden])`,
   `${BUBBLE} .yui-bubble__backlog:not([hidden])`,
   ".yui-status.is-visible .yui-status__capture:not([hidden])",
-  ".yui-status.is-visible .yui-status__action:not([hidden])",
+  ".yui-root:not([data-relation-shift]) .yui-status.is-visible .yui-status__action:not([hidden])",
   `${CHIP_COLUMN} .yui-deleg.is-visible .yui-deleg__chip`,
   `${CHIP_COLUMN} .yui-deleg.is-visible .yui-deleg__list.is-open`,
   `${CHIP_COLUMN} .yui-sigchips.is-visible .yui-sigchip`,

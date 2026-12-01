@@ -74,7 +74,9 @@ function setup(
 ) {
   const rest = opts.rest;
   const notice = fakeNotice();
+  // The pet window mounts the label in its root.
   const mount = document.createElement("div");
+  mount.className = "yui-root";
   document.body.appendChild(mount);
   const settings = createScreenshotSettings();
   settings.setEnabled(opts.capture ?? false);
@@ -353,6 +355,16 @@ describe("status label — Open mic settings", () => {
 
     expect(p.onOpenMicSettings).toHaveBeenCalledTimes(1);
     expect(p.voice.get()).toMatchObject({ state: "error", detail: "mic_denied" });
+  });
+
+  it("takes no clicks on the action while a relation shift's staging plays", () => {
+    const p = setup({ withMicSettings: true });
+    p.voice.set("error", "mic_denied");
+    flushFrames();
+
+    p.mount.dataset.relationShift = "pop";
+
+    expect(p.matchAny()).toBeNull();
   });
 
   it.each(["no_mic", "mic_unavailable"])("offers nothing beside %s", (code) => {

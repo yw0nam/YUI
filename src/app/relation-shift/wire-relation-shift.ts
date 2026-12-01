@@ -17,8 +17,8 @@ export function wireRelationShift(deps: {
   replacing: () => boolean;
   /** The settings window's drag previews: the attitude under the slider, or null at rest. */
   onRelationPreview: (cb: (attitude: Attitude | null) => void) => () => void;
-  /** Receives each shift to stage; absent, the shift is only logged. */
-  onShift?: (shift: Shift) => void;
+  /** Plays each shift's staging; the shown attitude changes when the latest one ends. Absent, the shift is only logged. */
+  onShift?: (shift: Shift) => Promise<void> | void;
   now?: () => number;
   register: (dispose: () => void) => void;
 }): { shown(): ShownAttitude; subscribeShown(cb: (shown: ShownAttitude) => void): () => void } {

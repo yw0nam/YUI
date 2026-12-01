@@ -99,6 +99,38 @@ describe("relation shift", () => {
     expect(onShown.mock.calls).toEqual([["warm"], ["neutral"]]);
   });
 
+  it("shows the new attitude only when the latest staging ends", async () => {
+    let user: RelationRecord = { value: 1, updated_at: 1, log: [] };
+    const endings: (() => void)[] = [];
+    const relationShift = createRelationShift({
+      readUser: () => user,
+      switchOn: () => true,
+      replacing: () => false,
+      onShift: () =>
+        new Promise<void>((resolve) => {
+          endings.push(resolve);
+        }),
+      pushTurn: vi.fn(),
+    });
+    const onShown = vi.fn();
+    relationShift.subscribeShown(onShown);
+
+    relationShift.preview("warm");
+    user = { value: 13, updated_at: 2, log: [{ at: 2, delta: 12, why: "set by the user" }] };
+    relationShift.storeChanged();
+
+    expect(relationShift.shown()).toBe("neutral");
+    endings[0]?.();
+    await Promise.resolve();
+    expect(relationShift.shown()).toBe("neutral");
+    expect(onShown.mock.calls).toEqual([]);
+
+    endings[1]?.();
+    await Promise.resolve();
+    expect(relationShift.shown()).toBe("close");
+    expect(onShown.mock.calls).toEqual([["close"]]);
+  });
+
   it("rebases on a switch-first reload and resumes shifts after the microtask", async () => {
     let stored: Relations = { user: { value: 1, updated_at: 1, log: [] } };
     const store = createRelationsStore({ storage: { load: () => stored, save: () => {} } });

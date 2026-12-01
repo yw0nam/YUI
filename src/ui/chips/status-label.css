@@ -240,6 +240,20 @@
   border-color: var(--yui-accent-soft);
 }
 
+/* While a relation shift's staging plays, the whole label steps aside; the hit test drops its action. */
+.yui-root[data-relation-shift] .yui-status {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yui-root[data-relation-shift] .yui-status {
+    opacity: 0;
+    transition:
+      opacity var(--yui-dur-fast) var(--yui-ease),
+      visibility 0s linear var(--yui-dur-fast);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .yui-status {
     transition-duration: var(--yui-dur-fast) !important;
