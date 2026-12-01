@@ -100,9 +100,25 @@ html.mock-rm .yui-cmenu__col { transform: none !important; }
 .yui-cmenu__attitude .yui-hearts { --yui-hearts-size: 16px; }
 .yui-cmenu__attitude-word { color: var(--yui-text-dim); }
 
+/* ── Proposed for the build (moves to src/ui/chips/status-label.css): while a staging plays, the status label steps aside.
+   The pet root carries data-relation-shift from a staging's start until the latest one ends or is cancelled; the label
+   fades out over 140 ms and comes back on its own transition, as data-menu-open fades the chip column. ── */
+.yui-root[data-relation-shift] .yui-status {
+  opacity: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .yui-status {
+    transition: none;
+  }
+}
+/* Mock only: the page's reduced-motion toggle stands in for the media query above. */
+html.mock-rm .yui-status { transition: none !important; }
+
 /* ── Proposed for the build (moves to src/ui/relation-shift/): the staging's two click-through layers and its pieces. ──
    The behind layer sits in .yui-stage before the canvas, the front layer above the canvas and under .yui-ui.
-   Effect colours sit on the desktop beside her, like her own render, so they do not follow the theme. */
+   Effect colours sit on the desktop beside her, like her own render, so they do not follow the theme.
+   Colours, glows, filled drawings, the loops, the shake and the lengths fall under DESIGN.md's Relation Expression exception (§ 5, relation icon). */
 :root {
   --fx-rose: oklch(0.7 0.16 14);
   --fx-rose-hi: oklch(0.86 0.09 22);
@@ -230,6 +246,7 @@ html.mock-rm .yui-cmenu__col { transform: none !important; }
       <li>Bloom, wistful and chill also rim her drawing with a glow: a <code>drop-shadow</code> filter animated on the canvas element itself (here on her still). It is the one effect that is not a node in the two layers.</li>
       <li>The shatter shake moves <code>.yui-stage</code> (her drawing and the behind layer) and the front layer with the same keyframes, 880–1150 ms, at most 6px; <code>.yui-ui</code> and the native window stay still.</li>
       <li>Every beat is one Web Animation with an absolute start, so a newer crossing cancels them all at once and a jump runs the step before it at 0.6× speed and starts the destination at 70% of that run.</li>
+      <li>While a staging plays, the pet root carries <code>data-relation-shift</code> and the status label fades out over 140 ms, so it never covers a staging at her head; it comes back when the latest staging ends or is cancelled. Under reduced motion it hides and shows with no fade.</li>
       <li>Reduced motion: each staging is held at its clearest frame, the two layers fade in over 0.3 s, hold, and are gone at 2.4 s; no glow on her, no shake and no flash. The menu icon crossfades in 0.2 s.</li>
       <li id="noteMeasure"></li>
     </ul>
@@ -710,6 +727,7 @@ const isJs = (a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition
 
 function stopFx() {
   clock = null;
+  delete root.dataset.relationShift;
   for (const a of root.getAnimations({ subtree: true })) if (isJs(a)) a.cancel();
   fxFront.replaceChildren();
   fxBehind.replaceChildren();
@@ -737,6 +755,7 @@ function runFx(plan, onEnd) {
     total = 2400;
     for (const L of [fxFront, fxBehind]) L.animate([{ opacity: 0, easing: EO }, { opacity: 1, offset: 0.125 }, { opacity: 1, offset: 0.75, easing: EO }, { opacity: 0 }], { duration: total, fill: "both" });
   }
+  root.dataset.relationShift = "";
   const c = root.animate([], { duration: total });
   clock = c;
   c.finished.then(() => { if (clock !== c) return; stopFx(); onEnd?.(); }, () => {});
@@ -906,7 +925,7 @@ const J = {
   ] },
   J7: { name: "Failure paths", frames: [
     { att: "cold", rm: true, cause: "rate_relation −2: cold → hostile, OS reduced motion on", play: ["cold", "hostile"], title: "Reduced motion", shows: "The staging holds its clearest frame (shatter at 1.06 s), fades in over 0.3 s and is gone at 2.4 s. No shake, no flash, no glow on her. The menu icon would crossfade in 0.2 s.", does: "Nothing.", next: "Rest or Focus." },
-    { att: "neutral", status: "Resting · until 08:00", cause: "rate_relation +2 during Rest: neutral → warm", play: ["neutral", "warm"], title: "Rest or Focus is on", shows: "The staging still plays; the status label stays above it. Open point, measured here at 0.6 s: the label (y 27–55px) covers the lower half of pop's heart bubble (y 4–52px); thaw, sigh and chill also sit at her head. Her turn waits until Rest ends and is dropped once 30 minutes have passed since the shift.", does: "Ends Rest later.", next: "The turn goes out if it has not expired." },
+    { att: "neutral", status: "Resting · until 08:00", cause: "rate_relation +2 during Rest: neutral → warm", play: ["neutral", "warm"], title: "Rest or Focus is on", shows: "The staging still plays. While it plays the status label steps aside: the pet root carries data-relation-shift and the label fades out over 140 ms, then comes back when the staging ends (no fade under reduced motion). Her turn waits until Rest ends and is dropped once 30 minutes have passed since the shift.", does: "Ends Rest later.", next: "The turn goes out if it has not expired." },
     { att: "warm", cause: "Settings window closed mid-drag", title: "The settings window closes mid-drag", shows: "No commit; the store keeps the old value and nothing more stages. The next store change or preview is compared against the stored value, so only a real crossing stages.", does: "Nothing.", next: "No pet window." },
     { att: "warm", noPet: true, cause: "No pet window open for the preset being edited", title: "No pet window", shows: "Previews go nowhere and nothing stages. When her window opens, it takes the current attitude as the baseline (decision 8).", does: "Nothing.", next: "A clamped rate_relation." },
     { att: "warm", bubble: "Thanks, that helps.", cause: "rate_relation +1, clamped by the daily cap, no crossing", title: "Clamped by the daily cap", shows: "rate_relation is clamped and the attitude does not cross: no staging and no turn. Her reply shows as usual.", does: "Nothing.", next: "End of journey." },
