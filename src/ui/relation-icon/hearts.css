@@ -98,7 +98,7 @@
     animation: yui-hearts-beat 1.9s ease-in-out infinite;
   }
 
-  .yui-hearts[data-attitude="close"] .yui-hearts__slot {
+  .yui-hearts[data-attitude="close"] .yui-hearts__slot:not([data-kind="empty"]) {
     animation-duration: 1.3s;
   }
 

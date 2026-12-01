@@ -51,49 +51,53 @@ const sameFill = (a: Kind, b: Kind): boolean =>
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 let seq = 0;
-const uids = new WeakMap<HTMLElement, string>();
-const inFlight = new WeakMap<HTMLElement, { anims: Animation[]; swaps: [Element, Element][] }>();
+interface Motion {
+  anims: Animation[];
+  swaps: [Element, Element][];
+  removes: Element[];
+}
+const inFlight = new WeakMap<HTMLElement, Motion>();
 
 function slotMarkup(uid: string, kind: Kind): string {
+  let drawing: string;
   if (kind === "crack") {
-    return (
+    drawing =
       `<defs><clipPath id="${uid}-cl"><path d="${CRACK_LEFT}"/></clipPath>` +
       `<clipPath id="${uid}-cr"><path d="${CRACK_RIGHT}"/></clipPath></defs>` +
       `<g class="yui-hearts__lean" transform="translate(-.9 .3) rotate(-7 12 21)">` +
       `<path class="yui-hearts__crack" d="${HEART}" clip-path="url(#${uid}-cl)"/></g>` +
       `<g class="yui-hearts__lean" transform="translate(.9 .3) rotate(7 12 21)">` +
-      `<path class="yui-hearts__crack" d="${HEART}" clip-path="url(#${uid}-cr)"/></g>`
-    );
-  }
-  if (kind === "ice") return `<path class="yui-hearts__ice" d="${HEART}"/>`;
-  if (kind === "rose") return `<path class="yui-hearts__rose" d="${HEART}"/>`;
-  if (kind === "half") {
-    return (
+      `<path class="yui-hearts__crack" d="${HEART}" clip-path="url(#${uid}-cr)"/></g>`;
+  } else if (kind === "ice") {
+    drawing = `<path class="yui-hearts__ice" d="${HEART}"/>`;
+  } else if (kind === "rose") {
+    drawing = `<path class="yui-hearts__rose" d="${HEART}"/>`;
+  } else if (kind === "half") {
+    drawing =
       `<defs><clipPath id="${uid}-half"><rect x="-3" y="-3" width="15" height="30"/></clipPath></defs>` +
       `<g clip-path="url(#${uid}-half)"><path class="yui-hearts__half" d="${HEART}"/></g>` +
-      `<path class="yui-hearts__half-outline" d="${HEART}"/>`
-    );
-  }
-  if (kind === "glow") {
-    return (
+      `<path class="yui-hearts__half-outline" d="${HEART}"/>`;
+  } else if (kind === "glow") {
+    drawing =
       `<defs><linearGradient id="${uid}-rose" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="21.5">` +
       `<stop offset="0" class="yui-hearts__stop-top"/>` +
       `<stop offset=".45" class="yui-hearts__stop-mid"/>` +
       `<stop offset="1" class="yui-hearts__stop-deep"/></linearGradient></defs>` +
       `<path class="yui-hearts__glow" d="${HEART}" fill="url(#${uid}-rose)"/>` +
-      `<path class="yui-hearts__gloss" d="${GLOSS}"/>`
-    );
+      `<path class="yui-hearts__gloss" d="${GLOSS}"/>`;
+  } else {
+    drawing = `<path class="yui-hearts__outline" d="${HEART}"/>`;
   }
-  return `<path class="yui-hearts__outline" d="${HEART}"/>`;
+  return `<g class="yui-hearts__draw">${drawing}</g>`;
 }
 
-function slotEl(uid: string, kind: Kind): SVGSVGElement {
+function slotEl(kind: Kind): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
   svg.classList.add("yui-hearts__slot");
   svg.dataset.kind = kind;
-  svg.innerHTML = slotMarkup(uid, kind);
+  svg.innerHTML = slotMarkup(`yui-hearts-${++seq}`, kind);
   return svg;
 }
 
@@ -103,9 +107,7 @@ export function heartsEl(attitude: Attitude | "none"): HTMLElement {
   el.className = "yui-hearts";
   el.dataset.attitude = attitude;
   el.setAttribute("aria-hidden", "true");
-  const uid = `yui-hearts-${++seq}`;
-  uids.set(el, uid);
-  for (const kind of kindsOf(attitude)) el.append(slotEl(uid, kind));
+  for (const kind of kindsOf(attitude)) el.append(slotEl(kind));
   return el;
 }
 
@@ -116,6 +118,7 @@ function settle(el: HTMLElement): void {
   inFlight.delete(el);
   for (const anim of motion.anims) anim.cancel();
   for (const [old, next] of motion.swaps) if (old.parentNode === el) el.replaceChild(next, old);
+  for (const node of motion.removes) node.remove();
 }
 
 /** Moves the icon to `to`, lighting hearts left to right on a rise and shrinking them right to left on a fall. */
@@ -125,26 +128,50 @@ export function setHearts(
   { animate }: { animate: boolean },
 ): void {
   const from = (el.dataset.attitude ?? "none") as Attitude | "none";
+  if (from === to) {
+    if (!animate) settle(el);
+    return;
+  }
   settle(el);
-  if (from === to) return;
   el.dataset.attitude = to;
-  const uid = uids.get(el);
-  if (!uid) return;
   const before = kindsOf(from);
   const after = kindsOf(to);
   const rise = RANK[to] > RANK[from];
   const reduced = animate && prefersReducedMotion();
   const slots = [...el.children];
-  const motion: { anims: Animation[]; swaps: [Element, Element][] } = { anims: [], swaps: [] };
+  const motion: Motion = { anims: [], swaps: [], removes: [] };
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i]!;
     if (sameFill(before[i]!, after[i]!)) {
-      if (before[i] !== after[i]) el.replaceChild(slotEl(uid, after[i]!), slot);
+      if (before[i] !== after[i]) el.replaceChild(slotEl(after[i]!), slot);
       continue;
     }
-    const next = slotEl(uid, after[i]!);
-    if (!animate || reduced) {
+    const next = slotEl(after[i]!);
+    if (!animate) {
       el.replaceChild(next, slot);
+    } else if (reduced) {
+      const outgoing = document.createElementNS(SVG_NS, "g");
+      outgoing.setAttribute("class", "yui-hearts__outgoing");
+      while (slot.firstChild) outgoing.append(slot.firstChild);
+      next.append(outgoing);
+      el.replaceChild(next, slot);
+      const draw = next.querySelector(".yui-hearts__draw");
+      const out = outgoing.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 200,
+        easing: EASE,
+        fill: "forwards",
+      });
+      const into = draw?.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 200,
+        easing: EASE,
+        fill: "forwards",
+      });
+      motion.anims.push(out, ...(into ? [into] : []));
+      motion.removes.push(outgoing);
+      out.finished.then(
+        () => outgoing.remove(),
+        () => {},
+      );
     } else if (rise) {
       el.replaceChild(next, slot);
       motion.anims.push(
@@ -167,6 +194,5 @@ export function setHearts(
       );
     }
   }
-  if (reduced) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE });
   if (motion.anims.length > 0) inFlight.set(el, motion);
 }
