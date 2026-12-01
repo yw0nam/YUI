@@ -738,7 +738,7 @@ mod tests {
             host.agent_remove(&stale, later).await,
             host.agent_remove(&current, past).await,
         ];
-        let status = host.snapshot().plugins[0].servers[0].status;
+        let status = host.snapshot().plugins.first().map(|p| p.servers[0].status);
         host.shutdown().await;
         let (changed, late) = (
             Err("changed while waiting".to_string()),
@@ -746,7 +746,7 @@ mod tests {
         );
         assert_eq!(results, [changed.clone(), late.clone(), changed, late]);
         assert_eq!(std::fs::read(&state_path).unwrap(), before);
-        assert_eq!(status, Status::Running);
+        assert_eq!(status, Some(Status::Running));
         assert!(!app_data.join("plugins/agent/notes-2").exists());
     }
 
