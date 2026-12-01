@@ -61,6 +61,56 @@ describe("enabledIdleVariants — read-side pool derivation", () => {
   });
 });
 
+describe("enabledIdleVariants — closeness pools", () => {
+  const STAGED = {
+    ...POOL,
+    closeness_variants: {
+      closer: [
+        "/motions/idle_14.vrma",
+        "/motions/idle_04.vrma",
+        "/motions/calm.vrma",
+        "/motions/idle_01.vrma",
+        "/motions/stretch.vrma",
+      ],
+      distant: ["/motions/idle_14.vrma", "/motions/calm.vrma", "/motions/stretch.vrma"],
+    },
+  };
+
+  it("reads the pool of the asked closeness, the plain variants for neutral or a missing pool", () => {
+    expect(enabledIdleVariants(STAGED, { disabled: [] }, "closer")).toEqual(
+      STAGED.closeness_variants.closer,
+    );
+    expect(enabledIdleVariants(STAGED, { disabled: [] }, "neutral")).toEqual(POOL.variants);
+    expect(enabledIdleVariants(STAGED, { disabled: [] }, "distant")).toEqual(
+      STAGED.closeness_variants.distant,
+    );
+    const { distant: _distant, ...closerOnly } = STAGED.closeness_variants;
+    expect(
+      enabledIdleVariants({ ...POOL, closeness_variants: closerOnly }, { disabled: [] }, "distant"),
+    ).toEqual(POOL.variants);
+  });
+
+  it("drops a disabled clip from every pool and keeps only the baseline when all are disabled", () => {
+    const off = { disabled: ["/motions/stretch.vrma"] };
+    expect(enabledIdleVariants(STAGED, off, "closer")).toEqual([
+      "/motions/idle_14.vrma",
+      "/motions/idle_04.vrma",
+      "/motions/calm.vrma",
+      "/motions/idle_01.vrma",
+    ]);
+    expect(enabledIdleVariants(STAGED, off, "distant")).toEqual([
+      "/motions/idle_14.vrma",
+      "/motions/calm.vrma",
+    ]);
+    const allOff = {
+      disabled: [...new Set(Object.values(STAGED.closeness_variants).flat()), ...POOL.variants],
+    };
+    for (const closeness of ["closer", "neutral", "distant"] as const) {
+      expect(enabledIdleVariants(STAGED, allOff, closeness)).toEqual(["/motions/calm.vrma"]);
+    }
+  });
+});
+
 describe("createIdleMotionSettings", () => {
   it("defaults to nothing disabled", () => {
     expect(createIdleMotionSettings().get()).toEqual({ disabled: [] });
