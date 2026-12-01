@@ -102,11 +102,12 @@ cd $YUI/integrations/hermes/platform/yui
 uv run python skills/yui-platform-smoke-test/smoke.py --profile <profile> --port <port> --key <key>
 ```
 
-Client A publishes `motion_ids: [idle_lively, dance]`, client B `[idle_lively]`, both connect
-before any turn, and the turns run A, B, A. The script reads the gateway log written during the
-run and fails when a turn ends without a `render`, when a chat's turn does not declare its own `address_character` schema again (each client gives that schema a different enum, a probe of re-registration; Hermes keeps one schema per name, so the adapter re-declares at turn start; the YUI client declares one fixed schema), when the `generate_express schema declared`
-lines do not name each turn's chat with its own motion count, or when a gate logs `dropped input`.
-Each turn takes one model call, so the run needs a minute or more.
+Client A publishes `motion_ids: [idle_lively, dance]`, client B `[idle_lively]`, both connect before
+any turn, and the turns run A, B, A. The script reads the gateway log written during the run and
+fails when a turn ends without a `render`, when a chat's turn does not declare its own
+`address_character` schema again (each client gives it a different enum), when the
+`generate_express schema declared` lines do not name each turn's chat with its own motion count, or
+when a gate logs `dropped input`. Each turn takes one model call, so the run needs a minute or more.
 
 Check: the last line is `PASS`. For PR evidence, keep the printed cues and the `yui:` lines of
 `~/.hermes/profiles/<profile>/logs/agent.log`.
