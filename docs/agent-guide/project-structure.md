@@ -284,7 +284,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     fixtures/mcp-test-plugin/        # Stdlib-only Python MCP server plugin the MCP host tests run
     src/                             # Rust shell
       mcp_host/                      # The MCP host: runs local plugins' MCP servers as YUI-hosted servers
-        agent/                       # Plugins a character's agent adds: the preview, the put and remove, and the spec's checks
+        agent/                       # Plugins a character's agent adds: the preview and the spec's checks (put and remove are in `agent.rs`)
         add_plugin/                  # The add-plugin skill YUI ships: SKILL.md and its sibling documents
         builtin_skill.rs             # The built-in skills the app ships, with their files compiled in
       agent_ingress/                 # The agent-facing HTTP server: signals, avatar RPC, and Threads routes behind the host and origin guard

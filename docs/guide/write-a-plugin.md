@@ -90,7 +90,9 @@ On Windows, a process started with `CREATE_BREAKAWAY_FROM_JOB` leaves the tree a
 
 A tool name held by a built-in client tool or by an already enabled plugin is hidden, though the later plugin still runs ([Plugins](./plugins.md)).
 
-These names belong to declared client tools: `address_character`, `body_action`, `generate_express`, `rate_relation` and `yui_run`. A plugin tool may take any other name.
+#### Reserved names
+
+These names belong to declared client tools: `address_character`, `body_action`, `generate_express`, `rate_relation` and `yui_run`. A plugin tool may take any other name. The skill name `add-plugin` is reserved for the built-in skill ([Client Tools § Which names resolve](../reference/client-tools.md#which-names-resolve)).
 
 | `_meta` key | Where | What it does |
 |---|---|---|
@@ -144,11 +146,11 @@ The group goes to the main window's character and becomes a turn under the usual
 
 ## Plugins an agent writes
 
-A character's agent can write a plugin with the built-in `add-plugin` skill and pass it to `yui.plugins.add`. Its `files` map holds the plugin's paths and text, and each path has at most 4 parts of letters, digits, `.`, `_` and `-`. The user sees the launch command and the files on a Plugin request before Allow ([Plugins](./plugins.md#added-by-a-characters-agent)).
+A character's agent can write a plugin with the built-in `add-plugin` skill and pass it to `yui.plugins.add`. Its `files` map holds the plugin's paths and text, and each path has at most 4 parts of letters, digits, `.`, `_` and `-`. The user sees the launch command and the files on a Plugin request before Allow ([Plugins](./plugins.md#added-by-an-agent)).
 
 A skill in `files` is `skills/<dir>/SKILL.md`. `<dir>` is 1 to 64 lowercase letters, digits and `-`, with no leading or trailing `-` and no `--`.
 
-A frontmatter `name`, when present, equals `<dir>`. Otherwise `add` refuses the call with `invalid files: <path>: …` (`src-tauri/src/mcp_host/agent/spec.rs`). Sibling documents of the skill are served from its folder, one or two parts deep, as in [Tools and skills](#tools-and-skills).
+A `<dir>` or `name` that breaks either rule makes `add` answer `invalid files: <path>: …` (`src-tauri/src/mcp_host/agent/spec.rs`). A frontmatter `name`, when present, equals `<dir>`. Sibling documents of the skill are served from its folder, one or two parts deep, as in [Tools and skills](#tools-and-skills).
 
 ## Test locally
 

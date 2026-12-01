@@ -294,7 +294,7 @@ The pill beside the avatar for one signal group, with a details sheet on tap and
 ### Plugins and tools
 
 **Plugin**:
-The install unit YUI runs: one folder in `plugins/` with a `.claude-plugin/plugin.json` manifest and the components it bundles, installed by YUI from the Catalog (browser), added from a folder, or added by a character's agent through `yui.plugins.add`. Alone, the word means only this; a Tauri plugin, a Hermes plugin, and a Coding-agent plugin are named with their ecosystem.
+The install unit YUI runs: one folder with a `.claude-plugin/plugin.json` manifest and the components it bundles, installed by YUI from the Catalog (browser), added from a folder, or written by a character's agent through `yui.plugins.add` into the app data's `plugins/agent/`. Alone, the word means only this; a Tauri plugin, a Hermes plugin, and a Coding-agent plugin are named with their ecosystem.
 _Avoid_: mod, add-on, extension
 
 **Coding-agent plugin**:

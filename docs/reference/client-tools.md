@@ -482,19 +482,23 @@ An `id` that is not a non-empty string throws.
 
 ### Adding and removing plugins
 
-`add` and `remove` first raise a Plugin request: a card in the Ask slot that names the character, the plugin's description, launch commands, files and secret names, with Deny and Allow. The card waits 60 s once shown, and a card that times out answers `denied: no answer in 60 s`.
+`add` and `remove` first raise a Plugin request: a card in the Ask slot with Deny and Allow. The add and update cards name the launch commands, files and key names. The remove card names the plugin and its description, and says its saved keys are deleted too (`src/ui/plugin-request/plugin-facts.ts`).
+
+The card waits 60 s once shown, and a card that times out answers `denied: no answer in 60 s`.
 
 #### Arguments
 
-`add(plugin)` takes `{ name, description, mcpServers, files?, secrets? }`. `name` is 1 to 64 lowercase letters, digits and `-`, and `description` is 1 to 300 characters.
+`help()` prints the signatures of `add` and `remove`. The limits it does not print follow. `name` is 1 to 64 lowercase letters, digits and `-`, and `description` is 1 to 300 characters. `mcpServers` holds 1 to 4 servers.
 
-`mcpServers` holds 1 to 4 servers, each with a `command` and optional `args` and `env`. `files` holds at most 64 files of 1 MiB in all. `secrets` holds at most 16 key names, which are uppercase letters, digits and `_`, other than `PATH` (`src-tauri/src/mcp_host/agent/spec.rs`). A wrong argument throws, as the other `yui.plugins` methods do.
+`files` holds at most 64 files, each at most 256 KiB, 1 MiB in all. `secrets` holds at most 16 key names, which are uppercase letters, digits and `_`, other than `PATH` (`src-tauri/src/mcp_host/agent/spec.rs`). A wrong type throws, as the other `yui.plugins` methods do. A value past a limit answers `invalid <field>: <why>`.
 
 #### Secrets and updates
 
 `secrets` lists key names, never values. The card shows a password field for each, and Allow waits until every key not saved yet has a value. Only declared names travel with Allow, and a value is at most 4 KiB. No answer returns a value, and a log line writes each value as `[secret]`.
 
-When the name is already an agent plugin, `add` asks as an update and replaces the plugin. A saved key stays unless the call gives it a new value. After a put or remove, the answer waits up to 1 s for the snapshot event that reaches its revision, then reads the snapshot itself (`src/io/chat/tools/plugins/plugin-changes.ts`).
+When the name is already an agent plugin, `add` asks as an update and replaces the plugin. A saved key the update still declares keeps its value unless the user types a new one on the card; a key the update no longer declares is deleted (`src-tauri/src/mcp_host/agent/spec.rs`).
+
+After a put, the `add` answer waits up to 1 s for the snapshot event that reaches its revision, then reads the snapshot itself (`src/io/chat/tools/plugins/plugin-changes.ts`). `remove` returns `removed` with no wait.
 
 #### Answers
 
@@ -505,11 +509,11 @@ When the name is already an agent plugin, `add` asks as an update and replaces t
 | `failed: <server> <phase>: <reason>`, then `log:` and the log's last lines | A server did not start; the phase names the step that stopped |
 | `denied` | The user did not allow |
 | `denied: no answer in 60 s` | The card expired |
-| `error: a request is already waiting` | Another Plugin request holds the window |
+| `error: a request is already waiting` | Another card holds the window's Ask slot (an Ask, a Settings request or a Plugin request) |
 | `changed while waiting` | The plugin changed while the card waited |
 | `timed out` | The host ran past the deadline before it started the change |
 | `error: id taken` | A local or Catalog plugin holds the name |
-| `invalid <field>: <why>` | The spec breaks a limit; no card is shown |
+| `invalid <field>: <why>` | The spec breaks a limit; checked before the card, except a secret value, which is checked after Allow |
 | `error: <text>` | Any other refusal, with the host's text |
 
 | `remove` answer | Meaning |
