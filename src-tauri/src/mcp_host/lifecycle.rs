@@ -330,6 +330,29 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_plugin_turned_off_while_its_start_waits_for_the_login_path_spawns_nothing() {
+        require_python();
+        let (release, gate) = std::sync::mpsc::channel::<()>();
+        let gate = std::sync::Mutex::new(gate);
+        let host = host_with_login_source(&temp_dir(), move || {
+            let _ = gate.lock().unwrap().recv();
+            None
+        });
+        host.add(fixture_copy("yui-test")).unwrap();
+        let enabling = tokio::spawn({
+            let host = host.clone();
+            async move { host.enable("yui-test").await }
+        });
+        assert!(
+            eventually(|| host.snapshot().plugins[0].servers[0].status == Status::Starting).await
+        );
+        host.disable("yui-test").await.unwrap();
+        release.send(()).unwrap();
+        assert_eq!(enabling.await.unwrap(), Ok(()));
+        assert_eq!(host.log_tail("yui-test").unwrap(), Vec::<String>::new());
+    }
+
+    #[tokio::test]
     async fn disabling_a_plugin_cancels_its_calls_before_the_server_stops() {
         require_python();
         let host = running("yui-test").await;
