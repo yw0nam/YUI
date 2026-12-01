@@ -519,6 +519,7 @@ export function createCharacterMenu(deps: {
     motion.stop();
     root.hidden = true;
     root.replaceChildren();
+    namePlate.reset();
     pending = settle();
     return pending;
   }

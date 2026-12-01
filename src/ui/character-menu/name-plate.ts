@@ -11,6 +11,8 @@ export interface NamePlate {
   readonly el: HTMLElement;
   /** Sets her name and the line, morphing the hearts in place; null drops the line. */
   update(name: string, attitude: MenuAttitude, top: number): void;
+  /** Drops the line so the next open draws it without a morph. */
+  reset(): void;
 }
 
 const word = (attitude: Attitude | "none"): string =>
@@ -69,6 +71,10 @@ export function createNamePlate(): NamePlate {
       name.textContent = who;
       el.style.setProperty("top", `${top}px`);
       drawLine(attitude, who);
+    },
+    reset() {
+      line?.el.remove();
+      line = null;
     },
   };
 }
