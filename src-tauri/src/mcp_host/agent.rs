@@ -1,5 +1,6 @@
 //! Plugins a character's agent adds: write, start, update and remove.
 
+mod preview;
 mod spec;
 
 use super::host::{writable, Host, Inner};
@@ -16,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::time::Instant;
 
+pub use preview::AgentPreview;
 pub use spec::AgentSpec;
 
 const TAKEN: &str = "id taken";
@@ -336,6 +338,9 @@ mod tests {
 
     const ALLOWED_FOR: Duration = Duration::from_secs(45);
 
+    /// The secret names one put declares and the values it gives.
+    type Secrets<'a> = (&'a [&'a str], &'a [(&'a str, &'a str)]);
+
     /// An agent plugin whose one server `main` is the fixture in `FIXTURE_MODE` `mode`.
     fn spec_json(name: &str, mode: &str, secrets: &[&str]) -> Value {
         let server = std::fs::read_to_string(fixture().join("server.py")).unwrap();
@@ -480,7 +485,7 @@ mod tests {
         require_python();
         let app_data = temp_dir();
         let (host, _) = host_at(&app_data);
-        let puts: [(&[&str], &[(&str, &str)]); 3] = [
+        let puts: [Secrets; 3] = [
             (
                 &["A_KEY", "B_KEY"],
                 &[("A_KEY", "alpha-secret-1"), ("B_KEY", "beta-secret-1")],

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "plugin-host-call",
-  "description": "pet windows read the MCP host snapshot, call and cancel plugin tools, and read plugin skills",
+  "description": "pet windows read the MCP host snapshot, call and cancel plugin tools, read plugin skills, and add or remove agent plugins",
   "windows": [
     "main",
     "pet-*"
@@ -10,6 +10,10 @@
     "allow-plugin-host-snapshot",
     "allow-plugin-host-call",
     "allow-plugin-host-cancel",
-    "allow-plugin-host-skill"
+    "allow-plugin-host-skill",
+    "allow-plugin-host-agent-preview",
+    "allow-plugin-host-agent-token",
+    "allow-plugin-host-agent-put",
+    "allow-plugin-host-agent-remove"
   ]
 }

@@ -312,18 +312,22 @@ impl Host {
     }
 
     /// A declared skill's body, or for `<skill>/<file>.md` its sibling's, read from disk now.
-    pub fn skill(&self, topic: &str) -> Result<String, String> {
+    /// With `plugin_id`, any skill of that enabled and consented plugin, also one another
+    /// plugin's skill of the same name hides.
+    pub fn skill(&self, plugin_id: Option<&str>, topic: &str) -> Result<String, String> {
         let (skill, rel) = {
             let inner = self.lock();
             let declared: Vec<&manifest::Skill> = inner
                 .published
                 .plugins
                 .iter()
+                .filter(|p| plugin_id.is_none_or(|id| p.id == id))
                 .filter_map(|p| Some((p, inner.live.get(&p.id)?.manifest.as_ref().ok()?)))
                 .flat_map(|(p, m)| {
-                    m.skills
-                        .iter()
-                        .filter(|s| p.skills.iter().any(|e| e.name == s.name))
+                    m.skills.iter().filter(move |s| match plugin_id {
+                        Some(_) => p.enabled && p.consented,
+                        None => p.skills.iter().any(|e| e.name == s.name),
+                    })
                 })
                 .collect();
             skill_doc::resolve(&declared, topic)
@@ -635,11 +639,11 @@ mod tests {
         require_python();
         let host = running("yui-test").await;
         assert_eq!(
-            host.skill("hello"),
+            host.skill(None, "hello"),
             Ok("Say hello to the user.".to_string())
         );
         assert_eq!(
-            host.skill("nope"),
+            host.skill(None, "nope"),
             Err("unknown plugin skill: nope".to_string())
         );
         assert_eq!(
@@ -684,7 +688,7 @@ mod tests {
     async fn a_skill_body_links_its_sibling_documents_through_help_calls() {
         let host = skill_docs().await;
         assert_eq!(
-            host.skill("hello"),
+            host.skill(None, "hello"),
             Ok("Read [ref](help(\"plugin:hello/ref.md\")), [deep](help(\"plugin:hello/refs/deep.md\")), [angle](help(\"plugin:hello/ref.md\")) and `[ref](ref.md)`, not [web](https://x/y.md), [up](../x.md), [big](big.md), \\[x](ref.md) or ![x](ref.md).\n\n```md\n[ref](ref.md)\n```\n\n    [ref](ref.md)".to_string())
         );
         host.shutdown().await;
@@ -694,7 +698,7 @@ mod tests {
     async fn a_sibling_document_is_served_and_a_path_outside_the_rules_is_refused() {
         let host = skill_docs().await;
         assert_eq!(
-            host.skill("hello/ref.md"),
+            host.skill(None, "hello/ref.md"),
             Ok("Reference text.".to_string())
         );
         let refused = [
@@ -707,11 +711,11 @@ mod tests {
             "hello/a\\b.md",
         ];
         assert_eq!(
-            refused.map(|topic| host.skill(topic)),
+            refused.map(|topic| host.skill(None, topic)),
             refused.map(|topic| Err(format!("invalid skill file: {topic}")))
         );
         assert_eq!(
-            host.skill("hello/none.md"),
+            host.skill(None, "hello/none.md"),
             Err("unknown skill file: hello/none.md".to_string())
         );
         host.shutdown().await;
@@ -720,8 +724,8 @@ mod tests {
     #[tokio::test]
     async fn a_skill_name_holding_a_slash_resolves_exactly_and_by_its_longest_prefix() {
         let host = skill_docs().await;
-        assert_eq!(host.skill("a/b"), Ok("Skill a/b.".to_string()));
-        assert_eq!(host.skill("a/b/ref.md"), Ok("B ref.".to_string()));
+        assert_eq!(host.skill(None, "a/b"), Ok("Skill a/b.".to_string()));
+        assert_eq!(host.skill(None, "a/b/ref.md"), Ok("B ref.".to_string()));
         host.shutdown().await;
     }
 
@@ -729,7 +733,7 @@ mod tests {
     async fn a_link_in_a_nested_document_resolves_against_its_folder() {
         let host = skill_docs().await;
         assert_eq!(
-            host.skill("hello/refs/deep.md"),
+            host.skill(None, "hello/refs/deep.md"),
             Ok("Deep: [peer](help(\"plugin:hello/refs/peer.md\")).\n".to_string())
         );
         host.shutdown().await;
