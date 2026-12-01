@@ -13,6 +13,7 @@ use super::snapshot::{self, PluginEntry, ServerView, Snapshot};
 use super::store::{self, Source, State, StoredPlugin};
 use crate::agent_ingress::SignalsPayload;
 use std::collections::{HashMap, HashSet};
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use time::UtcOffset;
@@ -61,6 +62,7 @@ impl Host {
         catalog: catalog::Config,
         emit: impl Fn(&Snapshot) + Send + Sync + 'static,
         signals: impl Fn(SignalsPayload) + Send + Sync + 'static,
+        _login_path: impl FnOnce() -> Option<OsString> + Send + 'static,
     ) -> Arc<Self> {
         // Without an app data dir the state is `Err`, so nothing ever reads or writes `dir`.
         let dir = app_data.as_deref().unwrap_or(Path::new("")).join("plugins");
@@ -628,6 +630,7 @@ mod tests {
             no_catalog(),
             |_| {},
             |_| {},
+            || None,
         );
         assert!(host.snapshot().plugins.is_empty());
         let refused = Err("plugin state unreadable: no home folder".to_string());

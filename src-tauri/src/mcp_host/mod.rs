@@ -62,6 +62,7 @@ mod lifecycle;
 mod manifest;
 mod orphans;
 mod server;
+mod shell_path;
 mod snapshot;
 mod store;
 #[cfg(all(test, unix))]
@@ -106,6 +107,7 @@ pub fn setup(app: &App, log_dir: &Path, offset: UtcOffset) {
                 log::warn!("mcp_host_signals_emit_failed error={e}");
             }
         },
+        || None,
     );
     app.manage(host.clone());
     tauri::async_runtime::spawn(async move { host.start_enabled().await });

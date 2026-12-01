@@ -7,6 +7,7 @@ use super::snapshot::Snapshot;
 use crate::agent_ingress::SignalsPayload;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -113,8 +114,23 @@ pub fn host_sinks(app_data: &Path, catalog: catalog::Config) -> (Arc<Host>, Emit
         catalog,
         move |s| snapshots.lock().unwrap().push(s.clone()),
         move |p| payloads.lock().unwrap().push(p),
+        || None,
     );
     (host, emitted, signals)
+}
+
+/// A host whose login shell PATH is `login_path`.
+pub fn host_with_login_path(app_data: &Path, login_path: &str) -> Arc<Host> {
+    let login_path = OsString::from(login_path);
+    Host::new(
+        Ok(app_data.to_path_buf()),
+        &app_data.join("logs"),
+        UtcOffset::UTC,
+        no_catalog(),
+        |_| {},
+        |_| {},
+        move || Some(login_path),
+    )
 }
 
 /// A catalog config whose URLs point nowhere.
