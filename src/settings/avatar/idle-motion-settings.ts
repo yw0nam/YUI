@@ -9,6 +9,7 @@
  * whatever storage holds, so the missing-clip fallback always has a variant to recover to.
  */
 
+import type { Closeness, MotionRegistryEntry } from "../../contract/types";
 import { createPersistedStore, localStorageStore, type PersistedStorage } from "../persisted-store";
 
 export interface IdleMotionSettings {
@@ -17,11 +18,10 @@ export interface IdleMotionSettings {
 }
 
 /** The catalog side of the overlay — the `idle` entry of configs/motions.json. */
-export interface IdleVariantPool {
-  /** Baseline variant. Always playable — the user cannot disable it. */
-  vrma_path: string;
-  variants?: readonly string[];
-}
+export type IdleVariantPool = Pick<
+  MotionRegistryEntry,
+  "vrma_path" | "variants" | "closeness_variants"
+>;
 
 export type IdleMotionStorage = PersistedStorage<IdleMotionSettings>;
 
@@ -32,15 +32,17 @@ function isValidSettings(v: unknown): v is IdleMotionSettings {
 }
 
 /**
- * The variants the idle cycle may pick from, in catalog order. `vrma_path` survives whatever the
+ * The variants the idle cycle may pick from at `closeness`, in catalog order. `vrma_path` survives whatever the
  * overlay says, so the pool never empties. A catalog whose `variants` omit `vrma_path` yields it
  * only through the renderer's own empty-pool fallback.
  */
 export function enabledIdleVariants(
   pool: IdleVariantPool,
   state: IdleMotionSettings,
+  closeness: Closeness = "neutral",
 ): readonly string[] {
-  const catalog = pool.variants?.length ? pool.variants : [pool.vrma_path];
+  const staged = closeness === "neutral" ? undefined : pool.closeness_variants?.[closeness];
+  const catalog = staged ?? (pool.variants?.length ? pool.variants : [pool.vrma_path]);
   return catalog.filter((path) => path === pool.vrma_path || !state.disabled.includes(path));
 }
 
