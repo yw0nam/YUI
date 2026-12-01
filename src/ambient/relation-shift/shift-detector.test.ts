@@ -11,7 +11,7 @@ describe("shift detector", () => {
     ["backend", "warm", RISE, RISE],
     ["backend", "close", TO_CLOSE, TO_CLOSE],
     ["backend", "hostile", TO_HOSTILE, TO_HOSTILE],
-    ["by_hand", "warm", RISE, null],
+    ["by_hand", "warm", null, null],
     ["replace", "warm", RISE, null],
   ] as const)("store(%s, %s) from a neutral relation stages %j and turns %j", (cause, to, stage, turn) => {
     expect(createShiftDetector("neutral").store(to, cause)).toEqual({ stage, turn });
@@ -45,11 +45,35 @@ describe("shift detector", () => {
   it.each([
     ["by_hand", "neutral", { stage: null, turn: null }],
     ["by_hand", "warm", { stage: null, turn: null }],
-    ["backend", "warm", { stage: null, turn: RISE }],
   ] as const)("after a preview of warm, store(%s, %s) gives %j", (cause, to, expected) => {
     const detector = createShiftDetector("neutral");
     detector.preview("warm");
     expect(detector.store(to, cause)).toEqual(expected);
+  });
+
+  it("keeps staging from the last preview when a by-hand commit overtakes later previews", () => {
+    const detector = createShiftDetector("neutral");
+    detector.preview("cold");
+
+    expect(detector.store("close", "by_hand")).toEqual({ stage: null, turn: null });
+    expect(detector.preview("warm")).toEqual({ from: "cold", to: "warm", steps: 2 });
+    expect(detector.preview("close")).toEqual({ from: "warm", to: "close", steps: 1 });
+    expect(detector.preview(null)).toBeNull();
+    expect(detector.staged()).toBe("close");
+  });
+
+  it("stages and turns from the stored attitude when a backend write follows a lost drag end", () => {
+    const detector = createShiftDetector("neutral");
+    detector.preview("warm");
+
+    expect(detector.store("warm", "backend")).toEqual({ stage: RISE, turn: RISE });
+  });
+
+  it("stages a replacement from the stored attitude when the drag end is lost", () => {
+    const detector = createShiftDetector("neutral");
+    detector.preview("warm");
+
+    expect(detector.store("close", "replace")).toEqual({ stage: TO_CLOSE, turn: null });
   });
 
   it("keeps the previewed attitude across an unrelated write, so the next preview stages from it", () => {

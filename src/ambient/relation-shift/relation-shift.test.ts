@@ -30,7 +30,7 @@ describe("relation shift", () => {
       value: 4,
       why: "set by the user",
       replacing: false,
-      stage: { from: "neutral", to: "warm", steps: 1 },
+      stage: null,
       turns: [],
     },
     {
@@ -68,10 +68,11 @@ describe("relation shift", () => {
     };
     relationShift.storeChanged();
 
-    expect(onShift.mock.calls).toEqual([[row.stage]]);
+    expect(onShift.mock.calls).toEqual(row.stage ? [[row.stage]] : []);
     expect(pushTurn.mock.calls).toEqual(row.turns.map((turn) => [turn]));
-    expect(relationShift.shown()).toBe(row.stage.to);
-    expect(onShown.mock.calls).toEqual([[row.stage.to]]);
+    const attitude = row.value < 0 ? "cold" : "warm";
+    expect(relationShift.shown()).toBe(attitude);
+    expect(onShown.mock.calls).toEqual([[attitude]]);
   });
 
   it("keeps showing the previewed attitude through a write within the stored attitude", () => {
@@ -99,6 +100,35 @@ describe("relation shift", () => {
     expect(onShown.mock.calls).toEqual([["warm"], ["neutral"]]);
   });
 
+  it("stages each manual crossing once when the commit arrives before the remaining previews", () => {
+    const store = createRelationsStore();
+    store.set("user", 1, "set by the user", 1);
+    const onShift = vi.fn<(shift: Shift) => void>();
+    const pushTurn = vi.fn<EventBus["push"]>();
+    const relationShift = createRelationShift({
+      readUser: () => store.current().user,
+      switchOn: () => true,
+      replacing: () => false,
+      onShift,
+      pushTurn,
+    });
+    store.subscribe(relationShift.storeChanged);
+
+    relationShift.preview("cold");
+    store.set("user", 13, "set by the user", 2);
+    relationShift.preview("warm");
+    relationShift.preview("close");
+    relationShift.preview(null);
+
+    expect(onShift.mock.calls).toEqual([
+      [{ from: "neutral", to: "cold", steps: 1 }],
+      [{ from: "cold", to: "warm", steps: 2 }],
+      [{ from: "warm", to: "close", steps: 1 }],
+    ]);
+    expect(pushTurn.mock.calls).toEqual([]);
+    expect(relationShift.shown()).toBe("close");
+  });
+
   it("shows the new attitude only when the latest staging ends", async () => {
     let user: RelationRecord = { value: 1, updated_at: 1, log: [] };
     const endings: (() => void)[] = [];
@@ -118,6 +148,8 @@ describe("relation shift", () => {
     relationShift.preview("warm");
     user = { value: 13, updated_at: 2, log: [{ at: 2, delta: 12, why: "set by the user" }] };
     relationShift.storeChanged();
+    relationShift.preview("close");
+    relationShift.preview(null);
 
     expect(relationShift.shown()).toBe("neutral");
     endings[0]?.();

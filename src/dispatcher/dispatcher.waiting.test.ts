@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { PeekConfig, TapConfig } from "../config/validators/avatar/types";
 import type { SignalGroup } from "../contract";
+import { createRelationsSwitch } from "../settings/relations/relations-switch";
 import type { BackendCaller } from "./backend/backend-caller";
 import { type BusEnvelope, createEventBus, type EventBus } from "./core/event-bus";
 import { createGuardrails, type GuardrailsConfig } from "./core/guardrails";
@@ -89,7 +90,10 @@ let buffered: SignalGroup[];
 let drainSignals: Mock<() => SignalGroup[]>;
 let onTurnSpoken: Mock<(env: BusEnvelope) => void>;
 
-function make(guardrails: GuardrailsConfig = permissiveGuardrailsConfig()): Dispatcher {
+function make(
+  guardrails: GuardrailsConfig = permissiveGuardrailsConfig(),
+  relationsSwitch?: ReturnType<typeof createRelationsSwitch>,
+): Dispatcher {
   dispatcher = createDispatcher({
     bus,
     renderer: {
@@ -108,6 +112,7 @@ function make(guardrails: GuardrailsConfig = permissiveGuardrailsConfig()): Disp
     peekConfig: () => PEEK_CONFIG,
     tapConfig: () => TAP_CONFIG,
     isDndOn: () => dndOn,
+    relationsSwitch,
     isPresent: () => present,
     drainSignals,
     // The buffer takes restored groups back.
@@ -398,6 +403,25 @@ describe("dispatcher — relation shift", () => {
     await vi.advanceTimersByTimeAsync(20);
     expect(backendCaller.call).toHaveBeenCalledOnce();
     expect(triggerOf(0).event_name).toBe("relation.shift");
+  });
+
+  it("withdraws a relation shift held during Rest when Relations are switched off", async () => {
+    const relationsSwitch = createRelationsSwitch({ load: () => null, save() {} });
+    dndOn = true;
+    const d = make(permissiveGuardrailsConfig(), relationsSwitch);
+    bus.push(relationShift());
+    bus.push(scheduleCue());
+    await vi.advanceTimersByTimeAsync(20);
+    expect(d.waiting().map((w) => w.env.event_name)).toEqual(["relation.shift", "schedule.lunch"]);
+
+    relationsSwitch.setEnabled(false);
+    relationsSwitch.setEnabled(true);
+    dndOn = false;
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    expect(triggerOf(0).event_name).toBe("schedule.lunch");
+    expect(waitedOf(triggerOf(0))).toEqual([]);
   });
 
   it("expires 30 minutes after its ts while it is still waiting", async () => {

@@ -147,8 +147,12 @@ describe("RelationsEditSection", () => {
     expect(log.info).not.toHaveBeenCalledWith("relation_set", expect.anything());
   });
 
-  it("previews each attitude crossing on the user row only, and nothing on release", () => {
-    const { row, preview } = build({});
+  it("ends the user row preview after committing the slider release", () => {
+    const { row, preview, store } = build({});
+    const valueAtEnd = vi.fn();
+    preview.mockImplementation((attitude) => {
+      if (attitude === null) valueAtEnd(store.current().user?.value);
+    });
     const slider = row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
     slider.focus();
 
@@ -158,7 +162,8 @@ describe("RelationsEditSection", () => {
     expect(preview.mock.calls).toEqual([["warm"], ["close"]]);
 
     drag.release();
-    expect(preview.mock.calls).toEqual([["warm"], ["close"]]);
+    expect(preview.mock.calls).toEqual([["warm"], ["close"], [null]]);
+    expect(valueAtEnd.mock.calls).toEqual([[13]]);
   });
 
   it("keeps a held drag's preview when the preview port changes", () => {
