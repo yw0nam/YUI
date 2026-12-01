@@ -95,6 +95,16 @@ describe("validateAvatar — configs/avatar.json owns every tunable", () => {
   });
 });
 
+describe("validateAvatar — stage entry sets", () => {
+  it("names stage.entry_sets when the file carries only entry_families", () => {
+    const raw = without("stage.entry_sets");
+    (raw.stage as Record<string, unknown>).entry_families = {
+      plain: { emotions: ["neutral"], clips: ["hi_02"] },
+    };
+    expectIssue(raw, "stage.entry_sets must be an object (got: undefined)");
+  });
+});
+
 describe("validateAvatar — happy path", () => {
   it("returns every section the file declares, unchanged", () => {
     expect(validateAvatar(FILE, avatarWith({}))).toEqual(avatarFixture());
