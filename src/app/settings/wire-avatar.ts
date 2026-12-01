@@ -346,8 +346,7 @@ export function applyAvatarConfig(deps: {
     register,
   } = deps;
   renderer.setEmotionRegistry(cfg.emotionRegistry);
-  // Ambient idle pool = the closeness's catalog pool minus the user's disabled clips; applied
-  // before the registry so the first baseline play already honors it, then re-applied live.
+  // Applied before the registry so the first baseline play honors the pool, then on every change.
   const applyIdleVariants = (): void => {
     const pool = getConfig().motions.idle;
     if (pool) {
