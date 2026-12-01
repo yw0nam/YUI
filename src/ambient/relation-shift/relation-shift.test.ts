@@ -51,7 +51,6 @@ describe("relation shift", () => {
     const pushTurn = vi.fn<EventBus["push"]>();
     const relationShift = createRelationShift({
       readUser: () => user,
-      reloadUser: () => {},
       switchOn: () => true,
       replacing: () => row.replacing,
       onShift,
@@ -81,7 +80,6 @@ describe("relation shift", () => {
     const onShown = vi.fn();
     const relationShift = createRelationShift({
       readUser: () => store.current().user,
-      reloadUser: store.reloadFromStorage,
       switchOn: () => true,
       replacing: () => false,
       pushTurn: vi.fn(),
@@ -110,7 +108,6 @@ describe("relation shift", () => {
     const onShown = vi.fn();
     const relationShift = createRelationShift({
       readUser: () => store.current().user,
-      reloadUser: store.reloadFromStorage,
       switchOn: () => enabled,
       replacing: () => false,
       onShift,
@@ -169,7 +166,6 @@ describe("relation shift", () => {
     const pushTurn = vi.fn<EventBus["push"]>();
     const relationShift = createRelationShift({
       readUser: () => store.current().user,
-      reloadUser: store.reloadFromStorage,
       switchOn: () => enabled,
       replacing: () => false,
       onShift,

@@ -19,7 +19,6 @@ function attitudeTowardUser(record: RelationRecord | undefined): Attitude | "non
 
 export function createRelationShift(deps: {
   readUser: () => RelationRecord | undefined;
-  reloadUser: () => void;
   switchOn: () => boolean;
   replacing: () => boolean;
   onShift?: (shift: Shift) => void;
@@ -29,6 +28,7 @@ export function createRelationShift(deps: {
   const now = deps.now ?? Date.now;
   const current = (): Attitude | "none" => attitudeTowardUser(deps.readUser());
   let on = deps.switchOn();
+  let rebasePending = false;
   const detector = createShiftDetector(current());
   let shown: ShownAttitude = on ? detector.staged() : null;
   const shownSubscribers = new Set<(shown: ShownAttitude) => void>();
@@ -52,7 +52,7 @@ export function createRelationShift(deps: {
   function storeChanged(): void {
     const record = deps.readUser();
     const attitude = attitudeTowardUser(record);
-    if (!on) {
+    if (!on || rebasePending) {
       detector.reset(attitude);
       return;
     }
@@ -77,7 +77,7 @@ export function createRelationShift(deps: {
   }
 
   function preview(attitude: Attitude | null): void {
-    if (!on) return;
+    if (!on || rebasePending) return;
     const shift = detector.preview(attitude);
     if (shift) {
       noteShift(shift, "preview");
@@ -89,17 +89,21 @@ export function createRelationShift(deps: {
   function switchChanged(): void {
     const enabled = deps.switchOn();
     if (enabled === on) return;
-    if (!enabled) {
-      on = false;
+    on = enabled;
+    if (!on) {
       publishShown();
       return;
     }
+    if (rebasePending) return;
     // The switch can reload before the relation in the same cross-window update.
-    deps.reloadUser();
-    const attitude = current();
-    on = true;
-    detector.reset(attitude);
-    publishShown();
+    rebasePending = true;
+    queueMicrotask(() => {
+      if (!rebasePending) return;
+      rebasePending = false;
+      if (!on) return;
+      detector.reset(current());
+      publishShown();
+    });
   }
 
   return {
@@ -112,6 +116,7 @@ export function createRelationShift(deps: {
       return () => shownSubscribers.delete(cb);
     },
     dispose() {
+      rebasePending = false;
       shownSubscribers.clear();
     },
   };
