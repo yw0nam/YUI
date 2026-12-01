@@ -128,7 +128,7 @@ describe("RelationsEditSection", () => {
     expect(store.all().cccc0003).toBeUndefined();
     expect(row("cccc0003").classList.contains("is-unrated")).toBe(true);
     expect(row("cccc0003").querySelector(".yui-row__sub")?.textContent).toBe("Not rated yet");
-    expect(row("cccc0003").querySelector<HTMLElement>(".yui-glyph")?.dataset.attitude).toBe("none");
+    expect(row("cccc0003").querySelector<HTMLElement>(".yui-hearts")?.dataset.attitude).toBe("none");
     expect(slider.getAttribute("aria-valuetext")).toBe("Not rated yet");
     expect(log.info).not.toHaveBeenCalledWith("relation_set", expect.anything());
   });
