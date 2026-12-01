@@ -34,8 +34,8 @@ interface TapSourceDeps {
     getCurrentMotion(): { id: string; vrma_path: string } | null;
   };
   config: TapConfig;
-  /** The user's closeness to the character; absent reads as neutral. */
-  getCloseness?: () => Closeness;
+  /** The user's closeness to the character, read on each pat start and region tap. */
+  getCloseness: () => Closeness;
   drainSignals?: () => SignalGroup[];
   now?: () => number;
 }
@@ -66,7 +66,7 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
   let patStartTs: number | null = null;
 
   function motionFor(id: string): string {
-    const closeness = deps.getCloseness?.() ?? "neutral";
+    const closeness = deps.getCloseness();
     if (closeness === "neutral") return id;
     return deps.config.closeness_motions?.[id]?.[closeness] ?? id;
   }

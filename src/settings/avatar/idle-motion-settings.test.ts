@@ -28,11 +28,11 @@ function memoryStorage(initial?: IdleMotionSettings): IdleMotionStorage {
 
 describe("enabledIdleVariants — read-side pool derivation", () => {
   it("returns the whole catalog pool when nothing is disabled", () => {
-    expect(enabledIdleVariants(POOL, { disabled: [] })).toEqual(POOL.variants);
+    expect(enabledIdleVariants(POOL, { disabled: [] }, "neutral")).toEqual(POOL.variants);
   });
 
   it("drops disabled variants and keeps catalog order", () => {
-    expect(enabledIdleVariants(POOL, { disabled: ["/motions/idle_04.vrma"] })).toEqual([
+    expect(enabledIdleVariants(POOL, { disabled: ["/motions/idle_04.vrma"] }, "neutral")).toEqual([
       "/motions/calm.vrma",
       "/motions/idle_01.vrma",
       "/motions/idle_12.vrma",
@@ -40,24 +40,26 @@ describe("enabledIdleVariants — read-side pool derivation", () => {
   });
 
   it("clamps the baseline back on when storage claims it is disabled", () => {
-    const enabled = enabledIdleVariants(POOL, { disabled: ["/motions/calm.vrma"] });
+    const enabled = enabledIdleVariants(POOL, { disabled: ["/motions/calm.vrma"] }, "neutral");
     expect(enabled).toContain("/motions/calm.vrma");
   });
 
   it("never returns an empty pool — the baseline survives disabling everything", () => {
-    expect(enabledIdleVariants(POOL, { disabled: [...POOL.variants] })).toEqual([
+    expect(enabledIdleVariants(POOL, { disabled: [...POOL.variants] }, "neutral")).toEqual([
       "/motions/calm.vrma",
     ]);
   });
 
   it("ignores disabled paths that are not in the catalog", () => {
-    expect(enabledIdleVariants(POOL, { disabled: ["/motions/gone.vrma"] })).toEqual(POOL.variants);
+    expect(enabledIdleVariants(POOL, { disabled: ["/motions/gone.vrma"] }, "neutral")).toEqual(
+      POOL.variants,
+    );
   });
 
   it("falls back to the single baseline path for a pool with no variants", () => {
-    expect(enabledIdleVariants({ vrma_path: "/motions/calm.vrma" }, { disabled: [] })).toEqual([
-      "/motions/calm.vrma",
-    ]);
+    expect(
+      enabledIdleVariants({ vrma_path: "/motions/calm.vrma" }, { disabled: [] }, "neutral"),
+    ).toEqual(["/motions/calm.vrma"]);
   });
 });
 

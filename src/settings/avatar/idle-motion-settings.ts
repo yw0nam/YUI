@@ -45,7 +45,7 @@ export function idleCatalog(pool: IdleVariantPool, closeness: Closeness): readon
 export function enabledIdleVariants(
   pool: IdleVariantPool,
   state: IdleMotionSettings,
-  closeness: Closeness = "neutral",
+  closeness: Closeness,
 ): readonly string[] {
   return idleCatalog(pool, closeness).filter(
     (path) => path === pool.vrma_path || !state.disabled.includes(path),

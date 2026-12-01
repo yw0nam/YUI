@@ -33,7 +33,7 @@ function harness(
     | null
     | (() => { id: string; vrma_path: string } | null) = null,
   configOverride: TapConfig = config,
-  getCloseness?: () => Closeness,
+  getCloseness: () => Closeness = () => "neutral",
 ) {
   const pushed: BusEnvelope[] = [];
   const bus = {
