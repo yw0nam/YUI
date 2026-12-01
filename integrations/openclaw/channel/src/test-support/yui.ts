@@ -64,7 +64,7 @@ export async function until(condition: () => boolean, waitMs = 1500): Promise<vo
   while (!condition() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
 }
 
-type Tool = { name: string; parameters: unknown; execute: (id: string, params: unknown, signal?: AbortSignal) => Promise<any> };
+type Tool = { name: string; parameters: unknown; catalogMode?: string; execute: (id: string, params: unknown, signal?: AbortSignal) => Promise<any> };
 type ToolFactory = (ctx: Record<string, unknown>) => Tool | Tool[] | null | undefined;
 
 /** The context OpenClaw gives a run in the YUI chat's own session. */
