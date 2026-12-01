@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import entry from "../index.js";
-import { gate, SESSION, startYui, turn, until, type Yui } from "../test-support/yui.js";
+import { CHAT, gate, SESSION, startYui, turn, until, type Frame, type Yui } from "../test-support/yui.js";
 
 type Handler = (event: Record<string, unknown>, ctx: Record<string, unknown>) => unknown;
 
@@ -23,9 +23,11 @@ const SPAWN = { childSessionKey: CHILD, agentId: "main", label: "Sort the regres
 const OTHER = "agent:main:cron:nightly";
 
 let yui: Yui | undefined;
+let second: Yui | undefined;
 afterEach(async () => {
   await yui?.close();
-  yui = undefined;
+  await second?.close();
+  yui = second = undefined;
 });
 
 /** A YUI chat with a turn running, and the hooks registered. */
@@ -38,6 +40,8 @@ async function runningChat() {
   await until(() => yui?.dispatched.length === 1);
   return { hooks, client };
 }
+
+const OPENED = (frame: Frame) => frame.items.map((item: Record<string, unknown>) => item.id);
 
 describe("delegations", () => {
   it("lists a sub-agent of the chat's session as running, then done", async () => {
@@ -89,12 +93,62 @@ describe("delegations", () => {
     expect(frames.map((frame) => frame.items.map((item: Record<string, unknown>) => item.id))).toEqual([[CHILD]]);
   });
 
+  it.each([
+    ["cuts a long title to 120 code points", "😀".repeat(125), "😀".repeat(120)],
+    ["names a sub-agent with no label by its agent", undefined, "worker"],
+  ])("%s", async (_name, label, title) => {
+    const { hooks, client } = await runningChat();
+    await hooks.subagent_spawned?.({ ...SPAWN, agentId: "worker", label }, { requesterSessionKey: SESSION });
+    const frames = await client.take(1);
+    expect(frames.map((frame) => frame.items.map((item: Record<string, unknown>) => item.title))).toEqual([[title]]);
+  });
+
+  it("keeps 50 delegations, dropping the oldest finished one first", async () => {
+    const { hooks, client } = await runningChat();
+    const spawn = (n: number) => hooks.subagent_spawned?.({ ...SPAWN, childSessionKey: `agent:main:subagent:${n}` }, { requesterSessionKey: SESSION });
+    for (let n = 0; n < 50; n++) await spawn(n);
+    await hooks.subagent_ended?.({ targetSessionKey: "agent:main:subagent:3", targetKind: "subagent", reason: "done", outcome: "ok" }, {});
+    await spawn(50);
+    const frames = await client.take(52, 5000);
+    const ids = OPENED(frames[51]);
+    expect(ids).toHaveLength(50);
+    expect(ids).not.toContain("agent:main:subagent:3");
+    expect(ids.at(-1)).toBe("agent:main:subagent:50");
+  });
+
   it("lists nothing after the chat resets", async () => {
     const { hooks, client } = await runningChat();
     await hooks.subagent_spawned?.(SPAWN, { requesterSessionKey: SESSION });
     await client.take(1);
     await client.send({ type: "reset" });
     expect(await client.take(1)).toEqual([{ type: "delegations", items: [] }]);
+  });
+});
+
+describe("every running account", () => {
+  it("keeps each account's delegations on its own socket, and survives the other account stopping", async () => {
+    const release = gate();
+    yui = await startYui({ dispatch: () => release.promise });
+    second = await startYui({ accountId: "second", dispatch: () => release.promise });
+    const hooks = registeredHooks();
+    const first = await yui.ready();
+    const other = await second.ready();
+    await first.send(turn("1"));
+    await other.send(turn("1"));
+    await until(() => yui?.dispatched.length === 1 && second?.dispatched.length === 1);
+    const SECOND_SESSION = `agent:main:yui:second:direct:${CHAT}`;
+    const child = (key: string) => ({ ...SPAWN, childSessionKey: key });
+
+    await hooks.subagent_spawned?.(child("agent:main:subagent:b"), { requesterSessionKey: SECOND_SESSION });
+    expect((await other.take(1)).map(OPENED)).toEqual([["agent:main:subagent:b"]]);
+    await hooks.subagent_spawned?.(child("agent:main:subagent:a"), { requesterSessionKey: SESSION });
+    expect((await first.take(1)).map(OPENED)).toEqual([["agent:main:subagent:a"]]);
+
+    await yui.close();
+    yui = undefined;
+    await hooks.subagent_ended?.({ targetSessionKey: "agent:main:subagent:b", targetKind: "subagent", reason: "done", outcome: "ok" }, {});
+    expect((await other.take(1)).map(OPENED)).toEqual([["agent:main:subagent:b"]]);
+    expect(await other.take(1, 100)).toEqual([]);
   });
 });
 
@@ -109,6 +163,19 @@ describe("tool status", () => {
     await hooks.after_tool_call?.({ ...event, error: "no such file" }, ctx);
     const status = (state: string) => ({ type: "tool_status", turn_id: "1", state, tool_id: "read_file" });
     expect(await client.take(4)).toEqual([status("running"), status("done"), status("running"), status("failed")]);
+  });
+
+  it.each([
+    ["a status the host reads as a failure", { status: "error" }],
+    ["ok: false", { ok: false }],
+    ["a timeout", { timedOut: true }],
+    ["a non-zero exit code", { exitCode: 2 }],
+  ])("reports %s in the result as failed though the hook carries no error", async (_name, details) => {
+    const { hooks, client } = await runningChat();
+    const ctx = { sessionKey: SESSION, toolName: "exec" };
+    await hooks.after_tool_call?.({ toolName: "exec", params: {}, result: { content: [], details } }, ctx);
+    await hooks.after_tool_call?.({ toolName: "exec", params: {}, result: { content: [], details: { status: "completed", exitCode: 0 } } }, ctx);
+    expect((await client.take(2)).map((frame) => frame.state)).toEqual(["failed", "done"]);
   });
 
   it("skips other sessions' tools, the expression tool, and calls with no turn running", async () => {

@@ -117,7 +117,8 @@ async function freePort(): Promise<number> {
 
 export type Yui = Awaited<ReturnType<typeof startYui>>;
 
-export async function startYui(options: { key?: string; dispatch?: Dispatch } = {}) {
+export async function startYui(options: { key?: string; dispatch?: Dispatch; accountId?: string } = {}) {
+  const accountId = options.accountId ?? "default";
   const port = await freePort();
   const cfg = { channels: { yui: { port, ...(options.key ? { key: options.key } : {}) } } };
   const plugin = entry.channelPlugin as any;
@@ -137,11 +138,11 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch } = 
   const up = gate();
   const running = plugin.gateway.startAccount({
     cfg,
-    accountId: "default",
-    account: plugin.config.resolveAccount(cfg, "default"),
+    accountId,
+    account: plugin.config.resolveAccount(cfg, accountId),
     runtime: {},
     abortSignal: stop.signal,
-    getStatus: () => ({ accountId: "default" }),
+    getStatus: () => ({ accountId }),
     setStatus: (status: { running?: boolean }) => {
       if (status.running) up.open();
     },
@@ -158,7 +159,7 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch } = 
       return client;
     },
     sendText: (text: string, sessionKey?: string) =>
-      plugin.outbound.sendText({ cfg, to: `yui:${CHAT}`, text, accountId: "default", sessionKey }),
+      plugin.outbound.sendText({ cfg, to: `yui:${CHAT}`, text, accountId, sessionKey }),
     close: async () => {
       stop.abort();
       await running;
