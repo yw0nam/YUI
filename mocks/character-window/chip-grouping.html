@@ -160,7 +160,7 @@ body {
   <section class="mock-notes">
     <h2>The fit rule this mock plays</h2>
     <ul>
-      <li>The limit is 8px above the bubble's or Ask card's top while one shows, else 8px above the window's bottom edge. Over it, the column first moves up, its top no closer than 8px to the window's top, or to the status label's bottom while the pill shows.</li>
+      <li>The limit is 8px above the bubble's or Ask card's top while one shows, else 8px above the window's bottom edge. Over it, the column first moves up, its top no closer than 8px to the window's top, or to the status label's bottom while it shows.</li>
       <li>Still over: the non-urgent rows fold into one "+N" button, the delegation chip first, then the batched row, the Threads chip last.</li>
       <li>Still over: the urgent groups fold into the same button, the one whose newest chip is oldest first; an unfolded group folds whole. When even the newest urgent group and the button do not fit, only the button remains.</li>
       <li>While it holds an urgent group, the button leads with the pulsing urgent dot. Pressing it shows every folded row over the bubble, the column scrolling inside the window's bottom edge, with Collapse at the end; Collapse, Escape or a press elsewhere in the window folds them back.</li>
@@ -263,7 +263,7 @@ const FRAMES = [
     next: "A shorter window with the status label showing (8d)." },
   { id: "8d", title: "The bubble shows · short window, status label", win: { w: 400, h: 330 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, bubble: REPLY, status: true,
     quote: "The column moves up until its last row ends 8 px above the bubble, never above 8 px under the status label. If it still does not fit, the batched and delegation rows, then the Threads chip, fold into one \"+N\" row, then the oldest urgent groups.",
-    shows: "A 400 × 330 window with the status label at the top: the column stops 8px under the pill. With the non-urgent rows folded, the two urgent rows and the \"+N\" button still pass the limit, so the oldest urgent group folds too: herdr's newest chip is 14:08, github-pr's 14:18, so herdr joins the button, which leads with the urgent dot, and github-pr stays.",
+    shows: "A 400 × 330 window with the status label at the top: the column stops 8px under the status label. With the non-urgent rows folded, the two urgent rows and the \"+N\" button still pass the limit, so the oldest urgent group folds too: herdr's newest chip is 14:08, github-pr's 14:18, so herdr joins the button, which leads with the urgent dot, and github-pr stays.",
     next: "The window narrows under 400px (frame 9)." },
   { id: "9", title: "Narrow window", win: { w: 300, h: 600 }, urgent: [{ items: THREE }, { items: [PR] }], batched: [A_DONE], threads: 1, deleg: 1, target: "#sigchips > .yui-sigchip:first-child .yui-sigchip__open",
     quote: "In a window under 400 px wide the herdr group shows its dot and its count; a tap unfolds it as at full width. The column never runs past the bottom edge.",

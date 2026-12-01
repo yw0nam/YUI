@@ -21,9 +21,9 @@ const monitors: ScreenMonitor[] = logicalMonitors.map((m) => ({
   },
   scaleFactor: m.scale,
 }));
-// Main's settings window on external B, outer (-662, -965), a 32 pt title bar: the slot's top is -933.
-const slot: StageSpot = { x: -662, y: -933, width: 400, height: 600, scale: 1 };
-// Her feet 257 pt down her 200 × 300 window, 514 down the 400 × 600 slot.
+// Main's settings window on external B, outer (-662, -965), a 32 pt title bar: the stage spot's top is -933.
+const stageSpot: StageSpot = { x: -662, y: -933, width: 400, height: 600, scale: 1 };
+// Her feet 257 pt down her 200 × 300 window, 514 down the 400 × 600 stage spot.
 const FEET = 257;
 
 /** A macOS window: a logical frame whose reads are in the px of the screen it overlaps most. */
@@ -143,12 +143,12 @@ function cycle(at = { x: -48, y: 860 }) {
   return { frame, settingsVisit, walk, events };
 }
 
-describe("settings-visit across monitors of different scale", () => {
+describe("Settings visit across monitors of different scale", () => {
   it("docks on the built-in's own stage and goes home there, the same-monitor path", async () => {
     const { frame, settingsVisit, walk } = cycle();
-    const builtInSlot: StageSpot = { x: 400, y: 120, width: 400, height: 600, scale: 2 };
+    const builtInSpot: StageSpot = { x: 400, y: 120, width: 400, height: 600, scale: 2 };
 
-    await walk(settingsVisit.onStage(builtInSlot));
+    await walk(settingsVisit.onStage(builtInSpot));
     const docked = `${frame.x},${frame.y} ${frame.width}x${frame.height}`;
     await walk(settingsVisit.onStage(null));
 
@@ -158,16 +158,16 @@ describe("settings-visit across monitors of different scale", () => {
     ]);
   });
 
-  it("docks at the slot's size, goes home, docks again and goes home again at her own size and spot", async () => {
+  it("docks at the stage spot's size, goes home, docks again and goes home again at her own size and spot", async () => {
     const { frame, settingsVisit, walk } = cycle();
     const frames: string[] = [];
     const note = () => frames.push(`${frame.x},${frame.y} ${frame.width}x${frame.height}`);
 
-    await walk(settingsVisit.onStage(slot));
+    await walk(settingsVisit.onStage(stageSpot));
     note();
     await walk(settingsVisit.onStage(null));
     note();
-    await walk(settingsVisit.onStage(slot));
+    await walk(settingsVisit.onStage(stageSpot));
     note();
     await walk(settingsVisit.onStage(null));
     note();
@@ -183,9 +183,9 @@ describe("settings-visit across monitors of different scale", () => {
   it("vanishes and lands on another monitor's stage under 1200 pt away", async () => {
     // From the built-in's top edge onto a stage on external A, about 500 pt away.
     const { frame, settingsVisit, walk, events } = cycle({ x: 900, y: 100 });
-    const aSlot: StageSpot = { x: 1000, y: -700, width: 400, height: 600, scale: 1 };
+    const aSpot: StageSpot = { x: 1000, y: -700, width: 400, height: 600, scale: 1 };
 
-    await walk(settingsVisit.onStage(aSlot));
+    await walk(settingsVisit.onStage(aSpot));
 
     expect(events).toEqual(["vanish", `land {"x":100,"y":${FEET * 2}}`]);
     expect(`${frame.x},${frame.y} ${frame.width}x${frame.height}`).toBe("1000,-614 400x600");
@@ -193,7 +193,7 @@ describe("settings-visit across monitors of different scale", () => {
 
   it("goes home across monitors by vanishing, landing at her spot, then dropping", async () => {
     const { frame, settingsVisit, walk, events } = cycle();
-    await walk(settingsVisit.onStage(slot));
+    await walk(settingsVisit.onStage(stageSpot));
     events.length = 0;
 
     await walk(settingsVisit.onStage(null));

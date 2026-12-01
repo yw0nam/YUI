@@ -310,7 +310,7 @@ const FRAMES = {
     { clock: "21:10", menu: { list: "rest" }, target: "rest-morning", shows: "Rest › list, 7 pills: ‹ Back, For 1 hour, Until tonight, Until tomorrow morning, Until I turn it off, a divider, Focus 25 min, Focus 50 min. The rows carry no end time; the end shows on the Rest pill and the status label once picked.", does: "Picks Until tomorrow morning.", next: "The column returns to the top level (crossfade from the left) and the menu stays open. The status label fades in." },
     { clock: "21:10", menu: { list: "top", rest: { timed: "08:00" } }, statusLabel: "Resting · until 08:00", shows: "Top level again, the menu still open. Rest is ON in Amber, labelled \"Rest · 08:00\". The status label fades in at the top with the still moon: \"Resting · until 08:00\".", does: "Presses Esc.", next: "The menu closes at once and the window returns to 400 wide." },
     { clock: "21:12", statusLabel: "Resting · until 08:00", shows: "The menu is closed; the status label stays. Through the evening her own turns wait (D-71). A touch, another character addressing her and the user's own message still get an answer.", does: "Nothing. The evening passes.", next: "At 08:00 rest ends by itself." },
-    { clock: "08:00", shows: "08:00: rest has ended by itself and the status label has faded out. When the user is at the desk, what waited goes out as one turn (D-73).", does: "Nothing.", next: "End of journey.", note: "Failure path: the app closed and reopened at 07:30 shows the pill again until 08:00 (the end is stored). Reopened at 09:00, rest is off at boot and nothing says it ended; what waited was in memory and does not survive the restart." },
+    { clock: "08:00", shows: "08:00: rest has ended by itself and the status label has faded out. When the user is at the desk, what waited goes out as one turn (D-73).", does: "Nothing.", next: "End of journey.", note: "Failure path: the app closed and reopened at 07:30 shows the status label again until 08:00 (the end is stored). Reopened at 09:00, rest is off at boot and nothing says it ended; what waited was in memory and does not survive the restart." },
   ],
   J1alt: [
     { clock: "21:10", menu: { list: "rest" }, target: "rest-off", shows: "Rest › list, as in J1.", does: "Picks Until I turn it off.", next: "The column returns to the top level from the left; the status label fades in." },
@@ -319,14 +319,14 @@ const FRAMES = {
   ],
   J2: [
     { clock: "23:30", menu: { list: "top", rest: { timed: "08:00" } }, statusLabel: "Resting · until 08:00", target: "rest", shows: "While resting, the user has right-clicked her: Rest is ON, \"Rest · 08:00\".", does: "Clicks Rest ›.", next: "The column crossfades to the Rest › list from the right." },
-    { clock: "23:30", menu: { list: "rest" }, statusLabel: "Resting · until 08:00", target: "rest-end", shows: "Rest › while resting: a status row, then 7 pills: ‹ Back, End now, For 1 hour, Until tonight, Until I turn it off (Until tomorrow morning, the one running, is not listed), a divider, Focus 25 min, Focus 50 min.", does: "Clicks End now.", next: "Rest turns off, the pill fades out, the column returns to the top level from the left." },
+    { clock: "23:30", menu: { list: "rest" }, statusLabel: "Resting · until 08:00", target: "rest-end", shows: "Rest › while resting: a status row, then 7 pills: ‹ Back, End now, For 1 hour, Until tonight, Until I turn it off (Until tomorrow morning, the one running, is not listed), a divider, Focus 25 min, Focus 50 min.", does: "Clicks End now.", next: "Rest turns off, the status label fades out, the column returns to the top level from the left." },
     { clock: "23:30", menu: { list: "top" }, shows: "Top level with Rest off. The status label has faded out. The menu stays open.", does: "Presses Esc or clicks away.", next: "End of journey." },
   ],
   J3: [
     { clock: "14:00", menu: { list: "rest" }, target: "focus-25", shows: "Rest › list at 14:00.", does: "Picks Focus 25 min.", next: "The column returns to the top level from the left; the status label fades in." },
     { clock: "14:00", menu: { list: "top", rest: { focus: 25 } }, statusLabel: "Focus · 25 min left", shows: "Rest is ON in Amber, labelled with the minutes left: \"Focus · 25 min\". The status label shows the still moon and \"Focus · 25 min left\", counting down in minutes.", does: "Presses Esc.", next: "The menu closes at once." },
     { clock: "14:07", statusLabel: "Focus · 18 min left", target: "her", shows: "Seven minutes later: \"Focus · 18 min left\".", does: "Right-clicks her.", next: "The menu opens." },
-    { clock: "14:07", menu: { list: "top", rest: { focus: 18 } }, statusLabel: "Focus · 18 min left", shows: "The Rest pill reads \"Focus · 18 min\" in the ON look.", does: "Presses Esc.", next: "At 14:25 (or on End now) the pill leaves." },
+    { clock: "14:07", menu: { list: "top", rest: { focus: 18 } }, statusLabel: "Focus · 18 min left", shows: "The Rest pill reads \"Focus · 18 min\" in the ON look.", does: "Presses Esc.", next: "At 14:25 (or on End now) the status label leaves." },
     { clock: "14:25", shows: "Focus has ended and the status label has left. What waited goes out as one turn, if it can speak now.", does: "Nothing.", next: "End of journey." },
   ],
   J4: [
@@ -336,11 +336,11 @@ const FRAMES = {
   ],
   J5: [
     { clock: "10:20", statusLabel: "Quiet · until 12:00", target: "her", shows: "During an active-hours span paced Off, the status label shows the moon with \"Quiet · until 12:00\".", does: "Right-clicks her.", next: "The Character menu opens." },
-    { clock: "10:20", menu: { list: "top", rest: { quiet: "12:00" } }, statusLabel: "Quiet · until 12:00", target: "rest", shows: "Rest reads \"Quiet · 12:00\" in the OFF look, not Amber: rest is off, and the active-hours span holds her until 12:00. The menu and the pill agree.", does: "Clicks Rest ›.", next: "The Rest › list, from the right." },
+    { clock: "10:20", menu: { list: "top", rest: { quiet: "12:00" } }, statusLabel: "Quiet · until 12:00", target: "rest", shows: "Rest reads \"Quiet · 12:00\" in the OFF look, not Amber: rest is off, and the active-hours span holds her until 12:00. The menu and the status label agree.", does: "Clicks Rest ›.", next: "The Rest › list, from the right." },
     { clock: "10:20", menu: { list: "rest" }, statusLabel: "Quiet · until 12:00", shows: "The normal 7-pill Rest › list, with no extra row.", does: "May pick a duration, or close the menu.", next: "End of journey." },
   ],
   J6: [
-    { clock: "21:30", menubar: true, tray: { dnd: true }, statusLabel: "Resting · until 08:00", target: "tray-dnd", shows: "The tray menu while a timed rest runs: Do Not Disturb is checked. The status label reads \"Resting · until 08:00\".", does: "Clicks Do Not Disturb.", next: "Rest ends; the pill fades out." },
+    { clock: "21:30", menubar: true, tray: { dnd: true }, statusLabel: "Resting · until 08:00", target: "tray-dnd", shows: "The tray menu while a timed rest runs: Do Not Disturb is checked. The status label reads \"Resting · until 08:00\".", does: "Clicks Do Not Disturb.", next: "Rest ends; the status label fades out." },
     { clock: "21:30", menubar: true, shows: "The tray menu has closed. Rest has ended and the status label has faded out. Do Not Disturb is now unchecked.", does: "Could click Do Not Disturb again.", next: "Clicking it while no rest runs starts Until I turn it off." },
   ],
 };
@@ -532,7 +532,7 @@ function measureOverlap() {
   note.hidden = false;
   note.dataset.overlap = String(Math.round(overlap / scale));
   note.textContent = overlap > 0
-    ? `Measured: her name label (y ${y(b.top)}–${y(b.bottom)}px) overlaps the status label (y ${y(a.top)}–${y(a.bottom)}px) by ${Math.round(overlap / scale)}px. The name sits 8px above her silhouette top, here the stand-in's 80px; the pill sits at 4.5% of the window. Her real silhouette top decides whether they meet.`
+    ? `Measured: her name label (y ${y(b.top)}–${y(b.bottom)}px) overlaps the status label (y ${y(a.top)}–${y(a.bottom)}px) by ${Math.round(overlap / scale)}px. The name sits 8px above her silhouette top, here the stand-in's 80px; the status label sits at 4.5% of the window. Her real silhouette top decides whether they meet.`
     : `Measured: her name label (y ${y(b.top)}–${y(b.bottom)}px) clears the status label (y ${y(a.top)}–${y(a.bottom)}px).`;
 }
 

@@ -83,7 +83,7 @@ A character's list of spans. Each span has a start time, an end time and a pace:
 _Avoid_: band, level, schedule, quiet hours
 
 **Quiet**:
-The label the status label and the Rest pill show while an Active hours `off` span covers the current time, with its end: "Quiet · until 12:00" in the label, "Quiet · 12:00" on the Rest pill. The span holds her own turns as a Rest does, but it is not a Rest: the Rest list does not end it, and it ends with the span. "Quiet hours" and "quiet mode" are not terms; name the span by its Active hours entry.
+The text the status label and the Rest pill show while an Active hours `off` span covers the current time, with its end: "Quiet · until 12:00" on the status label, "Quiet · 12:00" on the Rest pill. The span holds her own turns as a Rest does, but it is not a Rest: the Rest list does not end it, and it ends with the span. "Quiet hours" and "quiet mode" are not terms; name the span by its Active hours entry.
 _Avoid_: quiet hours, quiet mode, Rest (for a span)
 
 **Base pace**:
@@ -109,7 +109,7 @@ The one-way `generate_express` instruction, brain→client: emotion, motion, a T
 _Avoid_: bare "cue", expression command, tag, control token
 
 **Instant reply**:
-A gesture-fired turn (head pat, drag-held, window-sit, peek, drop, touch) that skips the thinking filler — immediate reaction, no deliberative pause.
+Her spoken reaction the moment the user touches or moves her (head pat, drag-held, window-sit, peek, drop, touch): she answers at once, with no thinking filler first.
 _Avoid_: reflex turn, reflex gesture, reflex cue
 
 **Background marker**:
@@ -143,7 +143,7 @@ Her travel from her desktop spot onto the settings stage when the settings windo
 _Avoid_: summon, follow, come-along
 
 **Entry set**:
-A named group of backend emotions and entry clips in `stage.entry_sets` of `configs/avatar.json` (shipped: glad, plain, glum), from which a Settings visit picks its entry clip by the last backend emotion; plain takes any emotion no entry set lists. An angry emotion takes the sulking case instead.
+The kind of entrance she makes on the Settings stage, chosen by her last backend emotion: `stage.entry_sets` in `configs/avatar.json` names each set's emotions and entry clips (shipped: glad, plain, glum), and a Settings visit picks one of its set's clips; plain takes any emotion no entry set lists. An angry emotion takes the sulking case instead.
 _Avoid_: mood, entry type, entry family
 
 **Page reaction**:
@@ -238,7 +238,7 @@ A floating piece of chrome the character speaks or listens through (speech bubbl
 _Avoid_: widget, overlay, panel
 
 **Status label**:
-The label at the top of the character window that shows the capture, voice input, backend tool and Rest tells. Its Rest segment reads "Resting · until 08:00", "Resting" with no end, "Focus · 18 min left" or "Quiet · until 12:00".
+The small rounded strip at the top of the character window whose icons and short text show that the screen is being captured, that she is listening, which tool the backend runs, or that she is resting. Its Rest segment reads "Resting · until 08:00", "Resting" with no end, "Focus · 18 min left" or "Quiet · until 12:00".
 _Avoid_: status bar, tell bar, status pill
 
 **Unified chat window**:
@@ -369,7 +369,7 @@ The persona text of a preset in Tavern Card V2 shape. Sent as the first system m
 _Avoid_: character card (as a YUI term), profile, persona file
 
 **Pronunciation list**:
-The device-wide list of `surface=reading` pairs the client applies to the text it sends to the TTS service, never to the bubble.
+The `word=reading` lines on the Listening page that change how her voice says a word, never the bubble text; device-wide, they are `surface=reading` pairs the client applies to the text it sends to the TTS service.
 _Avoid_: lexicon, user dictionary, reading dictionary
 
 **Greeting**:

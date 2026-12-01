@@ -1,4 +1,4 @@
-/** Wires the settings-visit: her own settings window's stage spots, close and minimise drive it over the locomotion. */
+/** Wires the Settings visit: her own settings window's stage spots, close and minimise drive it over the locomotion. */
 
 import { prefersReducedMotion } from "../../ambient/liveliness/tier1";
 import { createSettingsVisit } from "../../ambient/settings-visit/settings-visit";

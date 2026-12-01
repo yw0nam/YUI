@@ -379,7 +379,7 @@ The 64 Ki output cap covers the result and the logs, with each handle counted. I
 
 ### Status
 
-While a script runs, the status label names the namespace of the last yui call that reports: `look`, `threads` or `terminal`. Calls to `settings`, `state`, `info` and `guide` do not report. For `yui.plugins.call(name, …)` the pill names `name`.
+While a script runs, the status label names the namespace of the last yui call that reports: `look`, `threads` or `terminal`. Calls to `settings`, `state`, `info` and `guide` do not report. For `yui.plugins.call(name, …)` the status label names `name`.
 
 Before the first such call it shows `yui_run`, and it keeps the last name until the call ends. The labels are `tool.look` "Looking…", `tool.threads` "Reading Threads…", `tool.terminal` "Using a terminal…" and `tool.yui_run` "Running a script…".
 

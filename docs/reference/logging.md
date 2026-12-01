@@ -274,20 +274,20 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `app/th
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
-| `settings-visit` | `settings_visit_docked` | `native`, `spot`, `feet`, `origin`, `size` | She docked on the stage; `native` is whether the shell linked her as a child window, `feet` her feet's y in her window, `origin` and `size` her window's logical frame (`info` level). |
+| `settings-visit` | `settings_visit_docked` | `native`, `stageSpot`, `feet`, `origin`, `size` | She docked on the stage; `native` is whether the shell linked her as a child window, `feet` her feet's y in her window, `origin` and `size` her window's logical frame (`info` level). |
 | `settings-visit` | `settings_visit_move` | `mode`, `from`, `to`, `ms`, `wallMs?`, `frames?` | A move onto the stage or home ended. `mode` is `carry`, `vanish` (across monitors or over `stage.carry_full_pt`) or `fade` (reduced motion). A carry's `ms` is the curve's time and `wallMs` the time it took, longer while the renderer was paused; a vanish or fade's `ms` is the time it took (`info` level). |
-| `settings-visit` | `settings_visit_placed` | `spot`, `origin`, `size`, `px?` | A new spot moved her; `px` marks a follow in the settings window's physical px (`info` level). |
+| `settings-visit` | `settings_visit_placed` | `stageSpot`, `origin`, `size`, `px?` | A new stage spot moved her; `px` marks a follow in the settings window's physical px (`info` level). |
 | `settings-visit` | `settings_visit_stayed` | none | A drag or an agent command ran when the settings window showed, so she stays for that session (`info` level). |
 | `settings-visit` | `settings_visit_sulked` | none | The last backend emotion was angry and the stay roll fell under `stage.stay_chance`, so she stays on the desktop and sulks for that session (`info` level). |
 | `settings-visit` | `settings_visit_taken` | none | A drag or an agent move took her off the stage or her carry (`info` level). |
 | `settings-visit` | `settings_visit_home` | none | She arrived home after the window minimised or closed (`info` level). |
 | `settings-visit` | `settings_visit_home_gone` | `spot` | No monitor holds her spot any more, so she goes to the nearest floor (`info` level). |
-| `settings-visit` | `dock_attach_failed` | `error` | `window_dock_attach` rejected; she follows the spot herself and stays above other windows (`warn` level). |
+| `settings-visit` | `dock_attach_failed` | `error` | `window_dock_attach` rejected; she follows the stage spot herself and stays above other windows (`warn` level). |
 | `settings-visit` | `dock_detach_failed` | `error` | `window_dock_detach` rejected (`warn` level). |
 | `settings-visit` | `settings_visit_move_failed` | `error` | A carry step's move threw (`warn` level). |
-| `settings-visit` | `settings_visit_place_failed` | `error` | Placing her on a new spot threw (`warn` level). |
+| `settings-visit` | `settings_visit_place_failed` | `error` | Placing her on a new stage spot threw (`warn` level). |
 | `settings-visit` | `settings_visit_store_failed` | `error` | Session storage refused her home or opt-out, so a reload forgets it (`warn` level). |
-| `wire-settings-visit` | `settings_visit_failed` | `error` | A start or a trip home threw; she stays where she is and the next spot starts afresh (`warn` level). |
+| `wire-settings-visit` | `settings_visit_failed` | `error` | A start or a trip home threw; she stays where she is and the next stage spot starts afresh (`warn` level). |
 | `stage-spot` | `stage_spot_read_failed` | `error` | Reading the window's position, scale or minimised state threw; no spot is sent (`warn` level). |
 | `stage-spot` | `stage_spot_listen_failed` | `error` | Listening to the window's moves or resizes failed (`warn` level). |
 | Rust `window_dock.rs` | `window_dock_detach_failed` | `window`, `error` | Unlinking the pet window `window` when its settings window closes or miniaturizes failed (`warn` level). |

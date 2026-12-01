@@ -1,17 +1,17 @@
 /**
  * settings-visit — one settings window's session on its pet window. On the window's first stage spot
- * she leaves her spot, travels onto the spot and docks: as a native child where the shell links one,
- * else by following each later spot herself, then plays one entry clip of her last backend emotion's
- * Entry set. On the stage her window is the spot, framed by the renderer's stage framing (her
- * height alone, head-on, no wheel zoom), her feet on its bottom edge, and follows every spot the
- * settings window sends. A null spot or the close sends her home at her desktop size and framing.
+ * she leaves her desktop spot, travels onto the stage spot and docks: as a native child where the shell links one,
+ * else by following each later stage spot herself, then plays one entry clip of her last backend emotion's
+ * Entry set. On the stage her window is the stage spot, framed by the renderer's stage framing (her
+ * height alone, head-on, no wheel zoom), her feet on its bottom edge, and follows every stage spot the
+ * settings window sends. A null stage spot or the close sends her home at her desktop size and framing.
  * She is picked up and carried on her own monitor, her size and framing easing with her, vanishes
  * and lands across monitors or over a long way, and fades under reduced motion; hidden, her size
  * and framing change at once.
  * An edge entry plays with her hips pinned beyond her window's right edge (the stage peek pin).
  *
  * Whoever moves her owns her: a drag or an agent move ends the session where she is dropped, and
- * the window's later slots are ignored until it minimises or closes; a drag or agent command
+ * the window's later stage spots are ignored until it minimises or closes; a drag or agent command
  * running at the open keeps her where she is the same way. Taken off the stage, she gets her
  * desktop size back, bottom-centre, before the mover goes on: at a drag's drop, before an agent's
  * move. Her home and that opt-out sit in session storage, so a reload of her window finds the open
@@ -115,10 +115,10 @@ export interface SettingsVisitDeps {
 
 export function createSettingsVisit(deps: SettingsVisitDeps): {
   /** A settings window's stage spot: starts her session or moves her with it; null ends it. */
-  onStage(slot: StageSpot | null): Promise<void>;
+  onStage(stageSpot: StageSpot | null): Promise<void>;
   /** The settings window closes or minimises: she goes home. */
   goHome(): Promise<void>;
-  /** Places her on the latest spot again, after another holder let go of her. */
+  /** Places her on the latest stage spot again, after another holder let go of her. */
   place(): Promise<void>;
   /** A mover took her window: a desktop size she is owed comes back, bottom-centre where she is. */
   restoreSize(): Promise<void>;
@@ -126,8 +126,8 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   const { locomotion, renderer } = deps;
   const key = `yui.settings-visit.${deps.settingsLabel}`;
   let session: "none" | "staying" | "on-stage" = "none";
-  let slot: StageSpot | null = null;
-  // Her frame where she left her spot, her desktop size.
+  let stageSpot: StageSpot | null = null;
+  // Her frame where she left her desktop spot, her desktop size.
   let home: Frame | null = null;
   let docked: { native: boolean } | null = null;
   // Each move gets a new id; a move owns her while `move` is still its id.
@@ -135,7 +135,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   let stopTick: (() => void) | null = null;
   // A vanish left her canvas invisible, and no land or appear has shown her since.
   let hidden = false;
-  // Her `drag` is the settings-visit's own pickup until a set-down motion replaces it.
+  // Her `drag` is the Settings visit's own pickup until a set-down motion replaces it.
   let carried = false;
   // Her last submitted place write; whoever takes her next waits for it to land.
   let placed: Promise<unknown> = Promise.resolve();
@@ -355,7 +355,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     await parked.end();
   }
 
-  /** Sets her down into `motion`, ending the settings-visit's pickup. */
+  /** Sets her down into `motion`, ending the Settings visit's pickup. */
   function setDown(motion: { id: string } | null): void {
     carried = false;
     renderer.playMotion(motion);
@@ -436,7 +436,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     }
     session = "on-stage";
     const id = takeOver();
-    // Whoever moves her owns her; on the stage her bounds are the spot's, not her own spot's.
+    // Whoever moves her owns her; on the stage her bounds are the stage spot's, not her desktop spot's.
     locomotion.hold("settings-visit", true, {
       onAbort: yieldToMover,
       endsOnDrag: true,
@@ -456,7 +456,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       frameStage(1);
       await writeFrame(locomotion.frame.frameWindow(), target);
     } else {
-      // A trip home that this window interrupted keeps the spot and size she left from.
+      // A trip home that this window interrupted keeps the desktop spot and size she left from.
       home ??= { ...at, ...size };
       store({ home });
       if (!angry) entry = pickEntry(stage.entry_sets, emotion, lastClips, deps.random);
@@ -477,7 +477,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     docked = { native };
     log.info("settings_visit_docked", {
       native,
-      spot: rect,
+      stageSpot: rect,
       feet: renderer.getCharacterAnchor()?.y ?? null,
       frame: target,
     });
@@ -491,8 +491,8 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   }
 
   async function placeOnce(): Promise<void> {
-    const rect = slot;
-    // A parked frame is not her window's own rect; the newest spot waits for the next place.
+    const rect = stageSpot;
+    // A parked frame is not her window's own rect; the newest stage spot waits for the next place.
     if (!rect || !docked || locomotion.isTravelling()) return;
     const win = locomotion.frame.frameWindow();
     // Windows: the whole frame in the settings window's scale.
@@ -512,7 +512,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       height: Math.round(target.height * k),
     };
     if (!differs(to, { ...now, ...outer })) return;
-    log.info("settings_visit_placed", { spot: rect, frame: to, ...(px && { px: true }) });
+    log.info("settings_visit_placed", { stageSpot: rect, frame: to, ...(px && { px: true }) });
     const write = px ? deps.setFramePhysical(to.x, to.y, to.width, to.height) : writeFrame(win, to);
     placed = write.catch(() => {});
     await write;
@@ -522,10 +522,10 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   const place = (): Promise<void> =>
     placeLatest().catch((err) => log.warn("settings_visit_place_failed", { error: String(err) }));
 
-  /** Her spot at her desktop size, or the nearest monitor's floor when no monitor holds its centre any more. */
+  /** Her home spot at her desktop size, or the nearest monitor's floor when no monitor holds its centre any more. */
   async function homeOrFloor(spot: Frame): Promise<Frame> {
     const monitors = await locomotion.frame.listMonitors();
-    // Judged by the frame she left, so a size she took on the stage cannot move her spot off-screen.
+    // Judged by the frame she left, so a size she took on the stage cannot move her desktop spot off-screen.
     const centre = { x: spot.x + spot.width / 2, y: spot.y + spot.height / 2 };
     if (monitors.length === 0 || monitorAtLogical(monitors, centre.x, centre.y)) return spot;
     const gap = (m: ScreenMonitor): number => {
@@ -563,7 +563,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       }
       await locomotion.abortTravel();
       await placed;
-      // A start still leaving her spot has no home yet: she lets go where she is.
+      // A start still leaving her desktop spot has no home yet: she lets go where she is.
       const spot = home;
       if (id === move && spot) {
         await travel(id, await homeOrFloor(spot), 0);
@@ -582,7 +582,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     await locomotion.drop({ landOnSeam: true });
   }
 
-  /** A failed start or trip home lets her go where she is, and the next spot starts afresh. */
+  /** A failed start or trip home lets her go where she is, and the next stage spot starts afresh. */
   async function releaseOnFailure(step: Promise<void>): Promise<void> {
     try {
       await step;
@@ -598,7 +598,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   return {
     async onStage(next) {
       if (next === null) return releaseOnFailure(goHome());
-      slot = next;
+      stageSpot = next;
       if (session === "none") return releaseOnFailure(start(next));
       if (session === "on-stage") return place();
     },

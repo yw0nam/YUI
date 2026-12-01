@@ -46,14 +46,14 @@ async function mount() {
   return { app, column: app.querySelector<HTMLElement>(".yui-settings-stage")!, panel };
 }
 
-/** The stage column's width, its slot's height and the panel's width. */
+/** The stage column's width, its stage spot's height and the panel's width. */
 const measure = (column: HTMLElement, panel: HTMLElement): number[] => [
   column.getBoundingClientRect().width,
   Number.parseFloat(getComputedStyle(column).paddingTop),
   panel.getBoundingClientRect().width,
 ];
 
-it("keeps a 373 x 560 slot and a 507px panel at the 880 x 640 minimum, the long name ellipsized on one line with the state", async () => {
+it("keeps a 373 x 560 stage spot and a 507px panel at the 880 x 640 minimum, the long name ellipsized on one line with the state", async () => {
   const { app, column, panel } = await mount();
 
   const name = app.querySelector<HTMLElement>(".yui-settings-stage__name")!;
@@ -64,13 +64,13 @@ it("keeps a 373 x 560 slot and a 507px panel at the 880 x 640 minimum, the long 
 });
 
 it.each([
-  // The default window keeps the 400 x 600 slot.
+  // The default window keeps the 400 x 600 stage spot.
   [1160, 680, [400, 600, 760]],
   // Tall enough for more than 900: the cap.
   [1160, 1020, [600, 900, 560]],
-  // The panel's 480px binds the slot's width before the foot binds its height.
+  // The panel's 480px binds the stage spot's width before the foot binds its height.
   [900, 1000, [420, 630, 480]],
-])("follows a resize to %d x %d with the largest 2:3 slot that fits, the panel at least 480px", async (width, height, sizes) => {
+])("follows a resize to %d x %d with the largest 2:3 stage spot that fits, the panel at least 480px", async (width, height, sizes) => {
   const { column, panel } = await mount();
 
   await page.viewport(width, height);

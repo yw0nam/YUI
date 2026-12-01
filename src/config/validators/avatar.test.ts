@@ -95,16 +95,6 @@ describe("validateAvatar — configs/avatar.json owns every tunable", () => {
   });
 });
 
-describe("validateAvatar — stage entry sets", () => {
-  it("names stage.entry_sets when the file carries only entry_families", () => {
-    const raw = without("stage.entry_sets");
-    (raw.stage as Record<string, unknown>).entry_families = {
-      plain: { emotions: ["neutral"], clips: ["hi_02"] },
-    };
-    expectIssue(raw, "stage.entry_sets must be an object (got: undefined)");
-  });
-});
-
 describe("validateAvatar — happy path", () => {
   it("returns every section the file declares, unchanged", () => {
     expect(validateAvatar(FILE, avatarWith({}))).toEqual(avatarFixture());
@@ -1054,6 +1044,14 @@ describe("validateAvatar — stage", () => {
       "an entry set emotion that is not a string",
       { entry_sets: { glum: { emotions: ["sad", 3] } } },
       'stage.entry_sets.glum.emotions must be a non-empty array of non-empty strings (got: ["sad",3])',
+    ],
+    [
+      "only the old entry_families key",
+      {
+        entry_sets: undefined,
+        entry_families: { plain: { emotions: ["neutral"], clips: ["hi_02"] } },
+      },
+      "stage.entry_sets must be an object (got: undefined)",
     ],
     [
       "an edge inset above 1",

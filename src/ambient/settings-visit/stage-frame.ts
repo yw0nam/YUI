@@ -3,13 +3,13 @@
 export type Size = { width: number; height: number };
 export type Frame = { x: number; y: number } & Size;
 
-/** Her window on `slot` at its whole-point size, her feet `feetShare` of her height down on its bottom edge. */
-export function dockFrame(slot: Frame, feetShare: number): Frame {
-  const height = Math.round(slot.height);
+/** Her window on `spot` at its whole-point size, her feet `feetShare` of her height down on its bottom edge. */
+export function dockFrame(spot: Frame, feetShare: number): Frame {
+  const height = Math.round(spot.height);
   return {
-    x: Math.round(slot.x),
-    y: Math.round(slot.y + slot.height - feetShare * height),
-    width: Math.round(slot.width),
+    x: Math.round(spot.x),
+    y: Math.round(spot.y + spot.height - feetShare * height),
+    width: Math.round(spot.width),
     height,
   };
 }
