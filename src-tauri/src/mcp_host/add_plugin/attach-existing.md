@@ -1,8 +1,8 @@
 # Attach an existing server
 
-YUI starts the server on the user's computer, so the command must run there.
+YUI starts the server on the user's computer, not where this agent runs.
 
-1. Call `yui.info.read().os` before you write the command, because the command runs on the user's computer and not where this agent runs. Then choose the launcher for the package: `npx -y <package>` for an npm package, or `uvx <package>` for a Python one. Done when you hold the launcher and the package name.
+1. Call `yui.info.read().os` and choose a launcher that runs on that OS: `npx -y <package>` for an npm package, or `uvx <package>` for a Python one. Done when you hold the launcher and the package name.
 
 2. Split the command into argv entries, one argument per entry, such as `["-y", "<package>", "--flag", "value"]`. Use `${CLAUDE_PLUGIN_DATA}` for any path the server writes, because `~` is not expanded. Done when each entry is one argument and the command has no pipe, `&&` or other shell syntax.
 

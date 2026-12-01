@@ -1,8 +1,8 @@
 # Update, remove, or fix a failed add
 
-**Update.** Call `yui.plugins.add` again with the same `name` and the new files. It opens a new card, and the keys saved before are kept. Done when the add answers `running` or `starting`.
+**Update.** Call `yui.plugins.add` again with the same `name` and the whole plugin: every server and every file, since the update replaces the plugin and what you leave out is gone. The keys saved before are kept. Done when the add answers `running` or `starting`.
 
-**Remove.** Call `yui.plugins.remove(name)`. The user approves it on a card, so nothing is removed without a yes. Done when the call returns and you have told the user the result.
+**Remove.** Call `yui.plugins.remove(name)`. Done when the call returns and you have told the user the result.
 
 **A failed add.** `failed: <server> <phase>: <reason>` names the phase that stopped:
 

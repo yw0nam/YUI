@@ -1,7 +1,5 @@
 # Write a small server
 
-Use this when no published server does the job.
-
 1. Choose one form: a single Python file that begins with a PEP 723 inline block declaring its dependencies and runs with `uv run`, or a single Node script. Done when the file's header declares every dependency it imports.
 
 2. Write MCP over stdio. Stdout carries MCP messages only, so every log line goes to stderr, where it reaches the plugin log. Done when no log call writes to stdout.

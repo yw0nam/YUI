@@ -6,11 +6,11 @@ argument-hint: what to add
 
 # Add a capability
 
-The user approves every add, update and remove on a card that shows the launch command, the files and the key names. Work through the steps in order.
+The user approves every add, update and remove on a card that shows the launch command, the files and the key names.
 
 1. Ask the user what the character should be able to do, and whether it is for YUI only or also for another channel, such as Telegram. Done when the user has answered both.
 
-2. If it is for another channel, or it must run on this agent's own machine (its files, its GPU), or it is a remote MCP server reached by a URL: attach it in this agent's own runtime, as that runtime documents. Tell the user it is attached there, and stop. YUI does nothing for it. Done when the user has heard that.
+2. If it is for another channel, or it must run on this agent's own machine (its files, its GPU), or it is a remote MCP server reached by a URL: attach it in this agent's own runtime, as that runtime documents. Tell the user it is attached there, and stop. Done when the user has heard that.
 
 3. Ask the user before installing anything. Choose [an existing server](attach-existing.md) when a published one does the job, or [a small server you write](write-a-server.md) when none does. Done when the user approves the package or the code, and names the keys it needs, or says there are none.
 
