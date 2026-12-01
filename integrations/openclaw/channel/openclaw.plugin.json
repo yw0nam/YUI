@@ -3,6 +3,9 @@
   "name": "YUI",
   "description": "Serves YUI's push transport: a YUI desktop character talks to the agent over a local WebSocket.",
   "channels": ["yui"],
+  "contracts": {
+    "tools": ["address_character", "body_action", "generate_express", "rate_relation", "yui_run"]
+  },
   "configSchema": {
     "type": "object",
     "additionalProperties": false,

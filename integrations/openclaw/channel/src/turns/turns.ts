@@ -73,9 +73,14 @@ export class Turns {
     if (chat && sessionKey === chat.route.sessionKey) {
       // The run the client stopped may still send what it was writing.
       if (chat.active?.stopped) return "";
-      if (chat.open.length) return this.render(chatId, chat, chat.active, text);
+      if (chat.open.length) return this.render(chatId, chat, chat.active, text, false);
     }
     return this.deps.replies.started(chatId, text);
+  }
+
+  /** The newest turn the chat has not ended, which the running run's frames go under. */
+  runningTurn(chatId: string): string | undefined {
+    return this.chats.get(chatId)?.open.at(-1);
   }
 
   private chat(chatId: string): ChatTurns {
@@ -96,6 +101,8 @@ export class Turns {
       return;
     }
     const chat = this.chat(chatId);
+    // Cues a run left unplaced never ride on a turn that starts after it.
+    if (!chat.open.length) this.deps.replies.dropCues(chatId);
     chat.open.push(turnId);
     const run: Run = {
       turnIds: [turnId],
@@ -191,15 +198,15 @@ export class Turns {
   private deliver(chatId: string, chat: ChatTurns, run: Run, payload: Payload): void {
     if (run.stopped) return;
     if (payload.isError) run.failure = payload.text || run.failure;
-    else this.render(chatId, chat, run, payload.text ?? "");
+    else this.render(chatId, chat, run, payload.text ?? "", true);
   }
 
   /** A reply under the running turn, carrying only what its run has not said yet; one that adds nothing sends nothing. */
-  private render(chatId: string, chat: ChatTurns, run: Run | undefined, text: string): string {
+  private render(chatId: string, chat: ChatTurns, run: Run | undefined, text: string, finished: boolean): string {
     const turnId = chat.open.at(-1);
     if (!turnId) return this.deps.replies.started(chatId, text);
     const rest = run ? run.stream.unsaid(text) : text;
-    if (!run || rest.trim()) this.deps.replies.render(chatId, turnId, rest);
+    if (!run || rest.trim()) this.deps.replies.render(chatId, turnId, rest, finished);
     return turnId;
   }
 
@@ -210,6 +217,9 @@ export class Turns {
     if (chat.active === run) chat.active = undefined;
     if (run.stopped) return;
     const failure = run.failure ?? (outcome.kind === "failed" ? outcome.message : undefined);
+    const newest = chat.open.at(-1);
+    const ending = run.turnIds.some((turnId) => chat.open.includes(turnId));
+    if (failure === undefined && ending && newest) this.deps.replies.flushCues(chatId, newest);
     for (const turnId of run.turnIds) {
       if (!remove(chat.open, turnId)) continue;
       if (failure !== undefined) this.deps.replies.fail(chatId, turnId, failure);
@@ -236,6 +246,7 @@ export class Turns {
   }
 
   private reset(chatId: string): void {
+    this.deps.replies.dropCues(chatId);
     resetSession({ ...this.deps, chatId, route: this.chat(chatId).route });
   }
 }

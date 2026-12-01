@@ -1,4 +1,5 @@
-// Reply text as push frames: sentences as `speech`, replies as `render`, failures, turn ends, and the runs the backend starts.
+// Reply text as push frames: sentences as `speech`, replies as `render` with their cues, failures, turn ends, and the runs the backend starts.
+import type { Cues } from "../express/cues.js";
 import type { Chats } from "../transport/chats.js";
 import { renderFrame } from "../transport/frames.js";
 import { splitSentences } from "./sentences.js";
@@ -14,15 +15,33 @@ export class Replies {
   private readonly startedAt = Date.now();
   private minted = 0;
 
-  constructor(private readonly chats: Chats) {}
+  constructor(
+    private readonly chats: Chats,
+    private readonly cues: Cues,
+  ) {}
 
-  /** A `speech` frame is never held; false when it could not go out. */
+  /** A `speech` frame is never held; false when it could not go out, and its cues stay waiting. */
   speak(chatId: string, turnId: string, sentence: string): boolean {
-    return this.chats.trySend(chatId, { type: "speech", turn_id: turnId, segments: [{ cues: [], speech: sentence }] });
+    const placements = this.cues.opening(chatId, sentence);
+    const segment = { cues: placements.map((placement) => placement.cue), speech: sentence };
+    const sent = this.chats.trySend(chatId, { type: "speech", turn_id: turnId, segments: [segment] });
+    if (sent) this.cues.take(chatId, placements);
+    return sent;
   }
 
-  render(chatId: string, turnId: string, text: string): void {
-    this.chats.send(chatId, renderFrame(turnId, segmentsOf(text)));
+  /** A turn's reply; a `finished` one carries every cue still waiting, one sent mid-turn only the cues it names. */
+  render(chatId: string, turnId: string, text: string, finished: boolean): void {
+    this.chats.send(chatId, renderFrame(turnId, this.cues.segments(chatId, text, finished)));
+  }
+
+  /** Cues no sentence claimed still play, on a segment with no speech. */
+  flushCues(chatId: string, turnId: string): void {
+    const rest = this.cues.rest(chatId);
+    if (rest.length) this.chats.send(chatId, renderFrame(turnId, [{ cues: rest.map((placement) => placement.cue), speech: "" }]));
+  }
+
+  dropCues(chatId: string): void {
+    this.cues.rest(chatId);
   }
 
   fail(chatId: string, turnId: string, message: string): void {
@@ -37,7 +56,7 @@ export class Replies {
   started(chatId: string, text: string): string {
     this.minted += 1;
     const turnId = `openclaw-${this.startedAt}-${this.minted}`;
-    this.render(chatId, turnId, text);
+    this.chats.send(chatId, renderFrame(turnId, segmentsOf(text)));
     this.end(chatId, turnId);
     return turnId;
   }

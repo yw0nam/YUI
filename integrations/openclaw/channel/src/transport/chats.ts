@@ -23,7 +23,11 @@ function accepted(value: unknown): ReadonlySet<string> {
 export class Chats {
   private readonly chats = new Map<string, Chat>();
 
-  constructor(private readonly log?: { warn?: (message: string) => void }) {}
+  constructor(
+    private readonly log?: { warn?: (message: string) => void },
+    /** The chat's socket closed or another socket took the chat. */
+    private readonly onGone?: (chatId: string) => void,
+  ) {}
 
   private chat(chatId: string): Chat {
     let chat = this.chats.get(chatId);
@@ -43,7 +47,10 @@ export class Chats {
     this.declare(chatId, { type: "vocabulary", vocabulary: hello.vocabulary });
     this.declare(chatId, { type: "tools", tools: hello.tools });
     this.trySend(chatId, { type: "ready", chat_id: chatId });
-    if (replaced && replaced !== socket) replaced.close(CLOSE_REPLACED, "replaced");
+    if (replaced && replaced !== socket) {
+      replaced.close(CLOSE_REPLACED, "replaced");
+      this.onGone?.(chatId);
+    }
     for (const frame of chat.held.splice(0)) this.send(chatId, frame);
   }
 
@@ -56,7 +63,16 @@ export class Chats {
 
   leave(chatId: string, socket: WebSocket): void {
     const chat = this.chats.get(chatId);
-    if (chat && chat.socket === socket) chat.socket = undefined;
+    if (chat && chat.socket === socket) {
+      chat.socket = undefined;
+      this.onGone?.(chatId);
+    }
+  }
+
+  /** What the chat's latest hello, `vocabulary` and `tools` frames declared. */
+  declared(chatId: string): { vocabulary?: unknown; tools?: unknown } {
+    const chat = this.chats.get(chatId);
+    return { vocabulary: chat?.vocabulary, tools: chat?.tools };
   }
 
   /** Sends the frame now, or holds it for the chat's next `ready` while the chat has no open socket. */
