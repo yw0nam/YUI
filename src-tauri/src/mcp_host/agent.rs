@@ -800,14 +800,12 @@ mod tests {
             .await
             .unwrap();
         let folder = app_data.join("plugins/agent/notes-1");
-        for cache in [
-            "__pycache__/server.cpython-312.pyc",
-            "node_modules/pkg/index.js",
-        ] {
+        for cache in [".venv/lib/site.py", "cache/state.json"] {
             std::fs::create_dir_all(folder.join(cache).parent().unwrap()).unwrap();
             std::fs::write(folder.join(cache), "cache").unwrap();
         }
         let updated = preview(spec("b", true));
+        let unchanged = preview(spec("a", false));
         host.shutdown().await;
         let old = format!("python3 {} a", folder.join("server.py").display());
         assert_eq!(
@@ -826,6 +824,7 @@ mod tests {
                 json!([{"name": "API_KEY", "saved": true}])
             ]
         );
+        assert_eq!(unchanged[1], json!([]));
     }
 
     #[tokio::test]
