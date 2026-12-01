@@ -13,7 +13,11 @@ export function wireRelations(deps: {
   onAvatarRpc: typeof onAvatarRpc;
   respondAvatarRpc: typeof respondAvatarRpc;
   register: (dispose: () => void) => void;
-}): { targets: () => PresetEntry[] } {
+}): {
+  targets: () => PresetEntry[];
+  /** True while the ingress RPC replaces the store, so a subscriber tells that write from a rating. */
+  replacing: () => boolean;
+} {
   const relationsRpc = createRelationsRpc({
     subscribe: (cb) => deps.onAvatarRpc(cb),
     respond: (id, result) => void deps.respondAvatarRpc(id, result),
@@ -21,5 +25,5 @@ export function wireRelations(deps: {
   });
   relationsRpc.start();
   deps.register(relationsRpc.stop);
-  return { targets: () => readOpenPresetEntries(deps.presetId) };
+  return { targets: () => readOpenPresetEntries(deps.presetId), replacing: relationsRpc.replacing };
 }

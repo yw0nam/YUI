@@ -48,8 +48,12 @@ function endOfLocalDay(ts: number): number {
   return d.getTime();
 }
 
-/** The first meeting and addressed lines last their local day; a schedule cue until the `expires_at` its source stamps. */
+/** How long a relation shift stays worth a turn after it happened. */
+const RELATION_SHIFT_MS = 30 * 60_000;
+
+/** The first meeting and addressed lines last their local day; a schedule cue until the `expires_at` its source stamps; a relation shift 30 minutes. */
 function expiresAtOf(env: BusEnvelope): number | undefined {
+  if (env.source === "relation_source") return env.ts + RELATION_SHIFT_MS;
   if (env.source === "addressed_source" || env.event_name.startsWith("time_milestone.")) {
     return endOfLocalDay(env.ts);
   }

@@ -362,7 +362,7 @@ export type GuideKey = "controls" | "capabilities";
 
 /** trigger envelope describing what fired this backend turn. */
 export interface TriggerMeta {
-  kind: "user" | "schedule" | "proactive" | "signals" | "milestone" | "addressed";
+  kind: "user" | "schedule" | "proactive" | "signals" | "milestone" | "addressed" | "relation";
   /** user only: the in-app help button that asked, naming the guide that answers it. */
   guide?: GuideKey;
   /** user only: the unified chat window's recipient pick — one preset, or everyone. */
@@ -386,6 +386,8 @@ export interface TriggerMeta {
     /** The chain numbers the admission stamped: used since the user last spoke, the max it admitted under. */
     exchange?: { used: number; max: number };
   };
+  /** relation.shift — her Relation toward the user crossed into another Attitude. */
+  relation?: { from: Attitude; to: Attitude; direction: "rose" | "fell" };
   /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup — grouped opaque items forwarded from the /signals ingress. */
   signals?: SignalGroup[];
   /** proactive.screen_* — a frontmost-app transition fired this turn. */
@@ -406,7 +408,7 @@ export interface TriggerMeta {
 /** One member a bundle carried, projected like a trigger with its own fire time. */
 export type WaitedItem = Pick<
   TriggerMeta,
-  "kind" | "cue" | "milestone" | "addressed" | "screen" | "idle_elapsed_min"
+  "kind" | "cue" | "milestone" | "addressed" | "screen" | "idle_elapsed_min" | "relation"
 > & {
   /** Epoch ms of the member's own fire. */
   at: number;
@@ -434,8 +436,14 @@ export interface PreviousTurn {
   unspoken?: string;
 }
 
+/** The attitudes, coldest first. A relation shift reads its direction and step count from this order. */
+export const ATTITUDES = ["hostile", "cold", "neutral", "warm", "close"] as const;
+
 /** A relation value's attitude: hostile ≤ -12, cold ≤ -4, warm ≥ 4, close ≥ 12, neutral between. */
-export type Attitude = "hostile" | "cold" | "neutral" | "warm" | "close";
+export type Attitude = (typeof ATTITUDES)[number];
+
+export const isAttitude = (v: unknown): v is Attitude =>
+  typeof v === "string" && (ATTITUDES as readonly string[]).includes(v);
 
 /** How close a character is to the user: attitude warm or close is closer, cold or hostile is distant. */
 export type Closeness = "closer" | "neutral" | "distant";
