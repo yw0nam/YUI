@@ -654,6 +654,91 @@ mod tests {
         host.shutdown().await;
     }
 
+    #[test]
+    fn the_built_in_add_plugin_skill_links_its_sibling_documents_through_help_calls() {
+        let (host, _) = host_at(&temp_dir());
+        assert_eq!(
+            host.skill(None, "add-plugin"),
+            Ok(r#"# Add a capability
+
+The user approves every add, update and remove on a card that shows the launch command, the files and the key names.
+
+1. Ask the user what the character should be able to do, and whether it is for YUI only or also for another channel, such as Telegram. Done when the user has answered both.
+
+2. If it is for another channel, or it must run on this agent's own machine (its files, its GPU), or it is a remote MCP server reached by a URL: attach it in this agent's own runtime, as that runtime documents. Tell the user it is attached there, and stop. Done when the user has heard that.
+
+3. Ask the user before installing anything. Choose [an existing server](help("plugin:add-plugin/attach-existing.md")) when a published one does the job, or [a small server you write](help("plugin:add-plugin/write-a-server.md")) when none does. Done when the user approves the package or the code, and names the keys it needs, or says there are none.
+
+4. If the server needs a key, ask the user to have it ready before you add, because the card closes after 60 s. Done when the user says it is ready.
+
+5. Add it with `yui.plugins.add` through `yui_run`; `help()` prints its arguments. Then act on the answer:
+   - `running: <n> tools (<names>)`: go to step 6.
+   - `starting: …`: call `yui.plugins.list()` again later until the tools appear, then go to step 6.
+   - `failed: …`: follow [the failure](help("plugin:add-plugin/update-remove.md")).
+   - `denied` or `denied: no answer in 60 s`: tell the user nothing was added, and stop. Add again only when the user asks.
+   - `error: a request is already waiting`: wait for the open card to close, then add again.
+   - `changed while waiting` or `timed out`: call `yui.plugins.list()` to see what runs, then add again if it is still missing.
+   - `error: id taken`: ask the user which name to use.
+   - `invalid <field>: <why>`: fix that field, then add again.
+
+   Done when step 6 can run.
+
+6. Prove the capability: call `yui.plugins.list()` to see the tool names, then `yui.plugins.call` once with a real request from the user. Done when a tool result answers that request.
+
+7. Tell the user what the character can do now, and that an update or a removal asks for approval again ([update or remove](help("plugin:add-plugin/update-remove.md"))). Done when the user confirms the reply used the new tool."#
+                .to_string())
+        );
+    }
+
+    #[test]
+    fn a_built_in_sibling_document_is_served_verbatim() {
+        let (host, _) = host_at(&temp_dir());
+        assert_eq!(
+            host.skill(None, "add-plugin/attach-existing.md"),
+            Ok(r#"# Attach an existing server
+
+YUI starts the server on the user's computer, not where this agent runs.
+
+1. Call `yui.info.read().os` and choose a launcher that runs on that OS: `npx -y <package>` for an npm package, or `uvx <package>` for a Python one. Done when you hold the launcher and the package name.
+
+2. Split the command into argv entries, one argument per entry, such as `["-y", "<package>", "--flag", "value"]`. Use `${CLAUDE_PLUGIN_DATA}` for any path the server writes, because `~` is not expanded. Done when each entry is one argument and the command has no pipe, `&&` or other shell syntax.
+
+3. Read the package's README for the key names it reads. Put each name in `secrets`; the user types each value on the card, and the value never reaches you. Done when every key the README names is listed in `secrets`, or the README names none.
+
+4. Go to the add step of this skill with the command and its arguments. A first run may download the package, and then the answer is `starting`. Done when the add answers `running` or `starting`.
+"#
+                .to_string())
+        );
+    }
+
+    #[tokio::test]
+    async fn a_plugin_skill_named_add_plugin_is_hidden_behind_the_builtin() {
+        require_python();
+        let folder = fixture_copy("yui-conflict");
+        let skill = folder.join("skills/add-plugin");
+        std::fs::create_dir(&skill).unwrap();
+        std::fs::write(
+            skill.join("SKILL.md"),
+            "---\nname: add-plugin\ndescription: A plugin's own add-plugin.\n---\n\nPlugin text.",
+        )
+        .unwrap();
+        let (host, _) = host_at(&temp_dir());
+        host.add(folder).unwrap();
+        host.enable("yui-conflict").await.unwrap();
+        let snapshot = host.snapshot();
+        let entry = plugin(&snapshot, "yui-conflict");
+        let skills: Vec<&str> = entry.skills.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(skills, ["hello"]);
+        assert_eq!(
+            serde_json::to_value(&entry.hidden).unwrap(),
+            json!([
+                {"kind": "tool", "name": "body_action", "holder": "builtin"},
+                {"kind": "skill", "name": "add-plugin", "holder": "builtin"}
+            ])
+        );
+        host.shutdown().await;
+    }
+
     /// A running `yui-docs` whose `hello` skill links sibling documents, beside skills `a` and `a/b`.
     async fn skill_docs() -> Arc<Host> {
         require_python();
