@@ -75,7 +75,7 @@ export function SocketPath({
         labelKey="start.gateway_key"
         subKey="start.gateway_key_hint"
         placeholderKey="start.gateway_key"
-        before={<CommandLine command={agent.agent.tokenCommand ?? ""} />}
+        before={<CommandLine command={agent.agent.keyCommand ?? ""} />}
         actionKey="start.connect"
         classes={{
           row: "yui-start__paste yui-start__rise",

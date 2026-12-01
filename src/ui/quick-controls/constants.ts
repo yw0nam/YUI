@@ -161,8 +161,8 @@ export const VROID_HUB_URL = "https://hub.vroid.com/en/users/36144806";
 // nothing matches.
 export const CHAT_PRESET_CUSTOM = "custom";
 
-/** How the Connection page connects an agent: a socket it waits for. */
-interface ChatAgentSetup {
+/** An agent's socket connection: where it listens, and how the page sets it up. */
+interface ChatAgentSocket {
   /** The agent's socket address. */
   url: string;
   /** The setup skill's path in the repository, at the app's version tag. */
@@ -171,7 +171,7 @@ interface ChatAgentSetup {
   /** The setup prompt, in English for the agent: `{skill}`, `{tag}` and `{port}` are filled in. */
   prompt: string;
   /** The shell command that prints the gateway's key. */
-  tokenCommand?: string;
+  keyCommand?: string;
 }
 
 export interface ChatProviderPreset {
@@ -184,7 +184,7 @@ export interface ChatProviderPreset {
   /** Protocol the provider speaks. Absent where the provider speaks the current one. */
   chatApi?: ChatApi;
   /** Present for an agent the Connection page connects. */
-  agent?: ChatAgentSetup;
+  agent?: ChatAgentSocket;
 }
 /** The chat provider preset Quick start connects. */
 export const GEMINI_PRESET = {
@@ -207,7 +207,7 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
       url: "http://127.0.0.1:8647",
       skillPath: "integrations/openclaw/skills/yui-openclaw-setup/SKILL.md",
       installUrl: "https://docs.openclaw.ai/install",
-      tokenCommand: "openclaw config get channels.yui.key",
+      keyCommand: "openclaw config get channels.yui.key",
       prompt:
         "Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI. Use port {port}.",
     },
@@ -220,14 +220,14 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
       url: "http://127.0.0.1:8646",
       skillPath: "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md",
       installUrl: "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
-      tokenCommand: "hermes config get --raw platforms.yui.extra.key",
+      keyCommand: "hermes config get --raw platforms.yui.extra.key",
       prompt:
         "Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI. Use port {port}.",
     },
   },
 ];
 
-export type AgentPreset = ChatProviderPreset & { agent: ChatAgentSetup };
+export type AgentPreset = ChatProviderPreset & { agent: ChatAgentSocket };
 
 /** The presets the Connection page offers as agents, in table order. */
 export const AGENT_PRESETS = CHAT_PROVIDER_PRESETS.filter(
