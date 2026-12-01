@@ -5,9 +5,9 @@ She comes along when the settings window opens, and she returns home when it clo
 
 | Family | Emotions | Entry clips |
 |---|---|---|
-| Glad | happy, surprised | `excited`, `wave_1`, `peek_in`, `gaow` |
-| Plain | neutral, relaxed, curious, thinking, and any emotion no family lists | `wave_3`, `bow`, `peek_in`, `calm`, `peek` |
-| Glum | sad, sleepy, embarrassed | `yawn`, `idle_10` |
+| Glad | happy, surprised | `excited`, `hi_01`, `peek_in`, `gaow` |
+| Plain | neutral, relaxed, curious, thinking, and any emotion no family lists | `hi_02`, `bow`, `peek_in`, `calm`, `peek` |
+| Glum | sad, sleepy, embarrassed | `stretch`, `idle_10` |
 | Sulking | angry | with a default probability of 60% she stays on the desktop and plays `sulk`, and nothing on the Settings stage explains it; otherwise she comes along and plays `sulk` on the Settings stage |
 
 On her own monitor within `carry_full_pt`, 1200pt by default, she is carried. The `drag` motion crossfades in, the window holds still for 200ms, then it moves in 600 to 900ms by distance on an ease-in-out curve, slow at the start, faster through the middle, slow again on arrival, with her facing front. Her window's size and her framing ease on the same curve to the slot's and the stage's, her feet on the eased path, so she arrives filling the slot; when she vanishes, or fades under reduced motion, both change while she is hidden. She is set down with no landing bounce, and the next motion crossfades from `drag`. The window is usable at once. Farther away or on another monitor she is picked up the same way, vanishes in a short fade and appears with the landing bounce. Under reduced motion she fades out and fades in, with no pickup. Motion switches blend with the mixer's crossfade; opacity fades only vanish and appear. Reactions use ease-out curves, and motion never blocks input.

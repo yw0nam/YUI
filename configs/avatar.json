@@ -87,15 +87,15 @@
     "entry_families": {
       "glad": {
         "emotions": ["happy", "surprised"],
-        "clips": ["excited", "wave_1", "peek_in", "gaow"]
+        "clips": ["excited", "hi_01", "peek_in", "gaow"]
       },
       "plain": {
         "emotions": ["neutral", "relaxed", "curious", "thinking"],
-        "clips": ["wave_3", "bow", "peek_in", "calm", "peek"]
+        "clips": ["hi_02", "bow", "peek_in", "calm", "peek"]
       },
       "glum": {
         "emotions": ["sad", "sleepy", "embarrassed"],
-        "clips": ["yawn", "idle_10"]
+        "clips": ["stretch", "idle_10"]
       }
     },
     "edge_entries": {

@@ -58,35 +58,31 @@ describe("createQuickControls — idle motion section", () => {
     qc = build();
     qc.open();
     expect(switches().map((s) => s.getAttribute("aria-label"))).toEqual([
-      "차분히 서 있기",
-      "장난스러운 몸짓",
-      "머리카락 만지기",
-      "한쪽 힙에 기대서기",
+      "calm",
+      "idle_01",
+      "idle_04",
+      "idle_12",
     ]);
   });
 
-  it("labels each row from i18n, keyed by the variant file stem", () => {
+  it("labels each row with the variant file stem and adds no subtitle but the baseline's", () => {
     qc = build();
     qc.open();
     const labels = Array.from(
       qc.el.querySelectorAll<HTMLElement>(".yui-motions .yui-row__label"),
     ).map((el) => el.textContent);
-    expect(labels).toEqual([
-      "차분히 서 있기",
-      "장난스러운 몸짓",
-      "머리카락 만지기",
-      "한쪽 힙에 기대서기",
-    ]);
+    expect(labels).toEqual(["calm", "idle_01", "idle_04", "idle_12"]);
+    expect(qc.el.querySelectorAll(".yui-motions .yui-row__sub")).toHaveLength(1);
   });
 
   it("locks the baseline variant on — disabled switch, aria-checked true", () => {
     qc = build();
     qc.open();
     const baseline = switches()[0]!;
-    expect(baseline.getAttribute("aria-label")).toBe("차분히 서 있기");
+    expect(baseline.getAttribute("aria-label")).toBe("calm");
     expect(baseline.disabled).toBe(true);
     expect(baseline.getAttribute("aria-checked")).toBe("true");
-    expect(baseline.closest(".yui-row")!.querySelector(".yui-row__sub")!.textContent).toContain(
+    expect(baseline.closest(".yui-row")!.querySelector(".yui-row__sub")!.textContent).toBe(
       "항상 켜짐",
     );
   });

@@ -726,7 +726,7 @@ describe("createComeAlong", () => {
   it("plays one entry clip of her emotion's family once docked, never the family's last one", async () => {
     const h = await docked({ emotion: "sad" });
 
-    expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "yawn" }]]);
+    expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "stretch" }]]);
     expect(h.dock.attach.mock.invocationCallOrder[0]).toBeLessThan(
       h.playMotion.mock.invocationCallOrder[1]!,
     );
@@ -748,7 +748,7 @@ describe("createComeAlong", () => {
 
     await h.finish(h.comeAlong.onStage(slot));
 
-    expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "wave_3" }]]);
+    expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "hi_02" }]]);
   });
 
   it("after a reload, docks onto the open stage with no carry and no entry clip, and goes home to her spot", async () => {

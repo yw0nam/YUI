@@ -8,9 +8,9 @@ describe("pickEntry", () => {
   it.each([
     ["happy", "glad", "excited"],
     ["surprised", "glad", "excited"],
-    ["thinking", "plain", "wave_3"],
-    ["embarrassed", "glum", "yawn"],
-    ["bored", "plain", "wave_3"],
+    ["thinking", "plain", "hi_02"],
+    ["embarrassed", "glum", "stretch"],
+    ["bored", "plain", "hi_02"],
   ])("picks %s's entry from the %s family", (emotion, family, clip) => {
     expect(pickEntry(families, emotion, new Map(), () => 0)).toEqual({ family, clip });
   });
@@ -19,7 +19,7 @@ describe("pickEntry", () => {
     [0, "bow"],
     [0.99, "peek"],
   ])("never picks the family's last clip again (draw %d picks %s)", (draw, clip) => {
-    const last = new Map([["plain", "wave_3"]]);
+    const last = new Map([["plain", "hi_02"]]);
 
     expect(pickEntry(families, "neutral", last, () => draw)).toEqual({ family: "plain", clip });
   });
