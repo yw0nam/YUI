@@ -124,18 +124,14 @@ fn read_login_path() -> Result<OsString, String> {
         .map_err(|e| format!("{} {e}", shell.to_string_lossy()))?;
     let stdout = child.stdout.take().expect("stdout is piped");
     let path = read_path(stdout, deadline);
-    let mut running = || matches!(child.try_wait(), Ok(None));
-    while path.is_ok() && running() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    if running() {
+    if matches!(child.try_wait(), Ok(None)) {
         let _ = killpg(Pid::from_raw(child.id() as i32), Signal::SIGKILL);
-        let _ = child.wait();
     }
+    let _ = child.wait();
     path
 }
 
-/// Reads `stdout` until it holds the PATH, at most 64 KiB and until `deadline`; dropping it then
+/// Reads `stdout` until it holds the PATH, at most 64 KiB and before `deadline`; dropping it then
 /// leaves no reader behind for a process that keeps the pipe open.
 #[cfg(target_os = "macos")]
 fn read_path(
@@ -148,28 +144,41 @@ fn read_path(
     use std::os::fd::AsFd;
 
     const LIMIT: usize = 64 * 1024;
+    let timeout = || Err("timeout".to_string());
+    let left = || deadline.saturating_duration_since(std::time::Instant::now());
     let mut output = Vec::new();
     let mut chunk = [0u8; 4096];
     loop {
-        if let Some(path) = parse_path(&output) {
-            return Ok(path);
-        }
         let room = LIMIT - output.len();
         if room == 0 {
             return Err("output over 64 KiB".to_string());
         }
-        let left = deadline.saturating_duration_since(std::time::Instant::now());
-        let ms = u16::try_from(left.as_millis()).unwrap_or(u16::MAX);
+        let ms = u16::try_from(left().as_millis()).unwrap_or(u16::MAX);
+        if ms == 0 {
+            return timeout();
+        }
         match poll(&mut [PollFd::new(stdout.as_fd(), PollFlags::POLLIN)], ms) {
-            Ok(0) => return Err("timeout".to_string()),
-            Ok(_) | Err(Errno::EINTR) => {}
+            Ok(0) => return timeout(),
+            Ok(_) => {}
+            Err(Errno::EINTR) => continue,
             Err(e) => return Err(e.to_string()),
+        }
+        // Readable after the poll, so the read does not block.
+        if left().is_zero() {
+            return timeout();
         }
         match stdout.read(&mut chunk[..room.min(4096)]) {
             Ok(0) => return Err("no PATH in the output".to_string()),
             Ok(n) => output.extend_from_slice(&chunk[..n]),
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
             Err(e) => return Err(e.to_string()),
+        }
+        if let Some(path) = parse_path(&output) {
+            return if left().is_zero() {
+                timeout()
+            } else {
+                Ok(path)
+            };
         }
     }
 }
