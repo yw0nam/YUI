@@ -33,11 +33,17 @@ function windowTools(bound = false, relationsEnabled = false) {
       cancel: vi.fn(),
       skill: vi.fn(),
       subscribe: vi.fn(),
+      readSnapshot: vi.fn(),
+      agentPreview: vi.fn(),
+      agentToken: vi.fn(),
+      agentPut: vi.fn(),
+      agentRemove: vi.fn(),
     },
     threads: bound ? null : { threads: () => [] },
     run: {
       ...stubYuiRunPorts(),
       help: (declarations) => helpText((key) => key, [], declarations),
+      requestPlugin: vi.fn(),
     },
   });
 }

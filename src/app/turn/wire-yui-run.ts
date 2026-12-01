@@ -1,6 +1,7 @@
 /** Builds the ports a yui_run script reaches from this window's stores, ask queue, selections and Tauri commands. */
 
 import { invoke } from "@tauri-apps/api/core";
+import type { RequestPlugin } from "../../io/chat/tools/plugins/plugin-request-frame";
 import { helpText } from "../../io/chat/tools/run/help";
 import { createInfoApi } from "../../io/chat/tools/run/info-api";
 import { type SelectionPort, selectionRows } from "../../io/chat/tools/run/selection-rows";
@@ -19,6 +20,7 @@ import { currentOs } from "../../tauri-env";
 import { t } from "../../ui/i18n";
 import type { wireSpeakerSelection, wireVrmSelection } from "../settings/wire-avatar";
 import type { AskQueue } from "./ask-queue";
+import { createPluginRequest } from "./plugin-request";
 import { createSettingsRequest } from "./settings-request";
 
 /** Wraps one window selection and its swap into a yui_run row port; an unlisted id rejects. */
@@ -39,12 +41,13 @@ export function selectionPort<T extends { id: string }>(
 
 export function wireYuiRun(deps: {
   stores: SettingsStores;
-  asks: Pick<AskQueue, "reserve" | "remove">;
+  asks: Pick<AskQueue, "reserve" | "put" | "remove">;
   lastTogether: { get(): { at: number | null } };
   vrm: Pick<ReturnType<typeof wireVrmSelection>, "vrmSelection" | "swapVrm">;
   speaker: Pick<ReturnType<typeof wireSpeakerSelection>, "speakerSelection" | "swapSpeaker">;
-}): YuiRunWindowPorts {
+}): YuiRunWindowPorts & { requestPlugin: RequestPlugin } {
   const monitors = createTauriScreenSourceProvider();
+  const name = () => readPresetName(presetIdForWindow());
   const rows = selectionRows({
     vrm: selectionPort(deps.vrm.vrmSelection, deps.vrm.swapVrm),
     speaker: selectionPort(deps.speaker.speakerSelection, deps.speaker.swapSpeaker),
@@ -52,10 +55,7 @@ export function wireYuiRun(deps: {
   return {
     settings: createSettingsApi({
       stores: deps.stores,
-      request: createSettingsRequest({
-        asks: deps.asks,
-        name: () => readPresetName(presetIdForWindow()),
-      }),
+      request: createSettingsRequest({ asks: deps.asks, name }),
       rows,
     }),
     state: createStateApi({
@@ -73,5 +73,6 @@ export function wireYuiRun(deps: {
       monitors: () => monitors.listMonitors(),
     }),
     help: (declarations) => helpText(t, rows, declarations),
+    requestPlugin: createPluginRequest({ asks: deps.asks, name }),
   };
 }

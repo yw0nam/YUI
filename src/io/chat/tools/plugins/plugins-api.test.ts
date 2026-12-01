@@ -69,6 +69,11 @@ function fakeHost(over: Partial<McpHost> = {}): McpHost {
     cancel: vi.fn(async () => {}),
     skill: vi.fn(async () => "# hello"),
     subscribe: vi.fn(() => () => {}),
+    readSnapshot: vi.fn(async () => SNAPSHOT),
+    agentPreview: vi.fn(),
+    agentToken: vi.fn(),
+    agentPut: vi.fn(),
+    agentRemove: vi.fn(),
     ...over,
   };
 }

@@ -6,15 +6,25 @@ import { oneLine } from "../../one-line";
 import { TURN_STOPPED } from "../client-tools";
 import type { PluginsNamespace, YuiMethod } from "../run/namespace";
 import { firstViolation } from "./first-violation";
+import { nameOf } from "./plugin-args";
+import { createPluginChanges } from "./plugin-changes";
+import type { RequestPlugin } from "./plugin-request-frame";
 import { pluginToolResult } from "./plugin-result";
 
-const PLUGINS_DECLARATION = `  plugins: {
+/** The add and remove lines of the help block, present when the window can ask the user. */
+const CHANGES_DECLARATION = `
+    /** Asks the user, then adds the plugin or updates the agent plugin of that name; answers "running: …", "starting: …", "failed: …", "denied…" or "error: …". */
+    add(plugin: { name: string; description: string; mcpServers: Record<string, { command: string; args?: string[]; env?: Record<string, string> }>; files?: Record<string, string>; secrets?: string[] }): Promise<string>;
+    /** Asks the user, then removes a plugin added with add; answers "removed", "denied…" or "error: …". */
+    remove(name: string): Promise<string>;`;
+
+const pluginsDeclaration = (changes: boolean): string => `  plugins: {
     /** The enabled plugins' tools. */
     list(): Promise<{ name: string; summary: string }[]>;
     /** The tool's description and JSON input schema, or "error: unknown tool: <name>". */
     describe(name: string): Promise<{ description: string; input_schema: object } | \`error: \${string}\`>;
     /** Runs the tool; args that break its input schema throw. A failure is text starting with "error:". */
-    call(name: string, args?: object): Promise<{ text: string; images: ImageHandle[] }>;
+    call(name: string, args?: object): Promise<{ text: string; images: ImageHandle[] }>;${changes ? CHANGES_DECLARATION : ""}
   };`;
 
 /** One tool or skill as a `name — text` entry; the name alone when the text is empty. */
@@ -27,17 +37,15 @@ function listEntry(name: string, text: string): string {
 const failure = (error: unknown): string =>
   `error: ${error instanceof Error ? error.message : String(error)}`;
 
-function nameOf(method: string, name: unknown): string {
-  if (typeof name !== "string") throw new TypeError(`yui.plugins.${method}: name must be a string`);
-  return name;
-}
-
 export function createPluginsApi({
   host,
   presetId,
+  request,
 }: {
   host: McpHost;
   presetId: () => string;
+  /** Asks the user before an add, update or remove; without it yui.plugins has neither method. */
+  request?: RequestPlugin;
 }): PluginsNamespace {
   const list: YuiMethod = async () => pluginLines(host.snapshot()).tools;
 
@@ -77,8 +85,13 @@ export function createPluginsApi({
   };
 
   return {
-    methods: { list, describe, call },
-    declaration: PLUGINS_DECLARATION,
+    methods: {
+      list,
+      describe,
+      call,
+      ...(request ? createPluginChanges({ host, presetId, request }) : {}),
+    },
+    declaration: pluginsDeclaration(request !== undefined),
     skill: (name: string): Promise<string> => host.skill(name).catch(failure),
     listing: (): string => {
       const lines = pluginLines(host.snapshot());

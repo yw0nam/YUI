@@ -11,6 +11,7 @@ import type { ThreadsClient } from "../../threads/threads-client";
 import { createAddressCharacterTool } from "./address-character";
 import { createAvatarTools, createLookApi } from "./avatar";
 import type { ClientTool } from "./client-tools";
+import type { RequestPlugin } from "./plugins/plugin-request-frame";
 import { createPluginsApi } from "./plugins/plugins-api";
 import { createRateRelationTool } from "./relation";
 import { createWaitingApi, type WaitingItem } from "./run/waiting-api";
@@ -36,8 +37,8 @@ export function createPetWindowTools(deps: {
   threads: Pick<ThreadsClient, "threads"> | null;
   /** The waiting rows this window's dispatcher and signal buffers hold, read when a call runs. */
   waiting?: () => WaitingItem[];
-  /** What a yui_run script reaches. */
-  run: YuiRunWindowPorts;
+  /** What a yui_run script reaches, and the Plugin request yui.plugins.add and remove ask with. */
+  run: YuiRunWindowPorts & { requestPlugin: RequestPlugin };
 }): ClientTool[] {
   const rate = createRateRelationTool({
     store: deps.relations,
@@ -49,10 +50,15 @@ export function createPetWindowTools(deps: {
     record: deps.recordAddressed,
   });
   if (!isTauri()) return [rate, address];
+  const { requestPlugin, ...run } = deps.run;
   const namespaces = {
     guide: createGuideApi(),
     terminal: createTerminalApi({ presetId: presetIdForWindow, invoke }),
-    plugins: createPluginsApi({ host: deps.mcpHost, presetId: presetIdForWindow }),
+    plugins: createPluginsApi({
+      host: deps.mcpHost,
+      presetId: presetIdForWindow,
+      request: requestPlugin,
+    }),
     ...(deps.bound ? {} : { look: createLookApi(deps.getExecutor, deps.screen) }),
     ...(deps.threads ? { threads: createThreadsApi(deps.threads) } : {}),
     ...(deps.waiting ? { waiting: createWaitingApi({ waiting: deps.waiting }) } : {}),
@@ -61,6 +67,6 @@ export function createPetWindowTools(deps: {
     rate,
     address,
     ...(deps.bound ? [] : createAvatarTools(deps.getExecutor)),
-    createYuiRunTool({ ...deps.run, namespaces }),
+    createYuiRunTool({ ...run, namespaces }),
   ];
 }
