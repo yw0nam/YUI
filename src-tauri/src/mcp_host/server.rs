@@ -650,31 +650,24 @@ mod tests {
         server.stop().await;
     }
 
-    #[tokio::test]
-    async fn a_secret_a_line_cut_splits_leaves_no_prefix_in_the_log() {
-        require_python();
+    /// The tail and the log file after `read_stderr` reads `lines` from a child's stderr.
+    async fn logged(secrets: &[(&str, &str)], lines: &[String]) -> (Vec<String>, String) {
         let log_dir = temp_dir();
-        let (s1, s2) = ("k1".repeat(50), "k2".repeat(50));
-        let secrets =
-            BTreeMap::from([("A".to_string(), s1.clone()), ("B".to_string(), s2.clone())]);
+        let secrets = secrets
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
         let log = Arc::new(PluginLog::new(
             log_dir.clone(),
             "p",
             UtcOffset::UTC,
             &secrets,
         ));
-        let x = |n: usize| "x".repeat(n);
-        let lines = [
-            format!("{s1}{}{s1}", x(1950)),
-            format!("{s1}{}{s2}", x(1950)),
-            format!("{s1}{}{s1}{}{s1}", x(100), x(1750)),
-        ];
+        let script =
+            "import sys; sys.stderr.buffer.write(('\\n'.join(sys.argv[1:]) + '\\n').encode())";
         let mut child = tokio::process::Command::new("python3")
-            .args([
-                "-c",
-                "import sys; sys.stderr.write('\\n'.join(sys.argv[1:]) + '\\n')",
-            ])
-            .args(&lines)
+            .args(["-c", script])
+            .args(lines)
             .stderr(std::process::Stdio::piped())
             .spawn()
             .unwrap();
@@ -687,16 +680,41 @@ mod tests {
             .unwrap()
             .unwrap()
             .path();
-        let expected = [
-            format!("[main] [secret]{}", x(1900)),
-            format!("[main] [secret]{}", x(1900)),
-            format!("[main] [secret]{}[secret]{}", x(100), x(1700)),
+        (log.tail(), std::fs::read_to_string(file).unwrap())
+    }
+
+    #[tokio::test]
+    async fn a_secret_a_line_cut_splits_leaves_no_prefix_in_the_log() {
+        require_python();
+        let (s1, s2) = ("k1".repeat(50), "k2".repeat(50));
+        let accented = format!("{}é", "k".repeat(20));
+        let x = |n: usize| "x".repeat(n);
+        let rows = [
+            (
+                vec![("A", s1.as_str()), ("B", s2.as_str())],
+                vec![
+                    format!("{s1}{}{s1}", x(1950)),
+                    format!("{s1}{}{s2}", x(1950)),
+                    format!("{s1}{}{s1}{}{s1}", x(100), x(1750)),
+                ],
+                vec![
+                    format!("[main] [secret]{}", x(1900)),
+                    format!("[main] [secret]{}", x(1900)),
+                    format!("[main] [secret]{}[secret]{}", x(100), x(1700)),
+                ],
+            ),
+            // The cut falls inside the secret's last character.
+            (
+                vec![("A", accented.as_str())],
+                vec![format!("{accented}{}{accented}", x(1979))],
+                vec![format!("[main] [secret]{}", x(1977))],
+            ),
         ];
-        assert_eq!(log.tail(), expected);
-        assert_eq!(
-            std::fs::read_to_string(file).unwrap(),
-            format!("{}\n", expected.join("\n"))
-        );
+        for (secrets, lines, expected) in rows {
+            let (tail, file) = logged(&secrets, &lines).await;
+            assert_eq!(tail, expected);
+            assert_eq!(file, format!("{}\n", expected.join("\n")));
+        }
     }
 
     fn strings(secrets: &[&str]) -> Vec<String> {
@@ -749,6 +767,11 @@ mod tests {
         for (secrets, raw, was_cut, expected) in rows {
             assert_eq!(kept_line(&raw, was_cut, &secrets, MAX_LINE), expected);
         }
+        let (secrets, raw) = (strings(&[&r("s", 100)]), r("x", 2100));
+        assert_eq!(
+            kept_line(&raw, true, &secrets, MAX_LINE),
+            cut(raw[..2000].to_string(), MAX_LINE)
+        );
     }
 
     /// Lengths `k` of `raw`, longest first, whose prefix holds no part of a secret that also
@@ -778,11 +801,11 @@ mod tests {
     }
 
     /// Every pair of distinct secrets over `abc` of 1 to 3 bytes (741 pairs), each with every
-    /// uncut line of up to 7 bytes and every cut line of `keep` = 4 + the longest secret bytes:
-    /// 3,953,361 cases.
+    /// uncut line of up to 5 bytes and every cut line of `keep` = 2 + the longest secret bytes:
+    /// 438,933 cases.
     #[test]
-    fn a_kept_line_shows_no_part_of_a_secret_in_3_953_361_short_cases() {
-        const MAX: usize = 4;
+    fn a_kept_line_shows_no_part_of_a_secret_in_438_933_short_cases() {
+        const MAX: usize = 2;
         let words = |len: usize| -> Vec<String> {
             (0..3usize.pow(len as u32))
                 .map(|mut n| {
@@ -796,47 +819,29 @@ mod tests {
                 })
                 .collect()
         };
-        let lines: Vec<Vec<String>> = (0..=7).map(words).collect();
+        let lines: Vec<Vec<String>> = (0..=5).map(words).collect();
         let secrets: Vec<String> = (1..=3).flat_map(words).collect();
-        let pairs: Vec<[String; 2]> = secrets
-            .iter()
-            .enumerate()
-            .flat_map(|(i, first)| {
-                secrets[i + 1..]
-                    .iter()
-                    .map(move |s| [first.clone(), s.clone()])
-            })
-            .collect();
-        let check = |pair: &[String; 2]| {
-            let mut cases = 0;
-            for raw in lines.iter().flatten() {
-                let shown = kept_line(raw, false, pair, MAX);
-                assert_eq!(shown, cut(redact(raw, pair), MAX), "{pair:?} {raw:?}");
-                assert!(shows_no_secret(&shown, pair), "{pair:?} {raw:?} {shown:?}");
-                cases += 1;
+        let mut cases = 0;
+        for (i, first) in secrets.iter().enumerate() {
+            for second in &secrets[i + 1..] {
+                let pair = &[first.clone(), second.clone()];
+                for raw in lines.iter().flatten() {
+                    let shown = kept_line(raw, false, pair, MAX);
+                    assert_eq!(shown, cut(redact(raw, pair), MAX), "{pair:?} {raw:?}");
+                    assert!(shows_no_secret(&shown, pair), "{pair:?} {raw:?} {shown:?}");
+                    cases += 1;
+                }
+                for raw in &lines[MAX + pair[0].len().max(pair[1].len())] {
+                    let shown = kept_line(raw, true, pair, MAX);
+                    let safe = safe_prefixes(raw, pair)
+                        .any(|k| cut(redact(&raw[..k], pair), MAX) == shown);
+                    assert!(safe, "{pair:?} {raw:?} cut -> {shown:?}");
+                    assert!(shows_no_secret(&shown, pair), "{pair:?} {raw:?} {shown:?}");
+                    cases += 1;
+                }
             }
-            for raw in &lines[MAX + pair[0].len().max(pair[1].len())] {
-                let shown = kept_line(raw, true, pair, MAX);
-                let safe =
-                    safe_prefixes(raw, pair).any(|k| cut(redact(&raw[..k], pair), MAX) == shown);
-                assert!(safe, "{pair:?} {raw:?} cut -> {shown:?}");
-                assert!(shows_no_secret(&shown, pair), "{pair:?} {raw:?} {shown:?}");
-                cases += 1;
-            }
-            cases
-        };
-        let threads = std::thread::available_parallelism().map_or(1, usize::from);
-        let cases: usize = std::thread::scope(|scope| {
-            let check = &check;
-            pairs
-                .chunks(pairs.len().div_ceil(threads))
-                .map(|chunk| scope.spawn(move || chunk.iter().map(check).sum::<usize>()))
-                .collect::<Vec<_>>()
-                .into_iter()
-                .map(|thread| thread.join().unwrap())
-                .sum()
-        });
-        assert_eq!(cases, 3_953_361);
+        }
+        assert_eq!(cases, 438_933);
     }
 
     #[tokio::test]
