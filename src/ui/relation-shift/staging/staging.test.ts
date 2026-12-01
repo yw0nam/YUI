@@ -7,6 +7,7 @@ import { createShiftStaging } from "./staging";
 interface Call {
   target: Element;
   frames: Keyframe[];
+  cancelled: boolean;
 }
 
 let calls: Call[] = [];
@@ -15,11 +16,14 @@ beforeEach(() => {
   vi.useFakeTimers();
   calls = [];
   Element.prototype.animate = vi.fn(function (this: Element, frames: Keyframe[] | null) {
-    calls.push({ target: this, frames: frames ?? [] });
+    const call: Call = { target: this, frames: frames ?? [], cancelled: false };
+    calls.push(call);
     return {
       currentTime: 0,
       finished: new Promise(() => {}),
-      cancel() {},
+      cancel() {
+        call.cancelled = true;
+      },
       pause() {},
       finish() {},
     } as unknown as Animation;
@@ -158,4 +162,20 @@ it.each([
     `${bubble[1]}px`,
   ]);
   expect([raysNode?.style.left, raysNode?.style.top]).toEqual([`${rays[0]}px`, `${rays[1]}px`]);
+});
+
+it.each([
+  "cancel",
+  "dispose",
+] as const)("%s empties both layers, drops the attribute and restores her canvas", (method) => {
+  const { root, stage, behind, front, staging } = petWindow();
+  const canvas = stage.querySelector("canvas");
+  staging.play({ from: "warm", to: "close", steps: 1 });
+
+  staging[method]();
+
+  expect(front.children.length).toBe(0);
+  expect(behind.children.length).toBe(0);
+  expect(root.hasAttribute("data-relation-shift")).toBe(false);
+  expect(calls.filter((c) => c.target === canvas).map((c) => c.cancelled)).toEqual([true]);
 });
