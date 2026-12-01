@@ -846,7 +846,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     }
   });
 
-  it("selecting OpenClaw fills its address and model and switches the chat type to Responses", async () => {
+  it("selecting OpenClaw fills its address and switches the chat type to push", async () => {
     endpointsSettings.set({ chat_base_url: "", chat_model: "", chat_api: "chat_completions" });
     const qc = buildQc();
     qc.open();
@@ -854,9 +854,9 @@ describe("createQuickControls — endpoints + API keys", () => {
     await expect(pickOption(chatPresetSelect(qc), "OpenClaw")).resolves.toBeUndefined();
 
     expect(endpointsSettings.get()).toMatchObject({
-      chat_base_url: "http://127.0.0.1:18789/v1",
-      chat_model: "openclaw/main",
-      chat_api: "responses",
+      chat_base_url: "http://127.0.0.1:8647",
+      chat_model: "",
+      chat_api: "push",
     });
     expect(chatPresetSelect(qc).textContent).toBe("OpenClaw");
 
@@ -864,10 +864,10 @@ describe("createQuickControls — endpoints + API keys", () => {
   });
 
   it.each([
-    ["responses", "OpenClaw"],
+    ["push", "OpenClaw"],
     ["chat_completions", "직접 입력"],
   ])("the OpenClaw address on %s reads %s", (api, shown) => {
-    endpointsSettings.set({ chat_base_url: "http://127.0.0.1:18789/v1", chat_api: api });
+    endpointsSettings.set({ chat_base_url: "http://127.0.0.1:8647", chat_api: api });
     const qc = buildQc();
     qc.open();
 

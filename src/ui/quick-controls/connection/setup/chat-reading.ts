@@ -62,10 +62,10 @@ export function isConnected(
   return !o.waitPending && o.pushState?.kind === "ready" && o.pushState.base_url === chat.url;
 }
 
-/** What entering the page runs from the guided part: the free key's stored-key check, a token agent's probe, a socket agent's wait (no request), or nothing. */
-export function entryCheck(chat: ChatReading): "free" | "token" | "socket" | null {
+/** What entering the page runs from the guided part: the free key's stored-key check, a socket agent's wait (no request), or nothing. */
+export function entryCheck(chat: ChatReading): "free" | "socket" | null {
   if (chat.server === "free") return "free";
-  return chat.preset?.agent?.setup ?? null;
+  return chat.preset?.agent ? "socket" : null;
 }
 
 /** The option row 1 shows: the user's pick, else a socket agent's connection that is not open yet. */

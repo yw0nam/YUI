@@ -329,26 +329,26 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-start__wait-text")).toEqual([WAITING]);
   });
 
-  it("a push connection set by hand on another host names that host, and Connect keeps its address and port", async () => {
+  it.each([
+    "http://192.168.1.5:9000",
+    "not a url",
+  ])("a push address no preset names (%s) picks no agent and counts as none", (url) => {
     const s = build({
-      url: "http://192.168.1.5:9000",
+      url,
       api: "push",
       key: "k-1",
       initial: { kind: "connecting" },
     });
 
-    expect(s.text(".yui-start__wait-text")).toEqual([
-      "Waiting for Hermes Agent on 192.168.1.5:9000…",
-    ]);
-    await s.copyPrompt();
+    expect(s.text('.yui-start__choice [role="radio"][aria-checked="true"]')).toEqual([]);
+    expect(s.shown(".yui-start__wait")).toEqual([]);
+
+    s.pick("Hermes Agent");
     s.connectWith("k-2");
 
-    expect(s.clip.writes[0]).toContain("Use port 9000.");
-    expect(s.endpointsSettings.get().chat_base_url).toBe("http://192.168.1.5:9000");
+    expect(s.endpointsSettings.get().chat_base_url).toBe(HM_URL);
     expect(s.chatKeySettings.get().apiKey).toBe("k-2");
-    expect(s.text(".yui-start__wait-text")).toEqual([
-      "Waiting for Hermes Agent on 192.168.1.5:9000…",
-    ]);
+    expect(s.text(".yui-start__wait-text")).toEqual([WAITING]);
   });
 
   it("the old socket's refusal does not show as this attempt's once Connect changed the address", () => {
@@ -366,26 +366,19 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-start__wait-text")).toEqual([WAITING]);
   });
 
-  it("a token connect made while a socket attempt waits drops that attempt, so a late ready connects nothing", async () => {
-    const s = build({
-      fetch: async () =>
-        new Response('{"error":{"message":"model: Invalid input"}}', { status: 400 }),
-    });
+  it("an OpenClaw connect made while a Hermes attempt waits drops that attempt, so a late ready connects nothing", () => {
+    const s = build();
     s.pick("Hermes Agent");
     s.connectWith("gw-key-1");
     s.pick("OpenClaw");
-    act(() => {
-      fireEvent.change(s.el.querySelector("#yui-start-gateway-token")!, {
-        target: { value: "tok-1" },
-      });
-    });
-    s.click("Connect");
-    await s.settle();
+    s.connectWith("gw-key-2");
 
     s.port.emit({ kind: "connecting" });
     s.port.emit(ready(HM_URL));
+    s.port.emit(ready(OC_URL));
 
     expect(s.onConnected).toHaveBeenCalledOnce();
+    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: OC_URL });
     expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["OpenClaw"]);
     expect(s.text(".yui-start__done")).toEqual(["Connected. You can start talking now."]);
   });
@@ -415,16 +408,6 @@ describe("createConnectionPage — the socket path", () => {
 
     expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
     expect(s.chatKeySettings.get().apiKey).toBe("gw-key-1");
-    expect(s.text(".yui-start__wait")).toEqual([WAITING]);
-  });
-
-  it("a push address that does not parse counts as none: no waiting line, and Connect writes the preset's address", () => {
-    const s = build({ url: "not a url", api: "push", key: "k-1", initial: { kind: "connecting" } });
-
-    expect(s.shown(".yui-start__wait")).toEqual([]);
-    s.connectWith("gw-key-1");
-
-    expect(s.endpointsSettings.get().chat_base_url).toBe(HM_URL);
     expect(s.text(".yui-start__wait")).toEqual([WAITING]);
   });
 });

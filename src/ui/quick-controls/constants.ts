@@ -161,17 +161,16 @@ export const VROID_HUB_URL = "https://hub.vroid.com/en/users/36144806";
 // nothing matches.
 export const CHAT_PRESET_CUSTOM = "custom";
 
-/** How the Connection page connects an agent: a pasted gateway token, or a socket it waits for. */
+/** How the Connection page connects an agent: a socket it waits for. */
 interface ChatAgentSetup {
-  setup: "token" | "socket";
-  /** The agent's address, where the preset has no `url` of its own. */
-  url?: string;
+  /** The agent's socket address. */
+  url: string;
   /** The setup skill's path in the repository, at the app's version tag. */
   skillPath: string;
   installUrl: string;
   /** The setup prompt, in English for the agent: `{skill}`, `{tag}` and `{port}` are filled in. */
   prompt: string;
-  /** The shell command that prints the gateway's token or key. */
+  /** The shell command that prints the gateway's key. */
   tokenCommand?: string;
 }
 
@@ -203,16 +202,14 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
   {
     id: "openclaw",
     name: "OpenClaw",
-    url: "http://127.0.0.1:18789/v1",
-    model: "openclaw/main",
-    chatApi: "responses",
+    chatApi: "push",
     agent: {
-      setup: "token",
+      url: "http://127.0.0.1:8647",
       skillPath: "integrations/openclaw/skills/yui-openclaw-setup/SKILL.md",
       installUrl: "https://docs.openclaw.ai/install",
-      tokenCommand: "openclaw gateway auth-token --show",
+      tokenCommand: "openclaw config get channels.yui.key",
       prompt:
-        "Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI.",
+        "Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at {skill}, run every check in it, and finish by telling me what to do in YUI. Use port {port}.",
     },
   },
   {
@@ -220,7 +217,6 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
     name: "Hermes Agent",
     chatApi: "push",
     agent: {
-      setup: "socket",
       url: "http://127.0.0.1:8646",
       skillPath: "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md",
       installUrl: "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
@@ -238,20 +234,25 @@ export const AGENT_PRESETS = CHAT_PROVIDER_PRESETS.filter(
   (p): p is AgentPreset => p.agent !== undefined,
 );
 
-/** An agent preset's address. */
-export const agentUrl = (preset: AgentPreset): string => preset.agent.url ?? preset.url ?? "";
+/** A preset's address: its agent's socket, else the address it autofills. */
+export const agentUrl = (preset: ChatProviderPreset): string =>
+  preset.agent?.url ?? preset.url ?? "";
 
 /**
- * The preset a chat protocol and address are: both must match where the preset names both, the
- * protocol alone where it names only that, and the address off push where it names only that.
+ * The preset a chat protocol and address are: on push the agent preset at that address; off push both
+ * must match where the preset names both, the protocol alone where it names only that, and the address
+ * where it names only that.
  */
 export function chatPresetOf(api: string, url: string): ChatProviderPreset | undefined {
+  if (api === "push") {
+    return AGENT_PRESETS.find((p) => p.chatApi === "push" && agentUrl(p) === url);
+  }
   return CHAT_PROVIDER_PRESETS.find((p) =>
     p.chatApi !== undefined && p.url !== undefined
       ? p.chatApi === api && p.url === url
       : p.chatApi !== undefined
         ? p.chatApi === api
-        : p.url === url && api !== "push",
+        : p.url === url,
   );
 }
 
