@@ -19,6 +19,7 @@ function attitudeTowardUser(record: RelationRecord | undefined): Attitude | "non
 
 export function createRelationShift(deps: {
   readUser: () => RelationRecord | undefined;
+  reloadUser: () => void;
   switchOn: () => boolean;
   replacing: () => boolean;
   onShift?: (shift: Shift) => void;

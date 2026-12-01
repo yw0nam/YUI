@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { EventBus } from "../../dispatcher/core/event-bus";
-import type { RelationRecord } from "../../settings/relations/relations-store";
+import {
+  createRelationsStore,
+  type RelationRecord,
+  type Relations,
+} from "../../settings/relations/relations-store";
 import { createRelationShift } from "./relation-shift";
 import type { Shift } from "./shift-detector";
 
@@ -47,6 +51,7 @@ describe("relation shift", () => {
     const pushTurn = vi.fn<EventBus["push"]>();
     const relationShift = createRelationShift({
       readUser: () => user,
+      reloadUser: () => {},
       switchOn: () => true,
       replacing: () => row.replacing,
       onShift,
@@ -68,5 +73,56 @@ describe("relation shift", () => {
     expect(pushTurn.mock.calls).toEqual(row.turns.map((turn) => [turn]));
     expect(relationShift.shown()).toBe(row.stage.to);
     expect(onShown.mock.calls).toEqual([[row.stage.to]]);
+  });
+
+  it("enables silently at the new attitude when the switch reloads before the relation", () => {
+    let stored: Relations = { user: { value: 1, updated_at: 1, log: [] } };
+    const store = createRelationsStore({ storage: { load: () => stored, save: () => {} } });
+    let enabled = true;
+    const onShift = vi.fn<(shift: Shift) => void>();
+    const pushTurn = vi.fn<EventBus["push"]>();
+    const onShown = vi.fn();
+    const relationShift = createRelationShift({
+      readUser: () => store.current().user,
+      reloadUser: store.reloadFromStorage,
+      switchOn: () => enabled,
+      replacing: () => false,
+      onShift,
+      pushTurn,
+      now: () => 90,
+    });
+    store.subscribe(relationShift.storeChanged);
+    relationShift.subscribeShown(onShown);
+
+    enabled = false;
+    relationShift.switchChanged();
+    store.set("user", -4, "Missed our plans", 2);
+    relationShift.preview("close");
+
+    stored = {
+      user: { value: 4, updated_at: 3, log: [{ at: 3, delta: 8, why: "Kept our plans" }] },
+    };
+    enabled = true;
+    relationShift.switchChanged();
+    store.reloadFromStorage();
+
+    expect(onShift.mock.calls).toEqual([]);
+    expect(pushTurn.mock.calls).toEqual([]);
+    expect(onShown.mock.calls).toEqual([[null], ["warm"]]);
+    expect(relationShift.shown()).toBe("warm");
+
+    store.set("user", 12, "Helped me again", 4);
+
+    expect(onShift.mock.calls).toEqual([[{ from: "warm", to: "close", steps: 1 }]]);
+    expect(pushTurn.mock.calls).toEqual([
+      [
+        {
+          source: "relation_source",
+          event_name: "relation.shift",
+          ts: 90,
+          payload: { from: "warm", to: "close", direction: "rose" },
+        },
+      ],
+    ]);
   });
 });

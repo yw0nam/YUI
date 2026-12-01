@@ -11,7 +11,7 @@ import type { RelationsStore } from "../../settings/relations/relations-store";
 
 export function wireRelationShift(deps: {
   bus: Pick<EventBus, "push">;
-  relationsStore: Pick<RelationsStore, "current" | "subscribe">;
+  relationsStore: Pick<RelationsStore, "current" | "reloadFromStorage" | "subscribe">;
   relationsSwitch: Pick<FlagSettingsStore, "get" | "subscribe">;
   /** True while the ingress RPC replaces the store. */
   replacing: () => boolean;
@@ -24,6 +24,7 @@ export function wireRelationShift(deps: {
 }): { shown(): ShownAttitude; subscribeShown(cb: (shown: ShownAttitude) => void): () => void } {
   const relationShift = createRelationShift({
     readUser: () => deps.relationsStore.current().user,
+    reloadUser: deps.relationsStore.reloadFromStorage,
     switchOn: () => deps.relationsSwitch.get().enabled,
     replacing: deps.replacing,
     onShift: deps.onShift,
