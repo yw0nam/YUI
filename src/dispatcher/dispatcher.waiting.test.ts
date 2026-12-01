@@ -6,7 +6,6 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { PeekConfig, TapConfig } from "../config/validators/avatar/types";
 import type { SignalGroup } from "../contract";
-import { createRelationsSwitch } from "../settings/relations/relations-switch";
 import type { BackendCaller } from "./backend/backend-caller";
 import { type BusEnvelope, createEventBus, type EventBus } from "./core/event-bus";
 import { createGuardrails, type GuardrailsConfig } from "./core/guardrails";
@@ -90,10 +89,7 @@ let buffered: SignalGroup[];
 let drainSignals: Mock<() => SignalGroup[]>;
 let onTurnSpoken: Mock<(env: BusEnvelope) => void>;
 
-function make(
-  guardrails: GuardrailsConfig = permissiveGuardrailsConfig(),
-  relationsSwitch?: ReturnType<typeof createRelationsSwitch>,
-): Dispatcher {
+function make(guardrails: GuardrailsConfig = permissiveGuardrailsConfig()): Dispatcher {
   dispatcher = createDispatcher({
     bus,
     renderer: {
@@ -112,7 +108,6 @@ function make(
     peekConfig: () => PEEK_CONFIG,
     tapConfig: () => TAP_CONFIG,
     isDndOn: () => dndOn,
-    relationsSwitch,
     isPresent: () => present,
     drainSignals,
     // The buffer takes restored groups back.
@@ -405,17 +400,17 @@ describe("dispatcher — relation shift", () => {
     expect(triggerOf(0).event_name).toBe("relation.shift");
   });
 
-  it("withdraws a relation shift held during Rest when Relations are switched off", async () => {
-    const relationsSwitch = createRelationsSwitch({ load: () => null, save() {} });
+  it("withdraws only matching candidates held during Rest", async () => {
     dndOn = true;
-    const d = make(permissiveGuardrailsConfig(), relationsSwitch);
+    const d = make();
     bus.push(relationShift());
     bus.push(scheduleCue());
     await vi.advanceTimersByTimeAsync(20);
     expect(d.waiting().map((w) => w.env.event_name)).toEqual(["relation.shift", "schedule.lunch"]);
 
-    relationsSwitch.setEnabled(false);
-    relationsSwitch.setEnabled(true);
+    (
+      d as Dispatcher & { withdrawWaiting?: (match: (env: BusEnvelope) => boolean) => void }
+    ).withdrawWaiting?.((env) => env.event_name === "relation.shift");
     dndOn = false;
     await vi.advanceTimersByTimeAsync(20);
 
