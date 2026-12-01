@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../config/load";
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../../config/secrets";
+import type { Closeness } from "../../contract";
 
 const { createConfigStore } = vi.hoisted(() => ({ createConfigStore: vi.fn() }));
 vi.mock("../../config/store", () => ({ createConfigStore }));
@@ -161,13 +162,19 @@ const RELOAD_CFG = {
     vrm_url: "/vrms/x.vrm",
   },
   motions: {
-    idle: { vrma_path: "/motions/idle.vrma", variants: ["/motions/a.vrma", "/motions/b.vrma"] },
+    idle: {
+      vrma_path: "/motions/idle.vrma",
+      variants: ["/motions/a.vrma", "/motions/b.vrma"],
+      closeness_variants: {
+        closer: ["/motions/idle.vrma", "/motions/b.vrma", "/motions/c.vrma"],
+      },
+    },
   },
   emotionRegistry: { emotions: [] },
 } as unknown as AppConfig;
 
 describe("wireConfigReload", () => {
-  function reloadDeps() {
+  function reloadDeps(closeness: Closeness = "neutral") {
     const calls: string[] = [];
     const unsubscribe = vi.fn();
     const listeners: Array<(cfg: AppConfig, changed: ReadonlySet<string>) => void> = [];
@@ -188,6 +195,7 @@ describe("wireConfigReload", () => {
       },
       surfaces: { setAttachmentLimits: vi.fn(() => void calls.push("setAttachmentLimits")) },
       idleMotionSettings: { get: () => ({ disabled: ["/motions/b.vrma"] }) },
+      getCloseness: () => closeness,
       getGuardrails: vi.fn(() => ({ tier2_max: 9 })),
       configured: {
         guardrails: { setConfig: vi.fn(() => void calls.push("guardrails.setConfig")) },
@@ -254,6 +262,17 @@ describe("wireConfigReload", () => {
 
     expect(calls).toEqual(["setIdleVariants", "setMotionRegistry", "vocabulary.onConfigChange"]);
     expect(deps.renderer.setIdleVariants).toHaveBeenCalledWith(["/motions/a.vrma"]);
+  });
+
+  it("applies the idle pool of the current closeness on a reload", () => {
+    const { deps, listeners } = reloadDeps("closer");
+
+    listeners[0]!(RELOAD_CFG, new Set(["motions"]));
+
+    expect(deps.renderer.setIdleVariants).toHaveBeenCalledWith([
+      "/motions/idle.vrma",
+      "/motions/c.vrma",
+    ]);
   });
 
   it("logs vrm_hot_swap_failed when the serialized avatar load rejects", async () => {
