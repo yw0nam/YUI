@@ -76,7 +76,7 @@ impl Host {
         deadline: Instant,
     ) -> Result<AgentOutcome, String> {
         spec.check()?;
-        let _installs = tokio::time::timeout_at(deadline, self.installs.lock())
+        let installs = tokio::time::timeout_at(deadline, self.installs.lock())
             .await
             .map_err(|_| TIMED_OUT.to_string())?;
         let id = spec.name.clone();
@@ -127,13 +127,17 @@ impl Host {
                 );
             }
         }
+        drop(installs);
         self.wait_started(&id, deadline).await;
         Ok(self.outcome(&id))
     }
 
     /// Removes an agent plugin, its folder and its data when `approval` still holds.
     pub async fn agent_remove(&self, approval: &Approval, deadline: Instant) -> Result<(), String> {
-        self.remove_entry(&approval.id, |plugin| {
+        let installs = tokio::time::timeout_at(deadline, self.installs.lock())
+            .await
+            .map_err(|_| TIMED_OUT.to_string())?;
+        self.remove_entry(installs, &approval.id, |plugin| {
             if plugin.generation != approval.generation {
                 return Err(CHANGED.to_string());
             }

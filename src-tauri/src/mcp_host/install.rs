@@ -118,16 +118,18 @@ impl Host {
 
     /// Stops and unlists the plugin, deletes its data and, for a Catalog plugin, its versions.
     pub async fn remove(&self, plugin_id: &str) -> Result<(), String> {
-        self.remove_entry(plugin_id, |_| Ok(())).await
+        let installs = self.installs.lock().await;
+        self.remove_entry(installs, plugin_id, |_| Ok(())).await
     }
 
-    /// `remove` of a plugin `allow` accepts; an agent plugin's folder goes too.
+    /// `remove` of a plugin `allow` accepts, under the held `installs` lock; an agent plugin's
+    /// folder goes too.
     pub(super) async fn remove_entry(
         &self,
+        _installs: tokio::sync::MutexGuard<'_, ()>,
         plugin_id: &str,
         allow: impl Fn(&StoredPlugin) -> Result<(), String>,
     ) -> Result<(), String> {
-        let _installs = self.installs.lock().await;
         let (stopping, removed) = {
             let mut inner = self.lock();
             let mut state = writable(&inner.state)?.clone();
