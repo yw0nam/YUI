@@ -1,12 +1,14 @@
-// Runs one YUI account until OpenClaw stops it: its socket, its turns, and their place for outbound sends.
+// Runs one YUI account until OpenClaw stops it: its socket, its turns and tool calls, and their place for outbound sends and client tools.
 import type { ChannelGatewayContextV2 } from "openclaw/plugin-sdk/core";
 import { refusal, type YuiAccount } from "../channel/account.js";
+import { Cues } from "../express/cues.js";
 import type { ChannelRuntime } from "../turns/dispatch.js";
 import { Replies } from "../replies/replies.js";
+import { ToolCalls } from "../tools/calls.js";
 import { Chats } from "../transport/chats.js";
 import { serveSockets } from "../transport/server.js";
 import { Turns } from "../turns/turns.js";
-import { track } from "./outbound.js";
+import { track } from "./running.js";
 
 export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>, "scheduler">): Promise<void> {
   const { accountId, account } = ctx;
@@ -20,19 +22,32 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   if (refused) throw refuse(refused);
   const runtime = ctx.channelRuntime as ChannelRuntime | undefined;
   if (!runtime) throw refuse("yui: the host gave no channel runtime");
-  const chats = new Chats(ctx.log);
-  const turns = new Turns({ runtime, cfg: ctx.cfg, accountId, replies: new Replies(chats), log: ctx.log });
+  const chats: Chats = new Chats(ctx.log, (chatId) => calls.gone(chatId));
+  const calls = new ToolCalls(chats);
+  const cues = new Cues();
+  const turns = new Turns({ runtime, cfg: ctx.cfg, accountId, replies: new Replies(chats), cues, log: ctx.log });
   const sockets = await serveSockets({
     host,
     port,
     key,
     chats,
-    onFrame: (chatId, frame) => turns.handle(chatId, frame),
+    onFrame: (chatId, frame) => {
+      calls.handle(chatId, frame);
+      turns.handle(chatId, frame);
+    },
     log: ctx.log,
   }).catch((error: Error) => {
     throw refuse(`yui: could not listen on ${host}:${port}: ${error.message}`);
   });
-  const untrack = track(accountId, turns);
+  const untrack = track(accountId, {
+    turns,
+    tools: {
+      declared: (chatId) => chats.declared(chatId),
+      runningTurn: (chatId) => turns.runningTurn(chatId),
+      call: (...call) => calls.call(...call),
+      record: (chatId, placements) => cues.record(chatId, placements),
+    },
+  });
   ctx.log?.info?.(`yui: accepting clients on ws://${host}:${port}/ws`);
   ctx.setStatus({ ...ctx.getStatus(), accountId, running: true, lastError: null });
   await new Promise<void>((resolve) => {
