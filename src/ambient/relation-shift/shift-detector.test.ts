@@ -70,6 +70,19 @@ describe("shift detector", () => {
     expect(detector.store("neutral", "by_hand")).toEqual({ stage: null, turn: null });
   });
 
+  it("keeps the previewed attitude across an unrelated write, so the next preview stages from it", () => {
+    const detector = createShiftDetector("neutral");
+    detector.preview("warm");
+    detector.store("neutral", "by_hand");
+    expect(detector.preview("close")).toEqual({ from: "warm", to: "close", steps: 1 });
+  });
+
+  it("takes a drag preview from an unrated relation as the next baseline, without a staging", () => {
+    const detector = createShiftDetector("none");
+    expect(detector.preview("warm")).toBeNull();
+    expect(detector.preview("close")).toEqual({ from: "warm", to: "close", steps: 1 });
+  });
+
   it("gives the turn and no second staging when the backend lands where the drag preview went", () => {
     const detector = createShiftDetector("neutral");
     detector.preview("warm");
