@@ -9,9 +9,9 @@ type Item = { id: string; title: string; started_at: number; state: "running" | 
 /** The frame's `status` for what OpenClaw reports a sub-agent ended with. */
 const STATUS: Record<string, string> = { ok: "ok", error: "error", timeout: "error", killed: "error" };
 
-/** The first line of the label, cut to the title limit by code points. */
-function titleOf(label: string | undefined, agentId: string): string {
-  const line = (label ?? "").trim().split("\n")[0] || agentId;
+/** The first line of the task or label, cut to the title limit by code points. */
+function titleOf(text: string | undefined, agentId: string): string {
+  const line = (text ?? "").trim().split("\n")[0] || agentId;
   return [...line].slice(0, TITLE_MAX).join("");
 }
 
@@ -20,11 +20,11 @@ export class Delegations {
 
   constructor(private readonly send: (chatId: string, frame: Frame) => void) {}
 
-  open(chatId: string, key: string, label: string | undefined, agentId: string): void {
+  open(chatId: string, key: string, text: string | undefined, agentId: string): void {
     const list = this.lists.get(chatId) ?? [];
     this.lists.set(chatId, list);
     if (list.some((item) => item.id === key)) return;
-    list.push({ id: key, title: titleOf(label, agentId), started_at: Date.now(), state: "running" });
+    list.push({ id: key, title: titleOf(text, agentId), started_at: Date.now(), state: "running" });
     // Past the cap the oldest finished delegation goes, and with none finished the oldest of all.
     while (list.length > MAX_ITEMS) {
       const finished = list.findIndex((item) => item.state === "done");

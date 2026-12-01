@@ -122,9 +122,9 @@ describe("delegations", () => {
     const spawn = { toolName: "sessions_spawn", params: { task: "Sort the regression list\nthen report" }, toolCallId: "t1" };
     await hooks.before_tool_call?.(spawn, { sessionKey: SESSION, toolName: "sessions_spawn" });
     await hooks.subagent_spawned?.({ ...SPAWN, label: undefined }, { requesterSessionKey: SESSION });
-    await hooks.after_tool_call?.(spawn, { sessionKey: SESSION, toolName: "sessions_spawn" });
     await hooks.subagent_spawned?.({ ...SPAWN, childSessionKey: "agent:main:subagent:2", label: "Second" }, { requesterSessionKey: SESSION });
-    const titles = (await client.take(5)).filter((frame) => frame.type === "delegations").map((frame) => frame.items.map((item: Record<string, unknown>) => item.title));
+    await hooks.after_tool_call?.(spawn, { sessionKey: SESSION, toolName: "sessions_spawn" });
+    const titles = (await client.take(4)).filter((frame) => frame.type === "delegations").map((frame) => frame.items.map((item: Record<string, unknown>) => item.title));
     expect(titles).toEqual([["Sort the regression list"], ["Sort the regression list", "Second"]]);
   });
 
