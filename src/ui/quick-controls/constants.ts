@@ -238,14 +238,26 @@ export const AGENT_PRESETS = CHAT_PROVIDER_PRESETS.filter(
 export const agentUrl = (preset: ChatProviderPreset): string =>
   preset.agent?.url ?? preset.url ?? "";
 
+/** The port an address names, or undefined where it is not a URL. */
+const portOf = (url: string): string | undefined => {
+  try {
+    return new URL(url).port;
+  } catch {
+    return undefined;
+  }
+};
+
 /**
- * The preset a chat protocol and address are: on push the agent preset at that address; off push both
- * must match where the preset names both, the protocol alone where it names only that, and the address
- * where it names only that.
+ * The preset a chat protocol and address are: on push the agent preset whose socket is on that
+ * address's port; off push both must match where the preset names both, the protocol alone where it
+ * names only that, and the address where it names only that.
  */
 export function chatPresetOf(api: string, url: string): ChatProviderPreset | undefined {
   if (api === "push") {
-    return AGENT_PRESETS.find((p) => p.chatApi === "push" && agentUrl(p) === url);
+    const port = portOf(url);
+    return port === undefined
+      ? undefined
+      : AGENT_PRESETS.find((p) => p.chatApi === "push" && portOf(agentUrl(p)) === port);
   }
   return CHAT_PROVIDER_PRESETS.find((p) =>
     p.chatApi !== undefined && p.url !== undefined
