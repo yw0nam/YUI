@@ -27,34 +27,46 @@ function shiftFrom(from: Attitude | "none", to: Attitude | "none"): Shift | null
 }
 
 export function createShiftDetector(baseline: Attitude | "none"): ShiftDetector {
-  /** The last attitude the store held: a backend change turns from it, so a preview never hides that turn. */
+  /** The last attitude the store held. */
   let stored = baseline;
-  /** The last attitude a staging ended on or started toward: a staging starts from it. */
+  /** The baseline for the next preview crossing. */
   let staged = baseline;
+  let dragOpen = false;
+
+  function closeDrag(): void {
+    dragOpen = false;
+    staged = stored;
+  }
+
   return {
     store(attitude, cause) {
-      // A write that leaves the stored attitude does nothing: a drag preview that never committed stays the staged attitude.
       if (attitude === stored) return { stage: null, turn: null };
-      const turn = cause === "backend" ? shiftFrom(stored, attitude) : null;
-      const stage = stored === "none" ? null : shiftFrom(staged, attitude);
+      if (cause === "by_hand") {
+        stored = attitude;
+        if (!dragOpen) staged = stored;
+        return { stage: null, turn: null };
+      }
+      if (dragOpen) closeDrag();
+      const stage = shiftFrom(staged, attitude);
+      const turn = cause === "backend" ? stage : null;
       stored = attitude;
       staged = attitude;
       return { stage, turn };
     },
     preview(attitude) {
       if (attitude === null) {
-        staged = stored;
+        closeDrag();
         return null;
       }
+      dragOpen = true;
       const shift = shiftFrom(staged, attitude);
-      // A preview from an unrated relation stages nothing but still sets the baseline the next preview starts from.
       staged = attitude;
       return shift;
     },
     staged: () => staged,
     reset(attitude) {
       stored = attitude;
-      staged = attitude;
+      closeDrag();
     },
   };
 }

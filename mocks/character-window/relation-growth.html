@@ -98,11 +98,6 @@ html.mock-rm .yui-cmenu__col { transform: none !important; }
 /* The shipped rule's reduced-motion form: the label hides and returns at once, its opacity untouched. */
 html.mock-rm .yui-root[data-relation-shift] .yui-status { opacity: 1; transition: none; }
 
-/* ── Proposed for the build (moves to src/ui/character-menu/character-menu.css): the menu line under her name plate. ── */
-.yui-cmenu__attitude { height: 22px; padding: 0 10px; gap: 6px; }
-.yui-cmenu__attitude .yui-hearts { --yui-hearts-size: 16px; }
-.yui-cmenu__attitude-word { color: var(--yui-text-dim); }
-
 </style>
 </head>
 <body>
@@ -316,7 +311,7 @@ const CHEVRON = '<svg class="yui-cmenu__chev" viewBox="0 0 24 24" fill="none" st
 const RIGHT = [["talk", "Talk"], ["rest", "Rest", true], ["listen", "Listen"], ["settings", "Settings"]];
 const LEFT = [["body", "Body", true], ["voice", "Voice", true], ["pace", "Pace", true], ["more", "More", true]];
 // Her box, in the pet window's px: centre x, the top of her head (her hair) and her chest.
-const CX = 200, HEAD = 56, CHEST = 182, GUTTER = 88, MARGIN = 16, LINE_STEP = 28;
+const CX = 200, HEAD = 56, CHEST = 182, GUTTER = 88, MARGIN = 16;
 const gridWidth = (px) => Math.ceil(px / 8) * 8;
 
 // ── Effect kit: every beat is one Web Animation at an absolute time, so a frame can be scrubbed. ──
@@ -760,15 +755,17 @@ function renderMenu(menu) {
   lineIcon = lineWord = lineEl = null;
   if (!menu) { menuwin.hidden = true; return; }
   menuwin.hidden = false;
+  const plate = document.createElement("div");
+  plate.className = "yui-cmenu__plate";
+  plate.style.top = `${HEAD}px`;
   const name = document.createElement("p");
   name.className = "yui-cmenu__name";
   name.textContent = "Yui";
-  name.style.top = `${menu.line ? HEAD - LINE_STEP : HEAD}px`;
-  cmenu.append(name);
+  plate.append(name);
+  cmenu.append(plate);
   if (menu.line) {
-    lineEl = document.createElement("p");
-    lineEl.className = "yui-cmenu__name yui-cmenu__attitude";
-    lineEl.style.top = `${HEAD}px`;
+    lineEl = document.createElement("span");
+    lineEl.className = "yui-cmenu__attitude";
     lineEl.setAttribute("role", "note");
     lineEl.setAttribute("aria-label", attLabel(menu.line));
     lineIcon = heartsEl(menu.line);
@@ -776,7 +773,7 @@ function renderMenu(menu) {
     lineWord.className = "yui-cmenu__attitude-word";
     lineWord.textContent = WORD[menu.line];
     lineEl.append(lineIcon, lineWord);
-    cmenu.append(lineEl);
+    plate.append(lineEl);
   }
   const reach = {};
   for (const [side, items] of [["right", RIGHT], ["left", LEFT]]) {
@@ -794,7 +791,8 @@ function renderMenu(menu) {
     reach[side] = Math.max(200, GUTTER + w + MARGIN);
   }
   // The menu window's extent: her centre ± each column's reach, and 8px above the highest plate.
-  const top = Math.min(0, Math.round(name.offsetTop - name.offsetHeight - 8 - 8));
+  const plateTop = (plate.getBoundingClientRect().top - win.getBoundingClientRect().top) / scale;
+  const top = Math.min(0, Math.round(plateTop - 8));
   Object.assign(menuEdge.style, { left: `${CX - reach.left}px`, width: `${reach.left + reach.right}px`, top: `${top}px`, height: `${600 - top}px` });
   measureNote(name);
 }
@@ -806,7 +804,7 @@ function measureNote(name) {
   const r = name.getBoundingClientRect(), w = win.getBoundingClientRect();
   const y0 = Math.round((r.top - w.top) / scale), y1 = Math.round((r.bottom - w.top) / scale);
   $("noteMeasure").textContent = lineEl
-    ? `Measured here: with the line, her name plate moves up ${LINE_STEP}px and spans y ${y0}–${y1}px of the pet window (her hair top at ${HEAD}px). It reaches ${y0 < 0 ? `${-y0}px above the pet window's top, so the Character menu window grows up past hers, as the dotted box shows` : "no higher than the pet window's top"}. The line spans y ${lineSpan()}px.`
+    ? `Measured here: with the line, her name plate moves up ${Math.round((lineEl.getBoundingClientRect().bottom - r.bottom) / scale)}px and spans y ${y0}–${y1}px of the pet window (her hair top at ${HEAD}px). It reaches ${y0 < 0 ? `${-y0}px above the pet window's top, so the Character menu window grows up past hers, as the dotted box shows` : "no higher than the pet window's top"}. The line spans y ${lineSpan()}px.`
     : `Measured here: without the line, her name plate spans y ${y0}–${y1}px of the pet window.`;
   $("noteMeasure").dataset.nameTop = String(y0);
 }
@@ -845,7 +843,7 @@ const J = {
     { att: "neutral", cause: "Settings › Body › Relations: the \"you\" row at +2", title: "Settings, Relations slider", shows: "She is at home on the desktop (or docked on the settings stage). In the settings window, the user grabs the \"you\" row's slider at +2.", does: "Drags it up.", next: "At +4 the value crosses into warm." },
     { att: "neutral", cause: "Relations slider +4 (dragging): neutral → warm", play: ["neutral", "warm"], title: "Crossing into warm", shows: "Her pet window plays pop, as in J1.2. No turn: a change by hand gives her none.", does: "Keeps dragging.", next: "At +12, while pop still runs, the value crosses into close." },
     { att: "neutral", cause: "Relations slider +12 (dragging): warm → close, 0.8 s into pop", cut: [["neutral", "warm"], 800, ["warm", "close"]], title: "A newer crossing cuts it: bloom (4.4 s)", shows: "0.8 s into pop, the newer crossing stops it at once and warm → close starts: a heart rises from her chest, fills, swells to 1.45× and bursts into hearts and petals, with a pink glow, a gold ring and a light band behind her.", does: "Releases at +13.", next: "The value commits." },
-    { att: "close", cause: "Relations slider released at +13 (commit)", title: "Release", shows: "The value commits at +13. Nothing more stages, because the attitude is already close, and no turn starts.", does: "Drags back down toward 0.", next: "Each crossing on the way down stages." },
+    { att: "close", cause: "Relations slider released at +13 (commit)", title: "Release", shows: "The value commits at +13 and the drag ends. Only the slider previews stage crossings.", does: "Drags back down toward 0.", next: "Each crossing on the way down stages." },
     { att: "close", cause: "Relations slider +11 (dragging): close → warm", play: ["close", "warm"], title: "Down across warm: wistful (3.4 s)", shows: "Her glow fades slowly while petals and a small heart drift down.", does: "Keeps dragging.", next: "At +3 the value crosses into neutral." },
     { att: "warm", cause: "Relations slider +3 (dragging): warm → neutral", play: ["warm", "neutral"], title: "Down across neutral: sigh (2.8 s)", shows: "A heart over her head drains to a grey outline with a breath puff, then sinks away.", does: "Releases at 0.", next: "End of journey." },
   ] },

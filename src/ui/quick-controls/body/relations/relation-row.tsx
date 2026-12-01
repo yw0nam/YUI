@@ -63,7 +63,7 @@ export function RelationRow({
     if (held.current === null) previewed.current = attitudeOf(record?.value ?? 0);
   }, [record?.value]);
 
-  // The pet window stages each crossing as it happens; a release sends nothing and the user row leaving mid-drag rests it.
+  // A user-row preview ends on commit or on teardown during a drag.
   useEffect(() => {
     restPreview.current = preview;
   }, [preview]);
@@ -99,6 +99,7 @@ export function RelationRow({
     held.current = null;
     previewed.current = stored;
     setDraft(null);
+    if (target === "user") preview(null);
   }
 
   return (

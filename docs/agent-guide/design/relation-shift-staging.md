@@ -1,7 +1,7 @@
 # Relation shift staging
 When her attitude toward the user crosses into another attitude, her pet window plays one effects-only staging around her, one per transition, in two click-through layers behind and in front of her drawing. A jump runs the step before quickly first, a newer shift cuts the running staging, and the status label steps aside while one plays. Under reduced motion each staging holds its clearest frame and fades.
 
-A staging has no word, number, chip or sound. The shift detector (`src/ambient/relation-shift/relation-shift.ts`) hands each shift to the player (`src/ui/relation-shift/staging/staging.ts:44`), which `src/app/relation-shift/wire-shift-staging.ts:8` mounts in the pet window. The repo mock `mocks/character-window/relation-growth.html` plays every staging and the storyboard of #2235.
+A staging has no word, number, chip or sound. The shift detector (`src/ambient/relation-shift/relation-shift.ts`) hands each shift to the player (`src/ui/relation-shift/staging/staging.ts:44`), which `src/app/relation-shift/wire-shift-staging.ts:8` mounts in the pet window. The repo mock `mocks/character-window/relation-growth.html` plays every staging and the relation shift storyboard.
 
 ## Layers
 Two layers hold every piece, both `pointer-events: none` and clipped to the window (`staging.css`), so clicks pass through to the desktop and to her as before; neither joins the interactive overlay's selector list. The behind layer is the first child of `.yui-stage`, before her canvas, and the front layer sits in the pet root right under `.yui-ui` (`layers.ts:16-17`). Her canvas is positioned so it paints over the behind layer (`staging.css:14`). The speech bubble and the chips stay above both. Bloom, wistful and chill also rim her drawing with a glow: a `drop-shadow` filter animated on the canvas itself (`effect-kit.ts:290`), removed when the staging ends or is cut.
@@ -30,6 +30,9 @@ Every beat is one Web Animation with an absolute start on the staging's clock. S
 
 ## Jumps and cuts
 A shift across two or more attitudes is one staging: the step before the destination runs at 0.6× its length, and the destination's staging starts at 70% of that run (`staging.ts:34-42`). Neutral → close runs pop and starts bloom at 840 ms. A newer shift cuts the running staging at once: its animations are cancelled, both layers are emptied and the new one starts. Turning the Relations switch off and closing the window cut it too.
+
+## Manual changes
+Only slider previews stage by-hand crossings. The settings window sends a null preview on release after committing, or on teardown during a drag. A manual commit updates the stored attitude and sets the staging baseline when no drag is open. The null preview closes the drag and silently restores the baseline to the stored attitude.
 
 ## The shown attitude
 The attitude the Character menu line shows changes when the latest staging ends (`relation-shift.ts:57`); a cut staging settles nothing.

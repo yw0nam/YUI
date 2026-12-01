@@ -41,7 +41,7 @@ describe("relation shift", () => {
       stage: { from: "neutral", to: "warm", steps: 1 },
       turns: [],
     },
-  ])("stages $label and gives a turn only for a backend change", (row) => {
+  ])("applies the staging and turn rules for $label", (row) => {
     let user: RelationRecord = {
       value: 1,
       updated_at: 1,

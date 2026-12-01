@@ -33,6 +33,7 @@ import { buildPacerSkipRecord, type PacerSkipRecord } from "../io/chat/record/tu
 import type { Logger, LogLevel } from "../logger";
 import { createLogger } from "../logger";
 import type { Renderer } from "../renderer";
+import type { FlagSettingsStore } from "../settings/persisted-store";
 import type {
   BackendCaller,
   TurnErrorDetail,
@@ -99,6 +100,7 @@ export interface DispatcherDeps {
   pacer?: Pick<ProactivePacer, "isHolding" | "noteTurnStart">;
   /** Whether do-not-disturb is on: holds every self-fired trigger in the waiting list and at the lock wait. */
   isDndOn?: () => boolean;
+  relationsSwitch?: Pick<FlagSettingsStore, "current" | "subscribe">;
   /** Whether the user is present; absent counts as present. Gesture reactions and addressed lines do not wait for it. */
   isPresent?: () => boolean;
   /** Takes the deliverable batched signal groups out of their buffer. */
@@ -226,6 +228,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
 
   let state: DispatcherState = "booting";
   let timer: ReturnType<typeof setInterval> | null = null;
+  let unsubscribeRelations: (() => void) | undefined;
 
   // Single in-flight backend call; its members are the waiting entries it carries.
   let inFlight: {
@@ -345,6 +348,10 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   function enterList(env: BusEnvelope): void {
     const { env: waiting, groups } = withoutSignals(env);
     restoreGroups(groups);
+    if (env.source === "relation_source" && deps.relationsSwitch?.current().enabled === false) {
+      recordDrop(waiting, "waiting_expired");
+      return;
+    }
     const { entry, evicted } = list.add(waiting);
     log.info("waiting_add", { id: entry.id, event_name: env.event_name, cls: entry.cls });
     for (const e of evicted) recordDrop(e.env, "waiting_evicted");
@@ -590,12 +597,20 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         clearInterval(timer);
         timer = null;
       }
+      unsubscribeRelations ??= deps.relationsSwitch?.subscribe(({ enabled }) => {
+        if (enabled) return;
+        for (const e of list.take(({ env }) => env.source === "relation_source")) {
+          recordDrop(e.env, "waiting_expired");
+        }
+      });
       setState("running");
       timer = setInterval(pump, DEFAULT_PUMP_MS);
       // Drain once immediately (handle event pushed before first tick).
       pump();
     },
     stop() {
+      unsubscribeRelations?.();
+      unsubscribeRelations = undefined;
       if (timer) {
         clearInterval(timer);
         timer = null;
