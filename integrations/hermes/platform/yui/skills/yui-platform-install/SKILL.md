@@ -230,8 +230,8 @@ are live, interrupt the user's turns when forced, or start a gateway inside your
 In both cases, first note the local time: `date "+%Y-%m-%d %H:%M:%S"` (PowerShell:
 `Get-Date -Format "yyyy-MM-dd HH:mm:ss"`). Then ask, and wait until the user says the restart is done.
 
-After the restart, ask the user to paste the gateway key in YUI, on the Connection page, in the row
-"Paste the gateway key". Give the command that prints it, for the key's source from step 2:
+After the restart, ask the user to paste the key in YUI, on the Connection page, in the row
+"Paste the key". Give the command that prints it, for the key's source from step 2:
 
 - config: `hermes -p <profile> config get --raw platforms.yui.extra.key` (leave out `-p <profile>`
   without a profile).

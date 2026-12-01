@@ -128,9 +128,9 @@ body {
 <body>
 <main class="mock-page">
   <header style="display:grid;gap:8px">
-    <span class="mock-mute">mocks/settings · #2173</span>
+    <span class="mock-mute">mocks/settings · #2173 · #2213</span>
     <h1>Each part of her on its own page</h1>
-    <p class="mock-lede">The storyboard of #2173 after the owner decisions of 2026-11-29, played frame by frame: Connection is her brain, Voice her voice, Listening her hearing, each set in any order. Settings window frames are drawn at the 1160 × 680 default content size (stage 400 + panel 760) or the 880 × 640 minimum; the character window at 400 × 600. Every failure frame is its own frame. Deep links: <code>#j1-f3</code>, <code>#fail-b</code>; add <code>&amp;theme=hearth</code>, <code>&amp;size=min</code>. A hash that no longer exists falls back to the first frame.</p>
+    <p class="mock-lede">The storyboard of #2173 after the owner decisions of 2026-11-29, played frame by frame: Connection is her brain, Voice her voice, Listening her hearing, each set in any order. Since #2213 OpenClaw and Hermes Agent both wait on the socket path: copy the setup prompt for the agent, paste the key that the agent's key command prints, Connect, then the waiting line or a failure line. Settings window frames are drawn at the 1160 × 680 default content size (stage 400 + panel 760) or the 880 × 640 minimum; the character window at 400 × 600. Every failure frame is its own frame. Deep links: <code>#j1-f3</code>, <code>#fail-b</code>; add <code>&amp;theme=hearth</code>, <code>&amp;size=min</code>. A hash that no longer exists falls back to the first frame.</p>
   </header>
 
   <section class="mock-controls" aria-label="Storyboard player">
@@ -255,12 +255,17 @@ body {
     hm: "https://github.com/yw0nam/YUI/blob/v0.7.0/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md",
   };
   const AGENT_NAME = { oc: "OpenClaw", hm: "Hermes Agent" };
-  // The Provider list as the chat section builds it: the providers, then Custom.
-  const PROVIDERS = ["OpenAI", "Ollama", "LM Studio", "Groq", "Google Gemini", "Hermes Agent", "OpenClaw", "Custom"];
-  const OC_URL = "http://127.0.0.1:18789/v1";
-  const OC_MODEL = "openclaw/main";
-  const TOKEN = "oc-tok-0000000000000000000000";
-  const HM_KEY = "hm-key-0000000000000000000000";
+  // Each agent's socket address (agent.url) and the command that prints its gateway's key (agent.keyCommand).
+  const AGENT_URL = { oc: "http://127.0.0.1:18647", hm: "http://127.0.0.1:8646" };
+  const HOST = { oc: "127.0.0.1:18647", hm: "127.0.0.1:8646" };
+  const KEY_CMD = { oc: "openclaw config get channels.yui.key", hm: "hermes config get --raw platforms.yui.extra.key" };
+  /** The name and host the socket path's lines fill in. */
+  const agentVars = (a) => ({ name: AGENT_NAME[a], host: HOST[a] });
+  // The Provider list as the chat section builds it: the providers in table order, then Custom.
+  const PROVIDERS = ["OpenAI", "Ollama", "LM Studio", "Groq", "Google Gemini", "OpenClaw", "Hermes Agent", "Custom"];
+  const GW_KEY = { oc: "yui-00000000000000000000000000000000", hm: "hm-key-0000000000000000000000" };
+  // The push socket's chat id, as the status line names it.
+  const CHAT_ID = "yui-3f9a2c1d";
 
   // ── Strings that exist today, exactly as en.ts has them: key: [i18n key, English]. ──
   const E = {
@@ -318,6 +323,10 @@ body {
     serverRefused: ["svc.chat_models_refused", "The server refused the key"],
     serverUnreachable: ["svc.chat_models_unreachable", "Could not reach {host}"],
     reconnect: ["svc.chat_status_reconnect", "Reconnect"],
+    // The push socket's status line (status-line/push-state-text.ts), on either agent's connected row.
+    pushConnected: ["svc.chat_status_connected", "Connected · {id}"],
+    pushReconnecting: ["svc.chat_status_reconnecting", "Reconnecting in {seconds}s"],
+    connectNow: ["svc.chat_status_connect_now", "Connect now"],
     clearKey: ["chatkey.clear", "Clear key"],
     // Quick start's free-key path, as today.
     sendLabel: ["start.send_label", "What gets sent"],
@@ -444,12 +453,9 @@ body {
     copyPrompt: ["start.copy_prompt", "Copy prompt", "Connection · row 2"],
     copied: ["start.prompt_copied", "Copied", "Connection · row 2, the pill after Copy prompt"],
     readSteps: ["start.read_steps", "Read the steps", "Connection · row 2"],
-    tokenLabel: ["start.gateway_token", "Paste the gateway token", "Connection · row 3, its label and its field's placeholder"],
-    tokenHint: ["start.gateway_token_hint", "Run this in a terminal to print it.", "Connection · row 3, over the command"],
     copyCmd: ["start.copy_command", "Copy", "Connection · row 3, the command's end"],
-    tokenChecking: ["start.gateway_checking", "Checking the token…", "Connection · row 3, while the token is checked"],
-    waiting: ["start.hermes_waiting", "Waiting for Hermes on 127.0.0.1:8646…", "Connection · under row 2, Hermes Agent"],
-    hmNotYet: ["start.hermes_not_yet", "Hermes has not answered on 127.0.0.1:8646 yet.", "Connection · the waiting line, after a minute"],
+    waiting: ["start.agent_waiting", "Waiting for {name} on {host}…", "Connection · under row 3, after Connect"],
+    notYet: ["start.agent_not_yet", "{name} has not answered on {host} yet.", "Connection · the waiting line, after a minute"],
     tryAgain: ["start.try_again", "Try again", "Connection · the waiting line, after a minute"],
     installTitle: ["start.install_title", "Install an agent first", "Connection · No agent yet, the recommendation row"],
     installNote: ["start.install_note", "With an agent she keeps its memory and tools, and speaks first on her own. Once it runs, come back and pick it above.", "Connection · No agent yet, the recommendation row's line"],
@@ -458,8 +464,6 @@ body {
     freeOpen: ["start.free_open", "Or start now with a free key", "Connection · No agent yet, under the recommendation"],
     byHand: ["start.by_hand", "Set it by hand", "Connection and Voice · the disclosure"],
     change: ["start.agent_change", "Change", "Connection and Voice · the connected row"],
-    ocFilled: ["start.openclaw_filled", "openclaw/main at 127.0.0.1:18789", "Connection · the OpenClaw row"],
-    hmFilled: ["start.hermes_filled", "127.0.0.1:8646", "Connection · the Hermes Agent row"],
     nextTitle: ["start.next_title", "Next", "Connection · section title"],
     giveVoice: ["start.give_voice", "Give her a voice", "Connection · the Voice row under Next, its link button"],
     runAgent: ["start.run_agent", "Run an agent?", "Connection · under Next, after a free key"],
@@ -468,25 +472,20 @@ body {
     voiceServer: ["start.voice_server_title", "Voice server", "Voice · section title"],
     voiceServerNote: ["start.voice_server_note", "She answers in text until a voice server is set.", "Voice · the line under Voice server"],
     waitBrain: ["start.voice_wait_brain", "She will speak once her brain is connected.", "Voice · under the result line while her brain is not connected"],
-    refused: ["start.gateway_refused", "The gateway refused the token.", "Connection · row 3, the error line"],
-    printAgain: ["start.print_token_again", "Run the command above again and paste the token it prints.", "Connection · row 3, the error line's next step"],
-    endpointOff: ["start.endpoint_off", "The gateway's Responses endpoint is off.", "Connection · row 3, the error line"],
-    errorHelp: ["start.agent_error_help", "Give this error to the agent that ran the setup.", "Connection · row 3, the error line's next step"],
-    copyError: ["start.copy_error", "Copy error", "Connection · row 3, beside the error line's next step"],
-    hmSlow: ["start.hermes_slow", "Check that the gateway was restarted and the plugin is enabled.", "Connection · the waiting line, after a minute"],
+    slow: ["start.agent_slow", "Check that the agent's gateway was restarted after the setup.", "Connection · the waiting line, after a minute"],
     copyAgent: ["start.copy_for_agent", "Copy for your agent", "Connection · beside the waiting line's added check"],
-    gwKeyLabel: ["start.gateway_key", "Paste the gateway key", "Connection · Hermes Agent row 3, its label and its field's placeholder"],
-    gwKeyHint: ["start.gateway_key_hint", "Run this where Hermes runs. Your agent gives the command for a profile.", "Connection · Hermes Agent row 3, over the command"],
-    hmRefused: ["start.agent_key_refused", "Hermes Agent refused this key.", "Connection · Hermes Agent row 3, the error line"],
-    printKeyAgain: ["start.print_key_again", "Run the command above again and paste the key it prints.", "Connection · Hermes Agent row 3, the error line's next step"],
-    ocPrompt: ["start.openclaw_prompt", "Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://github.com/yw0nam/YUI/blob/v0.7.0/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md, run every check in it, and finish by telling me what to do in YUI.", "Connection · the prompt Copy prompt copies, OpenClaw"],
+    gwKeyLabel: ["start.gateway_key", "Paste the key", "Connection · row 3, its label and its field's placeholder"],
+    gwKeyHint: ["start.gateway_key_hint", "Run this where your agent runs.", "Connection · row 3, over the command"],
+    keyRefused: ["start.agent_key_refused", "{name} refused this key.", "Connection · row 3, the error line"],
+    printKeyAgain: ["start.print_key_again", "Run the command above again and paste the key it prints.", "Connection · row 3, the error line's next step"],
+    ocPrompt: ["start.openclaw_prompt", "Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://github.com/yw0nam/YUI/blob/v0.7.0/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md, run every check in it, and finish by telling me what to do in YUI. Use port 18647.", "Connection · the prompt Copy prompt copies, OpenClaw"],
     hmPrompt: ["start.hermes_prompt", "Connect my Hermes Agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://github.com/yw0nam/YUI/blob/v0.7.0/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md, run every check in it, and finish by telling me what to do in YUI. Use port 8646.", "Connection · the prompt Copy prompt copies, Hermes Agent"],
-    handback: ["mock.agent_handback", "Done on my side. In YUI, paste your gateway token. Print it with: openclaw gateway auth-token --show", "mock only · the agent chat, frame 4"],
+    handback: ["mock.agent_handback", "Installed the plugin and set the port and the gateway's key. I did not print the key. Restart the gateway in your terminal with openclaw gateway restart. Then in YUI, paste the key: print it with openclaw config get channels.yui.key in your terminal.", "mock only · the agent chat, frame 4"],
     chatProgress: ["mock.agent_progress", "I’m following the setup skill and running its checks.", "mock only · the agent chat, frame 4"],
     chatPrompt: ["mock.agent_prompt_short", "Connect my OpenClaw agent to YUI, the desktop character app I just installed…", "mock only · the agent chat, frame 4"],
     hmChatPrompt: ["mock.hermes_prompt_short", "Connect my Hermes Agent to YUI, the desktop character app I just installed…", "mock only · the Hermes chat, journey 2 frame 4b"],
     hmInstalled: ["mock.hermes_installed", "Installed the plugin from the app's release and wrote the port. The gateway had no key, so I created one on it. I did not print it.", "mock only · the Hermes chat, journey 2 frame 4b"],
-    hmHandback: ["mock.hermes_handback", "Send /restart here to restart the gateway, or run hermes gateway restart in a terminal. Then paste the gateway key in YUI: print it with hermes config get --raw platforms.yui.extra.key where Hermes runs.", "mock only · the Hermes chat, journey 2 frame 4b"],
+    hmHandback: ["mock.hermes_handback", "Send /restart here to restart the gateway, or run hermes gateway restart in a terminal. Then paste the key in YUI: print it with hermes config get --raw platforms.yui.extra.key where Hermes runs.", "mock only · the Hermes chat, journey 2 frame 4b"],
     hmRestart: ["mock.hermes_restart", "/restart", "mock only · the Hermes chat, the user's reply"],
   };
   /** A string's English, with its placeholders filled: existing and proposed alike. */
@@ -535,20 +534,18 @@ body {
   const CHOICES = [["OpenClaw", "oc", "j1-f3"], ["Hermes Agent", "hm", "j2-f3"], ["noneYet", "free", "j4-f1"]];
   const choice = (picked) => `<div class="yui-row"><div class="yui-row__main"><span class="yui-row__label" id="yui-start-which">${s("whichAgent")}</span></div><div class="yui-seg yui-start__choice" role="radiogroup" aria-labelledby="yui-start-which">${CHOICES.map(([name, id, go], i) => `<button class="yui-seg__btn" type="button" role="radio" aria-checked="${id === picked}" tabindex="${id === picked || (!picked && i === 0) ? 0 : -1}" data-go="${go}">${id === "free" ? s(name) : name}</button>`).join("")}</div></div>`;
   const promptRow = (picked, copied, { enter = false, focus = false } = {}) => row(s("agentTitle"), s(copied ? "agentNext" : "agentNote"), `<span class="yui-start__agent-actions"><button class="yui-pill${copied ? " is-copied" : ""}" type="button" data-copy-prompt="${picked}">${copied ? DONE + s("copied") : s("copyPrompt")}</button>${keyLink(s("readSteps"), SKILL[picked], "yui-start__key-link", focus ? 'data-focus style="outline:2px solid var(--yui-accent-soft);outline-offset:2px"' : "")}</span>`, `yui-start__agent-row${enter ? " mock-enter" : ""}`);
-  /** Under Hermes Agent's key field after Connect: today's checking line; after a minute the dot holds still and the line gives what to check, a copy for the agent, and Try again. */
-  const waitLines = (slow = false) => slow
-    ? `<p class="yui-check__checking" role="status"><i class="yui-check__dot is-still"></i>${s("hmNotYet")} ${act(s("tryAgain"), 'data-go="j2-f5"')}</p><p class="yui-check__checking mock-result">${s("hmSlow")} ${act(s("copyAgent"), 'data-copy-message="hmSlow"')}</p>`
-    : `<p class="yui-check__checking" role="status"><i class="yui-check__dot"></i>${s("waiting")}</p>`;
-  /** The command that prints the gateway's token or key, drawn as a command with its Copy. */
-  const TOKEN_CMD = "openclaw gateway auth-token --show";
-  const HM_KEY_CMD = "hermes config get --raw platforms.yui.extra.key";
+  /** Each agent's frames in this storyboard: its path, the waiting line after Connect, and the connected state. */
+  const GO = { oc: { picked: "j1-f3", wait: "j1-f5", on: "j1-f6" }, hm: { picked: "j2-f3", wait: "j2-f4", on: "j2-f5" } };
+  /** Under the key field after Connect (wait-lines.tsx): today's checking line; after a minute the dot holds still and the line gives what to check, a copy for the agent, and Try again. */
+  const waitLines = (a, slow = false) => slow
+    ? `<p class="yui-check__checking" role="status"><i class="yui-check__dot is-still"></i>${s("notYet", agentVars(a))} ${act(s("tryAgain"), `data-go="${GO[a].on}"`)}</p><p class="yui-check__checking mock-result">${s("slow")} ${act(s("copyAgent"), 'data-copy-message="slow"')}</p>`
+    : `<p class="yui-check__checking" role="status"><i class="yui-check__dot"></i>${s("waiting", agentVars(a))}</p>`;
+  /** The command that prints the gateway's key, drawn as a command with its Copy. */
   const cmdBlock = (cmd) => `<div class="yui-start__cmd"><code>${cmd}</code>${act(s("copyCmd"), `data-copy-text="${cmd}"`)}</div>`;
-  /** Hermes Agent's row 3, like the OpenClaw token row: the command, the field and Connect; after Connect the waiting lines, or a refused key. */
-  const gatewayKeyRow = ({ pasted = false, slow = false, refused = false, enter = false }) => pasteRow({ id: "yui-start-gateway-key", label: s("gwKeyLabel"), sub: s("gwKeyHint"), pre: cmdBlock(HM_KEY_CMD), ph: s("gwKeyLabel"), value: pasted || refused ? HM_KEY : "", action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-check__checking", go: "j2-f4", enter,
-    extra: refused ? "" : pasted ? waitLines(slow) : "",
-    err: refused ? errLine([s("hmRefused"), s("printKeyAgain")]) : "" });
-  const tokenRow = ({ checking = false, fail = "", enter = false }) => pasteRow({ id: "yui-start-gateway-token", label: s("tokenLabel"), sub: s("tokenHint"), pre: cmdBlock(TOKEN_CMD), ph: s("tokenLabel"), value: checking || fail === "a" || fail === "b" ? TOKEN : "", busy: checking, checking: s("tokenChecking"), action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-check__checking", go: "j1-f5", enter,
-    err: fail === "a" ? errLine([s("refused"), s("printAgain")]) : fail === "b" ? errLine([s("endpointOff"), s("errorHelp")], { btns: [[s("copyError"), 'data-copy-message="endpointOff"']] }) : "" });
+  /** Row 3 of either agent's path (socket-path.tsx): the command, the field and Connect; after Connect the waiting lines, or a refused key. */
+  const gatewayKeyRow = (a, { pasted = false, slow = false, refused = false, enter = false }) => pasteRow({ id: "yui-start-gateway-key", label: s("gwKeyLabel"), sub: s("gwKeyHint"), pre: cmdBlock(KEY_CMD[a]), ph: s("gwKeyLabel"), value: pasted || refused ? GW_KEY[a] : "", action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-check__checking", go: GO[a].wait, enter,
+    extra: refused ? "" : pasted ? waitLines(a, slow) : "",
+    err: refused ? errLine([s("keyRefused", agentVars(a)), s("printKeyAgain")]) : "" });
   /** The third option, first: the recommendation, an agent, with the official install guides; then, quiet, the way to talk today. */
   const installRow = (enter) => row(s("installTitle"), s("installNote"), `<span class="yui-start__guides">${keyLink(s("installOc"), INSTALL_URL.oc, "yui-start__key-link")}${keyLink(s("installHm"), INSTALL_URL.hm, "yui-start__key-link")}</span>`, enter ? "mock-enter" : "");
   const freeLinkRow = (enter) => `<div class="yui-row yui-row--action${enter ? " mock-enter" : ""}">${linkBtn(s("freeOpen"), 'data-go="j4-f1b"')}</div>`;
@@ -568,8 +565,8 @@ body {
     const chat = `<section class="yui-sec yui-endpoints yui-svc" data-svc="chat"><div class="yui-sec__head"><h2 class="yui-sec__title">${s("svcChat")}</h2><span class="yui-endpoints__hint yui-chat-summary-hint">${apiName}</span></div><div class="yui-group">
       <div class="yui-row"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-svc-chat-type">${s("typeLabel")}</label></div>${select(apiName, "yui-chat-type")}<p class="yui-chat-type__desc" aria-live="polite">${desc}</p></div>
       <div class="yui-row"><div class="yui-row__main"><label class="yui-input-row__label" for="yui-svc-chat-preset">${s("providerLabel")}</label></div>${select(provider, "yui-chat-preset", popup)}</div>
-      ${epRow("chat_base_url", s("chatUrl"), { url: true, value: openclaw ? OC_URL : "" })}
-      ${epRow("chat_model", s("chatModel"), { value: openclaw ? OC_MODEL : "", labelId: "yui-chat-model-list-label", extra: pushReason(s("pushModel"), push) })}
+      ${epRow("chat_base_url", s("chatUrl"), { url: true, value: openclaw ? AGENT_URL.oc : "" })}
+      ${epRow("chat_model", s("chatModel"), { labelId: "yui-chat-model-list-label", extra: pushReason(s("pushModel"), push) })}
       ${keyRow("chatkey", s("chatKey"), s("chatKeySub"))}
       ${statusLine()}
       ${resetRow("chat", s("resetChat"))}
@@ -577,23 +574,21 @@ body {
     const effort = `<div class="yui-sec"><div class="yui-group"><div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${s("effortLabel")}</span><span class="yui-row__sub">${s("effortSub")}</span>${pushReason(s("pushEffort"), push)}</div><div role="radiogroup" aria-label="${s("effortLabel")}" class="yui-seg yui-effort-seg">${[["effortDefault", true], ["effortNone"], ["effortMinimal"], ["effortLow"], ["effortMedium"]].map(([k, on]) => `<button type="button" class="yui-seg__btn" role="radio" aria-checked="${!!on}" tabindex="${on ? 0 : -1}"${push ? " disabled" : ""}>${s(k)}</button>`).join("")}</div></div></div></div>`;
     return chat + effort;
   }
-  const OC_HOST = "127.0.0.1:18789";
   /** The Connection page, on its state: not connected (the choice, its path, Set it by hand), or connected to an agent or to Google Gemini:
-   *  right after connecting, the done line over the row; on a later visit, the row with its live status line ("down": could not reach). */
-  function connection({ picked = "", copied = false, pasted = false, checking = false, fail = "", enter = false, free = false, hand = false, handEnter = false, popup = false, on = "", later = "" } = {}) {
+   *  right after connecting, the done line over the row; on a later visit, the row with the push socket's status line ("down": reconnecting). */
+  function connection({ picked = "", copied = false, pasted = false, slow = false, refused = false, focus = false, enter = false, free = false, hand = false, handEnter = false, popup = false, on = "", later = "" } = {}) {
     if (on) {
-      const status = later === "up" ? statusLine({ dot: "is-ready", text: s("serverConnected", { host: OC_HOST }) })
-        : later === "down" ? statusLine({ dot: "is-failed", text: s("serverUnreachable", { host: OC_HOST }), action: s("reconnect"), attrs: 'data-go="j1-f7"' }) : "";
-      const named = on === "gem" ? row("Google Gemini", s("keySub"), act(s("change"))) : row(AGENT_NAME[on], s(on === "hm" ? "hmFilled" : "ocFilled"), act(s("change"), `data-go="${on === "hm" ? "j2-f3" : "j1-f3"}"`));
+      const status = later === "up" ? statusLine({ dot: "is-ready", text: s("pushConnected", { id: CHAT_ID }) })
+        : later === "down" ? statusLine({ dot: "is-waiting", text: s("pushReconnecting", { seconds: 8 }), action: s("connectNow"), attrs: 'data-go="j1-f7"' }) : "";
+      // A push connection's row names the address alone (connected-state.tsx).
+      const named = on === "gem" ? row("Google Gemini", s("keySub"), act(s("change"))) : row(AGENT_NAME[on], HOST[on], act(s("change"), `data-go="${GO[on].picked}"`));
       const next = sec(s("nextTitle"), `<div class="yui-group">${row(s("voice"), s("voiceServerNote"), act(s("giveVoice"), 'data-go="j3-f1"'))}${row(s("helpControlsLabel"), s("helpControlsSub"), act(s("helpAsk"), 'data-guide="controls"'))}${on === "gem" ? row(s("runAgent"), s("runAgentSub"), act(s("connectIt"), 'data-go="j1-f2"')) : ""}</div>`);
-      return `<div class="yui-start__key-stack">${later ? "" : doneLine(s("done"))}<div class="yui-group">${named}${status}</div></div>${next}${byHand(handFields({ api: on === "hm" ? "push" : "chat_completions" }))}`;
+      return `<div class="yui-start__key-stack">${later ? "" : doneLine(s("done"))}<div class="yui-group">${named}${status}</div></div>${next}${byHand(handFields({ api: on === "gem" ? "chat_completions" : "push" }))}`;
     }
     const rows = choice(picked)
-      + (picked === "oc" || picked === "hm" ? promptRow(picked, copied, { enter, focus: fail === "f" }) : "")
-      + (picked === "hm" ? gatewayKeyRow({ pasted: pasted || fail === "c", slow: fail === "c", refused: fail === "d", enter }) : "")
-      + (picked === "oc" ? tokenRow({ checking, fail, enter }) : "")
+      + (picked === "oc" || picked === "hm" ? promptRow(picked, copied, { enter, focus }) + gatewayKeyRow(picked, { pasted: pasted || slow, slow, refused, enter }) : "")
       + (picked === "free" ? installRow(enter && !free) + (free ? freeRows(enter) : freeLinkRow(enter)) : "");
-    return `<div class="yui-sec"><p class="yui-sec__note">${s("intro")}</p><div class="yui-group">${rows}</div></div>${byHand(handFields({ api: popup ? "responses" : "chat_completions", provider: popup ? "OpenClaw" : "Custom", openclaw: popup, popup }), hand, handEnter)}`;
+    return `<div class="yui-sec"><p class="yui-sec__note">${s("intro")}</p><div class="yui-group">${rows}</div></div>${byHand(handFields({ api: popup ? "push" : "chat_completions", provider: popup ? "OpenClaw" : "Custom", openclaw: popup, popup }), hand, handEnter)}`;
   }
 
   // ── Voice: her voice, end to end. ──
@@ -690,23 +685,23 @@ body {
   const FR = [];
   const add = (j, id, label, def) => FR.push({ j, id, label, ...def });
   const settings = (page, body, rest = {}) => () => ({ page, body, ...rest });
-  const CONNECTED_OC = { api: "responses" };
+  const CONNECTED_OC = { api: "push" };
   const CONNECTED_HM = { api: "push" };
 
   // Journey 1: first run with OpenClaw.
   add(1, "j1-f1", "1", { win: "pet", title: "First run", sees: `The character window with today's first-run hint: “${s("setup")}” and ${s("setupAction")}.`, does: "Chooses Connect.", next: "The settings window opens on the Connection page, not connected.", build: () => ({ text: s("setup"), action: s("setupAction") }) });
   add(1, "j1-f2", "2", { win: "settings", title: "Not connected", sees: `One sentence that recommends connecting an agent. Row 1: the label Which agent? with a choice of three cells as its control (under the label at 880 × 640), none picked: OpenClaw, Hermes Agent, then ${s("noneYet")}. Picking one opens only that path under it. Set it by hand stays a quiet disclosure below.`, does: "Picks OpenClaw.", next: "Rows 2 and 3 fade in with a 6 px rise.", owner: () => "<b>The choice.</b> The shared segment with a visible edge: a Hairline-strong edge round the track and Text-dim words, as the row's control: beside the label at 1160 × 680, under it at 880 × 640, as any row's control wraps. Today's segment draws unpicked cells as bare words on a track of nearly the group's colour; the edge makes them read as options in Dawn and Hearth. Only this row takes the proposed class; the shared segment is unchanged. Radio rows (the Permissions page's screen source list) read as a choice as clearly, but they cost 156 px against 54 px (80 px wrapped), which the free-key rows of frame 1b cannot spare.<ul><li><b>Scope line.</b> The page opens with “Applies to Yui only” like every page: today it hides only while Quick start shows, and nothing hides it any more.</li><li><b>Agent group.</b> It has no section title. The sentence is its note.</li></ul>", build: settings("conn", connection()) });
-  add(1, "j1-f3", "3", { win: "settings", title: "OpenClaw picked", sees: "Row 2, Let your agent set up its side: one line, Copy prompt, and Read the steps. Row 3, Paste the gateway token: one line, then the command that prints the token, drawn as a command (the mono line on the field fill) with Copy, then the field and Connect. The two rows enter together.", does: "Chooses Copy prompt.", next: "The pill says it is copied, and the line says to paste it to the agent.", build: settings("conn", connection({ picked: "oc", enter: true })) });
-  add(1, "j1-f3b", "3b", { win: "settings", title: "Prompt copied", sees: `The pill reads Copied and the line under the title changes to one of about the same length, so the row keeps its height. The copied prompt: “${s("ocPrompt")}”`, does: "Pastes it to the agent.", next: "The agent's chat, outside YUI.", owner: () => "The skill URL names the app's own version tag.", build: settings("conn", connection({ picked: "oc", copied: true })) });
-  add(1, "j1-f4", "4", { win: "chat", title: "The user's agent", sees: "A neutral agent chat; YUI draws none of this.", does: "Answers the agent.", next: "Back in YUI, the gateway token.", build: () => ({ bubbles: [["user", "chatPrompt"], ["agent", "chatProgress"], ["agent", "handback"]] }) });
-  add(1, "j1-f5", "5", { win: "settings", title: "Checking the token", sees: `Row 3 holds the pasted token, locked, with the checking line and its pulsing dot: “${s("tokenChecking")}”`, does: "Waits.", next: "The done line fades in.", build: settings("conn", connection({ picked: "oc", copied: true, checking: true })) });
-  add(1, "j1-f6", "6", { win: "settings", title: "Connected", sees: `Right after Connect: the done line with its check, over one row, OpenClaw over openclaw/main at 127.0.0.1:18789, with Change. A Next group of two rows of one shape, label and line on the left and one link button on the right: ${s("voice")} with ${s("giveVoice")}, which opens the Voice page, and ${s("helpControlsLabel")} with ${s("helpAsk")}, General's own row, which asks her for the controls guide and sends “${s("helpControlsRequest")}”. Set it by hand stays at the end. She greets, and proactive speech stays on. Help is not drawn here any more: it stays on General, which also takes the First conversation row with Replay (journey 5, frame 4, <code>#j5-f4</code>).`, does: "Reads, or follows a link.", next: "A later visit: frame 7.", build: settings("conn", connection({ on: "oc" }), { ...CONNECTED_OC, bubble: GREETING }) });
-  add(1, "j1-f7", "7", { win: "settings", title: "Connection, a later visit", sees: `The page opened again later. No done line: the OpenClaw row with Change and, under it, the live status line Detailed settings draws today: a green dot and “${s("serverConnected", { host: OC_HOST })}”. The gateway that cannot be reached shows today's could-not-reach line with Reconnect (fail h). For Hermes Agent the line carries today's push socket words, “Connected · {id}”, “Reconnecting in {seconds}s” with Connect now, or “Not connected”. The Voice page does the same with its TTS server line (journey 3, frame 5).`, does: "Changes the connection, or leaves it.", next: "End.", build: settings("conn", connection({ on: "oc", later: "up" }), CONNECTED_OC) });
+  add(1, "j1-f3", "3", { win: "settings", title: "OpenClaw picked", sees: "The socket path, as for Hermes Agent. Row 2, Let your agent set up its side: one line, Copy prompt, and Read the steps. Row 3, Paste the key: one line, then the command that prints it, <code>openclaw config get channels.yui.key</code>, drawn as a command (the mono line on the field fill) with Copy, then the field and Connect. The two rows enter together.", does: "Chooses Copy prompt.", next: "The pill says it is copied, and the line says to paste it to the agent.", build: settings("conn", connection({ picked: "oc", enter: true })) });
+  add(1, "j1-f3b", "3b", { win: "settings", title: "Prompt copied", sees: `The pill reads Copied and the line under the title changes to one of about the same length, so the row keeps its height. The copied prompt names the setup skill and the port, and carries no key: “${s("ocPrompt")}”`, does: "Pastes it to the agent.", next: "The agent's chat, outside YUI.", owner: () => "The skill URL names the app's own version tag.", build: settings("conn", connection({ picked: "oc", copied: true })) });
+  add(1, "j1-f4", "4", { win: "chat", title: "The user's agent", sees: `A neutral agent chat; YUI draws none of this. The agent installs the channel plugin and sets the port and the gateway's key without printing it. It does not restart the gateway itself, so it hands that back and says where the key goes: “${s("handback")}”`, does: "Restarts the gateway, then answers the agent.", next: "Back in YUI, row 3.", build: () => ({ bubbles: [["user", "chatPrompt"], ["agent", "chatProgress"], ["agent", "handback"]] }) });
+  add(1, "j1-f5", "5", { win: "settings", title: "Waiting for OpenClaw", sees: `Row 3 holds the pasted key, with the command above it. YUI stores it as the chat key and opens the socket. While nothing listens, under the field, the waiting line with its pulsing dot: “${s("waiting", agentVars("oc"))}”`, does: "Runs the command, pastes the key, chooses Connect.", next: "The done line when the socket accepts.", build: settings("conn", connection({ picked: "oc", copied: true, pasted: true })) });
+  add(1, "j1-f6", "6", { win: "settings", title: "Connected", sees: `Right after the socket accepts: the done line with its check, over one row, OpenClaw over ${HOST.oc}, the address alone as for any push connection, with Change. A Next group of two rows of one shape, label and line on the left and one link button on the right: ${s("voice")} with ${s("giveVoice")}, which opens the Voice page, and ${s("helpControlsLabel")} with ${s("helpAsk")}, General's own row, which asks her for the controls guide and sends “${s("helpControlsRequest")}”. Set it by hand stays at the end. She greets, and proactive speech stays on. Help is not drawn here any more: it stays on General, which also takes the First conversation row with Replay (journey 5, frame 4, <code>#j5-f4</code>).`, does: "Reads, or follows a link.", next: "A later visit: frame 7.", build: settings("conn", connection({ on: "oc" }), { ...CONNECTED_OC, bubble: GREETING }) });
+  add(1, "j1-f7", "7", { win: "settings", title: "Connection, a later visit", sees: `The page opened again later. No done line: the OpenClaw row with Change and, under it, the push socket's status line: a green dot and “${s("pushConnected", { id: CHAT_ID })}”. While the gateway cannot be reached it reads “Reconnecting in {seconds}s” with ${s("connectNow")} (fail h); it can also read “Connecting…”, “Not connected”, or a refused key with ${s("reconnect")}. Hermes Agent's row carries the same line. The Voice page does the same with its TTS server line (journey 3, frame 5).`, does: "Changes the connection, or leaves it.", next: "End.", build: settings("conn", connection({ on: "oc", later: "up" }), CONNECTED_OC) });
 
   // Journey 2: first run with Hermes Agent.
-  add(2, "j2-f3", "3", { win: "settings", title: "Hermes Agent picked", sees: `Row 2, Let your agent set up its side: one line, Copy prompt, and Read the steps. Row 3, Paste the gateway key: one line, then the command that prints it, drawn as a command with Copy, then the field and Connect. The two rows enter together, as for OpenClaw. The copied prompt names the setup skill and the port, and carries no key: “${s("hmPrompt")}”`, does: "Chooses Copy prompt.", next: "The Hermes chat, outside YUI.", build: settings("conn", connection({ picked: "hm", enter: true })) });
+  add(2, "j2-f3", "3", { win: "settings", title: "Hermes Agent picked", sees: `Row 2, Let your agent set up its side: one line, Copy prompt, and Read the steps. Row 3, Paste the key: one line, then the command that prints it, drawn as a command with Copy, then the field and Connect. The two rows enter together, as for OpenClaw. The copied prompt names the setup skill and the port, and carries no key: “${s("hmPrompt")}”`, does: "Chooses Copy prompt.", next: "The Hermes chat, outside YUI.", build: settings("conn", connection({ picked: "hm", enter: true })) });
   add(2, "j2-f3b", "3b", { win: "chat", title: "The Hermes chat", sees: `The same neutral agent chat; YUI draws none of this. The pasted prompt, then the agent: “${s("hmInstalled")}” It cannot restart the gateway it runs in, so it hands that back and says where the key goes: “${s("hmHandback")}” The user's own reply: “${s("hmRestart")}”`, does: "Sends /restart.", next: "Back in YUI, row 3.", build: () => ({ bubbles: [["user", "hmChatPrompt"], ["agent", "hmInstalled"], ["agent", "hmHandback"], ["user", "hmRestart"]] }) });
-  add(2, "j2-f4", "4", { win: "settings", title: "Waiting for Hermes", sees: `Row 3 holds the pasted key, drawn as the OpenClaw token row is, with the command above it. YUI stores it as the chat key and opens the socket. While nothing listens, under the field, the waiting line with its pulsing dot: “${s("waiting")}”`, does: "Runs the command, pastes the key, chooses Connect.", next: "The done line when the socket accepts.", build: settings("conn", connection({ picked: "hm", copied: true, pasted: true })) });
+  add(2, "j2-f4", "4", { win: "settings", title: "Waiting for Hermes", sees: `Row 3 holds the pasted key, with the command above it, as for OpenClaw. YUI stores it as the chat key and opens the socket. While nothing listens, under the field, the waiting line with its pulsing dot: “${s("waiting", agentVars("hm"))}”`, does: "Runs the command, pastes the key, chooses Connect.", next: "The done line when the socket accepts.", build: settings("conn", connection({ picked: "hm", copied: true, pasted: true })) });
   add(2, "j2-f5", "5", { win: "settings", title: "Connected to Hermes", sees: "Right after the socket accepts: the done line with its check, over one row, Hermes Agent over 127.0.0.1:8646, with Change. The Next group. She greets. On a later visit the row carries the push socket's status line instead of the done line (frame 7 of journey 1).", does: "Reads.", next: "End.", build: settings("conn", connection({ on: "hm" }), { ...CONNECTED_HM, bubble: GREETING }) });
 
   // Journey 3: her voice, at any time.
@@ -723,22 +718,22 @@ body {
 
   // Journey 5: by hand.
   const HAND = ".yui-start__hand";
-  add(5, "j5-f1", "1", { win: "settings", title: "By hand: the Provider list", sees: "Set it by hand is open: the Chat section and Reasoning effort, as Detailed settings held them. The Provider list is open with OpenClaw picked, after Hermes Agent and before Custom.", does: "Picks OpenClaw.", next: "It fills Responses, the address and openclaw/main.", owner: () => "<b>Provider list.</b> Today's order is the providers, then Custom. OpenClaw joins them as a provider. The picked item sits over the trigger, so the list covers the rows above it.", build: settings("conn", connection({ hand: true, handEnter: true, popup: true }), { api: "responses", scroll: HAND, popup: "OpenClaw" }) });
-  add(5, "j5-f1b", "1b", { win: "settings", title: "By hand: OpenClaw filled", sees: "Type reads Responses. The address is http://127.0.0.1:18789/v1 and the model is openclaw/main. The Chat API key row, Reset Chat and Reasoning effort follow. No TTS or STT section is left on this page.", does: "Changes a field, or resets.", next: "The model list read.", build: settings("conn", connection({ hand: true, popup: true }), { api: "responses", scroll: HAND }) });
+  add(5, "j5-f1", "1", { win: "settings", title: "By hand: the Provider list", sees: "Set it by hand is open: the Chat section and Reasoning effort, as Detailed settings held them. The Provider list is open with OpenClaw picked, after Google Gemini and before Hermes Agent.", does: "Picks OpenClaw.", next: "It sets Push and the socket's address.", owner: () => "<b>Provider list.</b> Today's order is the providers in the preset table's order, then Custom. OpenClaw joins them as a provider. The picked item sits over the trigger, so the list covers the rows above it.", build: settings("conn", connection({ hand: true, handEnter: true, popup: true }), { api: "push", scroll: HAND, popup: "OpenClaw" }) });
+  add(5, "j5-f1b", "1b", { win: "settings", title: "By hand: OpenClaw filled", sees: `Type reads Push. The address is ${AGENT_URL.oc}; the model stays empty, with “${s("pushModel")}” and ${s("toTransport")}. The Chat API key row holds the key. Reset Chat follows, and Reasoning effort is locked with its push line. No TTS or STT section is left on this page.`, does: "Pastes the key, or changes a field.", next: "The socket opens on that address.", build: settings("conn", connection({ hand: true, popup: true }), { api: "push", scroll: HAND }) });
   add(5, "j5-f2", "2", { win: "settings", title: "By hand on Voice", sees: "Set it by hand under Voice server is open: today's TTS section, with Provider, the address, the model, the key and Reset TTS.", does: "Fills in a server.", next: "The server line.", build: settings("voice", voicePage({ state: "unset", hand: true })) });
   add(5, "j5-f3", "3", { win: "settings", title: "Listening", sees: "The STT section sits directly above the STT key row: Type, the address, the model, the language, Reset STT. It sits under the page's Applies to every character line: the address, the model and the language are now shared by every character, as the STT key already is. They were stored per character, so a value set in the app is entered once more.", does: "Fills in a server.", next: "The server line.", owner: () => "<b>Voice input row.</b> It takes its own group, so the section sits directly above the key row.", build: settings("listening", listeningPage()) });
 
   add(5, "j5-f4", "4", { win: "settings", title: "General: Help with Replay", sees: `Today's General page: the Help section with its two guide rows, ${s("helpControlsLabel")} and ${s("helpCapLabel")}, each with ${s("helpAsk")}, and last the ${s("replayLabel")} row with its ${s("replayAction")} link button, drawn as Quick start's Help draws it today. Then Language, Appearance, Text size, Your name and Developer Tools, unchanged. This row is the only thing the redesign adds to General.`, does: "Chooses Replay.", next: "The first conversation runs again in her window.", build: () => ({ page: "general", body: generalPage() }) }); // built at draw time: the Appearance cell follows the shown theme
 
   // Failure frames.
-  add(1, "fail-a", "fail a", { win: "settings", title: "Token refused", fail: true, sees: `The error line: “${s("refused")} ${s("printAgain")}” The command stays above it as a command with Copy, not inside the sentence. The next step is the user's own.`, does: "Runs the command again and pastes the token.", next: "Connect, again.", build: settings("conn", connection({ picked: "oc", copied: true, fail: "a" })) });
-  add(1, "fail-b", "fail b", { fail: true, win: "settings", title: "Another failed check", sees: "The 404 error, then Give this error to the agent that ran the setup. with Copy error. The skill's table maps a 404, a 400, a 500 and a 408 after about 88 seconds to their steps.", does: "Gives the error to the agent.", next: "The agent checks its side.", build: settings("conn", connection({ picked: "oc", copied: true, fail: "b" })) });
-  add(2, "fail-c", "fail c", { fail: true, win: "settings", title: "Still waiting", sees: `Under the key field, after a minute the dot stops pulsing and the line reads “${s("hmNotYet")}” with ${s("tryAgain")}, which checks the socket now. A second line gives what to check, “${s("hmSlow")}”, with ${s("copyAgent")}. Until the minute is up the pulse stays, as in frame 4.`, does: "Gives the check to the agent, or tries again.", next: "The done line when the socket accepts.", build: settings("conn", connection({ picked: "hm", copied: true, pasted: true, fail: "c" })) });
-  add(2, "fail-d", "fail d", { fail: true, win: "settings", title: "The gateway's key does not match", sees: `The plugin refused the pasted key (close 4401). Under row 3 the error line says what happened and the user's next step: “${s("hmRefused")} ${s("printKeyAgain")}” The command stays above it as a command with Copy. The line has no buttons, and the field takes focus.`, does: "Runs the command again and pastes the key.", next: "Connect, again; the done line when the socket accepts.", build: settings("conn", connection({ picked: "hm", copied: true, pasted: true, fail: "d" })) });
-  add(1, "fail-e", "fail e", { fail: true, win: "settings", title: "No expressions", sees: "The app cannot see this failure: she replies in text, so the page reads as connected and draws nothing wrong. The skill's last check catches it on the agent's side before the user reaches YUI, and its symptom table names the cause: Tool Search, Code Mode, a tool allowlist, or a runtime that does not hand over YUI's tools (Codex or a CLI backend).", does: "Nothing in YUI. The agent follows the skill.", next: "The agent fixes its side.", build: settings("conn", connection({ on: "oc" }), { ...CONNECTED_OC, bubble: GREETING }) });
-  add(1, "fail-f", "fail f", { fail: true, win: "settings", title: "No agent with a shell", sees: "Read the steps, focused, opens the skill as a readable page, for someone who has no agent with a shell. Nothing has been pasted yet, so the token field is empty.", does: "Reads the steps.", next: "Sets up the agent's side by hand.", build: settings("conn", connection({ picked: "oc", fail: "f" })) });
+  add(1, "fail-a", "fail a", { fail: true, win: "settings", title: "Still waiting", sees: `As for Hermes Agent (fail c): under the key field, after a minute the dot stops pulsing and the line reads “${s("notYet", agentVars("oc"))}” with ${s("tryAgain")}, which opens the socket now. A second line gives what to check, “${s("slow")}”, with ${s("copyAgent")}. Until the minute is up the pulse stays, as in frame 5.`, does: "Gives the check to the agent, or tries again.", next: "The done line when the socket accepts.", build: settings("conn", connection({ picked: "oc", copied: true, slow: true })) });
+  add(1, "fail-b", "fail b", { fail: true, win: "settings", title: "The gateway's key does not match", sees: `As for Hermes Agent (fail d): the plugin refused the pasted key (close 4401). Under row 3 the error line says what happened and the user's next step: “${s("keyRefused", agentVars("oc"))} ${s("printKeyAgain")}” The command stays above it as a command with Copy. The line has no buttons, and the field takes focus.`, does: "Runs the command again and pastes the key.", next: "Connect, again; the done line when the socket accepts.", build: settings("conn", connection({ picked: "oc", copied: true, pasted: true, refused: true })) });
+  add(2, "fail-c", "fail c", { fail: true, win: "settings", title: "Still waiting", sees: `Under the key field, after a minute the dot stops pulsing and the line reads “${s("notYet", agentVars("hm"))}” with ${s("tryAgain")}, which checks the socket now. A second line gives what to check, “${s("slow")}”, with ${s("copyAgent")}. Until the minute is up the pulse stays, as in frame 4.`, does: "Gives the check to the agent, or tries again.", next: "The done line when the socket accepts.", build: settings("conn", connection({ picked: "hm", copied: true, slow: true })) });
+  add(2, "fail-d", "fail d", { fail: true, win: "settings", title: "The gateway's key does not match", sees: `The plugin refused the pasted key (close 4401). Under row 3 the error line says what happened and the user's next step: “${s("keyRefused", agentVars("hm"))} ${s("printKeyAgain")}” The command stays above it as a command with Copy. The line has no buttons, and the field takes focus.`, does: "Runs the command again and pastes the key.", next: "Connect, again; the done line when the socket accepts.", build: settings("conn", connection({ picked: "hm", copied: true, pasted: true, refused: true })) });
+  add(1, "fail-e", "fail e", { fail: true, win: "settings", title: "No expressions", sees: "The app cannot see this failure: she replies in text, so the page reads as connected and draws nothing wrong. The skill's last check catches it on the agent's side before the user reaches YUI, and its symptom table names the cause: a tool allowlist, or <code>tools.alsoAllow</code> without YUI's tool names.", does: "Nothing in YUI. The agent follows the skill.", next: "The agent fixes its side.", build: settings("conn", connection({ on: "oc" }), { ...CONNECTED_OC, bubble: GREETING }) });
+  add(1, "fail-f", "fail f", { fail: true, win: "settings", title: "No agent with a shell", sees: "Read the steps, focused, opens the skill as a readable page, for someone who has no agent with a shell. Nothing has been pasted yet, so the key field is empty.", does: "Reads the steps.", next: "Sets up the agent's side by hand.", build: settings("conn", connection({ picked: "oc", focus: true })) });
   add(3, "fail-g", "fail g", { fail: true, win: "settings", title: "Voice key refused", sees: `In the Voice server section, under the Fish Audio row, today's TTS server line with its red dot: “${s("serverRefused")}”, now with ${s("changeKey")}, which opens Set it by hand on the TTS key field. A server that cannot be reached shows today's other line in its place, “${s("serverUnreachable", { host: "api.fish.audio" })}” with ${s("reconnect")}. Change on the row stays.`, does: "Changes the key, or the server.", next: "Voice is on.", build: settings("voice", voicePage({ state: "set", brain: true, refused: true }), CONNECTED_OC) });
-  add(1, "fail-h", "fail h", { fail: true, win: "settings", title: "Gateway not reachable", sees: `A later visit while the gateway is down: under the OpenClaw row, today's could-not-reach line with its red dot, “${s("serverUnreachable", { host: OC_HOST })}”, with ${s("reconnect")}. Change on the row stays.`, does: "Starts the gateway, then reconnects.", next: "The green status line of frame 7.", build: settings("conn", connection({ on: "oc", later: "down" }), CONNECTED_OC) });
+  add(1, "fail-h", "fail h", { fail: true, win: "settings", title: "Gateway not reachable", sees: `A later visit while the gateway is down: under the OpenClaw row, the push socket's line with its waiting dot, “${s("pushReconnecting", { seconds: 8 })}”, with ${s("connectNow")}, which opens the socket without waiting. Change on the row stays.`, does: "Starts the gateway, then connects now.", next: "The green status line of frame 7.", build: settings("conn", connection({ on: "oc", later: "down" }), CONNECTED_OC) });
 
   // ── Player state. ──
   const JOURNEYS = [[1, "1 OpenClaw"], [2, "2 Hermes Agent"], [3, "3 Voice"], [4, "4 Free key"], [5, "5 By hand"]];

@@ -780,7 +780,7 @@ const ja: Record<string, string> = {
   "start.prompt_copied": "コピーしました",
   "start.read_steps": "手順を読む",
   "start.copy_command": "コピー",
-  "start.gateway_key": "ゲートウェイキーを貼り付ける",
+  "start.gateway_key": "キーを貼り付ける",
   "start.gateway_key_hint": "エージェントが動いている場所でこれを実行してください。",
   "start.print_key_again": "上のコマンドをもう一度実行し、表示されたキーを貼り付けてください。",
   "start.agent_replaces": "接続すると、今のサーバー設定が {name} に変わります。",

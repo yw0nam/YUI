@@ -6,7 +6,7 @@ Connect any OpenAI-compatible model, or an agent that keeps its own memory.
 
 1. Right-click the character and choose **Settings**.
 2. Open **Connection**. With no chat connected, it asks which agent you run: **OpenClaw**, **Hermes Agent**, or **No agent yet**. Only the option you pick opens.
-3. For OpenClaw or Hermes Agent, choose **Copy prompt** and give it to that agent. The agent sets up its side. Then you restart the agent's gateway, print its gateway key with the command the page shows, and paste the key into YUI.
+3. For OpenClaw or Hermes Agent, choose **Copy prompt** and give it to that agent. The agent sets up its side. Then you restart the agent's gateway, print its key with the command the page shows, and paste the key into YUI.
 4. For **No agent yet**, the page first recommends installing an agent, with each one's install guide. **Or start now with a free key** opens the Google Gemini key steps.
 5. To set a server by hand, choose **Set it by hand**. Pick a **Provider** (OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent, or Custom).
 
