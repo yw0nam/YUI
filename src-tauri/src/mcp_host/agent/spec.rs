@@ -7,9 +7,9 @@ use std::collections::BTreeMap;
 
 const KIB: usize = 1024;
 const MAX_NAME_BYTES: usize = 64;
-pub(super) const MAX_FILES: usize = 64;
-pub(super) const MAX_FILE_BYTES: usize = 256 * KIB;
-pub(super) const MAX_FILES_BYTES: usize = KIB * KIB;
+const MAX_FILES: usize = 64;
+const MAX_FILE_BYTES: usize = 256 * KIB;
+const MAX_FILES_BYTES: usize = KIB * KIB;
 
 /// What `yui.plugins.add` hands the host.
 #[derive(Debug, Deserialize)]
@@ -157,7 +157,7 @@ fn check_files(files: &BTreeMap<String, String>) -> Result<(), String> {
 
 /// At most 4 `/`-separated `[A-Za-z0-9._-]` parts and 255 bytes that every platform writes as
 /// given, outside the files the host generates.
-pub(super) fn allowed_path(path: &str) -> bool {
+fn allowed_path(path: &str) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
     path.len() <= 255
         && parts.len() <= 4
