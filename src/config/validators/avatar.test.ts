@@ -1271,8 +1271,12 @@ describe("validateAvatar — characterization", () => {
         pat_hold_ms: 300,
         region_motions: {
           head: "head_pat",
-          chest: "embarrassed",
-          hips: "embarrassed",
+          chest: "body_tap",
+          hips: "body_tap",
+        },
+        closeness_motions: {
+          head_pat: { closer: "head_pat_closer", distant: "head_pat_distant" },
+          body_tap: { closer: "body_tap_closer", distant: "body_tap_distant" },
         },
         bored_cue: {
           label: "bored poking",
