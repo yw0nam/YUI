@@ -55,6 +55,7 @@
 //!   started when the app was killed without its exit hook. At app start each enabled plugin
 //!   starts as its own task.
 
+mod agent;
 mod calls;
 mod catalog;
 mod client;

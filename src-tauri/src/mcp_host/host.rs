@@ -455,7 +455,8 @@ mod tests {
         assert_eq!(
             stored,
             json!({"plugins": [{"id": "yui-test", "source": "local", "path": folder,
-                "enabled": true, "approvedPath": folder, "enabledSeq": 0}], "nextSeq": 1})
+                "enabled": true, "approvedPath": folder, "enabledSeq": 0}], "nextSeq": 1,
+                "nextGeneration": 1})
         );
 
         let (again, _) = host_at(&app_data);
