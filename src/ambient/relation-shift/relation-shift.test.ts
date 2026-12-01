@@ -75,6 +75,32 @@ describe("relation shift", () => {
     expect(onShown.mock.calls).toEqual([[row.stage.to]]);
   });
 
+  it("keeps showing the previewed attitude through a write within the stored attitude", () => {
+    const store = createRelationsStore();
+    store.set("user", 1, "set by the user", 1);
+    const onShown = vi.fn();
+    const relationShift = createRelationShift({
+      readUser: () => store.current().user,
+      reloadUser: store.reloadFromStorage,
+      switchOn: () => true,
+      replacing: () => false,
+      pushTurn: vi.fn(),
+    });
+    store.subscribe(relationShift.storeChanged);
+    relationShift.subscribeShown(onShown);
+
+    relationShift.preview("warm");
+    store.set("user", 2, "set by the user", 2);
+
+    expect(relationShift.shown()).toBe("warm");
+    expect(onShown.mock.calls).toEqual([["warm"]]);
+
+    relationShift.preview(null);
+
+    expect(relationShift.shown()).toBe("neutral");
+    expect(onShown.mock.calls).toEqual([["warm"], ["neutral"]]);
+  });
+
   it("enables silently at the new attitude when the switch reloads before the relation", () => {
     let stored: Relations = { user: { value: 1, updated_at: 1, log: [] } };
     const store = createRelationsStore({ storage: { load: () => stored, save: () => {} } });
