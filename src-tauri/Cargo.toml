@@ -57,9 +57,9 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2-zli
 portable-pty = "0.9.0"
 vt100 = "0.18.1"
 
-# Kills an MCP server's whole process group and starts the login shell in its own session; the major version process-wrap uses.
+# Kills an MCP server's whole process group, and starts and reads the login shell; the major version process-wrap uses.
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.31", default-features = false, features = ["process", "signal"] }
+nix = { version = "0.31", default-features = false, features = ["poll", "process", "signal"] }
 
 [dev-dependencies]
 tiny_http = "0.12"

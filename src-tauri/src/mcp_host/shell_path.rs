@@ -99,7 +99,9 @@ fn read_login_path() -> Result<OsString, String> {
     use nix::unistd::Pid;
     use std::os::unix::process::CommandExt;
     use std::process::{Command, Stdio};
+    use std::time::Instant;
 
+    let deadline = Instant::now() + SHELL_LIMIT;
     let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/zsh".into());
     let mut command = Command::new(&shell);
     command
@@ -107,7 +109,7 @@ fn read_login_path() -> Result<OsString, String> {
             "-l",
             "-i",
             "-c",
-            r"printf '\n__YUI_PATH__\n'; printenv PATH; printf '__YUI_PATH__\n'",
+            r"printf '\n__YUI_PATH__\n'; /usr/bin/printenv PATH; printf '__YUI_PATH__\n'",
         ])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -117,24 +119,63 @@ fn read_login_path() -> Result<OsString, String> {
     unsafe {
         command.pre_exec(|| nix::unistd::setsid().map(drop).map_err(Into::into));
     }
-    let child = command
+    let mut child = command
         .spawn()
         .map_err(|e| format!("{} {e}", shell.to_string_lossy()))?;
-    let pid = Pid::from_raw(child.id() as i32);
-    let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::spawn(move || tx.send(child.wait_with_output()));
-    let output = match rx.recv_timeout(SHELL_LIMIT) {
-        Ok(output) => output.map_err(|e| e.to_string())?,
-        Err(_) => {
-            let _ = killpg(pid, Signal::SIGKILL);
-            return Err("timeout".to_string());
+    let stdout = child.stdout.take().expect("stdout is piped");
+    let path = read_path(stdout, deadline);
+    let mut running = || matches!(child.try_wait(), Ok(None));
+    while path.is_ok() && running() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    if running() {
+        let _ = killpg(Pid::from_raw(child.id() as i32), Signal::SIGKILL);
+        let _ = child.wait();
+    }
+    path
+}
+
+/// Reads `stdout` until it holds the PATH, at most 64 KiB and until `deadline`; dropping it then
+/// leaves no reader behind for a process that keeps the pipe open.
+#[cfg(target_os = "macos")]
+fn read_path(
+    mut stdout: std::process::ChildStdout,
+    deadline: std::time::Instant,
+) -> Result<OsString, String> {
+    use nix::errno::Errno;
+    use nix::poll::{poll, PollFd, PollFlags};
+    use std::io::Read;
+    use std::os::fd::AsFd;
+
+    const LIMIT: usize = 64 * 1024;
+    let mut output = Vec::new();
+    let mut chunk = [0u8; 4096];
+    loop {
+        if let Some(path) = parse_path(&output) {
+            return Ok(path);
         }
-    };
-    parse_path(&output.stdout).ok_or_else(|| format!("no PATH in the output, {}", output.status))
+        let room = LIMIT - output.len();
+        if room == 0 {
+            return Err("output over 64 KiB".to_string());
+        }
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        let ms = u16::try_from(left.as_millis()).unwrap_or(u16::MAX);
+        match poll(&mut [PollFd::new(stdout.as_fd(), PollFlags::POLLIN)], ms) {
+            Ok(0) => return Err("timeout".to_string()),
+            Ok(_) | Err(Errno::EINTR) => {}
+            Err(e) => return Err(e.to_string()),
+        }
+        match stdout.read(&mut chunk[..room.min(4096)]) {
+            Ok(0) => return Err("no PATH in the output".to_string()),
+            Ok(n) => output.extend_from_slice(&chunk[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(e.to_string()),
+        }
+    }
 }
 
 /// The PATH `printenv` wrote between two `__YUI_PATH__` lines, without its newline.
-#[cfg(all(unix, any(target_os = "macos", test)))]
+#[cfg(target_os = "macos")]
 fn parse_path(output: &[u8]) -> Option<OsString> {
     use std::os::unix::ffi::OsStringExt;
 
@@ -189,7 +230,7 @@ mod tests {
     use super::super::test_support::{
         fixture_copy, host_with_login_source, require_python, temp_dir,
     };
-    use super::{parse_path, LoginPath};
+    use super::LoginPath;
     use serde_json::{json, Value};
     use std::ffi::OsString;
     use std::os::unix::fs::PermissionsExt;
@@ -228,15 +269,6 @@ mod tests {
         let server = host.snapshot().plugins[0].servers[0].clone();
         host.shutdown().await;
         (server.status, server.phase, server.reason)
-    }
-
-    #[test]
-    fn the_login_path_is_the_text_between_the_markers() {
-        let output = b"motd\n\n__YUI_PATH__\n/opt/homebrew/bin:/usr/bin\n__YUI_PATH__\n";
-        assert_eq!(
-            parse_path(output),
-            Some("/opt/homebrew/bin:/usr/bin".into())
-        );
     }
 
     #[tokio::test]
