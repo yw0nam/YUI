@@ -55,7 +55,7 @@
           "type": "function",
           "function": {
             "name": "yui_run",
-            "description": "YUI: see the screen and body, Threads, terminals, plugins, guides, settings. Run JavaScript against YUI's yui API and get its result. Start with return help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value.",
+            "description": "YUI: see the screen and body, Threads, terminals, add plugins, guides, settings. Run JavaScript against YUI's yui API and get its result. Start with return help(): it returns the API as text. The code is an async function body: use await, and end with return and a JSON value.",
             "parameters": {
               "type": "object",
               "properties": { "code": { "type": "string" } },

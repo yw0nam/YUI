@@ -39,7 +39,7 @@ const CAN = [
   ["look", "see the screen and body"],
   ["threads", "Threads"],
   ["terminal", "terminals"],
-  ["plugins", "plugins"],
+  ["plugins", "add plugins"],
   ["guide", "guides"],
 ] as const;
 
