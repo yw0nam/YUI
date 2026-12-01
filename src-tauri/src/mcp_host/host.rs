@@ -647,7 +647,7 @@ mod tests {
         let write = |path: &str, text: &str| std::fs::write(hello.join(path), text).unwrap();
         write(
             "SKILL.md",
-            "---\nname: hello\ndescription: Says hello.\n---\n\nRead [ref](ref.md), [deep](refs/deep.md) and `[ref](ref.md)`, not [web](https://x/y.md) or [up](../x.md).\n\n```md\n[ref](ref.md)\n```\n",
+            "---\nname: hello\ndescription: Says hello.\n---\n\nRead [ref](ref.md), [deep](refs/deep.md), [angle](<ref.md>) and `[ref](ref.md)`, not [web](https://x/y.md), [up](../x.md), [big](big.md), \\[x](ref.md) or ![x](ref.md).\n\n```md\n[ref](ref.md)\n```\n\n    [ref](ref.md)\n",
         );
         write("ref.md", "---\ntitle: ref\n---\n\nReference text.\n");
         std::fs::create_dir(hello.join("refs")).unwrap();
@@ -674,7 +674,7 @@ mod tests {
         let host = skill_docs().await;
         assert_eq!(
             host.skill("hello"),
-            Ok("Read [ref](help(\"plugin:hello/ref.md\")), [deep](help(\"plugin:hello/refs/deep.md\")) and `[ref](ref.md)`, not [web](https://x/y.md) or [up](../x.md).\n\n```md\n[ref](ref.md)\n```".to_string())
+            Ok("Read [ref](help(\"plugin:hello/ref.md\")), [deep](help(\"plugin:hello/refs/deep.md\")), [angle](help(\"plugin:hello/ref.md\")) and `[ref](ref.md)`, not [web](https://x/y.md), [up](../x.md), [big](big.md), \\[x](ref.md) or ![x](ref.md).\n\n```md\n[ref](ref.md)\n```\n\n    [ref](ref.md)".to_string())
         );
         host.shutdown().await;
     }
@@ -686,19 +686,19 @@ mod tests {
             host.skill("hello/ref.md"),
             Ok("Reference text.".to_string())
         );
-        for (topic, rel) in [
-            ("hello/out.md", "out.md"),
-            ("hello/../x.md", "../x.md"),
-            ("hello/a.txt", "a.txt"),
-            ("hello/a/b/c.md", "a/b/c.md"),
-            ("hello/big.md", "big.md"),
-        ] {
-            assert_eq!(
-                host.skill(topic),
-                Err(format!("invalid skill file: {rel}")),
-                "{topic}"
-            );
-        }
+        let refused = [
+            "hello/out.md",
+            "hello/../x.md",
+            "hello/a.txt",
+            "hello/a/b/c.md",
+            "hello/big.md",
+            "hello/a/C:x.md",
+            "hello/a\\b.md",
+        ];
+        assert_eq!(
+            refused.map(|topic| host.skill(topic)),
+            refused.map(|topic| Err(format!("invalid skill file: {topic}")))
+        );
         assert_eq!(
             host.skill("hello/none.md"),
             Err("unknown skill file: hello/none.md".to_string())
