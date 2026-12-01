@@ -3,7 +3,7 @@ import type { OpenClawConfig } from "openclaw/plugin-sdk/core";
 
 export const DEFAULT_ACCOUNT_ID = "default";
 const DEFAULT_HOST = "127.0.0.1";
-const DEFAULT_PORT = 8647;
+const DEFAULT_PORT = 18647;
 
 export type YuiAccount = {
   accountId: string;

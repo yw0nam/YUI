@@ -12,7 +12,7 @@ import { buildConnectionPage, fakePushPort } from "../test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const OC_URL = "http://127.0.0.1:8647";
+const OC_URL = "http://127.0.0.1:18647";
 const HM_URL = "http://127.0.0.1:8646";
 const READY: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: HM_URL };
 const READY_OC: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: OC_URL };

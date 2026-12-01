@@ -19,13 +19,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "port": { "type": "number", "default": 8647 },
+          "port": { "type": "number", "default": 18647 },
           "host": { "type": "string", "default": "127.0.0.1" },
           "key": { "type": "string" }
         }
       },
       "uiHints": {
-        "key": { "label": "Key", "sensitive": true }
+        "key": { "label": "Key" }
       }
     }
   }
