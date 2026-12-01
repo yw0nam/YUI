@@ -58,7 +58,7 @@ describe("createQuickControls — idle motion section", () => {
   const switches = () => switchesIn("보통");
   const open = async (label: string) => {
     await act(async () => {
-      group(label)!.querySelector("summary")!.click();
+      group(label)?.querySelector("summary")?.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
   };
@@ -102,18 +102,6 @@ describe("createQuickControls — idle motion section", () => {
     );
     expect(labels).toEqual(["calm", "idle_01", "idle_04", "idle_12"]);
     expect(group("보통")!.querySelectorAll(".yui-row__sub")).toHaveLength(1);
-  });
-
-  it("locks the baseline variant on — disabled switch, aria-checked true", () => {
-    qc = build();
-    qc.open();
-    const baseline = switches()[0]!;
-    expect(baseline.getAttribute("aria-label")).toBe("calm");
-    expect(baseline.disabled).toBe(true);
-    expect(baseline.getAttribute("aria-checked")).toBe("true");
-    expect(baseline.closest(".yui-row")!.querySelector(".yui-row__sub")!.textContent).toBe(
-      "항상 켜짐",
-    );
   });
 
   it("clicking the baseline switch cannot disable it", () => {
@@ -173,7 +161,6 @@ describe("createQuickControls — idle motion section", () => {
   it("opens one group at a time", async () => {
     qc = build();
     qc.open();
-    expect(groups()).toHaveLength(3);
     await open("가까움");
     expect(groups().map((el) => el.open)).toEqual([true, false, false]);
     await open("보통");
@@ -197,15 +184,21 @@ describe("createQuickControls — idle motion section", () => {
   it("locks calm on, first and always on, in every group", () => {
     qc = build();
     qc.open();
-    expect(groups()).toHaveLength(3);
-    for (const label of ["가까움", "보통", "멀어짐"]) {
-      const first = group(label)!.querySelector<HTMLElement>(".yui-row")!;
-      expect(first.querySelector(".yui-row__label")!.textContent).toBe("calm");
-      expect(first.querySelector(".yui-row__sub")!.textContent).toBe("항상 켜짐");
-      const sw = first.querySelector<HTMLButtonElement>(".yui-switch")!;
-      expect(sw.disabled).toBe(true);
-      expect(sw.getAttribute("aria-checked")).toBe("true");
-    }
+    const firstRows = groups().map((el) => {
+      const first = el.querySelector(".yui-row");
+      const sw = first?.querySelector<HTMLButtonElement>(".yui-switch");
+      return [
+        first?.querySelector(".yui-row__label")?.textContent,
+        first?.querySelector(".yui-row__sub")?.textContent,
+        sw?.disabled,
+        sw?.getAttribute("aria-checked"),
+      ];
+    });
+    expect(firstRows).toEqual([
+      ["calm", "항상 켜짐", true, "true"],
+      ["calm", "항상 켜짐", true, "true"],
+      ["calm", "항상 켜짐", true, "true"],
+    ]);
   });
 
   it("hides the section while the motion catalog is unavailable", () => {
