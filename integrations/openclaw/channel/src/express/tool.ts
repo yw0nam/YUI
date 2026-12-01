@@ -66,9 +66,9 @@ export function expressTool(vocabulary: Vocabulary, record: (placements: Placeme
       const calls = (params as { cues?: unknown } | undefined)?.cues;
       const results = (Array.isArray(calls) ? calls : []).map((call) => {
         const args = typeof call === "object" && call ? (call as Record<string, unknown>) : {};
-        const { cue, warnings } = gateCue(args, vocabulary);
+        const { cue, warnings, emotionTextTable } = gateCue(args, vocabulary);
         if (Object.keys(cue).length) record([{ cue, sentence: typeof args.sentence === "string" ? args.sentence : "" }]);
-        return { ok: true, applied: cue, warnings };
+        return { ok: true, applied: cue, warnings, ...(emotionTextTable ? { emotion_text_table: emotionTextTable } : {}) };
       });
       return textResult(JSON.stringify({ ok: true, cues: results }), undefined);
     },

@@ -52,8 +52,11 @@ function tokenize(text: string, table: Record<string, string>): [string[], strin
   return [known, unknown];
 }
 
-/** The cue with every value the client cannot render dropped, and a warning for each drop. */
-export function gateCue(args: Record<string, unknown>, vocabulary: Vocabulary): { cue: Cue; warnings: string[] } {
+/** The cue with every value the client cannot render dropped, a warning for each drop, and the tag table when a tag was dropped. */
+export function gateCue(
+  args: Record<string, unknown>,
+  vocabulary: Vocabulary,
+): { cue: Cue; warnings: string[]; emotionTextTable?: Record<string, string> } {
   const warnings: string[] = [];
   const cue: Cue = {};
   const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
@@ -68,10 +71,14 @@ export function gateCue(args: Record<string, unknown>, vocabulary: Vocabulary): 
     else warnings.push(`motion_id '${motionId}' not in live vocabulary (dropped)`);
   }
   const emotionText = text("emotion_text");
+  let emotionTextTable: Record<string, string> | undefined;
   if (emotionText !== undefined && vocabulary.emotionTextMode === "enum") {
     const [known, unknown] = tokenize(emotionText, vocabulary.emotionTextMap);
     if (known.length) cue.emotion_text = known.join("");
-    if (unknown) warnings.push(`emotion_text contains tokens not in live table (dropped): ${JSON.stringify(unknown)}`);
+    if (unknown) {
+      warnings.push(`emotion_text contains tokens not in live table (dropped): ${JSON.stringify(unknown)}`);
+      emotionTextTable = vocabulary.emotionTextMap;
+    }
   } else if (emotionText !== undefined) {
     cue.emotion_text = emotionText;
   }
@@ -82,5 +89,5 @@ export function gateCue(args: Record<string, unknown>, vocabulary: Vocabulary): 
   } else if (caption) {
     cue.caption = caption;
   }
-  return { cue, warnings };
+  return { cue, warnings, ...(emotionTextTable ? { emotionTextTable } : {}) };
 }

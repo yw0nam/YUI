@@ -50,8 +50,10 @@ export function replySegments(text: string, placements: Placement[]): Segment[] 
   return segments;
 }
 
-/** A reply sent mid-turn: its sentences carry the cues they are named by, and the other cues wait for what comes after. */
+/** A reply sent mid-turn: its sentences carry the cues they are named by and the cues that name none; a cue naming another sentence waits for what comes after. */
 export function sendSegments(text: string, placements: Placement[]): [Segment[], Placement[]] {
   const segments = sentenceSegments(text);
-  return [segments, placeNamed(segments, placements)];
+  const unplaced = placeNamed(segments, placements);
+  placeFree(segments, unplaced.filter((placement) => !normalize(placement.sentence)));
+  return [segments, unplaced.filter((placement) => normalize(placement.sentence))];
 }

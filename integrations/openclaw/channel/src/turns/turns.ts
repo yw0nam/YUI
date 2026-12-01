@@ -241,6 +241,8 @@ export class Turns {
     const live = (run: Run) => run.turnIds.filter((id) => chat.open.includes(id));
     const runs = [...chat.runs].filter((run) => !run.stopped && live(run).some((id) => named.includes(id)));
     if (runs.some((run) => live(run).some((id) => !named.includes(id)))) return;
+    // The cues a stopped run recorded go with it.
+    if (runs.length) this.deps.cues.drop(chatId);
     for (const run of runs) {
       run.stopped = true;
       run.abort.abort();
