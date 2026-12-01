@@ -1,7 +1,7 @@
 # Install
 
 [`skills/yui-platform-install/SKILL.md`](../skills/yui-platform-install/SKILL.md) walks a host through
-the whole install, one checked step at a time: the plugin copy from the release tag, the platform
+the whole install, one checked step at a time: the plugin install from the release tag, the platform
 config, the gateway restart by the user, and the log lines that prove the connection. The rest of this
 section is the reference the skill draws on.
 
@@ -9,16 +9,26 @@ The plugin needs Hermes Agent v0.23.2 or later.
 
 The Hermes home is the folder of the file that `hermes config path` prints (add `-p <profile>` to every
 `hermes` command when the gateway runs under a profile). The gateway loads plugins from the `plugins/`
-folder of the Hermes home. The setup skill copies the
-plugin from the release tag that matches the app into `<Hermes home>/plugins/yui`. The directory name
-is the plugin id, so the copy is named `yui`.
+folder of the Hermes home. The setup skill installs the plugin with Hermes's plugin installer, pinned
+to the commit of the release tag that matches the app:
+
+```bash
+sha=$(git ls-remote https://github.com/yw0nam/YUI 'refs/tags/<tag>^{}' | cut -f1)
+hermes plugins install yw0nam/YUI/integrations/hermes/platform/yui --ref "$sha" --force --enable --yes-deps
+```
+
+`--ref` takes a full 40-character commit SHA and refuses a tag name; the tag is annotated, so `^{}`
+names its commit. The installer clones only the plugin's folder into `<Hermes home>/plugins/yui`,
+named `yui` after the plugin id. `--yes-deps` installs `aiohttp` without a prompt, `--enable` enables
+the plugin, and `--force` replaces an existing `yui` folder and keeps it enabled.
+`hermes plugins update yui` does not move a pinned plugin: to change release, run the install again
+with the new tag's commit.
 
 ## Enable
 
-The skill enables the plugin, then sets the platform with `hermes config set`. The keys it writes:
+After the install the skill sets the platform with `hermes config set`. The keys it writes:
 
 ```bash
-hermes plugins enable yui --no-allow-tool-override
 hermes config set platforms.yui.enabled true
 hermes config set platforms.yui.extra.host 127.0.0.1
 hermes config set platforms.yui.extra.port 8646
