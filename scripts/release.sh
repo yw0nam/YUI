@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cut a release: bump the version in the three version files, commit, tag,
+# Cut a release: bump the version in the version files, commit, tag,
 # push, and create the GitHub release with generated notes.
 #
 # Usage: release.sh <major|minor|patch>
@@ -46,16 +46,33 @@ if git rev-parse -q --verify "refs/tags/v$new" >/dev/null; then
 fi
 
 sed -i '' "s/^version = \"$cur\"\$/version = \"$new\"/" src-tauri/Cargo.toml
-sed -i '' "s/^  \"version\": \"[^\"]*\",\$/  \"version\": \"$new\",/" src-tauri/tauri.conf.json package.json
+sed -i '' "s/^  \"version\": \"[^\"]*\",\$/  \"version\": \"$new\",/" src-tauri/tauri.conf.json package.json integrations/openclaw/channel/package.json
+# The lockfile names the package version twice, at its top and under packages[""].
+sed -i '' "1,10s/^\( *\)\"version\": \"[^\"]*\",\$/\1\"version\": \"$new\",/" integrations/openclaw/channel/package-lock.json
 for f in src-tauri/Cargo.toml src-tauri/tauri.conf.json package.json; do
   if git diff --quiet -- "$f"; then
     echo "refusing to release: $f was not updated" >&2
     exit 1
   fi
 done
+# The OpenClaw package is published at the app version, so all three places it is written must read $new.
+if ! python3 -I -c '
+import json, sys
+new, package, lock = sys.argv[1:4]
+with open(package) as f:
+    versions = [json.load(f)["version"]]
+with open(lock) as f:
+    data = json.load(f)
+versions += [data["version"], data["packages"][""]["version"]]
+sys.exit(0 if all(v == new for v in versions) else 1)
+' "$new" integrations/openclaw/channel/package.json integrations/openclaw/channel/package-lock.json; then
+  echo "refusing to release: integrations/openclaw/channel package.json and package-lock.json do not all read $new" >&2
+  exit 1
+fi
 cargo update --workspace --manifest-path src-tauri/Cargo.toml
 
-git add src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json package.json
+git add src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json package.json \
+  integrations/openclaw/channel/package.json integrations/openclaw/channel/package-lock.json
 git commit -m "chore: release v$new"
 git tag -a "v$new" -m "v$new"
 git push --atomic origin main "v$new"

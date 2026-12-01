@@ -67,6 +67,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     windows/                         # One entry file per window, loaded by the matching HTML file
     contract/                        # TS contract types — the wire schema source of truth
       builtin-client-tools.json      # Built-in client tool names; the MCP host's name conflict rule reads them and a Vitest test checks them against the tool registry
+      push-frames.json               # One canonical example of each push frame the backend plugins exchange; the OpenClaw channel plugin's and the Hermes plugin's tests read it
     config/                          # Config load, validate, reactive store, hot-reload, and the runtime URL resolver
       validators/                    # The bundled configs' validators: the avatar sections, the persona card, and the other config files' shapes
         avatar/                      # Validates avatar.json, one file per section
@@ -207,8 +208,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           express-motion/            # Express motion vocabulary
         connection/                  # The Connection page, rendered with React
           setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
-          agent/                     # The agent paths: a pasted gateway token, or a socket the page waits for
-            token/                   # The token path
+          agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the gateway key on
             socket/                  # The socket path
           connected/                 # The connected state
           quick-start/               # The no-agent path and the free Gemini key
@@ -308,8 +308,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
       desire/                        # Agent desire middleware, state helpers, monitor, and prompts (Python/uv)
       platform/                      # Hermes gateway push-transport plugin: one WebSocket carrying turns in and finished replies out (Python/uv)
         yui/src/tools/               # The client-declared tools: registration from hello.tools and tools frames, the blocking handler, and the per-chat pending calls
-    openclaw/                        # The OpenClaw integration: the protocol and security notes, and the connection setup skill
-      README.md                      # OpenClaw integration: protocol, what works, security and cost
+    openclaw/                        # The OpenClaw integration: the OpenClaw channel plugin that serves the push transport, the integration notes, and the connection setup skill
+      README.md                      # OpenClaw integration: the plugin route, what works, security and cost
+      channel/                       # The OpenClaw channel plugin `openclaw-yui` (TypeScript, its own npm package): the push-transport socket, turns into OpenClaw sessions, replies out as push frames
       skills/yui-openclaw-setup/     # Step-by-step gateway and YUI connection setup with a check per step, and a symptom table
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL
     README.md                        # The skills for readers: what each one teaches and how an agent takes it

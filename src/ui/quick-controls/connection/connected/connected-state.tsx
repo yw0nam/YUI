@@ -11,7 +11,6 @@ import { pushStatusView, StatusLine } from "../../sections/status-line/status-li
 import { GeminiRows } from "../quick-start/gemini-rows";
 import type { QuickStart } from "../quick-start/quick-start";
 import type { ChatReading } from "../setup/chat-reading";
-import type { useTokenStatus } from "./token-status";
 
 export function ConnectedState({
   chat,
@@ -19,7 +18,6 @@ export function ConnectedState({
   quick,
   pushState,
   reconnectPush,
-  tokenStatus,
   onChange,
 }: {
   chat: ChatReading;
@@ -28,7 +26,6 @@ export function ConnectedState({
   quick: QuickStart;
   pushState: PushSocketState | undefined;
   reconnectPush: () => void;
-  tokenStatus: ReturnType<typeof useTokenStatus>;
   /** Change on a connection other than the free key's. */
   onChange: () => void;
 }) {
@@ -37,14 +34,8 @@ export function ConnectedState({
   const host = hostOf(chat.url);
   const sub =
     push || chat.model === "" ? host : t("start.agent_filled", { model: chat.model, host });
-  // On push the socket's state; on a token agent its probe; elsewhere no line here.
-  const status = push
-    ? pushState === undefined
-      ? null
-      : pushStatusView(pushState)
-    : chat.preset?.agent
-      ? tokenStatus.view
-      : null;
+  // On push the socket's state; elsewhere no line here.
+  const status = push && pushState !== undefined ? pushStatusView(pushState) : null;
   const rejected = free && quick.view.rejected;
   return (
     <div className="yui-start__key-stack">
@@ -74,12 +65,7 @@ export function ConnectedState({
           </div>
         )}
         {/* Right after a connect the done line says it. */}
-        {status && !done ? (
-          <StatusLine
-            view={status}
-            onAction={() => (push ? reconnectPush() : tokenStatus.run(chat.url, chat.key))}
-          />
-        ) : null}
+        {status && !done ? <StatusLine view={status} onAction={reconnectPush} /> : null}
       </div>
     </div>
   );

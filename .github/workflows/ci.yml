@@ -288,6 +288,38 @@ jobs:
           fi
           exit $rc
 
+  openclaw-channel:
+    name: openclaw-channel (tsc + vitest + plugins lint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/openclaw/channel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: chg
+        with:
+          filters: |
+            channel:
+              - 'integrations/openclaw/channel/**'
+              - 'src/contract/push-frames.json'
+              - '.github/workflows/ci.yml'
+      # openclaw 2026.11.12 requires Node 24.
+      - uses: actions/setup-node@v4
+        if: github.event_name != 'pull_request' || steps.chg.outputs.channel == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: integrations/openclaw/channel/package-lock.json
+      - if: github.event_name != 'pull_request' || steps.chg.outputs.channel == 'true'
+        run: npm ci
+      - if: github.event_name != 'pull_request' || steps.chg.outputs.channel == 'true'
+        run: npm run typecheck
+      - if: github.event_name != 'pull_request' || steps.chg.outputs.channel == 'true'
+        run: npm test
+      - if: github.event_name != 'pull_request' || steps.chg.outputs.channel == 'true'
+        run: npm run lint
+
   # Runs unfiltered: 42 s on main (run 38855786059) and not a required check.
   python:
     name: python (uv + pytest)

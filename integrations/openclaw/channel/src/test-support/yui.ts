@@ -1,0 +1,191 @@
+// Starts the OpenClaw channel plugin's socket against a hand-written fake of the OpenClaw runtime and drives it with a real WebSocket client.
+import { readFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { WebSocket } from "openclaw/plugin-sdk/websocket-runtime";
+import { expect } from "vitest";
+import entry from "../index.js";
+
+export type Frame = Record<string, any> & { type: string };
+export type DispatchParams = Record<string, any>;
+type Dispatch = (params: DispatchParams) => unknown;
+
+export const fixtures: {
+  client: Record<string, Frame>;
+  backend: Record<string, Frame>;
+  optional: string[];
+} = JSON.parse(readFileSync(new URL("../../../../../src/contract/push-frames.json", import.meta.url), "utf8"));
+
+export const CHAT = "yui-3f9a2c1d";
+// The session OpenClaw gives a YUI chat under dmScope "per-account-channel-peer" (measured on 2026.11.12).
+export const SESSION = `agent:main:yui:default:direct:${CHAT}`;
+export const HELLO = { type: "hello", chat_id: CHAT, accepts: ["error"] };
+/** The first id the OpenClaw channel plugin mints for a run it started on its own: `openclaw-<gateway start ms>-1`. */
+export const MINTED: unknown = expect.stringMatching(/^openclaw-\d{13}-1$/);
+
+export function turn(turnId: string, text = "Hello?"): Frame {
+  return { type: "turn", turn_id: turnId, client_context: "", text };
+}
+
+export function render(turnId: unknown, speech: string[]): Frame {
+  return { type: "render", turn_id: turnId, source: "openclaw", segments: speech.map((s) => ({ cues: [], speech: s })) };
+}
+
+export function speech(turnId: string, sentence: string): Frame {
+  return { type: "speech", turn_id: turnId, segments: [{ cues: [], speech: sentence }] };
+}
+
+export function turnEnd(turnId: unknown): Frame {
+  return { type: "turn_end", turn_id: turnId };
+}
+
+/** Every field the contract's canonical frame of that type carries, with the same JSON type; optional fields may be absent. */
+export function expectContractShape(frame: Frame): void {
+  expect(Object.keys(fixtures.backend)).toContain(frame.type);
+  for (const [key, value] of Object.entries(fixtures.backend[frame.type])) {
+    if (!fixtures.optional.includes(key)) expect(typeof frame[key], `${frame.type}.${key}`).toBe(typeof value);
+  }
+}
+
+export function gate(): { promise: Promise<void>; open: () => void } {
+  let open = () => {};
+  const promise = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { promise, open };
+}
+
+export function aborted(signal: AbortSignal | undefined): Promise<void> {
+  return new Promise((resolve) => signal?.addEventListener("abort", () => resolve(), { once: true }));
+}
+
+/** Waits for a condition; a condition that never holds lets the test's own assertion fail. */
+export async function until(condition: () => boolean, waitMs = 1500): Promise<void> {
+  const deadline = Date.now() + waitMs;
+  while (!condition() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
+}
+
+type Tool = { name: string; parameters: unknown; execute: (id: string, params: unknown, signal?: AbortSignal) => Promise<any> };
+type ToolFactory = (ctx: Record<string, unknown>) => Tool | Tool[] | null | undefined;
+
+/** The context OpenClaw gives a run in the YUI chat's own session. */
+export const YUI_RUN = { messageChannel: "yui", nativeChannelId: CHAT, agentAccountId: "default" };
+
+/** The client tools the entry's factories build for one run, as the host would ask for them. */
+export function toolsFor(ctx: Record<string, unknown> = YUI_RUN): Tool[] {
+  const factories: ToolFactory[] = [];
+  entry.register({
+    registrationMode: "full",
+    runtime: {},
+    registerChannel: () => {},
+    registerTool: (factory: ToolFactory) => factories.push(factory),
+    on: () => {},
+  } as never);
+  return factories.flatMap((factory) => factory(ctx) ?? []);
+}
+
+export function toolNamed(name: string): Tool | undefined {
+  return toolsFor().find((tool) => tool.name === name);
+}
+
+export type Client = {
+  send: (frame: Frame) => Promise<void>;
+  /** The next `count` frames, or fewer when they do not arrive within the wait. */
+  take: (count: number, waitMs?: number) => Promise<Frame[]>;
+  closed: Promise<number>;
+  close: () => void;
+};
+
+function connect(port: number, hello: Frame | null): Client {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+  const frames: Frame[] = [];
+  let ended = false;
+  ws.on("error", () => {});
+  ws.on("message", (data: Buffer) => frames.push(JSON.parse(String(data))));
+  const closed = new Promise<number>((resolve) =>
+    ws.on("close", (code: number) => {
+      ended = true;
+      resolve(code);
+    }),
+  );
+  const opened = new Promise<void>((resolve) => {
+    ws.on("open", () => {
+      if (hello) ws.send(JSON.stringify(hello));
+      resolve();
+    });
+    void closed.then(() => resolve());
+  });
+  return {
+    send: async (frame) => {
+      await opened;
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
+    },
+    take: async (count, waitMs = 1500) => {
+      await until(() => frames.length >= count || ended, waitMs);
+      const taken = frames.splice(0, count);
+      for (const frame of taken) expectContractShape(frame);
+      return taken;
+    },
+    closed,
+    close: () => ws.close(),
+  };
+}
+
+async function freePort(): Promise<number> {
+  const server = createServer();
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  await new Promise((resolve) => server.close(resolve));
+  return typeof address === "object" && address ? address.port : 0;
+}
+
+export type Yui = Awaited<ReturnType<typeof startYui>>;
+
+export async function startYui(options: { key?: string; dispatch?: Dispatch; accountId?: string } = {}) {
+  const accountId = options.accountId ?? "default";
+  const port = await freePort();
+  const cfg = { channels: { yui: { port, ...(options.key ? { key: options.key } : {}) } } };
+  const plugin = entry.channelPlugin as any;
+  const dispatched: DispatchParams[] = [];
+  const channelRuntime = {
+    inbound: {
+      ingress: { resolveStable: async () => ({ ingress: { admission: "dispatch" } }) },
+      buildContext: (facts: DispatchParams) => facts,
+      dispatch: async (params: DispatchParams) => {
+        dispatched.push(params);
+        const result = await options.dispatch?.(params);
+        return result ?? { admission: { kind: "dispatch" }, dispatched: true, dispatchResult: {} };
+      },
+    },
+  };
+  const stop = new AbortController();
+  const up = gate();
+  const running = plugin.gateway.startAccount({
+    cfg,
+    accountId,
+    account: plugin.config.resolveAccount(cfg, accountId),
+    runtime: {},
+    abortSignal: stop.signal,
+    getStatus: () => ({ accountId }),
+    setStatus: (status: { running?: boolean }) => {
+      if (status.running) up.open();
+    },
+    channelRuntime,
+  });
+  await Promise.race([up.promise, running]);
+  return {
+    dispatched,
+    connect: (hello: Frame | null = HELLO) => connect(port, hello),
+    /** A connected client whose `ready` has been read. */
+    ready: async (hello: Frame = HELLO) => {
+      const client = connect(port, hello);
+      await client.take(1);
+      return client;
+    },
+    sendText: (text: string, sessionKey?: string) =>
+      plugin.outbound.sendText({ cfg, to: `yui:${CHAT}`, text, accountId, sessionKey }),
+    close: async () => {
+      stop.abort();
+      await running;
+    },
+  };
+}

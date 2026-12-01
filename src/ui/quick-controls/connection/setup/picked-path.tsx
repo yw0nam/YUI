@@ -5,7 +5,6 @@ import { AGENT_PRESETS } from "../../constants";
 import { hostOf } from "../../sections/server-line/host";
 import { SocketPath } from "../agent/socket/socket-path";
 import type { SocketWait } from "../agent/socket/socket-wait";
-import { TokenPath } from "../agent/token/token-path";
 import { NoAgentPath } from "../quick-start/no-agent-path";
 import type { QuickStart, QuickStartDeps } from "../quick-start/quick-start";
 import type { ChatReading } from "./chat-reading";
@@ -18,7 +17,6 @@ export function PickedPath({
   freeOpen,
   onFreeOpen,
   deps,
-  onAgentConnected,
   wait,
   pushState,
 }: {
@@ -28,7 +26,6 @@ export function PickedPath({
   freeOpen: boolean;
   onFreeOpen: () => void;
   deps: QuickStartDeps;
-  onAgentConnected: () => void;
   wait: SocketWait | null;
   pushState: PushSocketState | undefined;
 }) {
@@ -38,15 +35,7 @@ export function PickedPath({
   const agent = AGENT_PRESETS.find((p) => p.id === pick);
   if (!agent) return null;
   const replaces = chat.url !== "" && chat.preset?.id !== agent.id;
-  return agent.agent.setup === "token" ? (
-    <TokenPath
-      key={agent.id}
-      agent={agent}
-      deps={deps}
-      replaces={replaces}
-      onConnected={onAgentConnected}
-    />
-  ) : (
+  return (
     <SocketPath
       key={agent.id}
       agent={agent}

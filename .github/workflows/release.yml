@@ -169,3 +169,55 @@ jobs:
           releaseId: ${{ needs.draft-release.outputs.release_id }}
           args: ${{ matrix.args }}
           uploadUpdaterJson: false
+
+  openclaw-yui-npm:
+    name: openclaw-yui-npm (publish to npm)
+    # Behind the draft job so a tag that fails the app version check publishes nothing.
+    needs: draft-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm trusted publishing exchanges this job's OIDC token for a publish token.
+      id-token: write
+    defaults:
+      run:
+        working-directory: integrations/openclaw/channel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # release.sh writes release versions only: the tag's release core must equal the package
+      # version, and a prerelease suffix lives on the tag and is added to the published version below.
+      - name: Check tag against the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          tag_version="${TAG#v}"
+          tag_version="${tag_version%%-*}"
+          package_version="$(jq -r '.version' package.json)"
+          echo "tag=$tag_version package.json=$package_version"
+          if [ "$tag_version" != "$package_version" ]; then
+            echo "::error::tag ${TAG} does not match the openclaw-yui version (integrations/openclaw/channel/package.json: ${package_version})"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Publish
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          full_version="${TAG#v}"
+          npm version "$full_version" --no-git-tag-version --allow-same-version
+          # A prerelease must not become the version `npm install openclaw-yui` picks.
+          if [[ "$full_version" == *-* ]]; then
+            npm publish --provenance --access public --tag next
+          else
+            npm publish --provenance --access public
+          fi

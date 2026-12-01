@@ -14,17 +14,14 @@ import { buildConnectionPage, fakePushPort } from "../test-helpers";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const models = () => new Response(JSON.stringify({ data: [{ id: "m" }] }), { status: 200 });
-const OC_URL = "http://127.0.0.1:18789/v1";
+const OC_URL = "http://127.0.0.1:18647";
 const HM_URL = "http://127.0.0.1:8646";
 const READY: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: HM_URL };
 
 const pages: { unmount(): void }[] = [];
 function setup(chatUrl = "", api = "", key = "") {
   const s = buildConnectionPage({
-    fetch: async (url) =>
-      String(url).endsWith("/responses")
-        ? new Response('{"error":{"message":"model: Invalid input"}}', { status: 400 })
-        : models(),
+    fetch: async () => models(),
     pushSocket: fakePushPort(READY),
     stores: ({ endpointsSettings, chatKeySettings }) => {
       endpointsSettings.set({ chat_base_url: chatUrl, chat_api: api });
@@ -73,11 +70,25 @@ describe("createConnectionPage — the page", () => {
     ]);
   });
 
+  it("opens on the lead sentence and the agents, then No agent yet", () => {
+    const s = setup();
+
+    expect(s.text(".yui-sec__note")[0]).toBe(
+      "Connect the agent you already run. She keeps its memory and tools, and speaks first on her own.",
+    );
+    expect(s.text('.yui-start__choice [role="radio"]')).toEqual([
+      "OpenClaw",
+      "Hermes Agent",
+      "No agent yet",
+    ]);
+    expect(s.shown('[role="radio"][aria-checked="true"]')).toEqual([]);
+  });
+
   it.each([
     ["no server", "", "", false],
     ["the free key's server", GEMINI_PRESET.url, "", false],
-    ["an agent's token server", OC_URL, "responses", false],
-    ["an agent's socket", HM_URL, "push", false],
+    ["an agent's OpenClaw push server", OC_URL, "push", false],
+    ["an agent's Hermes push server", HM_URL, "push", false],
     ["another server", "http://localhost:8643/v1", "", true],
   ])("with %s set, Set it by hand opens: %s", (_, url, api, open) => {
     expect(setup(url, api).hand().open).toBe(open);
@@ -85,9 +96,15 @@ describe("createConnectionPage — the page", () => {
 
   it.each([
     ["the free key's server: its stored-key check", GEMINI_PRESET.url, "", ["models"]],
-    ["an agent's token server: its probe", OC_URL, "responses", ["responses"]],
+    [
+      "a Responses server set by hand: the chat fields' read",
+      "http://localhost:8643/v1",
+      "responses",
+      ["models"],
+    ],
     ["another server: the chat fields' read", "http://localhost:8643/v1", "", ["models"]],
-    ["an agent's socket: nothing", HM_URL, "push", []],
+    ["an agent's OpenClaw push server: nothing", OC_URL, "push", []],
+    ["an agent's Hermes push server: nothing", HM_URL, "push", []],
   ])("entering the page on %s sends one request at most", async (_, url, api, sent) => {
     const s = setup(url, api, "AIza-good");
 
@@ -98,7 +115,7 @@ describe("createConnectionPage — the page", () => {
   });
 
   it("a revisit with Set it by hand open sends the chat fields' read alone", async () => {
-    const s = setup(OC_URL, "responses", "tok-1");
+    const s = setup("http://localhost:8643/v1", "responses", "k-1");
     act(() => {
       s.hand().open = true;
     });
@@ -127,7 +144,7 @@ describe("createConnectionPage — the page", () => {
   });
 
   it("focusKey() opens the closed Set it by hand disclosure and focuses the chat key in it", () => {
-    const s = setup(OC_URL, "responses");
+    const s = setup(OC_URL, "push");
     expect(s.hand().open).toBe(false);
 
     act(() => s.page.focusKey());

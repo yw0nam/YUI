@@ -2,7 +2,6 @@
 
 import { type Ref, useImperativeHandle } from "react";
 import type { SocketWait } from "../agent/socket/socket-wait";
-import type { useTokenStatus } from "../connected/token-status";
 import type { QuickStart } from "../quick-start/quick-start";
 import { type ChatReading, entryCheck, holdsKey } from "./chat-reading";
 
@@ -29,7 +28,6 @@ export function useGuidedHandle(
     /** The stores as they are now. */
     readChat: () => ChatReading;
     quick: QuickStart;
-    tokenStatus: ReturnType<typeof useTokenStatus>;
     wait: SocketWait | null;
     /** Picks No agent yet and opens the free key's rows. */
     revealFree: () => void;
@@ -38,7 +36,7 @@ export function useGuidedHandle(
   },
 ): void {
   useImperativeHandle(handle, () => {
-    const { quick, tokenStatus, wait } = o;
+    const { quick, wait } = o;
     return {
       holdsKey: () => holdsKey(o.readChat()),
       opensHand: () => o.readChat().server === "other",
@@ -57,14 +55,12 @@ export function useGuidedHandle(
         const chat = o.readChat();
         const check = entryCheck(chat);
         if (check === "free") quick.entered();
-        else if (check === "token") tokenStatus.run(chat.url, chat.key);
         else if (check === "socket") wait?.watch();
       },
       windowFocused: () => quick.entered(),
       closed(): void {
         o.endDone();
         o.closeChoice();
-        tokenStatus.abort();
       },
     };
   });

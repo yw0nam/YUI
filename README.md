@@ -29,9 +29,9 @@ You need a Mac with Apple Silicon or a Windows x64 PC. You do not need a termina
 
 1. Download the installer from the [Releases page](https://github.com/yw0nam/YUI/releases/latest): the `.dmg` for macOS 11 or later with Safari 16 or later (the app's web view is the system WebKit), or the `-setup.exe` or `.msi` for Windows. The macOS build is signed ad hoc, so on first launch choose System Settings → Privacy & Security → Open Anyway.
 2. Open YUI. She appears on your screen and says she is not connected yet. Choose **Connect**.
-3. On the **Connection** page, pick the agent you already run, **OpenClaw** or **Hermes Agent**, and choose **Copy prompt**. Give the prompt to that agent, and it sets up its side. With OpenClaw, run the command the page shows and paste the gateway token it prints. With Hermes Agent, restart the gateway when your agent asks, then run the command the page shows and paste the gateway key it prints.
+3. On the **Connection** page, pick the agent you already run, **OpenClaw** or **Hermes Agent**, and choose **Copy prompt**. Give the prompt to that agent, and it sets up its side. With OpenClaw, restart the gateway when your agent asks, then run the command the page shows and paste the gateway key it prints. With Hermes Agent, restart the gateway when your agent asks, then run the command the page shows and paste the gateway key it prints.
    - No agent yet? Choose **No agent yet**, then **Or start now with a free key**. Make a free Google Gemini key in Google AI Studio, paste it, and choose **Connect**. The free tier has a daily limit, and Google may use what you send to improve its products.
-4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello. With OpenClaw or a free key she greets you first on a new conversation; with Hermes Agent her persona lives in the agent, so she waits for your first words.
+4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello. With a free key she greets you first on a new conversation; with OpenClaw or Hermes Agent her persona lives in the agent, so she waits for your first words.
 
 Prefer to let a coding agent install it, or to build from source? See [Install](docs/guide/installation.md).
 
@@ -93,7 +93,7 @@ Her settings, the screen, your Threads, terminals and plugins all go through one
 
 Memory, its own persona, chat-history search, and much more come with the agent. That is why we recommend it for your waifu.
 
-Today YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md). Another agent can join over the Responses API, as OpenClaw does, or by implementing the [push contract](docs/reference/push-transport.md).
+Today YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md). Another agent can join over the Responses API, or by implementing the [push contract](docs/reference/push-transport.md), as the OpenClaw channel plugin and the Hermes platform plugin do.
 
 ### Any OpenAI-compatible endpoint
 
@@ -123,7 +123,7 @@ Pick each provider in **Settings → Connection**.
 | LM Studio | `chat_completions` | Local | Any tool-calling model |
 | Groq | `chat_completions` | Hosted, API key | `llama-3.3-70b-versatile` |
 | Google Gemini | `chat_completions` | Hosted, API key, free tier | `models/gemini-3.5-flash-lite` |
-| [OpenClaw](integrations/openclaw/README.md) | `responses`, `chat_completions` | Self-hosted | The model the agent runs |
+| [OpenClaw](integrations/openclaw/README.md) | `push` | Self-hosted | The model the agent runs |
 | [Hermes Agent](integrations/hermes/README.md) | `push`, `responses` | Self-hosted | The model the agent runs |
 | Custom endpoint | `chat_completions`, `responses`, `push` | Any server that speaks the protocol | Tool-calling model on `chat_completions` |
 

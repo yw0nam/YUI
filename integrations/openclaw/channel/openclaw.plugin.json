@@ -1,0 +1,32 @@
+{
+  "id": "yui",
+  "name": "YUI",
+  "description": "Serves YUI's push transport: a YUI desktop character talks to the agent over a local WebSocket.",
+  "channels": ["yui"],
+  "contracts": {
+    "tools": ["address_character", "body_action", "generate_express", "rate_relation", "yui_run"]
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "channelConfigs": {
+    "yui": {
+      "label": "YUI",
+      "description": "The WebSocket the YUI client connects to.",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "port": { "type": "number", "default": 18647 },
+          "host": { "type": "string", "default": "127.0.0.1" },
+          "key": { "type": "string" }
+        }
+      },
+      "uiHints": {
+        "key": { "label": "Key" }
+      }
+    }
+  }
+}
