@@ -12,9 +12,9 @@ import {
   glossHeart,
   HEART,
   halfHeart,
-  K,
   loop,
   node,
+  pose,
   rain,
   rimGlow,
   ring,
@@ -61,10 +61,10 @@ const thaw: Staging = {
       c,
       node(c, c.front, x, y, 78, 78, "", "is-halo"),
       [
-        K(1300, 0, 0, 0, 0.7),
-        K(1850, 0.6, 0, 0, 1),
-        K(2500, 0.32, 0, -2, 1.05),
-        K(3300, 0, 0, -6, 1.1),
+        pose(1300, 0, 0, 0, 0.7),
+        pose(1850, 0.6, 0, 0, 1),
+        pose(2500, 0.32, 0, -2, 1.05),
+        pose(3300, 0, 0, -6, 1.1),
       ],
       EASE_IN_OUT,
     );
@@ -81,17 +81,17 @@ const thaw: Staging = {
       "is-shadow",
     );
     beat(c, g, [
-      K(0, 0, 0, -10, 0.9, -9),
-      K(700, 1, 0, 0, 1, -9),
-      K(760, 1, 0, 0, 1, -9),
-      K(800, 1, -1.2, 0, 1, -11),
-      K(850, 1, 1, 0, 1, -7),
-      K(900, 1, -0.6, 0, 1, -10),
-      K(960, 1, 0, 0, 1, -9),
-      K(1100, 1, 0, 0, 1, -9, EASE_IN_OUT),
-      K(2000, 1, 0, 0, 1, -3),
-      K(2600, 1, 0, 0, 1, -3),
-      K(3400, 0, 0, -8, 0.96, -2),
+      pose(0, 0, 0, -10, 0.9, -9),
+      pose(700, 1, 0, 0, 1, -9),
+      pose(760, 1, 0, 0, 1, -9),
+      pose(800, 1, -1.2, 0, 1, -11),
+      pose(850, 1, 1, 0, 1, -7),
+      pose(900, 1, -0.6, 0, 1, -10),
+      pose(960, 1, 0, 0, 1, -9),
+      pose(1100, 1, 0, 0, 1, -9, EASE_IN_OUT),
+      pose(2000, 1, 0, 0, 1, -3),
+      pose(2600, 1, 0, 0, 1, -3),
+      pose(3400, 0, 0, -8, 0.96, -2),
     ]);
     for (const cls of [".sg", ".sl"]) {
       beat(
@@ -120,7 +120,7 @@ const thaw: Staging = {
       beat(
         c,
         node(c, c.front, x + dx, y + dy - 4, 4, 4, SHAPE.dot("light")),
-        [K(t, 0), K(t + 250, 0.9, 1, -6), K(t + 1100, 0, dx * 2, -30, 0.5)],
+        [pose(t, 0), pose(t + 250, 0.9, 1, -6), pose(t + 1100, 0, dx * 2, -30, 0.5)],
         EASE_IN_OUT,
       );
     }
@@ -167,26 +167,26 @@ const clear: Staging = {
       );
       n.style.transformOrigin = `${s < 0 ? 30 : 70}% 70%`;
       beat(c, n, [
-        K(0, 0, 0, -3, 0.97),
-        K(350, 1, 0, 0, 1),
-        K(500, 1, 0, 0, 1, 0, EASE_IN_OUT),
-        K(600, 1, s * 1.5, 1, 1.03),
-        K(650, 1, 0, 0, 1),
-        K(1350, 0.6, s * 62, -4, 0.92, s * 5),
-        K(1750, 0, s * 84, -6, 0.86, s * 8),
+        pose(0, 0, 0, -3, 0.97),
+        pose(350, 1, 0, 0, 1),
+        pose(500, 1, 0, 0, 1, 0, EASE_IN_OUT),
+        pose(600, 1, s * 1.5, 1, 1.03),
+        pose(650, 1, 0, 0, 1),
+        pose(1350, 0.6, s * 62, -4, 0.92, s * 5),
+        pose(1750, 0, s * 84, -6, 0.86, s * 8),
       ]);
       beat(c, n.firstElementChild, [brightness(0, 1), brightness(650, 1), brightness(1400, 1.55)]);
     }
     beat(c, node(c, c.front, x, y - 4, 46, 46, "", "is-halo"), [
-      K(730, 0, 0, 0, 0.5),
-      K(950, 0.9, 0, 0, 1),
-      K(1700, 0, 0, 0, 1.3),
+      pose(730, 0, 0, 0, 0.5),
+      pose(950, 0.9, 0, 0, 1),
+      pose(1700, 0, 0, 0, 1.3),
     ]);
     beat(c, node(c, c.front, x, y - 4, 26, 26, SHAPE.spark("sun")), [
-      K(750, 0, 0, 0, 0.2, 0),
-      K(950, 1, 0, 0, 1.15, 30),
-      K(1150, 1, 0, 0, 0.9, 45),
-      K(1650, 0, 0, 0, 0.4, 90),
+      pose(750, 0, 0, 0, 0.2, 0),
+      pose(950, 1, 0, 0, 1.15, 30),
+      pose(1150, 1, 0, 0, 0.9, 45),
+      pose(1650, 0, 0, 0, 0.4, 90),
     ]);
     for (const [dx, t] of [
       [-22, 900],
@@ -194,15 +194,19 @@ const clear: Staging = {
       [24, 1140],
     ] as const) {
       beat(c, node(c, c.front, x + dx, y + 30, 7, 10, SHAPE.drop("drop")), [
-        K(220, 0, 0, -4, 0.8),
-        K(420, 1, 0, 0, 1),
-        K(t, 1, 0, 0, 1),
-        K(t + 260, 0, 0, -8, 0.3),
+        pose(220, 0, 0, -4, 0.8),
+        pose(420, 1, 0, 0, 1),
+        pose(t, 1, 0, 0, 1),
+        pose(t + 260, 0, 0, -8, 0.3),
       ]);
       beat(
         c,
         node(c, c.front, x + dx, y + 30, 5, 5, SHAPE.dot("light")),
-        [K(t + 60, 0, 0, 0, 0.5), K(t + 260, 1, 0, -10, 1), K(t + 1000, 0, dx * 0.3, -34, 0.5)],
+        [
+          pose(t + 60, 0, 0, 0, 0.5),
+          pose(t + 260, 1, 0, -10, 1),
+          pose(t + 1000, 0, dx * 0.3, -34, 0.5),
+        ],
         EASE_IN_OUT,
       );
     }
@@ -221,18 +225,18 @@ const pop: Staging = {
     const bub = node(c, c.front, bx, by, 52, 48, svg(BUBBLE, 52, 48), "is-shadow");
     bub.style.transformOrigin = "50% 100%";
     beat(c, bub, [
-      K(0, 0, 0, 10, 0.3),
-      K(170, 1, 0, -4, 1.16),
-      K(280, 1, 0, 0, 0.94),
-      K(380, 1, 0, 0, 1),
-      K(440, 1, 0, 0, 1),
-      K(560, 1, 0, -10, 1, 0, FALL),
-      K(680, 1, 0, 0, 1),
-      K(760, 1, 0, -5, 1, 0, FALL),
-      K(860, 1, 0, 0, 1),
-      K(1500, 1, 0, 0, 1),
-      K(1610, 1, 0, -3, 1.08),
-      K(2000, 0, 0, 8, 0.5),
+      pose(0, 0, 0, 10, 0.3),
+      pose(170, 1, 0, -4, 1.16),
+      pose(280, 1, 0, 0, 0.94),
+      pose(380, 1, 0, 0, 1),
+      pose(440, 1, 0, 0, 1),
+      pose(560, 1, 0, -10, 1, 0, FALL),
+      pose(680, 1, 0, 0, 1),
+      pose(760, 1, 0, -5, 1, 0, FALL),
+      pose(860, 1, 0, 0, 1),
+      pose(1500, 1, 0, 0, 1),
+      pose(1610, 1, 0, -3, 1.08),
+      pose(2000, 0, 0, 8, 0.5),
     ]);
     const body = bub.firstElementChild as SVGElement;
     body.style.transformOrigin = "50% 92%";
@@ -256,16 +260,16 @@ const pop: Staging = {
     const h = sub(c, bub, svg(glossHeart(`${c.id}h`)));
     h.style.cssText = "left:13px;top:5px;width:26px;height:26px";
     beat(c, h, [
-      K(110, 0, 0, 4, 0.3),
-      K(300, 1, 0, 0, 1.35),
-      K(420, 1, 0, 0, 0.92),
-      K(520, 1, 0, 0, 1),
-      K(680, 1, 0, 0, 1),
-      K(740, 1, 0, 0, 1.2),
-      K(820, 1, 0, 0, 1),
-      K(860, 1, 0, 0, 1),
-      K(910, 1, 0, 0, 1.12),
-      K(990, 1, 0, 0, 1),
+      pose(110, 0, 0, 4, 0.3),
+      pose(300, 1, 0, 0, 1.35),
+      pose(420, 1, 0, 0, 0.92),
+      pose(520, 1, 0, 0, 1),
+      pose(680, 1, 0, 0, 1),
+      pose(740, 1, 0, 0, 1.2),
+      pose(820, 1, 0, 0, 1),
+      pose(860, 1, 0, 0, 1),
+      pose(910, 1, 0, 0, 1.12),
+      pose(990, 1, 0, 0, 1),
     ]);
     for (const [dx, dy, s, t, color] of [
       [-38, -8, 17, 300, "gold"],
@@ -355,11 +359,11 @@ const bloom: Staging = {
       ),
     );
     beat(c, badge, [
-      K(1340, 0, 0, 0, 0.6, -30),
-      K(1520, 1, 0, 0, 1.08, 4),
-      K(1680, 1, 0, 0, 1, 0),
-      K(3000, 1, 0, 0, 1, 12, "linear"),
-      K(3500, 0, 0, -30, 0.9, 16),
+      pose(1340, 0, 0, 0, 0.6, -30),
+      pose(1520, 1, 0, 0, 1.08, 4),
+      pose(1680, 1, 0, 0, 1, 0),
+      pose(3000, 1, 0, 0, 1, 12, "linear"),
+      pose(3500, 0, 0, -30, 0.9, 16),
     ]);
     const rise = -44;
     const h = node(
@@ -375,19 +379,19 @@ const bloom: Staging = {
       "is-glow",
     );
     beat(c, h, [
-      K(0, 0, 0, 10, 0.5),
-      K(300, 1, 0, 0, 0.9),
-      K(1000, 1, 0, rise, 1),
-      K(1100, 1, 0, rise, 0.88),
-      K(1260, 1, 0, rise, 1.45),
-      K(1420, 1, 0, rise, 0.92),
-      K(1560, 1, 0, rise, 1.06),
-      K(1700, 1, 0, rise, 1),
-      K(2200, 1, 0, rise, 1),
-      K(2300, 1, 0, rise, 1.12),
-      K(2440, 1, 0, rise, 1),
-      K(3000, 1, 0, rise, 1),
-      K(3500, 0, 0, rise - 30, 0.9),
+      pose(0, 0, 0, 10, 0.5),
+      pose(300, 1, 0, 0, 0.9),
+      pose(1000, 1, 0, rise, 1),
+      pose(1100, 1, 0, rise, 0.88),
+      pose(1260, 1, 0, rise, 1.45),
+      pose(1420, 1, 0, rise, 0.92),
+      pose(1560, 1, 0, rise, 1.06),
+      pose(1700, 1, 0, rise, 1),
+      pose(2200, 1, 0, rise, 1),
+      pose(2300, 1, 0, rise, 1.12),
+      pose(2440, 1, 0, rise, 1),
+      pose(3000, 1, 0, rise, 1),
+      pose(3500, 0, 0, rise - 30, 0.9),
     ]);
     beat(
       c,
@@ -409,9 +413,9 @@ const bloom: Staging = {
       },
     );
     beat(c, node(c, c.front, cx, cy, 80, 80, SHAPE.dot("cream")), [
-      K(1290, 0, 0, 0, 0.4),
-      K(1330, 0.95, 0, 0, 1),
-      K(1520, 0, 0, 0, 1.7),
+      pose(1290, 0, 0, 0, 0.4),
+      pose(1330, 0.95, 0, 0, 1),
+      pose(1520, 0, 0, 0, 1.7),
     ]);
     ring(c, cx, cy, 210, "rose-hi", 1300, 640);
     ring(c, cx, cy, 140, "gold", 1350, 520);
@@ -440,11 +444,11 @@ const bloom: Staging = {
       const r0 = (c.random() - 0.5) * 160;
       const at = (f: number) => Math.round(t1 + (land - t1) * f);
       beat(c, node(c, c.front, cx, cy, s, s, SHAPE.petal(petals[i % 3]!)), [
-        K(t0, 0, 0, 0, 0.4, r0),
-        K(t1, 1, dx, dy, 1, r0 + 60, EASE_IN_OUT),
-        K(at(0.33), 1, dx - sw, dy + (fy - dy) * 0.33, 1, r0 + 140, EASE_IN_OUT),
-        K(at(0.66), 0.9, dx + sw, dy + (fy - dy) * 0.66, 1, r0 + 210, EASE_IN_OUT),
-        K(land, 0, dx - sw * 0.5, fy, 0.9, r0 + 270),
+        pose(t0, 0, 0, 0, 0.4, r0),
+        pose(t1, 1, dx, dy, 1, r0 + 60, EASE_IN_OUT),
+        pose(at(0.33), 1, dx - sw, dy + (fy - dy) * 0.33, 1, r0 + 140, EASE_IN_OUT),
+        pose(at(0.66), 0.9, dx + sw, dy + (fy - dy) * 0.66, 1, r0 + 210, EASE_IN_OUT),
+        pose(land, 0, dx - sw * 0.5, fy, 0.9, r0 + 270),
       ]);
     }
     for (const [i, [dx, dy, s, t]] of (
@@ -468,9 +472,9 @@ const bloom: Staging = {
         c,
         node(c, c.front, x, cy + (c.random() - 0.5) * 50, s, s, SHAPE.dot(WARM[1 + (i % 3)]!)),
         [
-          K(t0, 0),
-          K(t0 + 200, 0.9, (c.random() - 0.5) * 8, -10),
-          K(t0 + du, 0, (c.random() - 0.5) * 16, -34 - c.random() * 16),
+          pose(t0, 0),
+          pose(t0 + 200, 0.9, (c.random() - 0.5) * 8, -10),
+          pose(t0 + du, 0, (c.random() - 0.5) * 16, -34 - c.random() * 16),
         ],
       );
     }
@@ -563,14 +567,14 @@ const sigh: Staging = {
       "is-shadow",
     );
     beat(c, h, [
-      K(0, 0, 0, 6, 0.7),
-      K(200, 1, 0, -2, 1.08),
-      K(320, 1, 0, 0, 1),
-      K(end, 1, 0, 0, 1),
-      K(end + 130, 1, 0, 3, 1),
-      K(end + 320, 1, 0, 2, 1),
-      K(2100, 1, 0, 2, 1),
-      K(2800, 0, 0, 12, 0.94),
+      pose(0, 0, 0, 6, 0.7),
+      pose(200, 1, 0, -2, 1.08),
+      pose(320, 1, 0, 0, 1),
+      pose(end, 1, 0, 0, 1),
+      pose(end + 130, 1, 0, 3, 1),
+      pose(end + 320, 1, 0, 2, 1),
+      pose(2100, 1, 0, 2, 1),
+      pose(2800, 0, 0, 12, 0.94),
     ]);
     const body = h.firstElementChild as SVGElement;
     body.style.transformOrigin = "50% 90%";
@@ -625,7 +629,11 @@ const sigh: Staging = {
       ),
       "is-shadow",
     );
-    beat(c, puff, [K(850, 0, 8, 2, 0.5), K(1050, 0.95, -2, 0, 1), K(1750, 0, -22, -6, 1.25)]);
+    beat(c, puff, [
+      pose(850, 0, 8, 2, 0.5),
+      pose(1050, 0.95, -2, 0, 1),
+      pose(1750, 0, -22, -6, 1.25),
+    ]);
   },
 };
 
@@ -656,10 +664,10 @@ const chill: Staging = {
     ]);
     const cl = node(c, c.front, x, y, 108, 58, cloudSvg(c.id, "chill-hi", "chill-lo"), "is-shadow");
     beat(c, cl, [
-      K(0, 0, 0, -64, 1, 0, FALL),
-      K(380, 1, 0, 0, 1),
-      K(2600, 1, 0, 0, 1),
-      K(3400, 0, 0, -4, 0.97),
+      pose(0, 0, 0, -64, 1, 0, FALL),
+      pose(380, 1, 0, 0, 1),
+      pose(2600, 1, 0, 0, 1),
+      pose(3400, 0, 0, -4, 0.97),
     ]);
     const body = cl.firstElementChild as SVGElement;
     beat(c, body, [brightness(0, 1), brightness(600, 1), brightness(1500, 0.78)]);
@@ -719,11 +727,11 @@ const shatter: Staging = {
       "is-storm-shadow",
     );
     beat(c, cl, [
-      K(0, 0, -30, -36, 0.9),
-      K(300, 1, 0, 0, 1.03),
-      K(380, 1, 0, 0, 1),
-      K(2700, 1, 0, 0, 1),
-      K(3600, 0, -24, -12, 0.92),
+      pose(0, 0, -30, -36, 0.9),
+      pose(300, 1, 0, 0, 1.03),
+      pose(380, 1, 0, 0, 1),
+      pose(2700, 1, 0, 0, 1),
+      pose(3600, 0, -24, -12, 0.92),
     ]);
     beat(
       c,
@@ -752,13 +760,13 @@ const shatter: Staging = {
     );
     const tones = ["faded-hi", "faded-mid", "faded-lo"] as const;
     const g = node(c, c.front, hx, hy, 46, 46, "", "is-shadow");
-    const tremble = [K(150, 0, 0, 8, 0.7), K(380, 1, 0, -2, 1.06), K(480, 1, 0, 0, 1)];
+    const tremble = [pose(150, 0, 0, 8, 0.7), pose(380, 1, 0, -2, 1.06), pose(480, 1, 0, 0, 1)];
     for (let i = 0; i < 8; i++) {
       const a = 1 + i * 0.5;
       const s = i % 2 ? 1 : -1;
-      tremble.push(K(520 + i * 42, 1, s * a * 1.1, 0, 1, s * a * 2.4, "linear"));
+      tremble.push(pose(520 + i * 42, 1, s * a * 1.1, 0, 1, s * a * 2.4, "linear"));
     }
-    tremble.push(K(860, 1, 0, 0, 1.04), K(1000, 1, 0, 0, 1));
+    tremble.push(pose(860, 1, 0, 0, 1.04), pose(1000, 1, 0, 0, 1));
     beat(c, g, tremble);
     const left = sub(c, g, halfHeart(id, "l", tones), "50% 88%");
     const right = sub(c, g, halfHeart(id, "r", tones), "50% 88%");
@@ -784,16 +792,16 @@ const shatter: Staging = {
       [1040, { opacity: 0 }],
     ]);
     beat(c, left, [
-      K(1000, 1),
-      K(1110, 1, -12, -8, 1, -24, FALL),
-      K(1800, 0.9, -28, 150, 1, -70, "linear"),
-      K(2150, 0, -32, 220, 1, -90),
+      pose(1000, 1),
+      pose(1110, 1, -12, -8, 1, -24, FALL),
+      pose(1800, 0.9, -28, 150, 1, -70, "linear"),
+      pose(2150, 0, -32, 220, 1, -90),
     ]);
     beat(c, right, [
-      K(1000, 1),
-      K(1110, 1, 13, -6, 1, 26, FALL),
-      K(1840, 0.9, 30, 156, 1, 76, "linear"),
-      K(2200, 0, 34, 228, 1, 96),
+      pose(1000, 1),
+      pose(1110, 1, 13, -6, 1, 26, FALL),
+      pose(1840, 0.9, 30, 156, 1, 76, "linear"),
+      pose(2200, 0, 34, 228, 1, 96),
     ]);
     for (let i = 0; i < 9; i++) {
       const a = -Math.PI / 2 + (i / 8 - 0.5) * Math.PI * 1.5 + (c.random() - 0.5) * 0.3;
@@ -804,10 +812,10 @@ const shatter: Staging = {
       const rot = (c.random() - 0.5) * 540;
       const fall = 150 + c.random() * 90;
       beat(c, node(c, c.front, hx, hy, s, s, SHAPE.shard(i % 3 ? "ash" : tones[1])), [
-        K(1000, 0, 0, 0, 0.6),
-        K(1040, 1, dx * 0.4, dy * 0.4, 1, rot * 0.1),
-        K(1180, 1, dx, dy, 1, rot * 0.3, FALL),
-        K(1880 + Math.round(c.random() * 300), 0, dx * 1.3, dy + fall, 0.8, rot),
+        pose(1000, 0, 0, 0, 0.6),
+        pose(1040, 1, dx * 0.4, dy * 0.4, 1, rot * 0.1),
+        pose(1180, 1, dx, dy, 1, rot * 0.3, FALL),
+        pose(1880 + Math.round(c.random() * 300), 0, dx * 1.3, dy + fall, 0.8, rot),
       ]);
     }
     burst(c, hx, hy, {
@@ -890,13 +898,13 @@ const shatter: Staging = {
         c,
         el,
         [
-          K(880, 1, 0, 0),
-          K(915, 1, -6, 2),
-          K(950, 1, 5, -2),
-          K(985, 1, -4, 1),
-          K(1020, 1, 3, -1),
-          K(1080, 1, -1.5, 0),
-          K(1150, 1, 0, 0),
+          pose(880, 1, 0, 0),
+          pose(915, 1, -6, 2),
+          pose(950, 1, 5, -2),
+          pose(985, 1, -4, 1),
+          pose(1020, 1, 3, -1),
+          pose(1080, 1, -1.5, 0),
+          pose(1150, 1, 0, 0),
         ],
         "linear",
       );

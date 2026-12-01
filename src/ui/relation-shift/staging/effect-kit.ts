@@ -118,8 +118,8 @@ export function loop(
   );
 }
 
-/** A keyframe of opacity and one transform: translate, rotate, scale. */
-export const K = (t: number, o: number, x = 0, y = 0, s = 1, r = 0, e?: string): Beat => [
+/** A piece's pose at time `t`: its opacity and one transform (translate, rotate, scale), as one keyframe. */
+export const pose = (t: number, o: number, x = 0, y = 0, s = 1, r = 0, e?: string): Beat => [
   t,
   { opacity: o, transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})` },
   e,
@@ -250,9 +250,9 @@ export function burst(
     const t0 = o.t + Math.round(c.random() * 70);
     const du = Math.round(o.dur * (0.75 + c.random() * 0.5));
     beat(c, p, [
-      K(t0, 0, 0, 0, 0.3),
-      K(t0 + du * 0.16, 1, dx * 0.55, dy * 0.5, 1, rot * 0.4),
-      K(t0 + du, 0, dx, dy, 0.2, rot),
+      pose(t0, 0, 0, 0, 0.3),
+      pose(t0 + du * 0.16, 1, dx * 0.55, dy * 0.5, 1, rot * 0.4),
+      pose(t0 + du, 0, dx, dy, 0.2, rot),
     ]);
   }
 }
@@ -266,9 +266,9 @@ export function twinkle(
   tone: Tone = "gold",
 ): void {
   beat(c, node(c, c.front, x, y, size, size, SHAPE.spark(tone)), [
-    K(t, 0, 0, 0, 0.2, 0),
-    K(t + 170, 1, 0, 0, 1, 45),
-    K(t + 470, 0, 0, 0, 0.3, 90),
+    pose(t, 0, 0, 0, 0.2, 0),
+    pose(t + 170, 1, 0, 0, 1, 45),
+    pose(t + 470, 0, 0, 0, 0.3, 90),
   ]);
 }
 
@@ -283,7 +283,7 @@ export function ring(
 ): void {
   const n = node(c, c.front, x, y, size, size, "", "is-ring");
   n.style.setProperty("--ring", `var(--yui-shift-${tone})`);
-  beat(c, n, [K(t, 0, 0, 0, 0.25), K(t + 40, 0.9, 0, 0, 0.35), K(t + dur, 0, 0, 0, 1)]);
+  beat(c, n, [pose(t, 0, 0, 0, 0.25), pose(t + 40, 0.9, 0, 0, 0.35), pose(t + dur, 0, 0, 0, 1)]);
 }
 
 /** Her rim glow: a drop-shadow on her canvas at strength `o` of a tone. */
@@ -337,13 +337,13 @@ export function drift(
 ): HTMLDivElement {
   const p = node(c, c.front, x, y, o.size, o.size, SHAPE[kind](tone));
   const keys: Beat[] = [
-    K(o.t, 0, 0, 0, 0.7, 0),
-    K(o.t + o.dur * 0.12, 1, o.sway * 0.4, o.dy * 0.06, 1, o.rot * 0.1, EASE_IN_OUT),
+    pose(o.t, 0, 0, 0, 0.7, 0),
+    pose(o.t + o.dur * 0.12, 1, o.sway * 0.4, o.dy * 0.06, 1, o.rot * 0.1, EASE_IN_OUT),
   ];
   for (let i = 1; i <= 4; i++) {
     const f = i / 4;
     keys.push(
-      K(
+      pose(
         o.t + o.dur * (0.12 + 0.88 * f),
         i === 4 ? 0 : i === 3 ? 0.75 : 1,
         (i % 2 ? -1 : 1) * o.sway,
@@ -396,9 +396,9 @@ export function rain(
     const sx = -slant * (o.dist / o.h) * 0.25;
     const dd = o.dist * (0.85 + c.random() * 0.3);
     beat(c, d, [
-      K(t0, 0),
-      K(t0 + 50, 0.95, sx * 0.1, dd * 0.1, 1, 0, FALL),
-      K(t0 + o.dur, 0, sx, dd),
+      pose(t0, 0),
+      pose(t0 + 50, 0.95, sx * 0.1, dd * 0.1, 1, 0, FALL),
+      pose(t0 + o.dur, 0, sx, dd),
     ]);
   }
 }
