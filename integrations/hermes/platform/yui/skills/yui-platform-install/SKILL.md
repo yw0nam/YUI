@@ -5,7 +5,7 @@ version: 0.5.0
 author: yw0nam
 platforms: [linux, macos, windows]
 prerequisites:
-  commands: [hermes, git, python3]
+  commands: [hermes, git, openssl, python3]
 metadata:
   hermes:
     tags: [yui, platform, push, install, websocket]
@@ -15,7 +15,7 @@ metadata:
 
 This skill installs the yui platform plugin on the computer where the Hermes gateway runs. The
 plugin serves the WebSocket that the YUI desktop app connects to. It needs Hermes, git (Hermes's
-plugin installer clones with it) and Python (only to create the key, standard library).
+plugin installer clones with it) and openssl to create the key. On Windows, Python creates the key instead.
 
 ## Conventions
 
@@ -145,7 +145,7 @@ Create the key, only when both blocks say absent. The block writes nothing unles
 random part:
 
 ```bash
-key="yui-$(python3 -c 'import secrets; print(secrets.token_hex(16))')" && [ ${#key} -eq 36 ] && hermes -p <profile> config set platforms.yui.extra.key "$key" >/dev/null 2>&1; echo "exit $?"; unset key
+key="yui-$(openssl rand -hex 16)" && [ ${#key} -eq 36 ] && hermes -p <profile> config set platforms.yui.extra.key "$key" >/dev/null 2>&1; echo "exit $?"; unset key
 ```
 
 `exit 0`: the source is the config. Any other exit status: stop and report it.
