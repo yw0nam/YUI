@@ -210,6 +210,20 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["Hermes Agent"]);
   });
 
+  it("Change from a connected agent hides the done line and shows the choice row", () => {
+    const s = build();
+    s.pick("Hermes Agent");
+    s.connectWith("gw-key-1");
+    s.port.emit({ kind: "connecting" });
+    s.port.emit(ready(HM_URL));
+    expect(s.text(".yui-start__done")).toEqual(["Connected. You can start talking now."]);
+
+    s.click("Change");
+
+    expect(s.text(".yui-start__done")).toEqual([]);
+    expect(s.shown(".yui-start__choice")).toHaveLength(1);
+  });
+
   it("Connect with the key already stored on a ready socket at that address shows connected with no wait", () => {
     const s = build({ url: HM_URL, api: "push", key: "k-1", initial: ready(HM_URL) });
     s.click("Change");
