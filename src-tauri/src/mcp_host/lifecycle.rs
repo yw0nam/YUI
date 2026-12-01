@@ -274,14 +274,47 @@ impl Host {
 
 #[cfg(all(test, unix))]
 mod tests {
+    use super::super::server::Phase;
     use super::super::test_support::{
-        eventually, fixture_copy, gone, host_at, hung_child, read_json, require_python, running,
-        server_logged_a_cancel, set_mode, slow_call, temp_dir, Signals,
+        eventually, fixture_copy, gone, host_at, host_with_login_source, hung_child, read_json,
+        require_python, running, server_logged_a_cancel, set_mode, slow_call, temp_dir, Signals,
     };
     use super::*;
     use rmcp::service::{serve_directly, RoleClient};
     use serde_json::json;
+    use std::ffi::OsString;
     use tokio::io::AsyncWriteExt;
+
+    #[tokio::test(start_paused = true)]
+    async fn a_plugin_start_waits_at_most_11_s_in_all_for_a_login_path_that_never_comes() {
+        let folder = fixture_copy("yui-test");
+        let servers = json!({"mcpServers": {
+            "a": {"command": "yui-missing-a"},
+            "b": {"command": "yui-missing-b"}
+        }});
+        std::fs::write(folder.join(".mcp.json"), servers.to_string()).unwrap();
+        let host = host_with_login_source(&temp_dir(), || -> Option<OsString> {
+            loop {
+                std::thread::park();
+            }
+        });
+        host.add(folder).unwrap();
+        let began = tokio::time::Instant::now();
+        host.enable("yui-test").await.unwrap();
+        let ends: Vec<_> = host.snapshot().plugins[0]
+            .servers
+            .iter()
+            .map(|s| (s.status, s.phase))
+            .collect();
+        assert_eq!(began.elapsed(), Duration::from_secs(11));
+        assert_eq!(
+            ends,
+            [
+                (Status::Failed, Some(Phase::Spawn)),
+                (Status::Failed, Some(Phase::Spawn))
+            ]
+        );
+    }
 
     #[tokio::test]
     async fn disabling_a_plugin_cancels_its_calls_before_the_server_stops() {

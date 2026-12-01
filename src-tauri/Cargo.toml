@@ -63,6 +63,8 @@ nix = { version = "0.31", default-features = false, features = ["process", "sign
 
 [dev-dependencies]
 tiny_http = "0.12"
+# Paused time for the waits the MCP host tests measure.
+tokio = { version = "1", features = ["test-util"] }
 
 [features]
 # Embedded WebDriver server on 127.0.0.1:4445 for the verify bundle.

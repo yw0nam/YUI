@@ -119,9 +119,11 @@ pub fn host_sinks(app_data: &Path, catalog: catalog::Config) -> (Arc<Host>, Emit
     (host, emitted, signals)
 }
 
-/// A host whose login shell PATH is `login_path`.
-pub fn host_with_login_path(app_data: &Path, login_path: &str) -> Arc<Host> {
-    let login_path = OsString::from(login_path);
+/// A host whose login shell PATH comes from `read`.
+pub fn host_with_login_source(
+    app_data: &Path,
+    read: impl Fn() -> Option<OsString> + Send + Sync + 'static,
+) -> Arc<Host> {
     Host::new(
         Ok(app_data.to_path_buf()),
         &app_data.join("logs"),
@@ -129,7 +131,7 @@ pub fn host_with_login_path(app_data: &Path, login_path: &str) -> Arc<Host> {
         no_catalog(),
         |_| {},
         |_| {},
-        move || Some(login_path.clone()),
+        read,
     )
 }
 

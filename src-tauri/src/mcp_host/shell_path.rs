@@ -173,14 +173,15 @@ mod tests {
     use super::super::server::Phase;
     use super::super::snapshot::Status;
     use super::super::test_support::{
-        fixture_copy, host_with_login_path, require_python, temp_dir,
+        fixture_copy, host_with_login_source, require_python, temp_dir,
     };
     use super::{parse_path, LoginPath};
     use serde_json::{json, Value};
+    use std::ffi::OsString;
     use std::os::unix::fs::PermissionsExt;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::sync::Arc;
+    use std::sync::{Arc, Mutex};
 
     /// A new folder holding an executable `yui-fixture-server` that runs python3 with its arguments.
     fn bin_dir() -> PathBuf {
@@ -202,7 +203,8 @@ mod tests {
             config["mcpServers"]["main"]["env"]["PATH"] = json!(path);
         }
         std::fs::write(&mcp, config.to_string()).unwrap();
-        let host = host_with_login_path(&temp_dir(), login_path);
+        let login_path = OsString::from(login_path);
+        let host = host_with_login_source(&temp_dir(), move || Some(login_path.clone()));
         host.add(folder).unwrap();
         host.enable("yui-test").await.unwrap();
         let server = host.snapshot().plugins[0].servers[0].clone();
@@ -221,12 +223,20 @@ mod tests {
 
     #[tokio::test]
     async fn a_failed_login_path_read_runs_again_and_a_success_is_kept() {
+        let (release, gate) = std::sync::mpsc::channel::<()>();
+        let gate = Mutex::new(gate);
         let reads = Arc::new(AtomicUsize::new(0));
         let counted = reads.clone();
         let login = LoginPath::start(move || {
-            (counted.fetch_add(1, Ordering::SeqCst) > 0).then(|| "/opt/homebrew/bin".into())
+            if counted.fetch_add(1, Ordering::SeqCst) == 0 {
+                // The first read fails only once the first wait has begun.
+                let _ = gate.lock().unwrap().recv();
+                return None;
+            }
+            Some("/opt/homebrew/bin".into())
         });
-        assert_eq!(login.get().await, None);
+        let (first, ()) = tokio::join!(login.get(), async { release.send(()).unwrap() });
+        assert_eq!(first, None);
         assert_eq!(login.get().await, Some("/opt/homebrew/bin".into()));
         assert_eq!(login.get().await, Some("/opt/homebrew/bin".into()));
         assert_eq!(reads.load(Ordering::SeqCst), 2);
