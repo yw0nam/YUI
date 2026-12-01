@@ -1,8 +1,8 @@
 /**
  * skill-turns — the pet window's half of a Skill command: it reads the skill's body from the MCP
  * host and submits the message as a user turn carrying it, or, when the body cannot be read, as
- * the plain `/<name> <args>` line. While a read is pending every later submit waits behind it, so
- * turns leave in the order they were sent.
+ * the plain `/<name> <args>` line after the message's leading `@name`. While a read is pending
+ * every later submit waits behind it, so turns leave in the order they were sent.
  */
 
 import type { SkillCall } from "../../contract";
@@ -40,20 +40,23 @@ export function createSkillTurns(deps: {
         .then((read) => {
           pending--;
           if (!skill) deps.submit(text, images, routed, threads);
-          else if (read === undefined)
-            deps.submit(
-              `/${skillCommandName(skill)} ${skill.args}`.trimEnd(),
-              images,
-              routed,
-              threads,
-            );
+          else if (read === undefined) deps.submit(plainLine(text, skill), images, routed, threads);
           else
             deps.submit(text, images, routed, threads, {
               name: skillCommandName(skill),
               body: read,
               args: skill.args,
             });
-        });
+        })
+        // A submit that threw ends its own turn only; the turns behind it still leave.
+        .catch(() => {});
     },
   };
+}
+
+/** The message with its typed args put back after the command: a routed message keeps its leading `@name`. */
+function plainLine(text: string, skill: SkillCall): string {
+  const line = `/${skillCommandName(skill)} ${skill.args}`.trimEnd();
+  if (!text.endsWith(skill.args)) return line;
+  return `${text.slice(0, text.length - skill.args.length)}${line}`;
 }
