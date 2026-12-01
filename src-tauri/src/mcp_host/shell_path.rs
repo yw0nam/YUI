@@ -159,7 +159,7 @@ pub fn effective_path(
 }
 
 /// Environment keys are case-insensitive on Windows.
-fn is_path_key(key: &str) -> bool {
+pub fn is_path_key(key: &str) -> bool {
     if cfg!(windows) {
         key.eq_ignore_ascii_case("PATH")
     } else {
@@ -168,14 +168,18 @@ fn is_path_key(key: &str) -> bool {
 }
 
 /// A bare command found on `path` (else the process PATH), with PATHEXT on Windows; any other
-/// command, or one not found, unchanged.
-pub fn resolve(command: &str, path: Option<&OsStr>, cwd: &Path) -> PathBuf {
+/// command unchanged.
+pub fn resolve(command: &str, path: Option<&OsStr>, cwd: &Path) -> std::io::Result<PathBuf> {
     if command.contains(std::path::is_separator) {
-        return PathBuf::from(command);
+        return Ok(PathBuf::from(command));
     }
     let process = std::env::var_os("PATH");
-    which::which_in(command, path.or(process.as_deref()), cwd)
-        .unwrap_or_else(|_| PathBuf::from(command))
+    which::which_in(command, path.or(process.as_deref()), cwd).map_err(|_| {
+        std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!("command not found: {command}"),
+        )
+    })
 }
 
 #[cfg(all(test, unix))]

@@ -18,7 +18,7 @@ pub fn command(
 ) -> std::io::Result<CommandWrap> {
     std::fs::create_dir_all(data)?;
     let (root_text, data_text) = (root.to_string_lossy(), data.to_string_lossy());
-    let env: HashMap<String, String> = spec
+    let mut env: HashMap<String, String> = spec
         .env
         .iter()
         .map(|(k, v)| (k.clone(), expand(v, &root_text, &data_text)))
@@ -28,18 +28,19 @@ pub fn command(
         &expand(&spec.command, &root_text, &data_text),
         path.as_deref(),
         root,
-    );
+    )?;
+    // The child gets one PATH, the one the command was found on.
+    env.retain(|key, _| !shell_path::is_path_key(key));
     Ok(CommandWrap::with_new(program, |c| {
-        // The manifest's own PATH, applied after, keeps its value.
-        if let Some(path) = &path {
-            c.env("PATH", path);
-        }
         c.args(spec.args.iter().map(|a| expand(a, &root_text, &data_text)))
             .envs(&env)
             .current_dir(root)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        if let Some(path) = &path {
+            c.env("PATH", path);
+        }
     }))
 }
 
