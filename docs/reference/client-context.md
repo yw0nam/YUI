@@ -545,7 +545,7 @@ The block is rendered from the key, so the turn records and the context history 
 
 ### Skill command
 
-The user runs a plugin skill, or the built-in `add-plugin` skill, by typing `/<plugin>:<skill>` or `/add-plugin` and the rest of the message in the text input. The turn is an ordinary user turn. Its message is the text typed after the command name. The `skill:` block follows the trigger lines, and the `guide:` block when there is one:
+The user runs a plugin skill, or the built-in `add-plugin` skill, by typing `/<plugin>:<skill>` or `/add-plugin` and the rest of the message in the text input. The turn is an ordinary user turn. Its message is the text typed after the command name, trimmed. The `skill:` block follows the trigger lines, and the `guide:` block when there is one:
 
 ```text
 trigger: user message
@@ -554,13 +554,21 @@ The user ran the add-plugin skill. Follow it.
 <the skill's SKILL.md body after its frontmatter>
 ```
 
-The body is the whole text the host serves for the skill, its links to sibling documents rewritten to `help("plugin:<skill>/<file>")` calls. Each `$ARGUMENTS` in the body becomes the typed text, as typed. A body without `$ARGUMENTS` gets a blank line and `ARGUMENTS: <typed text>` appended when the user typed any.
+The window the user typed in sends the skill's name and the typed text; the character's own window reads the body from the MCP host and builds the turn. The body is the whole text the host serves, its links to sibling documents rewritten to `help("plugin:<skill>/<file>")` calls.
+
+Each `$ARGUMENTS` in the body becomes the typed text, trimmed. A body without `$ARGUMENTS` gets a blank line and `ARGUMENTS: <typed text>` appended when the user typed any. A unified chat window send keeps its recipient's `@name` in the message, never in the arguments.
+
+A skill that another plugin's same-named skill hides is listed and runs, but its sibling links resolve by name to the plugin that holds the name.
 
 The block keeps its line breaks. The tag strip of [Sanitization](#sanitization) applies to the whole block, so the body cannot close the context early.
 
-A turn carrying a skill is measured before it is sent. Push measures the turn frame against the backend's stated `max_turn_bytes`, else 256 KiB. The request transports measure the turn items against 256 KiB.
+#### Size and failures
 
-A larger turn is not sent: the input shows "This skill is too large to send (N KB)." and gets the line back. Every transport sends the same block.
+A turn carrying a skill is measured before it is sent, without its images. Push measures the turn frame against the backend's stated `max_turn_bytes`, else 256 KiB. The request transports measure the turn items against 256 KiB.
+
+A larger turn is not sent and does not count as a backend failure: the input shows "This skill is too large to send (N KB)." and gets the line back.
+
+A body the host cannot read sends the line as plain text. While a body is read, the character's later messages wait behind it. Every transport sends the same block.
 
 ### Cue (schedule / proactive)
 

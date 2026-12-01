@@ -187,7 +187,7 @@ A command the backend states in `ready.commands` and runs when the user types `/
 _Avoid_: slash command (for the client side), Trigger
 
 **Skill command**:
-A plugin skill, or the built-in `add-plugin` skill, that the user runs by typing `/<plugin>:<skill>` or `/add-plugin` in the text input, on every transport. Its turn is an ordinary user turn that carries the skill's body; the chat shows the message with a `/<name>` chip.
+A plugin skill, or the built-in `add-plugin` skill, that the user runs by typing `/<plugin>:<skill>` or `/add-plugin` in the text input, on every transport. Its turn is an ordinary user turn that carries the skill's body; the speech bubble quotes the message with a `/<name>` chip.
 _Avoid_: slash command, Backend command
 
 **Command reply**:
