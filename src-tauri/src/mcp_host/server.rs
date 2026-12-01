@@ -75,7 +75,28 @@ impl PluginLog {
 
     /// Appends `[<server>] <text>` to the file and the tail, redacted, then cut to `MAX_LINE`.
     pub fn line(&self, server: &str, text: &str) {
-        let line = format!("[{server}] {}", cut(self.redact(text)));
+        self.append(server, text, false);
+    }
+
+    /// `line` for `text` that was already cut. A cut line loses a trailing fragment that starts
+    /// a secret, so no part of a secret that the cut split is kept.
+    fn append(&self, server: &str, text: &str, was_cut: bool) {
+        let redacted = self.redact(text);
+        let was_cut = was_cut || redacted.len() > MAX_LINE;
+        let mut text = cut(redacted);
+        if was_cut {
+            let kept = text.as_bytes();
+            let fragment = self
+                .secrets
+                .iter()
+                .flat_map(|secret| {
+                    (1..secret.len()).filter(|&n| kept.ends_with(&secret.as_bytes()[..n]))
+                })
+                .max()
+                .unwrap_or(0);
+            text.truncate(text.len() - fragment);
+        }
+        let line = format!("[{server}] {text}");
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         let (file, tail) = &mut *guard;
         if let Err(e) = file.write_all(format!("{line}\n").as_bytes()) {
@@ -354,7 +375,7 @@ async fn read_stderr(mut stderr: ChildStderr, server: String, log: Arc<PluginLog
             } else if !discarding {
                 line.push(byte);
                 if line.len() == keep {
-                    log.line(&server, &String::from_utf8_lossy(&line));
+                    log.append(&server, &String::from_utf8_lossy(&line), true);
                     line.clear();
                     discarding = true;
                 }
