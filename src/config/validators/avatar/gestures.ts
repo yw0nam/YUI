@@ -6,7 +6,7 @@ import type { GestureCuesConfig } from "./types";
 /** Gesture cues, in the order their issues are reported. */
 const GESTURE_CUE_KEYS = ["drag_held", "window_sit", "peek", "dropped"] as const;
 
-// drag_hold_ms — how long a drag is held before the reflex cue fires.
+// drag_hold_ms — how long a drag is held before the instant-reply cue fires.
 export function validateDragHoldMs(
   raw: Record<string, unknown>,
   ctx: SectionContext,
@@ -22,7 +22,7 @@ export function validateDragHoldMs(
   return drag_hold_ms;
 }
 
-// gesture_cues — reflex-gesture speech cues.
+// gesture_cues — instant-reply gesture speech cues.
 export function validateGestureCues(
   raw: Record<string, unknown>,
   ctx: SectionContext,

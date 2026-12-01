@@ -8,7 +8,7 @@
 import { shiftOf } from "../chips/fit-sheet";
 import { createChipFold } from "./chip-fold";
 
-/** The room kept above the surface under the column, and under the window's top edge or the status pill. */
+/** The room kept above the surface under the column, and under the window's top edge or the status label. */
 const CLEARANCE_PX = 8;
 
 /** The class on a row the column hides for want of room. */
@@ -123,11 +123,11 @@ const PINNED = ':has(.yui-deleg__list.is-open, .yui-sigchip__open[aria-expanded=
 export function attachChipColumn(
   root: HTMLElement,
   {
-    statusPill,
+    statusLabel,
     onWindowBlur,
   }: {
-    /** The status pill, which the column stays 8px under while it shows. */
-    statusPill: HTMLElement;
+    /** The status label, which the column stays 8px under while it shows. */
+    statusLabel: HTMLElement;
     /** Calls `onBlur` each time the window loses focus; resolves to the unlisten. */
     onWindowBlur: (onBlur: () => void) => Promise<() => void>;
   },
@@ -151,9 +151,11 @@ export function attachChipColumn(
   }
 
   function edgeTop(): number {
-    const shown = !statusPill.hidden && statusPill.classList.contains("is-visible");
-    const pillBottom = shown ? settledBox(statusPill).bottom - root.getBoundingClientRect().top : 0;
-    return pillBottom + CLEARANCE_PX;
+    const shown = !statusLabel.hidden && statusLabel.classList.contains("is-visible");
+    const statusLabelBottom = shown
+      ? settledBox(statusLabel).bottom - root.getBoundingClientRect().top
+      : 0;
+    return statusLabelBottom + CLEARANCE_PX;
   }
 
   function apply(): void {
@@ -230,9 +232,9 @@ export function attachChipColumn(
     attributes: true,
     attributeFilter: surfaceAttributes,
   });
-  mutations.observe(statusPill, { attributes: true, attributeFilter: ["hidden", "class"] });
+  mutations.observe(statusLabel, { attributes: true, attributeFilter: ["hidden", "class"] });
   const resizes = new ResizeObserver(schedule);
-  for (const el of [root, column, bubble, statusPill, ...askSlot.children]) resizes.observe(el);
+  for (const el of [root, column, bubble, statusLabel, ...askSlot.children]) resizes.observe(el);
   schedule();
 
   return () => {

@@ -1,10 +1,10 @@
 /**
- * come-along — one settings window's session on its pet window. On the window's first stage slot
- * she leaves her spot, travels onto the slot and docks: as a native child where the shell links one,
- * else by following each later slot herself, then plays one entry clip of her last backend emotion's
- * Entry family. On the stage her window is the slot, framed by the renderer's stage framing (her
- * height alone, head-on, no wheel zoom), her feet on its bottom edge, and follows every slot the
- * settings window sends. A null slot or the close sends her home at her desktop size and framing.
+ * settings-visit — one settings window's session on its pet window. On the window's first stage spot
+ * she leaves her spot, travels onto the spot and docks: as a native child where the shell links one,
+ * else by following each later spot herself, then plays one entry clip of her last backend emotion's
+ * Entry set. On the stage her window is the spot, framed by the renderer's stage framing (her
+ * height alone, head-on, no wheel zoom), her feet on its bottom edge, and follows every spot the
+ * settings window sends. A null spot or the close sends her home at her desktop size and framing.
  * She is picked up and carried on her own monitor, her size and framing easing with her, vanishes
  * and lands across monitors or over a long way, and fades under reduced motion; hidden, her size
  * and framing change at once.
@@ -18,12 +18,12 @@
  * session again.
  *
  * While the last backend emotion is angry she sulks: she stays on the desktop with `stay_chance`
- * probability, the same opt-out as a drag at the open, else she comes along and sulks on the stage.
+ * probability, the same opt-out as a drag at the open, else she visits and sulks on the stage.
  */
 
 import type { StageConfig } from "../../config/validators/avatar/types";
 import type { MotionKind } from "../../contract";
-import type { StageSlot } from "../../io/bridge/settings-bridge";
+import type { StageSpot } from "../../io/bridge/settings-bridge";
 import {
   clampToWorkArea,
   floorPx,
@@ -47,7 +47,7 @@ import {
 } from "./stage-frame";
 import { createStagePin } from "./stage-pin";
 
-const log = createLogger("come-along");
+const log = createLogger("settings-visit");
 
 const SULK_MOTION_ID = "sulk";
 const DRAG_MOTION_ID = "drag";
@@ -60,7 +60,7 @@ type Point = { x: number; y: number };
 /** What a reload of her window keeps: where she goes home to, or that she stays this session. */
 type SessionRecord = { home: Frame } | { stays: true };
 
-export interface ComeAlongDeps {
+export interface SettingsVisitDeps {
   /** The settings window's label, which keys what `storage` keeps. */
   settingsLabel: string;
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -68,7 +68,7 @@ export interface ComeAlongDeps {
   isBusy(): boolean;
   peek: { active(): boolean; exit(): Promise<void> };
   locomotion: {
-    hold(holder: "come-along", on: boolean, opts?: HoldOptions): void;
+    hold(holder: "settings-visit", on: boolean, opts?: HoldOptions): void;
     abortTravel(): Promise<void>;
     widen(end: Frame): Promise<Travel>;
     release(): void;
@@ -113,20 +113,20 @@ export interface ComeAlongDeps {
   getMotionKind(id: string): MotionKind | undefined;
 }
 
-export function createComeAlong(deps: ComeAlongDeps): {
-  /** A settings window's stage slot: starts her session or moves her with it; null ends it. */
-  onStage(slot: StageSlot | null): Promise<void>;
+export function createSettingsVisit(deps: SettingsVisitDeps): {
+  /** A settings window's stage spot: starts her session or moves her with it; null ends it. */
+  onStage(slot: StageSpot | null): Promise<void>;
   /** The settings window closes or minimises: she goes home. */
   goHome(): Promise<void>;
-  /** Places her on the latest slot again, after another holder let go of her. */
+  /** Places her on the latest spot again, after another holder let go of her. */
   place(): Promise<void>;
   /** A mover took her window: a desktop size she is owed comes back, bottom-centre where she is. */
   restoreSize(): Promise<void>;
 } {
   const { locomotion, renderer } = deps;
-  const key = `yui.come-along.${deps.settingsLabel}`;
+  const key = `yui.settings-visit.${deps.settingsLabel}`;
   let session: "none" | "staying" | "on-stage" = "none";
-  let slot: StageSlot | null = null;
+  let slot: StageSpot | null = null;
   // Her frame where she left her spot, her desktop size.
   let home: Frame | null = null;
   let docked: { native: boolean } | null = null;
@@ -135,7 +135,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
   let stopTick: (() => void) | null = null;
   // A vanish left her canvas invisible, and no land or appear has shown her since.
   let hidden = false;
-  // Her `drag` is the come-along's own pickup until a set-down motion replaces it.
+  // Her `drag` is the settings-visit's own pickup until a set-down motion replaces it.
   let carried = false;
   // Her last submitted place write; whoever takes her next waits for it to land.
   let placed: Promise<unknown> = Promise.resolve();
@@ -143,7 +143,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
   let framing = 0;
   // The desktop size a mover that took her off the stage gives back, once her last write landed.
   let owed: Promise<Size | null> = Promise.resolve(null);
-  // Each Entry family's last played clip, for this window's memory only.
+  // Each Entry set's last played clip, for this window's memory only.
   const lastClips = new Map<string, string>();
   const pin = createStagePin({
     renderer,
@@ -171,7 +171,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
       if (value) deps.storage.setItem(key, JSON.stringify(value));
       else deps.storage.removeItem(key);
     } catch (err) {
-      log.warn("come_along_store_failed", { error: String(err) });
+      log.warn("settings_visit_store_failed", { error: String(err) });
     }
   }
 
@@ -288,7 +288,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
       hidden = false;
       const feet = renderer.getCharacterAnchor();
       await (mode === "vanish" && feet ? renderer.land(feet) : renderer.appear());
-      log.info("come_along_move", {
+      log.info("settings_visit_move", {
         mode,
         from,
         to,
@@ -337,14 +337,14 @@ export function createComeAlong(deps: ComeAlongDeps): {
       const at = { ...eased, y: Math.round(feet - feetShare(eased, kAt) * eased.height) };
       frameStage(kAt);
       void writeFrame(parked.win, at).catch((err) =>
-        log.warn("come_along_move_failed", { error: String(err) }),
+        log.warn("settings_visit_move_failed", { error: String(err) }),
       );
       // The view takes the frame at once, so the pin aims in it.
       pin.reaim(at.width, 1);
       return elapsedMs >= durationMs;
     });
     // Wall time against the curve's time shows a carry the renderer paused (a hidden document).
-    log.info("come_along_move", {
+    log.info("settings_visit_move", {
       mode: "carry",
       from,
       to,
@@ -355,7 +355,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
     await parked.end();
   }
 
-  /** Sets her down into `motion`, ending the come-along's pickup. */
+  /** Sets her down into `motion`, ending the settings-visit's pickup. */
   function setDown(motion: { id: string } | null): void {
     carried = false;
     renderer.playMotion(motion);
@@ -369,7 +369,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
     carried = false;
     docked = null;
     home = null;
-    locomotion.hold("come-along", false);
+    locomotion.hold("settings-visit", false);
     deps.hitTest.setMoving(false);
     show();
   }
@@ -384,7 +384,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
     }
     // A user drag plays its own drag motion.
     letGo(by !== "drag");
-    log.info("come_along_taken");
+    log.info("settings_visit_taken");
     const detached = wasDocked?.native
       ? deps.dock.detach().catch((err) => log.warn("dock_detach_failed", { error: String(err) }))
       : null;
@@ -405,39 +405,39 @@ export function createComeAlong(deps: ComeAlongDeps): {
       await writeFrame(locomotion.frame.frameWindow(), frame);
       frameStage(0);
       await deps.refitTo(to.width, to.height);
-      log.info("come_along_size_restored", { frame });
+      log.info("settings_visit_size_restored", { frame });
     } catch (err) {
-      log.warn("come_along_restore_failed", { error: String(err) });
+      log.warn("settings_visit_restore_failed", { error: String(err) });
     } finally {
       // Off the stage she is at her own framing, whatever became of the write.
       frameStage(0);
     }
   }
 
-  async function start(rect: StageSlot): Promise<void> {
+  async function start(rect: StageSpot): Promise<void> {
     const stored = load();
     if (stored && "stays" in stored) {
       session = "staying";
       return;
     }
     /** She stays on the desktop for this window's session. */
-    const stay = (event: "come_along_stayed" | "come_along_sulked"): void => {
+    const stay = (event: "settings_visit_stayed" | "settings_visit_sulked"): void => {
       session = "staying";
       store({ stays: true });
       log.info(event);
     };
-    if (deps.isBusy()) return stay("come_along_stayed");
+    if (deps.isBusy()) return stay("settings_visit_stayed");
     const stage = deps.stage();
     const emotion = deps.lastEmotion(stage.emotion_decay_min * 60_000);
     const angry = emotion === "angry";
     if (angry && deps.random() < stage.stay_chance) {
       renderer.playMotion({ id: SULK_MOTION_ID });
-      return stay("come_along_sulked");
+      return stay("settings_visit_sulked");
     }
     session = "on-stage";
     const id = takeOver();
-    // Whoever moves her owns her; on the stage her bounds are the slot's, not her own spot's.
-    locomotion.hold("come-along", true, {
+    // Whoever moves her owns her; on the stage her bounds are the spot's, not her own spot's.
+    locomotion.hold("settings-visit", true, {
       onAbort: yieldToMover,
       endsOnDrag: true,
       keepsGeometry: true,
@@ -450,7 +450,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
     const { at, size } = await read();
     if (id !== move) return;
     const target = dockFrame(rect, feetShare(rect, 1));
-    let entry: { family: string; clip: string } | null = null;
+    let entry: { set: string; clip: string } | null = null;
     if (stored && "home" in stored) {
       home = stored.home;
       frameStage(1);
@@ -459,7 +459,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
       // A trip home that this window interrupted keeps the spot and size she left from.
       home ??= { ...at, ...size };
       store({ home });
-      if (!angry) entry = pickEntry(stage.entry_families, emotion, lastClips, deps.random);
+      if (!angry) entry = pickEntry(stage.entry_sets, emotion, lastClips, deps.random);
       pin.plan((entry && stage.edge_entries[entry.clip]) ?? null);
       await travel(id, target, 1);
     }
@@ -475,16 +475,16 @@ export function createComeAlong(deps: ComeAlongDeps): {
       return;
     }
     docked = { native };
-    log.info("come_along_docked", {
+    log.info("settings_visit_docked", {
       native,
-      slot: rect,
+      spot: rect,
       feet: renderer.getCharacterAnchor()?.y ?? null,
       frame: target,
     });
     if (angry) setDown({ id: SULK_MOTION_ID });
     if (entry) {
       setDown({ id: entry.clip });
-      lastClips.set(entry.family, entry.clip);
+      lastClips.set(entry.set, entry.clip);
       pin.watch(entry.clip);
     }
     await place();
@@ -492,7 +492,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
 
   async function placeOnce(): Promise<void> {
     const rect = slot;
-    // A parked frame is not her window's own rect; the newest slot waits for the next place.
+    // A parked frame is not her window's own rect; the newest spot waits for the next place.
     if (!rect || !docked || locomotion.isTravelling()) return;
     const win = locomotion.frame.frameWindow();
     // Windows: the whole frame in the settings window's scale.
@@ -512,7 +512,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
       height: Math.round(target.height * k),
     };
     if (!differs(to, { ...now, ...outer })) return;
-    log.info("come_along_placed", { slot: rect, frame: to, ...(px && { px: true }) });
+    log.info("settings_visit_placed", { spot: rect, frame: to, ...(px && { px: true }) });
     const write = px ? deps.setFramePhysical(to.x, to.y, to.width, to.height) : writeFrame(win, to);
     placed = write.catch(() => {});
     await write;
@@ -520,7 +520,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
 
   const placeLatest = latestOnly(placeOnce);
   const place = (): Promise<void> =>
-    placeLatest().catch((err) => log.warn("come_along_place_failed", { error: String(err) }));
+    placeLatest().catch((err) => log.warn("settings_visit_place_failed", { error: String(err) }));
 
   /** Her spot at her desktop size, or the nearest monitor's floor when no monitor holds its centre any more. */
   async function homeOrFloor(spot: Frame): Promise<Frame> {
@@ -536,7 +536,7 @@ export function createComeAlong(deps: ComeAlongDeps): {
     };
     const nearest = monitors.reduce((a, b) => (gap(b) < gap(a) ? b : a));
     const work = logicalWorkArea(nearest);
-    log.info("come_along_home_gone", { spot });
+    log.info("settings_visit_home_gone", { spot });
     return {
       x: Math.round(clampToWorkArea(spot.x, 0, spot.width, 0, work.x, 0, work.width, 0).x),
       y: Math.round(floorPx(nearest) - feetShare(spot, 0) * spot.height),
@@ -573,16 +573,16 @@ export function createComeAlong(deps: ComeAlongDeps): {
       // Whatever ended the trip home lets her go, unless a new move took her over.
       if (id === move) {
         home = null;
-        locomotion.hold("come-along", false);
+        locomotion.hold("settings-visit", false);
       }
     }
     if (!arrived) return;
-    log.info("come_along_home");
+    log.info("settings_visit_home");
     setDown(null);
     await locomotion.drop({ landOnSeam: true });
   }
 
-  /** A failed start or trip home lets her go where she is, and the next slot starts afresh. */
+  /** A failed start or trip home lets her go where she is, and the next spot starts afresh. */
   async function releaseOnFailure(step: Promise<void>): Promise<void> {
     try {
       await step;

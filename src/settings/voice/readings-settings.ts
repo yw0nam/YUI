@@ -1,4 +1,4 @@
-/** Device-wide reading dictionary: the raw `surface=reading` text, so ignored lines stay as typed. */
+/** Device-wide pronunciation list: the raw `surface=reading` text, so ignored lines stay as typed. */
 
 import {
   createPersistedStore,

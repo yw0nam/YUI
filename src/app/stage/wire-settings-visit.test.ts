@@ -4,18 +4,18 @@ import { avatarFixture } from "../../config/load-test-helpers";
 import type { SettingsStage } from "../../io/bridge/settings-bridge";
 
 const mocks = vi.hoisted(() => ({
-  comeAlong: {
-    onStage: vi.fn<(slot: unknown) => Promise<void>>(),
+  settingsVisit: {
+    onStage: vi.fn<(spot: unknown) => Promise<void>>(),
     goHome: vi.fn<() => Promise<void>>(),
     place: vi.fn<() => Promise<void>>(),
     restoreSize: vi.fn<() => Promise<void>>(),
   },
   closed: new Map<string, () => void>(),
 }));
-vi.mock("../../ambient/come-along/come-along", () => ({
-  createComeAlong: vi.fn<typeof import("../../ambient/come-along/come-along").createComeAlong>(
-    () => mocks.comeAlong,
-  ),
+vi.mock("../../ambient/settings-visit/settings-visit", () => ({
+  createSettingsVisit: vi.fn<
+    typeof import("../../ambient/settings-visit/settings-visit").createSettingsVisit
+  >(() => mocks.settingsVisit),
 }));
 vi.mock("../../io/window/pet/window-dock", () => ({
   attachDock: vi.fn(),
@@ -30,9 +30,9 @@ vi.mock("../../io/window/pet/window-dock", () => ({
 }));
 
 import { onSettingsStageEnded } from "../../io/window/pet/window-dock";
-import { wireComeAlong } from "./wire-come-along";
+import { wireSettingsVisit } from "./wire-settings-visit";
 
-const slot = { x: 100, y: 80, width: 400, height: 600, scale: 2 };
+const spot = { x: 100, y: 80, width: 400, height: 600, scale: 2 };
 let onStage: (stage: SettingsStage) => void;
 let takenOver: () => Promise<void>;
 let released: () => void;
@@ -44,10 +44,10 @@ beforeEach(() => {
   onStage = undefined as never;
   released = () => {};
   takenOver = async () => {};
-  mocks.comeAlong.onStage.mockResolvedValue();
-  mocks.comeAlong.goHome.mockResolvedValue();
-  mocks.comeAlong.place.mockResolvedValue();
-  mocks.comeAlong.restoreSize.mockResolvedValue();
+  mocks.settingsVisit.onStage.mockResolvedValue();
+  mocks.settingsVisit.goHome.mockResolvedValue();
+  mocks.settingsVisit.place.mockResolvedValue();
+  mocks.settingsVisit.restoreSize.mockResolvedValue();
 });
 afterEach(() => {
   for (const teardown of teardowns.splice(0)) teardown();
@@ -56,7 +56,7 @@ afterEach(() => {
 });
 
 async function wire(boundId: string | null, listening: Promise<void> = Promise.resolve()) {
-  wireComeAlong({
+  wireSettingsVisit({
     boundId,
     onSettingsStage: (cb) => {
       onStage = cb;
@@ -91,12 +91,12 @@ it.each([
   [null, "mio", 0],
   ["mio", "mio", 1],
   ["mio", null, 0],
-])("a pet window bound to %j takes the stage slot sent for %j %d times", async (boundId, preset, times) => {
+])("a pet window bound to %j takes the stage spot sent for %j %d times", async (boundId, preset, times) => {
   await wire(boundId);
 
-  onStage({ preset, slot });
+  onStage({ preset, spot });
 
-  expect(mocks.comeAlong.onStage).toHaveBeenCalledTimes(times);
+  expect(mocks.settingsVisit.onStage).toHaveBeenCalledTimes(times);
 });
 
 it.each([
@@ -107,10 +107,10 @@ it.each([
 
   mocks.closed.get(label)?.();
 
-  expect(mocks.comeAlong.goHome).toHaveBeenCalledOnce();
+  expect(mocks.settingsVisit.goHome).toHaveBeenCalledOnce();
 });
 
-it("asks for the stage slot once its listener is in place", async () => {
+it("asks for the stage spot once its listener is in place", async () => {
   let listen!: () => void;
   await wire(
     null,
@@ -125,7 +125,7 @@ it("asks for the stage slot once its listener is in place", async () => {
   await vi.waitFor(() => expect(emitSettingsStageAsk).toHaveBeenCalledOnce());
 });
 
-it("asks for the stage slot only once its close listener is in place too", async () => {
+it("asks for the stage spot only once its close listener is in place too", async () => {
   let listen!: () => void;
   vi.mocked(onSettingsStageEnded).mockImplementationOnce(
     (_label, _cb) =>
@@ -147,13 +147,13 @@ it("gives her desktop size back when a mover takes her window over", async () =>
 
   await takenOver();
 
-  expect(mocks.comeAlong.restoreSize).toHaveBeenCalledOnce();
+  expect(mocks.settingsVisit.restoreSize).toHaveBeenCalledOnce();
 });
 
-it("places her on the newest slot once another holder, such as the Character menu, lets go", async () => {
+it("places her on the newest spot once another holder, such as the Character menu, lets go", async () => {
   await wire(null);
 
   released();
 
-  expect(mocks.comeAlong.place).toHaveBeenCalledOnce();
+  expect(mocks.settingsVisit.place).toHaveBeenCalledOnce();
 });

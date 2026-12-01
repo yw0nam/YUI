@@ -51,7 +51,7 @@ const ko: Record<string, string> = {
   "aria.preview_speaker": "{name} 미리듣기",
   "aria.voice_input": "음성 입력: {label}",
 
-  // surfaces (speech bubble · status pill · text input)
+  // surfaces (speech bubble · status label · text input)
   "aria.back": "뒤로",
   "aria.attach_image": "이미지 첨부",
   "aria.input_field": "YUI에게 말 걸기",
@@ -113,7 +113,7 @@ const ko: Record<string, string> = {
     "VRM 모델을 찾을 수 없습니다. resources/vrms/에 .vrm 파일을 넣고 다시 시작하세요.",
   "boot.error_dismiss": "닫기",
 
-  // status pill (capture)
+  // status label (capture)
   "capture.watching": "화면 보는 중",
   "status.resting_until": "쉬는 중 · {time}까지",
   "status.resting": "쉬는 중",
@@ -857,7 +857,7 @@ const ko: Record<string, string> = {
   "screen.foot":
     "화면 픽셀 전송 여부는 권한 페이지의 스크린샷 토글을 따라요. 방해금지 중에는 말을 걸지 않아요.",
 
-  // reading dictionary
+  // pronunciation list
   "reading.section": "읽기 사전",
   "reading.note": "음성으로 읽는 방법만 바꿔요. 말풍선에는 원래 글자를 보여줘요.",
   "reading.sub": "한 줄에 하나씩 단어=읽기 형식으로 입력해요. 답변, 인사, 추임새에 적용돼요",

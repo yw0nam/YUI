@@ -59,7 +59,7 @@ The device-wide hold a running Rest or Focus sets, started from the Character me
 _Avoid_: quiet mode, mute
 
 **Rest**:
-The hold on her own turns that a user starts from the Character menu's Rest list or the tray's Do Not Disturb item. It runs one Rest choice until that choice ends, until End now stops it, or until the user turns it off. While it runs, do-not-disturb holds her, and the status pill and the Rest pill show its end. Stored under `yui.dnd`.
+The hold on her own turns that a user starts from the Character menu's Rest list or the tray's Do Not Disturb item. It runs one Rest choice until that choice ends, until End now stops it, or until the user turns it off. While it runs, do-not-disturb holds her, and the status label and the Rest pill show its end. Stored under `yui.dnd`.
 _Avoid_: snooze, pause, break
 
 **Rest choice**:
@@ -67,7 +67,7 @@ One of six choices a Rest starts: For 1 hour, Until tonight (00:00), Until tomor
 _Avoid_: mode, option, setting
 
 **Focus**:
-A Rest choice of 25 or 50 minutes. It holds her own turns for that long, and the Rest pill and the status pill count its minutes left. Focus is not keyboard focus, which is the window or control that takes typed input.
+A Rest choice of 25 or 50 minutes. It holds her own turns for that long, and the Rest pill and the status label count its minutes left. Focus is not keyboard focus, which is the window or control that takes typed input.
 _Avoid_: focus mode, pomodoro, session
 
 **Waiting list**:
@@ -83,7 +83,7 @@ A character's list of spans. Each span has a start time, an end time and a pace:
 _Avoid_: band, level, schedule, quiet hours
 
 **Quiet**:
-The label the status pill and the Rest pill show while an Active hours `off` span covers the current time, with its end: "Quiet · until 12:00" in the pill, "Quiet · 12:00" on the Rest pill. The span holds her own turns as a Rest does, but it is not a Rest: the Rest list does not end it, and it ends with the span. "Quiet hours" and "quiet mode" are not terms; name the span by its Active hours entry.
+The label the status label and the Rest pill show while an Active hours `off` span covers the current time, with its end: "Quiet · until 12:00" in the label, "Quiet · 12:00" on the Rest pill. The span holds her own turns as a Rest does, but it is not a Rest: the Rest list does not end it, and it ends with the span. "Quiet hours" and "quiet mode" are not terms; name the span by its Active hours entry.
 _Avoid_: quiet hours, quiet mode, Rest (for a span)
 
 **Base pace**:
@@ -108,8 +108,9 @@ _Avoid_: bare "cue"
 The one-way `generate_express` instruction, brain→client: emotion, motion, a TTS voice-tag (`emotion_text`), and a free-text voice direction (`caption`) carried out-of-band, streamed per beat and applied when the sentence it belongs to starts playing. Never inline markup inside speech text.
 _Avoid_: bare "cue", expression command, tag, control token
 
-**Reflex turn**:
+**Instant reply**:
 A gesture-fired turn (head pat, drag-held, window-sit, peek, drop, touch) that skips the thinking filler — immediate reaction, no deliberative pause.
+_Avoid_: reflex turn, reflex gesture, reflex cue
 
 **Background marker**:
 The placeholder user-content text on turns with no real user utterance.
@@ -137,13 +138,13 @@ Backend-independent idle life — blink, sway, breath. Runs always; attenuates u
 A short client-side utterance from a pool, covering the silence between a firing and the brain's first speech, or announcing a Thread reaction. It is stagecraft, not thinking, and never influences what the brain says.
 _Avoid_: thinking, placeholder, stall
 
-**Come-along**:
-Her travel from her desktop spot onto the settings stage when the settings window opens, and back home when it closes; or her staying on the desktop in the sulking case. Its entry is set by an Entry family. The stage peek pin, which holds her hips beyond her window's edge for an edge entry clip, holds no Posture and is not a Perch.
-_Avoid_: summon, follow
+**Settings visit**:
+Her travel from her desktop spot onto the settings stage when the settings window opens, and back home when it closes; or her staying on the desktop in the sulking case. Its entry comes from an Entry set. The stage peek pin, which holds her hips beyond her window's edge for an edge entry clip, holds no Posture and is not a Perch.
+_Avoid_: summon, follow, come-along
 
-**Entry family**:
-A named group of backend emotions and entry clips in `stage.entry_families` of `configs/avatar.json` (shipped: glad, plain, glum), from which a Come-along picks its entry clip by the last backend emotion; plain takes any emotion no family lists. An angry emotion takes the sulking case instead.
-_Avoid_: mood, entry type
+**Entry set**:
+A named group of backend emotions and entry clips in `stage.entry_sets` of `configs/avatar.json` (shipped: glad, plain, glum), from which a Settings visit picks its entry clip by the last backend emotion; plain takes any emotion no entry set lists. An angry emotion takes the sulking case instead.
+_Avoid_: mood, entry type, entry family
 
 **Page reaction**:
 The short reaction she plays once when she enters a settings page, and again when a shown change (body, voice or pace) appears. Idling follows it.
@@ -233,12 +234,12 @@ _Avoid_: prompt, approval dialog
 ### Surfaces & periphery
 
 **Surface**:
-A floating piece of chrome the character speaks or listens through (speech bubble, status pill, text input) that appears only when it has something to show, then recedes.
+A floating piece of chrome the character speaks or listens through (speech bubble, status label, text input) that appears only when it has something to show, then recedes.
 _Avoid_: widget, overlay, panel
 
-**Status pill**:
-The pill at the top of the character window that shows the capture, voice input, backend tool and Rest tells. Its Rest segment reads "Resting · until 08:00", "Resting" with no end, "Focus · 18 min left" or "Quiet · until 12:00".
-_Avoid_: status bar, tell bar
+**Status label**:
+The label at the top of the character window that shows the capture, voice input, backend tool and Rest tells. Its Rest segment reads "Resting · until 08:00", "Resting" with no end, "Focus · 18 min left" or "Quiet · until 12:00".
+_Avoid_: status bar, tell bar, status pill
 
 **Unified chat window**:
 The window `unified` that shows every open preset's lines one at a time in one dialogue box and routes the user's typed and spoken messages to the open presets. It shows while the Unified chat switch is on, two or more presets are open and a window can exist; while it shows it is the only chat path: no pet window shows its own bubble or input for chat, and every separate message window is hidden. Its own × turns the switch off.
@@ -261,16 +262,16 @@ The app's one window `character-menu`, created hidden at main's boot. When the C
 _Avoid_: menu overlay, popup window
 
 **Status row**:
-The first row of the Rest list while a Rest or Focus runs, before End now: it names the running choice and its end, as "Resting until 08:00", "Resting", or "Focus · 18 min left". It is not a button, and the keyboard passes it by. Distinct from the Status pill, which sits at the top of the character window.
-_Avoid_: status pill (for the list row), header
+The first row of the Rest list while a Rest or Focus runs, before End now: it names the running choice and its end, as "Resting until 08:00", "Resting", or "Focus · 18 min left". It is not a button, and the keyboard passes it by. Distinct from the Status label, which sits at the top of the character window.
+_Avoid_: status label (for the list row), header
 
 **Settings stage**:
-The stage area on the left of the settings window. The character comes along onto it and is attached to the window as a native child. It holds her name, her state and a caption of what she is doing.
+The stage area on the left of the settings window. The character visits it and is attached to the window as a native child. It holds her name, her state and a caption of what she is doing.
 _Avoid_: stage window, stage panel, dock
 
-**Stage slot**:
+**Stage spot**:
 The area at the top of the Settings stage where her window sits while she is on the stage; its bottom edge is the stage foot's top line, where her feet stand.
-_Avoid_: stage rect, dock rect
+_Avoid_: stage rect, dock rect, stage slot
 
 **Aside**:
 A line the client speaks in the character's voice outside a turn's utterance: filler, a failure apology, the card's greeting. While the unified chat window shows, an aside goes there with the character's lines; an app notice (the first-run hint, a hotkey failure) stays on the character's own bubble.
@@ -367,9 +368,9 @@ _Avoid_: character bundle, character file, bundle
 The persona text of a preset in Tavern Card V2 shape. Sent as the first system message on Chat Completions and as `instructions` on Responses. Never sent on push.
 _Avoid_: character card (as a YUI term), profile, persona file
 
-**Reading dictionary**:
+**Pronunciation list**:
 The device-wide list of `surface=reading` pairs the client applies to the text it sends to the TTS service, never to the bubble.
-_Avoid_: lexicon, pronunciation dictionary, user dictionary
+_Avoid_: lexicon, user dictionary, reading dictionary
 
 **Greeting**:
 The card's `first_mes` or one of its `alternate_greetings`, performed by the client after a session reset, once at the first boot of a preset a card import created, and once when the Connection page connects (an agent, or the free key) or the General page's Replay runs, on an empty session, and recorded as an assistant entry. A preset on push, or with Send card off, has no card to greet from and performs none.

@@ -35,7 +35,7 @@ The backend can pick all 10 emotions and 8 of the motions. Each emotion has a fa
 | Text input | Up to 6 image attachments by paste, drag, or picker |
 | Voice input | Voice detection through any OpenAI-compatible STT endpoint, with barge-in |
 | Voice output | Sentence-by-sentence TTS on Irodori, OpenAI, or Fish Audio ([vocabulary](tts-emotion/)) |
-| Reading dictionary | `word=reading` pairs that change the voice, never the bubble |
+| Pronunciation list | `word=reading` pairs that change the voice, never the bubble |
 | Waiting filler | A thinking motion and short lines while a reply is pending, editable per language |
 | History and message window | History on the device with every Signal, and an optional message window |
 | Unified chat window | One window for every open character, with a cast row |

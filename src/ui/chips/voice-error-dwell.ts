@@ -1,4 +1,4 @@
-/** How long a voice-turn failure holds the status pill's voice error state. */
+/** How long a voice-turn failure holds the status label's voice error state. */
 
 import type { VoiceInputStatus } from "./voice-input-status";
 

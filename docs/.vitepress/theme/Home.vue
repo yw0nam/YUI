@@ -175,7 +175,7 @@ onMounted(() => {
             <ul>
               <li>VRM rendering, lipsync, expressions and motions</li>
               <li>Text and voice input, screen capture</li>
-              <li>Speech bubble, status pill, settings</li>
+              <li>Speech bubble, status label, settings</li>
               <li>Firing proactive cues on a schedule or a screen change</li>
             </ul>
           </div>

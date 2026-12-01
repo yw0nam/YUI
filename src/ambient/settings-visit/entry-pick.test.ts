@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { avatarFixture } from "../../config/load-test-helpers";
 import { pickEntry } from "./entry-pick";
 
-const families = avatarFixture().stage.entry_families;
+const sets = avatarFixture().stage.entry_sets;
 
 describe("pickEntry", () => {
   it.each([
@@ -11,24 +11,24 @@ describe("pickEntry", () => {
     ["thinking", "plain", "hi_02"],
     ["embarrassed", "glum", "stretch"],
     ["bored", "plain", "hi_02"],
-  ])("picks %s's entry from the %s family", (emotion, family, clip) => {
-    expect(pickEntry(families, emotion, new Map(), () => 0)).toEqual({ family, clip });
+  ])("picks %s's entry from the %s set", (emotion, set, clip) => {
+    expect(pickEntry(sets, emotion, new Map(), () => 0)).toEqual({ set, clip });
   });
 
   it.each([
     [0, "bow"],
     [0.99, "peek"],
-  ])("never picks the family's last clip again (draw %d picks %s)", (draw, clip) => {
+  ])("never picks the set's last clip again (draw %d picks %s)", (draw, clip) => {
     const last = new Map([["plain", "hi_02"]]);
 
-    expect(pickEntry(families, "neutral", last, () => draw)).toEqual({ family: "plain", clip });
+    expect(pickEntry(sets, "neutral", last, () => draw)).toEqual({ set: "plain", clip });
   });
 
-  it("repeats a family's only clip", () => {
+  it("repeats a set's only clip", () => {
     const one = { plain: { emotions: ["neutral"], clips: ["calm"] } };
 
     expect(pickEntry(one, "neutral", new Map([["plain", "calm"]]), () => 0)).toEqual({
-      family: "plain",
+      set: "plain",
       clip: "calm",
     });
   });

@@ -6,7 +6,7 @@ import type { ExpressArgs, ToolStatus, UtteranceIdentity } from "../../contract"
  *
  * - `interrupt()` fires once on call entry, before any other member.
  * - `hasFiller()` is queried on entry; `thinkingStart` only follows when it is true and the turn
- *   is not a reflex turn.
+ *   is not an instant reply.
  * - `thinkingStart`/`thinkingEnd` carry the same turn id, so an overtaken turn's late
  *   `thinkingEnd` is ignored by the implementation.
  * - `thinkingEnd` fires exactly once per turn that started thinking, on every exit path.

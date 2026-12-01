@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * listening-page.test.tsx — the Listening page renders the voice switch, the STT server, the STT key,
- * the silence slider, the barge-in and bubble switches and the reading dictionary, and drives their stores.
+ * the silence slider, the barge-in and bubble switches and the pronunciation list, and drives their stores.
  */
 
 import { fireEvent, within } from "@testing-library/react";
@@ -330,7 +330,7 @@ describe("createListeningPage — STT server", () => {
   });
 });
 
-describe("createQuickControls — reading dictionary placement", () => {
+describe("createQuickControls — pronunciation list placement", () => {
   let mount: HTMLElement;
 
   beforeEach(() => {

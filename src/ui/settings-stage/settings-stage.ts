@@ -27,8 +27,8 @@ export function createSettingsStage(deps: StageFootProps & { mount: HTMLElement 
   el.className = "yui-settings-stage";
   const sizeSlot = (): void => {
     const { width, height } = slotSize(window.innerWidth, window.innerHeight);
-    el.style.setProperty("--yui-stage-slot-w", `${width}px`);
-    el.style.setProperty("--yui-stage-slot-h", `${height}px`);
+    el.style.setProperty("--yui-stage-spot-w", `${width}px`);
+    el.style.setProperty("--yui-stage-spot-h", `${height}px`);
   };
   sizeSlot();
   window.addEventListener("resize", sizeSlot);

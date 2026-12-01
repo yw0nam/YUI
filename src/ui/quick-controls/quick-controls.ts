@@ -249,7 +249,7 @@ interface QuickControlsOptions {
   activeHoursSettings?: ActiveHoursSettingsStore;
   /** Device-wide base pace store. With it, the Proactive page renders How often she speaks up. */
   basePaceSettings?: BasePaceSettingsStore;
-  /** Reading dictionary store. */
+  /** Pronunciation list store. */
   readingsSettings: ReadingsSettingsStore;
   /** TTS speech output on/off store. If absent, that toggle row won't render. */
   ttsSettings?: FlagSettingsStore;

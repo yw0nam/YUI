@@ -1,11 +1,11 @@
 /**
- * Status pill — the capture, voice, tool and Rest tells in one pill at the top of the character window.
+ * Status label — the capture, voice, tool and Rest tells in one label at the top of the character window.
  *
  * Pure renderer — firing ≠ judgment: it draws what the screenshot setting, the voice status, a
  * failed turn's notice and the backend's tool calls report. No brain, persona, or mode branching lives here.
  */
 
-import "./status-pill.css";
+import "./status-label.css";
 import { isMicErrorCode } from "../../io/voice/mic-error";
 import type { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import type { RestState } from "../../settings/rest/rest-choices";
@@ -25,21 +25,21 @@ export interface ToolStatus {
   hideTool(): void;
 }
 
-export interface StatusPill extends ToolStatus {
+export interface StatusLabel extends ToolStatus {
   el: HTMLElement;
   dispose(): void;
 }
 
-interface StatusPillOptions {
+interface StatusLabelOptions {
   mount: HTMLElement;
   /** The screenshot setting behind the capture segment; without it the segment is absent. */
   settings?: Pick<ReturnType<typeof createScreenshotSettings>, "get" | "subscribe">;
   voice: VoiceInputStatus;
   /** Opens the settings panel from the capture button. */
   onOpenSettings?: () => void;
-  /** Opens the system's microphone privacy pane beside a blocked mic; without it the pill offers none. */
+  /** Opens the system's microphone privacy pane beside a blocked mic; without it the label offers none. */
   onOpenMicSettings?: () => void;
-  /** A failed turn's notice and its action; without it the pill carries none. */
+  /** A failed turn's notice and its action; without it the label carries none. */
   notice?: Pick<TurnNoticeStore, "get" | "subscribe" | "clear">;
   /** Makes the voice button a toggle that stops the listening; without it the button is a plain tell. */
   onToggleVoice?: () => void;
@@ -66,7 +66,7 @@ function voiceLabelOf(snapshot: VoiceInputStatusSnapshot): string {
   return t(`voice.state.${snapshot.state}`);
 }
 
-export function createStatusPill({
+export function createStatusLabel({
   mount,
   settings,
   voice,
@@ -75,7 +75,7 @@ export function createStatusPill({
   notice,
   onToggleVoice,
   rest,
-}: StatusPillOptions): StatusPill {
+}: StatusLabelOptions): StatusLabel {
   const el = document.createElement("div");
   el.className = "yui-status";
   el.setAttribute("role", "status");
@@ -146,7 +146,7 @@ export function createStatusPill({
     const dndOn = restState !== null;
     const turnNotice = notice?.get() ?? null;
     const shown = captureOn || snapshot.visible || tool !== null || dndOn || turnNotice !== null;
-    // A leaving pill keeps its last content through the fade, but no longer offers its action.
+    // A leaving status label keeps its last content through the fade, but no longer offers its action.
     if (!shown) {
       action = null;
       actionEl.tabIndex = -1;
@@ -215,7 +215,7 @@ export function createStatusPill({
     actionGlyphEl.toggleAttribute("hidden", !micBlocked);
     if (offered) actionLabelEl.textContent = offered.label;
 
-    // A server message or a notice widens the pill to the window's width less its gutters.
+    // A server message or a notice widens the label to the window's width less its gutters.
     const messaged =
       !tool && (turnNotice !== null || (snapshot.state === "error" && Boolean(snapshot.message)));
     if (messaged) el.dataset.message = "true";
@@ -237,7 +237,7 @@ export function createStatusPill({
 
   function setShown(shown: boolean): void {
     if (shown) {
-      // A re-show must cancel an in-flight dismissal outright; its stale settle would hide the pill.
+      // A re-show must cancel an in-flight dismissal outright; its stale settle would hide the label.
       cancelFade?.();
       cancelFade = null;
       if (!el.hidden && el.classList.contains("is-visible")) return;

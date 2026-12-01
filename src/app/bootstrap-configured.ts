@@ -53,9 +53,9 @@ import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { wireRelations } from "./relations/wire-relations";
 import { wireSignalChips } from "./signal-chips/wire-signal-chips";
-import { wireComeAlong } from "./stage/wire-come-along";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
+import { wireSettingsVisit } from "./stage/wire-settings-visit";
 import { wireGaze, wireHitTest } from "./stage/wire-stage";
 import { wirePeek, wireSummonHotkey } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
@@ -89,7 +89,7 @@ interface Phase1Handles extends TurnCorePhase1 {
   stage: HTMLElement;
   /** Opens the settings window on a page, on the main character or this window's own. */
   openSettings(page?: SettingsPage, focus?: SettingsFocus): void;
-  /** The status pill's failed-turn notice. */
+  /** The status label's failed-turn notice. */
   turnNotice: TurnNoticeStore;
   /** Subscribes to resets the preset's other windows announce. */
   onSessionReset(cb: (presetId: string) => void): () => void;
@@ -111,9 +111,9 @@ interface Phase1Handles extends TurnCorePhase1 {
   characterMenu: Pick<SettingsBridge, "emitCharacterMenu" | "onCharacterMenu">;
   /** Subscribes to the unified chat window's messages routed to a preset. */
   onUserTurnRouted(cb: (event: UserTurnRouted) => void): () => void;
-  /** Subscribes to every settings window's stage slot. */
+  /** Subscribes to every settings window's stage spot. */
   onSettingsStage: SettingsBridge["onSettingsStage"];
-  /** Asks every settings window to send its stage slot again. */
+  /** Asks every settings window to send its stage spot again. */
   emitSettingsStageAsk: SettingsBridge["emitSettingsStageAsk"];
   /** Settles once this window's bridge listeners are in place. */
   bridgeListening: SettingsBridge["listening"];
@@ -396,7 +396,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     core.setStrolling(locomotion.walker);
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);
-    wireComeAlong({
+    wireSettingsVisit({
       boundId: phase1.menuHost.boundId,
       onSettingsStage: phase1.onSettingsStage,
       emitSettingsStageAsk: phase1.emitSettingsStageAsk,

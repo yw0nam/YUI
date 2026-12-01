@@ -1,7 +1,7 @@
 /**
  * voice-error-dwell.test.ts
  *
- * The status pill's voice error dwell. A voice-turn failure self-clears back to
+ * The status label's voice error dwell. A voice-turn failure self-clears back to
  * listening so the mic does not sit red forever.
  */
 

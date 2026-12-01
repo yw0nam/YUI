@@ -383,7 +383,7 @@ describe("backend_caller — cue context forwarding (trigger.cue)", () => {
     ["proactive.peek", "(I left you peeking out from the side of a window)"],
     ["proactive.head_pat", "(I just patted your head)"],
     ["proactive.dropped", "(I just dropped you from mid-air)"],
-  ] as const)("%s user message is its reflex-gesture marker", async (eventName, marker) => {
+  ] as const)("%s user message is its instant-reply gesture marker", async (eventName, marker) => {
     script.events = [completedEvent({ speech_text: "" })];
     const env: BusEnvelope = {
       seq_id: 14,
@@ -883,7 +883,7 @@ describe("backend_caller — Chat Completions (CC) mode request shape", () => {
 });
 
 describe("backend_caller — a running tool's reports", () => {
-  it("labels the pill with what a running yui_run reports, until the call settles", async () => {
+  it("labels the status label with what a running yui_run reports, until the call settles", async () => {
     let finish: ((result: string) => void) | undefined;
     const run: ClientTool = {
       name: "yui_run",

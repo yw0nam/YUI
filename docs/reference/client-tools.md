@@ -379,13 +379,13 @@ The 64 Ki output cap covers the result and the logs, with each handle counted. I
 
 ### Status
 
-While a script runs, the status pill names the namespace of the last yui call that reports: `look`, `threads` or `terminal`. Calls to `settings`, `state`, `info` and `guide` do not report. For `yui.plugins.call(name, …)` the pill names `name`.
+While a script runs, the status label names the namespace of the last yui call that reports: `look`, `threads` or `terminal`. Calls to `settings`, `state`, `info` and `guide` do not report. For `yui.plugins.call(name, …)` the pill names `name`.
 
 Before the first such call it shows `yui_run`, and it keeps the last name until the call ends. The labels are `tool.look` "Looking…", `tool.threads` "Reading Threads…", `tool.terminal` "Using a terminal…" and `tool.yui_run` "Running a script…".
 
-Each report reaches the pill while the call runs, on Responses, Chat Completions and Push (`src/io/chat/stream/client-tool-run.ts`; `src/io/chat/push/tool-calls.ts`). Reports stop when the call settles or aborts.
+Each report reaches the status label while the call runs, on Responses, Chat Completions and Push (`src/io/chat/stream/client-tool-run.ts`; `src/io/chat/push/tool-calls.ts`). Reports stop when the call settles or aborts.
 
-On Push, `yui_run` is `localStatus`, so a backend `tool_status` naming `yui_run` does not change the pill (`src/io/chat/tools/run/yui-run-tool.ts`; `src/app/turn/push/wire-push.ts`).
+On Push, `yui_run` is `localStatus`, so a backend `tool_status` naming `yui_run` does not change the status label (`src/io/chat/tools/run/yui-run-tool.ts`; `src/app/turn/push/wire-push.ts`).
 
 ### Direct and allow rows
 

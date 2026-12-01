@@ -5,7 +5,7 @@ import { createHolds, type HoldOptions } from "../../ambient/locomotion/hold/hol
 import { wirePercher } from "../../ambient/locomotion/perch/wire-perch";
 import { createSitter, type Sitter } from "../../ambient/locomotion/sitter";
 import { wireTravelFrame } from "../../ambient/locomotion/travel/wire-travel-frame";
-import { wireStrollReflexCancel, wireWalker } from "../../ambient/locomotion/walk/wire-walk";
+import { wireStrollInstantReplyCancel, wireWalker } from "../../ambient/locomotion/walk/wire-walk";
 import type { AppConfig } from "../../config/load";
 import type { DescendConfig, FallConfig } from "../../config/validators/avatar/types";
 import type { WindowRect } from "../../contract";
@@ -90,7 +90,7 @@ export function wireLocomotion(deps: {
   ready: Promise<void>;
   /** Whether a travel parks her real window right now. */
   isTravelling(): boolean;
-  /** Whether a hold keeps her window geometry, as the come-along does on the settings stage. */
+  /** Whether a hold keeps her window geometry, as the settings-visit does on the settings stage. */
   keepsGeometry(): boolean;
   /** Calls `cb` after each holder lets go of her; returns its disposer. */
   onHoldReleased(cb: () => void): () => void;
@@ -138,7 +138,7 @@ export function wireLocomotion(deps: {
   });
   register(travelFrame.dispose);
 
-  // Ambient walking outranks nothing: a drag, an agent command or a reflex turn cancels a
+  // Ambient walking outranks nothing: a drag, an agent command or an instant reply cancels a
   // stroll at once; an ordinary turn walks on. A hold keeps her still the way a drag does.
   let dragging = false;
   const holds = createHolds({
@@ -164,7 +164,7 @@ export function wireLocomotion(deps: {
     log,
   });
   register(walker.dispose);
-  register(wireStrollReflexCancel({ dispatcher, walker }));
+  register(wireStrollInstantReplyCancel({ dispatcher, walker }));
 
   // Set once each loop exists — the drop source and the faller are built before them.
   let percherRef: { cancel(): void; landOn(target: WindowRect): void } | null = null;

@@ -1,7 +1,7 @@
-/** The avatar config's stage section validator: her travel onto the settings stage, entry families, and edge entries. */
+/** The avatar config's stage section validator: her travel onto the settings stage, entry sets, and edge entries. */
 import { isObject } from "../shared";
 import { nonNegative, num, positive, type SectionContext, unit } from "./helpers";
-import type { EdgeEntry, EntryFamily, StageConfig } from "./types";
+import type { EdgeEntry, EntrySet, StageConfig } from "./types";
 
 /** obj[key] when it is a non-empty array of non-empty strings; records `path.key` otherwise. */
 function strings(
@@ -80,16 +80,16 @@ export function validateStage(
       unit,
       "a finite number in [0, 1]",
     );
-    stage.entry_families = namedObjects<EntryFamily>(
+    stage.entry_sets = namedObjects<EntrySet>(
       issues,
       rawStage,
-      "entry_families",
+      "entry_sets",
       ["plain"],
-      (family, path) => ({
-        emotions: strings(issues, family, path, "emotions") as string[],
-        clips: strings(issues, family, path, "clips") as string[],
+      (set, path) => ({
+        emotions: strings(issues, set, path, "emotions") as string[],
+        clips: strings(issues, set, path, "clips") as string[],
       }),
-    ) as StageConfig["entry_families"] | undefined;
+    ) as StageConfig["entry_sets"] | undefined;
     stage.edge_entries = namedObjects<EdgeEntry>(
       issues,
       rawStage,

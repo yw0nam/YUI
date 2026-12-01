@@ -26,8 +26,8 @@ vi.mock("../app/stage/stage-renderer", () => ({
   createStageRenderer: vi.fn(() => ({ renderer: {}, ambient: {} })),
 }));
 vi.mock("../app/stage/wire-pet-stage", () => ({ wireInputAnchor: vi.fn(() => () => {}) }));
-vi.mock("../ui/chips/status-pill", () => ({
-  createStatusPill: vi.fn(() => ({ dispose: vi.fn() })),
+vi.mock("../ui/chips/status-label", () => ({
+  createStatusLabel: vi.fn(() => ({ dispose: vi.fn() })),
 }));
 vi.mock("../ui/surfaces/wire", () => ({
   wireMessageSurfaces: vi.fn(() => ({
@@ -102,20 +102,20 @@ it("hands the preset switch the stop button's stopTurn and the window's settings
   );
 });
 
-it("opens the settings window from the pill's capture button", async () => {
+it("opens the settings window from the status label's capture button", async () => {
   vi.resetModules();
   document.body.innerHTML = '<div id="app"></div>';
   const { createSettingsWindowOpener } = await import("../io/window/openers/settings-window");
-  const { createStatusPill } = await import("../ui/chips/status-pill");
+  const { createStatusLabel } = await import("../ui/chips/status-label");
   const { showBootError } = await import("../ui/notices/boot-error");
   const openSettings = vi.fn();
   vi.mocked(createSettingsWindowOpener).mockReturnValue(openSettings);
 
   await import("./main");
   await vi.waitFor(() => expect(showBootError).toHaveBeenCalledOnce());
-  const pill = vi.mocked(createStatusPill).mock.calls[0]![0];
+  const statusLabel = vi.mocked(createStatusLabel).mock.calls[0]![0];
 
-  pill.onOpenSettings?.();
+  statusLabel.onOpenSettings?.();
   expect(openSettings).toHaveBeenLastCalledWith();
 });
 

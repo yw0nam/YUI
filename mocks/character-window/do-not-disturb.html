@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>방해금지 목업</title>
-<!-- Real design tokens and the real status pill stylesheet; only mock-only staging and the native tray menu live below. -->
+<!-- Real design tokens and the real status label stylesheet; only mock-only staging and the native tray menu live below. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
-<link rel="stylesheet" href="../../src/ui/chips/status-pill.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
 <style>
 @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
 /* Page: a column of parts, each a row of real-size frames over a flat desktop stand-in. */
@@ -67,11 +67,11 @@ p { margin: 0; }
   </section>
 </main>
 <script>
-// Glyphs copied from src/ui (chips/status-pill.ts).
+// Glyphs copied from src/ui (chips/status-label.ts).
 const CAPTURE_ICON = `<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><circle cx="12" cy="12" r="2.4"/></svg>`;
 const MOON_ICON = `<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/></svg>`;
 
-// A. The pill as status-pill.ts renders it; hidden parts are left out.
+// A. The pill as status-label.ts renders it; hidden parts are left out.
 const silhouette = `<svg class="petwin__sil" viewBox="0 0 230 520" fill="currentColor" aria-hidden="true"><ellipse cx="115" cy="92" rx="54" ry="60"/><path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/></svg>`;
 const dndSeg = `<span class="yui-status__dnd">${MOON_ICON}<span class="yui-status__dnd-label">방해금지</span></span>`;
 const PILLS = [

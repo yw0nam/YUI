@@ -25,8 +25,8 @@ import type { ReasoningState } from "./reasoning/reasoning-store";
 
 const log = createLogger("settings-bridge");
 
-/** A stage slot's size becomes her window's: a guard on that IPC input, wider than the slot's 373 × 560 to 600 × 900. */
-const SLOT_PT = { min: 100, max: 2000 };
+/** A stage spot's size becomes her window's: a guard on that IPC input, wider than the spot's 373 × 560 to 600 × 900. */
+const SPOT_PT = { min: 100, max: 2000 };
 
 interface VoiceStateSnapshot {
   state: VoiceInputState;
@@ -49,15 +49,15 @@ export interface SettingsPageRequest {
   focus?: SettingsFocus;
 }
 
-/** The stage's slot where her window docks, in screen logical points, and the settings window's scale. */
-export interface StageSlot extends ScreenRect {
+/** The stage's spot where her window docks, in screen logical points, and the settings window's scale. */
+export interface StageSpot extends ScreenRect {
   scale: number;
 }
 
-/** A settings window's stage slot for the pet window of `preset` (null: main's); null while minimised. */
+/** A settings window's stage spot for the pet window of `preset` (null: main's); null while minimised. */
 export interface SettingsStage {
   preset: string | null;
-  slot: StageSlot | null;
+  spot: StageSpot | null;
 }
 
 /** One character's reply named another open character; emitted once that reply's playback ended. */
@@ -495,33 +495,33 @@ export const channels = {
       else if (isSettingsPage(page)) deliver({ preset, page, ...(focus ? { focus } : {}) });
     },
   },
-  /** A settings window's stage slot; delivered to every window, pet windows filter on `preset`. */
+  /** A settings window's stage spot; delivered to every window, pet windows filter on `preset`. */
   SettingsStage: {
     name: "yui://settings-stage",
     scope: "shared",
     read(stage, deliver: (stage: SettingsStage) => void) {
-      const { preset, slot } = (stage ?? {}) as Record<string, unknown>;
+      const { preset, spot } = (stage ?? {}) as Record<string, unknown>;
       if (preset !== null && !isString(preset)) return;
-      if (slot === null) {
-        deliver({ preset, slot });
+      if (spot === null) {
+        deliver({ preset, spot });
         return;
       }
-      const { x, y, width, height, scale } = (slot ?? {}) as Record<string, unknown>;
+      const { x, y, width, height, scale } = (spot ?? {}) as Record<string, unknown>;
       const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-      const sane = (v: unknown): boolean => finite(v) && v >= SLOT_PT.min && v <= SLOT_PT.max;
+      const sane = (v: unknown): boolean => finite(v) && v >= SPOT_PT.min && v <= SPOT_PT.max;
       if (
         ![x, y, scale].every(finite) ||
         !((scale as number) > 0) ||
         !sane(width) ||
         !sane(height)
       ) {
-        log.warn("settings_stage_slot_dropped", { slot });
+        log.warn("settings_stage_spot_dropped", { spot });
         return;
       }
-      deliver({ preset, slot: { x, y, width, height, scale } as StageSlot });
+      deliver({ preset, spot: { x, y, width, height, scale } as StageSpot });
     },
   },
-  /** A pet window asking every settings window to send its stage slot again. */
+  /** A pet window asking every settings window to send its stage spot again. */
   SettingsStageAsk: { name: "yui://settings-stage-ask", scope: "shared" },
   /** The settings window asking main's pet window to open Developer Tools; delivered to every window, bound pet windows ignore it. */
   OpenDevtools: { name: "yui://open-devtools", scope: "shared" },

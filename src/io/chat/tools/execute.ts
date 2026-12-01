@@ -43,7 +43,7 @@ async function boundedExecute(
 ): Promise<ClientToolResult> {
   const execution = new AbortController();
   let settled = false;
-  // A late report would retake the pill, since a running state always takes it.
+  // A late report would retake the status label, since a running state always takes it.
   const report = (id: string): void => {
     if (!settled && !execution.signal.aborted) status?.(id);
   };

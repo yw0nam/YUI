@@ -1,6 +1,6 @@
 /**
- * The failed-turn notice the status pill carries: it holds long enough to reach its action and
- * clears itself, so an unattended pill does not keep taking OS clicks.
+ * The failed-turn notice the status label carries: it holds long enough to reach its action and
+ * clears itself, so an unattended status label does not keep taking OS clicks.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

@@ -1,5 +1,5 @@
 /**
- * drag-hold-source — proactive.drag_held reflex candidate.
+ * drag-hold-source — proactive.drag_held instant-reply candidate.
  *
  * Client-firing, backend-judged (firing ≠ judgment): a drag held past holdMs pushes
  * ONE tier2 candidate; the backend decides whether/what to say. Fires once per drag —
@@ -11,7 +11,7 @@ import type { EventBus } from "../../core/event-bus";
 
 interface DragHoldSourceDeps {
   bus: Pick<EventBus, "push">;
-  /** Hold duration (ms) before the reflex fires — read at arm time so config hot-reload applies. */
+  /** Hold duration (ms) before the instant reply fires — read at arm time so config hot-reload applies. */
   getHoldMs: () => number;
   /** Cue read at fire time (label/context from config, live). */
   getCue: () => GestureCueConfig;

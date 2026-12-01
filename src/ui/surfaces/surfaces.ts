@@ -23,7 +23,7 @@ import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
 import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import { createSlotCards } from "../ask/slot-cards";
-import type { ToolStatus } from "../chips/status-pill";
+import type { ToolStatus } from "../chips/status-label";
 import { createCommandReply } from "../commands/command-reply";
 import { createSurfaceCommands } from "../commands/surface-commands";
 import { subscribe as subscribeLocale, t } from "../i18n";

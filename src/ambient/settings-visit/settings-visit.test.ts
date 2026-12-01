@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { avatarFixture } from "../../config/load-test-helpers";
 import type { StageConfig } from "../../config/validators/avatar/types";
-import type { StageSlot } from "../../io/bridge/settings-bridge";
+import type { StageSpot } from "../../io/bridge/settings-bridge";
 import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
 import type { Renderer } from "../../renderer";
 import type { HoldOptions } from "../locomotion/hold/holds";
-import { type ComeAlongDeps, createComeAlong } from "./come-along";
+import { createSettingsVisit, type SettingsVisitDeps } from "./settings-visit";
 
 // One 1920 × 900 pt monitor at scale 2, its work area ending at 875 pt.
 const monitor: ScreenMonitor = {
@@ -15,9 +15,9 @@ const monitor: ScreenMonitor = {
   scaleFactor: 2,
 };
 // The slot is 400 × 600 pt, so her 400 × 600 window docks at the slot's own origin, (100, 80).
-const slot: StageSlot = { x: 100, y: 80, width: 400, height: 600, scale: 2 };
+const slot: StageSpot = { x: 100, y: 80, width: 400, height: 600, scale: 2 };
 // The slot the stage peek was measured on, its right edge at 684 pt.
-const wideSlot: StageSlot = { x: 284, y: 158, width: 400, height: 600, scale: 2 };
+const wideSlot: StageSpot = { x: 284, y: 158, width: 400, height: 600, scale: 2 };
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -105,7 +105,7 @@ function harness(
     }),
   };
   const locomotion = {
-    hold: vi.fn<(holder: "come-along", on: boolean, opts?: HoldOptions) => void>(),
+    hold: vi.fn<(holder: "settings-visit", on: boolean, opts?: HoldOptions) => void>(),
     abortTravel: vi.fn(async () => {}),
     widen: vi.fn(async (_end: { x: number; y: number; width: number; height: number }) => {
       virtual = { ...real };
@@ -166,7 +166,7 @@ function harness(
     drawn = { width, height };
   });
   // Her yaw is watched, though she never turns while carried.
-  const renderer: ComeAlongDeps["renderer"] & Pick<Renderer, "setBodyYaw"> = {
+  const renderer: SettingsVisitDeps["renderer"] & Pick<Renderer, "setBodyYaw"> = {
     onTick: (fn) => {
       const cb = fn as (ctx: { dt: number }) => void;
       ticks.add(cb);
@@ -201,7 +201,7 @@ function harness(
       events.push("appear");
     },
   };
-  const comeAlong = createComeAlong({
+  const settingsVisit = createSettingsVisit({
     settingsLabel: "settings",
     storage: opts.storage ?? fakeStorage(),
     isBusy: () => busy,
@@ -242,7 +242,7 @@ function harness(
     }
     await step;
   };
-  /** An agent move, or a user drag, takes her from the come-along's hold. */
+  /** An agent move, or a user drag, takes her from the settings-visit's hold. */
   const abort = (by: "agent" | "drag" = "agent") =>
     locomotion.hold.mock.calls.findLast(([, on]) => on)?.[2]?.onAbort?.(by);
   /** Waits for her pickup and ticks through its 200 ms hold. */
@@ -251,7 +251,7 @@ function harness(
     tick(200);
   };
   return {
-    comeAlong,
+    settingsVisit,
     real,
     walked,
     sized,
@@ -306,19 +306,19 @@ function fakeStorage(): Storage {
 }
 
 /** Docks her from (1300, 80) onto `rect` and returns the harness. */
-async function docked(opts: Parameters<typeof harness>[0] = {}, rect: StageSlot = slot) {
+async function docked(opts: Parameters<typeof harness>[0] = {}, rect: StageSpot = slot) {
   const h = harness(opts);
-  await h.finish(h.comeAlong.onStage(rect));
+  await h.finish(h.settingsVisit.onStage(rect));
   return h;
 }
 
 /** Lets every pending promise and timer-0 callback run. */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-describe("createComeAlong", () => {
+describe("createSettingsVisit", () => {
   it("picks her up, holds still, carries her slow, then fast, then slow facing front, and docks", async () => {
     const h = harness();
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
 
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }]]);
@@ -352,7 +352,7 @@ describe("createComeAlong", () => {
     [400, 675],
   ])("carries her from x %d onto the slot in %d ms after the hold", async (x, ms) => {
     const h = harness({ at: { x, y: 80 } });
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
 
@@ -369,7 +369,7 @@ describe("createComeAlong", () => {
     const h = harness();
     h.setReduced(true);
 
-    await h.comeAlong.onStage(slot);
+    await h.settingsVisit.onStage(slot);
 
     expect(h.locomotion.widen).not.toHaveBeenCalled();
     expect(h.events).toEqual(["vanish", "frame 100,80,400,600", "appear"]);
@@ -379,7 +379,7 @@ describe("createComeAlong", () => {
 
   it("picks her up and holds still before she vanishes", async () => {
     const h = harness({ at: { x: 1500, y: 80 } });
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
 
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }]]);
@@ -397,7 +397,7 @@ describe("createComeAlong", () => {
   ])("vanishes and lands on the slot %s", async (_, at) => {
     const h = harness({ at });
 
-    await h.finish(h.comeAlong.onStage(slot));
+    await h.finish(h.settingsVisit.onStage(slot));
 
     expect(h.locomotion.widen).not.toHaveBeenCalled();
     expect(h.events).toEqual(["vanish", "frame 100,80,400,600", 'land {"x":200,"y":600}']);
@@ -407,7 +407,7 @@ describe("createComeAlong", () => {
   it("vanishes and fades in on the slot when no VRM gives her feet", async () => {
     const h = harness({ at: { x: 1500, y: 80 }, feet: null });
 
-    await h.finish(h.comeAlong.onStage(slot));
+    await h.finish(h.settingsVisit.onStage(slot));
 
     expect(h.events).toEqual(["vanish", "frame 100,80,400,600", "appear"]);
   });
@@ -419,7 +419,7 @@ describe("createComeAlong", () => {
       h.events.push("vanish");
       return vanished.promise;
     });
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await vi.waitFor(() => expect(h.vanish).toHaveBeenCalledOnce());
 
@@ -438,12 +438,12 @@ describe("createComeAlong", () => {
       h.events.push("vanish");
       return vanished.promise;
     });
-    const first = h.comeAlong.onStage(slot);
+    const first = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await vi.waitFor(() => expect(h.vanish).toHaveBeenCalledOnce());
 
-    await h.comeAlong.onStage(null);
-    const second = h.comeAlong.onStage(slot);
+    await h.settingsVisit.onStage(null);
+    const second = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await second;
     vanished.resolve();
@@ -464,7 +464,7 @@ describe("createComeAlong", () => {
     const h = harness({ at: { x: 1500, y: 80 } });
     h.frameWindow.setFrameLogical.mockRejectedValueOnce(new Error("window gone"));
 
-    await expect(h.finish(h.comeAlong.onStage(slot))).rejects.toThrow("window gone");
+    await expect(h.finish(h.settingsVisit.onStage(slot))).rejects.toThrow("window gone");
 
     expect(h.events).toEqual(["vanish", "appear"]);
   });
@@ -477,11 +477,11 @@ describe("createComeAlong", () => {
       Object.assign(h.real, { x, y, width, height });
       return moving.promise;
     });
-    const first = h.comeAlong.onStage(slot);
+    const first = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await vi.waitFor(() => expect(h.frameWindow.setFrameLogical).toHaveBeenCalledOnce());
 
-    const home = h.comeAlong.onStage(null);
+    const home = h.settingsVisit.onStage(null);
     await vi.waitFor(() => expect(h.locomotion.widen).toHaveBeenCalledOnce());
 
     expect(h.events).toEqual(["vanish", "appear"]);
@@ -497,7 +497,7 @@ describe("createComeAlong", () => {
     const h = harness({ feet });
     h.setReduced(true);
 
-    await h.comeAlong.onStage(slot);
+    await h.settingsVisit.onStage(slot);
 
     expect(h.frameWindow.setFrameLogical).toHaveBeenCalledExactlyOnceWith(100, y, 400, 600);
   });
@@ -505,7 +505,7 @@ describe("createComeAlong", () => {
   it("holds her, leaves her seat and lets a running travel end before she leaves", async () => {
     const h = await docked();
 
-    expect(h.locomotion.hold).toHaveBeenCalledWith("come-along", true, {
+    expect(h.locomotion.hold).toHaveBeenCalledWith("settings-visit", true, {
       onAbort: expect.any(Function),
       endsOnDrag: true,
       keepsGeometry: true,
@@ -521,7 +521,7 @@ describe("createComeAlong", () => {
     const h = await docked();
     h.playMotion.mockClear();
 
-    await h.finish(h.comeAlong.onStage(null));
+    await h.finish(h.settingsVisit.onStage(null));
 
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [null]]);
     expect(h.playMotion.mock.invocationCallOrder[1]).toBeLessThan(
@@ -535,7 +535,7 @@ describe("createComeAlong", () => {
       height: 600,
     });
     expect([h.real.x, h.real.y]).toEqual([1300, 80]);
-    expect(h.locomotion.hold).toHaveBeenLastCalledWith("come-along", false);
+    expect(h.locomotion.hold).toHaveBeenLastCalledWith("settings-visit", false);
     expect(h.locomotion.drop).toHaveBeenCalledExactlyOnceWith({ landOnSeam: true });
   });
 
@@ -543,14 +543,14 @@ describe("createComeAlong", () => {
     const h = harness();
     const ended = deferred<void>();
     h.locomotion.abortTravel.mockReturnValueOnce(ended.promise);
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await vi.waitFor(() => expect(h.locomotion.abortTravel).toHaveBeenCalledOnce());
 
-    await h.comeAlong.onStage(null);
+    await h.settingsVisit.onStage(null);
     ended.resolve();
     await done;
 
-    expect(h.locomotion.hold).toHaveBeenLastCalledWith("come-along", false);
+    expect(h.locomotion.hold).toHaveBeenLastCalledWith("settings-visit", false);
     expect(h.locomotion.widen).not.toHaveBeenCalled();
   });
 
@@ -559,7 +559,7 @@ describe("createComeAlong", () => {
     // On the stage her window grew; with this size her spot's centre would sit below the monitor.
     Object.assign(h.real, { width: 800, height: 1800 });
 
-    await h.finish(h.comeAlong.goHome());
+    await h.finish(h.settingsVisit.goHome());
 
     expect([h.real.x, h.real.y]).toEqual([1300, 80]);
   });
@@ -570,7 +570,7 @@ describe("createComeAlong", () => {
   ])("goes home to the nearest floor when her spot is %s", async (_, at, home) => {
     const h = await docked({ at });
 
-    await h.finish(h.comeAlong.goHome());
+    await h.finish(h.settingsVisit.goHome());
 
     expect([h.real.x, h.real.y]).toEqual(home);
   });
@@ -578,7 +578,7 @@ describe("createComeAlong", () => {
   it("follows each slot in the settings window's physical px when the shell links nothing on Windows", async () => {
     const h = await docked({ native: false, physicalFollow: true });
 
-    await h.comeAlong.onStage({ x: 300, y: 100, width: 400, height: 600, scale: 1.5 });
+    await h.settingsVisit.onStage({ x: 300, y: 100, width: 400, height: 600, scale: 1.5 });
 
     // Her window takes the 400 × 600 pt slot at (300, 100) pt: (450, 150) px, 600 × 900 px at scale 1.5.
     expect(h.setFramePhysical).toHaveBeenCalledExactlyOnceWith(450, 150, 600, 900);
@@ -588,7 +588,7 @@ describe("createComeAlong", () => {
     const h = await docked({ native: false });
     h.frameWindow.setFrameLogical.mockClear();
 
-    await h.comeAlong.onStage({ x: 300, y: 100, width: 400, height: 600, scale: 1.5 });
+    await h.settingsVisit.onStage({ x: 300, y: 100, width: 400, height: 600, scale: 1.5 });
 
     expect(h.frameWindow.setFrameLogical).toHaveBeenCalledExactlyOnceWith(300, 100, 400, 600);
     expect(h.setFramePhysical).not.toHaveBeenCalled();
@@ -598,8 +598,8 @@ describe("createComeAlong", () => {
     const h = await docked();
     h.frameWindow.setFrameLogical.mockClear();
 
-    await h.comeAlong.onStage(slot);
-    await h.comeAlong.onStage({ ...slot, y: 130 });
+    await h.settingsVisit.onStage(slot);
+    await h.settingsVisit.onStage({ ...slot, y: 130 });
 
     expect(h.frameWindow.setFrameLogical.mock.calls).toEqual([[100, 130, 400, 600]]);
   });
@@ -609,26 +609,26 @@ describe("createComeAlong", () => {
     h.frameWindow.setFrameLogical.mockClear();
     h.setTravelling(true);
 
-    await h.comeAlong.onStage({ ...slot, y: 130 });
-    await h.comeAlong.onStage({ ...slot, y: 160 });
+    await h.settingsVisit.onStage({ ...slot, y: 130 });
+    await h.settingsVisit.onStage({ ...slot, y: 160 });
     expect(h.frameWindow.setFrameLogical).not.toHaveBeenCalled();
 
     h.setTravelling(false);
-    await h.comeAlong.place();
+    await h.settingsVisit.place();
     expect(h.frameWindow.setFrameLogical.mock.calls).toEqual([[100, 160, 400, 600]]);
   });
 
   it("stays when a drag or an agent command runs at the open, until the window minimises", async () => {
     const h = harness();
     h.setBusy(true);
-    await h.comeAlong.onStage(slot);
+    await h.settingsVisit.onStage(slot);
     h.setBusy(false);
-    await h.comeAlong.onStage({ ...slot, x: 200 });
+    await h.settingsVisit.onStage({ ...slot, x: 200 });
 
     expect(h.locomotion.hold).not.toHaveBeenCalled();
 
-    await h.comeAlong.onStage(null);
-    void h.comeAlong.onStage(slot);
+    await h.settingsVisit.onStage(null);
+    void h.settingsVisit.onStage(slot);
     await vi.waitFor(() => expect(h.locomotion.widen).toHaveBeenCalledOnce());
   });
 
@@ -636,21 +636,21 @@ describe("createComeAlong", () => {
     const h = await docked();
 
     await h.abort();
-    await h.comeAlong.onStage({ ...slot, y: 130 });
-    await h.comeAlong.onStage(null);
+    await h.settingsVisit.onStage({ ...slot, y: 130 });
+    await h.settingsVisit.onStage(null);
 
     expect(h.dock.detach).toHaveBeenCalledOnce();
-    expect(h.locomotion.hold).toHaveBeenLastCalledWith("come-along", false);
+    expect(h.locomotion.hold).toHaveBeenLastCalledWith("settings-visit", false);
     expect(h.locomotion.widen).toHaveBeenCalledOnce();
     expect([h.real.x, h.real.y]).toEqual([100, 80]);
 
-    await h.comeAlong.onStage(slot);
+    await h.settingsVisit.onStage(slot);
     expect(h.dock.attach).toHaveBeenCalledTimes(2);
   });
 
   it("stops her carry at once when a drag takes her mid-way: no frame is written after it", async () => {
     const h = harness();
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
     h.tick(90);
@@ -672,7 +672,7 @@ describe("createComeAlong", () => {
       const travel = await widen(end);
       return parked.promise.then(() => travel);
     });
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await vi.waitFor(() => expect(h.locomotion.widen).toHaveBeenCalledOnce());
 
     await h.abort();
@@ -690,7 +690,7 @@ describe("createComeAlong", () => {
     h.setReduced(true);
     const attached = deferred<boolean>();
     h.dock.attach.mockReturnValueOnce(attached.promise);
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await vi.waitFor(() => expect(h.dock.attach).toHaveBeenCalledOnce());
 
     await h.abort();
@@ -704,18 +704,18 @@ describe("createComeAlong", () => {
     const storage = fakeStorage();
     const h = harness({ emotion: "angry", roll: 0.59, storage });
 
-    await h.finish(h.comeAlong.onStage(slot));
+    await h.finish(h.settingsVisit.onStage(slot));
 
     expect(h.locomotion.widen).not.toHaveBeenCalled();
     expect(h.dock.attach).not.toHaveBeenCalled();
     expect(h.playMotion.mock.calls).toEqual([[{ id: "sulk" }]]);
-    expect(storage.getItem("yui.come-along.settings")).toBe('{"stays":true}');
+    expect(storage.getItem("yui.settings-visit.settings")).toBe('{"stays":true}');
   });
 
-  it("comes along and sulks on the stage when angry and the roll reaches stay_chance", async () => {
+  it("visits and sulks on the stage when angry and the roll reaches stay_chance", async () => {
     const h = harness({ emotion: "angry", roll: 0.6 });
 
-    await h.finish(h.comeAlong.onStage(slot));
+    await h.finish(h.settingsVisit.onStage(slot));
 
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "sulk" }]]);
     expect(h.dock.attach.mock.invocationCallOrder[0]).toBeLessThan(
@@ -723,7 +723,7 @@ describe("createComeAlong", () => {
     );
   });
 
-  it("plays one entry clip of her emotion's family once docked, never the family's last one", async () => {
+  it("plays one entry clip of her emotion's set once docked, never the set's last one", async () => {
     const h = await docked({ emotion: "sad" });
 
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "stretch" }]]);
@@ -731,22 +731,22 @@ describe("createComeAlong", () => {
       h.playMotion.mock.invocationCallOrder[1]!,
     );
 
-    await h.finish(h.comeAlong.onStage(null));
+    await h.finish(h.settingsVisit.onStage(null));
     h.playMotion.mockClear();
-    await h.finish(h.comeAlong.onStage(slot));
+    await h.finish(h.settingsVisit.onStage(slot));
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "idle_10" }]]);
   });
 
   it("records the entry clip only once it plays", async () => {
     const h = harness();
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await h.abort();
     await done;
-    await h.comeAlong.onStage(null);
+    await h.settingsVisit.onStage(null);
     h.playMotion.mockClear();
 
-    await h.finish(h.comeAlong.onStage(slot));
+    await h.finish(h.settingsVisit.onStage(slot));
 
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "hi_02" }]]);
   });
@@ -756,13 +756,13 @@ describe("createComeAlong", () => {
     await docked({ storage });
     const reloaded = harness({ at: { x: 100, y: 80 }, storage });
 
-    await reloaded.comeAlong.onStage(slot);
+    await reloaded.settingsVisit.onStage(slot);
     expect(reloaded.locomotion.widen).not.toHaveBeenCalled();
     expect(reloaded.playMotion).not.toHaveBeenCalled();
     expect(reloaded.dock.attach).toHaveBeenCalledOnce();
     expect(reloaded.setStageFraming).toHaveBeenCalledExactlyOnceWith(1);
 
-    await reloaded.finish(reloaded.comeAlong.onStage(null));
+    await reloaded.finish(reloaded.settingsVisit.onStage(null));
     expect([reloaded.real.x, reloaded.real.y]).toEqual([1300, 80]);
   });
 
@@ -770,11 +770,11 @@ describe("createComeAlong", () => {
     const storage = fakeStorage();
     const h = harness({ storage });
     h.setBusy(true);
-    await h.comeAlong.onStage(slot);
+    await h.settingsVisit.onStage(slot);
     const reloaded = harness({ storage });
     reloaded.setReduced(true);
 
-    await reloaded.comeAlong.onStage(slot);
+    await reloaded.settingsVisit.onStage(slot);
 
     expect(reloaded.locomotion.hold).not.toHaveBeenCalled();
   });
@@ -782,7 +782,7 @@ describe("createComeAlong", () => {
   it("pins an edge clip at her window's right edge, easing it in over the carry after the hold", async () => {
     // A neutral pick at 0.5 is plain's third clip, peek_in.
     const h = harness({ roll: 0.5 });
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
 
     expect(h.setPeekTarget).not.toHaveBeenCalled();
@@ -817,7 +817,7 @@ describe("createComeAlong", () => {
     [
       "a close",
       true,
-      (h: ReturnType<typeof harness>) => h.comeAlong.onStage(null),
+      (h: ReturnType<typeof harness>) => h.settingsVisit.onStage(null),
       ["vanish", "frame 1300,80,400,600", "appear", "taken"],
     ],
   ])("when %s takes her during a slot write, lets the write land first and writes no frame after it", async (_, reduced, take, after) => {
@@ -831,7 +831,7 @@ describe("createComeAlong", () => {
       Object.assign(h.real, { x, y, width, height });
     });
     h.events.length = 0;
-    void h.comeAlong.onStage({ ...slot, width: 600, height: 900 });
+    void h.settingsVisit.onStage({ ...slot, width: 600, height: 900 });
     await vi.waitFor(() => expect(h.frameWindow.setFrameLogical).toHaveBeenCalled());
 
     const taken = Promise.resolve(take(h)).then(() => {
@@ -847,7 +847,7 @@ describe("createComeAlong", () => {
   it("re-aims the held pin past the right edge of a slot that grows", async () => {
     const h = await docked({ roll: 0.5 });
 
-    await h.comeAlong.onStage({ ...slot, width: 600, height: 900 });
+    await h.settingsVisit.onStage({ ...slot, width: 600, height: 900 });
 
     // The 600-px edge plus 0.06 × her 750 px at the slot's 900 pt height.
     expect(h.setPeekTarget).toHaveBeenLastCalledWith({ targetXpx: 645, holdsPosture: false });
@@ -861,7 +861,7 @@ describe("createComeAlong", () => {
     const h = harness({ at, roll: 0.5 });
     h.setReduced(reduced);
 
-    await h.finish(h.comeAlong.onStage(slot));
+    await h.finish(h.settingsVisit.onStage(slot));
 
     expect(h.events).toEqual(["vanish", "pin 430", "frame 100,80,400,600", shown]);
     expect(h.setPeekTarget).toHaveBeenCalledWith({ targetXpx: 430, holdsPosture: false });
@@ -943,9 +943,9 @@ describe("createComeAlong", () => {
   it.each([
     ["an agent move", "agent", [[{ id: "drag" }], [null]]],
     ["a user drag", "drag", [[{ id: "drag" }]]],
-  ] as const)("when %s takes her mid-carry, idles her only from the come-along's own pickup", async (_, by, calls) => {
+  ] as const)("when %s takes her mid-carry, idles her only from the settings-visit's own pickup", async (_, by, calls) => {
     const h = harness();
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await h.pickUp();
 
     await h.abort(by);
@@ -956,7 +956,7 @@ describe("createComeAlong", () => {
 
   it("does not idle her when a start fails after a user drag already took her", async () => {
     const h = harness();
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
     h.travels[0]!.end.mockRejectedValueOnce(new Error("frame gone"));
 
@@ -968,7 +968,7 @@ describe("createComeAlong", () => {
 
   it("does not idle a motion that replaced her pickup when an agent move takes her", async () => {
     const h = harness();
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
     h.setCurrent("happy");
 
@@ -984,12 +984,14 @@ describe("createComeAlong", () => {
   ])("returns her to idle when %s fails after her pickup", async (_, home) => {
     const h = harness({ at: { x: 1500, y: 80 } });
     if (home) {
-      await h.finish(h.comeAlong.onStage(slot));
+      await h.finish(h.settingsVisit.onStage(slot));
       h.playMotion.mockClear();
     }
     h.frameWindow.setFrameLogical.mockRejectedValueOnce(new Error("window gone"));
 
-    await expect(h.finish(h.comeAlong.onStage(home ? null : slot))).rejects.toThrow("window gone");
+    await expect(h.finish(h.settingsVisit.onStage(home ? null : slot))).rejects.toThrow(
+      "window gone",
+    );
 
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [null]]);
     expect(h.setStageFraming).toHaveBeenLastCalledWith(0);
@@ -1011,7 +1013,7 @@ describe("createComeAlong", () => {
 
   it("snaps the pin when a drag or an agent move takes her mid-carry", async () => {
     const h = harness({ roll: 0.5 });
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await vi.waitFor(() => expect(h.setPeekTarget).toHaveBeenCalledOnce());
 
@@ -1025,7 +1027,7 @@ describe("createComeAlong", () => {
     const h = harness({ at: { x: 1500, y: 80 }, roll: 0.5 });
     h.frameWindow.setFrameLogical.mockRejectedValueOnce(new Error("window gone"));
 
-    await expect(h.finish(h.comeAlong.onStage(slot))).rejects.toThrow("window gone");
+    await expect(h.finish(h.settingsVisit.onStage(slot))).rejects.toThrow("window gone");
 
     expect(h.setPeekTarget).toHaveBeenLastCalledWith(null);
   });
@@ -1034,7 +1036,7 @@ describe("createComeAlong", () => {
     const h = await docked({ roll: 0.5 });
     h.playMotion.mockClear();
 
-    await h.finish(h.comeAlong.onStage(null));
+    await h.finish(h.settingsVisit.onStage(null));
 
     expect(h.setPeekTarget).toHaveBeenLastCalledWith(null);
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [null]]);
@@ -1064,7 +1066,7 @@ describe("createComeAlong", () => {
     ],
   ])("eases a %d × %d window to the slot's 400 × 600 along the carry, feet on the eased path", async (width, height, sizes) => {
     const h = harness({ size: { width, height } });
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
 
@@ -1084,7 +1086,7 @@ describe("createComeAlong", () => {
   it("arrives on the slot at the slot's own fit, her feet on its bottom edge, with no write after the carry", async () => {
     // The 2:3 slot is narrower than the 0.75 at which her width binds her own fit.
     const h = harness({ at: { x: 1290, y: 80 }, size: { width: 827, height: 1022 }, bound: 0.75 });
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
 
@@ -1103,7 +1105,7 @@ describe("createComeAlong", () => {
       await refit.promise;
       h.events.push(`refit ${width}x${height}`);
     });
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await vi.waitFor(() => expect(h.events).toContain("frame 100,80,400,600"));
 
@@ -1124,7 +1126,7 @@ describe("createComeAlong", () => {
     const h = harness({ size: { width: 300, height: 450 } });
     h.setReduced(true);
 
-    await h.comeAlong.onStage(slot);
+    await h.settingsVisit.onStage(slot);
 
     expect(h.events).toEqual(["vanish", "frame 100,80,400,600", "appear"]);
   });
@@ -1133,8 +1135,8 @@ describe("createComeAlong", () => {
     const h = await docked({ feet: 560 });
     h.frameWindow.setFrameLogical.mockClear();
 
-    await h.comeAlong.onStage({ ...slot, width: 600, height: 900 });
-    await h.comeAlong.onStage({ ...slot, width: 373, height: 560 });
+    await h.settingsVisit.onStage({ ...slot, width: 600, height: 900 });
+    await h.settingsVisit.onStage({ ...slot, width: 373, height: 560 });
 
     // Her feet 560 pt down her 600-pt window stand 840 down a 900-pt slot and 523 down a 560-pt one.
     expect(h.frameWindow.setFrameLogical.mock.calls).toEqual([
@@ -1147,7 +1149,7 @@ describe("createComeAlong", () => {
     const h = await docked({ size: { width: 300, height: 450 } });
     expect(h.real).toEqual({ x: 100, y: 80, width: 400, height: 600 });
 
-    await h.finish(h.comeAlong.goHome());
+    await h.finish(h.settingsVisit.goHome());
 
     expect(h.real).toEqual({ x: 1300, y: 80, width: 300, height: 450 });
   });
@@ -1157,8 +1159,8 @@ describe("createComeAlong", () => {
     await docked({ storage, size: { width: 300, height: 450 } });
     const reloaded = harness({ at: { x: 100, y: 80 }, storage });
 
-    await reloaded.comeAlong.onStage(slot);
-    await reloaded.finish(reloaded.comeAlong.onStage(null));
+    await reloaded.settingsVisit.onStage(slot);
+    await reloaded.finish(reloaded.settingsVisit.onStage(null));
 
     expect(reloaded.real).toEqual({ x: 1300, y: 80, width: 300, height: 450 });
   });
@@ -1170,8 +1172,8 @@ describe("createComeAlong", () => {
     Object.assign(h.real, { x: 700, y: 200 });
     h.events.length = 0;
 
-    await h.comeAlong.restoreSize();
-    await h.comeAlong.restoreSize();
+    await h.settingsVisit.restoreSize();
+    await h.settingsVisit.restoreSize();
 
     expect(h.events).toEqual(["frame 750,350,300,450"]);
   });
@@ -1186,10 +1188,10 @@ describe("createComeAlong", () => {
     };
     const framings = () => h.setStageFraming.mock.calls.map(([k]) => Number(k.toFixed(3)));
 
-    await carry(h.comeAlong.onStage(slot));
+    await carry(h.settingsVisit.onStage(slot));
     expect(framings()).toEqual([0.004, 0.5, 0.996, 1]);
     h.setStageFraming.mockClear();
-    await carry(h.comeAlong.onStage(null));
+    await carry(h.settingsVisit.onStage(null));
 
     expect(framings()).toEqual([0.996, 0.5, 0.004, 0]);
   });
@@ -1197,7 +1199,7 @@ describe("createComeAlong", () => {
   it("at a 0.5 zoom docks her feet on the slot's edge at the stage framing, along the eased feet path", async () => {
     // Feet 560 pt down her window at the height-only fit: 430 down at her own half-size fit.
     const h = harness({ at: { x: 1290, y: 80 }, zoom: 0.5, feet: 560 });
-    const done = h.comeAlong.onStage(slot);
+    const done = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
 
@@ -1216,7 +1218,7 @@ describe("createComeAlong", () => {
   it("sets the stage framing while she is hidden in a vanish, before her page refits", async () => {
     const h = harness({ at: { x: 1500, y: 80 } });
 
-    await h.finish(h.comeAlong.onStage(slot));
+    await h.finish(h.settingsVisit.onStage(slot));
 
     expect(h.setStageFraming).toHaveBeenCalledExactlyOnceWith(1);
     const at = h.setStageFraming.mock.invocationCallOrder[0]!;
@@ -1231,7 +1233,7 @@ describe("createComeAlong", () => {
     const h = await docked({ size });
     await h.abort("drag");
 
-    await h.comeAlong.restoreSize();
+    await h.settingsVisit.restoreSize();
 
     expect(h.setStageFraming).toHaveBeenLastCalledWith(0);
   });
@@ -1242,7 +1244,7 @@ describe("createComeAlong", () => {
     const write = deferred<void>();
     h.frameWindow.setFrameLogical.mockImplementationOnce(async () => write.promise);
 
-    const restored = h.comeAlong.restoreSize();
+    const restored = h.settingsVisit.restoreSize();
     await vi.waitFor(() => expect(h.frameWindow.setFrameLogical).toHaveBeenCalled());
     await flush();
     expect(h.setStageFraming).toHaveBeenLastCalledWith(1);
@@ -1262,14 +1264,14 @@ describe("createComeAlong", () => {
       throw new Error("window gone");
     };
 
-    await h.comeAlong.restoreSize();
+    await h.settingsVisit.restoreSize();
 
     expect(h.setStageFraming).toHaveBeenLastCalledWith(0);
   });
 
   it("eases her framing from where it was when a new carry takes over a carry home", async () => {
     const h = await docked();
-    void h.comeAlong.onStage(null);
+    void h.settingsVisit.onStage(null);
     await h.pickUp();
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
     // Halfway home: the framing is at 0.5.
@@ -1277,7 +1279,7 @@ describe("createComeAlong", () => {
     h.tick(360);
     await flush();
 
-    const back = h.comeAlong.onStage(slot);
+    const back = h.settingsVisit.onStage(slot);
     await h.pickUp();
     await vi.waitFor(() => expect(h.ticks.size).toBe(1));
     h.tick(75);
@@ -1293,7 +1295,7 @@ describe("createComeAlong", () => {
     await h.abort();
     const reloaded = harness({ at: { x: 100, y: 80 }, storage });
 
-    await reloaded.comeAlong.onStage(slot);
+    await reloaded.settingsVisit.onStage(slot);
 
     expect(reloaded.locomotion.hold).not.toHaveBeenCalled();
     expect(reloaded.dock.attach).not.toHaveBeenCalled();

@@ -3,7 +3,7 @@
  * Tests for surfaces.ts — the compose shim wiring speech-bubble.ts and
  * text-input.ts behind createSurfaces() and forwarding tool status to the
  * ToolStatus it is given. Per-surface behavior is tested alongside its module
- * (speech-bubble.test.ts, text-input.test.ts, status-pill.test.ts); this file
+ * (speech-bubble.test.ts, text-input.test.ts, status-label.test.ts); this file
  * covers what the shim owns.
  */
 

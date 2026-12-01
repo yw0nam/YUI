@@ -9,7 +9,7 @@ import { createMcpHost, mcpHostManage } from "../../io/mcp-host/mcp-host";
 import { createSttServerCheck } from "../../io/voice/stt-server-check";
 import { resolveScreenSourceProvider } from "../../io/window/capture/tauri-screen";
 import { subscribeFileDrop } from "../../io/window/file-drop/file-drop";
-import { sendStageSlot } from "../../io/window/geometry/stage-slot";
+import { sendStageSpot } from "../../io/window/geometry/stage-spot";
 import { closeSettingsWindow, titleSettingsWindow } from "../../io/window/openers/settings-window";
 import { createLogger } from "../../logger";
 import type { PageRequest } from "../../settings/panels/settings-pages";
@@ -342,7 +342,7 @@ export async function wireSettingsWindow(deps: {
   register(unsubscribeLocale);
   register(stage.dispose);
   register(
-    sendStageSlot({
+    sendStageSpot({
       emit: bridge.emitSettingsStage,
       onAsk: bridge.onSettingsStageAsk,
       preset: boundId,

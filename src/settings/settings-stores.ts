@@ -182,7 +182,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const basePaceSettings = createBasePaceSettings({
     storage: localStorageBasePaceStorage(),
   });
-  // Device-wide reading dictionary: rewrites the text sent to the TTS service, never the bubble.
+  // Device-wide pronunciation list: rewrites the text sent to the TTS service, never the bubble.
   const readingsSettings = createReadingsSettings({ storage: localStorageReadingsStorage() });
   // Speech bubble persistence: when on, speech holds until dismissed instead of fading after dwell. Default OFF.
   const bubblePersistSettings = createFlagSettings(false, {

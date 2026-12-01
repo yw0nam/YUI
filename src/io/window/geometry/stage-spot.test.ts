@@ -10,7 +10,7 @@ const win = vi.hoisted(() => ({
 }));
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => win }));
 
-import { sendStageSlot } from "./stage-slot";
+import { sendStageSpot } from "./stage-spot";
 
 let stage: HTMLElement;
 let moved: () => void;
@@ -56,7 +56,7 @@ afterEach(() => {
 
 function wire(boundId: string | null = null) {
   teardowns.push(
-    sendStageSlot({
+    sendStageSpot({
       emit: emitSettingsStage,
       onAsk: (cb) => {
         ask = cb;
@@ -68,17 +68,17 @@ function wire(boundId: string | null = null) {
   );
 }
 
-const slot = { x: 208, y: 150, width: 400, height: 600, scale: 2 };
+const spot = { x: 208, y: 150, width: 400, height: 600, scale: 2 };
 
-it("sends the stage's top slot in screen points at boot, with the window's scale", async () => {
+it("sends the stage's top spot in screen points at boot, with the window's scale", async () => {
   wire();
 
   await vi.waitFor(() =>
-    expect(emitSettingsStage).toHaveBeenCalledExactlyOnceWith({ preset: null, slot: slot }),
+    expect(emitSettingsStage).toHaveBeenCalledExactlyOnceWith({ preset: null, spot: spot }),
   );
 });
 
-it("moves the slot below a title bar the inner size holds above the page", async () => {
+it("moves the spot below a title bar the inner size holds above the page", async () => {
   // macOS: the inner size is 712 pt tall over a 680 pt page, so the page starts 32 pt lower.
   win.innerSize.mockResolvedValue({ width: 2320, height: 1424 });
 
@@ -87,22 +87,22 @@ it("moves the slot below a title bar the inner size holds above the page", async
   await vi.waitFor(() =>
     expect(emitSettingsStage).toHaveBeenCalledExactlyOnceWith({
       preset: null,
-      slot: { ...slot, y: 182 },
+      spot: { ...spot, y: 182 },
     }),
   );
 });
 
-it("sends no slot while the window is minimised", async () => {
+it("sends no spot while the window is minimised", async () => {
   win.isMinimized.mockResolvedValue(true);
 
   wire("mio");
 
   await vi.waitFor(() =>
-    expect(emitSettingsStage).toHaveBeenCalledExactlyOnceWith({ preset: "mio", slot: null }),
+    expect(emitSettingsStage).toHaveBeenCalledExactlyOnceWith({ preset: "mio", spot: null }),
   );
 });
 
-it("sends a moved slot, skips an unchanged one, and answers every ask", async () => {
+it("sends a moved spot, skips an unchanged one, and answers every ask", async () => {
   wire();
   await vi.waitFor(() => expect(emitSettingsStage).toHaveBeenCalledOnce());
 
@@ -115,12 +115,12 @@ it("sends a moved slot, skips an unchanged one, and answers every ask", async ()
 
   await vi.waitFor(() => expect(emitSettingsStage).toHaveBeenCalledTimes(3));
   expect(emitSettingsStage.mock.calls.slice(1)).toEqual([
-    [{ preset: null, slot: { ...slot, x: 308 } }],
-    [{ preset: null, slot: { ...slot, x: 308 } }],
+    [{ preset: null, spot: { ...spot, x: 308 } }],
+    [{ preset: null, spot: { ...spot, x: 308 } }],
   ]);
 });
 
-it("sends a resized slot once the stage has laid out at its new size", async () => {
+it("sends a resized spot once the stage has laid out at its new size", async () => {
   wire();
   await vi.waitFor(() => expect(emitSettingsStage).toHaveBeenCalledOnce());
 
@@ -131,11 +131,11 @@ it("sends a resized slot once the stage has laid out at its new size", async () 
   await vi.waitFor(() => expect(emitSettingsStage).toHaveBeenCalledTimes(2));
   expect(emitSettingsStage).toHaveBeenLastCalledWith({
     preset: null,
-    slot: { ...slot, width: 600, height: 900 },
+    spot: { ...spot, width: 600, height: 900 },
   });
 });
 
-it("drops a slot read that a minimise overtook", async () => {
+it("drops a spot read that a minimise overtook", async () => {
   let readDone!: (pos: { x: number; y: number }) => void;
   win.innerPosition.mockReturnValueOnce(
     new Promise((resolve) => {
@@ -151,5 +151,5 @@ it("drops a slot read that a minimise overtook", async () => {
 
   await vi.waitFor(() => expect(emitSettingsStage).toHaveBeenCalled());
   await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(emitSettingsStage.mock.calls).toEqual([[{ preset: null, slot: null }]]);
+  expect(emitSettingsStage.mock.calls).toEqual([[{ preset: null, spot: null }]]);
 });

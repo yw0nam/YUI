@@ -116,9 +116,9 @@ describe("configs/avatar.json", () => {
   });
 
   it("names stage entry clips that are registered motions with a shipped clip file", () => {
-    expect(a.stage).toHaveProperty(["entry_families", "plain"]);
-    const families = Object.values(a.stage.entry_families) as Array<{ clips: string[] }>;
-    const clips = families.flatMap((f) => f.clips);
+    expect(a.stage).toHaveProperty(["entry_sets", "plain"]);
+    const sets = Object.values(a.stage.entry_sets) as Array<{ clips: string[] }>;
+    const clips = sets.flatMap((set) => set.clips);
     for (const id of [...clips, ...Object.keys(a.stage.edge_entries)]) {
       expect(m, `stage clip ${id}`).toHaveProperty([id]);
       const file = resolve(process.cwd(), "public", m[id].vrma_path.replace(/^\//, ""));

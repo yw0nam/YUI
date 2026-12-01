@@ -16,7 +16,7 @@ export function openMicSettings(): void {
   );
 }
 
-/** The opener for the pill, or undefined where the pane does not exist: outside the desktop app or off macOS. */
+/** The opener for the status label, or undefined where the pane does not exist: outside the desktop app or off macOS. */
 export function micSettingsOpener(env: { tauri: boolean; mac: boolean }): (() => void) | undefined {
   return env.tauri && env.mac ? openMicSettings : undefined;
 }

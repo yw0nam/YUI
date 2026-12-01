@@ -94,7 +94,7 @@ describe("attachChipColumn", () => {
   let bubble: HTMLElement;
   let askSlot: HTMLElement;
   let card: HTMLElement;
-  let pill: HTMLElement;
+  let statusLabel: HTMLElement;
   let blur: (() => void) | undefined;
   let rows: HTMLElement[];
 
@@ -133,8 +133,8 @@ describe("attachChipColumn", () => {
     askSlot = el("yui-ask-slot", root);
     card = el("yui-ask-card", askSlot);
     card.hidden = true;
-    pill = el("yui-status", root);
-    pill.hidden = true;
+    statusLabel = el("yui-status", root);
+    statusLabel.hidden = true;
   });
 
   afterEach(() => {
@@ -157,7 +157,7 @@ describe("attachChipColumn", () => {
 
   const attach = () =>
     attachChipColumn(root, {
-      statusPill: pill,
+      statusLabel,
       onWindowBlur: async (onBlur) => {
         blur = onBlur;
         return () => {};
@@ -259,17 +259,17 @@ describe("attachChipColumn", () => {
     expect(column.style.transform).toBe("translateY(-18px)");
   });
 
-  it("with the status pill showing, the column moves up no further than 8px under it", async () => {
+  it("with the status label showing, the column moves up no further than 8px under it", async () => {
     layout(180, [[180, 28]]);
-    boxes.set(pill, [27, 28]);
-    pill.hidden = false;
-    pill.classList.add("is-visible");
+    boxes.set(statusLabel, [27, 28]);
+    statusLabel.hidden = false;
+    statusLabel.classList.add("is-visible");
     attach();
     bubble.style.top = "80px";
     bubble.classList.add("is-visible");
     await settle();
     const underPill = column.style.transform;
-    pill.classList.remove("is-visible");
+    statusLabel.classList.remove("is-visible");
     await settle();
 
     expect([underPill, column.style.transform]).toEqual([
