@@ -306,7 +306,7 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules, and stays under 10,432 bytes", () => {
+  it("declares the yui API and nine rules in 10,370 bytes, under 10,432", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
