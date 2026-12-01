@@ -112,9 +112,9 @@ description: Greets the user in one line.
 
 `help("plugin:<name>")` returns the text after the frontmatter. `help("plugin:<name>/<file>.md")` returns a `.md` file of the skill folder the same way.
 
-The path is a file name, or a folder and a file name. Each part uses only letters, digits, `.`, `_` and `-`, and is not `.` or `..`. The folder and the file are not symlinks, and the file is at most 256 KiB. Any other path answers `error: invalid skill file: <name>/<path>`.
+The path is a file name, or a folder and a file name. Each part uses only letters, digits, `.`, `_` and `-`, and is not `.` or `..`. The folder and the file are not symlinks, and the file is UTF-8 text of at most 256 KiB. Any other path answers `error: invalid skill file: <name>/<path>`.
 
-In every text YUI serves, an inline link without a title, `[text](<file>.md)`, becomes `[text](help("plugin:<name>/<file>.md"))` when its target is a file the same rules serve. The target is read from the folder of the file that holds the link. Images, autolinks, reference links and anything inside code stay as written.
+In served text, an inline link without a title, `[text](<file>.md)`, becomes `[text](help("plugin:<name>/<file>.md"))` when its target, read from the linking file's folder, meets the path rules and the size limit above. Other links, image targets, escaped targets and code stay as written.
 
 The body is read on each call. The name and description are read at turn-on, so a frontmatter edit needs the plugin off and on again.
 
