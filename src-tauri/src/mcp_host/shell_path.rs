@@ -3,8 +3,9 @@
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
+use tokio::sync::watch;
 
 /// The login shell is killed after this long.
 #[cfg(target_os = "macos")]
@@ -17,70 +18,79 @@ type Source = Arc<dyn Fn() -> Option<OsString> + Send + Sync>;
 
 /// The login shell PATH, read on its own thread: kept once read, read again after a failure.
 pub struct LoginPath {
-    source: Source,
+    /// `None` where no login PATH applies.
+    source: Option<Source>,
     /// `None` while a read runs.
-    cell: Arc<(Mutex<Option<Option<OsString>>>, Condvar)>,
+    state: watch::Sender<Option<Option<OsString>>>,
 }
 
 impl LoginPath {
     /// Starts the first read, so the caller never waits on the shell.
     pub fn start(read: impl Fn() -> Option<OsString> + Send + Sync + 'static) -> Self {
         let login = Self {
-            source: Arc::new(read),
-            cell: Arc::default(),
+            source: Some(Arc::new(read)),
+            state: watch::Sender::new(None),
         };
         login.read();
         login
     }
 
+    /// No login PATH: every server inherits the app's PATH.
+    #[cfg(any(test, not(target_os = "macos")))]
+    pub fn none() -> Self {
+        Self {
+            source: None,
+            state: watch::Sender::new(None),
+        }
+    }
+
+    /// The login shell PATH on macOS; none elsewhere.
+    pub fn platform() -> Self {
+        #[cfg(target_os = "macos")]
+        return Self::start(login_path);
+        #[cfg(not(target_os = "macos"))]
+        Self::none()
+    }
+
     fn read(&self) {
-        let (source, filled) = (self.source.clone(), self.cell.clone());
+        let (Some(source), state) = (self.source.clone(), self.state.clone()) else {
+            return;
+        };
         std::thread::spawn(move || {
-            let path = source();
-            *filled.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(path);
-            filled.1.notify_all();
+            state.send_replace(Some(source()));
         });
     }
 
-    /// The login PATH, or `None` when the read failed or is still pending after 11 s; a failed
-    /// read runs again first.
+    /// The login PATH, or `None` when none applies, the read failed, or it is still pending after
+    /// 11 s; a failed read runs again first.
     pub async fn get(&self) -> Option<OsString> {
-        {
-            let mut state = self.cell.0.lock().unwrap_or_else(|e| e.into_inner());
-            if matches!(*state, Some(None)) {
+        self.source.as_ref()?;
+        let failed = self.state.send_if_modified(|state| {
+            let failed = matches!(state, Some(None));
+            if failed {
                 *state = None;
-                self.read();
             }
+            failed
+        });
+        if failed {
+            self.read();
         }
-        let cell = self.cell.clone();
-        tokio::task::spawn_blocking(move || {
-            let (lock, ready) = &*cell;
-            let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
-            let (guard, _) = ready
-                .wait_timeout_while(guard, LOGIN_PATH_WAIT, |p| p.is_none())
-                .unwrap_or_else(|e| e.into_inner());
-            guard.clone().unwrap_or_else(|| {
-                log::warn!("mcp_host_login_path_pending");
-                None
-            })
-        })
-        .await
-        .ok()
-        .flatten()
+        let mut state = self.state.subscribe();
+        let read = tokio::time::timeout(LOGIN_PATH_WAIT, state.wait_for(Option::is_some)).await;
+        let Ok(Ok(path)) = read else {
+            log::warn!("mcp_host_login_path_pending");
+            return None;
+        };
+        (*path).clone().flatten()
     }
 }
 
 /// The PATH of `$SHELL` (else `/bin/zsh`) started as an interactive login shell.
 #[cfg(target_os = "macos")]
-pub fn login_path() -> Option<OsString> {
+fn login_path() -> Option<OsString> {
     read_login_path()
         .inspect_err(|reason| log::warn!("mcp_host_login_path_failed reason={reason}"))
         .ok()
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn login_path() -> Option<OsString> {
-    None
 }
 
 #[cfg(target_os = "macos")]

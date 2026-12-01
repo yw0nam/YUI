@@ -6,6 +6,7 @@ use super::launch;
 use super::manifest::ServerSpec;
 use super::server::{self, PluginLog, Server, Stopper};
 use super::snapshot::{ServerEntry, Status};
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -121,15 +122,28 @@ impl Inner {
 }
 
 impl Host {
-    /// Runs the tickets one after another.
+    /// Waits once for the login PATH, then runs the tickets one after another.
     pub(super) async fn start(self: &Arc<Self>, tickets: Vec<Ticket>) {
+        if tickets.is_empty() {
+            return;
+        }
+        let login_path = self.login_path.get().await;
+        self.run_each(tickets, login_path).await;
+    }
+
+    async fn run_each(self: &Arc<Self>, tickets: Vec<Ticket>, login_path: Option<OsString>) {
         for ticket in tickets {
-            self.run(ticket).await;
+            self.run(ticket, login_path.as_deref()).await;
         }
     }
 
-    /// Runs each plugin's tickets as its own task, so one hanging plugin holds back no other.
+    /// Waits once for the login PATH, then runs each plugin's tickets as its own task, so one
+    /// hanging plugin holds back no other.
     pub(super) async fn start_per_plugin(self: &Arc<Self>, tickets: Vec<Ticket>) {
+        if tickets.is_empty() {
+            return;
+        }
+        let login_path = self.login_path.get().await;
         let mut groups: Vec<Vec<Ticket>> = Vec::new();
         for ticket in tickets {
             match groups.last_mut() {
@@ -140,8 +154,8 @@ impl Host {
         let tasks: Vec<_> = groups
             .into_iter()
             .map(|group| {
-                let host = self.clone();
-                tokio::spawn(async move { host.start(group).await })
+                let (host, login_path) = (self.clone(), login_path.clone());
+                tokio::spawn(async move { host.run_each(group, login_path).await })
             })
             .collect();
         for task in tasks {
@@ -167,7 +181,7 @@ impl Host {
         }
     }
 
-    async fn run(self: &Arc<Self>, ticket: Ticket) {
+    async fn run(self: &Arc<Self>, ticket: Ticket, login_path: Option<&OsStr>) {
         let host = Arc::downgrade(self);
         let (plugin_id, server_id, epoch) = (
             ticket.plugin_id.clone(),
@@ -184,12 +198,11 @@ impl Host {
             host: host.clone(),
             signals: self.signals.clone(),
         };
-        let login_path = self.login_path.get().await;
         let spawned = server::spawn(
             &ticket.spec,
             &ticket.root,
             &data,
-            login_path.as_deref(),
+            login_path,
             ticket.log,
             &self.groups,
         );

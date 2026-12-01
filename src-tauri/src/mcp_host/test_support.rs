@@ -3,6 +3,7 @@
 
 use super::catalog;
 use super::host::Host;
+use super::shell_path::LoginPath;
 use super::snapshot::Snapshot;
 use crate::agent_ingress::SignalsPayload;
 use serde_json::{json, Value};
@@ -114,7 +115,7 @@ pub fn host_sinks(app_data: &Path, catalog: catalog::Config) -> (Arc<Host>, Emit
         catalog,
         move |s| snapshots.lock().unwrap().push(s.clone()),
         move |p| payloads.lock().unwrap().push(p),
-        || None,
+        LoginPath::none(),
     );
     (host, emitted, signals)
 }
@@ -131,7 +132,7 @@ pub fn host_with_login_source(
         no_catalog(),
         |_| {},
         |_| {},
-        read,
+        LoginPath::start(read),
     )
 }
 
