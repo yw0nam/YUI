@@ -320,12 +320,19 @@ fn write(folder: &Path, spec: &AgentSpec) -> Result<(), String> {
 
 /// Deletes the folders under `<dir>/agent/` no stored plugin names: ones a crash left.
 pub(super) fn sweep(dir: &Path, state: &State) {
-    let Ok(entries) = std::fs::read_dir(dir.join("agent")) else {
+    let agent = dir.join("agent");
+    if !std::fs::symlink_metadata(&agent).is_ok_and(|m| m.is_dir()) {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(&agent) else {
         return;
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        let named = state.plugins.iter().any(|p| p.path == path);
+        let named = state
+            .plugins
+            .iter()
+            .any(|p| p.path.file_name() == Some(entry.file_name().as_os_str()));
         if named || !entry.file_type().is_ok_and(|t| t.is_dir()) {
             continue;
         }
