@@ -14,6 +14,7 @@ it("replays only asks, commands, the command reply, the limits, the name and bus
       control = cb;
       return () => {};
     },
+    onDecision: () => () => {},
   } as unknown as MessageBridge;
   const remote = createRemoteSurfaces(bridge);
   control({ op: "ready" });
@@ -56,6 +57,7 @@ it.each([
       control = cb;
       return () => {};
     },
+    onDecision: () => () => {},
   } as unknown as MessageBridge;
   const remote = createRemoteSurfaces(bridge);
   const commands = [{ name: "status", description: "Info", args: "" }];
@@ -80,6 +82,7 @@ it("replays open and cleared Asks on ready and forwards an Answer", () => {
       control = cb;
       return () => {};
     },
+    onDecision: () => () => {},
   } as unknown as MessageBridge;
   const remote = createRemoteSurfaces(bridge);
   remote.setAsks([{ type: "ask", ask: { ask_id: "a", prompt: "Run?", choices: [], text: true } }]);
@@ -117,6 +120,7 @@ describe("the streamed deltas", () => {
         control = cb;
         return () => {};
       },
+      onDecision: () => () => {},
     } as unknown as MessageBridge;
     const remote = createRemoteSurfaces(bridge);
     return { bridge, remote, ready: () => control({ op: "ready" }) };

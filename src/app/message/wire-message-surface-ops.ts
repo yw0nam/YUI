@@ -19,7 +19,9 @@ export function wireMessageSurfaceOps({
   name: Pick<MirroredName, "set">;
 }): void {
   surfaces.onAskAnswer((answer) => {
-    bridge.emitControl({ op: "ask-answer", answer });
+    if ("ask_id" in answer || answer.type !== "plugin_request")
+      bridge.emitControl({ op: "ask-answer", answer });
+    else bridge.emitDecision(answer);
     return true;
   });
   surfaces.onCommandReplyClose(() => bridge.emitControl({ op: "command-reply-close" }));
