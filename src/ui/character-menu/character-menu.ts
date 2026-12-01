@@ -1,19 +1,18 @@
 /** The Character menu: two pill columns beside her in the Character menu window, their lists swapped in place. */
 
 import "./character-menu.css";
-import type { Attitude } from "../../contract/types";
 import type { MenuKind, MenuState } from "../../io/bridge/settings-bridge";
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import type { RestChoice } from "../../settings/rest/rest-choices";
 import { t } from "../i18n";
-import { heartsEl, setHearts } from "../relation-icon/hearts";
 import { CHECK_SVG } from "../threads/glyphs";
 import { CHEVRON, GLYPHS } from "./glyphs";
 import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
 import { menuKey } from "./keys";
 import { columnLeft, type Fold, gridWidth, type MenuWidths } from "./layout";
 import { createMenuMotion, LIVE } from "./motion";
+import { createNamePlate } from "./name-plate";
 
 /** Where the menu draws, in the mount's px. */
 export interface MenuPlacement {
@@ -93,8 +92,7 @@ export function createCharacterMenu(deps: {
   let widths: Record<ColumnKey, number> | null = null;
   /** The state at open, cut to the Body and Voice options it shows, which stay until close. */
   let opened: MenuState | null = null;
-  /** Her name plate and the attitude line under it, kept across renders so the hearts morph in place. */
-  let plate: HTMLElement | null = null;
+  const namePlate = createNamePlate();
   const motion = createMenuMotion(root);
 
   function pill(item: MenuItem, measuring = false): HTMLElement {
@@ -225,68 +223,14 @@ export function createCharacterMenu(deps: {
     ];
   }
 
-  const attitudeWord = (attitude: Attitude | "none"): string =>
-    t(attitude === "none" ? "relations.not_rated" : `relation.attitude.${attitude}`);
-
-  /** The line's accessible name, in the reasons card's words: "Yui: warm to you". */
-  const attitudeLabel = (attitude: Attitude | "none"): string =>
-    attitude === "none"
-      ? t("relation.line_none", { name: deps.name(), attitude: attitudeWord(attitude) })
-      : t("relation.card_head", {
-          subject: deps.name(),
-          attitude: attitudeWord(attitude),
-          target: t("relation.to_you"),
-        });
-
-  /** Sets the line under her name to `attitude`, or removes it while Relations are off. */
-  function drawAttitude(el: HTMLElement, attitude: MenuState["attitude"]): void {
-    const line = el.querySelector<HTMLElement>(".yui-cmenu__attitude");
-    if (attitude === null) {
-      line?.remove();
-      return;
-    }
-    const word = attitudeWord(attitude);
-    const label = attitudeLabel(attitude);
-    if (line) {
-      const hearts = line.querySelector<HTMLElement>(".yui-hearts")!;
-      if (hearts.dataset.attitude !== attitude) setHearts(hearts, attitude, { animate: true });
-      line.querySelector(".yui-cmenu__attitude-word")!.textContent = word;
-      line.setAttribute("aria-label", label);
-      return;
-    }
-    const next = document.createElement("span");
-    next.className = "yui-cmenu__attitude";
-    next.setAttribute("role", "note");
-    next.setAttribute("aria-label", label);
-    const wordEl = document.createElement("span");
-    wordEl.className = "yui-cmenu__attitude-word";
-    wordEl.textContent = word;
-    next.append(heartsEl(attitude), wordEl);
-    el.append(next);
-  }
-
-  /** Her name plate and the attitude line under it, one block anchored above her head. */
-  function drawPlate(attitude: MenuState["attitude"], head: number): HTMLElement {
-    if (!plate) {
-      plate = document.createElement("div");
-      plate.className = "yui-cmenu__plate";
-      const name = document.createElement("p");
-      name.className = "yui-cmenu__name";
-      plate.append(name);
-    }
-    plate.querySelector(".yui-cmenu__name")!.textContent = deps.name();
-    plate.style.setProperty("top", `${head}px`);
-    drawAttitude(plate, attitude);
-    return plate;
-  }
-
   /** Redraws the menu; a column leaving in a list swap stays until its exit ends. */
   function render(): void {
     if (!placement || !widths) return;
     const state = drawn();
     const items = columnItems(state);
     const centre = mount.clientWidth / 2;
-    const nameBlock = drawPlate(state.attitude, placement.head);
+    namePlate.update(deps.name(), state.attitude, placement.head);
+    const nameBlock = namePlate.el;
     for (const el of [...root.children])
       if (el !== nameBlock && !el.classList.contains("is-leaving")) el.remove();
     // Re-inserting a connected node restarts the hearts' idle motion, so only move it in once.
@@ -575,7 +519,6 @@ export function createCharacterMenu(deps: {
     motion.stop();
     root.hidden = true;
     root.replaceChildren();
-    plate = null;
     pending = settle();
     return pending;
   }
