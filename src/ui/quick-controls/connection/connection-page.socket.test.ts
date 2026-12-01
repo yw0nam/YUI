@@ -13,8 +13,10 @@ import { buildConnectionPage, fakePushPort, stubClipboard } from "../test-helper
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const HM_URL = "http://127.0.0.1:8646";
+const OC_URL = "http://127.0.0.1:8647";
 const OLD_URL = "http://10.0.0.2:8646";
 const SKILL = "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md";
+const OC_SKILL = "integrations/openclaw/skills/yui-openclaw-setup/SKILL.md";
 const ready = (base_url: string): PushSocketState => ({
   kind: "ready",
   chat_id: "yui-1",
@@ -89,6 +91,28 @@ describe("createConnectionPage — the socket path", () => {
     ]);
     const steps = s.shown("a").find((a) => a.textContent === "Read the steps") as HTMLAnchorElement;
     expect(steps.href).toBe(`https://github.com/yw0nam/YUI/blob/v9.9.9/${SKILL}`);
+  });
+
+  it("picking OpenClaw shows its socket path on port 8647 with the key command", async () => {
+    const s = build();
+
+    s.pick("OpenClaw");
+
+    expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
+      "Which agent?",
+      "Let your agent set up its side",
+      "Paste the gateway key",
+    ]);
+    expect(s.text(".yui-start__cmd code")).toEqual(["openclaw config get channels.yui.key"]);
+    const steps = s.shown("a").find((a) => a.textContent === "Read the steps") as HTMLAnchorElement;
+    expect(steps.href).toBe(`https://github.com/yw0nam/YUI/blob/v9.9.9/${OC_SKILL}`);
+
+    await s.copyPrompt();
+
+    expect(s.clip.writes).toEqual([
+      `Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/${OC_SKILL}, run every check in it, and finish by telling me what to do in YUI. Use port 8647.`,
+    ]);
+    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "", chat_base_url: "" });
   });
 
   it("Copy prompt copies a prompt with the port and no key, and writes nothing to the stores", async () => {

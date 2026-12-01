@@ -4,7 +4,7 @@
  * exactly the text-input rows the declarative table declares.
  */
 import { describe, expect, it } from "vitest";
-import { ENDPOINT_FIELDS } from "./constants";
+import { chatPresetOf, ENDPOINT_FIELDS } from "./constants";
 
 describe("ENDPOINT_FIELDS", () => {
   it("lists exactly the 7 url/string-kind fields, in table order, url-validating the 3 urls", () => {
@@ -30,5 +30,15 @@ describe("ENDPOINT_FIELDS", () => {
     for (const f of ENDPOINT_FIELDS) {
       expect(f.labelKey.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("chatPresetOf", () => {
+  it("tells the two push agents apart by their address", () => {
+    const ids = ["http://127.0.0.1:8646", "http://127.0.0.1:8647", "http://127.0.0.1:9000"].map(
+      (url) => chatPresetOf("push", url)?.id,
+    );
+
+    expect(ids).toEqual(["hermes", "openclaw", undefined]);
   });
 });
