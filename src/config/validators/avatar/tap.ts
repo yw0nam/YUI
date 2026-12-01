@@ -1,11 +1,11 @@
 /** Tap regions and touch cues. */
+import { CLOSENESS_OVERRIDES } from "../../../contract/types";
 import { isObject } from "../shared";
 import { cue, int, nonNegative, num, rejectUnknownKeys, type SectionContext, str } from "./helpers";
 import type { TapConfig } from "./types";
 
 /** Tap regions, in the order their issues are reported. */
 const TAP_REGIONS = ["head", "chest", "hips"] as const;
-const CLOSENESS_KEYS = ["closer", "distant"] as const;
 
 // tap — region reactions and the touch speech candidates.
 export function validateTap(raw: Record<string, unknown>, ctx: SectionContext): Partial<TapConfig> {
@@ -79,9 +79,9 @@ export function validateTap(raw: Record<string, unknown>, ctx: SectionContext): 
             issues.push(`${path} must be an object (got: ${JSON.stringify(raw)})`);
             continue;
           }
-          rejectUnknownKeys(issues, raw, CLOSENESS_KEYS, path);
+          rejectUnknownKeys(issues, raw, CLOSENESS_OVERRIDES, path);
           const targets: { closer?: string; distant?: string } = {};
-          for (const key of CLOSENESS_KEYS) {
+          for (const key of CLOSENESS_OVERRIDES) {
             if (raw[key] !== undefined) targets[key] = str(issues, raw, path, key);
           }
           byMotion[motionId] = targets;

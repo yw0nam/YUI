@@ -5,11 +5,11 @@ import type {
   MotionRegistry,
   MotionRegistryEntry,
 } from "../../contract";
+import { CLOSENESS_OVERRIDES } from "../../contract/types";
 import { assertValid, ConfigError, isObject } from "./shared";
 
 const MOTION_KINDS: readonly MotionKind[] = ["ambient", "reactive", "state", "oneshot"];
 const INTERRUPT_POLICIES: readonly InterruptPolicy[] = ["replace", "queue", "ignore"];
-const CLOSENESS_POOLS = ["closer", "distant"] as const;
 const VARIANT_POLICIES: readonly NonNullable<MotionRegistryEntry["variant_policy"]>[] = [
   "random",
   "sequential",
@@ -78,9 +78,9 @@ export function validateMotions(file: string, raw: unknown): MotionRegistry {
         const pools: NonNullable<typeof closeness_variants> = {};
         for (const [key, pool] of Object.entries(rawClosenessVariants)) {
           const at = `${id}.closeness_variants.${key}`;
-          if (!CLOSENESS_POOLS.some((k) => k === key)) {
+          if (!CLOSENESS_OVERRIDES.some((k) => k === key)) {
             issues.push(
-              `${id}.closeness_variants key "${key}" must be one of ${CLOSENESS_POOLS.join("|")}`,
+              `${id}.closeness_variants key "${key}" must be one of ${CLOSENESS_OVERRIDES.join("|")}`,
             );
           } else if (
             !Array.isArray(pool) ||
@@ -93,7 +93,7 @@ export function validateMotions(file: string, raw: unknown): MotionRegistry {
           } else if (!pool.includes(entry.vrma_path)) {
             issues.push(`${at} must include the entry's vrma_path`);
           } else {
-            pools[key as (typeof CLOSENESS_POOLS)[number]] = pool as string[];
+            pools[key as (typeof CLOSENESS_OVERRIDES)[number]] = pool as string[];
           }
         }
         closeness_variants = pools;

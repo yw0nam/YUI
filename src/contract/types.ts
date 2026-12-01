@@ -440,6 +440,9 @@ export type Attitude = "hostile" | "cold" | "neutral" | "warm" | "close";
 /** How close a character is to the user: attitude warm or close is closer, cold or hostile is distant. */
 export type Closeness = "closer" | "neutral" | "distant";
 
+/** The closenesses that override the neutral clip, in config key order. */
+export const CLOSENESS_OVERRIDES = ["closer", "distant"] as const satisfies readonly Closeness[];
+
 /**
  * Flat system-message context object. Carries environment, screenshot meta (no data_url),
  * body state and trigger — never carries user utterance text.
