@@ -32,9 +32,10 @@ export function createShiftDetector(baseline: Attitude | "none"): ShiftDetector 
   let staged = baseline;
   return {
     store(attitude, cause) {
+      // A write that leaves the stored attitude does nothing: a drag preview that never committed stays the staged attitude.
+      if (attitude === stored) return { stage: null, turn: null };
       const turn = cause === "backend" ? shiftFrom(stored, attitude) : null;
-      // A write that leaves the stored attitude is no crossing: it takes the staged attitude back, so an uncommitted preview stages no fall.
-      const stage = attitude !== stored ? shiftFrom(staged, attitude) : null;
+      const stage = shiftFrom(staged, attitude);
       stored = attitude;
       staged = attitude;
       return { stage, turn };
@@ -45,7 +46,8 @@ export function createShiftDetector(baseline: Attitude | "none"): ShiftDetector 
         return null;
       }
       const shift = shiftFrom(staged, attitude);
-      if (shift) staged = attitude;
+      // A preview from an unrated relation stages nothing but still sets the baseline the next preview starts from.
+      staged = attitude;
       return shift;
     },
     reset(attitude) {
