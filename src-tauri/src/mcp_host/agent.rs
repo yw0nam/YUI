@@ -927,7 +927,11 @@ mod tests {
         let (host, _) = host_at(&temp_dir());
         let putting = {
             let host = host.clone();
-            tokio::spawn(async move { put(&host, "slow", "hang", &[], &[]).await.map(|_| ()) })
+            tokio::spawn(async move {
+                put(&host, "slow", "hang", &[], &[])
+                    .await
+                    .map(|outcome| serde_json::to_value(outcome).unwrap())
+            })
         };
         let listed = eventually(|| host.snapshot().plugins.iter().any(|p| p.id == "slow")).await;
         let removed = tokio::time::timeout(
@@ -941,6 +945,38 @@ mod tests {
         host.shutdown().await;
         assert!(listed);
         assert_eq!(removed, Ok(Ok(())));
-        assert!(matches!(put, Ok(Ok(Ok(())))), "{put:?}");
+        assert_eq!(put, Ok(Ok(Err("changed while waiting".to_string()))));
+    }
+
+    /// Removes the agent plugin `x` stored at `path` from a host on `app_data`.
+    async fn remove_stored_at(app_data: &Path, path: &Path) -> Result<(), String> {
+        let stored = json!({"plugins": [
+            {"id": "x", "source": "agent", "path": path, "enabled": false,
+                "approvedPath": null, "enabledSeq": null, "generation": 1}],
+            "nextSeq": 0});
+        std::fs::write(app_data.join("plugins/state.json"), stored.to_string()).unwrap();
+        let (host, _) = host_at(app_data);
+        host.agent_remove(&host.agent_token("x"), Instant::now() + ALLOWED_FOR)
+            .await
+    }
+
+    #[tokio::test]
+    async fn remove_keeps_what_a_stored_path_reaches_through_dot_dot_or_a_symlinked_agent_folder() {
+        let up = temp_dir();
+        std::fs::create_dir_all(up.join("plugins/agent")).unwrap();
+        std::fs::write(up.join("plugins/keep.txt"), "keep").unwrap();
+        let linked = temp_dir();
+        let target = temp_dir().join("target");
+        std::fs::create_dir_all(target.join("y-1")).unwrap();
+        std::fs::write(target.join("y-1/keep.txt"), "keep").unwrap();
+        std::fs::create_dir_all(linked.join("plugins")).unwrap();
+        std::os::unix::fs::symlink(&target, linked.join("plugins/agent")).unwrap();
+        let removed = [
+            remove_stored_at(&up, &up.join("plugins/agent/..")).await,
+            remove_stored_at(&linked, &linked.join("plugins/agent/y-1")).await,
+        ];
+        assert_eq!(removed, [Ok(()), Ok(())]);
+        assert!(target.join("y-1/keep.txt").is_file());
+        assert!(up.join("plugins/keep.txt").is_file());
     }
 }

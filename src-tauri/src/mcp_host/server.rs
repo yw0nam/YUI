@@ -652,6 +652,45 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_cut_secret_that_holds_a_shorter_secret_leaves_no_part_in_the_log() {
+        require_python();
+        let s1 = format!("ab{}{}", "c".repeat(20), "d".repeat(78));
+        let secrets = BTreeMap::from([
+            ("A".to_string(), s1.clone()),
+            ("B".to_string(), "c".repeat(20)),
+        ]);
+        let log = Arc::new(PluginLog::new(temp_dir(), "p", UtcOffset::UTC, &secrets));
+        let line = format!("{s1}{s1}{}{s1}", "x".repeat(1850));
+        let mut child = tokio::process::Command::new("python3")
+            .args([
+                "-c",
+                "import sys; sys.stderr.write(sys.argv[1] + '\\n')",
+                &line,
+            ])
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let stderr = child.stderr.take().unwrap();
+        read_stderr(stderr, "main".to_string(), log.clone()).await;
+        child.wait().await.unwrap();
+        assert_eq!(
+            log.tail(),
+            [format!("[main] [secret][secret]{}", "x".repeat(1850))]
+        );
+    }
+
+    #[test]
+    fn overlapping_secrets_are_replaced_as_one() {
+        let secrets = BTreeMap::from([
+            ("LONG".to_string(), format!("{}Z", "q".repeat(10))),
+            ("SHORT".to_string(), format!("Z{}", "w".repeat(5))),
+        ]);
+        let log = PluginLog::new(temp_dir(), "p", UtcOffset::UTC, &secrets);
+        let text = format!("a {}Z{} b", "q".repeat(10), "w".repeat(5));
+        assert_eq!(log.redact(&text), "a [secret] b");
+    }
+
+    #[tokio::test]
     async fn stop_kills_the_servers_children() {
         require_python();
         let started = start_fixture(None, None, Duration::from_secs(30)).await;
