@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "plugin-host-snapshot",
+  "description": "message and unified chat windows read the MCP host snapshot for the Skill commands their text input offers; the pet window reads each skill's body",
+  "windows": [
+    "message",
+    "message-*",
+    "unified"
+  ],
+  "permissions": [
+    "allow-plugin-host-snapshot"
+  ]
+}

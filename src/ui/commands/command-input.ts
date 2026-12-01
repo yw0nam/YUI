@@ -1,9 +1,19 @@
-/** The text field's slash-command layer: interceptSubmit takes a submitted /name args that names a known Skill command or Backend command and leaves any other text to send as chat. */
-import type { AttachedThread } from "../../contract";
+/** The text field's slash-command layer: interceptSubmit takes a submitted /name args that names a known Backend command, and a sent /name args that names a known Skill command goes to the submit handlers as its args with the skill; any other text sends as chat. */
+import type { AttachedThread, SkillCall } from "../../contract";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import type { SubmitInterception } from "../input/text-input";
 import { createCommandList } from "./command-list";
+
+/** A sent message: the text, images and Threads, and the Skill command it ran. */
+export type SkillSubmitHandler = (
+  text: string,
+  images: string[],
+  threads: AttachedThread[],
+  skill?: SkillCall,
+) => void;
+
+const TYPED = /^\/(\S+)(?:\s+([\s\S]*))?$/;
 
 export function createCommandInput({
   field,
@@ -19,9 +29,7 @@ export function createCommandInput({
   let commands: BackendCommand[] = [];
   let skills: SkillCommand[] = [];
   const handlers: Array<(name: string, args: string) => boolean> = [];
-  const skillHandlers: Array<
-    (skill: SkillCommand, args: string, threads: AttachedThread[]) => boolean
-  > = [];
+  const submitHandlers: SkillSubmitHandler[] = [];
   const list = createCommandList({
     field,
     mount,
@@ -41,29 +49,35 @@ export function createCommandInput({
     onCommand(cb: (name: string, args: string) => boolean): void {
       handlers.push(cb);
     },
-    /** `threads` are the Thread chips the submit showed. */
-    onSkill(cb: (skill: SkillCommand, args: string, threads: AttachedThread[]) => boolean): void {
-      skillHandlers.push(cb);
+    onSubmit(cb: SkillSubmitHandler): void {
+      submitHandlers.push(cb);
     },
-    interceptSubmit(text: string, images: string[], threads: AttachedThread[]): SubmitInterception {
+    /** The text input's submit, wired to its onSubmit: a Skill command's line leaves as its args with the skill. */
+    submitted(text: string, images: string[], threads: AttachedThread[]): void {
+      const typed = images.length === 0 ? TYPED.exec(text) : null;
+      const skill = skills.find((entry) => entry.name === typed?.[1]);
+      const args = typed?.[2]?.trim() ?? "";
+      for (const cb of submitHandlers) {
+        if (skill) cb(args, images, threads, { ...skill.call, args });
+        else cb(text, images, threads);
+      }
+    },
+    interceptSubmit(text: string, images: string[]): SubmitInterception {
       list.close();
-      const typed = /^\/(\S+)(?:\s+([\s\S]*))?$/.exec(text);
+      const typed = TYPED.exec(text);
       if (images.length > 0 || !typed) return false;
       const name = typed[1]!;
-      const args = typed[2]?.trim() ?? "";
-      const skill = skills.find((entry) => entry.name === name);
-      if (skill) {
-        for (const cb of skillHandlers) if (!cb(skill, args, threads)) return "refused";
-        return "accepted";
-      }
+      // A Skill command sends as chat, so the busy rule of a chat send holds it.
+      if (skills.some((entry) => entry.name === name)) return false;
       if (!commands.some((cmd) => cmd.name === name)) return false;
+      const args = typed[2]?.trim() ?? "";
       for (const cb of handlers) if (!cb(name, args)) return "refused";
       return "accepted";
     },
     dispose(): void {
       list.dispose();
       handlers.length = 0;
-      skillHandlers.length = 0;
+      submitHandlers.length = 0;
     },
   };
 }

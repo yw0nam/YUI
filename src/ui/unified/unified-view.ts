@@ -4,7 +4,7 @@
  * decide whether and what to say; the view renders what their windows stream.
  */
 
-import type { AttachedThread, SkillTurn } from "../../contract";
+import type { AttachedThread, SkillCall } from "../../contract";
 import type {
   SpeechStream,
   SpeechStreamControl,
@@ -196,7 +196,7 @@ export function createUnifiedView(deps: {
     paint();
   }
 
-  function route(text: string, via?: UserTurnRouted["via"], skill?: SkillTurn): void {
+  function route(text: string, via?: UserTurnRouted["via"], skill?: SkillCall): void {
     // A spoken send names the pick or a typed @name; the fallback picks the target as for a typed send.
     const explicit = composer.getExplicitMention();
     const send = buildSend({

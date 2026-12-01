@@ -9,7 +9,7 @@
  * pet window alone on a third channel.
  */
 
-import type { AttachedThread, SkillTurn } from "../../../contract";
+import type { AttachedThread, SkillCall } from "../../../contract";
 import type { PluginRequestDecision } from "../../chat/tools/plugins/plugin-request-frame";
 import type { AskSlotAnswer } from "../../chat/tools/run/settings-request-frame";
 import { type BridgeTransport, createBridgeCore, type WindowKind } from "../core/bridge-core";
@@ -56,7 +56,7 @@ export type MessageControlOp =
       text: string;
       images: string[];
       threads: AttachedThread[];
-      skill?: SkillTurn;
+      skill?: SkillCall;
     }
   | { op: "stop" }
   | { op: "input-open"; open: boolean }

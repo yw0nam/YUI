@@ -78,8 +78,10 @@ export function threadsAttachedOf(env: BusEnvelope): AttachedThread[] | undefine
 /** The Skill command the user ran with this turn's message. */
 export function skillOf(env: BusEnvelope): SkillTurn | undefined {
   const skill = env.payload?.skill as Partial<SkillTurn> | undefined;
-  return typeof skill?.name === "string" && typeof skill.body === "string"
-    ? { name: skill.name, body: skill.body }
+  return typeof skill?.name === "string" &&
+    typeof skill.body === "string" &&
+    typeof skill.args === "string"
+    ? { name: skill.name, body: skill.body, args: skill.args }
     : undefined;
 }
 
@@ -359,7 +361,7 @@ export async function buildContext(
       ? { threads_waiting: threadsWaiting }
       : {}),
     ...(attached ? { threads_attached: attached } : {}),
-    ...(skill ? { skill: { ...skill, args: userText ?? "" } } : {}),
+    ...(skill ? { skill } : {}),
   };
 
   return { ctx, clientContext, overheard };

@@ -32,7 +32,7 @@ import {
   type SignalsSource,
 } from "../../dispatcher/sources/inbox/signals-source";
 import { createRoutedUserSource } from "../../dispatcher/sources/routed/routed-user-source";
-import type { UserInputSource } from "../../dispatcher/sources/user-input-source";
+import type { SkillTurnSubmit } from "../../dispatcher/sources/skill-turns";
 import type { CharacterAddressed, UserTurnRouted } from "../../io/bridge/settings-bridge";
 import { appendRecord } from "../../io/chat/record/turn-record-log";
 import type { AgentNotifySettings } from "../../settings/backend/agent-notify-settings";
@@ -68,7 +68,7 @@ export function wireDispatcherSources(deps: {
   /** Subscribes to the unified chat window's messages routed to this preset. */
   onUserTurnRouted: (cb: (event: UserTurnRouted) => void) => () => void;
   /** Where a routed message enters as a user turn. */
-  submitUser: UserInputSource["submit"];
+  submitUser: SkillTurnSubmit;
   /** This window's preset id — the addressed and routed sources keep only events naming it. */
   selfPresetId: string;
   /** The window's last-presence store: the milestone source reads it for the payload and records present ticks. */

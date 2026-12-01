@@ -357,10 +357,18 @@ export interface TerminalSnapshot {
   requests: AccessRequest[];
 }
 
-/** A Skill command the user ran: its name as typed after `/`, and the skill's body as the host served it. */
+/** A Skill command as a message's route carries it: the skill's name, the plugin that declares it (none for the built-in), and the text typed after the command, trimmed. */
+export interface SkillCall {
+  name: string;
+  pluginId?: string;
+  args: string;
+}
+
+/** A Skill command the pet window read for a turn: its name as typed after `/`, the skill's body as the host served it, and the text typed after the command. */
 export interface SkillTurn {
   name: string;
   body: string;
+  args: string;
 }
 
 /** A bundled guide doc the backend answers from. */
@@ -502,7 +510,7 @@ export interface ClientContext {
   /** The Threads the user attached to this turn's message; main's window only, on that turn only. */
   threads_attached?: AttachedThread[];
   /** The Skill command the user ran with this message, and the text typed after its name; user turns only. */
-  skill?: SkillTurn & { args: string };
+  skill?: SkillTurn;
   trigger: TriggerMeta;
 }
 

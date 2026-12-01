@@ -9,7 +9,7 @@
  */
 
 import type { AttachmentLimits } from "../../../config/validators/guardrails";
-import type { AttachedThread, SkillTurn, UtteranceIdentity } from "../../../contract";
+import type { AttachedThread, SkillCall, UtteranceIdentity } from "../../../contract";
 import { createLogger } from "../../../logger";
 import type { BackendCommand } from "../../chat/push/push-frames";
 import {
@@ -43,7 +43,7 @@ type SubmitCallback = (
   text: string,
   images: string[],
   threads: AttachedThread[],
-  skill?: SkillTurn,
+  skill?: SkillCall,
 ) => void;
 
 /** The half of `Surfaces` the message window owns, plus the dock request it can raise. */

@@ -25,8 +25,8 @@ import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settin
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import { createSlotCards } from "../ask/slot-cards";
 import type { ToolStatus } from "../chips/status-label";
+import type { SkillSubmitHandler } from "../commands/command-input";
 import { createCommandReply } from "../commands/command-reply";
-import type { SkillSubmitHandler } from "../commands/skill-submit";
 import { createSurfaceCommands } from "../commands/surface-commands";
 import { subscribe as subscribeLocale, t } from "../i18n";
 import { createTextInput, type TextInput } from "../input/text-input";

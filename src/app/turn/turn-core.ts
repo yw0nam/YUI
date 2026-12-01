@@ -1,11 +1,12 @@
 /** The chat turn every backend-facing window runs: voice, dispatcher, STT, VRM load, vocabulary, push transport, stop, and submit. */
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
-import type { EndpointsConfig, Usage } from "../../contract";
+import type { EndpointsConfig, SkillCall, Usage } from "../../contract";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Guardrails, GuardrailsConfig } from "../../dispatcher/core/guardrails";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
+import { createSkillTurns, type SkillTurnSubmit } from "../../dispatcher/sources/skill-turns";
 import type { UserInputSource } from "../../dispatcher/sources/user-input-source";
 import type { DelegationHistory } from "../../io/bridge/delegations/delegation-history";
 import type { DelegationsStore } from "../../io/bridge/delegations/delegations-store";
@@ -99,6 +100,8 @@ export interface TurnCorePhase1 {
 
 export interface TurnCore {
   voice: TurnVoice;
+  /** A user turn's submit that reads a Skill command's body first; the routed source submits through it too. */
+  submitUser: SkillTurnSubmit;
   dispatcher: Dispatcher;
   guardrails: Guardrails;
   pacer: ProactivePacer;
@@ -143,6 +146,8 @@ export async function wireTurnCore(
     addressedTo?: (turnId: string) => string | undefined;
     /** The window's ask queue; the push socket's Asks join it. */
     asks: Pick<AskQueue, "put" | "remove">;
+    /** Reads a Skill command's body from the MCP host. */
+    readSkill: (call: Omit<SkillCall, "args">) => Promise<string>;
     register: (dispose: () => void) => void;
     ensureActive: () => void;
   },
@@ -166,6 +171,11 @@ export async function wireTurnCore(
     getGuardrails,
   } = phase1;
   const { register, ensureActive } = deps;
+  // The message routes and the routed source share it, so their turns leave in the order sent.
+  const skillTurns = createSkillTurns({
+    submit: (...args) => userInput.submit(...args),
+    read: deps.readSkill,
+  });
   const {
     contextHistory,
     sessionStore,
@@ -307,6 +317,7 @@ export async function wireTurnCore(
 
   return {
     voice,
+    submitUser: skillTurns.submit,
     dispatcher,
     guardrails,
     pacer,
@@ -372,7 +383,7 @@ export async function wireTurnCore(
         log,
       });
       surfaces.onSubmit((text, images, threads, skill) => {
-        userInput.submit(text, images, undefined, threads, skill);
+        skillTurns.submit(text, images, undefined, threads, skill);
         hooks.onSubmit();
       });
       return { vocabulary: published, stopTurn };

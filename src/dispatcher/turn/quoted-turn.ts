@@ -57,7 +57,7 @@ export function createQuotedTurn(deps: {
         threads: AttachedThread[];
         via: UserQuote["via"];
         guide: boolean;
-        skill: string | undefined;
+        skill: { name: string; args: string } | undefined;
         spoke: boolean;
       }
     | { kind: "signals"; id: number; lines: SourceLine[]; spoke: boolean }
@@ -95,7 +95,7 @@ export function createQuotedTurn(deps: {
       const images = userImagesOf(turn.trigger) ?? [];
       const threads = threadsAttachedOf(turn.trigger) ?? [];
       const via = routedViaOf(turn.trigger) ?? source;
-      const skill = skillOf(turn.trigger)?.name;
+      const skill = skillOf(turn.trigger);
       quoted = {
         kind: "user",
         id: turn.id,
@@ -104,7 +104,7 @@ export function createQuotedTurn(deps: {
         threads,
         via,
         guide: guideKeyOf(turn.trigger) !== undefined,
-        skill,
+        skill: skill && { name: skill.name, args: skill.args },
         spoke: false,
       };
       const mention = mentionOf(turn.trigger);
@@ -114,7 +114,7 @@ export function createQuotedTurn(deps: {
         images: images.length,
         ...(mention ? { mention } : {}),
         ...(threads.length ? { threads: threads.map((t) => t.title) } : {}),
-        ...(skill ? { skill } : {}),
+        ...(skill ? { skill: skill.name } : {}),
       });
     },
     utteranceStart() {
@@ -137,7 +137,7 @@ export function createQuotedTurn(deps: {
       if (failedQuote.via === "text" && !failedQuote.guide)
         surfaces.restoreInput(
           failedQuote.skill
-            ? `/${failedQuote.skill} ${failedQuote.text}`.trimEnd()
+            ? `/${failedQuote.skill.name} ${failedQuote.skill.args}`.trimEnd()
             : failedQuote.text,
           failedQuote.images,
         );

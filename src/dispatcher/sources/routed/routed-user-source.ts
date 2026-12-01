@@ -9,14 +9,14 @@
 
 import type { UserTurnRouted } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
-import type { UserInputSource } from "../user-input-source";
+import type { SkillTurnSubmit } from "../skill-turns";
 
 const log = createLogger("routed-user-source");
 
 export function createRoutedUserSource(deps: {
   selfPresetId: string;
   subscribe: (cb: (event: UserTurnRouted) => void) => () => void;
-  submit: UserInputSource["submit"];
+  submit: SkillTurnSubmit;
 }): { start(): void; stop(): void } {
   let unsubscribe: (() => void) | null = null;
 

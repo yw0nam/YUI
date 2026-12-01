@@ -15,10 +15,7 @@ import { downscaleToJpeg } from "./image-resize";
 export type SubmitInterception = false | "accepted" | "refused";
 
 export interface TextInput {
-  /** `threads` are the Thread chips the submit showed. */
-  interceptSubmit(
-    fn: (text: string, images: string[], threads: AttachedThread[]) => SubmitInterception,
-  ): void;
+  interceptSubmit(fn: (text: string, images: string[]) => SubmitInterception): void;
   /** Hotkey summon — slide up + focus; a no-op while the input is already open. */
   summonInput(): void;
   /** Close the input. */
@@ -94,9 +91,7 @@ export function createTextInput(
   threadsEl.className = "yui-input__threads";
   threadsEl.hidden = true;
   trayEl.before(threadsEl);
-  let submitInterceptor:
-    | ((text: string, images: string[], threads: AttachedThread[]) => SubmitInterception)
-    | undefined;
+  let submitInterceptor: ((text: string, images: string[]) => SubmitInterception) | undefined;
   const attachments: string[] = [];
   // Accepted but still being read into a data URL — counts against max_count so a
   // single multi-file drop cannot slip past the cap.
@@ -376,7 +371,7 @@ export function createTextInput(
     const text = field.value.trim();
     if (text === "" && attachments.length === 0 && threads.length === 0) return;
     const images = attachments.slice();
-    const intercepted = submitInterceptor?.(text, images, threads);
+    const intercepted = submitInterceptor?.(text, images);
     if (intercepted === "refused") {
       fitField();
       return;

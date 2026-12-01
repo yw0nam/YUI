@@ -6,7 +6,7 @@
  */
 
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
-import type { AttachedThread, GuideKey, ScreenRect, SkillTurn } from "../../contract";
+import type { AttachedThread, GuideKey, ScreenRect, SkillCall } from "../../contract";
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import { PACES } from "../../settings/active-hours/spans";
@@ -83,8 +83,8 @@ export interface UserTurnRouted {
   via?: "voice";
   /** The Threads the message's composer showed attached. */
   threads?: AttachedThread[];
-  /** The Skill command the message ran. */
-  skill?: SkillTurn;
+  /** The Skill command the message ran; the receiving pet window reads its body. */
+  skill?: SkillCall;
 }
 
 /** Main's recognized speech for the unified chat window. */
@@ -367,10 +367,12 @@ function attachedThreads(v: unknown): AttachedThread[] | undefined {
   return threads.every((t) => t !== undefined) ? (threads as AttachedThread[]) : undefined;
 }
 
-function skillTurn(v: unknown): SkillTurn | undefined {
+function skillCall(v: unknown): SkillCall | undefined {
   if (v === null || typeof v !== "object") return undefined;
-  const { name, body } = v as Record<string, unknown>;
-  return isString(name) && isString(body) ? { name, body } : undefined;
+  const { name, pluginId, args } = v as Record<string, unknown>;
+  if (!isString(name) || !isString(args)) return undefined;
+  if (pluginId === undefined) return { name, args };
+  return isString(pluginId) ? { name, pluginId, args } : undefined;
 }
 
 function isQuote(v: unknown): boolean {
@@ -729,7 +731,7 @@ export const channels = {
       if (e.via !== undefined && e.via !== "voice") return;
       const threads = e.threads === undefined ? undefined : attachedThreads(e.threads);
       if (e.threads !== undefined && threads === undefined) return;
-      const skill = e.skill === undefined ? undefined : skillTurn(e.skill);
+      const skill = e.skill === undefined ? undefined : skillCall(e.skill);
       if (e.skill !== undefined && skill === undefined) return;
       deliver({
         sendId: e.sendId,
