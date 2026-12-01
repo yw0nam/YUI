@@ -30,4 +30,4 @@ The user approves every add, update and remove on a card that shows the launch c
 
 6. Prove the capability: call `yui.plugins.list()` to see the tool names, then `yui.plugins.call` once with a real request from the user. Done when a tool result answers that request.
 
-7. Tell the user what the character can do now, and that an update or a removal asks for approval again ([update or remove](update-remove.md)). Done when the user has heard what the character can do now.
+7. Tell the user what the character can do now, and that an update or a removal asks for approval again ([update or remove](update-remove.md)). Done when the user confirms the reply used the new tool.
