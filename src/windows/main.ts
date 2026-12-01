@@ -64,6 +64,7 @@ import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
 import { presetIdForWindow } from "../settings/preset/active-preset";
 import { readBoundPresetId } from "../settings/preset/bound-preset";
+import { userCloseness } from "../settings/relations/user-closeness";
 import { createUnifiedShown } from "../settings/unified/unified-shown";
 import { createStatusPill } from "../ui/chips/status-pill";
 import { createTurnNotice } from "../ui/chips/turn-notice";
@@ -446,6 +447,11 @@ async function bootstrap(): Promise<BootstrapHandle> {
         renderer,
         surfaces,
         idleMotionSettings: settingsStores.idleMotionSettings,
+        getCloseness: () =>
+          userCloseness({
+            relations: conversationStores.relationsStore,
+            relationsSwitch: settingsStores.relationsSwitch,
+          }),
         getGuardrails: petConfig.getGuardrails,
         configured,
         vrm,
