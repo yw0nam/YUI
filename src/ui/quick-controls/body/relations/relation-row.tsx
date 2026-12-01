@@ -57,12 +57,17 @@ export function RelationRow({
   const attitude = attitudeOf(value);
   const rated = draft !== null || !!record;
 
-  // The pet window stages each crossing as it happens; a release sends nothing and a row leaving mid-drag rests it.
+  // A new drag starts from the stored attitude: a commit or a write from elsewhere re-bases it between drags.
+  useEffect(() => {
+    if (held.current === null) previewed.current = attitudeOf(record?.value ?? 0);
+  }, [record?.value]);
+
+  // The pet window stages each crossing as it happens; a release sends nothing and the user row leaving mid-drag rests it.
   useEffect(
     () => () => {
-      if (held.current !== null) preview(null);
+      if (target === "user" && held.current !== null) preview(null);
     },
-    [preview],
+    [preview, target],
   );
 
   function hold(next: number): void {
@@ -88,6 +93,7 @@ export function RelationRow({
     const { attitude: stored, applied } = store.set(target, next, SET_BY_USER, Date.now());
     if (applied > 0) log.info("relation_set", { target, value: next, attitude: stored });
     held.current = null;
+    previewed.current = stored;
     setDraft(null);
   }
 
