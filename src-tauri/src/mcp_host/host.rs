@@ -60,6 +60,22 @@ pub(super) struct Live {
     pub(super) servers: Vec<LiveServer>,
 }
 
+/// The skill a topic names: a declared one cloned out of the lock, or a built-in.
+enum Selected {
+    Declared(manifest::Skill),
+    Builtin(&'static builtin_skill::Skill),
+}
+
+/// The declared skill with the longest name and `/` starting `topic`.
+fn selected_declared<'t>(
+    declared: &[&manifest::Skill],
+    topic: &'t str,
+) -> Result<(Selected, Option<&'t str>), String> {
+    skill_doc::resolve(declared, topic)
+        .map(|(skill, rel)| (Selected::Declared((*skill).clone()), rel))
+        .ok_or_else(|| format!("unknown plugin skill: {topic}"))
+}
+
 impl Host {
     pub fn new(
         app_data: Result<PathBuf, String>,
@@ -314,14 +330,9 @@ impl Host {
 
     /// A built-in or declared skill's body, or for `<skill>/<file>.md` its sibling's, read now.
     /// With `plugin_id`, any skill of that enabled and consented plugin, also one another
-    /// plugin's skill of the same name hides.
+    /// plugin's skill of the same name hides. An exact declared name wins over a built-in prefix.
     pub fn skill(&self, plugin_id: Option<&str>, topic: &str) -> Result<String, String> {
-        if plugin_id.is_none() {
-            if let Some((skill, rel)) = skill_doc::resolve(builtin_skill::skills(), topic) {
-                return skill_doc::serve(skill_doc::Source::Builtin(skill), rel);
-            }
-        }
-        let (skill, rel) = {
+        let (selected, rel) = {
             let inner = self.lock();
             let declared: Vec<&manifest::Skill> = inner
                 .published
@@ -336,11 +347,22 @@ impl Host {
                     })
                 })
                 .collect();
-            skill_doc::resolve(&declared, topic)
-                .map(|(skill, rel)| (skill.clone(), rel))
-                .ok_or_else(|| format!("unknown plugin skill: {topic}"))?
+            if let Some(skill) = declared.iter().find(|s| s.name == topic) {
+                (Selected::Declared((*skill).clone()), None)
+            } else if plugin_id.is_none() {
+                if let Some((skill, rel)) = skill_doc::resolve(builtin_skill::skills(), topic) {
+                    (Selected::Builtin(skill), rel)
+                } else {
+                    selected_declared(&declared, topic)?
+                }
+            } else {
+                selected_declared(&declared, topic)?
+            }
         };
-        skill_doc::serve(skill_doc::Source::Folder(&skill), rel)
+        match selected {
+            Selected::Declared(skill) => skill_doc::serve(skill_doc::Source::Folder(&skill), rel),
+            Selected::Builtin(skill) => skill_doc::serve(skill_doc::Source::Builtin(skill), rel),
+        }
     }
 
     /// Stops every server without publishing.
