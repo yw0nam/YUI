@@ -1,21 +1,35 @@
 // The client tools of a run in a YUI chat: generate_express from the chat's vocabulary, and each tool the chat declared, forwarded to its socket.
+import { readFileSync } from "node:fs";
 import type { AnyAgentTool, OpenClawPluginApi, OpenClawPluginToolContext } from "openclaw/plugin-sdk/core";
 import { textResult } from "openclaw/plugin-sdk/tool-results";
 import { vocabularyOf } from "../express/gate.js";
+import type { Placement } from "../express/segments.js";
 import { EXPRESS_TOOL, expressTool } from "../express/tool.js";
-import { type RunningAccount, runningAccount } from "../gateway/outbound.js";
-import { type ToolResult, WAITS_MS } from "./calls.js";
+import type { ToolResult } from "./calls.js";
 
-const FORWARDED = Object.keys(WAITS_MS);
+/** What a run's client tools need from the account that serves its chat. */
+export type ClientToolPort = {
+  /** What the chat's latest hello, `vocabulary` and `tools` frames declared. */
+  declared: (chatId: string) => { vocabulary?: unknown; tools?: unknown };
+  runningTurn: (chatId: string) => string | undefined;
+  call: (chatId: string, turnId: string, name: string, args: unknown, signal?: AbortSignal) => Promise<ToolResult>;
+  record: (chatId: string, placements: Placement[]) => void;
+};
 
 type Declared = { name: string; description: string; parameters: unknown };
 
+/** The client tools the manifest's `contracts.tools` names, the shipped copy of the contract's built-in list. */
+function manifestTools(): string[] {
+  const manifest = JSON.parse(readFileSync(new URL("../../openclaw.plugin.json", import.meta.url), "utf8"));
+  return manifest.contracts.tools;
+}
+
 /** The forwarded tools a `tools` list declares, in the OpenAI function-tool shape. */
-function declaredTools(tools: unknown): Declared[] {
+function declaredTools(tools: unknown, forwarded: string[]): Declared[] {
   return (Array.isArray(tools) ? tools : []).flatMap((entry) => {
     const fn = entry?.type === "function" ? entry.function : undefined;
     const name = typeof fn?.name === "string" ? fn.name : "";
-    if (!FORWARDED.includes(name)) return [];
+    if (!forwarded.includes(name)) return [];
     return [{ name, description: String(fn.description ?? ""), parameters: fn.parameters ?? {} }];
   });
 }
@@ -29,31 +43,31 @@ function modelResult({ text, images }: ToolResult) {
   return result;
 }
 
-function forwardedTool(account: RunningAccount, chatId: string, tool: Declared): AnyAgentTool {
+function forwardedTool(port: ClientToolPort, chatId: string, tool: Declared): AnyAgentTool {
   return {
     name: tool.name,
     label: tool.name,
     description: tool.description,
     parameters: tool.parameters as AnyAgentTool["parameters"],
-    execute: async (_toolCallId, params, signal) => {
-      const turnId = account.turns.runningTurn(chatId) ?? "";
-      return modelResult(await account.calls.call(chatId, turnId, tool.name, params, signal));
-    },
+    execute: async (_toolCallId, params, signal) =>
+      modelResult(await port.call(chatId, port.runningTurn(chatId) ?? "", tool.name, params, signal)),
   };
 }
 
-/** Null off a YUI chat's run, so other channels' runs never see these tools. */
-function clientTools(ctx: OpenClawPluginToolContext): AnyAgentTool[] | null {
-  const chatId = ctx.messageChannel === "yui" ? ctx.nativeChannelId : undefined;
-  const account = chatId ? runningAccount(ctx.agentAccountId) : undefined;
-  if (!chatId || !account) return null;
-  const { vocabulary, tools } = account.chats.declared(chatId);
-  return [
-    expressTool(chatId, vocabularyOf(vocabulary), account.cues),
-    ...declaredTools(tools).map((tool) => forwardedTool(account, chatId, tool)),
-  ];
-}
-
-export function registerClientTools(api: OpenClawPluginApi): void {
-  api.registerTool(clientTools, { names: [EXPRESS_TOOL, ...FORWARDED] });
+/** `portOf` finds the running account a run's account id names. */
+export function registerClientTools(api: OpenClawPluginApi, portOf: (accountId: string | undefined) => ClientToolPort | undefined): void {
+  const names = manifestTools();
+  const forwarded = names.filter((name) => name !== EXPRESS_TOOL);
+  /** Null off a YUI chat's run, so other channels' runs never see these tools. */
+  const clientTools = (ctx: OpenClawPluginToolContext): AnyAgentTool[] | null => {
+    const chatId = ctx.messageChannel === "yui" ? ctx.nativeChannelId : undefined;
+    const port = chatId ? portOf(ctx.agentAccountId) : undefined;
+    if (!chatId || !port) return null;
+    const { vocabulary, tools } = port.declared(chatId);
+    return [
+      expressTool(vocabularyOf(vocabulary), (placements) => port.record(chatId, placements)),
+      ...declaredTools(tools, forwarded).map((tool) => forwardedTool(port, chatId, tool)),
+    ];
+  };
+  api.registerTool(clientTools, { names });
 }

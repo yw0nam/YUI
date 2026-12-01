@@ -1,47 +1,22 @@
-// Reply text as push frames: sentences as `speech`, replies as `render` with their cues, failures, turn ends, and the runs the backend starts.
-import type { Cues } from "../express/cues.js";
+// Push frames for a chat's replies: sentences as `speech`, replies as `render`, failures, turn ends, and the runs the backend starts.
 import type { Chats } from "../transport/chats.js";
-import { renderFrame } from "../transport/frames.js";
-import { splitSentences } from "./sentences.js";
-
-/** One segment per sentence; text with no sentence, such as "" or `[SILENT]`, goes as it is. */
-function segmentsOf(text: string) {
-  const sentences = splitSentences(text);
-  return (sentences.length ? sentences : [text]).map((speech) => ({ cues: [], speech }));
-}
+import { renderFrame, type Segment } from "../transport/frames.js";
+import { sentenceSegments } from "./sentences.js";
 
 export class Replies {
   // The gateway start time keeps minted ids from repeating across restarts; client ids are digits only, so they never collide.
   private readonly startedAt = Date.now();
   private minted = 0;
 
-  constructor(
-    private readonly chats: Chats,
-    private readonly cues: Cues,
-  ) {}
+  constructor(private readonly chats: Chats) {}
 
-  /** A `speech` frame is never held; false when it could not go out, and its cues stay waiting. */
-  speak(chatId: string, turnId: string, sentence: string): boolean {
-    const placements = this.cues.opening(chatId, sentence);
-    const segment = { cues: placements.map((placement) => placement.cue), speech: sentence };
-    const sent = this.chats.trySend(chatId, { type: "speech", turn_id: turnId, segments: [segment] });
-    if (sent) this.cues.take(chatId, placements);
-    return sent;
+  /** A `speech` frame is never held; false when it could not go out. */
+  speak(chatId: string, turnId: string, sentence: string, cues: Segment["cues"]): boolean {
+    return this.chats.trySend(chatId, { type: "speech", turn_id: turnId, segments: [{ cues, speech: sentence }] });
   }
 
-  /** A turn's reply; a `finished` one carries every cue still waiting, one sent mid-turn only the cues it names. */
-  render(chatId: string, turnId: string, text: string, finished: boolean): void {
-    this.chats.send(chatId, renderFrame(turnId, this.cues.segments(chatId, text, finished)));
-  }
-
-  /** Cues no sentence claimed still play, on a segment with no speech. */
-  flushCues(chatId: string, turnId: string): void {
-    const rest = this.cues.rest(chatId);
-    if (rest.length) this.chats.send(chatId, renderFrame(turnId, [{ cues: rest.map((placement) => placement.cue), speech: "" }]));
-  }
-
-  dropCues(chatId: string): void {
-    this.cues.rest(chatId);
+  render(chatId: string, turnId: string, segments: Segment[]): void {
+    this.chats.send(chatId, renderFrame(turnId, segments));
   }
 
   fail(chatId: string, turnId: string, message: string): void {
@@ -56,7 +31,7 @@ export class Replies {
   started(chatId: string, text: string): string {
     this.minted += 1;
     const turnId = `openclaw-${this.startedAt}-${this.minted}`;
-    this.chats.send(chatId, renderFrame(turnId, segmentsOf(text)));
+    this.chats.send(chatId, renderFrame(turnId, sentenceSegments(text)));
     this.end(chatId, turnId);
     return turnId;
   }

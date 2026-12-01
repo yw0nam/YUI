@@ -1,8 +1,8 @@
 // The generate_express tool of one YUI chat: its schema carries the chat's vocabulary, and each call leaves its cues waiting for the reply's sentences.
 import type { AnyAgentTool } from "openclaw/plugin-sdk/core";
 import { textResult } from "openclaw/plugin-sdk/tool-results";
-import type { Cues } from "./cues.js";
 import { gateCue, type Vocabulary } from "./gate.js";
+import type { Placement } from "./segments.js";
 
 export const EXPRESS_TOOL = "generate_express";
 
@@ -55,7 +55,8 @@ function parameters(vocabulary: Vocabulary) {
   };
 }
 
-export function expressTool(chatId: string, vocabulary: Vocabulary, cues: Cues): AnyAgentTool {
+/** `record` keeps each gated cue for the reply it was placed in. */
+export function expressTool(vocabulary: Vocabulary, record: (placements: Placement[]) => void): AnyAgentTool {
   return {
     name: EXPRESS_TOOL,
     label: "Expression",
@@ -66,7 +67,7 @@ export function expressTool(chatId: string, vocabulary: Vocabulary, cues: Cues):
       const results = (Array.isArray(calls) ? calls : []).map((call) => {
         const args = typeof call === "object" && call ? (call as Record<string, unknown>) : {};
         const { cue, warnings } = gateCue(args, vocabulary);
-        if (Object.keys(cue).length) cues.add(chatId, [{ cue, sentence: typeof args.sentence === "string" ? args.sentence : "" }]);
+        if (Object.keys(cue).length) record([{ cue, sentence: typeof args.sentence === "string" ? args.sentence : "" }]);
         return { ok: true, applied: cue, warnings };
       });
       return textResult(JSON.stringify({ ok: true, cues: results }), undefined);

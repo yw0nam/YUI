@@ -1,4 +1,5 @@
 // Reply text cut into sentences at terminators and newlines, each terminator staying with its sentence.
+import type { Segment } from "../transport/frames.js";
 
 // A CJK terminator closes a sentence on its own; an ASCII one only before whitespace or the end, so a decimal point does not cut.
 const ASCII_TERMINATORS = ".!?";
@@ -49,4 +50,10 @@ export function splitSentences(text: string): string[] {
 export function splitFinished(text: string): [string[], number] {
   const [sentences, start] = split(text, false);
   return [spoken(sentences), start];
+}
+
+/** One segment per sentence; text with no sentence, such as "", is one segment. */
+export function sentenceSegments(text: string): Segment[] {
+  const sentences = splitSentences(text);
+  return (sentences.length ? sentences : [text]).map((speech) => ({ cues: [], speech }));
 }

@@ -9,12 +9,13 @@ const DISCONNECTED = "error: client disconnected";
 const TURN_STOPPED = "error: turn stopped";
 
 // The client bounds its own run (15 s body_action, 2 s rate_relation and address_character, 121 s yui_run); the adapter waits past each.
-export const WAITS_MS: Record<string, number> = {
+const WAITS_MS: Record<string, number> = {
   body_action: 20_000,
   rate_relation: 7_000,
   address_character: 7_000,
   yui_run: 125_000,
 };
+const DEFAULT_WAIT_MS = 20_000;
 
 type Pending = { turnId: string; settle: (result: ToolResult) => void };
 
@@ -61,7 +62,7 @@ export class ToolCalls {
       if (done) return;
       const frame = { type: "tool_call", id, turn_id: turnId, name, arguments: args ?? {} };
       if (!this.chats.trySend(chatId, frame)) return settle(text(DISCONNECTED));
-      const wait = WAITS_MS[name];
+      const wait = WAITS_MS[name] ?? DEFAULT_WAIT_MS;
       timer = setTimeout(() => settle(text(`error: no reply from the client within ${wait / 1000} s`)), wait);
     });
     return answered;

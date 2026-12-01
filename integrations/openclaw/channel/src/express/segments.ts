@@ -1,5 +1,5 @@
-// Expression cues onto the sentences of a reply: each cue before the sentence the model named, the rest on sentences no cue claimed.
-import { splitSentences } from "../replies/sentences.js";
+// Expression cues onto a reply's segments: each cue before the sentence the model named, the rest on sentences no cue claimed.
+import { sentenceSegments } from "../replies/sentences.js";
 import type { Segment } from "../transport/frames.js";
 import type { Cue } from "./gate.js";
 
@@ -17,36 +17,41 @@ export function openingCues(sentence: string, placements: Placement[]): Placemen
   return free ? [free] : [];
 }
 
-/** The sentence a hint names: the first one it opens, else the first one holding it. */
-function match(sentences: string[], hint: string): number {
+/** The segment a hint names: the first one it opens, else the first one holding it. */
+function match(segments: Segment[], hint: string): number {
   const wanted = normalize(hint);
   if (!wanted) return -1;
-  const normalized = sentences.map(normalize);
+  const normalized = segments.map((segment) => normalize(segment.speech));
   const opened = normalized.findIndex((sentence) => sentence.startsWith(wanted));
   return opened >= 0 ? opened : normalized.findIndex((sentence) => sentence.includes(wanted));
 }
 
-/** Segments carrying only the cues this text names, and the cues still waiting for theirs. */
-export function placeMatched(text: string, placements: Placement[]): [Segment[], Placement[]] {
-  const sentences = splitSentences(text);
-  if (!sentences.length) return [[], [...placements]];
-  const segments: Segment[] = sentences.map((speech) => ({ cues: [], speech }));
-  const waiting: Placement[] = [];
-  for (const placement of placements) {
-    const index = match(sentences, placement.sentence);
-    if (index < 0) waiting.push(placement);
-    else segments[index].cues.push(placement.cue);
-  }
-  return [segments, waiting];
+/** Puts each cue on the segment its hint names; returns the cues no segment took. */
+function placeNamed(segments: Segment[], placements: Placement[]): Placement[] {
+  return placements.filter((placement) => {
+    const index = match(segments, placement.sentence);
+    if (index >= 0) segments[index].cues.push(placement.cue);
+    return index < 0;
+  });
 }
 
-/** Every sentence of a finished reply, each carrying the cues that landed on it. */
-export function buildSegments(text: string, placements: Placement[]): Segment[] {
-  const [segments, waiting] = placeMatched(text, placements);
-  if (!segments.length) return [];
+/** Puts the cues on segments no cue claimed, one each in order, the rest on the last segment. */
+function placeFree(segments: Segment[], placements: Placement[]): void {
   const free = segments.flatMap((segment, index) => (segment.cues.length ? [] : [index]));
-  waiting.forEach((placement, offset) => {
+  placements.forEach((placement, offset) => {
     segments[free[offset] ?? segments.length - 1].cues.push(placement.cue);
   });
+}
+
+/** A finished reply: every sentence, carrying every cue. */
+export function replySegments(text: string, placements: Placement[]): Segment[] {
+  const segments = sentenceSegments(text);
+  placeFree(segments, placeNamed(segments, placements));
   return segments;
+}
+
+/** A reply sent mid-turn: its sentences carry the cues they are named by, and the other cues wait for what comes after. */
+export function sendSegments(text: string, placements: Placement[]): [Segment[], Placement[]] {
+  const segments = sentenceSegments(text);
+  return [segments, placeNamed(segments, placements)];
 }

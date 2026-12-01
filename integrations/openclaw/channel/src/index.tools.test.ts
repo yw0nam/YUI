@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import entry from "./index.js";
 import {
   CHAT,
+  type Client,
   type DispatchParams,
   fixtures,
   gate,
@@ -29,8 +30,8 @@ function toolsFor(ctx: Record<string, unknown>): Tool[] {
 }
 
 const YUI_RUN = { messageChannel: "yui", nativeChannelId: CHAT, agentAccountId: "default" };
-const HELLO = fixtures.client.hello;
-const BODY_ACTION = HELLO.tools[0].function;
+// The fixture hello declares body_action and a vocabulary.
+const BODY_ACTION = fixtures.client.hello.tools[0].function;
 
 let yui: Yui | undefined;
 afterEach(async () => {
@@ -41,8 +42,8 @@ afterEach(async () => {
 /** A chat whose hello declared body_action, with turn 1 running until `release` opens. */
 async function runningChat(dispatch?: (params: DispatchParams) => unknown) {
   const release = gate();
-  yui = await startYui({ key: HELLO.key, dispatch: dispatch ?? (() => release.promise) });
-  const client = await yui.ready(HELLO);
+  yui = await startYui({ key: fixtures.client.hello.key, dispatch: dispatch ?? (() => release.promise) });
+  const client = await yui.ready(fixtures.client.hello);
   await client.send(turn("1"));
   await until(() => yui?.dispatched.length === 1);
   return { client, release };
@@ -86,7 +87,7 @@ describe("client tools on the YUI socket", () => {
       await delivery.deliver({ text: "All green. Two failed, though." }, { kind: "final" });
       replyOptions.onAgentRunTerminalOutcome("completed");
     });
-    expect(await client.take(3)).toEqual([
+    expect(await client.take(2)).toEqual([
       {
         type: "render",
         turn_id: "1",
@@ -100,5 +101,3 @@ describe("client tools on the YUI socket", () => {
     ]);
   });
 });
-
-type Client = Awaited<ReturnType<Yui["ready"]>>;

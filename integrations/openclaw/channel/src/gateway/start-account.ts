@@ -8,7 +8,7 @@ import { ToolCalls } from "../tools/calls.js";
 import { Chats } from "../transport/chats.js";
 import { serveSockets } from "../transport/server.js";
 import { Turns } from "../turns/turns.js";
-import { track } from "./outbound.js";
+import { track } from "./running.js";
 
 export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>, "scheduler">): Promise<void> {
   const { accountId, account } = ctx;
@@ -25,7 +25,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   const chats: Chats = new Chats(ctx.log, (chatId) => calls.gone(chatId));
   const calls = new ToolCalls(chats);
   const cues = new Cues();
-  const turns = new Turns({ runtime, cfg: ctx.cfg, accountId, replies: new Replies(chats, cues), log: ctx.log });
+  const turns = new Turns({ runtime, cfg: ctx.cfg, accountId, replies: new Replies(chats), cues, log: ctx.log });
   const sockets = await serveSockets({
     host,
     port,
@@ -39,7 +39,15 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   }).catch((error: Error) => {
     throw refuse(`yui: could not listen on ${host}:${port}: ${error.message}`);
   });
-  const untrack = track(accountId, { turns, chats, calls, cues });
+  const untrack = track(accountId, {
+    turns,
+    tools: {
+      declared: (chatId) => chats.declared(chatId),
+      runningTurn: (chatId) => turns.runningTurn(chatId),
+      call: (...call) => calls.call(...call),
+      record: (chatId, placements) => cues.record(chatId, placements),
+    },
+  });
   ctx.log?.info?.(`yui: accepting clients on ws://${host}:${port}/ws`);
   ctx.setStatus({ ...ctx.getStatus(), accountId, running: true, lastError: null });
   await new Promise<void>((resolve) => {
