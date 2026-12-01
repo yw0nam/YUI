@@ -10,7 +10,7 @@ The user approves every add, update and remove on a card that shows the launch c
 
 1. Ask the user what the character should be able to do, and whether it is for YUI only or also for another channel, such as Telegram. Done when the user has answered both.
 
-2. If it is for another channel, or it must run on this agent's own machine (its files, its GPU), or it is a remote URL server that needs OAuth: attach it in this agent's own runtime, as that runtime documents. Tell the user it is attached there, and stop. YUI does nothing for it. Done when the user has heard that.
+2. If it is for another channel, or it must run on this agent's own machine (its files, its GPU), or it is a remote MCP server reached by a URL: attach it in this agent's own runtime, as that runtime documents. Tell the user it is attached there, and stop. YUI does nothing for it. Done when the user has heard that.
 
 3. Ask the user before installing anything. Choose [an existing server](attach-existing.md) when a published one does the job, or [a small server you write](write-a-server.md) when none does. Done when the user approves the package or the code, and names the keys it needs, or says there are none.
 
@@ -30,4 +30,4 @@ The user approves every add, update and remove on a card that shows the launch c
 
 6. Prove the capability: call `yui.plugins.list()` to see the tool names, then `yui.plugins.call` once with a real request from the user. Done when a tool result answers that request.
 
-7. Tell the user what the character can do now, and that an update or a removal asks for approval again ([update or remove](update-remove.md)). Done when the user confirms the reply used the new tool.
+7. Tell the user what the character can do now, and that an update or a removal asks for approval again ([update or remove](update-remove.md)). Done when the user has heard what the character can do now.
