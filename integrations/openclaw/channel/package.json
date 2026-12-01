@@ -1,0 +1,55 @@
+{
+  "name": "openclaw-yui",
+  "version": "0.7.0",
+  "description": "OpenClaw channel plugin that serves YUI's push transport.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yw0nam/YUI.git",
+    "directory": "integrations/openclaw/channel"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "files": [
+    "dist",
+    "openclaw.plugin.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "validate": "npm run build && openclaw plugins validate --root . --entry ./dist/index.js"
+  },
+  "peerDependencies": {
+    "openclaw": ">=2026.11.12"
+  },
+  "devDependencies": {
+    "openclaw": "2026.11.12",
+    "typescript": "6.0.3",
+    "vitest": "4.1.11"
+  },
+  "openclaw": {
+    "extensions": [
+      "./src/index.ts"
+    ],
+    "runtimeExtensions": [
+      "./dist/index.js"
+    ],
+    "channel": {
+      "id": "yui",
+      "label": "YUI",
+      "selectionLabel": "YUI",
+      "blurb": "Talk to the agent through a YUI desktop character over a local WebSocket.",
+      "docsPath": "https://github.com/yw0nam/YUI/tree/main/integrations/openclaw"
+    },
+    "install": {
+      "npmSpec": "openclaw-yui",
+      "defaultChoice": "npm",
+      "minHostVersion": ">=2026.11.12"
+    },
+    "compat": {
+      "pluginApi": ">=2026.11.12"
+    }
+  }
+}
