@@ -19,9 +19,9 @@ describe("readRelationLines", () => {
     };
 
     expect(readRelationLines(relations, "default", PRESETS)).toEqual([
-      { target: "user", band: "warm", delta: 1, why: "stayed up", at: 7 },
-      { target: "perlica", band: "neutral", delta: 0, why: "", at: 5, note: "trusts the work" },
-      { target: "rin", band: "cold", delta: -2, why: "took the chair", at: 8 },
+      { target: "user", attitude: "warm", delta: 1, why: "stayed up", at: 7 },
+      { target: "perlica", attitude: "neutral", delta: 0, why: "", at: 5, note: "trusts the work" },
+      { target: "rin", attitude: "cold", delta: -2, why: "took the chair", at: 8 },
     ]);
   });
 
@@ -31,7 +31,7 @@ describe("readRelationLines", () => {
     };
 
     expect(readRelationLines(relations, "default", PRESETS)).toEqual([
-      { target: "user (character)", band: "neutral", delta: 2, why: "said hi", at: 9 },
+      { target: "user (character)", attitude: "neutral", delta: 2, why: "said hi", at: 9 },
     ]);
   });
 

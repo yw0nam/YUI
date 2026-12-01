@@ -255,7 +255,7 @@ describe("renderClientContext — relation line", () => {
   const MIN = 60_000;
   const entry = (over: Partial<NonNullable<ClientContext["relations"]>[number]> = {}) => ({
     target: "user",
-    band: "warm" as const,
+    attitude: "warm" as const,
     delta: 1,
     why: "stayed up to finish the parser together",
     at: NOW - 3 * 1440 * MIN,
@@ -264,7 +264,7 @@ describe("renderClientContext — relation line", () => {
 
   it.each([
     {
-      name: "the band and the last change, aged in days",
+      name: "the attitude and the last change, aged in days",
       relations: entry(),
       line: 'relation: toward user warm (last change +1, 3d ago: "stayed up to finish the parser together")',
     },
@@ -272,7 +272,7 @@ describe("renderClientContext — relation line", () => {
       name: "a negative delta aged in hours",
       relations: entry({
         target: "perlica",
-        band: "cold",
+        attitude: "cold",
         delta: -2,
         why: "took my chair",
         at: NOW - 240 * MIN,
@@ -290,12 +290,12 @@ describe("renderClientContext — relation line", () => {
       line: 'relation: toward user warm (last change +1, 20min ago: "line one line two")',
     },
     {
-      name: "no reason as the band alone",
-      relations: entry({ target: "perlica", band: "cold", delta: 0, why: "" }),
+      name: "no reason as the attitude alone",
+      relations: entry({ target: "perlica", attitude: "cold", delta: 0, why: "" }),
       line: "relation: toward perlica cold",
     },
     {
-      name: "a note after the band",
+      name: "a note after the attitude",
       relations: entry({ note: "trusts the work, doubts the promises" }),
       line: 'relation: toward user warm, "trusts the work, doubts the promises" (last change +1, 3d ago: "stayed up to finish the parser together")',
     },
@@ -312,7 +312,7 @@ describe("renderClientContext — relation line", () => {
   it("sits after the body line and before the open characters and tool switches lines", () => {
     const cc = baseContext({ kind: "user" });
     cc.body_state = { posture: { state: "standing" }, since: NOW };
-    cc.relations = [entry({ why: "" }), entry({ target: "alice", band: "cold", why: "" })];
+    cc.relations = [entry({ why: "" }), entry({ target: "alice", attitude: "cold", why: "" })];
     cc.open_characters = ["bob"];
     cc.tool_switches = [{ id: "look.screen", on: false }];
     const lines = renderClientContext(cc, NOW).split("\n");

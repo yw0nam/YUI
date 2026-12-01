@@ -1,4 +1,4 @@
-/** The reasons card: on hover or focus of a relation, its band, the engine's note and the last three reasons. */
+/** The reasons card: on hover or focus of a relation, its attitude, the engine's note and the last three reasons. */
 
 import {
   type FocusEvent,
@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { bandOf, type RelationRecord } from "../../../../settings/relations/relations-store";
+import { attitudeOf, type RelationRecord } from "../../../../settings/relations/relations-store";
 import { t } from "../../../i18n";
 import { ageText, directionHtml } from "./relation-glyph";
 
@@ -100,7 +100,7 @@ export function useReasonsCard(deps: {
   const [before = "", after = ""] = shown
     ? t("relation.card_head", {
         subject: deps.nameOf(shown.subject),
-        band: "\u0000",
+        attitude: "\u0000",
         target: deps.nameOf(shown.target),
       }).split("\u0000")
     : [];
@@ -120,7 +120,7 @@ export function useReasonsCard(deps: {
           <>
             <p className="yui-reasons__head">
               {before}
-              <b>{t(`relation.band.${bandOf(record.value)}`)}</b>
+              <b>{t(`relation.attitude.${attitudeOf(record.value)}`)}</b>
               {after}
             </p>
             {record.note && <p className="yui-reasons__note">{record.note}</p>}

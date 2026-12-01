@@ -79,7 +79,7 @@ describe("preset header — relations", () => {
   const relations = (scope: string) =>
     [...root.querySelectorAll<HTMLElement>(`${scope} .yui-relation[data-target]`)].map((s) => ({
       target: s.dataset.target,
-      band: s.querySelector<HTMLElement>(".yui-glyph")?.dataset.band,
+      attitude: s.querySelector<HTMLElement>(".yui-glyph")?.dataset.attitude,
       name: s.querySelector(".yui-relation__to")?.textContent,
     }));
 
@@ -125,8 +125,8 @@ describe("preset header — relations", () => {
 
     expect(line.getAttribute("aria-label")).toBe("How natsume feels");
     expect(relations(".yui-preset__rel")).toEqual([
-      { target: "user", band: "warm", name: "you" },
-      { target: "aaaa0001", band: "cold", name: "perlica" },
+      { target: "user", attitude: "warm", name: "you" },
+      { target: "aaaa0001", attitude: "cold", name: "perlica" },
     ]);
   });
 

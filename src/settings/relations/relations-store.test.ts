@@ -33,7 +33,7 @@ describe("createRelationsStore", () => {
     const store = createRelationsStore({ storage: memory() });
 
     expect(store.rate("user", 2, "listened", t0)).toEqual({
-      band: "neutral",
+      attitude: "neutral",
       applied: 2,
       clamped: false,
     });
@@ -52,19 +52,19 @@ describe("createRelationsStore", () => {
     store.rate("user", 2, "b", t0 + HOUR);
     expect(store.all().user?.value).toBe(4);
     expect(store.rate("user", 2, "c", t0 + 2 * HOUR)).toEqual({
-      band: "warm",
+      attitude: "warm",
       applied: 0,
       clamped: true,
     });
     expect(store.all().user?.log).toHaveLength(2);
     expect(store.rate("user", -1, "d", t0 + 3 * HOUR)).toEqual({
-      band: "warm",
+      attitude: "warm",
       applied: 0,
       clamped: true,
     });
 
     expect(store.rate("user", 2, "e", nextDay)).toEqual({
-      band: "warm",
+      attitude: "warm",
       applied: 2,
       clamped: false,
     });
@@ -76,7 +76,11 @@ describe("createRelationsStore", () => {
       storage: memory({ user: { value: 19, updated_at: 1, log: [] } }),
     });
 
-    expect(store.rate("user", 2, "x", t0)).toEqual({ band: "close", applied: 1, clamped: true });
+    expect(store.rate("user", 2, "x", t0)).toEqual({
+      attitude: "close",
+      applied: 1,
+      clamped: true,
+    });
     expect(store.all().user?.value).toBe(20);
   });
 
@@ -118,7 +122,7 @@ describe("createRelationsStore", () => {
       name: "sets a fresh target to 9 and logs one +9 change with the manual reason",
       stored: null,
       value: 9,
-      outcome: { band: "warm", applied: 9, clamped: false },
+      outcome: { attitude: "warm", applied: 9, clamped: false },
       record: {
         value: 9,
         updated_at: t0 + HOUR,
@@ -129,7 +133,7 @@ describe("createRelationsStore", () => {
       name: "sets a target whose daily cap is spent to -6 without the cap holding it",
       stored: { user: SPENT_TODAY },
       value: -6,
-      outcome: { band: "cold", applied: 10, clamped: false },
+      outcome: { attitude: "cold", applied: 10, clamped: false },
       record: {
         value: -6,
         updated_at: t0 + HOUR,
@@ -140,7 +144,7 @@ describe("createRelationsStore", () => {
       name: "clamps 25 to 20",
       stored: null,
       value: 25,
-      outcome: { band: "close", applied: 20, clamped: true },
+      outcome: { attitude: "close", applied: 20, clamped: true },
       record: {
         value: 20,
         updated_at: t0 + HOUR,
@@ -151,7 +155,7 @@ describe("createRelationsStore", () => {
       name: "keeps the note on set",
       stored: { user: { value: 2, updated_at: 1, log: [], note: "trusts the work" } },
       value: 5,
-      outcome: { band: "warm", applied: 3, clamped: false },
+      outcome: { attitude: "warm", applied: 3, clamped: false },
       record: {
         value: 5,
         updated_at: t0 + HOUR,
@@ -172,7 +176,7 @@ describe("createRelationsStore", () => {
     store.set("user", 9, "set by the user", t0);
 
     expect(store.rate("user", 1, "listened", t0 + HOUR)).toEqual({
-      band: "warm",
+      attitude: "warm",
       applied: 1,
       clamped: false,
     });

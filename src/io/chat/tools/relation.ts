@@ -69,13 +69,13 @@ export function createRateRelationTool(deps: {
       const key = call?.turnId ?? "";
       const turn = rated.get(key) ?? new Set<string>();
       if (turn.has(id)) return `ignored: already rated ${toward} this turn`;
-      const { band, applied, clamped } = deps.store.rate(id, delta, why, now());
+      const { attitude, applied, clamped } = deps.store.rate(id, delta, why, now());
       turn.add(id);
       rated.delete(key);
       rated.set(key, turn);
       if (rated.size > TURNS_KEPT) rated.delete(rated.keys().next().value as string);
-      log.info("relation_rated", { target: id, delta: applied, band, clamped });
-      return clamped ? `clamped: ${band}` : band;
+      log.info("relation_rated", { target: id, delta: applied, attitude, clamped });
+      return clamped ? `clamped: ${attitude}` : attitude;
     },
     waitMs: 2000,
     switch: { id: "relations", on: enabled },

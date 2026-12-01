@@ -42,7 +42,7 @@
   min-width: 0;
 }
 
-.yui-relations__slider[data-band="hostile"] {
+.yui-relations__slider[data-attitude="hostile"] {
   --neg-fill: var(--yui-danger);
 }
 

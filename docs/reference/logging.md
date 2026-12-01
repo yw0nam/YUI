@@ -87,21 +87,21 @@ The level comes from the reason:
 
 | Event | Fields | When |
 |---|---|---|
-| `relation_rated` | `target`, `delta`, `band`, `clamped` | A `rate_relation` call reached the store. See the field notes below. |
+| `relation_rated` | `target`, `delta`, `attitude`, `clamped` | A `rate_relation` call reached the store. See the field notes below. |
 | `relations_replaced` | `targets` | An ingress `PUT /relations` replaced the window's store; `targets` lists its keys. |
-| `relation_set` | `target`, `value`, `band` | The user released a Relations slider at a value other than the stored one. See the field notes below. |
+| `relation_set` | `target`, `value`, `attitude` | The user released a Relations slider at a value other than the stored one. See the field notes below. |
 | `relations_toggle` | `enabled` | The user flipped the Relations switch. |
 
 Field notes for `relation_rated`:
 
 - `target` is `user` or a preset id.
 - `delta` is the change applied after the daily cap and the range.
-- `band` is the band after it.
+- `attitude` is the attitude after it.
 
 Field notes for `relation_set`:
 
 - `value` is the slider's value.
-- `band` is the band the store holds after the set.
+- `attitude` is the attitude the store holds after the set.
 
 ## Addressed events
 

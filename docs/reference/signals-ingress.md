@@ -233,7 +233,7 @@ One key per target: `user`, or another preset's id.
 
 A value the user sets by hand in the settings window logs one change with the full jump and the `why` `set by the user`.
 
-The client never writes the `note`, and it renders the note on the `relation:` line after the band.
+The client never writes the `note`, and it renders the note on the `relation:` line after the attitude.
 
 ### Writes
 
