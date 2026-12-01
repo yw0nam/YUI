@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type Client,
   fixtures,
+  type Frame,
   gate,
   startYui,
   toolNamed,
@@ -15,6 +16,22 @@ import {
 // The fixture hello declares body_action and a vocabulary.
 const BODY_ACTION = fixtures.client.hello.tools[0].function;
 
+/** A hello declaring every forwarded client tool beside body_action, so a YUI run assembles all five. */
+const ALL_TOOLS_HELLO = {
+  ...fixtures.client.hello,
+  tools: [
+    ...fixtures.client.hello.tools,
+    ...["address_character", "rate_relation", "yui_run"].map((name) => ({
+      type: "function",
+      function: {
+        name,
+        description: `${name}, as the client declares it`,
+        parameters: { type: "object", properties: {}, additionalProperties: false },
+      },
+    })),
+  ],
+};
+
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 
 let yui: Yui | undefined;
@@ -24,11 +41,11 @@ afterEach(async () => {
   yui = undefined;
 });
 
-/** A chat whose hello declared body_action, with turn 1 running until the test ends. */
-async function runningChat() {
+/** A chat whose hello is `hello`, with turn 1 running until the test ends. */
+async function runningChat(hello: Frame = fixtures.client.hello) {
   const release = gate();
-  yui = await startYui({ key: fixtures.client.hello.key, dispatch: () => release.promise });
-  const client = await yui.ready(fixtures.client.hello);
+  yui = await startYui({ key: hello.key, dispatch: () => release.promise });
+  const client = await yui.ready(hello);
   await client.send(turn("1"));
   await until(() => yui?.dispatched.length === 1);
   return client;
@@ -53,6 +70,19 @@ describe("client tools on the YUI socket", () => {
     expect(tools.map((tool) => tool.name).sort()).toEqual(["body_action", "generate_express"]);
     expect(tools.find((tool) => tool.name === "body_action")?.parameters).toEqual(BODY_ACTION.parameters);
     expect(toolsFor({ messageChannel: "telegram", nativeChannelId: "4242", agentAccountId: "default" })).toEqual([]);
+  });
+
+  it("declares every client tool of a YUI run directly visible under Tool Search", async () => {
+    await runningChat(ALL_TOOLS_HELLO);
+    const tools = toolsFor();
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "address_character",
+      "body_action",
+      "generate_express",
+      "rate_relation",
+      "yui_run",
+    ]);
+    for (const tool of tools) expect(tool.catalogMode).toBe("direct-only");
   });
 
   it.each([
