@@ -106,20 +106,20 @@ describe("createQuickControls — push mode", () => {
     act(() => qc.dispose());
   });
 
-  it("selecting Hermes Agent switches to push and leaves the URL for the user", async () => {
+  it("selecting Hermes Agent switches to push and fills its socket address", async () => {
     const qc = buildQc();
     qc.open();
 
     await pickOption(qc.el.querySelector(".yui-chat-preset")!, "Hermes Agent");
 
     expect(endpointsSettings.get().chat_api).toBe("push");
-    expect(endpointsSettings.get().chat_base_url).toBe("");
+    expect(endpointsSettings.get().chat_base_url).toBe("http://127.0.0.1:8646");
 
     act(() => qc.dispose());
   });
 
-  it("shows Hermes Agent as the selected provider while the mode is push", () => {
-    endpointsSettings.set({ chat_api: "push" });
+  it("shows Hermes Agent as the selected provider at its socket address on push", () => {
+    endpointsSettings.set({ chat_api: "push", chat_base_url: "http://127.0.0.1:8646" });
     const qc = buildQc();
     qc.open();
 

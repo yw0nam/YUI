@@ -1,8 +1,9 @@
 // Each YUI chat's turns: the run that answers each turn, where its replies go, its stop, its end, and the chat's reset.
 import type { OpenClawConfig } from "openclaw/plugin-sdk/core";
+import type { Cues } from "../express/cues.js";
 import type { Replies } from "../replies/replies.js";
 import { ReplyStream } from "../replies/stream.js";
-import type { Frame } from "../transport/frames.js";
+import type { Frame, Segment } from "../transport/frames.js";
 import { type ChannelRuntime, type ChatRoute, chatRoute, dispatchMessage, type ReplyOptions } from "./dispatch.js";
 import { resetSession } from "./reset.js";
 
@@ -56,6 +57,7 @@ export type TurnsDeps = {
   cfg: OpenClawConfig;
   accountId: string;
   replies: Replies;
+  cues: Cues;
   /** Called when a chat's conversation is reset. */
   onReset: (chatId: string) => void;
   log?: { warn?: (message: string) => void };
@@ -78,14 +80,19 @@ export class Turns {
     if (chat && sessionKey === chat.route.sessionKey) {
       // The run the client stopped may still send what it was writing.
       if (chat.active?.stopped) return "";
-      if (chat.open.length) return this.render(chatId, chat, chat.active, text);
+      if (chat.open.length) return this.render(chatId, chat, chat.active, text, (rest) => this.deps.cues.send(chatId, rest));
     }
     return this.deps.replies.started(chatId, text);
   }
 
+  /** The newest turn the chat has not ended, which the running run's frames go under. */
+  runningTurn(chatId: string): string | undefined {
+    return this.chats.get(chatId)?.open.at(-1);
+  }
+
   ofSession(sessionKey: string | undefined): SessionChat | undefined {
     for (const [chatId, chat] of this.chats) {
-      if (chat.route.sessionKey === sessionKey) return { chatId, turnId: chat.open.at(-1) };
+      if (chat.route.sessionKey === sessionKey) return { chatId, turnId: this.runningTurn(chatId) };
     }
   }
 
@@ -107,6 +114,8 @@ export class Turns {
       return;
     }
     const chat = this.chat(chatId);
+    // Cues a run left unplaced never ride on a turn that starts after it.
+    if (!chat.open.length) this.deps.cues.drop(chatId);
     chat.open.push(turnId);
     const run: Run = {
       turnIds: [turnId],
@@ -191,10 +200,12 @@ export class Turns {
     const turnId = chat.open.at(-1);
     if (run.stopped || !turnId) return;
     for (const sentence of run.stream.feed(snapshot)) {
-      if (!this.deps.replies.speak(chatId, turnId, sentence)) {
+      const placements = this.deps.cues.opening(chatId, sentence);
+      if (!this.deps.replies.speak(chatId, turnId, sentence, placements.map((placement) => placement.cue))) {
         run.stream.silence();
         return;
       }
+      this.deps.cues.take(chatId, placements);
       run.stream.spoke(sentence);
     }
   }
@@ -202,15 +213,15 @@ export class Turns {
   private deliver(chatId: string, chat: ChatTurns, run: Run, payload: Payload): void {
     if (run.stopped) return;
     if (payload.isError) run.failure = payload.text || run.failure;
-    else this.render(chatId, chat, run, payload.text ?? "");
+    else this.render(chatId, chat, run, payload.text ?? "", (rest) => this.deps.cues.reply(chatId, rest));
   }
 
-  /** A reply under the running turn, carrying only what its run has not said yet; one that adds nothing sends nothing. */
-  private render(chatId: string, chat: ChatTurns, run: Run | undefined, text: string): string {
+  /** A reply under the running turn, carrying only what its run has not said yet and the cues `place` gives it; one that adds nothing sends nothing. */
+  private render(chatId: string, chat: ChatTurns, run: Run | undefined, text: string, place: (rest: string) => Segment[]): string {
     const turnId = chat.open.at(-1);
     if (!turnId) return this.deps.replies.started(chatId, text);
     const rest = run ? run.stream.unsaid(text) : text;
-    if (!run || rest.trim()) this.deps.replies.render(chatId, turnId, rest);
+    if (!run || rest.trim()) this.deps.replies.render(chatId, turnId, place(rest));
     return turnId;
   }
 
@@ -221,6 +232,11 @@ export class Turns {
     if (chat.active === run) chat.active = undefined;
     if (run.stopped) return;
     const failure = run.failure ?? (outcome.kind === "failed" ? outcome.message : undefined);
+    const newest = chat.open.at(-1);
+    const ending = run.turnIds.some((turnId) => chat.open.includes(turnId));
+    const unplaced = failure === undefined && ending ? this.deps.cues.rest(chatId) : [];
+    // Cues no sentence claimed still play, on a segment with no speech.
+    if (newest && unplaced.length) this.deps.replies.render(chatId, newest, [{ cues: unplaced.map((placement) => placement.cue), speech: "" }]);
     for (const turnId of run.turnIds) {
       if (!remove(chat.open, turnId)) continue;
       if (failure !== undefined) this.deps.replies.fail(chatId, turnId, failure);
@@ -236,6 +252,8 @@ export class Turns {
     const live = (run: Run) => run.turnIds.filter((id) => chat.open.includes(id));
     const runs = [...chat.runs].filter((run) => !run.stopped && live(run).some((id) => named.includes(id)));
     if (runs.some((run) => live(run).some((id) => !named.includes(id)))) return;
+    // The cues a stopped run recorded go with it.
+    if (runs.length) this.deps.cues.drop(chatId);
     for (const run of runs) {
       run.stopped = true;
       run.abort.abort();
@@ -247,6 +265,7 @@ export class Turns {
   }
 
   private reset(chatId: string): void {
+    this.deps.cues.drop(chatId);
     this.deps.onReset(chatId);
     resetSession({ ...this.deps, chatId, route: this.chat(chatId).route });
   }

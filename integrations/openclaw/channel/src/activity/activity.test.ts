@@ -11,6 +11,7 @@ function registeredHooks(): Record<string, Handler | undefined> {
     registrationMode: "full",
     runtime: {},
     registerChannel: () => {},
+    registerTool: () => {},
     on: (name: string, handler: Handler) => {
       hooks[name] = handler;
     },

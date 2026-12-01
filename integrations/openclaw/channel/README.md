@@ -44,6 +44,8 @@ from 1 each time the gateway starts, so an id never repeats across restarts.
 | `src/transport/` | The socket server and handshake, each chat's client and held frames, the frame size cap |
 | `src/turns/` | Each chat's turns: dispatch into OpenClaw, completion, `stop` and `reset` |
 | `src/replies/` | Reply text as `speech` and `render` frames, and the sentence cutting |
+| `src/tools/` | The client tools of a YUI chat's run, and each forwarded call as a `tool_call` answered by `tool_result` |
+| `src/express/` | `generate_express` built from the chat's vocabulary, and its cues placed on the reply's sentences |
 | `src/activity/` | The hooks that send `delegations` for a chat's sub-agents and `tool_status` for its running turn |
 
 ## Development

@@ -12,22 +12,22 @@ import { buildConnectionPage, fakePushPort } from "../test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const OC_URL = "http://127.0.0.1:18789/v1";
+const OC_URL = "http://127.0.0.1:8647";
 const HM_URL = "http://127.0.0.1:8646";
 const READY: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: HM_URL };
-const ACCEPTED = () =>
-  new Response('{"error":{"message":"model: Invalid input"}}', { status: 400 });
+const READY_OC: PushSocketState = { kind: "ready", chat_id: "yui-1", base_url: OC_URL };
 const models = () => new Response(JSON.stringify({ data: [{ id: "m" }] }), { status: 200 });
 
 const pages: { unmount(): void }[] = [];
 function setup(
   server: { url: string; api?: string; model?: string; key?: string },
-  fetchImpl: typeof globalThis.fetch = async (url) =>
-    String(url).endsWith("/responses") ? ACCEPTED() : models(),
+  fetchImpl: typeof globalThis.fetch = async () => models(),
+  push: PushSocketState = READY,
 ) {
+  const port = fakePushPort(push);
   const s = buildConnectionPage({
     fetch: fetchImpl,
-    pushSocket: fakePushPort(READY),
+    pushSocket: port,
     stores: ({ endpointsSettings, chatKeySettings }) => {
       endpointsSettings.set({
         chat_base_url: server.url,
@@ -46,7 +46,7 @@ function setup(
     status: s.text(".yui-start__connected .yui-chat-status__text"),
     next: s.text(".yui-start__next .yui-row__label"),
   });
-  return { ...s, state };
+  return { ...s, state, port };
 }
 
 describe("createConnectionPage — connected", () => {
@@ -67,12 +67,12 @@ describe("createConnectionPage — connected", () => {
       },
     ],
     [
-      "a token agent",
-      { url: OC_URL, api: "responses", model: "openclaw/main", key: "tok-1" },
+      "a Responses server no preset names",
+      { url: "http://127.0.0.1:18789/v1", api: "responses", model: "openclaw/main" },
       {
-        row: ["OpenClaw", "openclaw/main at 127.0.0.1:18789"],
-        status: ["Connected · 127.0.0.1:18789"],
-        next: ["Voice", "Controls"],
+        row: ["127.0.0.1:18789", "openclaw/main at 127.0.0.1:18789"],
+        status: [],
+        next: ["Voice", "Controls", "Run an agent?"],
       },
     ],
     [
@@ -104,34 +104,17 @@ describe("createConnectionPage — connected", () => {
     expect(s.text(".yui-start__done")).toEqual([]);
   });
 
-  it.each<[string, () => Promise<Response>, string]>([
-    [
-      "unreachable",
-      () => Promise.reject(new TypeError("network")),
-      "Could not reach 127.0.0.1:18789",
-    ],
-    ["refused", async () => new Response("{}", { status: 401 }), "The server refused the key"],
-  ])("a token agent's status line with the gateway %s offers Reconnect, which checks again", async (_, answer, line) => {
-    const s = setup({ url: OC_URL, api: "responses", key: "tok-1" }, answer);
-    s.entered();
-    await s.settle();
-
-    expect(s.state().status).toEqual([line]);
-    s.click("Reconnect");
-    await s.settle();
-
-    expect(s.fetchMock).toHaveBeenCalledTimes(2);
-  });
-
   it("the done line shows right after a connect until the page is entered again, then the status line", async () => {
-    const s = setup({ url: "" }, async () => ACCEPTED());
+    const s = setup({ url: "" }, undefined, { kind: "disconnected" });
     s.pick("OpenClaw");
     act(() => {
-      fireEvent.change(s.el.querySelector("#yui-start-gateway-token")!, {
-        target: { value: "tok-1" },
+      fireEvent.change(s.el.querySelector("#yui-start-gateway-key")!, {
+        target: { value: "k-1" },
       });
     });
     s.click("Connect");
+    s.port.emit({ kind: "connecting" });
+    s.port.emit(READY_OC);
     await s.settle();
     expect(s.text(".yui-start__done")).toEqual(["Connected. You can start talking now."]);
     expect(s.state().status).toEqual([]);
@@ -140,17 +123,17 @@ describe("createConnectionPage — connected", () => {
     await s.settle();
 
     expect(s.text(".yui-start__done")).toEqual([]);
-    expect(s.state().status).toEqual(["Connected · 127.0.0.1:18789"]);
+    expect(s.state().status).toEqual(["Connected · yui-1"]);
   });
 
-  it("Change on a token agent shows its path with it picked above the row, and Set it by hand stays closed", () => {
-    const s = setup({ url: OC_URL, api: "responses", key: "tok-1" });
+  it("Change on a ready OpenClaw socket shows its path with it picked above the row, and Set it by hand stays closed", () => {
+    const s = setup({ url: OC_URL, api: "push", key: "k-1" }, undefined, READY_OC);
 
     s.click("Change");
 
     expect(s.hand().open).toBe(false);
     expect(s.text('.yui-start__choice [role="radio"][aria-checked="true"]')).toEqual(["OpenClaw"]);
-    expect(s.shown("#yui-start-gateway-token")).toHaveLength(1);
+    expect(s.shown("#yui-start-gateway-key")).toHaveLength(1);
     expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["OpenClaw"]);
   });
 
@@ -159,7 +142,7 @@ describe("createConnectionPage — connected", () => {
     ["the panel's close", (s) => act(() => s.page.close())],
     ["Change pressed again", (s) => s.click("Change")],
   ])("after an agent's Change, %s closes row 1", (_, close) => {
-    const s = setup({ url: OC_URL, api: "responses", key: "tok-1" });
+    const s = setup({ url: OC_URL, api: "push", key: "k-1" }, undefined, READY_OC);
     s.click("Change");
     expect(s.shown(".yui-start__choice")).toHaveLength(1);
 
@@ -197,7 +180,7 @@ describe("createConnectionPage — connected", () => {
   });
 
   it("Give her a voice opens the Voice page, and Ask asks her for the controls guide", () => {
-    const s = setup({ url: OC_URL, api: "responses", key: "tok-1" });
+    const s = setup({ url: OC_URL, api: "push", key: "k-1" }, undefined, READY_OC);
 
     s.click("Give her a voice");
     s.click("Ask");
