@@ -32,32 +32,35 @@ export function createNamePlate(): NamePlate {
   const name = document.createElement("p");
   name.className = "yui-cmenu__name";
   el.append(name);
+  let line: { el: HTMLElement; hearts: HTMLElement; word: HTMLElement } | null = null;
 
   /** Sets the line to `attitude`, or removes it while Relations are off. */
   function drawLine(attitude: MenuAttitude, who: string): void {
-    const line = el.querySelector<HTMLElement>(".yui-cmenu__attitude");
     if (attitude === null) {
-      line?.remove();
+      line?.el.remove();
+      line = null;
       return;
     }
     const text = word(attitude);
     const accessible = label(who, attitude);
     if (line) {
-      const hearts = line.querySelector<HTMLElement>(".yui-hearts")!;
-      if (hearts.dataset.attitude !== attitude) setHearts(hearts, attitude, { animate: true });
-      line.querySelector(".yui-cmenu__attitude-word")!.textContent = text;
-      line.setAttribute("aria-label", accessible);
+      if (line.hearts.dataset.attitude !== attitude)
+        setHearts(line.hearts, attitude, { animate: true });
+      line.word.textContent = text;
+      line.el.setAttribute("aria-label", accessible);
       return;
     }
-    const next = document.createElement("span");
-    next.className = "yui-cmenu__attitude";
-    next.setAttribute("role", "note");
-    next.setAttribute("aria-label", accessible);
+    const lineEl = document.createElement("span");
+    lineEl.className = "yui-cmenu__attitude";
+    lineEl.setAttribute("role", "note");
+    lineEl.setAttribute("aria-label", accessible);
+    const hearts = heartsEl(attitude);
     const lineWord = document.createElement("span");
     lineWord.className = "yui-cmenu__attitude-word";
     lineWord.textContent = text;
-    next.append(heartsEl(attitude), lineWord);
-    el.append(next);
+    lineEl.append(hearts, lineWord);
+    el.append(lineEl);
+    line = { el: lineEl, hearts, word: lineWord };
   }
 
   return {
