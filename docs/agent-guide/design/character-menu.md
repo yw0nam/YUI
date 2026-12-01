@@ -3,7 +3,9 @@ A right-click on the character opens the Character menu around her. The menu dra
 
 Two pill columns flank her, 88px from her centre, under one shared top. Talk, Rest, Listen and Settings sit on the right. Body, Voice, Pace and More sit on the left. Pills in a column share one width, and the gap between pills is 8px. Near a screen edge, the menu folds to one column on the open side.
 
-Her name plate carries one line under it while the menu shows: the heart-count attitude icon and her attitude toward the user. A target not rated yet reads the five faint outlines and "Not rated yet"; while Relations are off, the line is absent.
+A second plate under her name carries one line while the menu shows: the heart-count attitude icon and her attitude toward the user, in the name plate's material, its hairline edge and one Float shadow. The accessible name reads the reasons card's words, such as "Yui: warm to you".
+
+A target not rated yet reads the five faint outlines and "Not rated yet". While Relations are off, the line is absent.
 
 The plate and the line are one block whose bottom sits 8px above her head. The menu window reaches high enough that the block never clips above it.
 

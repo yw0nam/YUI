@@ -319,7 +319,7 @@ A dismissible floating notice (`boot-error.css`) shown when config or VRM loadin
 
 A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It is built without React, as the pet window is. Left click stays the tap gesture, and there is no long-press.
 
-Her name plate carries one line under it: the heart-count attitude icon and her attitude toward the user. The line is absent while Relations are off.
+A second plate under her name carries one line: the heart-count attitude icon and her attitude toward the user. The line is absent while Relations are off.
 
 - **Spec:** [`docs/agent-guide/design/character-menu.md`](docs/agent-guide/design/character-menu.md)
 - **Surface:** `src/ui/character-menu`
