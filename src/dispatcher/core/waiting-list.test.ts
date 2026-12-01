@@ -41,6 +41,12 @@ const addressed = (ts: number): BusEnvelope => ({
   ts,
   payload: { from: "perlica", name: "Perlica", line: "hi" },
 });
+const relationShift = (ts: number): BusEnvelope => ({
+  source: "relation_source",
+  event_name: "relation.shift",
+  ts,
+  payload: { from: "neutral", to: "warm", direction: "rose" },
+});
 
 const namesOf = (entries: { env: BusEnvelope }[]): string[] =>
   entries.map((e) => `${e.env.event_name}@${e.env.ts}`);
@@ -143,5 +149,13 @@ describe("waiting list — expiry", () => {
       `schedule.cue@${at(12)}`,
     ]);
     expect(list.expire(at(13))).toEqual([]);
+  });
+
+  it("expires a relation shift 30 minutes after its ts, and keeps it on user activity", () => {
+    const list = createWaitingList();
+    list.add(relationShift(at(9)));
+    expect(list.expireOnActivity()).toEqual([]);
+    expect(namesOf(list.expire(at(9) + 30 * 60_000 - 1))).toEqual([]);
+    expect(namesOf(list.expire(at(9) + 30 * 60_000))).toEqual([`relation.shift@${at(9)}`]);
   });
 });

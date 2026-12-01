@@ -601,6 +601,7 @@ export const channels = {
     scope: "preset",
     read: (v: number | null, deliver: (mouthOpen: number | null) => void) => deliver(v ?? null),
   },
+  RelationPreview: { name: "yui://relation-preview", scope: "preset" },
   VoiceSet: {
     name: "yui://voice-set",
     scope: "shared",

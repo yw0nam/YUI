@@ -17,6 +17,7 @@ import {
   makeLogger,
   NOW,
   permissiveGuardrailsConfig,
+  realGuardrailsConfig,
   SIGNAL_ENVELOPE,
   userEnv,
 } from "./test-helpers";
@@ -354,5 +355,67 @@ describe("dispatcher — waiting list", () => {
     expect(trigger.event_name).toBe("addressed.character");
     expect(waitedOf(trigger)).toEqual(["addressed.character"]);
     expect(trigger.payload?.exchange).toEqual({ used: 2, max: 2 });
+  });
+});
+
+describe("dispatcher — relation shift", () => {
+  const relationShift = (ts = NOW): BusEnvelope => ({
+    source: "relation_source",
+    event_name: "relation.shift",
+    ts,
+    payload: { from: "neutral", to: "warm", direction: "rose" },
+  });
+
+  it("goes out right after a tap and its reaction cue: the gesture's debounce does not drop it", async () => {
+    const d = make(realGuardrailsConfig());
+    bus.push({ source: "os_event_watcher", event_name: "user.tap", ts: NOW });
+    bus.push(gestureCue());
+    await vi.advanceTimersByTimeAsync(20);
+    bus.push(relationShift(NOW + 1));
+    await vi.advanceTimersByTimeAsync(20);
+    // The cue's turn is in flight; the shift waits behind it in the now class.
+    expect(d.waiting().map((w) => [w.cls, w.env.event_name])).toEqual([["now", "relation.shift"]]);
+
+    callDeferred[0]!.resolve("ok");
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledTimes(2);
+    expect(triggerOf(1)).toMatchObject({
+      event_name: "relation.shift",
+      payload: { from: "neutral", to: "warm", direction: "rose" },
+    });
+    expect(d.recentDrops()).toEqual([]);
+  });
+
+  it("waits while do-not-disturb is on and goes out when it ends", async () => {
+    dndOn = true;
+    make();
+    bus.push(relationShift());
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).not.toHaveBeenCalled();
+
+    dndOn = false;
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    expect(triggerOf(0).event_name).toBe("relation.shift");
+  });
+
+  it("expires 30 minutes after its ts while it is still waiting", async () => {
+    dndOn = true;
+    const d = make();
+    bus.push(relationShift());
+    await vi.advanceTimersByTimeAsync(20);
+    await vi.advanceTimersByTimeAsync(29 * 60_000);
+    expect(d.waiting().map((w) => w.env.event_name)).toEqual(["relation.shift"]);
+
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    expect(d.waiting()).toEqual([]);
+    expect(d.recentDrops()).toEqual([
+      expect.objectContaining({ event_name: "relation.shift", reason: "waiting_expired" }),
+    ]);
+
+    dndOn = false;
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).not.toHaveBeenCalled();
   });
 });

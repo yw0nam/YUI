@@ -142,6 +142,7 @@ const rows: Record<keyof typeof channels, Row> = {
     delivered: ["pet"],
   },
   MouthPreview: { name: "yui://mouth-preview", scope: "preset", ...same(0.3) },
+  RelationPreview: { name: "yui://relation-preview", scope: "preset", ...same("warm") },
   VoiceSet: { name: "yui://voice-set", scope: "shared", ...same(true) },
   VoiceState: { name: "yui://voice-state", scope: "shared", ...same({ state: "listening" }) },
   PushState: { name: "yui://push-state", scope: "preset", ...same({ kind: "disconnected" }) },
@@ -250,6 +251,10 @@ describe("every channel", () => {
 
   it.each([
     ["MouthPreview", undefined, [[null]]],
+    ["RelationPreview", "warm", [["warm"]]],
+    ["RelationPreview", null, [[null]]],
+    ["RelationPreview", "loud", []],
+    ["RelationPreview", 3, []],
     ["VoiceSet", undefined, [[false]]],
     ["Delegations", "garbage", [[[]]]],
     ["Reasoning", null, []],
