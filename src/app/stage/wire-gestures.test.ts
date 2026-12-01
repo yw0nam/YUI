@@ -117,6 +117,7 @@ describe("wireStageGestures", () => {
             gesture_cues: { drag_held: {} },
           },
         }) as never,
+      getCloseness: () => "neutral",
       drainSignals: () => [],
       hitTest,
       locomotion,
