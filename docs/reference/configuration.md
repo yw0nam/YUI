@@ -38,7 +38,7 @@ The meaning of `chat_base_url` depends on the mode:
 
 In the Connection page's chat section, a provider preset (OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent) sets the endpoint. Each preset fills in:
 
-- Each preset autofills `chat_base_url`. The agent presets fill their socket address: OpenClaw `http://127.0.0.1:8647`, Hermes Agent `http://127.0.0.1:8646`.
+- Each preset autofills `chat_base_url`. The agent presets fill their socket address: OpenClaw `http://127.0.0.1:18647`, Hermes Agent `http://127.0.0.1:8646`.
 - Google Gemini also fills `chat_model`.
 - OpenClaw and Hermes Agent set the protocol to `push`.
 

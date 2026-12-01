@@ -82,6 +82,12 @@ that path; the client map's push backend links to the plugin map. A change to
 the plugin follows the steps below against the plugin map; step 3's
 `pnpm map:base` and Compare view cover the client map only.
 
+[`integrations/openclaw/channel/docs/map.js`](integrations/openclaw/channel/docs/map.js)
+is the map of the OpenClaw channel plugin, in the same format and under the
+same rules as the Hermes plugin's map. Its parts are the files of its `src/`
+but the tests. The client and the OpenClaw gateway are its outside boxes, and
+the client map's OpenClaw push backend links to it.
+
 - A module is one box of the overview: a named unit of the client with a
   one-line description. Each module of the client sits in one of four groups
   (user I/O, core logic, outside communication, shared state and wiring). The

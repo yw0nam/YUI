@@ -1,6 +1,6 @@
 ---
 name: yui-openclaw-setup
-description: "Install, configure or repair the OpenClaw channel plugin (openclaw-yui) that connects an OpenClaw agent to the YUI desktop app over its push socket, from a YUI release tag. Triggers on a first setup of YUI with OpenClaw, a client that cannot connect to port 8647, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no client tools."
+description: "Install, configure or repair the OpenClaw channel plugin (openclaw-yui) that connects an OpenClaw agent to the YUI desktop app over its push socket, from a YUI release tag. Triggers on a first setup of YUI with OpenClaw, a client that cannot connect to the socket port, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no client tools."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
@@ -10,10 +10,13 @@ This skill installs the OpenClaw channel plugin on the computer where the OpenCl
 
 Run the steps in order. Each ends with a **Check**. When a check fails, stop, report the output, and find the row in the symptom table at the end.
 
+The install, the socket and the client tools were measured on OpenClaw 2026.11.12. The npm install line itself has not run, because the package is not published yet. On a later OpenClaw version, tell the user it has not been checked there.
+
 ## Conventions
 
 - From the user's prompt, take the release tag in the skill's URL (such as `v0.7.0`). The plugin version is that tag without the `v`: `0.7.0`. Replace `<version>` in every command with it.
-- The key belongs to the gateway and the user. Never print it. Decide from the words a block prints and from its exit status.
+- The port is the one in the prompt's `Use port <n>.` line. When the prompt names none, the port is `18647`. Replace `<port>` with it.
+- The key belongs to the gateway and the user. Never print it into the chat. Decide from the words a block prints and from its exit status.
 - Steps marked **User** run in the user's own terminal, and the agent does not run them.
 
 ## 0. Find the OpenClaw version
@@ -22,28 +25,35 @@ Run the steps in order. Each ends with a **Check**. When a check fails, stop, re
 openclaw --version
 ```
 
-**Check:** the version is 2026.11.12 or later. This skill was checked on 2026.11.12. On a later version, tell the user it has not been checked there.
+**Check:** the version is 2026.11.12 or later.
 
-## 1. Install the plugin
+## 1. Tell the user what will be installed, then install the plugin
+
+First note the local time, for step 5: `date "+%Y-%m-%d %H:%M:%S"`.
+
+Tell the user, in your words, that the next step installs `openclaw-yui@<version>` from npm, the package the YUI repository publishes at its release, and ask them to confirm. OpenClaw treats an npm source that it does not know as arbitrary and needs `--force` for it when the install is not interactive (`cli/plugins/install.md`, the warning at lines 76-82). Install only on the user's yes:
 
 ```bash
-openclaw plugins install npm:openclaw-yui@<version> --accept-capabilities
+openclaw plugins install npm:openclaw-yui@<version> --accept-capabilities --force
 openclaw plugins list
 ```
 
-`--accept-capabilities` accepts the capabilities the plugin declares. The install fetches the npm package. If npm reports that the package or that version is not found, the release has not published it: report the error text and stop.
+`--accept-capabilities` accepts the capabilities the plugin declares. `--force` is the user's trust decision from the step above; it also overwrites an existing install of the plugin. If npm reports that the package or that version is not found, the release has not published it: report the error text and stop.
 
 **Check:** the install exits 0, and the list shows a `yui` plugin.
 
 ## 2. Set the port and provision the key
 
-The plugin listens on port 8647 by default. Set it explicitly:
+Keep a port the user already set. Otherwise set the port from the prompt, or `18647`:
 
 ```bash
-openclaw config set channels.yui.port 8647 --strict-json
+openclaw config get channels.yui.port
+openclaw config set channels.yui.port <port> --strict-json
 ```
 
-Check whether a key is already set. The block never echoes the value:
+If the first `get` prints a number, skip the `set`. The default is 18647 (`channels.yui` defaults in `openclaw.plugin.json`).
+
+Check whether a key is already set. The block captures the output and never echoes it. `config get` prints the key itself, so only the agent's shell must not show it. An unset path exits 1 with `valid but unset`, which means unset:
 
 ```bash
 msg=$(openclaw config get channels.yui.key 2>&1); st=$?
@@ -55,7 +65,7 @@ esac
 unset msg
 ```
 
-`key present`: keep it. The key is already the user's, and nothing is written. `key absent`: create one. Any other line: stop and report the exit status.
+`key present`: keep it, and write nothing. `key absent`: create one. Any other line: stop and report the exit status.
 
 When the key is absent, create it. The write happens only if the key is still absent, and the output is discarded:
 
@@ -65,54 +75,69 @@ key="yui-$(openssl rand -hex 16)" && [ ${#key} -eq 36 ] && openclaw config set c
 
 `exit 0`: the key is written. Any other exit status: stop and report it.
 
-**Check:** `channels.yui.port` is 8647, and the key block printed `key present` or `exit 0`.
+**Check:** `channels.yui.port` is set, and the key block printed `key present` or `exit 0`.
 
-## 3. Let the YUI session use its tools
+## 3. Add the tools the YUI session needs to `tools.alsoAllow`
 
-The app's tools are the plugin's client tools, and the session also needs the sessions tools to reach other chats. These names go in `tools.alsoAllow`, which adds to the active tool profile (documented in `tools/lobster.md`, `alsoAllow`). `tools.allow` does not widen the `minimal` profile, and config validation rejects `allow` and `alsoAllow` in the same scope (measured). So first check that `tools.allow` is unset:
+The plugin's client tools and the sessions tools go in `tools.alsoAllow`, which adds to the active tool profile (`tools/lobster.md`, `alsoAllow`). `tools.allow` does not widen the `minimal` profile, and config validation rejects `allow` and `alsoAllow` in the same scope (measured).
+
+The names are `sessions_search`, `sessions_history`, `generate_express`, `rate_relation`, `address_character`, `yui_run` and `body_action`.
+
+Check for an allowlist that would take effect. Read `tools.allow` globally, and under the agent in use (`main` unless the user names another) at `agents.entries.<agentId>.tools.allow`:
 
 ```bash
 openclaw config get tools.allow
+openclaw config get agents.entries.<agentId>.tools.allow
 ```
 
-If it prints a list, stop. Show the user the list and ask them to decide. Do not set `alsoAllow` beside it.
+An unset path exits 1 with `valid but unset`. That means unset. If either prints a list, stop: show the user the list and ask them to decide. Do not add `alsoAllow` beside an allowlist.
 
-Otherwise set the names:
+Otherwise read the current `tools.alsoAllow`, which may already hold names the user set:
 
 ```bash
-openclaw config set tools.alsoAllow '["sessions_search","sessions_history","generate_express","rate_relation","address_character","yui_run","body_action"]'
 openclaw config get tools.alsoAllow
 ```
 
-**Check:** the last `get` prints the seven names.
-
-## 4. User: restart the gateway
-
-The plugin loads only when the gateway starts. The restart belongs to the user, in their own terminal. Do not run `openclaw gateway restart` or `openclaw gateway run` yourself.
-
-First note the local time: `date "+%Y-%m-%d %H:%M:%S"`. Then ask the user to restart the gateway with `openclaw gateway restart`, or, if they run it in the foreground, to stop it and start it again with `openclaw gateway run`. Wait until the user says the restart is done.
-
-## 5. Find the log line written after the restart
-
-On start, the plugin logs one line. The gateway writes its file log under its state folder, by default `~/.openclaw/logs/openclaw-YYYY-MM-DD.log`, one JSON object per line (logging documented in `logging.md`). Search it for the text below. Use only lines stamped after the time you noted in step 4:
+Add only the missing names to the printed list, keeping the user's own names, and set the result. When the path is unset, the list is the seven names above:
 
 ```bash
-grep -F "yui: accepting clients on ws://127.0.0.1:8647/ws" ~/.openclaw/logs/openclaw-*.log | tail -n 3
+openclaw config set tools.alsoAllow '<the existing names plus the missing names, as a JSON array>'
+openclaw config get tools.alsoAllow
 ```
 
-**Check:** a line with `yui: accepting clients on ws://127.0.0.1:8647/ws`, written after the restart. A listening port proves nothing, because another program can hold it. This line is the proof.
+**Check:** the last `get` prints a list that holds all seven names.
+
+## 4. The gateway restart
+
+OpenClaw applies CLI plugin installs and channel config to a running gateway without a restart in most cases (`plugins/manage-plugins.md`, Apply changes and inspect; `gateway/configuration/hot-reload.md`, the `channels.*` row). The restart is still the safe path. Ask the user to restart the gateway in their own terminal: `openclaw gateway restart`, or, when they run it in the foreground, stop it and start it again with `openclaw gateway run`. Do not run either yourself. Wait until the user says it is done.
+
+## 5. Prove the socket is listening
+
+The plugin logs one line when its socket starts. Search the gateway's file log, by default `~/.openclaw/logs/openclaw-YYYY-MM-DD.log` (`logging.md`), for it. Use only lines stamped after the time you noted in step 1:
+
+```bash
+grep -F "yui: accepting clients on ws://127.0.0.1:<port>/ws" ~/.openclaw/logs/openclaw-*.log | tail -n 3
+```
+
+**Check:** a line with `yui: accepting clients on ws://127.0.0.1:<port>/ws` stamped after the time from step 1. A listening port proves nothing, because another program can hold it. If the file log does not show the line, check the registration instead, and say so to the user:
+
+```bash
+openclaw plugins inspect yui --runtime --json
+```
+
+This loads the plugin module and lists its registered tools and hooks (`plugins/manage-plugins.md`, `--runtime`).
 
 ## 6. In YUI
 
-Ask the user to open YUI: right-click the character, choose **Settings**, open **Connection**, and pick **OpenClaw** under "Which agent?". The page shows the socket path, port 8647, and the command that prints the key:
+Ask the user to open YUI: right-click the character, choose **Settings**, open **Connection**, and pick **OpenClaw** under "Which agent?". The page shows the socket address and the row "Paste the gateway key", with this command:
 
 ```bash
 openclaw config get channels.yui.key
 ```
 
-The user runs that command in their own terminal, pastes the key it prints into YUI under "Paste the gateway key", and chooses **Connect**. The user reports what YUI shows.
+The user runs that command in their own terminal, copies the printed key, pastes it into YUI in that row, and chooses **Connect**. Never ask the user to paste the key into this chat.
 
-**Check:** YUI shows connected. If it refuses the key, go to the symptom table. Do not ask the user to paste the key into the chat.
+**Check:** the user reports that YUI shows connected. If YUI refuses the key, go to the symptom table.
 
 ## 7. The final check
 
@@ -124,7 +149,7 @@ Ask the user to send one message to the character and tell you whether it replie
 
 Say this to the user, in your words:
 
-- "OpenClaw is set up for YUI on port 8647, and the app is connected."
+- "OpenClaw is set up for YUI on port `<port>`, and the app is connected."
 - If the agent's model runs on OpenClaw's Codex runtime: "On this runtime the reply arrives whole, through the agent's message tool, not sentence by sentence."
 - If YUI still says it is waiting after a minute: "The gateway was not restarted, or the plugin is not installed. Tell me, and I will check."
 
@@ -133,9 +158,10 @@ Say this to the user, in your words:
 | What you see | Cause | Fix |
 | --- | --- | --- |
 | The install reports that the package or version is not found | The release has not published `openclaw-yui` at this version | Report the error text. The fix is not verified here |
+| The install refuses an arbitrary npm source | The user has not trusted it, or `--force` is missing | Step 1 |
 | YUI keeps saying it is waiting | The gateway was not restarted, or the plugin is not installed | Step 4, then step 1's list |
 | The log holds `yui: could not listen on 127.0.0.1:<port>` | Another program holds the port | Do not stop it. Find it with `lsof -nP -iTCP:<port> -sTCP:LISTEN`, tell the user what holds it, and offer another port: `openclaw config set channels.yui.port <n> --strict-json`. The user sets the same port in YUI under **Set it by hand**. Then steps 4 and 5 |
 | The log holds `yui: refusing to serve <host> without channels.yui.key` | The host is not loopback and no key is set | Set `channels.yui.host` to `127.0.0.1` or provision a key (step 2), then steps 4 and 5 |
 | The log holds `yui: refused a hello for chat`, and the socket closes with `4401` | The key pasted in YUI differs from the gateway's | The user runs the step 6 command again and pastes the key it prints. Nothing changes on the gateway |
-| The character replies, but no expression changes, and no client tool runs | The app's tools are missing from `tools.alsoAllow`, or `tools.allow` is set | Step 3 |
+| The character replies, but no expression changes, and no client tool runs | An allowlist leaves the tools out, or `tools.alsoAllow` lacks the names | Step 3 |
 | The plugin is missing from `plugins list`, or the gateway log shows a load error | The plugin failed to install or load | Report the error text from the gateway log. The fix is not verified |

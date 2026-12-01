@@ -10,7 +10,7 @@ Connect any OpenAI-compatible model, or an agent that keeps its own memory.
 4. For **No agent yet**, the page first recommends installing an agent, with each one's install guide. **Or start now with a free key** opens the Google Gemini key steps.
 5. To set a server by hand, choose **Set it by hand**. Pick a **Provider** (OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent, or Custom).
 
-   A preset fills **Chat server URL**. Google Gemini also fills **Chat model**. OpenClaw and Hermes Agent set **Type** to Push and fill their socket address (`http://127.0.0.1:8647` and `http://127.0.0.1:8646`). Enter the **Chat model** yourself when the preset fills no model. Ollama and LM Studio must be running.
+   A preset fills **Chat server URL**. Google Gemini also fills **Chat model**. OpenClaw and Hermes Agent set **Type** to Push and fill their socket address (`http://127.0.0.1:18647` and `http://127.0.0.1:8646`). Enter the **Chat model** yourself when the preset fills no model. Ollama and LM Studio must be running.
 
 6. Enter a **Chat API key** if the provider needs one, close the window, and press `/` to type a message.
 

@@ -93,7 +93,7 @@ Her settings, the screen, your Threads, terminals and plugins all go through one
 
 Memory, its own persona, chat-history search, and much more come with the agent. That is why we recommend it for your waifu.
 
-Today YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md). Another agent can join over the Responses API, or by implementing the [push contract](docs/reference/push-transport.md), as the OpenClaw channel plugin and the Hermes Agent plugin do.
+Today YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md). Another agent can join over the Responses API, or by implementing the [push contract](docs/reference/push-transport.md), as the OpenClaw channel plugin and the Hermes platform plugin do.
 
 ### Any OpenAI-compatible endpoint
 
