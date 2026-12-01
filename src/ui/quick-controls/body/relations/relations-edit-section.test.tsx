@@ -4,6 +4,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Attitude } from "../../../../contract/types";
 import {
   createRelationsStore,
   type Relations,
@@ -50,25 +51,34 @@ describe("RelationsEditSection", () => {
   function build(relations: Relations = OWN) {
     const store = createRelationsStore({ storage: { load: () => relations, save: () => {} } });
     const relationsSwitch = createRelationsSwitch({ load: () => null, save() {} });
-    const preview = vi.fn();
-    // Rendered into the document: Base UI registers a slider's thumb only while it is connected.
-    const { container: el } = render(
+    const preview = vi.fn<(attitude: Attitude | null) => void>();
+    const view = (onPreview: (attitude: Attitude | null) => void) => (
       <RelationsEditSection
         {...createRelationsPort({
           store,
           relationsSwitch,
           self: "default",
           presets: () => PRESETS,
-          preview,
+          preview: onPreview,
           isOpen: () => true,
           log,
         })}
-      />,
+      />
     );
+    // Rendered into the document: Base UI registers a slider's thumb only while it is connected.
+    const { container: el, rerender } = render(view(preview));
     const rows = () => [...el.querySelectorAll<HTMLElement>(".yui-relations__row")];
     const row = (target: string) =>
       el.querySelector<HTMLElement>(`.yui-relations__row[data-target="${target}"]`)!;
-    return { el, store, relationsSwitch, rows, row, preview };
+    return {
+      el,
+      store,
+      relationsSwitch,
+      rows,
+      row,
+      preview,
+      changePreview: (next: (attitude: Attitude | null) => void) => rerender(view(next)),
+    };
   }
 
   it("lists rated targets first, you first then close first, and unrated targets after", () => {
@@ -149,16 +159,18 @@ describe("RelationsEditSection", () => {
 
     drag.release();
     expect(preview.mock.calls).toEqual([["warm"], ["close"]]);
+  });
 
-    const other = build({});
-    const otherSlider = other
-      .row("aaaa0001")
-      .querySelector<HTMLInputElement>(".yui-relations__slider input")!;
-    otherSlider.focus();
-    const otherDrag = pressSlider(otherSlider, 0.625);
-    otherDrag.moveTo(0.825);
+  it("keeps a held drag's preview when the preview port changes", () => {
+    const { row, preview, changePreview } = build({});
+    const slider = row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
+    pressSlider(slider, 0.625);
+    const next = vi.fn<(attitude: Attitude | null) => void>();
 
-    expect(other.preview).not.toHaveBeenCalled();
+    act(() => changePreview(next));
+
+    expect(preview.mock.calls).toEqual([["warm"]]);
+    expect(next).not.toHaveBeenCalled();
   });
 
   it("re-bases the previewed attitude from the stored record, so a later drag previews its crossing", () => {

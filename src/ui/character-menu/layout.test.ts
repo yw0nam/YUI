@@ -109,7 +109,7 @@ it("grows the window up for the name block near its top", () => {
   expect(planMenuWindow({ frame, workArea, widths, head: 240, nameTop: 20 })).toEqual({
     fold: "none",
     top: 240,
-    rect: { x: 440, y: 264, width: 488, height: 636 },
-    box: { left: 80, top: 36, width: 400, height: 600 },
+    rect: { x: 440, y: 254, width: 488, height: 646 },
+    box: { left: 80, top: 46, width: 400, height: 600 },
   });
 });

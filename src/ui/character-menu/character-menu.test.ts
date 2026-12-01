@@ -117,9 +117,9 @@ it("opens with focus on Talk and her name above her", async () => {
 });
 
 it.each([
-  ["warm", "warm"],
-  ["none", "Not rated yet"],
-] as const)("shows her attitude toward the user as %s under her name", async (attitude, word) => {
+  ["warm", "warm", "Yui: warm to you"],
+  ["none", "Not rated yet", "Yui: Not rated yet"],
+] as const)("shows her attitude toward the user as %s under her name", async (attitude, word, label) => {
   const { menu } = build({ attitude });
 
   await menu.open();
@@ -127,6 +127,8 @@ it.each([
   const line = mount.querySelector<HTMLElement>(".yui-cmenu__attitude");
   expect(line?.querySelector<HTMLElement>(".yui-hearts")?.dataset.attitude).toBe(attitude);
   expect(line?.textContent).toBe(word);
+  expect(line?.getAttribute("role")).toBe("note");
+  expect(line?.getAttribute("aria-label")).toBe(label);
 });
 
 it("updates the drawn hearts and word in place, and drops the line while Relations are off", async () => {
@@ -150,6 +152,25 @@ it("updates the drawn hearts and word in place, and drops the line while Relatio
   menu.refresh();
 
   expect(line()).toBeNull();
+});
+
+it("keeps her name plate in place when the menu redraws", async () => {
+  const { menu, state } = build({ attitude: "warm" });
+  await menu.open();
+  const root = menuRoot();
+  const plate = root.querySelector(".yui-cmenu__plate")!;
+  const added: Node[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const record of records) added.push(...record.addedNodes);
+  });
+  observer.observe(root, { childList: true });
+
+  state.listen = true;
+  menu.refresh();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  observer.disconnect();
+  expect(added).not.toContain(plate);
 });
 
 it("reads her kind on each open, so one menu serves every character", async () => {
