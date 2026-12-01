@@ -5,7 +5,7 @@ import type { PluginHostPlugin } from "../../../io/mcp-host/mcp-host";
 import { Switch } from "../../controls/switch";
 import { t } from "../../i18n";
 import { ConsentPanel, consentKey } from "./plugin-consent";
-import { HiddenNote, ServerLine, ToolItems } from "./plugin-lines";
+import { Commands, HiddenNote, ServerLine, ToolItems } from "./plugin-lines";
 import { Badge, CHEV_ICON, ErrLine, KeyedBlock, Spinner, Version } from "./plugin-parts";
 import { SOURCES } from "./plugin-sources";
 import type { PluginsState } from "./plugins-state";
@@ -88,7 +88,7 @@ export function PluginGroup({ plugin, state }: { plugin: PluginHostPlugin; state
     >
       {t("plugins.update_to", { v: to })}
     </button>
-  ) : !SOURCES[plugin.source].fromCatalog ? (
+  ) : SOURCES[plugin.source].showsFolder ? (
     <span className="yui-plg-path" title={plugin.path}>
       {plugin.path}
     </span>
@@ -99,7 +99,8 @@ export function PluginGroup({ plugin, state }: { plugin: PluginHostPlugin; state
       <div className="yui-row">
         <div className="yui-row__main">
           <span className="yui-row__label">
-            {plugin.id} <Badge source={plugin.source} /> <Version version={plugin.version} />
+            {plugin.id} <Badge source={plugin.source} addedBy={plugin.addedBy} />{" "}
+            <Version version={plugin.version} />
           </span>
           {plugin.description ? (
             <span className="yui-row__sub yui-plg-sum" title={plugin.description}>
@@ -153,6 +154,14 @@ export function PluginGroup({ plugin, state }: { plugin: PluginHostPlugin; state
                     />
                   ))
                 : null}
+              {plugin.source === "agent" && plugin.servers.length ? (
+                <dl className="yui-plg-facts yui-plg-agent-facts">
+                  <dt>{t("plugins.fact_command")}</dt>
+                  <dd>
+                    <Commands plugin={plugin} />
+                  </dd>
+                </dl>
+              ) : null}
               {plugin.hidden.length ? <HiddenNote plugin={plugin} /> : null}
               {plugin.tools.length || plugin.skills.length ? (
                 <>

@@ -10,8 +10,10 @@ export interface SourceInfo {
   confirm: string;
   confirmGo: string;
   removeFailed: string;
-  /** Installed from the catalog, which offers its updates; a local plugin shows its folder instead. */
+  /** Installed from the catalog, which offers its updates. */
   fromCatalog: boolean;
+  /** The action row shows the plugin's folder where a catalog plugin shows its update. */
+  showsFolder: boolean;
 }
 
 const FROM_CATALOG = {
@@ -20,6 +22,7 @@ const FROM_CATALOG = {
   confirmGo: "plugins.delete",
   removeFailed: "plugins.err_remove",
   fromCatalog: true,
+  showsFolder: false,
 };
 
 export const SOURCES: Record<PluginHostPlugin["source"], SourceInfo> = {
@@ -40,6 +43,13 @@ export const SOURCES: Record<PluginHostPlugin["source"], SourceInfo> = {
     confirm: "plugins.confirm_remove_local",
     confirmGo: "plugins.remove_go",
     removeFailed: "plugins.err_remove_local",
+    fromCatalog: false,
+    showsFolder: true,
+  },
+  agent: {
+    ...FROM_CATALOG,
+    review: "plugins.reviewed_local",
+    warning: null,
     fromCatalog: false,
   },
 };

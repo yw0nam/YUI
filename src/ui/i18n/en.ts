@@ -1065,6 +1065,8 @@ const en: Record<string, string> = {
   "plugins.source_official": "Official",
   "plugins.source_community": "Community",
   "plugins.source_local": "Local",
+  "plugins.source_agent": "Added by an agent",
+  "plugins.added_by": "Added by {name}",
   "plugins.switch_aria": "Turn on {id}",
   "plugins.manifest_error": "Could not read the plugin's details.",
   "plugins.reapprove_note":

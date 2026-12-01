@@ -1058,6 +1058,8 @@ const ko: Record<string, string> = {
   "plugins.source_official": "공식",
   "plugins.source_community": "커뮤니티",
   "plugins.source_local": "로컬",
+  "plugins.source_agent": "에이전트가 추가",
+  "plugins.added_by": "{name}이(가) 추가",
   "plugins.switch_aria": "{id} 켜기",
   "plugins.manifest_error": "플러그인 정보를 읽지 못했어요.",
   "plugins.reapprove_note": "업데이트로 내용이 바뀌었어요. 다시 허용할 때까지 실행하지 않아요.",
