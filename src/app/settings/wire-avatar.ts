@@ -4,7 +4,7 @@ import { resolveAssetUrl, resolveUserFileSrc } from "../../config/asset-url";
 import type { AppConfig } from "../../config/load";
 import type { ConfigStore } from "../../config/store";
 import { ttsProviderOf } from "../../config/tts-provider";
-import type { EndpointsConfig, TtsProviderName } from "../../contract";
+import type { Closeness, EndpointsConfig, TtsProviderName } from "../../contract";
 import { removeOrphanImport } from "../../io/assets/user-asset-import";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
 import {
@@ -330,19 +330,32 @@ export function applyAvatarConfig(deps: {
   getConfig: () => AppConfig;
   renderer: Renderer;
   idleMotionSettings: Pick<SettingsStores["idleMotionSettings"], "get" | "subscribe">;
+  getCloseness: () => Closeness;
+  subscribeCloseness: (cb: () => void) => () => void;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "setManifest">;
   register: (teardown: () => void) => void;
 }): void {
-  const { cfg, getConfig, renderer, idleMotionSettings, vrmSelection, register } = deps;
+  const {
+    cfg,
+    getConfig,
+    renderer,
+    idleMotionSettings,
+    getCloseness,
+    subscribeCloseness,
+    vrmSelection,
+    register,
+  } = deps;
   renderer.setEmotionRegistry(cfg.emotionRegistry);
-  // Ambient idle pool = catalog ∩ the user's selection; applied before the registry so the
-  // first baseline play already honors it, then re-applied live on every store change.
+  // Applied before the registry so the first baseline play honors the pool, then on every change.
   const applyIdleVariants = (): void => {
     const pool = getConfig().motions.idle;
-    if (pool) renderer.setIdleVariants(enabledIdleVariants(pool, idleMotionSettings.get()));
+    if (pool) {
+      renderer.setIdleVariants(enabledIdleVariants(pool, idleMotionSettings.get(), getCloseness()));
+    }
   };
   applyIdleVariants();
   register(idleMotionSettings.subscribe(applyIdleVariants));
+  register(subscribeCloseness(applyIdleVariants));
   renderer.setMotionRegistry(cfg.motions);
   renderer.setFraming(cfg.avatar.framing);
   renderer.setGaze(cfg.avatar.gaze);

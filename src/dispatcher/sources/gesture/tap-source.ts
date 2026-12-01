@@ -1,6 +1,6 @@
 /** Turns taps on the character into bus envelopes. */
 import type { TapConfig } from "../../../config/validators/avatar/types";
-import type { SignalGroup } from "../../../contract";
+import type { Closeness, SignalGroup } from "../../../contract";
 import { createLogger } from "../../../logger";
 import {
   type CssPoint,
@@ -34,6 +34,8 @@ interface TapSourceDeps {
     getCurrentMotion(): { id: string; vrma_path: string } | null;
   };
   config: TapConfig;
+  /** The user's closeness to the character, read on each pat start and region tap. */
+  getCloseness: () => Closeness;
   drainSignals?: () => SignalGroup[];
   now?: () => number;
 }
@@ -62,6 +64,12 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
   const clicks: number[] = [];
   let lastTouchCueTs = Number.NEGATIVE_INFINITY;
   let patStartTs: number | null = null;
+
+  function motionFor(id: string): string {
+    const closeness = deps.getCloseness();
+    if (closeness === "neutral") return id;
+    return deps.config.closeness_motions?.[id]?.[closeness] ?? id;
+  }
 
   function regionAt(pos: CssPoint): TapRegion | null {
     let points = deps.renderer.getTapPoints();
@@ -176,7 +184,7 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
           });
         }
 
-        const motionId = deps.config.region_motions[region];
+        const motionId = motionFor(deps.config.region_motions[region]);
         let currentMotion: { id: string; vrma_path: string } | null = null;
         try {
           currentMotion = deps.renderer.getCurrentMotion();
@@ -215,7 +223,7 @@ export function createTapSource(deps: TapSourceDeps): TapSource {
           event_name: "user.pat_start",
           ts: patStartTs,
           payload: {
-            motion_id: deps.config.region_motions.head,
+            motion_id: motionFor(deps.config.region_motions.head),
             ...(emotionId ? { emotion_id: emotionId } : {}),
           },
         });

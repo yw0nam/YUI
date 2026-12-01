@@ -4,7 +4,7 @@ import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../
 import type { ConfigStore } from "../../config/store";
 import { createConfigStore } from "../../config/store";
 import type { GuardrailsConfig } from "../../config/validators/guardrails";
-import type { EndpointsConfig } from "../../contract";
+import type { Closeness, EndpointsConfig } from "../../contract";
 import { createSettingsSecretProvider } from "../../io/chat/secret-provider";
 import type { Logger } from "../../logger";
 import type { Renderer } from "../../renderer";
@@ -83,6 +83,7 @@ export function wireConfigReload(deps: {
   >;
   surfaces: Pick<Surfaces, "setAttachmentLimits">;
   idleMotionSettings: Pick<SettingsStores["idleMotionSettings"], "get">;
+  getCloseness: () => Closeness;
   getGuardrails: () => GuardrailsConfig;
   configured: {
     guardrails: Pick<ConfiguredBootstrapHandles["guardrails"], "setConfig">;
@@ -99,7 +100,9 @@ export function wireConfigReload(deps: {
       // Applied before the registry — as at boot — so the baseline it replays already honors it.
       const idlePool = cfg.motions.idle;
       if (idlePool) {
-        deps.renderer.setIdleVariants(enabledIdleVariants(idlePool, deps.idleMotionSettings.get()));
+        deps.renderer.setIdleVariants(
+          enabledIdleVariants(idlePool, deps.idleMotionSettings.get(), deps.getCloseness()),
+        );
       }
       deps.renderer.setMotionRegistry(cfg.motions);
     }

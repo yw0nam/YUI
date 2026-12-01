@@ -37,7 +37,7 @@ export function avatarFixture(): AvatarConfig {
       spam_count: 4,
       spam_window_ms: 3000,
       region_radius_frac: 0.18,
-      region_motions: { head: "head_pat", chest: "embarrassed", hips: "embarrassed" },
+      region_motions: { head: "head_pat", chest: "body_tap", hips: "body_tap" },
       bored_cue: { label: "bored poking" },
       touch_cue_cooldown_ms: 60_000,
       touch_emotion_hold_ms: 4_000,

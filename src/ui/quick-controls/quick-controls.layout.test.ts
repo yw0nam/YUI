@@ -256,7 +256,7 @@ describe("createQuickControls — settings layout", () => {
     qc.dispose();
   });
 
-  it("renders no <details> except Set it by hand on Connection and Voice, the filler's, the card's and the Proactive page's disclosures", () => {
+  it("renders no <details> except Set it by hand on Connection and Voice, the filler's, the card's, the Proactive page's disclosures and the Motion page's three idle groups", () => {
     const qc = buildFullQc();
     qc.open();
 
@@ -273,6 +273,9 @@ describe("createQuickControls — settings layout", () => {
       ["yui-panel-react", "fold"],
       ["yui-panel-react", "fold"],
       ["yui-panel-react", "more"],
+      ["yui-panel-motion", ""],
+      ["yui-panel-motion", ""],
+      ["yui-panel-motion", ""],
     ]);
 
     qc.dispose();

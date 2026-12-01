@@ -402,6 +402,51 @@ describe("validateMotions — fade_ms", () => {
   });
 });
 
+describe("validateMotions — closeness_variants", () => {
+  const idle = (closeness_variants: unknown, overrides: Record<string, unknown> = {}) => ({
+    idle: baseEntry({
+      variants: ["/motions/idle.vrma", "/motions/a.vrma"],
+      closeness_variants,
+      ...overrides,
+    }),
+  });
+
+  it("keeps closer and distant pools on the idle entry", () => {
+    const pools = {
+      closer: ["/motions/b.vrma", "/motions/idle.vrma"],
+      distant: ["/motions/idle.vrma", "/motions/a.vrma"],
+    };
+    expect(validateMotions(FILE, idle(pools)).idle?.closeness_variants).toEqual(pools);
+  });
+
+  it.each([
+    ["an unknown key", idle({ neutral: ["/motions/idle.vrma"] }), 'key "neutral"'],
+    ["a pool without the entry's vrma_path", idle({ closer: ["/motions/a.vrma"] }), "vrma_path"],
+    ["an empty pool", idle({ closer: [] }), "non-empty"],
+    ["a repeated path", idle({ closer: ["/motions/idle.vrma", "/motions/idle.vrma"] }), "unique"],
+    ["a path that is not a .vrma", idle({ closer: ["/motions/idle.vrma", "x.png"] }), ".vrma"],
+    [
+      "an idle entry without variants",
+      idle({ closer: ["/motions/idle.vrma"] }, { variants: undefined }),
+      "requires variants",
+    ],
+    [
+      "an entry other than idle",
+      {
+        idle: baseEntry(),
+        wave: baseEntry({
+          vrma_path: "/motions/wave.vrma",
+          variants: ["/motions/wave.vrma", "/motions/a.vrma"],
+          closeness_variants: { closer: ["/motions/wave.vrma"] },
+        }),
+      },
+      "only on the idle entry",
+    ],
+  ])("rejects %s", (_name, raw, fragment) => {
+    expectIssue(raw, fragment);
+  });
+});
+
 describe("validateMotions — multiple issues accumulate", () => {
   it("reports issues for every offending entry, not just the first", () => {
     try {

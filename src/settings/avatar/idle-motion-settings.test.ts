@@ -28,11 +28,11 @@ function memoryStorage(initial?: IdleMotionSettings): IdleMotionStorage {
 
 describe("enabledIdleVariants — read-side pool derivation", () => {
   it("returns the whole catalog pool when nothing is disabled", () => {
-    expect(enabledIdleVariants(POOL, { disabled: [] })).toEqual(POOL.variants);
+    expect(enabledIdleVariants(POOL, { disabled: [] }, "neutral")).toEqual(POOL.variants);
   });
 
   it("drops disabled variants and keeps catalog order", () => {
-    expect(enabledIdleVariants(POOL, { disabled: ["/motions/idle_04.vrma"] })).toEqual([
+    expect(enabledIdleVariants(POOL, { disabled: ["/motions/idle_04.vrma"] }, "neutral")).toEqual([
       "/motions/calm.vrma",
       "/motions/idle_01.vrma",
       "/motions/idle_12.vrma",
@@ -40,24 +40,76 @@ describe("enabledIdleVariants — read-side pool derivation", () => {
   });
 
   it("clamps the baseline back on when storage claims it is disabled", () => {
-    const enabled = enabledIdleVariants(POOL, { disabled: ["/motions/calm.vrma"] });
+    const enabled = enabledIdleVariants(POOL, { disabled: ["/motions/calm.vrma"] }, "neutral");
     expect(enabled).toContain("/motions/calm.vrma");
   });
 
   it("never returns an empty pool — the baseline survives disabling everything", () => {
-    expect(enabledIdleVariants(POOL, { disabled: [...POOL.variants] })).toEqual([
+    expect(enabledIdleVariants(POOL, { disabled: [...POOL.variants] }, "neutral")).toEqual([
       "/motions/calm.vrma",
     ]);
   });
 
   it("ignores disabled paths that are not in the catalog", () => {
-    expect(enabledIdleVariants(POOL, { disabled: ["/motions/gone.vrma"] })).toEqual(POOL.variants);
+    expect(enabledIdleVariants(POOL, { disabled: ["/motions/gone.vrma"] }, "neutral")).toEqual(
+      POOL.variants,
+    );
   });
 
   it("falls back to the single baseline path for a pool with no variants", () => {
-    expect(enabledIdleVariants({ vrma_path: "/motions/calm.vrma" }, { disabled: [] })).toEqual([
+    expect(
+      enabledIdleVariants({ vrma_path: "/motions/calm.vrma" }, { disabled: [] }, "neutral"),
+    ).toEqual(["/motions/calm.vrma"]);
+  });
+});
+
+describe("enabledIdleVariants — closeness pools", () => {
+  const STAGED = {
+    ...POOL,
+    closeness_variants: {
+      closer: [
+        "/motions/idle_14.vrma",
+        "/motions/idle_04.vrma",
+        "/motions/calm.vrma",
+        "/motions/idle_01.vrma",
+        "/motions/stretch.vrma",
+      ],
+      distant: ["/motions/idle_14.vrma", "/motions/calm.vrma", "/motions/stretch.vrma"],
+    },
+  };
+
+  it("reads the pool of the asked closeness, the plain variants for neutral or a missing pool", () => {
+    expect(enabledIdleVariants(STAGED, { disabled: [] }, "closer")).toEqual(
+      STAGED.closeness_variants.closer,
+    );
+    expect(enabledIdleVariants(STAGED, { disabled: [] }, "neutral")).toEqual(POOL.variants);
+    expect(enabledIdleVariants(STAGED, { disabled: [] }, "distant")).toEqual(
+      STAGED.closeness_variants.distant,
+    );
+    const { distant: _distant, ...closerOnly } = STAGED.closeness_variants;
+    expect(
+      enabledIdleVariants({ ...POOL, closeness_variants: closerOnly }, { disabled: [] }, "distant"),
+    ).toEqual(POOL.variants);
+  });
+
+  it("drops a disabled clip from every pool and keeps only the baseline when all are disabled", () => {
+    const off = { disabled: ["/motions/stretch.vrma"] };
+    expect(enabledIdleVariants(STAGED, off, "closer")).toEqual([
+      "/motions/idle_14.vrma",
+      "/motions/idle_04.vrma",
+      "/motions/calm.vrma",
+      "/motions/idle_01.vrma",
+    ]);
+    expect(enabledIdleVariants(STAGED, off, "distant")).toEqual([
+      "/motions/idle_14.vrma",
       "/motions/calm.vrma",
     ]);
+    const allOff = {
+      disabled: [...new Set(Object.values(STAGED.closeness_variants).flat()), ...POOL.variants],
+    };
+    for (const closeness of ["closer", "neutral", "distant"] as const) {
+      expect(enabledIdleVariants(STAGED, allOff, closeness)).toEqual(["/motions/calm.vrma"]);
+    }
   });
 });
 

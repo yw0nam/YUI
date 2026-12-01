@@ -15,6 +15,8 @@ export interface TapConfig {
   spam_window_ms: number;
   region_radius_frac: number;
   region_motions: { head: string; chest: string; hips: string };
+  /** Per region-motion id, the motion id to play instead at a non-neutral closeness. */
+  closeness_motions?: Record<string, { closer?: string; distant?: string }>;
   bored_cue: { label: string; context?: string };
   /** Emotion applied alongside the region motion. Absent region → motion only. */
   region_emotions?: { head?: string; chest?: string; hips?: string };

@@ -1,6 +1,6 @@
 /** Wires the stage's pointer gestures: taps, pats, the drag and the camera orbit. */
 import type { AppConfig } from "../../config/load";
-import type { SignalGroup } from "../../contract";
+import type { Closeness, SignalGroup } from "../../contract";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import { createDragHoldSource } from "../../dispatcher/sources/gesture/drag-hold-source";
 import { createTapSource, type TapSource } from "../../dispatcher/sources/gesture/tap-source";
@@ -45,6 +45,7 @@ export async function wireStageGestures(deps: {
   bus: EventBus;
   renderer: Renderer;
   getConfig: () => AppConfig;
+  getCloseness: () => Closeness;
   drainSignals: () => SignalGroup[];
   hitTest: Pick<HitTestController, "suspend" | "resume">;
   locomotion: Pick<
@@ -59,6 +60,7 @@ export async function wireStageGestures(deps: {
     bus,
     renderer,
     getConfig,
+    getCloseness,
     drainSignals,
     hitTest,
     locomotion,
@@ -70,6 +72,7 @@ export async function wireStageGestures(deps: {
     bus,
     renderer,
     config: getConfig().avatar.tap,
+    getCloseness,
     drainSignals,
   });
   const dragHold = createDragHoldSource({

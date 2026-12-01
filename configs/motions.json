@@ -7,6 +7,33 @@
       "/motions/idle_04.vrma",
       "/motions/idle_12.vrma"
     ],
+    "closeness_variants": {
+      "closer": [
+        "/motions/idle_14.vrma",
+        "/motions/idle_04.vrma",
+        "/motions/idle_13.vrma",
+        "/motions/idle_07.vrma",
+        "/motions/idle_01.vrma",
+        "/motions/idle_06.vrma",
+        "/motions/calm.vrma",
+        "/motions/idle_02.vrma",
+        "/motions/idle_03.vrma",
+        "/motions/idle_09.vrma",
+        "/motions/idle_10.vrma",
+        "/motions/idle_12.vrma",
+        "/motions/idle_05.vrma",
+        "/motions/hi_01.vrma",
+        "/motions/hi_02.vrma",
+        "/motions/stretch.vrma"
+      ],
+      "distant": [
+        "/motions/idle_14.vrma",
+        "/motions/calm.vrma",
+        "/motions/stretch.vrma",
+        "/motions/idle_01.vrma",
+        "/motions/idle_10.vrma"
+      ]
+    },
     "variant_policy": "random",
     "pingpong": true,
     "loop_cycles": [1, 3],
@@ -47,6 +74,26 @@
   },
   "head_pat": {
     "vrma_path": "/motions/idle_10.vrma",
+    "pingpong": true,
+    "grounded": true,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 80,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "head_pat_closer": {
+    "vrma_path": "/motions/idle_14.vrma",
+    "pingpong": true,
+    "grounded": true,
+    "kind": "reactive",
+    "loop": true,
+    "priority": 80,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "head_pat_distant": {
+    "vrma_path": "/motions/suneru.vrma",
     "pingpong": true,
     "grounded": true,
     "kind": "reactive",
@@ -130,6 +177,33 @@
     "loop": false,
     "priority": 70,
     "interrupt_policy": "replace"
+  },
+  "body_tap": {
+    "vrma_path": "/motions/embarrassed.vrma",
+    "grounded": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 70,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "body_tap_closer": {
+    "vrma_path": "/motions/shy_02.vrma",
+    "grounded": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 70,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
+  "body_tap_distant": {
+    "vrma_path": "/motions/suneru.vrma",
+    "grounded": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 70,
+    "interrupt_policy": "replace",
+    "broker_publish": false
   },
   "sheepish": {
     "vrma_path": "/motions/sheepish.vrma",

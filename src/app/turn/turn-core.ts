@@ -18,6 +18,7 @@ import { type ClientTool, createClientToolRegistry } from "../../io/chat/tools/c
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
+import { subscribeUserCloseness, userCloseness } from "../../settings/relations/user-closeness";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import type { VoiceInputStatus } from "../../ui/chips/voice-input-status";
@@ -174,6 +175,7 @@ export async function wireTurnCore(
     overheardStore,
     relationsStore,
   } = conversation;
+  const closenessStores = { relations: relationsStore, relationsSwitch: settings.relationsSwitch };
   const { vrmSelection, loadVrmSerialized } = vrm;
   const { speakerSelection, refreshVoiceList, migrateVoiceIds } = speaker;
   // Published by connect(); a turn reads it when it builds its client tools.
@@ -293,6 +295,8 @@ export async function wireTurnCore(
     getConfig: () => config.get(),
     renderer,
     idleMotionSettings: settings.idleMotionSettings,
+    getCloseness: () => userCloseness(closenessStores),
+    subscribeCloseness: (cb) => subscribeUserCloseness(closenessStores, cb),
     vrmSelection,
     register,
   });

@@ -1,5 +1,5 @@
 /** The per-preset store under yui.<id>.relations: attitudes, the daily cap, the range clamp, the user's own set, and the read of another preset's store. */
-import type { Attitude } from "../../contract/types";
+import type { Attitude, Closeness } from "../../contract/types";
 import {
   createPersistedStore,
   isPlainObject,
@@ -48,6 +48,12 @@ export function attitudeOf(value: number): Attitude {
   if (value <= -4) return "cold";
   if (value >= 12) return "close";
   if (value >= 4) return "warm";
+  return "neutral";
+}
+
+export function closenessOf(attitude: Attitude): Closeness {
+  if (attitude === "warm" || attitude === "close") return "closer";
+  if (attitude === "cold" || attitude === "hostile") return "distant";
   return "neutral";
 }
 

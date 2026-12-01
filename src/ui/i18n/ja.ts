@@ -530,6 +530,9 @@ const ja: Record<string, string> = {
   "idle_motion.section": "Idle モーション",
   "idle_motion.group_aria": "Idle モーションの選択",
   "idle_motion.always_on": "常にオン",
+  "idle_motion.group.closer": "近い",
+  "idle_motion.group.neutral": "ふつう",
+  "idle_motion.group.distant": "遠い",
 
   // express motion (agent-selectable motion vocabulary)
   "express_motion.section": "表現モーション",

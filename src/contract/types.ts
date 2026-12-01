@@ -68,6 +68,8 @@ export interface MotionRegistryEntry {
   vrma_path: string;
   /** Pool of 2+ VRMAs. If present, the client selects one per entry for playback (variant_policy); otherwise uses vrma_path alone. */
   variants?: string[];
+  /** Idle only: the pool at a non-neutral closeness, replacing `variants`; each includes `vrma_path`. */
+  closeness_variants?: { closer?: string[]; distant?: string[] };
   /** Id of a registered motion played once when this clip fails to load, before the baseline. */
   fallback?: string;
   /** Selection policy when variants exist. Default "random". */
@@ -434,6 +436,12 @@ export interface PreviousTurn {
 
 /** A relation value's attitude: hostile ≤ -12, cold ≤ -4, warm ≥ 4, close ≥ 12, neutral between. */
 export type Attitude = "hostile" | "cold" | "neutral" | "warm" | "close";
+
+/** How close a character is to the user: attitude warm or close is closer, cold or hostile is distant. */
+export type Closeness = "closer" | "neutral" | "distant";
+
+/** The closenesses that override the neutral clip, in config key order. */
+export const CLOSENESS_OVERRIDES = ["closer", "distant"] as const satisfies readonly Closeness[];
 
 /**
  * Flat system-message context object. Carries environment, screenshot meta (no data_url),

@@ -6,7 +6,7 @@ const { log } = vi.hoisted(() => ({
 vi.mock("../../../logger", () => ({ createLogger: () => log }));
 
 import type { TapConfig } from "../../../config/validators/avatar/types";
-import type { SignalGroup } from "../../../contract";
+import type { Closeness, SignalGroup } from "../../../contract";
 import type { BusEnvelope, EventBus } from "../../core/event-bus";
 import { SIGNAL_ENVELOPE } from "../../test-helpers";
 import { createTapSource, type TapPoints } from "./tap-source";
@@ -33,6 +33,7 @@ function harness(
     | null
     | (() => { id: string; vrma_path: string } | null) = null,
   configOverride: TapConfig = config,
+  getCloseness: () => Closeness = () => "neutral",
 ) {
   const pushed: BusEnvelope[] = [];
   const bus = {
@@ -52,6 +53,7 @@ function harness(
     bus,
     renderer,
     config: configOverride,
+    getCloseness,
     now: () => time,
     drainSignals,
   });
@@ -80,6 +82,18 @@ function touchConfig(): TapConfig {
     region_cues: {
       chest: { label: "chest poked", context: "The user just poked my chest." },
       hips: { label: "butt poked", context: "The user just poked my butt." },
+    },
+  };
+}
+
+function closenessConfig(): TapConfig {
+  return {
+    ...config,
+    region_motions: { head: "head_pat", chest: "body_tap", hips: "body_tap" },
+    region_emotions: { head: "relaxed", chest: "embarrassed", hips: "embarrassed" },
+    closeness_motions: {
+      head_pat: { closer: "head_pat_closer", distant: "head_pat_distant" },
+      body_tap: { closer: "body_tap_closer", distant: "body_tap_distant" },
     },
   };
 }
@@ -592,5 +606,55 @@ describe("createTapSource — head pat", () => {
     source.handlePatEnd();
 
     expect(pushed.filter((env) => env.event_name === "proactive.head_pat")).toHaveLength(1);
+  });
+});
+
+describe("createTapSource — closeness", () => {
+  it("plays the pat and tap clips of the current closeness and keeps the face", () => {
+    let closeness: Closeness = "closer";
+    const { source, pushed, setTime } = harness(
+      headPoints(),
+      undefined,
+      null,
+      closenessConfig(),
+      () => closeness,
+    );
+    let ts = 1_000;
+    for (const [c, pat, tap] of [
+      ["closer", "head_pat_closer", "body_tap_closer"],
+      ["neutral", "head_pat", "body_tap"],
+      ["distant", "head_pat_distant", "body_tap_distant"],
+    ] as const) {
+      closeness = c;
+      pushed.length = 0;
+      setTime((ts += 10_000));
+      source.handlePatStart();
+      source.handleClick({ x: 50, y: 60 });
+      source.handleClick({ x: 50, y: 120 });
+      expect(pushed.map((env) => env.payload)).toEqual([
+        { motion_id: pat, emotion_id: "relaxed" },
+        { motion_id: tap, emotion_id: "embarrassed" },
+        { motion_id: tap, emotion_id: "embarrassed" },
+      ]);
+    }
+  });
+
+  it("skips a tap while the clip of the current closeness is already playing", () => {
+    const playing = { id: "body_tap_closer", vrma_path: "/motions/shy_02.vrma" };
+    const { source, pushed } = harness(
+      headPoints(),
+      undefined,
+      () => playing,
+      closenessConfig(),
+      () => "closer",
+    );
+    source.handleClick({ x: 50, y: 60 });
+    expect(pushed).toEqual([]);
+
+    playing.id = "body_tap";
+    source.handleClick({ x: 50, y: 60 });
+    expect(pushed.map((env) => env.payload)).toEqual([
+      { motion_id: "body_tap_closer", emotion_id: "embarrassed" },
+    ]);
   });
 });

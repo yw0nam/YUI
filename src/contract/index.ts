@@ -15,6 +15,7 @@ export type {
   BodyState,
   // Flat system-message context (client → backend each turn)
   ClientContext,
+  Closeness,
   ControlEnvelope,
   // Emotion
   EmotionId,

@@ -32,10 +32,12 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 
 | id | kind | loop | policy | source clip | ~len |
 |---|---|---|---|---|---|
-| `idle` | ambient | yes (cycle) | Ambient baseline: a random pool of `calm.vrma` and three `idle_*` variants (see below). `pingpong: true` with `loop_cycles: [1, 3]`: each variant plays forward↔reverse a random 1 to 3 round trips, then rotates to a fresh variant. | PET_POSE / PET_IDLE / PET_MISC | — |
+| `idle` | ambient | yes (cycle) | Ambient baseline: a random pool per [closeness](#idle-pools-per-closeness); the neutral pool is `calm.vrma` and three `idle_*` variants. `pingpong: true` with `loop_cycles: [1, 3]`: each variant plays forward↔reverse a random 1 to 3 round trips, then rotates to a fresh variant. | PET_POSE / PET_IDLE / PET_MISC | — |
 | `idle_lively` | oneshot | no | Agent-selectable random pool (see below). Plays one variant once, then returns to the prior stable motion. | PET_IDLE / UPDATE_2 | — |
 | `drag` | reactive | yes | Pickup reaction while the window is being dragged. | PET_MISC/PET_DRAGGING | — |
 | `head_pat` | reactive | yes | Head-pat reaction, held for as long as the press stays on the head region. `pingpong: true` (single variant): plays forward↔reverse continuously until the release clears it. `broker_publish: false`. Reuses `idle_10.vrma` as the pat loop. | PET_IDLE/PET_IDLE_10 | 11.0s |
+| `head_pat_closer` | reactive | yes | The `head_pat` loop at closeness `closer`, with `head_pat`'s policy. Loops `idle_14.vrma`. `broker_publish: false`. | 八ツ橋まろん `Idle` | 3.3s |
+| `head_pat_distant` | reactive | yes | The `head_pat` loop at closeness `distant`, with `head_pat`'s policy. Loops `suneru.vrma`. `broker_publish: false`. | necocoya `06_suneru` | 4.2s |
 | `falling` | reactive | yes | Falling loop, held for the whole descent to the surface below. `broker_publish: false`. | Mixamo "Falling_2" | 2.78s |
 | `landing` | oneshot | no | Touchdown at the end of a fall. A fall that came down on a window top takes its seat once this clip hands the body back. `broker_publish: false`. | Mixamo "Falling_and_landing" | 7.18s |
 | `climb_up` | reactive | yes | Wall-climb loop held for the length of an ascent. `root_lock_y: true`, so the window carries the rise (see [Climb chain](#climb-chain)). `broker_publish: false`. | Mixamo "Climbing Up Wall" | 1.98s |
@@ -45,6 +47,9 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `happy` | oneshot | no | — | PET_MISC/PET_HAPPY | — |
 | `laugh` | oneshot | no | — | PET_MISC/PET_LAUGHING | — |
 | `embarrassed` | oneshot | no | — | PET_MISC/PET_SHY_POINT | — |
+| `body_tap` | oneshot | no | The chest and hips tap clip: `embarrassed.vrma` at closeness `neutral`. `broker_publish: false`. | PET_MISC/PET_SHY_POINT | — |
+| `body_tap_closer` | oneshot | no | The chest and hips tap clip at closeness `closer`: `shy_02.vrma`. `broker_publish: false`. | necocoya `14_tere2` | 6.5s |
+| `body_tap_distant` | oneshot | no | The chest and hips tap clip at closeness `distant`: `suneru.vrma`. `broker_publish: false`. | necocoya `06_suneru` | 4.2s |
 | `sheepish` | oneshot | no | — | PET_POSE/PET_POSE_2 | 6.8s |
 | `calm` | oneshot | no | — | PET_POSE/PET_POSE_3 | 5.0s |
 | `peek` | state | yes (cycle) | Held while side-perched. The clip mirrors on its configured side. `crossfade_loop: true`: the clip clamps on its last frame and crossfades back to frame 0 (`fade_ms: 700`) each loop, hiding the wrap seam. `broker_publish: false`. | PET_HIDING/PET_HIDE | 14.0s |
@@ -180,7 +185,7 @@ Both are client-held perch states with `broker_publish: false`.
 
 ## `idle` variants (ambient baseline pool)
 
-4 variants.
+The neutral pool has 4 variants.
 
 | variant file | source clip | ~len |
 |---|---|---|
@@ -188,6 +193,17 @@ Both are client-held perch states with `broker_publish: false`.
 | idle_01.vrma | PET_MISC/HoverReaction | 2.5s |
 | idle_04.vrma | UPDATE_2/PET_IDLE_UPDATE2_03 | 11.4s |
 | idle_12.vrma | PET_IDLE/PET_IDLE_12 | 3.5s |
+
+### Idle pools per closeness
+
+`idle.closeness_variants` holds a pool for `closer` and one for `distant`; `neutral` uses `variants`. Each pool includes `calm.vrma`, the `vrma_path`. A key the entry lacks falls back to `variants`.
+
+| closeness | pool |
+|---|---|
+| `closer` | `idle_14`, `idle_04`, `idle_13`, `idle_07`, `idle_01`, `idle_06`, `calm`, `idle_02`, `idle_03`, `idle_09`, `idle_10`, `idle_12`, `idle_05`, `hi_01`, `hi_02`, `stretch` |
+| `distant` | `idle_14`, `calm`, `stretch`, `idle_01`, `idle_10` |
+
+`idle_14.vrma` is the `Idle` clip of the 八ツ橋まろん pack (see Sources), 3.3s.
 
 ## `idle_lively` variants (oneshot, random)
 
@@ -244,7 +260,7 @@ On a seat entry the sitter starts `window_sit` with a 500 ms crossfade. A seat e
 
 ## Sources
 
-Clips come from four origins. Durations are the source clip length.
+Clips come from five origins. Durations are the source clip length.
 
 ### Mate Engine
 
@@ -273,6 +289,10 @@ Clips come from four origins. Durations are the source clip length.
 | `sleep` | `17_sleep` |
 
 Distribution names the product, the circle and the Booth link, as the source manual requires. Modification and conversion are permitted, and so is redistribution bundled with that credit; standalone resale of the raw file is prohibited.
+
+### 八ツ橋まろん
+
+[八ツ橋まろん「サンプルモーションパック」](https://booth.pm/ja/items/1570252) supplies `idle_14.vrma`, the pack's `Idle` clip (3.267 s). Its Unity `.anim` is converted to `.vrma` with the Mate-Engine exporter at 30 FPS. The item page grants the licence: 「このアニメーションは、私的利用・商用利用など、ご自由にお使いください。再配布も可です。」 No credit is required, and the catalog records the source.
 
 ### もいらんど
 
@@ -307,7 +327,8 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 |---|---|
 | `idle` | ambient baseline, auto-played |
 | `drag` | `kind: reactive` pickup |
-| `head_pat` | `kind: reactive` pat loop |
+| `head_pat`, `head_pat_closer`, `head_pat_distant` | `kind: reactive` pat loops |
+| `body_tap`, `body_tap_closer`, `body_tap_distant` | `broker_publish: false`, the chest and hips tap clips; `embarrassed` stays agent-selectable |
 | `peek`, `window_sit` | `broker_publish: false`, client-held perch states |
 | `thinking`, `thinking_free` | `broker_publish: false`, client-played TTFT affordance |
 | `walk` | `kind: reactive` + `broker_publish: false`, the client-scheduled ambient stroll |
@@ -320,9 +341,15 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 
 ### Idle selection
 
-Each `idle` variant carries an on/off switch on the Motion and desktop page. The selection is a localStorage overlay (`yui.idle_motions`, the disabled set keyed by variant file path), and `configs/motions.json` is never written.
+The Motion and desktop page lists the idle pools in three collapsible groups, Close, Neutral and Distant (가까움, 보통, 멀어짐), one per closeness. Each clip carries an on/off switch, and a clip in two groups is one setting. The selection is a localStorage overlay (`yui.idle_motions`, the disabled set keyed by variant file path), and `configs/motions.json` is never written.
 
-The ambient cycle picks only from the enabled variants and re-reads the selection on every rotation, so a change lands after the playing variant finishes its cycle. The pool's `vrma_path` (`calm.vrma`) is the fallback baseline and cannot be disabled.
+The ambient cycle picks only from the enabled clips of the pool for the current closeness and re-reads the selection on every rotation, so a change lands after the playing variant finishes its cycle. The pool's `vrma_path` (`calm.vrma`) is the fallback baseline and cannot be disabled.
+
+### Closeness
+
+The closeness (`closer`, `neutral` or `distant` in the config) is the one the character's relation toward the user gives, and neutral while the Relations switch is off.
+
+A head pat and a chest or hips tap play the clip `tap.closeness_motions` names for it, and idle draws from its pool. A closeness change applies at the next pat, tap or idle rotation, and a playing clip is never cut.
 
 ### Expression selection
 
@@ -354,7 +381,7 @@ A sole is a skinned vertex whose strongest skin weight is on `leftFoot`, `rightF
 
 No smoothing filter runs while a grounded motion plays. When the playing motion changes between grounded and not grounded, the applied share of the offset follows the mixer's crossfade over the incoming motion's `fade_ms`. A motion that is not grounded keeps the scene height the perch gives it.
 
-The grounded entries are `idle`, `idle_lively`, `head_pat`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep` and `dance`.
+The grounded entries are `idle`, `idle_lively`, `head_pat`, `head_pat_closer`, `head_pat_distant`, `body_tap`, `body_tap_closer`, `body_tap_distant`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep` and `dance`.
 
 The clips sink without it because `createVRMAnimationClip` scales only the hips translation to the model and copies the leg rotations as authored. A model whose leg length or sole height differs from the clip's source rig sinks or floats.
 

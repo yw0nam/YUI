@@ -1,4 +1,5 @@
 /** Tap regions and touch cues. */
+import { CLOSENESS_OVERRIDES } from "../../../contract/types";
 import { isObject } from "../shared";
 import { cue, int, nonNegative, num, rejectUnknownKeys, type SectionContext, str } from "./helpers";
 import type { TapConfig } from "./types";
@@ -61,6 +62,32 @@ export function validateTap(raw: Record<string, unknown>, ctx: SectionContext): 
         motions[region] = str(issues, rawRegionMotions, "tap.region_motions", region);
       }
       tap.region_motions = motions as TapConfig["region_motions"];
+    }
+
+    // closeness_motions — optional; a motion id left out plays as it is at every closeness.
+    const rawClosenessMotions = rawTap.closeness_motions;
+    if (rawClosenessMotions !== undefined) {
+      if (!isObject(rawClosenessMotions)) {
+        issues.push(
+          `tap.closeness_motions must be an object (got: ${JSON.stringify(rawClosenessMotions)})`,
+        );
+      } else {
+        const byMotion: NonNullable<TapConfig["closeness_motions"]> = {};
+        for (const [motionId, raw] of Object.entries(rawClosenessMotions)) {
+          const path = `tap.closeness_motions.${motionId}`;
+          if (!isObject(raw)) {
+            issues.push(`${path} must be an object (got: ${JSON.stringify(raw)})`);
+            continue;
+          }
+          rejectUnknownKeys(issues, raw, CLOSENESS_OVERRIDES, path);
+          const targets: { closer?: string; distant?: string } = {};
+          for (const key of CLOSENESS_OVERRIDES) {
+            if (raw[key] !== undefined) targets[key] = str(issues, raw, path, key);
+          }
+          byMotion[motionId] = targets;
+        }
+        tap.closeness_motions = byMotion;
+      }
     }
 
     const rawBoredCue = rawTap.bored_cue;
