@@ -161,6 +161,32 @@ describe("RelationsEditSection", () => {
     expect(other.preview).not.toHaveBeenCalled();
   });
 
+  it("re-bases the previewed attitude from the stored record, so a later drag previews its crossing", () => {
+    const { store, row, preview } = build();
+    const slider = () =>
+      row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
+
+    pressSlider(slider(), 0.625).release();
+    act(() => {
+      store.set("user", 0, "backend", NOW);
+    });
+    preview.mockClear();
+
+    pressSlider(slider(), 0.625);
+
+    expect(preview.mock.calls).toEqual([["warm"]]);
+  });
+
+  it("never previews from a row whose target is not the user", () => {
+    const { row, preview } = build({});
+    const slider = row("aaaa0001").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
+
+    pressSlider(slider, 0.625);
+    act(() => cleanup());
+
+    expect(preview).not.toHaveBeenCalled();
+  });
+
   it("hides the rows while the switch is off and shows them again", () => {
     const { el, relationsSwitch } = build();
     const shown = () =>
