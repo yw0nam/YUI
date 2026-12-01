@@ -47,9 +47,10 @@ describe("RelationsEditSection", () => {
     vi.useRealTimers();
   });
 
-  function build() {
-    const store = createRelationsStore({ storage: { load: () => OWN, save: () => {} } });
+  function build(relations: Relations = OWN) {
+    const store = createRelationsStore({ storage: { load: () => relations, save: () => {} } });
     const relationsSwitch = createRelationsSwitch({ load: () => null, save() {} });
+    const preview = vi.fn();
     // Rendered into the document: Base UI registers a slider's thumb only while it is connected.
     const { container: el } = render(
       <RelationsEditSection
@@ -58,6 +59,7 @@ describe("RelationsEditSection", () => {
           relationsSwitch,
           self: "default",
           presets: () => PRESETS,
+          preview,
           isOpen: () => true,
           log,
         })}
@@ -66,7 +68,7 @@ describe("RelationsEditSection", () => {
     const rows = () => [...el.querySelectorAll<HTMLElement>(".yui-relations__row")];
     const row = (target: string) =>
       el.querySelector<HTMLElement>(`.yui-relations__row[data-target="${target}"]`)!;
-    return { el, store, relationsSwitch, rows, row };
+    return { el, store, relationsSwitch, rows, row, preview };
   }
 
   it("lists rated targets first, you first then close first, and unrated targets after", () => {
@@ -133,6 +135,30 @@ describe("RelationsEditSection", () => {
     );
     expect(slider.getAttribute("aria-valuetext")).toBe("Not rated yet");
     expect(log.info).not.toHaveBeenCalledWith("relation_set", expect.anything());
+  });
+
+  it("previews each attitude crossing on the user row only, and nothing on release", () => {
+    const { row, preview } = build({});
+    const slider = row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
+    slider.focus();
+
+    const drag = pressSlider(slider, 0.625);
+    drag.moveTo(0.825);
+
+    expect(preview.mock.calls).toEqual([["warm"], ["close"]]);
+
+    drag.release();
+    expect(preview.mock.calls).toEqual([["warm"], ["close"]]);
+
+    const other = build({});
+    const otherSlider = other
+      .row("aaaa0001")
+      .querySelector<HTMLInputElement>(".yui-relations__slider input")!;
+    otherSlider.focus();
+    const otherDrag = pressSlider(otherSlider, 0.625);
+    otherDrag.moveTo(0.825);
+
+    expect(other.preview).not.toHaveBeenCalled();
   });
 
   it("hides the rows while the switch is off and shows them again", () => {

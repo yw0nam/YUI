@@ -37,6 +37,7 @@ function build(over: Partial<MenuState> = {}) {
     voice: "",
     pace: "normal",
     waiting: 0,
+    attitude: null,
     ...over,
   };
   const order: string[] = [];
@@ -113,6 +114,42 @@ it("opens with focus on Talk and her name above her", async () => {
   expect(labels("right")).toEqual(["Talk", "Rest", "Listen", "Settings"]);
   expect(labels("left")).toEqual(["Body", "Voice", "Pace", "More"]);
   expect(mount.querySelector(".yui-cmenu__name")?.textContent).toBe("Yui");
+});
+
+it.each([
+  ["warm", "warm"],
+  ["none", "Not rated yet"],
+] as const)("shows her attitude toward the user as %s under her name", async (attitude, word) => {
+  const { menu } = build({ attitude });
+
+  await menu.open();
+
+  const line = mount.querySelector<HTMLElement>(".yui-cmenu__attitude");
+  expect(line?.querySelector<HTMLElement>(".yui-hearts")?.dataset.attitude).toBe(attitude);
+  expect(line?.textContent).toBe(word);
+});
+
+it("updates the drawn hearts and word in place, and drops the line while Relations are off", async () => {
+  Element.prototype.animate = vi.fn(() => ({
+    finished: Promise.resolve(),
+    cancel: () => {},
+  })) as never;
+  const { menu, state } = build({ attitude: "warm" });
+  await menu.open();
+  const line = () => mount.querySelector<HTMLElement>(".yui-cmenu__attitude");
+  const first = line();
+
+  state.attitude = "close";
+  menu.refresh();
+
+  expect(line()).toBe(first);
+  expect(line()?.querySelector<HTMLElement>(".yui-hearts")?.dataset.attitude).toBe("close");
+  expect(line()?.textContent).toBe("close");
+
+  state.attitude = null;
+  menu.refresh();
+
+  expect(line()).toBeNull();
 });
 
 it("reads her kind on each open, so one menu serves every character", async () => {
