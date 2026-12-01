@@ -1,4 +1,4 @@
-/** The server line, the hidden-name note and the tool list a plugin's group and consent panel share. */
+/** The server line, the launch commands, the hidden-name note and the tool list a plugin's group and consent panel share. */
 
 import { Fragment, type ReactNode } from "react";
 import type { PluginHostPlugin, PluginHostServer } from "../../../io/mcp-host/mcp-host";
@@ -74,6 +74,21 @@ export function ServerLine({
       {detail ? <span className="yui-plg-sv__detail">{detail}</span> : null}
     </KeyedBlock>
   );
+}
+
+/** Each server's launch command, named when the plugin has more than one. */
+export function Commands({ plugin }: { plugin: PluginHostPlugin }) {
+  const many = plugin.servers.length > 1;
+  return plugin.servers.map((server) => (
+    <code className="yui-plg-cmd" key={server.id}>
+      {many ? (
+        <>
+          <b>{server.name}</b>{" "}
+        </>
+      ) : null}
+      {server.command}
+    </code>
+  ));
 }
 
 /** One muted line per kind and holder; the plugin keeps running without these names. */

@@ -412,6 +412,12 @@
   overflow-wrap: anywhere;
 }
 
+/* An agent plugin's launch commands, under its server lines */
+.yui-plg-agent-facts {
+  margin: 0;
+  padding: 0.75rem 0.875rem 0.25rem;
+}
+
 .yui-plg-cmd + .yui-plg-cmd {
   margin-top: 0.25rem;
 }

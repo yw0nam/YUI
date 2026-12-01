@@ -1074,6 +1074,8 @@ const ja: Record<string, string> = {
   "plugins.source_official": "公式",
   "plugins.source_community": "コミュニティ",
   "plugins.source_local": "ローカル",
+  "plugins.source_agent": "エージェントが追加",
+  "plugins.added_by": "{name}が追加",
   "plugins.switch_aria": "{id}をオンにする",
   "plugins.manifest_error": "プラグインの情報を読み込めませんでした。",
   "plugins.reapprove_note": "アップデートで内容が変わりました。もう一度許可するまで実行しません。",
