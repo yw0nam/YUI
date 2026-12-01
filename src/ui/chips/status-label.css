@@ -240,13 +240,9 @@
   border-color: var(--yui-accent-soft);
 }
 
-/* While a relation shift's staging plays, the whole label steps aside and its action takes no hits. */
+/* While a relation shift's staging plays, the whole label steps aside; the hit test drops its action. */
 .yui-root[data-relation-shift] .yui-status {
   visibility: hidden;
-}
-
-.yui-root[data-relation-shift] .yui-status__action {
-  display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

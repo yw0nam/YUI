@@ -95,6 +95,8 @@ body {
 /* Mock reduced motion: the page toggle stands in for the OS setting the real CSS reads through its media query. */
 html.mock-rm .yui-hearts__slot { animation: none !important; }
 html.mock-rm .yui-cmenu__col { transform: none !important; }
+/* The shipped rule's reduced-motion form: the label hides and returns at once, its opacity untouched. */
+html.mock-rm .yui-root[data-relation-shift] .yui-status { opacity: 1; transition: none; }
 
 /* ── Proposed for the build (moves to src/ui/character-menu/character-menu.css): the menu line under her name plate. ── */
 .yui-cmenu__attitude { height: 22px; padding: 0 10px; gap: 6px; }

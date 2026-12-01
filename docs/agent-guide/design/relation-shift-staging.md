@@ -35,7 +35,7 @@ A shift across two or more attitudes is one staging: the step before the destina
 The attitude the Character menu line shows changes when the latest staging ends (`relation-shift.ts:57`); a cut staging settles nothing.
 
 ## The status label
-While a staging plays, the pet root carries `data-relation-shift` with the staging's name, and the whole status label steps aside, the capture cue included: it fades out over 140 ms and its action takes no clicks (`status-label.css:243`). It comes back on its own transition when the staging ends or is cut.
+While a staging plays, the pet root carries `data-relation-shift` with the staging's name, and the whole status label steps aside, the capture cue included: it fades out over 140 ms (`status-label.css:243`) and the hit test drops its action (`interactive-overlay.ts:29`). It comes back on its own transition when the staging ends or is cut.
 
 ## Reduced motion
 Each staging holds its clearest frame, the two layers fade in over 0.3 s, and the staging is gone at 2.4 s (`staging.ts:106-126`). A jump shows only the destination. There is no shake, no flash and no glow on her. The status label hides and comes back at once.
