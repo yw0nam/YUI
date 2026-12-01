@@ -126,15 +126,15 @@ describe("configs/motions.json", () => {
   const m = read("configs/motions.json");
 
   const NECOCOYA_CLIPS: Array<[string, string[]]> = [
-    ["wave_1", ["/motions/wave_01.vrma"]],
-    ["wave_3", ["/motions/wave_02.vrma"]],
+    ["hi_01", ["/motions/hi_01.vrma"]],
+    ["hi_02", ["/motions/hi_02.vrma"]],
     ["bow", ["/motions/bow.vrma"]],
     ["excited", ["/motions/excited.vrma"]],
     ["banzai", ["/motions/banzai.vrma"]],
     ["peace", ["/motions/peace_01.vrma", "/motions/peace_02.vrma"]],
     ["flustered", ["/motions/flustered.vrma"]],
     ["startled", ["/motions/startled.vrma"]],
-    ["yawn", ["/motions/yawn.vrma"]],
+    ["stretch", ["/motions/stretch.vrma"]],
     ["gaow", ["/motions/gaow.vrma"]],
     ["peek_in", ["/motions/peek_in.vrma"]],
     ["orz", ["/motions/orz.vrma"]],

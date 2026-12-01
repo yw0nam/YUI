@@ -51,8 +51,8 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `thinking` | state | yes | Looping thinking pose, played by the client as a TTFT latency affordance (see [Thinking](#thinking)). `pingpong: true` (single variant), priority 50. `broker_publish: false`. Purchased asset at `public/purchased_motions/thinking.vrma`; falls back to `thinking_free` (`idle_04`) when absent. | もいらんど thinking | — |
 | `thinking_free` | state | yes | Free stand-in for `thinking` when the purchased clip is absent: the `idle_04` pose under the same policy. `pingpong: true` (single variant), priority 50. `broker_publish: false`. | UPDATE_2/PET_IDLE_UPDATE2_03 | 11.4s |
 | `sulk` | oneshot | no | Sulk/pout (拗ね) emotion gesture. | necocoya EmoteSet_Free_v130 / `06_suneru` | 4.2s |
-| `wave_1` | oneshot | no | One hand raised and waved side to side. | necocoya EmoteSet_Free_v130 / `01_tefuri1` | 5.5s |
-| `wave_3` | oneshot | no | One hand raised and waved side to side, the second take. | necocoya EmoteSet_Free_v130 / `01_tefuri3` | 5.8s |
+| `hi_01` | oneshot | no | One hand raised and waved side to side. | necocoya EmoteSet_Free_v130 / `01_tefuri1` | 5.5s |
+| `hi_02` | oneshot | no | One hand raised and waved side to side, the second take. | necocoya EmoteSet_Free_v130 / `01_tefuri3` | 5.8s |
 | `idle_10` | oneshot | no | The `idle_10.vrma` side turn played once, a Settings stage entry clip. `broker_publish: false`. | PET_IDLE/PET_IDLE_10 | 11.0s |
 | `bow` | oneshot | no | Polite standing bow. | necocoya EmoteSet_Free_v130 / `02_ojigi` | 7.5s |
 | `excited` | oneshot | no | Buoyant, cheerful bounce on the spot. | necocoya EmoteSet_Free_v130 / `03_ukiuki` | 6.0s |
@@ -60,7 +60,7 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `peace` | oneshot | no | Random peace-sign pool: a V-sign held to the camera. | necocoya EmoteSet_Free_v130 / `05_peace1`, `06_peace2` | 6.8s / 6.5s |
 | `flustered` | oneshot | no | Flustered panic, hands waving. | necocoya EmoteSet_Free_v130 / `04_hawawa` | 8.3s |
 | `startled` | oneshot | no | Frightened cower. | necocoya EmoteSet_Free_v130 / `05_obie` | 3.5s |
-| `yawn` | oneshot | no | Long yawn with a stretch. | necocoya EmoteSet_Free_v130 / `07_akubi` | 9.6s |
+| `stretch` | oneshot | no | Long stretch with a stretch. | necocoya EmoteSet_Free_v130 / `07_akubi` | 9.6s |
 | `gaow` | oneshot | no | Playful roar with clawed hands. | necocoya EmoteSet_Free_v130 / `07_gaow` | 5.0s |
 | `peek_in` | oneshot | no | Pops up from the side as if peeking in. | necocoya EmoteSet_Free_v130 / `08_hyokkori` | 14.0s |
 | `orz` | oneshot | no | Despair pose: head down, collapsed forward. | necocoya EmoteSet_Free_v130 / `10_orz` | 5.3s |
@@ -259,15 +259,15 @@ Clips come from four origins. Durations are the source clip length.
 | motion id | source clip |
 |---|---|
 | `sulk` | `06_suneru` (拗ね = sulk/pout) |
-| `wave_1` | `01_tefuri1` |
-| `wave_3` | `01_tefuri3` |
+| `hi_01` | `01_tefuri1` |
+| `hi_02` | `01_tefuri3` |
 | `bow` | `02_ojigi` |
 | `excited` | `03_ukiuki` |
 | `banzai` | `04_banzai` |
 | `peace` | `05_peace1`, `06_peace2` |
 | `flustered` | `04_hawawa` |
 | `startled` | `05_obie` |
-| `yawn` | `07_akubi` |
+| `stretch` | `07_akubi` |
 | `gaow` | `07_gaow` |
 | `peek_in` | `08_hyokkori` |
 | `orz` | `10_orz` |
@@ -316,7 +316,7 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 | `jump` | `broker_publish: false`, its window-to-window crossing |
 | `falling`, `landing` | `broker_publish: false`, the client-owned fall chain |
 | `climb_up`, `climb_up_done`, `climb_down`, `climb_down_landing` | `broker_publish: false`, the client-owned climb chain |
-| `wave_1`, `wave_3`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `yawn`, `gaow`, `peek_in`, `orz`, `shy`, `sleep` | `broker_publish: false`, client-played stage reactions and entry families |
+| `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep` | `broker_publish: false`, client-played stage reactions and entry families |
 
 ## Playback settings
 
@@ -356,7 +356,7 @@ A sole is a skinned vertex whose strongest skin weight is on `leftFoot`, `rightF
 
 No smoothing filter runs while a grounded motion plays. When the playing motion changes between grounded and not grounded, the applied share of the offset follows the mixer's crossfade over the incoming motion's `fade_ms`. A motion that is not grounded keeps the scene height the perch gives it.
 
-The grounded entries are `idle`, `idle_lively`, `head_pat`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `wave_1`, `wave_3`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `yawn`, `gaow`, `peek_in`, `orz`, `shy`, `sleep` and `dance`.
+The grounded entries are `idle`, `idle_lively`, `head_pat`, `happy`, `laugh`, `embarrassed`, `sheepish`, `calm`, `thinking`, `thinking_free`, `walk`, `sulk`, `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep` and `dance`.
 
 The clips sink without it because `createVRMAnimationClip` scales only the hips translation to the model and copies the leg rotations as authored. A model whose leg length or sole height differs from the clip's source rig sinks or floats.
 

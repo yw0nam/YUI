@@ -205,8 +205,8 @@
     "priority": 70,
     "interrupt_policy": "replace"
   },
-  "wave_1": {
-    "vrma_path": "/motions/wave_01.vrma",
+  "hi_01": {
+    "vrma_path": "/motions/hi_01.vrma",
     "grounded": true,
     "kind": "oneshot",
     "loop": false,
@@ -214,8 +214,8 @@
     "interrupt_policy": "replace",
     "broker_publish": false
   },
-  "wave_3": {
-    "vrma_path": "/motions/wave_02.vrma",
+  "hi_02": {
+    "vrma_path": "/motions/hi_02.vrma",
     "grounded": true,
     "kind": "oneshot",
     "loop": false,
@@ -291,8 +291,8 @@
     "interrupt_policy": "replace",
     "broker_publish": false
   },
-  "yawn": {
-    "vrma_path": "/motions/yawn.vrma",
+  "stretch": {
+    "vrma_path": "/motions/stretch.vrma",
     "grounded": true,
     "kind": "oneshot",
     "loop": false,

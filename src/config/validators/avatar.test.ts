@@ -1331,13 +1331,13 @@ describe("validateAvatar — characterization", () => {
         entry_families: {
           glad: {
             emotions: ["happy", "surprised"],
-            clips: ["excited", "wave_1", "peek_in", "gaow"],
+            clips: ["excited", "hi_01", "peek_in", "gaow"],
           },
           plain: {
             emotions: ["neutral", "relaxed", "curious", "thinking"],
-            clips: ["wave_3", "bow", "peek_in", "calm", "peek"],
+            clips: ["hi_02", "bow", "peek_in", "calm", "peek"],
           },
-          glum: { emotions: ["sad", "sleepy", "embarrassed"], clips: ["yawn", "idle_10"] },
+          glum: { emotions: ["sad", "sleepy", "embarrassed"], clips: ["stretch", "idle_10"] },
         },
         edge_entries: { peek_in: { inset: 0.06 }, peek: { inset: 0.12, play_ms: 11500 } },
         edge_release_ms: 600,
