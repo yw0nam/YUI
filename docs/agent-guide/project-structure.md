@@ -109,7 +109,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         travel/                      # Travel frame shared by the stroll, fall, and climb
         hold/                        # Who holds her still
       threads-reaction/              # Thread reactions: the count-edge and long-wait thresholds, and the reaction when she is free
-      relation-shift/                 # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
+      relation-shift/                # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
     settings/                        # Persisted user settings, one store per setting, grouped by the part of the app they configure
       appearance/                    # The window theme
       backend/                       # What the backend connection uses
