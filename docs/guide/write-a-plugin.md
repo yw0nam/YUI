@@ -142,6 +142,14 @@ The group goes to the main window's character and becomes a turn under the usual
 - A notification that arrives after the plugin is turned off is dropped.
 - A notification whose `params` is absent, `null`, or an object that breaks a rule adds a `signals refused: <reason>` line to the plugin log. Scalar or array `params` are refused while the frame is decoded, before that check, and leave no line.
 
+## Plugins an agent writes
+
+A character's agent can write a plugin with the built-in `add-plugin` skill and pass it to `yui.plugins.add`. Its `files` map holds the plugin's paths and text, and each path has at most 4 parts of letters, digits, `.`, `_` and `-`. The user sees the launch command and the files on a Plugin request before Allow ([Plugins](./plugins.md#added-by-a-characters-agent)).
+
+A skill in `files` is `skills/<dir>/SKILL.md`. `<dir>` is 1 to 64 lowercase letters, digits and `-`, with no leading or trailing `-` and no `--`.
+
+A frontmatter `name`, when present, equals `<dir>`. Otherwise `add` refuses the call with `invalid files: <path>: …` (`src-tauri/src/mcp_host/agent/spec.rs`). Sibling documents of the skill are served from its folder, one or two parts deep, as in [Tools and skills](#tools-and-skills).
+
 ## Test locally
 
 1. Run the app (`pnpm tauri dev`, or a release build).

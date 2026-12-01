@@ -2,7 +2,7 @@
 
 A client tool is a tool YUI runs itself when the backend calls it, and this page is the contract for its built-in tools: arguments, results, the transports that carry each call, and the code that declares and runs it. A backend author reads it to make a call; a client author reads it to add a tool.
 
-Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character` and `rate_relation`, plus `yui_run`. `yui_run` is the one way to reach every other read or change: YUI's settings, state, info, screen, Threads, terminals, plugins and guides, through the `yui` API.
+Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character` and `rate_relation`, plus `yui_run`. `yui_run` is the one way to reach every other read or change: YUI's settings, state, info, screen, Threads, terminals, plugins (reading them and adding or removing one) and guides, through the `yui` API.
 
 ```mermaid
 flowchart TB
@@ -476,14 +476,56 @@ An `id` that is not a non-empty string throws.
 - `list()` returns `{ name, summary }` for each enabled tool.
 - `describe(name)` returns the tool's description and JSON input schema, or `error: unknown tool: <name>`.
 - `call(name, args?)` runs the tool and returns `{ text, images }`. A `null` `args` counts as absent, and `args` that is not an object throws.
+- `add(plugin)` and `remove(name)` change the plugins an agent added, after the user's answer on a Plugin request ([Adding and removing plugins](#adding-and-removing-plugins)).
 
 `call` checks `args` against the tool's input schema before it sends the call. A violation throws `yui.plugins.call: invalid arguments (<location>: <message>)`, followed by the schema (`plugins-api.ts`; `src/io/chat/tools/plugins/first-violation.ts`). A schema the check cannot read is not checked, and the call goes to the server.
+
+### Adding and removing plugins
+
+`add` and `remove` first raise a Plugin request: a card in the Ask slot that names the character, the plugin's description, launch commands, files and secret names, with Deny and Allow. The card waits 60 s once shown, and a card that times out answers `denied: no answer in 60 s`.
+
+#### Arguments
+
+`add(plugin)` takes `{ name, description, mcpServers, files?, secrets? }`. `name` is 1 to 64 lowercase letters, digits and `-`, and `description` is 1 to 300 characters.
+
+`mcpServers` holds 1 to 4 servers, each with a `command` and optional `args` and `env`. `files` holds at most 64 files of 1 MiB in all. `secrets` holds at most 16 key names, which are uppercase letters, digits and `_`, other than `PATH` (`src-tauri/src/mcp_host/agent/spec.rs`). A wrong argument throws, as the other `yui.plugins` methods do.
+
+#### Secrets and updates
+
+`secrets` lists key names, never values. The card shows a password field for each, and Allow waits until every key not saved yet has a value. Only declared names travel with Allow, and a value is at most 4 KiB. No answer returns a value, and a log line writes each value as `[secret]`.
+
+When the name is already an agent plugin, `add` asks as an update and replaces the plugin. A saved key stays unless the call gives it a new value. After a put or remove, the answer waits up to 1 s for the snapshot event that reaches its revision, then reads the snapshot itself (`src/io/chat/tools/plugins/plugin-changes.ts`).
+
+#### Answers
+
+| `add` answer | Meaning |
+|---|---|
+| `running: <n> tools (<names>)` | Every server started, and its tools are listed |
+| `starting: <names> (call yui.plugins.list() again later)` | A server still starts when the 45 s deadline after Allow ends |
+| `failed: <server> <phase>: <reason>`, then `log:` and the log's last lines | A server did not start; the phase names the step that stopped |
+| `denied` | The user did not allow |
+| `denied: no answer in 60 s` | The card expired |
+| `error: a request is already waiting` | Another Plugin request holds the window |
+| `changed while waiting` | The plugin changed while the card waited |
+| `timed out` | The host ran past the deadline before it started the change |
+| `error: id taken` | A local or Catalog plugin holds the name |
+| `invalid <field>: <why>` | The spec breaks a limit; no card is shown |
+| `error: <text>` | Any other refusal, with the host's text |
+
+| `remove` answer | Meaning |
+|---|---|
+| `removed` | The plugin, its folder, its data and its saved keys are deleted |
+| `error: unknown plugin: <name>` | No plugin of that name is listed |
+| `error: not added by an agent` | The plugin came from a folder or the Catalog |
+
+`remove` also answers `denied`, `denied: no answer in 60 s`, `error: a request is already waiting`, `changed while waiting` and `timed out`, as `add` does.
 
 ### The lists in the descriptions
 
 The `yui_run` description lists the enabled plugin tools and plugin skills, and it changes with the MCP host snapshot (`src/io/chat/tools/run/yui-run-tool.ts`; `src/io/chat/tools/plugins/plugins-api.ts`).
 
 - The tools follow `Plugin tools, run with yui.plugins.call:`, and the skills follow `Plugin skills, read with help("plugin:<name>"):`. Each entry reads `<name> — <text>`, or the name alone when the text is empty, and entries are joined with ` · `.
+- The built-in `add-plugin` skill is always the last skill entry, even with no plugin enabled (`src/io/mcp-host/enabled-plugins.ts`).
 - A tool's summary is its non-empty `io.github.yw0nam.yui/summary` meta. Without one, it is the first sentence of its description's first paragraph. Every summary is cut at 100 characters.
 - A skill's description is cut at 1024 characters.
 
@@ -493,7 +535,9 @@ The description is read once per turn, when the turn builds its declared tools, 
 
 A plugin tool name resolves against the newest snapshot when the call runs (`plugins-api.ts`; `src/io/mcp-host/enabled-plugins.ts`).
 
-Only the five declared names are reserved. `src/contract/builtin-client-tools.json` lists `address_character`, `body_action`, `generate_express`, `rate_relation` and `yui_run`, and the MCP host hides a plugin tool that takes one of them. Plugins resolve in enable order (`enabled_seq`), so the plugin enabled earlier keeps a name two plugins share.
+Five client-tool names and the skill name `add-plugin` are reserved. `src/contract/builtin-client-tools.json` lists `address_character`, `body_action`, `generate_express`, `rate_relation` and `yui_run`, and the MCP host hides a plugin tool that takes one of them.
+
+The built-in skill holds `add-plugin`, so the host hides a plugin skill of that name (`src-tauri/src/mcp_host/snapshot.rs`). Plugins resolve in enable order (`enabled_seq`), so the plugin enabled earlier keeps a name two plugins share.
 
 The hidden entry leaves the tools and skills lists, and `yui.plugins.describe` and `call` see it as absent.
 
@@ -524,11 +568,13 @@ Each Plugin tool call carries the preset id of the calling window: the host send
 
 ### `help("plugin:<name>")`
 
-`help` is async, so `return help()` answers the API text, and `help()` returns a Promise to `await`. The text ends with the nine usage rules.
+`help` is async, so `return help()` answers the API text, and `help()` returns a Promise to `await`. The text ends with the nine usage rules. Rule 9 sends a script to `help("plugin:<name>")` before a plugin's tools, and to `help("plugin:add-plugin")` before `yui.plugins.add` (`src/io/chat/tools/run/help.ts`).
 
 `help("plugin:<name>")` returns the plugin skill's text, which the host reads through `plugin_host_skill` (`src/io/chat/tools/run/help-topic.ts`; `src/io/mcp-host/mcp-host.ts`). An absent topic (`undefined` or `null`) returns the API text. Any other topic that is not a string starting with `plugin:`, and a `plugin:` topic in a window without plugins, throws the TypeError `help: topic must be plugin:<name> or plugin:<name>/<file>.md`.
 
-`help("plugin:<name>/<file>.md")` returns a file of that skill's folder (`src-tauri/src/mcp_host/skill_doc.rs`). An exact skill name wins, then the longest skill name followed by `/`.
+#### Lookup order
+
+`help("plugin:<name>/<file>.md")` returns a file of that skill's folder (`src-tauri/src/mcp_host/skill_doc.rs`). A topic resolves in this order: an exact declared skill name, then the built-in `add-plugin` (exact, or `add-plugin/<file>.md`), then the longest declared skill name followed by `/` (`src-tauri/src/mcp_host/host.rs`).
 
 A refused topic does not throw: `help()` resolves to `error: ` and the host's text (`src/io/chat/tools/plugins/plugins-api.ts`).
 
