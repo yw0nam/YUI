@@ -116,13 +116,12 @@ export function createCommandList({
     }
     rows.setAttribute("aria-label", label());
     const [skillCount, commandCount] = shown.map((group) => group.rows.length);
-    const one = skillCount === 1 ? "_one" : "";
-    count.textContent =
-      skillCount && commandCount
-        ? t(`command.count_both${one}`, { n: skillCount, m: commandCount })
-        : skillCount
-          ? t(`command.count_skills${one}`, { n: skillCount })
-          : t("command.count", { n: commandCount });
+    const counted = (key: string, n: number): string[] =>
+      n === 0 ? [] : [t(n === 1 ? `${key}_one` : key, { n })];
+    count.textContent = [
+      ...counted("command.count_skills", skillCount!),
+      ...counted("command.count", commandCount!),
+    ].join(" · ");
     box.set(options.map((el, i) => ({ id: String(i), el })));
     box.open();
     box.activate(Math.min(active, matches.length - 1));
