@@ -44,6 +44,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       active-hours/                  # One pet window's active hours: the proactive gap and idle cue scale, and what holds her turns: Rest and quiet spans
       card-io/                       # The card's file steps bound to a preset registry
       relations/                     # This window's relations wiring
+      relation-shift/                # Wires this pet window's relation shift: the relation store, the Relations switch and the settings preview, and the staging on the stage
       turn/                          # The path of a turn: sources, voice, and push
         vocabulary/                  # The express vocabulary every consumer declares
         push/                        # Push socket wiring and its stores
@@ -108,6 +109,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         travel/                      # Travel frame shared by the stroll, fall, and climb
         hold/                        # Who holds her still
       threads-reaction/              # Thread reactions: the count-edge and long-wait thresholds, and the reaction when she is free
+      relation-shift/                 # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
     settings/                        # Persisted user settings, one store per setting, grouped by the part of the app they configure
       appearance/                    # The window theme
       backend/                       # What the backend connection uses
@@ -190,6 +192,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
       ask/                           # The Ask card, its answer area, and the Ask slot's composer
       settings-request/              # The Settings request card
       character-menu/               # The pill menu a right-click on her opens, drawn in the Character menu window, built without React
+      relation-icon/                # The heart-count icon of an Attitude, in the settings window's relation lines and the Character menu's name plate
+      relation-shift/               # The staging her pet window plays for a relation shift: two click-through layers, eight transitions, and the player
       use-snapshot/                  # React hooks for sources that return a fresh object each read
       settings-stage/                # The settings window's stage on its left, its spot following the window's size
       quick-controls/                # Settings panel shell parts and sections
