@@ -18,23 +18,12 @@ export function wireRelations(deps: {
   /** True while the ingress RPC replaces the store, so a subscriber tells that write from a rating. */
   replacing: () => boolean;
 } {
-  let replacing = false;
   const relationsRpc = createRelationsRpc({
     subscribe: (cb) => deps.onAvatarRpc(cb),
     respond: (id, result) => void deps.respondAvatarRpc(id, result),
-    store: {
-      all: () => deps.relationsStore.all(),
-      replace: (next) => {
-        replacing = true;
-        try {
-          return deps.relationsStore.replace(next);
-        } finally {
-          replacing = false;
-        }
-      },
-    },
+    store: deps.relationsStore,
   });
   relationsRpc.start();
   deps.register(relationsRpc.stop);
-  return { targets: () => readOpenPresetEntries(deps.presetId), replacing: () => replacing };
+  return { targets: () => readOpenPresetEntries(deps.presetId), replacing: relationsRpc.replacing };
 }
