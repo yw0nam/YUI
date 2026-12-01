@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Attitude } from "../../../../contract/types";
+import type { RelationPreview } from "../../../../contract/types";
 import {
   createRelationsStore,
   type Relations,
@@ -51,8 +51,8 @@ describe("RelationsEditSection", () => {
   function build(relations: Relations = OWN) {
     const store = createRelationsStore({ storage: { load: () => relations, save: () => {} } });
     const relationsSwitch = createRelationsSwitch({ load: () => null, save() {} });
-    const preview = vi.fn<(attitude: Attitude | null) => void>();
-    const view = (onPreview: (attitude: Attitude | null) => void) => (
+    const preview = vi.fn<(crossing: RelationPreview) => void>();
+    const view = (onPreview: (crossing: RelationPreview) => void) => (
       <RelationsEditSection
         {...createRelationsPort({
           store,
@@ -77,7 +77,7 @@ describe("RelationsEditSection", () => {
       rows,
       row,
       preview,
-      changePreview: (next: (attitude: Attitude | null) => void) => rerender(view(next)),
+      changePreview: (next: (crossing: RelationPreview) => void) => rerender(view(next)),
     };
   }
 
@@ -201,7 +201,7 @@ describe("RelationsEditSection", () => {
     const { row, preview, changePreview } = build({});
     const slider = row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
     pressSlider(slider, 0.625);
-    const next = vi.fn<(attitude: Attitude | null) => void>();
+    const next = vi.fn<(crossing: RelationPreview) => void>();
 
     act(() => changePreview(next));
 

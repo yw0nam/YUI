@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { RelationPreview } from "../../contract/types";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import {
   createRelationsStore,
@@ -13,6 +14,7 @@ describe("relation shift", () => {
     {
       label: "a backend fall with an older by-hand log entry",
       shown: "cold",
+      notifications: [["cold"]],
       value: -4,
       why: "Forgot our plans",
       replacing: false,
@@ -29,6 +31,7 @@ describe("relation shift", () => {
     {
       label: "a by-hand rise",
       shown: "neutral",
+      notifications: [],
       value: 4,
       why: "set by the user",
       replacing: false,
@@ -38,6 +41,7 @@ describe("relation shift", () => {
     {
       label: "an RPC replacement with a backend log entry",
       shown: "warm",
+      notifications: [["warm"]],
       value: 4,
       why: "Kept our plans",
       replacing: true,
@@ -74,7 +78,7 @@ describe("relation shift", () => {
     expect(onShift.mock.calls).toEqual(row.stage ? [[row.stage]] : []);
     expect(pushTurn.mock.calls).toEqual(row.turns.map((turn) => [turn]));
     expect(relationShift.shown()).toBe(row.shown);
-    expect(onShown.mock.calls).toEqual(row.shown === "neutral" ? [] : [[row.shown]]);
+    expect(onShown.mock.calls).toEqual(row.notifications);
   });
 
   it("keeps showing the previewed attitude through a write within the stored attitude", () => {
@@ -90,24 +94,52 @@ describe("relation shift", () => {
     store.subscribe(relationShift.storeChanged);
     relationShift.subscribeShown(onShown);
 
-    relationShift.preview({ from: "neutral", to: "warm" } as never);
+    relationShift.preview({ from: "neutral", to: "warm" });
     store.set("user", 2, "set by the user", 2);
 
     expect(relationShift.shown()).toBe("warm");
     expect(onShown.mock.calls).toEqual([["warm"]]);
 
-    relationShift.preview({ from: "warm", to: "warm" } as never);
+    relationShift.preview({ from: "warm", to: "warm" });
 
     expect(relationShift.shown()).toBe("warm");
     expect(onShown.mock.calls).toEqual([["warm"]]);
   });
 
+  const rise = [{ from: "neutral", to: "warm", steps: 1 }];
+  const drag = {
+    value: 13,
+    previews: [
+      { from: "neutral", to: "warm" },
+      { from: "warm", to: "close" },
+      { from: "close", to: "close" },
+    ] satisfies RelationPreview[],
+    stages: [rise, [{ from: "warm", to: "close", steps: 1 }]],
+    notifications: [["warm"], ["close"]],
+  };
+
   it.each([
-    ["before the first drag preview", 0, 13],
-    ["between drag previews", 1, 13],
-    ["after drag release", 3, 13],
-    ["before a keyboard step's preview", 0, 4],
-  ] as const)("shows and stages each crossing once with the commit %s", (_order, commitAt, value) => {
+    { order: "before the first drag preview", commitAt: 0, ...drag },
+    { order: "between drag previews", commitAt: 1, ...drag },
+    { order: "after drag release", commitAt: 3, ...drag },
+    {
+      order: "before a keyboard step's preview",
+      commitAt: 0,
+      value: 4,
+      previews: [
+        { from: "neutral", to: "warm" },
+        { from: "warm", to: "warm" },
+      ] satisfies RelationPreview[],
+      stages: [rise],
+      notifications: [["warm"]],
+    },
+  ])("shows and stages each crossing once with the commit $order", ({
+    commitAt,
+    value,
+    previews,
+    stages,
+    notifications,
+  }) => {
     const store = createRelationsStore();
     store.set("user", 3, "set by the user", 1);
     const onShift = vi.fn<(shift: Shift) => void>();
@@ -123,27 +155,14 @@ describe("relation shift", () => {
     relationShift.subscribeShown(onShown);
     store.subscribe(relationShift.storeChanged);
 
-    const previews =
-      value === 4
-        ? [
-            { from: "neutral", to: "warm" },
-            { from: "warm", to: "warm" },
-          ]
-        : [
-            { from: "neutral", to: "warm" },
-            { from: "warm", to: "close" },
-            { from: "close", to: "close" },
-          ];
     for (let i = 0; i <= previews.length; i++) {
       if (i === commitAt) store.set("user", value, "set by the user", 2);
-      if (i < previews.length) relationShift.preview(previews[i] as never);
+      const preview = previews[i];
+      if (preview) relationShift.preview(preview);
     }
 
-    const rise = [{ from: "neutral", to: "warm", steps: 1 }];
-    expect(onShift.mock.calls).toEqual(
-      value === 4 ? [rise] : [rise, [{ from: "warm", to: "close", steps: 1 }]],
-    );
-    expect(onShown.mock.calls).toEqual(value === 4 ? [["warm"]] : [["warm"], ["close"]]);
+    expect(onShift.mock.calls).toEqual(stages);
+    expect(onShown.mock.calls).toEqual(notifications);
     expect(pushTurn.mock.calls).toEqual([]);
   });
 
@@ -163,11 +182,11 @@ describe("relation shift", () => {
     const onShown = vi.fn();
     relationShift.subscribeShown(onShown);
 
-    relationShift.preview({ from: "neutral", to: "warm" } as never);
+    relationShift.preview({ from: "neutral", to: "warm" });
     user = { value: 13, updated_at: 2, log: [{ at: 2, delta: 12, why: "set by the user" }] };
     relationShift.storeChanged();
-    relationShift.preview({ from: "warm", to: "close" } as never);
-    relationShift.preview({ from: "close", to: "close" } as never);
+    relationShift.preview({ from: "warm", to: "close" });
+    relationShift.preview({ from: "close", to: "close" });
 
     expect(relationShift.shown()).toBe("neutral");
     endings[0]?.();
@@ -202,7 +221,7 @@ describe("relation shift", () => {
     enabled = false;
     relationShift.switchChanged();
     store.set("user", -4, "Missed our plans", 2);
-    relationShift.preview({ from: "cold", to: "close" } as never);
+    relationShift.preview({ from: "cold", to: "close" });
 
     stored = {
       user: { value: 4, updated_at: 3, log: [{ at: 3, delta: 8, why: "Kept our plans" }] },

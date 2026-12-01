@@ -408,9 +408,7 @@ describe("dispatcher — relation shift", () => {
     await vi.advanceTimersByTimeAsync(20);
     expect(d.waiting().map((w) => w.env.event_name)).toEqual(["relation.shift", "schedule.lunch"]);
 
-    (
-      d as Dispatcher & { withdrawWaiting?: (match: (env: BusEnvelope) => boolean) => void }
-    ).withdrawWaiting?.((env) => env.event_name === "relation.shift");
+    d.withdrawWaiting((env) => env.event_name === "relation.shift");
     dndOn = false;
     await vi.advanceTimersByTimeAsync(20);
 

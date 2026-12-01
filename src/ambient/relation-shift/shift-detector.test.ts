@@ -24,14 +24,14 @@ describe("shift detector", () => {
 
   it("stages a drag preview once, and nothing more while it rests on the same attitude", () => {
     const detector = createShiftDetector("neutral");
-    expect(detector.preview({ from: "neutral", to: "warm" } as never)).toEqual(RISE);
-    expect(detector.preview({ from: "warm", to: "warm" } as never)).toBeNull();
+    expect(detector.preview({ from: "neutral", to: "warm" })).toEqual(RISE);
+    expect(detector.preview({ from: "warm", to: "warm" })).toBeNull();
   });
 
   it("takes a drag preview from an unrated relation as the next baseline, without a staging", () => {
     const detector = createShiftDetector("none");
-    expect(detector.preview({ from: "none", to: "warm" } as never)).toBeNull();
-    expect(detector.preview({ from: "warm", to: "close" } as never)).toEqual({
+    expect(detector.preview({ from: "none", to: "warm" })).toBeNull();
+    expect(detector.preview({ from: "warm", to: "close" })).toEqual({
       from: "warm",
       to: "close",
       steps: 1,
@@ -40,10 +40,10 @@ describe("shift detector", () => {
 
   it("takes the first stored rating as the baseline even during a drag preview", () => {
     const detector = createShiftDetector("none");
-    detector.preview({ from: "none", to: "warm" } as never);
+    detector.preview({ from: "none", to: "warm" });
 
     expect(detector.store("neutral", "backend")).toEqual({ stage: null, turn: null });
-    expect(detector.preview({ from: "neutral", to: "warm" } as never)).toEqual({
+    expect(detector.preview({ from: "neutral", to: "warm" })).toEqual({
       from: "neutral",
       to: "warm",
       steps: 1,
@@ -57,16 +57,16 @@ describe("shift detector", () => {
     ["replace", "close", { stage: TO_CLOSE, turn: null }, "close"],
   ] as const)("after an unfinished preview of warm, store(%s, %s) gives %j and shows %s", (cause, to, expected, shown) => {
     const detector = createShiftDetector("neutral");
-    expect(detector.preview({ from: "neutral", to: "warm" } as never)).toEqual(RISE);
+    expect(detector.preview({ from: "neutral", to: "warm" })).toEqual(RISE);
     expect(detector.store(to, cause)).toEqual(expected);
     expect(detector.staged()).toBe(shown);
   });
 
   it("uses the next drag's starting attitude after the previous drag never finished", () => {
     const detector = createShiftDetector("neutral");
-    detector.preview({ from: "neutral", to: "warm" } as never);
+    detector.preview({ from: "neutral", to: "warm" });
 
-    expect(detector.preview({ from: "neutral", to: "cold" } as never)).toEqual({
+    expect(detector.preview({ from: "neutral", to: "cold" })).toEqual({
       from: "neutral",
       to: "cold",
       steps: 1,

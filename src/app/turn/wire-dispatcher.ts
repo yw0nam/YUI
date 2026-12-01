@@ -285,7 +285,6 @@ export function wireDispatcher(deps: {
     hasOutstandingSpeech: () => voice.turnOutput.hasOutstandingSpeech(),
     pacer,
     isDndOn: () => activeHours.dnd.get().enabled,
-    relationsSwitch,
     isPresent: presence.isPresent,
     drainSignals: deps.drainSignals,
     restoreSignals: deps.restoreSignals,

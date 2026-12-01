@@ -32,7 +32,9 @@ Every beat is one Web Animation with an absolute start on the staging's clock. S
 A shift across two or more attitudes is one staging: the step before the destination runs at 0.6× its length, and the destination's staging starts at 70% of that run (`staging.ts:34-42`). Neutral → close runs pop and starts bloom at 840 ms. A newer shift cuts the running staging at once: its animations are cancelled, both layers are emptied and the new one starts. Turning the Relations switch off and closing the window cut it too.
 
 ## Manual changes
-Only slider previews stage by-hand crossings. The settings window sends a null preview on release after committing, or on teardown during a drag. A manual commit updates the stored attitude and sets the staging baseline when no drag is open. The null preview closes the drag and silently restores the baseline to the stored attitude.
+Only slider previews stage by-hand crossings. The user slider sends `{from, to}` on the preset-scoped `yui://relation-preview` channel. Each endpoint is an attitude or `none`. The first crossing starts from the stored attitude, and later crossings start from the last attitude sent. Release sends the committed attitude after the store write. Teardown sends nothing (`relation-row.tsx:64–90`).
+
+The pet stages from the message's `from` to its `to`. Equal endpoints and changes to or from `none` settle silently. Manual writes update only the stored attitude, so preview staging is independent of when the write reaches the pet. Backend writes and replacements stage from the previous stored attitude (`shift-detector.ts:35–45`).
 
 ## The shown attitude
 The attitude the Character menu line shows changes when the latest staging ends (`relation-shift.ts:57`); a cut staging settles nothing.

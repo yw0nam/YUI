@@ -77,6 +77,8 @@ The level comes from the reason:
 
 `recentDrops(n)` returns the last n records.
 
+Turning Relations off leaves any shift already waiting for the cross-window turn lock eligible to go out.
+
 ### Hook failure
 
 `dispatcher/dispatcher.ts` (namespace `dispatcher`) also logs `turn_hook_failed` at `warn`, with the field `error`. It does so when an `onTurnClosed` subscriber throws. The turn summary is logged before the hook runs, and the pump goes on.
@@ -107,7 +109,7 @@ Field notes for `relation_set`:
 Field notes for `relation_shift`:
 
 - `from` and `to` are the attitude before and after the crossing.
-- `cause` is `backend` for a `rate_relation` change, `by_hand` for a value the user set, `replace` for an ingress `PUT /relations`, `preview` for a slider drag's crossing.
+- `cause` is `backend` for a `rate_relation` change, `replace` for an ingress `PUT /relations`, or `preview` for a user slider crossing.
 - `steps` is the number of attitudes crossed.
 
 ## Addressed events

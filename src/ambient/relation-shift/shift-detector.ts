@@ -1,5 +1,5 @@
 /** The relation shift detector: a shift of the attitude toward the user from stored attitudes, drag previews and resets. */
-import { ATTITUDES, type Attitude } from "../../contract/types";
+import { ATTITUDES, type Attitude, type RelationPreview } from "../../contract/types";
 
 export type ShiftCause = "backend" | "by_hand" | "replace";
 
@@ -15,7 +15,7 @@ export interface ShiftDetector {
     attitude: Attitude | "none",
     cause: ShiftCause,
   ): { stage: Shift | null; turn: Shift | null };
-  preview(attitude: Attitude | null): Shift | null;
+  preview(crossing: RelationPreview): Shift | null;
   staged(): Attitude | "none";
   reset(attitude: Attitude | "none"): void;
 }
@@ -29,44 +29,24 @@ function shiftFrom(from: Attitude | "none", to: Attitude | "none"): Shift | null
 export function createShiftDetector(baseline: Attitude | "none"): ShiftDetector {
   /** The last attitude the store held. */
   let stored = baseline;
-  /** The baseline for the next preview crossing. */
+  /** The target attitude of the latest staging or silent update. */
   let staged = baseline;
-  let dragOpen = false;
-
-  function closeDrag(): void {
-    dragOpen = false;
-    staged = stored;
-  }
-
   return {
     store(attitude, cause) {
-      if (attitude === stored) return { stage: null, turn: null };
-      if (cause === "by_hand") {
-        stored = attitude;
-        if (!dragOpen) staged = stored;
-        return { stage: null, turn: null };
-      }
-      if (dragOpen) closeDrag();
-      const stage = shiftFrom(staged, attitude);
-      const turn = cause === "backend" ? stage : null;
+      const stage = cause === "by_hand" ? null : shiftFrom(stored, attitude);
       stored = attitude;
-      staged = attitude;
-      return { stage, turn };
+      if (cause !== "by_hand") staged = attitude;
+      return { stage, turn: cause === "backend" ? stage : null };
     },
-    preview(attitude) {
-      if (attitude === null) {
-        closeDrag();
-        return null;
-      }
-      dragOpen = true;
-      const shift = shiftFrom(staged, attitude);
-      staged = attitude;
-      return shift;
+    preview({ from, to }) {
+      const stage = shiftFrom(from, to);
+      staged = to;
+      return stage;
     },
     staged: () => staged,
     reset(attitude) {
       stored = attitude;
-      closeDrag();
+      staged = attitude;
     },
   };
 }

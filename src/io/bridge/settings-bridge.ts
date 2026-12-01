@@ -7,7 +7,7 @@
 
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
 import type { AttachedThread, GuideKey, ScreenRect } from "../../contract";
-import { type Attitude, isAttitude } from "../../contract/types";
+import { type Attitude, isAttitude, type RelationPreview } from "../../contract/types";
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import { PACES } from "../../settings/active-hours/spans";
@@ -606,12 +606,15 @@ export const channels = {
     scope: "preset",
     read: (v: number | null, deliver: (mouthOpen: number | null) => void) => deliver(v ?? null),
   },
-  /** The settings window's Relations slider while it is dragged: the attitude its value shows, or null at rest; this preset's pet window stages each crossing. */
+  /** The user relation slider sends both ends of each crossing, including its final value on release. */
   RelationPreview: {
     name: "yui://relation-preview",
     scope: "preset",
-    read: (v: unknown, deliver: (attitude: Attitude | null) => void) => {
-      if (v === null || isAttitude(v)) deliver(v);
+    read: (v: unknown, deliver: (preview: RelationPreview) => void) => {
+      const { from, to } = (v ?? {}) as { from?: unknown; to?: unknown };
+      if ((from === "none" || isAttitude(from)) && (to === "none" || isAttitude(to))) {
+        deliver({ from, to });
+      }
     },
   },
   VoiceSet: {
