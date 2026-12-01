@@ -122,8 +122,25 @@ describe("pluginLines", () => {
 
     expect(pluginLines(snapshot)).toEqual({
       tools: [{ name: "echo_args", summary: "" }],
-      skills: [{ name: "hello", description: "Says hello." }],
+      skills: [
+        { name: "hello", description: "Says hello." },
+        {
+          name: "add-plugin",
+          description:
+            "Add a new capability to YUI: attach an MCP server or write a small one. Use when the user wants the character to do something no listed tool can.",
+        },
+      ],
     });
+  });
+
+  it("always lists the built-in add-plugin skill, even before a snapshot arrives", () => {
+    expect(pluginLines(null).skills).toEqual([
+      {
+        name: "add-plugin",
+        description:
+          "Add a new capability to YUI: attach an MCP server or write a small one. Use when the user wants the character to do something no listed tool can.",
+      },
+    ]);
   });
 
   it("cuts a long summary to 100 characters", () => {

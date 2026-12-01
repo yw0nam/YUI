@@ -1,5 +1,6 @@
 /** The enabled plugins' tools with their summaries and skills with their descriptions, for the yui_run description and yui.plugins. */
 
+import { builtinSkill } from "./builtin-skill";
 import type { PluginHostSnapshot, PluginHostTool } from "./mcp-host";
 
 /** The meta key a plugin tool carries its own one-line summary under. */
@@ -27,19 +28,22 @@ function sentenceSummary(description: string): string {
   return sentence.slice(0, SUMMARY_MAX);
 }
 
-/** The enabled plugins' tools and skills, in snapshot order. */
+/** The enabled plugins' tools and skills, then the built-in add-plugin skill. */
 export function pluginLines(snapshot: PluginHostSnapshot | null): PluginLines {
   const plugins = snapshot?.plugins.filter((plugin) => plugin.enabled) ?? [];
   return {
     tools: plugins.flatMap((plugin) =>
       plugin.tools.map((tool) => ({ name: tool.name, summary: summaryOf(tool) })),
     ),
-    skills: plugins.flatMap((plugin) =>
-      plugin.skills.map((skill) => ({
-        name: skill.name,
-        description: skill.description.slice(0, SKILL_DESCRIPTION_MAX),
-      })),
-    ),
+    skills: [
+      ...plugins.flatMap((plugin) =>
+        plugin.skills.map((skill) => ({
+          name: skill.name,
+          description: skill.description.slice(0, SKILL_DESCRIPTION_MAX),
+        })),
+      ),
+      { name: builtinSkill.name, description: builtinSkill.description },
+    ],
   };
 }
 

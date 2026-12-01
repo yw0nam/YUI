@@ -7,6 +7,10 @@ import { createPluginsApi } from "./plugins-api";
 
 const SCHEMA = { type: "object", properties: { n: { type: "integer" } }, required: ["n"] };
 
+/** The built-in skill's listing entry, which every listing ends with. */
+const BUILTIN =
+  "add-plugin — Add a new capability to YUI: attach an MCP server or write a small one. Use when the user wants the character to do something no listed tool can.";
+
 const SNAPSHOT: PluginHostSnapshot = {
   revision: 1,
   plugins: [
@@ -306,30 +310,25 @@ describe("yui.plugins skill and listing", () => {
   it("listing names the enabled tools and skills and drops a disabled plugin's", () => {
     expect(api().listing()).toBe(
       "Plugin tools, run with yui.plugins.call: echo_args — Echo argv. · odd_schema — Has a schema the validator cannot use." +
-        ' Plugin skills, read with help("plugin:<name>"): hello — Says hello.',
+        ` Plugin skills, read with help("plugin:<name>"): hello — Says hello. · ${BUILTIN}`,
     );
   });
 
-  it("listing leaves out a sentence with no entries, and is empty with none", () => {
-    const noSkills: PluginHostSnapshot = {
-      ...SNAPSHOT,
-      plugins: [{ ...SNAPSHOT.plugins[0]!, skills: [] }],
-    };
-    expect(api(fakeHost({ snapshot: () => noSkills })).listing()).toBe(
-      "Plugin tools, run with yui.plugins.call: echo_args — Echo argv. · odd_schema — Has a schema the validator cannot use.",
+  it("lists the built-in skill alone when no tool is enabled", () => {
+    expect(api(fakeHost({ snapshot: () => null })).listing()).toBe(
+      `Plugin skills, read with help("plugin:<name>"): ${BUILTIN}`,
     );
-    expect(api(fakeHost({ snapshot: () => null })).listing()).toBe("");
   });
 
   it("listing follows the host's snapshot on each read", () => {
     let snapshot: PluginHostSnapshot | null = null;
     const plugins = api(fakeHost({ snapshot: () => snapshot }));
 
-    expect(plugins.listing()).toBe("");
+    expect(plugins.listing()).toBe(`Plugin skills, read with help("plugin:<name>"): ${BUILTIN}`);
     snapshot = SNAPSHOT;
     expect(plugins.listing()).toBe(
       "Plugin tools, run with yui.plugins.call: echo_args — Echo argv. · odd_schema — Has a schema the validator cannot use." +
-        ' Plugin skills, read with help("plugin:<name>"): hello — Says hello.',
+        ` Plugin skills, read with help("plugin:<name>"): hello — Says hello. · ${BUILTIN}`,
     );
   });
 
@@ -352,7 +351,7 @@ describe("yui.plugins skill and listing", () => {
 
     expect(api(fakeHost({ snapshot: () => bare })).listing()).toBe(
       "Plugin tools, run with yui.plugins.call: echo_args — Echo argv." +
-        ' Plugin skills, read with help("plugin:<name>"): hello — Says hello.',
+        ` Plugin skills, read with help("plugin:<name>"): hello — Says hello · ${BUILTIN}`,
     );
   });
 });
