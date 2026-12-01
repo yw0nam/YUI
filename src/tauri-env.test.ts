@@ -1,7 +1,7 @@
 /** tauri-env.test.ts — the client names the operating system it runs on. */
 
 import { afterEach, expect, it, vi } from "vitest";
-import * as env from "./tauri-env";
+import { currentOs } from "./tauri-env";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -14,5 +14,5 @@ it.each([
 ] as const)("names %s as %s", (platform, os) => {
   vi.stubGlobal("navigator", { platform });
 
-  expect(env.currentOs?.()).toBe(os);
+  expect(currentOs()).toBe(os);
 });

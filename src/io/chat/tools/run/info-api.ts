@@ -1,9 +1,10 @@
 /** yui.info: the operating system and the bodies, voices and monitors a setting can name. */
 
+import type { Os } from "../../../../tauri-env";
 import type { MonitorInfo } from "../../../window/capture/screen-source-provider";
 
 export interface InfoDoc {
-  os: "macos" | "windows" | "other";
+  os: Os;
   bodies: { id: string; label: string }[];
   voices: { id: string; label: string }[];
   monitors: { index: number; name?: string; width?: number; height?: number }[];
@@ -15,7 +16,7 @@ interface Option {
 }
 
 export function createInfoApi(deps: {
-  os(): "macos" | "windows" | "other";
+  os(): Os;
   bodies(): Option[];
   voices(): Option[];
   monitors(): Promise<MonitorInfo[]>;
