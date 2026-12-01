@@ -436,17 +436,11 @@ export interface PreviousTurn {
   unspoken?: string;
 }
 
-/** A relation value's attitude: hostile ≤ -12, cold ≤ -4, warm ≥ 4, close ≥ 12, neutral between. */
-export type Attitude = "hostile" | "cold" | "neutral" | "warm" | "close";
+/** The attitudes, coldest first. A relation shift reads its direction and step count from this order. */
+export const ATTITUDES = ["hostile", "cold", "neutral", "warm", "close"] as const;
 
-/** The attitudes, coldest first; a Relation shift reads its direction and its step count from this order. */
-export const ATTITUDES = [
-  "hostile",
-  "cold",
-  "neutral",
-  "warm",
-  "close",
-] as const satisfies readonly Attitude[];
+/** A relation value's attitude: hostile ≤ -12, cold ≤ -4, warm ≥ 4, close ≥ 12, neutral between. */
+export type Attitude = (typeof ATTITUDES)[number];
 
 export const isAttitude = (v: unknown): v is Attitude =>
   typeof v === "string" && (ATTITUDES as readonly string[]).includes(v);
