@@ -26,6 +26,7 @@ from gateway_stub import (
     MessageType,
     ProcessingOutcome,
 )
+from support import FakeConfig, recv, wait_for
 from yui.src.activity import delegations, reasoning, reports, tool_status, usage
 from yui.src.express import tools
 from yui.src.speech import speech
@@ -42,11 +43,6 @@ VOCABULARY = {
     "emotion_text_mode": "free",
     "emotion_text_map": {},
 }
-
-
-class FakeConfig:
-    def __init__(self, **extra):
-        self.extra = extra
 
 
 @pytest.fixture(autouse=True)
@@ -130,22 +126,8 @@ async def ready(client, chat_id=CHAT, **kwargs):
     return ws
 
 
-async def recv(ws):
-    """One frame, or a failure; a missing frame must not hang the suite."""
-    return await asyncio.wait_for(ws.receive_json(), 2.0)
-
-
 async def recv_raw(ws):
     return await asyncio.wait_for(ws.receive(), 2.0)
-
-
-async def wait_for(predicate, timeout=2.0):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if predicate():
-            return
-        await asyncio.sleep(0.01)
-    raise AssertionError("condition never held")
 
 
 def user_turn(adapter, turn_id):
