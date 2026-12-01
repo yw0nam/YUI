@@ -113,17 +113,24 @@ fn read_skills(folder: &Path) -> Vec<Skill> {
 /// A `SKILL.md`'s name, else its folder's, and its description; `None` without a description.
 pub(super) fn skill_fields(text: &str, folder_name: &str) -> Option<(String, String)> {
     let (front, _) = split_frontmatter(text);
-    let field = |key: &str| {
-        front.iter().find_map(|line| {
-            let value = unquote(line.strip_prefix(key)?.strip_prefix(':')?);
-            (!value.is_empty()).then_some(value)
-        })
-    };
-    let description = field("description")?;
+    let description = front_field(&front, "description")?;
     Some((
-        field("name").unwrap_or_else(|| folder_name.to_string()),
+        front_field(&front, "name").unwrap_or_else(|| folder_name.to_string()),
         description,
     ))
+}
+
+/// A `SKILL.md`'s `name`, when its frontmatter sets one.
+pub(super) fn skill_name(text: &str) -> Option<String> {
+    front_field(&split_frontmatter(text).0, "name")
+}
+
+/// The frontmatter field `key`, when set and not empty.
+fn front_field(front: &[&str], key: &str) -> Option<String> {
+    front.iter().find_map(|line| {
+        let value = unquote(line.strip_prefix(key)?.strip_prefix(':')?);
+        (!value.is_empty()).then_some(value)
+    })
 }
 
 /// The lines between the first two `---` lines, and the text after them without leading blank lines.

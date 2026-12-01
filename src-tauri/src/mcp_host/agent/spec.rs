@@ -1,6 +1,6 @@
 //! The plugin an agent hands the host, and the limits it is checked against before any write.
 
-use super::super::manifest::{valid_id, ServerSpec};
+use super::super::manifest::{skill_name, valid_id, ServerSpec};
 use indexmap::IndexMap;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -136,6 +136,9 @@ fn check_files(files: &BTreeMap<String, String>) -> Result<(), String> {
         if text.len() > MAX_FILE_BYTES {
             return Err(invalid("files", format!("{path}: over 256 KiB")));
         }
+        if let Some(why) = skill_refusal(path, text) {
+            return Err(invalid("files", format!("{path}: {why}")));
+        }
     }
     let paths: Vec<&String> = files.keys().collect();
     for (n, first) in paths.iter().enumerate() {
@@ -153,6 +156,29 @@ fn check_files(files: &BTreeMap<String, String>) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Why a `skills/<folder>/SKILL.md` breaks the Agent Skills name rule; `None` for other paths.
+fn skill_refusal(path: &str, text: &str) -> Option<&'static str> {
+    let folder = path.strip_prefix("skills/")?.strip_suffix("/SKILL.md")?;
+    if folder.contains('/') {
+        return None;
+    }
+    let named = (1..=64).contains(&folder.len())
+        && folder
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        && !folder.starts_with('-')
+        && !folder.ends_with('-')
+        && !folder.contains("--");
+    if !named {
+        return Some(
+            "skill folder is 1 to 64 of a-z, 0-9 and -, without a leading, trailing or double -",
+        );
+    }
+    skill_name(text)
+        .is_some_and(|name| name != folder)
+        .then_some("name must equal the folder name")
 }
 
 /// At most 4 `/`-separated `[A-Za-z0-9._-]` parts and 255 bytes that every platform writes as
