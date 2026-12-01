@@ -52,6 +52,37 @@ describe("createSkillTurns", () => {
     expect(submit.mock.calls).toEqual([["/obsidian-notes:daily vault", [], undefined, [THREAD]]]);
   });
 
+  it("keeps a routed message's recipient before the plain command line", async () => {
+    const { submit, turns } = setup(async () => {
+      throw "unknown plugin skill: daily";
+    });
+    const routed = { mention: "character" as const, sendId: "s1" };
+
+    turns.submit("@Perlica watch the build", [], routed, [], {
+      name: "daily",
+      pluginId: "obsidian-notes",
+      args: "watch the build",
+    });
+    await vi.waitFor(() => expect(submit).toHaveBeenCalled());
+
+    expect(submit.mock.calls).toEqual([
+      ["@Perlica /obsidian-notes:daily watch the build", [], routed, []],
+    ]);
+  });
+
+  it("sends the next turn after a submit that threw", async () => {
+    const submit = vi.fn((_text: string, ..._rest: unknown[]) => {
+      if (submit.mock.calls.length === 1) throw new Error("bus closed");
+    });
+    const turns = createSkillTurns({ submit, read: async () => "Add a plugin." });
+
+    turns.submit("first", [], undefined, [], { name: "add-plugin", args: "first" });
+    turns.submit("second", [], undefined, [], { name: "add-plugin", args: "second" });
+    await vi.waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
+
+    expect(submit.mock.calls.map((call) => call[0])).toEqual(["first", "second"]);
+  });
+
   it("holds a message sent while a skill's body is read, so the turns leave in the order sent", async () => {
     let release: (body: string) => void = () => {};
     const { submit, turns } = setup(() => new Promise((resolve) => (release = resolve)));
