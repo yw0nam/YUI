@@ -15,12 +15,13 @@
 //!   `YUI_PLUGIN_CATALOG_URL` instead. Install downloads this platform's release zip, checks its
 //!   sha256 (the catalog's for an official plugin, the release's `checksums.txt` for a community
 //!   one), and unpacks it into `<app_data>/plugins/installed/<id>/<version>/` after checking the
-//!   plugin id and version it holds. An update prepares the new folder, switches and saves the
-//!   stored path, then stops the old servers, then deletes the old folder and starts the servers
-//!   again when consent holds; while the old servers stop, enable and retry of that plugin are
-//!   refused.
+//!   plugin id and version it holds; an id a local or agent plugin holds is refused. An update
+//!   prepares the new folder, switches and saves the stored path, then stops the old servers,
+//!   then deletes the old folder and starts the servers again when consent holds; while the old
+//!   servers stop, enable and retry of that plugin are refused.
 //!   Remove stops the servers, unlists the plugin, and deletes `<app_data>/plugins/data/<id>/`
-//!   and, for a Catalog plugin, `installed/<id>/`; a local plugin's folder and the logs stay.
+//!   and, for a Catalog plugin, `installed/<id>/`, for an agent plugin its folder under
+//!   `agent/`; a local plugin's folder and the logs stay.
 //! - **Agent plugins.** An agent's plugin is checked against the size and path limits, then
 //!   written with a generated `plugin.json` and `.mcp.json` into
 //!   `<app_data>/plugins/agent/<id>-<n>/`, `n` from a counter in `state.json` that is never

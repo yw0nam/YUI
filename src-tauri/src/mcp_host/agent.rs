@@ -93,7 +93,6 @@ impl Host {
             if Instant::now() >= deadline {
                 return Err(TIMED_OUT.to_string());
             }
-            inner.not_updating(&id)?;
             let secrets = spec.secret_values(&secrets, current.map(|p| &p.secrets))?;
             (secrets, state.next_generation)
         };

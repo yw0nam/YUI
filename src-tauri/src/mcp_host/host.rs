@@ -370,7 +370,7 @@ impl Host {
 }
 
 impl Inner {
-    pub(super) fn not_updating(&self, plugin_id: &str) -> Result<(), String> {
+    fn not_updating(&self, plugin_id: &str) -> Result<(), String> {
         if self.updating.contains(plugin_id) {
             return Err(format!("plugin update in progress: {plugin_id}"));
         }
