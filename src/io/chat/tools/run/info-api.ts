@@ -1,8 +1,9 @@
-/** yui.info: the bodies, voices and monitors a setting can name. */
+/** yui.info: the operating system and the bodies, voices and monitors a setting can name. */
 
 import type { MonitorInfo } from "../../../window/capture/screen-source-provider";
 
 export interface InfoDoc {
+  os: "macos" | "windows" | "other";
   bodies: { id: string; label: string }[];
   voices: { id: string; label: string }[];
   monitors: { index: number; name?: string; width?: number; height?: number }[];
@@ -14,6 +15,7 @@ interface Option {
 }
 
 export function createInfoApi(deps: {
+  os(): "macos" | "windows" | "other";
   bodies(): Option[];
   voices(): Option[];
   monitors(): Promise<MonitorInfo[]>;
@@ -23,6 +25,7 @@ export function createInfoApi(deps: {
       options.map((option) => ({ id: option.id, label: option.label ?? option.id }));
     const monitors = await deps.monitors();
     return {
+      os: deps.os(),
       bodies: named(deps.bodies()),
       voices: named(deps.voices()),
       monitors: monitors.map((monitor) => ({
