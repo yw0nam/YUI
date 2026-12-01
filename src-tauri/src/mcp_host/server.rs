@@ -678,9 +678,9 @@ mod tests {
             .unwrap()
             .path();
         let expected = [
-            format!("[main] [secret]{}", x(1950)),
-            format!("[main] [secret]{}", x(1950)),
-            format!("[main] [secret]{}[secret]{}", x(100), x(1750)),
+            format!("[main] [secret]{}", x(1900)),
+            format!("[main] [secret]{}", x(1900)),
+            format!("[main] [secret]{}[secret]{}", x(100), x(1700)),
         ];
         assert_eq!(log.tail(), expected);
         assert_eq!(
@@ -689,40 +689,123 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn a_cut_secret_that_holds_a_shorter_secret_leaves_no_part_in_the_log() {
-        require_python();
-        let s1 = format!("ab{}{}", "c".repeat(20), "d".repeat(78));
-        let secrets = BTreeMap::from([
-            ("A".to_string(), s1.clone()),
-            ("B".to_string(), "c".repeat(20)),
-        ]);
-        let log = Arc::new(PluginLog::new(temp_dir(), "p", UtcOffset::UTC, &secrets));
-        let line = format!("{s1}{s1}{}{s1}", "x".repeat(1850));
-        let mut child = tokio::process::Command::new("python3")
-            .args([
-                "-c",
-                "import sys; sys.stderr.write(sys.argv[1] + '\\n')",
-                &line,
-            ])
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .unwrap();
-        let stderr = child.stderr.take().unwrap();
-        read_stderr(stderr, "main".to_string(), log.clone()).await;
-        child.wait().await.unwrap();
-        assert_eq!(log.tail(), [format!("[main] [secret]{}", "x".repeat(1850))]);
+    fn strings(secrets: &[&str]) -> Vec<String> {
+        secrets.iter().map(|s| s.to_string()).collect()
     }
 
     #[test]
-    fn overlapping_secrets_are_replaced_as_one() {
-        let secrets = BTreeMap::from([
-            ("LONG".to_string(), format!("{}Z", "q".repeat(10))),
-            ("SHORT".to_string(), format!("Z{}", "w".repeat(5))),
-        ]);
-        let log = PluginLog::new(temp_dir(), "p", UtcOffset::UTC, &secrets);
-        let text = format!("a {}Z{} b", "q".repeat(10), "w".repeat(5));
-        assert_eq!(log.redact(&text), "a [secret] b");
+    fn a_kept_line_drops_a_secret_the_cut_split_and_redacts_overlapping_secrets_once() {
+        let r = |c: &str, n: usize| c.repeat(n);
+        let nested = format!("ab{}{}", r("c", 20), r("d", 78));
+        let rows = [
+            // The longest secret ends the kept part; a shorter one starts in it and runs past.
+            (
+                strings(&[&format!("{}Y", r("X", 99)), &format!("Y{}", r("Z", 50))]),
+                format!("{}{}Y{}", r("x", 1951), r("X", 99), r("Z", 49)),
+                true,
+                r("x", 1951),
+            ),
+            // A secret that the cut split holds the end of a shorter secret.
+            (
+                strings(&[
+                    &r("a", 100),
+                    &format!("{}Y", r("X", 20)),
+                    &format!("Y{}", r("Z", 50)),
+                ]),
+                format!("{}{}Y{}", r("x", 2070), r("X", 20), r("Z", 9)),
+                true,
+                r("x", 2000),
+            ),
+            // The cut splits a secret that holds a shorter secret.
+            (
+                strings(&[&nested, &r("c", 20)]),
+                format!("{nested}{nested}{}{}", r("x", 1850), &nested[..50]),
+                true,
+                format!("[secret]{}", r("x", 1800)),
+            ),
+            (
+                strings(&[&format!("{}Z", r("q", 10)), &format!("Z{}", r("w", 5))]),
+                format!("a {}Z{} b", r("q", 10), r("w", 5)),
+                false,
+                "a [secret] b".to_string(),
+            ),
+            (
+                strings(&["AAA", "BBB"]),
+                "xAAABBBy".to_string(),
+                false,
+                "x[secret]y".to_string(),
+            ),
+        ];
+        for (secrets, raw, was_cut, expected) in rows {
+            assert_eq!(kept_line(&raw, was_cut, &secrets, MAX_LINE), expected);
+        }
+    }
+
+    /// Lengths `k` of `raw` whose prefix holds no part of a secret that also reaches past `k`,
+    /// in `raw` or in any text after it.
+    fn safe_prefixes<'a>(raw: &'a str, secrets: &'a [String]) -> impl Iterator<Item = usize> + 'a {
+        (0..=raw.len()).filter(move |&k| {
+            (0..k).all(|start| {
+                let rest = &raw[start..];
+                secrets.iter().all(|secret| {
+                    let crosses = rest.starts_with(secret.as_str()) && start + secret.len() > k;
+                    let runs_past = secret.len() > rest.len() && secret.starts_with(rest);
+                    !crosses && !runs_past
+                })
+            })
+        })
+    }
+
+    /// No whole secret outside the `[secret]` marks; a mark the cut ended may be partial.
+    fn shows_no_secret(shown: &str, secrets: &[String]) -> bool {
+        let shown = (1.."[secret]".len())
+            .rev()
+            .find_map(|n| shown.strip_suffix(&"[secret]"[..n]))
+            .unwrap_or(shown);
+        shown
+            .split("[secret]")
+            .all(|part| secrets.iter().all(|secret| !part.contains(secret.as_str())))
+    }
+
+    /// Every pair of distinct secrets over `abc` of 1 to 3 bytes (741 pairs), each with every
+    /// uncut line of up to 7 bytes and every cut line of `keep` = 4 + the longest secret bytes:
+    /// 3,953,361 cases.
+    #[test]
+    fn a_kept_line_shows_no_part_of_a_secret_in_3_953_361_short_cases() {
+        const MAX: usize = 4;
+        let words = |len: usize| {
+            (0..3usize.pow(len as u32)).map(move |mut n| {
+                (0..len)
+                    .map(|_| {
+                        let c = char::from(b"abc"[n % 3]);
+                        n /= 3;
+                        c
+                    })
+                    .collect::<String>()
+            })
+        };
+        let secrets: Vec<String> = (1..=3).flat_map(words).collect();
+        let mut cases = 0;
+        for (i, first) in secrets.iter().enumerate() {
+            for second in &secrets[i + 1..] {
+                let pair = [first.clone(), second.clone()];
+                for raw in (0..=7).flat_map(words) {
+                    let shown = kept_line(&raw, false, &pair, MAX);
+                    assert_eq!(shown, cut(redact(&raw, &pair), MAX), "{pair:?} {raw:?}");
+                    assert!(shows_no_secret(&shown, &pair), "{pair:?} {raw:?} {shown:?}");
+                    cases += 1;
+                }
+                for raw in words(MAX + first.len().max(second.len())) {
+                    let shown = kept_line(&raw, true, &pair, MAX);
+                    let safe = safe_prefixes(&raw, &pair)
+                        .any(|k| cut(redact(&raw[..k], &pair), MAX) == shown);
+                    assert!(safe, "{pair:?} {raw:?} cut -> {shown:?}");
+                    assert!(shows_no_secret(&shown, &pair), "{pair:?} {raw:?} {shown:?}");
+                    cases += 1;
+                }
+            }
+        }
+        assert_eq!(cases, 3_953_361);
     }
 
     #[tokio::test]

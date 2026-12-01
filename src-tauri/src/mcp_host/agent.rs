@@ -634,6 +634,20 @@ mod tests {
             ),
             "invalid files: skills/notes/SKILL.md: name must equal the folder name".to_string(),
         ));
+        rows.push((
+            with(
+                "files",
+                json!({"skills/Notes/skill.md": "---\nname: Bad Name\ndescription: Notes.\n---\nBody"}),
+            ),
+            format!("invalid files: skills/Notes/skill.md: {folder_rule}"),
+        ));
+        rows.push((
+            with(
+                "files",
+                json!({"Skills/other/SKILL.md": "---\nname: other2\ndescription: Notes.\n---\nBody"}),
+            ),
+            "invalid files: Skills/other/SKILL.md: name must equal the folder name".to_string(),
+        ));
         let mut refused = Vec::new();
         let mut expected = Vec::new();
         for (spec, refusal) in rows {
@@ -1031,5 +1045,46 @@ mod tests {
             host.agent_preview(&spec).map(|_| ())
         });
         assert_eq!(previewed, [Ok(()), Ok(())]);
+    }
+
+    #[tokio::test]
+    async fn remove_keeps_the_target_of_a_stored_path_with_a_trailing_slash() {
+        let app_data = temp_dir();
+        let target = temp_dir().join("target");
+        std::fs::create_dir_all(&target).unwrap();
+        std::fs::write(target.join("keep.txt"), "keep").unwrap();
+        std::fs::create_dir_all(app_data.join("plugins/agent")).unwrap();
+        std::os::unix::fs::symlink(&target, app_data.join("plugins/agent/y-1")).unwrap();
+        let stored = PathBuf::from(format!("{}/", app_data.join("plugins/agent/y-1").display()));
+        let removed = remove_stored_at(&app_data, &stored).await;
+        assert_eq!(removed, Ok(()));
+        assert!(target.join("keep.txt").is_file());
+    }
+
+    #[tokio::test]
+    async fn a_symlinked_agent_folder_is_neither_read_by_a_preview_nor_deleted_by_remove() {
+        let app_data = temp_dir();
+        let target = temp_dir().join("target");
+        std::fs::create_dir_all(&target).unwrap();
+        std::fs::write(target.join("keep.txt"), "keep").unwrap();
+        let link = app_data.join("plugins/agent/x-1");
+        std::fs::create_dir_all(link.parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        let stored = json!({"plugins": [
+            {"id": "x", "source": "agent", "path": link, "enabled": false,
+                "approvedPath": null, "enabledSeq": null, "generation": 1}],
+            "nextSeq": 0});
+        std::fs::write(app_data.join("plugins/state.json"), stored.to_string()).unwrap();
+        let (host, _) = host_at(&app_data);
+        let mut spec = spec_json("x", "env", &[]);
+        spec["files"] = json!({"keep.txt": "keep"});
+        let spec: AgentSpec = serde_json::from_value(spec).unwrap();
+        let changed = host.agent_preview(&spec).map(|p| p.files_changed);
+        let removed = host
+            .agent_remove(&host.agent_token("x"), Instant::now() + ALLOWED_FOR)
+            .await;
+        assert_eq!(changed, Ok(Some(vec!["keep.txt".to_string()])));
+        assert_eq!(removed, Ok(()));
+        assert!(target.join("keep.txt").is_file());
     }
 }
