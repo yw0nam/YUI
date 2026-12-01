@@ -61,7 +61,10 @@ const registry: MotionRegistry = {
 /** Lets startMotion's async clip loads settle before asserting. */
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-function makePlayback(loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>) {
+function makePlayback(
+  loadImpl?: (path: string) => Promise<THREE.AnimationClip | null>,
+  motions: MotionRegistry = registry,
+) {
   const clips = {
     load: vi.fn(
       async (path: string): Promise<THREE.AnimationClip | null> =>
@@ -74,7 +77,7 @@ function makePlayback(loadImpl?: (path: string) => Promise<THREE.AnimationClip |
   const vrm = { scene: new THREE.Object3D() } as unknown as VRM;
   const motion = createMotionPlayback({
     clips: clips as Pick<ClipLibrary, "load" | "playbackClip">,
-    registry,
+    registry: motions,
     heldPosture: () => null,
     log,
   });
@@ -150,6 +153,22 @@ describe("createMotionPlayback", () => {
     expect(loaded).toContain(NOD_PATH);
     expect(loaded).not.toContain(SIT_PATH);
     expect(motion.current()?.id).toBe("idle");
+  });
+});
+
+describe("createMotionPlayback — idle pool", () => {
+  it("plays a clip of a supplied idle list that the registry variants do not hold", async () => {
+    const staged = ["/motions/closer_a.vrma", "/motions/closer_b.vrma"];
+    const { motion, clips, vrm } = makePlayback(undefined, {
+      ...registry,
+      idle: { ...registry.idle!, variants: [IDLE_PATH, "/motions/idle_b.vrma"] },
+    });
+    motion.setIdleVariants(staged);
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    expect(staged).toContain(motion.current()?.vrma_path);
+    expect(clips.load.mock.calls.map(([path]) => path)).toEqual([motion.current()?.vrma_path]);
   });
 });
 
