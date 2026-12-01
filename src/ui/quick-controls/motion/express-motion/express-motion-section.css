@@ -26,6 +26,7 @@
 
 /* The idle section's group summary is the toggle itself. */
 summary.yui-express__toggle {
+  box-sizing: border-box;
   padding-right: 0.875rem;
   list-style: none;
 }
