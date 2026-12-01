@@ -24,11 +24,11 @@ export function wireRelationShift(deps: {
 }): { shown(): ShownAttitude; subscribeShown(cb: (shown: ShownAttitude) => void): () => void } {
   const relationShift = createRelationShift({
     readUser: () => deps.relationsStore.current().user,
-    reloadUser: deps.relationsStore.reloadFromStorage,
+    reloadUser: () => deps.relationsStore.reloadFromStorage(),
     switchOn: () => deps.relationsSwitch.get().enabled,
     replacing: deps.replacing,
     onShift: deps.onShift,
-    pushTurn: deps.bus.push,
+    pushTurn: (turn) => deps.bus.push(turn),
     now: deps.now,
   });
   deps.register(relationShift.dispose);

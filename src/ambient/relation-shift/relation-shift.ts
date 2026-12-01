@@ -107,7 +107,7 @@ export function createRelationShift(deps: {
     switchChanged,
     preview,
     shown: () => shown,
-    subscribeShown(cb) {
+    subscribeShown(cb: (shown: ShownAttitude) => void) {
       shownSubscribers.add(cb);
       return () => shownSubscribers.delete(cb);
     },
