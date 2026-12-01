@@ -236,7 +236,15 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
       const cardText = deps.getCardText?.() ?? null;
       const input = encodeInput(ctx, env, clientContext, nowMs, isCC ? "" : cardText?.postHistory);
       if (clientContext.skill) {
-        const refused = refuseOversizedSkill(requestTurnSize(input), log, onErrorDetail);
+        // Measured without its images, as push measures its frame before they are added.
+        const items = encodeInput(
+          { ...ctx, screenshot: undefined, user_images: undefined },
+          env,
+          clientContext,
+          nowMs,
+          isCC ? "" : cardText?.postHistory,
+        );
+        const refused = refuseOversizedSkill(requestTurnSize(items), log, onErrorDetail);
         if (refused) return refused;
       }
       log.debug("backend_call", { event_name: env.event_name, seq_id: env.seq_id });

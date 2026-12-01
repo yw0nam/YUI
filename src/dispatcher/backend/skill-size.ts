@@ -1,10 +1,9 @@
 /** The size check a turn carrying a Skill command passes before it is sent. */
-import { byteLength, PUSH_FRAME_MAX_BYTES } from "../../io/chat/push/push-socket";
 import type { Logger } from "../../logger";
 import type { TurnErrorDetail } from "./turn-outcome";
 
-/** The request transports' cap, the push frame cap. */
-export const REQUEST_TURN_MAX_BYTES = PUSH_FRAME_MAX_BYTES;
+/** The request transports' cap on a skill turn's items, the push frame's default. */
+export const REQUEST_TURN_MAX_BYTES = 256 * 1024;
 
 /** "skill_too_large", with the size reported, when the turn passes its cap; undefined when it fits. */
 export function refuseOversizedSkill(
@@ -18,7 +17,10 @@ export function refuseOversizedSkill(
   return "skill_too_large";
 }
 
-/** The wire size of a request transport's turn items. */
+/** The UTF-8 size of a request transport's turn items. */
 export function requestTurnSize(items: unknown): { bytes: number; cap: number } {
-  return { bytes: byteLength(JSON.stringify(items)), cap: REQUEST_TURN_MAX_BYTES };
+  return {
+    bytes: new TextEncoder().encode(JSON.stringify(items)).length,
+    cap: REQUEST_TURN_MAX_BYTES,
+  };
 }
