@@ -1,6 +1,6 @@
 # Motion catalog
 
-This page lists every motion id in [`configs/motions.json`](https://github.com/yw0nam/YUI/blob/main/configs/motions.json): what it looks like, its playback policy, and the source clip it comes from. Keep it in sync with the registry.
+This page lists every motion id in [`configs/motions.json`](https://github.com/yw0nam/YUI/blob/main/configs/motions.json): its playback policy, and the source clip it comes from. Keep it in sync with the registry.
 
 The backend agent picks from the motions in the [agent vocabulary](#agent-vocabulary) through `generate_express`'s `motion_id`. The client plays the rest on its own:
 
@@ -30,54 +30,52 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 
 `idle`, `idle_lively`, `window_sit`, `dance`, `peace` and `shy` are single registry entries with a `variants[]` list and `variant_policy: "random"`, so each trigger plays a random variant (immediate repeat avoided). The character-facing id is the pool id; individual variant files are not separate registry entries.
 
-| id | kind | loop | description | source clip | ~len |
+| id | kind | loop | policy | source clip | ~len |
 |---|---|---|---|---|---|
-| `idle` | ambient | yes (cycle) | Calm ambient baseline: a random pool of `calm.vrma` and the three calmest idle variants (see below). `pingpong: true` with `loop_cycles: [1, 3]`: each variant plays forward↔reverse a random 1 to 3 round trips, then rotates to a fresh variant. | PET_POSE / PET_IDLE / PET_MISC | — |
-| `idle_lively` | oneshot | no | Agent-selectable random lively-fidget pool (see below). Plays one variant once, then returns to the prior stable motion. | PET_IDLE / UPDATE_2 | — |
+| `idle` | ambient | yes (cycle) | Ambient baseline: a random pool of `calm.vrma` and three `idle_*` variants (see below). `pingpong: true` with `loop_cycles: [1, 3]`: each variant plays forward↔reverse a random 1 to 3 round trips, then rotates to a fresh variant. | PET_POSE / PET_IDLE / PET_MISC | — |
+| `idle_lively` | oneshot | no | Agent-selectable random pool (see below). Plays one variant once, then returns to the prior stable motion. | PET_IDLE / UPDATE_2 | — |
 | `drag` | reactive | yes | Pickup reaction while the window is being dragged. | PET_MISC/PET_DRAGGING | — |
 | `head_pat` | reactive | yes | Head-pat reaction, held for as long as the press stays on the head region. `pingpong: true` (single variant): plays forward↔reverse continuously until the release clears it. `broker_publish: false`. Reuses `idle_10.vrma` as the pat loop. | PET_IDLE/PET_IDLE_10 | 11.0s |
 | `falling` | reactive | yes | Falling loop, held for the whole descent to the surface below. `broker_publish: false`. | Mixamo "Falling_2" | 2.78s |
-| `landing` | oneshot | no | Touchdown at the end of a fall, then recover to standing. A fall that came down on a window top takes its seat once this clip hands the body back. `broker_publish: false`. | Mixamo "Falling_and_landing" | 7.18s |
+| `landing` | oneshot | no | Touchdown at the end of a fall. A fall that came down on a window top takes its seat once this clip hands the body back. `broker_publish: false`. | Mixamo "Falling_and_landing" | 7.18s |
 | `climb_up` | reactive | yes | Wall-climb loop held for the length of an ascent. `root_lock_y: true`, so the window carries the rise (see [Climb chain](#climb-chain)). `broker_publish: false`. | Mixamo "Climbing Up Wall" | 1.98s |
-| `climb_up_done` | oneshot | no | Pull-over onto the ledge that ends an ascent. `root_lock_y: true`: the window follows the clip's own rise, leaving the feet on the window's top edge. `broker_publish: false`. | Mixamo "Climbing To Top" | 4.0s |
+| `climb_up_done` | oneshot | no | Ends an ascent onto the ledge. `root_lock_y: true`: the window follows the clip's own rise, leaving the feet on the window's top edge. `broker_publish: false`. | Mixamo "Climbing To Top" | 4.0s |
 | `climb_down` | reactive | yes | Wall-descent loop held for the length of a descent. `root_lock_y: true`: the window follows the clip's own ~1.05 m per cycle. `broker_publish: false`. | Mixamo "Climbing Down Wall" | 2.0s |
 | `climb_down_landing` | oneshot | no | Touchdown at the end of a descent. `root_lock_y: true`: the window follows the clip's own ~0.24 m drop onto the work-area floor. `broker_publish: false`. | Mixamo "Climbing Down_landing" | 1.38s |
-| `happy` | oneshot | no | Happy reaction. | PET_MISC/PET_HAPPY | — |
-| `laugh` | oneshot | no | Laughing reaction. | PET_MISC/PET_LAUGHING | — |
-| `embarrassed` | oneshot | no | Strongly embarrassed; shy finger-point gesture. | PET_MISC/PET_SHY_POINT | — |
-| `sheepish` | oneshot | no | Sheepish/awkward standing gesture; one hand raised to the head/hair. | PET_POSE/PET_POSE_2 | 6.8s |
-| `calm` | oneshot | no | Calm standing gesture; hands folded together in front. | PET_POSE/PET_POSE_3 | 5.0s |
+| `happy` | oneshot | no | — | PET_MISC/PET_HAPPY | — |
+| `laugh` | oneshot | no | — | PET_MISC/PET_LAUGHING | — |
+| `embarrassed` | oneshot | no | — | PET_MISC/PET_SHY_POINT | — |
+| `sheepish` | oneshot | no | — | PET_POSE/PET_POSE_2 | 6.8s |
+| `calm` | oneshot | no | — | PET_POSE/PET_POSE_3 | 5.0s |
 | `peek` | state | yes (cycle) | Held while side-perched. The clip mirrors on its configured side. `crossfade_loop: true`: the clip clamps on its last frame and crossfades back to frame 0 (`fade_ms: 700`) each loop, hiding the wrap seam. `broker_publish: false`. | PET_HIDING/PET_HIDE | 14.0s |
-| `thinking` | state | yes | Looping thinking pose, played by the client as a TTFT latency affordance (see [Thinking](#thinking)). `pingpong: true` (single variant), priority 50. `broker_publish: false`. Purchased asset at `public/purchased_motions/thinking.vrma`; falls back to `thinking_free` (`idle_04`) when absent. | もいらんど thinking | — |
-| `thinking_free` | state | yes | Free stand-in for `thinking` when the purchased clip is absent: the `idle_04` pose under the same policy. `pingpong: true` (single variant), priority 50. `broker_publish: false`. | UPDATE_2/PET_IDLE_UPDATE2_03 | 11.4s |
-| `sulk` | oneshot | no | Sulk/pout (拗ね) emotion gesture. | necocoya EmoteSet_Free_v130 / `06_suneru` | 4.2s |
-| `hi_01` | oneshot | no | One hand raised and waved side to side. | necocoya EmoteSet_Free_v130 / `01_tefuri1` | 5.5s |
-| `hi_02` | oneshot | no | One hand raised and waved side to side, the second take. | necocoya EmoteSet_Free_v130 / `01_tefuri3` | 5.8s |
-| `idle_10` | oneshot | no | The `idle_10.vrma` side turn played once, a Settings stage entry clip. `broker_publish: false`. | PET_IDLE/PET_IDLE_10 | 11.0s |
-| `bow` | oneshot | no | Polite standing bow. | necocoya EmoteSet_Free_v130 / `02_ojigi` | 7.5s |
-| `excited` | oneshot | no | Buoyant, cheerful bounce on the spot. | necocoya EmoteSet_Free_v130 / `03_ukiuki` | 6.0s |
-| `banzai` | oneshot | no | Banzai cheer with both arms thrown up. | necocoya EmoteSet_Free_v130 / `04_banzai` | 7.0s |
-| `peace` | oneshot | no | Random peace-sign pool: a V-sign held to the camera. | necocoya EmoteSet_Free_v130 / `05_peace1`, `06_peace2` | 6.8s / 6.5s |
-| `flustered` | oneshot | no | Flustered panic, hands waving. | necocoya EmoteSet_Free_v130 / `04_hawawa` | 8.3s |
-| `startled` | oneshot | no | Frightened cower. | necocoya EmoteSet_Free_v130 / `05_obie` | 3.5s |
-| `stretch` | oneshot | no | Long stretch with a stretch. | necocoya EmoteSet_Free_v130 / `07_akubi` | 9.6s |
-| `gaow` | oneshot | no | Playful roar with clawed hands. | necocoya EmoteSet_Free_v130 / `07_gaow` | 5.0s |
-| `peek_in` | oneshot | no | Pops up from the side as if peeking in. | necocoya EmoteSet_Free_v130 / `08_hyokkori` | 14.0s |
-| `orz` | oneshot | no | Despair pose: head down, collapsed forward. | necocoya EmoteSet_Free_v130 / `10_orz` | 5.3s |
-| `shy` | oneshot | no | Random shy pool: bashful fidget, face turned away. | necocoya EmoteSet_Free_v130 / `13_tere1`, `14_tere2` | 6.5s / 6.5s |
-| `sleep` | oneshot | no | Sleepy sway settling into sleep. | necocoya EmoteSet_Free_v130 / `17_sleep` | 10.0s |
-| `walk` | reactive | yes | In-place walk cycle (39 keyframes at 30 FPS), played by the client during an ambient stroll (see [Walk](#walk)). Priority 45. `broker_publish: false`. | Mixamo Walking | 1.27s |
-| `jump` | oneshot | no | Standing jump, played once when a perched stroll crosses a height difference or a gap to an adjacent window's top (see [Jump](#jump)). Priority 45. `broker_publish: false`. | Mixamo "Jump" | 1.6s |
+| `thinking` | state | yes | Looping thinking clip, played by the client as a TTFT latency affordance (see [Thinking](#thinking)). `pingpong: true` (single variant), priority 50. `broker_publish: false`. Purchased asset at `public/purchased_motions/thinking.vrma`; falls back to `thinking_free` (`idle_04`) when absent. | もいらんど thinking | — |
+| `thinking_free` | state | yes | Free stand-in for `thinking` when the purchased clip is absent: the `idle_04` clip under the same policy. `pingpong: true` (single variant), priority 50. `broker_publish: false`. | UPDATE_2/PET_IDLE_UPDATE2_03 | 11.4s |
+| `sulk` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `06_suneru` | 4.2s |
+| `hi_01` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `01_tefuri1` | 5.5s |
+| `hi_02` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `01_tefuri3` | 5.8s |
+| `idle_10` | oneshot | no | The `idle_10.vrma` clip played once, a Settings stage entry clip. `broker_publish: false`. | PET_IDLE/PET_IDLE_10 | 11.0s |
+| `bow` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `02_ojigi` | 7.5s |
+| `excited` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `03_ukiuki` | 6.0s |
+| `banzai` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `04_banzai` | 7.0s |
+| `peace` | oneshot | no | Random pool. | necocoya EmoteSet_Free_v130 / `05_peace1`, `06_peace2` | 6.8s / 6.5s |
+| `flustered` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `04_hawawa` | 8.3s |
+| `startled` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `05_obie` | 3.5s |
+| `stretch` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `07_akubi` | 9.6s |
+| `gaow` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `07_gaow` | 5.0s |
+| `peek_in` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `08_hyokkori` | 14.0s |
+| `orz` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `10_orz` | 5.3s |
+| `shy` | oneshot | no | Random pool. | necocoya EmoteSet_Free_v130 / `13_tere1`, `14_tere2` | 6.5s / 6.5s |
+| `sleep` | oneshot | no | — | necocoya EmoteSet_Free_v130 / `17_sleep` | 10.0s |
+| `walk` | reactive | yes | Played by the client during an ambient stroll (see [Walk](#walk)). Priority 45. `broker_publish: false`. | Mixamo Walking | 1.27s |
+| `jump` | oneshot | no | Played once when a perched stroll crosses a height difference or a gap to an adjacent window's top (see [Jump](#jump)). Priority 45. `broker_publish: false`. | Mixamo "Jump" | 1.6s |
 | `window_sit` | state | yes | Held window-perch (see [Perch states](#perch-states)). `broker_publish: false`. Engaged on every seat entry. | PET_SITTING/* | — |
 | `dance` | oneshot | no | Random dance pool (see below). | PET_DANCING/* | — |
-
-> `sheepish` and `calm` are standing gestures, not sitting.
 
 ### Walk
 
 `walk` is the ambient floor or foreign-window-top stroll, played by the client's walk schedulers while the OS window translates along the supporting edge.
 
-The clip is an in-place walk cycle of 39 keyframes at 30 FPS, held for the length of an ambient stroll.
+The clip is held for the length of an ambient stroll.
 
 The VRM stays at scene origin while the OS window translates along the work-area bottom, and the root yaws ±90° toward the travel direction.
 
@@ -99,7 +97,7 @@ A reflex turn cancels it at once, and the perched stroll and the climb still yie
 
 `jump` is played by the client when the perched stroll crosses a height difference or a gap to an adjacent window's top, while the OS window travels the arc.
 
-The VRM jumps in place at scene origin while the OS window travels a parabola between the two tops over the clip's airborne stretch (0.40 to 0.67 of its length). The crouch and the recovery play with the window held still.
+The VRM jumps in place at scene origin while the OS window travels a parabola between the two tops over the clip's airborne stretch (0.40 to 0.67 of its length). The window holds still before and after that stretch.
 
 Priority 45 puts it above the `idle` baseline the walk hands the body back to before takeoff, and below the `drag` pickup that ends the jump. `broker_publish: false`.
 
@@ -166,7 +164,7 @@ A drag drop keeps the window where the user left it. A voluntary exit releases t
 
 `thinking` is a client-played TTFT latency affordance. It loops from the start of a backend turn until the response speech begins.
 
-The pose plays forward↔reverse continuously (`pingpong: true`, single variant), seam-free at the turnaround, until interrupted. Its priority is 50, above `idle` and below the `window_sit` perch and the reactive emotes.
+The clip plays forward↔reverse continuously (`pingpong: true`, single variant), seam-free at the turnaround, until interrupted. Its priority is 50, above `idle` and below the `window_sit` perch and the reactive emotes.
 
 It is `broker_publish: false`, a purchased asset at `public/purchased_motions/thinking.vrma` that falls back to `thinking_free` (`idle_04`) when absent.
 
@@ -176,7 +174,7 @@ It is `broker_publish: false`, a purchased asset at `public/purchased_motions/th
 
 It plays a sit variant, `pingpong: true` with `loop_cycles: [1, 3]` (forward↔reverse a random 1 to 3 round trips), crossfades to a different variant, and repeats until interrupted.
 
-`peek` is the side-perch hold. Its hips stay pinned inside the app-window edge, so the clip's walk-away never leaves frame.
+`peek` is the side-perch hold. Its hips stay pinned inside the app-window edge, so the clip's outward movement never leaves frame.
 
 Both are client-held perch states with `broker_publish: false`.
 
@@ -184,65 +182,65 @@ Both are client-held perch states with `broker_publish: false`.
 
 4 variants.
 
-| variant file | description | source clip | ~len |
-|---|---|---|---|
-| calm.vrma | Calm standing gesture; hands folded together in front. | PET_POSE/PET_POSE_3 | 5.0s |
-| idle_01.vrma | Standing, hands framed together at the chest, slight turn, playful. | PET_MISC/HoverReaction | 2.5s |
-| idle_04.vrma | Standing, 3/4 turn, one hand raised to touch her hair, coy. | UPDATE_2/PET_IDLE_UPDATE2_03 | 11.4s |
-| idle_12.vrma | Standing, weight shifted onto one hip, subtle head tilt and knowing smile, sultry calm. | PET_IDLE/PET_IDLE_12 | 3.5s |
+| variant file | source clip | ~len |
+|---|---|---|
+| calm.vrma | PET_POSE/PET_POSE_3 | 5.0s |
+| idle_01.vrma | PET_MISC/HoverReaction | 2.5s |
+| idle_04.vrma | UPDATE_2/PET_IDLE_UPDATE2_03 | 11.4s |
+| idle_12.vrma | PET_IDLE/PET_IDLE_12 | 3.5s |
 
 ## `idle_lively` variants (oneshot, random)
 
 10 variants.
 
-| variant file | description | source clip | ~len |
-|---|---|---|---|
-| idle_02.vrma | Standing, arm lifts to the chin then crosses at the chest, cape swirling, energetic. | UPDATE_2/PET_IDLE_UPDATE2_01 | 16.5s |
-| idle_03.vrma | Standing, one arm raised high in an open-palm wave, cheerful greeting. | UPDATE_2/PET_IDLE_UPDATE2_02 | 13.2s |
-| idle_05.vrma | Standing, both arms thrown overhead in a big stretch, cape flaring wide, energetic. | UPDATE_2/PET_IDLE_UPDATE2_04 | 12.0s |
-| idle_06.vrma | Standing, quick half-turn with a leg cross and hip dip, hair swinging out, playful twirl. | PET_IDLE/PET_IDLE_6 | 5.7s |
-| idle_07.vrma | Standing, glancing back over the shoulder with one hand raised in a small wave, hair swept aside, flirty. | PET_IDLE/PET_IDLE_7 | 9.3s |
-| idle_08.vrma | Standing, arms sweep open wide then settle back at sides, sleeves fluttering, breezy sway. | PET_IDLE/PET_IDLE_8 | 6.0s |
-| idle_09.vrma | Hands on hips, confident smirk, quick turn sends hair whipping to the side, playful, sassy. | PET_IDLE/PET_IDLE_9 | 10.0s |
-| idle_10.vrma | Side turn, hair caught in a windswept flick, hands settle clasped behind the back, coy, flirty. | PET_IDLE/PET_IDLE_10 | 11.0s |
-| idle_11.vrma | Standing, hands raised to shoulder height with fingers curled like claws, playful jab, feisty. | PET_IDLE/PET_IDLE_11 | 4.1s |
-| idle_13.vrma | Standing, glances back over the shoulder then leans in with hip cocked, flirty tease. | PET_IDLE/PET_IDLE_13 | 4.1s |
+| variant file | source clip | ~len |
+|---|---|---|
+| idle_02.vrma | UPDATE_2/PET_IDLE_UPDATE2_01 | 16.5s |
+| idle_03.vrma | UPDATE_2/PET_IDLE_UPDATE2_02 | 13.2s |
+| idle_05.vrma | UPDATE_2/PET_IDLE_UPDATE2_04 | 12.0s |
+| idle_06.vrma | PET_IDLE/PET_IDLE_6 | 5.7s |
+| idle_07.vrma | PET_IDLE/PET_IDLE_7 | 9.3s |
+| idle_08.vrma | PET_IDLE/PET_IDLE_8 | 6.0s |
+| idle_09.vrma | PET_IDLE/PET_IDLE_9 | 10.0s |
+| idle_10.vrma | PET_IDLE/PET_IDLE_10 | 11.0s |
+| idle_11.vrma | PET_IDLE/PET_IDLE_11 | 4.1s |
+| idle_13.vrma | PET_IDLE/PET_IDLE_13 | 4.1s |
 
 ## `window_sit` variants (random)
 
-7 variants: a mix of floor sits and edge/perch sits. All lower the hips when seated. `window_sit` is a looping held state that ping-pongs each variant forward↔reverse a random 1 to 3 round trips (`loop_cycles: [1, 3]`), then crossfades to a different variant over `fade_ms: 700` with no settled-frame dwell (`cycle_dwell_ms: 0`).
+7 variants. `window_sit` is a looping held state that ping-pongs each variant forward↔reverse a random 1 to 3 round trips (`loop_cycles: [1, 3]`), then crossfades to a different variant over `fade_ms: 700` with no settled-frame dwell (`cycle_dwell_ms: 0`).
 
 On a seat entry the sitter starts `window_sit` with a 500 ms crossfade. A seat event that finds another motion current plays it at its own `fade_ms: 700`.
 
-| variant file | description | source clip | ~len |
-|---|---|---|---|
-| sit_01.vrma | Floor sit, legs folded to one side, one hand supporting, elegant. | PET_SITTING/ME_02/PET_SIT_01 | 3.2s |
-| sit_02.vrma | Sits upright on an edge, knees together, best for window-perch. | PET_SITTING/ME_02/PET_SIT_02 | 6.5s |
-| sit_03.vrma | Sideways floor sit, hand to chin, cute. | PET_SITTING/ME_02/PET_SIT_03 | 6.5s |
-| sit_04.vrma | Edge sit, knees together, hands resting on lap, demure. | PET_SITTING/ME_02/PET_SIT_04 | 2.0s |
-| sit_05.vrma | Cross-legged floor sit, one hand to the head, relaxed/casual. | PET_SITTING/ME_02/PET_SIT_05 | 4.0s |
-| suwari1.vrma | Compact floor sit, knees drawn up. | PET_SITTING/ME_02/suwari1 | 3.2s |
-| suwari3.vrma | Floor sit leaning back, one hand propped behind, relaxed. | PET_SITTING/ME_02/suwari3 | 2.9s |
+| variant file | source clip | ~len |
+|---|---|---|
+| sit_01.vrma | PET_SITTING/ME_02/PET_SIT_01 | 3.2s |
+| sit_02.vrma | PET_SITTING/ME_02/PET_SIT_02 | 6.5s |
+| sit_03.vrma | PET_SITTING/ME_02/PET_SIT_03 | 6.5s |
+| sit_04.vrma | PET_SITTING/ME_02/PET_SIT_04 | 2.0s |
+| sit_05.vrma | PET_SITTING/ME_02/PET_SIT_05 | 4.0s |
+| suwari1.vrma | PET_SITTING/ME_02/suwari1 | 3.2s |
+| suwari3.vrma | PET_SITTING/ME_02/suwari3 | 2.9s |
 
 ## `dance` variants (oneshot, random)
 
-13 variants, ranging from short gestures (~1.3s) to full routines (~27s).
+13 variants.
 
-| variant file | description | source clip | ~len |
-|---|---|---|---|
-| dance_01.vrma | Energetic: both arms spread, scarf flowing. | PET_DANCING/PET_DANCING | 14.2s |
-| dance_02.vrma | Short: hands at the waist. | PET_DANCING/PET_DANCING_2 | 1.3s |
-| dance_03.vrma | One hand reaching out to the side, legs apart. | PET_DANCING/PET_DANCING_3 | 3.9s |
-| dance_04.vrma | Idol-style: hands in fists near the chest. | PET_DANCING/PET_DANCING_4 | 2.3s |
-| dance_05.vrma | Subtle hand gesture. | PET_DANCING/PET_DANCING_5 | 1.7s |
-| dance_06.vrma | Weight-shift step, one arm crossed to chest. | PET_DANCING/PET_DANCING_6 | 2.4s |
-| dance_07.vrma | Medium routine (calmer). | PET_DANCING/PET_DANCING_7 | 5.0s |
-| dance_08.vrma | One arm extended, scarf flaring dramatically. | PET_DANCING/PET_DANCING_8 | 2.4s |
-| dance_09.vrma | Raised hand / wave-like move. | PET_DANCING/PET_DANCING_9 | 4.5s |
-| dance_10.vrma | Long full routine, expressive. | PET_DANCING/PET_DANCING_10 | 21.8s |
-| dance_11.vrma | Longest: full routine with spins. | PET_DANCING/PET_DANCING_11 | 27.4s |
-| dance_12.vrma | Gentle, cute. | PET_DANCING/PET_DANCING_12 | 6.3s |
-| dance_13.vrma | Celebratory: both arms raised in a V. | PET_DANCING/PET_DANCING_13 | 19.6s |
+| variant file | source clip | ~len |
+|---|---|---|
+| dance_01.vrma | PET_DANCING/PET_DANCING | 14.2s |
+| dance_02.vrma | PET_DANCING/PET_DANCING_2 | 1.3s |
+| dance_03.vrma | PET_DANCING/PET_DANCING_3 | 3.9s |
+| dance_04.vrma | PET_DANCING/PET_DANCING_4 | 2.3s |
+| dance_05.vrma | PET_DANCING/PET_DANCING_5 | 1.7s |
+| dance_06.vrma | PET_DANCING/PET_DANCING_6 | 2.4s |
+| dance_07.vrma | PET_DANCING/PET_DANCING_7 | 5.0s |
+| dance_08.vrma | PET_DANCING/PET_DANCING_8 | 2.4s |
+| dance_09.vrma | PET_DANCING/PET_DANCING_9 | 4.5s |
+| dance_10.vrma | PET_DANCING/PET_DANCING_10 | 21.8s |
+| dance_11.vrma | PET_DANCING/PET_DANCING_11 | 27.4s |
+| dance_12.vrma | PET_DANCING/PET_DANCING_12 | 6.3s |
+| dance_13.vrma | PET_DANCING/PET_DANCING_13 | 19.6s |
 
 ## Sources
 
@@ -365,4 +363,3 @@ The clips sink without it because `createVRMAnimationClip` scales only the hips 
 A motion whose clip fails to load (missing or invalid `.vrma` for the live VRM) plays its entry's `fallback` once when one is set and registered. If the fallback fails too, or none is set, the motion recovers to `idle`.
 
 A fallback never chains to its own fallback, so `A → B → A` cannot happen. The renderer force-commits what it plays, so the failed id never pins controller state or blocks a later idle by priority. `fallback` names another registered motion id and may not name the entry's own id.
-
