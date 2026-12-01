@@ -1,11 +1,11 @@
 ---
 name: yui-platform-install
-description: "Install, configure or repair the yui platform plugin on a Hermes host, from a YUI release tag, with no git checkout. Triggers on a request to connect Hermes Agent to YUI, a client that cannot connect to the port, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no tools."
-version: 0.4.0
+description: "Install, configure or repair the yui platform plugin on a Hermes host, from a YUI release tag, with Hermes's own plugin installer. Triggers on a request to connect Hermes Agent to YUI, a client that cannot connect to the port, a socket closing with 4401, a reply spoken with no expression, or a turn that draws no tools."
+version: 0.5.0
 author: yw0nam
 platforms: [linux, macos, windows]
 prerequisites:
-  commands: [hermes, python3]
+  commands: [hermes, git, python3]
 metadata:
   hermes:
     tags: [yui, platform, push, install, websocket]
@@ -14,8 +14,8 @@ metadata:
 # yui platform install
 
 This skill installs the yui platform plugin on the computer where the Hermes gateway runs. The
-plugin serves the WebSocket that the YUI desktop app connects to. It needs Hermes and Python (Python
-only for the download script, standard library) and no git.
+plugin serves the WebSocket that the YUI desktop app connects to. It needs Hermes, git (Hermes's
+plugin installer clones with it) and Python (only to create the key, standard library).
 
 ## Conventions
 
@@ -44,83 +44,47 @@ Check: `config path` prints the full path of a file named `config.yaml`; its fol
 `--version` prints `Hermes Agent v0.23.2` or a later version. This skill was checked on 0.23.2. On a
 later version, tell the user it has not been checked there.
 
-## 1. Copy the plugin from the release
+## 1. Install the plugin from the release
 
-Save this script as `yui_copy_plugin.py` in a folder outside the Hermes home:
-
-```python
-import os, pathlib, shutil, sys, tempfile, urllib.error, urllib.request, zipfile
-
-sys.stdout.reconfigure(errors="replace")
-tag, target = sys.argv[1], pathlib.Path(sys.argv[2])
-root = "integrations/hermes/platform/yui/"
-url = f"https://github.com/yw0nam/YUI/archive/refs/tags/{tag}.zip"
-work = pathlib.Path(tempfile.mkdtemp(prefix="yui-"))
-try:
-    archive = work / "yui.zip"
-    try:
-        urllib.request.urlretrieve(url, archive)
-    except urllib.error.HTTPError as e:
-        sys.exit(f"{url} answered {e.code} {e.reason}; check the tag")
-    with zipfile.ZipFile(archive) as zf:
-        for name in zf.namelist():
-            _, _, rel = name.partition("/")
-            if not rel.startswith(root) or name.endswith("/"):
-                continue
-            sub = pathlib.PurePosixPath(rel[len(root) :])
-            if ".." in sub.parts or sub.is_absolute():
-                continue
-            dest = work / "plugin" / sub
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(zf.read(name))
-    if not (work / "plugin" / "plugin.yaml").is_file():
-        sys.exit(f"the archive holds no plugin.yaml under {root}; check the tag")
-    if target.is_symlink():
-        sys.exit(
-            f"{target} is a symlink to {os.readlink(target)}; nothing was changed. Remove the link or choose another folder"
-        )
-    if target.exists():
-        print("replacing", target)
-        shutil.rmtree(target)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(work / "plugin", target)
-    print("copied", target)
-finally:
-    shutil.rmtree(work, ignore_errors=True)
-```
-
-Run it, with the plugins folder of the Hermes home as the second argument:
+The plugins folder of the Hermes home may hold a development link named `yui`. Check it first:
 
 ```bash
-python3 yui_copy_plugin.py <tag> "<hermes home>/plugins/yui"
+[ -L "<hermes home>/plugins/yui" ] && echo "yui is a link" || echo "no link"
 ```
 
-The script replaces an existing `yui` folder, because an older copy is the usual cause of a version
-mismatch. It stops without changing anything when the target is a symlink, and when the tag does not
-exist (a 404 from GitHub).
+In PowerShell: `if ((Get-Item "<hermes home>/plugins/yui" -ErrorAction SilentlyContinue).LinkType) { "yui is a link" } else { "no link" }`.
+`yui is a link`: stop, nothing was changed. Tell the user, who removes the link or keeps it.
 
-Check: the script prints `copied <path>`. Then run:
+Hermes's installer pins a plugin to a full commit SHA, not to a tag. Find the commit of the release
+tag:
 
 ```bash
-python3 -c "import pathlib,sys;p=pathlib.Path(sys.argv[1])/'plugin.yaml';print([l for l in p.read_text(encoding='utf-8').splitlines() if l.startswith('kind:')])" "<hermes home>/plugins/yui"
+git ls-remote https://github.com/yw0nam/YUI 'refs/tags/<tag>^{}'
 ```
 
-Expected output: `['kind: platform']`.
+Check: prints one line, a 40-character SHA and `refs/tags/<tag>^{}`. That SHA is `<sha>`. No line
+means the tag does not exist: check it.
 
-## 2. Enable the plugin and configure the platform
-
-Enable the plugin. The flag skips the prompt about tool overrides. The command installs the plugin's
-Python dependencies, which takes a moment:
+Install the plugin and enable it. `--yes-deps` answers the question about its Python dependency
+(`aiohttp`), and `--force` replaces a `yui` folder that is already there, from an older release or an
+earlier copy, and keeps it enabled:
 
 ```bash
-hermes -p <profile> plugins enable yui --no-allow-tool-override
+hermes -p <profile> plugins install yw0nam/YUI/integrations/hermes/platform/yui --ref <sha> --force --enable --yes-deps
 ```
 
-Check: prints `✓ Plugin yui enabled.`. Then this lists a `yui` row marked enabled:
+Check: prints `Location: <hermes home>/plugins/yui`, then `✓ Plugin yui enabled.` on a first install
+or `Replacement installed; plugin selection was not changed.` on a replacement. Then this lists a
+`yui` row marked enabled:
 
 ```bash
 hermes -p <profile> plugins list
 ```
+
+To move to another release, run this step again with that release's tag. `hermes plugins update yui`
+does not move a pinned plugin: it exits 1 and prints the install command to run.
+
+## 2. Configure the platform
 
 Read the toolset that is already set:
 
@@ -276,7 +240,7 @@ Say this to the user, in your words:
 
 | What you see | Cause | Fix |
 |---|---|---|
-| YUI keeps saying it is waiting | The gateway was not restarted, or `yui` is not enabled | Step 3, then step 2's `plugins list` check |
+| YUI keeps saying it is waiting | The gateway was not restarted, or `yui` is not enabled | Step 3, then step 1's `plugins list` check |
 | `agent.log` says `yui: could not bind` with the port | Another program holds the port | Do not stop it. Find it: `lsof -nP -iTCP:<port> -sTCP:LISTEN` (macOS, Linux), `netstat -ano \| findstr :<port>` (Windows). Tell the user what holds the port and offer another port: set `platforms.yui.extra.port` to it, then tell the user to set the same address in YUI under Connection, "Set it by hand". Then steps 3 and 4 |
 | `agent.log` says `yui: refused a hello for chat`, and the socket closes with code `4401` | The key pasted in YUI differs from the gateway's | The user prints it again with the step 3 command and pastes it; nothing changes on the gateway |
 | The character replies, but no expression or tool arrives; no `yui: client tool declared` line | The plugin is from a different release than the app, or `yui` is missing from `platform_toolsets.yui` | Run step 1 with the app's release tag, then steps 2 and 3 |
