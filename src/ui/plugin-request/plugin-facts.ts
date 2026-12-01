@@ -6,20 +6,10 @@ import type {
   PluginRequestPlugin,
 } from "../../io/chat/tools/plugins/plugin-request-frame";
 import { getLocale, t } from "../i18n";
+import { make } from "../settings-request/settings-request-card";
 
 /** Files past this many fold under one "N files" toggle. */
 const FILES_SHOWN = 3;
-
-export function make<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  el.className = className;
-  if (text !== undefined) el.textContent = text;
-  return el;
-}
 
 const CHEVRON =
   '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';

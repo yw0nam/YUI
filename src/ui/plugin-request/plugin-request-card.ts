@@ -10,7 +10,8 @@ import type {
 import { countdown } from "../ask/countdown";
 import { t } from "../i18n";
 import { markClipped } from "../scroll-fade/scroll-fade";
-import { make, renderFacts } from "./plugin-facts";
+import { make } from "../settings-request/settings-request-card";
+import { renderFacts } from "./plugin-facts";
 
 // The time left takes the danger color under this many seconds.
 const LOW_S = 10;
