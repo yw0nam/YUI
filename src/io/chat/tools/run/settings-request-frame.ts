@@ -31,3 +31,7 @@ export interface SettingsRequestDecision {
 export type AskSlotFrame = AskFrame | SettingsRequestFrame | PluginRequestFrame;
 /** What the Ask slot answers: an Ask's Answer, matched by ask_id, or a request's decision, matched by its type and request_id. */
 export type AskSlotAnswer = AskAnswer | SettingsRequestDecision | PluginRequestDecision;
+
+/** A Plugin request's decision, which may hold secret values and so travels only to its owning window. */
+export const isPluginDecision = (answer: AskSlotAnswer): answer is PluginRequestDecision =>
+  !("ask_id" in answer) && answer.type === "plugin_request";

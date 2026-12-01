@@ -1,6 +1,7 @@
 /** Draws each surface op from the pet window onto the surfaces, which the plate follows. */
 import type { MessageBridge } from "../../io/bridge/message/message-bridge";
 import { receiveSurfaceOp, type SurfacePort } from "../../io/bridge/message/surface-ops";
+import { isPluginDecision } from "../../io/chat/tools/run/settings-request-frame";
 import { focusWindow } from "../../io/window/geometry/companion-column";
 import { createLogger } from "../../logger";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
@@ -19,9 +20,8 @@ export function wireMessageSurfaceOps({
   name: Pick<MirroredName, "set">;
 }): void {
   surfaces.onAskAnswer((answer) => {
-    if ("ask_id" in answer || answer.type !== "plugin_request")
-      bridge.emitControl({ op: "ask-answer", answer });
-    else bridge.emitDecision(answer);
+    if (isPluginDecision(answer)) bridge.emitDecision(answer);
+    else bridge.emitControl({ op: "ask-answer", answer });
     return true;
   });
   surfaces.onCommandReplyClose(() => bridge.emitControl({ op: "command-reply-close" }));

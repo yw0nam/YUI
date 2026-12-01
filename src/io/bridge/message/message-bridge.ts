@@ -17,6 +17,7 @@ import type { MessageSurfaceOp } from "./surface-ops";
 
 const CH_MESSAGE_SURFACE = "yui://message-surface";
 const CH_MESSAGE_CONTROL = "yui://message-control";
+// A global `listen` on this channel would also receive every `emitTo`, so only `listenOwn` listens on it.
 const CH_PLUGIN_DECISION = "yui://plugin-request-decision";
 
 /** The user's own turn as the bubble quotes it: the message, how it was given, how many images came with it. */

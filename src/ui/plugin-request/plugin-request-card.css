@@ -212,9 +212,7 @@
 }
 
 .yui-plugin-card__toggle:focus-visible {
-  outline: none;
   border-radius: 4px;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
 }
 
 /* What a disabled Allow waits for, at the row's left. */

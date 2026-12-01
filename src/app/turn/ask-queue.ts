@@ -15,7 +15,7 @@ import type { Surfaces } from "../../ui/surfaces/surfaces";
 
 /** Who raised a frame: it takes the user's pick and may give the frame a deadline from when it shows. */
 export interface AskOwner<A extends AskSlotAnswer = AskSlotAnswer> {
-  /** Takes the user's pick on its shown frame; true closes the frame, false keeps it open. */
+  /** Takes the user's pick on its shown frame; true closes the frame, false keeps it open. A `put` of the same frame id from inside it replaces the frame, and the queue keeps that replacement open. */
   answer(answer: A): boolean;
   /** Milliseconds the frame stays once it is the shown head; without it the frame's own `expires_at` holds. */
   shownMs?: number;
@@ -28,7 +28,7 @@ export interface AskQueue {
   put(owner: AskOwner<AskAnswer>, frame: AskFrame): void;
   put(owner: AskOwner<SettingsRequestDecision>, frame: SettingsRequestFrame): void;
   put(owner: AskOwner<PluginRequestDecision>, frame: PluginRequestFrame): void;
-  /** Puts a client-raised request only while the slot holds no frame, so its countdown never waits behind another; false leaves it out. */
+  /** Puts a client-raised request only while the slot holds no frame, so its countdown never waits behind another; false leaves it out. Once disposed, closes it unanswered. */
   reserve(owner: AskOwner<SettingsRequestDecision>, frame: SettingsRequestFrame): boolean;
   reserve(owner: AskOwner<PluginRequestDecision>, frame: PluginRequestFrame): boolean;
   /** Closes this owner's frame of `id`, or every frame it owns when `id` is omitted. */

@@ -9,8 +9,6 @@ import type {
 } from "../../io/chat/tools/plugins/plugin-request-frame";
 import type { AskOwner, AskQueue } from "./ask-queue";
 
-export type { PluginDecision, RequestPlugin };
-
 /** How long the card waits for the user once it shows. */
 const SHOWN_MS = 60_000;
 /** How long a card the turn stopped stays before it leaves. */
