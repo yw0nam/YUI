@@ -85,7 +85,7 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
       "Which agent?",
       "Let your agent set up its side",
-      "Paste the gateway key",
+      "Paste the key",
     ]);
     expect(s.text(".yui-start__cmd code")).toEqual([
       "hermes config get --raw platforms.yui.extra.key",
@@ -102,7 +102,7 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
       "Which agent?",
       "Let your agent set up its side",
-      "Paste the gateway key",
+      "Paste the key",
     ]);
     expect(s.text(".yui-start__cmd code")).toEqual(["openclaw config get channels.yui.key"]);
     const steps = s.shown("a").find((a) => a.textContent === "Read the steps") as HTMLAnchorElement;

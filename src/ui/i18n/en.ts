@@ -775,7 +775,7 @@ const en: Record<string, string> = {
   "start.prompt_copied": "Copied",
   "start.read_steps": "Read the steps",
   "start.copy_command": "Copy",
-  "start.gateway_key": "Paste the gateway key",
+  "start.gateway_key": "Paste the key",
   "start.gateway_key_hint": "Run this where your agent runs.",
   "start.print_key_again": "Run the command above again and paste the key it prints.",
   "start.agent_replaces": "Connecting replaces your current server with {name}.",

@@ -208,7 +208,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           express-motion/            # Express motion vocabulary
         connection/                  # The Connection page, rendered with React
           setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
-          agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the gateway key on
+          agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the key on
             socket/                  # The socket path
           connected/                 # The connected state
           quick-start/               # The no-agent path and the free Gemini key
