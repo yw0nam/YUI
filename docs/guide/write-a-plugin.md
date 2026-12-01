@@ -64,7 +64,7 @@ YUI reads three fields of `plugin.json` and ignores the rest:
 
 YUI starts `command` with `args` as argv and no shell, so an argument reaches the server as written. It replaces `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` in `command`, in every argument and in every `env` value.
 
-A `command` with no path separator, such as `npx` or `uvx`, is looked up on the server's PATH. On Windows the lookup also tries each extension in `PATHEXT`, so `npx` finds `npx.cmd`, which runs through `cmd.exe`.
+A `command` with no path separator, such as `npx` or `uvx`, is looked up on the server's PATH, and one not found there fails to start. On Windows the lookup also tries each extension in `PATHEXT`, so `npx` finds `npx.cmd`, which runs through `cmd.exe`.
 
 The server gets two folders:
 
@@ -73,7 +73,7 @@ The server gets two folders:
 
 The server inherits YUI's environment, with `env` applied over it.
 
-On macOS the server's PATH is the one the user's login shell sets, so a command installed with Homebrew or into `~/.local/bin` is found even when YUI is opened from Finder. When the login shell gives no PATH within 10 s, the server keeps YUI's own, and the next plugin start reads it again. A `PATH` in `env` replaces either.
+On macOS the server's PATH is the one the user's login shell sets, so a command is found when the user's shell configuration puts its folder on PATH. When the login shell gives no PATH within 10 s, the server keeps YUI's own, and the next plugin start reads it again. A `PATH` in `env` replaces either.
 
 | What YUI expects | What happens |
 |---|---|
