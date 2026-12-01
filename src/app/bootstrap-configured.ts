@@ -36,6 +36,7 @@ import type { DelegationChipSettingsStore } from "../settings/panels/delegation-
 import type { SettingsFocus, SettingsPage } from "../settings/panels/settings-pages";
 import { presetIdForWindow, readPresetName } from "../settings/preset/active-preset";
 import { windowLabel } from "../settings/preset/pet-windows";
+import { userCloseness } from "../settings/relations/user-closeness";
 import type { UnifiedShown } from "../settings/unified/unified-shown";
 import { createUnifiedWindowSettings } from "../settings/unified/unified-window-settings";
 import { isMacOS, isTauri, isWindows } from "../tauri-env";
@@ -417,6 +418,11 @@ const realFactories: ConfiguredBootstrapFactories = {
       bus,
       renderer,
       getConfig: () => config.get(),
+      getCloseness: () =>
+        userCloseness({
+          relations: phase1.conversation.relationsStore,
+          relationsSwitch: settings.relationsSwitch,
+        }),
       drainSignals,
       hitTest,
       locomotion,

@@ -435,6 +435,9 @@ export interface PreviousTurn {
 /** A relation value's attitude: hostile ≤ -12, cold ≤ -4, warm ≥ 4, close ≥ 12, neutral between. */
 export type Attitude = "hostile" | "cold" | "neutral" | "warm" | "close";
 
+/** How close a character is to the user: attitude warm or close is closer, cold or hostile is distant. */
+export type Closeness = "closer" | "neutral" | "distant";
+
 /**
  * Flat system-message context object. Carries environment, screenshot meta (no data_url),
  * body state and trigger — never carries user utterance text.
