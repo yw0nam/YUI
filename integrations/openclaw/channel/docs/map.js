@@ -78,6 +78,7 @@ globalThis.YUI_MAP =
     {"id":"activity/register","module":"activity","label":"hooks","paths":["integrations/openclaw/channel/src/activity/register.ts"],"role":"Registers the sub-agent and tool hooks with OpenClaw."},
     {"id":"activity/hub","module":"activity","label":"activity hub","paths":["integrations/openclaw/channel/src/activity/hub.ts"],"role":"Finds the YUI chat of an OpenClaw session and the account that serves it."},
     {"id":"activity/delegations","module":"activity","label":"delegations","paths":["integrations/openclaw/channel/src/activity/delegations.ts"],"role":"Each chat's list of sub-agents, sent as a full delegations frame whenever it changes."},
+    {"id":"activity/spawn-tasks","module":"activity","label":"spawn tasks","paths":["integrations/openclaw/channel/src/activity/spawn-tasks.ts"],"role":"The task a YUI chat handed to sessions_spawn, kept until its sub-agent is announced, so the delegation is titled with the task's first line."},
     {"id":"activity/tool-status","module":"activity","label":"tool status","paths":["integrations/openclaw/channel/src/activity/tool-status.ts"],"role":"Sends a tool_status frame for a YUI chat's running turn when a tool starts, ends or fails."},
     {"id":"test-support/yui","module":"fakes","label":"test harness","paths":["integrations/openclaw/channel/src/test-support/yui.ts"],"role":"Starts the entry with a fake runtime and drives its socket with a real WebSocket client, for the tests only."}
   ],
@@ -117,6 +118,7 @@ globalThis.YUI_MAP =
     {"id":"tools-cues","from":"tools/register","to":"express/cues","carries":"record(chatId, placements) through the running account's port","kind":"callback","transport":"push","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
     {"id":"express-gate","from":"express/tool","to":"express/gate","carries":"gateCue(cue, vocabulary)","kind":"call","transport":"push"},
     {"id":"activity-gateway","from":"activity/register","to":"gateway","carries":"api.on: subagent_spawned, subagent_progress, subagent_ended, before_tool_call, after_tool_call","kind":"call","transport":"push"},
+    {"id":"register-spawn-tasks","from":"activity/register","to":"activity/spawn-tasks","carries":"note(sessionKey, toolCallId, params) on sessions_spawn, take(sessionKey) on subagent_spawned, settle(toolCallId) after the call","kind":"call","transport":"push"},
     {"id":"activity-hub","from":"activity/register","to":"activity/hub","carries":"locate(sessionKey), closeDelegation(key, outcome)","kind":"call","transport":"push"},
     {"id":"tool-status-hub","from":"activity/tool-status","to":"activity/hub","carries":"locate(sessionKey) → the chat and its account","kind":"call","transport":"push"},
     {"id":"hub-delegations","from":"activity/hub","to":"activity/delegations","carries":"the account's Delegations list for a chat","kind":"call","transport":"push"},
