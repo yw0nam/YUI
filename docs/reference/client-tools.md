@@ -526,13 +526,17 @@ Each Plugin tool call carries the preset id of the calling window: the host send
 
 `help` is async, so `return help()` answers the API text, and `help()` returns a Promise to `await`. The text ends with the nine usage rules.
 
-`help("plugin:<name>")` returns the plugin skill's text, which the host reads through `plugin_host_skill` (`src/io/chat/tools/run/help-topic.ts`; `src/io/mcp-host/mcp-host.ts`). Any other topic throws `help: topic must be plugin:<name> or plugin:<name>/<file>.md`.
+`help("plugin:<name>")` returns the plugin skill's text, which the host reads through `plugin_host_skill` (`src/io/chat/tools/run/help-topic.ts`; `src/io/mcp-host/mcp-host.ts`). A topic that is not a string starting with `plugin:` throws the TypeError `help: topic must be plugin:<name> or plugin:<name>/<file>.md`.
 
-`help("plugin:<name>/<file>.md")` returns a file of that skill's folder (`src-tauri/src/mcp_host/skill_doc.rs`). An exact skill name wins, then the longest skill name followed by `/`. Neither answers `error: unknown plugin skill: <topic>`.
+`help("plugin:<name>/<file>.md")` returns a file of that skill's folder (`src-tauri/src/mcp_host/skill_doc.rs`). An exact skill name wins, then the longest skill name followed by `/`.
 
-- The path is one or two plain parts ending in `.md`. Its folder and its file are not symlinks, the file is regular and at most 256 KiB. Any other path answers `error: invalid skill file: <path>`.
-- A missing file answers `error: unknown skill file: <name>/<path>`.
-- Both texts lose their frontmatter. Outside code blocks and code spans, a link `[text](<target>)` whose target, read from the served file's folder, is such a file becomes `[text](help("plugin:<name>/<path>"))`.
+A refused topic does not throw: `help()` resolves to `error: ` and the host's text (`src/io/chat/tools/plugins/plugins-api.ts`).
+
+- `unknown plugin skill: <topic>` when no declared skill matches.
+- `invalid skill file: <name>/<path>` when the path is not one or two parts of letters, digits, `.`, `_` and `-` (never `.` or `..`) ending in `.md`. It also answers a symlink, a file that is not regular, or one over 256 KiB.
+- `unknown skill file: <name>/<path>` when the file is missing.
+
+Both texts lose their frontmatter. An inline link without a title whose target, read from the served file's folder, is a file the same rules serve becomes `[text](help("plugin:<name>/<path>"))`. Images, autolinks, reference links and anything inside code stay as written.
 
 ### yui.terminal {#terminal-tools}
 

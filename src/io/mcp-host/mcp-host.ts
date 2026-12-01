@@ -76,7 +76,7 @@ export interface McpHost {
   /** Rejects with the host's string (unknown tool, timeout, cancel, server error). */
   call(callId: string, name: string, args: unknown, presetId: string): Promise<PluginToolResult>;
   cancel(callId: string): Promise<void>;
-  /** The skill's SKILL.md body, or a sibling's for `<skill>/<file>.md`; rejects `unknown plugin skill: <name>`. */
+  /** The skill's SKILL.md body, or a sibling's for `<skill>/<file>.md`; rejects `unknown plugin skill: …`, `invalid skill file: …` or `unknown skill file: …`. */
   skill(name: string): Promise<string>;
   /** Called with each snapshot newer than the one kept; returns the unsubscribe. */
   subscribe(listener: (snapshot: PluginHostSnapshot) => void): () => void;

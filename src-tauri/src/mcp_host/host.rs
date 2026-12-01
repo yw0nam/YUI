@@ -293,10 +293,9 @@ impl Host {
         self.calls.cancel_window(window);
     }
 
-    /// A declared skill's body, or for `<skill>/<rel>` its sibling's, read from disk now; hidden
-    /// and unknown names are refused.
+    /// A declared skill's body, or for `<skill>/<file>.md` its sibling's, read from disk now.
     pub fn skill(&self, topic: &str) -> Result<String, String> {
-        let (name, path, rel) = {
+        let (skill, rel) = {
             let inner = self.lock();
             let declared: Vec<&manifest::Skill> = inner
                 .published
@@ -313,7 +312,7 @@ impl Host {
                 .iter()
                 .find(|s| s.name == topic)
                 .map(|s| (*s, None));
-            let (skill, rel) = exact
+            exact
                 .or_else(|| {
                     declared
                         .iter()
@@ -323,10 +322,10 @@ impl Host {
                         })
                         .max_by_key(|(s, _)| s.name.len())
                 })
-                .ok_or_else(|| format!("unknown plugin skill: {topic}"))?;
-            (skill.name.clone(), skill.path.clone(), rel)
+                .map(|(skill, rel)| (skill.clone(), rel))
+                .ok_or_else(|| format!("unknown plugin skill: {topic}"))?
         };
-        skill_doc::serve(&name, &path, rel)
+        skill_doc::serve(&skill, rel)
     }
 
     /// Stops every server without publishing.
