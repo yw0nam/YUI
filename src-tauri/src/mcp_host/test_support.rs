@@ -3,10 +3,12 @@
 
 use super::catalog;
 use super::host::Host;
+use super::shell_path::LoginPath;
 use super::snapshot::Snapshot;
 use crate::agent_ingress::SignalsPayload;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -113,8 +115,25 @@ pub fn host_sinks(app_data: &Path, catalog: catalog::Config) -> (Arc<Host>, Emit
         catalog,
         move |s| snapshots.lock().unwrap().push(s.clone()),
         move |p| payloads.lock().unwrap().push(p),
+        LoginPath::none(),
     );
     (host, emitted, signals)
+}
+
+/// A host whose login shell PATH comes from `read`.
+pub fn host_with_login_source(
+    app_data: &Path,
+    read: impl Fn() -> Option<OsString> + Send + Sync + 'static,
+) -> Arc<Host> {
+    Host::new(
+        Ok(app_data.to_path_buf()),
+        &app_data.join("logs"),
+        UtcOffset::UTC,
+        no_catalog(),
+        |_| {},
+        |_| {},
+        LoginPath::start(read),
+    )
 }
 
 /// A catalog config whose URLs point nowhere.

@@ -588,6 +588,7 @@ mod windows_tests {
             &spec,
             base,
             &base.join("data"),
+            None,
             log.clone(),
             &ProcessGroups::open(None),
         )

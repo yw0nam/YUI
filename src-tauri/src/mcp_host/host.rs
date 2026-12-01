@@ -9,6 +9,7 @@ use super::lifecycle::LiveServer;
 use super::manifest::{self, Manifest};
 use super::orphans::ProcessGroups;
 use super::server::PluginLog;
+use super::shell_path::LoginPath;
 use super::skill_doc;
 use super::snapshot::{self, PluginEntry, ServerView, Snapshot};
 use super::store::{self, Source, State, StoredPlugin};
@@ -36,6 +37,7 @@ pub struct Host {
     pub(super) calls: Calls,
     /// The running servers' process groups, in `groups.json`.
     pub(super) groups: Arc<ProcessGroups>,
+    pub(super) login_path: LoginPath,
 }
 
 pub(super) struct Inner {
@@ -62,6 +64,7 @@ impl Host {
         catalog: catalog::Config,
         emit: impl Fn(&Snapshot) + Send + Sync + 'static,
         signals: impl Fn(SignalsPayload) + Send + Sync + 'static,
+        login_path: LoginPath,
     ) -> Arc<Self> {
         // Without an app data dir the state is `Err`, so nothing ever reads or writes `dir`.
         let dir = app_data.as_deref().unwrap_or(Path::new("")).join("plugins");
@@ -107,6 +110,7 @@ impl Host {
             inner: Mutex::new(inner),
             calls: Calls::default(),
             groups,
+            login_path,
         })
     }
 
@@ -719,6 +723,7 @@ mod tests {
             no_catalog(),
             |_| {},
             |_| {},
+            LoginPath::none(),
         );
         assert!(host.snapshot().plugins.is_empty());
         let refused = Err("plugin state unreadable: no home folder".to_string());

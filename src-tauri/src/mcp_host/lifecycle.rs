@@ -6,6 +6,7 @@ use super::launch;
 use super::manifest::ServerSpec;
 use super::server::{self, PluginLog, Server, Stopper};
 use super::snapshot::{ServerEntry, Status};
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -121,15 +122,28 @@ impl Inner {
 }
 
 impl Host {
-    /// Runs the tickets one after another.
+    /// Waits once for the login PATH, then runs the tickets one after another.
     pub(super) async fn start(self: &Arc<Self>, tickets: Vec<Ticket>) {
+        if tickets.is_empty() {
+            return;
+        }
+        let login_path = self.login_path.get().await;
+        self.run_each(tickets, login_path).await;
+    }
+
+    async fn run_each(self: &Arc<Self>, tickets: Vec<Ticket>, login_path: Option<OsString>) {
         for ticket in tickets {
-            self.run(ticket).await;
+            self.run(ticket, login_path.as_deref()).await;
         }
     }
 
-    /// Runs each plugin's tickets as its own task, so one hanging plugin holds back no other.
+    /// Waits once for the login PATH, then runs each plugin's tickets as its own task, so one
+    /// hanging plugin holds back no other.
     pub(super) async fn start_per_plugin(self: &Arc<Self>, tickets: Vec<Ticket>) {
+        if tickets.is_empty() {
+            return;
+        }
+        let login_path = self.login_path.get().await;
         let mut groups: Vec<Vec<Ticket>> = Vec::new();
         for ticket in tickets {
             match groups.last_mut() {
@@ -140,8 +154,8 @@ impl Host {
         let tasks: Vec<_> = groups
             .into_iter()
             .map(|group| {
-                let host = self.clone();
-                tokio::spawn(async move { host.start(group).await })
+                let (host, login_path) = (self.clone(), login_path.clone());
+                tokio::spawn(async move { host.run_each(group, login_path).await })
             })
             .collect();
         for task in tasks {
@@ -167,7 +181,15 @@ impl Host {
         }
     }
 
-    async fn run(self: &Arc<Self>, ticket: Ticket) {
+    async fn run(self: &Arc<Self>, ticket: Ticket, login_path: Option<&OsStr>) {
+        // A stop or another start that landed while this start waited replaced the ticket.
+        if self
+            .lock()
+            .server_mut(&ticket.plugin_id, &ticket.server_id, ticket.epoch)
+            .is_none()
+        {
+            return;
+        }
         let host = Arc::downgrade(self);
         let (plugin_id, server_id, epoch) = (
             ticket.plugin_id.clone(),
@@ -184,7 +206,14 @@ impl Host {
             host: host.clone(),
             signals: self.signals.clone(),
         };
-        let spawned = server::spawn(&ticket.spec, &ticket.root, &data, ticket.log, &self.groups);
+        let spawned = server::spawn(
+            &ticket.spec,
+            &ticket.root,
+            &data,
+            login_path,
+            ticket.log,
+            &self.groups,
+        );
         let started = match spawned {
             Ok(spawned) => {
                 match self
@@ -266,14 +295,72 @@ impl Host {
 
 #[cfg(all(test, unix))]
 mod tests {
+    use super::super::server::Phase;
     use super::super::test_support::{
-        eventually, fixture_copy, gone, host_at, hung_child, read_json, require_python, running,
-        server_logged_a_cancel, set_mode, slow_call, temp_dir, Signals,
+        eventually, fixture_copy, gone, host_at, host_with_login_source, hung_child, read_json,
+        require_python, running, server_logged_a_cancel, set_mode, slow_call, temp_dir, Signals,
     };
     use super::*;
     use rmcp::service::{serve_directly, RoleClient};
     use serde_json::json;
+    use std::ffi::OsString;
     use tokio::io::AsyncWriteExt;
+
+    #[tokio::test(start_paused = true)]
+    async fn a_plugin_start_waits_at_most_11_s_in_all_for_a_login_path_that_never_comes() {
+        let folder = fixture_copy("yui-test");
+        let servers = json!({"mcpServers": {
+            "a": {"command": "yui-missing-a"},
+            "b": {"command": "yui-missing-b"}
+        }});
+        std::fs::write(folder.join(".mcp.json"), servers.to_string()).unwrap();
+        let (release, gate) = std::sync::mpsc::channel::<()>();
+        let gate = std::sync::Mutex::new(gate);
+        let host = host_with_login_source(&temp_dir(), move || -> Option<OsString> {
+            let _ = gate.lock().unwrap().recv();
+            None
+        });
+        host.add(folder).unwrap();
+        let began = tokio::time::Instant::now();
+        host.enable("yui-test").await.unwrap();
+        let ends: Vec<_> = host.snapshot().plugins[0]
+            .servers
+            .iter()
+            .map(|s| (s.status, s.phase))
+            .collect();
+        assert_eq!(began.elapsed(), Duration::from_secs(11));
+        assert_eq!(
+            ends,
+            [
+                (Status::Failed, Some(Phase::Spawn)),
+                (Status::Failed, Some(Phase::Spawn))
+            ]
+        );
+        drop(release);
+    }
+
+    #[tokio::test]
+    async fn a_plugin_turned_off_while_its_start_waits_for_the_login_path_spawns_nothing() {
+        require_python();
+        let (release, gate) = std::sync::mpsc::channel::<()>();
+        let gate = std::sync::Mutex::new(gate);
+        let host = host_with_login_source(&temp_dir(), move || {
+            let _ = gate.lock().unwrap().recv();
+            None
+        });
+        host.add(fixture_copy("yui-test")).unwrap();
+        let enabling = tokio::spawn({
+            let host = host.clone();
+            async move { host.enable("yui-test").await }
+        });
+        assert!(
+            eventually(|| host.snapshot().plugins[0].servers[0].status == Status::Starting).await
+        );
+        host.disable("yui-test").await.unwrap();
+        release.send(()).unwrap();
+        assert_eq!(enabling.await.unwrap(), Ok(()));
+        assert_eq!(host.log_tail("yui-test").unwrap(), Vec::<String>::new());
+    }
 
     #[tokio::test]
     async fn disabling_a_plugin_cancels_its_calls_before_the_server_stops() {
