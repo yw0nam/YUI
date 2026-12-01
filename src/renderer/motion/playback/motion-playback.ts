@@ -52,11 +52,8 @@ export function createMotionPlayback(deps: {
   /** Every controller resolves the ambient pool through the live selection. */
   function newMotionController(registry: MotionRegistry): MotionController {
     return createMotionController(registry, {
-      variantFilter: (id, variants) => {
-        const enabled = idleVariants;
-        if (id !== IDLE_POOL_ID || !enabled) return variants;
-        return variants.filter((v) => enabled.includes(v));
-      },
+      // A supplied list is the whole pool: the caller already picked it from the catalog.
+      variantFilter: (id, variants) => (id === IDLE_POOL_ID && idleVariants) || variants,
     });
   }
   let controller: MotionController | undefined = motionRegistry
