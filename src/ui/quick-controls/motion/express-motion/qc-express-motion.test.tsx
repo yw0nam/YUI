@@ -77,22 +77,25 @@ describe("createQuickControls — express motion section", () => {
     ).toEqual(["5/6 켜짐", "2/2 켜짐"]);
   });
 
-  it("expanding a group reveals its motion rows, labelled from i18n", () => {
+  it("expanding a group reveals its motion rows, labelled with the motion id and no subtitle", () => {
     qc = build();
     qc.open();
     expand(0);
     expect(rowSwitches().map((s) => s.getAttribute("aria-label"))).toEqual([
-      "기쁨",
-      "웃음",
-      "부끄러움",
-      "멋쩍음",
-      "차분",
-      "삐침",
+      "happy",
+      "laugh",
+      "embarrassed",
+      "sheepish",
+      "calm",
+      "sulk",
     ]);
     expect(toggles()[0]!.getAttribute("aria-expanded")).toBe("true");
     expect(
-      qc.el.querySelector<HTMLElement>(".yui-express__rows .yui-row__label")!.textContent,
-    ).toBe("기쁨");
+      Array.from(qc.el.querySelectorAll<HTMLElement>(".yui-express__rows .yui-row__label")).map(
+        (el) => el.textContent,
+      ),
+    ).toEqual(["happy", "laugh", "embarrassed", "sheepish", "calm", "sulk"]);
+    expect(qc.el.querySelectorAll(".yui-express__rows .yui-row__sub")).toHaveLength(0);
   });
 
   it("collapsing an expanded group hides its rows again", () => {
@@ -188,7 +191,7 @@ describe("createQuickControls — express motion section", () => {
     act(() => expressMotionSettings.setEnabled("dance", false));
     // The Motion tab is not the selected one, so the query includes hidden elements.
     expect(
-      within(qc.el).getByRole("switch", { name: "춤", hidden: true }).getAttribute("aria-checked"),
+      within(qc.el).getByRole("switch", { name: "dance", hidden: true }).getAttribute("aria-checked"),
     ).toBe("false");
   });
 
