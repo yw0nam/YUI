@@ -75,9 +75,9 @@ function connect(port: number, hello: Frame | null): Client {
   const frames: Frame[] = [];
   let ended = false;
   ws.on("error", () => {});
-  ws.on("message", (data) => frames.push(JSON.parse(String(data))));
+  ws.on("message", (data: Buffer) => frames.push(JSON.parse(String(data))));
   const closed = new Promise<number>((resolve) =>
-    ws.on("close", (code) => {
+    ws.on("close", (code: number) => {
       ended = true;
       resolve(code);
     }),
