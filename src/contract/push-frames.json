@@ -144,5 +144,5 @@
       ]
     }
   },
-  "optional": ["usage", "max_turn_bytes", "commands", "reasoning", "images"]
+  "optional": ["usage"]
 }

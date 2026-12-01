@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import entry from "./index.js";
 import { CHAT, startYui, turn, type Yui } from "./test-support/yui.js";
 
 let yui: Yui | undefined;
@@ -28,5 +29,24 @@ describe("the YUI socket", () => {
     const client = yui.connect(null);
     await client.send(turn("1"));
     expect(await client.closed).toBe(1008);
+  });
+
+  it("refuses to serve a host beyond loopback without a key", async () => {
+    const plugin = entry.channelPlugin;
+    const cfg = { channels: { yui: { host: "0.0.0.0", port: 0 } } };
+    const statuses: unknown[] = [];
+    const refusal = "yui: refusing to serve 0.0.0.0 without channels.yui.key";
+    await expect(
+      plugin.gateway?.startAccount?.({
+        cfg,
+        accountId: "default",
+        account: plugin.config.resolveAccount(cfg, "default"),
+        abortSignal: AbortSignal.abort(),
+        getStatus: () => ({ accountId: "default" }),
+        setStatus: (status: unknown) => statuses.push(status),
+        channelRuntime: {},
+      } as never),
+    ).rejects.toThrow(refusal);
+    expect(statuses).toEqual([{ accountId: "default", running: false, lastError: refusal }]);
   });
 });

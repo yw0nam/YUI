@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   aborted,
+  CHAT,
+  HELLO,
   gate,
   render,
   startYui,
@@ -84,5 +86,60 @@ describe("turns on the YUI socket", () => {
     });
     expect(await client.take(3)).toEqual([render("2", ["Second."]), turnEnd("2")]);
     expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+  });
+
+  it.each([
+    { accepts: "error", hello: HELLO, failure: [{ type: "error", turn_id: "1", message: "Provider returned 429" }] },
+    { accepts: "nothing", hello: { type: "hello", chat_id: CHAT }, failure: [render("1", ["Provider returned 429"])] },
+  ])("ends a failed turn after its failure for a client that accepts $accepts", async ({ hello, failure }) => {
+    yui = await startYui({
+      dispatch: async () => {
+        throw new Error("Provider returned 429");
+      },
+    });
+    const client = await yui.ready(hello);
+    await client.send(turn("1"));
+    expect(await client.take(3)).toEqual([...failure, turnEnd("1")]);
+  });
+
+  it("renders a failure held for an away client as a line when its next hello does not accept error", async () => {
+    const release = gate();
+    yui = await startYui({
+      dispatch: async () => {
+        await release.promise;
+        throw new Error("Provider returned 429");
+      },
+    });
+    const first = await yui.ready();
+    await first.send(turn("1"));
+    await until(() => yui?.dispatched.length === 1);
+    first.close();
+    await first.closed;
+    release.open();
+    await until(() => false, 100);
+    const second = yui.connect({ type: "hello", chat_id: CHAT });
+    expect(await second.take(4)).toEqual([
+      { type: "ready", chat_id: CHAT },
+      render("1", ["Provider returned 429"]),
+      turnEnd("1"),
+    ]);
+  });
+
+  it("dispatches the reset trigger as an authorized command and renders nothing from it", async () => {
+    yui = await startYui({
+      dispatch: async ({ delivery }: DispatchParams) => {
+        await delivery.deliver({ text: "New session started." }, { kind: "final" });
+      },
+    });
+    const client = await yui.ready();
+    await client.send({ type: "reset" });
+    await until(() => yui?.dispatched.length === 1);
+    const context = yui.dispatched[0]?.ctxPayload;
+    expect({ text: context?.message?.commandBody, access: context?.access, extra: context?.extra }).toEqual({
+      text: "/new",
+      access: { commands: { authorized: true } },
+      extra: undefined,
+    });
+    expect(await client.take(1, 300)).toEqual([]);
   });
 });

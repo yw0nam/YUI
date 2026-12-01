@@ -1,4 +1,4 @@
-// Starts the plugin's socket against a hand-written fake of the OpenClaw runtime and drives it with a real WebSocket client.
+// Starts the OpenClaw channel plugin's socket against a hand-written fake of the OpenClaw runtime and drives it with a real WebSocket client.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { WebSocket } from "openclaw/plugin-sdk/websocket-runtime";
@@ -18,13 +18,15 @@ export const fixtures: {
 export const CHAT = "yui-3f9a2c1d";
 // The session OpenClaw gives a YUI chat under dmScope "per-account-channel-peer" (measured on 2026.11.12).
 export const SESSION = `agent:main:yui:default:direct:${CHAT}`;
-const HELLO = { type: "hello", chat_id: CHAT, accepts: ["error"] };
+export const HELLO = { type: "hello", chat_id: CHAT, accepts: ["error"] };
+/** The first id the OpenClaw channel plugin mints for a run it started on its own: `openclaw-<gateway start ms>-1`. */
+export const MINTED: unknown = expect.stringMatching(/^openclaw-\d{13}-1$/);
 
 export function turn(turnId: string, text = "Hello?"): Frame {
   return { type: "turn", turn_id: turnId, client_context: "", text };
 }
 
-export function render(turnId: string, speech: string[]): Frame {
+export function render(turnId: unknown, speech: string[]): Frame {
   return { type: "render", turn_id: turnId, source: "openclaw", segments: speech.map((s) => ({ cues: [], speech: s })) };
 }
 
@@ -32,7 +34,7 @@ export function speech(turnId: string, sentence: string): Frame {
   return { type: "speech", turn_id: turnId, segments: [{ cues: [], speech: sentence }] };
 }
 
-export function turnEnd(turnId: string): Frame {
+export function turnEnd(turnId: unknown): Frame {
   return { type: "turn_end", turn_id: turnId };
 }
 
