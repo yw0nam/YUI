@@ -805,8 +805,7 @@ const ja: Record<string, string> = {
   "start.read_steps": "手順を読む",
   "start.copy_command": "コピー",
   "start.gateway_key": "ゲートウェイキーを貼り付ける",
-  "start.gateway_key_hint":
-    "エージェントが動いている場所でこれを実行してください。プロファイルや .env ファイルのキーを使う場合は、エージェントが方法を伝えます。",
+  "start.gateway_key_hint": "エージェントが動いている場所でこれを実行してください。",
   "start.print_key_again": "上のコマンドをもう一度実行し、表示されたキーを貼り付けてください。",
   "start.agent_replaces": "接続すると、今のサーバー設定が {name} に変わります。",
   "start.agent_waiting": "{host} で {name} を待っています…",

@@ -800,8 +800,7 @@ const en: Record<string, string> = {
   "start.read_steps": "Read the steps",
   "start.copy_command": "Copy",
   "start.gateway_key": "Paste the gateway key",
-  "start.gateway_key_hint":
-    "Run this where your agent runs. With a profile or a key in the .env file, your agent gives you the command.",
+  "start.gateway_key_hint": "Run this where your agent runs.",
   "start.print_key_again": "Run the command above again and paste the key it prints.",
   "start.agent_replaces": "Connecting replaces your current server with {name}.",
   "start.agent_waiting": "Waiting for {name} on {host}…",

@@ -795,8 +795,7 @@ const ko: Record<string, string> = {
   "start.read_steps": "단계 보기",
   "start.copy_command": "복사",
   "start.gateway_key": "게이트웨이 키 붙여넣기",
-  "start.gateway_key_hint":
-    "에이전트가 실행되는 곳에서 이 명령을 실행해 주세요. 프로필이나 .env 파일의 키를 쓰면 에이전트가 방법을 알려 줍니다.",
+  "start.gateway_key_hint": "에이전트가 실행되는 곳에서 이 명령을 실행해 주세요.",
   "start.print_key_again": "위 명령을 다시 실행하고 표시된 키를 붙여 넣어 주세요.",
   "start.agent_replaces": "연결하면 {name} 연결이 지금 쓰는 서버 설정을 대신합니다.",
   "start.agent_waiting": "{host}에서 {name} 응답을 기다리고 있습니다…",
