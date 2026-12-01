@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { agentTriggerableMotionIds } from "../io/chat/vocabulary/express-vocabulary";
 import { validateAvatar } from "./validators/avatar";
 import { validateEndpoints } from "./validators/endpoints";
 import { validateGuardrails } from "./validators/guardrails";
@@ -71,6 +72,28 @@ describe("configs/avatar.json", () => {
     }
     for (const [region, id] of Object.entries(a.tap.region_emotions ?? {})) {
       expect(emotions, `region_emotions.${region}`).toHaveProperty([id as string]);
+    }
+  });
+
+  it("taps the chest and hips through body_tap and pats the head through head_pat", () => {
+    expect(a.tap.region_motions).toEqual({
+      head: "head_pat",
+      chest: "body_tap",
+      hips: "body_tap",
+    });
+  });
+
+  it("names closeness_motions only for region motions, each target a registered motion", () => {
+    const used = Object.values(a.tap.region_motions);
+    expect(a.tap.closeness_motions).toEqual({
+      head_pat: { closer: "head_pat_closer", distant: "head_pat_distant" },
+      body_tap: { closer: "body_tap_closer", distant: "body_tap_distant" },
+    });
+    for (const [id, targets] of Object.entries<Record<string, string>>(a.tap.closeness_motions)) {
+      expect(used, `closeness_motions.${id}`).toContain(id);
+      for (const target of Object.values(targets)) {
+        expect(m, `closeness_motions.${id} -> ${target}`).toHaveProperty([target]);
+      }
     }
   });
 
@@ -191,6 +214,78 @@ describe("configs/motions.json", () => {
     expect(m[id], id).toBeDefined();
     expect(m[id].kind).toBe("oneshot");
     expect(m[id].loop).toBe(false);
+  });
+
+  it.each([
+    ["head_pat_closer", "idle_14"],
+    ["head_pat_distant", "suneru"],
+    ["body_tap", "embarrassed"],
+    ["body_tap_closer", "shy_02"],
+    ["body_tap_distant", "suneru"],
+  ])("maps the touch clip %s to %s.vrma, a file under public/", (id, clip) => {
+    expect(m[id]?.vrma_path).toBe(`/motions/${clip}.vrma`);
+    expect(existsSync(resolve(process.cwd(), "public/motions", `${clip}.vrma`))).toBe(true);
+    expect(m[id]?.grounded).toBe(true);
+  });
+
+  it.each([
+    ["head_pat_closer", "reactive", true, true],
+    ["head_pat_distant", "reactive", true, true],
+    ["body_tap", "oneshot", false, undefined],
+    ["body_tap_closer", "oneshot", false, undefined],
+    ["body_tap_distant", "oneshot", false, undefined],
+  ])("plays %s as kind %s, loop %s, pingpong %s, as its neutral clip does", (id, kind, loop, pingpong) => {
+    expect(m[id]?.kind).toBe(kind);
+    expect(m[id]?.loop).toBe(loop);
+    expect(m[id]?.pingpong).toBe(pingpong);
+  });
+
+  it("keeps the touch clips off the agent vocabulary but embarrassed on it", () => {
+    const vocabulary = agentTriggerableMotionIds(m);
+    for (const id of [
+      "head_pat_closer",
+      "head_pat_distant",
+      "body_tap",
+      "body_tap_closer",
+      "body_tap_distant",
+    ]) {
+      expect(vocabulary, id).not.toContain(id);
+      expect(m[id]?.broker_publish, id).toBe(false);
+    }
+    expect(vocabulary).toContain("embarrassed");
+  });
+
+  it("gives idle the closer and distant pools the owner picked, each holding the baseline", () => {
+    const path = (names: string[]) => names.map((n) => `/motions/${n}.vrma`);
+    expect(m.idle.closeness_variants).toEqual({
+      closer: path([
+        "idle_14",
+        "idle_04",
+        "idle_13",
+        "idle_07",
+        "idle_01",
+        "idle_06",
+        "calm",
+        "idle_02",
+        "idle_03",
+        "idle_09",
+        "idle_10",
+        "idle_12",
+        "idle_05",
+        "hi_01",
+        "hi_02",
+        "stretch",
+      ]),
+      distant: path(["idle_14", "calm", "stretch", "idle_01", "idle_10"]),
+    });
+    for (const pool of Object.values<string[]>(m.idle.closeness_variants)) {
+      expect(pool).toContain(m.idle.vrma_path);
+      for (const clip of pool) {
+        expect(existsSync(resolve(process.cwd(), "public", clip.replace(/^\//, ""))), clip).toBe(
+          true,
+        );
+      }
+    }
   });
 
   it("ships dance and idle_lively as variant pools", () => {
