@@ -189,13 +189,15 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
-      # The plugin version equals the app version, prerelease suffix included.
+      # release.sh writes release versions only: the tag's release core must equal the package
+      # version, and a prerelease suffix lives on the tag and is added to the published version below.
       - name: Check tag against the package version
         env:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           tag_version="${TAG#v}"
+          tag_version="${tag_version%%-*}"
           package_version="$(jq -r '.version' package.json)"
           echo "tag=$tag_version package.json=$package_version"
           if [ "$tag_version" != "$package_version" ]; then
@@ -203,8 +205,6 @@ jobs:
             exit 1
           fi
 
-      # Trusted publishing needs npm 11.5.1 or newer.
-      - run: npm install -g npm@^11.5.1
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -213,8 +213,10 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          full_version="${TAG#v}"
+          npm version "$full_version" --no-git-tag-version --allow-same-version
           # A prerelease must not become the version `npm install openclaw-yui` picks.
-          if [[ "$TAG" == *-* ]]; then
+          if [[ "$full_version" == *-* ]]; then
             npm publish --provenance --access public --tag next
           else
             npm publish --provenance --access public
