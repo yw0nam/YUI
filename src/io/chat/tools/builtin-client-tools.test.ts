@@ -40,10 +40,10 @@ function windowTools(bound = false, relationsEnabled = false) {
       agentRemove: vi.fn(),
     },
     threads: bound ? null : { threads: () => [] },
+    requestPlugin: vi.fn(),
     run: {
       ...stubYuiRunPorts(),
       help: (declarations) => helpText((key) => key, [], declarations),
-      requestPlugin: vi.fn(),
     },
   });
 }

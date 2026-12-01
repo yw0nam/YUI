@@ -150,12 +150,8 @@ describe("createMcpHost", () => {
     const spec = { name: "notes", description: "Notes.", mcpServers: {} };
     const approval = { id: "notes", generation: 3 };
 
-    const done = (async () => {
-      await host.agentPut(spec, { KEY: "v" }, "p1", approval, 44_000);
-      await host.agentRemove(approval, 43_000);
-    })();
-
-    await expect(done).resolves.toBeUndefined();
+    await host.agentPut(spec, { KEY: "v" }, "p1", approval, 44_000);
+    await host.agentRemove(approval, 43_000);
 
     expect(mocks.invoke).toHaveBeenCalledWith("plugin_host_agent_put", {
       spec,
@@ -178,7 +174,7 @@ describe("createMcpHost", () => {
     await vi.waitFor(() => expect(host.snapshot()?.revision).toBe(1));
     revision = 2;
 
-    await expect((async () => host.readSnapshot())()).resolves.toMatchObject({ revision: 2 });
+    await expect(host.readSnapshot()).resolves.toMatchObject({ revision: 2 });
     expect(host.snapshot()?.revision).toBe(2);
   });
 });

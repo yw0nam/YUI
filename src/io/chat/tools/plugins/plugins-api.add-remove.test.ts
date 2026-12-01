@@ -1,6 +1,6 @@
 /** yui.plugins.add and remove wait for the user's Allow, answer the host's outcome as text, and never return a secret. */
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   AgentOutcome,
   AgentPreview,
@@ -95,6 +95,26 @@ function fakeRequest(decision: PluginDecision) {
   return { request, settled };
 }
 
+/** The snapshot after the put: the plugin with its new tool. */
+const WITH_SEARCH: PluginHostSnapshot = {
+  revision: 2,
+  plugins: [
+    plugin({
+      tools: [
+        {
+          name: "search_notes",
+          server: "notes/files",
+          description: "Searches.",
+          inputSchema: {},
+          meta: null,
+        },
+      ],
+    }),
+  ],
+};
+const SEARCH_RUNNING: AgentOutcome = { ...RUNNING, revision: 2, tools: ["search_notes"] };
+const ADD_THEN_CALL = `${ADD.replace("return ", "const added = ")}; return [added, (await yui.plugins.call("search_notes", {})).text]`;
+
 const ALLOW: PluginDecision = { secrets: { NOTES_KEY: "sk-live-123" } };
 
 function run(host: McpHost, request: RequestPlugin, code: string) {
@@ -104,6 +124,10 @@ function run(host: McpHost, request: RequestPlugin, code: string) {
     code,
   );
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("yui.plugins.add", () => {
   it("adds after Allow, hands the secret only to the host, and answers the running tools", async () => {
@@ -258,52 +282,40 @@ describe("yui.plugins.add", () => {
   it("answers once the snapshot holds the new tools, so the same script can call them", async () => {
     const { host, publish } = fakeHost({ revision: 1, plugins: [] });
     host.agentPut.mockImplementation(async () => {
-      setTimeout(() =>
-        publish({
-          revision: 2,
-          plugins: [
-            plugin({
-              tools: [
-                {
-                  name: "search_notes",
-                  server: "notes/files",
-                  description: "Searches.",
-                  inputSchema: {},
-                  meta: null,
-                },
-              ],
-            }),
-          ],
-        }),
-      );
-      return { ...RUNNING, revision: 2, tools: ["search_notes"] };
+      setTimeout(() => publish(WITH_SEARCH));
+      return SEARCH_RUNNING;
     });
     const { request } = fakeRequest(ALLOW);
 
-    const result = await run(
-      host,
-      request,
-      `${ADD.replace("return ", "const added = ")}; return [added, (await yui.plugins.call("search_notes", {})).text]`,
-    );
-
-    expect(result).toMatchObject({
+    await expect(run(host, request, ADD_THEN_CALL)).resolves.toMatchObject({
       status: "completed",
       result: ["running: 1 tools (search_notes)", "found"],
     });
   });
 
   it("reads the snapshot itself when no newer one arrives within a second", async () => {
-    const { host } = fakeHost({ revision: 1, plugins: [] });
-    host.agentPut.mockResolvedValue({ ...RUNNING, revision: 2 });
-    host.readSnapshot.mockResolvedValue({ revision: 2, plugins: [plugin({})] });
+    vi.useFakeTimers();
+    const { host, publish } = fakeHost({ revision: 1, plugins: [] });
+    const put = new Promise<void>((resolve) => {
+      host.agentPut.mockImplementation(async () => {
+        resolve();
+        return SEARCH_RUNNING;
+      });
+    });
+    host.readSnapshot.mockImplementation(async () => {
+      publish(WITH_SEARCH);
+      return WITH_SEARCH;
+    });
     const { request } = fakeRequest(ALLOW);
-    const started = Date.now();
 
-    const result = await run(host, request, ADD);
+    const result = run(host, request, ADD_THEN_CALL);
+    await put;
+    await vi.advanceTimersByTimeAsync(1_000);
 
-    expect(result).toMatchObject({ result: "running: 2 tools (search_notes, read_note)" });
-    expect(host.readSnapshot).toHaveBeenCalledTimes(1);
-    expect(Date.now() - started).toBeGreaterThanOrEqual(1_000);
+    await expect(result).resolves.toMatchObject({
+      status: "completed",
+      result: ["running: 1 tools (search_notes)", "found"],
+    });
   });
 
   it.each([
