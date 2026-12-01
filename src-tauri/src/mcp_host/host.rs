@@ -308,20 +308,7 @@ impl Host {
                         .filter(|s| p.skills.iter().any(|e| e.name == s.name))
                 })
                 .collect();
-            let exact = declared
-                .iter()
-                .find(|s| s.name == topic)
-                .map(|s| (*s, None));
-            exact
-                .or_else(|| {
-                    declared
-                        .iter()
-                        .filter_map(|s| {
-                            let rel = topic.strip_prefix(s.name.as_str())?.strip_prefix('/')?;
-                            Some((*s, Some(rel)))
-                        })
-                        .max_by_key(|(s, _)| s.name.len())
-                })
+            skill_doc::resolve(&declared, topic)
                 .map(|(skill, rel)| (skill.clone(), rel))
                 .ok_or_else(|| format!("unknown plugin skill: {topic}"))?
         };

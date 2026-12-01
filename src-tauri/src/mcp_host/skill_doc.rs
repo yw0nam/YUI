@@ -14,6 +14,23 @@ enum Refusal {
     Unknown,
 }
 
+/// The skill named exactly `topic`, else the longest whose name and `/` start it, with the rest.
+pub fn resolve<'s, 't>(
+    skills: &[&'s Skill],
+    topic: &'t str,
+) -> Option<(&'s Skill, Option<&'t str>)> {
+    if let Some(skill) = skills.iter().find(|s| s.name == topic) {
+        return Some((skill, None));
+    }
+    skills
+        .iter()
+        .filter_map(|s| {
+            let rel = topic.strip_prefix(s.name.as_str())?.strip_prefix('/')?;
+            Some((*s, Some(rel)))
+        })
+        .max_by_key(|(s, _)| s.name.len())
+}
+
 /// The text after the frontmatter of the skill's `SKILL.md`, or of its sibling `rel`.
 pub fn serve(skill: &Skill, rel: Option<&str>) -> Result<String, String> {
     let text = match rel {
