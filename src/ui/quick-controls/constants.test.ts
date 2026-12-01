@@ -34,11 +34,16 @@ describe("ENDPOINT_FIELDS", () => {
 });
 
 describe("chatPresetOf", () => {
-  it("tells the two push agents apart by their address", () => {
-    const ids = ["http://127.0.0.1:8646", "http://127.0.0.1:8647", "http://127.0.0.1:9000"].map(
-      (url) => chatPresetOf("push", url)?.id,
-    );
+  it("tells the two push agents apart by their address's port on any host", () => {
+    const ids = [
+      "http://127.0.0.1:8646",
+      "http://127.0.0.1:8647",
+      "http://ibricks43:8646",
+      "http://192.168.0.10:8647",
+      "http://127.0.0.1:9000",
+      "not a url",
+    ].map((url) => chatPresetOf("push", url)?.id);
 
-    expect(ids).toEqual(["hermes", "openclaw", undefined]);
+    expect(ids).toEqual(["hermes", "openclaw", "hermes", "openclaw", undefined, undefined]);
   });
 });
