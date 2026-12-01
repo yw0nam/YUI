@@ -143,4 +143,42 @@ describe("createMcpHost", () => {
       presetId: "p1",
     });
   });
+
+  it("puts and removes an agent plugin under the approval and the deadline left", async () => {
+    mockHost(1);
+    const host = createMcpHost();
+    const spec = { name: "notes", description: "Notes.", mcpServers: {} };
+    const approval = { id: "notes", generation: 3 };
+
+    const done = (async () => {
+      await host.agentPut(spec, { KEY: "v" }, "p1", approval, 44_000);
+      await host.agentRemove(approval, 43_000);
+    })();
+
+    await expect(done).resolves.toBeUndefined();
+
+    expect(mocks.invoke).toHaveBeenCalledWith("plugin_host_agent_put", {
+      spec,
+      secrets: { KEY: "v" },
+      presetId: "p1",
+      approval,
+      deadlineMs: 44_000,
+    });
+    expect(mocks.invoke).toHaveBeenCalledWith("plugin_host_agent_remove", {
+      approval,
+      deadlineMs: 43_000,
+    });
+  });
+
+  it("keeps a snapshot it reads directly, so a missed event is recovered", async () => {
+    let revision = 1;
+    mocks.listen.mockImplementation(async () => () => {});
+    mocks.invoke.mockImplementation(async () => SNAPSHOT(revision));
+    const host = createMcpHost();
+    await vi.waitFor(() => expect(host.snapshot()?.revision).toBe(1));
+    revision = 2;
+
+    await expect((async () => host.readSnapshot())()).resolves.toMatchObject({ revision: 2 });
+    expect(host.snapshot()?.revision).toBe(2);
+  });
 });

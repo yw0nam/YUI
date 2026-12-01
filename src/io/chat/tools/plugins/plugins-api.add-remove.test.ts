@@ -1,0 +1,364 @@
+/** yui.plugins.add and remove wait for the user's Allow, answer the host's outcome as text, and never return a secret. */
+
+import { describe, expect, it, vi } from "vitest";
+import type {
+  AgentOutcome,
+  AgentPreview,
+  McpHost,
+  PluginHostPlugin,
+  PluginHostSnapshot,
+} from "../../../mcp-host/mcp-host";
+import { runNamespace } from "../run/namespace-test-run";
+import type { PluginDecision, PluginOutcome, RequestPlugin } from "./plugin-request-frame";
+import { createPluginsApi } from "./plugins-api";
+
+const SPEC = {
+  name: "notes",
+  description: "I can read your notes.",
+  mcpServers: { files: { command: "npx", args: ["-y", "notes-server"] } },
+  secrets: ["NOTES_KEY"],
+};
+const ADD = `return await yui.plugins.add(${JSON.stringify(SPEC)})`;
+
+function plugin(over: Partial<PluginHostPlugin>): PluginHostPlugin {
+  return {
+    id: "notes",
+    version: null,
+    description: "Reads notes.",
+    source: "agent",
+    path: "/plugins/agent/notes-1",
+    enabled: true,
+    consented: true,
+    error: null,
+    servers: [],
+    tools: [],
+    skills: [],
+    hidden: [],
+    ...over,
+  };
+}
+
+const PREVIEW: AgentPreview = {
+  approval: { id: "notes", generation: null },
+  servers: [{ name: "files", command: "npx -y notes-server", was: null }],
+  files: [],
+  filesChanged: null,
+  env: [],
+  secrets: [{ name: "NOTES_KEY", saved: false }],
+  skills: [],
+};
+
+const RUNNING: AgentOutcome = {
+  revision: 1,
+  servers: [{ name: "files", status: "running" }],
+  tools: ["search_notes", "read_note"],
+};
+
+/** A host whose snapshot is `snapshot` until a test replaces it with `publish`. */
+function fakeHost(snapshot: PluginHostSnapshot | null = { revision: 1, plugins: [] }) {
+  let latest = snapshot;
+  const listeners = new Set<(next: PluginHostSnapshot) => void>();
+  const host = {
+    snapshot: () => latest,
+    call: vi.fn<McpHost["call"]>(async () => ({
+      content: [{ type: "text", text: "found" }],
+      isError: false,
+    })),
+    cancel: vi.fn<McpHost["cancel"]>(async () => {}),
+    skill: vi.fn<McpHost["skill"]>(async () => ""),
+    subscribe: (listener: (next: PluginHostSnapshot) => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    agentPreview: vi.fn<McpHost["agentPreview"]>(async () => PREVIEW),
+    agentToken: vi.fn<McpHost["agentToken"]>(async (id) => ({ id, generation: 4 })),
+    agentPut: vi.fn<McpHost["agentPut"]>(async () => RUNNING),
+    agentRemove: vi.fn<McpHost["agentRemove"]>(async () => {}),
+    readSnapshot: vi.fn<McpHost["readSnapshot"]>(async () => latest!),
+  } satisfies McpHost;
+  const publish = (next: PluginHostSnapshot): void => {
+    latest = next;
+    for (const listener of listeners) listener(next);
+  };
+  return { host, publish };
+}
+
+/** A request that answers `decision` and records how the card was settled. */
+function fakeRequest(decision: PluginDecision) {
+  const settled: PluginOutcome[] = [];
+  const request = vi.fn<RequestPlugin>(async () => ({
+    decision,
+    settle: (outcome) => settled.push(outcome),
+  }));
+  return { request, settled };
+}
+
+const ALLOW: PluginDecision = { secrets: { NOTES_KEY: "sk-live-123" } };
+
+function run(host: McpHost, request: RequestPlugin | undefined, code: string) {
+  return runNamespace(
+    "plugins",
+    createPluginsApi({ host, presetId: () => "p1", request }).methods,
+    code,
+  );
+}
+
+describe("yui.plugins.add", () => {
+  it("adds after Allow, hands the secret only to the host, and answers the running tools", async () => {
+    const { host } = fakeHost();
+    const { request, settled } = fakeRequest(ALLOW);
+
+    const result = await run(host, request, ADD);
+
+    expect(result).toMatchObject({
+      status: "completed",
+      result: "running: 2 tools (search_notes, read_note)",
+    });
+    expect(host.agentPut).toHaveBeenCalledTimes(1);
+    const [spec, secrets, presetId, approval, deadlineMs] = vi.mocked(host.agentPut).mock.calls[0]!;
+    expect([spec, secrets, presetId, approval]).toEqual([
+      SPEC,
+      { NOTES_KEY: "sk-live-123" },
+      "p1",
+      { id: "notes", generation: null },
+    ]);
+    expect(deadlineMs).toBeGreaterThan(44_000);
+    expect(deadlineMs).toBeLessThanOrEqual(45_000);
+    expect(settled).toEqual([{ ok: true }]);
+  });
+
+  it.each([
+    ["denied", "denied"],
+    ["no answer", "denied: no answer in 60 s"],
+    ["busy", "error: a request is already waiting"],
+  ] as const)("answers a %s decision as %j and adds nothing", async (decision, answer) => {
+    const { host } = fakeHost();
+    const { request } = fakeRequest(decision);
+
+    await expect(run(host, request, ADD)).resolves.toMatchObject({ result: answer });
+    expect(host.agentPut).not.toHaveBeenCalled();
+  });
+
+  it("answers an id another plugin holds as id taken, without asking the user", async () => {
+    const { host } = fakeHost({ revision: 1, plugins: [plugin({ source: "local" })] });
+    host.agentPreview.mockRejectedValue("id taken");
+    const { request } = fakeRequest(ALLOW);
+
+    await expect(run(host, request, ADD)).resolves.toMatchObject({ result: "error: id taken" });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("answers a field the host refuses as its text, without asking the user", async () => {
+    const { host } = fakeHost();
+    host.agentPreview.mockRejectedValue("invalid description: 1 to 300 characters");
+    const { request } = fakeRequest(ALLOW);
+
+    await expect(run(host, request, ADD)).resolves.toMatchObject({
+      result: "invalid description: 1 to 300 characters",
+    });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("asks an update of its own agent plugin with the old command beside the new", async () => {
+    const { host } = fakeHost({ revision: 1, plugins: [plugin({})] });
+    host.agentPreview.mockResolvedValue({
+      ...PREVIEW,
+      approval: { id: "notes", generation: 3 },
+      servers: [{ name: "files", command: "npx -y notes-server", was: "npx -y old-notes" }],
+      filesChanged: [],
+      secrets: [{ name: "NOTES_KEY", saved: true }],
+    });
+    const { request } = fakeRequest(ALLOW);
+
+    await run(host, request, ADD);
+
+    expect(request).toHaveBeenCalledTimes(1);
+    const [asked] = vi.mocked(request).mock.calls[0]!;
+    expect(asked).toEqual({
+      kind: "update",
+      plugin: {
+        id: "notes",
+        description: "I can read your notes.",
+        servers: [{ name: "files", command: "npx -y notes-server", was: "npx -y old-notes" }],
+        files: [],
+        filesChanged: [],
+        env: [],
+        secrets: [{ name: "NOTES_KEY", saved: true }],
+        skills: [],
+      },
+      expected_generation: 3,
+    });
+    expect(vi.mocked(host.agentPut).mock.calls[0]![3]).toEqual({ id: "notes", generation: 3 });
+  });
+
+  it("answers a failed server with its phase, reason and the log tail, and shows the reason on the card", async () => {
+    const { host } = fakeHost();
+    host.agentPut.mockResolvedValue({
+      revision: 1,
+      servers: [{ name: "files", status: "failed", phase: "spawn", reason: "npx: not found" }],
+      tools: [],
+      logTail: ["[files] starting", "[files] npx: not found"],
+    });
+    const { request, settled } = fakeRequest(ALLOW);
+
+    await expect(run(host, request, ADD)).resolves.toMatchObject({
+      result: "failed: files spawn: npx: not found\nlog:\n[files] starting\n[files] npx: not found",
+    });
+    expect(settled).toEqual([{ ok: false, reason: "files spawn: npx: not found" }]);
+  });
+
+  it("answers servers still starting at the deadline", async () => {
+    const { host } = fakeHost();
+    host.agentPut.mockResolvedValue({
+      revision: 1,
+      servers: [
+        { name: "files", status: "starting" },
+        { name: "index", status: "running" },
+      ],
+      tools: ["read_note"],
+    });
+    const { request, settled } = fakeRequest(ALLOW);
+
+    await expect(run(host, request, ADD)).resolves.toMatchObject({
+      result: "starting: files (call yui.plugins.list() again later)",
+    });
+    expect(settled).toEqual([{ ok: true }]);
+  });
+
+  it.each([
+    "changed while waiting",
+    "timed out",
+  ])("answers a host refusal after Allow as %j and shows it on the card", async (refusal) => {
+    const { host } = fakeHost();
+    host.agentPut.mockRejectedValue(refusal);
+    const { request, settled } = fakeRequest(ALLOW);
+
+    await expect(run(host, request, ADD)).resolves.toMatchObject({ result: refusal });
+    expect(settled).toEqual([{ ok: false, reason: refusal }]);
+  });
+
+  it("answers once the snapshot holds the new tools, so the same script can call them", async () => {
+    const { host, publish } = fakeHost({ revision: 1, plugins: [] });
+    host.agentPut.mockImplementation(async () => {
+      setTimeout(() =>
+        publish({
+          revision: 2,
+          plugins: [
+            plugin({
+              tools: [
+                {
+                  name: "search_notes",
+                  server: "notes/files",
+                  description: "Searches.",
+                  inputSchema: {},
+                  meta: null,
+                },
+              ],
+            }),
+          ],
+        }),
+      );
+      return { ...RUNNING, revision: 2, tools: ["search_notes"] };
+    });
+    const { request } = fakeRequest(ALLOW);
+
+    const result = await run(
+      host,
+      request,
+      `${ADD.replace("return ", "const added = ")}; return [added, (await yui.plugins.call("search_notes", {})).text]`,
+    );
+
+    expect(result).toMatchObject({
+      status: "completed",
+      result: ["running: 1 tools (search_notes)", "found"],
+    });
+  });
+
+  it("reads the snapshot itself when no newer one arrives within a second", async () => {
+    const { host } = fakeHost({ revision: 1, plugins: [] });
+    host.agentPut.mockResolvedValue({ ...RUNNING, revision: 2 });
+    host.readSnapshot.mockResolvedValue({ revision: 2, plugins: [plugin({})] });
+    const { request } = fakeRequest(ALLOW);
+    const started = Date.now();
+
+    const result = await run(host, request, ADD);
+
+    expect(result).toMatchObject({ result: "running: 2 tools (search_notes, read_note)" });
+    expect(host.readSnapshot).toHaveBeenCalledTimes(1);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(1_000);
+  });
+
+  it("is absent without a request port", async () => {
+    const { host } = fakeHost();
+
+    await expect(
+      run(host, undefined, "return [typeof yui.plugins.add, typeof yui.plugins.remove]"),
+    ).resolves.toMatchObject({ result: ["undefined", "undefined"] });
+  });
+
+  it("throws for a plugin that is not an object or a name that is not a string", async () => {
+    const { host } = fakeHost();
+    const { request } = fakeRequest(ALLOW);
+
+    for (const code of [
+      'return await yui.plugins.add("notes")',
+      "return await yui.plugins.add({ name: 5 })",
+    ]) {
+      await expect(run(host, request, code)).resolves.toMatchObject({
+        status: "error",
+        error: expect.stringMatching(/^Error: yui\.plugins\.add: /),
+      });
+    }
+    expect(host.agentPreview).not.toHaveBeenCalled();
+  });
+});
+
+describe("yui.plugins.remove", () => {
+  it("removes an agent plugin after Allow with the token it asked under", async () => {
+    const { host } = fakeHost({ revision: 1, plugins: [plugin({})] });
+    const { request, settled } = fakeRequest({ secrets: {} });
+
+    await expect(
+      run(host, request, 'return await yui.plugins.remove("notes")'),
+    ).resolves.toMatchObject({ result: "removed" });
+    expect(vi.mocked(request).mock.calls[0]![0]).toMatchObject({
+      kind: "remove",
+      plugin: { id: "notes", description: "Reads notes." },
+      expected_generation: 4,
+    });
+    const [approval, deadlineMs] = vi.mocked(host.agentRemove).mock.calls[0]!;
+    expect(approval).toEqual({ id: "notes", generation: 4 });
+    expect(deadlineMs).toBeGreaterThan(44_000);
+    expect(settled).toEqual([{ ok: true }]);
+  });
+
+  it.each([
+    ["a local plugin", [plugin({ source: "local" })], "error: not added by an agent"],
+    ["an unknown name", [], "error: unknown plugin: notes"],
+  ])("answers %s as an error, without asking the user", async (_label, plugins, answer) => {
+    const { host } = fakeHost({ revision: 1, plugins });
+    const { request } = fakeRequest({ secrets: {} });
+
+    await expect(
+      run(host, request, 'return await yui.plugins.remove("notes")'),
+    ).resolves.toMatchObject({ result: answer });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("answers a change while the card waited, and a Deny", async () => {
+    const changed = fakeHost({ revision: 1, plugins: [plugin({})] });
+    changed.host.agentRemove.mockRejectedValue("changed while waiting");
+    const denied = fakeHost({ revision: 1, plugins: [plugin({})] });
+    const code = 'return await yui.plugins.remove("notes")';
+
+    await expect(
+      run(changed.host, fakeRequest({ secrets: {} }).request, code),
+    ).resolves.toMatchObject({ result: "changed while waiting" });
+    await expect(run(denied.host, fakeRequest("denied").request, code)).resolves.toMatchObject({
+      result: "denied",
+    });
+    expect(denied.host.agentRemove).not.toHaveBeenCalled();
+  });
+});
