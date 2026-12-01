@@ -5,6 +5,7 @@
  * and the page waits for this attempt's socket.
  */
 import { act, fireEvent } from "@testing-library/react";
+import { flushSync } from "react-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PushSocketState } from "../../../io/chat/push/push-socket";
 import { setLocale } from "../../i18n";
@@ -115,6 +116,26 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "", chat_base_url: "" });
   });
 
+  it.each([
+    ["Hermes Agent", "http://192.168.1.5:8646", 8646],
+    ["OpenClaw", "http://192.168.1.5:8647", 8647],
+  ])("a push connection on another host keeps %s: its socket path, that host and its port", async (name, url, port) => {
+    const s = build({ url, api: "push", key: "k-1", initial: { kind: "connecting" } });
+
+    expect(s.text('.yui-start__choice [role="radio"][aria-checked="true"]')).toEqual([name]);
+    expect(s.text(".yui-start__wait-text")).toEqual([
+      `Waiting for ${name} on 192.168.1.5:${port}…`,
+    ]);
+
+    await s.copyPrompt();
+
+    expect(s.clip.writes[0]).toContain(`Use port ${port}.`);
+    s.connectWith("k-2");
+
+    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: url });
+    expect(s.chatKeySettings.get().apiKey).toBe("k-2");
+  });
+
   it("Copy prompt copies a prompt with the port and no key, and writes nothing to the stores", async () => {
     const s = build();
     s.pick("Hermes Agent");
@@ -138,6 +159,29 @@ describe("createConnectionPage — the socket path", () => {
     expect(s.chatKeySettings.get().apiKey).toBe("gw-key-1");
     expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
     expect(s.text(".yui-start__wait")).toEqual([WAITING]);
+  });
+
+  it("Connect stores the key when another page redraws on the address write", () => {
+    const s = build();
+    // What the Persona page's redraw does on an endpoints change: a synchronous flush of the panel.
+    s.endpointsSettings.subscribe(() => flushSync(() => {}));
+    s.pick("Hermes Agent");
+
+    s.connectWith(" gw-key-1 ");
+
+    expect(s.chatKeySettings.get().apiKey).toBe("gw-key-1");
+    expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "push", chat_base_url: HM_URL });
+  });
+
+  it("with another server configured, picking OpenClaw on the socket path says connecting replaces it", () => {
+    const s = build({ url: "http://localhost:11434/v1", key: "k-1" });
+
+    s.click("Connect it");
+    s.pick("OpenClaw");
+
+    expect(s.text(".yui-start__own")).toEqual([
+      "Connecting replaces your current server with OpenClaw.",
+    ]);
   });
 
   it("Connect with an empty field says to paste a key and writes nothing", () => {

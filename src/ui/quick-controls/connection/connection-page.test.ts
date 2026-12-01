@@ -70,6 +70,20 @@ describe("createConnectionPage — the page", () => {
     ]);
   });
 
+  it("opens on the lead sentence and the agents, then No agent yet", () => {
+    const s = setup();
+
+    expect(s.text(".yui-sec__note")[0]).toBe(
+      "Connect the agent you already run. She keeps its memory and tools, and speaks first on her own.",
+    );
+    expect(s.text('.yui-start__choice [role="radio"]')).toEqual([
+      "OpenClaw",
+      "Hermes Agent",
+      "No agent yet",
+    ]);
+    expect(s.shown('[role="radio"][aria-checked="true"]')).toEqual([]);
+  });
+
   it.each([
     ["no server", "", "", false],
     ["the free key's server", GEMINI_PRESET.url, "", false],
