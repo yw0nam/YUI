@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cut a release: bump the version in the three version files, commit, tag,
+# Cut a release: bump the version in the version files, commit, tag,
 # push, and create the GitHub release with generated notes.
 #
 # Usage: release.sh <major|minor|patch>
@@ -46,8 +46,10 @@ if git rev-parse -q --verify "refs/tags/v$new" >/dev/null; then
 fi
 
 sed -i '' "s/^version = \"$cur\"\$/version = \"$new\"/" src-tauri/Cargo.toml
-sed -i '' "s/^  \"version\": \"[^\"]*\",\$/  \"version\": \"$new\",/" src-tauri/tauri.conf.json package.json
-for f in src-tauri/Cargo.toml src-tauri/tauri.conf.json package.json; do
+sed -i '' "s/^  \"version\": \"[^\"]*\",\$/  \"version\": \"$new\",/" src-tauri/tauri.conf.json package.json integrations/openclaw/channel/package.json
+# The lockfile names the package version twice, at its top and under packages[""].
+sed -i '' "1,10s/^\( *\)\"version\": \"[^\"]*\",\$/\1\"version\": \"$new\",/" integrations/openclaw/channel/package-lock.json
+for f in src-tauri/Cargo.toml src-tauri/tauri.conf.json package.json integrations/openclaw/channel/package.json integrations/openclaw/channel/package-lock.json; do
   if git diff --quiet -- "$f"; then
     echo "refusing to release: $f was not updated" >&2
     exit 1
@@ -55,7 +57,8 @@ for f in src-tauri/Cargo.toml src-tauri/tauri.conf.json package.json; do
 done
 cargo update --workspace --manifest-path src-tauri/Cargo.toml
 
-git add src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json package.json
+git add src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json package.json \
+  integrations/openclaw/channel/package.json integrations/openclaw/channel/package-lock.json
 git commit -m "chore: release v$new"
 git tag -a "v$new" -m "v$new"
 git push --atomic origin main "v$new"

@@ -169,3 +169,53 @@ jobs:
           releaseId: ${{ needs.draft-release.outputs.release_id }}
           args: ${{ matrix.args }}
           uploadUpdaterJson: false
+
+  openclaw-yui-npm:
+    name: openclaw-yui-npm (publish to npm)
+    # Behind the draft job so a tag that fails the app version check publishes nothing.
+    needs: draft-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm trusted publishing exchanges this job's OIDC token for a publish token.
+      id-token: write
+    defaults:
+      run:
+        working-directory: integrations/openclaw/channel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # The plugin version equals the app version, prerelease suffix included.
+      - name: Check tag against the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          tag_version="${TAG#v}"
+          package_version="$(jq -r '.version' package.json)"
+          echo "tag=$tag_version package.json=$package_version"
+          if [ "$tag_version" != "$package_version" ]; then
+            echo "::error::tag ${TAG} does not match the openclaw-yui version (integrations/openclaw/channel/package.json: ${package_version})"
+            exit 1
+          fi
+
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - run: npm install -g npm@^11.5.1
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Publish
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # A prerelease must not become the version `npm install openclaw-yui` picks.
+          if [[ "$TAG" == *-* ]]; then
+            npm publish --provenance --access public --tag next
+          else
+            npm publish --provenance --access public
+          fi
