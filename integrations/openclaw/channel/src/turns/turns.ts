@@ -48,11 +48,16 @@ function remove(list: string[], item: string): boolean {
   return index >= 0;
 }
 
+/** The chat whose own session a key names, with its newest open turn. */
+export type SessionChat = { chatId: string; turnId?: string };
+
 export type TurnsDeps = {
   runtime: ChannelRuntime;
   cfg: OpenClawConfig;
   accountId: string;
   replies: Replies;
+  /** Called when a chat's conversation is reset. */
+  onReset: (chatId: string) => void;
   log?: { warn?: (message: string) => void };
 };
 
@@ -78,8 +83,7 @@ export class Turns {
     return this.deps.replies.started(chatId, text);
   }
 
-  /** The chat whose own session `sessionKey` is, with its newest open turn. */
-  ofSession(sessionKey: string | undefined): { chatId: string; turnId?: string } | undefined {
+  ofSession(sessionKey: string | undefined): SessionChat | undefined {
     for (const [chatId, chat] of this.chats) {
       if (chat.route.sessionKey === sessionKey) return { chatId, turnId: chat.open.at(-1) };
     }
@@ -243,6 +247,7 @@ export class Turns {
   }
 
   private reset(chatId: string): void {
+    this.deps.onReset(chatId);
     resetSession({ ...this.deps, chatId, route: this.chat(chatId).route });
   }
 }
