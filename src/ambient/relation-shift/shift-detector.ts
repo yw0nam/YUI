@@ -36,7 +36,7 @@ export function createShiftDetector(baseline: Attitude | "none"): ShiftDetector 
       // A write that leaves the stored attitude does nothing: a drag preview that never committed stays the staged attitude.
       if (attitude === stored) return { stage: null, turn: null };
       const turn = cause === "backend" ? shiftFrom(stored, attitude) : null;
-      const stage = shiftFrom(staged, attitude);
+      const stage = stored === "none" ? null : shiftFrom(staged, attitude);
       stored = attitude;
       staged = attitude;
       return { stage, turn };
