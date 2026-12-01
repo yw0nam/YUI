@@ -11,7 +11,7 @@ replies the agent sends on its own. The contract both sides speak is
 openclaw plugins install npm:openclaw-yui@<YUI app version> --accept-capabilities
 ```
 
-The plugin version equals the YUI app version it ships with.
+The OpenClaw channel plugin's version equals the YUI app version it ships with.
 
 ## Config
 
@@ -31,13 +31,14 @@ Each YUI chat has its own OpenClaw session, `agent:<agent id>:yui:<account>:dire
 Delivery to the target `yui:<chat_id>` reaches that chat's socket.
 
 A reply the agent starts on its own, such as a cron announcement or a sub-agent result, goes out
-under a turn id the plugin mints, `openclaw-<n>`, counted from 1 each time the gateway starts.
+under a turn id the OpenClaw channel plugin mints, `openclaw-<gateway start ms>-<n>`, with `<n>` counted
+from 1 each time the gateway starts, so an id never repeats across restarts.
 
 ## Layout
 
 | Path | Holds |
 |---|---|
-| `src/index.ts` | The plugin entry |
+| `src/index.ts` | The OpenClaw channel plugin entry |
 | `src/channel/` | The channel plugin object, account config, and the `yui:<chat_id>` target |
 | `src/gateway/` | The account's lifecycle, and the outbound sends that reach a running account |
 | `src/transport/` | The socket server and handshake, each chat's client and held frames, the frame size cap |
@@ -53,6 +54,6 @@ npm test
 npm run lint
 ```
 
-The tests drive the plugin's socket with a real WebSocket client against a hand-written fake of
+The tests drive the OpenClaw channel plugin's socket with a real WebSocket client against a hand-written fake of
 the OpenClaw runtime, and check every frame against the push-frame fixtures in
 [`src/contract/push-frames.json`](https://github.com/yw0nam/YUI/blob/main/src/contract/push-frames.json).

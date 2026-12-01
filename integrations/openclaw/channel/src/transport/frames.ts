@@ -3,12 +3,16 @@ export type Frame = { type: string; [field: string]: unknown };
 export type Segment = { cues: unknown[]; speech: string };
 
 export const MAX_FRAME_BYTES = 262_144;
-export const SOURCE = "openclaw";
+const SOURCE = "openclaw";
+
+export function renderFrame(turnId: unknown, segments: Segment[]): Frame {
+  return { type: "render", turn_id: turnId, source: SOURCE, segments };
+}
 
 const bytes = (text: string) => Buffer.byteLength(text, "utf8");
 
 /** `text` without its last `count` UTF-8 bytes, never ending in half a character. */
-function cut(text: string, count: number): string {
+function dropLastBytes(text: string, count: number): string {
   const raw = Buffer.from(text, "utf8");
   return raw
     .subarray(0, Math.max(raw.length - count, 0))
@@ -23,9 +27,9 @@ export function fitFrame(frame: Frame): string | null {
   while (bytes(body) > MAX_FRAME_BYTES) {
     const over = bytes(body) - MAX_FRAME_BYTES;
     const last = segments[segments.length - 1];
-    if (last?.speech) last.speech = cut(last.speech, over);
+    if (last?.speech) last.speech = dropLastBytes(last.speech, over);
     else if (last) segments.pop();
-    else if (typeof frame.message === "string" && frame.message) frame.message = cut(frame.message, over);
+    else if (typeof frame.message === "string" && frame.message) frame.message = dropLastBytes(frame.message, over);
     else return null;
     body = JSON.stringify(frame);
   }

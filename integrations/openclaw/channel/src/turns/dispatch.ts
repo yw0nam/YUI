@@ -1,6 +1,7 @@
 // One message into a YUI chat's own OpenClaw session: route, ingress, context, dispatch.
 import type { OpenClawConfig, PluginRuntime } from "openclaw/plugin-sdk/core";
 import { resolveAgentRoute } from "openclaw/plugin-sdk/routing";
+import { toTarget } from "../channel/target.js";
 
 /** The full channel runtime the gateway hands a channel at startup. */
 export type ChannelRuntime = PluginRuntime["channel"];
@@ -32,6 +33,7 @@ export type Message = {
   command: boolean;
   replyOptions: ReplyOptions;
   delivery: Delivery;
+  log?: { warn?: (message: string) => void };
 };
 
 /** The dispatch result, or null when channel ingress refused the message. */
@@ -49,8 +51,11 @@ export async function dispatchMessage(message: Message) {
     dmPolicy: "allowlist",
     allowFrom: [chatId],
   });
-  if (ingress.ingress.admission !== "dispatch") return null;
-  const target = `yui:${chatId}`;
+  if (ingress.ingress.admission !== "dispatch") {
+    message.log?.warn?.(`yui: channel ingress refused a message chat=${chatId} admission=${ingress.ingress.admission}`);
+    return null;
+  }
+  const target = toTarget(chatId);
   const ctxPayload = runtime.inbound.buildContext({
     channel: "yui",
     accountId: route.accountId ?? accountId,
@@ -80,7 +85,8 @@ export async function dispatchMessage(message: Message) {
     accountId,
     route: { agentId: route.agentId, dmScope: route.dmScope, sessionKey: route.sessionKey },
     ctxPayload,
-    replyOptions: message.replyOptions,
+    // Only `final` replies are rendered, so block replies stay off.
+    replyOptions: { ...message.replyOptions, disableBlockStreaming: true },
     delivery: message.delivery,
   });
 }

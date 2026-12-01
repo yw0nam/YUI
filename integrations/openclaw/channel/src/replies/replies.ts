@@ -1,6 +1,6 @@
 // Reply text as push frames: sentences as `speech`, replies as `render`, failures, turn ends, and the runs the backend starts.
 import type { Chats } from "../transport/chats.js";
-import { SOURCE } from "../transport/frames.js";
+import { renderFrame } from "../transport/frames.js";
 import { splitSentences } from "./sentences.js";
 
 /** One segment per sentence; text with no sentence, such as "" or `[SILENT]`, goes as it is. */
@@ -10,7 +10,8 @@ function segmentsOf(text: string) {
 }
 
 export class Replies {
-  // Client turn ids are decimal digits, so a minted id never collides with one.
+  // The gateway start time keeps minted ids from repeating across restarts; client ids are digits only, so they never collide.
+  private readonly startedAt = Date.now();
   private minted = 0;
 
   constructor(private readonly chats: Chats) {}
@@ -21,7 +22,7 @@ export class Replies {
   }
 
   render(chatId: string, turnId: string, text: string): void {
-    this.chats.send(chatId, { type: "render", turn_id: turnId, source: SOURCE, segments: segmentsOf(text) });
+    this.chats.send(chatId, renderFrame(turnId, segmentsOf(text)));
   }
 
   fail(chatId: string, turnId: string, message: string): void {
@@ -35,7 +36,7 @@ export class Replies {
   /** A reply no turn of the client asked for, under an id of its own; returns that id. */
   started(chatId: string, text: string): string {
     this.minted += 1;
-    const turnId = `openclaw-${this.minted}`;
+    const turnId = `openclaw-${this.startedAt}-${this.minted}`;
     this.render(chatId, turnId, text);
     this.end(chatId, turnId);
     return turnId;

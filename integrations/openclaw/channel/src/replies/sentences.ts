@@ -1,4 +1,5 @@
-// Reply text cut into sentences: at terminators and newlines, a terminator staying with its sentence.
+// Reply text cut into sentences at terminators and newlines, each terminator staying with its sentence.
+
 // A CJK terminator closes a sentence on its own; an ASCII one only before whitespace or the end, so a decimal point does not cut.
 const ASCII_TERMINATORS = ".!?";
 const CJK_TERMINATORS = "。！？";
@@ -12,7 +13,7 @@ function endsSentence(text: string, index: number): boolean {
 }
 
 /** The sentences `text` closes and where the text after them starts; text not `complete` closes none at its end, where a terminator run may still grow. */
-function cut(text: string, complete: boolean): [string[], number] {
+function split(text: string, complete: boolean): [string[], number] {
   const sentences: string[] = [];
   let start = 0;
   let index = 0;
@@ -40,12 +41,12 @@ function cut(text: string, complete: boolean): [string[], number] {
 const spoken = (sentences: string[]) => sentences.map((sentence) => sentence.trim()).filter(Boolean);
 
 export function splitSentences(text: string): string[] {
-  const [sentences, start] = cut(text, true);
+  const [sentences, start] = split(text, true);
   return spoken([...sentences, text.slice(start)]);
 }
 
 /** The sentences of text still being written that no later character can change, and the length of `text` they cover. */
 export function splitFinished(text: string): [string[], number] {
-  const [sentences, start] = cut(text, false);
+  const [sentences, start] = split(text, false);
   return [spoken(sentences), start];
 }

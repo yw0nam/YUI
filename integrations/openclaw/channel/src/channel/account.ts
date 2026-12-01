@@ -37,3 +37,14 @@ export function inspectAccount(cfg: OpenClawConfig, accountId?: string | null) {
   const { enabled, configured, host, port, key } = resolveAccount(cfg, accountId);
   return { accountId: accountId ?? DEFAULT_ACCOUNT_ID, enabled, configured, host, port, keyStatus: key ? "set" : "unset" };
 }
+
+/** A host only this machine can reach, where a missing key exposes nothing. */
+function isLoopback(host: string): boolean {
+  return host === "localhost" || host === "::1" || /^127(\.\d{1,3}){3}$/.test(host);
+}
+
+/** Why the account must not serve, or undefined: a host beyond loopback needs a key. */
+export function refusal(account: YuiAccount): string | undefined {
+  if (!account.key && !isLoopback(account.host)) return `yui: refusing to serve ${account.host} without channels.yui.key`;
+  return undefined;
+}

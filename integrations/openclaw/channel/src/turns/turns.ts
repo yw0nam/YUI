@@ -4,6 +4,7 @@ import type { Replies } from "../replies/replies.js";
 import { ReplyStream } from "../replies/stream.js";
 import type { Frame } from "../transport/frames.js";
 import { type ChannelRuntime, type ChatRoute, chatRoute, dispatchMessage, type ReplyOptions } from "./dispatch.js";
+import { resetSession } from "./reset.js";
 
 type Outcome = { kind: "completed" } | { kind: "aborted" } | { kind: "failed"; message: string };
 type QueuedBatch = Parameters<NonNullable<ReplyOptions["onQueuedFollowupReplyBatch"]>>[0];
@@ -180,7 +181,7 @@ export class Turns {
     if (run.stopped || !turnId) return;
     for (const sentence of run.stream.feed(snapshot)) {
       if (!this.deps.replies.speak(chatId, turnId, sentence)) {
-        run.stream.stop();
+        run.stream.silence();
         return;
       }
       run.stream.spoke(sentence);
@@ -193,10 +194,12 @@ export class Turns {
     else this.render(chatId, chat, run, payload.text ?? "");
   }
 
+  /** A reply under the running turn, carrying only what its run has not said yet; one that adds nothing sends nothing. */
   private render(chatId: string, chat: ChatTurns, run: Run | undefined, text: string): string {
     const turnId = chat.open.at(-1);
     if (!turnId) return this.deps.replies.started(chatId, text);
-    this.deps.replies.render(chatId, turnId, run ? run.stream.unspoken(text) : text);
+    const rest = run ? run.stream.unsaid(text) : text;
+    if (!run || rest.trim()) this.deps.replies.render(chatId, turnId, rest);
     return turnId;
   }
 
@@ -232,19 +235,7 @@ export class Turns {
     }
   }
 
-  /** The session's own reset trigger starts a fresh session for the chat; its acknowledgement is not spoken. */
   private reset(chatId: string): void {
-    const chat = this.chat(chatId);
-    const trigger = this.deps.cfg.session?.resetTriggers?.[0] ?? "/new";
-    dispatchMessage({
-      ...this.deps,
-      chatId,
-      route: chat.route,
-      messageId: `reset-${Date.now()}`,
-      text: trigger,
-      command: true,
-      replyOptions: {},
-      delivery: { deliver: async () => {} },
-    }).catch((error) => this.deps.log?.warn?.(`yui: reset failed chat=${chatId}: ${errorText(error)}`));
+    resetSession({ ...this.deps, chatId, route: this.chat(chatId).route });
   }
 }

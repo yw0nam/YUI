@@ -1,6 +1,6 @@
 // Each YUI chat's client: its socket, what its latest hello declared, and the frames held while it is away.
 import type { WebSocket } from "openclaw/plugin-sdk/websocket-runtime";
-import { type Frame, fitFrame, SOURCE } from "./frames.js";
+import { type Frame, fitFrame, MAX_FRAME_BYTES, renderFrame } from "./frames.js";
 
 // Held per chat while the client is away; past it the oldest goes.
 const MAX_HELD = 40;
@@ -22,6 +22,8 @@ function accepted(value: unknown): ReadonlySet<string> {
 
 export class Chats {
   private readonly chats = new Map<string, Chat>();
+
+  constructor(private readonly log?: { warn?: (message: string) => void }) {}
 
   private chat(chatId: string): Chat {
     let chat = this.chats.get(chatId);
@@ -57,21 +59,28 @@ export class Chats {
     if (chat && chat.socket === socket) chat.socket = undefined;
   }
 
-  /** Sends the frame now, or holds it for the chat's next `ready`. */
+  /** Sends the frame now, or holds it for the chat's next `ready` while the chat has no open socket. */
   send(chatId: string, frame: Frame): void {
-    if (this.trySend(chatId, frame)) return;
-    const held = this.chat(chatId).held;
-    held.push(frame);
-    if (held.length > MAX_HELD) held.shift();
+    const chat = this.chat(chatId);
+    if (chat.socket?.readyState === OPEN) {
+      this.trySend(chatId, frame);
+      return;
+    }
+    chat.held.push(frame);
+    if (chat.held.length > MAX_HELD) chat.held.shift();
   }
 
-  /** Sends the frame now; false when the chat has no open socket. */
+  /** Sends the frame now; false when the chat has no open socket or the frame cannot fit the size cap. */
   trySend(chatId: string, frame: Frame): boolean {
     const chat = this.chats.get(chatId);
     const socket = chat?.socket;
     if (!chat || socket?.readyState !== OPEN) return false;
     const body = fitFrame(wire(chat, frame));
-    if (body !== null) socket.send(body);
+    if (body === null) {
+      this.log?.warn?.(`yui: dropped a ${frame.type} frame that cannot fit ${MAX_FRAME_BYTES} bytes chat=${chatId}`);
+      return false;
+    }
+    socket.send(body);
     return true;
   }
 }
@@ -79,5 +88,5 @@ export class Chats {
 /** A client whose latest hello does not accept `error` gets the failure as a rendered line. */
 function wire(chat: Chat, frame: Frame): Frame {
   if (frame.type !== "error" || chat.accepts.has("error")) return frame;
-  return { type: "render", turn_id: frame.turn_id, source: SOURCE, segments: [{ cues: [], speech: String(frame.message) }] };
+  return renderFrame(frame.turn_id, [{ cues: [], speech: String(frame.message) }]);
 }
