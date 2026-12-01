@@ -10,7 +10,7 @@ This skill installs the OpenClaw channel plugin on the computer where the OpenCl
 
 Run the steps in order. Each ends with a **Check**. When a check fails, stop, report the output, and find the row in the symptom table at the end.
 
-The install, the socket and the client tools were measured on OpenClaw 2026.11.12. The npm install line itself has not run, because the package is not published yet. On a later OpenClaw version, tell the user it has not been checked there.
+The install, the socket and the client tools were measured on OpenClaw 2026.11.12. On a later OpenClaw version, tell the user it has not been checked there.
 
 ## Conventions
 
@@ -18,7 +18,7 @@ The install, the socket and the client tools were measured on OpenClaw 2026.11.1
 - The port is the one in the prompt's `Use port <n>.` line. When the prompt names none, the port is `18647`. Replace `<port>` with it.
 - The key belongs to the gateway and the user. Never print it into the chat. Decide from the words a block prints and from its exit status.
 - Steps marked **User** run in the user's own terminal, and the agent does not run them.
-- Config writes (`openclaw config set …`) go through your `openclaw` tool. Each one waits for the user's approval: tell the user to approve it ("Allow once"), and wait. The command lines in the skill show what the change is.
+- A **config write** (`openclaw config set …`) goes through your `openclaw` tool. Each one waits for the user's approval: tell the user to approve it ("Allow once"), and wait. The command lines in the skill show what the change is.
 
 ## 0. Find the OpenClaw version
 
@@ -38,7 +38,7 @@ First note the local time, for step 5: `date "+%Y-%m-%d %H:%M:%S"`.
 openclaw plugins install npm:openclaw-yui@<version> --accept-capabilities --force
 ```
 
-`--accept-capabilities` accepts the capabilities the plugin declares. `--force` is the user's trust decision; it also overwrites an existing install of the plugin. If the user reports that npm says the package or that version is not found, the release has not published it: report the error text and stop.
+`--accept-capabilities` accepts the capabilities the plugin declares. `--force` also overwrites an existing install of the plugin. If the user reports that npm says the package or that version is not found, the release has not published it: report the error text and stop.
 
 Then list the plugins yourself:
 
@@ -46,7 +46,7 @@ Then list the plugins yourself:
 openclaw plugins list
 ```
 
-**Check:** the install exits 0, and the list shows a `yui` plugin.
+**Check:** the user reports that the install printed `Installed plugin: yui`, and the list shows a `yui` plugin.
 
 ## 2. Set the port and provision the key
 
@@ -56,10 +56,10 @@ Keep a port the user already set. Otherwise set the port from the prompt, or `18
 openclaw config get channels.yui.port
 ```
 
-The `set` is a config write: tell the user to approve it ("Allow once") and wait:
+The `set` is a config write:
 
 ```bash
-openclaw config set channels.yui.port <port> --strict-json
+openclaw config set channels.yui.port <port>
 ```
 
 If the first `get` prints a number, skip the `set`. The default is 18647 (`channels.yui` defaults in `openclaw.plugin.json`).
@@ -109,7 +109,7 @@ Otherwise read the current `tools.alsoAllow`, which may already hold names the u
 openclaw config get tools.alsoAllow
 ```
 
-Add only the missing names to the printed list, keeping the user's own names, and set the result. When the path is unset, the list is the seven names above. The `set` is a config write: tell the user to approve it ("Allow once") and wait:
+Add only the missing names to the printed list, keeping the user's own names, and set the result. When the path is unset, the list is the seven names above. The `set` is a config write:
 
 ```bash
 openclaw config set tools.alsoAllow '<the existing names plus the missing names, as a JSON array>'
@@ -176,7 +176,7 @@ Say this to the user, in your words:
 | The install reports that the package or version is not found | The release has not published `openclaw-yui` at this version | Report the error text. The fix is not verified here |
 | The install refuses an arbitrary npm source | The user has not trusted it, or `--force` is missing | Step 1 |
 | YUI keeps saying it is waiting | The gateway was not restarted, or the plugin is not installed | Step 4, then step 1's list |
-| The log holds `yui: could not listen on 127.0.0.1:<port>` | Another program holds the port | Do not stop it. Find it with `lsof -nP -iTCP:<port> -sTCP:LISTEN`, tell the user what holds it, and offer another port: `openclaw config set channels.yui.port <n> --strict-json`. The user sets the same port in YUI under **Set it by hand**. Then steps 4 and 5 |
+| The log holds `yui: could not listen on 127.0.0.1:<port>` | Another program holds the port | Do not stop it. Find it with `lsof -nP -iTCP:<port> -sTCP:LISTEN`, tell the user what holds it, and offer another port: `openclaw config set channels.yui.port <n>`. The user sets the same port in YUI under **Set it by hand**. Then steps 4 and 5 |
 | The log holds `yui: refusing to serve <host> without channels.yui.key` | The host is not loopback and no key is set | Set `channels.yui.host` to `127.0.0.1` or provision a key (step 2), then steps 4 and 5 |
 | The log holds `yui: refused a hello for chat`, and the socket closes with `4401` | The key pasted in YUI differs from the gateway's | The user runs the step 6 command again and pastes the key it prints. Nothing changes on the gateway |
 | The character replies, but no expression changes, and no client tool runs | An allowlist leaves the tools out, or `tools.alsoAllow` lacks the names | Step 3 |
