@@ -28,7 +28,7 @@ impl Named for Skill {
 
 impl Named for builtin_skill::Skill {
     fn name(&self) -> &str {
-        self.name
+        self.name.as_str()
     }
 }
 
@@ -77,8 +77,8 @@ impl Source<'_> {
     /// The skill's name.
     fn name(&self) -> &str {
         match self {
-            Self::Folder(skill) => &skill.name,
-            Self::Builtin(skill) => skill.name,
+            Self::Folder(skill) => skill.name(),
+            Self::Builtin(skill) => skill.name(),
         }
     }
 
@@ -126,9 +126,9 @@ fn read_builtin(skill: &builtin_skill::Skill, rel: Option<&str>) -> Result<Strin
         return skill
             .file(None)
             .map(str::to_string)
-            .ok_or_else(|| format!("unknown skill file: {}", skill.name));
+            .ok_or_else(|| format!("unknown skill file: {}", skill.name()));
     };
-    let named = format!("{}/{rel}", skill.name);
+    let named = format!("{}/{rel}", skill.name());
     builtin_file(skill, rel)
         .map(str::to_string)
         .map_err(|refusal| match refusal {
@@ -155,17 +155,8 @@ fn sibling(skill: &Skill, rel: &str) -> Result<PathBuf, Refusal> {
 
 /// The text of a built-in document when `rel` names one under the path rules.
 fn builtin_file(skill: &builtin_skill::Skill, rel: &str) -> Result<&'static str, Refusal> {
-    let parts = parts(rel)?;
-    if let [folder, _] = parts[..] {
-        if !skill.holds_folder(folder) {
-            return Err(Refusal::Invalid);
-        }
-    }
-    let text = skill.file(Some(rel)).ok_or(Refusal::Unknown)?;
-    if text.len() as u64 > MAX_BYTES {
-        return Err(Refusal::Invalid);
-    }
-    Ok(text)
+    parts(rel)?;
+    skill.file(Some(rel)).ok_or(Refusal::Unknown)
 }
 
 /// The parts of `rel` when one or two `[A-Za-z0-9._-]` parts name a `.md` file.

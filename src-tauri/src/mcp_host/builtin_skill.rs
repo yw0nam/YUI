@@ -1,10 +1,16 @@
 //! The add-plugin skill YUI ships inside the app.
 
+use super::manifest;
+use std::sync::LazyLock;
+
 /// A skill YUI ships: its name and its files, keyed by path relative to the skill folder.
 pub struct Skill {
-    pub name: &'static str,
+    /// The name the skill's `SKILL.md` declares.
+    pub name: LazyLock<String>,
     files: &'static [(&'static str, &'static str)],
 }
+
+const SKILL_MD: &str = include_str!("add_plugin/SKILL.md");
 
 impl Skill {
     /// The text of the file at `rel`, or of `SKILL.md` when `rel` is `None`.
@@ -14,20 +20,14 @@ impl Skill {
             .iter()
             .find_map(|&(path, text)| (path == key).then_some(text))
     }
-
-    /// Whether `folder` holds one of the skill's files.
-    pub fn holds_folder(&self, folder: &str) -> bool {
-        self.files.iter().any(|(path, _)| {
-            path.strip_prefix(folder)
-                .is_some_and(|rest| rest.starts_with('/'))
-        })
-    }
 }
 
-const ADD_PLUGIN: Skill = Skill {
-    name: "add-plugin",
+static ADD_PLUGIN: Skill = Skill {
+    name: LazyLock::new(|| {
+        manifest::skill_name(SKILL_MD).expect("the add-plugin SKILL.md declares a name")
+    }),
     files: &[
-        ("SKILL.md", include_str!("add_plugin/SKILL.md")),
+        ("SKILL.md", SKILL_MD),
         (
             "attach-existing.md",
             include_str!("add_plugin/attach-existing.md"),
@@ -47,9 +47,5 @@ const ADD_PLUGIN: Skill = Skill {
     ],
 };
 
-const SKILLS: &[&Skill] = &[&ADD_PLUGIN];
-
-/// Every skill YUI ships, by name.
-pub fn skills() -> &'static [&'static Skill] {
-    SKILLS
-}
+/// Every skill YUI ships.
+pub static SKILLS: &[&Skill] = &[&ADD_PLUGIN];

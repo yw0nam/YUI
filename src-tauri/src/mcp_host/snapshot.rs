@@ -162,7 +162,7 @@ pub fn resolve(plugins: &mut [PluginEntry]) {
         .into_iter()
         .map(|name| (name, "builtin".to_string()))
         .collect();
-    let mut skill_holders: HashMap<String, String> = builtin_skill::skills()
+    let mut skill_holders: HashMap<String, String> = builtin_skill::SKILLS
         .iter()
         .map(|skill| (skill.name.to_string(), "builtin".to_string()))
         .collect();

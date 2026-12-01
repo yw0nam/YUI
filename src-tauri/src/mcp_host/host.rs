@@ -350,7 +350,7 @@ impl Host {
             if let Some(skill) = declared.iter().find(|s| s.name == topic) {
                 (Selected::Declared((*skill).clone()), None)
             } else if plugin_id.is_none() {
-                if let Some((skill, rel)) = skill_doc::resolve(builtin_skill::skills(), topic) {
+                if let Some((skill, rel)) = skill_doc::resolve(builtin_skill::SKILLS, topic) {
                     (Selected::Builtin(skill), rel)
                 } else {
                     selected_declared(&declared, topic)?
