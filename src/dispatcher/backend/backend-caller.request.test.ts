@@ -1131,6 +1131,30 @@ describe("backend_caller — a Skill command turn", () => {
     expect([outcome, script.spy.mock.calls.length, details]).toEqual(["skill_too_large", 0, [301]]);
   });
 
+  it.each([
+    ["Responses", CONFIG],
+    ["Chat Completions", { ...CONFIG, chat_api: "chat_completions" as const }],
+  ])("on %s, sends a skill that fits beside a 300 KB screenshot", async (_, config) => {
+    script.events = [completedEvent({ speech_text: "" })];
+    const outcome = await createBackendCaller({
+      config,
+      renderer: { applyDirective } as never,
+      getApiKey: async () => "k",
+      getFetch: async () => undefined,
+      stream: script.stream,
+      turnOutput,
+      contextProviders: {
+        getScreenshot: async () => ({
+          enabled: true,
+          source: { kind: "monitor", index: 0 },
+          data_url: `data:image/jpeg;base64,${"A".repeat(300 * 1024)}`,
+        }),
+      },
+    }).call(turnOf(skillEnv("Add $ARGUMENTS.")));
+
+    expect([outcome, script.spy.mock.calls.length]).toEqual(["ok", 1]);
+  });
+
   it("sends a skill that fits with its block in the client_context", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     await caller.call(turnOf(skillEnv("Add $ARGUMENTS.")));
