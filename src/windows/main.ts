@@ -339,6 +339,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       onUserTurnRouted: windowBridge.onUserTurnRouted,
       onSettingsStage: windowBridge.onSettingsStage,
       emitSettingsStageAsk: windowBridge.emitSettingsStageAsk,
+      onRelationPreview: windowBridge.onRelationPreview,
       bridgeListening: windowBridge.listening,
       characterMenu: windowBridge,
       menuHost: {

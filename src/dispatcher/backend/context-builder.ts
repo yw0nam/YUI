@@ -9,6 +9,7 @@ import type {
   PreviousTurn,
   TriggerMeta,
 } from "../../contract";
+import { isAttitude } from "../../contract/types";
 import type { OverheardBlock } from "../../io/chat/conversation/overheard/overheard-reader";
 import { isGuideKey } from "../../io/guide/guide-docs";
 import type { RestState } from "../../settings/rest/rest-choices";
@@ -218,7 +219,18 @@ function triggerKind(eventName: string): TriggerMeta["kind"] {
   if (eventName.startsWith("signals.")) return "signals";
   if (eventName.startsWith("time_milestone.")) return "milestone";
   if (eventName.startsWith("addressed.")) return "addressed";
+  if (eventName.startsWith("relation.")) return "relation";
   return "user";
+}
+
+/** relation.* — the attitudes the shift names, absent unless the payload carries two attitudes and a direction. */
+function relationOf(env: BusEnvelope): TriggerMeta["relation"] | undefined {
+  if (!env.event_name.startsWith("relation.")) return undefined;
+  const { from, to, direction } = env.payload ?? {};
+  if (!isAttitude(from) || !isAttitude(to) || (direction !== "rose" && direction !== "fell")) {
+    return undefined;
+  }
+  return { from, to, direction };
 }
 
 /** One candidate envelope, projected like a trigger with its own fire time. */
@@ -227,6 +239,7 @@ export function waitedItemOf(env: BusEnvelope): NonNullable<TriggerMeta["waited"
   const milestone = milestoneOf(env);
   const screen = screenOf(env);
   const addressed = addressedOf(env);
+  const relation = relationOf(env);
   const idleElapsedMin = idleElapsedOf(env);
   return {
     kind: triggerKind(env.event_name),
@@ -235,6 +248,7 @@ export function waitedItemOf(env: BusEnvelope): NonNullable<TriggerMeta["waited"
     ...(milestone ? { milestone } : {}),
     ...(screen ? { screen } : {}),
     ...(addressed ? { addressed } : {}),
+    ...(relation ? { relation } : {}),
     ...(idleElapsedMin != null ? { idle_elapsed_min: idleElapsedMin } : {}),
   };
 }
@@ -264,6 +278,7 @@ export function buildClientContext(
   const signals = signalsOf(env);
   const screen = screenOf(env);
   const addressed = addressedOf(env);
+  const relation = relationOf(env);
   const waited = waitedOf(env);
   const guide = guideKeyOf(env);
   const mention = env.event_name === "user.text_submitted" ? mentionOf(env) : undefined;
@@ -292,6 +307,7 @@ export function buildClientContext(
       ...(signals ? { signals } : {}),
       ...(screen ? { screen } : {}),
       ...(addressed ? { addressed } : {}),
+      ...(relation ? { relation } : {}),
       ...(waited ? { at: env.ts, waited } : {}),
     },
   };

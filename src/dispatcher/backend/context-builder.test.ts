@@ -532,10 +532,16 @@ describe("buildClientContext — waited members", () => {
       event_name: "schedule.tea",
       ts: "6",
     } as unknown as BusEnvelope;
+    const relation: BusEnvelope = {
+      source: "relation_source",
+      event_name: "relation.shift",
+      ts: 6,
+      payload: { from: "neutral", to: "warm", direction: "rose" },
+    };
 
     const client = buildClientContext(
       CTX,
-      bundleEnv([milestone, screen, addressed, gesture, noTs]),
+      bundleEnv([milestone, screen, addressed, gesture, noTs, relation]),
     );
 
     expect(client.trigger.at).toBe(TOP_AT);
@@ -554,6 +560,11 @@ describe("buildClientContext — waited members", () => {
       },
       { kind: "addressed", at: 4, addressed: { from: "alice", text: "hi", ts: 4 } },
       { kind: "proactive", at: 5, cue: { label: "face poked" }, idle_elapsed_min: 15 },
+      {
+        kind: "relation",
+        at: 6,
+        relation: { from: "neutral", to: "warm", direction: "rose" },
+      },
     ]);
   });
 
@@ -694,6 +705,46 @@ describe("buildClientContext — milestone forwarding", () => {
       const client = buildClientContext(CTX, milestoneEnv(payload));
       expect(client.trigger.kind).toBe("milestone");
       expect("milestone" in client.trigger).toBe(false);
+    }
+  });
+});
+
+describe("buildClientContext — relation forwarding", () => {
+  const CTX: InputContext = { env: { timestamp: "2026-09-11T08:12:00+09:00", timezone: "UTC" } };
+
+  function relationEnv(payload: Record<string, unknown>): BusEnvelope {
+    return {
+      source: "relation_source",
+      event_name: "relation.shift",
+      ts: 1_717_000_000_000,
+      payload,
+    };
+  }
+
+  it("maps relation.shift to kind 'relation' and forwards from, to and direction", () => {
+    const client = buildClientContext(
+      CTX,
+      relationEnv({ from: "neutral", to: "warm", direction: "rose" }),
+    );
+
+    expect(client.trigger.kind).toBe("relation");
+    expect(client.trigger.relation).toEqual({ from: "neutral", to: "warm", direction: "rose" });
+  });
+
+  it("keeps the kind but omits the relation field unless two attitudes and a direction came", () => {
+    const malformed: Array<Record<string, unknown>> = [
+      { from: "neutral", to: "warm" },
+      { from: "neutral", direction: "rose" },
+      { to: "warm", direction: "rose" },
+      { from: "none", to: "warm", direction: "rose" },
+      { from: "neutral", to: "warm", direction: "up" },
+    ];
+
+    for (const payload of malformed) {
+      const client = buildClientContext(CTX, relationEnv(payload));
+
+      expect(client.trigger.kind).toBe("relation");
+      expect("relation" in client.trigger).toBe(false);
     }
   });
 });
