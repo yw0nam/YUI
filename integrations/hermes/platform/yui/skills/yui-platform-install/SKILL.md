@@ -5,7 +5,7 @@ version: 0.5.0
 author: yw0nam
 platforms: [linux, macos, windows]
 prerequisites:
-  commands: [hermes, git, openssl, python3]
+  commands: [hermes, git, openssl]
 metadata:
   hermes:
     tags: [yui, platform, push, install, websocket]
@@ -27,9 +27,8 @@ plugin installer clones with it) and openssl to create the key. On Windows, Pyth
   gateway and the user: never print it. `config get --raw` is the command the user runs.
 - `<hermes home>` is the folder that `hermes -p <profile> config path` names. Use it for every path,
   and do not assume `~/.hermes`.
-- On Windows, run the commands in PowerShell and use `py -3` for `python3`. The single-quoted JSON in
-  step 2 is expected to work there; step 2 gives the form for cmd. No command here was run on Windows:
-  report any output that differs from a check.
+- On Windows, run the commands in PowerShell. No command here was run on Windows: report any output
+  that differs from a check.
 - Run the steps in order. Each ends with a check. When a check fails, stop, report it, and find the
   row in the symptom table at the end.
 
@@ -94,7 +93,7 @@ hermes -p <profile> config get platform_toolsets.yui
 
 On a first install this prints `Config key not set: platform_toolsets.yui` and exits 1. Then the next
 command sets the whole list. When it prints a list, with one `- item` line per entry, keep every entry
-and add `yui` to them.
+and add them to the list in the toolset line below, beside the four names there.
 
 Set the platform. Each command prints `✓ Set <key> = <value> in <path>`:
 
@@ -106,15 +105,10 @@ hermes -p <profile> config set platform_toolsets.yui '["hermes-cli","delegation"
 hermes -p <profile> config set display.platforms.yui.show_reasoning false
 ```
 
-Add the entries kept from the previous read to the list in the toolset line. Leave MCP servers out of the
-list unless the user asks to restrict the platform to some: with no server named, the platform gets every
-enabled MCP server.
+Leave MCP servers out of the list unless the user asks to restrict the platform to some: with no server
+named, the platform gets every enabled MCP server.
 
-In cmd, the single quotes do not work. Use double quotes around the value, with the inner quotes escaped:
-`"[\"hermes-cli\",\"delegation\",\"skills\",\"yui\"]"`. This form was not run.
-
-Keep the gateway's key, or create one when the gateway has none. The key never reaches your output:
-decide from the words each block prints and from its exit status.
+Keep the gateway's key, or create one when the gateway has none.
 
 First, the config. `config get` prints the key masked, so the block never echoes `$msg`:
 
@@ -164,6 +158,10 @@ if ($key.Length -eq 36) { hermes -p <profile> config set platforms.yui.extra.key
 Remove-Variable key
 ```
 
+The runtime footer must stay off. Run `hermes -p <profile> config get display.runtime_footer.enabled`.
+If it prints `true`, run `hermes -p <profile> config set display.runtime_footer.enabled false`. The footer
+is added to the reply text and would be spoken.
+
 Check: run these three commands.
 
 ```bash
@@ -172,12 +170,8 @@ hermes -p <profile> config get platform_toolsets.yui
 hermes -p <profile> config get plugins.enabled
 ```
 
-Expected output: `8646` (or the prompt's port); the list with `hermes-cli`, `delegation`, `skills` and
-`yui`, one `- item` line per entry; and `- yui`.
-
-The runtime footer must stay off. Run `hermes -p <profile> config get display.runtime_footer.enabled`.
-If it prints `true`, run `hermes -p <profile> config set display.runtime_footer.enabled false`. The footer
-is added to the reply text and would be spoken.
+Expected output: `<port>`; the list with `hermes-cli`, `delegation`, `skills` and `yui`, one `- item`
+line per entry; and `- yui`.
 
 ## 3. Ask the user to restart the gateway, then to paste the key in YUI
 
@@ -203,8 +197,8 @@ After the restart, ask the user to paste the key in YUI, on the Connection page,
   open `<env path>`, the output of `hermes -p <profile> config env-path`, and copy the value after
   `YUI_PLATFORM_KEY=`.
 
-The user runs the command where Hermes runs. Wait until the user has pasted the key, chosen Connect
-and says what YUI shows. Then run step 4; when YUI still waits or refuses, step 4's lines and the
+The user runs the command where Hermes runs. Check: the user says they pasted the key and chose Connect,
+and tells you what YUI shows. Then run step 4; when YUI still waits or refuses, step 4's lines and the
 symptom table say why. Run step 5 once YUI shows connected.
 
 ## 4. Find the log lines written after the restart
