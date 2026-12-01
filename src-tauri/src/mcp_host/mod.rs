@@ -31,6 +31,8 @@
 //!   id a local or Catalog plugin holds is taken. At start, after `state.json` loaded, a folder
 //!   under `agent/` no stored plugin names is deleted. Its secrets are stored in `state.json`
 //!   and given to its servers as env after the command is found.
+//! - **Built-in skill.** Every app ships the `add-plugin` skill: the host serves its body and its
+//!   sibling documents from files compiled into the app, and keeps its name ahead of a plugin's.
 //! - **Servers.** Each `.mcp.json` server is spawned without a shell, in the plugin folder, with
 //!   `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` (`<app_data>/plugins/data/<id>/`)
 //!   expanded, in its own process tree (a process group, or a job object on Windows). A bare
@@ -68,6 +70,7 @@
 //!   starts as its own task.
 
 mod agent;
+mod builtin_skill;
 mod calls;
 mod catalog;
 mod client;

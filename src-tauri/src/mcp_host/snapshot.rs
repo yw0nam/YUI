@@ -1,5 +1,6 @@
 //! The published snapshot, its types, and the name conflict rule.
 
+use super::builtin_skill;
 use super::manifest::Manifest;
 use super::server::Phase;
 use super::store::{Source, StoredPlugin};
@@ -161,7 +162,10 @@ pub fn resolve(plugins: &mut [PluginEntry]) {
         .into_iter()
         .map(|name| (name, "builtin".to_string()))
         .collect();
-    let mut skill_holders: HashMap<String, String> = HashMap::new();
+    let mut skill_holders: HashMap<String, String> = builtin_skill::skills()
+        .iter()
+        .map(|skill| (skill.name.to_string(), "builtin".to_string()))
+        .collect();
     let mut order: Vec<&mut PluginEntry> = plugins.iter_mut().collect();
     order.sort_by_key(|p| p.enabled_seq);
     for PluginEntry {

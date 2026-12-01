@@ -2,6 +2,7 @@
 //! entry points.
 
 use super::agent;
+use super::builtin_skill;
 use super::calls::Calls;
 use super::catalog;
 use super::client::SignalsSink;
@@ -311,10 +312,15 @@ impl Host {
         self.calls.cancel_window(window);
     }
 
-    /// A declared skill's body, or for `<skill>/<file>.md` its sibling's, read from disk now.
+    /// A built-in or declared skill's body, or for `<skill>/<file>.md` its sibling's, read now.
     /// With `plugin_id`, any skill of that enabled and consented plugin, also one another
     /// plugin's skill of the same name hides.
     pub fn skill(&self, plugin_id: Option<&str>, topic: &str) -> Result<String, String> {
+        if plugin_id.is_none() {
+            if let Some((skill, rel)) = skill_doc::resolve(builtin_skill::skills(), topic) {
+                return skill_doc::serve(skill_doc::Source::Builtin(skill), rel);
+            }
+        }
         let (skill, rel) = {
             let inner = self.lock();
             let declared: Vec<&manifest::Skill> = inner
@@ -334,7 +340,7 @@ impl Host {
                 .map(|(skill, rel)| (skill.clone(), rel))
                 .ok_or_else(|| format!("unknown plugin skill: {topic}"))?
         };
-        skill_doc::serve(&skill, rel)
+        skill_doc::serve(skill_doc::Source::Folder(&skill), rel)
     }
 
     /// Stops every server without publishing.
