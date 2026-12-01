@@ -3,6 +3,10 @@ A right-click on the character opens the Character menu around her. The menu dra
 
 Two pill columns flank her, 88px from her centre, under one shared top. Talk, Rest, Listen and Settings sit on the right. Body, Voice, Pace and More sit on the left. Pills in a column share one width, and the gap between pills is 8px. Near a screen edge, the menu folds to one column on the open side.
 
+Her name plate carries one line under it while the menu shows: the heart-count attitude icon and her attitude toward the user. A target not rated yet reads the five faint outlines and "Not rated yet"; while Relations are off, the line is absent.
+
+The plate and the line are one block whose bottom sits 8px above her head. The menu window reaches high enough that the block never clips above it.
+
 The columns' top is set once when the menu opens, from the tallest list it can show, so swapping lists never moves the columns. It sits at her head, unless that would bring a column within 8px of the window bottom or the work-area bottom, whichever is higher. Then both columns shift up together.
 
 When the shifted columns would start less than 8px below her window's top, the menu window also reaches above hers. The menu window is hidden when the menu closes. Body ›, Voice ›, Pace › and More › replace their column in place with their list and a "‹ Back" row. A second level never opens as a column outward.
@@ -21,6 +25,6 @@ Reset chat and Turn off morph in place into "Sure?" and "Cancel", with focus on 
 
 Focus goes to the first pill when the menu opens, and focus stays inside the menu while it is open. Arrows, Tab and Shift+Tab move in reading order, and Home and End also work. Enter or Space picks. In a second level, ← or Esc goes back, and Esc at the top level closes the menu. Keys act at once, with no motion. The menu adds no global shortcut.
 
-The plate is opaque, with a hairline edge and one Float shadow, and it has no glass. Amber marks ON states and focus only. Both columns enter together from her chest, scaling up from 0.92 as they fade in over 200ms, with no stagger, and her name only fades in. A click outside it or in another app sends everything back toward her chest at once in 140ms, and the window restores after. A right-click on her during that exit takes it back. Esc and a closing pick close it at once.
+The plate is opaque, with a hairline edge and one Float shadow, and it has no glass. Amber marks ON states and focus only. Both columns enter together from her chest, scaling up from 0.92 as they fade in over 200ms, with no stagger, and her name and the attitude line only fade in. A state change that moves her attitude morphs the hearts in place and swaps the word. A click outside it or in another app sends everything back toward her chest at once in 140ms, and the window restores after. A right-click on her during that exit takes it back. Esc and a closing pick close it at once.
 
 A list swap by the mouse crossfades. The old column fades out in 140ms, moving 8px away, while the new one fades in over 200ms, moving 8px in: from the right for a list, from the left for Back or a pick that returns to the top level. Under reduced motion the menu only fades, at the same durations. In the transparent pet window, the pills take pointer input, but not those of an old column or of a menu in its exit, and the area around them passes clicks through.

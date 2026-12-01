@@ -1,11 +1,13 @@
 /** The Character menu: two pill columns beside her in the Character menu window, their lists swapped in place. */
 
 import "./character-menu.css";
+import type { Attitude } from "../../contract/types";
 import type { MenuKind, MenuState } from "../../io/bridge/settings-bridge";
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import type { RestChoice } from "../../settings/rest/rest-choices";
 import { t } from "../i18n";
+import { heartsEl, setHearts } from "../relation-icon/hearts";
 import { CHECK_SVG } from "../threads/glyphs";
 import { CHEVRON, GLYPHS } from "./glyphs";
 import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
@@ -91,6 +93,8 @@ export function createCharacterMenu(deps: {
   let widths: Record<ColumnKey, number> | null = null;
   /** The state at open, cut to the Body and Voice options it shows, which stay until close. */
   let opened: MenuState | null = null;
+  /** Her name plate and the attitude line under it, kept across renders so the hearts morph in place. */
+  let plate: HTMLElement | null = null;
   const motion = createMenuMotion(root);
 
   function pill(item: MenuItem, measuring = false): HTMLElement {
@@ -221,17 +225,58 @@ export function createCharacterMenu(deps: {
     ];
   }
 
+  const attitudeWord = (attitude: Attitude | "none"): string =>
+    t(attitude === "none" ? "relations.not_rated" : `relation.attitude.${attitude}`);
+
+  /** Sets the line under her name to `attitude`, or removes it while Relations are off. */
+  function drawAttitude(el: HTMLElement, attitude: MenuState["attitude"]): void {
+    const line = el.querySelector<HTMLElement>(".yui-cmenu__attitude");
+    if (attitude === null) {
+      line?.remove();
+      return;
+    }
+    const word = attitudeWord(attitude);
+    if (line) {
+      const hearts = line.querySelector<HTMLElement>(".yui-hearts");
+      if (!hearts) return;
+      if (hearts.dataset.attitude !== attitude) setHearts(hearts, attitude, { animate: true });
+      line.querySelector(".yui-cmenu__attitude-word")!.textContent = word;
+      return;
+    }
+    const next = document.createElement("span");
+    next.className = "yui-cmenu__attitude";
+    const label = document.createElement("span");
+    label.className = "yui-cmenu__attitude-word";
+    label.textContent = word;
+    next.append(heartsEl(attitude), label);
+    el.append(next);
+  }
+
+  /** Her name plate and the attitude line under it, one block anchored above her head. */
+  function drawPlate(attitude: MenuState["attitude"], head: number): HTMLElement {
+    if (!plate) {
+      plate = document.createElement("div");
+      plate.className = "yui-cmenu__plate";
+      const name = document.createElement("p");
+      name.className = "yui-cmenu__name";
+      plate.append(name);
+    }
+    plate.querySelector(".yui-cmenu__name")!.textContent = deps.name();
+    plate.style.setProperty("top", `${head}px`);
+    drawAttitude(plate, attitude);
+    return plate;
+  }
+
   /** Redraws the menu; a column leaving in a list swap stays until its exit ends. */
   function render(): void {
     if (!placement || !widths) return;
-    const items = columnItems(drawn());
+    const state = drawn();
+    const items = columnItems(state);
     const centre = mount.clientWidth / 2;
-    for (const el of [...root.children]) if (!el.classList.contains("is-leaving")) el.remove();
-    const name = document.createElement("p");
-    name.className = "yui-cmenu__name";
-    name.textContent = deps.name();
-    name.style.setProperty("top", `${placement.head}px`);
-    root.appendChild(name);
+    const nameBlock = drawPlate(state.attitude, placement.head);
+    for (const el of [...root.children])
+      if (el !== nameBlock && !el.classList.contains("is-leaving")) el.remove();
+    root.appendChild(nameBlock);
     for (const { side, key } of columns()) {
       const width = gridWidth(widths[key]);
       const left = columnLeft(side, centre, width);
@@ -516,6 +561,7 @@ export function createCharacterMenu(deps: {
     motion.stop();
     root.hidden = true;
     root.replaceChildren();
+    plate = null;
     pending = settle();
     return pending;
   }

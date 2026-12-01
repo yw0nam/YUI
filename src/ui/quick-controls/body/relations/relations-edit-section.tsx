@@ -7,7 +7,14 @@ import "./relations-edit.css";
 import { RelationRow } from "./relation-row";
 import type { RelationsPort } from "./relations-port";
 
-export function RelationsEditSection({ store, enabled, self, presets, log }: RelationsPort) {
+export function RelationsEditSection({
+  store,
+  enabled,
+  self,
+  presets,
+  preview,
+  log,
+}: RelationsPort) {
   const own = useSyncExternalStore(store.subscribe, store.current);
   const on = useSyncExternalStore(enabled.subscribe, enabled.current);
   // The presets are read on each render and not subscribed: a rename shows on the next open or write.
@@ -43,6 +50,7 @@ export function RelationsEditSection({ store, enabled, self, presets, log }: Rel
             record={own[target]}
             firstUnrated={i === rated.length}
             store={store}
+            preview={preview}
             log={log}
           />
         ))}

@@ -108,6 +108,7 @@ export function createMenuWindowSession(deps: {
         frame: open.frame,
         workArea: open.workArea,
         head: open.head,
+        nameTop: open.nameTop,
         widths,
       });
       try {

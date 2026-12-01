@@ -28,7 +28,10 @@ export function createMenuMotion(root: HTMLElement): {
 
   return {
     enter() {
-      from([...root.querySelectorAll(".yui-cmenu__col, .yui-cmenu__name")], "is-out");
+      from(
+        [...root.querySelectorAll(".yui-cmenu__col, .yui-cmenu__name, .yui-cmenu__attitude")],
+        "is-out",
+      );
     },
     swap(side, crossfade, redraw) {
       swapExit.cancel();
@@ -47,7 +50,10 @@ export function createMenuMotion(root: HTMLElement): {
     leave(done) {
       root.classList.add("is-closing");
       const columns = [...root.querySelectorAll(LIVE)];
-      for (const el of [...columns, ...root.querySelectorAll(".yui-cmenu__name")])
+      for (const el of [
+        ...columns,
+        ...root.querySelectorAll(".yui-cmenu__name, .yui-cmenu__attitude"),
+      ])
         el.classList.add("is-out");
       menuExit.run(columns, done);
     },

@@ -120,6 +120,7 @@ describe("createBodyPage", () => {
         relationsSwitch: createRelationsSwitch({ load: () => null, save() {} }),
         self: "default",
         presets: () => [{ id: "default", name: "natsume" }],
+        preview: () => {},
       },
     });
     const slider = tab.el.querySelector<HTMLInputElement>(

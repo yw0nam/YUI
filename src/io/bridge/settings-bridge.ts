@@ -153,6 +153,8 @@ export interface MenuState {
   pace: BasePace;
   /** The waiting Threads. */
   waiting: number;
+  /** Her attitude toward the user; null while Relations are off. */
+  attitude: Attitude | "none" | null;
 }
 
 /** A pick in the Character menu window, run by the pet window that opened it. */
@@ -244,10 +246,11 @@ function menuState(v: unknown): MenuState | undefined {
   const bodies = menuOptions(s.bodies);
   const voices = menuOptions(s.voices);
   const rest = restState(s.rest);
-  const { talk, listen, bubble, unified, body, voice, pace, waiting } = s;
+  const { talk, listen, bubble, unified, body, voice, pace, waiting, attitude } = s;
   if (rest === undefined || ![talk, listen, bubble, unified].every(isBool)) return undefined;
   if (!bodies || !voices || !isString(body) || !isString(voice)) return undefined;
   if (!isBasePace(pace) || !isFiniteNumber(waiting)) return undefined;
+  if (attitude !== null && attitude !== "none" && !isAttitude(attitude)) return undefined;
   return {
     talk,
     rest,
@@ -260,6 +263,7 @@ function menuState(v: unknown): MenuState | undefined {
     voice,
     pace,
     waiting,
+    attitude,
   } as MenuState;
 }
 
