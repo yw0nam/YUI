@@ -152,7 +152,7 @@ _Avoid_: cue, page animation
 ### Relations
 
 **Relation**:
-How a character feels about the user, or about another character, as it grows or sours over time. The client keeps it as one number from −20 to 20 with the reason for each change, and the user sees it as an Attitude. Sent to the brain as the `relation:` line; the brain moves it with the `rate_relation` tool.
+How a character feels about the user, or about another character, as it grows or sours over time. The client keeps it as one number from −20 to 20 with the reasons for its last 20 changes, and the user sees it as an Attitude. Sent to the brain as the `relation:` line; the brain moves it with the `rate_relation` tool.
 _Avoid_: stance, affinity, opinion, feeling
 
 **Attitude**:
