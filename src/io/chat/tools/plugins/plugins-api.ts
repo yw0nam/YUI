@@ -11,20 +11,17 @@ import { createPluginChanges } from "./plugin-changes";
 import type { RequestPlugin } from "./plugin-request-frame";
 import { pluginToolResult } from "./plugin-result";
 
-/** The add and remove lines of the help block, present when the window can ask the user. */
-const CHANGES_DECLARATION = `
-    /** Asks the user, then adds the plugin or updates the agent plugin of that name; answers "running: …", "starting: …", "failed: …", "denied…" or "error: …". */
-    add(plugin: { name: string; description: string; mcpServers: Record<string, { command: string; args?: string[]; env?: Record<string, string> }>; files?: Record<string, string>; secrets?: string[] }): Promise<string>;
-    /** Asks the user, then removes a plugin added with add; answers "removed", "denied…" or "error: …". */
-    remove(name: string): Promise<string>;`;
-
-const pluginsDeclaration = (changes: boolean): string => `  plugins: {
+const PLUGINS_DECLARATION = `  plugins: {
     /** The enabled plugins' tools. */
     list(): Promise<{ name: string; summary: string }[]>;
     /** The tool's description and JSON input schema, or "error: unknown tool: <name>". */
     describe(name: string): Promise<{ description: string; input_schema: object } | \`error: \${string}\`>;
     /** Runs the tool; args that break its input schema throw. A failure is text starting with "error:". */
-    call(name: string, args?: object): Promise<{ text: string; images: ImageHandle[] }>;${changes ? CHANGES_DECLARATION : ""}
+    call(name: string, args?: object): Promise<{ text: string; images: ImageHandle[] }>;
+    /** Asks the user, then adds the plugin, or updates the agent plugin of that name. Answers "running: …", "starting: …", "failed: …", "denied…", "changed while waiting", "timed out", "invalid <field>: <why>" or "error: …". */
+    add(plugin: { name: string; description: string; mcpServers: Record<string, { command: string; args?: string[]; env?: Record<string, string> }>; files?: Record<string, string>; secrets?: string[] }): Promise<string>;
+    /** Asks the user, then removes a plugin added with add. Answers "removed", "denied…", "changed while waiting", "timed out" or "error: …". */
+    remove(name: string): Promise<string>;
   };`;
 
 /** One tool or skill as a `name — text` entry; the name alone when the text is empty. */
@@ -44,8 +41,8 @@ export function createPluginsApi({
 }: {
   host: McpHost;
   presetId: () => string;
-  /** Asks the user before an add, update or remove; without it yui.plugins has neither method. */
-  request?: RequestPlugin;
+  /** Asks the user before an add, update or remove. */
+  request: RequestPlugin;
 }): PluginsNamespace {
   const list: YuiMethod = async () => pluginLines(host.snapshot()).tools;
 
@@ -89,9 +86,9 @@ export function createPluginsApi({
       list,
       describe,
       call,
-      ...(request ? createPluginChanges({ host, presetId, request }) : {}),
+      ...createPluginChanges({ host, presetId, request }),
     },
-    declaration: pluginsDeclaration(request !== undefined),
+    declaration: PLUGINS_DECLARATION,
     skill: (name: string): Promise<string> => host.skill(name).catch(failure),
     listing: (): string => {
       const lines = pluginLines(host.snapshot());

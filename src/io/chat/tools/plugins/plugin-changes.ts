@@ -1,7 +1,7 @@
 /** yui.plugins.add and remove: a Plugin request asks the user, then the MCP host puts or removes the agent plugin. */
 
 import { createLogger } from "../../../../logger";
-import type { AgentOutcome, AgentSpec, McpHost } from "../../../mcp-host/mcp-host";
+import type { AgentApproval, AgentOutcome, AgentSpec, McpHost } from "../../../mcp-host/mcp-host";
 import type { YuiMethod } from "../run/namespace";
 import { nameOf } from "./plugin-args";
 import type { PluginDecision, PluginOutcome, RequestPlugin } from "./plugin-request-frame";
@@ -31,7 +31,8 @@ function hostText(error: unknown): string {
 function outcomeText(outcome: AgentOutcome): { answer: string; failure?: string } {
   const failed = outcome.servers.find((s) => s.status === "failed" || s.status === "exited");
   if (failed) {
-    const failure = `${failed.name} ${failed.phase ?? failed.status}: ${failed.reason ?? ""}`;
+    const where = `${failed.name} ${failed.phase ?? failed.status}`;
+    const failure = failed.reason ? `${where}: ${failed.reason}` : where;
     return {
       answer: [`failed: ${failure}`, "log:", ...(outcome.logTail ?? [])].join("\n"),
       failure,
@@ -66,11 +67,27 @@ async function reach(host: McpHost, revision: number): Promise<void> {
       .catch((err) => log.warn("snapshot.read_failed", { error: String(err) }));
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 function specOf(value: unknown): AgentSpec {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    throw new TypeError("yui.plugins.add: plugin must be an object");
-  nameOf("add", (value as { name?: unknown }).name);
-  return value as AgentSpec;
+  const bad = (what: string) => new TypeError(`yui.plugins.add: ${what}`);
+  if (!isRecord(value)) throw bad("plugin must be an object");
+  nameOf("add", value.name);
+  if (typeof value.description !== "string") throw bad("description must be a string");
+  if (!isRecord(value.mcpServers)) throw bad("mcpServers must be an object");
+  const { files, secrets } = value;
+  if (
+    files !== undefined &&
+    !(isRecord(files) && Object.values(files).every((f) => typeof f === "string"))
+  )
+    throw bad("files must be an object of strings");
+  if (
+    secrets !== undefined &&
+    !(Array.isArray(secrets) && secrets.every((n) => typeof n === "string"))
+  )
+    throw bad("secrets must be an array of strings");
+  return value as unknown as AgentSpec;
 }
 
 /** Shows a refusal after Allow on the card and answers it. */
@@ -124,7 +141,12 @@ export function createPluginChanges({
     const plugin = host.snapshot()?.plugins.find((p) => p.id === id);
     if (!plugin) return `error: unknown plugin: ${id}`;
     if (plugin.source !== "agent") return "error: not added by an agent";
-    const approval = await host.agentToken(id);
+    let approval: AgentApproval;
+    try {
+      approval = await host.agentToken(id);
+    } catch (error) {
+      return hostText(error);
+    }
     const { decision, settle } = await request(
       {
         kind: "remove",

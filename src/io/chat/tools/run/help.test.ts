@@ -4,6 +4,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { createGuideApi } from "../../../guide/guide-docs";
 import type { McpHost } from "../../../mcp-host/mcp-host";
 import { createLookApi } from "../avatar";
+import type { RequestPlugin } from "../plugins/plugin-request-frame";
 import { createPluginsApi } from "../plugins/plugins-api";
 import { createTerminalApi } from "../terminal/terminal-api";
 import { createThreadsApi } from "../threads/threads-api";
@@ -26,7 +27,8 @@ const text = helpText(label, rows);
 const declarations = [
   createGuideApi().declaration,
   createTerminalApi({ presetId: () => null, invoke: async () => "" }).declaration,
-  createPluginsApi({ host: {} as McpHost, presetId: () => "" }).declaration,
+  createPluginsApi({ host: {} as McpHost, presetId: () => "", request: {} as RequestPlugin })
+    .declaration,
   createLookApi(() => null).declaration,
   createThreadsApi({ threads: () => [] }).declaration,
   createWaitingApi({ waiting: () => [] }).declaration,

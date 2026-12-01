@@ -97,7 +97,7 @@ function fakeRequest(decision: PluginDecision) {
 
 const ALLOW: PluginDecision = { secrets: { NOTES_KEY: "sk-live-123" } };
 
-function run(host: McpHost, request: RequestPlugin | undefined, code: string) {
+function run(host: McpHost, request: RequestPlugin, code: string) {
   return runNamespace(
     "plugins",
     createPluginsApi({ host, presetId: () => "p1", request }).methods,
@@ -304,14 +304,6 @@ describe("yui.plugins.add", () => {
     expect(result).toMatchObject({ result: "running: 2 tools (search_notes, read_note)" });
     expect(host.readSnapshot).toHaveBeenCalledTimes(1);
     expect(Date.now() - started).toBeGreaterThanOrEqual(1_000);
-  });
-
-  it("is absent without a request port", async () => {
-    const { host } = fakeHost();
-
-    await expect(
-      run(host, undefined, "return [typeof yui.plugins.add, typeof yui.plugins.remove]"),
-    ).resolves.toMatchObject({ result: ["undefined", "undefined"] });
   });
 
   it.each([
