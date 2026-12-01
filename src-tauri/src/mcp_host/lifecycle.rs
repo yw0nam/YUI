@@ -314,10 +314,11 @@ mod tests {
             "b": {"command": "yui-missing-b"}
         }});
         std::fs::write(folder.join(".mcp.json"), servers.to_string()).unwrap();
-        let host = host_with_login_source(&temp_dir(), || -> Option<OsString> {
-            loop {
-                std::thread::park();
-            }
+        let (release, gate) = std::sync::mpsc::channel::<()>();
+        let gate = std::sync::Mutex::new(gate);
+        let host = host_with_login_source(&temp_dir(), move || -> Option<OsString> {
+            let _ = gate.lock().unwrap().recv();
+            None
         });
         host.add(folder).unwrap();
         let began = tokio::time::Instant::now();
@@ -335,6 +336,7 @@ mod tests {
                 (Status::Failed, Some(Phase::Spawn))
             ]
         );
+        drop(release);
     }
 
     #[tokio::test]
