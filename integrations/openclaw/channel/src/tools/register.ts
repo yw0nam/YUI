@@ -48,6 +48,8 @@ function forwardedTool(port: ClientToolPort, chatId: string, tool: Declared): An
     name: tool.name,
     label: tool.name,
     description: tool.description,
+    // Tool Search would catalog the tool; direct-only keeps it model-visible.
+    catalogMode: "direct-only",
     parameters: tool.parameters as AnyAgentTool["parameters"],
     execute: async (_toolCallId, params, signal) =>
       modelResult(await port.call(chatId, port.runningTurn(chatId) ?? "", tool.name, params, signal)),
