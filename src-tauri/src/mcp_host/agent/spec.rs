@@ -7,6 +7,9 @@ use std::collections::BTreeMap;
 
 const KIB: usize = 1024;
 const MAX_NAME_BYTES: usize = 64;
+pub(super) const MAX_FILES: usize = 64;
+pub(super) const MAX_FILE_BYTES: usize = 256 * KIB;
+pub(super) const MAX_FILES_BYTES: usize = KIB * KIB;
 
 /// What `yui.plugins.add` hands the host.
 #[derive(Debug, Deserialize)]
@@ -120,17 +123,17 @@ fn check_secret_names(names: &[String]) -> Result<(), String> {
 }
 
 fn check_files(files: &BTreeMap<String, String>) -> Result<(), String> {
-    if files.len() > 64 {
+    if files.len() > MAX_FILES {
         return Err(invalid("files", "at most 64 files"));
     }
-    if files.values().map(String::len).sum::<usize>() > KIB * KIB {
+    if files.values().map(String::len).sum::<usize>() > MAX_FILES_BYTES {
         return Err(invalid("files", "over 1 MiB in all"));
     }
     for (path, text) in files {
         if !allowed_path(path) {
             return Err(invalid("files", format!("{path}: not an allowed path")));
         }
-        if text.len() > 256 * KIB {
+        if text.len() > MAX_FILE_BYTES {
             return Err(invalid("files", format!("{path}: over 256 KiB")));
         }
     }
@@ -154,7 +157,7 @@ fn check_files(files: &BTreeMap<String, String>) -> Result<(), String> {
 
 /// At most 4 `/`-separated `[A-Za-z0-9._-]` parts and 255 bytes that every platform writes as
 /// given, outside the files the host generates.
-fn allowed_path(path: &str) -> bool {
+pub(super) fn allowed_path(path: &str) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
     path.len() <= 255
         && parts.len() <= 4

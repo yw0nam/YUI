@@ -5,6 +5,7 @@ use super::super::host::{writable, Host};
 use super::super::launch;
 use super::super::manifest::{skill_fields, ServerSpec};
 use super::super::store::Source;
+use super::spec::{allowed_path, MAX_FILES, MAX_FILES_BYTES, MAX_FILE_BYTES};
 use super::{token, AgentSpec, Approval, TAKEN};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -132,9 +133,7 @@ impl Host {
 /// The agent's files that differ between the stored folder and `files`, in path order.
 fn changed_files(folder: &Path, files: &BTreeMap<String, String>) -> Vec<String> {
     let mut before = BTreeMap::new();
-    read_files(folder, folder, &mut before);
-    before.remove(".mcp.json");
-    before.remove(".claude-plugin/plugin.json");
+    read_files(folder, "", &mut before);
     let mut changed: BTreeSet<String> = files
         .iter()
         .filter(|(path, text)| before.get(*path).map(Vec::as_slice) != Some(text.as_bytes()))
@@ -144,19 +143,33 @@ fn changed_files(folder: &Path, files: &BTreeMap<String, String>) -> Vec<String>
     changed.into_iter().collect()
 }
 
-/// Every regular file under `dir`, keyed by its `/`-separated path from `root`.
-fn read_files(root: &Path, dir: &Path, out: &mut BTreeMap<String, Vec<u8>>) {
+/// The files under `dir` an agent could have written, keyed by `prefix` + their `/`-separated
+/// path: paths `AgentSpec::check` allows, within its file count and size limits. A server's
+/// caches (`node_modules`, `__pycache__`) are skipped.
+fn read_files(dir: &Path, prefix: &str, out: &mut BTreeMap<String, Vec<u8>>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {
-        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let rel = format!("{prefix}{name}");
+        if out.len() == MAX_FILES || !allowed_path(&rel) {
+            continue;
+        }
         match entry.file_type() {
-            Ok(kind) if kind.is_dir() => read_files(root, &path, out),
+            Ok(kind)
+                if kind.is_dir() && !["node_modules", "__pycache__"].contains(&name.as_str()) =>
+            {
+                read_files(&entry.path(), &format!("{rel}/"), out);
+            }
             Ok(kind) if kind.is_file() => {
-                if let (Ok(rel), Ok(bytes)) = (path.strip_prefix(root), std::fs::read(&path)) {
-                    let parts: Vec<_> = rel.iter().map(|p| p.to_string_lossy()).collect();
-                    out.insert(parts.join("/"), bytes);
+                let total: usize = out.values().map(Vec::len).sum();
+                let fits = entry.metadata().is_ok_and(|m| {
+                    let len = usize::try_from(m.len()).unwrap_or(usize::MAX);
+                    len <= MAX_FILE_BYTES && total + len <= MAX_FILES_BYTES
+                });
+                if let (true, Ok(bytes)) = (fits, std::fs::read(entry.path())) {
+                    out.insert(rel, bytes);
                 }
             }
             _ => {}
