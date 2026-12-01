@@ -108,3 +108,49 @@ mod tests {
         );
     }
 }
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::super::tree::Tree;
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[tokio::test]
+    async fn a_bare_command_runs_a_cmd_file_on_the_effective_path_with_its_arguments_intact() {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        let dir = std::env::temp_dir().join(format!("yui-launch-{}-{nanos}", std::process::id()));
+        let empty = dir.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        std::fs::write(
+            dir.join("tool.cmd"),
+            "@echo off\r\necho %*> \"%~dp0args.txt\"\r\n",
+        )
+        .unwrap();
+        let manifest_path =
+            HashMap::from([("Path".to_string(), dir.to_string_lossy().into_owned())]);
+        for (login_path, env) in [
+            (dir.as_os_str(), HashMap::new()),
+            (empty.as_os_str(), manifest_path),
+        ] {
+            let _ = std::fs::remove_file(dir.join("args.txt"));
+            let spec = ServerSpec {
+                name: "main".to_string(),
+                command: "tool".to_string(),
+                args: vec!["a b".to_string(), "c".to_string()],
+                env,
+            };
+            let wrapped = command(&spec, &dir, &dir.join("data"), Some(login_path)).unwrap();
+            let (mut child, _tree) = Tree::start(wrapped).unwrap();
+            child.stdin().take();
+            let status = child.wait().await.unwrap();
+            assert!(status.success(), "{status}");
+            assert_eq!(
+                std::fs::read_to_string(dir.join("args.txt")).unwrap(),
+                "\"a b\" c\r\n"
+            );
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

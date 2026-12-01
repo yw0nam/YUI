@@ -193,17 +193,21 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
 
-    /// A new folder holding an executable `yui-fixture-server` that runs python3 with its arguments.
-    fn bin_dir() -> PathBuf {
+    /// A new folder holding an executable `yui-fixture-server` with the shell `body`.
+    fn bin_dir(body: &str) -> PathBuf {
         let dir = temp_dir();
         let script = dir.join("yui-fixture-server");
-        std::fs::write(&script, "#!/bin/sh\nexec python3 \"$@\"\n").unwrap();
+        std::fs::write(&script, format!("#!/bin/sh\n{body}\n")).unwrap();
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
         dir
     }
 
-    /// The status and failed phase of the fixture server launched as the bare `yui-fixture-server`.
-    async fn start(login_path: &str, manifest_path: Option<&str>) -> (Status, Option<Phase>) {
+    /// The status, failed phase and reason of the fixture server launched as the bare
+    /// `yui-fixture-server`.
+    async fn start(
+        login_path: &str,
+        manifest_path: Option<&str>,
+    ) -> (Status, Option<Phase>, Option<String>) {
         let folder = fixture_copy("yui-test");
         let mcp = folder.join(".mcp.json");
         let mut config: Value =
@@ -219,7 +223,7 @@ mod tests {
         host.enable("yui-test").await.unwrap();
         let server = host.snapshot().plugins[0].servers[0].clone();
         host.shutdown().await;
-        (server.status, server.phase)
+        (server.status, server.phase, server.reason)
     }
 
     #[test]
@@ -255,55 +259,20 @@ mod tests {
     #[tokio::test]
     async fn a_bare_command_is_found_on_the_manifest_path_else_the_login_path() {
         require_python();
-        let with_bin = format!("{}:/usr/bin:/bin", bin_dir().display());
-        assert_eq!(start(&with_bin, None).await, (Status::Running, None));
+        let server = format!("{}:/usr/bin:/bin", bin_dir("exec python3 \"$@\"").display());
+        let failing = format!("{}:/usr/bin:/bin", bin_dir("exit 1").display());
+        assert_eq!(start(&server, None).await, (Status::Running, None, None));
         assert_eq!(
             start("/usr/bin:/bin", None).await,
-            (Status::Failed, Some(Phase::Spawn))
+            (
+                Status::Failed,
+                Some(Phase::Spawn),
+                Some("command not found: yui-fixture-server".to_string())
+            )
         );
         assert_eq!(
-            start("/usr/bin:/bin", Some(&with_bin)).await,
-            (Status::Running, None)
+            start(&failing, Some(&server)).await,
+            (Status::Running, None, None)
         );
-    }
-}
-
-#[cfg(all(test, windows))]
-mod windows_tests {
-    use super::super::launch;
-    use super::super::manifest::ServerSpec;
-    use super::super::tree::Tree;
-    use std::collections::HashMap;
-    use std::ffi::OsStr;
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    #[tokio::test]
-    async fn a_bare_command_runs_a_cmd_file_on_the_path_with_its_arguments_intact() {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos());
-        let dir =
-            std::env::temp_dir().join(format!("yui-shell-path-{}-{nanos}", std::process::id()));
-        std::fs::create_dir(&dir).unwrap();
-        std::fs::write(
-            dir.join("tool.cmd"),
-            "@echo off\r\necho %*> \"%~dp0args.txt\"\r\n",
-        )
-        .unwrap();
-        let spec = ServerSpec {
-            name: "main".to_string(),
-            command: "tool".to_string(),
-            args: vec!["a b".to_string(), "c".to_string()],
-            env: HashMap::new(),
-        };
-        let command =
-            launch::command(&spec, &dir, &dir.join("data"), Some(OsStr::new(&dir))).unwrap();
-        let (mut child, _tree) = Tree::start(command).unwrap();
-        child.stdin().take();
-        let status = child.wait().await.unwrap();
-        let written = std::fs::read_to_string(dir.join("args.txt"));
-        let _ = std::fs::remove_dir_all(&dir);
-        assert!(status.success(), "{status}");
-        assert_eq!(written.unwrap(), "\"a b\" c\r\n");
     }
 }
