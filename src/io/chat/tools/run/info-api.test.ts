@@ -1,10 +1,11 @@
-/** info-api.test.ts — yui.info lists the bodies, voices and monitors a setting can name. */
+/** info-api.test.ts — yui.info reports the operating system and lists the bodies, voices and monitors a setting can name. */
 
 import { expect, it } from "vitest";
 import { createInfoApi } from "./info-api";
 
-it("lists bodies and voices by id and label, and monitors by index and name", async () => {
+it("reports the operating system, then bodies and voices by id and label, and monitors by index and name", async () => {
   const info = createInfoApi({
+    os: () => "macos",
     bodies: () => [{ id: "yui", label: "Yui" }, { id: "kei" }],
     voices: () => [{ id: "v1", label: "Soft" }],
     monitors: async () => [
@@ -14,6 +15,7 @@ it("lists bodies and voices by id and label, and monitors by index and name", as
   });
 
   expect(await info()).toEqual({
+    os: "macos",
     bodies: [
       { id: "yui", label: "Yui" },
       { id: "kei", label: "kei" },
