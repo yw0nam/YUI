@@ -26,6 +26,7 @@ pub struct LoginPath {
 
 impl LoginPath {
     /// Starts the first read, so the caller never waits on the shell.
+    #[cfg(any(test, target_os = "macos"))]
     pub fn start(read: impl Fn() -> Option<OsString> + Send + Sync + 'static) -> Self {
         let login = Self {
             source: Some(Arc::new(read)),
