@@ -1,0 +1,294 @@
+/* The Plugin request card in the Ask slot; it wears the Settings request card's chrome (../settings-request/settings-request-card.css) and adds its parts. Tokens in ../tokens.css. */
+
+/* The head, the risk line, the secret fields and the buttons stay whole; only the body scrolls. */
+.yui-plugin-card {
+  overflow: hidden;
+}
+
+.yui-plugin-card p {
+  margin: 0;
+}
+
+/* The body gives up its room first; past that this part scrolls too, so Deny and Allow stay in the card. */
+.yui-plugin-card__fixed {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.yui-plugin-card__risk {
+  color: var(--yui-text);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.yui-plugin-card__secret {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.yui-plugin-card__key {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--yui-text);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-card__key em {
+  color: var(--yui-text-dim);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-sub);
+  font-style: normal;
+  font-weight: 500;
+}
+
+/* The Settings request card's field at one line. */
+.yui-plugin-card .yui-plugin-card__field {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: var(--yui-fs-body);
+}
+
+.yui-plugin-card__help {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}
+
+/* The body shrinks before the fixed part, and keeps a few lines so the facts can always be scrolled to. */
+.yui-plugin-card .yui-plugin-card__body {
+  flex-shrink: 1000;
+  min-height: 72px;
+}
+
+.yui-plugin-card__name {
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-card__commands {
+  display: flex;
+  flex-direction: column;
+}
+
+.yui-plugin-card__label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+}
+
+.yui-plugin-card__tag {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+}
+
+/* A command the user approves to run is set in mono, wrapping at any character. */
+.yui-plugin-card__cmd {
+  display: block;
+  margin-top: 3px;
+  padding: 6px 8px;
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  color: var(--yui-text);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.yui-plugin-card__was {
+  margin-top: 3px;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+}
+
+.yui-plugin-card__was code {
+  font-family: var(--yui-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-card__facts {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 4px 10px;
+  margin: 2px 0 0;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}
+
+.yui-plugin-card__facts dt {
+  color: var(--yui-text-mute);
+  font-weight: 500;
+}
+
+.yui-plugin-card__facts dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--yui-text);
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-card__facts dd.is-none {
+  color: var(--yui-text-mute);
+}
+
+.yui-plugin-card__facts .is-span {
+  grid-column: 1 / -1;
+}
+
+.yui-plugin-card__files {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.yui-plugin-card__files[hidden] {
+  display: none;
+}
+
+.yui-plugin-card__files li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.yui-plugin-card__files li span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-card__files li span:last-child {
+  flex: none;
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.yui-plugin-card__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.yui-plugin-card__toggle svg {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-plugin-card__toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.yui-plugin-card__toggle:hover {
+  color: var(--yui-text);
+}
+
+.yui-plugin-card__toggle:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+}
+
+/* What a disabled Allow waits for, at the row's left. */
+.yui-plugin-card__need {
+  margin-right: auto;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.3;
+}
+
+.yui-plugin-card__need[hidden] {
+  display: none;
+}
+
+/* After Allow the card is its head alone: the title over the busy line or the host's reason. */
+.yui-plugin-card.is-phase .yui-settings-card__head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.yui-plugin-card__busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-card__spin {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 2px solid var(--yui-edge-strong);
+  border-top-color: var(--yui-text-dim);
+  border-radius: 50%;
+  animation: yui-plugin-card-spin 0.8s linear infinite;
+}
+
+@keyframes yui-plugin-card-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.yui-plugin-card__failed {
+  color: var(--yui-danger);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* A request the turn stopped flashes one line as a pill, then leaves. */
+.yui-ask-card.yui-plugin-card.is-stopped {
+  align-self: center;
+  padding: 4px 12px;
+  border-color: var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+}
+
+.yui-plugin-card__stopped {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-plugin-card__spin {
+    animation: none;
+  }
+
+  .yui-plugin-card__toggle svg {
+    transition: none;
+  }
+}
