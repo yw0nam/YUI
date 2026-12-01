@@ -110,7 +110,11 @@ description: Greets the user in one line.
 | `description` | Required. A skill without one is skipped, with a warning in the app log. |
 | `name` | Optional; the folder name when absent. `help("plugin:<name>")` and the `yui_run` description use it. |
 
-`help("plugin:<name>")` returns the text after the frontmatter and nothing else, so the body carries every instruction. YUI serves no other file of the skill folder.
+`help("plugin:<name>")` returns the text after the frontmatter. `help("plugin:<name>/<file>.md")` returns a `.md` file of the skill folder the same way.
+
+The path is a file name, or a folder and a file name. Each part uses only letters, digits, `.`, `_` and `-`, and is not `.` or `..`. The folder and the file are not symlinks, and the file is UTF-8 text of at most 256 KiB. Any other path answers `error: invalid skill file: <name>/<path>`.
+
+In served text, an inline link without a title, `[text](<file>.md)`, becomes `[text](help("plugin:<name>/<file>.md"))` when its target, read from the linking file's folder, meets the path rules and the size limit above. Other links, image targets, escaped targets and code stay as written.
 
 The body is read on each call. The name and description are read at turn-on, so a frontmatter edit needs the plugin off and on again.
 
