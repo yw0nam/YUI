@@ -1,0 +1,300 @@
+// @vitest-environment jsdom
+/** plugin-request.test.ts — a Plugin request in the Ask slot: one Allow, its outcome on the card, and the popped window's decision. */
+
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { BridgeTransport } from "../../io/bridge/core/bridge-core";
+import { createMessageBridge } from "../../io/bridge/message/message-bridge";
+import { createRemoteSurfaces } from "../../io/bridge/message/message-remote";
+import type {
+  PluginDecision,
+  PluginRequest,
+  PluginRequestDecision,
+} from "../../io/chat/tools/plugins/plugin-request-frame";
+import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import { setLocale } from "../../ui/i18n";
+import { createSurfaces } from "../../ui/surfaces/surfaces";
+import { noTool } from "../../ui/surfaces/test-helpers";
+import { wireMessageSurfaceOps } from "../message/wire-message-surface-ops";
+import { createAskQueue } from "./ask-queue";
+import { buildAskCard, SCREENSHOT } from "./ask-test-helpers";
+import { createPluginRequest } from "./plugin-request";
+
+vi.mock("../../io/window/geometry/companion-column", () => ({
+  focusWindow: vi.fn<typeof import("../../io/window/geometry/companion-column").focusWindow>(),
+}));
+
+const GITHUB: PluginRequest = {
+  kind: "add",
+  expected_generation: null,
+  plugin: {
+    id: "github-prs",
+    description: "Watches pull requests on your GitHub repositories.",
+    servers: [{ name: "github", command: "node server.mjs", was: null }],
+    files: [{ path: "server.mjs", bytes: 3200 }],
+    env: [],
+    secrets: [{ name: "GITHUB_TOKEN", saved: false }],
+    skills: [],
+  },
+};
+
+const decision = (
+  request_id: string,
+  rest: Partial<PluginRequestDecision> = { allow: true, secrets: { GITHUB_TOKEN: "ghp_1" } },
+): PluginRequestDecision => ({ type: "plugin_request", request_id, allow: false, ...rest });
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: 0 });
+  setLocale("en");
+  document.body.innerHTML = "";
+});
+afterEach(() => vi.useRealTimers());
+
+/** The id of the Plugin request heading the slot. */
+function headId(frames: AskSlotFrame[]): string {
+  const head = frames[0];
+  return head?.type === "plugin_request" ? head.request_id : "";
+}
+
+it.each([
+  [{ GITHUB_TOKEN: "ghp_1" }],
+  [{ GITHUB_TOKEN: "ghp_1", OTHER: "x" }],
+])("resolves an Allow with %j to the declared secret, keeps the card busy, and removes it on success", async (secrets) => {
+  const w = buildAskCard();
+  const result = w.plug(GITHUB);
+  expect(w.answer(decision(headId(w.frames()), { allow: true, secrets }))).toBe(true);
+  await vi.waitFor(() => expect(result.value).toEqual({ secrets: { GITHUB_TOKEN: "ghp_1" } }));
+  const head = w.frames()[0];
+  expect([head?.type, head && "phase" in head ? head.phase : undefined, head?.expires_at]).toEqual([
+    "plugin_request",
+    "busy",
+    undefined,
+  ]);
+  result.settle?.({ ok: true });
+  expect(w.frames()).toEqual([]);
+  w.dispose();
+});
+
+it("resolves Deny to denied and closes the card", async () => {
+  const w = buildAskCard();
+  const result = w.plug(GITHUB);
+  w.answer(decision(headId(w.frames()), { allow: false, secrets: { GITHUB_TOKEN: "ghp_1" } }));
+  await vi.waitFor(() => expect(result.value).toBe("denied"));
+  expect(w.frames()).toEqual([]);
+  w.dispose();
+});
+
+it("resolves no answer after 60 s and closes the card", async () => {
+  const w = buildAskCard();
+  const result = w.plug(GITHUB);
+  vi.advanceTimersByTime(59_999);
+  expect([result.value, w.frames().length]).toEqual([undefined, 1]);
+  vi.advanceTimersByTime(1);
+  await vi.waitFor(() => expect(result.value).toBe("no answer"));
+  expect(w.frames()).toEqual([]);
+  w.dispose();
+});
+
+it.each([
+  [
+    "a push Ask",
+    (w: ReturnType<typeof buildAskCard>) =>
+      w.push({ type: "ask", ask: { ask_id: "p1", prompt: "Run p1?", choices: [], text: false } }),
+  ],
+  ["a Settings request", (w: ReturnType<typeof buildAskCard>) => void w.request([SCREENSHOT])],
+  ["another Plugin request", (w: ReturnType<typeof buildAskCard>) => void w.plug(GITHUB)],
+])("answers busy while %s holds the slot, and shows no second card", async (_, ahead) => {
+  const w = buildAskCard();
+  ahead(w);
+  const shown = w.frames();
+  const result = w.plug(GITHUB);
+  await vi.waitFor(() => expect(result.value).toBe("busy"));
+  expect(w.frames()).toEqual(shown);
+  w.dispose();
+});
+
+it("answers busy for a Settings request while a Plugin request waits", async () => {
+  const w = buildAskCard();
+  w.plug(GITHUB);
+  const result = w.request([SCREENSHOT]);
+  await vi.waitFor(() => expect(result.value).toBe("busy"));
+  w.dispose();
+});
+
+it("refuses an answer once the deadline has passed, though the card has not left yet", async () => {
+  const w = buildAskCard();
+  const result = w.plug(GITHUB);
+  const id = headId(w.frames());
+  vi.setSystemTime(60_000);
+  expect(w.answer(decision(id))).toBe(false);
+  await Promise.resolve();
+  expect([result.value, w.frames().length]).toEqual([undefined, 1]);
+  w.dispose();
+});
+
+it("refuses a second answer to a busy card", async () => {
+  const w = buildAskCard();
+  const result = w.plug(GITHUB);
+  const id = headId(w.frames());
+  w.answer(decision(id));
+  await vi.waitFor(() => expect(result.value).toEqual({ secrets: { GITHUB_TOKEN: "ghp_1" } }));
+  expect(w.answer(decision(id, { allow: false }))).toBe(false);
+  const head = w.frames()[0];
+  expect(head && "phase" in head ? head.phase : undefined).toBe("busy");
+  w.dispose();
+});
+
+it.each([
+  [{ allow: "yes" }],
+  [{ allow: true, secrets: { GITHUB_TOKEN: 42 } }],
+  [{ allow: true }],
+])("takes no decision shaped %j and keeps the card", async (bad) => {
+  const w = buildAskCard();
+  const result = w.plug(GITHUB);
+  const id = headId(w.frames());
+  expect(w.answer({ type: "plugin_request", request_id: id, ...bad } as AskSlotAnswer)).toBe(false);
+  await Promise.resolve();
+  expect([result.value, w.frames().length]).toEqual([undefined, 1]);
+  w.dispose();
+});
+
+it("answers no answer on abort, shows the card stopped for 2.2 s, then removes it", async () => {
+  const w = buildAskCard();
+  const abort = new AbortController();
+  const result = w.plug(GITHUB, abort.signal);
+  abort.abort();
+  const head = w.frames()[0];
+  expect(head && "phase" in head ? head.phase : undefined).toBe("stopped");
+  vi.advanceTimersByTime(2_199);
+  expect(w.frames().length).toBe(1);
+  vi.advanceTimersByTime(1);
+  expect(w.frames()).toEqual([]);
+  await vi.waitFor(() => expect(result.value).toBe("no answer"));
+  w.dispose();
+});
+
+it("shows a failed outcome with its reason for 2.6 s, then removes the card", async () => {
+  const w = buildAskCard();
+  const result = w.plug(GITHUB);
+  w.answer(decision(headId(w.frames())));
+  await vi.waitFor(() => expect(result.settle).not.toBeUndefined());
+  result.settle?.({ ok: false, reason: "npx: command not found" });
+  const head = w.frames()[0];
+  expect(head && "phase" in head ? [head.phase, head.reason] : []).toEqual([
+    "failed",
+    "npx: command not found",
+  ]);
+  vi.advanceTimersByTime(2_599);
+  expect(w.frames().length).toBe(1);
+  vi.advanceTimersByTime(1);
+  expect(w.frames()).toEqual([]);
+  w.dispose();
+});
+
+it("answers no answer when the window's queue is disposed while the card shows", async () => {
+  const w = buildAskCard();
+  const result = w.plug(GITHUB);
+  w.asks.dispose();
+  await vi.waitFor(() => expect(result.value).toBe("no answer"));
+  w.dispose();
+});
+
+/** Webview windows on one event bus: emit reaches every window's listen, emitTo only the target's listenOwn and every listen. */
+function createBus() {
+  const heard = new Map<string, string[]>();
+  const listeners: { win: string; own: boolean; name: string; cb: (p: unknown) => void }[] = [];
+  const deliver = (l: (typeof listeners)[number], payload: unknown): void => {
+    const copy = JSON.stringify(payload);
+    heard.set(l.win, [...(heard.get(l.win) ?? []), copy]);
+    l.cb(JSON.parse(copy));
+  };
+  const add = (l: (typeof listeners)[number]) => {
+    listeners.push(l);
+    return () => void listeners.splice(listeners.indexOf(l), 1);
+  };
+  return {
+    window: (win: string): BridgeTransport => ({
+      emit(name, payload) {
+        for (const l of [...listeners]) if (l.name === name && !l.own) deliver(l, payload);
+      },
+      emitTo(target, name, payload) {
+        for (const l of [...listeners])
+          if (l.name === name && (!l.own || l.win === target)) deliver(l, payload);
+      },
+      listen: (name, cb) => add({ win, own: false, name, cb }),
+      listenOwn: (name, cb) => add({ win, own: true, name, cb }),
+    }),
+    /** The windows whose listeners were handed a payload holding `text`. */
+    heardBy: (text: string) =>
+      [...heard].filter(([, payloads]) => payloads.some((p) => p.includes(text))).map(([w]) => w),
+  };
+}
+
+/** The main pet window's queue and Plugin request, another pet window, and main's popped message window. */
+function popped() {
+  const bus = createBus();
+  const pet = createMessageBridge(bus.window("main"), { windowKind: "pet" });
+  const remote = createRemoteSurfaces(pet);
+  const setAsks = vi.fn((frames: AskSlotFrame[]) => remote.setAsks(frames));
+  const asks = createAskQueue({ surfaces: { setAsks, onAskAnswer: remote.onAskAnswer } });
+  const request = createPluginRequest({ asks, name: () => "Rin" });
+  const other = createRemoteSurfaces(
+    createMessageBridge(bus.window("pet-b"), { windowKind: "pet" }),
+  );
+  const otherAnswers = vi.fn(() => true);
+  other.onAskAnswer(otherAnswers);
+  const message = createMessageBridge(bus.window("message"), {
+    windowKind: "message",
+    owner: "main",
+  });
+  const surfaces = createSurfaces({ tool: noTool, mount: document.body });
+  let card!: (answer: AskSlotAnswer) => boolean;
+  wireMessageSurfaceOps({
+    bridge: message,
+    surfaces: { ...surfaces, onAskAnswer: (cb) => void (card = cb) },
+    name: { set: () => {} },
+  });
+  const result: { value?: PluginDecision } = {};
+  void request(GITHUB, new AbortController().signal).then(({ decision }) => {
+    result.value = decision;
+  });
+  return {
+    bus,
+    result,
+    otherAnswers,
+    requestId: headId(setAsks.mock.lastCall?.[0] ?? []),
+    frames: () => setAsks.mock.lastCall?.[0] ?? [],
+    /** The message window's card answering. */
+    send: (answer: AskSlotAnswer) => card(answer),
+    dispose: () => {
+      asks.dispose();
+      remote.dispose();
+      other.dispose();
+      surfaces.dispose();
+    },
+  };
+}
+
+it("takes an Allow from the popped message window in the owning pet window only", async () => {
+  const p = popped();
+  p.send(decision(p.requestId));
+  await vi.waitFor(() => expect(p.result.value).toEqual({ secrets: { GITHUB_TOKEN: "ghp_1" } }));
+  expect([p.bus.heardBy("ghp_1"), p.otherAnswers.mock.calls]).toEqual([["main"], []]);
+  p.dispose();
+});
+
+it.each([
+  ["another request's id", (id: string) => decision(`${id}-old`)],
+  [
+    "a decision past the deadline",
+    (id: string) => {
+      vi.setSystemTime(60_000);
+      return decision(id);
+    },
+  ],
+])("drops %s sent from the popped message window", async (_, make) => {
+  const p = popped();
+  p.send(make(p.requestId));
+  await Promise.resolve();
+  expect([p.result.value, p.frames().length]).toEqual([undefined, 1]);
+  p.dispose();
+});

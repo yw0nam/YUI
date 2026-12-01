@@ -63,7 +63,7 @@ export interface MessageBridge {
 
 export function createMessageBridge(
   transport: BridgeTransport | undefined,
-  opts: { windowKind: WindowKind },
+  opts: { windowKind: WindowKind; owner?: string },
 ): MessageBridge {
   const core = createBridgeCore(transport, opts.windowKind);
   return {

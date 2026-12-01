@@ -29,6 +29,10 @@ export interface BridgeTransport {
   emit(name: string, payload?: unknown): void | Promise<void>;
   /** Returns a disposer that detaches this listener. */
   listen(name: string, cb: (payload: unknown) => void): () => void;
+  /** Sends to the one window labelled `target`; absent where windows have no labels. */
+  emitTo?(target: string, name: string, payload?: unknown): void | Promise<void>;
+  /** Hears only what is sent to this window; absent where windows have no labels. */
+  listenOwn?(name: string, cb: (payload: unknown) => void): () => void;
   /** Settles once every listener asked for so far is in place; absent for a synchronous transport. */
   listening?(): Promise<void>;
 }
