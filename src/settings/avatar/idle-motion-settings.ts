@@ -31,6 +31,12 @@ function isValidSettings(v: unknown): v is IdleMotionSettings {
   return Array.isArray(disabled) && disabled.every((p) => typeof p === "string");
 }
 
+/** The catalog pool at `closeness`: its own list, else the plain variants, else the baseline alone. */
+export function idleCatalog(pool: IdleVariantPool, closeness: Closeness): readonly string[] {
+  const staged = closeness === "neutral" ? undefined : pool.closeness_variants?.[closeness];
+  return staged ?? (pool.variants?.length ? pool.variants : [pool.vrma_path]);
+}
+
 /**
  * The variants the idle cycle may pick from at `closeness`, in catalog order. `vrma_path` survives whatever the
  * overlay says, so the pool never empties. A catalog whose `variants` omit `vrma_path` yields it
@@ -41,9 +47,9 @@ export function enabledIdleVariants(
   state: IdleMotionSettings,
   closeness: Closeness = "neutral",
 ): readonly string[] {
-  const staged = closeness === "neutral" ? undefined : pool.closeness_variants?.[closeness];
-  const catalog = staged ?? (pool.variants?.length ? pool.variants : [pool.vrma_path]);
-  return catalog.filter((path) => path === pool.vrma_path || !state.disabled.includes(path));
+  return idleCatalog(pool, closeness).filter(
+    (path) => path === pool.vrma_path || !state.disabled.includes(path),
+  );
 }
 
 export function createIdleMotionSettings(opts?: { storage?: IdleMotionStorage }) {

@@ -527,6 +527,9 @@ const en: Record<string, string> = {
   "idle_motion.section": "Idle motion",
   "idle_motion.group_aria": "Idle motion selection",
   "idle_motion.always_on": "always on",
+  "idle_motion.group.closer": "Close",
+  "idle_motion.group.neutral": "Neutral",
+  "idle_motion.group.distant": "Distant",
 
   // express motion (agent-selectable motion vocabulary)
   "express_motion.section": "Expression motion",

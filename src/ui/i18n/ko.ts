@@ -526,6 +526,9 @@ const ko: Record<string, string> = {
   "idle_motion.section": "Idle 모션",
   "idle_motion.group_aria": "Idle 모션 선택",
   "idle_motion.always_on": "항상 켜짐",
+  "idle_motion.group.closer": "가까움",
+  "idle_motion.group.neutral": "보통",
+  "idle_motion.group.distant": "멀어짐",
 
   // express motion (agent-selectable motion vocabulary)
   "express_motion.section": "표현 모션",

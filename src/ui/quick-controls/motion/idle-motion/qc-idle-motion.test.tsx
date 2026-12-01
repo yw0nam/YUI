@@ -49,7 +49,8 @@ describe("createQuickControls — idle motion section", () => {
       getIdlePool,
     });
 
-  const groups = () => Array.from(qc.el.querySelectorAll<HTMLDetailsElement>(".yui-idle-motion details"));
+  const groups = () =>
+    Array.from(qc.el.querySelectorAll<HTMLDetailsElement>(".yui-idle-motion details"));
   const group = (label: string) =>
     groups().find((el) => el.querySelector("summary")?.textContent?.includes(label));
   const switchesIn = (label: string) =>
