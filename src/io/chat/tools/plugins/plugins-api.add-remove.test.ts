@@ -209,6 +209,22 @@ describe("yui.plugins.add", () => {
     expect(settled).toEqual([{ ok: false, reason: "files spawn: npx: not found" }]);
   });
 
+  it("answers an exited server that gave no reason by its name and status", async () => {
+    const { host } = fakeHost();
+    host.agentPut.mockResolvedValue({
+      revision: 1,
+      servers: [{ name: "files", status: "exited" }],
+      tools: [],
+      logTail: ["[files] bye"],
+    });
+    const { request, settled } = fakeRequest(ALLOW);
+
+    await expect(run(host, request, ADD)).resolves.toMatchObject({
+      result: "failed: files exited\nlog:\n[files] bye",
+    });
+    expect(settled).toEqual([{ ok: false, reason: "files exited" }]);
+  });
+
   it("answers servers still starting at the deadline", async () => {
     const { host } = fakeHost();
     host.agentPut.mockResolvedValue({
@@ -298,19 +314,21 @@ describe("yui.plugins.add", () => {
     ).resolves.toMatchObject({ result: ["undefined", "undefined"] });
   });
 
-  it("throws for a plugin that is not an object or a name that is not a string", async () => {
+  it.each([
+    ['"notes"', "plugin must be an object"],
+    ["{ name: 5 }", "name must be a string"],
+    ['{ name: "notes", description: "d" }', "mcpServers must be an object"],
+    [
+      '{ name: "notes", description: "d", mcpServers: {}, files: { "a.md": 1 } }',
+      "files must be an object of strings",
+    ],
+  ])("throws for the plugin %s, without asking the host", async (plugin, message) => {
     const { host } = fakeHost();
     const { request } = fakeRequest(ALLOW);
 
-    for (const code of [
-      'return await yui.plugins.add("notes")',
-      "return await yui.plugins.add({ name: 5 })",
-    ]) {
-      await expect(run(host, request, code)).resolves.toMatchObject({
-        status: "error",
-        error: expect.stringMatching(/^Error: yui\.plugins\.add: /),
-      });
-    }
+    await expect(
+      run(host, request, `return await yui.plugins.add(${plugin})`),
+    ).resolves.toMatchObject({ status: "error", error: `Error: yui.plugins.add: ${message}` });
     expect(host.agentPreview).not.toHaveBeenCalled();
   });
 });
@@ -344,6 +362,17 @@ describe("yui.plugins.remove", () => {
     await expect(
       run(host, request, 'return await yui.plugins.remove("notes")'),
     ).resolves.toMatchObject({ result: answer });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("answers a token the host cannot read as an error, without asking the user", async () => {
+    const { host } = fakeHost({ revision: 1, plugins: [plugin({})] });
+    host.agentToken.mockRejectedValue("state.json: unreadable");
+    const { request } = fakeRequest({ secrets: {} });
+
+    await expect(
+      run(host, request, 'return await yui.plugins.remove("notes")'),
+    ).resolves.toMatchObject({ result: "error: state.json: unreadable" });
     expect(request).not.toHaveBeenCalled();
   });
 

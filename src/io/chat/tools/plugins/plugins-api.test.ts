@@ -79,7 +79,7 @@ function fakeHost(over: Partial<McpHost> = {}): McpHost {
 }
 
 function api(host: McpHost = fakeHost()) {
-  return createPluginsApi({ host, presetId: () => "p1" });
+  return createPluginsApi({ host, presetId: () => "p1", request: vi.fn() });
 }
 
 const live = () => new AbortController().signal;
@@ -299,6 +299,10 @@ describe("yui.plugins skill and listing", () => {
     describe(name: string): Promise<{ description: string; input_schema: object } | \`error: \${string}\`>;
     /** Runs the tool; args that break its input schema throw. A failure is text starting with "error:". */
     call(name: string, args?: object): Promise<{ text: string; images: ImageHandle[] }>;
+    /** Asks the user, then adds the plugin, or updates the agent plugin of that name. Answers "running: …", "starting: …", "failed: …", "denied…", "changed while waiting", "timed out", "invalid <field>: <why>" or "error: …". */
+    add(plugin: { name: string; description: string; mcpServers: Record<string, { command: string; args?: string[]; env?: Record<string, string> }>; files?: Record<string, string>; secrets?: string[] }): Promise<string>;
+    /** Asks the user, then removes a plugin added with add. Answers "removed", "denied…", "changed while waiting", "timed out" or "error: …". */
+    remove(name: string): Promise<string>;
   };`);
   });
 
