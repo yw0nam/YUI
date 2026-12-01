@@ -212,7 +212,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     // The staging mounts with the stage below, so the detector reads its player late-bound: null until then.
     let shiftStaging: ReturnType<typeof wireShiftStaging> | null = null;
     // The shift detector reads the store from here on; the attitude at start-up is its baseline and stages nothing.
-    wireRelationShift({
+    const relationShift = wireRelationShift({
       bus,
       relationsStore: phase1.conversation.relationsStore,
       relationsSwitch: settings.relationsSwitch,
@@ -517,10 +517,12 @@ const realFactories: ConfiguredBootstrapFactories = {
         bridge: phase1.characterMenu,
         isTauri,
         subscribeRest: phase1.activeHours.subscribeRest,
+        subscribeAttitude: relationShift.subscribeShown,
         ports: createCharacterMenuPorts({
           host: phase1.menuHost,
           stores: settings,
           rest: phase1.activeHours.rest,
+          attitude: relationShift.shown,
           surfaces,
           voiceInputStatus: phase1.voiceInputStatus,
           openSettings: phase1.openSettings,

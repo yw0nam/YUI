@@ -154,11 +154,19 @@
   border-color: transparent;
 }
 
-.yui-cmenu__name {
+/* Her name plate and the attitude line under it: one block whose bottom sits 8px above her head. */
+.yui-cmenu__plate {
   position: absolute;
   left: 50%;
-  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   transform: translate(-50%, calc(-100% - 8px));
+}
+
+.yui-cmenu__name {
+  margin: 0;
   height: 24px;
   padding: 0 12px;
   display: flex;
@@ -174,17 +182,42 @@
   transition: opacity var(--yui-dur) var(--yui-ease);
 }
 
+/* Her attitude toward the user: a second plate under her name, the heart count and the attitude word. */
+.yui-cmenu__attitude {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text-dim);
+  box-shadow: var(--yui-float);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: opacity var(--yui-dur) var(--yui-ease);
+}
+
+.yui-cmenu__attitude .yui-hearts {
+  --yui-hearts-size: 16px;
+}
+
 /* is-out: before the open and during the exit; is-leaving and is-entering: a list swap's two columns. */
 .yui-cmenu__col.is-out,
 .yui-cmenu__col.is-leaving,
 .yui-cmenu__col.is-entering,
-.yui-cmenu__name.is-out {
+.yui-cmenu__name.is-out,
+.yui-cmenu__attitude.is-out {
   opacity: 0;
 }
 
 .yui-cmenu__col.is-leaving,
 .yui-cmenu.is-closing .yui-cmenu__col,
-.yui-cmenu.is-closing .yui-cmenu__name {
+.yui-cmenu.is-closing .yui-cmenu__name,
+.yui-cmenu.is-closing .yui-cmenu__attitude {
   transition-duration: var(--yui-dur-fast);
 }
 

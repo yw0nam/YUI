@@ -191,6 +191,7 @@ export function defaultQcArgs(mount: HTMLElement) {
     readingsSettings: createReadingsSettings(),
     onGainPreview: vi.fn(),
     onGainPreviewEnd: vi.fn(),
+    onRelationPreview: vi.fn(),
     agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
     userNameSettings: createUserNameSettings({ storage: undefined }),
     themeSettings: createThemeSettings(),

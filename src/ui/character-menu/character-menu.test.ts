@@ -37,6 +37,7 @@ function build(over: Partial<MenuState> = {}) {
     voice: "",
     pace: "normal",
     waiting: 0,
+    attitude: null,
     ...over,
   };
   const order: string[] = [];
@@ -113,6 +114,79 @@ it("opens with focus on Talk and her name above her", async () => {
   expect(labels("right")).toEqual(["Talk", "Rest", "Listen", "Settings"]);
   expect(labels("left")).toEqual(["Body", "Voice", "Pace", "More"]);
   expect(mount.querySelector(".yui-cmenu__name")?.textContent).toBe("Yui");
+});
+
+it.each([
+  ["warm", "warm", "Yui: warm to you"],
+  ["none", "Not rated yet", "Yui: Not rated yet"],
+] as const)("shows her attitude toward the user as %s under her name", async (attitude, word, label) => {
+  const { menu } = build({ attitude });
+
+  await menu.open();
+
+  const line = mount.querySelector<HTMLElement>(".yui-cmenu__attitude");
+  expect(line?.querySelector<HTMLElement>(".yui-hearts")?.dataset.attitude).toBe(attitude);
+  expect(line?.textContent).toBe(word);
+  expect(line?.getAttribute("role")).toBe("note");
+  expect(line?.getAttribute("aria-label")).toBe(label);
+});
+
+it("updates the drawn hearts and word in place, and drops the line while Relations are off", async () => {
+  Element.prototype.animate = vi.fn(() => ({
+    finished: Promise.resolve(),
+    cancel: () => {},
+  })) as never;
+  const { menu, state } = build({ attitude: "warm" });
+  await menu.open();
+  const line = () => mount.querySelector<HTMLElement>(".yui-cmenu__attitude");
+  const first = line();
+
+  state.attitude = "close";
+  menu.refresh();
+
+  expect(line()).toBe(first);
+  expect(line()?.querySelector<HTMLElement>(".yui-hearts")?.dataset.attitude).toBe("close");
+  expect(line()?.textContent).toBe("close");
+
+  state.attitude = null;
+  menu.refresh();
+
+  expect(line()).toBeNull();
+});
+
+it("draws the line without a morph when the menu reopens at another attitude", async () => {
+  const animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} }));
+  Element.prototype.animate = animate as never;
+  const { menu, state } = build({ attitude: "neutral" });
+  await menu.open();
+  await menu.close();
+
+  state.attitude = "close";
+  await menu.open();
+
+  expect(animate).not.toHaveBeenCalled();
+  const line = mount.querySelector<HTMLElement>(".yui-cmenu__attitude");
+  expect(line?.querySelector<HTMLElement>(".yui-hearts")?.dataset.attitude).toBe("close");
+  expect(line?.textContent).toBe("close");
+});
+
+it("keeps her name plate in place when the menu redraws", async () => {
+  const { menu, state } = build({ attitude: "warm" });
+  await menu.open();
+  const root = menuRoot();
+  const plate = root.querySelector(".yui-cmenu__plate")!;
+  const added: Node[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const record of records) added.push(...record.addedNodes);
+  });
+  observer.observe(root, { childList: true });
+
+  state.listen = true;
+  menu.refresh();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  observer.disconnect();
+  expect(added).not.toContain(plate);
 });
 
 it("reads her kind on each open, so one menu serves every character", async () => {

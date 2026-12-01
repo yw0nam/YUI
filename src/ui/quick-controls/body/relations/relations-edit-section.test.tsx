@@ -4,6 +4,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Attitude } from "../../../../contract/types";
 import {
   createRelationsStore,
   type Relations,
@@ -47,26 +48,37 @@ describe("RelationsEditSection", () => {
     vi.useRealTimers();
   });
 
-  function build() {
-    const store = createRelationsStore({ storage: { load: () => OWN, save: () => {} } });
+  function build(relations: Relations = OWN) {
+    const store = createRelationsStore({ storage: { load: () => relations, save: () => {} } });
     const relationsSwitch = createRelationsSwitch({ load: () => null, save() {} });
-    // Rendered into the document: Base UI registers a slider's thumb only while it is connected.
-    const { container: el } = render(
+    const preview = vi.fn<(attitude: Attitude | null) => void>();
+    const view = (onPreview: (attitude: Attitude | null) => void) => (
       <RelationsEditSection
         {...createRelationsPort({
           store,
           relationsSwitch,
           self: "default",
           presets: () => PRESETS,
+          preview: onPreview,
           isOpen: () => true,
           log,
         })}
-      />,
+      />
     );
+    // Rendered into the document: Base UI registers a slider's thumb only while it is connected.
+    const { container: el, rerender } = render(view(preview));
     const rows = () => [...el.querySelectorAll<HTMLElement>(".yui-relations__row")];
     const row = (target: string) =>
       el.querySelector<HTMLElement>(`.yui-relations__row[data-target="${target}"]`)!;
-    return { el, store, relationsSwitch, rows, row };
+    return {
+      el,
+      store,
+      relationsSwitch,
+      rows,
+      row,
+      preview,
+      changePreview: (next: (attitude: Attitude | null) => void) => rerender(view(next)),
+    };
   }
 
   it("lists rated targets first, you first then close first, and unrated targets after", () => {
@@ -133,6 +145,58 @@ describe("RelationsEditSection", () => {
     );
     expect(slider.getAttribute("aria-valuetext")).toBe("Not rated yet");
     expect(log.info).not.toHaveBeenCalledWith("relation_set", expect.anything());
+  });
+
+  it("previews each attitude crossing on the user row only, and nothing on release", () => {
+    const { row, preview } = build({});
+    const slider = row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
+    slider.focus();
+
+    const drag = pressSlider(slider, 0.625);
+    drag.moveTo(0.825);
+
+    expect(preview.mock.calls).toEqual([["warm"], ["close"]]);
+
+    drag.release();
+    expect(preview.mock.calls).toEqual([["warm"], ["close"]]);
+  });
+
+  it("keeps a held drag's preview when the preview port changes", () => {
+    const { row, preview, changePreview } = build({});
+    const slider = row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
+    pressSlider(slider, 0.625);
+    const next = vi.fn<(attitude: Attitude | null) => void>();
+
+    act(() => changePreview(next));
+
+    expect(preview.mock.calls).toEqual([["warm"]]);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("re-bases the previewed attitude from the stored record, so a later drag previews its crossing", () => {
+    const { store, row, preview } = build();
+    const slider = () =>
+      row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
+
+    pressSlider(slider(), 0.625).release();
+    act(() => {
+      store.set("user", 0, "backend", NOW);
+    });
+    preview.mockClear();
+
+    pressSlider(slider(), 0.625);
+
+    expect(preview.mock.calls).toEqual([["warm"]]);
+  });
+
+  it("never previews from a row whose target is not the user", () => {
+    const { row, preview } = build({});
+    const slider = row("aaaa0001").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
+
+    pressSlider(slider, 0.625);
+    act(() => cleanup());
+
+    expect(preview).not.toHaveBeenCalled();
   });
 
   it("hides the rows while the switch is off and shows them again", () => {

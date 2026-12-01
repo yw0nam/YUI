@@ -12,6 +12,7 @@ import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } 
 import { menuKey } from "./keys";
 import { columnLeft, type Fold, gridWidth, type MenuWidths } from "./layout";
 import { createMenuMotion, LIVE } from "./motion";
+import { createNamePlate } from "./name-plate";
 
 /** Where the menu draws, in the mount's px. */
 export interface MenuPlacement {
@@ -91,6 +92,7 @@ export function createCharacterMenu(deps: {
   let widths: Record<ColumnKey, number> | null = null;
   /** The state at open, cut to the Body and Voice options it shows, which stay until close. */
   let opened: MenuState | null = null;
+  const namePlate = createNamePlate();
   const motion = createMenuMotion(root);
 
   function pill(item: MenuItem, measuring = false): HTMLElement {
@@ -224,14 +226,15 @@ export function createCharacterMenu(deps: {
   /** Redraws the menu; a column leaving in a list swap stays until its exit ends. */
   function render(): void {
     if (!placement || !widths) return;
-    const items = columnItems(drawn());
+    const state = drawn();
+    const items = columnItems(state);
     const centre = mount.clientWidth / 2;
-    for (const el of [...root.children]) if (!el.classList.contains("is-leaving")) el.remove();
-    const name = document.createElement("p");
-    name.className = "yui-cmenu__name";
-    name.textContent = deps.name();
-    name.style.setProperty("top", `${placement.head}px`);
-    root.appendChild(name);
+    namePlate.update(deps.name(), state.attitude, placement.head);
+    const nameBlock = namePlate.el;
+    for (const el of [...root.children])
+      if (el !== nameBlock && !el.classList.contains("is-leaving")) el.remove();
+    // Re-inserting a connected node restarts the hearts' idle motion, so only move it in once.
+    if (nameBlock.parentNode !== root) root.appendChild(nameBlock);
     for (const { side, key } of columns()) {
       const width = gridWidth(widths[key]);
       const left = columnLeft(side, centre, width);
@@ -516,6 +519,7 @@ export function createCharacterMenu(deps: {
     motion.stop();
     root.hidden = true;
     root.replaceChildren();
+    namePlate.reset();
     pending = settle();
     return pending;
   }

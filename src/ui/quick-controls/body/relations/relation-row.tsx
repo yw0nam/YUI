@@ -1,6 +1,6 @@
 /** One relations row: the heart icon, the target's name and sub line, and a slider that previews on drag and commits on release. */
 
-import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Attitude } from "../../../../contract/types";
 import type { Logger } from "../../../../logger";
 import {
@@ -34,6 +34,7 @@ export function RelationRow({
   record,
   firstUnrated,
   store,
+  preview,
   log,
 }: {
   target: string;
@@ -42,16 +43,45 @@ export function RelationRow({
   record: RelationRecord | undefined;
   firstUnrated: boolean;
   store: RelationsPort["store"];
+  preview: RelationsPort["preview"];
   log: Logger;
 }) {
   // The slider's value while it is held; null at rest, when the stored record shows.
   const [draft, setDraft] = useState<number | null>(null);
+  const held = useRef<number | null>(null);
   const label = useRef<HTMLSpanElement>(null);
   const icon = useRef<HTMLElement>(null);
+  const previewed = useRef<Attitude>(attitudeOf(record?.value ?? 0));
+  const restPreview = useRef(preview);
 
   const value = draft ?? record?.value ?? 0;
   const attitude = attitudeOf(value);
   const rated = draft !== null || !!record;
+
+  // A new drag starts from the stored attitude: a commit or a write from elsewhere re-bases it between drags.
+  useEffect(() => {
+    if (held.current === null) previewed.current = attitudeOf(record?.value ?? 0);
+  }, [record?.value]);
+
+  // The pet window stages each crossing as it happens; a release sends nothing and the user row leaving mid-drag rests it.
+  useEffect(() => {
+    restPreview.current = preview;
+  }, [preview]);
+  useEffect(
+    () => () => {
+      if (target === "user" && held.current !== null) restPreview.current(null);
+    },
+    [target],
+  );
+
+  function hold(next: number): void {
+    held.current = next;
+    setDraft(next);
+    const nextAttitude = attitudeOf(next);
+    if (target !== "user" || nextAttitude === previewed.current) return;
+    previewed.current = nextAttitude;
+    preview(nextAttitude);
+  }
 
   useLayoutEffect(() => {
     const el = heartsEl("none");
@@ -66,6 +96,8 @@ export function RelationRow({
   function commit(next: number): void {
     const { attitude: stored, applied } = store.set(target, next, SET_BY_USER, Date.now());
     if (applied > 0) log.info("relation_set", { target, value: next, attitude: stored });
+    held.current = null;
+    previewed.current = stored;
     setDraft(null);
   }
 
@@ -107,7 +139,7 @@ export function RelationRow({
           max={MAX}
           step={1}
           value={value}
-          onValueChange={setDraft}
+          onValueChange={hold}
           onValueCommitted={commit}
           label={t("relations.slider_aria", { name: selfName, target: name })}
           valueText={

@@ -63,6 +63,7 @@ const MENU_STATE = {
   voice: "",
   pace: "normal",
   waiting: 2,
+  attitude: "warm",
 };
 const MENU_OPEN = {
   type: "open",
@@ -864,6 +865,31 @@ describe("Character menu channel", () => {
     pet.emitCharacterMenu(message as never);
 
     expect(received.mock.calls).toEqual([[message]]);
+  });
+
+  it.each([
+    ["none"],
+    [null],
+    ["close"],
+  ] as const)("carries a menu state whose attitude is %j", (attitude) => {
+    const { pet, received } = pair();
+    const message = { type: "state", id: "main#1", state: { ...MENU_STATE, attitude } };
+
+    pet.emitCharacterMenu(message as never);
+
+    expect(received.mock.calls).toEqual([[message]]);
+  });
+
+  it("drops a menu state with an attitude outside the contract", () => {
+    const { pet, received } = pair();
+
+    pet.emitCharacterMenu({
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, attitude: "x" },
+    } as never);
+
+    expect(received).not.toHaveBeenCalled();
   });
 
   it.each([

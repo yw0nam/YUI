@@ -263,6 +263,8 @@ export async function wireSettingsWindow(deps: {
       // Renderer in main window, pass gain preview via bridge → main window VRM mouth moves.
       onGainPreview: (mouthOpen) => bridge.emitMouthPreview(mouthOpen),
       onGainPreviewEnd: () => bridge.emitMouthPreview(null),
+      // The user row's drag preview: this preset's pet window stages each attitude crossing.
+      onRelationPreview: bridge.emitRelationPreview,
       // The pet window owns the input source: the request travels there and is submitted.
       onGuide: (guide, text) => bridge.emitHelpGuide({ guide, text }),
       getChatApiKey: () => config.secrets.get(CHAT_API_KEY_SECRET),

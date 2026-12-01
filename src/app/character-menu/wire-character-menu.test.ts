@@ -35,6 +35,7 @@ const STATE = {
   voice: "",
   pace: "normal" as const,
   waiting: 0,
+  attitude: null,
 };
 const KNOBS = {
   hysteresis_margin_px: 12,
@@ -122,6 +123,7 @@ function wired() {
       } as unknown as Deps["bridge"],
       ports: { read: () => state, actions },
       subscribeRest: () => () => {},
+      subscribeAttitude: () => () => {},
       isTauri: () => true,
     }),
   );

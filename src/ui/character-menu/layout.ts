@@ -12,6 +12,8 @@ const GRID_PX = 8;
 const ROW_PX = 44;
 /** The least room between a column and the edge of her window or the work area. */
 const EDGE_PX = 8;
+/** Her name plate (24px), the attitude line (22px), their 4px gap, 8px below to her head and 8px clear above; the stylesheet sets the same. */
+const NAME_BLOCK_PX = 24 + 4 + 22 + 8 + 8;
 
 export type Fold = "none" | "left" | "right";
 
@@ -85,6 +87,8 @@ export function planMenuWindow(input: {
   workArea: ScreenRect;
   widths: MenuWidths;
   head: number;
+  /** Her silhouette's top, where her name block's bottom sits 8px above. */
+  nameTop: number;
 }): {
   fold: Fold;
   /** The columns' shared top in her box's px. */
@@ -92,15 +96,16 @@ export function planMenuWindow(input: {
   rect: ScreenRect;
   box: { left: number; top: number; width: number; height: number };
 } {
-  const { frame, workArea, widths, head } = input;
+  const { frame, workArea, widths, head, nameTop } = input;
   const centre = frame.x + frame.width / 2;
   const plan = planMenu({ centre, half: frame.width / 2, workArea, widths });
-  const { top, growUp } = planTop({
+  const columns = planTop({
     head,
     height: columnHeight(plan.fold === "none" ? widths.rows.none : widths.rows.folded),
     windowBottom: frame.height,
     workBottom: workArea.y + workArea.height - frame.y,
   });
+  const growUp = Math.max(columns.growUp, NAME_BLOCK_PX - nameTop);
   const rect = {
     x: centre - plan.reachLeft,
     y: frame.y - growUp,
@@ -109,7 +114,7 @@ export function planMenuWindow(input: {
   };
   return {
     fold: plan.fold,
-    top,
+    top: columns.top,
     rect,
     box: { left: frame.x - rect.x, top: growUp, width: frame.width, height: frame.height },
   };
