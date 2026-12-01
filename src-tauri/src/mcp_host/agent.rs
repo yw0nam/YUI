@@ -127,8 +127,7 @@ impl Host {
             }
         }
         drop(installs);
-        self.wait_started(&id, deadline).await;
-        Ok(self.outcome(&id))
+        self.outcome_when_started(&id, generation, deadline).await
     }
 
     /// Removes an agent plugin, its folder and its data when `approval` still holds.
@@ -221,49 +220,58 @@ impl Host {
         })
     }
 
-    /// Returns once no server of the plugin is starting, or at `deadline`.
-    async fn wait_started(&self, plugin_id: &str, deadline: Instant) {
+    /// The outcome once no server of the plugin is starting, or at `deadline`; refused when
+    /// the stored plugin is no longer `generation`.
+    async fn outcome_when_started(
+        &self,
+        plugin_id: &str,
+        generation: u64,
+        deadline: Instant,
+    ) -> Result<AgentOutcome, String> {
         loop {
             let changed = self.changed.notified();
-            if !starting(&self.lock(), plugin_id) {
-                return;
+            {
+                let inner = self.lock();
+                if token(inner.state.as_ref().ok(), plugin_id).generation != Some(generation) {
+                    return Err(CHANGED.to_string());
+                }
+                if !starting(&inner, plugin_id) || Instant::now() >= deadline {
+                    return Ok(outcome(&inner, plugin_id));
+                }
             }
-            if tokio::time::timeout_at(deadline, changed).await.is_err() {
-                return;
-            }
+            let _ = tokio::time::timeout_at(deadline, changed).await;
         }
     }
+}
 
-    fn outcome(&self, plugin_id: &str) -> AgentOutcome {
-        let inner = self.lock();
-        let live = inner.live.get(plugin_id);
-        let servers: Vec<ServerOutcome> = live
-            .iter()
-            .flat_map(|live| &live.servers)
-            .map(|ls| ServerOutcome {
-                name: ls.entry.name.clone(),
-                status: ls.entry.status,
-                phase: ls.entry.phase,
-                reason: ls.entry.reason.clone(),
-            })
-            .collect();
-        let tools = inner
-            .published
-            .plugins
-            .iter()
-            .filter(|p| p.id == plugin_id)
-            .flat_map(|p| p.tools.iter().map(|t| t.name.clone()))
-            .collect();
-        let log_tail = match live {
-            Some(live) if servers.iter().any(|s| s.status != Status::Running) => live.log.tail(),
-            _ => Vec::new(),
-        };
-        AgentOutcome {
-            revision: inner.published.revision,
-            servers,
-            tools,
-            log_tail,
-        }
+fn outcome(inner: &Inner, plugin_id: &str) -> AgentOutcome {
+    let live = inner.live.get(plugin_id);
+    let servers: Vec<ServerOutcome> = live
+        .iter()
+        .flat_map(|live| &live.servers)
+        .map(|ls| ServerOutcome {
+            name: ls.entry.name.clone(),
+            status: ls.entry.status,
+            phase: ls.entry.phase,
+            reason: ls.entry.reason.clone(),
+        })
+        .collect();
+    let tools = inner
+        .published
+        .plugins
+        .iter()
+        .filter(|p| p.id == plugin_id)
+        .flat_map(|p| p.tools.iter().map(|t| t.name.clone()))
+        .collect();
+    let log_tail = match live {
+        Some(live) if servers.iter().any(|s| s.status != Status::Running) => live.log.tail(),
+        _ => Vec::new(),
+    };
+    AgentOutcome {
+        revision: inner.published.revision,
+        servers,
+        tools,
+        log_tail,
     }
 }
 
