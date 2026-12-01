@@ -2,15 +2,13 @@
 import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
 import type { Shift } from "../../../ambient/relation-shift/shift-detector";
 import { ATTITUDES, type Attitude } from "../../../contract/types";
-import { EASE_OUT, type Point, type StagingRun, seeded } from "./effect-kit";
+import { type StagingReads, stagingAnchors } from "./anchors";
+import { EASE_OUT, type StagingRun, seeded } from "./effect-kit";
 import { STAGINGS, type StagingName } from "./transitions";
 import "./staging.css";
 
-export type { Point as StagingPoint } from "./effect-kit";
+export type { StagingReads } from "./anchors";
 
-/** Where her head top and chest sit when the renderer has no answer, as fractions of the window. */
-const HEAD_FALLBACK = { x: 0.5, y: 0.09 };
-const CHEST_FALLBACK = { x: 0.5, y: 0.3 };
 /** Reduced motion: the clearest frame fades in over 0.3 s and is gone at 2.4 s. */
 const REDUCED_MS = 2400;
 const REDUCED_IN = 300;
@@ -50,8 +48,8 @@ export function createShiftStaging(deps: {
   stage: HTMLElement;
   behind: HTMLElement;
   front: HTMLElement;
-  /** The top of her head and her chest in the window's CSS px; a missing one falls back to a fixed place. */
-  points: () => { head: Point | null; chest: Point | null } | null;
+  /** What the renderer reads of her when a staging starts. */
+  points: () => StagingReads;
 }): { play(shift: Shift): Promise<void>; cancel(): void; dispose(): void } {
   let running: {
     anims: Animation[];
@@ -80,9 +78,7 @@ export function createShiftStaging(deps: {
     const main = parts[parts.length - 1]!;
     const width = deps.front.clientWidth;
     const height = deps.front.clientHeight;
-    const points = deps.points();
-    const head = points?.head ?? { x: width * HEAD_FALLBACK.x, y: height * HEAD_FALLBACK.y };
-    const chest = points?.chest ?? { x: width * CHEST_FALLBACK.x, y: height * CHEST_FALLBACK.y };
+    const { head, chest } = stagingAnchors(deps.points(), { width, height });
     const anims: Animation[] = [];
     let length = 0;
     for (const part of parts) {
