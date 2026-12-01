@@ -718,6 +718,34 @@ YUI starts the server on the user's computer, not where this agent runs.
     }
 
     #[tokio::test]
+    async fn a_declared_skill_named_add_plugin_slash_x_is_read_exactly() {
+        require_python();
+        let folder = fixture_copy("yui-exact");
+        let skill = folder.join("skills/add-plugin-x");
+        std::fs::create_dir(&skill).unwrap();
+        std::fs::write(
+            skill.join("SKILL.md"),
+            "---\nname: add-plugin/x\ndescription: A declared skill with the built-in's prefix.\n---\n\nDeclared text.",
+        )
+        .unwrap();
+        let (host, _) = host_at(&temp_dir());
+        host.add(folder).unwrap();
+        host.enable("yui-exact").await.unwrap();
+        assert_eq!(
+            host.skill(None, "add-plugin/x"),
+            Ok("Declared text.".to_string())
+        );
+        assert_eq!(
+            host.skill(None, "add-plugin/attach-existing.md")
+                .unwrap()
+                .lines()
+                .next(),
+            Some("# Attach an existing server")
+        );
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
     async fn a_plugin_skill_named_add_plugin_is_hidden_behind_the_builtin() {
         require_python();
         let folder = fixture_copy("yui-conflict");
