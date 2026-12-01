@@ -18,6 +18,12 @@ export const MAPS = [
     source: /\.py$/,
     skip: /(^|\/)__init__\.py$/,
   },
+  {
+    file: "integrations/openclaw/channel/docs/map.js",
+    cover: ["integrations/openclaw/channel/src"],
+    source: /\.ts$/,
+    skip: /\.test\.ts$/,
+  },
 ];
 export const MAP = MAPS[0].file;
 const KINDS = [

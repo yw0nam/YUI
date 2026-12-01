@@ -29,9 +29,9 @@
 
 1. [Releasesページ](https://github.com/yw0nam/YUI/releases/latest)からインストーラーをダウンロードします。macOSは `.dmg`（macOS 11以降・Safari 16以降が必要です。画面の表示にはシステムのWebKitを使います）、Windowsは `-setup.exe` か `.msi` です。macOS版はアドホック署名なので、初回起動時にシステム設定 → プライバシーとセキュリティ → このまま開く を選んでください。
 2. YUIを開きます。画面にキャラクターが現れて、まだ接続していないと伝えてきます。**接続する** を選びます。
-3. **接続** ページで、すでに使っているエージェント **OpenClaw** か **Hermes Agent** を選び、**プロンプトをコピー** を選びます。そのプロンプトをエージェントに渡すと、エージェント側の設定を進めてくれます。OpenClawは、ページに表示されるコマンドを実行して出てきたゲートウェイトークンを貼り付けます。Hermes Agentは、エージェントに言われたらゲートウェイを再起動し、ページに表示されるコマンドを実行して出てきたゲートウェイキーを貼り付けます。
+3. **接続** ページで、すでに使っているエージェント **OpenClaw** か **Hermes Agent** を選び、**プロンプトをコピー** を選びます。そのプロンプトをエージェントに渡すと、エージェント側の設定を進めてくれます。OpenClawは、ゲートウェイを再起動したあと、ページに表示されるコマンドを実行して出てきたゲートウェイキーを貼り付けます。Hermes Agentは、エージェントに言われたらゲートウェイを再起動し、ページに表示されるコマンドを実行して出てきたゲートウェイキーを貼り付けます。
    - まだエージェントがない場合は **まだない** を選び、**無料のキーで今すぐはじめる** を選びます。Google AI StudioでGoogle Geminiの無料キーを作って貼り付け、**接続する** を選びます。無料枠には1日の上限があり、送った内容はGoogleがサービス改善に使うことがあります。
-4. `/`(または `Cmd/Ctrl+Shift+Y`)を押して、話しかけてみてください。OpenClaw や無料キーでつないだときは、会話がまだ始まっていなければ彼女のほうからあいさつしてくれます。Hermes Agent ではペルソナがエージェント側にあるので、あなたの最初のひとことを待っています。
+4. `/`(または `Cmd/Ctrl+Shift+Y`)を押して、話しかけてみてください。無料キーでつないだときは、会話がまだ始まっていなければ彼女のほうからあいさつしてくれます。OpenClaw や Hermes Agent ではペルソナがエージェント側にあるので、あなたの最初のひとことを待っています。
 
 コーディングエージェントにインストールを任せたい場合や、ソースからビルドする場合は[インストール](docs/guide/installation.md)を見てください。
 
@@ -93,7 +93,7 @@ YUI自体はモデルを内蔵していません。何ができるかで頭脳�
 
 記憶、エージェント自身のペルソナ、会話履歴の検索、そのほか多くの機能がエージェントに備わっています。そのため、あなたの嫁にはこちらをおすすめします。
 
-現在YUIが対応しているのは[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)です。ほかのエージェントも、OpenClawのようにResponses APIで、または[pushの通信仕様](docs/reference/push-transport.md)を実装すればつなげられます。
+現在YUIが対応しているのは[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)です。ほかのエージェントも、Responses APIで、または[pushの通信仕様](docs/reference/push-transport.md)を実装すればつなげられます。OpenClawとHermes Agentは、それぞれのpushプラグインでつながります。
 
 ### OpenAI互換の任意のエンドポイント
 
@@ -123,7 +123,7 @@ YUI自体はモデルを内蔵していません。何ができるかで頭脳�
 | LM Studio | `chat_completions` | ローカル | ツール呼び出し対応の任意のモデル |
 | Groq | `chat_completions` | クラウド(APIキー) | `llama-3.3-70b-versatile` |
 | Google Gemini | `chat_completions` | クラウド(APIキー、無料枠) | `models/gemini-3.5-flash-lite` |
-| [OpenClaw](integrations/openclaw/README.md) | `responses`, `chat_completions` | セルフホスト | エージェント側で使用するモデル |
+| [OpenClaw](integrations/openclaw/README.md) | `push` | セルフホスト | エージェント側で使用するモデル |
 | [Hermes Agent](integrations/hermes/README.md) | `push`, `responses` | セルフホスト | エージェント側で使用するモデル |
 | カスタムエンドポイント | `chat_completions`, `responses`, `push` | 該当プロトコルに対応した任意のサーバー | `chat_completions` ではツール呼び出し対応モデル |
 

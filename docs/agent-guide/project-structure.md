@@ -310,7 +310,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       platform/                      # Hermes gateway push-transport plugin: one WebSocket carrying turns in and finished replies out (Python/uv)
         yui/src/tools/               # The client-declared tools: registration from hello.tools and tools frames, the blocking handler, and the per-chat pending calls
     openclaw/                        # The OpenClaw integration: the OpenClaw channel plugin that serves the push transport, the integration notes, and the connection setup skill
-      README.md                      # OpenClaw integration: protocol, what works, security and cost
+      README.md                      # OpenClaw integration: the plugin route, what works, security and cost
       channel/                       # The OpenClaw channel plugin `openclaw-yui` (TypeScript, its own npm package): the push-transport socket, turns into OpenClaw sessions, replies out as push frames
       skills/yui-openclaw-setup/     # Step-by-step gateway and YUI connection setup with a check per step, and a symptom table
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL

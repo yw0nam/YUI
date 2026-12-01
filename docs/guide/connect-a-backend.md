@@ -6,13 +6,11 @@ Connect any OpenAI-compatible model, or an agent that keeps its own memory.
 
 1. Right-click the character and choose **Settings**.
 2. Open **Connection**. With no chat connected, it asks which agent you run: **OpenClaw**, **Hermes Agent**, or **No agent yet**. Only the option you pick opens.
-3. For OpenClaw or Hermes Agent, choose **Copy prompt** and give it to that agent. The agent sets up its side. OpenClaw then needs the gateway token, which you print and paste into YUI. Hermes Agent needs its gateway key the same way, after you restart its gateway.
+3. For OpenClaw or Hermes Agent, choose **Copy prompt** and give it to that agent. The agent sets up its side. Then you restart the agent's gateway, print its gateway key with the command the page shows, and paste the key into YUI.
 4. For **No agent yet**, the page first recommends installing an agent, with each one's install guide. **Or start now with a free key** opens the Google Gemini key steps.
 5. To set a server by hand, choose **Set it by hand**. Pick a **Provider** (OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent, or Custom).
 
-   A preset fills **Chat server URL**. Google Gemini also fills **Chat model**, and OpenClaw fills `openclaw/main` and sets **Type** to Responses. Enter the **Chat model** yourself when the preset fills no model.
-
-   Hermes Agent switches **Type** to Push and fills no URL. Ollama and LM Studio must be running.
+   A preset fills **Chat server URL**. Google Gemini also fills **Chat model**. OpenClaw and Hermes Agent set **Type** to Push and fill their socket address (`http://127.0.0.1:8647` and `http://127.0.0.1:8646`). Enter the **Chat model** yourself when the preset fills no model. Ollama and LM Studio must be running.
 
 6. Enter a **Chat API key** if the provider needs one, close the window, and press `/` to type a message.
 
@@ -46,7 +44,7 @@ Conversation history is not long-term memory. For long-term memory, connect an a
 
 [Hermes Agent](https://github.com/nousresearch/hermes-agent) is one optional backend. Its [integration README](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/README.md) describes the wiring.
 
-[OpenClaw](https://docs.openclaw.ai) is another. Its [integration README](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/README.md) describes the wiring.
+[OpenClaw](https://docs.openclaw.ai) is another. It connects through the OpenClaw channel plugin, and its [integration README](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/README.md) describes the wiring.
 
 A push backend can ask you questions in an Ask card and offer slash commands ([Controls](controls.md)).
 

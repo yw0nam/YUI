@@ -27,10 +27,10 @@ The `verify` Cargo feature (`pnpm tauri build --debug --features verify`, or `ca
 
 `bundle.targets` in `src-tauri/tauri.conf.json` is `["dmg", "msi", "nsis"]` — the installers that get shipped. The Tauri bundler intersects that list with what the host platform can build, so macOS produces the `.dmg` and Windows produces `.msi` + NSIS `-setup.exe`.
 
-Releases are cut with `./scripts/release.sh <major|minor|patch>` on a clean, synced `main`, by the operator or by an agent session the operator asks. It bumps the version in `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, and `package.json` — all three must agree, since the script computes the next version from `Cargo.toml` and the workflow guards on the other two — then commits, tags `vX.Y.Z`, and pushes. From the tag:
+Releases are cut with `./scripts/release.sh <major|minor|patch>` on a clean, synced `main`, by the operator or by an agent session the operator asks. It bumps the version in `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, and `package.json` — all three must agree, since the script computes the next version from `Cargo.toml` and the workflow guards on the other two — and in `integrations/openclaw/channel/package.json` and `package-lock.json`, which take the app version. Then it commits, tags `vX.Y.Z`, and pushes. From the tag:
 
 1. The `Release` workflow (`.github/workflows/release.yml`) rejects the tag unless `X.Y.Z` matches the version in both files, then creates a **draft** GitHub release named after the tag, builds macOS `aarch64-apple-darwin` and Windows x64 in parallel and uploads every bundle to that draft. The release body lists both platforms as supported.
-2. Review the draft on GitHub (the notes are generated from the merged PRs since the previous tag) and publish it manually. Nothing else creates a release for the tag — the workflow's draft is the only one, and CI never publishes.
+2. Review the draft on GitHub (the notes are generated from the merged PRs since the previous tag) and publish it manually. Nothing else creates a release for the tag — the workflow's draft is the only one, and no job creates the GitHub release. The `openclaw-yui-npm` job of the same workflow publishes the `openclaw-yui` package to npm at the tag's version.
 
 A tag containing a hyphen (`v0.3.0-rc.1`) drafts as a prerelease; the suffix lives on the tag only, so the guard compares `0.3.0` against the app version. Re-running the workflow for the same tag reuses the existing draft instead of creating a second one.
 
