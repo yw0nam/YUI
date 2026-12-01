@@ -75,7 +75,7 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 
 `walk` is the ambient floor or foreign-window-top stroll, played by the client's walk schedulers while the OS window translates along the supporting edge.
 
-The clip is held for the length of an ambient stroll.
+The clip has 39 keyframes at 30 FPS and is held for the length of an ambient stroll.
 
 The VRM stays at scene origin while the OS window translates along the work-area bottom, and the root yaws ±90° toward the travel direction.
 
