@@ -445,6 +445,12 @@ export type Attitude = (typeof ATTITUDES)[number];
 export const isAttitude = (v: unknown): v is Attitude =>
   typeof v === "string" && (ATTITUDES as readonly string[]).includes(v);
 
+/** A crossing sent by the user relation slider for its preset. */
+export interface RelationPreview {
+  from: Attitude | "none";
+  to: Attitude | "none";
+}
+
 /** How close a character is to the user: attitude warm or close is closer, cold or hostile is distant. */
 export type Closeness = "closer" | "neutral" | "distant";
 

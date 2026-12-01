@@ -211,6 +211,8 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     // The staging mounts with the stage below, so the detector reads its player late-bound: null until then.
     let shiftStaging: ReturnType<typeof wireShiftStaging> | null = null;
+    // The dispatcher is created below, so withdrawal is late-bound too: nothing can wait before it exists.
+    let withdrawWaiting: Dispatcher["withdrawWaiting"] | undefined;
     // The shift detector reads the store from here on; the attitude at start-up is its baseline and stages nothing.
     const relationShift = wireRelationShift({
       bus,
@@ -218,6 +220,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       relationsSwitch: settings.relationsSwitch,
       replacing: relations.replacing,
       onRelationPreview: phase1.onRelationPreview,
+      withdrawWaiting: (matches) => withdrawWaiting?.(matches),
       onShift: (shift) => shiftStaging?.play(shift),
       register,
     });
@@ -301,6 +304,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
+    withdrawWaiting = dispatcher.withdrawWaiting;
     const firstRunHint = {
       seen: () => hintSettings.get().enabled,
       markSeen: () => hintSettings.setEnabled(true),

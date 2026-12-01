@@ -400,6 +400,23 @@ describe("dispatcher — relation shift", () => {
     expect(triggerOf(0).event_name).toBe("relation.shift");
   });
 
+  it("withdraws only matching candidates held during Rest", async () => {
+    dndOn = true;
+    const d = make();
+    bus.push(relationShift());
+    bus.push(scheduleCue());
+    await vi.advanceTimersByTimeAsync(20);
+    expect(d.waiting().map((w) => w.env.event_name)).toEqual(["relation.shift", "schedule.lunch"]);
+
+    d.withdrawWaiting((env) => env.event_name === "relation.shift");
+    dndOn = false;
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    expect(triggerOf(0).event_name).toBe("schedule.lunch");
+    expect(waitedOf(triggerOf(0))).toEqual([]);
+  });
+
   it("expires 30 minutes after its ts while it is still waiting", async () => {
     dndOn = true;
     const d = make();

@@ -1,6 +1,6 @@
 /** What the relations section reads, each told to redraw only while the panel is open. */
 
-import type { Attitude } from "../../../../contract/types";
+import type { RelationPreview } from "../../../../contract/types";
 import type { Logger } from "../../../../logger";
 import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import type { PresetEntry } from "../../../../settings/preset/active-preset";
@@ -18,8 +18,8 @@ export interface RelationsPort {
   /** This window's preset id. */
   self: string;
   presets: () => readonly PresetEntry[];
-  /** The attitude under the user row's slider while it is dragged; null at rest. */
-  preview(attitude: Attitude | null): void;
+  /** The last sent and new attitudes of the user slider. */
+  preview(crossing: RelationPreview): void;
   log: Logger;
 }
 
@@ -30,8 +30,8 @@ export interface RelationsDeps {
   /** This window's preset id. */
   self: string;
   presets: () => readonly PresetEntry[];
-  /** The attitude under the user row's slider while it is dragged. */
-  preview(attitude: Attitude | null): void;
+  /** The last sent and new attitudes of the user slider. */
+  preview(crossing: RelationPreview): void;
 }
 
 export function createRelationsPort(

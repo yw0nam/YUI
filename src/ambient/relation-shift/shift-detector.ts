@@ -1,5 +1,5 @@
 /** The relation shift detector: a shift of the attitude toward the user from stored attitudes, drag previews and resets. */
-import { ATTITUDES, type Attitude } from "../../contract/types";
+import { ATTITUDES, type Attitude, type RelationPreview } from "../../contract/types";
 
 export type ShiftCause = "backend" | "by_hand" | "replace";
 
@@ -15,7 +15,7 @@ export interface ShiftDetector {
     attitude: Attitude | "none",
     cause: ShiftCause,
   ): { stage: Shift | null; turn: Shift | null };
-  preview(attitude: Attitude | null): Shift | null;
+  preview(crossing: RelationPreview): Shift | null;
   staged(): Attitude | "none";
   reset(attitude: Attitude | "none"): void;
 }
@@ -27,29 +27,21 @@ function shiftFrom(from: Attitude | "none", to: Attitude | "none"): Shift | null
 }
 
 export function createShiftDetector(baseline: Attitude | "none"): ShiftDetector {
-  /** The last attitude the store held: a backend change turns from it, so a preview never hides that turn. */
+  /** The last attitude the store held. */
   let stored = baseline;
-  /** The last attitude a staging ended on or started toward: a staging starts from it. */
+  /** The target attitude of the latest staging or silent update. */
   let staged = baseline;
   return {
     store(attitude, cause) {
-      // A write that leaves the stored attitude does nothing: a drag preview that never committed stays the staged attitude.
-      if (attitude === stored) return { stage: null, turn: null };
-      const turn = cause === "backend" ? shiftFrom(stored, attitude) : null;
-      const stage = stored === "none" ? null : shiftFrom(staged, attitude);
+      const stage = cause === "by_hand" ? null : shiftFrom(stored, attitude);
       stored = attitude;
-      staged = attitude;
-      return { stage, turn };
+      if (cause !== "by_hand") staged = attitude;
+      return { stage, turn: cause === "backend" ? stage : null };
     },
-    preview(attitude) {
-      if (attitude === null) {
-        staged = stored;
-        return null;
-      }
-      const shift = shiftFrom(staged, attitude);
-      // A preview from an unrated relation stages nothing but still sets the baseline the next preview starts from.
-      staged = attitude;
-      return shift;
+    preview({ from, to }) {
+      const stage = shiftFrom(from, to);
+      staged = to;
+      return stage;
     },
     staged: () => staged,
     reset(attitude) {

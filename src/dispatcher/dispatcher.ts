@@ -195,6 +195,8 @@ export interface Dispatcher {
   queue(): BusEnvelope[];
   /** The waiting entries in rank order. */
   waiting(): { id: string; env: BusEnvelope; cls: WaitClass }[];
+  /** Withdraw matching entries still on the waiting list. */
+  withdrawWaiting(matches: (env: BusEnvelope) => boolean): void;
   /** Most recent n drops (reason included). */
   recentDrops(n?: number): DropRecord[];
   /** In-progress backend call (null if none). */
@@ -613,6 +615,11 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     },
     waiting() {
       return list.snapshot().map(({ id, env, cls }) => ({ id, env, cls }));
+    },
+    withdrawWaiting(matches) {
+      for (const { env } of list.take((entry) => matches(entry.env))) {
+        recordDrop(env, "waiting_expired");
+      }
     },
     recentDrops(n = 10) {
       return drops.slice(-n);

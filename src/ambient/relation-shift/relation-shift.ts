@@ -1,5 +1,5 @@
 /** Routes relation changes toward the user to staging, turns, and the shown attitude. */
-import { ATTITUDES, type Attitude } from "../../contract/types";
+import { ATTITUDES, type Attitude, type RelationPreview } from "../../contract/types";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import { createLogger } from "../../logger";
 import {
@@ -27,10 +27,10 @@ export function createRelationShift(deps: {
   now?: () => number;
 }) {
   const now = deps.now ?? Date.now;
-  const current = (): Attitude | "none" => attitudeTowardUser(deps.readUser());
+  let lastRecord = deps.readUser();
   let on = deps.switchOn();
   let rebasePending = false;
-  const detector = createShiftDetector(current());
+  const detector = createShiftDetector(attitudeTowardUser(lastRecord));
   let shown: ShownAttitude = on ? detector.staged() : null;
   const shownSubscribers = new Set<(shown: ShownAttitude) => void>();
   /** Counts stagings, so only the latest one that ends settles the shown attitude. */
@@ -72,21 +72,21 @@ export function createRelationShift(deps: {
   }
 
   function storeChanged(): void {
+    if (!on || rebasePending) return;
     const record = deps.readUser();
+    if (record === lastRecord || JSON.stringify(record) === JSON.stringify(lastRecord)) return;
+    lastRecord = record;
     const attitude = attitudeTowardUser(record);
-    if (!on || rebasePending) {
-      detector.reset(attitude);
-      return;
-    }
     const cause: ShiftCause = deps.replacing()
       ? "replace"
       : record?.log[0]?.why === SET_BY_USER
         ? "by_hand"
         : "backend";
     const { stage: staged, turn } = detector.store(attitude, cause);
-    const shift = staged ?? turn;
-    if (shift) noteShift(shift, cause);
-    if (staged) stage(staged);
+    if (staged) {
+      noteShift(staged, cause);
+      stage(staged);
+    }
     publishShown();
     if (!turn) return;
     const rose = ATTITUDES.indexOf(turn.to) > ATTITUDES.indexOf(turn.from);
@@ -98,9 +98,9 @@ export function createRelationShift(deps: {
     });
   }
 
-  function preview(attitude: Attitude | null): void {
+  function preview(crossing: RelationPreview): void {
     if (!on || rebasePending) return;
-    const shift = detector.preview(attitude);
+    const shift = detector.preview(crossing);
     if (shift) {
       noteShift(shift, "preview");
       stage(shift);
@@ -124,7 +124,8 @@ export function createRelationShift(deps: {
       if (!rebasePending) return;
       rebasePending = false;
       if (!on) return;
-      detector.reset(current());
+      lastRecord = deps.readUser();
+      detector.reset(attitudeTowardUser(lastRecord));
       publishShown();
     });
   }

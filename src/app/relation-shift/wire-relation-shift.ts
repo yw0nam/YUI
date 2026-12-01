@@ -4,8 +4,9 @@ import {
   type ShownAttitude,
 } from "../../ambient/relation-shift/relation-shift";
 import type { Shift } from "../../ambient/relation-shift/shift-detector";
-import type { Attitude } from "../../contract/types";
+import type { RelationPreview } from "../../contract/types";
 import type { EventBus } from "../../dispatcher/core/event-bus";
+import type { Dispatcher } from "../../dispatcher/dispatcher";
 import type { FlagSettingsStore } from "../../settings/persisted-store";
 import type { RelationsStore } from "../../settings/relations/relations-store";
 
@@ -13,10 +14,10 @@ export function wireRelationShift(deps: {
   bus: Pick<EventBus, "push">;
   relationsStore: Pick<RelationsStore, "current" | "subscribe">;
   relationsSwitch: Pick<FlagSettingsStore, "get" | "subscribe">;
+  withdrawWaiting: Dispatcher["withdrawWaiting"];
   /** True while the ingress RPC replaces the store. */
   replacing: () => boolean;
-  /** The settings window's drag previews: the attitude under the slider, or null at rest. */
-  onRelationPreview: (cb: (attitude: Attitude | null) => void) => () => void;
+  onRelationPreview: (cb: (preview: RelationPreview) => void) => () => void;
   /** Plays each shift's staging; the shown attitude changes when the latest one ends. Absent, the shift is only logged. */
   onShift?: (shift: Shift) => Promise<void> | void;
   now?: () => number;
@@ -31,7 +32,12 @@ export function wireRelationShift(deps: {
     now: deps.now,
   });
   deps.register(relationShift.dispose);
-  deps.register(deps.relationsSwitch.subscribe(relationShift.switchChanged));
+  deps.register(
+    deps.relationsSwitch.subscribe(({ enabled }) => {
+      if (!enabled) deps.withdrawWaiting((env) => env.event_name === "relation.shift");
+      relationShift.switchChanged();
+    }),
+  );
   deps.register(deps.onRelationPreview(relationShift.preview));
   deps.register(deps.relationsStore.subscribe(relationShift.storeChanged));
   return { shown: relationShift.shown, subscribeShown: relationShift.subscribeShown };

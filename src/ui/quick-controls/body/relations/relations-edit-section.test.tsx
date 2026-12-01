@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // The Body page's Relations section: the rows, the slider's preview and commit, and the switch's effect.
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Attitude } from "../../../../contract/types";
+import type { RelationPreview } from "../../../../contract/types";
 import {
   createRelationsStore,
   type Relations,
@@ -51,8 +51,8 @@ describe("RelationsEditSection", () => {
   function build(relations: Relations = OWN) {
     const store = createRelationsStore({ storage: { load: () => relations, save: () => {} } });
     const relationsSwitch = createRelationsSwitch({ load: () => null, save() {} });
-    const preview = vi.fn<(attitude: Attitude | null) => void>();
-    const view = (onPreview: (attitude: Attitude | null) => void) => (
+    const preview = vi.fn<(crossing: RelationPreview) => void>();
+    const view = (onPreview: (crossing: RelationPreview) => void) => (
       <RelationsEditSection
         {...createRelationsPort({
           store,
@@ -77,7 +77,7 @@ describe("RelationsEditSection", () => {
       rows,
       row,
       preview,
-      changePreview: (next: (attitude: Attitude | null) => void) => rerender(view(next)),
+      changePreview: (next: (crossing: RelationPreview) => void) => rerender(view(next)),
     };
   }
 
@@ -147,29 +147,65 @@ describe("RelationsEditSection", () => {
     expect(log.info).not.toHaveBeenCalledWith("relation_set", expect.anything());
   });
 
-  it("previews each attitude crossing on the user row only, and nothing on release", () => {
-    const { row, preview } = build({});
+  it("sends each user slider crossing and closes with the committed attitude", () => {
+    const { row, preview, store } = build({});
+    const valuesAtPreview: (number | undefined)[] = [];
+    preview.mockImplementation(() => valuesAtPreview.push(store.current().user?.value));
     const slider = row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
     slider.focus();
 
     const drag = pressSlider(slider, 0.625);
     drag.moveTo(0.825);
 
-    expect(preview.mock.calls).toEqual([["warm"], ["close"]]);
+    expect(preview.mock.calls).toEqual([
+      [{ from: "none", to: "warm" }],
+      [{ from: "warm", to: "close" }],
+    ]);
 
     drag.release();
-    expect(preview.mock.calls).toEqual([["warm"], ["close"]]);
+    expect(preview.mock.calls).toEqual([
+      [{ from: "none", to: "warm" }],
+      [{ from: "warm", to: "close" }],
+      [{ from: "close", to: "close" }],
+    ]);
+    expect(valuesAtPreview).toEqual([undefined, undefined, 13]);
+  });
+
+  it("sends a crossing and a committed preview for one keyboard step", () => {
+    const { row, preview, store } = build({
+      user: { value: 3, updated_at: NOW - HOUR, log: [] },
+    });
+    const slider = row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
+
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+
+    expect(store.current().user?.value).toBe(4);
+    expect(preview.mock.calls).toEqual([
+      [{ from: "neutral", to: "warm" }],
+      [{ from: "warm", to: "warm" }],
+    ]);
+  });
+
+  it("sends no preview on teardown during a drag", () => {
+    const { row, preview } = build({});
+    const slider = row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
+    pressSlider(slider, 0.625);
+    preview.mockClear();
+
+    act(() => cleanup());
+
+    expect(preview.mock.calls).toEqual([]);
   });
 
   it("keeps a held drag's preview when the preview port changes", () => {
     const { row, preview, changePreview } = build({});
     const slider = row("user").querySelector<HTMLInputElement>(".yui-relations__slider input")!;
     pressSlider(slider, 0.625);
-    const next = vi.fn<(attitude: Attitude | null) => void>();
+    const next = vi.fn<(crossing: RelationPreview) => void>();
 
     act(() => changePreview(next));
 
-    expect(preview.mock.calls).toEqual([["warm"]]);
+    expect(preview.mock.calls).toEqual([[{ from: "none", to: "warm" }]]);
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -186,7 +222,7 @@ describe("RelationsEditSection", () => {
 
     pressSlider(slider(), 0.625);
 
-    expect(preview.mock.calls).toEqual([["warm"]]);
+    expect(preview.mock.calls).toEqual([[{ from: "neutral", to: "warm" }]]);
   });
 
   it("never previews from a row whose target is not the user", () => {
