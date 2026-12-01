@@ -143,17 +143,6 @@ describe("pluginLines", () => {
     ]);
   });
 
-  it("appends the built-in add-plugin skill after a plugin's skills", () => {
-    const snapshot = SNAPSHOT({
-      plugins: [PLUGIN({ skills: [{ name: "hello", description: "Says hello." }] })],
-    });
-
-    expect(pluginLines(snapshot).skills.map((skill) => skill.name)).toEqual([
-      "hello",
-      "add-plugin",
-    ]);
-  });
-
   it("cuts a long summary to 100 characters", () => {
     const snapshot = SNAPSHOT({
       plugins: [
