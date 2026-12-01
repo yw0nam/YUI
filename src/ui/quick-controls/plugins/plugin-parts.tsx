@@ -9,7 +9,7 @@ import {
   useRef,
 } from "react";
 import type { PluginHostPlugin } from "../../../io/mcp-host/mcp-host";
-import { readPresetName } from "../../../settings/preset/active-preset";
+import { readPresetEntry } from "../../../settings/preset/active-preset";
 import { t } from "../../i18n";
 import { WARN_GLYPH } from "../glyphs";
 import { SOURCES } from "./plugin-sources";
@@ -124,12 +124,11 @@ export function Badge({
   source: PluginHostPlugin["source"];
   addedBy?: string | null;
 }) {
+  const name = source === "agent" && addedBy ? readPresetEntry(addedBy)?.name : undefined;
   return (
     <span className="yui-plg-badge">
       {SOURCE_ICONS[source]}
-      {source === "agent" && addedBy
-        ? t("plugins.added_by", { name: readPresetName(addedBy) })
-        : t(`plugins.source_${source}`)}
+      {name ? t("plugins.added_by", { name }) : t(`plugins.source_${source}`)}
     </span>
   );
 }
