@@ -372,28 +372,33 @@ async fn read_stderr(mut stderr: ChildStderr, server: String, log: Arc<PluginLog
     }
 }
 
-/// What the log keeps of `raw`, a line `read_stderr` cut when `was_cut`. A cut `raw` first
-/// loses its longest trailing part that begins a secret, so the secret the cut split leaves
-/// nothing; then every whole secret is redacted, and the cut to `max_line` falls on text
-/// without secrets.
+/// What the log keeps of `raw`, a line `read_stderr` cut when `was_cut`: its first `c` bytes,
+/// redacted, then cut to `max_line`. Uncut, `c` is the whole line. Cut, `c` starts at the
+/// length less the longest secret's, `L`: a secret that ran past the cut is at most `L` bytes,
+/// so it starts after `c` and is dropped whole. When a run of whole secrets crosses `c`, `c`
+/// moves back to the run's start, so the kept bytes hold no part of any secret that is not
+/// redacted. `read_stderr` keeps `max_line + L` bytes, so the cut drops only the bytes past
+/// `max_line` unless a run crosses it.
 fn kept_line(raw: &str, was_cut: bool, secrets: &[String], max_line: usize) -> String {
-    let mut text = raw;
+    let mut kept = raw.len();
     if was_cut {
-        let fragment = secrets
+        let longest = secrets.iter().map(String::len).max().unwrap_or(0);
+        kept = kept.saturating_sub(longest);
+        while !raw.is_char_boundary(kept) {
+            kept -= 1;
+        }
+        if let Some(&(start, _)) = secret_runs(raw, secrets)
             .iter()
-            .flat_map(|secret| {
-                (1..secret.len()).filter(|&n| text.as_bytes().ends_with(&secret.as_bytes()[..n]))
-            })
-            .max()
-            .unwrap_or(0);
-        text = &text[..text.len() - fragment];
+            .find(|&&(start, end)| start < kept && kept < end)
+        {
+            kept = start;
+        }
     }
-    cut(redact(text, secrets), max_line)
+    cut(redact(&raw[..kept], secrets), max_line)
 }
 
-/// `text` with each run of `secrets` replaced by one `[secret]`; secrets that overlap or touch
-/// form one run.
-fn redact(text: &str, secrets: &[String]) -> String {
+/// The byte ranges of `secrets` in `text`, sorted, with ranges that overlap or touch merged.
+fn secret_runs(text: &str, secrets: &[String]) -> Vec<(usize, usize)> {
     let bytes = text.as_bytes();
     let mut ranges: Vec<(usize, usize)> = secrets
         .iter()
@@ -414,9 +419,14 @@ fn redact(text: &str, secrets: &[String]) -> String {
             _ => runs.push((start, end)),
         }
     }
+    runs
+}
+
+/// `text` with each run of `secrets` replaced by one `[secret]`.
+fn redact(text: &str, secrets: &[String]) -> String {
     let mut redacted = String::with_capacity(text.len());
     let mut done = 0;
-    for (start, end) in runs {
+    for (start, end) in secret_runs(text, secrets) {
         redacted.push_str(&text[done..start]);
         redacted.push_str("[secret]");
         done = end;
@@ -741,10 +751,10 @@ mod tests {
         }
     }
 
-    /// Lengths `k` of `raw` whose prefix holds no part of a secret that also reaches past `k`,
-    /// in `raw` or in any text after it.
+    /// Lengths `k` of `raw`, longest first, whose prefix holds no part of a secret that also
+    /// reaches past `k`, in `raw` or in any text after it.
     fn safe_prefixes<'a>(raw: &'a str, secrets: &'a [String]) -> impl Iterator<Item = usize> + 'a {
-        (0..=raw.len()).filter(move |&k| {
+        (0..=raw.len()).rev().filter(move |&k| {
             (0..k).all(|start| {
                 let rest = &raw[start..];
                 secrets.iter().all(|secret| {
@@ -773,38 +783,59 @@ mod tests {
     #[test]
     fn a_kept_line_shows_no_part_of_a_secret_in_3_953_361_short_cases() {
         const MAX: usize = 4;
-        let words = |len: usize| {
-            (0..3usize.pow(len as u32)).map(move |mut n| {
-                (0..len)
-                    .map(|_| {
-                        let c = char::from(b"abc"[n % 3]);
-                        n /= 3;
-                        c
-                    })
-                    .collect::<String>()
-            })
+        let words = |len: usize| -> Vec<String> {
+            (0..3usize.pow(len as u32))
+                .map(|mut n| {
+                    (0..len)
+                        .map(|_| {
+                            let c = char::from(b"abc"[n % 3]);
+                            n /= 3;
+                            c
+                        })
+                        .collect()
+                })
+                .collect()
         };
+        let lines: Vec<Vec<String>> = (0..=7).map(words).collect();
         let secrets: Vec<String> = (1..=3).flat_map(words).collect();
-        let mut cases = 0;
-        for (i, first) in secrets.iter().enumerate() {
-            for second in &secrets[i + 1..] {
-                let pair = [first.clone(), second.clone()];
-                for raw in (0..=7).flat_map(words) {
-                    let shown = kept_line(&raw, false, &pair, MAX);
-                    assert_eq!(shown, cut(redact(&raw, &pair), MAX), "{pair:?} {raw:?}");
-                    assert!(shows_no_secret(&shown, &pair), "{pair:?} {raw:?} {shown:?}");
-                    cases += 1;
-                }
-                for raw in words(MAX + first.len().max(second.len())) {
-                    let shown = kept_line(&raw, true, &pair, MAX);
-                    let safe = safe_prefixes(&raw, &pair)
-                        .any(|k| cut(redact(&raw[..k], &pair), MAX) == shown);
-                    assert!(safe, "{pair:?} {raw:?} cut -> {shown:?}");
-                    assert!(shows_no_secret(&shown, &pair), "{pair:?} {raw:?} {shown:?}");
-                    cases += 1;
-                }
+        let pairs: Vec<[String; 2]> = secrets
+            .iter()
+            .enumerate()
+            .flat_map(|(i, first)| {
+                secrets[i + 1..]
+                    .iter()
+                    .map(move |s| [first.clone(), s.clone()])
+            })
+            .collect();
+        let check = |pair: &[String; 2]| {
+            let mut cases = 0;
+            for raw in lines.iter().flatten() {
+                let shown = kept_line(raw, false, pair, MAX);
+                assert_eq!(shown, cut(redact(raw, pair), MAX), "{pair:?} {raw:?}");
+                assert!(shows_no_secret(&shown, pair), "{pair:?} {raw:?} {shown:?}");
+                cases += 1;
             }
-        }
+            for raw in &lines[MAX + pair[0].len().max(pair[1].len())] {
+                let shown = kept_line(raw, true, pair, MAX);
+                let safe =
+                    safe_prefixes(raw, pair).any(|k| cut(redact(&raw[..k], pair), MAX) == shown);
+                assert!(safe, "{pair:?} {raw:?} cut -> {shown:?}");
+                assert!(shows_no_secret(&shown, pair), "{pair:?} {raw:?} {shown:?}");
+                cases += 1;
+            }
+            cases
+        };
+        let threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let cases: usize = std::thread::scope(|scope| {
+            let check = &check;
+            pairs
+                .chunks(pairs.len().div_ceil(threads))
+                .map(|chunk| scope.spawn(move || chunk.iter().map(check).sum::<usize>()))
+                .collect::<Vec<_>>()
+                .into_iter()
+                .map(|thread| thread.join().unwrap())
+                .sum()
+        });
         assert_eq!(cases, 3_953_361);
     }
 
