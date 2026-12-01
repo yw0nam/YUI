@@ -151,7 +151,7 @@ impl Host {
         match removed.source {
             Source::Local => {}
             Source::Agent if self.agent_folder(&removed.path) => folders.push(removed.path),
-            Source::Agent => {}
+            Source::Agent => super::agent::kept_outside(&removed.path),
             Source::Official | Source::Community => {
                 folders.push(self.dir.join("installed").join(plugin_id));
             }

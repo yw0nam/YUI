@@ -118,8 +118,10 @@ impl Host {
         self.lock().updating.remove(&id);
         let host = self.clone();
         tokio::spawn(async move { host.start(switched.tickets).await });
-        if let Some(old) = switched.old.filter(|old| self.agent_folder(old)) {
-            if let Err(e) = remove_stopped_dir(&old).await {
+        if let Some(old) = switched.old {
+            if !self.agent_folder(&old) {
+                kept_outside(&old);
+            } else if let Err(e) = remove_stopped_dir(&old).await {
                 log::warn!(
                     "mcp_host_old_generation_not_removed path={} error={e}",
                     old.display()
@@ -151,19 +153,11 @@ impl Host {
     }
 
     /// Whether the host made `path`: a named folder right under a real `<dir>/agent` folder.
-    /// Logs one it did not.
     pub(super) fn agent_folder(&self, path: &Path) -> bool {
         let agent = self.dir.join("agent");
-        let owned = path.parent() == Some(agent.as_path())
+        path.parent() == Some(agent.as_path())
             && path.file_name().is_some()
-            && std::fs::symlink_metadata(&agent).is_ok_and(|m| m.is_dir());
-        if !owned {
-            log::warn!(
-                "mcp_host_folder_kept path={} reason=outside_agent",
-                path.display()
-            );
-        }
-        owned
+            && std::fs::symlink_metadata(&agent).is_ok_and(|m| m.is_dir())
     }
 
     /// `<dir>/agent`, created when missing; refused when it is not a real folder.
@@ -273,6 +267,14 @@ fn outcome(inner: &Inner, plugin_id: &str) -> AgentOutcome {
         tools,
         log_tail,
     }
+}
+
+/// Logs a stored agent folder that is not the host's, so it is not deleted.
+pub(super) fn kept_outside(path: &Path) {
+    log::warn!(
+        "mcp_host_folder_kept path={} reason=outside_agent",
+        path.display()
+    );
 }
 
 fn token(state: Option<&State>, plugin_id: &str) -> Approval {

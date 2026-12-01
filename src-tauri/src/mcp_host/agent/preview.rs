@@ -16,7 +16,8 @@ pub struct AgentPreview {
     pub approval: Approval,
     pub servers: Vec<PreviewServer>,
     pub files: Vec<PreviewFile>,
-    /// For an update, the files of the spec that are new or changed; `None` for an add.
+    /// For an update, the files of the spec that are new or changed, all of them when the stored
+    /// folder is not the host's; `None` for an add.
     pub files_changed: Option<Vec<String>>,
     pub env: Vec<String>,
     pub secrets: Vec<PreviewSecret>,
@@ -112,7 +113,13 @@ impl Host {
                     bytes: text.len(),
                 })
                 .collect(),
-            files_changed: stored.as_ref().map(|p| changed_files(&p.path, &spec.files)),
+            files_changed: stored.as_ref().map(|p| {
+                if self.agent_folder(&p.path) {
+                    changed_files(&p.path, &spec.files)
+                } else {
+                    spec.files.keys().cloned().collect()
+                }
+            }),
             env: env.into_iter().collect(),
             secrets: spec
                 .secrets
