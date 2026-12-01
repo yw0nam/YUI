@@ -6,28 +6,53 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-/// The login shell's 5 s kill plus margin.
-const LOGIN_PATH_WAIT: Duration = Duration::from_secs(6);
+/// The login shell is killed after this long.
+#[cfg(target_os = "macos")]
+const SHELL_LIMIT: Duration = Duration::from_secs(10);
 
-/// The login shell PATH, read once on its own thread; `None` inside until it is read.
-pub struct LoginPath(Arc<(Mutex<Option<Option<OsString>>>, Condvar)>);
+/// The login shell's 10 s kill plus margin.
+const LOGIN_PATH_WAIT: Duration = Duration::from_secs(11);
+
+type Source = Arc<dyn Fn() -> Option<OsString> + Send + Sync>;
+
+/// The login shell PATH, read on its own thread: kept once read, read again after a failure.
+pub struct LoginPath {
+    source: Source,
+    /// `None` while a read runs.
+    cell: Arc<(Mutex<Option<Option<OsString>>>, Condvar)>,
+}
 
 impl LoginPath {
-    /// Runs `read` on a new thread, so the caller never waits on the shell.
-    pub fn start(read: impl FnOnce() -> Option<OsString> + Send + 'static) -> Self {
-        let cell = Arc::new((Mutex::new(None), Condvar::new()));
-        let filled = cell.clone();
+    /// Starts the first read, so the caller never waits on the shell.
+    pub fn start(read: impl Fn() -> Option<OsString> + Send + Sync + 'static) -> Self {
+        let login = Self {
+            source: Arc::new(read),
+            cell: Arc::default(),
+        };
+        login.read();
+        login
+    }
+
+    fn read(&self) {
+        let (source, filled) = (self.source.clone(), self.cell.clone());
         std::thread::spawn(move || {
-            let path = read();
+            let path = source();
             *filled.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(path);
             filled.1.notify_all();
         });
-        Self(cell)
     }
 
-    /// The login PATH once read, or `None` when it failed or is still pending after 6 s.
+    /// The login PATH, or `None` when the read failed or is still pending after 11 s; a failed
+    /// read runs again first.
     pub async fn get(&self) -> Option<OsString> {
-        let cell = self.0.clone();
+        {
+            let mut state = self.cell.0.lock().unwrap_or_else(|e| e.into_inner());
+            if matches!(*state, Some(None)) {
+                *state = None;
+                self.read();
+            }
+        }
+        let cell = self.cell.clone();
         tokio::task::spawn_blocking(move || {
             let (lock, ready) = &*cell;
             let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
@@ -88,7 +113,7 @@ fn read_login_path() -> Result<OsString, String> {
     let pid = Pid::from_raw(child.id() as i32);
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || tx.send(child.wait_with_output()));
-    let output = match rx.recv_timeout(Duration::from_secs(5)) {
+    let output = match rx.recv_timeout(SHELL_LIMIT) {
         Ok(output) => output.map_err(|e| e.to_string())?,
         Err(_) => {
             let _ = killpg(pid, Signal::SIGKILL);
@@ -150,10 +175,12 @@ mod tests {
     use super::super::test_support::{
         fixture_copy, host_with_login_path, require_python, temp_dir,
     };
-    use super::parse_path;
+    use super::{parse_path, LoginPath};
     use serde_json::{json, Value};
     use std::os::unix::fs::PermissionsExt;
     use std::path::PathBuf;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
 
     /// A new folder holding an executable `yui-fixture-server` that runs python3 with its arguments.
     fn bin_dir() -> PathBuf {
@@ -190,6 +217,19 @@ mod tests {
             parse_path(output),
             Some("/opt/homebrew/bin:/usr/bin".into())
         );
+    }
+
+    #[tokio::test]
+    async fn a_failed_login_path_read_runs_again_and_a_success_is_kept() {
+        let reads = Arc::new(AtomicUsize::new(0));
+        let counted = reads.clone();
+        let login = LoginPath::start(move || {
+            (counted.fetch_add(1, Ordering::SeqCst) > 0).then(|| "/opt/homebrew/bin".into())
+        });
+        assert_eq!(login.get().await, None);
+        assert_eq!(login.get().await, Some("/opt/homebrew/bin".into()));
+        assert_eq!(login.get().await, Some("/opt/homebrew/bin".into()));
+        assert_eq!(reads.load(Ordering::SeqCst), 2);
     }
 
     #[tokio::test]

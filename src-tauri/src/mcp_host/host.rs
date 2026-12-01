@@ -64,7 +64,7 @@ impl Host {
         catalog: catalog::Config,
         emit: impl Fn(&Snapshot) + Send + Sync + 'static,
         signals: impl Fn(SignalsPayload) + Send + Sync + 'static,
-        login_path: impl FnOnce() -> Option<OsString> + Send + 'static,
+        login_path: impl Fn() -> Option<OsString> + Send + Sync + 'static,
     ) -> Arc<Self> {
         let login_path = LoginPath::start(login_path);
         // Without an app data dir the state is `Err`, so nothing ever reads or writes `dir`.

@@ -129,7 +129,7 @@ pub fn host_with_login_path(app_data: &Path, login_path: &str) -> Arc<Host> {
         no_catalog(),
         |_| {},
         |_| {},
-        move || Some(login_path),
+        move || Some(login_path.clone()),
     )
 }
 

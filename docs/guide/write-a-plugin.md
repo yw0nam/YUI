@@ -73,7 +73,7 @@ The server gets two folders:
 
 The server inherits YUI's environment, with `env` applied over it.
 
-On macOS the server's PATH is the one the user's login shell sets, so a command installed with Homebrew or into `~/.local/bin` is found even when YUI is opened from Finder. When the login shell gives no PATH within 5 s, the server keeps YUI's own. A `PATH` in `env` replaces either.
+On macOS the server's PATH is the one the user's login shell sets, so a command installed with Homebrew or into `~/.local/bin` is found even when YUI is opened from Finder. When the login shell gives no PATH within 10 s, the server keeps YUI's own, and the next plugin start reads it again. A `PATH` in `env` replaces either.
 
 | What YUI expects | What happens |
 |---|---|
