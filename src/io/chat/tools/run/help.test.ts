@@ -282,6 +282,7 @@ describe("helpText", () => {
       permissions: { screen_recording: "granted" | "denied" | "unknown" };
     }>();
     expectTypeOf<InfoDoc>().toEqualTypeOf<{
+      os: "macos" | "windows" | "other";
       bodies: { id: string; label: string }[];
       voices: { id: string; label: string }[];
       monitors: { index: number; name?: string; width?: number; height?: number }[];
@@ -296,7 +297,7 @@ describe("helpText", () => {
 
   it("declares the window's namespaces inside yui, then the image handle, help and console", () => {
     expect(joined).toContain(
-      "  info: { read(): Promise<{ bodies: { id: string; label: string }[]; voices: { id: string; label: string }[]; monitors: { index: number; name?: string; width?: number; height?: number }[] }> };\n  a: {};\n  b: {};\n};\n",
+      '  info: { read(): Promise<{ os: "macos" | "windows" | "other"; bodies: { id: string; label: string }[]; voices: { id: string; label: string }[]; monitors: { index: number; name?: string; width?: number; height?: number }[] }> };\n  a: {};\n  b: {};\n};\n',
     );
     expect(joined).toContain(
       `};\n/** An image a yui call made; it reaches the model only when the returned value holds it. */\ntype ImageHandle = { image: number };\ndeclare function help(topic?: \`plugin:\${string}\`): Promise<string>;\ndeclare const console: { log(...a: unknown[]): void };\n`,

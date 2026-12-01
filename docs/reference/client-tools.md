@@ -349,7 +349,7 @@ The browser build has no `yui_run`, so it has none of these.
 - `yui.settings.read()` returns the exposed settings document: this character's settings and the global ones.
 - `yui.settings.write(patch, { why })` applies a JSON merge patch (RFC 7396) to that document and answers one result per path in the patch. `why` is a string the user reads on the card.
 - `yui.state.read()` returns `running_since`, `last_together`, the `characters` with their `open` and `me` flags, and `permissions.screen_recording`.
-- `yui.info.read()` returns the `bodies`, `voices` and `monitors` a setting can name, each with its id or index.
+- `yui.info.read()` returns `os` as `"macos"`, `"windows"` or `"other"`, and the `bodies`, `voices` and `monitors` a setting can name, each with its id or index.
 
 A yui call that fails returns its error text as a value. Only a wrong argument throws: each namespace checks its own arguments and throws a `TypeError` whose message starts `yui.<namespace>.<method>:`. The guest reads that as `Error: yui.<namespace>.<method>: …`, because the sandbox hands a host rejection over as a plain `Error`.
 

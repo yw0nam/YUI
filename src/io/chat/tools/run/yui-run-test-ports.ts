@@ -11,7 +11,7 @@ export function stubYuiRunPorts(): YuiRunPorts {
       characters: [{ name: "Yui", open: true, me: true }],
       permissions: { screen_recording: "granted" },
     }),
-    info: async () => ({ bodies: [], voices: [], monitors: [] }),
+    info: async () => ({ os: "macos", bodies: [], voices: [], monitors: [] }),
     help: () => "help text",
     namespaces: {},
   };
