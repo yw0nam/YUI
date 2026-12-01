@@ -29,6 +29,8 @@ export function createPluginRequestCard(deps: { mount: HTMLElement }): PluginReq
   let fields: HTMLInputElement[] = [];
   let timer: HTMLElement | undefined;
   let stopCountdown = (): void => {};
+  // Re-measures the scroll boxes' edge fades; a render, a scroll and each tick of the deadline call it, so a slot resize is caught.
+  let fade = (): void => {};
 
   const el = make("section", "yui-ask-card yui-settings-card yui-plugin-card");
   el.hidden = true;
@@ -117,7 +119,7 @@ export function createPluginRequestCard(deps: { mount: HTMLElement }): PluginReq
     }
 
     const body = make("div", "yui-settings-card__body yui-plugin-card__body");
-    const fade = (): void => {
+    fade = () => {
       markClipped(fixed, { top: true });
       markClipped(body, { top: true });
     };
@@ -182,6 +184,7 @@ export function createPluginRequestCard(deps: { mount: HTMLElement }): PluginReq
       const left = timer!;
       stopCountdown = countdown(left, frame.expires_at, (s) => {
         left.classList.toggle("is-low", s < LOW_S);
+        fade();
       });
     },
     onDecision(cb) {

@@ -1,6 +1,6 @@
 /* The Plugin request card in the Ask slot; it wears the Settings request card's chrome (../settings-request/settings-request-card.css) and adds its parts. Tokens in ../tokens.css. */
 
-/* The head, the risk line, the secret fields and the buttons stay whole; only the body scrolls. */
+/* The head and the buttons stay whole; the fixed part and the body scroll. */
 .yui-plugin-card {
   overflow: hidden;
 }
