@@ -38,7 +38,7 @@
   --yui-danger-faint: oklch(0.45 0.13 35 / 0.14);
   --yui-ok: oklch(0.42 0.12 150);
   --yui-ok-soft: oklch(0.42 0.12 150 / 0.4);
-  /* The relation icon's heart count, the one palette outside the amber band */
+  /* The heart-count icon's palette: rose, ice and dark, with its glow and gloss */
   --yui-heart-rose: oklch(0.66 0.18 10);
   --yui-heart-rose-hi: oklch(0.86 0.08 14);
   --yui-heart-rose-deep: oklch(0.5 0.17 10);
