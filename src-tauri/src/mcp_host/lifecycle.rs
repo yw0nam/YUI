@@ -182,6 +182,14 @@ impl Host {
     }
 
     async fn run(self: &Arc<Self>, ticket: Ticket, login_path: Option<&OsStr>) {
+        // A stop or another start that landed while this start waited replaced the ticket.
+        if self
+            .lock()
+            .server_mut(&ticket.plugin_id, &ticket.server_id, ticket.epoch)
+            .is_none()
+        {
+            return;
+        }
         let host = Arc::downgrade(self);
         let (plugin_id, server_id, epoch) = (
             ticket.plugin_id.clone(),
