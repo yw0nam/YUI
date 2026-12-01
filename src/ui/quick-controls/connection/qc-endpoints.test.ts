@@ -854,7 +854,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     await expect(pickOption(chatPresetSelect(qc), "OpenClaw")).resolves.toBeUndefined();
 
     expect(endpointsSettings.get()).toMatchObject({
-      chat_base_url: "http://127.0.0.1:8647",
+      chat_base_url: "http://127.0.0.1:18647",
       chat_model: "",
       chat_api: "push",
     });
@@ -867,7 +867,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     ["push", "OpenClaw"],
     ["chat_completions", "직접 입력"],
   ])("the OpenClaw address on %s reads %s", (api, shown) => {
-    endpointsSettings.set({ chat_base_url: "http://127.0.0.1:8647", chat_api: api });
+    endpointsSettings.set({ chat_base_url: "http://127.0.0.1:18647", chat_api: api });
     const qc = buildQc();
     qc.open();
 

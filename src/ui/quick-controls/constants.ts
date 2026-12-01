@@ -204,7 +204,7 @@ export const CHAT_PROVIDER_PRESETS: readonly ChatProviderPreset[] = [
     name: "OpenClaw",
     chatApi: "push",
     agent: {
-      url: "http://127.0.0.1:8647",
+      url: "http://127.0.0.1:18647",
       skillPath: "integrations/openclaw/skills/yui-openclaw-setup/SKILL.md",
       installUrl: "https://docs.openclaw.ai/install",
       keyCommand: "openclaw config get channels.yui.key",

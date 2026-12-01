@@ -14,7 +14,7 @@ import { buildConnectionPage, fakePushPort, stubClipboard } from "../test-helper
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const HM_URL = "http://127.0.0.1:8646";
-const OC_URL = "http://127.0.0.1:8647";
+const OC_URL = "http://127.0.0.1:18647";
 const OLD_URL = "http://10.0.0.2:8646";
 const SKILL = "integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md";
 const OC_SKILL = "integrations/openclaw/skills/yui-openclaw-setup/SKILL.md";
@@ -94,7 +94,7 @@ describe("createConnectionPage — the socket path", () => {
     expect(steps.href).toBe(`https://github.com/yw0nam/YUI/blob/v9.9.9/${SKILL}`);
   });
 
-  it("picking OpenClaw shows its socket path on port 8647 with the key command", async () => {
+  it("picking OpenClaw shows its socket path on port 18647 with the key command", async () => {
     const s = build();
 
     s.pick("OpenClaw");
@@ -111,14 +111,14 @@ describe("createConnectionPage — the socket path", () => {
     await s.copyPrompt();
 
     expect(s.clip.writes).toEqual([
-      `Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/${OC_SKILL}, run every check in it, and finish by telling me what to do in YUI. Use port 8647.`,
+      `Connect my OpenClaw agent to YUI, the desktop character app I just installed, as its chat backend. Follow the setup skill at https://raw.githubusercontent.com/yw0nam/YUI/v9.9.9/${OC_SKILL}, run every check in it, and finish by telling me what to do in YUI. Use port 18647.`,
     ]);
     expect(s.endpointsSettings.get()).toMatchObject({ chat_api: "", chat_base_url: "" });
   });
 
   it.each([
     ["Hermes Agent", "http://192.168.1.5:8646", 8646],
-    ["OpenClaw", "http://192.168.1.5:8647", 8647],
+    ["OpenClaw", "http://192.168.1.5:18647", 18647],
   ])("a push connection on another host keeps %s: its socket path, that host and its port", async (name, url, port) => {
     const s = build({ url, api: "push", key: "k-1", initial: { kind: "connecting" } });
 
