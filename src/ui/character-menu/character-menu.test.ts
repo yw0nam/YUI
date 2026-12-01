@@ -154,6 +154,22 @@ it("updates the drawn hearts and word in place, and drops the line while Relatio
   expect(line()).toBeNull();
 });
 
+it("draws the line without a morph when the menu reopens at another attitude", async () => {
+  const animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} }));
+  Element.prototype.animate = animate as never;
+  const { menu, state } = build({ attitude: "neutral" });
+  await menu.open();
+  await menu.close();
+
+  state.attitude = "close";
+  await menu.open();
+
+  expect(animate).not.toHaveBeenCalled();
+  const line = mount.querySelector<HTMLElement>(".yui-cmenu__attitude");
+  expect(line?.querySelector<HTMLElement>(".yui-hearts")?.dataset.attitude).toBe("close");
+  expect(line?.textContent).toBe("close");
+});
+
 it("keeps her name plate in place when the menu redraws", async () => {
   const { menu, state } = build({ attitude: "warm" });
   await menu.open();
