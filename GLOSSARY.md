@@ -369,7 +369,7 @@ The persona text of a preset in Tavern Card V2 shape. Sent as the first system m
 _Avoid_: character card (as a YUI term), profile, persona file
 
 **Pronunciation list**:
-The `word=reading` lines on the Listening page that change how her voice says a word, never the bubble text; device-wide, they are `surface=reading` pairs the client applies to the text it sends to the TTS service.
+The `word=reading` lines on the Listening and bubble page that change how her voice says a word, never the bubble text; device-wide, they are `surface=reading` pairs the client applies to the text it sends to the TTS service.
 _Avoid_: lexicon, user dictionary, reading dictionary
 
 **Greeting**:
