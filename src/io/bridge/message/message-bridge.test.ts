@@ -202,7 +202,7 @@ describe("createRemoteSurfaces — the pet-side adapter", () => {
     const onSubmit = vi.fn();
     remote.onSubmit(onSubmit);
     const thread = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
-    const skill = { name: "add-plugin", body: "Add a plugin." };
+    const skill = { name: "herdr", pluginId: "herdr", args: "vault" };
 
     message.emitControl({ op: "submit", text: "vault", images: [], threads: [thread], skill });
 

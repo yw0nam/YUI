@@ -61,7 +61,7 @@ describe("user_input_source — submit", () => {
 
   it("a Skill command's message carries its skill, its text empty or not", () => {
     const { bus, pushed } = fakeBus();
-    const skill = { name: "add-plugin", body: "Add a plugin." };
+    const skill = { name: "add-plugin", body: "Add a plugin.", args: "vault" };
     const thread = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
     const src = createUserInputSource(bus);
     src.submit("vault", [], { mention: "character", sendId: "s1" }, [thread], skill);

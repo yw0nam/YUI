@@ -48,11 +48,9 @@ const SNAPSHOT: PluginHostSnapshot = {
   ],
 };
 
-const host = { skill: async (name: string, pluginId?: string) => `${pluginId ?? "-"}/${name}` };
-
 describe("skillCommands", () => {
   it("offers the built-in add-plugin skill, then each user-invocable skill of an enabled plugin, same-named ones of two plugins both", () => {
-    const rows = skillCommands(SNAPSHOT, host).map(({ name, description, hint }) => ({
+    const rows = skillCommands(SNAPSHOT).map(({ name, description, hint }) => ({
       name,
       description,
       hint,
@@ -74,11 +72,11 @@ describe("skillCommands", () => {
     ]);
   });
 
-  it("reads a plugin skill from its own plugin, and the built-in by its name alone", async () => {
-    const bodies = await Promise.all(
-      skillCommands(SNAPSHOT, host).map((command) => command.read()),
-    );
-
-    expect(bodies).toEqual(["-/add-plugin", "obsidian-notes/daily", "herdr/daily"]);
+  it("names a plugin skill with its own plugin, and the built-in by its name alone", () => {
+    expect(skillCommands(SNAPSHOT).map((command) => command.call)).toEqual([
+      { name: "add-plugin" },
+      { name: "daily", pluginId: "obsidian-notes" },
+      { name: "daily", pluginId: "herdr" },
+    ]);
   });
 });

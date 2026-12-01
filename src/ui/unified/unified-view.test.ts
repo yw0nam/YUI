@@ -794,31 +794,30 @@ it.each([
 describe("unified view — Skill commands", () => {
   const A = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
 
-  it("routes a picked skill to the checked recipient with its body and the attached Threads", async () => {
+  it("routes a picked skill to the checked recipient with the typed args and the attached Threads", () => {
     mount();
     view.setSkills([
       {
-        name: "add-plugin",
-        description: "Add a capability",
-        hint: "what to add",
-        read: async () => "Add a plugin.",
+        name: "herdr:herdr",
+        description: "Run coding agents",
+        hint: "",
+        call: { name: "herdr", pluginId: "herdr" },
       },
     ]);
     stream("perlica", { op: "threads", threads: [A] });
     pick(0);
 
-    type("/add-plugin vault");
+    type("/herdr:herdr watch the build");
     press("Enter");
-    await vi.waitFor(() => expect(routed).toHaveLength(1));
 
     expect(routed).toEqual([
       {
         sendId: "send-1",
         to: "perlica",
-        text: "@Perlica vault",
+        text: "@Perlica watch the build",
         mention: "character",
         threads: [A],
-        skill: { name: "add-plugin", body: "Add a plugin." },
+        skill: { name: "herdr", pluginId: "herdr", args: "watch the build" },
       },
     ]);
   });

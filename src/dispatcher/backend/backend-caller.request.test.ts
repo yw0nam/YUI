@@ -1108,8 +1108,8 @@ describe("backend_caller — unconfigured chat backend", () => {
 
 describe("backend_caller — a Skill command turn", () => {
   const skillEnv = (body: string): BusEnvelope => ({
-    ...userEnv("vault"),
-    payload: { text: "vault", skill: { name: "add-plugin", body } },
+    ...userEnv("@Natsume vault"),
+    payload: { text: "@Natsume vault", skill: { name: "add-plugin", body, args: "vault" } },
   });
 
   it.each([

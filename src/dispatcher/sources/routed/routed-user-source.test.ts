@@ -60,12 +60,19 @@ describe("createRoutedUserSource", () => {
     const { source, submit, emit } = setup();
     source.start();
     const threads = [{ id: "gmail:18c2", source: "gmail", title: "Quote reply" }];
-    const skill = { name: "add-plugin", body: "Add a plugin." };
+    const skill = { name: "herdr", pluginId: "herdr", args: "vault" };
 
-    emit({ sendId: "s1", to: "natsume", text: "vault", mention: "character", threads, skill });
+    emit({
+      sendId: "s1",
+      to: "natsume",
+      text: "@Natsume vault",
+      mention: "character",
+      threads,
+      skill,
+    });
 
     expect(submit.mock.calls).toEqual([
-      ["vault", [], { mention: "character", sendId: "s1" }, threads, skill],
+      ["@Natsume vault", [], { mention: "character", sendId: "s1" }, threads, skill],
     ]);
   });
 

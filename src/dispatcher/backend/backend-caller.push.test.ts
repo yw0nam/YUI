@@ -482,7 +482,7 @@ describe("backend_caller — push transport, a Skill command turn", () => {
       }),
     );
     const env = userEnv("vault");
-    const skill = { name: "add-plugin", body: "Add." };
+    const skill = { name: "add-plugin", body: "Add.", args: "vault" };
     const outcome = await caller.call(
       turnOf({ ...env, payload: { ...env.payload, skill } }, 7),
       undefined,

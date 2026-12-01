@@ -14,9 +14,14 @@ const skills = [
     name: "add-plugin",
     description: "Add a capability",
     hint: "what to add",
-    read: async () => "",
+    call: { name: "add-plugin" },
   },
-  { name: "herdr:herdr", description: "Run coding agents", hint: "", read: async () => "" },
+  {
+    name: "herdr:herdr",
+    description: "Run coding agents",
+    hint: "",
+    call: { name: "herdr", pluginId: "herdr" },
+  },
 ];
 let field: HTMLTextAreaElement;
 let mount: HTMLElement;
