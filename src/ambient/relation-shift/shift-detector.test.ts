@@ -34,6 +34,14 @@ describe("shift detector", () => {
     expect(detector.preview("close")).toEqual({ from: "warm", to: "close", steps: 1 });
   });
 
+  it("takes the first stored rating as the baseline even during a drag preview", () => {
+    const detector = createShiftDetector("none");
+    detector.preview("warm");
+
+    expect(detector.store("neutral", "backend")).toEqual({ stage: null, turn: null });
+    expect(detector.preview("warm")).toEqual({ from: "neutral", to: "warm", steps: 1 });
+  });
+
   it.each([
     ["by_hand", "neutral", { stage: null, turn: null }],
     ["by_hand", "warm", { stage: null, turn: null }],
