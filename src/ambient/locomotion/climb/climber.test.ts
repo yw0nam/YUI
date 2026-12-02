@@ -218,7 +218,7 @@ function makeHarness(
   }
   const realWindow = makeRealWindow();
   const fakeTravel = {
-    begin: vi.fn(async (end: { x: number; y: number }, via?: Array<{ x: number; y: number }>) => {
+    begin: async (end: { x: number; y: number }, via?: Array<{ x: number; y: number }>) => {
       travelBeginCalls.push(end);
       travelBeginVia.push(via);
       const win = makeRealWindow((x, y) => travelLogicalCalls.push({ x, y }));
@@ -230,7 +230,7 @@ function makeHarness(
           travelWin = null;
         },
       };
-    }),
+    },
     current: () => travelWin,
   };
   let windows = over.windows ?? [TARGET_WINDOW];
@@ -241,65 +241,80 @@ function makeHarness(
     vrma_path: "/motions/calm.vrma",
   };
   const outcomes: Outcome[] = [];
-  const adoptSit = vi.fn(
-    (
-      windowNumber: number,
-      _rect: { x: number; y: number },
-      charHpx: number,
-      origin: "commit" | "adopt",
-    ) => {
-      armed = { windowNumber, origin, charHpx };
-    },
-  );
-  const handAnchors = vi.fn(() => ({ left: { x: 260, y: 300 }, right: { x: 280, y: 260 } }));
+  const adoptSit = (
+    windowNumber: number,
+    rect: { x: number; y: number },
+    charHpx: number,
+    origin: "commit" | "adopt",
+  ) => {
+    armed = { windowNumber, rect, origin, charHpx };
+  };
+  const handAnchors = () => ({ left: { x: 260, y: 300 }, right: { x: 280, y: 260 } });
   let settleDrop!: () => void;
   const dropDone = new Promise<void>((resolve) => {
     settleDrop = resolve;
   });
   /** Drops the faller was asked for — a cancel of a running fall is not a new drop. */
   let falls = 0;
-  const drop = vi.fn(() => {
+  const drop = () => {
     falls++;
     return dropDone;
-  });
-  const fallerCancel = vi.fn(() => settleDrop());
-  const walkerCancel = vi.fn();
+  };
+  /** Cancels of the running fall; a cancel settles the drop the descent awaits. */
+  let fallerCancels = 0;
+  const fallerCancel = () => {
+    fallerCancels++;
+    settleDrop();
+  };
+  /** Cancels the walker, which the harness has no state for. */
+  const walkerCancel = () => {};
   /** Cancels the shared sitter was asked for. */
   let sitterCancels = 0;
-  const sitterCancel = vi.fn(() => {
+  const sitterCancel = () => {
     sitterCancels++;
-  });
-  const sitDown = vi.fn(
-    async (
-      target: {
-        win: { setPositionPhysical(x: number, y: number): Promise<void> };
-        scale: number;
-      } | null,
-    ) => {
-      if (target && over.sitDropPx)
-        await target.win.setPositionPhysical(pos.x, pos.y + over.sitDropPx);
-      return over.sitResult ?? ("done" as const);
-    },
-  );
-  const standUp = vi.fn(
-    async (w: { setPositionPhysical(x: number, y: number): Promise<void> }, toY: number) => {
-      await w.setPositionPhysical(pos.x, toY);
-      return over.standResult ?? ("done" as const);
-    },
-  );
-  // The seat is armed with the height she stood at, whatever the probe reads while seated.
-  let armed: { windowNumber: number; origin: "commit" | "adopt"; charHpx: number } | null =
-    over.perched
-      ? { windowNumber: 42, origin: over.perchOrigin ?? "adopt", charHpx: CHAR_HPX }
-      : null;
-  const armedSit = vi.fn(() => armed);
+  };
+  const sitDown = async (
+    target: {
+      win: { setPositionPhysical(x: number, y: number): Promise<void> };
+      scale: number;
+    } | null,
+  ) => {
+    if (target && over.sitDropPx)
+      await target.win.setPositionPhysical(pos.x, pos.y + over.sitDropPx * target.scale);
+    return over.sitResult ?? ("done" as const);
+  };
+  /** Stand-ups the descent ran before walking to the wall. */
+  let standUps = 0;
+  const standUp = async (
+    w: { setPositionPhysical(x: number, y: number): Promise<void> },
+    toY: number,
+  ) => {
+    standUps++;
+    await w.setPositionPhysical(pos.x, toY);
+    return over.standResult ?? ("done" as const);
+  };
+  // The seat is armed with the window, rect and height she stood at, whatever the probe reads.
+  let armed: {
+    windowNumber: number;
+    rect: { x: number; y: number };
+    origin: "commit" | "adopt";
+    charHpx: number;
+  } | null = over.perched
+    ? {
+        windowNumber: 42,
+        rect: { x: 1000, y: 900 },
+        origin: over.perchOrigin ?? "adopt",
+        charHpx: CHAR_HPX,
+      }
+    : null;
+  const armedSit = () => armed;
   /** Perch releases asked for; a released perch that is re-adopted releases again. */
   let releases = 0;
-  const release = vi.fn(() => {
+  const release = () => {
     releases++;
     armed = null;
     if (!over.holdPerchOnRelease) perched = false;
-  });
+  };
   const visibilityListeners = new Set<() => void>();
   const doc = {
     visibilityState: "visible",
@@ -447,8 +462,10 @@ function makeHarness(
     outcomes,
     armed: () => armed,
     falls: () => falls,
+    fallerCancels: () => fallerCancels,
     releases: () => releases,
     sitterCancels: () => sitterCancels,
+    standUps: () => standUps,
     settleDrop,
     frame,
     skipInterval,
@@ -468,7 +485,14 @@ function makeHarness(
     },
     setPerched: (next: boolean) => {
       perched = next;
-      armed = next ? { windowNumber: 42, origin: "adopt", charHpx: CHAR_HPX } : null;
+      armed = next
+        ? {
+            windowNumber: 42,
+            rect: { x: 1000, y: 900 },
+            origin: "adopt",
+            charHpx: CHAR_HPX,
+          }
+        : null;
     },
     setCurrentMotion: (m: { id: string; vrma_path: string } | null) => {
       currentMotion = m;
@@ -545,7 +569,12 @@ describe("createClimber — up", () => {
       { kind: "end", direction: "up" },
       { kind: "sit", target: TARGET, edgeLocalYpx: ANCHOR.y },
     ]);
-    expect(h.armed()).toEqual({ windowNumber: 42, origin: "adopt", charHpx: CHAR_HPX });
+    expect(h.armed()).toEqual({
+      windowNumber: 42,
+      rect: { x: 1000, y: 900 },
+      origin: "adopt",
+      charHpx: CHAR_HPX,
+    });
   });
 
   it("hands the last stretch of the wall to the pull-over clip", async () => {
@@ -604,6 +633,12 @@ describe("createClimber — up", () => {
       { kind: "end", direction: "up" },
       { kind: "sit", target: TARGET, edgeLocalYpx: ANCHOR.y },
     ]);
+    expect(h.armed()).toEqual({
+      windowNumber: 42,
+      rect: { x: 1000, y: 900 },
+      origin: "adopt",
+      charHpx: CHAR_HPX,
+    });
   });
 
   it("pulls in over the corner during the pull-over so the sit lands on it", async () => {
@@ -748,7 +783,6 @@ describe("createClimber — up", () => {
   });
 
   it.each([
-    ["perched", { perched: true }],
     ["peeking", { peeking: true }],
     ["dragging", { dragging: true }],
     ["a turn is in flight", { busy: true }],
@@ -760,8 +794,17 @@ describe("createClimber — up", () => {
     h.climber.start();
     await h.skipInterval();
     await h.runFrames(5);
-    // The ascent never starts; a perched character may run its descent on the same clock.
-    expect(h.outcomes.filter((o) => o.kind === "start" && o.direction === "up")).toEqual([]);
+    expect(h.outcomes).toEqual([]);
+    expect(h.motions).toEqual([]);
+    expect(h.positions).toEqual([]);
+  });
+
+  it("skips the ascent on a perch and descends from it instead", async () => {
+    const h = makeHarness({ perched: true });
+    h.climber.start();
+    await h.skipInterval();
+    await h.runFrames(5);
+    expect(h.outcomes[0]).toEqual({ kind: "start", direction: "down", target: TARGET });
     expect(h.motions).not.toContainEqual({ id: CLIMB_UP_MOTION_ID });
   });
 
@@ -801,7 +844,12 @@ describe("createClimber — seat transitions", () => {
       { kind: "end", direction: "up" },
       { kind: "sit", target: TARGET, edgeLocalYpx: ANCHOR.y - 120 },
     ]);
-    expect(h.armed()).toEqual({ windowNumber: 42, origin: "adopt", charHpx: CHAR_HPX });
+    expect(h.armed()).toEqual({
+      windowNumber: 42,
+      rect: { x: 1000, y: 900 },
+      origin: "adopt",
+      charHpx: CHAR_HPX,
+    });
   });
 
   it("ends the climb without a seat when the sit-down is lost", async () => {
@@ -966,7 +1014,12 @@ describe("createClimber — down", () => {
     await h.frame();
     await h.frame(50);
     expect(h.releases()).toBe(0);
-    expect(h.armed()).toEqual({ windowNumber: 42, origin: "adopt", charHpx: CHAR_HPX });
+    expect(h.armed()).toEqual({
+      windowNumber: 42,
+      rect: { x: 1000, y: 900 },
+      origin: "adopt",
+      charHpx: CHAR_HPX,
+    });
   });
 
   it("releases the perch and climbs down a sit it did not start", async () => {
@@ -1009,7 +1062,12 @@ describe("createClimber — down", () => {
       { kind: "end", direction: "down" },
     ]);
     expect(h.motions).toEqual([]);
-    expect(h.armed()).toEqual({ windowNumber: 42, origin: "adopt", charHpx: CHAR_HPX });
+    expect(h.armed()).toEqual({
+      windowNumber: 42,
+      rect: { x: 1000, y: 900 },
+      origin: "adopt",
+      charHpx: CHAR_HPX,
+    });
   });
 
   it("retries the descent on the next dwell after a release that never came back", async () => {
@@ -1345,6 +1403,9 @@ describe("createClimber — monitor descent", () => {
       { kind: "start", direction: "down", target: DESCENT_MONITOR_TARGET },
       { kind: "end", direction: "down" },
     ]);
+    // A monitor descent arms no perch and never stands up from one.
+    expect(h.armed()).toBeNull();
+    expect(h.standUps()).toBe(0);
     expect(h.falls()).toBe(0);
   });
 
@@ -1501,15 +1562,17 @@ describe("createClimber — monitor descent", () => {
     });
     h.climber.start();
     let resolved = false;
-    const done = h.climber.descend(DESCENT_EDGE).then(() => {
+    void h.climber.descend(DESCENT_EDGE).then(() => {
       resolved = true;
     });
     for (let i = 0; i < 100 && h.falls() === 0; i++) await h.frame();
 
     interrupt(h);
-    await done;
+    // Bounded, so a cancel that never settles the fall fails on an assertion, not a timeout.
+    for (let i = 0; i < 50 && !resolved; i++) await h.frame();
 
     expect(resolved).toBe(true);
+    expect(h.fallerCancels()).toBe(1);
     expect(h.travelEndCalls()).toBe(1);
     // The interrupted fall was cancelled, not replaced with a second drop.
     expect(h.falls()).toBe(1);
