@@ -83,6 +83,19 @@ describe("effectiveFillerPool", () => {
     expect(result.threads_raise).toEqual([]);
   });
 
+  it("an empty custom ask list falls back to the config's, and a filled one wins", () => {
+    const askConfig: FillerConfig = {
+      ...cfg,
+      pools: { ja: pool({ ask_allow: ["これでいい?"], ask_choose: ["どれにする?"] }) },
+    };
+    const s = settings({
+      language: "ja",
+      customPools: { ja: { ask_allow: [], ask_choose: ["こっちにする"] } },
+    });
+    const result = effectiveFillerPool(s, askConfig);
+    expect([result.ask_allow, result.ask_choose]).toEqual([["これでいい?"], ["こっちにする"]]);
+  });
+
   it("prefers custom.tool over config.tool when custom.tool has ≥1 key", () => {
     const s = settings({
       language: "ja",

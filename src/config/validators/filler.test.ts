@@ -53,6 +53,19 @@ describe("validateFiller — happy path", () => {
     expect(out).toEqual(baseRaw());
   });
 
+  it("keeps the ask_allow and ask_choose tiers it is given", () => {
+    const raw = baseRaw({
+      pools: {
+        ja: basePool({ ask_allow: ["これでいい?"], ask_choose: ["どれにする?"] }),
+      },
+    });
+    const out = validateFiller(FILE, raw);
+    expect([out.pools.ja?.ask_allow, out.pools.ja?.ask_choose]).toEqual([
+      ["これでいい?"],
+      ["どれにする?"],
+    ]);
+  });
+
   it("accepts all three languages", () => {
     const raw = baseRaw({
       pools: {
