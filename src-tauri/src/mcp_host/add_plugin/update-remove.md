@@ -4,7 +4,7 @@
 
 **Remove.** Call `yui.plugins.remove(name)`, then act on the answer:
 
-- `removed`: tell the user the plugin and its saved keys are gone.
+- `removed`: tell the user the plugin and any keys saved for it are gone.
 - `denied` or `denied: no answer in 60 s`: tell the user the plugin stays. Remove again only when the user asks.
 - `error: a request is already waiting`: wait for the open card to close, then remove again.
 - `changed while waiting` or `timed out`: call `yui.plugins.list()` to see what runs, then remove again if the plugin is still listed.
