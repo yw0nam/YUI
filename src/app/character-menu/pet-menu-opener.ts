@@ -26,6 +26,8 @@ export function createPetMenuOpener(deps: {
   ports: { read(): MenuState; actions: MenuActions };
   /** Rest's changes, which redraw a shown menu without a click. */
   subscribeRest(cb: () => void): () => void;
+  /** Her attitude's changes, which redraw a shown menu without a click. */
+  subscribeAttitude(cb: () => void): () => void;
   emit(message: CharacterMenu): void;
   focusWindow(): Promise<void>;
 }): {
@@ -49,6 +51,7 @@ export function createPetMenuOpener(deps: {
     if (current && shown) emit({ type: "state", id: current, state: ports.read() });
   };
   const offRest = deps.subscribeRest(sendState);
+  const offAttitude = deps.subscribeAttitude(sendState);
 
   function end(): void {
     clearTimeout(timer);
@@ -157,6 +160,7 @@ export function createPetMenuOpener(deps: {
     },
     dispose() {
       offRest();
+      offAttitude();
       if (!current) return;
       emit({ type: "close", id: current });
       end();

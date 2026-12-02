@@ -164,6 +164,10 @@ _Avoid_: band, level, tier, mood
 How close a character is to the user, in three steps that pick her touch and idle motions: `closer` (attitude warm or close), `neutral`, `distant` (attitude cold or hostile). The settings window shows 가까움 / 보통 / 멀어짐.
 _Avoid_: band group, stage, level
 
+**Relation shift**:
+The moment a character's Relation toward the user crosses into another Attitude, in either direction. Her pet window plays a staging for it, and when the backend's rate_relation caused it she gets a turn.
+_Avoid_: emotion change, band change, rank up, level up
+
 ### Threads
 
 **Thread**:

@@ -10,16 +10,29 @@ export function createRelationsRpc(deps: {
   subscribe: (cb: (req: AvatarRpcRequest) => void) => () => void;
   respond: (id: string, result: unknown) => void;
   store: Pick<RelationsStore, "all" | "replace">;
-}): { start(): void; stop(): void } {
+}): { start(): void; stop(): void; replacing(): boolean } {
   let unsubscribe: (() => void) | undefined;
+  let replacing = false;
+
+  function replace(next: unknown): boolean {
+    const wasReplacing = replacing;
+    replacing = true;
+    try {
+      return deps.store.replace(next);
+    } finally {
+      replacing = wasReplacing;
+    }
+  }
+
   return {
+    replacing: () => replacing,
     start() {
       if (unsubscribe) return;
       unsubscribe = deps.subscribe((req) => {
         if (req.method === "relations_get") deps.respond(req.id, deps.store.all());
         if (req.method !== "relations_put") return;
         // The ingress refused an invalid body already; this is the storage guard's answer.
-        if (!deps.store.replace(req.params)) {
+        if (!replace(req.params)) {
           deps.respond(req.id, { ok: false, reason: "invalid" });
           return;
         }

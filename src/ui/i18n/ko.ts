@@ -304,6 +304,7 @@ const ko: Record<string, string> = {
   "relation.rose": "올라감",
   "relation.fell": "내려감",
   "relation.card_head": "{subject}: {target}에게 {attitude}",
+  "relation.line_none": "{name}: {attitude}",
   "relations.section": "관계",
   "relations.aria": "관계 켜기/끄기",
   "relations.note":

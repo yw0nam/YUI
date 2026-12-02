@@ -79,7 +79,7 @@ describe("preset header — relations", () => {
   const relations = (scope: string) =>
     [...root.querySelectorAll<HTMLElement>(`${scope} .yui-relation[data-target]`)].map((s) => ({
       target: s.dataset.target,
-      attitude: s.querySelector<HTMLElement>(".yui-glyph")?.dataset.attitude,
+      attitude: s.querySelector<HTMLElement>(".yui-hearts")?.dataset.attitude,
       name: s.querySelector(".yui-relation__to")?.textContent,
     }));
 

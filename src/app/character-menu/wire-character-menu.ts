@@ -27,6 +27,7 @@ export function wireCharacterMenu(deps: {
   bridge: Pick<SettingsBridge, "emitCharacterMenu" | "onCharacterMenu">;
   ports: { read(): MenuState; actions: MenuActions };
   subscribeRest(cb: () => void): () => void;
+  subscribeAttitude(cb: () => void): () => void;
   /** Whether the Character menu window exists: without Tauri a right-click opens nothing. */
   isTauri: () => boolean;
 }): () => void {
@@ -40,6 +41,7 @@ export function wireCharacterMenu(deps: {
     readPlacement: () => readMenuPlacement(deps),
     ports: deps.ports,
     subscribeRest: deps.subscribeRest,
+    subscribeAttitude: deps.subscribeAttitude,
     emit: deps.bridge.emitCharacterMenu,
     focusWindow: focusCurrentWindow,
   });

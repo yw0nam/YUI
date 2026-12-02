@@ -305,6 +305,7 @@ const ja: Record<string, string> = {
   "relation.rose": "上がった",
   "relation.fell": "下がった",
   "relation.card_head": "{subject}: {target}に{attitude}",
+  "relation.line_none": "{name}: {attitude}",
   "relations.section": "関係",
   "relations.aria": "関係のオン/オフ",
   "relations.note":

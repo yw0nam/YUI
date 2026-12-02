@@ -20,6 +20,7 @@ it.each([
   const settings = {
     sttSettings: { get: () => ({ enabled: false }), setEnabled: () => {} },
     screenshotSettings: { get: () => ({ allowRequests: false }) },
+    relationsSwitch: { get: () => ({ enabled: true }), subscribe: () => () => {} },
   };
   await expect(
     createConfiguredBootstrap(
@@ -28,9 +29,10 @@ it.each([
         bound,
         settings,
         surfaces: { setAsks: () => {}, onAskAnswer: () => {}, setSkills: () => {} },
-        conversation: { relationsStore: {} },
+        conversation: { relationsStore: { current: () => ({}), subscribe: () => () => {} } },
         vrm: { vrmSelection: {} },
         speaker: { speakerSelection: {} },
+        onRelationPreview: () => () => {},
         // Threads belong to the main character; the wiring hands the client to main's window only.
         threads: tauri && !bound ? { threads: () => [] } : null,
         isDisposed: () => false,

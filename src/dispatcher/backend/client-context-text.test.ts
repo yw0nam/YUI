@@ -865,6 +865,24 @@ describe("renderClientContext — a turn that waited", () => {
     expect(riderText).not.toContain("for 45min");
   });
 
+  it("renders a waited relation shift as a past event with its age and clock", () => {
+    const cc = waitedContext({
+      kind: "schedule",
+      cue: { label: "Lunch" },
+      at: TOP,
+      waited: [
+        {
+          kind: "relation",
+          at: SCREEN_AT,
+          relation: { from: "warm", to: "cold", direction: "fell" },
+        },
+      ],
+    });
+    expect(renderClientContext(cc, NOW_WAITED)).toContain(
+      "waited: relation toward the user went from warm to cold (fell) came up 15min ago, at 12:25 local",
+    );
+  });
+
   it("stamps a signal line with its local clock and age", () => {
     const cc = baseContext({
       kind: "signals",
@@ -1068,6 +1086,19 @@ describe("renderClientContext — trigger: milestone", () => {
   });
 });
 
+describe("renderClientContext — trigger: relation", () => {
+  it("renders the attitude the relation moved from and to, and the direction", () => {
+    const cc = baseContext({
+      kind: "relation",
+      relation: { from: "neutral", to: "warm", direction: "rose" },
+    });
+    const lines = renderClientContext(cc, NOW).split("\n");
+    expect(lines.filter((line) => line.startsWith("trigger:"))).toEqual([
+      "trigger: relation toward the user went from neutral to warm (rose)",
+    ]);
+  });
+});
+
 describe("renderClientContext — last together line", () => {
   // Local wall-clock epoch, so the rendered stamp is stable across timezones.
   const lastAt = new Date(2026, 8, 10, 22, 3).getTime();
@@ -1219,6 +1250,11 @@ describe("renderClientContext — exhaustiveness", () => {
         "trigger: milestone first_activity (fired at 08:12)",
         `signal [n8n/workflow_done ${SIGNAL_STAMP}, id run-8812]: {"a":1}`,
       ],
+    ],
+    [
+      "relation",
+      { kind: "relation", relation: { from: "neutral", to: "warm", direction: "rose" } },
+      ["trigger: relation toward the user went from neutral to warm (rose)"],
     ],
   ];
 

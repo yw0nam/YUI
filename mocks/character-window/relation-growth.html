@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Relation Shift Mock</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Real tokens and component stylesheets; only mock-only staging lives in the <style> below. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/character-menu/character-menu.css">
+<link rel="stylesheet" href="../../src/ui/relation-icon/hearts.css">
+<link rel="stylesheet" href="../../src/ui/relation-shift/staging/staging.css">
+<style>
+/* mock:font:start */
+@font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
+/* mock:font:end */
+
+/* ── Page: a storyboard player, one real-size desktop beside its caption, controls on top. ── */
+:root { --mock-desk-a: oklch(0.8 0.03 240); --mock-desk-b: oklch(0.56 0.07 250); --mock-win-edge: oklch(0.25 0.01 250 / 0.5); }
+:root[data-theme="hearth"] { --mock-desk-a: oklch(0.32 0.02 250); --mock-desk-b: oklch(0.46 0.05 245); --mock-win-edge: oklch(0.95 0.01 250 / 0.45); }
+html, body { margin: 0; background: var(--yui-panel-bg); }
+body {
+  color: var(--yui-text); font-family: var(--yui-font); font-size: var(--yui-fs-body); line-height: 1.5;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); overflow-x: hidden;
+}
+.mock-page { max-width: 1180px; margin: 0 auto; padding-block: 24px 64px; display: grid; gap: 18px; }
+.mock-page h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: balance; }
+.mock-page h2 { margin: 0; font-size: var(--yui-fs-head); font-weight: 600; }
+.mock-page p { margin: 0; }
+.mock-lede { color: var(--yui-text-dim); max-width: 78ch; }
+.mock-mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+.mock-controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.mock-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-control); overflow: hidden; }
+.mock-seg button, .mock-step {
+  font: inherit; font-size: var(--yui-fs-sub); padding: 5px 11px; border: 0; background: transparent; color: var(--yui-text-dim); cursor: pointer;
+}
+.mock-seg button + button { border-left: 1px solid var(--yui-edge); }
+.mock-seg button[aria-pressed="true"] { background: var(--yui-selected); color: var(--yui-text); font-weight: 600; }
+.mock-step { border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-control); color: var(--yui-text); }
+.mock-step[aria-pressed="true"] { background: var(--yui-selected); font-weight: 600; }
+.mock-fx button { font: inherit; font-size: var(--yui-fs-sub); padding: 4px 10px; border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-pill); background: transparent; color: var(--yui-text); cursor: pointer; }
+.mock-fx button:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+.mock-step:disabled { color: var(--yui-text-mute); cursor: default; opacity: 0.6; }
+.mock-seg button:focus-visible, .mock-step:focus-visible { outline: 2px solid var(--yui-accent); outline-offset: 2px; }
+.mock-fx { display: flex; flex-wrap: wrap; gap: 6px; }
+.mock-count { font-variant-numeric: tabular-nums; color: var(--yui-text-dim); font-size: var(--yui-fs-sub); }
+.mock-label { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); font-weight: 600; }
+.mock-body { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 980px) { .mock-body { grid-template-columns: minmax(0, 1fr); } }
+
+/* The desktop stand-in scales down to the column; everything inside keeps the real px. */
+.mock-stagewrap { width: 100%; overflow: hidden; }
+.mock-desk { position: relative; width: 600px; height: 700px; transform-origin: 0 0; background: var(--mock-desk-a); border-radius: 8px; overflow: hidden; }
+.mock-desk__b { position: absolute; inset: 0 0 0 58%; background: var(--mock-desk-b); }
+.mock-desk__lines { position: absolute; left: 24px; right: 24px; top: 70px; bottom: 40px; background: repeating-linear-gradient(180deg, oklch(0.5 0.01 250 / 0.18) 0 6px, transparent 6px 22px); }
+/* The transparent pet window, 400 × 600, at (100, 72) on the desk. */
+.mock-win { position: absolute; left: 100px; top: 72px; width: 400px; height: 600px; outline: 1px dashed var(--mock-win-edge); outline-offset: -1px; overflow: hidden; }
+.mock-win[hidden] { display: none; }
+.mock-win__label, .mock-menuwin__label { position: absolute; right: 6px; bottom: 4px; font-size: 10px; color: var(--yui-text-mute); font-variant-numeric: tabular-nums; pointer-events: none; }
+.mock-root { position: relative; width: 100%; height: 100%; font-size: 16px; line-height: normal; }
+/* src/styles.css's .yui-stage, which the page cannot link (it sizes the body to the window). */
+.mock-root .yui-stage { position: absolute; inset: 0; }
+.mock-root .yui-ui { --yui-bubble-max-h: max(calc(600px * 0.34), var(--yui-bubble-three-lines)); }
+/* Her still render, standing in for the canvas: pet.png cropped and scaled so her hair top sits at 56px, her chest at 182px and her centre at 200px. */
+.mock-her { position: absolute; left: 140px; top: 28px; width: 120px; height: 562px; object-fit: cover; object-position: -274px 0; user-select: none; -webkit-user-drag: none; }
+/* The Character menu window: its own window over hers, same origin as the pet window; the dashed box is its real extent. */
+.mock-menuwin { position: absolute; left: 100px; top: 72px; width: 400px; height: 600px; pointer-events: none; }
+.mock-menuwin[hidden] { display: none; }
+.mock-menuwin__edge { position: absolute; outline: 1px dotted var(--mock-win-edge); outline-offset: -1px; }
+/* Where the shift came from: a mock annotation, not app UI. */
+.mock-cause { position: absolute; left: 12px; top: 12px; max-width: 576px; font-size: 11px; line-height: 1.35; color: var(--yui-text-dim); background: color-mix(in oklch, var(--yui-panel-bg) 92%, transparent); border: 1px dashed var(--yui-text-mute); border-radius: 6px; padding: 3px 8px; font-weight: 500; }
+.mock-cause:empty { display: none; }
+.mock-cause::before { content: "Mock · cause: "; color: var(--yui-text-mute); font-weight: 600; }
+.mock-clock { position: absolute; right: 12px; top: 12px; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--yui-text-dim); background: color-mix(in oklch, var(--yui-panel-bg) 92%, transparent); border-radius: 6px; padding: 3px 8px; }
+.mock-clock:empty { display: none; }
+
+/* Caption beside the window. */
+.mock-cap { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group); background: var(--yui-group-bg); min-width: 0; }
+.mock-cap__head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.mock-cap__head b { font-size: var(--yui-fs-head); }
+.mock-cap dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; }
+.mock-cap dt { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); font-weight: 600; padding-top: 1px; }
+.mock-cap dd { margin: 0; color: var(--yui-text); }
+.mock-beats { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: var(--yui-fs-sub); color: var(--yui-text-dim); }
+.mock-beats li { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px; padding: 2px 6px; border-radius: 6px; }
+.mock-beats li > span:first-child { color: var(--yui-text-mute); font-variant-numeric: tabular-nums; text-align: right; }
+.mock-beats li.is-past { color: var(--yui-text); }
+.mock-beats li.is-now { background: var(--yui-selected); color: var(--yui-text); }
+.mock-beats li.is-head { color: var(--yui-text); font-weight: 600; }
+.mock-notes { display: grid; gap: 8px; }
+.mock-notes ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; color: var(--yui-text-dim); max-width: 90ch; }
+
+/* Mock reduced motion: the page toggle stands in for the OS setting the real CSS reads through its media query. */
+html.mock-rm .yui-hearts__slot { animation: none !important; }
+html.mock-rm .yui-cmenu__col { transform: none !important; }
+/* The shipped rule's reduced-motion form: the label hides and returns at once, its opacity untouched. */
+html.mock-rm .yui-root[data-relation-shift] .yui-status { opacity: 1; transition: none; }
+
+</style>
+</head>
+<body>
+<main class="mock-page">
+  <header style="display:grid;gap:8px">
+    <span class="mock-mute">mocks/character-window · #2235 (decisions in #2196, version 4 of its option mock)</span>
+    <h1>Relation shift: the menu line and the eight stagings</h1>
+    <p class="mock-lede">Storyboard J1 to J7 of #2235 played frame by frame in the real 400 × 600 pet window. A shift in her attitude toward the user plays one effects-only staging per transition, drawn in two click-through layers: one behind her drawing and one in front of it, under her UI. While the Character menu is open, one line under her name plate shows the heart-count icon and the attitude word. The stagings row replays any of the eight stagings, or a jump, on the current frame.</p>
+  </header>
+
+  <section aria-label="Storyboard player" style="display:grid;gap:12px">
+    <div class="mock-controls">
+      <div class="mock-seg" id="segJourney" role="group" aria-label="Journey"></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="mock-step" id="btnPrev" type="button" aria-label="Previous frame">← Prev</button>
+        <span class="mock-count" id="count" aria-live="polite"></span>
+        <button class="mock-step" id="btnNext" type="button" aria-label="Next frame">Next →</button>
+      </div>
+      <button class="mock-step" id="btnReplay" type="button">↺ Replay</button>
+      <div class="mock-seg" id="segTheme" role="group" aria-label="Theme"><button type="button" data-v="dawn" aria-pressed="true">Dawn</button><button type="button" data-v="hearth" aria-pressed="false">Hearth</button></div>
+      <button class="mock-step" id="btnRm" type="button" aria-pressed="false">Reduced motion</button>
+    </div>
+    <div class="mock-controls">
+      <span class="mock-label" id="stagingsLabel">Stagings</span>
+      <div class="mock-fx" id="segFx" role="group" aria-labelledby="stagingsLabel"></div>
+    </div>
+
+    <div class="mock-body">
+      <div class="mock-stagewrap" id="stagewrap">
+        <div class="mock-desk" id="desk">
+          <div class="mock-desk__b"></div>
+          <div class="mock-desk__lines"></div>
+          <div class="mock-win" id="win">
+            <div class="mock-root yui-root" id="root">
+              <div class="yui-stage" id="stage">
+                <div class="yui-relation-shift yui-relation-shift--behind" id="fxBehind" aria-hidden="true"></div>
+                <img class="mock-her" id="her" src="../../docs/public/shots/pet.png" alt="Her still render, standing in for the canvas">
+              </div>
+              <div class="yui-relation-shift yui-relation-shift--front" id="fxFront" aria-hidden="true"></div>
+              <div class="yui-ui" id="ui">
+                <div class="yui-status" id="statusLabel" role="status" hidden><span class="yui-status__dnd"><svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/></svg><span class="yui-status__dnd-label" id="statusLabelText"></span></span></div>
+                <div class="yui-bubble" id="bubble" hidden>
+                  <div class="yui-bubble__float">
+                    <div class="yui-bubble__frame">
+                      <div class="yui-bubble__box"><div class="yui-bubble__scroll"><span class="yui-bubble__text" id="bubbleText"></span><span class="yui-bubble__caret" aria-hidden="true">|</span></div></div>
+                      <div class="yui-plate"><span class="yui-plate__face" aria-hidden="true"></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state"></span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <span class="mock-win__label">pet window 400 × 600</span>
+          </div>
+          <div class="mock-menuwin" id="menuwin" hidden>
+            <div class="mock-menuwin__edge" id="menuEdge"></div>
+            <div class="yui-cmenu" id="cmenu" role="menu" aria-label="Character menu for Yui"></div>
+          </div>
+          <p class="mock-cause" id="cause"></p>
+          <span class="mock-clock" id="clock"></span>
+        </div>
+      </div>
+
+      <div class="mock-cap" id="cap">
+        <div class="mock-cap__head"><b id="capTitle"></b><span class="mock-mute" id="capMeta"></span></div>
+        <dl>
+          <dt>Shows</dt><dd id="capShows"></dd>
+          <dt>User</dt><dd id="capDoes"></dd>
+          <dt>Next</dt><dd id="capNext"></dd>
+        </dl>
+        <ol class="mock-beats" id="beats" aria-label="Staging beats"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="mock-notes">
+    <h2>Notes for the build</h2>
+    <ul id="notes">
+      <li>Two layers, both <code>pointer-events: none</code>: <code>.yui-relation-shift--behind</code> inside <code>.yui-stage</code> before the canvas (bloom's band and wash, clear's sunbeam, chill's shade, shatter's dark ring), and <code>.yui-relation-shift--front</code> after <code>.yui-stage</code> and before <code>.yui-ui</code> (every drawn piece). The speech bubble, the status label and the chips stay above both.</li>
+      <li>Bloom, wistful and chill also rim her drawing with a glow: a <code>drop-shadow</code> filter animated on the canvas element itself (here on her still). It is the one effect that is not a node in the two layers.</li>
+      <li>The shatter shake moves <code>.yui-stage</code> (her drawing and the behind layer) and the front layer with the same keyframes, 880–1150 ms, at most 6px; <code>.yui-ui</code> and the native window stay still.</li>
+      <li>Every beat is one Web Animation with an absolute start, so a newer crossing cancels them all at once and a jump runs the step before it at 0.6× speed and starts the destination at 70% of that run.</li>
+      <li>While a staging plays, the pet root carries <code>data-relation-shift</code> and the whole status label, the capture cue included, fades out over 140 ms with its action taking no clicks, so it never covers a staging at her head; it comes back when the latest staging ends or is cancelled. Under reduced motion it hides and returns at once.</li>
+      <li>Reduced motion: each staging is held at its clearest frame, the two layers fade in over 0.3 s, hold, and are gone at 2.4 s; no glow on her, no shake and no flash. The menu icon crossfades in 0.2 s.</li>
+      <li id="noteMeasure"></li>
+    </ul>
+  </section>
+</main>
+<script>
+"use strict";
+// ── Heart-count icon: the markup and morph of src/ui/relation-icon/hearts.ts, in plain JS. ──
+const HEART24 = "M12 21.2C6.2 16.6 2.5 13.2 2.5 8.9 2.5 5.9 4.8 3.6 7.7 3.6c1.8 0 3.4.9 4.3 2.3.9-1.4 2.5-2.3 4.3-2.3 2.9 0 5.2 2.3 5.2 5.3 0 4.3-3.7 7.7-9.5 12.3z";
+const CRACK_LEFT = "M-3-3H12V5.9L10.3 9.4 13.4 12.1 10.7 15.3 12 21.2V27H-3Z";
+const CRACK_RIGHT = "M27-3H12V5.9L10.3 9.4 13.4 12.1 10.7 15.3 12 21.2V27H27Z";
+const GLOSS24 = "M5.4 8.6c.4-1.7 1.8-2.7 3.3-2.5";
+const KINDS = {
+  hostile: ["crack", "empty", "empty", "empty", "empty"],
+  cold: ["ice", "empty", "empty", "empty", "empty"],
+  neutral: ["rose", "rose", "empty", "empty", "empty"],
+  warm: ["rose", "rose", "rose", "half", "empty"],
+  close: ["glow", "glow", "glow", "glow", "glow"],
+};
+const EMPTY = ["empty", "empty", "empty", "empty", "empty"];
+const RANK = { none: -1, hostile: 0, cold: 1, neutral: 2, warm: 3, close: 4 };
+const HEASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const HRISE = [{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1.3)", opacity: 1, offset: 0.55 }, { transform: "none", opacity: 1 }];
+const HFALL = [{ transform: "none", opacity: 1 }, { transform: "scale(.4)", opacity: 0 }];
+const kindsOf = (a) => (a === "none" ? EMPTY : KINDS[a]);
+const sameFill = (a, b) => a === b || (a === "glow" && b === "rose") || (a === "rose" && b === "glow");
+const SVG_NS = "http://www.w3.org/2000/svg";
+let heartSeq = 0;
+const inFlight = new WeakMap();
+function slotMarkup(uid, kind, faintState) {
+  let d;
+  if (kind === "crack") {
+    d = `<defs><clipPath id="${uid}-cl"><path d="${CRACK_LEFT}"/></clipPath><clipPath id="${uid}-cr"><path d="${CRACK_RIGHT}"/></clipPath></defs>` +
+      `<g class="yui-hearts__lean" transform="translate(-.9 .3) rotate(-7 12 21)"><path class="yui-hearts__crack" d="${HEART24}" clip-path="url(#${uid}-cl)"/></g>` +
+      `<g class="yui-hearts__lean" transform="translate(.9 .3) rotate(7 12 21)"><path class="yui-hearts__crack" d="${HEART24}" clip-path="url(#${uid}-cr)"/></g>`;
+  } else if (kind === "ice") d = `<path class="yui-hearts__ice" d="${HEART24}"/>`;
+  else if (kind === "rose") d = `<path class="yui-hearts__rose" d="${HEART24}"/>`;
+  else if (kind === "half") {
+    d = `<defs><clipPath id="${uid}-half"><rect x="-3" y="-3" width="15" height="30"/></clipPath></defs>` +
+      `<g clip-path="url(#${uid}-half)"><path class="yui-hearts__half" d="${HEART24}"/></g><path class="yui-hearts__half-outline" d="${HEART24}"/>`;
+  } else if (kind === "glow") {
+    d = `<defs><linearGradient id="${uid}-rose" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="21.5">` +
+      `<stop offset="0" class="yui-hearts__stop-top"/><stop offset=".45" class="yui-hearts__stop-mid"/><stop offset="1" class="yui-hearts__stop-deep"/></linearGradient></defs>` +
+      `<path class="yui-hearts__glow" d="${HEART24}" fill="url(#${uid}-rose)"/><path class="yui-hearts__gloss" d="${GLOSS24}"/>`;
+  } else d = `<path class="yui-hearts__outline" d="${HEART24}"/>`;
+  return `<g class="yui-hearts__draw${faintState ? " is-faint" : ""}"><g class="yui-hearts__ink">${d}</g></g>`;
+}
+function slotEl(kind, faintState) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("yui-hearts__slot");
+  svg.dataset.kind = kind;
+  svg.innerHTML = slotMarkup(`yui-hearts-${++heartSeq}`, kind, faintState);
+  return svg;
+}
+function heartsEl(attitude) {
+  const el = document.createElement("span");
+  el.className = "yui-hearts";
+  el.dataset.attitude = attitude;
+  el.setAttribute("aria-hidden", "true");
+  for (const kind of kindsOf(attitude)) el.append(slotEl(kind, attitude === "none"));
+  return el;
+}
+function settleHearts(el) {
+  const m = inFlight.get(el);
+  if (!m) return;
+  inFlight.delete(el);
+  for (const a of m.anims) a.cancel();
+  for (const [old, next] of m.swaps) if (old.parentNode === el) el.replaceChild(next, old);
+  for (const n of m.removes) n.remove();
+}
+function setHearts(el, to, { animate }) {
+  const from = el.dataset.attitude ?? "none";
+  if (from === to) { if (!animate) settleHearts(el); return; }
+  settleHearts(el);
+  el.dataset.attitude = to;
+  const before = kindsOf(from), after = kindsOf(to), rise = RANK[to] > RANK[from];
+  const reduced = animate && isRm(), faint = to === "none", dimChanged = (from === "none") !== faint;
+  const slots = [...el.children], m = { anims: [], swaps: [], removes: [] };
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i], changed = before[i] !== after[i];
+    if (!changed && !dimChanged) continue;
+    if ((!changed || sameFill(before[i], after[i])) && !reduced) { el.replaceChild(slotEl(after[i], faint), slot); continue; }
+    const next = slotEl(after[i], faint);
+    if (!animate) el.replaceChild(next, slot);
+    else if (reduced) {
+      const out = document.createElementNS(SVG_NS, "g");
+      out.setAttribute("class", "yui-hearts__outgoing");
+      while (slot.firstChild) out.append(slot.firstChild);
+      next.append(out);
+      el.replaceChild(next, slot);
+      const ink = next.querySelector(".yui-hearts__ink");
+      const a = out.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: HEASE, fill: "forwards" });
+      const b = ink.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: HEASE, fill: "forwards" });
+      m.anims.push(a, b);
+      m.removes.push(out);
+      a.finished.then(() => out.remove(), () => {});
+    } else if (rise) {
+      el.replaceChild(next, slot);
+      m.anims.push(next.animate(HRISE, { duration: 380, delay: i * 70, easing: HEASE, fill: "backwards" }));
+    } else {
+      const a = slot.animate(HFALL, { duration: 320, delay: (4 - i) * 70, easing: HEASE, fill: "forwards" });
+      m.anims.push(a);
+      m.swaps.push([slot, next]);
+      a.finished.then(() => { if (slot.parentNode === el) el.replaceChild(next, slot); }, () => {});
+    }
+  }
+  if (m.anims.length) inFlight.set(el, m);
+}
+
+// ── Strings: existing ones verbatim from src/ui/i18n/en.ts. ──
+const WORD = { hostile: "hostile", cold: "cold", neutral: "neutral", warm: "warm", close: "close", none: "Not rated yet" };
+const attLabel = (a) => (a === "none" ? `Yui: ${WORD.none}` : `Yui: ${WORD[a]} to you`);
+
+// ── Character menu: the top level as items.ts builds it, glyphs copied from glyphs.ts. ──
+const icon = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const G = {
+  talk: icon('<path d="M5 5.5h14v10.5h-8.5L6.5 19.5V16H5z"/><path d="M9 10.5h6"/>'),
+  rest: icon('<path d="M18.5 14.2A7 7 0 0 1 9.8 5.5a7 7 0 1 0 8.7 8.7z"/><path d="M15 4.5h3.5L15 8h3.5"/>'),
+  listen: icon('<path d="M12 3.8a2.6 2.6 0 0 1 2.6 2.6v4.8a2.6 2.6 0 0 1-5.2 0V6.4A2.6 2.6 0 0 1 12 3.8z"/><path d="M6.5 11a5.5 5.5 0 0 0 11 0"/><path d="M12 16.5v3.7"/>'),
+  settings: icon('<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>'),
+  body: icon('<path d="M12 7.6a1.9 1.9 0 1 1 1.9-1.9c0 1.1-1.9 1.5-1.9 2.9"/><path d="M12 8.6 3.8 15.4h16.4z"/>'),
+  voice: icon('<path d="M4 9.8h3l4.5-3.6v11.6L7 14.2H4z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
+  pace: icon('<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/><path d="m12 16.5 3.6-4.6"/>'),
+  more: icon('<path d="M5 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/><path d="M10.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/><path d="M16.6 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0z"/>'),
+};
+const CHEVRON = '<svg class="yui-cmenu__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
+const RIGHT = [["talk", "Talk"], ["rest", "Rest", true], ["listen", "Listen"], ["settings", "Settings"]];
+const LEFT = [["body", "Body", true], ["voice", "Voice", true], ["pace", "Pace", true], ["more", "More", true]];
+// Her box, in the pet window's px: centre x, the top of her head (her hair) and her chest.
+const CX = 200, HEAD = 56, CHEST = 182, GUTTER = 88, MARGIN = 16;
+const gridWidth = (px) => Math.ceil(px / 8) * 8;
+
+// ── Effect kit: every beat is one Web Animation at an absolute time, so a frame can be scrubbed. ──
+const EO = "cubic-bezier(0.22, 1, 0.36, 1)";   // --yui-ease: enters, exits, springs' segments
+const EIO = "cubic-bezier(0.45, 0, 0.55, 1)";  // fills and loops that reverse
+const FALL = "cubic-bezier(0.32, 0, 0.67, 0)"; // gravity only: a falling piece speeds up
+const isRm = () => document.documentElement.classList.contains("mock-rm");
+let uid = 0;
+function rng(seed) {
+  return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function node(L, cx, cy, w, h, html, cls = "") {
+  const n = document.createElement("div");
+  n.className = `yui-relation-shift__node ${cls}`.trim();
+  n.style.cssText = `left:${cx - w / 2}px;top:${cy - h / 2}px;width:${w}px;height:${h}px`;
+  n.innerHTML = html;
+  L.append(n);
+  return n;
+}
+function sub(parent, html, origin) {
+  const n = document.createElement("div");
+  n.className = "yui-relation-shift__node";
+  n.style.inset = "0";
+  if (origin) n.style.transformOrigin = origin;
+  n.innerHTML = html;
+  parent.append(n);
+  return n;
+}
+/* T(el, [[ms, props, easing]…]): one animation whose keyframes sit at absolute times.
+   OFF shifts and SPD scales every beat, so one staging can run as a quick prefix of another. */
+let OFF = 0, SPD = 1;
+function T(el, keys, ease = EO) {
+  const t0 = keys[0][0], t1 = keys[keys.length - 1][0];
+  const frames = keys.map(([t, p, e]) => ({ ...p, offset: (t - t0) / (t1 - t0), easing: e || ease }));
+  return el.animate(frames, { duration: (t1 - t0) * SPD, delay: OFF + t0 * SPD, fill: "both" });
+}
+const A = (el, frames, o) => el.animate(frames, { ...o, duration: o.duration * SPD, delay: OFF + (o.delay || 0) * SPD, fill: "both" });
+const K = (t, o, x = 0, y = 0, s = 1, r = 0, e) => [t, { opacity: o, transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})` }, e];
+const sv = (inner, w = 48, h = w) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${inner}</svg>`;
+
+const HEART = "M24 42.4C12.4 33.2 5 26.4 5 17.8 5 11.8 9.6 7.2 15.4 7.2c3.6 0 6.8 1.8 8.6 4.6 1.8-2.8 5-4.6 8.6-4.6 5.8 0 10.4 4.6 10.4 10.6 0 8.6-7.4 15.4-19 24.6z";
+const SPARK = "M24 2C25.6 16 32 22.4 46 24 32 25.6 25.6 32 24 46 22.4 32 16 25.6 2 24 16 22.4 22.4 16 24 2Z";
+const WAVE = "M-48 8q6-4.5 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0V60H-48z";
+const gloss = '<path d="M10.5 15.2c.9-3.3 3.8-5.1 6.8-4.6" style="fill:none;stroke:var(--yui-shift-cream);stroke-width:2.4;stroke-linecap:round;opacity:.85"/><circle cx="32" cy="12.6" r="1.4" style="fill:var(--yui-shift-cream);opacity:.55"/>';
+const glossHeart = (id, top = "var(--yui-shift-rose-hi)", mid = "var(--yui-shift-rose)", bot = "var(--yui-shift-rose-deep)") =>
+  `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${top}"/><stop offset=".45" style="stop-color:${mid}"/><stop offset="1" style="stop-color:${bot}"/></linearGradient></defs><path d="${HEART}" style="fill:url(#${id})"/>${gloss}`;
+const fillHeart = (id) => `<defs><clipPath id="${id}c"><path d="${HEART}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--yui-shift-rose-hi)"/><stop offset=".5" style="stop-color:var(--yui-shift-rose)"/><stop offset="1" style="stop-color:var(--yui-shift-rose-deep)"/></linearGradient></defs><g clip-path="url(#${id}c)"><g class="lvl"><g class="wav"><path d="${WAVE}" style="fill:url(#${id}g)"/></g></g></g>`;
+const SHAPE = {
+  heart: (c) => sv(`<path d="${HEART}" style="fill:${c}"/>`),
+  spark: (c) => sv(`<path d="${SPARK}" style="fill:${c}"/>`),
+  dot: (c) => sv(`<circle cx="24" cy="24" r="15" style="fill:${c}"/>`),
+  shard: (c) => sv(`<path d="M8 6 42 18 16 42z" style="fill:${c}"/>`),
+  drop: (c) => sv(`<path d="M24 3C24 3 11 22 11 31a13 13 0 0 0 26 0C37 22 24 3 24 3z" style="fill:${c};stroke:color-mix(in oklch, var(--yui-shift-ink) 55%, transparent);stroke-width:3"/>`),
+  petal: (c) => sv(`<path d="M24 45C11 35 6 21 13 7c4 3 7.5 4 11 1.8 3.5 2.2 7 1.2 11-1.8 7 14 2 28-11 38z" style="fill:${c}"/><path d="M24 40V17" style="stroke:color-mix(in oklch, var(--yui-shift-cream) 55%, transparent);stroke-width:1.6;stroke-linecap:round"/><path d="M16 14c-1.5 4-1.6 8-.4 12" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-cream) 60%, transparent);stroke-width:2;stroke-linecap:round"/>`),
+};
+const WARM = ["var(--yui-shift-rose)", "var(--yui-shift-rose-hi)", "var(--yui-shift-peach)", "var(--yui-shift-gold)"];
+const BUBBLE = '<path d="M14 2h24a12 12 0 0 1 12 12v10a12 12 0 0 1-12 12h-7l-5 9-5-9h-7A12 12 0 0 1 2 24V14A12 12 0 0 1 14 2z" style="fill:var(--yui-scrim-strong);stroke:var(--yui-edge-strong);stroke-width:1.5"/>';
+const brightness = (t, b) => [t, { filter: `brightness(${b})` }];
+/* Broken-heart halves: the clip edges share one zigzag, which the crack line traces. */
+const ZIG = "21.5 11 27 19 20.5 27.5 25.5 35";
+const HALF_L = `M0 0H24.5L${ZIG} 23 48H0z`, HALF_R = `M24.5 0H48V48H23L25.5 35 20.5 27.5 27 19 21.5 11z`;
+const halfHeart = (id, side, top, mid, bot) => sv(`<defs><clipPath id="${id}${side}"><path d="${side === "l" ? HALF_L : HALF_R}"/></clipPath></defs><g clip-path="url(#${id}${side})">${glossHeart(id + side + "g", top, mid, bot)}</g>`);
+
+/* A burst: mixed shapes thrown outward on uneven angles, distances, sizes and start times. */
+function burst(c, x, y, o) {
+  const { n, r0, r1, t, dur = 700, kinds, colors = WARM, size = 9 } = o;
+  for (let i = 0; i < n; i++) {
+    const kind = kinds[i % kinds.length];
+    const a = (i / n) * Math.PI * 2 + (c.r() - 0.5) * 0.55, d = r0 + c.r() * (r1 - r0);
+    const s = Math.round(size * (0.6 + c.r() * 0.8));
+    const p = node(c.F, x, y, s, s, SHAPE[kind](colors[Math.floor(c.r() * colors.length)]));
+    const dx = Math.cos(a) * d, dy = Math.sin(a) * d + (kind === "heart" ? -12 : kind === "dot" ? 8 : 0);
+    const rot = kind === "heart" ? (c.r() - 0.5) * 50 : (c.r() - 0.5) * 220;
+    const t0 = t + Math.round(c.r() * 70), du = Math.round(dur * (0.75 + c.r() * 0.5));
+    T(p, [K(t0, 0, 0, 0, 0.3), K(t0 + du * 0.16, 1, dx * 0.55, dy * 0.5, 1, rot * 0.4), K(t0 + du, 0, dx, dy, 0.2, rot)]);
+  }
+}
+function twinkle(c, x, y, size, t, color = "var(--yui-shift-gold)") {
+  T(node(c.F, x, y, size, size, SHAPE.spark(color)), [K(t, 0, 0, 0, 0.2, 0), K(t + 170, 1, 0, 0, 1, 45), K(t + 470, 0, 0, 0, 0.3, 90)]);
+}
+function ring(c, x, y, size, color, t, dur = 480) {
+  const n = node(c.F, x, y, size, size, "", "is-ring");
+  n.style.setProperty("--ring", color);
+  T(n, [K(t, 0, 0, 0, 0.25), K(t + 40, 0.9, 0, 0, 0.35), K(t + dur, 0, 0, 0, 1)]);
+}
+/* Her rim glow: a drop-shadow filter on her drawing (the canvas in the app), at opacity o of its colour. */
+/* Her rim glow: a drop-shadow on her drawing (the canvas in the app) at strength o of a --yui-shift-* tone. */
+const mixOf = (color, share) => `color-mix(in oklch, ${color} ${Math.round(share * 100)}%, transparent)`;
+function glowRim(c, keys, tone = "rose") {
+  const color = getComputedStyle(c.her).getPropertyValue(`--yui-shift-${tone}`).trim();
+  T(c.her, keys.map(([t, o]) => [t, { filter: `drop-shadow(0 0 6px ${mixOf(color, 0.7 * o)}) drop-shadow(0 0 14px ${mixOf(color, 0.45 * o)})` }]), EIO);
+}
+function wash(c, x, y, w, h, color, keys) {
+  const n = node(c.B, x, y, w, h, "", "is-wash");
+  n.style.setProperty("--wash", color);
+  T(n, keys.map(([t, o]) => [t, { opacity: o }]), EIO);
+}
+/* A light piece that drifts down on a pendulum sway, slowly. */
+function drift(c, kind, color, x, y, size, t, dur, dy, sway, rot) {
+  const p = node(c.F, x, y, size, size, SHAPE[kind](color));
+  const keys = [K(t, 0, 0, 0, 0.7, 0), K(t + dur * 0.12, 1, sway * 0.4, dy * 0.06, 1, rot * 0.1, EIO)];
+  for (let i = 1; i <= 4; i++) {
+    const f = i / 4;
+    keys.push(K(t + dur * (0.12 + 0.88 * f), i === 4 ? 0 : i === 3 ? 0.75 : 1, (i % 2 ? -1 : 1) * sway, dy * f, i === 4 ? 0.85 : 1, rot * f, EIO));
+  }
+  T(p, keys);
+  return p;
+}
+/* Rain: thin streaks dropped from a cloud's underside at a steady beat. */
+function rain(c, x, y, o) {
+  const { n, t, gap, spread, dist, slant = 0, dur = 420, color, w = 3, h = 16 } = o;
+  for (let i = 0; i < n; i++) {
+    const dx = -spread / 2 + ((i * 0.618) % 1) * spread + (c.r() - 0.5) * 6, t0 = Math.round(t + i * gap + c.r() * gap * 0.6);
+    const d = node(c.F, x + dx, y, w + 4, h, sv(`<path d="M${(w + 4) / 2 + slant * 0.25} 1.5 ${(w + 4) / 2 - slant * 0.25} ${h - 1.5}" style="stroke:${color};stroke-width:${w};stroke-linecap:round;opacity:.9"/>`, w + 4, h));
+    const sx = -slant * (dist / h) * 0.25, dd = dist * (0.85 + c.r() * 0.3);
+    T(d, [K(t0, 0), K(t0 + 50, 0.95, sx * 0.1, dd * 0.1, 1, 0, FALL), K(t0 + dur, 0, sx, dd)]);
+  }
+}
+/* Cloud from puffs; light from the upper left, a darker belly line at the bottom. parts: "lr" whole, "l" or "r" one half. */
+const PUFF = { l: [[30, 38, 17], [54, 26, 22], [64, 38, 15]], r: [[64, 30, 14], [80, 30, 18], [96, 42, 13]] };
+const SLAB = { l: [22, 36, 46, 20], r: [58, 36, 46, 20] };
+function cloudSvg(id, hi, lo, parts = "lr") {
+  const ps = [...parts].flatMap((p) => PUFF[p]), rs = [...parts].map((p) => SLAB[p]);
+  const belly = parts === "lr" ? "M26 55h72" : parts === "l" ? "M26 55h38" : "M62 55h36";
+  return sv(`<defs><linearGradient id="${id}${parts}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" style="stop-color:${hi}"/><stop offset="1" style="stop-color:${lo}"/></linearGradient></defs><g style="fill:url(#${id}${parts})">${ps.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}${rs.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>`).join("")}</g><path d="${belly}" style="stroke:color-mix(in oklch, var(--yui-shift-ink) 32%, transparent);stroke-width:3;stroke-linecap:round"/>${parts.includes("l") ? '<path d="M39 17c4-5 10-7 15-6" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-cream) 38%, transparent);stroke-width:2.2;stroke-linecap:round"/>' : ""}`, 120, 64);
+}
+
+// ── The eight stagings. Pet-window px: her centre x 200, hair top 56, face ~100, chest 182; light from the upper left.
+//    E is the length, hero the clearest frame (held under reduced motion), beats what the caption lists. ──
+const LIB = {};
+
+LIB.thaw = {
+  from: "hostile", to: "cold", title: "Thaw", E: 3400, hero: 2100,
+  beats: [[0, "A cracked grey heart settles slowly over her head, tilted (0.7 s)"], [760, "It pauses and trembles a little"], [1000, "A faint light runs half-way down the crack and half-heals it (1 s)"], [1100, "The heart warms a little and straightens; it stays grey"], [1300, "A faint halo breathes once behind it"], [1500, "Two motes rise slowly from the healed part"], [2600, "The heart rises slowly and fades"], [3400, "End"]],
+  play(c) {
+    const x = 200, y = 30, id = c.id, CR = `M22 9.5 ${ZIG} 24 41.5`;
+    T(node(c.F, x, y, 78, 78, "", "is-halo"), [K(1300, 0, 0, 0, 0.7), K(1850, 0.6, 0, 0, 1), K(2500, 0.32, 0, -2, 1.05), K(3300, 0, 0, -6, 1.1)], EIO);
+    const g = node(c.F, x, y, 40, 40, sv(`<defs><linearGradient id="${id}a" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" style="stop-color:var(--yui-shift-ash-hi)"/><stop offset="1" style="stop-color:var(--yui-shift-ash-lo)"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" style="stop-color:var(--yui-shift-ash-warm-hi)"/><stop offset="1" style="stop-color:var(--yui-shift-ash-warm-lo)"/></linearGradient></defs><path d="${HEART}" style="fill:url(#${id}a)"/><path class="warm" d="${HEART}" style="fill:url(#${id}b);opacity:0"/><path d="${HEART}" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-ink) 45%, transparent);stroke-width:1.6"/><path d="M10.5 15.2c.9-3.3 3.8-5.1 6.8-4.6" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-cream) 70%, transparent);stroke-width:2.4;stroke-linecap:round"/><path d="${CR}" style="fill:none;stroke:var(--yui-shift-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"/><path class="sg" d="${CR}" pathLength="1" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-light) 45%, transparent);stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1"/><path class="sl" d="${CR}" pathLength="1" style="fill:none;stroke:var(--yui-shift-light);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1"/>`), "is-shadow");
+    T(g, [K(0, 0, 0, -10, 0.9, -9), K(700, 1, 0, 0, 1, -9), K(760, 1, 0, 0, 1, -9), K(800, 1, -1.2, 0, 1, -11), K(850, 1, 1, 0, 1, -7), K(900, 1, -0.6, 0, 1, -10), K(960, 1, 0, 0, 1, -9), K(1100, 1, 0, 0, 1, -9, EIO), K(2000, 1, 0, 0, 1, -3), K(2600, 1, 0, 0, 1, -3), K(3400, 0, 0, -8, 0.96, -2)]);
+    for (const cls of ["sg", "sl"]) T(g.querySelector("." + cls), [[1000, { strokeDashoffset: 1 }], [2000, { strokeDashoffset: 0.48 }]], EIO);
+    T(g.querySelector(".warm"), [[1100, { opacity: 0 }], [2100, { opacity: 0.75 }]], EIO);
+    for (const [t, dx, dy] of [[1500, -1, 0], [1900, 3, 6]]) {
+      T(node(c.F, x + dx, y + dy - 4, 4, 4, SHAPE.dot("var(--yui-shift-light)")), [K(t, 0), K(t + 250, 0.9, 1, -6), K(t + 1100, 0, dx * 2, -30, 0.5)], EIO);
+    }
+  },
+};
+
+LIB.clear = {
+  from: "cold", to: "neutral", title: "Clear", E: 3000, hero: 1150,
+  beats: [[0, "A dark cloud hangs over her head, three drops under it"], [500, "The cloud swells once, as if breathing in"], [650, "It parts in the middle; the halves slide away and brighten (1 s)"], [700, "A sunbeam comes down through the gap onto her head"], [750, "A small glint of sun in the gap"], [900, "The drops turn into motes one by one; her head area warms"], [2200, "The sunbeam fades slowly"], [3000, "End"]],
+  play(c) {
+    const x = 200, y = 26, id = c.id;
+    const shaft = node(c.B, x, 70, 170, 220, "<i></i>", "is-shaft");
+    shaft.style.transformOrigin = "50% 0";
+    T(shaft, [[700, { opacity: 0, transform: "scaleY(0.25)" }], [1150, { opacity: 0.9, transform: "scaleY(1)" }], [2200, { opacity: 0.7, transform: "scaleY(1)" }], [3000, { opacity: 0, transform: "scaleY(1.04)" }]]);
+    wash(c, x, 96, 190, 150, "color-mix(in oklch, var(--yui-shift-sun) 60%, transparent)", [[900, 0], [1500, 1], [2300, 0.6], [3000, 0]]);
+    for (const [side, s] of [["l", -1], ["r", 1]]) {
+      const n = node(c.F, x, y, 120, 64, cloudSvg(id, "var(--yui-shift-cloud-hi)", "var(--yui-shift-cloud-lo)", side), "is-shadow");
+      n.style.transformOrigin = `${s < 0 ? 30 : 70}% 70%`;
+      T(n, [K(0, 0, 0, -3, 0.97), K(350, 1, 0, 0, 1), K(500, 1, 0, 0, 1, 0, EIO), K(600, 1, s * 1.5, 1, 1.03), K(650, 1, 0, 0, 1), K(1350, 0.6, s * 62, -4, 0.92, s * 5), K(1750, 0, s * 84, -6, 0.86, s * 8)]);
+      T(n.firstChild, [brightness(0, 1), brightness(650, 1), brightness(1400, 1.55)]);
+    }
+    T(node(c.F, x, y - 4, 46, 46, "", "is-halo"), [K(730, 0, 0, 0, 0.5), K(950, 0.9, 0, 0, 1), K(1700, 0, 0, 0, 1.3)]);
+    T(node(c.F, x, y - 4, 26, 26, SHAPE.spark("var(--yui-shift-sun)")), [K(750, 0, 0, 0, 0.2, 0), K(950, 1, 0, 0, 1.15, 30), K(1150, 1, 0, 0, 0.9, 45), K(1650, 0, 0, 0, 0.4, 90)]);
+    for (const [dx, t] of [[-22, 900], [2, 1020], [24, 1140]]) {
+      T(node(c.F, x + dx, y + 30, 7, 10, SHAPE.drop("var(--yui-shift-drop)")), [K(220, 0, 0, -4, 0.8), K(420, 1, 0, 0, 1), K(t, 1, 0, 0, 1), K(t + 260, 0, 0, -8, 0.3)]);
+      T(node(c.F, x + dx, y + 30, 5, 5, SHAPE.dot("var(--yui-shift-light)")), [K(t + 60, 0, 0, 0, 0.5), K(t + 260, 1, 0, -10, 1), K(t + 1000, 0, dx * 0.3, -34, 0.5)], EIO);
+    }
+  },
+};
+
+LIB.pop = {
+  from: "neutral", to: "warm", title: "Pop", E: 2000, hero: 600,
+  beats: [[0, "A heart speech bubble pops over her head from its tail: it stretches to 1.16×, squashes and settles"], [120, "The heart inside swells to 1.35× and settles"], [300, "Three sparkles, at 300, 420 and 540 ms"], [440, "Two hops (10px, 5px); each landing squashes and the heart beats"], [1500, "The bubble swells a little, then shrinks away"], [2000, "End"]],
+  play(c) {
+    const bx = 200, by = 38;
+    const bub = node(c.F, bx, by, 52, 48, sv(BUBBLE, 52, 48), "is-shadow");
+    bub.style.transformOrigin = "50% 100%";
+    T(bub, [K(0, 0, 0, 10, 0.3), K(170, 1, 0, -4, 1.16), K(280, 1, 0, 0, 0.94), K(380, 1, 0, 0, 1), K(440, 1, 0, 0, 1), K(560, 1, 0, -10, 1, 0, FALL), K(680, 1, 0, 0, 1), K(760, 1, 0, -5, 1, 0, FALL), K(860, 1, 0, 0, 1), K(1500, 1, 0, 0, 1), K(1610, 1, 0, -3, 1.08), K(2000, 0, 0, 8, 0.5)]);
+    const svg = bub.firstChild;
+    svg.style.transformOrigin = "50% 92%";
+    T(svg, [[0, { transform: "scale(1, 1)" }], [170, { transform: "scale(0.92, 1.1)" }], [280, { transform: "scale(1.08, 0.92)" }], [380, { transform: "scale(1, 1)" }], [440, { transform: "scale(1.06, 0.94)" }], [500, { transform: "scale(0.95, 1.06)" }], [620, { transform: "scale(1, 1)" }], [680, { transform: "scale(1.12, 0.88)" }], [740, { transform: "scale(0.98, 1.03)" }], [860, { transform: "scale(1.06, 0.94)" }], [940, { transform: "scale(1, 1)" }]]);
+    const h = document.createElement("div");
+    h.className = "yui-relation-shift__node";
+    h.style.cssText = "left:13px;top:5px;width:26px;height:26px";
+    h.innerHTML = sv(glossHeart(c.id + "h"));
+    bub.append(h);
+    T(h, [K(110, 0, 0, 4, 0.3), K(300, 1, 0, 0, 1.35), K(420, 1, 0, 0, 0.92), K(520, 1, 0, 0, 1), K(680, 1, 0, 0, 1), K(740, 1, 0, 0, 1.2), K(820, 1, 0, 0, 1), K(860, 1, 0, 0, 1), K(910, 1, 0, 0, 1.12), K(990, 1, 0, 0, 1)]);
+    for (const [dx, dy, s, t, col] of [[-38, -8, 17, 300, "var(--yui-shift-gold)"], [38, -16, 14, 420, "var(--yui-shift-cream)"], [34, 12, 11, 540, "var(--yui-shift-gold)"]]) twinkle(c, bx + dx, by + dy, s, t, col);
+  },
+};
+
+LIB.bloom = {
+  from: "warm", to: "close", title: "Bloom", E: 4400, hero: 1500,
+  beats: [[0, "A pink glow rims her and a pink wash spreads behind her (anticipation)"], [200, "A broad light band unrolls from the left at chest height, behind her; a thin gold line follows"], [300, "An empty heart rises from her chest and fills from the bottom in a wave (0.7 s)"], [1100, "Full, it dips once and swells to 1.45×; rays start to turn behind it"], [1300, "Burst: a flash, three rings, 16 small hearts and sparkles, 12 petals"], [1340, "The heart settles inside a gold badge ring"], [1400, "A sheen sweeps the band once"], [1500, "Petals sway down slowly (2–3 s); motes rise from the band"], [2200, "The badge beats once"], [3000, "The band clears to the right; the badge rises and fades"], [3800, "The glow around her settles"], [4400, "End"]],
+  play(c) {
+    const cx = 200, cy = 182, hy = 182, id = c.id;
+    glowRim(c, [[0, 0], [420, 0.95], [2800, 0.75], [3900, 0]]);
+    wash(c, cx, 200, 400, 440, "color-mix(in oklch, var(--yui-shift-rose) 50%, transparent)", [[0, 0], [500, 0.75], [1300, 1], [3000, 0.65], [4100, 0]]);
+    const band = node(c.B, cx, cy, 400, 92, '<div class="yui-relation-shift__sheen"></div>', "is-band");
+    T(band, [[200, { clipPath: "inset(0 100% 0 0)", opacity: 1 }], [650, { clipPath: "inset(0 0% 0 0)", opacity: 1 }], [3000, { clipPath: "inset(0 0% 0 0)", opacity: 1 }], [3450, { clipPath: "inset(0 0% 0 100%)", opacity: 0.6 }]]);
+    T(band.firstChild, [[1380, { transform: "translateX(-90px) skewX(-20deg)", opacity: 0 }], [1430, { transform: "translateX(-40px) skewX(-20deg)", opacity: 0.9 }], [2100, { transform: "translateX(440px) skewX(-20deg)", opacity: 0.9 }]], EIO);
+    T(node(c.B, cx, cy + 60, 400, 4, "", "is-line"), [[330, { clipPath: "inset(0 100% 0 0)" }], [780, { clipPath: "inset(0 0% 0 0)" }], [2950, { clipPath: "inset(0 0% 0 0)" }], [3400, { clipPath: "inset(0 0% 0 100%)" }]]);
+    T(node(c.F, cx, hy, 270, 270, "", "is-rays"), [[1100, { opacity: 0, transform: "rotate(0deg) scale(0.6)" }], [1350, { opacity: 0.8, transform: "rotate(10deg) scale(1.05)" }, "linear"], [2800, { opacity: 0.5, transform: "rotate(42deg) scale(1.1)" }, "linear"], [3300, { opacity: 0, transform: "rotate(52deg) scale(1.12)" }]]);
+    const badge = node(c.F, cx, hy, 92, 92, sv(`<circle cx="46" cy="46" r="40" style="fill:color-mix(in oklch, var(--yui-shift-cream) 22%, transparent);stroke:var(--yui-shift-gold);stroke-width:2"/><circle cx="46" cy="46" r="44.5" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-gold) 50%, transparent);stroke-width:1;stroke-dasharray:2 3.2"/>${[45, 135, 225, 315].map((a) => `<path d="M46 0.5l2.6 4-2.6 4-2.6-4z" transform="rotate(${a} 46 46)" style="fill:var(--yui-shift-gold)"/>`).join("")}`, 92, 92));
+    T(badge, [K(1340, 0, 0, 0, 0.6, -30), K(1520, 1, 0, 0, 1.08, 4), K(1680, 1, 0, 0, 1, 0), K(3000, 1, 0, 0, 1, 12, "linear"), K(3500, 0, 0, -30, 0.9, 16)]);
+    const h = node(c.F, cx, 226, 62, 62, sv(fillHeart(id) + `<path d="${HEART}" style="fill:none;stroke:var(--yui-shift-rose-hi);stroke-width:2.4"/>${gloss}`), "is-glow");
+    const up = hy - 226;
+    T(h, [K(0, 0, 0, 10, 0.5), K(300, 1, 0, 0, 0.9), K(1000, 1, 0, up, 1), K(1100, 1, 0, up, 0.88), K(1260, 1, 0, up, 1.45), K(1420, 1, 0, up, 0.92), K(1560, 1, 0, up, 1.06), K(1700, 1, 0, up, 1), K(2200, 1, 0, up, 1), K(2300, 1, 0, up, 1.12), K(2440, 1, 0, up, 1), K(3000, 1, 0, up, 1), K(3500, 0, 0, up - 30, 0.9)]);
+    T(h.querySelector(".lvl"), [[300, { transform: "translateY(42px)" }], [1000, { transform: "translateY(-4px)" }]], EIO);
+    A(h.querySelector(".wav"), [{ transform: "translateX(0)" }, { transform: "translateX(12px)" }], { duration: 360, delay: 300, iterations: 2 });
+    T(node(c.F, cx, hy, 80, 80, SHAPE.dot("var(--yui-shift-cream)")), [K(1290, 0, 0, 0, 0.4), K(1330, 0.95, 0, 0, 1), K(1520, 0, 0, 0, 1.7)]);
+    ring(c, cx, hy, 210, "var(--yui-shift-rose-hi)", 1300, 640);
+    ring(c, cx, hy, 140, "var(--yui-shift-gold)", 1350, 520);
+    ring(c, cx, hy, 300, "var(--yui-shift-cream)", 1420, 780);
+    burst(c, cx, hy, { n: 16, r0: 60, r1: 150, t: 1300, dur: 950, size: 17, kinds: ["heart", "heart", "spark", "heart", "dot"] });
+    for (let i = 0; i < 12; i++) {
+      const a = -Math.PI / 2 + (i / 11 - 0.5) * Math.PI * 1.6 + (c.r() - 0.5) * 0.3, d = 70 + c.r() * 80;
+      const dx = Math.cos(a) * d, dy = Math.sin(a) * d * 0.85, s = 13 + Math.round(c.r() * 6);
+      const t0 = 1300 + Math.round(c.r() * 90), t1 = t0 + 280, land = 3300 + Math.round(c.r() * 900);
+      const fy = Math.min(dy + 120 + c.r() * 100, 200), sw = 10 + c.r() * 12, r0 = (c.r() - 0.5) * 160;
+      const p = node(c.F, cx, hy, s, s, SHAPE.petal(["var(--yui-shift-rose-hi)", "var(--yui-shift-petal)", "var(--yui-shift-petal-pale)"][i % 3]));
+      const at = (f) => Math.round(t1 + (land - t1) * f);
+      T(p, [K(t0, 0, 0, 0, 0.4, r0), K(t1, 1, dx, dy, 1, r0 + 60, EIO), K(at(0.33), 1, dx - sw, dy + (fy - dy) * 0.33, 1, r0 + 140, EIO), K(at(0.66), 0.9, dx + sw, dy + (fy - dy) * 0.66, 1, r0 + 210, EIO), K(land, 0, dx - sw * 0.5, fy, 0.9, r0 + 270)]);
+    }
+    [[-78, -40, 10, 1500], [84, -54, 8, 1580], [70, 48, 9, 1680], [-66, 58, 7, 1760], [-12, -92, 9, 1840], [104, 6, 7, 1940]].forEach(([dx, dy, s, t], i) => twinkle(c, cx + dx, hy + dy, s, t, i % 2 ? "var(--yui-shift-cream)" : "var(--yui-shift-gold)"));
+    for (let i = 0; i < 8; i++) {
+      const x = 30 + c.r() * 340, s = 3 + Math.round(c.r() * 3), t0 = 1500 + Math.round(c.r() * 1200), du = 900 + Math.round(c.r() * 400);
+      T(node(c.F, x, cy + (c.r() - 0.5) * 50, s, s, SHAPE.dot(WARM[1 + (i % 3)])), [K(t0, 0), K(t0 + 200, 0.9, (c.r() - 0.5) * 8, -10), K(t0 + du, 0, (c.r() - 0.5) * 16, -34 - c.r() * 16)]);
+    }
+  },
+};
+
+LIB.wistful = {
+  from: "close", to: "warm", title: "Wistful", E: 3400, hero: 1300,
+  beats: [[0, "The pink glow still rims her"], [450, "A petal sways down from her right shoulder (2.5 s)"], [600, "The glow and the pink wash fade slowly (1.6 s)"], [850, "A petal from above her head on the left, then one beside her left arm"], [1150, "A small heart sways down slowly and loses its colour"], [3400, "End"]],
+  play(c) {
+    glowRim(c, [[0, 0], [250, 0.85], [600, 0.85], [2300, 0]]);
+    wash(c, 200, 200, 380, 420, "color-mix(in oklch, var(--yui-shift-rose-hi) 42%, transparent)", [[0, 0], [250, 1], [600, 1], [2400, 0]]);
+    drift(c, "petal", "var(--yui-shift-rose-hi)", 252, 158, 19, 450, 2600, 160, 16, 150);
+    drift(c, "petal", "var(--yui-shift-petal-pale)", 156, 82, 16, 850, 2400, 140, 13, -130);
+    drift(c, "petal", "var(--yui-shift-petal)", 136, 196, 14, 1300, 2000, 110, 10, 110);
+    const h = drift(c, "heart", "var(--yui-shift-rose-faded)", 240, 100, 19, 1150, 2200, 120, 9, 16);
+    T(h, [[1150, { filter: "saturate(1)" }], [3350, { filter: "saturate(0.3)" }]]);
+  },
+};
+
+LIB.sigh = {
+  from: "warm", to: "neutral", title: "Sigh", E: 2800, hero: 950,
+  beats: [[0, "A pink heart rises a little over her head"], [450, "It drains from the top in a wave (1 s); the gloss goes first"], [700, "The outline turns from pink to pale grey"], [850, "A small breath puff drifts out to the left and fades"], [1450, "Empty, it squashes once, as if breathing out"], [2100, "The outline-only heart sinks away"], [2800, "End"]],
+  play(c) {
+    const x = 200, y = 30, id = c.id, end = 1450;
+    const h = node(c.F, x, y, 42, 42, sv(fillHeart(id) + `<path class="o1" d="${HEART}" style="fill:none;stroke:var(--yui-shift-rose-hi);stroke-width:2.6"/><path class="o2" d="${HEART}" style="fill:none;stroke:var(--yui-shift-ash-hi);stroke-width:2.6;opacity:0"/><g class="gl">${gloss}</g>`), "is-shadow");
+    T(h, [K(0, 0, 0, 6, 0.7), K(200, 1, 0, -2, 1.08), K(320, 1, 0, 0, 1), K(end, 1, 0, 0, 1), K(end + 130, 1, 0, 3, 1), K(end + 320, 1, 0, 2, 1), K(2100, 1, 0, 2, 1), K(2800, 0, 0, 12, 0.94)]);
+    const svg = h.firstChild;
+    svg.style.transformOrigin = "50% 90%";
+    T(svg, [[end, { transform: "scale(1, 1)" }], [end + 130, { transform: "scale(1.08, 0.86)" }], [end + 320, { transform: "scale(1, 1)" }]]);
+    T(h.querySelector(".lvl"), [[450, { transform: "translateY(-6px)" }], [end, { transform: "translateY(42px)" }]], EIO);
+    A(h.querySelector(".wav"), [{ transform: "translateX(0)" }, { transform: "translateX(12px)" }], { duration: 400, delay: 450, iterations: 3 });
+    T(h.querySelector(".gl"), [[450, { opacity: 1 }], [800, { opacity: 0 }]], EIO);
+    T(h.querySelector(".o1"), [[700, { opacity: 1 }], [end, { opacity: 0 }]], EIO);
+    T(h.querySelector(".o2"), [[700, { opacity: 0 }], [end, { opacity: 1 }]], EIO);
+    const puff = node(c.F, x - 36, y + 10, 30, 20, sv('<g style="fill:color-mix(in oklch, var(--yui-shift-cream) 90%, transparent);stroke:color-mix(in oklch, var(--yui-shift-ash) 45%, transparent);stroke-width:1.2"><circle cx="20" cy="11" r="5.5"/><circle cx="13" cy="8.5" r="6"/><circle cx="8" cy="12.5" r="4.5"/></g><circle cx="26.5" cy="14.5" r="1.8" style="fill:color-mix(in oklch, var(--yui-shift-cream) 80%, transparent)"/>', 30, 20), "is-shadow");
+    T(puff, [K(850, 0, 8, 2, 0.5), K(1050, 0.95, -2, 0, 1), K(1750, 0, -22, -6, 1.25)]);
+  },
+};
+
+LIB.chill = {
+  from: "neutral", to: "cold", title: "Chill", E: 3400, hero: 1350,
+  beats: [[0, "A small dark-blue cloud drops heavily onto her head (0.38 s, gravity)"], [380, "It squashes on landing and springs back"], [450, "A cool blue shade spreads around and behind her (0.8 s)"], [560, "22 rain streaks fall straight on an even beat (2 s)"], [600, "The cloud darkens"], [2600, "Cloud and shade fade where they are"], [3400, "End"]],
+  play(c) {
+    const x = 200, y = 24, id = c.id;
+    glowRim(c, [[450, 0], [1100, 0.85], [2600, 0.65], [3300, 0]], "blue");
+    wash(c, 200, 230, 400, 480, "color-mix(in oklch, var(--yui-shift-blue) 60%, transparent)", [[400, 0], [1200, 1], [2600, 0.85], [3400, 0]]);
+    const cl = node(c.F, x, y, 108, 58, cloudSvg(id, "var(--yui-shift-chill-hi)", "var(--yui-shift-chill-lo)"), "is-shadow");
+    T(cl, [K(0, 0, 0, -64, 1, 0, FALL), K(380, 1, 0, 0, 1), K(2600, 1, 0, 0, 1), K(3400, 0, 0, -4, 0.97)]);
+    const svg = cl.firstChild;
+    T(svg, [brightness(0, 1), brightness(600, 1), brightness(1500, 0.78)]);
+    svg.style.transformOrigin = "50% 100%";
+    T(svg, [[380, { transform: "scale(1, 1)" }], [440, { transform: "scale(1.1, 0.84)" }], [560, { transform: "scale(0.97, 1.04)" }], [680, { transform: "scale(1, 1)" }]]);
+    rain(c, x, y + 30, { n: 22, t: 560, gap: 90, spread: 80, dist: 84, dur: 400, color: "var(--yui-shift-chill-rain)", h: 18, w: 3 });
+  },
+};
+
+LIB.shatter = {
+  from: "cold", to: "hostile", title: "Shatter", E: 3800, hero: 1060,
+  beats: [[0, "A dark ring closes in around her, short of the window edge; a black storm cloud rushes in over her head (0.3 s)"], [150, "A faded heart appears beside her head"], [380, "The cloud rumbles"], [520, "The heart trembles harder and harder (0.34 s)"], [830, "Lightning strikes from the cloud into the heart; the window content flashes"], [850, "A crack runs through the heart at once"], [880, "Her drawing and both effect layers shake inside the window (0.27 s); the native window does not move"], [950, "Heavy slanted rain pours (1.7 s)"], [1000, "The heart shatters into two halves and nine shards that fall"], [1500, "A second flash"], [2700, "The cloud breaks up and the dark ring clears"], [3800, "End"]],
+  play(c) {
+    const id = c.id, cx = 196, cy = 33, hx = 278, hy = 100;
+    T(node(c.B, 200, 300, 400, 600, "", "is-vignette"), [[0, { opacity: 0 }], [300, { opacity: 0.75 }], [840, { opacity: 0.75 }], [900, { opacity: 1 }], [2700, { opacity: 0.9 }], [3700, { opacity: 0 }]], EIO);
+    const cl = node(c.F, cx, cy, 136, 72, cloudSvg(id, "var(--yui-shift-storm-hi)", "var(--yui-shift-storm)"), "is-storm-shadow");
+    T(cl, [K(0, 0, -30, -36, 0.9), K(300, 1, 0, 0, 1.03), K(380, 1, 0, 0, 1), K(2700, 1, 0, 0, 1), K(3600, 0, -24, -12, 0.92)]);
+    T(cl.firstChild, [brightness(0, 1), brightness(840, 1), brightness(870, 2.4), brightness(1000, 1), brightness(1480, 1), brightness(1510, 1.9), brightness(1620, 1)], "linear");
+    A(cl.firstChild, [{ transform: "translateX(-1.5px)" }, { transform: "translateX(1.5px)" }], { duration: 70, delay: 380, iterations: 6, direction: "alternate" });
+    const args = ["var(--yui-shift-faded-hi)", "var(--yui-shift-faded-mid)", "var(--yui-shift-faded-lo)"];
+    const g = node(c.F, hx, hy, 46, 46, "", "is-shadow");
+    const tr = [K(150, 0, 0, 8, 0.7), K(380, 1, 0, -2, 1.06), K(480, 1, 0, 0, 1)];
+    for (let i = 0; i < 8; i++) { const a = 1 + i * 0.5, s = i % 2 ? 1 : -1; tr.push(K(520 + i * 42, 1, s * a * 1.1, 0, 1, s * a * 2.4, "linear")); }
+    tr.push(K(860, 1, 0, 0, 1.04), K(1000, 1, 0, 0, 1));
+    T(g, tr);
+    const L = sub(g, halfHeart(id, "l", ...args), "50% 88%"), R = sub(g, halfHeart(id, "r", ...args), "50% 88%");
+    const crack = sub(g, sv(`<path d="M22 9.5 ${ZIG} 24 41.5" pathLength="1" style="fill:none;stroke:var(--yui-shift-light);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1"/>`));
+    T(crack.querySelector("path"), [[850, { strokeDashoffset: 1 }], [890, { strokeDashoffset: 0 }]], "linear");
+    T(crack, [[0, { opacity: 1 }], [1000, { opacity: 1 }], [1040, { opacity: 0 }]]);
+    T(L, [K(1000, 1), K(1110, 1, -12, -8, 1, -24, FALL), K(1800, 0.9, -28, 150, 1, -70, "linear"), K(2150, 0, -32, 220, 1, -90)]);
+    T(R, [K(1000, 1), K(1110, 1, 13, -6, 1, 26, FALL), K(1840, 0.9, 30, 156, 1, 76, "linear"), K(2200, 0, 34, 228, 1, 96)]);
+    for (let i = 0; i < 9; i++) {
+      const a = -Math.PI / 2 + (i / 8 - 0.5) * Math.PI * 1.5 + (c.r() - 0.5) * 0.3, d = 22 + c.r() * 26, s = 5 + Math.round(c.r() * 5);
+      const dx = Math.cos(a) * d, dy = Math.sin(a) * d, rot = (c.r() - 0.5) * 540, fall = 150 + c.r() * 90;
+      T(node(c.F, hx, hy, s, s, SHAPE.shard(i % 3 ? "var(--yui-shift-ash)" : args[1])), [K(1000, 0, 0, 0, 0.6), K(1040, 1, dx * 0.4, dy * 0.4, 1, rot * 0.1), K(1180, 1, dx, dy, 1, rot * 0.3, FALL), K(1880 + Math.round(c.r() * 300), 0, dx * 1.3, dy + fall, 0.8, rot)]);
+    }
+    burst(c, hx, hy, { n: 7, r0: 10, r1: 24, t: 1000, dur: 460, size: 4, kinds: ["dot"], colors: ["var(--yui-shift-ash)", "var(--yui-shift-cream)"] });
+    const bolt = node(c.F, 254, 66, 44, 52, sv('<path d="M8 1 20 19 11 23 34 51" pathLength="1" style="fill:none;stroke:color-mix(in oklch, var(--yui-shift-gold) 45%, transparent);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1"/><path d="M8 1 20 19 11 23 34 51" pathLength="1" style="fill:none;stroke:var(--yui-shift-light);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1"/>', 44, 52));
+    for (const p of bolt.querySelectorAll("path")) T(p, [[830, { strokeDashoffset: 1 }], [870, { strokeDashoffset: 0 }]], "linear");
+    T(bolt, [[0, { opacity: 0 }], [829, { opacity: 0 }], [830, { opacity: 1 }], [960, { opacity: 1 }], [990, { opacity: 0.3 }], [1020, { opacity: 1 }], [1180, { opacity: 0 }]], "linear");
+    rain(c, cx, cy + 22, { n: 40, t: 950, gap: 40, spread: 130, dist: 140, slant: 10, dur: 360, color: "var(--yui-shift-storm-rain)", h: 22, w: 3 });
+    if (c.rm) return;
+    // Flash and shake: never under reduced motion.
+    T(node(c.F, 200, 300, 400, 600, "", "is-flash"), [[0, { opacity: 0 }], [840, { opacity: 0 }], [860, { opacity: 0.55 }], [1010, { opacity: 0 }], [1490, { opacity: 0 }], [1510, { opacity: 0.22 }], [1640, { opacity: 0 }]], "linear");
+    const shake = [K(880, 1, 0, 0), K(915, 1, -6, 2), K(950, 1, 5, -2), K(985, 1, -4, 1), K(1020, 1, 3, -1), K(1080, 1, -1.5, 0), K(1150, 1, 0, 0)];
+    for (const el of c.shake) T(el, shake, "linear");
+  },
+};
+
+const ORDER = ["thaw", "clear", "pop", "bloom", "wistful", "sigh", "chill", "shatter"];
+const ATT = ["hostile", "cold", "neutral", "warm", "close"];
+const STEP = Object.fromEntries(ORDER.map((k) => [`${LIB[k].from}>${LIB[k].to}`, k]));
+const ARROW = (a, b) => `${WORD[a]} → ${WORD[b]}`;
+
+/* A shift plays the staging of the last step into the destination; a jump first runs the step before it at 0.6× and starts the destination at 70% of that run. */
+function planFor(from, to) {
+  const s = RANK[to] > RANK[from] ? 1 : -1, d = Math.abs(RANK[to] - RANK[from]);
+  const main = { fx: STEP[`${ATT[RANK[to] - s]}>${to}`], off: 0, spd: 1 };
+  if (d < 2) return [main];
+  const pre = { fx: STEP[`${ATT[RANK[to] - 2 * s]}>${ATT[RANK[to] - s]}`], off: 0, spd: 0.6 };
+  main.off = Math.round(LIB[pre.fx].E * pre.spd * 0.7);
+  return [pre, main];
+}
+
+// ── DOM ──
+const $ = (id) => document.getElementById(id);
+const desk = $("desk"), stagewrap = $("stagewrap"), win = $("win"), root = $("root"), stage = $("stage"), her = $("her");
+const fxFront = $("fxFront"), fxBehind = $("fxBehind"), cmenu = $("cmenu"), menuwin = $("menuwin"), menuEdge = $("menuEdge");
+const bubble = $("bubble"), bubbleText = $("bubbleText"), statusLabel = $("statusLabel"), statusLabelText = $("statusLabelText");
+let timers = [], clock = null, lineIcon = null, lineWord = null, lineEl = null, beatRows = [], rafId = 0;
+const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+const isJs = (a) => !(a instanceof CSSAnimation) && !(a instanceof CSSTransition);
+
+function stopFx() {
+  clock = null;
+  delete root.dataset.relationShift;
+  for (const a of root.getAnimations({ subtree: true })) if (isJs(a)) a.cancel();
+  fxFront.replaceChildren();
+  fxBehind.replaceChildren();
+}
+/* Plays a plan on the pet window; returns its length in ms. */
+function runFx(plan, onEnd) {
+  stopFx();
+  const rm = isRm();
+  if (rm) plan = [{ ...plan[plan.length - 1], off: 0, spd: 1 }];
+  let total = 0;
+  try {
+    for (const p of plan) {
+      const eff = LIB[p.fx];
+      OFF = p.off; SPD = p.spd;
+      eff.play({ F: fxFront, B: fxBehind, her, shake: [stage, fxFront], rm, r: rng([...p.fx].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 17) | 0), id: `fx${++uid}` });
+      total = Math.max(total, p.off + eff.E * p.spd);
+    }
+  } finally { OFF = 0; SPD = 1; }
+  const main = plan[plan.length - 1];
+  const hero = main.off + LIB[main.fx].hero * main.spd;
+  if (rm) {
+    // Hold the clearest frame still, fade the two layers in over 0.3 s, gone at 2.4 s; no rim glow on her.
+    for (const a of her.getAnimations()) if (isJs(a)) a.cancel();
+    for (const L of [fxFront, fxBehind]) for (const a of L.getAnimations({ subtree: true })) { a.pause(); a.currentTime = hero; }
+    total = 2400;
+    for (const L of [fxFront, fxBehind]) L.animate([{ opacity: 0, easing: EO }, { opacity: 1, offset: 0.125 }, { opacity: 1, offset: 0.75, easing: EO }, { opacity: 0 }], { duration: total, fill: "both" });
+  }
+  root.dataset.relationShift = "";
+  const c = root.animate([], { duration: total });
+  clock = c;
+  c.finished.then(() => { if (clock !== c) return; stopFx(); onEnd?.(); }, () => {});
+  renderBeats(plan, rm, total);
+  tick();
+  return total;
+}
+
+// ── Caption beats: the playing staging's timeline, the current beat marked while it runs. ──
+function renderBeats(plan, rm, total) {
+  const rows = [];
+  const head = plan.map((p) => `${LIB[p.fx].title} · ${ARROW(LIB[p.fx].from, LIB[p.fx].to)}${p.spd !== 1 ? ` at ${p.spd}×` : ""}${p.off ? `, from ${(p.off / 1000).toFixed(2)} s` : ""}`).join(", then ");
+  rows.push([null, head]);
+  if (rm) {
+    const main = plan[plan.length - 1];
+    rows.push([0, `Reduced motion: the clearest frame (${(LIB[main.fx].hero / 1000).toFixed(2)} s of the staging) fades in over 0.3 s, holds, and is gone at 2.4 s. No shake, no flash, no glow on her.`], [2400, "End"]);
+  } else {
+    plan.forEach((p, i) => {
+      const last = i === plan.length - 1;
+      for (const [t, s] of LIB[p.fx].beats) if (last || s !== "End") rows.push([Math.round(p.off + t * p.spd), (last ? "" : "Step before · ") + s]);
+    });
+    rows.sort((a, b) => (a[0] ?? -1) - (b[0] ?? -1));
+    rows[rows.length - 1] = [total, "End"];
+  }
+  const ol = $("beats");
+  ol.innerHTML = rows.map(([t, s]) => `<li${t == null ? ' class="is-head"' : ""}><span>${t == null ? "" : (t / 1000).toFixed(2) + " s"}</span><span></span></li>`).join("");
+  ol.querySelectorAll("li").forEach((li, i) => { li.lastChild.textContent = rows[i][1]; });
+  beatRows = rows.map(([t], i) => [t, ol.children[i]]);
+}
+function tick() {
+  cancelAnimationFrame(rafId);
+  const step = () => {
+    if (!clock) {
+      $("clock").textContent = "";
+      for (const [t, li] of beatRows) { li.classList.remove("is-now"); li.classList.toggle("is-past", t != null); }
+      return;
+    }
+    const now = clock.currentTime ?? 0;
+    $("clock").textContent = `${(now / 1000).toFixed(2)} s`;
+    let cur = null;
+    for (const [t, li] of beatRows) if (t != null && t <= now) cur = li;
+    for (const [t, li] of beatRows) { li.classList.toggle("is-past", t != null && t <= now && li !== cur); li.classList.toggle("is-now", li === cur); }
+    rafId = requestAnimationFrame(step);
+  };
+  rafId = requestAnimationFrame(step);
+}
+
+// ── Character menu window: columns at her head, name plate above, the attitude line between. ──
+function pillEl([id, label, list]) {
+  const b = document.createElement("button");
+  b.className = "yui-cmenu__pill"; b.type = "button"; b.tabIndex = -1;
+  b.setAttribute("role", "menuitem");
+  if (list) b.setAttribute("aria-haspopup", "menu");
+  if (id === "rest") b.setAttribute("aria-label", "Do-not-disturb");
+  b.innerHTML = `${G[id]}<span class="yui-cmenu__label"></span>${list ? CHEVRON : ""}`;
+  b.querySelector(".yui-cmenu__label").textContent = label;
+  return b;
+}
+/* menu: { line: attitude | "none" | null } — null is no line (the Relations switch off). */
+function renderMenu(menu) {
+  cmenu.replaceChildren();
+  lineIcon = lineWord = lineEl = null;
+  if (!menu) { menuwin.hidden = true; return; }
+  menuwin.hidden = false;
+  const plate = document.createElement("div");
+  plate.className = "yui-cmenu__plate";
+  plate.style.top = `${HEAD}px`;
+  const name = document.createElement("p");
+  name.className = "yui-cmenu__name";
+  name.textContent = "Yui";
+  plate.append(name);
+  cmenu.append(plate);
+  if (menu.line) {
+    lineEl = document.createElement("span");
+    lineEl.className = "yui-cmenu__attitude";
+    lineEl.setAttribute("role", "note");
+    lineEl.setAttribute("aria-label", attLabel(menu.line));
+    lineIcon = heartsEl(menu.line);
+    lineWord = document.createElement("span");
+    lineWord.className = "yui-cmenu__attitude-word";
+    lineWord.textContent = WORD[menu.line];
+    lineEl.append(lineIcon, lineWord);
+    plate.append(lineEl);
+  }
+  const reach = {};
+  for (const [side, items] of [["right", RIGHT], ["left", LEFT]]) {
+    const col = document.createElement("div");
+    col.className = `yui-cmenu__col yui-cmenu__col--${side}`;
+    col.append(...items.map(pillEl));
+    cmenu.append(col);
+    col.style.width = "max-content";
+    const w = gridWidth(col.getBoundingClientRect().width / scale);
+    col.style.width = `${w}px`;
+    const left = side === "right" ? CX + GUTTER : CX - GUTTER - w;
+    col.style.left = `${left}px`;
+    col.style.top = `${HEAD}px`;
+    col.style.transformOrigin = `${CX - left}px ${CHEST - HEAD}px`;
+    reach[side] = Math.max(200, GUTTER + w + MARGIN);
+  }
+  // The menu window's extent: her centre ± each column's reach, and 8px above the highest plate.
+  const plateTop = (plate.getBoundingClientRect().top - win.getBoundingClientRect().top) / scale;
+  const top = Math.min(0, Math.round(plateTop - 8));
+  Object.assign(menuEdge.style, { left: `${CX - reach.left}px`, width: `${reach.left + reach.right}px`, top: `${top}px`, height: `${600 - top}px` });
+  measureNote(name);
+}
+function lineSpan() {
+  const r = lineEl.getBoundingClientRect(), w = win.getBoundingClientRect();
+  return `${Math.round((r.top - w.top) / scale)}–${Math.round((r.bottom - w.top) / scale)}`;
+}
+function measureNote(name) {
+  const r = name.getBoundingClientRect(), w = win.getBoundingClientRect();
+  const y0 = Math.round((r.top - w.top) / scale), y1 = Math.round((r.bottom - w.top) / scale);
+  $("noteMeasure").textContent = lineEl
+    ? `Measured here: with the line, her name plate moves up ${Math.round((lineEl.getBoundingClientRect().bottom - r.bottom) / scale)}px and spans y ${y0}–${y1}px of the pet window (her hair top at ${HEAD}px). It reaches ${y0 < 0 ? `${-y0}px above the pet window's top, so the Character menu window grows up past hers, as the dotted box shows` : "no higher than the pet window's top"}. The line spans y ${lineSpan()}px.`
+    : `Measured here: without the line, her name plate spans y ${y0}–${y1}px of the pet window.`;
+  $("noteMeasure").dataset.nameTop = String(y0);
+}
+
+// ── Her speech bubble and the status label (the real markup and classes). ──
+function renderBubble(text) {
+  if (!text) { bubble.classList.remove("is-visible"); bubble.hidden = true; return; }
+  bubbleText.innerHTML = "<span><p></p></span>";
+  bubbleText.querySelector("p").textContent = text;
+  bubble.hidden = false;
+  bubble.classList.add("is-visible");
+}
+function renderStatus(text) {
+  statusLabel.hidden = !text;
+  statusLabel.classList.toggle("is-visible", !!text);
+  statusLabelText.textContent = text ?? "";
+}
+
+// ── Journeys (#2235 storyboard). Replies in the bubble are examples; the backend writes the real words. ──
+const UP_REPLY = "Talking with you lately feels easy. I like it.";
+const DOWN_REPLY = "…Fine. Don't talk to me right now.";
+const J = {
+  J1: { name: "Backend raises it", frames: [
+    { att: "neutral", bubble: "That sounds like a good plan. Tell me how it goes.", cause: "rate_relation +2 in her reply", title: "Chat", shows: "She replies as usual. Her reply calls rate_relation (+2); the attitude toward the user crosses from neutral into warm.", does: "Reads her reply.", next: "The staging plays around her while the bubble stays." },
+    { att: "neutral", bubble: "That sounds like a good plan. Tell me how it goes.", cause: "rate_relation +2: neutral → warm", play: ["neutral", "warm"], title: "Staging: pop (2.0 s)", shows: "A heart speech bubble pops over her head from its tail, hops twice, three sparkles at 300, 420 and 540 ms, and shrinks away at 1500–2000 ms. No word, number or chip. Clicks pass through to the desktop the whole time; she keeps idling and her bubble stays.", does: "Nothing; can keep clicking the desktop.", next: "When the current turn ends, she gets one self-started turn." },
+    { att: "warm", bubble: UP_REPLY, cause: "relation.shift turn · trigger \"relation: neutral → warm, rose\"", title: "Her turn", shows: "One self-started turn with the trigger \"relation: neutral → warm, rose\". The backend writes the words (an example here); with [SILENT] nothing more shows. The bubble's quote slot shows no trigger line for it.", does: "Reads, then right-clicks her.", next: "The Character menu opens." },
+    { att: "warm", menu: { line: "warm" }, title: "Character menu", shows: "Under her name plate, one line: three and a half hearts, beating, and \"warm\" (relation.attitude.warm). It is not a pill and takes no column slot; her name moves up one line to make room.", does: "Closes the menu.", next: "End of journey." },
+  ] },
+  J2: { name: "Backend lowers it", frames: [
+    { att: "cold", bubble: "I said I'd think about it.", cause: "rate_relation −2 in her reply", title: "Chat", shows: "Her reply calls rate_relation (−2); the attitude crosses from cold into hostile.", does: "Reads.", next: "The strongest staging plays." },
+    { att: "cold", bubble: "I said I'd think about it.", cause: "rate_relation −2: cold → hostile", play: ["cold", "hostile"], title: "Staging: shatter (3.8 s)", shows: "A dark ring closes in short of the window edge, a storm cloud rushes in, the faded heart trembles, lightning strikes at 830 ms and the content flashes, her drawing and both effect layers shake 880–1150 ms inside the window, the heart shatters at 1000 ms, a second flash at 1500 ms, all clear by 3700 ms. The native window does not move; the bubble does not shake.", does: "Nothing; the desktop stays usable.", next: "Her turn follows, as in J1." },
+    { att: "hostile", bubble: DOWN_REPLY, cause: "relation.shift turn · trigger \"relation: cold → hostile, fell\"", title: "Her turn", shows: "One self-started turn, trigger \"relation: cold → hostile, fell\". Example words.", does: "Right-clicks her.", next: "The Character menu opens." },
+    { att: "hostile", menu: { line: "hostile" }, title: "Character menu", shows: "The line shows one cracked dark heart that trembles now and then, and \"hostile\".", does: "Closes the menu.", next: "End of journey." },
+  ] },
+  J3: { name: "Slider drag", frames: [
+    { att: "neutral", cause: "Settings › Body › Relations: the \"you\" row at +2", title: "Settings, Relations slider", shows: "She is at home on the desktop (or docked on the settings stage). In the settings window, the user grabs the \"you\" row's slider at +2.", does: "Drags it up.", next: "At +4 the value crosses into warm." },
+    { att: "neutral", cause: "Relations slider +4 (dragging): neutral → warm", play: ["neutral", "warm"], title: "Crossing into warm", shows: "Her pet window plays pop, as in J1.2. No turn: a change by hand gives her none.", does: "Keeps dragging.", next: "At +12, while pop still runs, the value crosses into close." },
+    { att: "neutral", cause: "Relations slider +12 (dragging): warm → close, 0.8 s into pop", cut: [["neutral", "warm"], 800, ["warm", "close"]], title: "A newer crossing cuts it: bloom (4.4 s)", shows: "0.8 s into pop, the newer crossing stops it at once and warm → close starts: a heart rises from her chest, fills, swells to 1.45× and bursts into hearts and petals, with a pink glow, a gold ring and a light band behind her.", does: "Releases at +13.", next: "The value commits." },
+    { att: "close", cause: "Relations slider released at +13 (commit)", title: "Release", shows: "The value commits at +13 and the drag ends. Only the slider previews stage crossings.", does: "Drags back down toward 0.", next: "Each crossing on the way down stages." },
+    { att: "close", cause: "Relations slider +11 (dragging): close → warm", play: ["close", "warm"], title: "Down across warm: wistful (3.4 s)", shows: "Her glow fades slowly while petals and a small heart drift down.", does: "Keeps dragging.", next: "At +3 the value crosses into neutral." },
+    { att: "warm", cause: "Relations slider +3 (dragging): warm → neutral", play: ["warm", "neutral"], title: "Down across neutral: sigh (2.8 s)", shows: "A heart over her head drains to a grey outline with a breath puff, then sinks away.", does: "Releases at 0.", next: "End of journey." },
+  ] },
+  J4: { name: "Jump", frames: [
+    { att: "neutral", cause: "PUT /relations: 0 → +14 (neutral → close)", play: ["neutral", "close"], title: "Two attitudes at once", shows: "One shift: a fast neutral → warm (pop at 0.6×), then warm → close (bloom) from 70% of the first, at 840 ms.", does: "Nothing.", next: "No turn starts." },
+    { att: "close", cause: "PUT /relations: no turn (decision 3)", title: "No turn", shows: "The staging has ended. A PUT /relations crossing stages but gives her no turn, so no bubble opens.", does: "Nothing.", next: "End of journey." },
+  ] },
+  J5: { name: "Menu open", frames: [
+    { att: "neutral", menu: { line: "neutral" }, title: "Menu open", shows: "The Character menu is open; the line shows two hearts and \"neutral\".", does: "Leaves it open.", next: "A shift arrives, as in J1." },
+    { att: "neutral", menu: { line: "neutral" }, cause: "rate_relation +2: neutral → warm", play: ["neutral", "warm"], morph: "warm", title: "Staging under the open menu", shows: "Pop plays around her. The menu stays open and its line keeps the old icon and word until the staging ends; then the icon morphs (0.4–0.7 s): new hearts light up left to right, 70 ms apart, and the word changes.", does: "Watches.", next: "The line settles on warm." },
+    { att: "warm", menu: { line: "warm" }, morphReplay: ["neutral", "warm"], title: "After the morph", shows: "The line shows three and a half beating hearts and \"warm\". Replay plays the morph again; a fall shrinks the hearts it gives up right to left instead.", does: "Closes the menu.", next: "End of journey." },
+  ] },
+  J6: { name: "Off, not rated, start-up", frames: [
+    { att: "warm", menu: { line: null }, cause: "Together › Relations: off", title: "Relations off", shows: "The menu has no relation line; her name plate sits at its usual place. No change stages and none starts a turn.", does: "Turns Relations back on.", next: "A character not rated yet." },
+    { att: "none", menu: { line: "none" }, cause: "No relation toward the user yet", title: "Not rated yet", shows: "The line shows five empty outlines at 60% and \"Not rated yet\" (relations.not_rated). No idle motion.", does: "Closes the menu.", next: "Start-up." },
+    { att: "warm", cause: "Start-up, or a newly opened pet window", title: "Start-up", shows: "She appears with her current attitude as the baseline. Nothing stages.", does: "Nothing.", next: "End of journey." },
+  ] },
+  J7: { name: "Failure paths", frames: [
+    { att: "cold", rm: true, cause: "rate_relation −2: cold → hostile, OS reduced motion on", play: ["cold", "hostile"], title: "Reduced motion", shows: "The staging holds its clearest frame (shatter at 1.06 s), fades in over 0.3 s and is gone at 2.4 s. No shake, no flash, no glow on her. The menu icon would crossfade in 0.2 s.", does: "Nothing.", next: "Rest or Focus." },
+    { att: "neutral", status: "Resting · until 08:00", cause: "rate_relation +2 during Rest: neutral → warm", play: ["neutral", "warm"], title: "Rest or Focus is on", shows: "The staging still plays. While it plays the whole status label steps aside, the capture cue included: the pet root carries data-relation-shift, the label fades out over 140 ms with its action taking no clicks, and it comes back when the staging ends (at once in both directions under reduced motion). Her turn waits until Rest ends and is dropped once 30 minutes have passed since the shift.", does: "Ends Rest later.", next: "The turn goes out if it has not expired." },
+    { att: "warm", cause: "Settings window closed mid-drag", title: "The settings window closes mid-drag", shows: "No commit; the store keeps the old value and nothing more stages. The next store change or preview is compared against the stored value, so only a real crossing stages.", does: "Nothing.", next: "No pet window." },
+    { att: "warm", noPet: true, cause: "No pet window open for the preset being edited", title: "No pet window", shows: "Previews go nowhere and nothing stages. When her window opens, it takes the current attitude as the baseline (decision 8).", does: "Nothing.", next: "A clamped rate_relation." },
+    { att: "warm", bubble: "Thanks, that helps.", cause: "rate_relation +1, clamped by the daily cap, no crossing", title: "Clamped by the daily cap", shows: "rate_relation is clamped and the attitude does not cross: no staging and no turn. Her reply shows as usual.", does: "Nothing.", next: "End of journey." },
+  ] },
+};
+
+let journey = "J1", index = 0, scale = 1, rmUser = false, theme = "dawn", cur = null;
+
+function setRm() {
+  const rm = rmUser || !!cur?.rm;
+  document.documentElement.classList.toggle("mock-rm", rm);
+  $("btnRm").setAttribute("aria-pressed", String(rm));
+}
+function playShift(from, to, onEnd) { return runFx(planFor(from, to), onEnd); }
+function startPlay(f) {
+  if (f.play) {
+    playShift(f.play[0], f.play[1], () => { if (f.morph && lineIcon) { setHearts(lineIcon, f.morph, { animate: true }); lineWord.textContent = WORD[f.morph]; lineEl.setAttribute("aria-label", attLabel(f.morph)); } });
+  } else if (f.cut) {
+    const [[a, b], at, [c, d]] = f.cut;
+    playShift(a, b);
+    later(isRm() ? 0 : at, () => playShift(c, d));
+  } else if (f.morphReplay && lineIcon) {
+    setHearts(lineIcon, f.morphReplay[0], { animate: false });
+    setHearts(lineIcon, f.morphReplay[1], { animate: true });
+  }
+}
+function show(autoplay = true) {
+  timers.forEach(clearTimeout); timers = [];
+  stopFx();
+  const fs = J[journey].frames, f = fs[index];
+  cur = f;
+  setRm();
+  win.hidden = !!f.noPet;
+  renderStatus(f.status);
+  renderBubble(f.bubble);
+  renderMenu(f.menu ?? null);
+  $("cause").textContent = f.cause ?? "";
+  $("capTitle").textContent = `${journey}.${index + 1} ${f.title}`;
+  $("capMeta").textContent = `${J[journey].name} · frame ${index + 1} of ${fs.length}`;
+  $("capShows").textContent = f.shows;
+  $("capDoes").textContent = f.does;
+  $("capNext").textContent = f.next;
+  $("count").textContent = `${index + 1} / ${fs.length}`;
+  $("btnPrev").disabled = index === 0 && journey === "J1";
+  $("btnNext").disabled = index === fs.length - 1 && journey === "J7";
+  $("btnReplay").disabled = !(f.play || f.cut || f.morphReplay);
+  if (!(f.play || f.cut)) { $("beats").innerHTML = ""; beatRows = []; $("clock").textContent = ""; }
+  for (const b of $("segJourney").children) b.setAttribute("aria-pressed", String(b.dataset.v === journey));
+  history.replaceState(null, "", `#${journey}-${index + 1}`);
+  if (autoplay && !f.noPet) later(250, () => startPlay(f));
+}
+function go(dir) {
+  const keys = Object.keys(J);
+  let j = keys.indexOf(journey), i = index + dir;
+  if (i < 0) { if (j === 0) return; j--; i = J[keys[j]].frames.length - 1; }
+  else if (i >= J[keys[j]].frames.length) { if (j === keys.length - 1) return; j++; i = 0; }
+  journey = keys[j]; index = i;
+  show();
+}
+
+function fit() {
+  scale = Math.min(1, stagewrap.clientWidth / 600);
+  desk.style.transform = scale < 1 ? `scale(${scale})` : "";
+  stagewrap.style.height = `${700 * scale}px`;
+}
+
+// ── Controls ──
+for (const k of Object.keys(J)) {
+  const b = document.createElement("button");
+  b.type = "button"; b.dataset.v = k; b.textContent = k; b.title = J[k].name;
+  b.addEventListener("click", () => { journey = k; index = 0; show(); });
+  $("segJourney").append(b);
+}
+for (const k of [...ORDER, "jump"]) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = k === "jump" ? "Jump neutral → close" : `${LIB[k].title} ${ARROW(LIB[k].from, LIB[k].to)}`;
+  b.addEventListener("click", () => {
+    timers.forEach(clearTimeout); timers = [];
+    if (k === "jump") playShift("neutral", "close"); else playShift(LIB[k].from, LIB[k].to);
+  });
+  $("segFx").append(b);
+}
+$("btnPrev").addEventListener("click", () => go(-1));
+$("btnNext").addEventListener("click", () => go(1));
+$("btnReplay").addEventListener("click", () => { timers.forEach(clearTimeout); timers = []; stopFx(); startPlay(cur); });
+$("btnRm").addEventListener("click", () => { rmUser = !(rmUser || cur?.rm); setRm(); show(); });
+for (const b of $("segTheme").children) b.addEventListener("click", () => {
+  theme = b.dataset.v;
+  if (theme === "hearth") document.documentElement.dataset.theme = "hearth"; else delete document.documentElement.dataset.theme;
+  for (const x of $("segTheme").children) x.setAttribute("aria-pressed", String(x === b));
+});
+addEventListener("keydown", (e) => {
+  if (e.target.closest?.("input, select, textarea")) return;
+  if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1);
+});
+addEventListener("resize", () => { fit(); if (cur?.menu) renderMenu(cur.menu); });
+
+/* Headless frame hook: freeze every running staging animation at one time (ms from its start). */
+window.__fxScrub = (ms) => {
+  for (const a of root.getAnimations({ subtree: true })) if (isJs(a)) { a.pause(); a.currentTime = ms; }
+};
+
+// URL: #J2-2 opens a frame; ?theme=hearth and ?rm=1 set the toggles.
+const q = new URLSearchParams(location.search);
+if (q.get("theme") === "hearth") $("segTheme").children[1].click();
+if (q.get("rm") === "1") rmUser = true;
+const m = /^#(J[1-7])-(\d+)$/.exec(location.hash);
+if (m && J[m[1]]) { journey = m[1]; index = Math.min(J[m[1]].frames.length, Math.max(1, +m[2])) - 1; }
+fit();
+show();
+</script>
+</body>
+</html>

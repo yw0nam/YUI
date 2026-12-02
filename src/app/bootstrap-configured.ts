@@ -52,6 +52,8 @@ import {
 import { wireCharacterMenu } from "./character-menu/wire-character-menu";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
+import { wireRelationShift } from "./relation-shift/wire-relation-shift";
+import { wireShiftStaging } from "./relation-shift/wire-shift-staging";
 import { wireRelations } from "./relations/wire-relations";
 import { wireSignalChips } from "./signal-chips/wire-signal-chips";
 import { wireStageGestures } from "./stage/wire-gestures";
@@ -115,6 +117,8 @@ interface Phase1Handles extends TurnCorePhase1 {
   onUserTurnRouted(cb: (event: UserTurnRouted) => void): () => void;
   /** Subscribes to every settings window's stage spot. */
   onSettingsStage: SettingsBridge["onSettingsStage"];
+  /** Subscribes to the settings window's Relations slider previews for this preset. */
+  onRelationPreview: SettingsBridge["onRelationPreview"];
   /** Asks every settings window to send its stage spot again. */
   emitSettingsStageAsk: SettingsBridge["emitSettingsStageAsk"];
   /** Settles once this window's bridge listeners are in place. */
@@ -207,6 +211,21 @@ const realFactories: ConfiguredBootstrapFactories = {
       respondAvatarRpc,
       register,
     });
+    // The staging mounts with the stage below, so the detector reads its player late-bound: null until then.
+    let shiftStaging: ReturnType<typeof wireShiftStaging> | null = null;
+    // The dispatcher is created below, so withdrawal is late-bound too: nothing can wait before it exists.
+    let withdrawWaiting: Dispatcher["withdrawWaiting"] | undefined;
+    // The shift detector reads the store from here on; the attitude at start-up is its baseline and stages nothing.
+    const relationShift = wireRelationShift({
+      bus,
+      relationsStore: phase1.conversation.relationsStore,
+      relationsSwitch: settings.relationsSwitch,
+      replacing: relations.replacing,
+      onRelationPreview: phase1.onRelationPreview,
+      withdrawWaiting: (matches) => withdrawWaiting?.(matches),
+      onShift: (shift) => shiftStaging?.play(shift),
+      register,
+    });
     // The producer needs nothing from the turn core, so it exists before the tools that feed it.
     const addressed = createAddressedProducer({
       transcript: phase1.conversation.chatHistoryStore,
@@ -293,6 +312,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
+    withdrawWaiting = dispatcher.withdrawWaiting;
     const firstRunHint = {
       seen: () => hintSettings.get().enabled,
       markSeen: () => hintSettings.setEnabled(true),
@@ -377,6 +397,14 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     register(hitTest.stop);
     wireGaze({ renderer, gazeSettings, cursor, register });
+    shiftStaging = wireShiftStaging({
+      root,
+      stage,
+      overlay: surfaces.el,
+      renderer,
+      relationsSwitch: settings.relationsSwitch,
+      register,
+    });
 
     // The saved geometry applies before the faller places the window.
     const windowGeometry = await wireWindowGeometry({ register });
@@ -501,10 +529,12 @@ const realFactories: ConfiguredBootstrapFactories = {
         bridge: phase1.characterMenu,
         isTauri,
         subscribeRest: phase1.activeHours.subscribeRest,
+        subscribeAttitude: relationShift.subscribeShown,
         ports: createCharacterMenuPorts({
           host: phase1.menuHost,
           stores: settings,
           rest: phase1.activeHours.rest,
+          attitude: relationShift.shown,
           surfaces,
           voiceInputStatus: phase1.voiceInputStatus,
           openSettings: phase1.openSettings,

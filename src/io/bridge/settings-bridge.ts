@@ -7,6 +7,7 @@
 
 import type { HitTestKnobs } from "../../config/validators/avatar/types";
 import type { AttachedThread, GuideKey, ScreenRect, SkillCall } from "../../contract";
+import { type Attitude, isAttitude, type RelationPreview } from "../../contract/types";
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import { PACES } from "../../settings/active-hours/spans";
@@ -154,6 +155,8 @@ export interface MenuState {
   pace: BasePace;
   /** The waiting Threads. */
   waiting: number;
+  /** Her attitude toward the user; null while Relations are off. */
+  attitude: Attitude | "none" | null;
 }
 
 /** A pick in the Character menu window, run by the pet window that opened it. */
@@ -245,10 +248,11 @@ function menuState(v: unknown): MenuState | undefined {
   const bodies = menuOptions(s.bodies);
   const voices = menuOptions(s.voices);
   const rest = restState(s.rest);
-  const { talk, listen, bubble, unified, body, voice, pace, waiting } = s;
+  const { talk, listen, bubble, unified, body, voice, pace, waiting, attitude } = s;
   if (rest === undefined || ![talk, listen, bubble, unified].every(isBool)) return undefined;
   if (!bodies || !voices || !isString(body) || !isString(voice)) return undefined;
   if (!isBasePace(pace) || !isFiniteNumber(waiting)) return undefined;
+  if (attitude !== null && attitude !== "none" && !isAttitude(attitude)) return undefined;
   return {
     talk,
     rest,
@@ -261,6 +265,7 @@ function menuState(v: unknown): MenuState | undefined {
     voice,
     pace,
     waiting,
+    attitude,
   } as MenuState;
 }
 
@@ -611,6 +616,17 @@ export const channels = {
     name: "yui://mouth-preview",
     scope: "preset",
     read: (v: number | null, deliver: (mouthOpen: number | null) => void) => deliver(v ?? null),
+  },
+  /** The user relation slider sends both ends of each crossing, including its final value on release. */
+  RelationPreview: {
+    name: "yui://relation-preview",
+    scope: "preset",
+    read: (v: unknown, deliver: (preview: RelationPreview) => void) => {
+      const { from, to } = (v ?? {}) as { from?: unknown; to?: unknown };
+      if ((from === "none" || isAttitude(from)) && (to === "none" || isAttitude(to))) {
+        deliver({ from, to });
+      }
+    },
   },
   VoiceSet: {
     name: "yui://voice-set",

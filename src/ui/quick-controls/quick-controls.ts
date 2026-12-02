@@ -18,6 +18,7 @@ import "./controls.css";
 import type { AvatarOption } from "../../config/validators/avatar/types";
 import type { PersonaConfig } from "../../config/validators/persona/types";
 import type { EndpointsConfig, GuideKey } from "../../contract";
+import type { RelationPreview } from "../../contract/types";
 import type { createVrmSelection } from "../../io/assets/vrm-selection";
 import type { createChatHistoryStore } from "../../io/chat/conversation/chat-history-store";
 import type { createSessionDiagnosticsStore } from "../../io/chat/conversation/session-diagnostics";
@@ -316,6 +317,8 @@ interface QuickControlsOptions {
   relationsStore?: RelationsStore;
   /** The Relations switch: the Relations section's toggle and the relation line's gate. */
   relationsSwitch: FlagSettingsStore;
+  /** The user row's attitude crossings, `{from, to}`, reach this preset's pet window. */
+  onRelationPreview: (preview: RelationPreview) => void;
   /** The Unified chat switch: a Together-page row; absent where the window cannot be opened. */
   unifiedChatSwitch?: FlagSettingsStore;
   /** Whether the unified chat window shows; the message window row is locked off meanwhile. */
@@ -440,6 +443,7 @@ export function createQuickControls({
   petWindows,
   relationsStore,
   relationsSwitch,
+  onRelationPreview,
   unifiedChatSwitch,
   unifiedShown,
   boundId,
@@ -558,6 +562,7 @@ export function createQuickControls({
             relationsSwitch,
             self: presetIdForWindow(),
             presets: () => presetRegistry.get().list,
+            preview: onRelationPreview,
           }
         : undefined,
   });

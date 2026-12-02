@@ -32,6 +32,7 @@ const STATE = {
   voice: "",
   pace: "normal" as const,
   waiting: 0,
+  attitude: null,
 };
 const KNOBS = {
   hysteresis_margin_px: 12,
@@ -96,6 +97,7 @@ function wired() {
       restListeners.add(cb);
       return () => restListeners.delete(cb);
     },
+    subscribeAttitude: () => () => {},
     emit: (message) => void emitted.push(message),
     focusWindow,
   } as Parameters<typeof createPetMenuOpener>[0]);

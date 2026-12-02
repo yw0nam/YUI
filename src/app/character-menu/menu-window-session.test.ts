@@ -19,6 +19,7 @@ const STATE = {
   voice: "",
   pace: "normal",
   waiting: 0,
+  attitude: null,
 };
 
 // Her 100x200 window: the columns, unmeasured in jsdom, reach 104px each side of her centre and,

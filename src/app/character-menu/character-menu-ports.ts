@@ -1,5 +1,6 @@
 /** The Character menu's ports over the pet window's stores: what each pill reads and what its pick writes. */
 
+import type { ShownAttitude } from "../../ambient/relation-shift/relation-shift";
 import type { ConfigStore } from "../../config/store";
 import type { MenuState, ThreadsTab } from "../../io/bridge/settings-bridge";
 import { resetConversation } from "../../io/chat/conversation/reset-conversation";
@@ -69,6 +70,8 @@ export function createCharacterMenuPorts(deps: {
   >;
   /** What holds her own turns now, read fresh. */
   rest: () => RestState | null;
+  /** Her attitude toward the user; null while Relations are off. */
+  attitude: () => ShownAttitude;
   surfaces: Pick<Surfaces, "isInputOpen" | "summonInput" | "dismissInput">;
   voiceInputStatus: Pick<VoiceInputStatus, "get" | "set">;
   openSettings: (page?: SettingsPage) => void;
@@ -100,6 +103,7 @@ export function createCharacterMenuPorts(deps: {
       voice: speaker.speakerSelection.getActiveId(),
       pace: stores.basePaceSettings.get().pace,
       waiting: deps.threads?.threads().filter(isWaiting).length ?? 0,
+      attitude: deps.attitude(),
     }),
     actions: {
       talk: (open) => (open ? surfaces.summonInput() : surfaces.dismissInput()),

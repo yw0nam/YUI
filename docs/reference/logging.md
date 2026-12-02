@@ -73,9 +73,11 @@ The level comes from the reason:
 | `degraded_drop` | `warn` | A non-user turn reached the gate during the degraded state. |
 | `addressed_cap` | `info` | The third addressed turn in a row without a user turn, at arrival or when a waiting one would go out; the cap is `rate_limit.addressed_chain_max`. |
 | `waiting_evicted` | `info` | A keep rule pushed the entry out of the waiting list: a newer idle cue with the same cue id, a fourth screen reaction, or the eleventh entry (the lowest class, then the oldest, leaves). |
-| `waiting_expired` | `info` | The entry's wait ended: an idle cue, gesture reaction or screen reaction at the next user activity, the first meeting or an addressed line at the end of its local day, a schedule cue at the end of its grace window. |
+| `waiting_expired` | `info` | The entry's wait ended: an idle cue, gesture reaction or screen reaction at the next user activity, the first meeting or an addressed line at the end of its local day, a schedule cue at the end of its grace window, or a relation shift after 30 minutes or when Relations are turned off. |
 
 `recentDrops(n)` returns the last n records.
+
+Turning Relations off leaves any shift already waiting for the cross-window turn lock eligible to go out.
 
 ### Hook failure
 
@@ -83,7 +85,7 @@ The level comes from the reason:
 
 ## Relation events
 
-`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the Body page's Relations section and the Together page's Relations switch (namespace `quick-controls`, in the settings window) log at `info`.
+`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the Body page's Relations section and the Together page's Relations switch (namespace `quick-controls`, in the settings window), and `ambient/relation-shift/relation-shift.ts` (namespace `relation-shift`, in the pet window) log at `info`.
 
 | Event | Fields | When |
 |---|---|---|
@@ -91,6 +93,7 @@ The level comes from the reason:
 | `relations_replaced` | `targets` | An ingress `PUT /relations` replaced the window's store; `targets` lists its keys. |
 | `relation_set` | `target`, `value`, `attitude` | The user released a Relations slider at a value other than the stored one. See the field notes below. |
 | `relations_toggle` | `enabled` | The user flipped the Relations switch. |
+| `relation_shift` | `from`, `to`, `cause`, `steps` | Her relation toward the user crossed into another attitude. See the field notes below. |
 
 Field notes for `relation_rated`:
 
@@ -102,6 +105,12 @@ Field notes for `relation_set`:
 
 - `value` is the slider's value.
 - `attitude` is the attitude the store holds after the set.
+
+Field notes for `relation_shift`:
+
+- `from` and `to` are the attitude before and after the crossing.
+- `cause` is `backend` for a `rate_relation` change, `replace` for an ingress `PUT /relations`, or `preview` for a user slider crossing.
+- `steps` is the number of attitudes crossed.
 
 ## Addressed events
 

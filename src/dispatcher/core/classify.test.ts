@@ -31,6 +31,7 @@ describe("waitClassOf", () => {
     ["os_event_watcher", "proactive.touch_face", "now"],
     ["os_event_watcher", "time_milestone.first_activity", "now"],
     ["addressed_source", "addressed.character", "now"],
+    ["relation_source", "relation.shift", "now"],
     ["timer_scheduler", "schedule.lunch", "scheduled"],
     ["timer_scheduler", "proactive.touch_face", "room"],
     ["screen_watcher", "proactive.screen_app_switched", "room"],

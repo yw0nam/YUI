@@ -11,7 +11,7 @@ import {
 } from "react";
 import { attitudeOf, type RelationRecord } from "../../../../settings/relations/relations-store";
 import { t } from "../../../i18n";
-import { ageText, directionHtml } from "./relation-glyph";
+import { ageText, directionHtml } from "./relation-atoms";
 
 const CARD_ID = "yui-reasons";
 

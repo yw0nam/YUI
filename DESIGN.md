@@ -31,6 +31,16 @@ colors:
   danger-faint: "oklch(0.45 0.13 35 / 0.14)"
   ok: "oklch(0.42 0.12 150)"
   ok-soft: "oklch(0.42 0.12 150 / 0.4)"
+  heart-rose: "oklch(0.66 0.18 10)"
+  heart-rose-hi: "oklch(0.86 0.08 14)"
+  heart-rose-deep: "oklch(0.5 0.17 10)"
+  heart-dark: "oklch(0.34 0.04 18)"
+  heart-dark-ink: "oklch(0.24 0.03 18)"
+  heart-ice: "oklch(0.88 0.05 232)"
+  heart-ice-ink: "oklch(0.52 0.1 242)"
+  heart-empty: "oklch(0.5 0.01 70 / 0.45)"
+  heart-gloss: "oklch(0.99 0.01 80 / 0.85)"
+  heart-glow: "oklch(0.72 0.17 12 / 0.75)"
 colors_hearth:
   accent: "oklch(0.8 0.13 75)"
   accent-soft: "oklch(0.8 0.13 75 / 0.45)"
@@ -61,6 +71,16 @@ colors_hearth:
   danger-faint: "oklch(0.77 0.11 35 / 0.14)"
   ok: "oklch(0.82 0.14 150)"
   ok-soft: "oklch(0.82 0.14 150 / 0.4)"
+  heart-rose: "oklch(0.72 0.16 10)"
+  heart-rose-hi: "oklch(0.88 0.07 14)"
+  heart-rose-deep: "oklch(0.56 0.16 10)"
+  heart-dark: "oklch(0.36 0.04 18)"
+  heart-dark-ink: "oklch(0.66 0.06 18)"
+  heart-ice: "oklch(0.8 0.06 232)"
+  heart-ice-ink: "oklch(0.92 0.04 228)"
+  heart-empty: "oklch(0.97 0.01 80 / 0.35)"
+  heart-gloss: "oklch(0.99 0.01 80 / 0.85)"
+  heart-glow: "oklch(0.72 0.17 12 / 0.75)"
 typography:
   display:
     fontFamily: '"Pretendard JP Variable", system-ui, -apple-system, Segoe UI, sans-serif'
@@ -170,10 +190,10 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Text dim**: labels, the status label, secondary text.
 - **Text mute**: disabled text, hints, eyebrows, placeholders.
 - **Hairline**: the thin edge that holds a surface outline against the backdrop; the strong variant marks hover and dividers that need more weight.
-- **Amber**: the accent and the carrier of warmth, as a border, ring, caret, underline or dot. Used in *moments* only: active input border, speech onset caret, focus and hover, the message window's waiting glow (the input border while thinking, the bubble border while responding) and the close end of a relation glyph. The soft and faint variants carry focus rings and underlines.
+- **Amber**: the accent and the carrier of warmth, as a border, ring, caret, underline or dot. Used in *moments* only: active input border, speech onset caret, focus and hover, the message window's waiting glow (the input border while thinking, the bubble border while responding), and the Relations section's slider fill on the positive side. The soft and faint variants carry focus rings and underlines.
 - **Amber ink**: the same hue deepened (Dawn) or lifted (Hearth) so amber holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the status label's notice action, the speech action links and the settings panel's row action links (`.yui-help-btn`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
 - **Ink**: dark text for the count on the folded delegation chip's amber badge, in both themes. Body text on a floating surface stays Text.
-- **Danger**: undo, failure messaging, the failed-delegation dot and the hostile end of a relation glyph. Hue 35 keeps it clear of the amber accent; soft and faint variants match the accent pattern.
+- **Danger**: undo, failure messaging, the failed-delegation dot and the Relations section's slider fill on the negative side while the attitude is hostile. Hue 35 keeps it clear of the amber accent; soft and faint variants match the accent pattern.
 - **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection page's done line (`.yui-start__done`) and Copy prompt's Copied state. Hue 150 keeps it clear of both Amber and Danger; the soft variant carries the connected ring in the settings panel.
 
 ### Panel tokens
@@ -393,12 +413,21 @@ A frameless window (`threads/window/`) that moves on its own and is not kept on 
 - **Spec:** [`docs/agent-guide/design/threads-window.md`](docs/agent-guide/design/threads-window.md)
 - **Surface:** `src/ui/threads/window`
 
-### Relation glyph and relation line
+### Relation icon and relation line
 
-How a character stands toward the user and toward each other preset, under the preset row of the settings panel (`quick-controls/preset/preset.css`). The relation glyph is five steps on one axis: two 8px × 4px segments each side of a 2px centre notch, the side the sign and the length the strength.
+How a character stands toward the user and toward each other preset, under the preset row of the settings panel (`quick-controls/preset/preset.css`). The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.
 
-- **Spec:** [`docs/agent-guide/design/relation-glyph-and-relation-line.md`](docs/agent-guide/design/relation-glyph-and-relation-line.md)
+- **Spec:** [`docs/agent-guide/design/relation-icon-and-relation-line.md`](docs/agent-guide/design/relation-icon-and-relation-line.md)
 - **Surface:** `src/ui/quick-controls/preset/relations`
+
+### Relation shift staging
+
+When her attitude toward the user crosses into another attitude, her pet window plays one effects-only staging around her, one per transition, in two click-through layers behind and in front of her drawing. A jump runs the step before quickly first, a newer shift cuts the running staging, and the status label steps aside while one plays. Under reduced motion each staging holds its clearest frame and fades.
+
+- **Spec:** [`docs/agent-guide/design/relation-shift-staging.md`](docs/agent-guide/design/relation-shift-staging.md)
+- **Surface:** `src/ui/relation-shift/staging`
+
+**The Relation Expression exception.** The heart icon and the shift stagings bend three rule families: the palette and its material rules (pink and pale-blue hues, the storm violet of a hostile shift, filled drawings, glows and light planes), the Two-Stroke Rule for inline icons, and the one-shot ease-out motion rule (a looping heartbeat and tremble, the in-window shake, and stagings up to about 4.4 s).
 
 ### Named Rules
 **The One-Pulse Rule.** Of the status dots in the character window, only the status label's dot pulses, and an urgent signal chip's dot while that chip shows, or the chip column's "+N" button's while it holds an urgent group: the signal needs the user now. The capture point and the delegation chip's dot hold still, and their state reads from colour and label. The Threads chip never pulses; it wiggles once when a Thread or a request starts waiting. While do-not-disturb is on, those urgent dots hold still as well.

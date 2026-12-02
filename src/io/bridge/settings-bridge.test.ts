@@ -63,6 +63,7 @@ const MENU_STATE = {
   voice: "",
   pace: "normal",
   waiting: 2,
+  attitude: "warm",
 };
 const MENU_OPEN = {
   type: "open",
@@ -142,6 +143,11 @@ const rows: Record<keyof typeof channels, Row> = {
     delivered: ["pet"],
   },
   MouthPreview: { name: "yui://mouth-preview", scope: "preset", ...same(0.3) },
+  RelationPreview: {
+    name: "yui://relation-preview",
+    scope: "preset",
+    ...same({ from: "neutral", to: "warm" }),
+  },
   VoiceSet: { name: "yui://voice-set", scope: "shared", ...same(true) },
   VoiceState: { name: "yui://voice-state", scope: "shared", ...same({ state: "listening" }) },
   PushState: { name: "yui://push-state", scope: "preset", ...same({ kind: "disconnected" }) },
@@ -250,6 +256,14 @@ describe("every channel", () => {
 
   it.each([
     ["MouthPreview", undefined, [[null]]],
+    ["RelationPreview", { from: "none", to: "warm" }, [[{ from: "none", to: "warm" }]]],
+    ["RelationPreview", { from: "warm", to: "none" }, [[{ from: "warm", to: "none" }]]],
+    ["RelationPreview", "warm", []],
+    ["RelationPreview", null, []],
+    ["RelationPreview", { from: "loud", to: "warm" }, []],
+    ["RelationPreview", { from: "warm", to: "loud" }, []],
+    ["RelationPreview", { from: "warm" }, []],
+    ["RelationPreview", 3, []],
     ["VoiceSet", undefined, [[false]]],
     ["Delegations", "garbage", [[[]]]],
     ["Reasoning", null, []],
@@ -884,6 +898,31 @@ describe("Character menu channel", () => {
     pet.emitCharacterMenu(message as never);
 
     expect(received.mock.calls).toEqual([[message]]);
+  });
+
+  it.each([
+    ["none"],
+    [null],
+    ["close"],
+  ] as const)("carries a menu state whose attitude is %j", (attitude) => {
+    const { pet, received } = pair();
+    const message = { type: "state", id: "main#1", state: { ...MENU_STATE, attitude } };
+
+    pet.emitCharacterMenu(message as never);
+
+    expect(received.mock.calls).toEqual([[message]]);
+  });
+
+  it("drops a menu state with an attitude outside the contract", () => {
+    const { pet, received } = pair();
+
+    pet.emitCharacterMenu({
+      type: "state",
+      id: "main#1",
+      state: { ...MENU_STATE, attitude: "x" },
+    } as never);
+
+    expect(received).not.toHaveBeenCalled();
   });
 
   it.each([

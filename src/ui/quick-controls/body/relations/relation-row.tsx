@@ -1,7 +1,7 @@
-/** One relations row: the glyph, the target's name and sub line, and a slider that previews on drag and commits on release. */
+/** One relations row: the heart icon, the target's name and sub line, and a slider that previews on drag and commits on release. */
 
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
-import type { Attitude } from "../../../../contract/types";
+import type { Attitude, RelationPreview } from "../../../../contract/types";
 import type { Logger } from "../../../../logger";
 import {
   attitudeOf,
@@ -11,7 +11,8 @@ import {
 } from "../../../../settings/relations/relations-store";
 import { Slider } from "../../../controls/slider";
 import { t } from "../../../i18n";
-import { ageText, glyphEl } from "../../preset/relations/relation-glyph";
+import { heartsEl, setHearts } from "../../../relation-icon/hearts";
+import { ageText } from "../../preset/relations/relation-atoms";
 import type { RelationsPort } from "./relations-port";
 
 /** `+9`, `−6` with a true minus, `0`. */
@@ -33,6 +34,7 @@ export function RelationRow({
   record,
   firstUnrated,
   store,
+  preview,
   log,
 }: {
   target: string;
@@ -41,31 +43,50 @@ export function RelationRow({
   record: RelationRecord | undefined;
   firstUnrated: boolean;
   store: RelationsPort["store"];
+  preview: RelationsPort["preview"];
   log: Logger;
 }) {
   // The slider's value while it is held; null at rest, when the stored record shows.
   const [draft, setDraft] = useState<number | null>(null);
+  const lastSent = useRef<RelationPreview["from"] | null>(null);
   const label = useRef<HTMLSpanElement>(null);
-  const glyph = useRef<HTMLElement>(null);
+  const icon = useRef<HTMLElement>(null);
 
   const value = draft ?? record?.value ?? 0;
   const attitude = attitudeOf(value);
   const rated = draft !== null || !!record;
 
+  function storedAttitude(): RelationPreview["from"] {
+    const current = store.current()[target];
+    return current ? attitudeOf(current.value) : "none";
+  }
+
+  function hold(next: number): void {
+    setDraft(next);
+    if (target !== "user") return;
+    const from = lastSent.current ?? storedAttitude();
+    const to = attitudeOf(next);
+    lastSent.current = to;
+    if (from !== to) preview({ from, to });
+  }
+
   useLayoutEffect(() => {
-    const el = glyphEl("none");
+    const el = heartsEl("none");
     label.current?.prepend(el);
-    glyph.current = el;
+    icon.current = el;
     return () => el.remove();
   }, []);
   useLayoutEffect(() => {
-    if (glyph.current) glyph.current.dataset.attitude = rated ? attitude : "none";
+    if (icon.current) setHearts(icon.current, rated ? attitude : "none", { animate: false });
   }, [rated, attitude]);
 
   function commit(next: number): void {
+    const from = lastSent.current ?? storedAttitude();
     const { attitude: stored, applied } = store.set(target, next, SET_BY_USER, Date.now());
     if (applied > 0) log.info("relation_set", { target, value: next, attitude: stored });
+    lastSent.current = null;
     setDraft(null);
+    if (target === "user") preview({ from, to: storedAttitude() });
   }
 
   return (
@@ -106,7 +127,7 @@ export function RelationRow({
           max={MAX}
           step={1}
           value={value}
-          onValueChange={setDraft}
+          onValueChange={hold}
           onValueCommitted={commit}
           label={t("relations.slider_aria", { name: selfName, target: name })}
           valueText={
