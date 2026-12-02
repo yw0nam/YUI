@@ -279,6 +279,13 @@ export function createCharacterMenu(deps: {
     const column = colEl ? cols.indexOf(colEl) : -1;
     // Away from the pills, only Esc reaches the menu.
     if (column < 0 && e.key !== "Escape") return;
+    // A render error left no menu: Esc closes at once, dropping any confirm.
+    if (!mount.querySelector(".yui-cmenu")) {
+      e.preventDefault();
+      confirm = null;
+      void close();
+      return;
+    }
     const listCol = cols.findIndex((c) => c.dataset.list);
     const rowsOf = (col: Element | null | undefined): Element[] =>
       col ? [...col.querySelectorAll(KEY_ROWS)] : [];
