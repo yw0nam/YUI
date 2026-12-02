@@ -31,6 +31,9 @@ colors:
   danger-faint: "oklch(0.45 0.13 35 / 0.14)"
   ok: "oklch(0.42 0.12 150)"
   ok-soft: "oklch(0.42 0.12 150 / 0.4)"
+  cloud-plate: "oklch(0.99 0.006 85 / 0.93)"
+  cloud-puff: "oklch(0.993 0.006 85)"
+  cloud-line: "oklch(0.68 0.15 62 / 0.6)"
   heart-rose: "oklch(0.66 0.18 10)"
   heart-rose-hi: "oklch(0.86 0.08 14)"
   heart-rose-deep: "oklch(0.5 0.17 10)"
@@ -71,6 +74,9 @@ colors_hearth:
   danger-faint: "oklch(0.77 0.11 35 / 0.14)"
   ok: "oklch(0.82 0.14 150)"
   ok-soft: "oklch(0.82 0.14 150 / 0.4)"
+  cloud-plate: "oklch(0.18 0.014 70 / 0.93)"
+  cloud-puff: "oklch(0.21 0.014 70)"
+  cloud-line: "oklch(0.8 0.13 75 / 0.55)"
   heart-rose: "oklch(0.72 0.16 10)"
   heart-rose-hi: "oklch(0.88 0.07 14)"
   heart-rose-deep: "oklch(0.56 0.16 10)"
@@ -111,10 +117,10 @@ rounded:
 # No spacing group: no spacing custom property exists in the src/ CSS, and component padding is written as literal values.
 components:
   speech-bubble:
-    backgroundColor: "{colors.scrim-strong}"
+    backgroundColor: "{colors.cloud-plate}"
     textColor: "{colors.text}"
     typography: "{typography.body}"
-    padding: "26px 20px 30px"
+    padding: "30px 28px 32px"
   text-input:
     backgroundColor: "{colors.scrim-strong}"
     textColor: "{colors.text}"
@@ -181,6 +187,7 @@ Components name a colour by its role, never by a value. Each role below has one 
 | Ok | `--yui-ok` | `oklch(0.42 0.12 150)` | `oklch(0.82 0.14 150)` |
 | Ok soft | `--yui-ok-soft` | `/ 0.4` of Ok | `/ 0.4` of Ok |
 | Cloud plate | `--yui-cloud-plate` | `oklch(0.99 0.006 85 / 0.93)` | `oklch(0.18 0.014 70 / 0.93)` |
+| Cloud puff | `--yui-cloud-puff` | `oklch(0.993 0.006 85)` | `oklch(0.21 0.014 70)` |
 | Cloud line | `--yui-cloud-line` | `oklch(0.68 0.15 62 / 0.6)` | `oklch(0.8 0.13 75 / 0.55)` |
 
 ### Roles
@@ -196,8 +203,9 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Ink**: dark text for the count on the folded delegation chip's amber badge, in both themes. Body text on a floating surface stays Text.
 - **Danger**: undo, failure messaging, the failed-delegation dot and the Relations section's slider fill on the negative side while the attitude is hostile. Hue 35 keeps it clear of the amber accent; soft and faint variants match the accent pattern.
 - **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection page's done line (`.yui-start__done`) and Copy prompt's Copied state. Hue 150 keeps it clear of both Amber and Danger; the soft variant carries the connected ring in the settings panel.
-- **Cloud plate**: the speech bubble's fill under its text, Plate at 0.93, and the puffs of its outline.
-- **Cloud line**: the 1px Amber outline and tail puffs drawn around the bubble's Plate.
+- **Cloud plate**: the speech bubble's fill under its text, Plate at 0.93 in both themes.
+- **Cloud puff**: the tail puffs' opaque fill, so their overlap with the outline never stacks the plate's alpha.
+- **Cloud line**: the 1.5px outline and the 1.3px tail puffs drawn around the bubble's Plate.
 
 ### Panel tokens
 
@@ -223,7 +231,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 ### Named Rules
 **The 10% Warmth Rule.** Amber occupies ≤10% of any surface. Scarcity is the warmth; once common it reads as branding and breaks invisible-by-default.
 
-**The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is light glass under dark ink: the bubble's Plate at 0.93 and the input's Surface at 0.85. In Hearth it is a dark scrim (0.8, Plate 0.9) under light text. The Dawn values of Text, Text dim, Text mute, Amber ink, Danger and Ok hold at least 4.5:1 over the Surface composited on a white and on a black desktop window and are chosen for that; Hearth keeps its settled values, whose Text mute reads 3.1:1 over a white window. Legibility never depends on the desktop background.
+**The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is light glass under dark ink: the bubble's cloud plate at 0.93 in both themes, and the input, the name plate and the status label on Plate. In Hearth it is a dark scrim (0.8, Plate 0.9) under light text. The Dawn values of Text, Text dim, Text mute, Amber ink, Danger and Ok hold at least 4.5:1 over the Surface composited on a white and on a black desktop window and are chosen for that; Hearth keeps its settled values, whose Text mute reads 3.1:1 over a white window. Legibility never depends on the desktop background.
 
 ## 3. Typography
 
@@ -272,7 +280,7 @@ Each card is a summary; read the Spec file of each component the change touches.
 
 ### Speech bubble
 
-The primary floating surface (`surfaces.css`), built in three layers: a positioning wrapper that places, lifts and fades it, a float layer inside the wrapper, and a frame that holds the box and what rides its edges. The box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame, at least 132px tall (never past the height cap) with 26px of room above the text and 30px below it.
+The primary floating surface (`surfaces.css`), built in three layers: a positioning wrapper that places and fades it, a float layer inside the wrapper, and a frame that holds the box and what rides its edges. The box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame, at least 132px tall (never past the height cap) with 30px of room above the text and 32px below it.
 
 - **Spec:** [`docs/agent-guide/design/speech-bubble.md`](docs/agent-guide/design/speech-bubble.md)
 - **Surface:** `src/ui/message`
@@ -448,7 +456,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Do** stay flat, adding the single Float shadow only when a surface lifts.
 - **Do** lay the settings panel out as titled sections of borderless groups with Hairline-split rows, and keep its selection neutral. Amber stays on switches, focus and hover.
 - **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of inline links under the text that wraps with a 14px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
-- **Do** let the Plate carry the bubble's contrast, and the Surface's alpha carry the text input, the name plate and the status label.
+- **Do** let the Plate carry the bubble's, the text input's, the name plate's and the status label's contrast.
 - **Do** finish frequent picks in place in the Character menu, and confirm a destructive pick inline, with focus on Cancel.
 - **Do** keep her travel and reactions short, and keep the window usable while they play.
 - **Do** keep amber for ON states and focus in the Character menu.

@@ -18,23 +18,26 @@ export interface CloudPathOptions {
   jitter?: number;
   /** Seed of the spacing: one seed draws one outline. */
   seed?: number;
-  /** Distance along the rectangle where the first puff starts. */
-  phase?: number;
 }
 
 const DEFAULTS = { spacing: 34, lift: 1.08, corner: 46, jitter: 0.3, seed: 7 } as const;
+
+/** The mock's arc-radius spread around half the chord (±12%). */
+const RADIUS_JITTER = 0.12;
+
+/** A second jitter channel, so radius draws do not echo the spacing draws. */
+const RADIUS_CHANNEL = 0x5bd1e995;
 
 type Point = readonly [number, number];
 
 const round = (n: number): number => Math.round(n * 10) / 10;
 
-/** A deterministic generator, so a redraw keeps the outline it had. */
-function seeded(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
+/** One jitter draw per puff index: the same index draws the same jitter at any size, so a
+    growing outline keeps the puffs it already has instead of reshuffling them. */
+function jitterFor(seed: number, index: number, spread: number): number {
+  let state = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+  state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+  return ((state / 4294967296) * 2 - 1) * spread;
 }
 
 /** A rounded rectangle as a dense clockwise polyline, starting on its top edge. */
@@ -101,9 +104,7 @@ export function cloudPath(width: number, height: number, options: CloudPathOptio
     corner = DEFAULTS.corner,
     jitter = DEFAULTS.jitter,
     seed = DEFAULTS.seed,
-    phase = 0,
   } = options;
-  const random = seeded(seed);
   const half = spacing / 2;
   const radius = half * lift;
   const inset = Math.min(
@@ -116,19 +117,20 @@ export function cloudPath(width: number, height: number, options: CloudPathOptio
     roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, corner),
   );
 
+  // Chords depend on their puff index alone, so a grown rectangle keeps the puffs it had;
+  // the walk closes on the start point with whatever gap is left over.
   const chords: number[] = [];
   let total = 0;
   while (total < length - spacing * 0.5) {
-    const chord = spacing * (1 + (random() * 2 - 1) * jitter);
+    const chord = spacing * (1 + jitterFor(seed, chords.length, jitter));
     chords.push(chord);
     total += chord;
   }
   if (chords.length === 0) return "";
-  const scale = length / total;
-  let walked = phase;
+  let walked = 0;
   const points = chords.map((chord) => {
     const point = at(walked);
-    walked += chord * scale;
+    walked += chord;
     return point;
   });
 
@@ -136,7 +138,10 @@ export function cloudPath(width: number, height: number, options: CloudPathOptio
   points.forEach((a, i) => {
     const b = points[(i + 1) % points.length]!;
     const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const r = Math.max(chord / 2 + 0.01, (chord / 2) * lift * (1 + (random() * 2 - 1) * 0.12));
+    const r = Math.max(
+      chord / 2 + 0.01,
+      (chord / 2) * lift * (1 + jitterFor(seed ^ RADIUS_CHANNEL, i, RADIUS_JITTER)),
+    );
     d += `A${round(r)} ${round(r)} 0 0 1 ${round(b[0])} ${round(b[1])}`;
   });
   return `${d}Z`;

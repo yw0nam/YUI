@@ -360,7 +360,7 @@ describe("surfaces.css — the box's floor stays under its cap, and its cap over
 
   it("keeps three speech lines under the cap, with the input closed and open", () => {
     expect(read("../tokens.css")).toMatch(
-      /--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 56px\);/,
+      /--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 62px\);/,
     );
     expect(read("../tokens.css")).toMatch(
       /--yui-bubble-max-h:\s*max\(34vh, var\(--yui-bubble-three-lines\)\);/,

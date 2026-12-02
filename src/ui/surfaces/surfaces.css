@@ -126,12 +126,12 @@
   .yui-chip-column {
     transition-property: opacity;
   }
+  .yui-bubble,
   .yui-input {
     transition-duration: var(--yui-dur-fast) !important;
     transition-property: opacity !important;
   }
   .yui-bubble {
-    transition: opacity var(--yui-dur) var(--yui-ease) !important;
     /* Drop only vertical slide/scale — keep horizontal centering (-50%) */
     transform: translateX(-50%) !important;
   }
@@ -180,9 +180,9 @@
   display: flex;
   flex-direction: column;
   min-height: min(132px, var(--yui-bubble-max-h, 34vh));
-  --yui-bubble-pad-top: 26px;
-  --yui-bubble-pad-bottom: 30px;
-  padding: var(--yui-bubble-pad-top) 20px var(--yui-bubble-pad-bottom);
+  --yui-bubble-pad-top: 30px;
+  --yui-bubble-pad-bottom: 32px;
+  padding: var(--yui-bubble-pad-top) 28px var(--yui-bubble-pad-bottom);
 
   color: var(--yui-text);
   font-size: var(--yui-fs-speech);
@@ -408,9 +408,6 @@
 .yui-bubble.is-typing .yui-bubble__caret {
   display: inline;
 }
-.yui-bubble.is-typing .yui-cloud__shape {
-  stroke: var(--yui-accent);
-}
 
 /* The box scrolls, so what rides its edges hangs on this frame instead. */
 .yui-bubble__frame {
@@ -428,8 +425,8 @@
 /* ▼ — the line finished. An indicator only. */
 .yui-bubble__next {
   position: absolute;
-  right: 14px;
-  bottom: 8px;
+  right: 26px;
+  bottom: 16px;
   color: var(--yui-accent-ink);
   font-size: var(--yui-fs-sub);
   line-height: 1;

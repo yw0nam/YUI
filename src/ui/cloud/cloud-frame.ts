@@ -4,14 +4,13 @@ import "./cloud.css";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** The tail's puffs, rising off the box's top edge toward her face. */
+/** The mock's tail: two puffs at +4/+16, rising 14/32px off the top edge, radii 7/4.5. */
 const TAIL = [
   { dx: 4, dy: -14, r: 7 },
   { dx: 16, dy: -32, r: 4.5 },
-  { dx: 28, dy: -50, r: 3 },
 ] as const;
 
-/** Where along the top edge the tail leaves the box. */
+/** The tail leaves the box 70% along its top edge, as the mock's bubble does. */
 const TAIL_AT = 0.7;
 
 function pathOf(className: string): SVGPathElement {
@@ -26,13 +25,33 @@ export function mountCloudFrame(host: HTMLElement): { dispose(): void } {
   svg.setAttribute("aria-hidden", "true");
 
   const shape = pathOf("yui-cloud__shape");
+  // A stroke-only twin of the outline; its opacity is the live emphasis of the line.
+  const line = pathOf("yui-cloud__line");
   const tail = document.createElementNS(SVG_NS, "g");
   tail.classList.add("yui-cloud__tail");
   // The puffs keep their elements across a redraw, so their entrance does not replay on a resize.
   const puffs = TAIL.map(() => pathOf("yui-cloud__puff"));
   tail.append(...puffs);
-  svg.append(shape, tail);
+  svg.append(shape, line, tail);
   host.prepend(svg);
+
+  // A puff's size never changes with the host, so its path is built once; a resize only moves
+  // the tail, as the group's transform.
+  TAIL.forEach(({ dx, dy, r }, i) => {
+    puffs[i]!.setAttribute(
+      "d",
+      // The mock's puff: spacing 5px floor or 90% of the radius, lift 1.05, jitter 0.2, seed r×13.
+      cloudPath(r * 2, r * 2, {
+        x: dx - r,
+        y: dy - r,
+        spacing: Math.max(5, r * 0.9),
+        lift: 1.05,
+        corner: r,
+        jitter: 0.2,
+        seed: Math.round(r * 13),
+      }),
+    );
+  });
 
   function draw(): void {
     const width = host.offsetWidth;
@@ -46,22 +65,10 @@ export function mountCloudFrame(host: HTMLElement): { dispose(): void } {
     svg.style.width = `${boxWidth}px`;
     svg.style.height = `${boxHeight}px`;
 
-    shape.setAttribute("d", cloudPath(width, height, { x: CLOUD_MARGIN, y: CLOUD_MARGIN }));
-    const tailX = CLOUD_MARGIN + width * TAIL_AT;
-    TAIL.forEach(({ dx, dy, r }, i) => {
-      puffs[i]!.setAttribute(
-        "d",
-        cloudPath(r * 2, r * 2, {
-          x: tailX + dx - r,
-          y: CLOUD_MARGIN + dy - r,
-          spacing: Math.max(5, r * 0.9),
-          lift: 1.05,
-          corner: r,
-          jitter: 0.2,
-          seed: Math.round(r * 13),
-        }),
-      );
-    });
+    const d = cloudPath(width, height, { x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+    shape.setAttribute("d", d);
+    line.setAttribute("d", d);
+    tail.setAttribute("transform", `translate(${CLOUD_MARGIN + width * TAIL_AT} ${CLOUD_MARGIN})`);
   }
 
   // Environments without ResizeObserver (jsdom) get one draw at mount and never redraw.
