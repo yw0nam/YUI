@@ -151,7 +151,7 @@ YUI's interface is the glow of a fireplace: it burns warmly in a corner of the r
 
 The glow comes in two themes, and the app follows the OS appearance until the user picks one. **Dawn** is the light theme: warm paper over the desktop, dark ink on it, its Plate keeping it readable over any window. **Hearth** is the dark theme: the dying embers, a dark scrim under light warm text.
 
-Every surface floats over an arbitrary desktop background in a transparent window, always on top but for the Threads window, so each must be legible against any backdrop without a heavy container. The surfaces that ever appear (speech bubble, text input, status label, delegation chip, signal chips, Threads chip, message window, Threads window, boot-failure notice, Character menu) are the system's entirety and its signature.
+Every surface floats over an arbitrary desktop background in a transparent window, always on top but for the Threads window, so each must be legible against any backdrop without a heavy container. The surfaces that ever appear (speech bubble, text input, status label, delegation chip, signal chips, Threads chip, Ask chip, message window, Threads window, boot-failure notice, Character menu) are the system's entirety and its signature.
 
 This system explicitly rejects the bottom-right SaaS chatbot widget (Intercom/Drift), the messenger chat list (Discord/Slack/KakaoTalk), and the pushy speech bubbles of the old desktop mascot (Clippy). YUI is not a widget, not a messenger, not a mascot.
 
@@ -434,7 +434,7 @@ A frameless always-on-top window (`ask-window/ask-window.css`) 12px beside her p
 
 ### Ask chip
 
-The pill above a pet window's input while any card waits: 28px tall on Plate with a Hairline edge, one Float shadow, Text dim at the sub size, and a 6px Amber dot. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters with `yui-ask-card-in` over `--yui-dur`.
+The pill above a pet window's input while any card waits: 28px tall on Plate with a Hairline edge, one Float shadow, Text dim at the sub size, and a 6px Amber dot. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters and leaves with a fade and a 4px rise over `--yui-dur`.
 
 - **Spec:** [`docs/agent-guide/design/ask-chip.md`](docs/agent-guide/design/ask-chip.md)
 - **Surface:** `src/ui/ask-chip`
