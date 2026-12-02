@@ -84,18 +84,18 @@ const config = {
 
 const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} };
 
-function createRenderer() {
+type PerchProbe = { seatPx: { x: number; y: number }; charHpx: number };
+
+function createRenderer(probe: PerchProbe | null = null) {
   const ticks: Array<(ctx: { dt: number; elapsed: number }) => void> = [];
   const motions: Array<{ id: string; fade_ms?: number } | null> = [];
   const viewWindows: Array<{ x: number; y: number; width: number; height: number } | null> = [];
-  const yaws: Array<{ yaw: number; ms: number }> = [];
   let current: { id: string } | null = { id: "idle" };
 
   return {
     ticks,
     motions,
     viewWindows,
-    yaws,
     onTick(cb: (ctx: { dt: number; elapsed: number }) => void) {
       ticks.push(cb);
       return () => {
@@ -112,11 +112,9 @@ function createRenderer() {
     getCharacterAnchor: () => ({ x: 200, y: 500 }),
     getPxPerMetre: () => 100,
     isPerched: () => false,
-    setBodyYaw(yaw: number, ms: number) {
-      yaws.push({ yaw, ms });
-    },
+    setBodyYaw: () => {},
     getMotionDuration: () => 1,
-    getPerchProbe: () => null,
+    getPerchProbe: () => probe,
     getCharacterWidthPx: () => 100,
     setViewWindow(view: { x: number; y: number; width: number; height: number } | null) {
       viewWindows.push(view);
@@ -125,19 +123,27 @@ function createRenderer() {
 }
 
 describe("wireLocomotion", () => {
+  let current: { dispose(): void } | null = null;
+
   beforeEach(() => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
   });
 
   afterEach(() => {
+    vi.useRealTimers();
+    current?.dispose();
+    current = null;
     vi.unstubAllGlobals();
     tauri.listeners.clear();
     tauri.window = null;
     tauri.monitors = [];
   });
 
-  const setup = async (opts: { position?: { x: number; y: number } } = {}) => {
+  const setup = async (
+    opts: { position?: { x: number; y: number }; windows?: WindowRect[]; probe?: PerchProbe } = {},
+  ) => {
     const position = { ...(opts.position ?? { x: 800, y: 580 }) };
+    const windows = opts.windows ?? [];
     const size = { width: 400, height: 600 };
     const pushes: Array<{ event_name: string }> = [];
     const commands: string[] = [];
@@ -148,9 +154,11 @@ describe("wireLocomotion", () => {
     const resizeSaves: Array<{ x: number; y: number; width: number; height: number }> = [];
     const dragReleases: number[] = [];
     const strollEnds: boolean[] = [];
+    const hitTestMoves: boolean[] = [];
+    const teardowns: Array<() => void> = [];
     const moved = new Set<() => void>();
     const resized = new Set<() => void>();
-    const renderer = createRenderer();
+    const renderer = createRenderer(opts.probe ?? null);
 
     let frameHold: Promise<void> | null = null;
     let onFrameWrite: (() => void) | null = null;
@@ -198,7 +206,7 @@ describe("wireLocomotion", () => {
         onResponse?.();
         return;
       }
-      if (cmd === "list_windows") return [] as WindowRect[];
+      if (cmd === "list_windows") return windows;
       if (cmd === "window_bounds") return null;
       return undefined;
     };
@@ -218,7 +226,7 @@ describe("wireLocomotion", () => {
         subscribeBusy: () => () => {},
         inFlight: () => null,
       } as never,
-      hitTest: { setMoving: () => {} },
+      hitTest: { setMoving: (moving: boolean) => hitTestMoves.push(moving) },
       peekActive: () => false,
       fallSettings: { get: () => ({ enabled: true }) } as never,
       climbSettings: {
@@ -239,7 +247,7 @@ describe("wireLocomotion", () => {
           dragReleases.push(1);
         },
       },
-      register: () => {},
+      register: (teardown: () => void) => teardowns.push(teardown),
       log: noopLog,
     });
 
@@ -253,10 +261,19 @@ describe("wireLocomotion", () => {
       for (const handler of tauri.listeners.get(channel) ?? []) handler({ payload });
     };
 
+    let disposed = false;
+    const dispose = () => {
+      if (disposed) return;
+      disposed = true;
+      for (const teardown of teardowns) teardown();
+    };
+    current = { dispose };
+
     return {
       locomotion,
+      renderer,
+      dispose,
       motions: renderer.motions,
-      yaws: renderer.yaws,
       viewWindows: renderer.viewWindows,
       pushes,
       responses,
@@ -266,8 +283,12 @@ describe("wireLocomotion", () => {
       resizeSaves,
       dragReleases,
       strollEnds,
-      tick(elapsed: number) {
-        for (const cb of [...renderer.ticks]) cb({ dt: 0.016, elapsed });
+      hitTestMoves,
+      tick(elapsed: number, dt = 0.016) {
+        for (const cb of [...renderer.ticks]) cb({ dt, elapsed });
+      },
+      emitClimb(enabled: boolean) {
+        for (const cb of climbSubscribers) cb({ enabled });
       },
       wheel(deltaY = -100) {
         const event = new Event("wheel") as Event & { ctrlKey: boolean; deltaY: number };
@@ -342,7 +363,6 @@ describe("wireLocomotion", () => {
 
     s.locomotion.hold("menu", true);
     expect(s.motions.at(-1)).toBeNull();
-    expect(s.yaws.at(-1)).toEqual({ yaw: 0, ms: 400 });
     expect(s.pushes.at(-1)?.event_name).toBe("avatar.walk_end");
     expect(s.strollEnds).toEqual([true]);
 
@@ -354,6 +374,19 @@ describe("wireLocomotion", () => {
     s.locomotion.hold("menu", false);
     s.tick(500);
     await vi.waitFor(() => expect(walkStarts()).toBe(2));
+  });
+
+  it("cancel() ends a running stroll", async () => {
+    const s = await setup();
+    s.tick(0);
+    s.tick(200);
+    await vi.waitFor(() => expect(s.motions.at(-1)).toEqual({ id: "walk" }));
+
+    s.locomotion.cancel();
+
+    expect(s.pushes.at(-1)?.event_name).toBe("avatar.walk_end");
+    expect(s.strollEnds).toEqual([true]);
+    expect(s.motions.at(-1)).toBeNull();
   });
 
   it("keeps her held while another holder still holds her, and tells listeners at each release", async () => {
@@ -382,6 +415,41 @@ describe("wireLocomotion", () => {
     expect(s.frameWrites).toEqual([{ x: 800, y: 200, width: 600, height: 980 }]);
     expect(s.viewWindows.at(-1)).toEqual({ x: 0, y: 380, width: 400, height: 600 });
     expect(s.locomotion.isTravelling()).toBe(true);
+  });
+
+  it("hands a fall that lands on a window to the percher, which arms the seat", async () => {
+    const target: WindowRect = {
+      x: 870,
+      y: 950,
+      width: 260,
+      height: 200,
+      name: "Editor",
+      ownerName: "Editor",
+      pid: 42,
+      windowNumber: 7,
+      threadsWindow: false,
+    };
+    const s = await setup({
+      position: { x: 800, y: 400 },
+      windows: [target],
+      probe: { seatPx: { x: 200, y: 300 }, charHpx: 400 },
+    });
+
+    await s.locomotion.drop({ landOnSeam: true });
+    s.tick(0);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    for (const elapsed of [0.25, 0.5, 0.75, 1]) {
+      s.tick(elapsed, 0.25);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    await vi.waitFor(() =>
+      expect(s.locomotion.armedSit()).toEqual({
+        windowNumber: 7,
+        origin: "commit",
+        charHpx: 400,
+      }),
+    );
   });
 
   it("gives her window back once an agent move's holds let go and its travel unparked, before the move", async () => {
@@ -420,6 +488,23 @@ describe("wireLocomotion", () => {
 
     await vi.waitFor(() => expect(given).toBe(1));
     await vi.waitFor(() => expect(s.dragReleases).toHaveLength(1));
+  });
+
+  it("hands a relocated window to the faller", async () => {
+    const s = await setup({
+      position: { x: 800, y: 400 },
+      probe: { seatPx: { x: 200, y: 300 }, charHpx: 400 },
+    });
+
+    s.deliverRpc({
+      id: "move-1",
+      method: "command",
+      params: { action: "move_to", spot: "center" },
+    });
+
+    await vi.waitFor(() => expect(s.motions.at(-1)).toEqual({ id: "falling" }));
+    expect(s.hitTestMoves.at(-1)).toBe(true);
+    await vi.waitFor(() => expect(s.responses).toHaveLength(1));
   });
 
   it("locks Ctrl+wheel while a travel parks her or a hold keeps her geometry", async () => {
@@ -530,22 +615,55 @@ describe("wireLocomotion", () => {
     await vi.waitFor(() => expect(s.responses).toHaveLength(1));
   });
 
-  it("pauses the keep-on-screen guard while a hold that asks it lasts", async () => {
+  it("pauses the keep-on-screen guard while a hold or a travel asks it", async () => {
     const s = await setup({ position: { x: -5000, y: 0 } });
     await vi.waitFor(() => expect(s.moves).toHaveLength(1));
+    vi.useFakeTimers();
 
     s.locomotion.hold("settings-visit", true, { pausesKeepOnScreen: true });
     s.fireMoved();
-    await new Promise((resolve) => setTimeout(resolve, 350));
+    await vi.advanceTimersByTimeAsync(300);
     expect(s.moves).toHaveLength(1);
 
     s.locomotion.hold("settings-visit", false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.moves).toHaveLength(2);
 
-    await vi.waitFor(() => expect(s.moves).toHaveLength(2));
+    await s.locomotion.widen({ x: 1000, y: 200, width: 400, height: 600 });
+    s.fireMoved();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(s.moves).toHaveLength(2);
+
+    await s.locomotion.abortTravel();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.moves).toHaveLength(3);
     expect(s.moves).toEqual([
       { x: -200, y: 0 },
       { x: -200, y: 0 },
+      { x: -200, y: 0 },
     ]);
+  });
+
+  it("follows the climb toggle: a disabled climb leaves the frame loop", async () => {
+    const s = await setup();
+    expect(s.renderer.ticks).toHaveLength(4);
+
+    s.emitClimb(false);
+    expect(s.renderer.ticks).toHaveLength(3);
+
+    s.emitClimb(true);
+    expect(s.renderer.ticks).toHaveLength(4);
+  });
+
+  it("disposes every loop and Tauri listener", async () => {
+    const s = await setup();
+    const listeners = [...tauri.listeners.values()];
+    expect(s.renderer.ticks).toHaveLength(4);
+
+    s.dispose();
+
+    expect(s.renderer.ticks).toEqual([]);
+    expect(listeners.map((handlers) => handlers.size)).toEqual([0, 0]);
   });
 
   it("saves a resize as her window geometry only while no hold keeps it", async () => {
@@ -591,7 +709,7 @@ describe("descendConfigFor", () => {
 });
 
 describe("createSitLossFall", () => {
-  it("stops a running climb before handing the window to the fall", async () => {
+  it("stops a running climb before handing the window to the fall", () => {
     const order: string[] = [];
     const climber = { cancel: () => order.push("climber.cancel") };
     const onSitLost = createSitLossFall({
@@ -609,7 +727,7 @@ describe("createSitLossFall", () => {
     expect(order).toEqual(["climber.cancel", "faller.drop"]);
   });
 
-  it("falls when no climb is running", async () => {
+  it("falls when no climb is running", () => {
     const order: string[] = [];
     const onSitLost = createSitLossFall({
       getClimber: () => null,
