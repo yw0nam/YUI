@@ -221,6 +221,16 @@ const en: Record<string, string> = {
   "devtools.advanced.context_window_sub": "Empty uses the bundled endpoint configuration",
   "devtools.advanced.context_window_default": "Default",
 
+  // render-failure fallback
+  "root_fallback.settings_title": "Could not load settings",
+  "root_fallback.threads_title": "Could not load Threads",
+  "root_fallback.devtools_title": "Could not load Developer Tools",
+  "root_fallback.line":
+    "Reload the window. If this comes back, copy the error to report it.",
+  "root_fallback.reload": "Reload window",
+  "root_fallback.copy": "Copy error",
+  "root_fallback.copied": "Copied",
+
   // settings pages, rail groups, search, and the scope line above each page title
   "tabs.conn": "Connection",
   "tabs.voice": "Voice",
