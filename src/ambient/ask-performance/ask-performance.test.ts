@@ -100,6 +100,7 @@ it("pauses the filler, points to a window on her left, opens it 1 100 ms after t
     "tail left",
     "mirror true",
     'motion {"id":"guide","keep":true}',
+    "mirror false",
   ]);
   expect(ops.slice(beforeOpen.length)).toEqual(["send 1 for Rin", "say Can you allow this?"]);
   performance.dispose();
@@ -132,6 +133,7 @@ it("starts again when an answerable card joins an open window that held none, se
     "tail left",
     "mirror true",
     'motion {"id":"guide","keep":true}',
+    "mirror false",
     "send 2 for Rin",
     "say Can you allow this?",
   ]);
@@ -144,7 +146,7 @@ it.each([
     "on the floor",
     "floor",
     { perched: true },
-    ["tail right", "mirror false", 'motion {"id":"guide","keep":true}'],
+    ["tail right", "mirror false", 'motion {"id":"guide","keep":true}', "mirror false"],
   ],
   ["on a window's top", "sat", {}, ["tail right", "send 1 for Rin", "say Can you allow this?"]],
   ["peeking", "peeked", {}, ["tail right", "send 1 for Rin", "say Can you allow this?"]],
@@ -169,7 +171,6 @@ it("lets go of the point, gives the body back to thinking and resumes the filler
 
   expect(ops.slice(shown)).toEqual([
     "tail right",
-    "mirror false",
     "let go of the kept motion",
     "resume thinking",
     "filler resume",
@@ -188,7 +189,6 @@ it("cancels the delayed open and the line when Stop empties the cards before the
 
   expect(ops.slice(pointing)).toEqual([
     "tail right",
-    "mirror false",
     "let go of the kept motion",
     "resume thinking",
     "filler resume",

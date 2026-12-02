@@ -84,9 +84,10 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       openAndSay(allow);
       return;
     }
-    // The unmirrored guide points to screen right.
+    // The unmirrored guide points to screen right; its clip reads the mirror as it starts, so the mirror covers it alone.
     deps.renderer.setMotionMirror(side === "left");
     deps.renderer.playMotion({ id: "guide", keep: true });
+    deps.renderer.setMotionMirror(false);
     pointing = true;
     // A window already showing takes the cards at once.
     if (deps.window.isOpen()) openAndSay(allow);
@@ -124,7 +125,6 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     deps.leanTail("right");
     if (pointing) {
       pointing = false;
-      deps.renderer.setMotionMirror(false);
       // The held guide outranks thinking, so it goes before thinking takes the body back.
       deps.renderer.releaseKeptMotion();
       deps.resumeThinking();
