@@ -1,7 +1,14 @@
 /** Mounts a window's React root inside one error boundary. */
 // concept-owner: react-root
 
-import type { ReactNode } from "react";
+import { createElement, type ErrorInfo, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import { ErrorBoundary } from "react-error-boundary";
+import { createLogger } from "../../logger";
+import { describe, RootFallback } from "./root-fallback";
+
+const log = createLogger("mount-react-root");
 
 export interface ReactRootOptions {
   /** Names the root in the render_failed log line. */
@@ -14,9 +21,30 @@ export interface ReactRootOptions {
 
 /** Mounts `element` into `el` inside one error boundary, rendered at once (flushSync). */
 export function mountReactRoot(
-  _el: Element,
-  _element: ReactNode,
-  _options: ReactRootOptions,
+  el: Element,
+  element: ReactNode,
+  options: ReactRootOptions,
 ): { unmount(): void } {
-  return { unmount() {} };
+  const root = createRoot(el);
+  flushSync(() =>
+    root.render(
+      createElement(
+        ErrorBoundary,
+        {
+          fallbackRender: () =>
+            options.title === undefined
+              ? null
+              : createElement(RootFallback, { title: options.title, head: options.head }),
+          onError: (error: unknown, info: ErrorInfo) =>
+            log.error("render_failed", {
+              root: options.name,
+              error: describe(error),
+              componentStack: info.componentStack,
+            }),
+        },
+        element,
+      ),
+    ),
+  );
+  return { unmount: () => root.unmount() };
 }
