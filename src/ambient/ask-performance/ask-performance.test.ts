@@ -47,7 +47,8 @@ function setup(
 ) {
   const ops: string[] = [];
   const settles = new Set<(outcome: DropSettle) => void>();
-  const state = { open: false, unsettled };
+  const state = { open: false, unsettled, side: "right" as "left" | "right" };
+  const shownListeners = new Set<(shown: boolean) => void>();
   const deps: AskPerformanceDeps = {
     window: {
       send: (frames) => {
@@ -59,8 +60,15 @@ function setup(
         ops.push("close");
       },
       isOpen: () => state.open,
-      side: () => "right",
-      resolveSide: () => Promise.resolve(side),
+      side: () => state.side,
+      resolveSide: async () => {
+        state.side = side;
+        return side;
+      },
+      onShown: (cb) => {
+        shownListeners.add(cb);
+        return () => shownListeners.delete(cb);
+      },
     },
     name: () => "Rin",
     renderer: {
@@ -91,7 +99,11 @@ function setup(
     state.unsettled = false;
     for (const cb of [...settles]) cb(outcome);
   };
-  return { ops, settle, performance: createAskPerformance(deps) };
+  /** The window reports it shows its cards (true) or no longer does (false). */
+  const shown = (on: boolean) => {
+    for (const cb of [...shownListeners]) cb(on);
+  };
+  return { ops, settle, shown, performance: createAskPerformance(deps) };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -274,6 +286,25 @@ it("ignores a rest reported while she is grabbed again, and follows the next dro
   expect([whileHeld, unordered(ops.slice(whileHeld.length))]).toEqual([
     ["filler pause"],
     unordered(["tail right", "send 1 for Rin", "say Can you allow this?"]),
+  ]);
+  performance.dispose();
+});
+
+it("leans her bubble's tail toward the window while it shows, and back once it is hidden", async () => {
+  const { ops, shown, performance } = setup("left");
+  const tails = (from: number, to = ops.length) =>
+    ops.slice(from, to).filter((op) => op.startsWith("tail"));
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(1100);
+  const beforeShow = ops.length;
+  shown(true);
+  const beforeHide = ops.length;
+  shown(false);
+
+  expect([tails(0, beforeShow), tails(beforeShow, beforeHide), tails(beforeHide)]).toEqual([
+    [],
+    ["tail left"],
+    ["tail right"],
   ]);
   performance.dispose();
 });
