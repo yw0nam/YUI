@@ -37,10 +37,10 @@ Only slider previews stage by-hand crossings. The user slider sends `{from, to}`
 The pet stages from the message's `from` to its `to`. Equal endpoints and changes to or from `none` settle silently. Manual writes update only the stored attitude, so preview staging is independent of when the write reaches the pet. Backend writes and replacements stage from the previous stored attitude (`shift-detector.ts:35–45`).
 
 ## The shown attitude
-The attitude the Character menu line shows changes when the latest staging ends (`relation-shift.ts:57`); a cut staging settles nothing.
+The attitude the Character menu line shows changes when the latest staging ends (`relation-shift.ts:62-65`); a cut staging settles nothing.
 
 ## The status label
-While a staging plays, the pet root carries `data-relation-shift` with the staging's name, and the whole status label steps aside, the capture cue included: it fades out over 140 ms (`status-label.css:243`) and the hit test drops its capture button and its action (`interactive-overlay.ts:29-30`), so a click there passes through. It comes back on its own transition when the staging ends or is cut.
+While a staging plays, the pet root carries `data-relation-shift` with the staging's name, and the whole status label steps aside, the capture cue included: it fades out over 140 ms (`status-label.css:248-254`) and the hit test drops its capture button and its action (`interactive-overlay.ts:29-30`), so a click there passes through. It comes back on its own transition when the staging ends or is cut.
 
 ## Reduced motion
 Each staging holds its clearest frame, the two layers fade in over 0.3 s, and the staging is gone at 2.4 s (`staging.ts:106-126`). A jump shows only the destination. There is no shake, no flash and no glow on her. The status label hides and comes back at once.
