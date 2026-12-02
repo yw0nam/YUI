@@ -12,7 +12,7 @@ export interface DragState {
   isGrabbed(): boolean;
   /** True from the drag's start until its drop comes to rest. */
   isUnsettled(): boolean;
-  /** The drop came to rest. */
+  /** The drop comes to rest; ignored while she is grabbed again. */
   settled(outcome: DropSettle): void;
   /** Calls `cb` with where each drop came to rest; returns its disposer. */
   onSettled(cb: (outcome: DropSettle) => void): () => void;
@@ -25,6 +25,8 @@ export function createDragState(): DragState {
   const listeners = new Set<(outcome: DropSettle) => void>();
 
   function settled(outcome: DropSettle): void {
+    // A rest reported while she is grabbed again belongs to an earlier drop; the next one reports its own.
+    if (grabbed) return;
     clearTimeout(deadline);
     deadline = undefined;
     unsettled = false;
