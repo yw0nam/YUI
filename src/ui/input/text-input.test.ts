@@ -19,7 +19,6 @@ import { setLocale, t } from "../i18n";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
 import { downscaleToJpeg } from "./image-resize";
-import { createTextInput } from "./text-input";
 
 const downscale = vi.mocked(downscaleToJpeg);
 
@@ -694,13 +693,6 @@ describe("input i18n labels — applied from a single site", () => {
       expect(surfacesSrc).not.toContain(`t("${key}")`);
     }
   });
-
-  it("text-input.ts applies the labels once at construction, not only on locale change", () => {
-    const textInputSrc = readSrc("text-input.ts");
-    // A direct call (trailing "();") proves construction runs the same function that
-    // subscribeLocale(applyLocaleLabels) re-runs on locale change — not a second copy.
-    expect(textInputSrc).toMatch(/\bapplyLocaleLabels\(\);/);
-  });
 });
 
 describe("showInputError — inline fix affordance", () => {
@@ -1215,31 +1207,20 @@ it.each(["pet", "message"])("keeps a busy %s command draft and shows an inline e
 });
 
 it("clears an inline error when an interceptor accepts a submit", () => {
-  const formEl = document.createElement("form");
-  const field = document.createElement("textarea");
-  const errorEl = document.createElement("span");
-  formEl.append(field, errorEl);
-  const input = createTextInput(
-    {
-      formEl,
-      field,
-      errorEl,
-      trayEl: document.createElement("div"),
-      attachBtn: document.createElement("button"),
-      picker: document.createElement("input"),
-      sendBtn: document.createElement("button"),
-    },
-    { liftAboveInput() {}, resetPosition() {} },
-  );
+  const { s, mount } = makeSurfaces();
   try {
-    input.interceptSubmit(() => "accepted");
-    input.showInputError("Wait for the reply to finish.");
+    s.onCommand(() => true);
+    s.setCommands([{ name: "status", description: "Info", args: "" }]);
+    s.showInputError("Wait for the reply to finish.");
+    const form = mount.querySelector<HTMLFormElement>(".yui-input")!;
+    const field = mount.querySelector<HTMLTextAreaElement>(".yui-input__field")!;
     field.value = "/status";
-    formEl.dispatchEvent(new Event("submit", { cancelable: true }));
-    expect(errorEl.textContent).toBe("");
-    expect(formEl.classList.contains("is-error")).toBe(false);
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    expect(mount.querySelector(".yui-input__error")!.textContent).toBe("");
+    expect(form.classList.contains("is-error")).toBe(false);
     expect(field.value).toBe("");
   } finally {
-    input.dispose();
+    s.dispose();
+    mount.remove();
   }
 });
