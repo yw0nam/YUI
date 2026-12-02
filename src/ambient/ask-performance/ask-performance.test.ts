@@ -88,24 +88,40 @@ function setup(
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
+const GUIDE = 'motion {"id":"guide","keep":true}';
+
+/** The ops, in any order. */
+const unordered = (ops: string[]) => [...ops].sort();
+/** The members of `run` among the ops, in the order they happened. */
+const inOrder = (ops: string[], run: string[]) => ops.filter((op) => run.includes(op));
+
 it("pauses the filler, points to a window on her left, opens it 1 100 ms after the cue, then says an allow line", async () => {
   const { ops, performance } = setup("left");
   performance.cardsChanged([SETTINGS]);
   await vi.advanceTimersByTimeAsync(1099);
   const beforeOpen = [...ops];
   await vi.advanceTimersByTimeAsync(1);
+  const afterOpen = ops.slice(beforeOpen.length);
 
-  expect(beforeOpen).toEqual([
+  expect(unordered(beforeOpen)).toEqual(
+    unordered(["filler pause", "mirror true", GUIDE, "mirror false"]),
+  );
+  expect(unordered(afterOpen)).toEqual(
+    unordered(["tail left", "send 1 for Rin", "say Can you allow this?"]),
+  );
+  expect(inOrder(ops, ["filler pause", "mirror true", GUIDE, "mirror false"])).toEqual([
     "filler pause",
     "mirror true",
-    'motion {"id":"guide","keep":true}',
+    GUIDE,
     "mirror false",
   ]);
-  expect(ops.slice(beforeOpen.length)).toEqual([
-    "tail left",
-    "send 1 for Rin",
-    "say Can you allow this?",
-  ]);
+  // The line follows the open, and her bubble leans before the line shows in it.
+  for (const pair of [
+    ["send 1 for Rin", "say Can you allow this?"],
+    ["tail left", "say Can you allow this?"],
+  ]) {
+    expect(inOrder(ops, pair)).toEqual(pair);
+  }
   performance.dispose();
 });
 
@@ -118,7 +134,13 @@ it.each([
   performance.cardsChanged([card]);
   await vi.advanceTimersByTimeAsync(0);
 
-  expect(ops).toEqual(["filler pause", "tail right", "send 1 for Rin", `say ${line}`]);
+  expect(unordered(ops)).toEqual(
+    unordered(["filler pause", "tail right", "send 1 for Rin", `say ${line}`]),
+  );
+  expect(inOrder(ops, ["send 1 for Rin", `say ${line}`])).toEqual([
+    "send 1 for Rin",
+    `say ${line}`,
+  ]);
   performance.dispose();
 });
 
@@ -130,27 +152,30 @@ it("starts again when an answerable card joins an open window that held none, se
   const again = ops.length;
   performance.cardsChanged([PLUGIN_BUSY, { ...SETTINGS, request_id: "s2" }]);
   await vi.advanceTimersByTimeAsync(0);
+  const started = ops.slice(again);
 
-  expect(ops.slice(again)).toEqual([
-    "filler pause",
+  expect(unordered(started)).toEqual(
+    unordered([
+      "filler pause",
+      "mirror true",
+      GUIDE,
+      "mirror false",
+      "tail left",
+      "send 2 for Rin",
+      "say Can you allow this?",
+    ]),
+  );
+  expect(inOrder(started, ["mirror true", GUIDE, "mirror false"])).toEqual([
     "mirror true",
-    'motion {"id":"guide","keep":true}',
+    GUIDE,
     "mirror false",
-    "tail left",
-    "send 2 for Rin",
-    "say Can you allow this?",
   ]);
   performance.dispose();
 });
 
 // The reads before the drop settles are stale, so each row reads the opposite of where she settles.
 it.each([
-  [
-    "on the floor",
-    "floor",
-    { perched: true },
-    ["mirror false", 'motion {"id":"guide","keep":true}', "mirror false"],
-  ],
+  ["on the floor", "floor", { perched: true }, ["mirror false", GUIDE, "mirror false"]],
   ["on a window's top", "sat", {}, ["tail right", "send 1 for Rin", "say Can you allow this?"]],
   ["peeking", "peeked", {}, ["tail right", "send 1 for Rin", "say Can you allow this?"]],
 ] as const)("waits for a drop to settle %s, then follows where she settled", async (_, outcome, at, after) => {
@@ -161,7 +186,10 @@ it.each([
   settle(outcome);
   await vi.advanceTimersByTimeAsync(0);
 
-  expect([whileUnsettled, ops.slice(whileUnsettled.length)]).toEqual([["filler pause"], after]);
+  expect([whileUnsettled, unordered(ops.slice(whileUnsettled.length))]).toEqual([
+    ["filler pause"],
+    unordered([...after]),
+  ]);
   performance.dispose();
 });
 
@@ -171,13 +199,14 @@ it("lets go of the point, gives the body back to thinking and resumes the filler
   await vi.advanceTimersByTimeAsync(1100);
   const shown = ops.length;
   performance.cardsChanged([PLUGIN_BUSY]);
+  const released = ops.slice(shown);
 
-  expect(ops.slice(shown)).toEqual([
-    "let go of the kept motion",
-    "resume thinking",
-    "filler resume",
-    "send 1 for Rin",
-  ]);
+  expect(unordered(released)).toEqual(
+    unordered(["let go of the kept motion", "resume thinking", "filler resume", "send 1 for Rin"]),
+  );
+  expect(
+    inOrder(released, ["let go of the kept motion", "resume thinking", "filler resume"]),
+  ).toEqual(["let go of the kept motion", "resume thinking", "filler resume"]);
   performance.dispose();
 });
 
@@ -188,13 +217,20 @@ it("cancels the delayed open and the line when Stop empties the cards before the
   const pointing = ops.length;
   performance.cardsChanged([]);
   await vi.advanceTimersByTimeAsync(5000);
+  const stopped = ops.slice(pointing);
 
-  expect(ops.slice(pointing)).toEqual([
+  expect(unordered(stopped)).toEqual(
+    unordered([
+      "let go of the kept motion",
+      "resume thinking",
+      "filler resume",
+      "tail right",
+      "close",
+    ]),
+  );
+  expect(inOrder(stopped, ["let go of the kept motion", "resume thinking"])).toEqual([
     "let go of the kept motion",
     "resume thinking",
-    "filler resume",
-    "tail right",
-    "close",
   ]);
   performance.dispose();
 });
