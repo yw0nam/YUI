@@ -195,8 +195,8 @@ export function createAskWindowView(deps: {
     e.preventDefault();
     go(e.key === "ArrowLeft" ? -1 : 1);
   };
-  const keys = deps.mount.ownerDocument;
-  keys.addEventListener("keydown", onKey);
+  const doc = deps.mount.ownerDocument;
+  doc.addEventListener("keydown", onKey);
 
   return {
     el,
@@ -240,7 +240,7 @@ export function createAskWindowView(deps: {
     dispose() {
       clearTimeout(alertTimer);
       unsubscribeLocale();
-      keys.removeEventListener("keydown", onKey);
+      doc.removeEventListener("keydown", onKey);
       for (const page of pages) page.dispose();
       pages = [];
       cloud.dispose();
