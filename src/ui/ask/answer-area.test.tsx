@@ -114,10 +114,10 @@ it("toggles multiple picks with checks, a count and danger feedback", () => {
     "Choose one or more",
   );
   expect([...w.area().children].map((child) => child.className)).toEqual([
-    "yui-answer__head",
     "yui-answer__multiple",
     "yui-answer__choices",
     "yui-answer__composer",
+    "yui-answer__hint",
   ]);
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
   w.pick(1);
