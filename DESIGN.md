@@ -31,6 +31,9 @@ colors:
   danger-faint: "oklch(0.45 0.13 35 / 0.14)"
   ok: "oklch(0.42 0.12 150)"
   ok-soft: "oklch(0.42 0.12 150 / 0.4)"
+  cloud-plate: "oklch(0.99 0.006 85 / 0.93)"
+  cloud-puff: "oklch(0.993 0.006 85)"
+  cloud-line: "oklch(0.68 0.15 62 / 0.6)"
   heart-rose: "oklch(0.66 0.18 10)"
   heart-rose-hi: "oklch(0.86 0.08 14)"
   heart-rose-deep: "oklch(0.5 0.17 10)"
@@ -71,6 +74,9 @@ colors_hearth:
   danger-faint: "oklch(0.77 0.11 35 / 0.14)"
   ok: "oklch(0.82 0.14 150)"
   ok-soft: "oklch(0.82 0.14 150 / 0.4)"
+  cloud-plate: "oklch(0.18 0.014 70 / 0.93)"
+  cloud-puff: "oklch(0.21 0.014 70)"
+  cloud-line: "oklch(0.8 0.13 75 / 0.55)"
   heart-rose: "oklch(0.72 0.16 10)"
   heart-rose-hi: "oklch(0.88 0.07 14)"
   heart-rose-deep: "oklch(0.56 0.16 10)"
@@ -111,11 +117,10 @@ rounded:
 # No spacing group: no spacing custom property exists in the src/ CSS, and component padding is written as literal values.
 components:
   speech-bubble:
-    backgroundColor: "{colors.scrim}"
+    backgroundColor: "{colors.cloud-plate}"
     textColor: "{colors.text}"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
-    padding: "26px 20px 30px"
+    padding: "30px 28px 32px"
   text-input:
     backgroundColor: "{colors.scrim-strong}"
     textColor: "{colors.text}"
@@ -144,7 +149,7 @@ The canonical token source is [`src/ui/tokens.css`](src/ui/tokens.css); the fron
 
 YUI's interface is the glow of a fireplace: it burns warmly in a corner of the room without stealing the gaze. On the desktop, the character is the focus; the chrome lights up only when it has something to say, then recedes. Color is near-achromatic neutral, warmth carried by a single point of amber. Type is a warm humanist sans. Motion conveys state; her travel and reactions are short moments. On the desktop the system's purpose is to *step back*.
 
-The glow comes in two themes, and the app follows the OS appearance until the user picks one. **Dawn** is the light theme: warm frosted paper over the desktop, dark ink on it, the blur keeping it readable over any window. **Hearth** is the dark theme: the dying embers, a dark scrim under light warm text.
+The glow comes in two themes, and the app follows the OS appearance until the user picks one. **Dawn** is the light theme: warm paper over the desktop, dark ink on it, its Plate keeping it readable over any window. **Hearth** is the dark theme: the dying embers, a dark scrim under light warm text.
 
 Every surface floats over an arbitrary desktop background in a transparent window, always on top but for the Threads window, so each must be legible against any backdrop without a heavy container. The surfaces that ever appear (speech bubble, text input, status label, delegation chip, signal chips, Threads chip, message window, Threads window, boot-failure notice, Character menu) are the system's entirety and its signature.
 
@@ -181,6 +186,9 @@ Components name a colour by its role, never by a value. Each role below has one 
 | Danger soft, faint | `--yui-danger-soft`, `--yui-danger-faint` | `/ 0.45`, `/ 0.14` of Danger | `/ 0.45`, `/ 0.14` of Danger |
 | Ok | `--yui-ok` | `oklch(0.42 0.12 150)` | `oklch(0.82 0.14 150)` |
 | Ok soft | `--yui-ok-soft` | `/ 0.4` of Ok | `/ 0.4` of Ok |
+| Cloud plate | `--yui-cloud-plate` | `oklch(0.99 0.006 85 / 0.93)` | `oklch(0.18 0.014 70 / 0.93)` |
+| Cloud puff | `--yui-cloud-puff` | `oklch(0.993 0.006 85)` | `oklch(0.21 0.014 70)` |
+| Cloud line | `--yui-cloud-line` | `oklch(0.68 0.15 62 / 0.6)` | `oklch(0.8 0.13 75 / 0.55)` |
 
 ### Roles
 
@@ -195,6 +203,9 @@ Components name a colour by its role, never by a value. Each role below has one 
 - **Ink**: dark text for the count on the folded delegation chip's amber badge, in both themes. Body text on a floating surface stays Text.
 - **Danger**: undo, failure messaging, the failed-delegation dot and the Relations section's slider fill on the negative side while the attitude is hostile. Hue 35 keeps it clear of the amber accent; soft and faint variants match the accent pattern.
 - **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection page's done line (`.yui-start__done`) and Copy prompt's Copied state. Hue 150 keeps it clear of both Amber and Danger; the soft variant carries the connected ring in the settings panel.
+- **Cloud plate**: the speech bubble's fill under its text, Plate at 0.93 in both themes.
+- **Cloud puff**: the tail puffs' opaque fill, so their overlap with the outline never stacks the plate's alpha.
+- **Cloud line**: the 1.5px outline and the 1.3px tail puffs drawn around the bubble's Plate.
 
 ### Panel tokens
 
@@ -220,7 +231,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 ### Named Rules
 **The 10% Warmth Rule.** Amber occupies ≤10% of any surface. Scarcity is the warmth; once common it reads as branding and breaks invisible-by-default.
 
-**The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is light glass (0.85 alpha) plus the bubble's blur under dark ink. In Hearth it is a dark scrim (0.8, Plate 0.9) under light text. The Dawn values of Text, Text dim, Text mute, Amber ink, Danger and Ok hold at least 4.5:1 over the Surface composited on a white and on a black desktop window and are chosen for that; Hearth keeps its settled values, whose Text mute reads 3.1:1 over a white window. Legibility never depends on the desktop background.
+**The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is light glass under dark ink: the bubble's cloud plate at 0.93 in both themes, and the input, the name plate and the status label on Plate. In Hearth it is a dark scrim (0.8, Plate 0.9) under light text. The Dawn values of Text, Text dim, Text mute, Amber ink, Danger and Ok hold at least 4.5:1 over the Surface composited on a white and on a black desktop window and are chosen for that; Hearth keeps its settled values, whose Text mute reads 3.1:1 over a white window. Legibility never depends on the desktop background.
 
 ## 3. Typography
 
@@ -255,6 +266,7 @@ Flat by default. Depth comes from a single soft ambient shadow on the one floati
 
 ### Shadow Vocabulary
 - **Float** (`--yui-float`): the single ambient layer under every floating surface. Dawn `box-shadow: 0 10px 30px oklch(0.2 0.03 60 / 0.22)`, Hearth `box-shadow: 0 8px 32px oklch(0.12 0.02 70 / 0.4)`. No neon glow, no hard drop shadow.
+- **Cloud shadow** (`--yui-cloud-shadow`): the Float above traced along the speech bubble's cloud outline as a `drop-shadow` filter, since a box shadow cannot follow a puffed path. Dawn `drop-shadow(0 8px 14px oklch(0.2 0.03 60 / 0.2))`, Hearth `drop-shadow(0 8px 16px oklch(0.12 0.02 70 / 0.45))`.
 - **Text Shadow** (`--yui-text-shadow`): exists in Hearth only, `text-shadow: 0 1px 2px oklch(0.1 0.01 70 / 0.55)`, and is `none` in Dawn. The unified chat window and the boot-failure notice wear it. The speech bubble, the text input, the name plate, the status label and the delegation chip take their contrast from the Surface or Plate alone.
 
 ### Named Rules
@@ -268,7 +280,7 @@ Each card is a summary; read the Spec file of each component the change touches.
 
 ### Speech bubble
 
-The primary floating surface (`surfaces.css`), built in three layers: a positioning wrapper that places, lifts and fades it, a float layer inside the wrapper, and a frame that holds the box and what rides its edges.
+The primary floating surface (`surfaces.css`), built in three layers: a positioning wrapper that places and fades it, a float layer inside the wrapper, and a frame that holds the box and what rides its edges. The box holds only its text: Text at the speech size and line-height 1.75 on the cloud frame, at least 132px tall (never past the height cap) with 30px of room above the text and 32px below it.
 
 - **Spec:** [`docs/agent-guide/design/speech-bubble.md`](docs/agent-guide/design/speech-bubble.md)
 - **Surface:** `src/ui/message`
@@ -444,7 +456,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Do** stay flat, adding the single Float shadow only when a surface lifts.
 - **Do** lay the settings panel out as titled sections of borderless groups with Hairline-split rows, and keep its selection neutral. Amber stays on switches, focus and hover.
 - **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of inline links under the text that wraps with a 14px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
-- **Do** let the Surface's alpha carry contrast on the bubble, the text input, the name plate and the status label, and trade the bubble's frost for Plate under `prefers-reduced-transparency`.
+- **Do** let the Plate carry the bubble's, the text input's, the name plate's and the status label's contrast.
 - **Do** finish frequent picks in place in the Character menu, and confirm a destructive pick inline, with focus on Cancel.
 - **Do** keep her travel and reactions short, and keep the window usable while they play.
 - **Do** keep amber for ON states and focus in the Character menu.
@@ -453,7 +465,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Don't** look like an **enterprise SaaS chatbot widget** (bordered card, gradient accent, generic widget tone).
 - **Don't** stack chat lists, message rows, or channel chrome like a **messenger app** (Discord/Slack/KakaoTalk) on the desktop; the past shows only as the speech bubble's backlog of the current session, opened on demand; older sessions are readable inside the settings panel's History page and the unified chat window the user switches on, and the desktop never becomes a second place to talk. On the Settings stage, talk uses the same bubble and input (§ Settings stage).
 - **Don't** use pushy, garish speech bubbles like an **old desktop mascot** (Clippy), the exact opposite of non-intrusive.
-- **Don't** overuse glassmorphism: the frosted backdrop is purposeful in the one speech bubble only, otherwise skip it.
+- **Don't** use glassmorphism: no surface blurs the desktop behind it; the bubble's Plate carries its own contrast.
 - **Don't** use colored side-stripe borders (an accent or status color line >1px on one edge), gradient text (`background-clip: text`), identical card grids, or modal-first patterns.
 - **Don't** put uppercase or letter-spaced eyebrow labels, per-row bordered cards, or dashed add buttons in the settings panel.
 - **Don't** use amber as a fill: warmth is a point, not a plane (the 10% Warmth Rule). The fills are the count badges on the folded delegation chip and on the Threads chip, each sized as a point so a pending count stays visible over any desktop.

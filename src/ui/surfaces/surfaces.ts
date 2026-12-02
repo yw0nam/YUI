@@ -25,6 +25,7 @@ import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settin
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import { createSlotCards } from "../ask/slot-cards";
 import type { ToolStatus } from "../chips/status-label";
+import { mountCloudFrame } from "../cloud/cloud-frame";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import { createCommandReply } from "../commands/command-reply";
 import { createSurfaceCommands } from "../commands/surface-commands";
@@ -209,6 +210,7 @@ export function createSurfaces({
   const bubbleEl = el.querySelector<HTMLDivElement>(".yui-bubble")!;
   const bubbleFrame = el.querySelector<HTMLDivElement>(".yui-bubble__frame")!;
   const bubbleBox = el.querySelector<HTMLDivElement>(".yui-bubble__box")!;
+  const cloud = mountCloudFrame(bubbleBox);
   const bubbleScroll = el.querySelector<HTMLDivElement>(".yui-bubble__scroll")!;
   const bubbleNext = el.querySelector<HTMLSpanElement>(".yui-bubble__next")!;
   const bubbleQuote = el.querySelector<HTMLDivElement>(".yui-bubble__quote")!;
@@ -285,6 +287,7 @@ export function createSurfaces({
     think?.dispose();
     plate?.dispose();
     backlog?.dispose();
+    cloud.dispose();
     quote.dispose();
     bubble.dispose();
     commandInput.dispose();
