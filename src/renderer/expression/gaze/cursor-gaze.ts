@@ -10,6 +10,10 @@
  * per-frame scratch vectors. step() post-multiplies the motion-posed head/neck and
  * sets the eye yaw/pitch each frame; nothing else reads gaze state except the frame
  * gate, which reads isConverging().
+ *
+ * The motion mixer writes a bone only when its value changes, so a held pose is not
+ * rewritten between frames; each bone therefore keeps the pose its last turn was
+ * applied over and turns from that pose again while the bone still holds that turn.
  */
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -47,6 +51,25 @@ export function cursorToResidual(
     residualPitchDeg *= scale;
   }
   return { residualYawDeg, residualPitchDeg, eccentricityDeg: Math.min(mag, MAX_RESIDUAL_DEG) };
+}
+
+/** A bone the gaze turns on top of the motion's pose, never on top of its own last turn. */
+interface TurnedBone {
+  turn(delta: THREE.Quaternion): void;
+}
+
+function turnedBone(bone: THREE.Object3D): TurnedBone {
+  const pose = new THREE.Quaternion();
+  // NaN never equals a bone value, so the first turn takes the bone's pose.
+  const turned = new THREE.Quaternion(Number.NaN, Number.NaN, Number.NaN, Number.NaN);
+  return {
+    turn(delta) {
+      // Still holding the last turn: the motion did not rewrite it, so turn from its pose again.
+      if (bone.quaternion.equals(turned)) bone.quaternion.copy(pose);
+      else pose.copy(bone.quaternion);
+      turned.copy(bone.quaternion.multiply(delta));
+    },
+  };
 }
 
 /** Logger surface the gaze path needs (matches the renderer logger). */
@@ -102,7 +125,8 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
   let gazeConverging = false;
   // Cached head/neck bones for the per-frame nudge (refreshed on load; no per-frame lookup).
   let gazeHeadBone: THREE.Object3D | null = null;
-  let gazeNeckBone: THREE.Object3D | null = null;
+  let gazeHeadTurn: TurnedBone | null = null;
+  let gazeNeckTurn: TurnedBone | null = null;
   // The bone pitch sign follows the model's native facing (VRM 0.x faces -Z).
   let bonePitchSign = -1;
   // True once the loaded VRM's lookAt has been claimed (autoUpdate off) for eye control.
@@ -122,12 +146,8 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
    * Projects the head bone through the camera to its screen position, then maps the
    * cursor's screen offset from it directly to a yaw/pitch residual (see cursorToResidual),
    * damps toward the shaped targets, then post-multiplies the head/neck bones and sets the
-   * eye yaw/pitch. Additive over whatever motion is playing. No-op (no bone writes) once
-   * settled.
-   *
-   * ponytail: assumes the playing clip animates head/neck each frame (idle/sit do), so the
-   * post-multiply rides a fresh motion pose; a head-trackless clip would let the nudge
-   * accumulate.
+   * eye yaw/pitch. Additive over whatever motion is playing, held or moving. No-op (no
+   * bone writes) once settled.
    */
   function step(dt: number): void {
     const currentVrm = getVrm();
@@ -169,26 +189,26 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
     if (!adv.active) return; // settled at neutral — leave the motion/eyes untouched.
 
     try {
-      const hasNeck = gazeNeckBone !== null;
+      const hasNeck = gazeNeckTurn !== null;
       const yawSplit = splitHeadNeck(gazeState.headYaw, gazeConfig.headNeckSplit, hasNeck);
       const pitchSplit = splitHeadNeck(gazeState.headPitch, gazeConfig.headNeckSplit, hasNeck);
-      if (gazeNeckBone) {
+      if (gazeNeckTurn) {
         gazeDeltaEuler.set(
           bonePitchSign * pitchSplit.neck * DEG2RAD,
           yawSplit.neck * DEG2RAD,
           0,
           "YXZ",
         );
-        gazeNeckBone.quaternion.multiply(gazeDeltaQuat.setFromEuler(gazeDeltaEuler));
+        gazeNeckTurn.turn(gazeDeltaQuat.setFromEuler(gazeDeltaEuler));
       }
-      if (gazeHeadBone) {
+      if (gazeHeadTurn) {
         gazeDeltaEuler.set(
           bonePitchSign * pitchSplit.head * DEG2RAD,
           yawSplit.head * DEG2RAD,
           0,
           "YXZ",
         );
-        gazeHeadBone.quaternion.multiply(gazeDeltaQuat.setFromEuler(gazeDeltaEuler));
+        gazeHeadTurn.turn(gazeDeltaQuat.setFromEuler(gazeDeltaEuler));
       }
       // Eyes — applied inside vrm.update (after the head nudge is copied to raw bones).
       if (gazeLookAtReady && currentVrm.lookAt) {
@@ -204,7 +224,9 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
   function onVrmLoaded(vrm: VRM): void {
     // Cache head/neck for the per-frame gaze nudge; claim lookAt for eye control.
     gazeHeadBone = vrm.humanoid?.getNormalizedBoneNode("head") ?? null;
-    gazeNeckBone = vrm.humanoid?.getNormalizedBoneNode("neck") ?? null;
+    gazeHeadTurn = gazeHeadBone ? turnedBone(gazeHeadBone) : null;
+    const neck = vrm.humanoid?.getNormalizedBoneNode("neck");
+    gazeNeckTurn = neck ? turnedBone(neck) : null;
     bonePitchSign = -downPitchSign(vrm);
     gazeState = { ...NEUTRAL_GAZE };
     gazeConverging = false;
@@ -215,7 +237,8 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
   function onVrmDisposed(): void {
     // Drop gaze bone refs + reset damped state so nothing carries to the next VRM.
     gazeHeadBone = null;
-    gazeNeckBone = null;
+    gazeHeadTurn = null;
+    gazeNeckTurn = null;
     bonePitchSign = -1;
     gazeLookAtReady = false;
     gazeState = { ...NEUTRAL_GAZE };
