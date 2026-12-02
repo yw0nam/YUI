@@ -112,7 +112,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         drag/                        # The user's drag of her window: grabbed until let go, unsettled until the drop rests
       threads-reaction/              # Thread reactions: the count-edge and long-wait thresholds, and the reaction when she is free
       relation-shift/                # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
-      ask-performance/               # Her pointing for a card that waits: the filler pauses, she points, says one line, and lets go
+      ask-performance/               # Her side of a card that waits: the filler pauses, she points at an Allow card unless seated, says one line, and lets go
     settings/                        # Persisted user settings, one store per setting, grouped by the part of the app they configure
       appearance/                    # The window theme
       backend/                       # What the backend connection uses
@@ -162,10 +162,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
         capture/                       # Screen enumeration and screenshot capture
         file-drop/                     # A file drag over this window, from the native drag-drop events
         geometry/                      # Monitor and floor math the window movers share
-        openers/                       # Openers and placement of the message, settings, devtools, and pet windows, the first two bound to a pet window's preset
+        openers/                       # Openers and placement of the Ask, message, settings, devtools, and pet windows, the first three bound to a pet window's preset
         pet/                           # The pet window's own gestures, hit-test, gaze cursor, and peek
           gesture/                     # The three pointer-gesture detectors the stage wires
-      bridge/                          # The cross-window bridges: settings, message, delegations, reasoning, push state, and the inbox seam
+      bridge/                          # The cross-window bridges: settings, message, Ask, delegations, reasoning, push state, and the inbox seam
         core/                          # The cross-window bus every bridge here is built on
         message/                       # The pet ↔ message window bus and its remote half
         ask/                           # The bus between a pet window and its Ask window: the cards out, the answers and height back
@@ -192,7 +192,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       notices/                       # One-off and error notices
       threads/                       # The Threads chip and the Threads window
         chip/                        # The Threads chip: the pill counting waiting Threads the user has not picked
-        window/                      # The Threads window: its layout, the thread list and rail, the thread pane, the list splitter and resize handles, the panel's grow and hop, the entry Markdown, the relative times, and the turns menu
+        window/                      # The Threads window: its layout, the thread list and rail, the thread pane, the list splitter and resize handles, the panel's grow and hop, the relative times, and the turns menu
       ask/                           # The Ask card and its answer area: the prompt, the choices and the text field
       ask-chip/                      # The Ask chip above her pet window's input: its side, time and retry
       ask-window/                    # The Ask window's page: the pager, the cloud frame, and the three card renderers in one React root
