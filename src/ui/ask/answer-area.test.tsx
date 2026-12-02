@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
-/** answer-area.test.ts — the pinned answer area: choices, the field's Enter, the send label, and what an Answer carries. */
+/** answer-area.test.tsx — an Ask's answer area in the Ask window: choices, the field's Enter, the send label, and what an Answer carries. */
 
-import { beforeEach, expect, it, vi } from "vitest";
-
-vi.mock("./answer-area.css", () => ({}));
-
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Ask } from "../../contract";
+import { buildAskWindow, disposeAskWindows } from "../ask-window/ask-window-test-helpers";
 import { setLocale } from "../i18n";
-import { createAnswerArea } from "./answer-area";
 
 const ASK: Ask = {
   ask_id: "a1",
@@ -19,79 +16,72 @@ const ASK: Ask = {
   text: true,
 };
 
-beforeEach(() => {
-  setLocale("en");
-  document.body.innerHTML = "";
+beforeEach(() => setLocale("en"));
+afterEach(() => {
+  disposeAskWindows();
+  vi.restoreAllMocks();
 });
 
-function build(ask: Ask = ASK, text = "") {
-  const onSend = vi.fn();
-  const prompt = document.createElement("div");
-  const area = createAnswerArea({
-    prompt,
-    ask,
-    draft: { picks: [], text },
-    error: null,
-    sending: false,
-    onDraft: vi.fn(),
-    onSend,
-  });
-  document.body.append(prompt, area.el);
-  const field = area.el.querySelector("textarea");
-  const send = area.el.querySelector<HTMLButtonElement>(".yui-answer__send")!;
-  const type = (value: string) => {
-    field!.value = value;
-    field!.dispatchEvent(new Event("input"));
+function build(ask: Ask = ASK) {
+  const w = buildAskWindow([{ type: "ask", ask }]);
+  const area = () => w.page()!.querySelector<HTMLElement>(".yui-answer")!;
+  const pick = (index: number) => w.click(w.choices()[index]);
+  return {
+    ...w,
+    area,
+    pick,
+    sent: () => (w.answers.mock.calls as unknown[][]).map(([answer]) => answer),
   };
-  return { area, prompt, onSend, field, send, type };
 }
 
 it.each([
-  ["Enter sends", { key: "Enter" }, [[{ choice: "deny", text: "use pnpm" }]]],
+  ["Enter sends", { key: "Enter" }, [{ ask_id: "a1", choice: "deny", text: "use pnpm" }]],
   ["Shift+Enter does not send", { key: "Enter", shiftKey: true }, []],
   ["Enter during IME composition does not send", { key: "Enter", isComposing: true }, []],
 ])("%s", (_name, init, calls) => {
-  const { area, onSend, field, type } = build();
-  area.pick(1);
-  type("  use pnpm ");
+  const w = build();
+  w.pick(1);
+  w.type("  use pnpm ");
 
-  field!.dispatchEvent(new KeyboardEvent("keydown", { ...init, cancelable: true }));
+  w.key(init.key, w.field()!, init);
 
-  expect(onSend.mock.calls).toEqual(calls);
+  expect(w.sent()).toEqual(calls);
 });
 
 it("labels send with the picked choice, else Send, and disables it until there is something to send", () => {
-  const { area, send, type } = build();
+  const w = build();
+  const send = w.send()!;
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
 
-  area.pick(1);
+  w.pick(1);
   expect([send.textContent, send.disabled, send.classList.contains("is-danger")]).toEqual([
     "Deny",
     false,
     true,
   ]);
 
-  area.pick(1);
-  type("hello");
+  w.pick(1);
+  w.type("hello");
   expect([send.textContent, send.disabled]).toEqual(["Send", false]);
 });
 
 it("takes no text when the ask refuses it", () => {
-  const { area, onSend, field, send } = build({ ...ASK, text: false }, "left over");
-  expect(field).toBe(null);
+  const w = build({ ...ASK, text: false });
+  expect(w.field()).toBe(null);
 
-  area.pick(0);
-  send.click();
+  w.pick(0);
+  w.click(w.send());
 
-  expect(onSend).toHaveBeenCalledExactlyOnceWith({ choice: "allow" });
+  expect(w.sent()).toEqual([{ ask_id: "a1", choice: "allow" }]);
 });
 
 it("renders the prompt as Markdown under the heading the area is labelled by", () => {
-  const { area, prompt } = build({
+  const w = build({
     ...ASK,
     prompt: "**Dangerous** command\n\n```\nrm -rf build\n```",
   });
-  expect(area.el.getAttribute("aria-labelledby")).toBe(prompt.id);
+  const prompt = w.title()!;
+  expect(w.area().getAttribute("aria-labelledby")).toBe(prompt.id);
 
   expect([
     prompt.getAttribute("role"),
@@ -105,33 +95,34 @@ it("sizes the field to its text, and an empty field to one line whatever its pla
   vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => frames.push(cb));
   // jsdom lays nothing out; an empty field's scrollHeight counts its wrapped placeholder in Chromium.
   vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(89);
-  const { field, type } = build({
+  const w = build({
     ...ASK,
     placeholder: "Reply with the number, the option text, or your own answer.",
   });
   for (const frame of frames) frame(0);
-  const empty = field!.style.height;
-  type("two\nlines");
+  const empty = w.field()!.style.height;
+  w.type("two\nlines");
 
-  expect([empty, field!.style.height]).toEqual(["", "91px"]);
+  expect([empty, w.field()!.style.height]).toEqual(["", "91px"]);
 });
 
 it("toggles multiple picks with checks, a count and danger feedback", () => {
-  const { area, send } = build({ ...ASK, multiple: true });
-  const group = area.el.querySelector('[role="group"]')!;
-  expect(area.el.querySelector(`#${group.getAttribute("aria-describedby")}`)?.textContent).toBe(
+  const w = build({ ...ASK, multiple: true });
+  const send = w.send()!;
+  const group = w.area().querySelector('[role="group"]')!;
+  expect(document.getElementById(group.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
     "Choose one or more",
   );
-  expect([...area.el.children].map((child) => child.className)).toEqual([
+  expect([...w.area().children].map((child) => child.className)).toEqual([
     "yui-answer__head",
     "yui-answer__multiple",
     "yui-answer__choices",
     "yui-answer__composer",
   ]);
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
-  area.pick(1);
+  w.pick(1);
   expect([send.textContent, send.classList.contains("is-danger")]).toEqual(["Deny", true]);
-  area.pick(0);
+  w.pick(0);
   expect(send.textContent).toBe("Send 2");
   expect(
     [...group.querySelectorAll("button")].map((b) => [
@@ -142,9 +133,9 @@ it("toggles multiple picks with checks, a count and danger feedback", () => {
     ["true", "true"],
     ["true", "true"],
   ]);
-  area.pick(1);
+  w.pick(1);
   expect([send.textContent, send.classList.contains("is-danger")]).toEqual(["Allow", false]);
-  area.pick(0);
+  w.pick(0);
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
 });
 
@@ -154,8 +145,9 @@ it.each([
   [[0], "", { choices: ["allow"] }],
   [[], " why ", { text: "why" }],
 ])("sends multiple picks %j in Ask order with text %j", (indices, text, expected) => {
-  const { area, send, onSend } = build({ ...ASK, multiple: true }, text);
-  for (const index of indices) area.pick(index);
-  send.click();
-  expect(onSend.mock.calls).toEqual([[expected]]);
+  const w = build({ ...ASK, multiple: true });
+  if (text) w.type(text);
+  for (const index of indices) w.pick(index);
+  w.click(w.send());
+  expect(w.sent()).toEqual([{ ask_id: "a1", ...expected }]);
 });
