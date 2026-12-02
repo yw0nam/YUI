@@ -29,6 +29,10 @@ export interface BridgeTransport {
   emit(name: string, payload?: unknown): void | Promise<void>;
   /** Returns a disposer that detaches this listener. */
   listen(name: string, cb: (payload: unknown) => void): () => void;
+  /** Sends to the one window labelled `target`; absent where windows have no labels. */
+  emitTo?(target: string, name: string, payload?: unknown): void | Promise<void>;
+  /** Hears only what is sent to this window; absent where windows have no labels. */
+  listenOwn?(name: string, cb: (payload: unknown) => void): () => void;
   /** Settles once every listener asked for so far is in place; absent for a synchronous transport. */
   listening?(): Promise<void>;
 }
@@ -47,31 +51,48 @@ function createTauriTransport(): BridgeTransport {
         .catch((err) => log.warn("tauri_emit_failed", { error: String(err) }));
       return sending;
     },
-    listen(name, cb) {
-      let unlisten: (() => void) | null = null;
-      let disposed = false;
-      const registered = eventMod
-        .then((m) => m.listen(name, (event) => cb(event.payload)))
-        .then((un) => {
-          if (disposed) {
-            un();
-            return;
-          }
-          unlisten = un;
-        })
-        .catch((err) => log.warn("tauri_listen_failed", { error: String(err) }))
-        .finally(() => registering.delete(registered));
-      registering.add(registered);
-      return () => {
-        disposed = true;
-        unlisten?.();
-        unlisten = null;
-      };
+    emitTo(target, name, payload) {
+      sending = sending
+        .then(() => eventMod)
+        .then((m) => m.emitTo(target, name, payload))
+        .catch((err) => log.warn("tauri_emit_failed", { error: String(err) }));
+      return sending;
     },
+    listen: (name, cb) =>
+      register(eventMod.then((m) => m.listen(name, (event) => cb(event.payload)))),
+    // A webview window's own listener hears an event sent to its label, and not one sent to another window.
+    listenOwn: (name, cb) =>
+      register(
+        import("@tauri-apps/api/webviewWindow").then((m) =>
+          m.getCurrentWebviewWindow().listen(name, (event) => cb(event.payload)),
+        ),
+      ),
     async listening() {
       await Promise.all([...registering]);
     },
   };
+
+  /** Wraps a listen that resolves to its unlisten in a synchronous disposer. */
+  function register(listening: Promise<() => void>): () => void {
+    let unlisten: (() => void) | null = null;
+    let disposed = false;
+    const registered = listening
+      .then((un) => {
+        if (disposed) {
+          un();
+          return;
+        }
+        unlisten = un;
+      })
+      .catch((err) => log.warn("tauri_listen_failed", { error: String(err) }))
+      .finally(() => registering.delete(registered));
+    registering.add(registered);
+    return () => {
+      disposed = true;
+      unlisten?.();
+      unlisten = null;
+    };
+  }
 }
 
 /** Transport for dev browser multi-tab. */
@@ -138,10 +159,13 @@ function newSrcId(): string {
 interface BridgeCore {
   /** Settles once the transport has sent the message, or at once for a synchronous transport. */
   emit(name: string, payload?: unknown): Promise<void>;
+  /** Sends to the one window labelled `target`; nothing goes out on a transport without labels. */
+  emitTo(target: string, name: string, payload?: unknown): Promise<void>;
+  /** `own` hears only what is sent to this window. */
   on<T>(
     name: string,
     cb: (payload: T, from: WindowKind) => void,
-    opts?: { scoped?: boolean },
+    opts?: { scoped?: boolean; own?: boolean },
   ): () => void;
   /** Settles once every listener registered so far is in place. */
   listening(): Promise<void>;
@@ -157,15 +181,25 @@ export function createBridgeCore(
   const srcId = newSrcId();
   const presetId = presetIdForWindow();
 
+  const envelope = (payload: unknown): BridgeEnvelope => ({
+    __preset: presetId,
+    __src: srcId,
+    __kind: windowKind,
+    payload,
+  });
+
   return {
     async emit(name, payload) {
       try {
-        await t.emit(name, {
-          __preset: presetId,
-          __src: srcId,
-          __kind: windowKind,
-          payload,
-        } satisfies BridgeEnvelope);
+        await t.emit(name, envelope(payload));
+      } catch (err) {
+        log.warn("emit_failed", { error: String(err) });
+      }
+    },
+
+    async emitTo(target, name, payload) {
+      try {
+        await t.emitTo?.(target, name, envelope(payload));
       } catch (err) {
         log.warn("emit_failed", { error: String(err) });
       }
@@ -174,14 +208,16 @@ export function createBridgeCore(
     on(name, cb, opts) {
       let off = (): void => {};
       try {
-        off = t.listen(name, (raw) => {
-          // Only enveloped messages are delivered; a bridge skips its own emits.
-          const env = raw as Partial<BridgeEnvelope> | undefined;
-          if (!env || typeof env.__src !== "string" || typeof env.__kind !== "string") return;
-          if (env.__src === srcId) return;
-          if (opts?.scoped && env.__preset !== presetId) return;
-          cb(env.payload as never, env.__kind);
-        });
+        const listen = opts?.own ? t.listenOwn : t.listen;
+        off =
+          listen?.call(t, name, (raw) => {
+            // Only enveloped messages are delivered; a bridge skips its own emits.
+            const env = raw as Partial<BridgeEnvelope> | undefined;
+            if (!env || typeof env.__src !== "string" || typeof env.__kind !== "string") return;
+            if (env.__src === srcId) return;
+            if (opts?.scoped && env.__preset !== presetId) return;
+            cb(env.payload as never, env.__kind);
+          }) ?? off;
       } catch (err) {
         log.warn("listen_failed", { error: String(err) });
       }

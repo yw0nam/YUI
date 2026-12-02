@@ -1,6 +1,12 @@
 /** The enabled plugins' tools with their summaries and skills with their descriptions, for the yui_run description and yui.plugins. */
 
-import type { PluginHostSnapshot, PluginHostTool } from "./mcp-host";
+import { builtinSkill } from "./builtin-skill";
+import type {
+  PluginHostPlugin,
+  PluginHostSkill,
+  PluginHostSnapshot,
+  PluginHostTool,
+} from "./mcp-host";
 
 /** The meta key a plugin tool carries its own one-line summary under. */
 const SUMMARY_META = "io.github.yw0nam.yui/summary";
@@ -27,19 +33,29 @@ function sentenceSummary(description: string): string {
   return sentence.slice(0, SUMMARY_MAX);
 }
 
-/** The enabled plugins' tools and skills, in snapshot order. */
+/** The plugin's skills no other holder hides. */
+export function visibleSkills(plugin: PluginHostPlugin): PluginHostSkill[] {
+  return plugin.skills.filter((skill) => !skill.hidden);
+}
+
+/** The enabled plugins' tools and the skills the model may read, then the built-in add-plugin skill. */
 export function pluginLines(snapshot: PluginHostSnapshot | null): PluginLines {
   const plugins = snapshot?.plugins.filter((plugin) => plugin.enabled) ?? [];
   return {
     tools: plugins.flatMap((plugin) =>
       plugin.tools.map((tool) => ({ name: tool.name, summary: summaryOf(tool) })),
     ),
-    skills: plugins.flatMap((plugin) =>
-      plugin.skills.map((skill) => ({
-        name: skill.name,
-        description: skill.description.slice(0, SKILL_DESCRIPTION_MAX),
-      })),
-    ),
+    skills: [
+      ...plugins.flatMap((plugin) =>
+        visibleSkills(plugin)
+          .filter((skill) => skill.modelInvocable !== false)
+          .map((skill) => ({
+            name: skill.name,
+            description: skill.description.slice(0, SKILL_DESCRIPTION_MAX),
+          })),
+      ),
+      { name: builtinSkill.name, description: builtinSkill.description },
+    ],
   };
 }
 

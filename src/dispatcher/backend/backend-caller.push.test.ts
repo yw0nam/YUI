@@ -97,6 +97,7 @@ function callerWith(
   pushImageRoom?: (frame: PushTurnFrame) => number | undefined,
   getToolSwitches?: () => Array<{ id: string; on: boolean }>,
   getRest?: () => RestState | null,
+  pushTurnSize?: (frame: PushTurnFrame) => { bytes: number; cap: number },
 ) {
   sent = [];
   records = [];
@@ -143,6 +144,7 @@ function callerWith(
       },
     },
     ...(pushImageRoom ? { pushImageRoom } : {}),
+    ...(pushTurnSize ? { pushTurnSize } : {}),
     pushTurn: (frame) => {
       sent.push(frame);
       onTurnSent?.();
@@ -463,6 +465,37 @@ async function runToExit(exit: Exit): Promise<TurnOutcome> {
   await vi.advanceTimersByTimeAsync(0);
   return call;
 }
+
+describe("backend_caller — push transport, a Skill command turn", () => {
+  it("sends no frame past the socket's turn cap and reports the size", async () => {
+    const details: TurnErrorDetail[] = [];
+    const caller = callerWith(
+      true,
+      PUSH_CONFIG,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      () => ({
+        bytes: 2048,
+        cap: 1024,
+      }),
+    );
+    const env = userEnv("vault");
+    const skill = { name: "add-plugin", body: "Add.", args: "vault" };
+    const outcome = await caller.call(
+      turnOf({ ...env, payload: { ...env.payload, skill } }, 7),
+      undefined,
+      (detail) => details.push(detail),
+    );
+
+    expect([outcome, sent.length, details]).toEqual([
+      "skill_too_large",
+      0,
+      [{ message: "", bytes: 2048 }],
+    ]);
+  });
+});
 
 describe("backend_caller — push transport, the turn stays open", () => {
   beforeEach(() => {

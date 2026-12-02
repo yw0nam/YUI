@@ -28,7 +28,7 @@ it.each([
       {
         bound,
         settings,
-        surfaces: { setAsks: () => {}, onAskAnswer: () => {} },
+        surfaces: { setAsks: () => {}, onAskAnswer: () => {}, setSkills: () => {} },
         conversation: { relationsStore: { current: () => ({}), subscribe: () => () => {} } },
         vrm: { vrmSelection: {} },
         speaker: { speakerSelection: {} },

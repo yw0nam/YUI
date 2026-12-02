@@ -72,6 +72,15 @@ describe("client tools on the YUI socket", () => {
     expect(toolsFor({ messageChannel: "telegram", nativeChannelId: "4242", agentAccountId: "default" })).toEqual([]);
   });
 
+  it("finds a YUI run's chat by its session when the run carries no nativeChannelId, as on the Claude CLI runtime", async () => {
+    await runningChat();
+    const sessionKey = yui?.dispatched[0]?.route.sessionKey;
+    const cliRun = { messageChannel: "yui", agentAccountId: "default", sessionKey };
+
+    expect(toolsFor(cliRun).map((tool) => tool.name).sort()).toEqual(["body_action", "generate_express"]);
+    expect(toolsFor({ ...cliRun, sessionKey: "agent:main:cron:nightly" })).toEqual([]);
+  });
+
   it("declares every client tool of a YUI run directly visible under Tool Search", async () => {
     await runningChat(ALL_TOOLS_HELLO);
     const tools = toolsFor();

@@ -41,6 +41,7 @@ Every key, click, and menu that moves her.
 | Reasoning | Folds open at the top of a reply in the message window |
 | Ask card | A question from a push backend, with its choices, above the input until you answer; a timed one shows the time left |
 | Slash command | Type `/` and a command name, then send, to run a command the backend offers |
+| Skill command | Type `/` and pick a skill: `/add-plugin` to add a capability, or `/<plugin>:<skill>` for a plugin's skill, then the rest of your message; she gets the skill with it. Works on every connection |
 
 ## Unified chat
 

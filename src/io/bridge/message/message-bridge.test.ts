@@ -196,6 +196,19 @@ describe("createRemoteSurfaces — the pet-side adapter", () => {
     expect(onStop).toHaveBeenCalledTimes(1);
   });
 
+  it("forwards a Skill command's submit with its skill", () => {
+    const { pet, message } = pair();
+    const remote = createRemoteSurfaces(pet);
+    const onSubmit = vi.fn();
+    remote.onSubmit(onSubmit);
+    const thread = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
+    const skill = { name: "herdr", pluginId: "herdr", args: "vault" };
+
+    message.emitControl({ op: "submit", text: "vault", images: [], threads: [thread], skill });
+
+    expect(onSubmit.mock.calls).toEqual([["vault", [], [thread], skill]]);
+  });
+
   it("reports a dock request to the registered callback", () => {
     const { pet, message } = pair();
     const remote = createRemoteSurfaces(pet);

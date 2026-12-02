@@ -74,7 +74,12 @@ export function createRateRelationTool(deps: {
       rated.delete(key);
       rated.set(key, turn);
       if (rated.size > TURNS_KEPT) rated.delete(rated.keys().next().value as string);
-      log.info("relation_rated", { target: id, delta: applied, attitude, clamped });
+      log.info("relation_rated", {
+        target: id,
+        delta: Math.sign(delta) * applied,
+        attitude,
+        clamped,
+      });
       return clamped ? `clamped: ${attitude}` : attitude;
     },
     waitMs: 2000,

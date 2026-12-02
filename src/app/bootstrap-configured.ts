@@ -22,6 +22,7 @@ import type {
 import type { ClientTool } from "../io/chat/tools/client-tools";
 import { createPetWindowTools } from "../io/chat/tools/pet-window-tools";
 import { createMcpHost } from "../io/mcp-host/mcp-host";
+import { watchSkillCommands } from "../io/mcp-host/skill-commands";
 import type { ThreadsClient } from "../io/threads/threads-client";
 import { threadsWaitingProvider } from "../io/threads/threads-waiting";
 import type { ScreenCapturer } from "../io/window/capture/screen-source-provider";
@@ -62,6 +63,7 @@ import { wireGaze, wireHitTest } from "./stage/wire-stage";
 import { wirePeek, wireSummonHotkey } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { createAskQueue } from "./turn/ask-queue";
+import { createPluginRequest } from "./turn/plugin-request";
 import { type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { wireVocabulary } from "./turn/vocabulary/wire-vocabulary";
 import { wireSynthFailureNotice } from "./turn/voice/wire-synth-failure-notice";
@@ -234,6 +236,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     const mcpHost = createMcpHost();
     register(mcpHost.dispose);
     register(mcpHost.subscribe(() => phase1.pushSocket?.sendTools()));
+    register(watchSkillCommands(mcpHost, surfaces.setSkills));
     const asks = createAskQueue({ surfaces });
     register(asks.dispose);
     // The dispatcher and the signal buffers exist after the tools, so the waiting rows reach them late-bound.
@@ -255,6 +258,10 @@ const realFactories: ConfiguredBootstrapFactories = {
       mcpHost,
       threads: phase1.threads,
       waiting: () => waitingRows?.() ?? [],
+      requestPlugin: createPluginRequest({
+        asks,
+        name: () => readPresetName(presetIdForWindow()),
+      }),
       run: wireYuiRun({
         stores: settings,
         asks,
@@ -296,6 +303,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       onTurnClosed: userTurnDone.onTurnClosed,
       addressedTo: addressed.targetOf,
       asks,
+      readSkill: (call) => mcpHost.skill(call.name, call.pluginId),
       voicePersistence: {
         get: () => settings.sttSettings.get().enabled,
         set: settings.sttSettings.setEnabled,
@@ -355,7 +363,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       paceFactor: phase1.activeHours.paceFactor,
       onCharacterAddressed: phase1.onCharacterAddressed,
       onUserTurnRouted: phase1.onUserTurnRouted,
-      submitUser: phase1.userInput.submit,
+      submitUser: core.submitUser,
       selfPresetId: presetIdForWindow(),
       onSignalArrival: signalChips.onArrival,
     });

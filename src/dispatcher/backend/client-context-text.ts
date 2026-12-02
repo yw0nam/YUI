@@ -6,7 +6,7 @@
  */
 
 import type { ClientContext, TriggerMeta, TurnEnded } from "../../contract";
-import { oneLine } from "../../io/chat/one-line";
+import { oneLine, stripContextTags } from "../../io/chat/one-line";
 import { renderGuideBlock } from "../../io/guide/guide-docs";
 
 /** `max(0, round((nowMs - sinceMs) / 60000))` — never negative, rendered as a bare integer. */
@@ -340,6 +340,19 @@ function renderTrigger(trigger: TriggerMeta, nowMs: number): string[] {
   return lines;
 }
 
+/** The Skill command's block: what the user ran, then its body with the typed text as its arguments. */
+function renderSkill(skill: ClientContext["skill"]): string | undefined {
+  if (!skill) return undefined;
+  const body = skill.body.includes("$ARGUMENTS")
+    ? skill.body.replaceAll("$ARGUMENTS", () => skill.args)
+    : skill.args
+      ? `${skill.body}\n\nARGUMENTS: ${skill.args}`
+      : skill.body;
+  return stripContextTags(
+    `skill:\nThe user ran the ${oneLine(skill.name)} skill. Follow it.\n${body}`,
+  );
+}
+
 export function renderClientContext(clientContext: ClientContext, nowMs: number): string {
   const lines: string[] = [`time: ${clientContext.env.timestamp} (${clientContext.env.timezone})`];
 
@@ -376,6 +389,9 @@ export function renderClientContext(clientContext: ClientContext, nowMs: number)
   lines.push(...renderTrigger(clientContext.trigger, nowMs));
 
   if (clientContext.trigger.guide) lines.push(renderGuideBlock(clientContext.trigger.guide));
+
+  const skill = renderSkill(clientContext.skill);
+  if (skill) lines.push(skill);
 
   return lines.join("\n");
 }

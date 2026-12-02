@@ -21,6 +21,16 @@ The first time you turn a plugin on, the switch asks in two steps.
 
 That first step is the only gate. A local plugin is approved once for its folder.
 
+## Added by an agent
+
+A character's agent can add a plugin. Its request appears as a card in that character's window, with the plugin's description, launch command, files, and the names of its keys. **Allow** installs the plugin and turns it on, for every character; nothing starts before it. The card waits 60 s, and an unanswered card adds nothing.
+
+Each key the agent declares has a password field on the card. Values you type there are stored in plain text in `plugins/state.json` in the app's data folder, and each value goes only to that plugin's servers. The log writes each value as `[secret]`.
+
+An agent plugin shows an **Added by {name}** badge with the character's name. When that character is no longer in your presets, the badge reads **Added by an agent**. The plugin has no **Update to v…** button and shows no folder. **Delete** removes its code, data, and saved keys, after a confirmation.
+
+The agent updates or removes the plugin itself, and each change asks you again on a card.
+
 ## Update
 
 **Update to v&lt;version&gt;** installs that version in place of the old one. An Official update keeps the plugin running.
@@ -59,7 +69,7 @@ A later plugin with a taken name keeps running and hides that name. The page nam
 
 ## Tips
 
-- A failed start leaves the plugin on, and the app tries its servers again at the next launch.
+- A failed start leaves the plugin on, and the app tries its servers again at the next launch. **Retry** on the failed server's line starts it at once, for an agent plugin too.
 - Changing the files in a local plugin's folder does not ask for consent again.
 
 To write a plugin, see [Write a plugin](./write-a-plugin.md). To share one, see [Contribute a plugin](./contribute-a-plugin.md).

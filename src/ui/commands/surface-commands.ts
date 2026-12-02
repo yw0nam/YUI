@@ -1,4 +1,4 @@
-/** A surface's command input with its busy guard: refuses while the turn is busy. */
+/** A surface's command input with its busy guard: refuses a Backend command while the turn is busy. */
 import { t } from "../i18n";
 import type { createTextInput } from "../input/text-input";
 import { createCommandInput } from "./command-input";
@@ -6,9 +6,10 @@ import { createCommandInput } from "./command-input";
 export function createSurfaceCommands(deps: {
   field: HTMLTextAreaElement;
   form: HTMLFormElement;
-  input: Pick<ReturnType<typeof createTextInput>, "setBusy" | "showInputError">;
+  input: Pick<ReturnType<typeof createTextInput>, "setBusy" | "showInputError" | "onSubmit">;
 }) {
   const commands = createCommandInput(deps);
+  deps.input.onSubmit(commands.submitted);
   let busy = false;
   return {
     ...commands,

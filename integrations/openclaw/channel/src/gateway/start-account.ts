@@ -57,6 +57,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
     tools: {
       declared: (chatId) => chats.declared(chatId),
       runningTurn: (chatId) => turns.runningTurn(chatId),
+      chatOfSession: (sessionKey) => turns.ofSession(sessionKey)?.chatId,
       call: (...call) => calls.call(...call),
       record: (chatId, placements) => cues.record(chatId, placements),
     },

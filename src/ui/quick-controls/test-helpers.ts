@@ -246,6 +246,11 @@ export function fakePlugins(initial: PluginHostSnapshot | null = null) {
     call: vi.fn(),
     cancel: vi.fn(),
     skill: vi.fn(),
+    readSnapshot: vi.fn(),
+    agentPreview: vi.fn(),
+    agentToken: vi.fn(),
+    agentPut: vi.fn(),
+    agentRemove: vi.fn(),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {

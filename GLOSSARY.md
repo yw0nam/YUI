@@ -186,9 +186,17 @@ _Avoid_: reply, response
 An agent's pending change to settings that need the user's Allow, shown on its own card in the Ask slot. Unlike an Ask, the client raises it, not the push transport. The user answers it with a decision: the paths they allow, and an optional note.
 _Avoid_: permission prompt, approval dialog, access request
 
+**Plugin request**:
+An agent's pending add, update or removal of a plugin that needs the user's Allow, shown on its own card in the Ask slot. Like a Settings request, the client raises it, not the push transport. The user answers it with Allow, with the values typed for the card's secrets, or with Deny.
+_Avoid_: plugin prompt, install dialog, plugin approval
+
 **Backend command**:
 A command the backend states in `ready.commands` and runs when the user types `/name` in the text input; push transport only. Its output is a Command reply, never a Turn.
 _Avoid_: slash command (for the client side), Trigger
+
+**Skill command**:
+A plugin skill, or the built-in `add-plugin` skill, that the user runs by typing `/<plugin>:<skill>` or `/add-plugin` in the text input, on every transport. Its turn is an ordinary user turn that carries the skill's body; the speech bubble quotes the message with a `/<name>` chip.
+_Avoid_: slash command, Backend command
 
 **Command reply**:
 The text a Backend command printed, shown above the input until closed and written to the client log; never spoken and never a Turn. Over push, it travels as a `command_reply` frame.
@@ -294,7 +302,7 @@ The pill beside the avatar for one signal group, with a details sheet on tap and
 ### Plugins and tools
 
 **Plugin**:
-The install unit YUI runs: one folder in `plugins/` with a `.claude-plugin/plugin.json` manifest and the components it bundles, installed by YUI from the Catalog (browser) or added from a folder. Alone, the word means only this; a Tauri plugin, a Hermes plugin, and a Coding-agent plugin are named with their ecosystem.
+The install unit YUI runs: one folder with a `.claude-plugin/plugin.json` manifest and the components it bundles, installed by YUI from the Catalog (browser), added from a folder, or written by a character's agent through `yui.plugins.add` into the app data's `plugins/agent/`. Alone, the word means only this; a Tauri plugin, a Hermes plugin, and a Coding-agent plugin are named with their ecosystem.
 _Avoid_: mod, add-on, extension
 
 **Coding-agent plugin**:

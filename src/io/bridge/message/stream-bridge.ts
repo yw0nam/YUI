@@ -29,6 +29,8 @@ export function createStreamBridge(deps: {
         offControl();
       };
     },
+    emitDecision() {},
+    onDecision: () => () => {},
     dispose() {},
   };
 }

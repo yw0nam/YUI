@@ -20,6 +20,7 @@ export interface Send {
   mention?: UserTurnRouted["mention"];
   via?: UserTurnRouted["via"];
   threads?: AttachedThread[];
+  skill?: UserTurnRouted["skill"];
 }
 
 /** Who a send goes to: EVERYONE, or its one target. */

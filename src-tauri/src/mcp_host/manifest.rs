@@ -1,7 +1,7 @@
 //! Reads a plugin folder: `.claude-plugin/plugin.json`, `.mcp.json`, and `skills/*/SKILL.md`.
 
 use indexmap::IndexMap;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -20,9 +20,14 @@ pub struct Skill {
     pub name: String,
     pub description: String,
     pub path: PathBuf,
+    /// False when the frontmatter sets `disable-model-invocation: true`.
+    pub model_invocable: bool,
+    /// False when the frontmatter sets `user-invocable: false`.
+    pub user_invocable: bool,
+    pub argument_hint: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct ServerSpec {
     #[serde(skip)]
     pub name: String,
@@ -93,28 +98,49 @@ fn read_skills(folder: &Path) -> Vec<Skill> {
         .into_iter()
         .filter_map(|path| {
             let text = std::fs::read_to_string(&path).ok()?;
-            let (front, _) = split_frontmatter(&text);
-            let field = |key: &str| {
-                front.iter().find_map(|line| {
-                    let value = unquote(line.strip_prefix(key)?.strip_prefix(':')?);
-                    (!value.is_empty()).then_some(value)
-                })
-            };
-            let Some(description) = field("description") else {
+            let folder_name = path.parent()?.file_name()?.to_string_lossy().into_owned();
+            let Some((name, description)) = skill_fields(&text, &folder_name) else {
                 log::warn!(
                     "mcp_host_skill_skipped path={} reason=no_description",
                     path.display()
                 );
                 return None;
             };
-            let folder_name = path.parent()?.file_name()?.to_string_lossy().into_owned();
+            let (front, _) = split_frontmatter(&text);
+            let field = |key| front_field(&front, key);
             Some(Skill {
-                name: field("name").unwrap_or(folder_name),
+                name,
                 description,
+                model_invocable: field("disable-model-invocation").as_deref() != Some("true"),
+                user_invocable: field("user-invocable").as_deref() != Some("false"),
+                argument_hint: field("argument-hint"),
                 path,
             })
         })
         .collect()
+}
+
+/// A `SKILL.md`'s name, else its folder's, and its description; `None` without a description.
+pub(super) fn skill_fields(text: &str, folder_name: &str) -> Option<(String, String)> {
+    let (front, _) = split_frontmatter(text);
+    let description = front_field(&front, "description")?;
+    Some((
+        front_field(&front, "name").unwrap_or_else(|| folder_name.to_string()),
+        description,
+    ))
+}
+
+/// A `SKILL.md`'s `name`, when its frontmatter sets one.
+pub(super) fn skill_name(text: &str) -> Option<String> {
+    front_field(&split_frontmatter(text).0, "name")
+}
+
+/// The frontmatter field `key`, when set and not empty.
+fn front_field(front: &[&str], key: &str) -> Option<String> {
+    front.iter().find_map(|line| {
+        let value = unquote(line.strip_prefix(key)?.strip_prefix(':')?);
+        (!value.is_empty()).then_some(value)
+    })
 }
 
 /// The lines between the first two `---` lines, and the text after them without leading blank lines.

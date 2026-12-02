@@ -38,6 +38,12 @@ describe("turnErrorMessage", () => {
     expect(turnErrorMessage("parse_error")).toBe(t("input.error_parse"));
   });
 
+  it("names a Skill command turn too large to send with its size in KB", () => {
+    expect(turnErrorMessage("skill_too_large", { message: "", bytes: 300 * 1024 + 1 })).toBe(
+      "This skill is too large to send (301 KB).",
+    );
+  });
+
   it("maps not_configured to a message stating the condition, in every locale", () => {
     // The destination is named by the fix action's label, so the message stays short
     // enough to sit in the input row next to it.
