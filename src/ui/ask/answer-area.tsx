@@ -1,4 +1,4 @@
-/** An Ask card's answer area: toggling numbered choices, a growing field, and a send button named after what it sends. */
+/** An Ask card's answer area: toggling numbered choices, a growing field with its Enter hint under it, and a send button named after what it sends. */
 
 import "./answer-area.css";
 import { type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
@@ -96,9 +96,6 @@ export function AnswerArea({
 
   return (
     <section className="yui-answer" aria-labelledby={promptId}>
-      <div className="yui-answer__head">
-        {ask.text && <small id={`${id}-hint`}>{t("ask.send_hint")}</small>}
-      </div>
       {ask.multiple && (
         <small id={`${id}-multiple`} className="yui-answer__multiple">
           {t("ask.choose_multiple")}
@@ -164,6 +161,11 @@ export function AnswerArea({
           {label}
         </button>
       </div>
+      {ask.text && (
+        <small id={`${id}-hint`} className="yui-answer__hint">
+          {t("ask.send_hint")}
+        </small>
+      )}
       {error && (
         <p className="yui-answer__error" role="alert">
           {t("ask.send_failed", { error })}

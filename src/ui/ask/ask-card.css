@@ -20,10 +20,6 @@
   background: none;
 }
 
-.yui-ask-card .yui-answer__head:empty {
-  display: none;
-}
-
 .yui-ask-card .yui-answer__choices {
   overflow: visible;
   color: var(--yui-text-dim);
@@ -59,7 +55,9 @@
   box-shadow: 0 0 0 1px var(--yui-accent-soft);
 }
 
-/* The Enter hint takes its own line. */
-.yui-ask-card .yui-answer__head small {
-  flex-basis: 100%;
+/* The Enter hint sits 6px under the field. */
+.yui-ask-card .yui-answer__hint {
+  margin-top: -4px;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
 }
