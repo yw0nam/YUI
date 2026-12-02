@@ -148,6 +148,10 @@
   }
 }
 
+.yui-plate-row:has(.yui-plate[data-state="responding"]) ~ .yui-bubble .yui-cloud-glow {
+  opacity: 1;
+}
+
 .yui-plate-row:has(.yui-plate[data-state="responding"]) ~ .yui-bubble .yui-cloud__line {
   animation: yui-bubble-ember 2.4s ease-in-out infinite;
 }
@@ -178,7 +182,6 @@
   }
   .yui-plate-row:has(.yui-plate[data-state="responding"]) ~ .yui-bubble .yui-cloud__line {
     animation: none;
-    opacity: 1;
   }
   .yui-ui--message .yui-plate-row:has(+ .yui-bubble.is-visible) > .yui-plate {
     animation: none;

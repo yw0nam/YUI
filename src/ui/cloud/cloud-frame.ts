@@ -31,16 +31,20 @@ export function mountCloudFrame(
   svg.setAttribute("aria-hidden", "true");
 
   const shape = pathOf("yui-cloud__shape");
-  // A stroke-only twin of the outline; its opacity is the live emphasis of the line.
+  // A stroke-only twin of the outline in its own SVG above it, out of the shadow's filter; its opacity is the live emphasis of the line.
+  const glow = document.createElementNS(SVG_NS, "svg");
+  glow.classList.add("yui-cloud-glow");
+  glow.setAttribute("aria-hidden", "true");
   const line = pathOf("yui-cloud__line");
+  glow.append(line);
   const tail = document.createElementNS(SVG_NS, "g");
   tail.classList.add("yui-cloud__tail");
   // The puffs keep their elements across a redraw, so their entrance does not replay on a resize.
   const puffs = TAIL.map(() => pathOf("yui-cloud__puff"));
   tail.append(...puffs);
-  svg.append(shape, line);
+  svg.append(shape);
   if (withTail) svg.append(tail);
-  host.prepend(svg);
+  host.prepend(svg, glow);
 
   // A puff's size never changes with the host, so its path is built once; a resize only moves
   // the tail, as the group's transform.
@@ -66,11 +70,13 @@ export function mountCloudFrame(
     if (!width || !height) return;
     const boxWidth = width + CLOUD_MARGIN * 2;
     const boxHeight = height + CLOUD_MARGIN * 2;
-    svg.setAttribute("viewBox", `0 0 ${boxWidth} ${boxHeight}`);
-    svg.style.left = `${-CLOUD_MARGIN}px`;
-    svg.style.top = `${-CLOUD_MARGIN}px`;
-    svg.style.width = `${boxWidth}px`;
-    svg.style.height = `${boxHeight}px`;
+    for (const layer of [svg, glow]) {
+      layer.setAttribute("viewBox", `0 0 ${boxWidth} ${boxHeight}`);
+      layer.style.left = `${-CLOUD_MARGIN}px`;
+      layer.style.top = `${-CLOUD_MARGIN}px`;
+      layer.style.width = `${boxWidth}px`;
+      layer.style.height = `${boxHeight}px`;
+    }
 
     const d = cloudPath(width, height, { ...outline, x: CLOUD_MARGIN, y: CLOUD_MARGIN });
     shape.setAttribute("d", d);
@@ -87,6 +93,7 @@ export function mountCloudFrame(
     dispose() {
       observer?.disconnect();
       svg.remove();
+      glow.remove();
     },
   };
 }

@@ -27,17 +27,24 @@
   transform-origin: center;
 }
 
-/* The line's live emphasis rides as a stroke-only twin of the outline; its opacity is the
-   animated property, since animating stroke under the drop-shadow filter costs more. */
-.yui-cloud__line {
-  fill: none;
-  stroke: var(--yui-accent-soft);
-  stroke-width: 1.5;
+/* The line's live emphasis rides as a stroke-only twin of the outline in its own SVG, out of
+   the drop-shadow filter, so a frame of it never re-runs the filter. The layer fades in and out;
+   a pulse animates the line inside it. */
+.yui-cloud-glow {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
   opacity: 0;
   transition: opacity var(--yui-dur) var(--yui-ease);
 }
 
-.yui-bubble.is-typing .yui-cloud__line {
+.yui-cloud__line {
+  fill: none;
+  stroke: var(--yui-accent-soft);
+  stroke-width: 1.5;
+}
+
+.yui-bubble.is-typing .yui-cloud-glow {
   opacity: 1;
 }
 
@@ -72,7 +79,7 @@
     animation-name: yui-cloud-puff-fade;
   }
 
-  .yui-cloud__line {
+  .yui-cloud-glow {
     transition: none;
   }
 }
