@@ -58,6 +58,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   let pointing = false;
   /** Counts performances, so a side resolved for one that has ended is dropped. */
   let run = 0;
+  let opening = false;
   let openTimer: ReturnType<typeof setTimeout> | undefined;
   let offDrop: (() => void) | undefined;
   let disposed = false;
@@ -76,6 +77,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   }
 
   function cancelOpen(): void {
+    opening = false;
     clearTimeout(openTimer);
     openTimer = undefined;
   }
@@ -97,6 +99,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     const seated = rested ? rested !== "floor" : deps.isPerched() || deps.isPeeking();
     pendingLine = allow ? "allow" : "choose";
     if (!allow || seated) {
+      opening = false;
       if (!deps.window.isOpen()) send();
       sayWhenShown();
       return;
@@ -107,11 +110,12 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     deps.renderer.setMotionMirror(false);
     pointing = true;
     if (deps.window.isOpen()) {
+      opening = false;
       sayWhenShown();
       return;
     }
     openTimer = setTimeout(() => {
-      openTimer = undefined;
+      cancelOpen();
       send();
     }, POINT_MS);
     deps.window.prepare();
@@ -127,6 +131,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
 
   function begin(): void {
     performing = true;
+    opening = true;
     const token = ++run;
     deps.filler.pause();
     if (!deps.isDropUnsettled()) {
@@ -165,7 +170,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       }
       if (waiting && !performing) begin();
       // A prepared window holds back its cards until the point.
-      if (openTimer === undefined && deps.window.isOpen()) send();
+      if (openTimer === undefined && (deps.window.isOpen() || (waiting && !opening))) send();
     },
     dispose() {
       disposed = true;
