@@ -9,8 +9,9 @@ import {
   THREAD_TURNS,
   type ThreadTurnsLevel,
 } from "../../../settings/threads/thread-turns-settings";
+import { Glyph } from "../../glyph/glyph";
 import { t } from "../../i18n";
-import { Glyph } from "./glyph";
+import { GLYPH_ATTRS } from "../glyphs";
 
 const CAPTION_ID = "yui-threads-turns-caption";
 const BELL_PATHS =
@@ -57,7 +58,7 @@ export function TurnsMenu({
             state.level === "off" ? "yui-threads__turns-button" : "yui-threads__turns-button is-on"
           }
         >
-          <Glyph paths={BELL_PATHS} />
+          <Glyph attrs={GLYPH_ATTRS} paths={BELL_PATHS} />
           <span className="yui-threads__turns-label">
             {t("threads.turns_button", { level: t(`threadTurns.${state.level}`) })}
           </span>

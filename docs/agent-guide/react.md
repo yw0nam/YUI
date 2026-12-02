@@ -11,7 +11,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 - Promote code to a shared place when a second screen needs it, not before.
 - Generic controls live in `src/ui/controls/<name>/`. A control Base UI offers is built on it and keeps Base UI's standard behaviour (`src/ui/controls/tabs/tabs.tsx:7`); the Disclosure stays a native `<details>` and the Switch is still ours. Keep them controlled-first, with no store and no i18n inside, styled through `className` and data attributes.
-- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads and Developer Tools windows).
+- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads, Developer Tools and Character menu windows).
 - Logic that two screens share is one hook: `src/ui/quick-controls/asset-list/use-asset-list.ts:101`.
 - A duplicate found later is merged when one of its files is next touched.
 
@@ -77,7 +77,8 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
   - the hit-test sampler and its selector contract: `src/io/window/pet/hit-test.ts`, `src/ui/surfaces/interactive-overlay.ts:20`
   - the three.js stage: `src/renderer/frame-loop.ts`
   - xterm: `src/ui/terminal/terminal-view.ts`
-- Mount a vanilla piece inside a view through `RefMount`, which takes a `mount` callback: `src/ui/threads/window/thread-pane.tsx:74`.
+- Mount a vanilla piece inside a view through `RefMount`, which takes a `mount` callback and renders its own host `div`: `src/ui/threads/window/thread-pane.tsx:74`.
+- Put a vanilla element first inside an element the view already renders, with no host of its own, through `usePrepended` (`src/ui/use-prepended/use-prepended.ts`): `src/ui/character-menu/name-plate.tsx:32`.
 
 ## 11. Memoization
 

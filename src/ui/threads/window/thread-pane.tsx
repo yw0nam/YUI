@@ -4,12 +4,12 @@ import "./thread-pane.css";
 import { type RefObject, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { AttachedThread, Thread, ThreadEntry } from "../../../contract";
 import { isWaiting } from "../../../io/threads/threads-waiting";
+import { Glyph } from "../../glyph/glyph";
 import { t } from "../../i18n";
 import { RefMount } from "../../ref-mount";
-import { CHECK_PATHS } from "../glyphs";
+import { CHECK_PATHS, GLYPH_ATTRS } from "../glyphs";
 import { threadSource } from "../thread-source";
 import { entryMarkdown } from "./entry-markdown";
-import { Glyph } from "./glyph";
 import { relativeTime } from "./relative-time";
 import { SourceLine, StateWord } from "./thread-meta";
 
@@ -139,7 +139,7 @@ export function ThreadPane({
                   className="yui-threads-pane__read"
                   onClick={() => onRead(thread.id)}
                 >
-                  <Glyph paths={CHECK_PATHS} />
+                  <Glyph attrs={GLYPH_ATTRS} paths={CHECK_PATHS} />
                   {t("threads.mark_read")}
                 </button>
               )}

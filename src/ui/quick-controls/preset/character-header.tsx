@@ -8,8 +8,8 @@ import { readChatApiOverride } from "../../../settings/backend/endpoints-setting
 import type { PresetEntry } from "../../../settings/preset/active-preset";
 import { t } from "../../i18n";
 import { avatarEl } from "../../unified/avatar";
+import { usePrepended } from "../../use-prepended/use-prepended";
 import { characterMeta } from "./character-meta";
-import { usePrepended } from "./use-prepended";
 
 function Item(p: {
   entry: PresetEntry;

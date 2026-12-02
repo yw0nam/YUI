@@ -8,7 +8,7 @@
 | Build / dev server | Vite | 8.x (dev port `YUI_DEV_PORT`, default **1420**; auto-port launchers pick a free port per worktree) |
 | Language | TypeScript | 6.x (bundler mode, `noEmit`) |
 | Render | three.js | 0.180.x |
-| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings pages ported so far, other surfaces are imperative DOM | 19.3.x |
+| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, other surfaces are imperative DOM | 19.3.x |
 | VRM / motion | `@pixiv/three-vrm`, `@pixiv/three-vrm-animation` | 3.5.x |
 | Voice | `@ricky0123/vad-web` (Silero+ONNX) | 0.0.x |
 
@@ -192,10 +192,12 @@ YUI/                                 # The repository: the app, the Rust shell, 
       ask/                           # The Ask card, its answer area, and the Ask slot's composer
       settings-request/              # The Settings request card
       plugin-request/                # The Plugin request card: an agent's add, update or remove, with a password field per secret
-      character-menu/               # The pill menu a right-click on her opens, drawn in the Character menu window, built without React
+      character-menu/               # The pill menu a right-click on her opens, drawn with React in the Character menu window
       relation-icon/                # The heart-count icon of an Attitude, in the settings window's relation lines and the Character menu's name plate
       relation-shift/               # The staging her pet window plays for a relation shift: two click-through layers, eight transitions, and the player
       use-snapshot/                  # React hooks for sources that return a fresh object each read
+      use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
+      glyph/                         # A line glyph as JSX, drawn in the Threads window and the Character menu
       settings-stage/                # The settings window's stage on its left, its spot following the window's size
       quick-controls/                # Settings panel shell parts and sections
         asset-list/                  # The state and rules the VRM and speaker radiogroups share
