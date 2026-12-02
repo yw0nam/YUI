@@ -399,7 +399,9 @@ describe("surfaces.css — the backlog toggle clears the input", () => {
         read("surfaces.css"),
         ".yui-ui:not(.yui-ui--message) .yui-bubble.is-above-input:has(.yui-bubble__backlog-toggle:not([hidden]))",
       ),
-    ).toMatch(/bottom:\s*calc\(var\(--yui-bubble-bottom\) \+ 15px\)/);
+    ).toMatch(
+      /--yui-bubble-rest-bottom:\s*calc\(var\(--yui-bubble-bottom\) \+ var\(--yui-backlog-overhang\)\);\s*bottom:\s*var\(--yui-bubble-rest-bottom\)/,
+    );
   });
 });
 

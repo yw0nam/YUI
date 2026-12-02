@@ -1,4 +1,4 @@
-/** ask-performance — her side of a card that takes an answer, once none did: the filler pauses, she points to her Ask window as it opens and says one ask line; once no card takes an answer she lets go and the filler resumes. */
+/** ask-performance — her side of a card that takes an answer, once none did: the filler pauses, she points to her Ask window as it opens and says one ask line once it shows; once no card takes an answer she lets go and the filler resumes. */
 
 import type { FillerPool } from "../../config/validators/filler";
 import type { DropSettle } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
@@ -15,7 +15,7 @@ const POINT_MS = 1100;
 export interface AskPerformanceDeps {
   window: Pick<
     AskWindowController,
-    "send" | "close" | "isOpen" | "side" | "resolveSide" | "onShown"
+    "prepare" | "send" | "close" | "isOpen" | "side" | "resolveSide" | "onShown"
   >;
   /** Her name, the window's label. */
   name(): string;
@@ -52,12 +52,13 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   let frames: AskWindowFrame[] = [];
   /** From an answerable card until none is left: the filler stays paused. */
   let performing = false;
-  /** From the performance's start until the window is sent its cards. */
-  let opening = false;
+  let shown = false;
+  let pendingLine: "allow" | "choose" | undefined;
   /** The guide plays and keeps its last frame. */
   let pointing = false;
   /** Counts performances, so a side resolved for one that has ended is dropped. */
   let run = 0;
+  let opening = false;
   let openTimer: ReturnType<typeof setTimeout> | undefined;
   let offDrop: (() => void) | undefined;
   let disposed = false;
@@ -66,19 +67,27 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     deps.window.send({ frames, name: deps.name() });
   }
 
-  // Her bubble's tail leans toward the window while it shows its cards.
-  const offShown = deps.window.onShown((shown) =>
-    deps.leanTail(shown ? deps.window.side() : "right"),
-  );
-
-  function openAndSay(allow: boolean): void {
-    opening = false;
-    // A window already showing has every change of the cards by now.
-    if (!deps.window.isOpen()) send();
+  function sayWhenShown(): void {
+    if (!shown || !pendingLine) return;
     const pool = deps.lines();
-    const line = allow ? allowBag.draw(pool.ask_allow) : chooseBag.draw(pool.ask_choose);
+    const line =
+      pendingLine === "allow" ? allowBag.draw(pool.ask_allow) : chooseBag.draw(pool.ask_choose);
+    pendingLine = undefined;
     if (line !== undefined) deps.speech.speakAside(line);
   }
+
+  function cancelOpen(): void {
+    opening = false;
+    clearTimeout(openTimer);
+    openTimer = undefined;
+  }
+
+  const offShown = deps.window.onShown((on) => {
+    shown = on;
+    deps.leanTail(on ? deps.window.side() : "right");
+    if (on) sayWhenShown();
+    else cancelOpen();
+  });
 
   /** `rested` is where a drop comes to rest; without one she stays where she is. */
   async function perform(token: number, rested?: DropSettle): Promise<void> {
@@ -88,8 +97,11 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     const side = await deps.window.resolveSide().catch(() => deps.window.side());
     if (token !== run) return;
     const seated = rested ? rested !== "floor" : deps.isPerched() || deps.isPeeking();
+    pendingLine = allow ? "allow" : "choose";
     if (!allow || seated) {
-      openAndSay(allow);
+      opening = false;
+      if (!deps.window.isOpen()) send();
+      sayWhenShown();
       return;
     }
     // The unmirrored guide points to screen right; its clip reads the mirror as it starts, so the mirror covers it alone.
@@ -97,14 +109,22 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     deps.renderer.playMotion({ id: "guide", keep: true });
     deps.renderer.setMotionMirror(false);
     pointing = true;
-    // A window already showing takes the cards at once.
-    if (deps.window.isOpen()) openAndSay(allow);
-    else openTimer = setTimeout(() => openAndSay(allow), POINT_MS);
+    if (deps.window.isOpen()) {
+      opening = false;
+      sayWhenShown();
+      return;
+    }
+    openTimer = setTimeout(() => {
+      cancelOpen();
+      send();
+    }, POINT_MS);
+    deps.window.prepare();
   }
 
   function stopWaiting(): void {
     run++;
-    clearTimeout(openTimer);
+    cancelOpen();
+    pendingLine = undefined;
     offDrop?.();
     offDrop = undefined;
   }
@@ -129,7 +149,6 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   function release(): void {
     stopWaiting();
     performing = false;
-    opening = false;
     if (pointing) {
       pointing = false;
       // The held guide outranks thinking, so it goes before thinking takes the body back.
@@ -150,8 +169,8 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
         return;
       }
       if (waiting && !performing) begin();
-      // A window already showing takes every change at once; a closed one waits for the performance's open.
-      if (deps.window.isOpen() || (waiting && !opening)) send();
+      // A prepared window holds back its cards until the point.
+      if (openTimer === undefined && (deps.window.isOpen() || (waiting && !opening))) send();
     },
     dispose() {
       disposed = true;

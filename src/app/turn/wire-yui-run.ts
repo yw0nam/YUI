@@ -8,11 +8,7 @@ import { createSettingsApi } from "../../io/chat/tools/run/settings-api";
 import { createStateApi } from "../../io/chat/tools/run/state-api";
 import type { YuiRunWindowPorts } from "../../io/chat/tools/run/yui-run-tool";
 import { createTauriScreenSourceProvider } from "../../io/window/capture/tauri-screen";
-import {
-  presetIdForWindow,
-  readPresetList,
-  readPresetName,
-} from "../../settings/preset/active-preset";
+import { presetIdForWindow, readPresetList } from "../../settings/preset/active-preset";
 import { readOpenPresetIds } from "../../settings/preset/pet-windows";
 import type { SettingsStores } from "../../settings/settings-stores";
 import { currentOs } from "../../tauri-env";
@@ -40,6 +36,7 @@ export function selectionPort<T extends { id: string }>(
 export function wireYuiRun(deps: {
   stores: SettingsStores;
   asks: Pick<AskQueue, "put" | "remove">;
+  name(): string;
   lastTogether: { get(): { at: number | null } };
   vrm: Pick<ReturnType<typeof wireVrmSelection>, "vrmSelection" | "swapVrm">;
   speaker: Pick<ReturnType<typeof wireSpeakerSelection>, "speakerSelection" | "swapSpeaker">;
@@ -54,7 +51,7 @@ export function wireYuiRun(deps: {
       stores: deps.stores,
       request: createSettingsRequest({
         asks: deps.asks,
-        name: () => readPresetName(presetIdForWindow()),
+        name: deps.name,
       }),
       rows,
     }),

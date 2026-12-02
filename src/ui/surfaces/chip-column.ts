@@ -134,6 +134,7 @@ export function attachChipColumn(
 ): () => void {
   const column = root.querySelector<HTMLElement>(".yui-chip-column")!;
   const bubble = root.querySelector<HTMLElement>(".yui-bubble")!;
+  const askChipSlot = root.querySelector(".yui-askchip-slot");
   let frame = 0;
   let hung = false;
   const fold = createChipFold({ onChange: schedule, onWindowBlur });
@@ -224,6 +225,14 @@ export function attachChipColumn(
   });
   const surfaceAttributes = ["hidden", "class", "style"];
   mutations.observe(bubble, { attributes: true, attributeFilter: surfaceAttributes });
+  if (askChipSlot) {
+    mutations.observe(askChipSlot, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+  }
   mutations.observe(statusLabel, { attributes: true, attributeFilter: ["hidden", "class"] });
   const resizes = new ResizeObserver(schedule);
   for (const el of [root, column, bubble, statusLabel]) resizes.observe(el);

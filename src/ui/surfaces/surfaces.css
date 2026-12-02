@@ -12,6 +12,7 @@
   bottom: 0;
   left: 0;
   width: 100%;
+  --yui-input-slot-bottom: calc(var(--yui-input-bottom, 4%) + 56px);
   --yui-bubble-max-h: max(calc(100vh * 0.34), var(--yui-bubble-three-lines));
   pointer-events: none;
   /* Own stacking context: above the canvas, guarantees z-order among surfaces */
@@ -109,7 +110,8 @@
 .yui-askchip-slot {
   position: absolute;
   right: 30px;
-  bottom: var(--yui-slot-bottom, calc(var(--yui-input-bottom, 4%) + 56px));
+  bottom: var(--yui-input-slot-bottom);
+  display: flex; /* Keeps the chip flush with the slot instead of sitting on a text baseline. */
   pointer-events: none;
 }
 .yui-askchip-slot:has(> .yui-askchip[data-side="left"]) {
@@ -124,7 +126,7 @@
 .yui-cmd-slot {
   position: absolute;
   top: 30%;
-  bottom: var(--yui-slot-bottom, calc(var(--yui-input-bottom, 4%) + 56px));
+  bottom: var(--yui-input-slot-bottom);
   left: 50%;
   transform: translateX(-50%);
   width: min(42ch, 84%);
@@ -172,7 +174,9 @@
   position: absolute;
   /* Anchor to the bottom of the character's lower half — does not cover face/head.
      Pixel adjustment available after build via --yui-bubble-bottom. */
-  bottom: var(--yui-bubble-bottom, 16%);
+  --yui-backlog-overhang: 15px;
+  --yui-bubble-rest-bottom: var(--yui-bubble-bottom, 16%);
+  bottom: var(--yui-bubble-rest-bottom);
   left: 50%;
   transform: translateX(-50%) scale(0.94);
   transform-origin: 50% 100%;
@@ -287,9 +291,26 @@
 
 /* While input is open — lift the bubble above input (--yui-bubble-bottom is set to px by JS),
    constrain height further to prevent growing downward and encroaching on input area. */
-/* biome-ignore format: one-line selector. Lifted above the input, the bubble also clears the backlog toggle's 15px overhang. */
+/* biome-ignore format: one-line selector. Lifted above the input, the bubble also clears the backlog toggle. */
 .yui-ui:not(.yui-ui--message) .yui-bubble.is-above-input:has(.yui-bubble__backlog-toggle:not([hidden])) {
-  bottom: calc(var(--yui-bubble-bottom) + 15px);
+  --yui-bubble-rest-bottom: calc(var(--yui-bubble-bottom) + var(--yui-backlog-overhang));
+  bottom: var(--yui-bubble-rest-bottom);
+}
+/* The chip rule follows .is-above-input because both bottom rules have equal specificity. */
+.yui-ui:not(.yui-ui--message):has(> .yui-askchip-slot[data-clears-bubble] > .yui-askchip)
+> .yui-bubble {
+  bottom: max(
+    var(--yui-bubble-rest-bottom),
+    calc(
+      var(--yui-input-slot-bottom) +
+      var(--yui-ask-chip-height) +
+      10px +
+      var(--yui-ask-backlog-overhang, 0px)
+    )
+  );
+}
+.yui-bubble:has(.yui-bubble__backlog-toggle:not([hidden])) {
+  --yui-ask-backlog-overhang: var(--yui-backlog-overhang);
 }
 .yui-bubble.is-above-input .yui-bubble__box {
   min-height: min(132px, var(--yui-bubble-max-h, 34vh), 28vh);
@@ -720,7 +741,7 @@
 /* The toggle rides the box's bottom-left edge, half over it, so it adds no height under the box. */
 .yui-bubble__backlog-toggle {
   position: absolute;
-  bottom: -15px;
+  bottom: calc(-1 * var(--yui-backlog-overhang));
   left: 14px;
   z-index: 1;
   height: 30px;

@@ -28,6 +28,7 @@ it.each([
       {} as never,
       {
         bound,
+        menuHost: { name: () => "Rin" },
         settings,
         surfaces: {
           setAsks: () => {},

@@ -40,8 +40,10 @@ export function createReadyWindowController<R>(deps: {
   onError?(error: unknown): void;
   /** A held request replaced by a newer one before the window reported ready; it is never sent. */
   onSuperseded?(request: R): void;
-}): { open(request: R): void; dispose(): void } {
+}): { prepare(): void; open(request: R): void; dispose(): void } {
   let created = false;
+  let prepared = false;
+  let disposed = false;
   let booted = false;
   let pending: R | null = null;
   let chain: Promise<void> = Promise.resolve();
@@ -53,32 +55,47 @@ export function createReadyWindowController<R>(deps: {
     }
   });
   async function ensureWindow(): Promise<void> {
+    if (prepared) return;
     const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
     const existing = await WebviewWindow.getByLabel(deps.label);
     // A window this controller did not create may still be booting, so it is replaced.
     if (existing && !created) await destroyAndWait(existing, deps.label);
+    if (disposed) return;
     if (!existing || !created) deps.create();
     created = true;
   }
+  function enqueue(step: () => void): void {
+    if (!isTauri()) return;
+    chain = chain.then(async () => {
+      if (disposed) return;
+      try {
+        await ensureWindow();
+        if (!disposed) step();
+      } catch (error) {
+        if (disposed) return;
+        log.error("window_open_failed", { label: deps.label, error: String(error) });
+        deps.onError?.(error);
+      }
+    });
+  }
+
   return {
+    prepare() {
+      enqueue(() => {
+        prepared = true;
+      });
+    },
     open(request) {
-      if (!isTauri()) return;
-      chain = chain.then(async () => {
-        try {
-          await ensureWindow();
-          // The ready report of a reused window has already arrived; only a fresh boot holds the request.
-          if (booted && !pending) deps.emitOpen(request);
-          else {
-            if (pending) deps.onSuperseded?.(pending);
-            pending = request;
-          }
-        } catch (error) {
-          log.error("window_open_failed", { label: deps.label, error: String(error) });
-          deps.onError?.(error);
+      enqueue(() => {
+        if (booted && !pending) deps.emitOpen(request);
+        else {
+          if (pending) deps.onSuperseded?.(pending);
+          pending = request;
         }
       });
     },
     dispose() {
+      disposed = true;
       offReady();
     },
   };

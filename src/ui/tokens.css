@@ -117,6 +117,7 @@
   --yui-radius-compact: 6px;
   --yui-radius-link: 4px;
   --yui-radius-pill: 999px;
+  --yui-ask-chip-height: 28px;
   --yui-sigchip-h: 1.75rem; /* 28px: a signal pill, and the chip column's "+N" row in its look */
   --yui-bubble-bottom: 16%; /* Character's lower-half band — bottom anchor so face isn't hidden */
   /* Three speech lines at line-height 1.75 + 62px padding */
