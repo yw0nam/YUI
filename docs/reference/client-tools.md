@@ -416,7 +416,7 @@ An allow write raises one Settings request for all of its allow paths. The chara
 
 Each allow path has a line with its label and the value it changes from and to. Then come the `why` text, up to 200 characters, and a line saying the change applies to every character. Under them sit the "Add a note" link, Deny and Allow.
 
-The card waits 60 s from its arrival; it queues behind the cards already open. A card that times out, or whose turn stops, answers `no answer` for every allow path, and a note typed but not sent is dropped ([`settings-request.ts`](../../src/app/turn/settings-request.ts), [`settings-request-card.tsx`](../../src/ui/settings-request/settings-request-card.tsx)).
+The card waits 60 s from its arrival; it queues behind the cards already open. A card that times out, or whose turn stops, answers `no answer` for every allow path, and a note typed but not sent is dropped ([`settings-request.ts`](../../src/app/turn/settings-request.ts), [`settings-request-card.tsx`](https://github.com/yw0nam/YUI/blob/main/src/ui/settings-request/settings-request-card.tsx)).
 
 #### Decision
 
