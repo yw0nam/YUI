@@ -241,15 +241,6 @@ html.yui-ask-page #app {
 
 @media (prefers-reduced-motion: reduce) {
   .yui-ask-window,
-  /* The focus ring of the window and its cards: Amber reads 2.94:1 on Dawn's cloud fill, Accent ink 7.55:1; Hearth keeps Amber. */
-  .yui-ask-window {
-    --yui-ask-ring: var(--yui-accent-ink);
-  }
-
-  :root[data-theme="hearth"] .yui-ask-window {
-    --yui-ask-ring: var(--yui-accent);
-  }
-
   .yui-ask-window.is-entered {
     transform: none;
   }
