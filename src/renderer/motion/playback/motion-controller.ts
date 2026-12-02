@@ -30,6 +30,8 @@ export interface RenderMotionSignal extends MotionSignal {
   speed?: number;
   /** Crossfade duration in milliseconds, default 500. */
   fade_ms?: number;
+  /** A oneshot that keeps its last frame once it ends, until `releaseKeptMotion` or the next motion. */
+  keep?: boolean;
 }
 
 export interface ResolvedMotion {

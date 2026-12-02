@@ -93,6 +93,8 @@ export interface VoicePipeline {
   reconnectTts(): Promise<boolean>;
   /** A stroll ended while a turn is still thinking — the thinking loop takes the body back. */
   resumeThinking: () => void;
+  /** The thinking filler's pause while her Ask performance plays, and its resume. */
+  filler: Pick<FillerLoop, "pause" | "resume">;
   createSttEngine: () => Promise<SttVad>;
   dispose: () => void;
 }
@@ -271,6 +273,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
     turnOutput: speakTurn.turnOutput,
     speakFailure: speakTurn.speakFailure,
     resumeThinking: speakTurn.resumeThinking,
+    filler: { pause: fillerLoop.pause, resume: fillerLoop.resume },
     createSttEngine,
     onSynthFailure(cb) {
       synthFailureListeners.add(cb);

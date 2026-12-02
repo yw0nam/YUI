@@ -200,7 +200,10 @@ export function createAskWindowController(deps: {
     },
     isOpen: () => ready !== null,
     side: () => side,
-    resolveSide: async () => side,
+    async resolveSide() {
+      side = (await deps.rect(1)).side;
+      return side;
+    },
     onShown(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);

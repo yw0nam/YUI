@@ -7,6 +7,7 @@ import type { VrmParticipant } from "../../vrm-participant";
 import type { ClipLibrary } from "../clip/clip-library";
 import { createCycleDwell } from "./cycle-dwell";
 import { resolveFallback } from "./fallback";
+import { createKeptMotion } from "./kept-motion";
 import {
   createMotionController,
   type MotionController,
@@ -28,6 +29,8 @@ export interface MotionPlayback extends VrmParticipant {
   /** True while a non-baseline motion clip is actively playing. */
   isConverging(): boolean;
   playMotion(motion: RenderMotionSignal | null): void;
+  /** Hands a kept oneshot over to the next motion: at once once it has ended, else when it ends. */
+  releaseKept(): void;
   current(): ResolvedMotion | null;
   /** Clip-local playhead (s) of the committed motion; null when the running action is not its own. */
   currentTime(): number | null;
@@ -73,6 +76,7 @@ export function createMotionPlayback(deps: {
   const motionStartGeneration = createMotionStartGeneration();
   /** Scheduler for dwell (settling frame hold) before cycle motion variant swap — startMotion is cancel chokepoint. */
   const cycleDwell = createCycleDwell();
+  const kept = createKeptMotion();
 
   /** mixer "finished" handler (oneshot end → controller.finish → return playback). */
   const onMixerFinished = (e: { action: THREE.AnimationAction }): void => {
@@ -87,9 +91,11 @@ export function createMotionPlayback(deps: {
         const decision = controller!.finish(id);
         controller!.commit(decision);
         if (decision.action === "play") {
+          kept.start(decision.motion.id, false);
           void startMotion(decision.motion);
         }
       };
+      if (kept.park(id, swap)) return;
       cycleDwell.onFinish(isCycle, dwell, swap);
     } catch (err) {
       log.error("motion_finish_handler_error", { error: String(err) });
@@ -198,6 +204,7 @@ export function createMotionPlayback(deps: {
       const decision = controller.request(motion);
       controller.commit(decision);
       if (decision.action === "play") {
+        kept.start(decision.motion.id, motion?.keep === true);
         void startMotion(decision.motion);
       }
       // "queue" is stored in slot via commit — drained on finish.
@@ -272,6 +279,7 @@ export function createMotionPlayback(deps: {
       return id != null && id !== controller?.baseline();
     },
     playMotion,
+    releaseKept: kept.release,
     current() {
       return controller?.current() ?? null;
     },

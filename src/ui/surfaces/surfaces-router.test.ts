@@ -36,6 +36,7 @@ function makeLocal(): Surfaces {
     endSpeech: vi.fn(),
     finishSpeech: vi.fn(),
     hideSpeech: vi.fn(),
+    leanTail: vi.fn(),
     showSpeechActions: vi.fn(),
     quoteUser: vi.fn(),
     quoteSignals: vi.fn(),

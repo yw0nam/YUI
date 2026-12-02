@@ -1,7 +1,7 @@
-/** The pet window's side of its Ask window: the queue's frames open, feed and close it, and its ops reach the queue and the window. */
+/** The pet window's side of its Ask window: the queue's frames reach her surfaces, the chip and her Ask performance, which opens, feeds and closes the window; the window's ops reach the queue and the window. */
 
 import type { AskBridge } from "../../io/bridge/ask/ask-bridge";
-import type { AskSlotAnswer } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { AskWindowController } from "../../io/window/openers/ask-window";
 import { createAskChip } from "../../ui/ask-chip/ask-chip";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
@@ -13,15 +13,18 @@ export function wireAskWindow({
   bridge,
   window,
   name,
+  cardsChanged,
 }: {
   /** Her surfaces, which show that a card waits. */
   surfaces: Pick<Surfaces, "setAsks" | "askChipSlot">;
   bridge: Pick<AskBridge, "onOp">;
   window: Pick<
     AskWindowController,
-    "send" | "show" | "hide" | "close" | "resize" | "isOpen" | "side" | "onShown"
+    "send" | "show" | "hide" | "resize" | "isOpen" | "side" | "onShown"
   >;
   name: () => string;
+  /** Her Ask performance, told the open cards after every change. */
+  cardsChanged: (frames: AskSlotFrame[]) => void;
 }): AskQueue {
   let answer: (answer: AskSlotAnswer) => boolean = () => false;
   const chip = createAskChip({ mount: surfaces.askChipSlot, window, name });
@@ -31,8 +34,7 @@ export function wireAskWindow({
       setAsks(next) {
         surfaces.setAsks(next);
         chip.setFrames(next);
-        if (next.length === 0) window.close();
-        else window.send({ frames: next, name: name() });
+        cardsChanged(next);
       },
       onAskAnswer(cb) {
         answer = cb;

@@ -13,6 +13,8 @@
  *
  * long_wait fires long_wait_ms (un-jittered, config) after the last spoken filler/tool utterance
  * or activity event — once per turn, regardless of which phase armed it.
+ *   pause()/resume()   — while paused no timer is armed (a playing line finishes); resume() re-arms
+ *                        long_wait from now.
  *   onSynthFailure()   — degrade: speak only what the cache already holds; re-arms whatever
  *                        timer it had to cancel to get there, so the schedule keeps moving.
  *   stop()             — cancel the pending timer, mark inactive.
@@ -57,6 +59,10 @@ export interface FillerLoop {
   onActivity(): void;
   /** A failed synth request means the server is unreachable — speak cached phrases only until the next start(). */
   onSynthFailure(): void;
+  /** Cancels the pending timer; until resume() no path arms one. A line already playing finishes. */
+  pause(): void;
+  /** Ends a pause: re-arms long_wait from now while the turn is still thinking. */
+  resume(): void;
   stop(): void;
 }
 
@@ -90,6 +96,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   let pendingToolId: string | undefined;
   let pendingTimer: ReturnType<typeof setTimer> | undefined;
   let pendingKind: "repeat" | "long_wait" | "tool" | undefined;
+  let paused = false;
 
   function toolBagFor(id: string): ShuffleBag {
     let bag = toolBags.get(id);
@@ -124,6 +131,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
 
   function scheduleRepeat(): void {
     cancelTimer();
+    if (paused) return;
     const { gapMs, jitterMs, gapGrowth } = deps.getTiming();
     const delay = jitteredDelay(gapMs * gapGrowth ** repeatsSpoken, jitterMs);
     pendingKind = "repeat";
@@ -142,6 +150,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
 
   function scheduleLongWait(): void {
     cancelTimer();
+    if (paused) return;
     const { longWaitMs } = deps.getTiming();
     pendingKind = "long_wait";
     pendingTimer = setTimer(() => {
@@ -181,6 +190,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   // Waits TOOL_GAP_MS, then speaks whichever tool is still pending (latest wins) and re-arms long_wait.
   function scheduleToolGap(): void {
     cancelTimer();
+    if (paused) return;
     pendingKind = "tool";
     pendingTimer = setTimer(() => {
       pendingTimer = undefined;
@@ -255,6 +265,17 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
       if (cancelledKind === "repeat") scheduleRepeat();
       else if (cancelledKind === "long_wait") scheduleLongWait();
       else if (cancelledKind === "tool") scheduleToolGap();
+    },
+
+    pause() {
+      paused = true;
+      cancelTimer();
+    },
+
+    resume() {
+      if (!paused) return;
+      paused = false;
+      if (active && !longWaitFired) scheduleLongWait();
     },
 
     stop() {

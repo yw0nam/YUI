@@ -190,13 +190,15 @@ function asked() {
       send: (frames) => pet.emitFrames("ask", frames),
       show() {},
       hide() {},
-      close,
       resize() {},
       isOpen: () => true,
       side: () => "right",
       onShown: () => () => {},
     },
     name: () => "Rin",
+    // Her Ask performance's open and close, without its gesture: cards reach the page, none closes it.
+    cardsChanged: (frames) =>
+      frames.length === 0 ? close() : pet.emitFrames("ask", { frames, name: "Rin" }),
   });
   const request = createSettingsRequest({ asks, name: () => "Rin" });
   const mount = document.createElement("div");
@@ -211,7 +213,7 @@ function asked() {
   return {
     root: mount,
     result,
-    /** Whether the pet window closed its Ask window. */
+    /** Whether the queue published no card left, which closes her Ask window. */
     closed: () => close.mock.calls.length > 0,
     requestId: head?.type === "settings_request" ? head.request_id : undefined,
     /** A decision as the Ask window's channel carries it, whatever its shape. */

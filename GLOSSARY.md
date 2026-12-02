@@ -135,7 +135,7 @@ _Avoid_: floor motion, standing motion
 Backend-independent idle life — blink, sway, breath. Runs always; attenuates under reduced-motion.
 
 **Filler**:
-A short client-side utterance from a pool, covering the silence between a firing and the brain's first speech, or announcing a Thread reaction. It is stagecraft, not thinking, and never influences what the brain says.
+A short client-side utterance from a pool, covering the silence between a firing and the brain's first speech, or announcing a Thread reaction or her Ask window opening. It is stagecraft, not thinking, and never influences what the brain says.
 _Avoid_: thinking, placeholder, stall
 
 **Settings visit**:

@@ -257,13 +257,14 @@ function asked() {
       send: (frames) => pet.emitFrames("ask", frames),
       show() {},
       hide() {},
-      close() {},
       resize() {},
       isOpen: () => true,
       side: () => "right",
       onShown: () => () => {},
     },
     name: () => "Rin",
+    // Her Ask performance's open, without its gesture: each change reaches the page.
+    cardsChanged: (frames) => pet.emitFrames("ask", { frames, name: "Rin" }),
   });
   const request = createPluginRequest({ asks, name: () => "Rin" });
   const otherOps = vi.fn();

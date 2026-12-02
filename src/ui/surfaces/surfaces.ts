@@ -78,6 +78,8 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   finishSpeech(): void;
   /** Hide the bubble immediately (ignoring dwell). */
   hideSpeech(): void;
+  /** Leans the bubble's tail toward the side of her a window sits on; right until told otherwise. */
+  leanTail(side: "left" | "right"): void;
   /** Offers in-place buttons under the current speech; an empty list drops the ones shown. */
   showSpeechActions(actions: readonly SpeechAction[]): void;
   /** A turn the user started was admitted: the bubble opens with the message quoted on its first line and holds through the turn. */
@@ -307,6 +309,7 @@ export function createSurfaces({
     endSpeech: bubble.endSpeech,
     finishSpeech: bubble.finishSpeech,
     hideSpeech: bubble.hideSpeech,
+    leanTail: cloud.setTail,
     showSpeechActions: bubble.showSpeechActions,
     quoteUser: quote.show,
     quoteSignals: sources.show,

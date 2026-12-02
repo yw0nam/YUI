@@ -3,9 +3,13 @@
 import type { FillerPool } from "../../config/validators/filler";
 import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { FillerLoop } from "../../io/voice/filler/filler-loop";
+import { createShuffleBag } from "../../io/voice/filler/shuffle-bag";
 import type { SpeechPlayback } from "../../io/voice/tts/speech-playback";
 import type { AskWindowController } from "../../io/window/openers/ask-window";
 import type { Renderer } from "../../renderer";
+
+/** The window opens as her hand reaches the point. */
+const POINT_MS = 1100;
 
 export interface AskPerformanceDeps {
   window: Pick<AskWindowController, "send" | "close" | "isOpen" | "side" | "resolveSide">;
@@ -33,9 +37,113 @@ export interface AskPerformance {
   dispose(): void;
 }
 
-export function createAskPerformance(_deps: AskPerformanceDeps): AskPerformance {
+/** A card still waiting for the user's answer; a Plugin request past its answer takes none. */
+const answerable = (frame: AskSlotFrame): boolean =>
+  !(frame.type === "plugin_request" && frame.phase !== undefined);
+
+export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
+  const allowBag = createShuffleBag();
+  const chooseBag = createShuffleBag();
+  let frames: AskSlotFrame[] = [];
+  /** From the first card until no card takes an answer: the filler stays paused. */
+  let performing = false;
+  /** From the first card until the window is sent its cards. */
+  let opening = false;
+  /** The guide plays and keeps its last frame. */
+  let pointing = false;
+  /** Counts performances, so a side resolved for one that has ended is dropped. */
+  let run = 0;
+  let openTimer: ReturnType<typeof setTimeout> | undefined;
+  let offDrop: (() => void) | undefined;
+  let disposed = false;
+
+  function send(): void {
+    deps.window.send({ frames, name: deps.name() });
+  }
+
+  function openAndSay(allow: boolean): void {
+    opening = false;
+    send();
+    const pool = deps.lines();
+    const line = allow ? allowBag.draw(pool.ask_allow) : chooseBag.draw(pool.ask_choose);
+    if (line !== undefined) void deps.speech.speakAsideAndWait(line, { keepMotion: true });
+  }
+
+  async function perform(token: number): Promise<void> {
+    const card = frames.find(answerable);
+    if (!card) return;
+    const allow = card.type !== "ask";
+    const side = await deps.window.resolveSide().catch(() => deps.window.side());
+    if (token !== run) return;
+    deps.leanTail(side);
+    if (!allow || deps.isPerched() || deps.isPeeking()) {
+      openAndSay(allow);
+      return;
+    }
+    // The unmirrored guide points to screen right.
+    deps.renderer.setMotionMirror(side === "left");
+    deps.renderer.playMotion({ id: "guide", keep: true });
+    pointing = true;
+    openTimer = setTimeout(() => openAndSay(allow), POINT_MS);
+  }
+
+  function stopWaiting(): void {
+    run++;
+    clearTimeout(openTimer);
+    offDrop?.();
+    offDrop = undefined;
+  }
+
+  function begin(): void {
+    performing = true;
+    opening = true;
+    const token = ++run;
+    deps.filler.pause();
+    if (!deps.isDragging()) {
+      void perform(token);
+      return;
+    }
+    offDrop = deps.onDragEnd(() => {
+      offDrop?.();
+      offDrop = undefined;
+      void perform(token);
+    });
+  }
+
+  function release(): void {
+    stopWaiting();
+    performing = false;
+    opening = false;
+    deps.leanTail("right");
+    if (pointing) {
+      pointing = false;
+      deps.renderer.setMotionMirror(false);
+      // The held guide outranks thinking, so it goes before thinking takes the body back.
+      deps.renderer.releaseKeptMotion();
+      deps.resumeThinking();
+    }
+    deps.filler.resume();
+  }
+
   return {
-    cardsChanged() {},
-    dispose() {},
+    cardsChanged(next) {
+      if (disposed) return;
+      const first = frames.length === 0;
+      frames = next;
+      const waiting = next.some(answerable);
+      if (performing && !waiting) release();
+      if (next.length === 0) {
+        deps.window.close();
+        return;
+      }
+      // A pending open sends the latest cards itself.
+      if (opening) return;
+      if (first && waiting) begin();
+      else if (waiting || deps.window.isOpen()) send();
+    },
+    dispose() {
+      disposed = true;
+      stopWaiting();
+    },
   };
 }

@@ -72,6 +72,10 @@ export function wireLocomotion(deps: {
   sitter: Sitter;
   dropSource: { noteUserDrag(): void; noteUserDragEnd(): void };
   setDragging(dragging: boolean): void;
+  /** Whether the user is dragging her window. */
+  isDragging(): boolean;
+  /** Calls `cb` at each drag's drop; returns its disposer. */
+  onDragEnd(cb: () => void): () => void;
   /** Cancels the five loops in the order a drag start and an agent move cancel them. */
   cancel(): void;
   /** Settles once a travel ended, a Ctrl+wheel resize in flight landed, and a holder a drag let go has finished letting go. */
@@ -141,6 +145,7 @@ export function wireLocomotion(deps: {
   // Ambient walking outranks nothing: a drag, an agent command or an instant reply cancels a
   // stroll at once; an ordinary turn walks on. A hold keeps her still the way a drag does.
   let dragging = false;
+  const dropListeners = new Set<() => void>();
   const holds = createHolds({
     pauseKeepOnScreen: (paused) => windowSourcesRef?.setKeepOnScreenPaused("hold", paused),
   });
@@ -295,6 +300,12 @@ export function wireLocomotion(deps: {
     setDragging(next) {
       dragging = next;
       if (next) void holds.abort("drag");
+      else for (const cb of [...dropListeners]) cb();
+    },
+    isDragging: () => dragging,
+    onDragEnd(cb) {
+      dropListeners.add(cb);
+      return () => dropListeners.delete(cb);
     },
     cancel,
     async abortTravel() {
