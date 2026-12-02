@@ -9,30 +9,12 @@
  */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-
-vi.mock("../styles.css", () => ({}));
-vi.mock("../ui/message/message-window.css", () => ({}));
-vi.mock("../ui/surfaces/surfaces.css", () => ({}));
-vi.mock("../ui/tokens.css", () => ({}));
-vi.mock("../ui/chips/delegation-chip.css", () => ({}));
-vi.mock("../ui/chips/delegation-rows.css", () => ({}));
-// The real switch with its reload observed: jsdom cannot navigate.
-const { reload } = vi.hoisted(() => ({ reload: vi.fn() }));
-vi.mock("../app/settings/wire-preset", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../app/settings/wire-preset")>();
-  return {
-    wirePresetSwitch: vi.fn<typeof actual.wirePresetSwitch>((deps) =>
-      actual.wirePresetSwitch({ ...deps, reload }),
-    ),
-  };
-});
-
 import { createMessageBridge, type MessageControlOp } from "../io/bridge/message/message-bridge";
 import type { ReasoningState } from "../io/bridge/reasoning/reasoning-store";
 import { createSettingsBridge, type SettingsBridge } from "../io/bridge/settings-bridge";
 import type { DelegationItem } from "../io/chat/push/push-frames";
 import type { PushSocketState } from "../io/chat/push/push-socket";
-import { setLocale, t } from "../ui/i18n";
+import { setLocale } from "../ui/i18n";
 
 const NOW = 1_789_365_900_000;
 
@@ -98,6 +80,7 @@ afterEach(() => {
   document.body.innerHTML = "";
   localStorage.clear();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   setLocale("en");
 });
 
@@ -121,41 +104,51 @@ it("mounts the plate and the delegation chip in the plate's row", async () => {
   expect(children.map((el) => el.className.split(" ")[0])).toEqual(["yui-plate", "yui-deleg"]);
 }, 15_000);
 
-it("draws the lost pill while the mirrored socket is not ready", async () => {
+it.each<[string, (() => void) | null, string, boolean, boolean]>([
+  [
+    "draws the lost pill while the mirrored socket is not ready",
+    () => answer({ kind: "reconnecting", delay_ms: 4_000 }),
+    "Reconnecting",
+    true,
+    false,
+  ],
+  [
+    "draws the running count once the mirrored socket is ready",
+    () =>
+      answer({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" }, [
+        running("d-1"),
+        running("d-2"),
+      ]),
+    "2 tasks in progress",
+    false,
+    false,
+  ],
+  [
+    "stays hidden while the socket is ready with nothing running",
+    () => answer({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" }),
+    "",
+    false,
+    true,
+  ],
+  ["stays bare until the pet window answers where the socket stands", null, "", false, true],
+])("%s", async (_, pet, text, lost, hidden) => {
   await boot();
 
-  answer({ kind: "reconnecting", delay_ms: 4_000 });
+  pet?.();
+  // A state the chip keeps from boot only counts once the answer has had time to arrive.
+  await new Promise((resolve) => setTimeout(resolve, 50));
 
-  await vi.waitFor(() => expect(label()).toBe("Reconnecting"));
-  expect(chipEl().classList.contains("is-lost")).toBe(true);
-  expect(chipEl().hidden).toBe(false);
-});
-
-it("draws the running count once the mirrored socket is ready", async () => {
-  await boot();
-
-  answer({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" }, [
-    running("d-1"),
-    running("d-2"),
-  ]);
-
-  await vi.waitFor(() => expect(label()).toBe(t("deleg.chip_running", { n: 2 })));
-  expect(chipEl().hidden).toBe(false);
-});
-
-it("stays hidden while the socket is ready with nothing running", async () => {
-  await boot();
-
-  answer({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" });
-
-  await vi.waitFor(() => expect(chipEl().classList.contains("is-lost")).toBe(false));
-  expect(chipEl().hidden).toBe(true);
-});
-
-it("stays bare until the pet window answers where the socket stands", async () => {
-  await boot();
-
-  expect(chipEl().hidden).toBe(true);
+  await vi.waitFor(() =>
+    expect({
+      label: label(),
+      lost: chipEl().classList.contains("is-lost"),
+      hidden: chipEl().hidden,
+    }).toEqual({
+      label: text,
+      lost,
+      hidden,
+    }),
+  );
 });
 
 // The window reads the pet window's states, not the chat protocol in storage.
@@ -242,6 +235,8 @@ it("draws the quote op and restores a sent message into the summoned input", asy
 });
 
 it("reloads when the pet window's preset switch arrives over the settings bridge", async () => {
+  const reload = vi.fn();
+  vi.stubGlobal("location", { ...window.location, reload });
   const list = [
     { id: "default", name: "default" },
     { id: "aaaa0001", name: "natsume" },
@@ -255,21 +250,25 @@ it("reloads when the pet window's preset switch arrives over the settings bridge
   await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
 });
 
-it("keeps a bound message window on its preset after a foreign activation", async () => {
+it("keeps a bound message window on its preset's face, without a reload, after a foreign activation", async () => {
   history.replaceState(null, "", "/?preset=a");
+  const reload = vi.fn();
+  vi.stubGlobal("location", { ...window.location, reload });
   const list = [
     { id: "default", name: "Default" },
-    { id: "a", name: "A" },
-    { id: "b", name: "B" },
+    { id: "a", name: "A", thumbnail: "/thumbs/a.png" },
+    { id: "b", name: "B", thumbnail: "/thumbs/b.png" },
   ];
   localStorage.setItem("yui.presets", JSON.stringify({ active: "default", list }));
   try {
     await boot();
-    const { wirePresetSwitch } = await import("../app/settings/wire-preset");
-    expect(wirePresetSwitch).toHaveBeenCalledWith(expect.objectContaining({ boundId: "a" }));
     localStorage.setItem("yui.presets", JSON.stringify({ active: "b", list }));
     await petBridge.emitPresetChanged({ active: "b" });
     await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(document.querySelector<HTMLImageElement>(".yui-plate__face img")?.src).toBe(
+      `${location.origin}/thumbs/a.png`,
+    );
     expect(reload).not.toHaveBeenCalled();
   } finally {
     window.dispatchEvent(new Event("beforeunload"));
