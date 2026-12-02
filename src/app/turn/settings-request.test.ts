@@ -2,22 +2,16 @@
 /** settings-request.test.ts — a Settings request as the user meets it in the card, and what it resolves to. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createAskBridge } from "../../io/bridge/ask/ask-bridge";
 import type { BridgeTransport } from "../../io/bridge/core/bridge-core";
-import { createMessageBridge } from "../../io/bridge/message/message-bridge";
-import { createRemoteSurfaces } from "../../io/bridge/message/message-remote";
 import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { SettingsChange } from "../../settings/agent-access/document";
+import { createAskWindowView } from "../../ui/ask-window/ask-window-view";
 import { setLocale } from "../../ui/i18n";
-import { createSurfaces } from "../../ui/surfaces/surfaces";
-import { noTool } from "../../ui/surfaces/test-helpers";
-import { wireMessageSurfaceOps } from "../message/wire-message-surface-ops";
-import { createAskQueue } from "./ask-queue";
+import { linkAskPage } from "../ask-window/link-ask-page";
+import { wireAskWindow } from "../ask-window/wire-ask-window";
 import { buildAskCard, cardButton, SCREENSHOT, shownText } from "./ask-test-helpers";
 import { createSettingsRequest, type SettingsDecision } from "./settings-request";
-
-vi.mock("../../io/window/geometry/companion-column", () => ({
-  focusWindow: vi.fn<typeof import("../../io/window/geometry/companion-column").focusWindow>(),
-}));
 
 const TITLE = "Rin wants to change settings";
 const SHARED = "Applies to every character";
@@ -167,67 +161,79 @@ it("answers no answer for every request when the window's queue is disposed, and
   w.dispose();
 });
 
-/** A copy of `message-bridge.test.ts`'s transport that copies each payload as a webview event does. */
+/** One bus for two windows that copies each payload as a webview event does; a send to a label reaches every listener. */
 function createFakeTransport(): BridgeTransport {
   const listeners = new Map<string, Set<(p: unknown) => void>>();
-  return {
-    emit(name, payload) {
-      for (const cb of [...(listeners.get(name) ?? [])]) cb(JSON.parse(JSON.stringify(payload)));
-    },
-    listen(name, cb) {
-      const set = listeners.get(name) ?? new Set();
-      listeners.set(name, set);
-      set.add(cb);
-      return () => set.delete(cb);
-    },
+  const emit = (name: string, payload: unknown): void => {
+    for (const cb of [...(listeners.get(name) ?? [])]) cb(JSON.parse(JSON.stringify(payload)));
   };
+  const listen = (name: string, cb: (p: unknown) => void) => {
+    const set = listeners.get(name) ?? new Set();
+    listeners.set(name, set);
+    set.add(cb);
+    return () => void set.delete(cb);
+  };
+  return { emit, emitTo: (_, name, payload) => emit(name, payload), listen, listenOwn: listen };
 }
 
-/** The pet window's queue and Settings request over the bridge to a real message window's surfaces. */
-function popped() {
+/** The pet window's queue and Settings request over the bridge to its Ask window's page. */
+function asked() {
   const transport = createFakeTransport();
-  const pet = createMessageBridge(transport, { windowKind: "pet" });
-  const message = createMessageBridge(transport, { windowKind: "message" });
-  const remote = createRemoteSurfaces(pet);
-  const setAsks = vi.fn((frames: AskSlotFrame[]) => remote.setAsks(frames));
-  const asks = createAskQueue({ surfaces: { setAsks, onAskAnswer: remote.onAskAnswer } });
+  const pet = createAskBridge(transport, { windowKind: "pet" });
+  const page = createAskBridge(transport, { windowKind: "ask", owner: "main" });
+  const setAsks = vi.fn((_: AskSlotFrame[]) => {});
+  const close = vi.fn();
+  const asks = wireAskWindow({
+    surfaces: { setAsks },
+    bridge: pet,
+    window: {
+      send: (frames) => pet.emitFrames("ask", frames),
+      hide() {},
+      close,
+      resize() {},
+    },
+    name: () => "Rin",
+  });
   const request = createSettingsRequest({ asks, name: () => "Rin" });
-  const surfaces = createSurfaces({ tool: noTool, mount: document.body });
-  wireMessageSurfaceOps({ bridge: message, surfaces, name: { set: () => {} } });
+  const mount = document.createElement("div");
+  document.body.append(mount);
+  const view = createAskWindowView({ mount });
+  const unlink = linkAskPage({ bridge: page, view });
   const result: { value?: SettingsDecision } = {};
   void request({ changes: [SCREENSHOT] }, new AbortController().signal).then((value) => {
     result.value = value;
   });
   const head = setAsks.mock.lastCall?.[0][0];
   return {
-    root: surfaces.el,
+    root: mount,
     result,
+    /** Whether the pet window closed its Ask window. */
+    closed: () => close.mock.calls.length > 0,
     requestId: head?.type === "settings_request" ? head.request_id : undefined,
-    /** A decision as the message window's control channel carries it, whatever its shape. */
-    send: (answer: object) =>
-      message.emitControl({ op: "ask-answer", answer: answer as AskSlotAnswer }),
+    /** A decision as the Ask window's channel carries it, whatever its shape. */
+    send: (answer: object) => page.emitOp({ op: "answer", answer: answer as AskSlotAnswer }),
     dispose: () => {
       asks.dispose();
-      remote.dispose();
-      surfaces.dispose();
+      unlink();
+      view.dispose();
     },
   };
 }
 
-it("resolves a request allowed on the popped message window's card", async () => {
-  const p = popped();
+it("resolves a request allowed on its Ask window's card", async () => {
+  const p = asked();
   expect(shownText(p.root)).toEqual([TITLE, "Attach screenshot (off → on)", SHARED]);
   cardButton(p.root, "Allow")?.click();
   await vi.waitFor(() => expect(p.result.value).toEqual({ allow: ["privacy.screenshot"] }));
-  expect(shownText(p.root)).toBeNull();
+  expect(p.closed()).toBe(true);
   p.dispose();
 });
 
 it.each([
   [{ allow: null }],
   [{ allow: ["privacy.screenshot"], note: 42 }],
-])("takes no decision shaped %j from the message window and keeps the card", async (bad) => {
-  const p = popped();
+])("takes no decision shaped %j from the Ask window and keeps the card", async (bad) => {
+  const p = asked();
   expect(shownText(p.root)).toEqual([TITLE, "Attach screenshot (off → on)", SHARED]);
   p.send({ type: "settings_request", request_id: p.requestId, ...bad });
   await Promise.resolve();

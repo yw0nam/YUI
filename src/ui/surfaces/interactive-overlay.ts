@@ -1,6 +1,6 @@
-/** The shown bubble, which steps aside while an Ask card shows. */
+/** The shown bubble, which steps aside while a Command reply or the command list shows. */
 export const BUBBLE =
-  ".yui-ui:not(:has(.yui-ask-card:not([hidden]), .yui-cmd-reply:not([hidden]), .yui-cmd-list:not([hidden]))) .yui-bubble.is-visible";
+  ".yui-ui:not(:has(.yui-cmd-reply:not([hidden]), .yui-cmd-list:not([hidden]))) .yui-bubble.is-visible";
 
 /** The UI layer's attribute while the Character menu shows over her; the stylesheet fades the chip column on it. */
 export const MENU_OPEN_ATTR = "data-menu-open";
@@ -15,12 +15,12 @@ const CHIP_COLUMN = `.yui-ui:not([${MENU_OPEN_ATTR}]) .yui-chip-column`;
  * area around them passes through to the character. The status label takes them on its capture
  * button and on its action button while it offers one, and on neither while a relation shift's
  * staging plays. The chips and the column's "+N" button take
- * them while they show and the Character menu is closed, and the Ask card while it shows.
+ * them while they show and the Character menu is closed.
  */
 export const INTERACTIVE_OVERLAY_SELECTORS = [
   ".yui-input.is-open",
   ".yui-cmd-list:not([hidden])",
-  ".yui-ui:not(:has(.yui-ask-card:not([hidden]))) .yui-cmd-reply:not([hidden])",
+  ".yui-cmd-reply:not([hidden])",
   `${BUBBLE} .yui-bubble__tools button`,
   `${BUBBLE} .yui-bubble__box`,
   `${BUBBLE} .yui-bubble__speech-action button`,
@@ -35,5 +35,4 @@ export const INTERACTIVE_OVERLAY_SELECTORS = [
   `${CHIP_COLUMN} .yui-sigdetails`,
   `${CHIP_COLUMN} .yui-threadchip:not([hidden])`,
   `${CHIP_COLUMN} .yui-chip-column__fold:not([hidden])`,
-  ".yui-ask-card:not([hidden])",
 ] as const;

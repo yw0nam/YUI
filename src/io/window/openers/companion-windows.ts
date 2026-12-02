@@ -17,13 +17,21 @@ export async function closeCompanions(id: string): Promise<void> {
     }),
   );
 }
-export async function watchOwner(
+export function watchOwner(
   id: string,
+  close: () => void | Promise<void>,
+): Promise<{ alive: boolean; dispose(): void }> {
+  return watchOwnerLabel(windowLabel("pet", id), close);
+}
+
+/** Calls `close` once the window labelled `label` is gone, or at once when it is not there. */
+export async function watchOwnerLabel(
+  label: string,
   close: () => void | Promise<void>,
 ): Promise<{ alive: boolean; dispose(): void }> {
   if (!isTauri()) return { alive: true, dispose() {} };
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
-  const owner = await WebviewWindow.getByLabel(windowLabel("pet", id));
+  const owner = await WebviewWindow.getByLabel(label);
   if (!owner) {
     await close();
     return { alive: false, dispose() {} };
@@ -32,11 +40,11 @@ export async function watchOwner(
   const ownerGone = () => {
     alive = false;
     void Promise.resolve(close()).catch((error) =>
-      log.warn("companion_close_failed", { preset: id, error: String(error) }),
+      log.warn("companion_close_failed", { owner: label, error: String(error) }),
     );
   };
   const off = await owner.once("tauri://destroyed", ownerGone);
-  if (!(await WebviewWindow.getByLabel(windowLabel("pet", id)))) ownerGone();
+  if (!(await WebviewWindow.getByLabel(label))) ownerGone();
   return {
     get alive() {
       return alive;

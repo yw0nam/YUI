@@ -26,7 +26,9 @@ beforeEach(() => {
 
 function build(ask: Ask = ASK, text = "") {
   const onSend = vi.fn();
+  const prompt = document.createElement("div");
   const area = createAnswerArea({
+    prompt,
     ask,
     draft: { picks: [], text },
     error: null,
@@ -34,14 +36,14 @@ function build(ask: Ask = ASK, text = "") {
     onDraft: vi.fn(),
     onSend,
   });
-  document.body.append(area.el);
+  document.body.append(prompt, area.el);
   const field = area.el.querySelector("textarea");
   const send = area.el.querySelector<HTMLButtonElement>(".yui-answer__send")!;
   const type = (value: string) => {
     field!.value = value;
     field!.dispatchEvent(new Event("input"));
   };
-  return { area, onSend, field, send, type };
+  return { area, prompt, onSend, field, send, type };
 }
 
 it.each([
@@ -85,8 +87,11 @@ it("takes no text when the ask refuses it", () => {
 });
 
 it("renders the prompt as Markdown under the heading the area is labelled by", () => {
-  const { area } = build({ ...ASK, prompt: "**Dangerous** command\n\n```\nrm -rf build\n```" });
-  const prompt = area.el.querySelector("#yui-answer-prompt")!;
+  const { area, prompt } = build({
+    ...ASK,
+    prompt: "**Dangerous** command\n\n```\nrm -rf build\n```",
+  });
+  expect(area.el.getAttribute("aria-labelledby")).toBe(prompt.id);
 
   expect([
     prompt.getAttribute("role"),

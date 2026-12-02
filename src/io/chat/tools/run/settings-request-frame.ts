@@ -1,10 +1,10 @@
-/** A Settings request as the Ask slot carries it, and the user's decision on it, beside the push Ask and its Answer. */
+/** A Settings request as the Ask window carries it, and the user's decision on it, beside the push Ask and its Answer. */
 
 import type { SettingsChange } from "../../../../settings/agent-access/document";
 import type { AskAnswer, AskFrame } from "../../push/push-frames";
 import type { PluginRequestDecision, PluginRequestFrame } from "../plugins/plugin-request-frame";
 
-/** A Settings request as the Ask slot draws it: the client raises it, so it never crosses the push transport. */
+/** A Settings request as the Ask window draws it: the client raises it, so it never crosses the push transport. */
 export interface SettingsRequestFrame {
   type: "settings_request";
   request_id: string;
@@ -27,11 +27,7 @@ export interface SettingsRequestDecision {
   note?: string;
 }
 
-/** What the Ask slot shows: a push Ask, a Settings request or a Plugin request. */
+/** What the Ask window shows: a push Ask, a Settings request or a Plugin request. */
 export type AskSlotFrame = AskFrame | SettingsRequestFrame | PluginRequestFrame;
-/** What the Ask slot answers: an Ask's Answer, matched by ask_id, or a request's decision, matched by its type and request_id. */
+/** What the Ask window answers: an Ask's Answer, matched by ask_id, or a request's decision, matched by its type and request_id. */
 export type AskSlotAnswer = AskAnswer | SettingsRequestDecision | PluginRequestDecision;
-
-/** A Plugin request's decision, which may hold secret values and so travels only to its owning window. */
-export const isPluginDecision = (answer: AskSlotAnswer): answer is PluginRequestDecision =>
-  !("ask_id" in answer) && answer.type === "plugin_request";

@@ -83,6 +83,7 @@ export default defineConfig(() => ({
         main: resolve(__dirname, "index.html"),
         settings: resolve(__dirname, "settings.html"),
         message: resolve(__dirname, "message.html"),
+        ask: resolve(__dirname, "ask.html"),
         unified: resolve(__dirname, "unified.html"),
         devtools: resolve(__dirname, "devtools.html"),
         threads: resolve(__dirname, "threads.html"),

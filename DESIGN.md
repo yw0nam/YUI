@@ -350,7 +350,7 @@ The settings panel (`quick-controls.css`, its controls in `controls.css`) is a r
 
 ### Plugin request card
 
-The card in the Ask slot (`plugin-request/plugin-request-card.css`) on which the user allows or denies an agent adding, updating or removing a plugin.
+The card in the Ask window (`plugin-request/plugin-request-card.css`) on which the user allows or denies an agent adding, updating or removing a plugin.
 
 - **Spec:** [`docs/agent-guide/design/plugin-request-card.md`](docs/agent-guide/design/plugin-request-card.md)
 - **Surface:** `src/ui/plugin-request`
@@ -424,6 +424,13 @@ A frameless window (`threads/window/`) that moves on its own and is not kept on 
 
 - **Spec:** [`docs/agent-guide/design/threads-window.md`](docs/agent-guide/design/threads-window.md)
 - **Surface:** `src/ui/threads/window`
+
+### Ask window
+
+A frameless always-on-top window (`ask-window/ask-window.css`) 12px beside her pet window on its roomier side, 410px wide and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
+
+- **Spec:** [`docs/agent-guide/design/ask-window.md`](docs/agent-guide/design/ask-window.md)
+- **Surface:** `src/ui/ask-window`
 
 ### Relation icon and relation line
 

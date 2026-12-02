@@ -47,7 +47,9 @@ const fades = (box: HTMLElement) => [
 it("fades each scroll box's edges as it scrolls and on each tick after the slot resizes", () => {
   const mount = document.createElement("div");
   document.body.append(mount);
-  const card = createPluginRequestCard({ mount });
+  const title = document.createElement("div");
+  const time = document.createElement("span");
+  const card = createPluginRequestCard({ mount, head: { title, time } });
   card.set(frame);
   const fixed = mount.querySelector<HTMLElement>(".yui-plugin-card__fixed")!;
   const body = mount.querySelector<HTMLElement>(".yui-plugin-card__body")!;

@@ -37,10 +37,19 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+/** The head a card writes its title and time left into, ahead of the card in `mount`. */
+function headIn(mount: HTMLElement) {
+  const title = document.createElement("div");
+  const time = document.createElement("span");
+  time.setAttribute("role", "timer");
+  mount.append(title, time);
+  return { title, time };
+}
+
 function build() {
   const mount = document.createElement("div");
   document.body.append(mount);
-  const card = createSettingsRequestCard({ mount });
+  const card = createSettingsRequestCard({ mount, head: headIn(mount) });
   const q = <E extends Element>(selector: string) => mount.querySelector<E>(selector);
   return {
     mount,

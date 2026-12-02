@@ -11,7 +11,6 @@ import type {
   SettingsRequestDecision,
   SettingsRequestFrame,
 } from "../../io/chat/tools/run/settings-request-frame";
-import type { Surfaces } from "../../ui/surfaces/surfaces";
 
 /** Who raised a frame: it takes the user's pick and may give the frame a deadline from its arrival. */
 export interface AskOwner<A extends AskSlotAnswer = AskSlotAnswer> {
@@ -46,7 +45,11 @@ export function createAskQueue({
   surfaces,
   now = Date.now,
 }: {
-  surfaces: Pick<Surfaces, "setAsks" | "onAskAnswer">;
+  /** Where the open frames show and the user's picks come from. */
+  surfaces: {
+    setAsks(frames: AskSlotFrame[]): void;
+    onAskAnswer(cb: (answer: AskSlotAnswer) => boolean): void;
+  };
   now?: () => number;
 }): AskQueue {
   let open: { owner: AskOwner; frame: AskSlotFrame }[] = [];

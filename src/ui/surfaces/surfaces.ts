@@ -21,9 +21,8 @@ import type {
 } from "../../io/bridge/message/message-bridge";
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
-import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
-import { createSlotCards } from "../ask/slot-cards";
 import type { ToolStatus } from "../chips/status-label";
 import { mountCloudFrame } from "../cloud/cloud-frame";
 import type { SkillSubmitHandler } from "../commands/command-input";
@@ -46,8 +45,8 @@ const POP_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
      stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg>`;
 
 export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"> {
+  /** The cards waiting in her Ask window, oldest first. */
   setAsks(frames: AskSlotFrame[]): void;
-  onAskAnswer(cb: (answer: AskSlotAnswer) => boolean): void;
   /** Register a submit callback: the TextInput's, and a Skill command's typed text with its skill. */
   onSubmit(cb: SkillSubmitHandler): void;
   setCommands(list: BackendCommand[]): void;
@@ -167,7 +166,6 @@ export function createSurfaces({
     </div>
     <div class="yui-chip-column"></div>
     <span class="yui-bubble__sr" role="status" aria-live="polite"></span>
-    <div class="yui-ask-slot"></div>
     <div class="yui-cmd-slot"></div>
     <form class="yui-input" novalidate hidden>
       <div class="yui-input__tray"></div>
@@ -203,8 +201,6 @@ export function createSurfaces({
   mount.appendChild(el);
 
   const chipColumn = el.querySelector<HTMLDivElement>(".yui-chip-column")!;
-  const askSlot = el.querySelector<HTMLDivElement>(".yui-ask-slot")!;
-  const slot = createSlotCards({ mount: askSlot });
   const commandSlot = el.querySelector<HTMLDivElement>(".yui-cmd-slot")!;
   const commandReply = createCommandReply({ mount: commandSlot });
   const bubbleEl = el.querySelector<HTMLDivElement>(".yui-bubble")!;
@@ -255,7 +251,7 @@ export function createSurfaces({
   const trigger = createTriggerLine({ el: bubbleQuote, bubble });
   const input = createTextInput(
     { formEl, field, errorEl, trayEl, attachBtn, picker, sendBtn },
-    liftWithInputSlots([askSlot, commandSlot], bubble),
+    liftWithInputSlots([commandSlot], bubble),
     onInputOpenChange,
   );
 
@@ -293,15 +289,14 @@ export function createSurfaces({
     commandInput.dispose();
     input.dispose();
     commandReply.dispose();
-    slot.dispose();
     el.remove();
   }
 
   const surfaces: Surfaces = {
     el,
     chipColumn,
-    setAsks: slot.set,
-    onAskAnswer: slot.onAnswer,
+    // The name plate follows the cards waiting (withPlateState); they show in her Ask window.
+    setAsks() {},
     beginSpeech: bubble.beginSpeech,
     pushSpeech: bubble.pushSpeech,
     endSpeech: bubble.endSpeech,
@@ -332,7 +327,7 @@ export function createSurfaces({
     restoreInput: input.restoreInput,
     setThreads: input.setThreads,
     onThreadRemove: input.onThreadRemove,
-    setInputAnchor: anchorWithInputSlots([askSlot, commandSlot], input.setInputAnchor),
+    setInputAnchor: anchorWithInputSlots([commandSlot], input.setInputAnchor),
     dispose,
   };
   return plate ? withPlateState(plate, { ...surfaces, plate }) : surfaces;

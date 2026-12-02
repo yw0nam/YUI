@@ -183,12 +183,16 @@ The user's reply to one Ask: a choice id, several choice ids for a multi-select 
 _Avoid_: reply, response
 
 **Settings request**:
-An agent's pending change to settings that need the user's Allow, shown on its own card in the Ask slot. Unlike an Ask, the client raises it, not the push transport. The user answers it with a decision: the paths they allow, and an optional note.
+An agent's pending change to settings that need the user's Allow, shown on its own card in the Ask window. Unlike an Ask, the client raises it, not the push transport. The user answers it with a decision: the paths they allow, and an optional note.
 _Avoid_: permission prompt, approval dialog, access request
 
 **Plugin request**:
-An agent's pending add, update or removal of a plugin that needs the user's Allow, shown on its own card in the Ask slot. Like a Settings request, the client raises it, not the push transport. The user answers it with Allow, with the values typed for the card's secrets, or with Deny.
+An agent's pending add, update or removal of a plugin that needs the user's Allow, shown on its own card in the Ask window. Like a Settings request, the client raises it, not the push transport. The user answers it with Allow, with the values typed for the card's secrets, or with Deny.
 _Avoid_: plugin prompt, install dialog, plugin approval
+
+**Ask window**:
+A character's own window beside her pet window that shows the cards waiting for the user's answer — her Asks, Settings requests and Plugin requests — one at a time, with a pager.
+_Avoid_: request window, Ask slot, prompt window
 
 **Backend command**:
 A command the backend states in `ready.commands` and runs when the user types `/name` in the text input; push transport only. Its output is a Command reply, never a Turn.
