@@ -1,11 +1,17 @@
 import { afterEach, expect, it, vi } from "vitest";
+import type { AskOp } from "../../bridge/ask/ask-bridge";
 
 const mocks = vi.hoisted(() => ({
+  created: [] as string[],
   errors: [] as Array<(event: { payload: unknown }) => void>,
 }));
 
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: class {
+    constructor(label: string) {
+      mocks.created.push(label);
+    }
+
     static getByLabel() {
       return Promise.resolve(null);
     }
@@ -23,6 +29,7 @@ import { createAskWindowController } from "./ask-window";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  mocks.created.length = 0;
   mocks.errors.length = 0;
 });
 
@@ -55,5 +62,36 @@ it("resolves the side of her the window will sit on before it opens, and keeps i
 
   expect(await controller.resolveSide()).toBe("left");
   expect(controller.side()).toBe("left");
+  controller.dispose();
+});
+
+it("creates the Ask window before sending any cards, then delivers them once ready", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  const frames = vi.fn();
+  const ops = new Set<(op: AskOp) => void>();
+  const controller = createAskWindowController({
+    presetId: null,
+    rect: async () => ({ x: 0, y: 0, width: 458, height: 1, side: "right" }),
+    bridge: {
+      emitFrames: frames,
+      emitEnter: vi.fn(),
+      onOp: (cb) => {
+        ops.add(cb);
+        return () => ops.delete(cb);
+      },
+    },
+  });
+  const cards = {
+    frames: [{ type: "ask" as const, ask: { ask_id: "a1", prompt: "Which folder?" } }],
+    name: "Rin",
+  };
+
+  controller.prepare?.();
+  await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
+  controller.send(cards);
+  expect(frames.mock.calls).toEqual([]);
+  for (const op of ops) op({ op: "ready" });
+  await vi.waitFor(() => expect(frames.mock.calls).toEqual([["ask", cards]]));
+  expect(mocks.created).toEqual(["ask"]);
   controller.dispose();
 });
