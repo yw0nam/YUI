@@ -6,8 +6,7 @@
 
 import "./settings-stage.css";
 import { createElement } from "react";
-import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
+import { mountReactRoot } from "../react-root/mount-react-root";
 import { StageFoot, type StageFootProps } from "./stage-foot";
 
 /** The stage spot's whole-px size in a page `innerWidth` × `innerHeight`. */
@@ -33,9 +32,7 @@ export function createSettingsStage(deps: StageFootProps & { mount: HTMLElement 
   sizeSpot();
   window.addEventListener("resize", sizeSpot);
   mount.appendChild(el);
-  const root = createRoot(el);
-  // Rendered at once, so the foot's subscriptions are in place before a change can land.
-  flushSync(() => root.render(createElement(StageFoot, foot)));
+  const root = mountReactRoot(el, createElement(StageFoot, foot), { name: "settings-stage" });
   return {
     el,
     dispose() {

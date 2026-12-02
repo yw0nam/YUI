@@ -312,3 +312,8 @@
   background: var(--yui-accent-faint);
   color: var(--yui-text);
 }
+
+/* The × closes the static head that has no count. */
+.yui-threads__head > .yui-threads__close {
+  margin-left: auto;
+}

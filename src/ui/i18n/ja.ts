@@ -222,6 +222,16 @@ const ja: Record<string, string> = {
   "devtools.advanced.context_window_sub": "空欄の場合は同梱のエンドポイント設定を使用",
   "devtools.advanced.context_window_default": "デフォルト",
 
+  // render-failure fallback
+  "root_fallback.settings_title": "設定を読み込めませんでした",
+  "root_fallback.threads_title": "スレッドを読み込めませんでした",
+  "root_fallback.devtools_title": "開発者ツールを読み込めませんでした",
+  "root_fallback.line":
+    "ウィンドウを再読み込みしてください。また表示されたら、エラーをコピーして報告してください。",
+  "root_fallback.reload": "ウィンドウを再読み込み",
+  "root_fallback.copy": "エラーをコピー",
+  "root_fallback.copied": "コピーしました",
+
   // settings pages, rail groups, search, and the scope line above each page title
   "tabs.conn": "接続",
   "tabs.voice": "声",

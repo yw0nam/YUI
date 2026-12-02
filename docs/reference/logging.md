@@ -304,6 +304,14 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `app/th
 | Rust `window_dock.rs` | `window_dock_hide_unlink_failed` | `window`, `error` | Unlinking a docked window before the tray hides it failed (`warn` level). |
 | Rust `window_dock.rs` | `window_dock_show_relink_failed` | `window`, `error` | Linking a docked window again after the tray shows it failed (`warn` level). |
 
+## Render-failure fallback
+
+`src/ui/react-root/mount-react-root.tsx` (namespace `mount-react-root`) logs in whichever window mounts a React root at `error`.
+
+| Namespace | Event | Fields | When |
+|---|---|---|---|
+| `mount-react-root` | `render_failed` | `root`, `error`, `componentStack` | A React root caught a render error. `root` is `settings-panel`, `settings-stage`, `threads` or `devtools`; `error` is its text; `componentStack` is React's component stack. |
+
 ## Do-not-disturb tray
 
 `app/dnd/wire-tray-dnd.ts` logs through the `bootstrap` namespace, in main's pet window. `src-tauri/src/tray.rs` logs the tray check's clicks. Rust events carry no namespace.
