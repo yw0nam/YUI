@@ -6,7 +6,6 @@
 
 - `removed`: tell the user the plugin and any keys saved for it are gone.
 - `denied` or `denied: no answer in 60 s`: tell the user the plugin stays. Remove again only when the user asks.
-- `error: a request is already waiting`: wait for the open card to close, then remove again.
 - `changed while waiting` or `timed out`: call `yui.plugins.list()` to see what runs, then remove again if the plugin is still listed.
 - `error: unknown plugin: <name>`: call `yui.plugins.list()` and tell the user which plugins are there.
 - `error: not added by an agent`: tell the user to remove it on the Plugins page of YUI's settings window.
