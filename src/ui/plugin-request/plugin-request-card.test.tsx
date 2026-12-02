@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 /** plugin-request-card.test.tsx — the Plugin request card's scroll fades follow its scroll boxes as they scroll and as the page resizes. */
 
+import { act, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../io/chat/tools/plugins/plugin-request-frame";
+import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import { buildAskWindow, disposeAskWindows } from "../ask-window/ask-window-test-helpers";
 import { setLocale } from "../i18n";
 
@@ -70,4 +73,45 @@ it("fades each scroll box's edges as it scrolls and on each tick after the page 
     [false, false],
     [false, true],
   ]);
+});
+
+const ASK: AskFrame = {
+  type: "ask",
+  ask: { ask_id: "a1", prompt: "Save where?", choices: [], text: true },
+  expires_at: 300_000,
+};
+
+/** The window showing `frames`, with the Plugin request's key field and a way to type into it. */
+function withKey(frames: AskSlotFrame[] = [frame]) {
+  const w = buildAskWindow(frames);
+  const screen = within(w.mount);
+  const key = () => screen.getByLabelText<HTMLInputElement>("GITHUB_TOKEN");
+  const type = (value: string) => act(() => void fireEvent.input(key(), { target: { value } }));
+  return { ...w, screen, key, type };
+}
+
+it("sends the typed key on Allow after the time left ticks", () => {
+  const w = withKey();
+  w.type("ghp_1");
+  w.advance(1_000);
+  w.click(w.screen.getByRole("button", { name: "Allow" }));
+  expect(w.answers.mock.calls).toEqual([
+    [{ type: "plugin_request", request_id: "r1", allow: true, secrets: { GITHUB_TOKEN: "ghp_1" } }],
+  ]);
+});
+
+it("keeps the typed key while the user pages away and back", () => {
+  const w = withKey([frame, ASK]);
+  w.type("ghp_1");
+  w.click(w.screen.getByRole("button", { name: "Next request" }));
+  w.click(w.screen.getByRole("button", { name: "Previous request" }));
+  expect(w.key().value).toBe("ghp_1");
+});
+
+it("empties the key field when its card leaves", () => {
+  const w = withKey([frame, ASK]);
+  const field = w.key();
+  w.type("ghp_1");
+  w.set([ASK]);
+  expect([field.isConnected, field.value]).toEqual([false, ""]);
 });
