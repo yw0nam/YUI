@@ -452,17 +452,24 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
           // The Threads window's drop moved no pet window; it settles in its own window.
           if (payload === THREADS_WINDOW_LABEL) return;
           const dragged = deps.wasDragging?.() ?? true;
+          const failed = (err: unknown): void =>
+            log.warn("release_handling_failed", { degrade: true, error: String(err) });
+          // A release that fails before its settle reports the floor, so nothing waits on it forever.
+          let rest: DropSettle | null = "floor";
           void (async () => {
             if (dragged && deps.onDropped) await deps.onDropped();
             const outcome = await settle();
+            // A sit a pickup cut short has no rest yet: the new drag's drop brings one.
+            rest = outcome.kind === "interrupted" ? null : RESTED[outcome.kind];
             // Only the dragged window saves; every pet window still settles the release.
             if (dragged) await deps.onReleased?.();
             if (outcome.kind === "none") await deps.onDragMiss?.();
-            // A sit a pickup cut short has no rest yet: the new drag's drop brings one.
-            if (dragged && outcome.kind !== "interrupted") deps.onSettled?.(RESTED[outcome.kind]);
-          })().catch((err) =>
-            log.warn("release_handling_failed", { degrade: true, error: String(err) }),
-          );
+          })()
+            .catch(failed)
+            .then(() => {
+              if (dragged && rest) deps.onSettled?.(rest);
+            })
+            .catch(failed);
         });
       } catch (err) {
         log.warn("listen_subscribe_failed", { degrade: true, error: String(err) });
