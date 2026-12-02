@@ -88,7 +88,13 @@ export function createAskWindowStore(): AskWindowStore {
           before.slice(0, Math.max(at, 0)).reverse().find(survives) ??
           keys[0];
       }
-      write({ frames, name, shown, hidden: false, leaving: false });
+      write({
+        frames: frames.map((frame) => (frame.type === "ask" ? frame : { ...frame, name })),
+        name,
+        shown,
+        hidden: false,
+        leaving: false,
+      });
     },
     go(step) {
       const target = state.frames[shownIndex(state) + step];

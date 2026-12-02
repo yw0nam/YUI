@@ -256,7 +256,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       surfaces,
       bridge: askBridge,
       window: askWindow,
-      name: () => readPresetName(presetIdForWindow()),
+      name: phase1.menuHost.name,
       cardsChanged: (frames) => askPerformance?.cardsChanged(frames),
     });
     register(asks.dispose);
@@ -281,7 +281,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       waiting: () => waitingRows?.() ?? [],
       requestPlugin: createPluginRequest({
         asks,
-        name: () => readPresetName(presetIdForWindow()),
+        name: phase1.menuHost.name,
       }),
       run: wireYuiRun({
         stores: settings,
@@ -489,7 +489,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     ensureActive();
     askPerformance = wireAskPerformance({
       window: askWindow,
-      name: () => readPresetName(presetIdForWindow()),
+      name: phase1.menuHost.name,
       renderer,
       voice,
       surfaces,
