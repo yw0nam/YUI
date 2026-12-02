@@ -12,8 +12,7 @@
  * gate, which reads isConverging().
  *
  * The motion mixer writes a bone only when its value changes, so a held pose is not
- * rewritten between frames; each bone therefore keeps the pose its last turn was
- * applied over and turns from that pose again while the bone still holds that turn.
+ * rewritten between frames.
  */
 
 import type { VRM } from "@pixiv/three-vrm";
