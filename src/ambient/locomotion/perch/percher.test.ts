@@ -483,7 +483,24 @@ describe("createPercher", () => {
     await h.frame(0.5);
     expect(h.calls).toHaveLength(8);
     await h.frame(0.6);
-    expect(h.calls.filter((entry) => entry.startsWith("walk:"))).toEqual(["walk:1080", "walk:920"]);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1080",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+      "suspend",
+      "stand:480",
+      "walk:920",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("stands up before the walk and sits down before the seat is put back", async () => {
@@ -782,7 +799,20 @@ describe("createPercher", () => {
     await h.frame(0.5);
     expect(h.calls).toHaveLength(6);
     await h.frame(0.6);
-    expect(h.calls.filter((entry) => entry.startsWith("walk:"))).toHaveLength(2);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1080",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+      "suspend",
+      "stand:480",
+      "walk:920",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("is inert on a climb-origin adopted perch", async () => {
@@ -927,6 +957,8 @@ describe("createPercher", () => {
             await h.frame(1.1);
             windows = [{ ...HOST, x: HOST.x + 13 }];
             await h.frame(0.8);
+            // One moved sample is jitter, not a loss: the first poll leaves her walking.
+            expect(h.calls).toEqual(["suspend", "stand:480", "walk:1080", "avatar.walk_start"]);
             await h.frame(0.8);
           },
         };
@@ -981,8 +1013,24 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.calls).toHaveLength(16);
-    expect(h.calls.filter((entry) => entry.startsWith("walk:"))).toHaveLength(2);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1080",
+      "avatar.walk_start",
+      "walker.cancel",
+      "avatar.walk_end",
+      "exit",
+      "fall",
+      "suspend",
+      "stand:480",
+      "walk:920",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("cancels user pickup mid-dwell and mid-stroll without leaking late transitions", async () => {
@@ -1050,7 +1098,32 @@ describe("createPercher", () => {
     await h.frame(0.5);
     expect(h.calls).toHaveLength(12);
     await h.frame(0.6);
-    expect(h.calls.filter((entry) => entry.startsWith("walk:"))).toHaveLength(4);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "jump",
+      "abandon",
+      "avatar.jump",
+      "walk:1540",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "jump",
+      "abandon",
+      "avatar.jump",
+      "walk:1540",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
   });
 
   it("strolls the host as usual when the jump does not come up", async () => {
@@ -1208,7 +1281,24 @@ describe("createPercher", () => {
 
     // The attempt settled, so the loop is free to try again on the next dwell.
     await h.frame(1.1);
-    expect(h.calls.filter((entry) => entry.startsWith("walk:"))).toHaveLength(2);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("faces forward again when the landing leaves no room to walk on", async () => {
@@ -1529,6 +1619,37 @@ describe("createPercher", () => {
       ],
     ],
     [
+      "the ledge's outer end is the nearer edge",
+      {
+        windows: async () => [HOST, LEDGE],
+        initialPos: { x: 1200, y: 600 },
+        stepOffProbability: 1,
+        rng: () => 0,
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:720",
+        "avatar.walk_start",
+        "abandon",
+        "avatar.walk_end",
+        "step_off",
+      ],
+    ],
+  ];
+
+  it.each(stepOffCases)("steps off when %s", async (_case, over, expected) => {
+    const h = makeHarness(over);
+    h.percher.start();
+
+    await h.frame();
+    await h.frame(1.1);
+
+    expect(h.calls).toEqual(expected);
+  });
+
+  it.each([
+    [
       "neither edge leads anywhere inside the work area",
       {
         windows: async () => [{ ...HOST, x: 0, width: 3000 }],
@@ -1560,27 +1681,7 @@ describe("createPercher", () => {
         "avatar.window_sit",
       ],
     ],
-    [
-      "the ledge's outer end is the nearer edge",
-      {
-        windows: async () => [HOST, LEDGE],
-        initialPos: { x: 1200, y: 600 },
-        stepOffProbability: 1,
-        rng: () => 0,
-      },
-      [
-        "suspend",
-        "stand:480",
-        "walk:720",
-        "avatar.walk_start",
-        "abandon",
-        "avatar.walk_end",
-        "step_off",
-      ],
-    ],
-  ];
-
-  it.each(stepOffCases)("steps off when %s", async (_case, over, expected) => {
+  ] as StepOffCase[])("strolls instead when the step-off roll comes up and %s", async (_case, over, expected) => {
     const h = makeHarness(over);
     h.percher.start();
 
@@ -1801,9 +1902,38 @@ describe("createPercher", () => {
 
     // The seat across the seam is a perch like any other: the dwell runs on it.
     await h.frame(0.5);
-    expect(h.calls.filter((entry) => entry.startsWith("walk:"))).toHaveLength(1);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1400",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "abandon",
+      "avatar.window_sit",
+      "adopt:7:1500,900:500:commit",
+    ]);
     await h.frame(2);
-    expect(h.calls.filter((entry) => entry.startsWith("walk:"))).toHaveLength(2);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1400",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "abandon",
+      "avatar.window_sit",
+      "adopt:7:1500,900:500:commit",
+      "suspend",
+      "stand:480",
+      "walk:1700",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "abandon",
+      "avatar.window_sit",
+      "adopt:7:1500,900:500:commit",
+    ]);
   });
 
   it("sits back on the host when the leg stops short of the seam", async () => {
@@ -1968,9 +2098,31 @@ describe("createPercher", () => {
 
     // The seat she landed on is a perch like any other: the dwell runs on it.
     await h.frame(0.5);
-    expect(h.calls.filter((entry) => entry.startsWith("walk:"))).toHaveLength(1);
+    expect(h.calls).toEqual([
+      "walk:1580",
+      "avatar.walk_start",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
     await h.frame(2);
-    expect(h.calls.filter((entry) => entry.startsWith("walk:"))).toHaveLength(2);
+    expect(h.calls).toEqual([
+      "walk:1580",
+      "avatar.walk_start",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "walker.cancel",
+      "exit",
+      "fall",
+    ]);
   });
 
   it("sits down before taking the seat a fall came down on, from where the sit leaves the window", async () => {
@@ -2253,10 +2405,11 @@ describe("createPercher", () => {
   it("watches a pending landing on the poll cadence, one read at a time", async () => {
     const pending = deferred<WindowRect[]>();
     let reads = 0;
+    let hold = false;
     const h = makeHarness({
       windows: () => {
         reads++;
-        return reads === 1 ? Promise.resolve([NEIGHBOUR]) : pending.promise;
+        return hold ? pending.promise : Promise.resolve([NEIGHBOUR]);
       },
       initialPos: { x: 1500, y: 480 },
       armed: false,
@@ -2269,10 +2422,11 @@ describe("createPercher", () => {
     for (let i = 0; i < 20; i++) await h.frame(0.1);
     expect(reads).toBe(2);
 
-    // The second never came back, so the cadence issues nothing on top of it.
+    // From here a read never comes back, so the cadence issues nothing on top of it.
+    hold = true;
     await h.frame(0.8);
     await h.frame(0.8);
-    expect(reads).toBe(2);
+    expect(reads).toBe(3);
   });
 
   it("drops a pending landing when the user picks her up first", async () => {
