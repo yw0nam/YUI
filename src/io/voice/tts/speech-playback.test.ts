@@ -1,2170 +1,1162 @@
 /**
  * speech-playback.test.ts — TTS playback ↔ renderer mouth ↔ speech bubble glue.
  *
- * Wires the three halves that already exist independently:
- *  - tts-pipeline onAmplitude → renderer.setMouthOpen (mouth follows TTS audio)
- *  - tts-pipeline onPlaybackEnd → renderer.stopMouth + surfaces.finishSpeech
- *  - onSpeech(text) → bubble (deferred dwell) + drive the pipeline
- *
- * Fakes everywhere: a stub pipeline that exposes the callbacks it was built with,
- * a spy renderer, and a spy surfaces. No real audio / DOM.
+ * Runs the real tts-pipeline over a fake synth (the network boundary) and a fake
+ * AudioSink (the speakers). The renderer and the bubble are fakes that record their
+ * state; the utterance, audio-owed and playback-end callbacks record what they report.
  */
 
-import { describe, expect, it, vi } from "vitest";
-import type { ExpressArgs } from "../../../contract";
-import { createSpeechPlayback } from "./speech-playback";
-import {
-  type SpokenSplit,
-  TTS_SKIP,
-  type TtsPipeline,
-  type TtsPipelineOptions,
-} from "./tts-pipeline";
+import { describe, expect, it } from "vitest";
+import type { ControlEnvelope, ExpressArgs, UtteranceIdentity } from "../../../contract";
+import type { Logger } from "../../../logger";
+import type { AudioSink } from "./audio-player";
+import { createSpeechPlayback, type SpeechPlayback } from "./speech-playback";
+import { createTtsPipeline, TTS_SKIP } from "./tts-pipeline";
+import type { TtsSynth, TtsSynthCallOptions } from "./tts-synth";
 
-/** These tests replace pipeline construction with a factory stub, so this synth is never called. */
-const NO_PIPELINE = {
-  synth: (): Promise<ArrayBuffer> => Promise.reject(new Error("synth unused in this test")),
-};
+const ID: UtteranceIdentity = { turn_id: "7", event_name: "user.text_submitted" };
+const CALM: ExpressArgs = { emotion_id: "calm", motion_id: "calm" };
+const QUIET: Logger = { debug() {}, info() {}, warn() {}, error() {} };
 
-/** Stub pipeline that captures the onAmplitude / onPlaybackEnd / onCuePlay it was constructed with. */
-function stubPipelineFactory() {
-  const calls = { pushTextDelta: [] as string[], ended: 0, disposed: 0 };
-  let captured: TtsPipelineOptions | null = null;
-  let outstanding = false;
-  let split: SpokenSplit = { spoken: "", unspoken: "" };
-  let disposed = false;
-  const factory = (opts: TtsPipelineOptions): TtsPipeline => {
-    captured = opts;
-    disposed = false;
-    return {
-      pushTextDelta: (t: string) => calls.pushTextDelta.push(t),
-      setCue: () => {},
-      end: () => {
-        calls.ended++;
-      },
-      hasOutstandingWork: () => outstanding,
-      // Mirrors the real pipeline: a disposed one has nothing left to report.
-      spokenSplit: () => (disposed ? { spoken: "", unspoken: "" } : split),
-      dispose: () => {
-        calls.disposed++;
-        disposed = true;
-        outstanding = false;
-      },
-    };
-  };
-  return {
-    factory,
-    calls,
-    setOutstandingWork: (v: boolean) => {
-      outstanding = v;
-    },
-    setSpokenSplit: (v: SpokenSplit) => {
-      split = v;
-    },
-    emitAmplitude: (v: number) => captured?.onAmplitude?.(v),
-    emitPlaybackEnd: () => captured?.onPlaybackEnd?.(),
-    emitCuePlay: (cue: ExpressArgs | null) => captured?.onCuePlay?.(cue),
-  };
-}
+/** One macrotask turn: every queued synth and playback microtask has run. */
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-/**
- * Factory that returns a FRESH spy-pipeline each call, keeping every instance so
- * tests can assert which pipeline (first vs second after interrupt) received which call.
- */
-function multiPipelineFactory() {
-  const instances: Array<{
-    pushTextDelta: ReturnType<typeof vi.fn>;
-    setCue: ReturnType<typeof vi.fn>;
-    end: ReturnType<typeof vi.fn>;
-    hasOutstandingWork: ReturnType<typeof vi.fn>;
-    spokenSplit: ReturnType<typeof vi.fn>;
-    dispose: ReturnType<typeof vi.fn>;
-    onAmplitude?: (rms: number) => void;
-    onPlaybackEnd?: () => void;
+/** Synth at the network boundary: records each request and answers when the test says. */
+function fakeSynth() {
+  const requests: Array<{
+    text: string;
+    opts?: TtsSynthCallOptions;
+    settled: boolean;
+    answer: (skip: boolean) => void;
   }> = [];
-  const factory = (opts: TtsPipelineOptions): TtsPipeline => {
-    const inst = {
-      pushTextDelta: vi.fn(),
-      setCue: vi.fn(),
-      end: vi.fn(),
-      hasOutstandingWork: vi.fn(() => false),
-      spokenSplit: vi.fn(() => ({ spoken: "", unspoken: "" })),
-      dispose: vi.fn(),
-      onAmplitude: opts.onAmplitude,
-      onPlaybackEnd: opts.onPlaybackEnd,
-    };
-    instances.push(inst);
-    return inst as unknown as TtsPipeline;
-  };
-  return { factory, instances };
+  const synth: TtsSynth = (text, _signal, opts) =>
+    new Promise<ArrayBuffer>((resolve, reject) => {
+      const request = {
+        text,
+        opts,
+        settled: false,
+        answer: (skip: boolean) => {
+          request.settled = true;
+          if (skip) reject(TTS_SKIP);
+          else resolve(new ArrayBuffer(1));
+        },
+      };
+      requests.push(request);
+    });
+  return { synth, requests, texts: () => requests.map((request) => request.text) };
 }
 
-function spyRenderer() {
+/** Speakers: a clip plays until the test finishes it; stop() cuts it. */
+function fakeSink() {
+  let clip: { onAmplitude?: (mouthOpen: number) => void; done: () => void } | null = null;
+  const state = { stops: 0 };
+  function finish(): void {
+    const current = clip;
+    clip = null;
+    current?.done();
+  }
+  const sink: AudioSink = {
+    play: (_wav, onAmplitude) =>
+      new Promise<void>((done) => {
+        clip = { onAmplitude, done };
+      }),
+    stop: () => {
+      state.stops++;
+      finish();
+    },
+  };
   return {
-    setMouthOpen: vi.fn<(mouthOpen: number) => void>(),
-    stopMouth: vi.fn<() => void>(),
-    easeEmotionToNeutral: vi.fn<(durationMs: number) => void>(),
-    applyDirective: vi.fn(),
-    playMotion: vi.fn(),
+    sink,
+    state,
+    playing: () => clip !== null,
+    amplitude: (mouthOpen: number) => clip?.onAmplitude?.(mouthOpen),
+    finish,
   };
 }
 
-function spySurfaces() {
+function fakeRenderer() {
+  const state = {
+    mouthOpen: 0,
+    emotion: null as string | null,
+    motion: null as string | null,
+    eases: [] as Array<number | undefined>,
+  };
   return {
-    beginSpeech: vi.fn(),
-    pushSpeech: vi.fn(),
-    endSpeech: vi.fn(),
-    finishSpeech: vi.fn(),
+    state,
+    renderer: {
+      setMouthOpen: (mouthOpen: number) => {
+        state.mouthOpen = mouthOpen;
+      },
+      stopMouth: () => {
+        state.mouthOpen = 0;
+      },
+      easeEmotionToNeutral: (durationMs?: number) => {
+        state.emotion = "neutral";
+        state.eases.push(durationMs);
+      },
+      applyDirective: (env: ControlEnvelope) => {
+        if (env.emotion) state.emotion = env.emotion.id;
+        if (env.motion) state.motion = env.motion.id;
+      },
+      playMotion: (motion: { id: string } | null) => {
+        state.motion = motion?.id ?? "idle";
+      },
+    },
   };
 }
 
-describe("createSpeechPlayback — amplitude drives the mouth", () => {
-  it("forwards TTS amplitude to renderer.setMouthOpen during playback", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
+/** Speech bubble: `ended` is the stream's end; a deferred end stays open until `finished`. */
+function fakeBubble() {
+  const state = {
+    open: false,
+    text: "",
+    ended: false,
+    finished: false,
+    aside: false,
+    identity: undefined as UtteranceIdentity | undefined,
+  };
+  return {
+    state,
+    surfaces: {
+      beginSpeech: (identity?: UtteranceIdentity, opts?: { aside?: boolean }) => {
+        Object.assign(state, {
+          open: true,
+          text: "",
+          ended: false,
+          finished: false,
+          aside: opts?.aside ?? false,
+          identity,
+        });
+      },
+      pushSpeech: (delta: string, identity?: UtteranceIdentity) => {
+        state.text += delta;
+        state.identity = identity;
+      },
+      endSpeech: (opts?: { defer?: boolean }, identity?: UtteranceIdentity) => {
+        state.ended = true;
+        if (!opts?.defer) state.open = false;
+        state.identity = identity;
+      },
+      finishSpeech: () => {
+        state.finished = true;
+        state.open = false;
+      },
+    },
+  };
+}
 
-    stub.emitAmplitude(0.42);
-    stub.emitAmplitude(0.8);
-    expect(renderer.setMouthOpen).toHaveBeenNthCalledWith(1, 0.42);
-    expect(renderer.setMouthOpen).toHaveBeenNthCalledWith(2, 0.8);
+function setup(opts: { strolling?: boolean } = {}) {
+  const synth = fakeSynth();
+  const sink = fakeSink();
+  const renderer = fakeRenderer();
+  const bubble = fakeBubble();
+  const utterances: unknown[][] = [];
+  const owed: boolean[] = [];
+  const playbackEnds: Array<{ mouthOpen: number; finished: boolean; eases: unknown[] }> = [];
+  const sp = createSpeechPlayback({
+    renderer: renderer.renderer,
+    surfaces: bubble.surfaces,
+    pipeline: { synth: synth.synth, sink: sink.sink, logger: QUIET },
+    onPlaybackEnd: () =>
+      playbackEnds.push({
+        mouthOpen: renderer.state.mouthOpen,
+        finished: bubble.state.finished,
+        eases: [...renderer.state.eases],
+      }),
+    onUtteranceStart: (identity) => utterances.push(["start", identity]),
+    onUtteranceEnd: (ended, split, identity) => utterances.push([ended, split, identity]),
+    reportAudioOwed: (value) => owed.push(value),
+    isStrolling: () => opts.strolling ?? false,
   });
 
-  it("stops the mouth when playback ends", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
+  /** Answers the oldest open synth request and lets its clip start. */
+  async function startClip(skip = false): Promise<void> {
+    await settle();
+    synth.requests.find((request) => !request.settled)?.answer(skip);
+    await settle();
+  }
+  async function finishClip(): Promise<void> {
+    sink.finish();
+    await settle();
+  }
+  async function playClip(): Promise<void> {
+    await startClip();
+    await finishClip();
+  }
+  /** Answers every synth request and plays every clip until nothing is left. */
+  async function playOut(): Promise<void> {
+    await settle();
+    for (;;) {
+      if (sink.playing()) sink.finish();
+      else {
+        const open = synth.requests.find((request) => !request.settled);
+        if (!open) return;
+        open.answer(false);
+      }
+      await settle();
+    }
+  }
 
-    stub.emitPlaybackEnd();
-    expect(renderer.stopMouth).toHaveBeenCalledTimes(1);
-  });
-});
+  return {
+    sp,
+    synth,
+    sink,
+    renderer: renderer.state,
+    bubble: bubble.state,
+    utterances,
+    owed,
+    playbackEnds,
+    startClip,
+    finishClip,
+    playClip,
+    playOut,
+  };
+}
 
-describe("createSpeechPlayback — emotion eases back to neutral when playback ends", () => {
-  it("eases the emotion to neutral with a slow duration on playback end", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
+type Harness = ReturnType<typeof setup>;
 
-    expect(renderer.easeEmotionToNeutral).not.toHaveBeenCalled();
-    stub.emitPlaybackEnd();
-    expect(renderer.easeEmotionToNeutral).toHaveBeenCalledTimes(1);
-    // a slow ease (>= 800ms), not the snappy default crossfade.
-    const durationMs = renderer.easeEmotionToNeutral.mock.calls[0][0];
-    expect(durationMs).toBeGreaterThanOrEqual(800);
-  });
+describe("createSpeechPlayback — mouth and playback end", () => {
+  it("the mouth follows the clip's amplitude and closes when playback ends", async () => {
+    const h = setup();
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
 
-  it("eases to neutral even when no audio played (empty/disabled/failed turn)", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
+    h.sink.amplitude(0.42);
+    expect(h.renderer.mouthOpen).toBe(0.42);
+    h.sink.amplitude(0.8);
+    expect(h.renderer.mouthOpen).toBe(0.8);
 
-    sp.onSpeech("Text with no audio.", { turn_id: "7", event_name: "user.text_submitted" });
-    // the emotion must NOT revert mid-utterance — only when playback ends.
-    expect(renderer.easeEmotionToNeutral).not.toHaveBeenCalled();
-    stub.emitPlaybackEnd();
-    expect(renderer.easeEmotionToNeutral).toHaveBeenCalledTimes(1);
-  });
-
-  it("reverts alongside stopMouth + finishSpeech (same playback-end signal)", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    stub.emitPlaybackEnd();
-    expect(renderer.stopMouth).toHaveBeenCalledTimes(1);
-    expect(surfaces.finishSpeech).toHaveBeenCalledTimes(1);
-    expect(renderer.easeEmotionToNeutral).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("createSpeechPlayback — emotion eases to neutral on abnormal end, not just natural playback end", () => {
-  it("eases to neutral when abort() cuts off mid-speech", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeechDelta("Hello", { turn_id: "7", event_name: "user.text_submitted" });
-    stub.emitAmplitude(0.4);
-    expect(renderer.easeEmotionToNeutral).not.toHaveBeenCalled();
-    sp.abort();
-    expect(renderer.easeEmotionToNeutral).toHaveBeenCalledTimes(1);
+    await h.finishClip();
+    expect(h.renderer.mouthOpen).toBe(0);
   });
 
-  it("eases to neutral when interrupt() cuts off mid-speech (barge-in)", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
+  it.each<[string, (h: Harness) => Promise<void>]>([
+    [
+      "after its clip played",
+      async (h) => {
+        await h.startClip();
+        h.sink.amplitude(0.6);
+        await h.finishClip();
+      },
+    ],
+    ["when the synth skipped it and no audio played", (h) => h.startClip(true)],
+  ])("playback end %s closes the mouth, releases the bubble and eases the emotion before it is reported", async (_label, play) => {
+    const h = setup();
+    h.sp.setCue({ emotion_id: "happy" });
+    h.sp.onSpeech("Hello.", ID);
+    expect(h.renderer.eases).toEqual([]);
+    expect(h.bubble.finished).toBe(false);
 
-    sp.onSpeechDelta("Hello", { turn_id: "7", event_name: "user.text_submitted" });
-    stub.emitAmplitude(0.4);
-    expect(renderer.easeEmotionToNeutral).not.toHaveBeenCalled();
-    sp.interrupt();
-    expect(renderer.easeEmotionToNeutral).toHaveBeenCalledTimes(1);
-  });
+    await play(h);
 
-  it("does not ease on interrupt() when nothing was speaking (routine pre-turn cleanup, no-op)", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.interrupt();
-    expect(renderer.easeEmotionToNeutral).not.toHaveBeenCalled();
-  });
-
-  it("does not ease on interrupt() when audio was queued but never reached the speakers", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeechDelta("Hello", { turn_id: "7", event_name: "user.text_submitted" });
-    stub.setOutstandingWork(true);
-    sp.interrupt();
-    expect(renderer.easeEmotionToNeutral).not.toHaveBeenCalled();
+    expect(h.playbackEnds).toEqual([{ mouthOpen: 0, finished: true, eases: [1000] }]);
   });
 });
 
-describe("createSpeechPlayback — bubble defers until playback ends", () => {
-  it("shows the bubble with a deferred dwell, then drives the pipeline", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
+describe("createSpeechPlayback — emotion eases to neutral on abnormal end", () => {
+  it.each<[string, (h: Harness) => Promise<void>, (sp: SpeechPlayback) => void, number[]]>([
+    [
+      "abort after audio was heard eases the emotion back",
+      async (h) => {
+        h.sp.onSpeechDelta("Hello. ", ID);
+        await h.startClip();
+        h.sink.amplitude(0.4);
+      },
+      (sp) => sp.abort(),
+      [1000],
+    ],
+    [
+      "interrupt after audio was heard eases the emotion back",
+      async (h) => {
+        h.sp.onSpeechDelta("Hello. ", ID);
+        await h.startClip();
+        h.sink.amplitude(0.4);
+      },
+      (sp) => sp.interrupt(),
+      [1000],
+    ],
+    [
+      "interrupt with nothing speaking leaves the emotion alone",
+      async () => {},
+      (sp) => sp.interrupt(),
+      [],
+    ],
+    [
+      "interrupt before any audio was heard leaves the emotion alone",
+      async (h) => {
+        h.sp.onSpeechDelta("Hello. ", ID);
+      },
+      (sp) => sp.interrupt(),
+      [],
+    ],
+  ])("%s", async (_label, before, stop, eases) => {
+    const h = setup();
+    h.sp.setCue({ emotion_id: "happy" });
+    await before(h);
 
-    sp.onSpeech("Hello there.", { turn_id: "7", event_name: "user.text_submitted" });
-    expect(surfaces.beginSpeech).toHaveBeenCalledTimes(1);
-    expect(surfaces.pushSpeech).toHaveBeenCalledWith("Hello there.", {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-    expect(surfaces.endSpeech).toHaveBeenCalledWith(
-      { defer: true },
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-    // bubble must NOT be released yet — TTS hasn't finished.
-    expect(surfaces.finishSpeech).not.toHaveBeenCalled();
-    // pipeline driven with the text + flushed.
-    expect(stub.calls.pushTextDelta).toEqual(["Hello there."]);
-    expect(stub.calls.ended).toBe(1);
-  });
+    stop(h.sp);
 
-  it("releases the bubble dwell only when playback completes", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeech("Spoken.", { turn_id: "7", event_name: "user.text_submitted" });
-    expect(surfaces.finishSpeech).not.toHaveBeenCalled();
-
-    stub.emitPlaybackEnd();
-    expect(surfaces.finishSpeech).toHaveBeenCalledTimes(1);
-    expect(renderer.stopMouth).toHaveBeenCalledTimes(1);
-  });
-
-  it("releases the bubble even when no audio plays (empty/disabled/failed turn)", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeech("Text with no audio.", { turn_id: "7", event_name: "user.text_submitted" });
-    // pipeline still fires onPlaybackEnd after draining an empty/failed queue.
-    stub.emitPlaybackEnd();
-    expect(surfaces.finishSpeech).toHaveBeenCalledTimes(1);
+    expect(h.renderer.eases).toEqual(eases);
   });
 });
 
-describe("createSpeechPlayback — reportAudioOwed (#279, #529)", () => {
-  it("reports true after a delta submits a sentence", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const reportAudioOwed = vi.fn();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      reportAudioOwed,
-      isStrolling: () => false,
-    });
+describe("createSpeechPlayback — audio owed", () => {
+  it.each<[string, (h: Harness) => Promise<void>]>([
+    ["its clip plays out", (h) => h.playOut()],
+    ["interrupt", async (h) => h.sp.interrupt()],
+    ["abort", async (h) => h.sp.abort()],
+  ])("reports audio owed once a sentence is submitted, and none after %s", async (_label, stop) => {
+    const h = setup();
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
 
-    stub.setOutstandingWork(true);
-    sp.onSpeechDelta("Hello", { turn_id: "7", event_name: "user.text_submitted" });
+    h.sp.onSpeech("Hello.", ID);
+    expect(h.owed.at(-1)).toBe(true);
+    expect(h.sp.hasOutstandingSpeech()).toBe(true);
 
-    expect(reportAudioOwed).toHaveBeenCalledWith(true);
-  });
-
-  it("reports false after playback ends", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const reportAudioOwed = vi.fn();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      reportAudioOwed,
-      isStrolling: () => false,
-    });
-
-    stub.emitPlaybackEnd();
-
-    expect(reportAudioOwed).toHaveBeenLastCalledWith(false);
-  });
-
-  it("reports false after interrupt()", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const reportAudioOwed = vi.fn();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      reportAudioOwed,
-      isStrolling: () => false,
-    });
-
-    multi.instances[0]!.hasOutstandingWork.mockReturnValue(true);
-    sp.onSpeechDelta("Hello", { turn_id: "7", event_name: "user.text_submitted" });
-    expect(reportAudioOwed).toHaveBeenLastCalledWith(true);
-
-    sp.interrupt();
-
-    expect(reportAudioOwed).toHaveBeenLastCalledWith(false);
-  });
-
-  it("reports false after abort()", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const reportAudioOwed = vi.fn();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      reportAudioOwed,
-      isStrolling: () => false,
-    });
-
-    stub.setOutstandingWork(true);
-    sp.onSpeechDelta("Hello", { turn_id: "7", event_name: "user.text_submitted" });
-    expect(reportAudioOwed).toHaveBeenLastCalledWith(true);
-
-    sp.abort();
-    expect(reportAudioOwed).toHaveBeenLastCalledWith(false);
+    await stop(h);
+    expect(h.owed.at(-1)).toBe(false);
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
   });
 });
 
 describe("createSpeechPlayback — dispose", () => {
-  it("disposes the underlying pipeline", () => {
-    const stub = stubPipelineFactory();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-    sp.dispose();
-    expect(stub.calls.disposed).toBe(1);
+  it("cuts the clip that is playing", async () => {
+    const h = setup();
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
+
+    h.sp.dispose();
+
+    expect(h.sink.state.stops).toBe(1);
+    expect(h.sp.hasOutstandingSpeech()).toBe(false);
   });
 });
 
-describe("createSpeechPlayback — onSpeechDelta streams text into bubble + pipeline", () => {
-  it("first delta of a run begins the bubble exactly once; later deltas don't re-begin", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
+describe("createSpeechPlayback — speech text into the bubble and the voice", () => {
+  it("deltas stream into one bubble and are spoken once the run ends", () => {
+    const h = setup();
+    h.sp.onSpeechDelta("a", ID);
+    h.sp.onSpeechDelta("b", ID);
+    h.sp.onSpeechDelta("c", ID);
 
-    sp.onSpeechDelta("Hello", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechDelta(" there", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechDelta(".", { turn_id: "7", event_name: "user.text_submitted" });
-    // begin fires only on the first delta of the run.
-    expect(surfaces.beginSpeech).toHaveBeenCalledTimes(1);
+    expect(h.bubble).toEqual({
+      open: true,
+      text: "abc",
+      ended: false,
+      finished: false,
+      aside: false,
+      identity: ID,
+    });
+    expect(h.synth.texts()).toEqual([]);
+
+    h.sp.onSpeechEnd();
+
+    expect(h.bubble).toEqual({
+      open: true,
+      text: "abc",
+      ended: true,
+      finished: false,
+      aside: false,
+      identity: ID,
+    });
+    expect(h.synth.texts()).toEqual(["abc"]);
   });
 
-  it("every delta pushes to the bubble AND the pipeline (in order)", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
+  it("onSpeech opens, fills and ends the bubble in one call, keeping it open while it is spoken", () => {
+    const h = setup();
+    h.sp.onSpeech("Hello there", ID);
+
+    expect(h.bubble).toEqual({
+      open: true,
+      text: "Hello there",
+      ended: true,
+      finished: false,
+      aside: false,
+      identity: ID,
     });
-
-    sp.onSpeechDelta("a", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechDelta("b", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechDelta("c", { turn_id: "7", event_name: "user.text_submitted" });
-    expect(surfaces.pushSpeech.mock.calls.map((c) => c[0])).toEqual(["a", "b", "c"]);
-    expect(stub.calls.pushTextDelta).toEqual(["a", "b", "c"]);
-    // streaming deltas must NOT flush/finish mid-run.
-    expect(stub.calls.ended).toBe(0);
-    expect(surfaces.finishSpeech).not.toHaveBeenCalled();
-  });
-});
-
-describe("createSpeechPlayback — onSpeechEnd finalizes a run", () => {
-  it("after ≥1 delta, defers the bubble dwell AND flushes the pipeline", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeechDelta("Hello.", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechEnd();
-    expect(surfaces.endSpeech).toHaveBeenCalledWith(
-      { defer: true },
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-    expect(stub.calls.ended).toBe(1);
-    // bubble not released yet — TTS hasn't finished.
-    expect(surfaces.finishSpeech).not.toHaveBeenCalled();
+    expect(h.synth.texts()).toEqual(["Hello there"]);
   });
 
-  it("with no delta since begin → no-op (no endSpeech, no pipeline.end)", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
+  it("onSpeechEnd with no delta since the last run does nothing", () => {
+    const h = setup();
+    h.sp.onSpeechEnd();
 
-    sp.onSpeechEnd();
-    expect(surfaces.endSpeech).not.toHaveBeenCalled();
-    expect(stub.calls.ended).toBe(0);
-    expect(surfaces.beginSpeech).not.toHaveBeenCalled();
-  });
-});
-
-describe("createSpeechPlayback — setCue forwards to the pipeline", () => {
-  it("forwards a cue to pipeline.setCue", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
+    expect(h.bubble).toEqual({
+      open: false,
+      text: "",
+      ended: false,
+      finished: false,
+      aside: false,
+      identity: undefined,
     });
-
-    sp.setCue({ emotion_id: "happy", emotion_text: "😊" });
-    expect(multi.instances[0].setCue).toHaveBeenCalledWith({
-      emotion_id: "happy",
-      emotion_text: "😊",
-    });
+    expect(h.synth.texts()).toEqual([]);
+    expect(h.playbackEnds).toEqual([]);
   });
 
-  it("forwards null to pipeline.setCue (clear)", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
+  it.each<[string, string, string, string[]]>([
+    ["decorative emoji", "잘 왔어 ✨", "잘 왔어 ", ["잘 왔어"]],
+    ["no emoji", "hello world", "hello world", ["hello world"]],
+  ])("a delta with %s reaches the bubble and the voice without emoji", (_label, delta, shown, spoken) => {
+    const h = setup();
+    h.sp.onSpeechDelta(delta, ID);
+    h.sp.onSpeechEnd();
 
-    sp.setCue(null);
-    expect(multi.instances[0].setCue).toHaveBeenCalledWith(null);
+    expect(h.bubble.text).toBe(shown);
+    expect(h.synth.texts()).toEqual(spoken);
+  });
+
+  it.each<[string, string[], string, string[]]>([
+    [
+      "a whole link",
+      ["Docs: [Example](https://example.com) 확인해봐"],
+      "Docs: [Example](https://example.com) 확인해봐",
+      ["Docs: Example 확인해봐"],
+    ],
+    [
+      "a link split across two deltas",
+      ["봐 [Exa", "mple](https://example.com/a) 끝"],
+      "봐 [Example](https://example.com/a) 끝",
+      ["봐 Example 끝"],
+    ],
+    ["a bracket run that never became a link", ["[abc"], "[abc", ["[abc"]],
+  ])("%s: the bubble shows the markdown, the voice speaks it without the URL", (_label, deltas, shown, spoken) => {
+    const h = setup();
+    for (const delta of deltas) h.sp.onSpeechDelta(delta, ID);
+    h.sp.onSpeechEnd();
+
+    expect(h.bubble.text).toBe(shown);
+    expect(h.synth.texts()).toEqual(spoken);
+  });
+
+  it("interrupt drops a held bracket run, so it does not leak into the next reply", () => {
+    const h = setup();
+    h.sp.onSpeechDelta("[abc", ID);
+    h.sp.interrupt();
+    h.sp.onSpeech("z.", ID);
+
+    expect(h.synth.texts()).toEqual(["z."]);
   });
 });
 
-describe("createSpeechPlayback — holdMotion buffers and flushes cues", () => {
-  it("while held: setCue does NOT forward to pipeline.setCue", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
+describe("createSpeechPlayback — cues", () => {
+  it.each<[string, Array<ExpressArgs | null>, TtsSynthCallOptions | undefined, string]>([
+    ["a cue", [{ emotion_id: "happy", emotion_text: "😊" }], { emotion_text: "😊" }, "happy"],
+    [
+      "a null cue after one",
+      [{ emotion_id: "happy", emotion_text: "😊" }, null],
+      undefined,
+      "neutral",
+    ],
+  ])("%s set before a sentence reaches its synth request and its clip start", async (_label, cues, synthOpts, emotion) => {
+    const h = setup();
+    for (const cue of cues) h.sp.setCue(cue);
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
 
-    sp.holdMotion(true);
-    sp.setCue({ emotion_id: "calm", motion_id: "calm" });
-
-    expect(multi.instances[0].setCue).not.toHaveBeenCalled();
+    expect(h.synth.requests[0]?.opts).toEqual(synthOpts);
+    expect(h.renderer.emotion).toBe(emotion);
   });
 
-  it("while held: a cue arriving with its own speech forwards to pipeline.setCue anyway", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
+  it.each<
+    [
+      string,
+      ExpressArgs | null,
+      { held?: boolean; strolling?: boolean },
+      { emotion: string | null; motion: string | null; eases: number[] },
+    ]
+  >([
+    [
+      "emotion and motion",
+      { emotion_id: "happy", motion_id: "dance" },
+      {},
+      { emotion: "happy", motion: "dance", eases: [] },
+    ],
+    [
+      "an emotion alone",
+      { emotion_id: "curious" },
+      {},
+      { emotion: "curious", motion: null, eases: [] },
+    ],
+    [
+      "only a voice tag",
+      { emotion_text: "😆" },
+      {},
+      { emotion: "neutral", motion: "idle", eases: [1000] },
+    ],
+    ["absent", null, {}, { emotion: "neutral", motion: "idle", eases: [1000] }],
+    [
+      "absent while the motion is held",
+      null,
+      { held: true },
+      { emotion: "neutral", motion: null, eases: [1000] },
+    ],
+    [
+      "absent during a stroll",
+      null,
+      { strolling: true },
+      { emotion: "neutral", motion: null, eases: [1000] },
+    ],
+    [
+      "a motion during a stroll",
+      { emotion_id: "happy", motion_id: "happy" },
+      { strolling: true },
+      { emotion: "happy", motion: "happy", eases: [] },
+    ],
+    [
+      "a full cue while the motion is held",
+      { emotion_id: "happy", motion_id: "wave" },
+      { held: true },
+      { emotion: "happy", motion: "wave", eases: [] },
+    ],
+  ])("a sentence whose cue is %s renders it as its clip starts", async (_label, cue, when, expected) => {
+    const h = setup({ strolling: when.strolling });
+    h.sp.setCue(cue);
+    if (when.held) h.sp.holdMotion(true);
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
 
-    sp.holdMotion(true);
-    sp.setCue({ emotion_id: "calm", motion_id: "calm" }, { withSpeech: true });
+    expect({
+      emotion: h.renderer.emotion,
+      motion: h.renderer.motion,
+      eases: h.renderer.eases,
+    }).toEqual(expected);
+  });
+});
 
-    expect(multi.instances[0].setCue).toHaveBeenCalledWith({
-      emotion_id: "calm",
-      motion_id: "calm",
-    });
+describe("createSpeechPlayback — holdMotion parks cues", () => {
+  it.each<[string, (sp: SpeechPlayback) => void, { emotion: string; motion: string | null }]>([
+    [
+      "a cue set while held waits for the release",
+      (sp) => {
+        sp.holdMotion(true);
+        sp.setCue(CALM);
+      },
+      { emotion: "neutral", motion: null },
+    ],
+    [
+      "a cue with its own speech goes through the hold",
+      (sp) => {
+        sp.holdMotion(true);
+        sp.setCue(CALM, { withSpeech: true });
+      },
+      { emotion: "calm", motion: "calm" },
+    ],
+    [
+      "the release hands the parked cue to the next sentence",
+      (sp) => {
+        sp.holdMotion(true);
+        sp.setCue(CALM);
+        sp.holdMotion(false);
+      },
+      { emotion: "calm", motion: "calm" },
+    ],
+    [
+      "the release hands over only the latest parked cue",
+      (sp) => {
+        sp.holdMotion(true);
+        sp.setCue(CALM);
+        sp.setCue({ emotion_id: "happy", motion_id: "dance" });
+        sp.holdMotion(false);
+      },
+      { emotion: "happy", motion: "dance" },
+    ],
+    [
+      "a release with nothing parked leaves an earlier cue in place",
+      (sp) => {
+        sp.setCue({ emotion_id: "happy", motion_id: "wave" });
+        sp.holdMotion(true);
+        sp.holdMotion(false);
+      },
+      { emotion: "happy", motion: "wave" },
+    ],
+    [
+      "a new hold drops the cue parked under the old one",
+      (sp) => {
+        sp.holdMotion(true);
+        sp.setCue(CALM);
+        sp.holdMotion(true);
+        sp.holdMotion(false);
+      },
+      { emotion: "neutral", motion: "idle" },
+    ],
+  ])("%s", async (_label, steps, expected) => {
+    const h = setup();
+    steps(h.sp);
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
 
-    // It went straight through, so the release has nothing left to flush.
-    sp.holdMotion(false);
-
-    expect(multi.instances[0].setCue).toHaveBeenCalledTimes(1);
+    expect({ emotion: h.renderer.emotion, motion: h.renderer.motion }).toEqual(expected);
   });
 
-  it("while held: holdMotion(false) flushes the buffered cue to pipeline.setCue exactly once", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
+  it("a cue that went through the hold is not replayed by the release", async () => {
+    const h = setup();
+    h.sp.holdMotion(true);
+    h.sp.setCue(CALM, { withSpeech: true });
+    h.sp.onSpeech("First.", ID);
+    await h.playOut();
+
+    h.sp.holdMotion(false);
+    h.sp.onSpeech("Second.", ID);
+    await h.startClip();
+
+    expect({ emotion: h.renderer.emotion, motion: h.renderer.motion }).toEqual({
+      emotion: "neutral",
+      motion: "idle",
     });
-
-    sp.holdMotion(true);
-    sp.setCue({ emotion_id: "calm", motion_id: "calm" });
-    sp.holdMotion(false);
-
-    expect(multi.instances[0].setCue).toHaveBeenCalledTimes(1);
-    expect(multi.instances[0].setCue).toHaveBeenCalledWith({
-      emotion_id: "calm",
-      motion_id: "calm",
-    });
-  });
-
-  it("while held: multiple setCue calls — only the LATEST is flushed on release", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.holdMotion(true);
-    sp.setCue({ emotion_id: "calm", motion_id: "calm" });
-    sp.setCue({ emotion_id: "happy", motion_id: "dance" });
-    sp.holdMotion(false);
-
-    expect(multi.instances[0].setCue).toHaveBeenCalledTimes(1);
-    expect(multi.instances[0].setCue).toHaveBeenCalledWith({
-      emotion_id: "happy",
-      motion_id: "dance",
-    });
-  });
-
-  it("while held with NO setCue: holdMotion(false) does NOT call pipeline.setCue", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.holdMotion(true);
-    sp.holdMotion(false);
-
-    expect(multi.instances[0].setCue).not.toHaveBeenCalled();
-  });
-
-  it("holdMotion(true) again clears the previously buffered cue — subsequent release flushes nothing", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.holdMotion(true);
-    sp.setCue({ emotion_id: "calm", motion_id: "calm" });
-    // new thinking phase: hold again clears the stale buffer
-    sp.holdMotion(true);
-    sp.holdMotion(false);
-
-    expect(multi.instances[0].setCue).not.toHaveBeenCalled();
-  });
-
-  it("not held (default): setCue forwards to pipeline.setCue immediately", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.setCue({ emotion_id: "happy" });
-
-    expect(multi.instances[0].setCue).toHaveBeenCalledTimes(1);
-    expect(multi.instances[0].setCue).toHaveBeenCalledWith({ emotion_id: "happy" });
   });
 });
 
 describe("createSpeechPlayback — a cue with no speech behind it", () => {
-  function playback() {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
+  it("renders at once when no motion is held, and stays out of the next sentence", async () => {
+    const h = setup();
+    h.sp.silentCue({ emotion_id: "sad", motion_id: "sit" });
+    expect({ emotion: h.renderer.emotion, motion: h.renderer.motion }).toEqual({
+      emotion: "sad",
+      motion: "sit",
     });
-    return { sp, renderer, multi };
-  }
 
-  it("applies the cue's emotion and motion at once when no motion is held", () => {
-    const { sp, renderer, multi } = playback();
+    h.sp.onSpeech("Hello.", ID);
+    await h.startClip();
 
-    sp.silentCue({ emotion_id: "sad", motion_id: "sit" });
-
-    expect(renderer.applyDirective).toHaveBeenCalledWith({
-      speech_text: "",
-      emotion: { id: "sad" },
-      motion: { id: "sit" },
+    expect({ emotion: h.renderer.emotion, motion: h.renderer.motion }).toEqual({
+      emotion: "neutral",
+      motion: "idle",
     });
-    expect(multi.instances[0].setCue).not.toHaveBeenCalled();
   });
 
-  it("waits out a held motion, then applies the cue once on release", () => {
-    const { sp, renderer } = playback();
+  it.each<[string, ExpressArgs[], { emotion: string | null; motion: string | null }, boolean]>([
+    ["a motion", [{ motion_id: "wave" }], { emotion: null, motion: "wave" }, true],
+    [
+      "two cues, merged",
+      [{ motion_id: "wave" }, { emotion_id: "happy" }],
+      { emotion: "happy", motion: "wave" },
+      true,
+    ],
+    [
+      "a later value over the field it carries",
+      [{ emotion_id: "sad", motion_id: "sit" }, { emotion_id: "happy" }],
+      { emotion: "happy", motion: "sit" },
+      true,
+    ],
+    ["an emotion alone", [{ emotion_id: "happy" }], { emotion: "happy", motion: null }, false],
+    ["an empty motion", [{ motion_id: "" }], { emotion: null, motion: null }, false],
+    ["nothing", [], { emotion: null, motion: null }, false],
+  ])("a held motion parks %s, and the release renders it and reports whether it moved", (_label, cues, expected, moved) => {
+    const h = setup();
+    h.sp.holdMotion(true);
+    for (const cue of cues) h.sp.silentCue(cue);
+    expect({ emotion: h.renderer.emotion, motion: h.renderer.motion }).toEqual({
+      emotion: null,
+      motion: null,
+    });
 
-    sp.holdMotion(true);
-    sp.silentCue({ motion_id: "wave" });
-    expect(renderer.applyDirective).not.toHaveBeenCalled();
-
-    expect(sp.holdMotion(false)).toBe(true);
-    expect(renderer.applyDirective.mock.calls).toEqual([
-      [{ speech_text: "", motion: { id: "wave" } }],
-    ]);
+    expect(h.sp.holdMotion(false)).toBe(moved);
+    expect({ emotion: h.renderer.emotion, motion: h.renderer.motion }).toEqual(expected);
   });
 
-  it("merges the cues that arrived while the motion was held into one directive", () => {
-    const { sp, renderer } = playback();
+  it.each<[string, (sp: SpeechPlayback) => void]>([
+    ["interrupt", (sp) => sp.interrupt()],
+    ["abort", (sp) => sp.abort()],
+    ["a new hold", (sp) => sp.holdMotion(true)],
+  ])("drops a parked cue that %s swept away", (_label, sweep) => {
+    const h = setup();
+    h.sp.holdMotion(true);
+    h.sp.silentCue({ motion_id: "wave" });
+    sweep(h.sp);
 
-    sp.holdMotion(true);
-    sp.silentCue({ motion_id: "wave" });
-    sp.silentCue({ emotion_id: "happy" });
-    sp.holdMotion(false);
-
-    expect(renderer.applyDirective.mock.calls).toEqual([
-      [{ speech_text: "", emotion: { id: "happy" }, motion: { id: "wave" } }],
-    ]);
-  });
-
-  it("lets a later value win the field it carries, leaving the rest of the parked cue alone", () => {
-    const { sp, renderer } = playback();
-
-    sp.holdMotion(true);
-    sp.silentCue({ emotion_id: "sad", motion_id: "sit" });
-    sp.silentCue({ emotion_id: "happy" });
-    sp.holdMotion(false);
-
-    expect(renderer.applyDirective.mock.calls).toEqual([
-      [{ speech_text: "", emotion: { id: "happy" }, motion: { id: "sit" } }],
-    ]);
-  });
-
-  it.each([
-    ["interrupt", (sp: ReturnType<typeof createSpeechPlayback>) => sp.interrupt()],
-    ["abort", (sp: ReturnType<typeof createSpeechPlayback>) => sp.abort()],
-  ])("drops a parked cue the user's %s swept away", (_label, stop) => {
-    const { sp, renderer } = playback();
-
-    sp.holdMotion(true);
-    sp.silentCue({ motion_id: "wave" });
-    stop(sp);
-    renderer.applyDirective.mockClear();
-
-    expect(sp.holdMotion(false)).toBe(false);
-    expect(renderer.applyDirective).not.toHaveBeenCalled();
-  });
-
-  it("discards the cue parked under the previous hold when a new one goes up", () => {
-    const { sp, renderer } = playback();
-
-    sp.holdMotion(true);
-    sp.silentCue({ motion_id: "wave" });
-    sp.holdMotion(true);
-
-    expect(sp.holdMotion(false)).toBe(false);
-    expect(renderer.applyDirective).not.toHaveBeenCalled();
-  });
-
-  it("reports no motion applied when the release had no cue parked", () => {
-    const { sp } = playback();
-
-    sp.holdMotion(true);
-
-    expect(sp.holdMotion(false)).toBe(false);
-  });
-
-  it.each([
-    ["emotion alone", { emotion_id: "happy" }],
-    ["an empty motion, which the directive leaves out", { motion_id: "" }],
-  ])("reports no motion applied when the parked cue carried %s", (_label, cue) => {
-    const { sp } = playback();
-
-    sp.holdMotion(true);
-    sp.silentCue(cue);
-
-    expect(sp.holdMotion(false)).toBe(false);
+    expect(h.sp.holdMotion(false)).toBe(false);
+    expect(h.renderer.motion).toBe(null);
   });
 });
 
-describe("createSpeechPlayback — onCuePlay drives renderer directives", () => {
-  it("onCuePlay with emotion_id+motion_id calls applyDirective with both mapped fields", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
+describe("createSpeechPlayback — interrupt and abort", () => {
+  it("interrupt cuts the clip, closes the bubble at once, and the next reply speaks on", async () => {
+    const h = setup();
+    h.sp.onSpeechDelta("Old. ", ID);
+    await h.startClip();
+
+    h.sp.interrupt();
+
+    expect(h.sink.state.stops).toBe(1);
+    expect(h.bubble).toEqual({
+      open: false,
+      text: "Old. ",
+      ended: true,
+      finished: false,
+      aside: false,
+      identity: ID,
     });
 
-    stub.emitCuePlay({ emotion_id: "happy", motion_id: "dance" });
-    expect(renderer.applyDirective).toHaveBeenCalledTimes(1);
-    const env = renderer.applyDirective.mock.calls[0][0];
-    expect(env).toMatchObject({
-      emotion: { id: "happy" },
-      motion: { id: "dance" },
-      speech_text: "",
+    h.sp.onSpeechDelta("New.", ID);
+
+    expect(h.bubble).toEqual({
+      open: true,
+      text: "New.",
+      ended: false,
+      finished: false,
+      aside: false,
+      identity: ID,
     });
-    expect(renderer.easeEmotionToNeutral).not.toHaveBeenCalled();
-    expect(renderer.playMotion).not.toHaveBeenCalled();
+    expect(h.synth.texts()).toEqual(["Old.", "New."]);
   });
 
-  it("onCuePlay with emotion_id only (no motion_id) calls applyDirective with emotion but no motion key", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
+  it("onSpeechEnd right after an interrupt ends nothing", () => {
+    const h = setup();
+    h.sp.onSpeechDelta("Old. ", ID);
+    h.sp.interrupt();
 
-    stub.emitCuePlay({ emotion_id: "curious" });
-    expect(renderer.applyDirective).toHaveBeenCalledTimes(1);
-    const env = renderer.applyDirective.mock.calls[0][0];
-    expect(env).toMatchObject({ emotion: { id: "curious" }, speech_text: "" });
-    expect(env.motion).toBeUndefined();
-    expect(renderer.easeEmotionToNeutral).not.toHaveBeenCalled();
-    expect(renderer.playMotion).not.toHaveBeenCalled();
+    h.sp.onSpeechEnd();
+
+    expect(h.playbackEnds).toEqual([]);
+    expect(h.bubble.finished).toBe(false);
   });
 
-  it("onCuePlay with emotion_text only (no emotion_id/motion_id) reverts to neutral", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
+  it("abort cuts the clip, closes the bubble at once, and speaks nothing after", async () => {
+    const h = setup();
+    h.sp.onSpeechDelta("Partial. ", ID);
+    await h.startClip();
+
+    h.sp.abort();
+
+    expect(h.sink.state.stops).toBe(1);
+    expect(h.bubble).toEqual({
+      open: false,
+      text: "Partial. ",
+      ended: true,
+      finished: false,
+      aside: false,
+      identity: ID,
     });
 
-    stub.emitCuePlay({ emotion_text: "😆" });
-    expect(renderer.applyDirective).not.toHaveBeenCalled();
-    expect(renderer.easeEmotionToNeutral).toHaveBeenCalledWith(1000);
-    expect(renderer.playMotion).toHaveBeenCalledWith(null);
-  });
+    h.sp.onSpeech("Later.", ID);
 
-  it("onCuePlay(null) reverts to neutral: easeEmotionToNeutral(1000) + playMotion(null)", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    stub.emitCuePlay(null);
-    expect(renderer.applyDirective).not.toHaveBeenCalled();
-    expect(renderer.easeEmotionToNeutral).toHaveBeenCalledWith(1000);
-    expect(renderer.playMotion).toHaveBeenCalledWith(null);
-  });
-});
-
-describe("createSpeechPlayback — interrupt swaps the pipeline and releases the bubble", () => {
-  it("disposes the current pipeline, builds a fresh one, and releases any visible bubble (non-defer)", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-    // factory called once at construction.
-    expect(multi.instances.length).toBe(1);
-
-    sp.interrupt();
-    // current pipeline disposed.
-    expect(multi.instances[0].dispose).toHaveBeenCalledTimes(1);
-    // a FRESH pipeline was built.
-    expect(multi.instances.length).toBe(2);
-    // bubble released immediately (non-defer) to clear any stuck bubble.
-    expect(surfaces.endSpeech).toHaveBeenCalledWith(undefined, undefined);
-  });
-
-  it("after interrupt, the next delta starts a new run and routes to the NEW pipeline", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeechDelta("old", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.interrupt();
-    sp.onSpeechDelta("new", { turn_id: "7", event_name: "user.text_submitted" });
-
-    // first instance only saw the pre-interrupt delta.
-    expect(multi.instances[0].pushTextDelta.mock.calls.map((c) => c[0])).toEqual(["old"]);
-    // post-interrupt delta routed to the fresh instance.
-    expect(multi.instances[1].pushTextDelta.mock.calls.map((c) => c[0])).toEqual(["new"]);
-    // beginSpeech fires again for the new run (twice total: pre + post interrupt).
-    expect(surfaces.beginSpeech).toHaveBeenCalledTimes(2);
-  });
-
-  it("onSpeechEnd after interrupt with no new delta is a no-op (interrupt clears the run)", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeechDelta("old", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.interrupt();
-    sp.onSpeechEnd();
-    // the fresh pipeline never received an end (no delta since interrupt).
-    expect(multi.instances[1].end).not.toHaveBeenCalled();
+    expect(h.synth.texts()).toEqual(["Partial."]);
   });
 });
 
 describe("createSpeechPlayback — muted interrupted turn", () => {
-  it("keeps late text in the bubble without sending it to TTS", () => {
-    const multi = multiPipelineFactory();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
+  it("shows the late text in the bubble and releases it without speaking it", () => {
+    const h = setup();
+    h.sp.interrupt({ muteCurrentTurn: true });
+    h.sp.onSpeechDelta("Late.", ID);
+    h.sp.onSpeechEnd();
 
-    sp.interrupt({ muteCurrentTurn: true });
-    sp.onSpeechDelta("late", { turn_id: "7", event_name: "user.text_submitted" });
-
-    expect(surfaces.pushSpeech).toHaveBeenCalledWith("late", {
-      turn_id: "7",
-      event_name: "user.text_submitted",
+    expect(h.synth.texts()).toEqual([]);
+    expect(h.bubble).toEqual({
+      open: false,
+      text: "Late.",
+      ended: true,
+      finished: true,
+      aside: false,
+      identity: ID,
     });
-    expect(multi.instances[1].pushTextDelta).not.toHaveBeenCalled();
   });
 
-  it("ends the deferred bubble and empty pipeline for a muted turn", () => {
-    const multi = multiPipelineFactory();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
+  it.each<[string, (sp: SpeechPlayback) => void]>([
+    ["a plain interrupt, which mutes nothing", (sp) => sp.interrupt()],
+    [
+      "a plain interrupt after a muting one",
+      (sp) => {
+        sp.interrupt({ muteCurrentTurn: true });
+        sp.interrupt();
+      },
+    ],
+    [
+      "the muted turn ending after late text",
+      (sp) => {
+        sp.interrupt({ muteCurrentTurn: true });
+        sp.onSpeechDelta("Late.", ID);
+        sp.onSpeechEnd();
+      },
+    ],
+    [
+      "the muted turn ending with no delta",
+      (sp) => {
+        sp.interrupt({ muteCurrentTurn: true });
+        sp.onSpeechEnd();
+      },
+    ],
+    [
+      "releaseMute",
+      (sp) => {
+        sp.interrupt({ muteCurrentTurn: true });
+        sp.releaseMute();
+      },
+    ],
+  ])("the next reply is spoken after %s", (_label, before) => {
+    const h = setup();
+    before(h.sp);
 
-    sp.interrupt({ muteCurrentTurn: true });
-    sp.onSpeechDelta("late", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechEnd();
+    h.sp.onSpeech("Next.", ID);
 
-    expect(surfaces.endSpeech).toHaveBeenCalledWith(
-      { defer: true },
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-    expect(multi.instances[1].end).toHaveBeenCalledTimes(1);
+    expect(h.synth.texts()).toEqual(["Next."]);
   });
 
-  it("clears mute when the next turn starts with a plain interrupt", () => {
-    const multi = multiPipelineFactory();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
+  it("drops cues set while muted, so none leaks into a later reply", async () => {
+    const h = setup();
+    h.sp.interrupt({ muteCurrentTurn: true });
+    h.sp.holdMotion(true);
+    h.sp.setCue({ emotion_id: "happy", motion_id: "dance" });
+    h.sp.onSpeechDelta("Late.", ID);
+    h.sp.onSpeechEnd();
+    h.sp.holdMotion(false);
+
+    h.sp.onSpeech("Filler.", ID);
+    await h.startClip();
+
+    expect(h.synth.texts()).toEqual(["Filler."]);
+    expect({ emotion: h.renderer.emotion, motion: h.renderer.motion }).toEqual({
+      emotion: "neutral",
+      motion: "idle",
     });
-
-    sp.interrupt({ muteCurrentTurn: true });
-    sp.interrupt();
-    sp.onSpeechDelta("next", { turn_id: "7", event_name: "user.text_submitted" });
-
-    expect(multi.instances[2].pushTextDelta).toHaveBeenCalledWith("next", true);
-  });
-
-  it("clears mute when the interrupted turn completes", () => {
-    const multi = multiPipelineFactory();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.interrupt({ muteCurrentTurn: true });
-    sp.onSpeechDelta("late", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechEnd();
-    sp.onSpeech("filler", { turn_id: "7", event_name: "user.text_submitted" });
-
-    expect(multi.instances[1].pushTextDelta).toHaveBeenCalledWith("filler", true);
-  });
-
-  it("drops cues while muted without leaking one into a later filler", () => {
-    const multi = multiPipelineFactory();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.interrupt({ muteCurrentTurn: true });
-    sp.holdMotion(true);
-    sp.setCue({ emotion_id: "happy", motion_id: "dance" });
-    sp.onSpeechDelta("late", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechEnd();
-    sp.holdMotion(false);
-    sp.onSpeech("filler", { turn_id: "7", event_name: "user.text_submitted" });
-
-    expect(multi.instances[1].setCue).not.toHaveBeenCalled();
-    expect(multi.instances[1].pushTextDelta).toHaveBeenCalledWith("filler", true);
-  });
-
-  it("keeps delta routing unchanged after a plain interrupt", () => {
-    const multi = multiPipelineFactory();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.interrupt();
-    sp.onSpeechDelta("next", { turn_id: "7", event_name: "user.text_submitted" });
-
-    expect(multi.instances[1].pushTextDelta).toHaveBeenCalledWith("next", true);
-  });
-
-  it("clears mute when the interrupted turn completes without a delta", () => {
-    const multi = multiPipelineFactory();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.interrupt({ muteCurrentTurn: true });
-    sp.onSpeechEnd();
-    sp.onSpeech("filler", { turn_id: "7", event_name: "user.text_submitted" });
-
-    expect(multi.instances[1].pushTextDelta).toHaveBeenCalledWith("filler", true);
-  });
-});
-
-describe("createSpeechPlayback — abort tears down without rebuilding", () => {
-  it("disposes the current pipeline and releases the bubble (non-defer), no fresh pipeline", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-    // factory called once at construction.
-    expect(multi.instances.length).toBe(1);
-
-    sp.abort();
-    // current pipeline disposed.
-    expect(multi.instances[0].dispose).toHaveBeenCalledTimes(1);
-    // NO fresh pipeline (no new run is coming).
-    expect(multi.instances.length).toBe(1);
-    // bubble released immediately (non-defer) to clear the stuck bubble.
-    expect(surfaces.endSpeech).toHaveBeenCalledWith(undefined, undefined);
-  });
-
-  it("releases the bubble dwell so a frozen bubble does not stay forever", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeechDelta("partial", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.abort();
-    expect(surfaces.endSpeech).toHaveBeenCalledWith(undefined, {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-    expect(stub.calls.disposed).toBe(1);
-  });
-});
-
-describe("createSpeechPlayback — options.onPlaybackEnd passthrough", () => {
-  it("invokes options.onPlaybackEnd when playback ends", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const onPlaybackEnd = vi.fn();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      onPlaybackEnd,
-      isStrolling: () => false,
-    });
-
-    stub.emitPlaybackEnd();
-    expect(onPlaybackEnd).toHaveBeenCalledOnce();
-  });
-
-  it("options.onPlaybackEnd fires after stopMouth/finishSpeech/easeEmotionToNeutral", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const order: string[] = [];
-    renderer.stopMouth.mockImplementation(() => order.push("stopMouth"));
-    surfaces.finishSpeech.mockImplementation(() => order.push("finishSpeech"));
-    renderer.easeEmotionToNeutral.mockImplementation(() => order.push("easeEmotion"));
-    const onPlaybackEnd = vi.fn(() => order.push("onPlaybackEnd"));
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      onPlaybackEnd,
-      isStrolling: () => false,
-    });
-
-    stub.emitPlaybackEnd();
-    expect(order).toEqual(["stopMouth", "finishSpeech", "easeEmotion", "onPlaybackEnd"]);
-  });
-
-  it("works fine when options.onPlaybackEnd is not provided (no error)", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-    expect(() => stub.emitPlaybackEnd()).not.toThrow();
   });
 });
 
 describe("createSpeechPlayback — onQueueDrained", () => {
-  it("fires a registered callback on the next playback-end boundary", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
+  it("runs every callback registered before the next playback end, once", async () => {
+    const h = setup();
+    const drained: string[] = [];
+    h.sp.onQueueDrained(() => drained.push("first"));
+    h.sp.onQueueDrained(() => drained.push("second"));
+    h.sp.onSpeech("Hello.", ID);
+    expect(drained).toEqual([]);
 
-    const callback = vi.fn();
-    sp.onQueueDrained(callback);
-    expect(callback).not.toHaveBeenCalled();
+    await h.playOut();
+    expect(drained).toEqual(["first", "second"]);
 
-    stub.emitPlaybackEnd();
-    expect(callback).toHaveBeenCalledOnce();
+    h.sp.onSpeech("Again.", ID);
+    await h.playOut();
+    expect(drained).toEqual(["first", "second"]);
   });
 
-  it("is one-shot: a second playback-end never calls it again", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
+  it("drops a callback registered before an interrupt — the next reply's playback end never runs it", async () => {
+    const h = setup();
+    const drained: string[] = [];
+    h.sp.onQueueDrained(() => drained.push("stale"));
+    h.sp.interrupt();
 
-    const callback = vi.fn();
-    sp.onQueueDrained(callback);
-    stub.emitPlaybackEnd();
-    stub.emitPlaybackEnd();
+    h.sp.onSpeech("Next.", ID);
+    await h.playOut();
 
-    expect(callback).toHaveBeenCalledOnce();
+    expect(h.playbackEnds.length).toBe(1);
+    expect(drained).toEqual([]);
   });
 
-  it("runs every callback registered before the boundary fires", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
+  // A disposed real pipeline fires no playback end, so a stray one is injected around it.
+  it.each([
+    "abort",
+    "dispose",
+  ] as const)("drops a callback registered before %s, even if a stray playback end follows", (method) => {
+    let strayPlaybackEnd = () => {};
     const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
+      renderer: fakeRenderer().renderer,
+      surfaces: fakeBubble().surfaces,
+      pipeline: { synth: fakeSynth().synth, sink: fakeSink().sink, logger: QUIET },
+      createPipeline: (opts) => {
+        strayPlaybackEnd = () => opts.onPlaybackEnd?.();
+        return createTtsPipeline(opts);
+      },
       isStrolling: () => false,
     });
+    const drained: string[] = [];
+    sp.onQueueDrained(() => drained.push("stale"));
+    sp[method]();
 
-    const first = vi.fn();
-    const second = vi.fn();
-    sp.onQueueDrained(first);
-    sp.onQueueDrained(second);
-    stub.emitPlaybackEnd();
+    strayPlaybackEnd();
 
-    expect(first).toHaveBeenCalledOnce();
-    expect(second).toHaveBeenCalledOnce();
-  });
-
-  it("drops a callback registered before interrupt — it never fires on the next pipeline's boundary", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    const callback = vi.fn();
-    sp.onQueueDrained(callback);
-    sp.interrupt();
-    // the fresh pipeline's own boundary — a superseding turn's speech finishing playing.
-    multi.instances[1]!.onPlaybackEnd?.();
-
-    expect(callback).not.toHaveBeenCalled();
-  });
-
-  it("drops a callback registered before abort — a stray late boundary never calls it", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    const callback = vi.fn();
-    sp.onQueueDrained(callback);
-    sp.abort();
-    stub.emitPlaybackEnd();
-
-    expect(callback).not.toHaveBeenCalled();
-  });
-
-  it("drops a callback registered before dispose — a stray late boundary never calls it", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    const callback = vi.fn();
-    sp.onQueueDrained(callback);
-    sp.dispose();
-    stub.emitPlaybackEnd();
-
-    expect(callback).not.toHaveBeenCalled();
+    expect(drained).toEqual([]);
   });
 });
 
 describe("createSpeechPlayback — speakAsideAndWait", () => {
-  function setup(createPipeline?: (opts: TtsPipelineOptions) => TtsPipeline) {
-    const stub = stubPipelineFactory();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: createPipeline ?? stub.factory,
-      isStrolling: () => false,
-    });
-    return { stub, surfaces, sp };
-  }
-
   it("speaks the line as an aside and resolves spoken at its playback end", async () => {
-    const { stub, surfaces, sp } = setup();
+    const h = setup();
     let result: string | undefined;
-    const done = sp.speakAsideAndWait("Let me open Threads.").then((r) => {
+    const done = h.sp.speakAsideAndWait("Let me open Threads.").then((r) => {
       result = r;
     });
-    expect(stub.calls.pushTextDelta).toEqual(["Let me open Threads."]);
-    expect(surfaces.beginSpeech).toHaveBeenCalledWith(undefined, { aside: true });
-    await Promise.resolve();
+
+    expect(h.synth.texts()).toEqual(["Let me open Threads."]);
+    expect(h.bubble).toEqual({
+      open: true,
+      text: "Let me open Threads.",
+      ended: true,
+      finished: false,
+      aside: true,
+      identity: undefined,
+    });
+    await h.startClip();
     expect(result).toBeUndefined();
-    stub.emitPlaybackEnd();
+
+    await h.finishClip();
     await done;
     expect(result).toBe("spoken");
   });
 
   it("stays pending through the playback end of speech queued before the line", async () => {
-    const { stub, sp } = setup();
-    stub.setOutstandingWork(true);
+    const h = setup();
+    h.sp.onSpeech("Earlier.", ID);
     let result: string | undefined;
-    const done = sp.speakAsideAndWait("Let me open Threads.").then((r) => {
+    const done = h.sp.speakAsideAndWait("Let me open Threads.").then((r) => {
       result = r;
     });
-    stub.emitPlaybackEnd();
-    await Promise.resolve();
+
+    await h.playClip();
+    expect(h.playbackEnds.length).toBe(1);
     expect(result).toBeUndefined();
-    stub.setOutstandingWork(false);
-    stub.emitPlaybackEnd();
+
+    await h.playClip();
     await done;
     expect(result).toBe("spoken");
   });
 
   it.each(["interrupt", "abort", "dispose"] as const)("resolves cut on %s", async (method) => {
-    const { stub, sp } = setup();
-    const done = sp.speakAsideAndWait("Let me open Threads.");
-    expect(stub.calls.pushTextDelta).toEqual(["Let me open Threads."]);
-    sp[method]();
-    stub.emitPlaybackEnd();
+    const h = setup();
+    const done = h.sp.speakAsideAndWait("Let me open Threads.");
+    await h.startClip();
+
+    h.sp[method]();
+
     expect(await done).toBe("cut");
   });
 
-  it("resolves spoken when the playback end fires inside the speak call", async () => {
-    const stub = stubPipelineFactory();
-    const { sp } = setup((opts) => ({ ...stub.factory(opts), end: () => opts.onPlaybackEnd?.() }));
-    expect(await sp.speakAsideAndWait("Let me open Threads.")).toBe("spoken");
-  });
-});
+  it("resolves spoken when the line has nothing to speak", async () => {
+    const h = setup();
+    const pending = settle().then(() => "pending");
 
-describe("createSpeechPlayback — onSpeech is sugar over delta+end", () => {
-  it("begins, pushes text to bubble+pipeline, defers the bubble, and flushes once", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeech("Whole thing.", { turn_id: "7", event_name: "user.text_submitted" });
-    expect(surfaces.beginSpeech).toHaveBeenCalledTimes(1);
-    expect(surfaces.pushSpeech).toHaveBeenCalledWith("Whole thing.", {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-    expect(stub.calls.pushTextDelta).toEqual(["Whole thing."]);
-    expect(surfaces.endSpeech).toHaveBeenCalledWith(
-      { defer: true },
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-    expect(stub.calls.ended).toBe(1);
-    expect(surfaces.finishSpeech).not.toHaveBeenCalled();
-  });
-});
-
-describe("createSpeechPlayback — emoji sanitization in delta", () => {
-  it("delta with decorative emoji: both surfaces.pushSpeech and pipeline receive cleaned text", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    // trailing emoji is held in carry and discarded when the run ends (flush on onSpeechEnd).
-    sp.onSpeechDelta("잘 왔어 ✨", { turn_id: "7", event_name: "user.text_submitted" });
-    // the stripper holds back trailing emoji-class run, so both sinks see the clean prefix.
-    expect(surfaces.pushSpeech).toHaveBeenCalledWith("잘 왔어 ", {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-    expect(stub.calls.pushTextDelta).toEqual(["잘 왔어 "]);
-  });
-
-  it("clean delta (no emoji): both sinks receive text unchanged", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeechDelta("hello world", { turn_id: "7", event_name: "user.text_submitted" });
-    expect(surfaces.pushSpeech).toHaveBeenCalledWith("hello world", {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-    expect(stub.calls.pushTextDelta).toEqual(["hello world"]);
-  });
-});
-
-describe("createSpeechPlayback — markdown links in delta", () => {
-  it("bubble keeps the markdown, pipeline receives the label only", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeechDelta("Docs: [Example](https://example.com) 확인해봐", {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-    // the bubble renders markdown itself, so it gets the raw text.
-    expect(surfaces.pushSpeech).toHaveBeenCalledWith(
-      "Docs: [Example](https://example.com) 확인해봐",
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-    expect(stub.calls.pushTextDelta).toEqual(["Docs: Example 확인해봐"]);
-  });
-
-  it("a link split across two deltas reaches the pipeline stripped as a whole", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeechDelta("봐 [Exa", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechDelta("mple](https://example.com/a) 끝", {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-    expect(stub.calls.pushTextDelta).toEqual(["봐 ", "Example 끝"]);
-    expect(surfaces.pushSpeech.mock.calls.map((c) => c[0])).toEqual([
-      "봐 [Exa",
-      "mple](https://example.com/a) 끝",
-    ]);
-  });
-
-  it("a held bracket run that never became a link is spoken on end, before the pipeline ends", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeechDelta("[abc", { turn_id: "7", event_name: "user.text_submitted" });
-    expect(stub.calls.pushTextDelta).toEqual([""]);
-    sp.onSpeechEnd();
-    expect(stub.calls.pushTextDelta).toEqual(["", "[abc"]);
-    expect(stub.calls.ended).toBe(1);
-  });
-
-  it("interrupt resets the carry: a stale bracket run does not leak into the next turn", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.onSpeechDelta("[abc", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.interrupt();
-    sp.onSpeechDelta("z", { turn_id: "7", event_name: "user.text_submitted" });
-    const newPipelineCalls = multi.instances[1].pushTextDelta.mock.calls.map((c) => c[0]);
-    expect(newPipelineCalls).toEqual(["z"]);
-  });
-});
-
-describe("createSpeechPlayback — holdMotion suppresses playMotion(null) for null cues", () => {
-  it("holdMotion(true): null-cue onCuePlay does NOT call playMotion(null) but DOES easeEmotionToNeutral", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.holdMotion(true);
-    stub.emitCuePlay(null);
-
-    expect(renderer.easeEmotionToNeutral).toHaveBeenCalledWith(1000);
-    expect(renderer.playMotion).not.toHaveBeenCalled();
-  });
-
-  it("holdMotion(false) (default): null-cue onCuePlay still calls playMotion(null)", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    // default is false — no holdMotion call needed
-    stub.emitCuePlay(null);
-
-    expect(renderer.easeEmotionToNeutral).toHaveBeenCalledWith(1000);
-    expect(renderer.playMotion).toHaveBeenCalledWith(null);
-  });
-
-  it("a cue-less cue during a stroll leaves the walk clip alone", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => true,
-    });
-
-    stub.emitCuePlay(null);
-
-    expect(renderer.easeEmotionToNeutral).toHaveBeenCalledWith(1000);
-    expect(renderer.playMotion).not.toHaveBeenCalled();
-  });
-
-  it("a cue with a motion during a stroll still plays it", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => true,
-    });
-
-    stub.emitCuePlay({ emotion_id: "happy", motion_id: "happy" });
-
-    expect(renderer.applyDirective).toHaveBeenCalledWith({
-      speech_text: "",
-      emotion: { id: "happy" },
-      motion: { id: "happy" },
-    });
-  });
-
-  it("real cue (emotion_id) still calls applyDirective regardless of holdMotion(true)", () => {
-    const stub = stubPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-    });
-
-    sp.holdMotion(true);
-    stub.emitCuePlay({ emotion_id: "happy", motion_id: "wave" });
-
-    expect(renderer.applyDirective).toHaveBeenCalledTimes(1);
-    expect(renderer.playMotion).not.toHaveBeenCalled();
-  });
-});
-
-describe("createSpeechPlayback — stripper carry reset on interrupt/abort", () => {
-  it("interrupt resets carry: stale trailing emoji does not leak into the next turn", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    // push a delta ending in a trailing emoji-class run — stripper holds it in carry.
-    sp.onSpeechDelta("hello ✨", { turn_id: "7", event_name: "user.text_submitted" });
-    // interrupt clears carry via stripper.reset().
-    sp.interrupt();
-    // new turn: plain delta must arrive at the new pipeline with no stale emoji prepended.
-    sp.onSpeechDelta("new turn", { turn_id: "7", event_name: "user.text_submitted" });
-    const newPipelineCalls = multi.instances[1].pushTextDelta.mock.calls.map((c) => c[0]);
-    expect(newPipelineCalls).toEqual(["new turn"]);
-    // surfaces also receives only the clean new-turn text (no stale emoji prefix).
-    const pushSpeeechNewTurnCall = surfaces.pushSpeech.mock.calls.find((c) => c[0] === "new turn");
-    expect(pushSpeeechNewTurnCall).toBeDefined();
-    const staleEmojiCall = surfaces.pushSpeech.mock.calls.find((c) =>
-      (c[0] as string).includes("✨"),
-    );
-    expect(staleEmojiCall).toBeUndefined();
-  });
-
-  it("abort resets carry: stale trailing emoji does not leak into subsequent onSpeechDelta calls", () => {
-    const multi = multiPipelineFactory();
-    const renderer = spyRenderer();
-    const surfaces = spySurfaces();
-    const sp = createSpeechPlayback({
-      renderer,
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    // push a delta ending in a trailing emoji-class run — stripper holds it in carry.
-    sp.onSpeechDelta("bye ✨", { turn_id: "7", event_name: "user.text_submitted" });
-    // abort clears carry via stripper.reset(); no new pipeline is built.
-    sp.abort();
-    // after abort, a fresh run (new turn from outside) must not see stale carry.
-    sp.onSpeechDelta("clean start", { turn_id: "7", event_name: "user.text_submitted" });
-    // only one pipeline instance (abort does not rebuild).
-    const pipelineCalls = multi.instances[0].pushTextDelta.mock.calls.map((c) => c[0]);
-    // first call was "bye " (trailing emoji held), last call is "clean start" with no emoji leak.
-    expect(pipelineCalls[pipelineCalls.length - 1]).toBe("clean start");
-    const staleEmojiCall = surfaces.pushSpeech.mock.calls.find((c) =>
-      (c[0] as string).includes("✨"),
-    );
-    expect(staleEmojiCall).toBeUndefined();
+    expect(await Promise.race([h.sp.speakAsideAndWait(""), pending])).toBe("spoken");
   });
 });
 
 describe("createSpeechPlayback — backend utterance tracking", () => {
-  /** Playback over a stub pipeline with both utterance callbacks spied. */
-  function trackedPlayback() {
-    const stub = stubPipelineFactory();
-    const onUtteranceStart = vi.fn();
-    const onUtteranceEnd = vi.fn<(ended: "complete" | "interrupted") => void>();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-      onUtteranceStart,
-      onUtteranceEnd,
-    });
-    return { sp, stub, onUtteranceStart, onUtteranceEnd };
-  }
+  it.each<[string, UtteranceIdentity]>([
+    ["a user turn's identity", ID],
+    [
+      "a backend-minted id and the literal backend event name",
+      { turn_id: "hermes-1", event_name: "backend" },
+    ],
+  ])("a reply reports %s once at its first delta and complete at its playback end", async (_label, identity) => {
+    const h = setup();
+    h.sp.onSpeechDelta("hel", identity);
+    h.sp.onSpeechDelta("lo", identity);
+    h.sp.onSpeechEnd();
+    expect(h.utterances).toEqual([["start", identity]]);
 
-  it("the first backend delta opens the utterance once; a second delta does not reopen it", () => {
-    const { sp, onUtteranceStart } = trackedPlayback();
+    await h.playOut();
 
-    sp.onSpeechDelta("hel", { turn_id: "7", event_name: "user.text_submitted" });
-    expect(onUtteranceStart).toHaveBeenCalledTimes(1);
-
-    sp.onSpeechDelta("lo", { turn_id: "7", event_name: "user.text_submitted" });
-    expect(onUtteranceStart).toHaveBeenCalledTimes(1);
-  });
-
-  it("a played-out utterance ends complete when its boundary fires", () => {
-    const { sp, stub, onUtteranceEnd } = trackedPlayback();
-
-    sp.onSpeechDelta("hello", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechEnd();
-    expect(onUtteranceEnd).not.toHaveBeenCalled();
-
-    stub.emitPlaybackEnd();
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledWith("complete", undefined, {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-  });
-
-  it("interrupt mid-utterance ends it interrupted, and a second interrupt adds nothing", () => {
-    const { sp, onUtteranceEnd } = trackedPlayback();
-
-    sp.onSpeechDelta("hello", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.interrupt();
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledWith(
-      "interrupted",
-      { spoken: "", unspoken: "" },
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-
-    sp.interrupt();
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-  });
-
-  it("abort mid-utterance ends it interrupted", () => {
-    const { sp, onUtteranceEnd } = trackedPlayback();
-
-    sp.onSpeechDelta("hello", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.abort();
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledWith(
-      "interrupted",
-      { spoken: "", unspoken: "" },
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-  });
-
-  it("interrupt before a queued boundary fires ends the utterance interrupted", () => {
-    const { sp, onUtteranceEnd } = trackedPlayback();
-
-    sp.onSpeechDelta("hello", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechEnd();
-    sp.interrupt();
-
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledWith(
-      "interrupted",
-      { spoken: "", unspoken: "" },
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-  });
-
-  it("a barge-in interrupt ends the utterance and leaves the muted remainder untracked", () => {
-    const { sp, stub, onUtteranceStart, onUtteranceEnd } = trackedPlayback();
-
-    sp.onSpeechDelta("hello", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.interrupt({ muteCurrentTurn: true });
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledWith(
-      "interrupted",
-      { spoken: "", unspoken: "" },
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-
-    sp.onSpeechDelta("still arriving", { turn_id: "7", event_name: "user.text_submitted" });
-    expect(onUtteranceStart).toHaveBeenCalledTimes(1);
-
-    sp.onSpeechEnd();
-    stub.emitPlaybackEnd();
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-  });
-
-  it("speakAside is untracked and does not consume the backend utterance's boundary", () => {
-    const { sp, stub, onUtteranceStart, onUtteranceEnd } = trackedPlayback();
-
-    sp.speakAside("잠깐만");
-    stub.emitPlaybackEnd();
-    expect(onUtteranceStart).not.toHaveBeenCalled();
-    expect(onUtteranceEnd).not.toHaveBeenCalled();
-
-    sp.speakAside("조금만 더");
-    sp.onSpeechDelta("답이야", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechEnd();
-    expect(onUtteranceStart).toHaveBeenCalledTimes(1);
-
-    stub.emitPlaybackEnd();
-    expect(onUtteranceEnd).not.toHaveBeenCalled();
-
-    stub.emitPlaybackEnd();
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledWith("complete", undefined, {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-  });
-
-  it("a routine pre-turn interrupt with nothing tracked reports nothing", () => {
-    const { sp, onUtteranceStart, onUtteranceEnd } = trackedPlayback();
-
-    sp.interrupt();
-
-    expect(onUtteranceStart).not.toHaveBeenCalled();
-    expect(onUtteranceEnd).not.toHaveBeenCalled();
-  });
-
-  it("abort behind an untracked boundary still ends the backend utterance once", () => {
-    const { sp, onUtteranceEnd } = trackedPlayback();
-
-    sp.speakAside("잠깐만");
-    sp.onSpeechDelta("답이야", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechEnd();
-    sp.abort();
-
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledWith(
-      "interrupted",
-      { spoken: "", unspoken: "" },
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-  });
-
-  it("a pipeline that fires its boundary inside end() still ends the utterance complete", () => {
-    const onUtteranceEnd = vi.fn<(ended: "complete" | "interrupted") => void>();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      // What the real pipeline does when end() finds nothing submitted to play.
-      createPipeline: (opts): TtsPipeline => ({
-        pushTextDelta: () => {},
-        setCue: () => {},
-        end: () => opts.onPlaybackEnd?.(),
-        hasOutstandingWork: () => false,
-        spokenSplit: () => ({ spoken: "", unspoken: "" }),
-        dispose: () => {},
-      }),
-      isStrolling: () => false,
-      onUtteranceEnd,
-    });
-
-    sp.onSpeechDelta("hello", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechEnd();
-
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledWith("complete", undefined, {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-  });
-
-  it("backend speech arriving after a barge-in reports start then interrupted, once", () => {
-    const { sp, stub, onUtteranceStart, onUtteranceEnd } = trackedPlayback();
-
-    // Barge-in landed while only the filler was speaking, before any backend delta.
-    sp.interrupt({ muteCurrentTurn: true });
-    sp.onSpeechDelta("the answer", { turn_id: "7", event_name: "user.text_submitted" });
-
-    expect(onUtteranceStart).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledWith("interrupted", undefined, {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-
-    sp.onSpeechDelta(" keeps arriving", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechEnd();
-    stub.emitPlaybackEnd();
-
-    expect(onUtteranceStart).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-  });
-
-  it("a real pipeline whose synth skips still ends the utterance complete", async () => {
-    const onUtteranceEnd = vi.fn<(ended: "complete" | "interrupted") => void>();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: {
-        synth: () => Promise.reject(TTS_SKIP),
-        sink: { play: async () => {}, stop: () => {} },
-      },
-      isStrolling: () => false,
-      onUtteranceEnd,
-    });
-
-    sp.onSpeech("hi", { turn_id: "7", event_name: "user.text_submitted" });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(onUtteranceEnd).toHaveBeenCalledTimes(1);
-    expect(onUtteranceEnd).toHaveBeenCalledWith("complete", undefined, {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-  });
-});
-
-describe("createSpeechPlayback — what the user heard of a cut-off reply", () => {
-  function trackedPlayback() {
-    const stub = stubPipelineFactory();
-    const onUtteranceEnd =
-      vi.fn<(ended: "complete" | "interrupted", split?: SpokenSplit) => void>();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-      onUtteranceEnd,
-    });
-    return { sp, stub, onUtteranceEnd };
-  }
-
-  it("interrupt reports the split as it stood before the pipeline was disposed", () => {
-    const { sp, stub, onUtteranceEnd } = trackedPlayback();
-    stub.setSpokenSplit({ spoken: "heard this.", unspoken: "never heard this." });
-
-    sp.onSpeechDelta("heard this. never heard this.", {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-    sp.interrupt();
-
-    expect(onUtteranceEnd).toHaveBeenCalledWith(
-      "interrupted",
-      {
-        spoken: "heard this.",
-        unspoken: "never heard this.",
-      },
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-  });
-
-  it("abort reports the split as it stood before the pipeline was disposed", () => {
-    const { sp, stub, onUtteranceEnd } = trackedPlayback();
-    stub.setSpokenSplit({ spoken: "heard this.", unspoken: "never heard this." });
-
-    sp.onSpeechDelta("heard this. never heard this.", {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-    sp.abort();
-
-    expect(onUtteranceEnd).toHaveBeenCalledWith(
-      "interrupted",
-      {
-        spoken: "heard this.",
-        unspoken: "never heard this.",
-      },
-      { turn_id: "7", event_name: "user.text_submitted" },
-    );
-  });
-
-  it("a completed utterance reports no split", () => {
-    const { sp, stub, onUtteranceEnd } = trackedPlayback();
-    stub.setSpokenSplit({ spoken: "all of it.", unspoken: "" });
-
-    sp.onSpeechDelta("all of it.", { turn_id: "7", event_name: "user.text_submitted" });
-    sp.onSpeechEnd();
-    stub.emitPlaybackEnd();
-
-    expect(onUtteranceEnd).toHaveBeenCalledWith("complete", undefined, {
-      turn_id: "7",
-      event_name: "user.text_submitted",
-    });
-  });
-
-  it("releaseMute lets the reply after a barge-in reach the pipeline again", () => {
-    const multi = multiPipelineFactory();
-    const sp = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      createPipeline: multi.factory,
-      isStrolling: () => false,
-    });
-
-    sp.interrupt({ muteCurrentTurn: true });
-    sp.releaseMute();
-    sp.onSpeechDelta("the answer", { turn_id: "7", event_name: "user.text_submitted" });
-
-    expect(multi.instances[1].pushTextDelta).toHaveBeenCalledWith("the answer", true);
-  });
-
-  it("hasOutstandingSpeech follows the pipeline's own answer", () => {
-    const { sp, stub } = trackedPlayback();
-
-    expect(sp.hasOutstandingSpeech()).toBe(false);
-    stub.setOutstandingWork(true);
-    expect(sp.hasOutstandingSpeech()).toBe(true);
-  });
-});
-
-describe("playback — per-utterance identity", () => {
-  function tracked() {
-    const stub = stubPipelineFactory();
-    const start = vi.fn();
-    const end = vi.fn();
-    const playback = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces: spySurfaces(),
-      pipeline: NO_PIPELINE,
-      createPipeline: stub.factory,
-      isStrolling: () => false,
-      onUtteranceStart: start,
-      onUtteranceEnd: end,
-    });
-    return { stub, playback, start, end };
-  }
-
-  it("reports A identity at its boundary while B is queued", () => {
-    const { playback, stub, start, end } = tracked();
-    const a = { turn_id: "7", event_name: "proactive.tap_bored" };
-    const b = { turn_id: "8", event_name: "user.text_submitted" };
-    playback.onSpeechDelta("A.", a);
-    playback.onSpeechEnd();
-    playback.onSpeechDelta("B.", b);
-    playback.onSpeechEnd();
-    stub.emitPlaybackEnd();
-    expect(end).toHaveBeenNthCalledWith(1, "complete", undefined, a);
-    stub.emitPlaybackEnd();
-    expect(end).toHaveBeenNthCalledWith(2, "complete", undefined, b);
-    expect(start.mock.calls).toEqual([[a], [b]]);
+    expect(h.utterances).toEqual([
+      ["start", identity],
+      ["complete", undefined, identity],
+    ]);
   });
 
   it.each([
     "interrupt",
     "abort",
-  ] as const)("%s retains the cut utterance identity with B queued", (method) => {
-    const { playback, stub, end } = tracked();
-    const a = { turn_id: "7", event_name: "proactive.tap_bored" };
-    const b = { turn_id: "8", event_name: "user.text_submitted" };
-    playback.onSpeechDelta("A.", a);
-    playback.onSpeechEnd();
-    playback.onSpeechDelta("B.", b);
-    playback.onSpeechEnd();
-    stub.setSpokenSplit({ spoken: "A.", unspoken: "B." });
-    playback[method]();
-    expect(end.mock.calls).toEqual([["interrupted", { spoken: "A.", unspoken: "B." }, a]]);
-    stub.emitPlaybackEnd();
-    expect(end).toHaveBeenCalledTimes(1);
+  ] as const)("%s mid-reply reports it interrupted with what was heard, once", async (method) => {
+    const h = setup();
+    h.sp.onSpeechDelta("Heard this. Never heard this.", ID);
+    await h.startClip();
+
+    h.sp[method]();
+    h.sp.interrupt();
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", { spoken: "Heard this.", unspoken: "Never heard this." }, ID],
+    ]);
   });
 
-  it("reports a backend-minted id and the literal backend event name", () => {
-    const { playback, stub, start, end } = tracked();
-    const identity = { turn_id: "hermes-1", event_name: "backend" };
-    playback.onSpeechDelta("A report.", identity);
-    playback.onSpeechEnd();
-    stub.emitPlaybackEnd();
-    expect(start).toHaveBeenCalledWith(identity);
-    expect(end).toHaveBeenCalledWith("complete", undefined, identity);
+  it.each([
+    "interrupt",
+    "abort",
+  ] as const)("%s reports the played reply cut, not the one queued behind it", async (method) => {
+    const h = setup();
+    const a = { turn_id: "7", event_name: "proactive.tap_bored" };
+    const b = { turn_id: "8", event_name: "user.text_submitted" };
+    h.sp.onSpeech("A.", a);
+    h.sp.onSpeech("B.", b);
+    await h.startClip();
+
+    h.sp[method]();
+    await h.playOut();
+
+    expect(h.utterances).toEqual([
+      ["start", a],
+      ["start", b],
+      ["interrupted", { spoken: "A.", unspoken: "B." }, a],
+    ]);
+  });
+
+  it("queued replies each complete with their own identity at their own playback end", async () => {
+    const h = setup();
+    const a = { turn_id: "7", event_name: "proactive.tap_bored" };
+    const b = { turn_id: "8", event_name: "user.text_submitted" };
+    h.sp.onSpeech("A.", a);
+    h.sp.onSpeech("B.", b);
+
+    await h.playClip();
+    expect(h.utterances).toEqual([
+      ["start", a],
+      ["start", b],
+      ["complete", undefined, a],
+    ]);
+
+    await h.playClip();
+    expect(h.utterances).toEqual([
+      ["start", a],
+      ["start", b],
+      ["complete", undefined, a],
+      ["complete", undefined, b],
+    ]);
+  });
+
+  it("a barge-in interrupt ends the reply and leaves the muted remainder untracked", async () => {
+    const h = setup();
+    h.sp.onSpeechDelta("Hello. ", ID);
+    h.sp.interrupt({ muteCurrentTurn: true });
+
+    h.sp.onSpeechDelta("Still arriving.", ID);
+    h.sp.onSpeechEnd();
+    await h.playOut();
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", { spoken: "", unspoken: "Hello." }, ID],
+    ]);
+  });
+
+  it("a reply arriving after a barge-in reports start then interrupted, once", async () => {
+    const h = setup();
+    h.sp.interrupt({ muteCurrentTurn: true });
+    h.sp.onSpeechDelta("The answer. ", ID);
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", undefined, ID],
+    ]);
+
+    h.sp.onSpeechDelta("Keeps arriving.", ID);
+    h.sp.onSpeechEnd();
+    await h.playOut();
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", undefined, ID],
+    ]);
+  });
+
+  it("speakAside is untracked and does not take the reply's playback end", async () => {
+    const h = setup();
+    h.sp.speakAside("잠깐만");
+    await h.playOut();
+    expect(h.utterances).toEqual([]);
+
+    h.sp.speakAside("조금만 더");
+    h.sp.onSpeechDelta("답이야", ID);
+    h.sp.onSpeechEnd();
+    await h.playClip();
+    expect(h.utterances).toEqual([["start", ID]]);
+
+    await h.playClip();
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["complete", undefined, ID],
+    ]);
+  });
+
+  it("abort behind an untracked aside still ends the reply once", () => {
+    const h = setup();
+    h.sp.speakAside("잠깐만");
+    h.sp.onSpeechDelta("답이야", ID);
+    h.sp.onSpeechEnd();
+
+    h.sp.abort();
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["interrupted", { spoken: "", unspoken: "답이야" }, ID],
+    ]);
+  });
+
+  it("a routine pre-turn interrupt with nothing tracked reports nothing", () => {
+    const h = setup();
+    h.sp.interrupt();
+
+    expect(h.utterances).toEqual([]);
+  });
+
+  it.each<[string, (h: Harness) => Promise<void>]>([
+    [
+      "has nothing to speak",
+      async (h) => {
+        h.sp.onSpeechDelta("✨", ID);
+        h.sp.onSpeechEnd();
+      },
+    ],
+    [
+      "has its synth skipped",
+      async (h) => {
+        h.sp.onSpeech("Hi.", ID);
+        await h.startClip(true);
+      },
+    ],
+  ])("a reply that %s still ends complete", async (_label, run) => {
+    const h = setup();
+    await run(h);
+
+    expect(h.utterances).toEqual([
+      ["start", ID],
+      ["complete", undefined, ID],
+    ]);
   });
 });
 
 describe("speech display identity", () => {
-  it.each([
-    "complete",
-    "interrupt",
-    "abort",
-    "muted",
-  ] as const)("keeps the reply identity through %s", (ending) => {
-    const surfaces = spySurfaces();
-    const playback = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stubPipelineFactory().factory,
-      isStrolling: () => false,
+  it.each<
+    [
+      string,
+      (sp: SpeechPlayback) => void,
+      (sp: SpeechPlayback) => void,
+      { open: boolean; finished: boolean },
+    ]
+  >([
+    ["complete", () => {}, (sp) => sp.onSpeechEnd(), { open: true, finished: false }],
+    ["interrupt", () => {}, (sp) => sp.interrupt(), { open: false, finished: false }],
+    ["abort", () => {}, (sp) => sp.abort(), { open: false, finished: false }],
+    [
+      "muted",
+      (sp) => sp.interrupt({ muteCurrentTurn: true }),
+      (sp) => sp.onSpeechEnd(),
+      { open: false, finished: true },
+    ],
+  ])("keeps the reply identity through %s", (_label, before, ending, closed) => {
+    const h = setup();
+    before(h.sp);
+    h.sp.onSpeechDelta("Hello", ID);
+    expect(h.bubble.identity).toEqual(ID);
+
+    ending(h.sp);
+
+    expect(h.bubble).toEqual({
+      ...closed,
+      text: "Hello",
+      ended: true,
+      aside: false,
+      identity: ID,
     });
-    const identity = { turn_id: "7", event_name: "user.text_submitted" };
-    if (ending === "muted") playback.interrupt({ muteCurrentTurn: true });
-    playback.onSpeechDelta("Hello", identity);
-    expect(surfaces.beginSpeech).toHaveBeenLastCalledWith(identity, undefined);
-    expect(surfaces.pushSpeech).toHaveBeenLastCalledWith("Hello", identity);
-    if (ending === "interrupt") playback.interrupt();
-    else if (ending === "abort") playback.abort();
-    else playback.onSpeechEnd();
-    expect(surfaces.endSpeech).toHaveBeenLastCalledWith(
-      ending === "interrupt" || ending === "abort" ? undefined : { defer: true },
-      identity,
-    );
-    playback.dispose();
   });
 
   it("keeps client-side phrases unidentified", () => {
-    const surfaces = spySurfaces();
-    const playback = createSpeechPlayback({
-      renderer: spyRenderer(),
-      surfaces,
-      pipeline: NO_PIPELINE,
-      createPipeline: stubPipelineFactory().factory,
-      isStrolling: () => false,
+    const h = setup();
+    h.sp.speakAside("Wait.");
+
+    expect(h.bubble).toEqual({
+      open: true,
+      text: "Wait.",
+      ended: true,
+      finished: false,
+      aside: true,
+      identity: undefined,
     });
-    playback.speakAside("Wait.");
-    expect(surfaces.beginSpeech.mock.calls).toEqual([[undefined, { aside: true }]]);
-    expect(surfaces.pushSpeech.mock.calls).toEqual([["Wait.", undefined]]);
-    expect(surfaces.endSpeech.mock.calls).toEqual([[{ defer: true }, undefined]]);
-    playback.dispose();
   });
 });
