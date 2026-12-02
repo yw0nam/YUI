@@ -1,4 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+
+const { log } = vi.hoisted(() => ({
+  log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+vi.mock("../../../logger", () => ({ createLogger: () => log }));
+
 import type { RateOutcome } from "../../../settings/relations/relations-store";
 import { createRateRelationTool } from "./relation";
 
@@ -102,5 +108,17 @@ describe("createRateRelationTool — execute", () => {
     const { tool } = setup(undefined, { attitude: "warm", applied: 0, clamped: true });
 
     expect(await tool.execute({ toward: "user", delta: 2, why: "x" })).toBe("clamped: warm");
+  });
+
+  it("logs a lowered rating with a negative delta", async () => {
+    const { tool } = setup(undefined, { attitude: "cold", applied: 2, clamped: false });
+
+    await tool.execute({ toward: "user", delta: -2, why: "x" });
+    expect(log.info).toHaveBeenCalledWith("relation_rated", {
+      target: "user",
+      delta: -2,
+      attitude: "cold",
+      clamped: false,
+    });
   });
 });
