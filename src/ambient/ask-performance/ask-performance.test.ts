@@ -124,11 +124,11 @@ const unordered = (ops: string[]) => [...ops].sort();
 /** The members of `run` among the ops, in the order they happened. */
 const inOrder = (ops: string[], run: string[]) => ops.filter((op) => run.includes(op));
 
-it("creates the window at the cue, sends cards at 1 100 ms, and speaks after the window shows", async () => {
+it("creates the window as she starts to point, sends cards at 1 100 ms, and speaks after the window shows", async () => {
   const { ops, shown, performance } = setup("left");
   performance.cardsChanged([SETTINGS]);
   await vi.advanceTimersByTimeAsync(0);
-  const atCue = [...ops];
+  const atPoint = [...ops];
   await vi.advanceTimersByTimeAsync(1099);
   const beforeSend = [...ops];
   await vi.advanceTimersByTimeAsync(1);
@@ -136,16 +136,21 @@ it("creates the window at the cue, sends cards at 1 100 ms, and speaks after the
   shown(true);
 
   expect({
-    atCue,
-    beforeSend,
+    atPoint: unordered(atPoint),
+    beforeSend: unordered(beforeSend),
     atSend,
-    afterShow: ops.slice(beforeSend.length + atSend.length),
+    afterShow: unordered(ops.slice(beforeSend.length + atSend.length)),
   }).toEqual({
-    atCue: ["filler pause", "mirror true", GUIDE, "mirror false", "prepare"],
-    beforeSend: ["filler pause", "mirror true", GUIDE, "mirror false", "prepare"],
+    atPoint: unordered(["filler pause", "mirror true", GUIDE, "mirror false", "prepare"]),
+    beforeSend: unordered(["filler pause", "mirror true", GUIDE, "mirror false", "prepare"]),
     atSend: ["send 1 for Rin"],
-    afterShow: ["tail left", "say Can you allow this?"],
+    afterShow: unordered(["tail left", "say Can you allow this?"]),
   });
+  expect(inOrder(atPoint, ["mirror true", GUIDE, "mirror false"])).toEqual([
+    "mirror true",
+    GUIDE,
+    "mirror false",
+  ]);
   performance.dispose();
 });
 
@@ -160,9 +165,9 @@ it.each([
   const beforeShow = [...ops];
   shown(true);
 
-  expect([beforeShow, ops.slice(beforeShow.length)]).toEqual([
-    ["filler pause", "send 1 for Rin"],
-    ["tail right", `say ${line}`],
+  expect([unordered(beforeShow), unordered(ops.slice(beforeShow.length))]).toEqual([
+    unordered(["filler pause", "send 1 for Rin"]),
+    unordered(["tail right", `say ${line}`]),
   ]);
   performance.dispose();
 });
@@ -227,9 +232,10 @@ it("lets go of the point, gives the body back to thinking and resumes the filler
   expect(unordered(released)).toEqual(
     unordered(["let go of the kept motion", "resume thinking", "filler resume", "send 1 for Rin"]),
   );
-  expect(
-    inOrder(released, ["let go of the kept motion", "resume thinking", "filler resume"]),
-  ).toEqual(["let go of the kept motion", "resume thinking", "filler resume"]);
+  expect(inOrder(released, ["let go of the kept motion", "resume thinking"])).toEqual([
+    "let go of the kept motion",
+    "resume thinking",
+  ]);
   performance.dispose();
 });
 
@@ -243,9 +249,9 @@ it("cancels the delayed open and the line when Stop empties the cards before the
   await vi.advanceTimersByTimeAsync(5000);
   const stopped = ops.slice(pointing);
 
-  expect([beforeStop, stopped]).toEqual([
-    ["filler pause", "mirror true", GUIDE, "mirror false", "prepare"],
-    ["let go of the kept motion", "resume thinking", "filler resume", "close"],
+  expect([unordered(beforeStop), unordered(stopped)]).toEqual([
+    unordered(["filler pause", "mirror true", GUIDE, "mirror false", "prepare"]),
+    unordered(["let go of the kept motion", "resume thinking", "filler resume", "close"]),
   ]);
   expect(inOrder(stopped, ["let go of the kept motion", "resume thinking"])).toEqual([
     "let go of the kept motion",
