@@ -58,24 +58,37 @@ it("reopens the remounted panel on the tab the user was on when the language cha
   );
 }, 15_000);
 
-it("reloads when the pet window's preset switch arrives over the settings bridge", async () => {
-  const reload = vi.fn();
-  vi.stubGlobal("location", { ...window.location, reload });
-  const list = [
-    { id: "default", name: "default" },
-    { id: "aaaa0001", name: "natsume" },
-  ];
-  localStorage.setItem("yui.presets", JSON.stringify({ active: "default", list }));
-  await boot();
-  const { createSettingsBridge } = await import("../io/bridge/settings-bridge");
-  const pet = createSettingsBridge(undefined, { windowKind: "pet" });
+it.each<[string, string, number]>([
+  ["reloads", "/", 1],
+  ["stays on its own preset in a bound window", "/?preset=a", 0],
+])(
+  "%s when the pet window's preset switch arrives over the settings bridge",
+  async (_, url, reloads) => {
+    history.replaceState(null, "", url);
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    const list = [
+      { id: "default", name: "default" },
+      { id: "a", name: "A" },
+      { id: "b", name: "B" },
+    ];
+    localStorage.setItem("yui.presets", JSON.stringify({ active: "default", list }));
+    await boot();
+    const { createSettingsBridge } = await import("../io/bridge/settings-bridge");
+    const pet = createSettingsBridge(undefined, { windowKind: "pet" });
 
-  localStorage.setItem("yui.presets", JSON.stringify({ active: "aaaa0001", list }));
-  await pet.emitPresetChanged({ active: "aaaa0001" });
+    localStorage.setItem("yui.presets", JSON.stringify({ active: "b", list }));
+    await pet.emitPresetChanged({ active: "b" });
+    // The channel delivers in order: once the window applies a later theme, it has read the switch.
+    localStorage.setItem("yui.theme", JSON.stringify({ theme: "hearth" }));
+    await pet.emitSettingsChanged();
+    await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBe("hearth"));
 
-  await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
-  pet.dispose();
-}, 15_000);
+    expect(reload.mock.calls.length).toBe(reloads);
+    pet.dispose();
+  },
+  15_000,
+);
 
 it("keeps its own character pinned on the desktop and hides voice input across locale remounts", async () => {
   history.replaceState(null, "", "/?preset=a");

@@ -2,6 +2,10 @@
 // The pet window's boot: what it mounts in `#app` when the configs fail to load.
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createSettingsBridge } from "../io/bridge/settings-bridge";
+
+// The first boot of the file transforms the whole pet window graph.
+vi.setConfig({ testTimeout: 15_000 });
 
 const h = vi.hoisted(() => ({
   setTheme: vi.fn(async () => {}),
@@ -83,7 +87,7 @@ it("opens the settings window from the status label's capture button", async () 
       { label: "settings", url: "settings.html" },
     ]),
   );
-}, 15_000);
+});
 
 it("hands its native window the stored theme, which the tray's settings window reads", async () => {
   localStorage.setItem("yui.theme", JSON.stringify({ theme: "hearth" }));
@@ -91,4 +95,22 @@ it("hands its native window the stored theme, which the tray's settings window r
   await bootToErrorCard();
 
   expect(h.setTheme).toHaveBeenCalledWith("dark");
+});
+
+it("reloads when another window switches the preset", async () => {
+  const reload = vi.fn();
+  vi.stubGlobal("location", { ...window.location, reload });
+  const list = [
+    { id: "default", name: "default" },
+    { id: "aaaa0001", name: "natsume" },
+  ];
+  localStorage.setItem("yui.presets", JSON.stringify({ active: "default", list }));
+  await bootToErrorCard();
+  const settings = createSettingsBridge(undefined, { windowKind: "settings" });
+
+  localStorage.setItem("yui.presets", JSON.stringify({ active: "aaaa0001", list }));
+  await settings.emitPresetChanged({ active: "aaaa0001" });
+
+  await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+  settings.dispose();
 });

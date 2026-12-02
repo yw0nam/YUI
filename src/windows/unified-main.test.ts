@@ -136,10 +136,13 @@ it("asks the pet windows to restate themselves, and draws the line a pet window 
 const dockRunning = () =>
   document.querySelector(".yui-uc__dock .yui-input")?.classList.contains("is-running");
 
+const natsumeBusy = (busy: boolean) =>
+  petBridge.emitSpeechStream({ preset: "natsume", op: { op: "busy", busy } });
+
 it.each<[string, (() => void) | null, () => void, { stops: number; running: boolean }]>([
   [
-    "the stop button while a pet window streams sends the stop to every pet window",
-    () => petBridge.emitSpeechStream({ preset: "natsume", op: { op: "busy", busy: true } }),
+    "the stop button while a pet window streams sends the stop to every pet window and stays running until the pet window reports idle",
+    () => natsumeBusy(true),
     () => document.querySelector<HTMLButtonElement>(".yui-uc__dock .yui-input__send")!.click(),
     { stops: 1, running: true },
   ],
@@ -164,6 +167,8 @@ it.each<[string, (() => void) | null, () => void, { stops: number; running: bool
 ])("%s", async (_, start, stop, expected) => {
   let stops = 0;
   petBridge.onStopTurns(() => stops++);
+  const routed: string[] = [];
+  petBridge.onUserTurnRouted((e) => routed.push(e.text));
   await boot();
   if (start) {
     start();
@@ -171,9 +176,18 @@ it.each<[string, (() => void) | null, () => void, { stops: number; running: bool
   }
 
   stop();
-  await new Promise((resolve) => setTimeout(resolve, 50));
 
   await vi.waitFor(() => expect({ stops, running: dockRunning() }).toEqual(expected));
+  if (expected.stops === 0) {
+    // The channel delivers in order: once an idle window routes a later voice segment, any stop it sent has arrived.
+    petBridge.emitVoiceSegment({ text: "probe" });
+    await vi.waitFor(() => expect(routed).toContain("probe"));
+    expect(stops).toBe(0);
+  }
+  if (expected.running) {
+    natsumeBusy(false);
+    await vi.waitFor(() => expect(dockRunning()).toBe(false));
+  }
 });
 
 it("stops following the signals after unload", async () => {

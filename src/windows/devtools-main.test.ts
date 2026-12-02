@@ -79,6 +79,16 @@ it("reloads when the pet window's preset switch arrives over the settings bridge
   pet.dispose();
 }, 15_000);
 
+it("shows a context window another window saved, once it regains focus", async () => {
+  await bootFresh();
+  act(() => fireEvent.click(screen.getByText("Advanced Settings")));
+
+  localStorage.setItem("yui.endpoints", JSON.stringify({ chat_model_context_window: "32000" }));
+  act(() => window.dispatchEvent(new Event("focus")));
+
+  expect(screen.getByLabelText<HTMLInputElement>("Context window (tokens)").value).toBe("32000");
+});
+
 /** Switches the locale and waits for the translated header. */
 async function toJapanese(setLocale: (l: "ja") => void) {
   await act(async () => setLocale("ja"));

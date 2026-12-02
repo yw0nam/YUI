@@ -104,50 +104,60 @@ it("mounts the plate and the delegation chip in the plate's row", async () => {
   expect(children.map((el) => el.className.split(" ")[0])).toEqual(["yui-plate", "yui-deleg"]);
 }, 15_000);
 
-it.each<[string, (() => void) | null, string, boolean, boolean]>([
+const READY: PushSocketState = {
+  kind: "ready",
+  chat_id: "yui-3f9a2c1d",
+  base_url: "http://127.0.0.1:8646",
+};
+const isLost = () => chipEl().classList.contains("is-lost");
+
+it.each<[string, () => Promise<void>, { label: string; lost: boolean; hidden: boolean }]>([
   [
     "draws the lost pill while the mirrored socket is not ready",
-    () => answer({ kind: "reconnecting", delay_ms: 4_000 }),
-    "Reconnecting",
-    true,
-    false,
+    async () => {
+      await boot();
+      answer({ kind: "reconnecting", delay_ms: 4_000 });
+    },
+    { label: "Reconnecting", lost: true, hidden: false },
   ],
   [
     "draws the running count once the mirrored socket is ready",
-    () =>
-      answer({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" }, [
-        running("d-1"),
-        running("d-2"),
-      ]),
-    "2 tasks in progress",
-    false,
-    false,
+    async () => {
+      await boot();
+      answer(READY, [running("d-1"), running("d-2")]);
+    },
+    { label: "2 tasks in progress", lost: false, hidden: false },
   ],
   [
     "stays hidden while the socket is ready with nothing running",
-    () => answer({ kind: "ready", chat_id: "yui-3f9a2c1d", base_url: "http://127.0.0.1:8646" }),
-    "",
-    false,
-    true,
+    async () => {
+      await boot();
+      answer({ kind: "reconnecting", delay_ms: 4_000 });
+      await vi.waitFor(() => expect(isLost()).toBe(true));
+      petBridge.emitPushState(READY);
+      petBridge.emitDelegations([]);
+      await vi.waitFor(() => expect(isLost()).toBe(false));
+    },
+    // The label fades out with the chip; only the hiding counts.
+    { label: expect.any(String), lost: false, hidden: true },
   ],
-  ["stays bare until the pet window answers where the socket stands", null, "", false, true],
-])("%s", async (_, pet, text, lost, hidden) => {
-  await boot();
-
-  pet?.();
-  // A state the chip keeps from boot only counts once the answer has had time to arrive.
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  [
+    "stays bare until the pet window answers where the socket stands",
+    async () => {
+      let asked = false;
+      petBridge.onPushStateAsk(() => {
+        asked = true;
+      });
+      await boot();
+      await vi.waitFor(() => expect(asked).toBe(true));
+    },
+    { label: "", lost: false, hidden: true },
+  ],
+])("%s", async (_, run, expected) => {
+  await run();
 
   await vi.waitFor(() =>
-    expect({
-      label: label(),
-      lost: chipEl().classList.contains("is-lost"),
-      hidden: chipEl().hidden,
-    }).toEqual({
-      label: text,
-      lost,
-      hidden,
-    }),
+    expect({ label: label(), lost: isLost(), hidden: chipEl().hidden }).toEqual(expected),
   );
 });
 
@@ -264,7 +274,10 @@ it("keeps a bound message window on its preset's face, without a reload, after a
     await boot();
     localStorage.setItem("yui.presets", JSON.stringify({ active: "b", list }));
     await petBridge.emitPresetChanged({ active: "b" });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The channel delivers in order: once the window applies a later theme, it has read the switch.
+    localStorage.setItem("yui.theme", JSON.stringify({ theme: "hearth" }));
+    await petBridge.emitSettingsChanged();
+    await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBe("hearth"));
 
     expect(document.querySelector<HTMLImageElement>(".yui-plate__face img")?.src).toBe(
       `${location.origin}/thumbs/a.png`,
