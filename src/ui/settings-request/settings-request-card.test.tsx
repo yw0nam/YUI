@@ -44,13 +44,10 @@ function build() {
   return {
     ...w,
     show: (f: SettingsRequestFrame) => w.set([f]),
+    /** The head's title, then the card's lines; they carry no role, so they are read as the card's paragraphs and labels. */
     texts: () =>
-      [
-        ...w.mount.querySelectorAll(
-          ".yui-ask-window__title:not([hidden]).yui-settings-card__title, .yui-settings-card__body :is(p, label)",
-        ),
-      ].map((el) => el.textContent),
-    boxes: () => [...w.mount.querySelectorAll<HTMLInputElement>("[type=checkbox]")],
+      [w.title(), ...(w.card()?.querySelectorAll("p, label") ?? [])].map((el) => el?.textContent),
+    boxes: () => w.screen.queryAllByRole<HTMLInputElement>("checkbox"),
     openNote: () => w.click(w.button("Add a note")),
   };
 }
@@ -113,10 +110,7 @@ it("keeps the checks, the note and the field for the same request, and starts fr
   ]);
 
   c.show(frame({ request_id: "r2" }));
-  expect([c.boxes().map((b) => b.checked), c.field()?.closest("[hidden]") !== null]).toEqual([
-    [false, false],
-    true,
-  ]);
+  expect([c.boxes().map((b) => b.checked), c.field()]).toEqual([[false, false], null]);
 });
 
 it("cuts a pasted note to 200 characters, counting each emoji as one", () => {

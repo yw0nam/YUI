@@ -1,6 +1,6 @@
 /** The Ask window's view built in jsdom and driven as the user would, with React Testing Library. */
 
-import { act, fireEvent } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import { type AskWindowView, createAskWindowView } from "./ask-window-view";
@@ -31,46 +31,44 @@ export function buildAskWindow(frames: AskSlotFrame[] = [], { name = "Rin", sent
   view.onDismiss(dismissed);
   const set = (next: AskSlotFrame[]) => act(() => view.set(next, name));
   if (frames.length) set(frames);
+  const screen = within(mount);
   const root = () => mount.querySelector<HTMLElement>(".yui-ask-window")!;
-  const page = () => mount.querySelector<HTMLElement>(".yui-ask-window__page:not([hidden])");
-  /** The card on the shown page while the window is open: shown and not leaving. */
-  const card = () =>
-    mount.querySelector<HTMLElement>(
-      ".yui-ask-window:not([hidden], [inert]) .yui-ask-window__page:not([hidden]) .yui-ask-card",
-    );
+  /** The window while it is open: shown, and not leaving. */
+  const open = () => {
+    const dialog = screen.queryByRole("dialog");
+    return dialog && !dialog.hasAttribute("inert") ? dialog : null;
+  };
+  /** The card on the shown page while the window is open; hidden pages are out of the accessibility tree. */
+  const card = () => {
+    const dialog = open();
+    return dialog ? (within(dialog).queryAllByRole("region")[0] ?? null) : null;
+  };
+  // A request's title has no role of its own, so the head's shown title is found by its class.
   const title = () =>
     mount.querySelector<HTMLElement>(".yui-ask-window__head .yui-ask-window__title:not([hidden])");
-  const timer = () =>
-    mount.querySelector<HTMLElement>(
-      ".yui-ask-window__time-row .yui-ask-window__time-slot:not([hidden]) > [role=timer]",
-    );
-  const buttons = () => [...(page()?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
-  const button = (label: string) => buttons().find((b) => b.textContent === label);
-  const choices = () => [
-    ...(page()?.querySelectorAll<HTMLButtonElement>(".yui-answer__choices button") ?? []),
-  ];
-  const send = () => page()?.querySelector<HTMLButtonElement>(".yui-answer__send") ?? null;
-  const field = () => page()?.querySelector<HTMLTextAreaElement>("textarea") ?? null;
-  const arrow = (go: "prev" | "next") =>
-    mount.querySelector<HTMLButtonElement>(`.yui-ask-window__arrow[data-go="${go}"]`)!;
+  const button = (name: string | RegExp) =>
+    screen.queryByRole<HTMLButtonElement>("button", { name });
+  const choices = () => within(screen.getByRole("group")).getAllByRole<HTMLButtonElement>("button");
+  const field = () => screen.queryByRole<HTMLTextAreaElement>("textbox");
   const pager = () => mount.querySelector<HTMLElement>(".yui-ask-window__pager");
+  const click = (el: Element | null | undefined) => {
+    if (el) act(() => void fireEvent.click(el));
+  };
   return {
     mount,
+    screen,
     view,
     answers,
     later,
     dismissed,
     set,
     root,
-    page,
     card,
     title,
-    timer,
     button,
     choices,
-    send,
     field,
-    arrow,
+    timer: () => screen.queryByRole("timer"),
     /** The shown card's title in the head: a request's title or an Ask's prompt; null while the window is not open. */
     prompt: () => (card() ? (title()?.textContent ?? null) : null),
     /** The pager's count, or null while it hides. */
@@ -80,21 +78,24 @@ export function buildAskWindow(frames: AskSlotFrame[] = [], { name = "Rin", sent
         : null,
     entered: () => root().classList.contains("is-entered"),
     enter: (side: "left" | "right") => act(() => view.enter(side)),
-    click: (el: Element | null | undefined) => {
-      if (el) act(() => void fireEvent.click(el));
-    },
+    click,
     /** Types `value` into the shown page's text field, or into `el`. */
     type: (value: string, el: HTMLElement | null = field()) => {
       if (el) act(() => void fireEvent.input(el, { target: { value } }));
     },
-    /** Picks the choice at `index` and sends, as the user does with the mouse. */
-    answer: (index: number) => {
-      act(() => void fireEvent.click(choices()[index]!));
-      act(() => void fireEvent.click(send()!));
+    /** Picks the choice labelled `label` and sends it with the button it names, as the user does with the mouse. */
+    choose: (label: string) => {
+      click(choices().find((choice) => choice.textContent?.endsWith(label)));
+      click(button(label));
     },
     key: (key: string, target: Element = document.body, init: KeyboardEventInit = {}) =>
       act(() => void fireEvent.keyDown(target, { key, ...init })),
     advance: (ms: number) => act(() => void vi.advanceTimersByTime(ms)),
+    /** Disposes the view now rather than after the test. */
+    dispose: () => {
+      views.splice(views.indexOf(view), 1);
+      act(() => view.dispose());
+    },
   };
 }
 

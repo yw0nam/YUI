@@ -39,7 +39,7 @@ it("renders the supplied head and waits for set after an answer", () => {
   w.set([frame("a"), frame("b")]);
   expect(w.prompt()).toBe("Run a?");
 
-  w.answer(0);
+  w.choose("Allow Once");
 
   expect(w.answers).toHaveBeenCalledExactlyOnceWith({ ask_id: "a", choice: "once" });
   expect(w.prompt()).toBe("Run a?");
@@ -53,11 +53,11 @@ it("renders a changed head and the supplied next Ask", () => {
   w.set([frame("a", "Run a again?"), frame("b")]);
   expect(w.prompt()).toBe("Run a again?");
 
-  w.answer(0);
+  w.choose("Allow Once");
   expect(w.prompt()).toBe("Run a again?");
   w.set([frame("b")]);
   expect(w.prompt()).toBe("Run b?");
-  w.answer(0);
+  w.choose("Allow Once");
   expect(w.card()).not.toBeNull();
   w.set([]);
   expect(w.card()).toBeNull();
@@ -67,13 +67,13 @@ it("keeps an Ask whose answer was not sent and says why", () => {
   const w = build(false);
   w.set([frame("a")]);
 
-  w.answer(1);
+  w.choose("Deny");
 
   expect([
     w.prompt(),
-    w.page()?.querySelector(".yui-answer__error")?.textContent,
+    w.screen.queryByRole("alert")?.textContent,
     w.choices()[1]!.getAttribute("aria-pressed"),
-    w.send()!.disabled,
+    w.button("Deny")!.disabled,
   ]).toEqual(["Run a?", "Couldn't send: the connection is down", "true", false]);
 });
 
@@ -97,7 +97,7 @@ it("keeps an Ask without expires_at open and shows no time left", () => {
   w.set([open]);
 
   w.advance(2 * 60 * 60 * 1000);
-  expect([w.prompt(), w.timer()?.hidden]).toEqual(["Run a?", true]);
+  expect([w.prompt(), w.timer()]).toEqual(["Run a?", null]);
 });
 
 it("an empty set hides the card", () => {
@@ -141,17 +141,17 @@ it("enables retry with the draft and no error when the answered head is sent aga
   const w = build();
   w.set([frame("a")]);
   w.type("my draft");
-  w.answer(0);
-  expect(w.send()!.disabled).toBe(true);
+  w.choose("Allow Once");
+  expect(w.button("Allow Once")!.disabled).toBe(true);
 
   w.set([frame("a")]);
 
   expect([
     w.field()?.value,
-    w.send()!.disabled,
-    w.page()?.querySelector(".yui-answer__error") ?? null,
+    w.button("Allow Once")!.disabled,
+    w.screen.queryByRole("alert"),
   ]).toEqual(["my draft", false, null]);
-  w.click(w.send());
+  w.click(w.button("Allow Once"));
   expect(w.answers.mock.calls).toEqual([
     [{ ask_id: "a", choice: "once", text: "my draft" }],
     [{ ask_id: "a", choice: "once", text: "my draft" }],
@@ -166,8 +166,8 @@ it.each([
   const next = vi.fn(() => second);
   w.view.onAnswer(next);
   w.set([frame("a")]);
-  w.answer(0);
+  w.choose("Allow Once");
   expect(w.answers).toHaveBeenCalledExactlyOnceWith({ ask_id: "a", choice: "once" });
   expect(next).toHaveBeenCalledExactlyOnceWith({ ask_id: "a", choice: "once" });
-  expect(w.page()?.querySelector(".yui-answer__error")?.textContent).toBe(error);
+  expect(w.screen.queryByRole("alert")?.textContent).toBe(error);
 });

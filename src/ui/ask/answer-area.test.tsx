@@ -24,7 +24,8 @@ afterEach(() => {
 
 function build(ask: Ask = ASK) {
   const w = buildAskWindow([{ type: "ask", ask }]);
-  const area = () => w.page()!.querySelector<HTMLElement>(".yui-answer")!;
+  // The area is the region its prompt names.
+  const area = (name: string | RegExp = ask.prompt) => w.screen.getByRole("region", { name });
   const pick = (index: number) => w.click(w.choices()[index]);
   return {
     ...w,
@@ -50,7 +51,7 @@ it.each([
 
 it("labels send with the picked choice, else Send, and disables it until there is something to send", () => {
   const w = build();
-  const send = w.send()!;
+  const send = w.button("Send")!;
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
 
   w.pick(1);
@@ -69,8 +70,7 @@ it("takes no text when the ask refuses it", () => {
   const w = build({ ...ASK, text: false });
   expect(w.field()).toBe(null);
 
-  w.pick(0);
-  w.click(w.send());
+  w.choose("Allow");
 
   expect(w.sent()).toEqual([{ ask_id: "a1", choice: "allow" }]);
 });
@@ -80,14 +80,13 @@ it("renders the prompt as Markdown under the heading the area is labelled by", (
     ...ASK,
     prompt: "**Dangerous** command\n\n```\nrm -rf build\n```",
   });
-  const prompt = w.title()!;
-  expect(w.area().getAttribute("aria-labelledby")).toBe(prompt.id);
+  const prompt = w.screen.getByRole("heading", { level: 3 });
+  expect(w.area(/^Dangerous command/).getAttribute("aria-labelledby")).toBe(prompt.id);
 
   expect([
-    prompt.getAttribute("role"),
     prompt.querySelector("strong")?.textContent,
     prompt.querySelector("pre")?.textContent,
-  ]).toEqual(["heading", "Dangerous", "rm -rf build\n"]);
+  ]).toEqual(["Dangerous", "rm -rf build\n"]);
 });
 
 it("sizes the field to its text, and an empty field to one line whatever its placeholder wraps to", () => {
@@ -108,27 +107,31 @@ it("sizes the field to its text, and an empty field to one line whatever its pla
 
 it("toggles multiple picks with checks, a count and danger feedback", () => {
   const w = build({ ...ASK, multiple: true });
-  const send = w.send()!;
-  const group = w.area().querySelector('[role="group"]')!;
-  expect(document.getElementById(group.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
-    "Choose one or more",
-  );
-  expect([...w.area().children].map((child) => child.className)).toEqual([
-    "yui-answer__multiple",
-    "yui-answer__choices",
-    "yui-answer__composer",
-    "yui-answer__hint",
-  ]);
+  const send = w.button("Send")!;
+  const group = w.screen.getByRole("group");
+  const multiple = w.screen.getByText("Choose one or more");
+  const enterHint = w.screen.getByText("Enter sends, Shift+Enter starts a new line");
+  const follows = (a: Element, b: Element) =>
+    (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  expect([
+    group.getAttribute("aria-describedby") === multiple.id,
+    follows(multiple, group),
+    follows(group, w.field()!),
+    follows(w.field()!, enterHint),
+    follows(send, enterHint),
+  ]).toEqual([true, true, true, true, true]);
   expect([send.textContent, send.disabled]).toEqual(["Send", true]);
   w.pick(1);
   expect([send.textContent, send.classList.contains("is-danger")]).toEqual(["Deny", true]);
   w.pick(0);
   expect(send.textContent).toBe("Send 2");
   expect(
-    [...group.querySelectorAll("button")].map((b) => [
-      b.getAttribute("aria-pressed"),
-      b.querySelector("svg")?.getAttribute("aria-hidden"),
-    ]),
+    w
+      .choices()
+      .map((b) => [
+        b.getAttribute("aria-pressed"),
+        b.querySelector("svg")?.getAttribute("aria-hidden"),
+      ]),
   ).toEqual([
     ["true", "true"],
     ["true", "true"],
@@ -140,14 +143,14 @@ it("toggles multiple picks with checks, a count and danger feedback", () => {
 });
 
 it.each([
-  [[1, 0], "", { choices: ["allow", "deny"] }],
-  [[1, 0], " why ", { choices: ["allow", "deny"], text: "why" }],
-  [[0], "", { choices: ["allow"] }],
-  [[], " why ", { text: "why" }],
-])("sends multiple picks %j in Ask order with text %j", (indices, text, expected) => {
+  [[1, 0], "", "Send 2", { choices: ["allow", "deny"] }],
+  [[1, 0], " why ", "Send 2", { choices: ["allow", "deny"], text: "why" }],
+  [[0], "", "Allow", { choices: ["allow"] }],
+  [[], " why ", "Send", { text: "why" }],
+])("sends multiple picks %j in Ask order with text %j", (indices, text, label, expected) => {
   const w = build({ ...ASK, multiple: true });
   if (text) w.type(text);
   for (const index of indices) w.pick(index);
-  w.click(w.send());
+  w.click(w.button(label));
   expect(w.sent()).toEqual([{ ask_id: "a1", ...expected }]);
 });

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 /** ask-window-view.test.tsx — the Ask window as the user pages, answers and leaves its cards. */
 
-import { within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../io/chat/tools/plugins/plugin-request-frame";
@@ -55,12 +54,14 @@ afterEach(() => {
 
 const build = (frames: AskSlotFrame[]) => buildAskWindow(frames, { name: "유이" });
 const time = (w: AskWindowHarness) => w.timer()?.textContent ?? null;
+const PREV = /^이전 요청/;
+const NEXT = /^다음 요청/;
 
 it("heads the shown card with its title and its time left beside 1/2, pages with the arrows and the arrow keys, and keeps a typed draft", () => {
   const w = build([PLUGIN, ASK]);
   expect([w.count(), w.prompt(), time(w)]).toEqual(["1/2", PLUGIN_TITLE, "1:00 남음"]);
 
-  w.click(w.arrow("next"));
+  w.click(w.button(NEXT));
   expect([w.count(), w.prompt(), time(w)]).toEqual([
     "2/2",
     "회의록을 어디에 저장할까요?",
@@ -76,9 +77,8 @@ it("heads the shown card with its title and its time left beside 1/2, pages with
 
 it("sends the answer of page 2, then shows the page left and hides the counter", () => {
   const w = build([PLUGIN, ASK]);
-  w.click(w.arrow("next"));
-  w.click(w.button("1노트 폴더"));
-  w.click(w.button("노트 폴더"));
+  w.click(w.button(NEXT));
+  w.choose("노트 폴더");
   expect(w.answers).toHaveBeenCalledWith({ ask_id: "a1", choice: "notes" });
 
   w.set([PLUGIN]);
@@ -88,14 +88,14 @@ it("sends the answer of page 2, then shows the page left and hides the counter",
 it("picks a choice with its number key and sends with Enter from anywhere in the window, but not from the text field", () => {
   const w = build([ASK]);
   w.key("1", w.field() ?? document.body);
-  expect(w.page()?.querySelector('[aria-pressed="true"]') ?? null).toBeNull();
+  expect(w.choices().map((choice) => choice.getAttribute("aria-pressed"))).toEqual(["false"]);
   w.key("1");
   w.key("Enter");
   expect(w.answers).toHaveBeenCalledExactlyOnceWith({ ask_id: "a1", choice: "notes" });
 });
 
 it.each([
-  ["나중에", (w: AskWindowHarness) => w.click(w.root().querySelector(".yui-ask-window__later"))],
+  ["나중에", (w: AskWindowHarness) => w.click(w.button("나중에"))],
   ["Escape", (w: AskWindowHarness) => w.key("Escape")],
 ])("calls onLater on %s, and the page drops its entrance at once", (_, act) => {
   const w = build([ASK]);
@@ -113,9 +113,9 @@ it.each([
     { ...PLUGIN, phase: "failed", reason: "spawn npx ENOENT", expires_at: undefined },
   ]);
   expect([
-    w.page()?.querySelector(".yui-plugin-card__failed-title")?.textContent,
-    w.page()?.querySelector(".yui-plugin-card__failed")?.textContent,
-  ]).toEqual(["플러그인을 시작하지 못했어요", "spawn npx ENOENT"]);
+    w.screen.queryByText("플러그인을 시작하지 못했어요") !== null,
+    w.screen.getByRole("alert").textContent,
+  ]).toEqual([true, "spawn npx ENOENT"]);
   act(w);
   expect(w.dismissed.mock.calls).toEqual([["r1"]]);
 });
@@ -125,18 +125,18 @@ it.each([
   ["an expired", "expired", "시간이 지나 추가하지 않았어요"],
 ] as const)("shows %s Plugin page's line in a new line after the busy one, so it fades in", (_, phase, line) => {
   const w = build([{ ...PLUGIN, phase: "busy", expires_at: undefined }]);
-  const busy = within(w.page()!).getByRole("status");
+  const busy = w.screen.getByRole("status");
   w.set([{ ...PLUGIN, phase, expires_at: undefined }]);
-  const shown = within(w.page()!).getByRole("status");
+  const shown = w.screen.getByRole("status");
   expect([shown.textContent, shown === busy]).toEqual([line, false]);
 });
 
 it("puts a Danger dot and its name on the arrow toward a page under 10 s from its deadline", () => {
   const w = build([ASK, { ...PLUGIN, expires_at: 15_000 }]);
   const arrows = () =>
-    [w.arrow("prev"), w.arrow("next")].map((a) => [
-      a.classList.contains("is-alert"),
-      a.getAttribute("aria-label"),
+    [w.button(PREV), w.button(NEXT)].map((a) => [
+      a?.classList.contains("is-alert"),
+      a?.getAttribute("aria-label"),
     ]);
   expect(arrows()).toEqual([
     [false, "이전 요청"],
@@ -151,11 +151,11 @@ it("puts a Danger dot and its name on the arrow toward a page under 10 s from it
 
 it("hands focus to the other arrow when paging disables the focused one, and announces the count", () => {
   const w = build([PLUGIN, ASK]);
-  w.arrow("next").focus();
-  w.click(w.arrow("next"));
+  w.button(NEXT)?.focus();
+  w.click(w.button(NEXT));
   expect([
-    document.activeElement === w.arrow("prev"),
-    w.mount.querySelector(".yui-ask-window__count")?.getAttribute("aria-live"),
+    document.activeElement === w.button(PREV),
+    w.screen.getByText("2/2").getAttribute("aria-live"),
   ]).toEqual([true, "polite"]);
 });
 
@@ -167,9 +167,9 @@ it("gives each paged Ask its own ids", () => {
 
 it("stays hidden until its first cards, grows in from the side facing her, and shrinks out over its last card", () => {
   const w = build([]);
-  const hiddenAtFirst = w.root().hidden;
+  const hiddenAtFirst = w.screen.queryByRole("dialog") === null;
   w.set([ASK]);
-  const before = [w.root().hidden, w.entered()];
+  const before = [w.screen.queryByRole("dialog") === null, w.entered()];
   w.enter("left");
   const entered = [w.entered(), w.root().dataset.side];
   w.set([]);
