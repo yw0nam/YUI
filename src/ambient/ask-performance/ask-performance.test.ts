@@ -1,6 +1,7 @@
 /** ask-performance.test.ts — her side of a first card: the filler pauses, she points to her Ask window, it opens, she says an ask line; she lets go once no card waits for an answer. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { DropSettle } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../io/chat/tools/plugins/plugin-request-frame";
 import type { SettingsRequestFrame } from "../../io/chat/tools/run/settings-request-frame";
@@ -36,11 +37,11 @@ const PLUGIN_BUSY: PluginRequestFrame = {
 
 function setup(
   side: "left" | "right",
-  { dragging = false, perched = false, peeking = false } = {},
+  { unsettled = false, perched = false, peeking = false } = {},
 ) {
   const ops: string[] = [];
-  const drops = new Set<() => void>();
-  const state = { open: false, dragging };
+  const settles = new Set<(outcome: DropSettle) => void>();
+  const state = { open: false, unsettled };
   const deps: AskPerformanceDeps = {
     window: {
       send: (frames) => {
@@ -69,19 +70,19 @@ function setup(
     speech: { speakAside: (text) => ops.push(`say ${text}`) },
     lines: () => ({ ask_allow: ["Can you allow this?"], ask_choose: ["Which one?"] }),
     leanTail: (to) => ops.push(`tail ${to}`),
-    isDragging: () => state.dragging,
-    onDragEnd: (cb) => {
-      drops.add(cb);
-      return () => drops.delete(cb);
+    isDropUnsettled: () => state.unsettled,
+    onDropSettled: (cb) => {
+      settles.add(cb);
+      return () => settles.delete(cb);
     },
     isPerched: () => perched,
     isPeeking: () => peeking,
   };
-  const drop = () => {
-    state.dragging = false;
-    for (const cb of [...drops]) cb();
+  const settle = (outcome: DropSettle) => {
+    state.unsettled = false;
+    for (const cb of [...settles]) cb(outcome);
   };
-  return { ops, drop, performance: createAskPerformance(deps) };
+  return { ops, settle, performance: createAskPerformance(deps) };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -137,20 +138,25 @@ it("starts again when an answerable card joins an open window that held none, se
   performance.dispose();
 });
 
-it("waits for the drop before she points when the first card arrives mid-drag", async () => {
-  const { ops, drop, performance } = setup("right", { dragging: true });
+// The reads before the drop settles are stale, so each row reads the opposite of where she settles.
+it.each([
+  [
+    "on the floor",
+    "floor",
+    { perched: true },
+    ["tail right", "mirror false", 'motion {"id":"guide","keep":true}'],
+  ],
+  ["on a window's top", "sat", {}, ["tail right", "send 1 for Rin", "say Can you allow this?"]],
+  ["peeking", "peeked", {}, ["tail right", "send 1 for Rin", "say Can you allow this?"]],
+] as const)("waits for a drop to settle %s, then follows where she settled", async (_, outcome, at, after) => {
+  const { ops, settle, performance } = setup("right", { unsettled: true, ...at });
   performance.cardsChanged([SETTINGS]);
   await vi.advanceTimersByTimeAsync(5000);
-  const whileDragged = [...ops];
-  drop();
+  const whileUnsettled = [...ops];
+  settle(outcome);
   await vi.advanceTimersByTimeAsync(0);
 
-  expect(whileDragged).toEqual(["filler pause"]);
-  expect(ops.slice(whileDragged.length)).toEqual([
-    "tail right",
-    "mirror false",
-    'motion {"id":"guide","keep":true}',
-  ]);
+  expect([whileUnsettled, ops.slice(whileUnsettled.length)]).toEqual([["filler pause"], after]);
   performance.dispose();
 });
 

@@ -106,6 +106,9 @@ export interface WindowDropSourceDeps {
   clearInterval?: typeof clearInterval;
 }
 
+/** Where a dragged window's drop came to rest: seated on a window, peeking from its edge, or on the floor. */
+export type DropSettle = "sat" | "peeked" | "floor";
+
 /** What a settle pass landed on. `interrupted` is a sit whose sit-down a pickup cut short. */
 type SettleOutcome =
   | { kind: "sit"; app: string | null; window_title: string | null }

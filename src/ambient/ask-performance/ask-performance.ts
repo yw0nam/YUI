@@ -1,6 +1,7 @@
 /** ask-performance — her side of a card that takes an answer, once none did: the filler pauses, she points to her Ask window as it opens and says one ask line; once no card takes an answer she lets go and the filler resumes. */
 
 import type { FillerPool } from "../../config/validators/filler";
+import type { DropSettle } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { FillerLoop } from "../../io/voice/filler/filler-loop";
 import { createShuffleBag } from "../../io/voice/filler/shuffle-bag";
@@ -24,10 +25,10 @@ export interface AskPerformanceDeps {
   lines(): Pick<FillerPool, "ask_allow" | "ask_choose">;
   /** Leans her speech bubble's tail toward the side of her the window sits on. */
   leanTail(side: "left" | "right"): void;
-  /** Whether the user is dragging her window. */
-  isDragging(): boolean;
-  /** Subscribes to the drop that ends a drag. */
-  onDragEnd(cb: () => void): () => void;
+  /** True from the user's drag of her window until its drop settles. */
+  isDropUnsettled(): boolean;
+  /** Subscribes to where each drop settles. */
+  onDropSettled(cb: (outcome: DropSettle) => void): () => void;
   isPerched(): boolean;
   isPeeking(): boolean;
 }
@@ -102,11 +103,11 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     opening = true;
     const token = ++run;
     deps.filler.pause();
-    if (!deps.isDragging()) {
+    if (!deps.isDropUnsettled()) {
       void perform(token);
       return;
     }
-    offDrop = deps.onDragEnd(() => {
+    offDrop = deps.onDropSettled(() => {
       offDrop?.();
       offDrop = undefined;
       void perform(token);
