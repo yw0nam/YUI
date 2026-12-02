@@ -34,7 +34,7 @@ describe("createApiKeySettings", () => {
   it("caps length at API_KEY_MAX_LEN", () => {
     const s = createApiKeySettings({ storageKey: "k" });
     s.setApiKey("0".repeat(API_KEY_MAX_LEN + 5000));
-    expect(s.get().apiKey.length).toBe(API_KEY_MAX_LEN);
+    expect(s.get().apiKey.length).toBe(4096);
   });
 
   it("notifies subscribers on change", () => {
@@ -64,7 +64,7 @@ describe("createChatKeySettings — unchanged behavior over the generic factory"
     chat.setApiKey("  sk-chat ");
     expect(chat.get().apiKey).toBe("sk-chat");
     chat.setApiKey("x".repeat(API_KEY_MAX_LEN + 5000));
-    expect(chat.get().apiKey.length).toBe(API_KEY_MAX_LEN);
+    expect(chat.get().apiKey.length).toBe(4096);
     chat.clear();
     expect(chat.get().apiKey).toBe("");
   });

@@ -7,24 +7,24 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { INPUT_ANCHOR_MIN_BOTTOM_PX, INPUT_FEET_GAP_PX, inputBottomFromAnchor } from "./anchor";
+import { inputBottomFromAnchor } from "./anchor";
 
-const opts = { gap: INPUT_FEET_GAP_PX, minBottom: INPUT_ANCHOR_MIN_BOTTOM_PX };
+const opts = { gap: 12, minBottom: 8 };
 const H = 600;
 
 describe("inputBottomFromAnchor", () => {
   it("feet near the bottom clamp to minBottom (never below the edge)", () => {
     // feetY at the very bottom → raw = -gap → clamps up to minBottom.
-    expect(inputBottomFromAnchor(H, H, opts)).toBe(INPUT_ANCHOR_MIN_BOTTOM_PX);
+    expect(inputBottomFromAnchor(H, H, opts)).toBe(8);
   });
 
   it("feet mid-screen sit a gap below them (raw ≈ canvasH/2)", () => {
-    // feetY = H/2 → raw = H/2 - gap.
-    expect(inputBottomFromAnchor(H / 2, H, opts)).toBeCloseTo(H / 2 - INPUT_FEET_GAP_PX, 6);
+    // feetY = H/2 = 300 → raw = 300 - 12.
+    expect(inputBottomFromAnchor(H / 2, H, opts)).toBeCloseTo(288, 6);
   });
 
   it("feet above the top clamp to canvasH - minBottom (stays on screen)", () => {
     // feetY = -100 (above the canvas) → raw = H + 100 - gap > H → clamps down.
-    expect(inputBottomFromAnchor(-100, H, opts)).toBe(H - INPUT_ANCHOR_MIN_BOTTOM_PX);
+    expect(inputBottomFromAnchor(-100, H, opts)).toBe(592);
   });
 });

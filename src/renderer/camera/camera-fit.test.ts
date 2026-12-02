@@ -301,7 +301,7 @@ describe("clampPolar — perched (tightened to [60°, 120°])", () => {
   });
 
   it("non-finite polar falls back to the default (90°)", () => {
-    expect(clampPolar(Number.NaN, true)).toBeCloseTo(CAMERA_POLAR_DEFAULT, 12);
-    expect(clampPolar(Number.POSITIVE_INFINITY, false)).toBeCloseTo(CAMERA_POLAR_DEFAULT, 12);
+    expect(clampPolar(Number.NaN, true)).toBeCloseTo(Math.PI / 2, 12);
+    expect(clampPolar(Number.POSITIVE_INFINITY, false)).toBeCloseTo(Math.PI / 2, 12);
   });
 });

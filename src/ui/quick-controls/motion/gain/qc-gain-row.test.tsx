@@ -14,7 +14,7 @@ import { createAgentSettings } from "../../../../settings/backend/agent-settings
 import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import { createProactiveSettings } from "../../../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
-import { createVadSettings, VAD_SILENCE_DEFAULT } from "../../../../settings/voice/vad-settings";
+import { createVadSettings } from "../../../../settings/voice/vad-settings";
 import { setLocale } from "../../../i18n";
 import { createQuickControls } from "../../quick-controls";
 import {
@@ -260,7 +260,7 @@ describe("createQuickControls — gain row", () => {
     fireEvent.change(gainInput, { target: { value: "3" } });
 
     expect(lipsync.get().gain).toBe(3);
-    expect(vad.get().silenceMs).toBe(VAD_SILENCE_DEFAULT);
+    expect(vad.get().silenceMs).toBe(1500);
   });
 
   it("dispose() detaches both sliders, not just one", () => {
@@ -276,7 +276,7 @@ describe("createQuickControls — gain row", () => {
     fireEvent.change(vadSlider, { target: { value: "2500" } });
 
     expect(lipsync.get().gain).toBe(2);
-    expect(vad.get().silenceMs).toBe(VAD_SILENCE_DEFAULT);
+    expect(vad.get().silenceMs).toBe(1500);
     expect(onGainPreview).not.toHaveBeenCalled();
   });
 });
