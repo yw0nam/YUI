@@ -5,7 +5,7 @@ import type { BridgeTransport } from "../../../io/bridge/core/bridge-core";
 import type { AskAnswer, AskFrame } from "../../../io/chat/push/push-frames";
 import type { PushSocket } from "../../../io/chat/push/push-socket";
 import type { AskSlotAnswer } from "../../../io/chat/tools/run/settings-request-frame";
-import { createAskCard } from "../../../ui/ask/ask-card";
+import { createAskWindowView } from "../../../ui/ask-window/ask-window-view";
 import { setLocale } from "../../../ui/i18n";
 import { wireAskWindow } from "../../ask-window/wire-ask-window";
 import { createAskQueue } from "../ask-queue";
@@ -26,11 +26,9 @@ function build(card = false) {
   const off = vi.fn();
   const mount = document.createElement("div");
   document.body.append(mount);
-  const head = { title: document.createElement("div"), time: document.createElement("span") };
-  mount.append(head.title, head.time);
-  const view = card ? createAskCard({ mount, head }) : undefined;
-  view?.onAnswer((a) => answer(a));
-  const setAsks = vi.fn((frames: AskFrame[]) => view?.set(frames));
+  const view = card ? createAskWindowView({ mount }) : undefined;
+  view?.onAnswer((a) => ("ask_id" in a ? answer(a) : false));
+  const setAsks = vi.fn((frames: AskFrame[]) => view?.set(frames, "Rin"));
   const asks = createAskQueue({
     surfaces: {
       setAsks,

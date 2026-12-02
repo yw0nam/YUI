@@ -95,7 +95,7 @@
   }
 }
 
-/* Reduced motion fades with yui-check-fade from styles.css. */
+/* Reduced motion fades with yui-check-fade from check-line.css. */
 @media (prefers-reduced-motion: reduce) {
   .yui-start__rise {
     animation-name: yui-check-fade;

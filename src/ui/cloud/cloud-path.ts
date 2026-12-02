@@ -22,7 +22,7 @@ export interface CloudPathOptions {
 
 const DEFAULTS = { spacing: 34, lift: 1.08, corner: 46, jitter: 0.3, seed: 7 } as const;
 
-/** The mock's arc-radius spread around half the chord (±12%). */
+/** The arc radius's spread around half the chord (±12%). */
 const RADIUS_JITTER = 0.12;
 
 /** A second jitter channel, so radius draws do not echo the spacing draws. */

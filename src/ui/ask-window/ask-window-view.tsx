@@ -1,0 +1,77 @@
+/** The Ask window's view: its page rendered with React in one root, fed the frames its owner pet window sends. */
+
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import { AskWindow } from "./ask-window";
+import { AskWindowBoundary } from "./ask-window-boundary";
+import { createAskWindowStore } from "./ask-window-store";
+
+export interface AskWindowView {
+  /** Shows these frames, oldest first, under her `name`; a frame's card keeps its DOM and draft while its kind and id stay. No frames plays the exit with the last card still drawn. */
+  set(frames: AskSlotFrame[], name: string): void;
+  /** Plays the entrance, grown from the side that faces her: she sits to the window's `side`'s opposite. */
+  enter(side: "left" | "right"): void;
+  onAnswer(cb: (answer: AskSlotAnswer) => boolean): void;
+  /** 나중에, or Escape on a waiting card. */
+  onLater(cb: () => void): void;
+  /** A failed Plugin request's 닫기, or Escape on it, with its request_id. */
+  onDismiss(cb: (id: string) => void): void;
+  /** The height the window needs to show the page whole, from its first cards on. */
+  onHeight(cb: (px: number) => void): void;
+  dispose(): void;
+}
+
+export function createAskWindowView(deps: {
+  mount: HTMLElement;
+  /** Her face, at the head's left. */
+  face?: HTMLElement;
+}): AskWindowView {
+  const answerHandlers: Array<(answer: AskSlotAnswer) => boolean> = [];
+  const laterHandlers: Array<() => void> = [];
+  const dismissHandlers: Array<(id: string) => void> = [];
+  const heightHandlers: Array<(px: number) => void> = [];
+  const store = createAskWindowStore();
+  const container = document.createElement("div");
+  container.className = "yui-ask-root";
+  deps.mount.append(container);
+  const root = createRoot(container);
+  flushSync(() =>
+    root.render(
+      <AskWindowBoundary>
+        <AskWindow
+          store={store}
+          mount={deps.mount}
+          face={deps.face}
+          onAnswer={(answer) => answerHandlers.map((cb) => cb(answer))[0] ?? false}
+          onLater={() => {
+            for (const cb of laterHandlers) cb();
+          }}
+          onDismiss={(id) => {
+            for (const cb of dismissHandlers) cb(id);
+          }}
+          onHeight={(px) => {
+            for (const cb of heightHandlers) cb(px);
+          }}
+        />
+      </AskWindowBoundary>,
+    ),
+  );
+
+  return {
+    set: store.set,
+    enter: (side) =>
+      store.enter(
+        side,
+        () => void container.querySelector<HTMLElement>(".yui-ask-window")?.offsetWidth,
+      ),
+    onAnswer: (cb) => void answerHandlers.push(cb),
+    onLater: (cb) => void laterHandlers.push(cb),
+    onDismiss: (cb) => void dismissHandlers.push(cb),
+    onHeight: (cb) => void heightHandlers.push(cb),
+    dispose() {
+      root.unmount();
+      container.remove();
+    },
+  };
+}

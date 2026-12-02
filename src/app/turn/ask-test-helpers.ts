@@ -1,5 +1,6 @@
 /** A pet window's Ask window fed by the ask queue, the push session, Settings requests and Plugin requests, driven as the user would. */
 
+import { act, fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
 import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PushSocket } from "../../io/chat/push/push-socket";
@@ -15,6 +16,8 @@ import { createAskQueue } from "./ask-queue";
 import { createPluginRequest } from "./plugin-request";
 import { wireAskSession } from "./push/ask-session";
 import { createSettingsRequest, type SettingsDecision } from "./settings-request";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 export const SCREENSHOT: SettingsChange = {
   path: "privacy.screenshot",
@@ -54,7 +57,7 @@ export function buildAskCard() {
   document.body.append(mount);
   const cards = createAskWindowView({ mount });
   let answer!: (answer: AskSlotAnswer) => boolean;
-  const setAsks = vi.fn((frames: AskSlotFrame[]) => cards.set(frames, "Rin"));
+  const setAsks = vi.fn((frames: AskSlotFrame[]) => act(() => cards.set(frames, "Rin")));
   const asks = createAskQueue({
     surfaces: {
       setAsks,
@@ -101,25 +104,30 @@ export function buildAskCard() {
     shown: () => shownText(mount),
     /** On the Ask card: picks the choice whose label ends with `label` and sends it. */
     choose: (label: string) => {
-      choices()
-        .find((b) => b.textContent?.endsWith(label))
-        ?.click();
-      card()?.querySelector<HTMLButtonElement>(".yui-answer__send")?.click();
+      const choice = choices().find((b) => b.textContent?.endsWith(label));
+      if (choice) act(() => void fireEvent.click(choice));
+      const send = card()?.querySelector<HTMLButtonElement>(".yui-answer__send");
+      if (send) act(() => void fireEvent.click(send));
     },
     /** Clicks the shown card's button labelled `label`. */
-    click: (label: string) => button(label)?.click(),
+    click: (label: string) => {
+      const el = button(label);
+      if (el) act(() => void fireEvent.click(el));
+    },
     /** Ticks the Settings request's checkboxes at these indexes. */
     check: (...indexes: number[]) => {
       const boxes = [...(card()?.querySelectorAll<HTMLInputElement>("[type=checkbox]") ?? [])];
-      for (const i of indexes) boxes[i]?.click();
+      for (const i of indexes) {
+        const box = boxes[i];
+        if (box) act(() => void fireEvent.click(box));
+      }
     },
     /** Opens the note with "Add a note" and types `text` into it. */
     note: (text: string) => {
-      button("Add a note")?.click();
+      const open = button("Add a note");
+      if (open) act(() => void fireEvent.click(open));
       const el = field();
-      if (!el) return;
-      el.value = text;
-      el.dispatchEvent(new Event("input", { bubbles: true }));
+      if (el) act(() => void fireEvent.input(el, { target: { value: text } }));
     },
     /** Presses Enter in the note field. */
     enter: (init: KeyboardEventInit = {}) => {
@@ -131,7 +139,8 @@ export function buildAskCard() {
       });
       // jsdom drops keyCode from the init.
       if (init.keyCode !== undefined) Object.defineProperty(e, "keyCode", { value: init.keyCode });
-      field()?.dispatchEvent(e);
+      const el = field();
+      if (el) act(() => void el.dispatchEvent(e));
     },
     /** An Answer or decision arriving from outside this card. */
     answer: (value: AskSlotAnswer) => answer(value),
@@ -158,7 +167,7 @@ export function buildAskCard() {
     dispose: () => {
       stop();
       asks.dispose();
-      cards.dispose();
+      act(() => cards.dispose());
     },
   };
 }

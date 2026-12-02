@@ -427,7 +427,7 @@ A frameless window (`threads/window/`) that moves on its own and is not kept on 
 
 ### Ask window
 
-A frameless always-on-top window (`ask-window/ask-window.css`) 12px beside her pet window on its roomier side, 410px wide and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
+A frameless always-on-top window (`ask-window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide (a 350px card column inside the cloud) and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
 
 - **Spec:** [`docs/agent-guide/design/ask-window.md`](docs/agent-guide/design/ask-window.md)
 - **Surface:** `src/ui/ask-window`

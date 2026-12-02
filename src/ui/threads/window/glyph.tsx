@@ -2,10 +2,12 @@
 
 import { GLYPH_ATTRS } from "../glyphs";
 
-export function Glyph({ paths }: { paths: string }) {
+/** `className` joins the glyph's own class. */
+export function Glyph({ paths, className }: { paths: string; className?: string }) {
   return (
     <svg
       {...GLYPH_ATTRS}
+      className={className ? `${GLYPH_ATTRS.className} ${className}` : GLYPH_ATTRS.className}
       // biome-ignore lint/security/noDangerouslySetInnerHtml: the paths are constants of this folder.
       dangerouslySetInnerHTML={{ __html: paths }}
     />

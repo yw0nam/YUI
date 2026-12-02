@@ -9,12 +9,12 @@ it.each([
   [
     "sits 12px left of a pet near the right edge, top to her top",
     { x: 1500, y: 100, width: 400 },
-    { x: 1078, y: 100, width: 410, height: 300, side: "left" },
+    { x: 1030, y: 100, width: 458, height: 300, side: "left" },
   ],
   [
     "clamps into the work area 12px from its edge",
     { x: 200, y: 800, width: 400 },
-    { x: 612, y: 688, width: 410, height: 300, side: "right" },
+    { x: 612, y: 688, width: 458, height: 300, side: "right" },
   ],
 ])("%s", (_, pet, expected) => {
   expect(askWindowRect({ pet, workArea: WORK_AREA, content: { height: 300 } })).toEqual(expected);

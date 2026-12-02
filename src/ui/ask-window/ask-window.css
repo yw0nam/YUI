@@ -38,6 +38,15 @@ html.yui-ask-page #app {
   transform-origin: 100% 40%;
 }
 
+/* The focus ring of the window and its cards: Amber reads 2.94:1 on Dawn's cloud fill, Accent ink 7.55:1; Hearth keeps Amber. */
+.yui-ask-window {
+  --yui-ask-ring: var(--yui-accent-ink);
+}
+
+:root[data-theme="hearth"] .yui-ask-window {
+  --yui-ask-ring: var(--yui-accent);
+}
+
 .yui-ask-window.is-entered {
   opacity: 1;
   transform: none;
@@ -91,6 +100,7 @@ html.yui-ask-page #app {
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 /* A long prompt scrolls in the head rather than pushing the card away. */
@@ -203,10 +213,9 @@ html.yui-ask-page #app {
   color: var(--yui-text);
 }
 
-/* Focus rings take full Amber: the soft variant falls under 3:1 on the cloud's fill. */
 .yui-ask-window__arrow:focus-visible,
 .yui-ask-window__later:focus-visible {
-  outline: 2px solid var(--yui-accent);
+  outline: 2px solid var(--yui-ask-ring);
   outline-offset: 1px;
 }
 
@@ -224,7 +233,7 @@ html.yui-ask-page #app {
   display: none;
 }
 
-/* The host's work gives way to its result or failure in a fade. */
+/* The host's work gives way to its result or failure in a fade (yui-check-fade, check-line.css). */
 .yui-ask-window .yui-plugin-card__result,
 .yui-ask-window .yui-plugin-card__failure {
   animation: yui-check-fade var(--yui-dur-fast) var(--yui-ease) both;
@@ -235,4 +244,10 @@ html.yui-ask-page #app {
   .yui-ask-window.is-entered {
     transform: none;
   }
+}
+
+/* The page's React root and her face's host draw no box of their own. */
+.yui-ask-root,
+.yui-ask-window__face {
+  display: contents;
 }

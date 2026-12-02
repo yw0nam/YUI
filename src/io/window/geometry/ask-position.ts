@@ -4,8 +4,8 @@ import type { ScreenRect } from "../../../contract";
 import { roomierSide } from "./roomier-side";
 import { clampToWorkArea } from "./screen-geometry";
 
-/** The window's width: the card column plus the cloud's room on both sides. */
-export const ASK_WINDOW_WIDTH = 410;
+/** The window's width: the 350px card column, the cloud's 30px padding and its 24px margin on both sides. */
+export const ASK_WINDOW_WIDTH = 458;
 /** The gap from the pet window, and the box's inset from the work area's edges. */
 const ASK_GAP_PX = 12;
 
