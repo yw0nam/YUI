@@ -52,21 +52,25 @@ export function createAskQueue({
   let open: { owner: AskOwner; frame: AskSlotFrame }[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
+  let expiring = false;
 
   function publish(): void {
-    if (disposed) return;
+    if (expiring) return;
     clearTimeout(timer);
     const time = now();
     const expired = open.filter(
       ({ frame }) => frame.expires_at !== undefined && frame.expires_at <= time,
     );
+    // Owners hear first, so a same-id put from `expired` replaces the frame in its place.
+    expiring = true;
+    for (const { owner, frame } of expired) owner.expired?.(idOf(frame));
+    expiring = false;
     open = open.filter((entry) => !expired.includes(entry));
     surfaces.setAsks(open.map((entry) => entry.frame));
     const deadlines = open.flatMap(({ frame }) =>
       frame.expires_at === undefined ? [] : [frame.expires_at],
     );
     if (deadlines.length) timer = setTimeout(publish, Math.min(...deadlines) - time);
-    for (const { owner, frame } of expired) owner.expired?.(idOf(frame));
   }
 
   // An answer reaches the open frame of its own kind and id, before its deadline and outside a phase.

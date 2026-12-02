@@ -93,7 +93,7 @@ export function createPluginRequest(deps: {
           finish({ secrets }, settle);
           return true;
         },
-        // Also called on a put after dispose, so a closed request lingers no card.
+        // Done ends the loop of a put after dispose, and keeps an answered card from turning expired.
         expired: () => {
           if (done) return;
           finish("no answer");
