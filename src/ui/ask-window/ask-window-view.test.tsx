@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** ask-window-view.test.tsx — the Ask window as the user pages, answers and leaves its cards. */
 
+import { within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../io/chat/tools/plugins/plugin-request-frame";
@@ -122,9 +123,12 @@ it.each([
 it.each([
   ["a done", "done", "notes-files를 추가했어요"],
   ["an expired", "expired", "시간이 지나 추가하지 않았어요"],
-] as const)("shows %s Plugin page's line", (_, phase, line) => {
-  const w = build([{ ...PLUGIN, phase, expires_at: undefined }]);
-  expect(w.page()?.querySelector("[role=status]")?.textContent).toBe(line);
+] as const)("shows %s Plugin page's line in a new line after the busy one, so it fades in", (_, phase, line) => {
+  const w = build([{ ...PLUGIN, phase: "busy", expires_at: undefined }]);
+  const busy = within(w.page()!).getByRole("status");
+  w.set([{ ...PLUGIN, phase, expires_at: undefined }]);
+  const shown = within(w.page()!).getByRole("status");
+  expect([shown.textContent, shown === busy]).toEqual([line, false]);
 });
 
 it("puts a Danger dot and its name on the arrow toward a page under 10 s from its deadline", () => {
