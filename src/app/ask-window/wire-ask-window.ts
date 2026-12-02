@@ -3,6 +3,7 @@
 import type { AskBridge } from "../../io/bridge/ask/ask-bridge";
 import type { AskSlotAnswer } from "../../io/chat/tools/run/settings-request-frame";
 import type { AskWindowController } from "../../io/window/openers/ask-window";
+import { createAskChip } from "../../ui/ask-chip/ask-chip";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
 import { type AskQueue, createAskQueue } from "../turn/ask-queue";
 
@@ -14,18 +15,24 @@ export function wireAskWindow({
   name,
 }: {
   /** Her surfaces, which show that a card waits. */
-  surfaces: Pick<Surfaces, "setAsks">;
+  surfaces: Pick<Surfaces, "setAsks" | "askChipSlot">;
   bridge: Pick<AskBridge, "onOp">;
-  window: Pick<AskWindowController, "send" | "hide" | "close" | "resize">;
+  window: Pick<
+    AskWindowController,
+    "send" | "show" | "hide" | "close" | "resize" | "isOpen" | "side" | "onShown"
+  >;
   name: () => string;
 }): AskQueue {
   let answer: (answer: AskSlotAnswer) => boolean = () => false;
+  const chip = createAskChip({ mount: surfaces.askChipSlot, window, name });
+
   const queue = createAskQueue({
     surfaces: {
-      setAsks(frames) {
-        surfaces.setAsks(frames);
-        if (frames.length) window.send({ frames, name: name() });
-        else window.close();
+      setAsks(next) {
+        surfaces.setAsks(next);
+        chip.setFrames(next);
+        if (next.length === 0) window.close();
+        else window.send({ frames: next, name: name() });
       },
       onAskAnswer(cb) {
         answer = cb;
@@ -54,7 +61,9 @@ export function wireAskWindow({
     ...queue,
     dispose() {
       off();
+      // The empty publish hides the chip before it goes.
       queue.dispose();
+      chip.dispose();
     },
   };
 }

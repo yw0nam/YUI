@@ -32,7 +32,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     emotion_registry.json            # emotion id -> vrm_expression + fallback
     motions.json                     # Motion registry
     avatar.json                      # VRM avatar config
-    filler.json                      # Backed-off filler schedule + first/repeat/long_wait/tool/timeout/unreachable/threads_open/threads_raise phrase pools
+    filler.json                      # Backed-off filler schedule + first/repeat/long_wait/tool/timeout/unreachable/threads_open/threads_raise/ask_allow/ask_choose phrase pools
     guardrails.json                  # Dispatcher debounce and hourly caps + attachment caps (max_count, max_image_bytes)
     hotkeys.json                     # Global summon accelerator (empty = disabled)
     screen.json                      # Frontmost-transition detector thresholds (dwell/settle/session/gap/quiet)
@@ -190,6 +190,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         chip/                        # The Threads chip: the pill counting waiting Threads the user has not picked
         window/                      # The Threads window: its layout, the thread list and rail, the thread pane, the list splitter and resize handles, the panel's grow and hop, the entry Markdown, the relative times, and the turns menu
       ask/                           # The Ask card, its answer area, and the Ask slot's composer
+      ask-chip/                      # The Ask chip above her pet window's input: its side, time and retry
       settings-request/              # The Settings request card
       plugin-request/                # The Plugin request card: an agent's add, update or remove, with a password field per secret
       character-menu/               # The pill menu a right-click on her opens, drawn in the Character menu window, built without React

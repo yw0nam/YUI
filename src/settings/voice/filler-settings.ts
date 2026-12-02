@@ -25,6 +25,8 @@ const LIST_TIERS = [
   "unreachable",
   "threads_open",
   "threads_raise",
+  "ask_allow",
+  "ask_choose",
 ] as const;
 
 function isStringArray(v: unknown): v is string[] {

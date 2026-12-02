@@ -175,9 +175,18 @@ function overBridge() {
   const pet = createAskBridge(transport, { windowKind: "pet" });
   const page = createAskBridge(transport, { windowKind: "ask", owner: "main" });
   const asks = wireAskWindow({
-    surfaces: { setAsks() {} },
+    surfaces: { setAsks() {}, askChipSlot: document.createElement("div") },
     bridge: pet,
-    window: { send() {}, hide() {}, close() {}, resize() {} },
+    window: {
+      send() {},
+      show() {},
+      hide() {},
+      close() {},
+      resize() {},
+      isOpen: () => true,
+      side: () => "right",
+      onShown: () => () => {},
+    },
     name: () => "Rin",
   });
   let ask!: Parameters<PushSocket["onAsk"]>[0];

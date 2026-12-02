@@ -7,6 +7,15 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 vi.mock("./turn/turn-core", () => ({
   wireTurnCore: vi.fn<typeof import("./turn/turn-core").wireTurnCore>(),
 }));
+// The Ask wiring mounts a chip on a real DOM; this node test stops before any surface paints.
+vi.mock("./ask-window/wire-ask-window", () => ({
+  wireAskWindow: vi.fn<typeof import("./ask-window/wire-ask-window").wireAskWindow>(() => ({
+    put: vi.fn(),
+    remove: vi.fn(),
+    dismiss: vi.fn(),
+    dispose: vi.fn(),
+  })),
+}));
 afterEach(() => vi.unstubAllGlobals());
 it.each([
   [true, false, ["rate_relation", "address_character", "body_action", "yui_run"]],

@@ -29,6 +29,7 @@ function makeLocal(): Surfaces {
   return {
     el: document.createElement("div"),
     chipColumn: document.createElement("div"),
+    askChipSlot: document.createElement("div"),
     setAsks: vi.fn(),
     beginSpeech: vi.fn(),
     pushSpeech: vi.fn(),

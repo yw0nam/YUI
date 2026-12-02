@@ -194,6 +194,10 @@ _Avoid_: plugin prompt, install dialog, plugin approval
 A character's own window beside her pet window that shows the cards waiting for the user's answer — her Asks, Settings requests and Plugin requests — one at a time, with a pager.
 _Avoid_: request window, Ask slot, prompt window
 
+**Ask chip**:
+The pill above a pet window's input while any card waits. It opens her Ask window, shows the nearest deadline once 나중에 hides the window, and offers a retry when the open failed.
+_Avoid_: pending chip, request chip
+
 **Backend command**:
 A command the backend states in `ready.commands` and runs when the user types `/name` in the text input; push transport only. Its output is a Command reply, never a Turn.
 _Avoid_: slash command (for the client side), Trigger
