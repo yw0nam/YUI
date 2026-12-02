@@ -1,7 +1,7 @@
 /** The Ask chip in her pet window: a pill above the input that says a card waits, with the nearest deadline once hidden, and opens or retries her Ask window. */
 
 import "./ask-chip.css";
-import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { AskWindowController } from "../../io/window/openers/ask-window";
 import { formatMmss, secondsLeft, untilNextSecond } from "../countdown/time-format";
 import { subscribe as subscribeLocale, t } from "../i18n";
@@ -11,12 +11,12 @@ const EXIT_MS = 200;
 
 export interface AskChip {
   /** The cards waiting for an answer, oldest first. */
-  setFrames(frames: AskSlotFrame[]): void;
+  setFrames(frames: AskWindowFrame[]): void;
   dispose(): void;
 }
 
 /** The nearest deadline among the cards still waiting for an answer. */
-function nearestDeadline(frames: AskSlotFrame[]): number | undefined {
+function nearestDeadline(frames: AskWindowFrame[]): number | undefined {
   let at: number | undefined;
   for (const frame of frames) {
     if (frame.type === "plugin_request" && frame.phase !== undefined) continue;
@@ -50,7 +50,7 @@ export function createAskChip({
   const arrowEl = el.querySelector<HTMLElement>(".yui-askchip__arrow")!;
   const labelEl = el.querySelector<HTMLElement>(".yui-askchip__label")!;
   const timeEl = el.querySelector<HTMLElement>(".yui-askchip__time")!;
-  let frames: AskSlotFrame[] = [];
+  let frames: AskWindowFrame[] = [];
   let later = false;
   let failed = false;
   let knownSide: "left" | "right" | undefined;

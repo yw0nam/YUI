@@ -2,7 +2,7 @@
 
 import type { FillerPool } from "../../config/validators/filler";
 import type { DropSettle } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
-import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { FillerLoop } from "../../io/voice/filler/filler-loop";
 import { createShuffleBag } from "../../io/voice/filler/shuffle-bag";
 import type { SpeechPlayback } from "../../io/voice/tts/speech-playback";
@@ -38,18 +38,18 @@ export interface AskPerformanceDeps {
 
 export interface AskPerformance {
   /** The open cards, oldest first, after every change. */
-  cardsChanged(frames: AskSlotFrame[]): void;
+  cardsChanged(frames: AskWindowFrame[]): void;
   dispose(): void;
 }
 
 /** A card still waiting for the user's answer; a Plugin request past its answer takes none. */
-const answerable = (frame: AskSlotFrame): boolean =>
+const answerable = (frame: AskWindowFrame): boolean =>
   !(frame.type === "plugin_request" && frame.phase !== undefined);
 
 export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   const allowBag = createShuffleBag();
   const chooseBag = createShuffleBag();
-  let frames: AskSlotFrame[] = [];
+  let frames: AskWindowFrame[] = [];
   /** From an answerable card until none is left: the filler stays paused. */
   let performing = false;
   /** From the performance's start until the window is sent its cards. */

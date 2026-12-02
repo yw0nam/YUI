@@ -1,7 +1,10 @@
 /** The pet window's side of its Ask window: the queue's frames reach her surfaces, the chip and her Ask performance, which opens, feeds and closes the window; the window's ops reach the queue and the window. */
 
 import type { AskBridge } from "../../io/bridge/ask/ask-bridge";
-import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type {
+  AskWindowAnswer,
+  AskWindowFrame,
+} from "../../io/chat/tools/run/settings-request-frame";
 import type { AskWindowController } from "../../io/window/openers/ask-window";
 import { createAskChip } from "../../ui/ask-chip/ask-chip";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
@@ -24,9 +27,9 @@ export function wireAskWindow({
   >;
   name: () => string;
   /** Her Ask performance, told the open cards after every change. */
-  cardsChanged: (frames: AskSlotFrame[]) => void;
+  cardsChanged: (frames: AskWindowFrame[]) => void;
 }): AskQueue {
-  let answer: (answer: AskSlotAnswer) => boolean = () => false;
+  let answer: (answer: AskWindowAnswer) => boolean = () => false;
   const chip = createAskChip({ mount: surfaces.askChipSlot, window, name });
 
   const queue = createAskQueue({

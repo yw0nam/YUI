@@ -1,7 +1,7 @@
 /** Which pager arrow leads toward a page close to its deadline, drawn again as the next page crosses. */
 
 import { useEffect, useReducer } from "react";
-import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import { waiting } from "./ask-window-store";
 
 // An arrow takes the Danger dot while a page it leads to is under this many ms from its deadline.
@@ -9,7 +9,7 @@ const LOW_MS = 10_000;
 
 /** Whether a waiting page before and after the shown one (`at`) is under 10 s from its deadline. */
 export function useArrowAlerts(
-  frames: AskSlotFrame[],
+  frames: AskWindowFrame[],
   at: number,
 ): { before: boolean; after: boolean } {
   const [, tick] = useReducer((n: number) => n + 1, 0);

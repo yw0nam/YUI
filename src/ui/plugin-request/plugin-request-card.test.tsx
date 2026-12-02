@@ -5,7 +5,7 @@ import { act, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../io/chat/tools/plugins/plugin-request-frame";
-import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import { buildAskWindow, disposeAskWindows } from "../ask-window/ask-window-test-helpers";
 import { setLocale } from "../i18n";
 
@@ -82,7 +82,7 @@ const ASK: AskFrame = {
 };
 
 /** The window showing `frames`, with the Plugin request's key field and a way to type into it. */
-function withKey(frames: AskSlotFrame[] = [frame]) {
+function withKey(frames: AskWindowFrame[] = [frame]) {
   const w = buildAskWindow(frames);
   const screen = within(w.mount);
   const key = () => screen.getByLabelText<HTMLInputElement>("GITHUB_TOKEN");

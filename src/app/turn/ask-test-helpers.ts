@@ -9,7 +9,10 @@ import type {
   PluginOutcome,
   PluginRequest,
 } from "../../io/chat/tools/plugins/plugin-request-frame";
-import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type {
+  AskWindowAnswer,
+  AskWindowFrame,
+} from "../../io/chat/tools/run/settings-request-frame";
 import type { SettingsChange } from "../../settings/agent-access/document";
 import { createAskWindowView } from "../../ui/ask-window/ask-window-view";
 import { createAskQueue } from "./ask-queue";
@@ -57,8 +60,8 @@ export function buildAskCard() {
   const mount = document.createElement("div");
   document.body.append(mount);
   const cards = createAskWindowView({ mount });
-  let answer!: (answer: AskSlotAnswer) => boolean;
-  const setAsks = vi.fn((frames: AskSlotFrame[]) => act(() => cards.set(frames, "Rin")));
+  let answer!: (answer: AskWindowAnswer) => boolean;
+  const setAsks = vi.fn((frames: AskWindowFrame[]) => act(() => cards.set(frames, "Rin")));
   const asks = createAskQueue({
     surfaces: {
       setAsks,
@@ -144,7 +147,7 @@ export function buildAskCard() {
       if (el) act(() => void el.dispatchEvent(e));
     },
     /** An Answer or decision arriving from outside this card. */
-    answer: (value: AskSlotAnswer) => answer(value),
+    answer: (value: AskWindowAnswer) => answer(value),
     request: (changes: SettingsChange[], signal = new AbortController().signal, why?: string) => {
       const result: { value?: SettingsDecision } = {};
       void request({ changes, why }, signal).then((value) => {

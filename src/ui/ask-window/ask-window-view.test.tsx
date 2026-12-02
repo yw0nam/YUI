@@ -5,7 +5,7 @@ import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../io/chat/tools/plugins/plugin-request-frame";
-import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import { setLocale } from "../i18n";
 import {
   type AskWindowHarness,
@@ -53,7 +53,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const build = (frames: AskSlotFrame[]) => buildAskWindow(frames, { name: "유이" });
+const build = (frames: AskWindowFrame[]) => buildAskWindow(frames, { name: "유이" });
 const time = (w: AskWindowHarness) => w.timer()?.textContent ?? null;
 const PREV = /^이전 요청/;
 const NEXT = /^다음 요청/;

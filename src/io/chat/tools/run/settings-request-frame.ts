@@ -28,6 +28,6 @@ export interface SettingsRequestDecision {
 }
 
 /** What the Ask window shows: a push Ask, a Settings request or a Plugin request. */
-export type AskSlotFrame = AskFrame | SettingsRequestFrame | PluginRequestFrame;
+export type AskWindowFrame = AskFrame | SettingsRequestFrame | PluginRequestFrame;
 /** What the Ask window answers: an Ask's Answer, matched by ask_id, or a request's decision, matched by its type and request_id. */
-export type AskSlotAnswer = AskAnswer | SettingsRequestDecision | PluginRequestDecision;
+export type AskWindowAnswer = AskAnswer | SettingsRequestDecision | PluginRequestDecision;

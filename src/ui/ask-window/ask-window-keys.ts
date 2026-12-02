@@ -2,13 +2,13 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
-import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { AnswerAreaHandle } from "../ask/answer-area";
 import { waiting } from "./ask-window-store";
 
 export interface AskKeys {
   /** The shown page's frame. */
-  frame: AskSlotFrame | undefined;
+  frame: AskWindowFrame | undefined;
   /** The shown Ask's answer area as it stands at the key; absent on a request. */
   card(): AnswerAreaHandle | undefined;
   go(step: number): void;

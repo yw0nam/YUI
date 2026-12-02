@@ -1,11 +1,11 @@
 /** The Ask window page's state: its pages, the shown one, and where its entrance stands; each write renders at once. */
 
 import { flushSync } from "react-dom";
-import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 
 export interface AskWindowState {
   /** The pages drawn, oldest first; they stay through the exit. */
-  frames: AskSlotFrame[];
+  frames: AskWindowFrame[];
   /** Her name, the window's label. */
   name: string;
   /** The shown page's key. */
@@ -25,7 +25,7 @@ export interface AskWindowStore {
   subscribe(cb: () => void): () => void;
   current(): AskWindowState;
   /** Shows these frames under `name`; none plays the exit with the last cards still drawn. */
-  set(frames: AskSlotFrame[], name: string): void;
+  set(frames: AskWindowFrame[], name: string): void;
   /** Shows the page `step` away from the shown one; false when there is none. */
   go(step: number): boolean;
   /** Draws the entrance's start at once, lets `reflow` lay it out, then plays the entrance from `side`. */
@@ -35,11 +35,11 @@ export interface AskWindowStore {
 }
 
 /** A page's key: its kind and its id. */
-export const keyOf = (frame: AskSlotFrame): string =>
+export const keyOf = (frame: AskWindowFrame): string =>
   frame.type === "ask" ? `ask:${frame.ask.ask_id}` : `${frame.type}:${frame.request_id}`;
 
 /** A page waiting for an answer: an Ask, or a request outside a phase. */
-export const waiting = (frame: AskSlotFrame): boolean =>
+export const waiting = (frame: AskWindowFrame): boolean =>
   frame.type !== "plugin_request" || frame.phase === undefined;
 
 /** The index of the shown page, or -1. */
