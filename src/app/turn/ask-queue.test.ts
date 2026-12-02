@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** ask-queue.test.ts — one card slot shared by the push socket's Asks and Settings requests. */
+/** ask-queue.test.ts — the cards a window holds open: the push socket's Asks and the client's requests. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AskFrame } from "../../io/chat/push/push-frames";
@@ -21,12 +21,25 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-it("answers busy for a request while a push Ask shows, so no countdown waits behind it", async () => {
+it("closes a Settings request queued behind a push Ask 60 s after its arrival, with no answer", async () => {
   const w = buildAskCard();
   w.push(ask("p1"));
+  vi.advanceTimersByTime(10_000);
   const result = w.request([SCREENSHOT]);
-  await vi.waitFor(() => expect(result.value).toBe("busy"));
+  vi.advanceTimersByTime(59_999);
+  await Promise.resolve();
+  expect([result.value, w.frames().length]).toEqual([undefined, 2]);
+  vi.advanceTimersByTime(1);
+  await vi.waitFor(() => expect(result.value).toBe("no answer"));
   expect(w.shown()).toEqual(["Run p1?"]);
+  w.dispose();
+});
+
+it("keeps a push Ask's own expires_at behind a Settings request", () => {
+  const w = buildAskCard();
+  w.request([SCREENSHOT]);
+  w.push({ ...ask("p1"), expires_at: 30_000 });
+  expect(w.frames().map((frame) => frame.expires_at)).toEqual([60_000, 30_000]);
   w.dispose();
 });
 
@@ -76,12 +89,16 @@ it("replaces a frame in place only within the owner that put it", () => {
   asks.dispose();
 });
 
-it("answers false and sends nothing for a push Ask that is not shown", () => {
+it("sends the Answer to the second open Ask while the first stays open", () => {
   const w = buildAskCard();
   w.push(ask("p1"));
   w.push(ask("p2"));
-  expect(w.answer({ ask_id: "p2", choice: "once" })).toBe(false);
-  expect(w.sendAnswer).not.toHaveBeenCalled();
+  expect(w.answer({ ask_id: "p2", choice: "once" })).toBe(true);
+  expect(w.sendAnswer).toHaveBeenCalledExactlyOnceWith({
+    type: "answer",
+    ask_id: "p2",
+    choice: "once",
+  });
   expect(w.shown()).toEqual(["Run p1?"]);
   w.dispose();
 });

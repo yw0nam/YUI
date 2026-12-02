@@ -49,16 +49,20 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-/** The id of the Plugin request heading the slot. */
-function headId(frames: AskSlotFrame[]): string {
-  const head = frames[0];
-  return head?.type === "plugin_request" ? head.request_id : "";
+/** The id of the Plugin request at `index` among the open frames. */
+function headId(frames: AskSlotFrame[], index = 0): string {
+  const frame = frames[index];
+  return frame?.type === "plugin_request" ? frame.request_id : "";
 }
+
+/** Each open frame's phase and reason, as the Plugin request card draws them. */
+const phases = (frames: AskSlotFrame[]) =>
+  frames.map((frame) => (frame.type === "plugin_request" ? [frame.phase, frame.reason] : []));
 
 it.each([
   [{ GITHUB_TOKEN: "ghp_1" }],
   [{ GITHUB_TOKEN: "ghp_1", OTHER: "x" }],
-])("resolves an Allow with %j to the declared secret, keeps the card busy, and removes it on success", async (secrets) => {
+])("resolves an Allow with %j to the declared secret, keeps the card busy, and shows it done for 1.2 s on success", async (secrets) => {
   const w = buildAskCard();
   const result = w.plug(GITHUB);
   expect(w.answer(decision(headId(w.frames()), { allow: true, secrets }))).toBe(true);
@@ -70,6 +74,10 @@ it.each([
     undefined,
   ]);
   result.settle?.({ ok: true });
+  expect(phases(w.frames())).toEqual([["done", undefined]]);
+  vi.advanceTimersByTime(1_199);
+  expect(w.frames().length).toBe(1);
+  vi.advanceTimersByTime(1);
   expect(w.frames()).toEqual([]);
   w.dispose();
 });
@@ -83,14 +91,18 @@ it("resolves Deny to denied and closes the card", async () => {
   w.dispose();
 });
 
-it("resolves no answer after 60 s and closes the card", async () => {
+it("resolves no answer after 60 s, shows the card expired for 2.2 s, then removes it", async () => {
   const w = buildAskCard();
   const result = w.plug(GITHUB);
   vi.advanceTimersByTime(59_999);
   expect([result.value, w.frames().length]).toEqual([undefined, 1]);
   vi.advanceTimersByTime(1);
-  await vi.waitFor(() => expect(result.value).toBe("no answer"));
+  expect(phases(w.frames())).toEqual([["expired", undefined]]);
+  vi.advanceTimersByTime(2_199);
+  expect(w.frames().length).toBe(1);
+  vi.advanceTimersByTime(1);
   expect(w.frames()).toEqual([]);
+  await vi.waitFor(() => expect(result.value).toBe("no answer"));
   w.dispose();
 });
 
@@ -102,21 +114,13 @@ it.each([
   ],
   ["a Settings request", (w: ReturnType<typeof buildAskCard>) => void w.request([SCREENSHOT])],
   ["another Plugin request", (w: ReturnType<typeof buildAskCard>) => void w.plug(GITHUB)],
-])("answers busy while %s holds the slot, and shows no second card", async (_, ahead) => {
+])("queues behind %s and takes its own decision while that card stays open", async (_, ahead) => {
   const w = buildAskCard();
   ahead(w);
-  const shown = w.frames();
   const result = w.plug(GITHUB);
-  await vi.waitFor(() => expect(result.value).toBe("busy"));
-  expect(w.frames()).toEqual(shown);
-  w.dispose();
-});
-
-it("answers busy for a Settings request while a Plugin request waits", async () => {
-  const w = buildAskCard();
-  w.plug(GITHUB);
-  const result = w.request([SCREENSHOT]);
-  await vi.waitFor(() => expect(result.value).toBe("busy"));
+  expect(w.answer(decision(headId(w.frames(), 1), { allow: false }))).toBe(true);
+  await vi.waitFor(() => expect(result.value).toBe("denied"));
+  expect(w.frames().length).toBe(1);
   w.dispose();
 });
 
@@ -172,21 +176,26 @@ it("answers no answer on abort, shows the card stopped for 2.2 s, then removes i
   w.dispose();
 });
 
-it("shows a failed outcome with its reason for 2.6 s, then removes the card", async () => {
+it("keeps a failed card with its reason until the user dismisses it, and dismisses no card in another phase", async () => {
   const w = buildAskCard();
-  const result = w.plug(GITHUB);
-  w.answer(decision(headId(w.frames())));
-  await vi.waitFor(() => expect(result.settle).not.toBeUndefined());
-  result.settle?.({ ok: false, reason: "npx: command not found" });
-  const head = w.frames()[0];
-  expect(head && "phase" in head ? [head.phase, head.reason] : []).toEqual([
-    "failed",
-    "npx: command not found",
-  ]);
-  vi.advanceTimersByTime(2_599);
-  expect(w.frames().length).toBe(1);
-  vi.advanceTimersByTime(1);
-  expect(w.frames()).toEqual([]);
+  const failed = w.plug(GITHUB);
+  const failedId = headId(w.frames());
+  w.answer(decision(failedId));
+  await vi.waitFor(() => expect(failed.settle).not.toBeUndefined());
+  w.plug(GITHUB);
+  const busyId = headId(w.frames(), 1);
+  w.answer(decision(busyId));
+  failed.settle?.({ ok: false, reason: "npx: command not found" });
+  vi.advanceTimersByTime(600_000);
+  const both = [
+    ["failed", "npx: command not found"],
+    ["busy", undefined],
+  ];
+  expect(phases(w.frames())).toEqual(both);
+  w.asks.dismiss(busyId);
+  expect(phases(w.frames())).toEqual(both);
+  w.asks.dismiss(failedId);
+  expect(phases(w.frames())).toEqual([["busy", undefined]]);
   w.dispose();
 });
 
