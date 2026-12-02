@@ -4,6 +4,7 @@
  * hold secret values.
  */
 
+import type { AskAnswer } from "../../chat/push/push-frames";
 import type { AskSlotAnswer, AskSlotFrame } from "../../chat/tools/run/settings-request-frame";
 import { type BridgeTransport, createBridgeCore, type WindowKind } from "../core/bridge-core";
 
@@ -35,7 +36,7 @@ export interface AskBridge {
   onEnter(cb: (side: "left" | "right") => void): () => void;
   /** Ask window → its owner only. */
   emitOp(op: AskOp): void;
-  /** Hears the ops of this window's own Ask window, each of a known shape. */
+  /** Hears the ops of this window's own Ask window, each of a known shape; an Ask's Answer keeps only its own fields. */
   onOp(cb: (op: AskOp) => void): () => void;
   /** Settles once every listener registered so far is in place. */
   listening(): Promise<void>;
@@ -45,26 +46,54 @@ export interface AskBridge {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** An answer names its Ask or its request; its owner checks the rest. */
-const isAnswer = (v: unknown): v is AskSlotAnswer =>
-  isObject(v) &&
-  (typeof v.ask_id === "string" ||
-    ((v.type === "settings_request" || v.type === "plugin_request") &&
-      typeof v.request_id === "string"));
+const isStrings = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((item) => typeof item === "string");
 
-function wellFormed(op: Partial<AskOp> & Record<string, unknown>): op is AskOp {
+/** An Ask's Answer in its own shape — a non-empty ask_id, and only a string choice, string choices and string text — or null. */
+function readAskAnswer({
+  ask_id,
+  choice,
+  choices,
+  text,
+}: Record<string, unknown>): AskAnswer | null {
+  if (typeof ask_id !== "string" || ask_id === "") return null;
+  if (choice !== undefined && typeof choice !== "string") return null;
+  if (choices !== undefined && !isStrings(choices)) return null;
+  if (text !== undefined && typeof text !== "string") return null;
+  return {
+    ask_id,
+    ...(choice === undefined ? {} : { choice }),
+    ...(choices === undefined ? {} : { choices }),
+    ...(text === undefined ? {} : { text }),
+  };
+}
+
+/** An answer as it may cross: an Ask's Answer cut to its own fields, or a request's decision by its type and id, whose owner checks the rest. */
+function readAnswer(v: unknown): AskSlotAnswer | null {
+  if (!isObject(v)) return null;
+  if ("ask_id" in v) return readAskAnswer(v);
+  const decision =
+    (v.type === "settings_request" || v.type === "plugin_request") &&
+    typeof v.request_id === "string";
+  return decision ? (v as unknown as AskSlotAnswer) : null;
+}
+
+/** The op in a known shape, or null. */
+function readOp(op: Record<string, unknown>): AskOp | null {
   switch (op.op) {
-    case "answer":
-      return isAnswer(op.answer);
+    case "answer": {
+      const answer = readAnswer(op.answer);
+      return answer && { op: "answer", answer };
+    }
     case "dismiss":
-      return typeof op.id === "string";
+      return typeof op.id === "string" ? { op: "dismiss", id: op.id } : null;
     case "height":
-      return typeof op.px === "number";
+      return typeof op.px === "number" ? { op: "height", px: op.px } : null;
     case "later":
     case "ready":
-      return true;
+      return { op: op.op };
     default:
-      return false;
+      return null;
   }
 }
 
@@ -106,8 +135,9 @@ export function createAskBridge(
     onOp(cb) {
       return core.on<unknown>(
         CH_OP,
-        (op) => {
-          if (isObject(op) && wellFormed(op)) cb(op);
+        (raw) => {
+          const op = isObject(raw) ? readOp(raw) : null;
+          if (op) cb(op);
         },
         { scoped: true, own: true },
       );
