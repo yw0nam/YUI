@@ -251,7 +251,7 @@ function asked() {
   const pet = createAskBridge(bus.window("main"), { windowKind: "pet" });
   const setAsks = vi.fn((_: AskSlotFrame[]) => {});
   const asks = wireAskWindow({
-    surfaces: { setAsks, askSlot: document.createElement("div") },
+    surfaces: { setAsks, askChipSlot: document.createElement("div") },
     bridge: pet,
     window: {
       send: (frames) => pet.emitFrames("ask", frames),

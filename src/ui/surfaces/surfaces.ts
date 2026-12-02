@@ -59,7 +59,7 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   /** Where the chips beside the avatar mount, signal chips first and the delegation chip after. */
   readonly chipColumn: HTMLElement;
   /** Where the Ask chip mounts, above the input on its line. */
-  readonly askSlot: HTMLElement;
+  readonly askChipSlot: HTMLElement;
 
   // ── speech bubble (output) ──
   /**
@@ -169,7 +169,7 @@ export function createSurfaces({
     <div class="yui-chip-column"></div>
     <span class="yui-bubble__sr" role="status" aria-live="polite"></span>
     <div class="yui-cmd-slot"></div>
-    <div class="yui-ask-slot"></div>
+    <div class="yui-askchip-slot"></div>
     <form class="yui-input" novalidate hidden>
       <div class="yui-input__tray"></div>
       <div class="yui-input__row">
@@ -205,7 +205,7 @@ export function createSurfaces({
 
   const chipColumn = el.querySelector<HTMLDivElement>(".yui-chip-column")!;
   const commandSlot = el.querySelector<HTMLDivElement>(".yui-cmd-slot")!;
-  const askSlot = el.querySelector<HTMLDivElement>(".yui-ask-slot")!;
+  const askChipSlot = el.querySelector<HTMLDivElement>(".yui-askchip-slot")!;
   const commandReply = createCommandReply({ mount: commandSlot });
   const bubbleEl = el.querySelector<HTMLDivElement>(".yui-bubble")!;
   const bubbleFrame = el.querySelector<HTMLDivElement>(".yui-bubble__frame")!;
@@ -255,7 +255,7 @@ export function createSurfaces({
   const trigger = createTriggerLine({ el: bubbleQuote, bubble });
   const input = createTextInput(
     { formEl, field, errorEl, trayEl, attachBtn, picker, sendBtn },
-    liftWithInputSlots([commandSlot, askSlot], bubble),
+    liftWithInputSlots([commandSlot, askChipSlot], bubble),
     onInputOpenChange,
   );
 
@@ -299,7 +299,7 @@ export function createSurfaces({
   const surfaces: Surfaces = {
     el,
     chipColumn,
-    askSlot,
+    askChipSlot,
     // The name plate follows the cards waiting (withPlateState); they show in her Ask window.
     setAsks() {},
     beginSpeech: bubble.beginSpeech,
@@ -332,7 +332,7 @@ export function createSurfaces({
     restoreInput: input.restoreInput,
     setThreads: input.setThreads,
     onThreadRemove: input.onThreadRemove,
-    setInputAnchor: anchorWithInputSlots([commandSlot, askSlot], input.setInputAnchor),
+    setInputAnchor: anchorWithInputSlots([commandSlot, askChipSlot], input.setInputAnchor),
     dispose,
   };
   return plate ? withPlateState(plate, { ...surfaces, plate }) : surfaces;

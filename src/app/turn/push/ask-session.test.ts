@@ -175,7 +175,7 @@ function overBridge() {
   const pet = createAskBridge(transport, { windowKind: "pet" });
   const page = createAskBridge(transport, { windowKind: "ask", owner: "main" });
   const asks = wireAskWindow({
-    surfaces: { setAsks() {}, askSlot: document.createElement("div") },
+    surfaces: { setAsks() {}, askChipSlot: document.createElement("div") },
     bridge: pet,
     window: {
       send() {},

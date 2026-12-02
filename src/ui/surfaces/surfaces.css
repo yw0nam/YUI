@@ -105,7 +105,7 @@
 
 /* ── Ask chip slot ──
    Above the input on its line, at the window's right edge; the slot rides the input's lift and anchor. */
-.yui-ask-slot {
+.yui-askchip-slot {
   position: absolute;
   right: 30px;
   bottom: var(--yui-slot-bottom, calc(var(--yui-input-bottom, 4%) + 56px));

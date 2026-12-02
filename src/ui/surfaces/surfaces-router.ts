@@ -100,7 +100,7 @@ export function createSurfacesRouter({
   return {
     el: local.el,
     chipColumn: local.chipColumn,
-    askSlot: local.askSlot,
+    askChipSlot: local.askChipSlot,
     // Her cards answer in her Ask window; the plate on either side and the chip on her pet window show that one waits.
     setAsks(frames) {
       local.setAsks(frames);

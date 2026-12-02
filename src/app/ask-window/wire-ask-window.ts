@@ -15,7 +15,7 @@ export function wireAskWindow({
   name,
 }: {
   /** Her surfaces, which show that a card waits. */
-  surfaces: Pick<Surfaces, "setAsks" | "askSlot">;
+  surfaces: Pick<Surfaces, "setAsks" | "askChipSlot">;
   bridge: Pick<AskBridge, "onOp">;
   window: Pick<
     AskWindowController,
@@ -24,7 +24,7 @@ export function wireAskWindow({
   name: () => string;
 }): AskQueue {
   let answer: (answer: AskSlotAnswer) => boolean = () => false;
-  const chip = createAskChip({ mount: surfaces.askSlot, window, name });
+  const chip = createAskChip({ mount: surfaces.askChipSlot, window, name });
 
   const queue = createAskQueue({
     surfaces: {

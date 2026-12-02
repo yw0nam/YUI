@@ -29,7 +29,7 @@
 }
 
 .yui-askchip.is-in {
-  animation: yui-ask-card-in var(--yui-dur) var(--yui-ease) both;
+  animation: yui-askchip-in var(--yui-dur) var(--yui-ease) both;
 }
 
 .yui-askchip:hover {
@@ -59,14 +59,14 @@
   background: var(--yui-danger);
 }
 
-@keyframes yui-ask-card-in {
+@keyframes yui-askchip-in {
   from {
     opacity: 0;
     transform: translateY(4px);
   }
 }
 
-@keyframes yui-ask-card-fade {
+@keyframes yui-askchip-fade {
   from {
     opacity: 0;
   }
@@ -74,6 +74,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .yui-askchip.is-in {
-    animation-name: yui-ask-card-fade;
+    animation-name: yui-askchip-fade;
   }
 }

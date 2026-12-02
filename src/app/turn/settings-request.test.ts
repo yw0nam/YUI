@@ -184,7 +184,7 @@ function asked() {
   const setAsks = vi.fn((_: AskSlotFrame[]) => {});
   const close = vi.fn();
   const asks = wireAskWindow({
-    surfaces: { setAsks, askSlot: document.createElement("div") },
+    surfaces: { setAsks, askChipSlot: document.createElement("div") },
     bridge: pet,
     window: {
       send: (frames) => pet.emitFrames("ask", frames),
