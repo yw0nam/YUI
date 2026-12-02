@@ -607,7 +607,13 @@ describe("createFillerLoop — stop()", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("createFillerLoop — pause()/resume()", () => {
-  const timing = () => ({ gapMs: 1000, jitterMs: 0, maxRepeats: 3, gapGrowth: 1, longWaitMs: 5000 });
+  const timing = () => ({
+    gapMs: 1000,
+    jitterMs: 0,
+    maxRepeats: 3,
+    gapGrowth: 1,
+    longWaitMs: 5000,
+  });
 
   it("speaks nothing for a turn started while paused, and says long_wait once resumed", () => {
     const deps = makeDeps({ getTiming: timing });
