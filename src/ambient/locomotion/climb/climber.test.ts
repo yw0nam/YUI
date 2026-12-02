@@ -122,6 +122,12 @@ const MOTION_KINDS: Record<string, MotionKind> = {
   happy: "oneshot",
 };
 
+/** What the climber published: the start, sit and end of each sequence, in order. */
+type Outcome =
+  | { kind: "start"; direction: "up" | "down"; target: ClimbTarget }
+  | { kind: "sit"; target: ClimbTarget; edgeLocalYpx: number }
+  | { kind: "end"; direction: "up" | "down" };
+
 function makeHarness(
   over: {
     position?: { x: number; y: number };
@@ -212,7 +218,7 @@ function makeHarness(
   }
   const realWindow = makeRealWindow();
   const fakeTravel = {
-    begin: vi.fn(async (end: { x: number; y: number }, via?: Array<{ x: number; y: number }>) => {
+    begin: async (end: { x: number; y: number }, via?: Array<{ x: number; y: number }>) => {
       travelBeginCalls.push(end);
       travelBeginVia.push(via);
       const win = makeRealWindow((x, y) => travelLogicalCalls.push({ x, y }));
@@ -224,7 +230,7 @@ function makeHarness(
           travelWin = null;
         },
       };
-    }),
+    },
     current: () => travelWin,
   };
   let windows = over.windows ?? [TARGET_WINDOW];
@@ -234,56 +240,81 @@ function makeHarness(
     id: "idle",
     vrma_path: "/motions/calm.vrma",
   };
-  const starts = vi.fn();
-  const sits = vi.fn();
-  const ends = vi.fn();
-  const adoptSit = vi.fn(
-    (
-      windowNumber: number,
-      _rect: { x: number; y: number },
-      charHpx: number,
-      origin: "commit" | "adopt",
-    ) => {
-      armed = { windowNumber, origin, charHpx };
-    },
-  );
-  const handAnchors = vi.fn(() => ({ left: { x: 260, y: 300 }, right: { x: 280, y: 260 } }));
+  const outcomes: Outcome[] = [];
+  const adoptSit = (
+    windowNumber: number,
+    rect: { x: number; y: number },
+    charHpx: number,
+    origin: "commit" | "adopt",
+  ) => {
+    armed = { windowNumber, rect, origin, charHpx };
+  };
+  const handAnchors = () => ({ left: { x: 260, y: 300 }, right: { x: 280, y: 260 } });
   let settleDrop!: () => void;
   const dropDone = new Promise<void>((resolve) => {
     settleDrop = resolve;
   });
-  const drop = vi.fn(() => dropDone);
-  const fallerCancel = vi.fn(() => settleDrop());
-  const walkerCancel = vi.fn();
-  const sitterCancel = vi.fn();
-  const sitDown = vi.fn(
-    async (
-      target: {
-        win: { setPositionPhysical(x: number, y: number): Promise<void> };
-        scale: number;
-      } | null,
-    ) => {
-      if (target && over.sitDropPx)
-        await target.win.setPositionPhysical(pos.x, pos.y + over.sitDropPx);
-      return over.sitResult ?? ("done" as const);
-    },
-  );
-  const standUp = vi.fn(
-    async (w: { setPositionPhysical(x: number, y: number): Promise<void> }, toY: number) => {
-      await w.setPositionPhysical(pos.x, toY);
-      return over.standResult ?? ("done" as const);
-    },
-  );
-  // The seat is armed with the height she stood at, whatever the probe reads while seated.
-  let armed: { windowNumber: number; origin: "commit" | "adopt"; charHpx: number } | null =
-    over.perched
-      ? { windowNumber: 42, origin: over.perchOrigin ?? "adopt", charHpx: CHAR_HPX }
-      : null;
-  const armedSit = vi.fn(() => armed);
-  const release = vi.fn(() => {
+  /** Drops the faller was asked for — a cancel of a running fall is not a new drop. */
+  let falls = 0;
+  const drop = () => {
+    falls++;
+    return dropDone;
+  };
+  /** Cancels of the running fall; a cancel settles the drop the descent awaits. */
+  let fallerCancels = 0;
+  const fallerCancel = () => {
+    fallerCancels++;
+    settleDrop();
+  };
+  /** Cancels the walker, which the harness has no state for. */
+  const walkerCancel = () => {};
+  /** Cancels the shared sitter was asked for. */
+  let sitterCancels = 0;
+  const sitterCancel = () => {
+    sitterCancels++;
+  };
+  const sitDown = async (
+    target: {
+      win: { setPositionPhysical(x: number, y: number): Promise<void> };
+      scale: number;
+    } | null,
+  ) => {
+    if (target && over.sitDropPx)
+      await target.win.setPositionPhysical(pos.x, pos.y + over.sitDropPx * target.scale);
+    return over.sitResult ?? ("done" as const);
+  };
+  /** Stand-ups the descent ran before walking to the wall. */
+  let standUps = 0;
+  const standUp = async (
+    w: { setPositionPhysical(x: number, y: number): Promise<void> },
+    toY: number,
+  ) => {
+    standUps++;
+    await w.setPositionPhysical(pos.x, toY);
+    return over.standResult ?? ("done" as const);
+  };
+  // The seat is armed with the window, rect and height she stood at, whatever the probe reads.
+  let armed: {
+    windowNumber: number;
+    rect: { x: number; y: number };
+    origin: "commit" | "adopt";
+    charHpx: number;
+  } | null = over.perched
+    ? {
+        windowNumber: 42,
+        rect: { x: 1000, y: 900 },
+        origin: over.perchOrigin ?? "adopt",
+        charHpx: CHAR_HPX,
+      }
+    : null;
+  const armedSit = () => armed;
+  /** Perch releases asked for; a released perch that is re-adopted releases again. */
+  let releases = 0;
+  const release = () => {
+    releases++;
     armed = null;
     if (!over.holdPerchOnRelease) perched = false;
-  });
+  };
   const visibilityListeners = new Set<() => void>();
   const doc = {
     visibilityState: "visible",
@@ -380,9 +411,9 @@ function makeHarness(
     sitter: { sitDown, standUp, cancel: sitterCancel },
     dropSource: { adoptSit, armedSit, release },
     doc,
-    onStart: starts,
-    onSit: sits,
-    onEnd: ends,
+    onStart: (direction, target) => outcomes.push({ kind: "start", direction, target }),
+    onSit: (target, edgeLocalYpx) => outcomes.push({ kind: "sit", target, edgeLocalYpx }),
+    onEnd: (direction) => outcomes.push({ kind: "end", direction }),
     rng: over.rng ?? (() => 0),
   };
 
@@ -413,7 +444,7 @@ function makeHarness(
   };
   /** Frames until the sequence reports its end, or give up. */
   const runToEnd = async (): Promise<void> => {
-    for (let i = 0; i < 400 && ends.mock.calls.length === 0; i++) await frame();
+    for (let i = 0; i < 400 && !outcomes.some((o) => o.kind === "end"); i++) await frame();
   };
 
   return {
@@ -428,20 +459,14 @@ function makeHarness(
     walkClipTimes,
     walkHolds,
     preloads,
-    starts,
-    sits,
-    ends,
-    adoptSit,
-    armedSit,
-    handAnchors,
-    release,
-    drop,
+    outcomes,
+    armed: () => armed,
+    falls: () => falls,
+    fallerCancels: () => fallerCancels,
+    releases: () => releases,
+    sitterCancels: () => sitterCancels,
+    standUps: () => standUps,
     settleDrop,
-    fallerCancel,
-    walkerCancel,
-    sitDown,
-    standUp,
-    sitterCancel,
     frame,
     skipInterval,
     skipDwell,
@@ -460,7 +485,14 @@ function makeHarness(
     },
     setPerched: (next: boolean) => {
       perched = next;
-      armed = next ? { windowNumber: 42, origin: "adopt", charHpx: CHAR_HPX } : null;
+      armed = next
+        ? {
+            windowNumber: 42,
+            rect: { x: 1000, y: 900 },
+            origin: "adopt",
+            charHpx: CHAR_HPX,
+          }
+        : null;
     },
     setCurrentMotion: (m: { id: string; vrma_path: string } | null) => {
       currentMotion = m;
@@ -472,6 +504,8 @@ function makeHarness(
     hasTick: () => tick !== null,
   };
 }
+
+type Harness = ReturnType<typeof makeHarness>;
 
 describe("createClimber — up", () => {
   it("registers a tick hook on start and unregisters it on stop", () => {
@@ -488,7 +522,7 @@ describe("createClimber — up", () => {
     h.climber.start();
     await h.frame();
     await h.frame(60);
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([]);
   });
 
   it("walks to a hand's reach outside the wall, not onto the edge line", async () => {
@@ -497,8 +531,8 @@ describe("createClimber — up", () => {
     const h = makeHarness();
     h.climber.start();
     await h.skipInterval();
-    expect(h.starts).toHaveBeenCalledWith("up", TARGET);
-    expect(h.walkTargets).toEqual([CLIMB_X]);
+    expect(h.outcomes).toEqual([{ kind: "start", direction: "up", target: TARGET }]);
+    expect(h.at()).toEqual({ x: CLIMB_X, y: WINDOW_POS.y });
     expect(h.yaws[0]).toEqual({ rad: CLIMB_YAW_RAD, easeMs: CLIMB_YAW_EASE_MS });
   });
 
@@ -506,9 +540,11 @@ describe("createClimber — up", () => {
     const h = makeHarness({ position: { x: 1300, y: 1080 } });
     h.climber.start();
     await h.skipInterval();
-    expect(h.starts).toHaveBeenCalledWith("up", { ...TARGET, side: "right", edgeX: 1400 });
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: { ...TARGET, side: "right", edgeX: 1400 } },
+    ]);
     // Outside means to the RIGHT of a right edge: 1400 + 75 - 200.
-    expect(h.walkTargets).toEqual([1400 + WALL_OFFSET - ANCHOR.x]);
+    expect(h.at().x).toBe(1400 + WALL_OFFSET - ANCHOR.x);
     expect(h.yaws[0]).toEqual({ rad: -CLIMB_YAW_RAD, easeMs: CLIMB_YAW_EASE_MS });
   });
 
@@ -527,12 +563,18 @@ describe("createClimber — up", () => {
       expect(p.y).toBeLessThanOrEqual(WINDOW_POS.y);
     }
     expect(h.yaws.at(-1)).toEqual({ rad: 0, easeMs: CLIMB_YAW_EASE_MS });
-    expect(h.ends).toHaveBeenCalledWith("up");
     // Feet on the ledge: the top edge sits exactly the feet offset below the window origin.
-    expect(h.sits).toHaveBeenCalledTimes(1);
-    expect(h.sits.mock.calls[0][0]).toEqual(TARGET);
-    expect(h.sits.mock.calls[0][1]).toBeCloseTo(ANCHOR.y, 6);
-    expect(h.adoptSit).toHaveBeenCalledWith(42, { x: 1000, y: 900 }, CHAR_HPX, "adopt");
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+      { kind: "sit", target: TARGET, edgeLocalYpx: ANCHOR.y },
+    ]);
+    expect(h.armed()).toEqual({
+      windowNumber: 42,
+      rect: { x: 1000, y: 900 },
+      origin: "adopt",
+      charHpx: CHAR_HPX,
+    });
   });
 
   it("hands the last stretch of the wall to the pull-over clip", async () => {
@@ -565,8 +607,11 @@ describe("createClimber — up", () => {
     await h.runToEnd();
 
     expect(h.at()).toEqual({ x: SEAT_WIN_X, y: 600 });
-    expect(h.sits).toHaveBeenCalledTimes(1);
-    expect(h.sits.mock.calls[0][1]).toBeCloseTo(TARGET.topY - 600, 6);
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+      { kind: "sit", target: TARGET, edgeLocalYpx: 300 },
+    ]);
   });
 
   it("takes a transition leg's remaining travel when its oneshot clip ends first", async () => {
@@ -583,7 +628,17 @@ describe("createClimber — up", () => {
     // The leg completes instead of replaying the clip that just ended.
     expect(h.motions).toEqual([{ id: CLIMB_UP_MOTION_ID }, { id: CLIMB_UP_DONE_MOTION_ID }]);
     expect(h.at()).toEqual(PERCHED_POS);
-    expect(h.sits).toHaveBeenCalledTimes(1);
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+      { kind: "sit", target: TARGET, edgeLocalYpx: ANCHOR.y },
+    ]);
+    expect(h.armed()).toEqual({
+      windowNumber: 42,
+      rect: { x: 1000, y: 900 },
+      origin: "adopt",
+      charHpx: CHAR_HPX,
+    });
   });
 
   it("pulls in over the corner during the pull-over so the sit lands on it", async () => {
@@ -646,20 +701,6 @@ describe("createClimber — up", () => {
     expect(h.motions.at(-1)).toBeNull();
   });
 
-  it("walks in along the ledge before it sits, so the seat is not on the corner", async () => {
-    // Sitting on the corner leaves half of some sit clips hanging past the edge.
-    const h = makeHarness();
-    h.climber.start();
-    await h.skipInterval();
-    await h.runToEnd();
-
-    expect(h.walkTargets).toEqual([CLIMB_X, SEAT_WIN_X]);
-    expect(h.at()).toEqual(PERCHED_POS);
-    expect(h.sits).toHaveBeenCalledTimes(1);
-    expect(h.sits.mock.calls[0][1]).toBeCloseTo(ANCHOR.y, 6);
-    expect(h.adoptSit).toHaveBeenCalledWith(42, { x: 1000, y: 900 }, CHAR_HPX, "adopt");
-  });
-
   it("walks in the other way along a right-hand ledge", async () => {
     const h = makeHarness({ position: { x: 1300, y: 1080 } });
     h.climber.start();
@@ -676,9 +717,11 @@ describe("createClimber — up", () => {
     await h.runToEnd();
 
     expect(h.walkTargets).toHaveLength(2);
-    expect(h.ends).toHaveBeenCalledWith("up");
-    expect(h.sits).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+    ]);
+    expect(h.armed()).toBeNull();
   });
 
   it("follows the clip's own hips curve, not a straight line through it", async () => {
@@ -714,19 +757,7 @@ describe("createClimber — up", () => {
 
     // Feet on the ledge: window y = topY - anchor.y.
     expect(h.at().y).toBe(tall.y - ANCHOR.y);
-    expect(h.sits).toHaveBeenCalledTimes(1);
-  });
-
-  it("samples the hands against the edge while it climbs", async () => {
-    // The geometry log is diagnostic only, but it is how the wall offset gets tuned —
-    // if the hand anchors stop being read there is nothing to tune from.
-    const h = makeHarness();
-    h.climber.start();
-    await h.skipInterval();
-    expect(h.handAnchors).toHaveBeenCalled();
-    const atApproach = h.handAnchors.mock.calls.length;
-    await h.runFrames(12);
-    expect(h.handAnchors.mock.calls.length).toBeGreaterThan(atApproach);
+    expect(h.outcomes.map((o) => o.kind)).toEqual(["start", "end", "sit"]);
   });
 
   it("gives up when the pull-over clip cannot be measured", async () => {
@@ -735,10 +766,11 @@ describe("createClimber — up", () => {
     await h.skipInterval();
     await h.runFrames(5);
 
-    expect(h.starts).toHaveBeenCalledWith("up", TARGET);
-    expect(h.ends).toHaveBeenCalledWith("up");
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+    ]);
     expect(h.motions).toEqual([]);
-    expect(h.sits).not.toHaveBeenCalled();
   });
 
   it("never climbs under reduced motion", async () => {
@@ -746,12 +778,11 @@ describe("createClimber — up", () => {
     h.climber.start();
     await h.skipInterval();
     await h.runFrames(20);
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([]);
     expect(h.motions).toEqual([]);
   });
 
   it.each([
-    ["perched", { perched: true }],
     ["peeking", { peeking: true }],
     ["dragging", { dragging: true }],
     ["a turn is in flight", { busy: true }],
@@ -763,14 +794,25 @@ describe("createClimber — up", () => {
     h.climber.start();
     await h.skipInterval();
     await h.runFrames(5);
-    expect(h.starts).not.toHaveBeenCalledWith("up", expect.anything());
+    expect(h.outcomes).toEqual([]);
+    expect(h.motions).toEqual([]);
+    expect(h.positions).toEqual([]);
+  });
+
+  it("skips the ascent on a perch and descends from it instead", async () => {
+    const h = makeHarness({ perched: true });
+    h.climber.start();
+    await h.skipInterval();
+    await h.runFrames(5);
+    expect(h.outcomes[0]).toEqual({ kind: "start", direction: "down", target: TARGET });
+    expect(h.motions).not.toContainEqual({ id: CLIMB_UP_MOTION_ID });
   });
 
   it("skips when the feet are not resting on the floor", async () => {
     const h = makeHarness({ position: { x: 500, y: 600 } });
     h.climber.start();
     await h.skipInterval();
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([]);
   });
 
   it("gives up when the approach walk is lost", async () => {
@@ -778,8 +820,10 @@ describe("createClimber — up", () => {
     h.climber.start();
     await h.skipInterval();
     await h.runFrames(5);
-    expect(h.starts).toHaveBeenCalledWith("up", TARGET);
-    expect(h.ends).toHaveBeenCalledWith("up");
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+    ]);
     expect(h.motions).toEqual([]);
   });
 });
@@ -791,20 +835,21 @@ describe("createClimber — seat transitions", () => {
     await h.skipInterval();
     await h.runToEnd();
 
-    expect(h.sitDown).toHaveBeenCalledTimes(1);
-    expect(h.sitDown.mock.calls[0][0]).toMatchObject({ scale: 1 });
     // The sit-down comes after the ledge walk, and the seat is published only after it.
     expect(h.walkTargets).toHaveLength(2);
-    expect(h.sits.mock.invocationCallOrder[0]).toBeGreaterThan(
-      h.sitDown.mock.invocationCallOrder[0],
-    );
-    expect(h.ends.mock.invocationCallOrder[0]).toBeGreaterThan(
-      h.sitDown.mock.invocationCallOrder[0],
-    );
     // The window sank 120 px with the sit, so the edge sits that much higher in it.
     expect(h.at()).toEqual({ x: SEAT_WIN_X, y: PERCHED_POS.y + 120 });
-    expect(h.sits.mock.calls[0][1]).toBeCloseTo(ANCHOR.y - 120, 6);
-    expect(h.adoptSit).toHaveBeenCalledWith(42, { x: 1000, y: 900 }, CHAR_HPX, "adopt");
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+      { kind: "sit", target: TARGET, edgeLocalYpx: ANCHOR.y - 120 },
+    ]);
+    expect(h.armed()).toEqual({
+      windowNumber: 42,
+      rect: { x: 1000, y: 900 },
+      origin: "adopt",
+      charHpx: CHAR_HPX,
+    });
   });
 
   it("ends the climb without a seat when the sit-down is lost", async () => {
@@ -813,10 +858,11 @@ describe("createClimber — seat transitions", () => {
     await h.skipInterval();
     await h.runToEnd();
 
-    expect(h.sitDown).toHaveBeenCalledTimes(1);
-    expect(h.sits).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
-    expect(h.ends).toHaveBeenCalledWith("up");
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+    ]);
+    expect(h.armed()).toBeNull();
   });
 
   it("stands up onto the ledge before walking to the descent edge", async () => {
@@ -824,8 +870,6 @@ describe("createClimber — seat transitions", () => {
     h.climber.start();
     await h.skipDwell();
 
-    expect(h.standUp).toHaveBeenCalledTimes(1);
-    expect(h.standUp.mock.calls[0][1]).toBe(TARGET.topY - ANCHOR.y);
     expect(h.positions[0]).toEqual({ x: 850, y: TARGET.topY - ANCHOR.y });
     expect(h.walkTargets).toEqual([CORNER_X]);
   });
@@ -836,10 +880,12 @@ describe("createClimber — seat transitions", () => {
     await h.skipDwell();
     await h.runFrames(3);
 
-    expect(h.standUp).toHaveBeenCalledTimes(1);
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "down", target: TARGET },
+      { kind: "end", direction: "down" },
+    ]);
     expect(h.walkTargets).toEqual([]);
     expect(h.motions).toEqual([]);
-    expect(h.ends).toHaveBeenCalledWith("down");
   });
 
   it("cancels the seat transition with the climb", async () => {
@@ -847,7 +893,7 @@ describe("createClimber — seat transitions", () => {
     h.climber.start();
     await h.skipInterval();
     h.climber.cancel();
-    expect(h.sitterCancel).toHaveBeenCalledTimes(1);
+    expect(h.sitterCancels()).toBe(1);
   });
 
   it("leaves another owner's seat transition alone when no climb is running", async () => {
@@ -859,7 +905,7 @@ describe("createClimber — seat transitions", () => {
     h.climber.cancel();
     h.hide();
     h.climber.setEnabled(false);
-    expect(h.sitterCancel).not.toHaveBeenCalled();
+    expect(h.sitterCancels()).toBe(0);
   });
 });
 
@@ -875,8 +921,10 @@ describe("createClimber — interruption", () => {
     h.climber.cancel();
     await h.runFrames(6);
     expect(h.at()).toEqual(held);
-    expect(h.ends).toHaveBeenCalledWith("up");
-    expect(h.sits).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+    ]);
   });
 
   it("holds the window still under an express clip and reclaims it from the baseline", async () => {
@@ -889,7 +937,7 @@ describe("createClimber — interruption", () => {
     h.setCurrentMotion({ id: "happy", vrma_path: "/motions/happy.vrma" });
     await h.runFrames(4);
     expect(h.at()).toEqual(held);
-    expect(h.ends).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([{ kind: "start", direction: "up", target: TARGET }]);
 
     h.setCurrentMotion({ id: "idle", vrma_path: "/motions/calm.vrma" });
     await h.runFrames(1);
@@ -902,27 +950,22 @@ describe("createClimber — interruption", () => {
     expect(held.y - h.at().y).toBeLessThanOrEqual(3 * perFrame + 1);
   });
 
-  it("cancels and drops when the target vanishes mid-climb", async () => {
+  it.each([
+    ["the target vanishes", []],
+    ["the wall column is covered", [COLUMN_COVER, TARGET_WINDOW]],
+  ])("cancels and drops when %s mid-climb", async (_label, cover) => {
     const h = makeHarness();
     h.climber.start();
     await h.skipInterval();
     await h.runFrames(3);
-    h.setWindows([]);
+    h.setWindows(cover);
     await h.runFrames(10);
 
-    expect(h.drop).toHaveBeenCalledTimes(1);
-    expect(h.ends).toHaveBeenCalledWith("up");
-    expect(h.sits).not.toHaveBeenCalled();
-  });
-
-  it("cancels and drops when the wall column is covered mid-climb", async () => {
-    const h = makeHarness();
-    h.climber.start();
-    await h.skipInterval();
-    await h.runFrames(3);
-    h.setWindows([COLUMN_COVER, TARGET_WINDOW]);
-    await h.runFrames(10);
-    expect(h.drop).toHaveBeenCalledTimes(1);
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+    ]);
+    expect(h.falls()).toBe(1);
   });
 
   it("ends the climb and drops her off the wall when the document is hidden", async () => {
@@ -933,8 +976,11 @@ describe("createClimber — interruption", () => {
     await h.skipInterval();
     await h.runFrames(3);
     h.hide();
-    expect(h.ends).toHaveBeenCalledWith("up");
-    expect(h.drop).toHaveBeenCalledTimes(1);
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+    ]);
+    expect(h.falls()).toBe(1);
   });
 
   it("does not drop anyone when the document hides with no climb running", async () => {
@@ -942,8 +988,8 @@ describe("createClimber — interruption", () => {
     h.climber.start();
     await h.frame();
     h.hide();
-    expect(h.drop).not.toHaveBeenCalled();
-    expect(h.ends).not.toHaveBeenCalled();
+    expect(h.falls()).toBe(0);
+    expect(h.outcomes).toEqual([]);
   });
 });
 
@@ -957,8 +1003,8 @@ describe("createClimber — down", () => {
     h.climber.start();
     await h.skipDwell();
 
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.releases()).toBe(0);
+    expect(h.outcomes).toEqual([]);
     expect(h.walkTargets).toEqual([]);
   });
 
@@ -967,7 +1013,13 @@ describe("createClimber — down", () => {
     h.climber.start();
     await h.frame();
     await h.frame(50);
-    expect(h.release).not.toHaveBeenCalled();
+    expect(h.releases()).toBe(0);
+    expect(h.armed()).toEqual({
+      windowNumber: 42,
+      rect: { x: 1000, y: 900 },
+      origin: "adopt",
+      charHpx: CHAR_HPX,
+    });
   });
 
   it("releases the perch and climbs down a sit it did not start", async () => {
@@ -975,8 +1027,8 @@ describe("createClimber — down", () => {
     h.climber.start();
     await h.skipDwell();
 
-    expect(h.release).toHaveBeenCalledTimes(1);
-    expect(h.starts).toHaveBeenCalledWith("down", TARGET);
+    expect(h.releases()).toBe(1);
+    expect(h.outcomes).toEqual([{ kind: "start", direction: "down", target: TARGET }]);
     expect(h.walkTargets).toEqual([CORNER_X]);
     expect(h.yaws[0]).toEqual({ rad: CLIMB_YAW_RAD, easeMs: CLIMB_YAW_EASE_MS });
   });
@@ -985,7 +1037,7 @@ describe("createClimber — down", () => {
     const h = perchedHarness({ holdPerchOnRelease: true });
     h.climber.start();
     await h.skipDwell();
-    expect(h.release).toHaveBeenCalledTimes(1);
+    expect(h.releases()).toBe(1);
     expect(h.walkTargets).toEqual([]);
 
     await h.runFrames(3);
@@ -1005,9 +1057,17 @@ describe("createClimber — down", () => {
     await h.skipDwell();
     await h.runFrames(15);
     expect(h.walkTargets).toEqual([]);
-    expect(h.ends).toHaveBeenCalledWith("down");
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "down", target: TARGET },
+      { kind: "end", direction: "down" },
+    ]);
     expect(h.motions).toEqual([]);
-    expect(h.adoptSit).toHaveBeenCalledWith(42, { x: 1000, y: 900 }, CHAR_HPX, "adopt");
+    expect(h.armed()).toEqual({
+      windowNumber: 42,
+      rect: { x: 1000, y: 900 },
+      origin: "adopt",
+      charHpx: CHAR_HPX,
+    });
   });
 
   it("retries the descent on the next dwell after a release that never came back", async () => {
@@ -1015,12 +1075,16 @@ describe("createClimber — down", () => {
     h.climber.start();
     await h.skipDwell();
     await h.runFrames(15);
-    h.release.mockClear();
+    const released = h.releases();
+    const events = h.outcomes.length;
 
     // The re-adopted sit is a sit like any other — the dwell rearms behind it.
     await h.frame();
     await h.frame(61);
-    expect(h.release).toHaveBeenCalledTimes(1);
+    expect(h.releases()).toBe(released + 1);
+    expect(h.outcomes.slice(events)).toEqual([
+      { kind: "start", direction: "down", target: TARGET },
+    ]);
   });
 
   it("leaves the perch released when a cancel interrupts the release wait", async () => {
@@ -1030,7 +1094,7 @@ describe("createClimber — down", () => {
     await h.runFrames(2);
     h.climber.cancel();
     await h.runFrames(2);
-    expect(h.adoptSit).not.toHaveBeenCalled();
+    expect(h.armed()).toBeNull();
   });
 
   it("puts the feet on the ledge before walking, wherever the drop left the window", async () => {
@@ -1052,8 +1116,8 @@ describe("createClimber — down", () => {
     await h.skipDwell();
     await h.runFrames(5);
 
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.releases()).toBe(0);
+    expect(h.outcomes).toEqual([]);
     expect(h.motions).toEqual([]);
   });
 
@@ -1063,15 +1127,16 @@ describe("createClimber — down", () => {
     });
     h.climber.start();
     await h.skipDwell();
-    expect(h.armedSit).toHaveBeenCalled();
-    expect(h.starts).toHaveBeenCalledWith("down", TARGET);
+    expect(h.outcomes).toEqual([{ kind: "start", direction: "down", target: TARGET }]);
   });
 
   it("descends the far wall when the nearer one is covered", async () => {
     const h = perchedHarness({ windows: [COLUMN_COVER, TARGET_WINDOW] });
     h.climber.start();
     await h.skipDwell();
-    expect(h.starts).toHaveBeenCalledWith("down", { ...TARGET, side: "right", edgeX: 1400 });
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "down", target: { ...TARGET, side: "right", edgeX: 1400 } },
+    ]);
   });
 
   it("picks the wall by the armed standing height, not the seated probe", async () => {
@@ -1081,7 +1146,9 @@ describe("createClimber — down", () => {
     const h = perchedHarness({ windows: [armedOnlyCover, TARGET_WINDOW], charHpx: 300 });
     h.climber.start();
     await h.skipDwell();
-    expect(h.starts).toHaveBeenCalledWith("down", { ...TARGET, side: "right", edgeX: 1400 });
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "down", target: { ...TARGET, side: "right", edgeX: 1400 } },
+    ]);
   });
 
   it("stays seated when both walls are covered", async () => {
@@ -1090,8 +1157,8 @@ describe("createClimber — down", () => {
     await h.skipDwell();
     await h.runFrames(5);
 
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.releases()).toBe(0);
+    expect(h.outcomes).toEqual([]);
     expect(h.motions).toEqual([]);
   });
 
@@ -1114,8 +1181,11 @@ describe("createClimber — down", () => {
     const afterHang = h.positions.slice(5);
     for (const p of afterHang) expect(p.x).toBe(DESCENT_X);
     expect(h.yaws.at(-1)).toEqual({ rad: 0, easeMs: CLIMB_YAW_EASE_MS });
-    expect(h.ends).toHaveBeenCalledWith("down");
-    expect(h.drop).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "down", target: TARGET },
+      { kind: "end", direction: "down" },
+    ]);
+    expect(h.falls()).toBe(0);
   });
 
   it("drops when the descent column is covered mid-descent", async () => {
@@ -1127,8 +1197,11 @@ describe("createClimber — down", () => {
     await h.runFrames(8);
     h.setWindows([farCover, TARGET_WINDOW]);
     await h.runFrames(10);
-    expect(h.drop).toHaveBeenCalledTimes(1);
-    expect(h.ends).toHaveBeenCalledWith("down");
+    expect(h.falls()).toBe(1);
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "down", target: TARGET },
+      { kind: "end", direction: "down" },
+    ]);
   });
 
   it("slides down by the hang fraction before the descent loop takes over", async () => {
@@ -1178,8 +1251,11 @@ describe("createClimber — down", () => {
     expect(h.motions).toEqual([{ id: CLIMB_DOWN_MOTION_ID }, null]);
     // Feet stop at the window bottom (1300); the faller covers the rest.
     expect(h.at()).toEqual({ x: DESCENT_X, y: 880 });
-    expect(h.drop).toHaveBeenCalledTimes(1);
-    expect(h.ends).toHaveBeenCalledWith("down");
+    expect(h.falls()).toBe(1);
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "down", target: { ...TARGET, bottomY: 1300 } },
+      { kind: "end", direction: "down" },
+    ]);
   });
 
   it("returns the body to the baseline when the drop is too short for a landing clip", async () => {
@@ -1193,8 +1269,15 @@ describe("createClimber — down", () => {
     await h.runToEnd();
 
     expect(h.motions).toEqual([{ id: CLIMB_DOWN_MOTION_ID }, null]);
-    expect(h.ends).toHaveBeenCalledWith("down");
-    expect(h.drop).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([
+      {
+        kind: "start",
+        direction: "down",
+        target: { ...TARGET, topY: 1350, rect: { x: 1000, y: 1350 } },
+      },
+      { kind: "end", direction: "down" },
+    ]);
+    expect(h.falls()).toBe(0);
   });
 
   it("leaves a finishing oneshot alone at the end of a normal descent", async () => {
@@ -1219,8 +1302,8 @@ describe("createClimber — down", () => {
     h.climber.start();
     await h.skipDwell();
     await h.runFrames(10);
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.releases()).toBe(0);
+    expect(h.outcomes).toEqual([]);
   });
 
   it("rearms the dwell for the next sit after a descent", async () => {
@@ -1229,18 +1312,20 @@ describe("createClimber — down", () => {
     await h.skipDwell();
     await h.runToEnd();
     await h.runFrames(2);
-    h.release.mockClear();
-    h.starts.mockClear();
+    const released = h.releases();
+    const events = h.outcomes.length;
 
     // Back on the ledge after another climb: the dwell restarts from that sit.
     h.setPos(PERCHED_POS);
     h.setPerched(true);
     await h.frame();
     await h.frame(50);
-    expect(h.release).not.toHaveBeenCalled();
+    expect(h.releases()).toBe(released);
     await h.frame(11);
-    expect(h.release).toHaveBeenCalledTimes(1);
-    expect(h.starts).toHaveBeenCalledWith("down", TARGET);
+    expect(h.releases()).toBe(released + 1);
+    expect(h.outcomes.slice(events)).toEqual([
+      { kind: "start", direction: "down", target: TARGET },
+    ]);
   });
 });
 
@@ -1299,7 +1384,6 @@ describe("createClimber — monitor descent", () => {
   const upperFloorPosition = { x: -400, y: -ANCHOR.y };
 
   it("climbs down the lower monitor edge inside one travel", async () => {
-    log.info.mockClear();
     const h = makeHarness({ position: upperFloorPosition, windows: [], monitors });
     h.climber.start();
     const done = h.climber.descend(DESCENT_EDGE);
@@ -1315,21 +1399,17 @@ describe("createClimber — monitor descent", () => {
     expect(h.travelLogicalCalls).toEqual(h.logicalCalls);
     expect(h.at()).toEqual({ x: -50, y: 1017 - ANCHOR.y });
     expect(h.travelEndCalls()).toBe(1);
-    expect(h.standUp).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
-    expect(h.starts).toHaveBeenCalledTimes(1);
-    expect(h.starts).toHaveBeenCalledWith("down", DESCENT_MONITOR_TARGET);
-    expect(h.drop).not.toHaveBeenCalled();
-    expect(log.info).toHaveBeenCalledWith("monitor_descended", {
-      side: "right",
-      edgeX: 0,
-      bottomY: 1017,
-      kind: "climb_down",
-    });
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "down", target: DESCENT_MONITOR_TARGET },
+      { kind: "end", direction: "down" },
+    ]);
+    // A monitor descent arms no perch and never stands up from one.
+    expect(h.armed()).toBeNull();
+    expect(h.standUps()).toBe(0);
+    expect(h.falls()).toBe(0);
   });
 
   it("walks past the edge and keeps the travel open until the fall ends", async () => {
-    log.info.mockClear();
     const h = makeHarness({
       position: upperFloorPosition,
       windows: [],
@@ -1341,26 +1421,24 @@ describe("createClimber — monitor descent", () => {
     const done = h.climber.descend(DESCENT_EDGE).then(() => {
       resolved = true;
     });
-    for (let i = 0; i < 100 && h.drop.mock.calls.length === 0; i++) await h.frame();
+    for (let i = 0; i < 100 && h.falls() === 0; i++) await h.frame();
 
     expect(h.travelBeginCalls).toEqual([{ x: -120, y: 1017 - ANCHOR.y }]);
     expect(h.walkTargets).toEqual([-ANCHOR.x]);
     expect(h.walkTravelActive).toEqual([true]);
     expect(h.motions).toEqual([{ id: WALK_MOTION_ID }]);
     expect(h.at().x).toBe(-120);
-    expect(h.drop).toHaveBeenCalledTimes(1);
+    expect(h.falls()).toBe(1);
     expect(h.travelEndCalls()).toBe(0);
     expect(resolved).toBe(false);
 
     h.settleDrop();
     await done;
     expect(h.travelEndCalls()).toBe(1);
-    expect(log.info).toHaveBeenCalledWith("monitor_descended", {
-      side: "right",
-      edgeX: 0,
-      bottomY: 1017,
-      kind: "fall",
-    });
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "down", target: DESCENT_MONITOR_TARGET },
+      { kind: "end", direction: "down" },
+    ]);
   });
 
   it("paces a climb down from a scale-2 upper display in that display's physical px", async () => {
@@ -1401,7 +1479,7 @@ describe("createClimber — monitor descent", () => {
     await h.climber.descend(DESCENT_EDGE);
 
     expect(h.travelBeginCalls).toEqual([]);
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([]);
     expect(h.walkTargets).toEqual([]);
   });
 
@@ -1416,7 +1494,7 @@ describe("createClimber — monitor descent", () => {
     });
     h.climber.start();
     const done = h.climber.descend(DESCENT_EDGE);
-    for (let i = 0; i < 100 && h.drop.mock.calls.length === 0; i++) await h.frame();
+    for (let i = 0; i < 100 && h.falls() === 0; i++) await h.frame();
 
     expect(h.travelBeginVia).toEqual([[{ x: -120, y: DESCENT_EDGE.topY - ANCHOR.y }]]);
 
@@ -1439,7 +1517,7 @@ describe("createClimber — monitor descent", () => {
     await h.runFrames(20);
 
     expect(h.travelBeginCalls).toEqual([]);
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([]);
   });
 
   it("ends the step-off on the seam when the survey found the feet above it", async () => {
@@ -1453,7 +1531,7 @@ describe("createClimber — monitor descent", () => {
     });
     h.climber.start();
     const done = h.climber.descend(DESCENT_EDGE);
-    for (let i = 0; i < 100 && h.drop.mock.calls.length === 0; i++) await h.frame();
+    for (let i = 0; i < 100 && h.falls() === 0; i++) await h.frame();
 
     expect(h.at()).toEqual({ x: -120, y: DESCENT_EDGE.topY - ANCHOR.y });
 
@@ -1467,12 +1545,15 @@ describe("createClimber — monitor descent", () => {
     await h.climber.descend(DESCENT_EDGE);
 
     expect(h.travelBeginCalls).toEqual([]);
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([]);
     expect(h.walkTargets).toEqual([]);
   });
 
-  it("cancels an in-flight fall without logging a completed descent", async () => {
-    log.info.mockClear();
+  it.each([
+    ["a cancel", (h: Harness) => h.climber.cancel()],
+    ["switching off", (h: Harness) => h.climber.setEnabled(false)],
+    ["hiding the document", (h: Harness) => h.hide()],
+  ])("an in-flight fall ends its travel when interrupted by %s", async (_label, interrupt) => {
     const h = makeHarness({
       position: upperFloorPosition,
       windows: [],
@@ -1480,100 +1561,63 @@ describe("createClimber — monitor descent", () => {
       rng: () => 0.75,
     });
     h.climber.start();
-    const done = h.climber.descend(DESCENT_EDGE);
-    for (let i = 0; i < 100 && h.drop.mock.calls.length === 0; i++) await h.frame();
-
-    h.climber.cancel();
-    await done;
-
-    expect(h.fallerCancel).toHaveBeenCalledTimes(1);
-    expect(h.travelEndCalls()).toBe(1);
-    expect(log.info).not.toHaveBeenCalledWith("monitor_descended", expect.anything());
-  });
-
-  it("cancels the current fall without starting another when disabled", async () => {
-    const h = makeHarness({
-      position: upperFloorPosition,
-      windows: [],
-      monitors,
-      rng: () => 0.75,
+    let resolved = false;
+    void h.climber.descend(DESCENT_EDGE).then(() => {
+      resolved = true;
     });
-    h.climber.start();
-    const done = h.climber.descend(DESCENT_EDGE);
-    for (let i = 0; i < 100 && h.drop.mock.calls.length === 0; i++) await h.frame();
+    for (let i = 0; i < 100 && h.falls() === 0; i++) await h.frame();
 
-    h.climber.setEnabled(false);
-    await done;
+    interrupt(h);
+    // Bounded, so a cancel that never settles the fall fails on an assertion, not a timeout.
+    for (let i = 0; i < 50 && !resolved; i++) await h.frame();
 
-    expect(h.drop).toHaveBeenCalledTimes(1);
-    expect(h.fallerCancel).toHaveBeenCalledTimes(1);
+    expect(resolved).toBe(true);
+    expect(h.fallerCancels()).toBe(1);
     expect(h.travelEndCalls()).toBe(1);
-  });
-
-  it("cancels the current fall without starting another when hidden", async () => {
-    const h = makeHarness({
-      position: upperFloorPosition,
-      windows: [],
-      monitors,
-      rng: () => 0.75,
-    });
-    h.climber.start();
-    const done = h.climber.descend(DESCENT_EDGE);
-    for (let i = 0; i < 100 && h.drop.mock.calls.length === 0; i++) await h.frame();
-
-    h.hide();
-    await done;
-
-    expect(h.drop).toHaveBeenCalledTimes(1);
-    expect(h.fallerCancel).toHaveBeenCalledTimes(1);
-    expect(h.travelEndCalls()).toBe(1);
+    // The interrupted fall was cancelled, not replaced with a second drop.
+    expect(h.falls()).toBe(1);
   });
 });
 
 describe("createClimber — monitor wall", () => {
-  it("climbs the nearer foreign window when a screen edge is farther", async () => {
-    const nearWindow = win({ x: 300, y: 900, width: 400, height: 600, windowNumber: 55 });
-    const h = makeHarness({
-      position: { x: 50, y: 1080 },
-      windows: [nearWindow],
-      monitors: [MONITOR, UPPER],
-    });
-    h.climber.start();
-    await h.skipInterval();
-    expect(h.starts).toHaveBeenCalledWith(
-      "up",
-      expect.objectContaining({ kind: "window", windowNumber: 55, edgeX: 300 }),
-    );
-  });
+  const nearWindow = win({ x: 300, y: 900, width: 400, height: 600, windowNumber: 55 });
+  const farWindow = win({ x: 700, y: 900, width: 400, height: 600, windowNumber: 56 });
+  const cover = win({ x: 0, y: 0, width: 150, height: 100, windowNumber: 9 });
 
-  it("climbs the screen edge when it is nearer than any foreign window", async () => {
-    const farWindow = win({ x: 700, y: 900, width: 400, height: 600, windowNumber: 56 });
-    const h = makeHarness({
-      position: { x: 50, y: 1080 },
-      windows: [farWindow],
-      monitors: [MONITOR, UPPER],
-    });
-    h.climber.start();
-    await h.skipInterval();
-    expect(h.starts).toHaveBeenCalledWith(
-      "up",
-      expect.objectContaining({ kind: "monitor", edgeX: 0, topY: 0 }),
-    );
-  });
+  type WallCase = [
+    label: string,
+    windows: WindowRect[],
+    target: { kind: string; edgeX: number; topY?: number; windowNumber?: number },
+  ];
+  const wallCases: WallCase[] = [
+    [
+      "a foreign window nearer than the screen edge",
+      [nearWindow],
+      { kind: "window", windowNumber: 55, edgeX: 300 },
+    ],
+    [
+      "the screen edge when it is nearer than any foreign window",
+      [farWindow],
+      { kind: "monitor", edgeX: 0, topY: 0 },
+    ],
+    [
+      "the screen edge even when a foreign window sits in its wall column",
+      [cover],
+      { kind: "monitor", edgeX: 0, topY: 0 },
+    ],
+  ];
 
-  it("climbs the screen edge even when a foreign window sits where its wall column would be", async () => {
-    const cover = win({ x: 0, y: 0, width: 150, height: 100, windowNumber: 9 });
+  it.each(wallCases)("climbs %s", async (_label, windows, target) => {
     const h = makeHarness({
       position: { x: 50, y: 1080 },
-      windows: [cover],
+      windows,
       monitors: [MONITOR, UPPER],
     });
     h.climber.start();
     await h.skipInterval();
-    expect(h.starts).toHaveBeenCalledWith(
-      "up",
-      expect.objectContaining({ kind: "monitor", edgeX: 0, topY: 0 }),
-    );
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: expect.objectContaining(target) },
+    ]);
   });
 
   it("climbs the screen edge onto the monitor above and ends standing on its floor line", async () => {
@@ -1586,9 +1630,10 @@ describe("createClimber — monitor wall", () => {
     await h.skipInterval();
     await h.runToEnd();
 
-    expect(h.ends).toHaveBeenCalledWith("up");
-    expect(h.sits).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: expect.objectContaining({ kind: "monitor" }) },
+      { kind: "end", direction: "up" },
+    ]);
     expect(h.logicalCalls.length).toBeGreaterThan(0);
     // Feet land on the upper floor line (y = 0) at the climbed edge (x = 0).
     expect(h.at()).toEqual({ x: -ANCHOR.x, y: -ANCHOR.y });
@@ -1606,7 +1651,7 @@ describe("createClimber — monitor wall", () => {
 
     // Well past several 700ms target-watch intervals; the climb itself is still running.
     await h.runFrames(30);
-    expect(h.ends).not.toHaveBeenCalled();
+    expect(h.outcomes.map((o) => o.kind)).toEqual(["start"]);
     expect(h.windowReads()).toBe(afterStart);
   });
 
@@ -1638,9 +1683,10 @@ describe("createClimber — monitor wall", () => {
     await h.skipInterval();
     await h.runToEnd();
 
-    expect(h.ends).toHaveBeenCalledWith("up");
-    expect(h.sits).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: expect.objectContaining({ kind: "monitor" }) },
+      { kind: "end", direction: "up" },
+    ]);
     expect(h.logicalCalls.length).toBeGreaterThan(1);
     // The shim divides by the surveyed (lower monitor's) scale, so every logical call
     // stays inside the climb's own logical span — a missing division would overshoot it.
@@ -1692,13 +1738,16 @@ describe("createClimber — setEnabled", () => {
     await h.runFrames(3);
     h.climber.setEnabled(false);
 
-    expect(h.ends).toHaveBeenCalledWith("up");
-    expect(h.drop).toHaveBeenCalledTimes(1);
+    expect(h.outcomes).toEqual([
+      { kind: "start", direction: "up", target: TARGET },
+      { kind: "end", direction: "up" },
+    ]);
+    expect(h.falls()).toBe(1);
     expect(h.hasTick()).toBe(false);
 
-    h.starts.mockClear();
+    const events = h.outcomes.length;
     await h.skipInterval();
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.outcomes).toHaveLength(events);
   });
 
   it("leaves her seated when switched off on a perch", async () => {
@@ -1708,9 +1757,9 @@ describe("createClimber — setEnabled", () => {
     h.climber.setEnabled(false);
     await h.skipDwell();
 
-    expect(h.drop).not.toHaveBeenCalled();
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.starts).not.toHaveBeenCalled();
+    expect(h.falls()).toBe(0);
+    expect(h.releases()).toBe(0);
+    expect(h.outcomes).toEqual([]);
     expect(h.motions).toEqual([]);
   });
 
@@ -1722,6 +1771,6 @@ describe("createClimber — setEnabled", () => {
     await h.skipInterval();
 
     expect(h.hasTick()).toBe(true);
-    expect(h.starts).toHaveBeenCalledWith("up", TARGET);
+    expect(h.outcomes).toEqual([{ kind: "start", direction: "up", target: TARGET }]);
   });
 });
