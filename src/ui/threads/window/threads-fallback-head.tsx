@@ -2,7 +2,7 @@
 
 import type { PointerEvent } from "react";
 import { t } from "../../i18n";
-import { CROSS_SVG } from "../../quick-controls/constants";
+import { CloseButton } from "./close-button";
 
 export interface ThreadsFallbackHeadProps {
   onClose(): void;
@@ -19,14 +19,7 @@ export function ThreadsFallbackHead({ onClose, onHeadPointerDown }: ThreadsFallb
       }}
     >
       <h1>{t("threads.title")}</h1>
-      <button
-        type="button"
-        className="yui-threads__close"
-        aria-label={t("threads.close")}
-        onClick={onClose}
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with other surfaces
-        dangerouslySetInnerHTML={{ __html: CROSS_SVG }}
-      />
+      <CloseButton onClose={onClose} />
     </header>
   );
 }

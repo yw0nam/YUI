@@ -18,8 +18,8 @@ import type { ThreadTurnsLevel } from "../../../settings/threads/thread-turns-se
 import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../../controls/tabs";
 import { TooltipHost } from "../../controls/tooltip";
 import { subscribe as subscribeLocale, t } from "../../i18n";
-import { CROSS_SVG } from "../../quick-controls/constants";
 import { RefMount } from "../../ref-mount";
+import { CloseButton } from "./close-button";
 import { Glyph } from "./glyph";
 import type { TabView } from "./tab-body";
 import { THREADS_LIST_ID } from "./thread-list";
@@ -124,14 +124,7 @@ export function ThreadsWindow({
           </Tabs.List>
           <span className="yui-threads__count">{heads[tabs.value as TabId].count}</span>
           <TurnsMenu onPick={onTurnsLevel} handle={turns} />
-          <button
-            type="button"
-            className="yui-threads__close"
-            aria-label={t("threads.close")}
-            onClick={onClose}
-            // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with other surfaces
-            dangerouslySetInnerHTML={{ __html: CROSS_SVG }}
-          />
+          <CloseButton onClose={onClose} />
         </header>
         <TabPanel value="threads" className="yui-threads__panes" ref={threadsPanel}>
           <ThreadsTabView
