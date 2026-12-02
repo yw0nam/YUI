@@ -10,8 +10,8 @@ import { t } from "../i18n";
 import { mountReactRoot } from "../react-root/mount-react-root";
 import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
 import { menuKey } from "./keys";
-import { columnLeft, type Fold, gridWidth, type MenuWidths } from "./layout";
-import { createMenuDraw } from "./menu-draw";
+import type { Fold, MenuWidths } from "./layout";
+import { createMenuDraw, drawMenu } from "./menu-draw";
 import { MenuView } from "./menu-view";
 import { createMenuMotion, LIVE } from "./motion";
 
@@ -92,8 +92,6 @@ export function createCharacterMenu(deps: {
   let widths: Record<ColumnKey, number> | null = null;
   /** The state at open, cut to the Body and Voice options it shows, which stay until close. */
   let opened: MenuState | null = null;
-  /** Bumped by each list swap on that side, so the column it draws is a new node. */
-  const swaps: Record<Side, number> = { left: 0, right: 0 };
   const motion = createMenuMotion(mount, store);
 
   function columnItems(state: MenuState, now = Date.now()): Record<ColumnKey, MenuItem[]> {
@@ -148,29 +146,24 @@ export function createCharacterMenu(deps: {
   /** Redraws the menu; a column leaving in a list swap stays until its exit ends. */
   function render(): void {
     if (!placement || !widths) return;
-    const { top, chest, head } = placement;
-    const measured = widths;
     const state = drawn();
     const items = columnItems(state);
-    const centre = mount.clientWidth / 2;
-    store.set({
-      plate: { name: deps.name(), attitude: state.attitude, top: head },
-      columns: columns().map(({ side, key }) => {
-        const width = gridWidth(measured[key]);
-        const left = columnLeft(side, centre, width);
-        return {
-          key: `${side}${swaps[side]}`,
+    store.set(
+      drawMenu({
+        name: deps.name(),
+        attitude: state.attitude,
+        placement,
+        centre: mount.clientWidth / 2,
+        widths,
+        confirm,
+        columns: columns().map(({ side, key }) => ({
           side,
+          key,
           list: LISTS.includes(key as ListId) ? (key as ListId) : undefined,
-          left,
-          top,
-          width,
-          origin: `${chest.x - left}px ${chest.y - top}px`,
           items: items[key],
-          confirm,
-        };
+        })),
       }),
-    });
+    );
   }
 
   /** The columns left to right, as the keyboard moves between them. */
@@ -193,7 +186,6 @@ export function createCharacterMenu(deps: {
     const fold = placement?.fold ?? "none";
     const side = fold !== "none" ? fold : (next ?? list) === "rest" ? "right" : "left";
     motion.swap(side, animate ? { back: next === null } : null, () => {
-      swaps[side] += 1;
       list = next;
       confirm = null;
       render();
