@@ -2,22 +2,13 @@
 
 import "./ask-chip.css";
 import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowController } from "../../io/window/openers/ask-window";
 import { formatMmss } from "../ask/time-format";
 import { subscribe as subscribeLocale, t } from "../i18n";
 
-export type AskChipPhase = "shown" | "later" | "failed";
-
-export interface AskChipState {
-  /** The cards waiting for an answer, oldest first. */
-  frames: AskSlotFrame[];
-  /** The Ask window shows, waits hidden by 나중에, or failed to open. */
-  phase: AskChipPhase;
-  /** The side of her the Ask window sits on; the arrow points that way. */
-  side: "left" | "right";
-}
-
 export interface AskChip {
-  update(state: AskChipState): void;
+  /** The cards waiting for an answer, oldest first. */
+  setFrames(frames: AskSlotFrame[]): void;
   dispose(): void;
 }
 
@@ -34,11 +25,14 @@ function nearestDeadline(frames: AskSlotFrame[]): number | undefined {
 
 export function createAskChip({
   mount,
-  onOpen,
+  window,
+  name,
 }: {
   mount: HTMLElement;
-  /** Shows the Ask window, or retries an open that failed. */
-  onOpen(): void;
+  /** The Ask window the chip opens, retries and follows. */
+  window: Pick<AskWindowController, "send" | "show" | "isOpen" | "side" | "onShown">;
+  /** Her name, the window's label. */
+  name: () => string;
 }): AskChip {
   const el = document.createElement("button");
   el.type = "button";
@@ -50,7 +44,9 @@ export function createAskChip({
   `;
   mount.appendChild(el);
   const labelEl = el.querySelector<HTMLElement>(".yui-askchip__label")!;
-  let state: AskChipState = { frames: [], phase: "shown", side: "right" };
+  let frames: AskSlotFrame[] = [];
+  let later = false;
+  let failed = false;
   let visible = false;
   let ticker: ReturnType<typeof setTimeout> | undefined;
 
@@ -70,13 +66,13 @@ export function createAskChip({
 
   function render(): void {
     clearTimeout(ticker);
-    show(state.frames.length > 0);
-    if (state.frames.length === 0) return;
-    el.classList.toggle("is-failed", state.phase === "failed");
-    if (state.phase === "failed") {
+    show(frames.length > 0);
+    if (frames.length === 0) return;
+    el.classList.toggle("is-failed", failed);
+    if (failed) {
       labelEl.textContent = t("ask_chip.retry");
-    } else if (state.phase === "later") {
-      const at = nearestDeadline(state.frames);
+    } else if (later) {
+      const at = nearestDeadline(frames);
       labelEl.textContent =
         at === undefined
           ? t("ask_chip.waiting")
@@ -87,23 +83,49 @@ export function createAskChip({
       if (at !== undefined) ticker = setTimeout(render, 1000);
     } else {
       const waiting = t("ask_chip.waiting");
-      labelEl.textContent = state.side === "left" ? `← ${waiting}` : `${waiting} →`;
+      labelEl.textContent = window.side() === "left" ? `← ${waiting}` : `${waiting} →`;
     }
     el.setAttribute("aria-label", labelEl.textContent);
   }
 
-  el.addEventListener("click", onOpen);
+  function open(): void {
+    if (frames.length === 0) return;
+    if (failed) {
+      // A failed open left no window to show, so the card opens a new one.
+      failed = false;
+      window.send({ frames, name: name() });
+    } else if (later) {
+      later = false;
+      window.show();
+    }
+    render();
+  }
+
+  const offShown = window.onShown((shown) => {
+    // Hidden by 나중에 keeps its window; a failed or closed open has none.
+    later = !shown && frames.length > 0 && window.isOpen();
+    failed = !shown && frames.length > 0 && !window.isOpen();
+    render();
+  });
+  el.addEventListener("click", open);
   const offLocale = subscribeLocale(render);
 
   return {
-    update(next) {
-      state = next;
+    setFrames(next) {
+      frames = next;
+      if (next.length === 0) {
+        later = false;
+        failed = false;
+      } else if (!window.isOpen()) {
+        failed = false;
+      }
       render();
     },
     dispose() {
       clearTimeout(ticker);
+      offShown();
       offLocale();
-      el.removeEventListener("click", onOpen);
+      el.removeEventListener("click", open);
       el.remove();
     },
   };
