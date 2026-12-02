@@ -442,6 +442,30 @@ describe("Command list — the bubble steps aside while it is open", () => {
   });
 });
 
+// surface-doctrine.test.ts checks that surfaces.css raises the bubble this selector picks.
+describe("Ask chip — the bubble clears it", () => {
+  it("marks the bubble for the clearance rule while the chip shows, and unmarks it when the chip hides", async () => {
+    const { s, mount } = makeSurfaces();
+    const clears = () =>
+      mount
+        .querySelector(".yui-bubble")!
+        .matches(".yui-ui:not(.yui-ui--message) > .yui-bubble[data-clears-ask-chip]");
+    const settle = () => new Promise((resolve) => setTimeout(resolve));
+    const chip = document.createElement("button");
+    chip.className = "yui-askchip";
+
+    s.askChipSlot.append(chip);
+    await settle();
+    const shown = clears();
+    chip.hidden = true;
+    await settle();
+
+    expect([shown, clears()]).toEqual([true, false]);
+    s.dispose();
+    mount.remove();
+  });
+});
+
 describe("Skill commands from the pet window's input", () => {
   const THREAD = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
   const SKILLS = [
