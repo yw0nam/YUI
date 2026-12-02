@@ -1,22 +1,18 @@
 /** The Character menu's line glyphs, by the glyph id its items name. */
 
-import { CHECK_PATHS, GLYPH_ATTRS, TERMINAL_PATHS, THREADS_PATHS } from "../threads/glyphs";
+import {
+  CHECK_PATHS,
+  GLYPH_ATTRS,
+  ICON_ATTRS,
+  TERMINAL_PATHS,
+  THREADS_PATHS,
+} from "../threads/glyphs";
 
 /** One `<svg>`: its attributes as React names them, and its inner markup. */
 export interface MenuGlyph {
   attrs: Readonly<Record<string, string>>;
   paths: string;
 }
-
-const ICON_ATTRS = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: "1.5",
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": "true",
-} as const;
 
 const icon = (paths: string): MenuGlyph => ({ attrs: ICON_ATTRS, paths });
 

@@ -17,10 +17,11 @@ import type { ThreadsTab as TabId } from "../../../io/bridge/settings-bridge";
 import type { ThreadTurnsLevel } from "../../../settings/threads/thread-turns-settings";
 import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../../controls/tabs";
 import { TooltipHost } from "../../controls/tooltip";
+import { Glyph } from "../../glyph/glyph";
 import { subscribe as subscribeLocale, t } from "../../i18n";
 import { RefMount } from "../../ref-mount";
+import { GLYPH_ATTRS } from "../glyphs";
 import { CloseButton } from "./close-button";
-import { Glyph } from "./glyph";
 import type { TabView } from "./tab-body";
 import { THREADS_LIST_ID } from "./thread-list";
 import type { ThreadsTab } from "./threads-tab";
@@ -106,7 +107,7 @@ export function ThreadsWindow({
             aria-label={sidebar}
             title={`${sidebar} (⌃⌘S)`}
           >
-            <Glyph paths={SIDEBAR_PATHS} />
+            <Glyph attrs={GLYPH_ATTRS} paths={SIDEBAR_PATHS} />
           </button>
           <Tabs.List
             className="yui-threads__tabs"

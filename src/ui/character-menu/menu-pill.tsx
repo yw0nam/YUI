@@ -1,23 +1,10 @@
 /** One row of a Character menu column: a pill, a divider, a status row, or a pick's Sure?/Cancel row. */
 
 import { clsx } from "clsx";
+import { Glyph } from "../glyph/glyph";
 import { t } from "../i18n";
-import { CHECK, CHEVRON, GLYPHS, type MenuGlyph } from "./glyphs";
+import { CHECK, CHEVRON, GLYPHS } from "./glyphs";
 import type { MenuItem } from "./items";
-
-interface SvgProps {
-  glyph: MenuGlyph;
-}
-
-function Svg({ glyph }: SvgProps) {
-  return (
-    <svg
-      {...glyph.attrs}
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: the paths are constants of this folder.
-      dangerouslySetInnerHTML={{ __html: glyph.paths }}
-    />
-  );
-}
 
 interface ConfirmRowProps {
   item: MenuItem;
@@ -39,7 +26,7 @@ function ConfirmRow({ item }: ConfirmRowProps) {
         data-act="sure"
         aria-label={t("character_menu.sure_aria", { label: item.label })}
       >
-        {glyph && <Svg glyph={glyph} />}
+        {glyph && <Glyph {...glyph} />}
         <span className="yui-cmenu__label">{t("character_menu.sure")}</span>
       </button>
       <button type="button" className="yui-cmenu__pill yui-cmenu__cancel" data-act="cancel">
@@ -97,10 +84,10 @@ export function MenuPill({ item, variant = "pill" }: MenuPillProps) {
       aria-haspopup={item.role === "list" ? "menu" : undefined}
       aria-label={item.aria || undefined}
     >
-      {glyph && <Svg glyph={glyph} />}
+      {glyph && <Glyph {...glyph} />}
       <span className="yui-cmenu__label">{item.label}</span>
-      {item.role === "list" && <Svg glyph={CHEVRON} />}
-      {item.role === "choice" && (item.on || measuring) && <Svg glyph={CHECK} />}
+      {item.role === "list" && <Glyph {...CHEVRON} />}
+      {item.role === "choice" && (item.on || measuring) && <Glyph {...CHECK} />}
       {item.badge !== undefined && <span className="yui-cmenu__badge">{item.badge}</span>}
       {onText && <span className="yui-cmenu__on">{t("character_menu.on")}</span>}
     </button>

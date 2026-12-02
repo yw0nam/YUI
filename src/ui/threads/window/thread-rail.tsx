@@ -11,10 +11,10 @@ import { isWaiting } from "../../../io/threads/threads-waiting";
 import { Segment } from "../../controls/segment";
 import { Select } from "../../controls/select";
 import { Tip } from "../../controls/tooltip";
+import { Glyph } from "../../glyph/glyph";
 import { t } from "../../i18n";
-import { THREADS_PATHS } from "../glyphs";
+import { GLYPH_ATTRS, THREADS_PATHS } from "../glyphs";
 import { threadSource } from "../thread-source";
-import { Glyph } from "./glyph";
 import { useKeepRowFocus } from "./row-focus";
 import { kindSelect, type ThreadNavProps } from "./thread-list-view";
 import { stateText } from "./thread-meta";
@@ -59,7 +59,7 @@ export function ThreadRail({ view, filter, selected, onSelect, onFilter }: Threa
       value,
       label: (
         <>
-          <Glyph paths={paths} />
+          <Glyph attrs={GLYPH_ATTRS} paths={paths} />
           <span className={`yui-threads-rail__count${value === "waiting" ? " is-waiting" : ""}`}>
             {n}
           </span>
@@ -88,7 +88,11 @@ export function ThreadRail({ view, filter, selected, onSelect, onFilter }: Threa
           tip={t("threads.kind")}
           valueLabel={(kind) => (
             <span className="yui-threads-rail__kind-mark" aria-hidden="true">
-              {kind === "" ? <Glyph paths={FUNNEL_PATHS} /> : threadSource(kind).mark}
+              {kind === "" ? (
+                <Glyph attrs={GLYPH_ATTRS} paths={FUNNEL_PATHS} />
+              ) : (
+                threadSource(kind).mark
+              )}
             </span>
           )}
         />
