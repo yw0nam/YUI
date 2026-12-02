@@ -12,6 +12,8 @@ export type ClientToolPort = {
   /** What the chat's latest hello, `vocabulary` and `tools` frames declared. */
   declared: (chatId: string) => { vocabulary?: unknown; tools?: unknown };
   runningTurn: (chatId: string) => string | undefined;
+  /** The chat whose own session `sessionKey` is. */
+  chatOfSession: (sessionKey: string | undefined) => string | undefined;
   call: (chatId: string, turnId: string, name: string, args: unknown, signal?: AbortSignal) => Promise<ToolResult>;
   record: (chatId: string, placements: Placement[]) => void;
 };
@@ -62,8 +64,10 @@ export function registerClientTools(api: OpenClawPluginApi, portOf: (accountId: 
   const forwarded = names.filter((name) => name !== EXPRESS_TOOL);
   /** Null off a YUI chat's run, so other channels' runs never see these tools. */
   const clientTools = (ctx: OpenClawPluginToolContext): AnyAgentTool[] | null => {
-    const chatId = ctx.messageChannel === "yui" ? ctx.nativeChannelId : undefined;
-    const port = chatId ? portOf(ctx.agentAccountId) : undefined;
+    if (ctx.messageChannel !== "yui") return null;
+    const port = portOf(ctx.agentAccountId);
+    // The Claude CLI runtime omits nativeChannelId (openclaw/openclaw#200186); drop the session lookup once it is fixed.
+    const chatId = ctx.nativeChannelId ?? port?.chatOfSession(ctx.sessionKey);
     if (!chatId || !port) return null;
     const { vocabulary, tools } = port.declared(chatId);
     return [
