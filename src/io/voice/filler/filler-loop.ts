@@ -13,8 +13,8 @@
  *
  * long_wait fires long_wait_ms (un-jittered, config) after the last spoken filler/tool utterance
  * or activity event — once per turn, regardless of which phase armed it.
- *   pause()/resume()   — while paused no timer is armed (a playing line finishes); resume() re-arms
- *                        long_wait from now.
+ *   pause()/resume()   — while paused nothing is spoken or armed (a playing line finishes); resume()
+ *                        arms long_wait from now, and only long_wait follows in that turn.
  *   onSynthFailure()   — degrade: speak only what the cache already holds; re-arms whatever
  *                        timer it had to cancel to get there, so the schedule keeps moving.
  *   stop()             — cancel the pending timer, mark inactive.
@@ -59,9 +59,9 @@ export interface FillerLoop {
   onActivity(): void;
   /** A failed synth request means the server is unreachable — speak cached phrases only until the next start(). */
   onSynthFailure(): void;
-  /** Cancels the pending timer; until resume() no path arms one. A line already playing finishes. */
+  /** Cancels the pending timer; until resume() nothing is spoken or armed. A line already playing finishes. */
   pause(): void;
-  /** Ends a pause: re-arms long_wait from now while the turn is still thinking. */
+  /** Ends a pause: arms long_wait from now while the turn is still thinking, and nothing before it. */
   resume(): void;
   stop(): void;
 }
@@ -97,6 +97,8 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
   let pendingTimer: ReturnType<typeof setTimer> | undefined;
   let pendingKind: "repeat" | "long_wait" | "tool" | undefined;
   let paused = false;
+  // After a resume the turn waits for long_wait alone; a line ending re-arms no repeat.
+  let longWaitOnly = false;
 
   function toolBagFor(id: string): ShuffleBag {
     let bag = toolBags.get(id);
@@ -216,6 +218,8 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
       defaultSpokenCount = 0;
       speaking = false;
       pendingToolId = undefined;
+      longWaitOnly = false;
+      if (paused) return;
       const pool = deps.getPools();
       if (pool.first.length > 0) {
         speakIfAllowed(firstBag.draw(pool.first)!);
@@ -233,7 +237,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
         scheduleToolGap();
         return;
       }
-      if (phase !== "filler") return;
+      if (phase !== "filler" || longWaitOnly) return;
       armNextFillerStep();
     },
 
@@ -275,6 +279,7 @@ export function createFillerLoop(deps: FillerLoopDeps): FillerLoop {
     resume() {
       if (!paused) return;
       paused = false;
+      longWaitOnly = true;
       if (active && !longWaitFired) scheduleLongWait();
     },
 
