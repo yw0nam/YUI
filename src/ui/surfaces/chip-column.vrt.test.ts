@@ -155,6 +155,61 @@ it("sits at its place with nothing under it, and ends 8px above a bubble at its 
   });
 });
 
+it("in a 190x284 window over a bubble at its cap folds the other rows and all but one urgent row into a +N button with the urgent dot", async () => {
+  await page.viewport(190, 284);
+  const built = build();
+  const { column, threads } = built;
+  await showBubble(built);
+  await settle();
+
+  const fold = column.querySelector(".yui-chip-column__fold");
+  expect({
+    rows: shown(column).map((el) =>
+      el === fold ? el.textContent : el.hasAttribute("data-chip-urgent"),
+    ),
+    dot: drawn(fold?.querySelector(".yui-sigchip__dot") ?? null),
+    threadsSlot: threads.slotRect().height,
+  }).toEqual({ rows: [true, "+7"], dot: true, threadsSlot: 32 });
+});
+
+it("in a 190x200 window over a bubble at its cap only the +N button remains; pressing it shows every row above the bubble, scrolling inside the window with Collapse at the end, and Escape folds them back", async () => {
+  await page.viewport(190, 200);
+  const built = build();
+  const { surfaces, column } = built;
+  await showBubble(built);
+  await settle();
+  const fold = column.querySelector<HTMLElement>(".yui-chip-column__fold");
+  const rows = () =>
+    shown(column).map((el) => (el === fold ? el.textContent : el.dataset.chipCount));
+  const folded = rows();
+
+  fold?.click();
+  await settle();
+  const end = fold?.getBoundingClientRect().bottom ?? 0;
+  const chip = column.querySelector(".yui-threadchip")!.getBoundingClientRect();
+  const open = {
+    rows: rows(),
+    collapseAt: Math.round(end),
+    scrolls: column.scrollHeight > column.clientHeight,
+    overBubble:
+      surfaces.el.querySelector(".yui-bubble")!.getBoundingClientRect().top < chip.top &&
+      column.contains(document.elementFromPoint(chip.x + chip.width / 2, chip.y + chip.height / 2)),
+  };
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  await settle();
+
+  expect({ folded, open, closed: rows() }).toEqual({
+    folded: ["+8"],
+    open: {
+      rows: ["1", "1", "3", "2", "1", "Collapse"],
+      collapseAt: 192,
+      scrolls: true,
+      overBubble: true,
+    },
+    closed: ["+8"],
+  });
+});
+
 it("in a 400x600 window eleven blocked herdr panes and a bubble at its cap keep the column 8px or more above the bubble and under the window's top, the newest pane shown", async () => {
   const built = build();
   const { column, model, surfaces } = built;
@@ -210,6 +265,20 @@ it("fades out while the overlay marks the Character menu open, taking no hits, a
     open: { opacity: "0", visibility: "hidden", hit: false, targets: 0 },
     closed: { opacity: "1", visibility: "visible", hit: true, targets: 6 },
   });
+});
+
+it("with no urgent chip and no row that fits over a bubble at its cap, the +N row alone sits at the column's top", async () => {
+  await page.viewport(190, 200);
+  const built = build({ urgent: false });
+  const { column } = built;
+  await showBubble(built);
+  await settle();
+
+  const rows = shown(column);
+  expect([
+    rows.map((el) => el.textContent),
+    Math.round(rows[0]!.getBoundingClientRect().top),
+  ]).toEqual([["+6"], 8]);
 });
 
 it("the grouped batched pill shows its +N in place of its cross", async () => {
