@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
-  const captured: Record<string, unknown> = {};
+  const captured: {
+    audioSink?: Parameters<
+      typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
+    >[0];
+    sttVad?: import("../../../io/voice/stt-vad").SttVadOptions;
+  } = {};
   const sink = { play: vi.fn(async () => {}), stop: vi.fn() };
   const sttVad = {
     start: vi.fn(async () => undefined),
@@ -36,11 +41,14 @@ const mocks = vi.hoisted(() => {
     sttVad,
     fetchImpl,
     invoke,
-    createWebAudioSink: vi.fn((options: unknown) => {
+    isTauri: vi.fn(() => false),
+    createWebAudioSink: vi.fn<
+      typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
+    >((options) => {
       captured.audioSink = options;
       return sink;
     }),
-    createSttVad: vi.fn((options: unknown) => {
+    createSttVad: vi.fn<typeof import("../../../io/voice/stt-vad").createSttVad>((options) => {
       captured.sttVad = options;
       return sttVad;
     }),
@@ -51,12 +59,15 @@ vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
 vi.mock("../../../io/voice/stt-vad", () => ({ createSttVad: mocks.createSttVad }));
+vi.mock("../../../tauri-env", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../tauri-env")>()),
+  isTauri: mocks.isTauri,
+}));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 
 import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
 import type { EndpointsConfig, ExpressArgs, UtteranceIdentity } from "../../../contract";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
-import type { SttVadOptions } from "../../../io/voice/stt-vad";
 import {
   createSpeakerSelection,
   localStorageSpeakerStorage,
@@ -129,6 +140,17 @@ function synthCalls(): Array<[string, RequestInit]> {
 
 function synthInputs(): string[] {
   return synthCalls().map(([, init]) => JSON.parse(init.body as string).input);
+}
+
+function plays(): number {
+  return mocks.sink.play.mock.calls.length;
+}
+
+// Yields the macrotask queue, which is where a settled fetch and its playback land.
+async function drainTimers(cycles: number): Promise<void> {
+  for (let i = 0; i < cycles; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
 }
 
 type SetupOptions = {
@@ -249,7 +271,8 @@ type Setup = ReturnType<typeof setup>;
 
 describe("wireVoicePipeline", () => {
   beforeEach(() => {
-    for (const key of Object.keys(mocks.captured)) delete mocks.captured[key];
+    delete mocks.captured.audioSink;
+    delete mocks.captured.sttVad;
     mocks.fetchImpl.mockImplementation(async () => okResponse());
     mocks.sink.play.mockImplementation(async () => {});
     mocks.sink.stop.mockImplementation(() => {});
@@ -283,6 +306,31 @@ describe("wireVoicePipeline", () => {
 
     // None of the skip paths may have reached the network.
     expect(synthCalls()).toHaveLength(1);
+  });
+
+  // A skip is silent by contract: reaching the listener here would surface a synth-failure notice
+  // for the very conditions (toggle off, no server, no voice) that are not failures.
+  it.each([
+    { name: "TTS is off", apply: (state: Setup) => state.setTtsEnabled(false) },
+    {
+      name: "the server is unset",
+      apply: (state: Setup) => state.setEndpoints(endpoints({ tts_base_url: "" })),
+    },
+    {
+      name: "no speaker is selected",
+      apply: (state: Setup) => state.setActiveSpeaker({ id: "", ref_url: "/missing.wav" }),
+    },
+  ])("skips silently without a synth-failure notice when $name", async ({ apply }) => {
+    const state = setup();
+    const synthFailure = vi.fn();
+    state.voice.onSynthFailure(synthFailure);
+    apply(state);
+
+    state.voice.turnOutput.speak("hello", IDENTITY);
+
+    await vi.waitFor(() => expect(state.onUtteranceEnd.mock.calls).toHaveLength(1));
+    expect(synthFailure).not.toHaveBeenCalled();
+    expect(synthCalls()).toHaveLength(0);
   });
 
   it("routes synth to the TTS server with the model, the active speaker as voice, and the live key", async () => {
@@ -472,7 +520,7 @@ describe("wireVoicePipeline", () => {
 
   it("reads the sink gain, the synth cap, and the VAD silence from live settings", async () => {
     const state = setup();
-    const sinkOptions = mocks.captured.audioSink as { getGain?: () => number };
+    const sinkOptions = mocks.captured.audioSink!;
     expect(sinkOptions.getGain!()).toBe(2);
     state.setGain(5);
     expect(sinkOptions.getGain!()).toBe(5);
@@ -492,7 +540,7 @@ describe("wireVoicePipeline", () => {
 
     const engine = await state.voice.createSttEngine();
     expect(engine).toBe(mocks.sttVad);
-    const sttOptions = mocks.captured.sttVad as SttVadOptions;
+    const sttOptions = mocks.captured.sttVad!;
     expect(sttOptions.silenceMs!()).toBe(1_500);
     state.setSilenceMs(900);
     expect(sttOptions.silenceMs!()).toBe(900);
@@ -522,33 +570,109 @@ describe("wireVoicePipeline", () => {
   });
 
   it("arms the filler loop's next phrase when playback ends", async () => {
-    const state = setup();
-    state.setFillerConfig({
-      gap_ms: 0,
-      gap_jitter_ms: 0,
-      max_repeats: 1,
-      gap_growth: 1,
-      long_wait_ms: 40000,
-      pools: { ja: fillerPool({ first: ["first"], repeat: ["repeat"] }) },
-    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const state = setup();
+      state.setFillerConfig({
+        gap_ms: 0,
+        gap_jitter_ms: 0,
+        max_repeats: 1,
+        gap_growth: 1,
+        long_wait_ms: 40000,
+        pools: { ja: fillerPool({ first: ["first"], repeat: ["repeat"] }) },
+      });
 
-    state.voice.turnOutput.thinkingStart(1);
+      state.voice.turnOutput.thinkingStart(1);
 
-    await vi.waitFor(() => expect(synthInputs()).toEqual(["first", "repeat"]));
-    state.voice.turnOutput.thinkingEnd(1);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(synthInputs()).toEqual(["first", "repeat"]);
+      state.voice.turnOutput.thinkingEnd(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it("builds the STT engine from live endpoints and forwards its callbacks", async () => {
+  // Fake timers keep the gap and the long wait on their measured boundaries, not on waitFor's poll.
+  // A repeat phrase is cache-hit, so playback count (not synth count) is what the schedule moves.
+  it("waits the configured gap before the next filler and grows it per repeat", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const state = setup();
+      state.setFillerConfig({
+        gap_ms: 2000,
+        gap_jitter_ms: 0,
+        max_repeats: 3,
+        gap_growth: 2,
+        long_wait_ms: 9000,
+        pools: { ja: fillerPool({ first: ["first"], repeat: ["repeat"] }) },
+      });
+
+      state.voice.turnOutput.thinkingStart(1);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(plays()).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(plays()).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(plays()).toBe(2);
+
+      // The second repeat is backed off by gap_growth: 2000 ms × 2.
+      await vi.advanceTimersByTimeAsync(3999);
+      expect(plays()).toBe(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(plays()).toBe(3);
+
+      state.voice.turnOutput.thinkingEnd(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds the long wait before speaking its phrase", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const state = setup();
+      state.setFillerConfig({
+        gap_ms: 2000,
+        gap_jitter_ms: 0,
+        max_repeats: 0,
+        gap_growth: 2,
+        long_wait_ms: 9000,
+        pools: { ja: fillerPool({ first: ["first"], long_wait: ["later"] }) },
+      });
+
+      state.voice.turnOutput.thinkingStart(1);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(plays()).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(8999);
+      expect(plays()).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(plays()).toBe(2);
+      expect(synthInputs()).toEqual(["first", "later"]);
+
+      state.voice.turnOutput.thinkingEnd(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("builds the STT engine and synth requests from live endpoints through the desktop fetch", async () => {
+    const desktopFetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () =>
+      okResponse(),
+    );
+    mocks.isTauri.mockReturnValue(true);
+    vi.stubGlobal("fetchCORS", desktopFetch);
     const state = setup();
     const snapshot = endpoints({ stt_base_url: "http://snapshot.test/v1" });
     state.setEndpoints(snapshot);
 
     const engine = await state.voice.createSttEngine();
-    const options = mocks.captured.sttVad as SttVadOptions;
+    const options = mocks.captured.sttVad!;
 
     expect(engine).toBe(mocks.sttVad);
-    // Outside Tauri selectFetch() is undefined, so the engine falls back to global fetch.
-    expect(options.fetch).toBeUndefined();
+    // Tauri selects the CORS-bypassing fetch; the webview's own fetch is never the request path.
+    expect(options.fetch).toBe(desktopFetch);
     expect((options.config as () => EndpointsConfig)()).toEqual(snapshot);
 
     // A settings-UI override applied after the engine was created must be read on the next
@@ -564,12 +688,25 @@ describe("wireVoicePipeline", () => {
     options.onState!("error", "detail");
     expect(state.onVoiceSegment.mock.calls).toEqual([["transcript"]]);
     expect(state.voiceInputStatus.set.mock.calls).toEqual([["error", "detail"]]);
+
+    // The synth path takes the same selected fetch, never the webview's global fetch.
+    state.voice.turnOutput.speak("hello", IDENTITY);
+    await vi.waitFor(() =>
+      expect(
+        desktopFetch.mock.calls.filter(([url]) => String(url).endsWith("/v1/audio/speech")),
+      ).toHaveLength(1),
+    );
+    const [, init] = desktopFetch.mock.calls.find(([url]) =>
+      String(url).endsWith("/v1/audio/speech"),
+    )!;
+    expect(JSON.parse((init as RequestInit).body as string).input).toBe("hello");
+    expect(mocks.fetchImpl).not.toHaveBeenCalled();
   });
 
   it("cuts the reply at the sink on a barge-in read from live settings", async () => {
     const state = setup();
     await state.voice.createSttEngine();
-    const sttOptions = mocks.captured.sttVad as SttVadOptions;
+    const sttOptions = mocks.captured.sttVad!;
     // Leave the sentence unanswered, so it is still owed when the user talks.
     const pending: Array<(res: Response) => void> = [];
     mocks.fetchImpl.mockImplementation(
@@ -587,7 +724,7 @@ describe("wireVoicePipeline", () => {
     expect(mocks.sink.stop).toHaveBeenCalledOnce();
     expect(state.voice.turnOutput.hasOutstandingSpeech()).toBe(false);
     for (const resolve of pending) resolve(okResponse());
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await drainTimers(2);
     expect(mocks.sink.play).not.toHaveBeenCalled();
 
     expect(state.voice.turnOutput.hasFiller()).toBe(true);
