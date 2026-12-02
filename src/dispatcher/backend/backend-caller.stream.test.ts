@@ -3,11 +3,25 @@
  *
  * Split from backend-caller.test.ts. Shared stateless fixtures live in ./test-helpers.ts; the
  * chat stream is injected per caller from the shared scripted fixture (BackendCallerDeps.stream).
+ * Observed at the module's seams: call()'s TurnOutcome and onErrorDetail, the request the scripted
+ * stream receives, a recording turnOutput fake (one ordered list of tagged entries), a renderer
+ * fake recording applied directives, the real reasoning store, and plain recorded values for the
+ * spoke-text/usage/tool-status sinks.
  */
 
-import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import type { ControlEnvelope, ExpressArgs, ToolStatus, Usage } from "../../contract";
-import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
+import { beforeEach, describe, expect, it } from "vitest";
+import type {
+  ControlEnvelope,
+  ExpressArgs,
+  ToolStatus,
+  Usage,
+  UtteranceIdentity,
+} from "../../contract";
+import {
+  createReasoningStore,
+  type ReasoningStore,
+} from "../../io/bridge/reasoning/reasoning-store";
+import type { ChatStreamEvent } from "../../io/chat/stream/chat-client";
 import type { Logger } from "../../logger";
 import {
   CONFIG,
@@ -20,7 +34,6 @@ import {
   expressEvent,
   headPatEnv,
   makeLogger,
-  makeTurnOutput,
   peekEnv,
   reasoningEvent,
   toolStatusEvent,
@@ -31,133 +44,230 @@ import {
   windowSitEnv,
 } from "../test-helpers";
 import { createTurnFeed } from "../turn/turn-feed";
+import type { TurnOutput } from "../turn/turn-output";
 import type { BackendCaller } from "./backend-caller";
+import type { TurnErrorDetail } from "./turn-outcome";
 
 const script = createScriptedStream();
-let applyDirective: ReturnType<typeof vi.fn>;
-let turnOutput: ReturnType<typeof makeTurnOutput>;
-let toolStatusSink: Mock<(status: ToolStatus) => void>;
-let usageSink: Mock<(usage: Usage) => void>;
-let spokeTextSink: Mock<(turnId: number, spoke: boolean) => void>;
-let reasoning: Record<"append" | "finish" | "interrupt", Mock>;
+
+/** One tagged entry per TurnOutput member call, in call order. */
+type OutEvent =
+  | { kind: "interrupt" }
+  | { kind: "thinkingStart"; turnId: number }
+  | { kind: "thinkingEnd"; turnId: number }
+  | { kind: "delta"; text: string; identity: UtteranceIdentity }
+  | { kind: "speak"; text: string; identity: UtteranceIdentity }
+  | { kind: "end" }
+  | { kind: "abort" }
+  | { kind: "cue"; args: ExpressArgs }
+  | { kind: "cueWithSpeech"; args: ExpressArgs }
+  | { kind: "silentCue"; args: ExpressArgs }
+  | { kind: "toolStatus"; turnId: number; state: ToolStatus["state"]; toolId?: string }
+  | { kind: "activity"; turnId: number }
+  | { kind: "releaseMute" };
+
+/** TurnOutput fake recording ordered output. `hooks.delta` runs after a delta is recorded —
+    the trigger a supersede scenario needs to abort the external signal as a delta lands. */
+function makeRecordingTurnOutput(hooks: { delta?: () => void } = {}) {
+  const output: OutEvent[] = [];
+  let fillerActive = false;
+  const fake: TurnOutput = {
+    interrupt: () => output.push({ kind: "interrupt" }),
+    hasFiller: () => fillerActive,
+    thinkingStart: (turnId) => output.push({ kind: "thinkingStart", turnId }),
+    thinkingEnd: (turnId) => output.push({ kind: "thinkingEnd", turnId }),
+    delta: (text, identity) => {
+      output.push({ kind: "delta", text, identity });
+      hooks.delta?.();
+    },
+    speak: (text, identity) => output.push({ kind: "speak", text, identity }),
+    end: () => output.push({ kind: "end" }),
+    abort: () => output.push({ kind: "abort" }),
+    cue: (args) => output.push({ kind: "cue", args }),
+    cueWithSpeech: (args) => output.push({ kind: "cueWithSpeech", args }),
+    silentCue: (args) => output.push({ kind: "silentCue", args }),
+    toolStatus: (turnId, state, toolId) =>
+      output.push({ kind: "toolStatus", turnId, state, toolId }),
+    activity: (turnId) => output.push({ kind: "activity", turnId }),
+    releaseMute: () => output.push({ kind: "releaseMute" }),
+    hasOutstandingSpeech: () => false,
+    onQueueDrained: () => {},
+  };
+  return { fake, output, setFiller: (active: boolean) => (fillerActive = active) };
+}
+
+const kindsOf = (output: OutEvent[]) => output.map((e) => e.kind);
+
+let turnOutput: ReturnType<typeof makeRecordingTurnOutput>;
+let directives: ControlEnvelope[];
+let spokeText: Array<[number, boolean]>;
+let usage: Usage[];
+let toolStatuses: ToolStatus[];
+let store: ReasoningStore;
 let caller: BackendCaller;
 let logger: Logger;
 
-beforeEach(() => {
-  script.reset();
-  applyDirective = vi.fn();
-  turnOutput = makeTurnOutput();
-  toolStatusSink = vi.fn();
-  usageSink = vi.fn();
-  spokeTextSink = vi.fn();
-  reasoning = { append: vi.fn(), finish: vi.fn(), interrupt: vi.fn() };
-  logger = makeLogger();
-  caller = createBackendCaller({
+type CallerDeps = Parameters<typeof createBackendCaller>[0];
+
+/** Caller wired with the recording fakes; overrides replace single deps. */
+function createCaller(overrides: Partial<CallerDeps> = {}): BackendCaller {
+  return createBackendCaller({
     config: CONFIG,
-    renderer: { applyDirective } as never,
+    renderer: { applyDirective: (env: ControlEnvelope) => directives.push(env) } as never,
     getApiKey: async () => "k",
     getFetch: async () => undefined,
     stream: script.stream,
-    turnOutput,
-    turnFeed: createTurnFeed({ onToolStatus: toolStatusSink, reasoning }),
-    onUsage: usageSink,
-    reportSpokeText: spokeTextSink,
+    turnOutput: turnOutput.fake,
+    turnFeed: createTurnFeed({ onToolStatus: (s) => toolStatuses.push(s), reasoning: store }),
+    onUsage: (u) => usage.push(u),
+    reportSpokeText: (id, spoke) => spokeText.push([id, spoke]),
     logger,
+    ...overrides,
   });
+}
+
+beforeEach(() => {
+  script.reset();
+  turnOutput = makeRecordingTurnOutput();
+  directives = [];
+  spokeText = [];
+  usage = [];
+  toolStatuses = [];
+  store = createReasoningStore();
+  logger = makeLogger();
+  caller = createCaller();
 });
 
 describe("backend_caller — B4 speech gate (speech_text only)", () => {
-  it("non-empty speech_text → applyDirective + speech sink (B5)", async () => {
-    const env: ControlEnvelope = {
-      speech_text: "응 듣고 있어",
-      emotion: { id: "happy" },
-    };
-    script.events = [completedEvent(env)];
+  it.each([
+    {
+      name: "non-empty speech_text speaks and renders its channels (B5)",
+      envelope: { speech_text: "응 듣고 있어", emotion: { id: "happy" } } as ControlEnvelope,
+      spoken: true,
+    },
+    {
+      name: "empty speech_text renders its channels without speaking (silence = empty text)",
+      envelope: { speech_text: "", emotion: { id: "thinking" } } as ControlEnvelope,
+      spoken: false,
+    },
+  ])("$name", async ({ envelope, spoken }) => {
+    script.events = [completedEvent(envelope)];
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
-    expect(applyDirective).toHaveBeenCalledWith(env);
-    expect(turnOutput.speak).toHaveBeenCalledWith("응 듣고 있어", {
-      turn_id: "1",
-      event_name: "user.text_submitted",
-    });
+    expect(directives).toEqual([envelope]);
+    expect(turnOutput.output).toEqual(
+      spoken
+        ? [
+            { kind: "interrupt" },
+            {
+              kind: "speak",
+              text: "응 듣고 있어",
+              identity: { turn_id: "1", event_name: "user.text_submitted" },
+            },
+          ]
+        : [{ kind: "interrupt" }],
+    );
   });
 
-  it("empty speech_text → no speech, but render channels still applied (silence = empty text)", async () => {
-    const env: ControlEnvelope = {
-      speech_text: "",
-      emotion: { id: "thinking" },
-    };
-    script.events = [completedEvent(env)];
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("ok");
-    expect(turnOutput.speak).not.toHaveBeenCalled();
-    // emotion/motion still rendered (firing≠judgment: silence only gates speech).
-    expect(applyDirective).toHaveBeenCalledWith(env);
-  });
-
-  it("reports spoke text true for non-empty speech_text on the completed-only path", async () => {
-    script.events = [completedEvent({ speech_text: "응 듣고 있어" })];
+  it.each([
+    {
+      name: "a completed-only reply",
+      events: [completedEvent({ speech_text: "응 듣고 있어" })],
+      spoke: true,
+    },
+    {
+      name: "a streamed reply",
+      events: [deltaEvent("안녕"), completedEvent({ speech_text: "안녕" })],
+      spoke: true,
+    },
+    {
+      name: "an empty reply",
+      events: [completedEvent({ speech_text: "" })],
+      spoke: false,
+    },
+  ])("reports spoke text $spoke for $name", async ({ events, spoke }) => {
+    script.events = events;
     await caller.call(turnOf(userEnv()));
-    expect(spokeTextSink).toHaveBeenCalledWith(1, true);
-  });
-
-  it("reports spoke text true for a streamed reply", async () => {
-    script.events = [deltaEvent("안녕"), completedEvent({ speech_text: "안녕" })];
-    await caller.call(turnOf(userEnv()));
-    expect(spokeTextSink).toHaveBeenCalledWith(1, true);
-  });
-
-  it("reports spoke text false for empty speech_text", async () => {
-    script.events = [completedEvent({ speech_text: "" })];
-    await caller.call(turnOf(userEnv()));
-    expect(spokeTextSink).toHaveBeenCalledWith(1, false);
+    expect(spokeText).toEqual([[1, spoke]]);
   });
 });
 
-describe("backend_caller — [SILENT] token silence", () => {
-  it("streamed [SILENT]-only reply → no delta, no speak, no end, spokeText false, completed-path cues", async () => {
-    const env: ControlEnvelope = { speech_text: "\n\n[SILENT]", emotion: { id: "thinking" } };
-    script.events = [deltaEvent("\n\n"), deltaEvent("[SILENT]"), completedEvent(env)];
+describe("backend_caller — [SILENT] token and whitespace silence", () => {
+  it.each([
+    {
+      name: "a streamed bare [SILENT] reply renders its completed channels",
+      envelope: { speech_text: "\n\n[SILENT]", emotion: { id: "thinking" } } as ControlEnvelope,
+      build: (env: ControlEnvelope): ChatStreamEvent[] => [
+        deltaEvent("\n\n"),
+        deltaEvent("[SILENT]"),
+        completedEvent(env),
+      ],
+      expectedDirectives: (env: ControlEnvelope) => [env],
+    },
+    {
+      name: "a completed-only bare [SILENT] reply renders nothing",
+      envelope: { speech_text: "[SILENT]" } as ControlEnvelope,
+      build: (env: ControlEnvelope): ChatStreamEvent[] => [completedEvent(env)],
+      expectedDirectives: () => [],
+    },
+    {
+      name: "a whitespace-only streamed reply renders nothing",
+      envelope: { speech_text: "  " } as ControlEnvelope,
+      build: (env: ControlEnvelope): ChatStreamEvent[] => [deltaEvent("   "), completedEvent(env)],
+      expectedDirectives: () => [],
+    },
+    {
+      name: "an empty completed-only reply renders nothing",
+      envelope: { speech_text: "" } as ControlEnvelope,
+      build: (env: ControlEnvelope): ChatStreamEvent[] => [completedEvent(env)],
+      expectedDirectives: () => [],
+    },
+  ])("$name — no speech output, spoke false", async ({ envelope, build, expectedDirectives }) => {
+    script.events = build(envelope);
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
-    expect(turnOutput.delta).not.toHaveBeenCalled();
-    expect(turnOutput.speak).not.toHaveBeenCalled();
-    expect(turnOutput.end).not.toHaveBeenCalled();
-    expect(spokeTextSink).toHaveBeenCalledWith(1, false);
-    // silent turn still renders emotion/motion on the completed path (firing≠judgment).
-    expect(applyDirective).toHaveBeenCalledWith(env);
+    expect(turnOutput.output.filter((e) => "text" in e || e.kind === "end")).toEqual([]);
+    expect(spokeText).toEqual([[1, false]]);
+    expect(directives).toEqual(expectedDirectives(envelope));
   });
 
-  it("completed-only speech_text of exactly [SILENT] → no speak, spokeText false", async () => {
-    script.events = [completedEvent({ speech_text: "[SILENT]" })];
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("ok");
-    expect(turnOutput.speak).not.toHaveBeenCalled();
-    expect(spokeTextSink).toHaveBeenCalledWith(1, false);
-  });
-
-  it("token turning into a reply streams the held text as one delta, spokeText true", async () => {
+  it("a [SILENT] token that turns into a reply streams the held text as one delta, spoke true", async () => {
     script.events = [
       deltaEvent("[SIL"),
       deltaEvent("ENT] is what I would say"),
       completedEvent({ speech_text: "[SILENT] is what I would say" }),
     ];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.delta.mock.calls.map((c) => c[0])).toEqual(["[SILENT] is what I would say"]);
-    expect(spokeTextSink).toHaveBeenCalledWith(1, true);
-  });
-
-  it("whitespace-only streamed reply → no delta, no speak, no end, spokeText false", async () => {
-    script.events = [deltaEvent("   "), completedEvent({ speech_text: "  " })];
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
-    expect(turnOutput.delta).not.toHaveBeenCalled();
-    expect(turnOutput.speak).not.toHaveBeenCalled();
-    expect(turnOutput.end).not.toHaveBeenCalled();
-    expect(spokeTextSink).toHaveBeenCalledWith(1, false);
+    expect(turnOutput.output).toEqual([
+      { kind: "interrupt" },
+      {
+        kind: "delta",
+        text: "[SILENT] is what I would say",
+        identity: { turn_id: "1", event_name: "user.text_submitted" },
+      },
+      { kind: "end" },
+    ]);
+    expect(spokeText).toEqual([[1, true]]);
   });
 
-  it("streamed [SILENT] with an express cue → completed-path applyDirective, no delta, no end", async () => {
+  it("a stream truncated mid-token at [SIL flushes it once, ends, spoke true", async () => {
+    script.events = [deltaEvent("[SIL"), completedEvent({ speech_text: "[SIL" })];
+    const res = await caller.call(turnOf(userEnv()));
+    expect(res).toBe("ok");
+    expect(turnOutput.output).toEqual([
+      { kind: "interrupt" },
+      {
+        kind: "delta",
+        text: "[SIL",
+        identity: { turn_id: "1", event_name: "user.text_submitted" },
+      },
+      { kind: "end" },
+    ]);
+    expect(spokeText).toEqual([[1, true]]);
+  });
+
+  it("a streamed [SILENT] with an express cue renders at completed — no delta, no end", async () => {
     const env: ControlEnvelope = { speech_text: "[SILENT]", emotion: { id: "thinking" } };
     script.events = [
       expressEvent({ emotion_id: "thinking" }),
@@ -166,143 +276,122 @@ describe("backend_caller — [SILENT] token silence", () => {
     ];
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
-    expect(applyDirective).toHaveBeenCalledWith(env);
-    expect(turnOutput.delta).not.toHaveBeenCalled();
-    expect(turnOutput.end).not.toHaveBeenCalled();
-  });
-
-  it("stream truncated mid-token at [SIL → flush emits it once, end fires, spokeText true", async () => {
-    script.events = [deltaEvent("[SIL"), completedEvent({ speech_text: "[SIL" })];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.delta.mock.calls.map((c) => c[0])).toEqual(["[SIL"]);
-    expect(turnOutput.end).toHaveBeenCalledTimes(1);
-    expect(spokeTextSink).toHaveBeenCalledWith(1, true);
+    expect(directives).toEqual([env]);
+    expect(turnOutput.output).toEqual([
+      { kind: "interrupt" },
+      { kind: "cue", args: { emotion_id: "thinking" } },
+      { kind: "activity", turnId: 1 },
+    ]);
+    expect(spokeText).toEqual([[1, false]]);
   });
 });
 
 describe("backend_caller — B5 cue forwarding + tool_status callbacks", () => {
-  it("forwards each express cue to turnOutput.cue (full args, not just emotion_text)", async () => {
-    script.events = [
-      deltaEvent("hi "),
-      expressEvent({ emotion_id: "happy", motion_id: "wave", emotion_text: "(whisper)" }),
-      completedEvent({ speech_text: "hi", emotion_text: "(whisper)" }),
-    ];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.cue).toHaveBeenCalledWith({
-      emotion_id: "happy",
-      motion_id: "wave",
-      emotion_text: "(whisper)",
-    });
-  });
-
-  it("forwards a streamed caption on the cue untouched", async () => {
-    script.events = [
-      deltaEvent("hi "),
-      expressEvent({ emotion_text: "👂", caption: "囁くような小さな声で。" }),
-      completedEvent({ speech_text: "hi", emotion_text: "👂" }),
-    ];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.cue).toHaveBeenCalledWith({
-      emotion_text: "👂",
-      caption: "囁くような小さな声で。",
-    });
-  });
-
-  it("does not call turnOutput.cue when the stream yields no express event", async () => {
-    const env: ControlEnvelope = { speech_text: "안녕", emotion: { id: "happy" } };
-    script.events = [deltaEvent("안녕"), completedEvent(env)];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.cue).not.toHaveBeenCalled();
-  });
-
-  it("forwards each streamed tool_status event to onToolStatus (running spinner, done check)", async () => {
-    const running = { state: "running" as const, tool_id: "web_search" };
-    const done = { state: "done" as const, tool_id: "web_search" };
-    script.events = [
-      toolStatusEvent(running),
-      toolStatusEvent(done),
-      completedEvent({ speech_text: "" }),
-    ];
-    await caller.call(turnOf(userEnv()));
-    expect(toolStatusSink).toHaveBeenNthCalledWith(1, running);
-    expect(toolStatusSink).toHaveBeenNthCalledWith(2, done);
-  });
-
-  it("emits an idle status when a running tool never completes (turn drops mid-flight)", async () => {
-    const running = { state: "running" as const, tool_id: "web_search" };
-    script.events = [toolStatusEvent(running)];
-    script.error = new Error("drop");
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("network_drop");
-    expect(toolStatusSink).toHaveBeenNthCalledWith(1, running);
-    expect(toolStatusSink).toHaveBeenLastCalledWith({ state: "idle" });
-  });
-
-  it("does not emit idle when the tool completes normally (done seen)", async () => {
-    script.events = [
-      toolStatusEvent({ state: "running", tool_id: "web_search" }),
-      toolStatusEvent({ state: "done", tool_id: "web_search" }),
-      completedEvent({ speech_text: "" }),
-    ];
-    await caller.call(turnOf(userEnv()));
-    expect(toolStatusSink).not.toHaveBeenCalledWith({ state: "idle" });
-  });
-
-  it("forwards each streamed tool_status event to turnOutput.toolStatus(turnId, state, tool_id)", async () => {
-    const running = { state: "running" as const, tool_id: "web_search" };
-    const done = { state: "done" as const, tool_id: "web_search" };
-    script.events = [
-      toolStatusEvent(running),
-      toolStatusEvent(done),
-      completedEvent({ speech_text: "" }),
-    ];
+  it.each([
+    {
+      name: "each streamed express cue passes with its full args",
+      events: [
+        deltaEvent("hi "),
+        expressEvent({ emotion_id: "happy", motion_id: "wave", emotion_text: "(whisper)" }),
+        completedEvent({ speech_text: "hi", emotion_text: "(whisper)" }),
+      ],
+      cues: [{ emotion_id: "happy", motion_id: "wave", emotion_text: "(whisper)" }],
+      activity: [7],
+    },
+    {
+      name: "a streamed caption passes untouched",
+      events: [
+        deltaEvent("hi "),
+        expressEvent({ emotion_text: "👂", caption: "囁くような小さな声で。" }),
+        completedEvent({ speech_text: "hi", emotion_text: "👂" }),
+      ],
+      cues: [{ emotion_text: "👂", caption: "囁くような小さな声で。" }],
+      activity: [7],
+    },
+    {
+      name: "a stream with no express event cues and reports no activity",
+      events: [
+        deltaEvent("안녕"),
+        completedEvent({ speech_text: "안녕", emotion: { id: "happy" } }),
+      ],
+      cues: [],
+      activity: [],
+    },
+  ])("$name", async ({ events, cues, activity }) => {
+    script.events = events;
     await caller.call(turnOf(userEnv(), 7));
-    expect(turnOutput.toolStatus).toHaveBeenNthCalledWith(1, 7, "running", "web_search");
-    expect(turnOutput.toolStatus).toHaveBeenNthCalledWith(2, 7, "done", "web_search");
+    expect(turnOutput.output.filter((e) => e.kind === "cue").map((e) => e.args)).toEqual(cues);
+    expect(turnOutput.output.filter((e) => e.kind === "activity").map((e) => e.turnId)).toEqual(
+      activity,
+    );
   });
 
-  it("forwards each streamed express event to turnOutput.activity(turnId)", async () => {
-    script.events = [
-      deltaEvent("hi "),
-      expressEvent({ emotion_id: "happy" }),
-      completedEvent({ speech_text: "hi" }),
-    ];
-    await caller.call(turnOf(userEnv(), 7));
-    expect(turnOutput.activity).toHaveBeenCalledOnce();
-    expect(turnOutput.activity).toHaveBeenCalledWith(7);
+  const running = { state: "running" as const, tool_id: "web_search" };
+  const done = { state: "done" as const, tool_id: "web_search" };
+
+  it.each([
+    {
+      name: "each streamed tool_status reaches both sinks in order and a done tool stays done",
+      events: [
+        toolStatusEvent(running),
+        toolStatusEvent(done),
+        completedEvent({ speech_text: "" }),
+      ],
+      turnId: 7,
+      thrown: null as Error | null,
+      outcome: "ok",
+      sink: [running, done],
+      port: [
+        { kind: "toolStatus", turnId: 7, state: "running", toolId: "web_search" },
+        { kind: "toolStatus", turnId: 7, state: "done", toolId: "web_search" },
+      ],
+    },
+    {
+      name: "a running tool left open by a dropped turn goes idle",
+      events: [toolStatusEvent(running)],
+      turnId: 1,
+      thrown: new Error("drop"),
+      outcome: "network_drop",
+      sink: [running, { state: "idle" }],
+      port: [{ kind: "toolStatus", turnId: 1, state: "running", toolId: "web_search" }],
+    },
+  ])("$name", async ({ events, turnId, thrown, outcome, sink, port }) => {
+    script.events = events;
+    script.error = thrown;
+    const res = await caller.call(turnOf(userEnv(), turnId));
+    expect(res).toBe(outcome);
+    expect(toolStatuses).toEqual(sink);
+    expect(turnOutput.output.filter((e) => e.kind === "toolStatus")).toEqual(port);
   });
 });
 
 describe("backend_caller — streaming speech deltas (incremental TTS)", () => {
-  it("each speech_delta → turnOutput.delta in order; turnOutput.end once after all deltas", async () => {
+  it("each speech_delta streams in order and the utterance ends once — the whole-text speak dep stays unused", async () => {
     script.events = [
       deltaEvent("Hel"),
       deltaEvent("lo "),
       deltaEvent("world"),
       completedEvent({ speech_text: "Hello world" }),
     ];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.delta.mock.calls.map((c) => c[0])).toEqual(["Hel", "lo ", "world"]);
-    expect(turnOutput.end).toHaveBeenCalledTimes(1);
+    const res = await caller.call(turnOf(userEnv()));
+    expect(res).toBe("ok");
+    const identity = { turn_id: "1", event_name: "user.text_submitted" };
+    expect(turnOutput.output).toEqual([
+      { kind: "interrupt" },
+      { kind: "delta", text: "Hel", identity },
+      { kind: "delta", text: "lo ", identity },
+      { kind: "delta", text: "world", identity },
+      { kind: "end" },
+    ]);
   });
 
-  it("turnOutput.interrupt fires once at the START of call(), before the first delta", async () => {
-    const order: string[] = [];
-    turnOutput.interrupt.mockImplementation(() => order.push("interrupt"));
-    turnOutput.delta.mockImplementation((t: string) => order.push(`delta:${t}`));
-    turnOutput.end.mockImplementation(() => order.push("end"));
+  it("interrupt fires once at the START of call(), before the first delta", async () => {
     script.events = [deltaEvent("a"), deltaEvent("b"), completedEvent({ speech_text: "ab" })];
     await caller.call(turnOf(userEnv()));
-    expect(turnOutput.interrupt).toHaveBeenCalledTimes(1);
-    // interrupt precedes every delta (and the end).
-    expect(order).toEqual(["interrupt", "delta:a", "delta:b", "end"]);
+    expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta", "delta", "end"]);
   });
 
-  it("express cue → turnOutput.cue DURING the stream, before turnOutput.end", async () => {
-    const order: string[] = [];
-    turnOutput.cue.mockImplementation((c: ExpressArgs) => order.push(`cue:${c.emotion_text}`));
-    turnOutput.delta.mockImplementation((t: string) => order.push(`delta:${t}`));
-    turnOutput.end.mockImplementation(() => order.push("end"));
+  it("an express cue lands mid-stream, strictly before the end signal", async () => {
     script.events = [
       deltaEvent("hi "),
       expressEvent({ emotion_text: "(whisper)" }),
@@ -310,103 +399,123 @@ describe("backend_caller — streaming speech deltas (incremental TTS)", () => {
       completedEvent({ speech_text: "hi there", emotion_text: "(whisper)" }),
     ];
     await caller.call(turnOf(userEnv()));
-    expect(turnOutput.cue).toHaveBeenCalledWith({ emotion_text: "(whisper)" });
-    // cue routed mid-stream, strictly before the end signal.
-    expect(order.indexOf("cue:(whisper)")).toBeGreaterThanOrEqual(0);
-    expect(order.indexOf("cue:(whisper)")).toBeLessThan(order.indexOf("end"));
+    expect(kindsOf(turnOutput.output)).toEqual([
+      "interrupt",
+      "delta",
+      "cue",
+      "activity",
+      "delta",
+      "end",
+    ]);
+    expect(turnOutput.output.filter((e) => e.kind === "cue").map((e) => e.args)).toEqual([
+      { emotion_text: "(whisper)" },
+    ]);
   });
 
-  it("empty speech_text: no speech_delta → neither turnOutput.delta nor turnOutput.end", async () => {
-    script.events = [completedEvent({ speech_text: "" })];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.delta).not.toHaveBeenCalled();
-    expect(turnOutput.end).not.toHaveBeenCalled();
+  it.each([
+    {
+      name: "an error event mid-stream",
+      events: [deltaEvent("partial"), { type: "error", message: "boom" } as ChatStreamEvent],
+      thrown: null as Error | null,
+    },
+    {
+      name: "a thrown stream mid-flight",
+      events: [deltaEvent("partial")],
+      thrown: new Error("network reset"),
+    },
+  ])("$name after ≥1 delta aborts the utterance instead of ending it", async ({
+    events,
+    thrown,
+  }) => {
+    script.events = events;
+    script.error = thrown;
+    const res = await caller.call(turnOf(userEnv()));
+    expect(res).toBe("network_drop");
+    expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta", "abort"]);
   });
 
-  it("error mid-stream after ≥1 delta → turnOutput.abort tears down (not turnOutput.end)", async () => {
-    script.events = [deltaEvent("partial"), { type: "error", message: "boom" }];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.end).not.toHaveBeenCalled();
-    expect(turnOutput.abort).toHaveBeenCalledTimes(1);
-  });
-
-  it("thrown stream mid-flight after ≥1 delta → turnOutput.abort tears down (not turnOutput.end)", async () => {
-    script.events = [deltaEvent("partial")];
-    script.error = new Error("network reset");
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.end).not.toHaveBeenCalled();
-    expect(turnOutput.abort).toHaveBeenCalledTimes(1);
-  });
-
-  it("user-supersede mid-stream (aborted signal) → NO abort teardown (next turn cleans up)", async () => {
+  it("a user supersede mid-stream does NOT tear the utterance down (next turn cleans up)", async () => {
     const ac = new AbortController();
-    turnOutput.delta.mockImplementation(() => ac.abort());
+    turnOutput = makeRecordingTurnOutput({ delta: () => ac.abort() });
+    caller = createCaller();
     script.events = [deltaEvent("partial"), { type: "error", message: "boom" }];
     const res = await caller.call(turnOf(userEnv()), ac.signal);
     expect(res).toBe("superseded_by_user");
-    expect(turnOutput.abort).not.toHaveBeenCalled();
-    expect(turnOutput.end).not.toHaveBeenCalled();
+    expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta"]);
   });
 
-  it("drops a buffered speech delta yielded after the external signal aborts", async () => {
+  it("a buffered speech delta yielded after the signal aborts is dropped", async () => {
     const ac = new AbortController();
-    turnOutput.delta.mockImplementationOnce(() => ac.abort());
+    let first = true;
+    turnOutput = makeRecordingTurnOutput({
+      delta: () => {
+        if (first) {
+          first = false;
+          ac.abort();
+        }
+      },
+    });
+    caller = createCaller();
     script.events = [deltaEvent("first"), deltaEvent("buffered")];
-
     const res = await caller.call(turnOf(userEnv()), ac.signal);
-
     expect(res).toBe("superseded_by_user");
-    expect(turnOutput.delta.mock.calls.map((c) => c[0])).toEqual(["first"]);
+    expect(turnOutput.output).toEqual([
+      { kind: "interrupt" },
+      {
+        kind: "delta",
+        text: "first",
+        identity: { turn_id: "1", event_name: "user.text_submitted" },
+      },
+    ]);
   });
 
-  it("error mid-stream with NO prior delta → silent (no abort, no end)", async () => {
-    script.events = [{ type: "error", message: "boom" }];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.abort).not.toHaveBeenCalled();
-    expect(turnOutput.end).not.toHaveBeenCalled();
-  });
-
-  it("thrown stream with NO prior delta → silent (no abort, no end)", async () => {
-    script.error = new Error("network reset");
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.abort).not.toHaveBeenCalled();
-    expect(turnOutput.end).not.toHaveBeenCalled();
-  });
-
-  it("streaming path does NOT invoke the whole-text turnOutput.speak dep", async () => {
-    script.events = [deltaEvent("a"), deltaEvent("b"), completedEvent({ speech_text: "ab" })];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.speak).not.toHaveBeenCalled();
+  it.each([
+    {
+      name: "an error event with no prior delta",
+      events: [{ type: "error", message: "boom" } as ChatStreamEvent],
+      thrown: null as Error | null,
+    },
+    {
+      name: "a thrown stream with no prior delta",
+      events: [],
+      thrown: new Error("network reset"),
+    },
+  ])("$name stays silent — no abort, no end", async ({ events, thrown }) => {
+    script.events = events;
+    script.error = thrown;
+    const res = await caller.call(turnOf(userEnv()));
+    expect(res).toBe("network_drop");
+    expect(turnOutput.output).toEqual([{ kind: "interrupt" }]);
   });
 });
 
 // ── server error detail (onErrorDetail) ──────────────────────────────────────
 
 describe("backend_caller — server error detail (onErrorDetail)", () => {
-  it("stream error with status 400 → resolves network_drop and hands {status, message} to onErrorDetail", async () => {
-    const onErrorDetail = vi.fn();
-    script.events = [{ type: "error", message: "model does not support tools", status: 400 }];
-    const res = await caller.call(turnOf(userEnv()), undefined, onErrorDetail);
+  it.each([
+    {
+      name: "a stream error with status 400",
+      events: [{ type: "error", message: "model does not support tools", status: 400 }],
+      detail: [{ status: 400, message: "model does not support tools" }],
+    },
+    {
+      name: "a stream error with no status",
+      events: [{ type: "error", message: "boom" }],
+      detail: [],
+    },
+  ])("$name resolves network_drop and reports to onErrorDetail", async ({ events, detail }) => {
+    const errorDetails: TurnErrorDetail[] = [];
+    script.events = events as ChatStreamEvent[];
+    const res = await caller.call(turnOf(userEnv()), undefined, (d) => errorDetails.push(d));
     expect(res).toBe("network_drop");
-    expect(onErrorDetail).toHaveBeenCalledWith({
-      status: 400,
-      message: "model does not support tools",
-    });
-  });
-
-  it("no-status stream error → network_drop, onErrorDetail never fires", async () => {
-    const onErrorDetail = vi.fn();
-    script.events = [{ type: "error", message: "boom" }];
-    const res = await caller.call(turnOf(userEnv()), undefined, onErrorDetail);
-    expect(res).toBe("network_drop");
-    expect(onErrorDetail).not.toHaveBeenCalled();
+    expect(errorDetails).toEqual(detail);
   });
 });
 
 // ── per-beat cue ownership: streaming pipeline applies cues audio-timed ─────────
 
 describe("backend_caller — per-beat cue application (pipeline ownership)", () => {
-  it("streaming turn (≥1 express + ≥1 delta) → turnOutput.cue per cue; applyDirective NOT called at completed", async () => {
+  it("a streaming turn (≥1 express + ≥1 delta) cues per beat — the completed envelope is not applied", async () => {
     script.events = [
       expressEvent({ emotion_id: "happy", motion_id: "wave" }),
       deltaEvent("Hi "),
@@ -416,137 +525,147 @@ describe("backend_caller — per-beat cue application (pipeline ownership)", () 
     ];
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
-    // pipeline owns visual application audio-timed per sentence — no completed apply.
-    expect(applyDirective).not.toHaveBeenCalled();
-    expect(turnOutput.cue.mock.calls.map((c) => c[0])).toEqual([
+    expect(directives).toEqual([]);
+    expect(turnOutput.output.filter((e) => e.kind === "cue").map((e) => e.args)).toEqual([
       { emotion_id: "happy", motion_id: "wave" },
       { emotion_id: "curious" },
     ]);
   });
 
-  it("silent turn (express but NO delta, empty speech) → applyDirective called once at completed (firing≠judgment)", async () => {
+  it("a silent turn with an express cue but no delta applies the completed envelope once", async () => {
     const env: ControlEnvelope = { speech_text: "", emotion: { id: "thinking" } };
     script.events = [expressEvent({ emotion_id: "thinking" }), completedEvent(env)];
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
-    expect(turnOutput.cue).toHaveBeenCalledWith({ emotion_id: "thinking" });
-    // no audio to time against → completed applies the cue once.
-    expect(applyDirective).toHaveBeenCalledTimes(1);
-    expect(applyDirective).toHaveBeenCalledWith(env);
+    expect(turnOutput.output.filter((e) => e.kind === "cue").map((e) => e.args)).toEqual([
+      { emotion_id: "thinking" },
+    ]);
+    expect(directives).toEqual([env]);
   });
 
-  it("silent turn whose envelope carries neither channel → no applyDirective (the body keeps its motion)", async () => {
-    script.events = [deltaEvent("[SILENT]"), completedEvent({ speech_text: "[SILENT]" })];
+  it.each([
+    {
+      name: "an envelope with neither channel renders nothing (the body keeps its motion)",
+      envelope: { speech_text: "[SILENT]" } as ControlEnvelope,
+      applied: false,
+      output: [{ kind: "interrupt" }],
+    },
+    {
+      name: "an envelope with an explicit motion: null still renders at completed",
+      envelope: { speech_text: "", motion: null } as ControlEnvelope,
+      applied: true,
+      output: [{ kind: "interrupt" }],
+    },
+    {
+      name: "a completed-only envelope with emotion and motion renders once at completed",
+      envelope: {
+        speech_text: "안녕",
+        emotion: { id: "happy" },
+        motion: { id: "wave" },
+      } as ControlEnvelope,
+      applied: true,
+      output: [
+        { kind: "interrupt" },
+        {
+          kind: "speak",
+          text: "안녕",
+          identity: { turn_id: "1", event_name: "user.text_submitted" },
+        },
+      ],
+    },
+  ])("$name", async ({ envelope, applied, output }) => {
+    script.events = [completedEvent(envelope)];
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
-    expect(applyDirective).not.toHaveBeenCalled();
+    expect(directives).toEqual(applied ? [envelope] : []);
+    expect(turnOutput.output).toEqual(output);
   });
 
-  it("silent turn whose envelope carries an explicit motion: null → applyDirective at completed", async () => {
-    const env: ControlEnvelope = { speech_text: "", motion: null };
-    script.events = [completedEvent(env)];
+  it.each([
+    {
+      name: "an emotion_text envelope cues before it speaks, without emotion_id/motion_id",
+      envelope: {
+        speech_text: "안녕",
+        emotion: { id: "happy" },
+        emotion_text: "(whisper)",
+      } as ControlEnvelope,
+      output: [
+        { kind: "interrupt" },
+        { kind: "cue", args: { emotion_text: "(whisper)" } },
+        {
+          kind: "speak",
+          text: "안녕",
+          identity: { turn_id: "1", event_name: "user.text_submitted" },
+        },
+      ],
+    },
+    {
+      name: "an envelope caption joins the same cue channel",
+      envelope: {
+        speech_text: "안녕",
+        emotion: { id: "happy" },
+        emotion_text: "👂",
+        caption: "囁くような小さな声で。",
+      } as ControlEnvelope,
+      output: [
+        { kind: "interrupt" },
+        { kind: "cue", args: { emotion_text: "👂", caption: "囁くような小さな声で。" } },
+        {
+          kind: "speak",
+          text: "안녕",
+          identity: { turn_id: "1", event_name: "user.text_submitted" },
+        },
+      ],
+    },
+    {
+      name: "a caption-only envelope still cues",
+      envelope: { speech_text: "안녕", caption: "落ち着いた低めの声で。" } as ControlEnvelope,
+      output: [
+        { kind: "interrupt" },
+        { kind: "cue", args: { caption: "落ち着いた低めの声で。" } },
+        {
+          kind: "speak",
+          text: "안녕",
+          identity: { turn_id: "1", event_name: "user.text_submitted" },
+        },
+      ],
+    },
+    {
+      name: "a true silent turn still cues but never speaks",
+      envelope: { speech_text: "", emotion_text: "(whisper)" } as ControlEnvelope,
+      output: [{ kind: "interrupt" }, { kind: "cue", args: { emotion_text: "(whisper)" } }],
+    },
+  ])("$name", async ({ envelope, output }) => {
+    script.events = [completedEvent(envelope)];
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
-    expect(applyDirective).toHaveBeenCalledWith(env);
-  });
-
-  it("completed-only backend (no express) with emotion/motion → applyDirective called at completed", async () => {
-    const env: ControlEnvelope = {
-      speech_text: "안녕",
-      emotion: { id: "happy" },
-      motion: { id: "wave" },
-    };
-    script.events = [completedEvent(env)];
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("ok");
-    expect(applyDirective).toHaveBeenCalledTimes(1);
-    expect(applyDirective).toHaveBeenCalledWith(env);
-    expect(turnOutput.cue).not.toHaveBeenCalled();
-  });
-
-  it("completed-only backend (no express) with emotion_text → routes emotion_text through turnOutput.cue, before turnOutput.speak, without emotion_id/motion_id", async () => {
-    const order: string[] = [];
-    turnOutput.cue.mockImplementation((c: ExpressArgs) => order.push(`cue:${JSON.stringify(c)}`));
-    turnOutput.speak.mockImplementation(() => order.push("speech"));
-    const env: ControlEnvelope = {
-      speech_text: "안녕",
-      emotion: { id: "happy" },
-      emotion_text: "(whisper)",
-    };
-    script.events = [completedEvent(env)];
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("ok");
-    expect(turnOutput.cue).toHaveBeenCalledWith({ emotion_text: "(whisper)" });
-    expect(turnOutput.speak).toHaveBeenCalledWith("안녕", {
-      turn_id: "1",
-      event_name: "user.text_submitted",
-    });
-    expect(order).toEqual([`cue:${JSON.stringify({ emotion_text: "(whisper)" })}`, "speech"]);
-  });
-
-  it("completed-only backend routes the envelope caption through the same cue channel", async () => {
-    const env: ControlEnvelope = {
-      speech_text: "안녕",
-      emotion: { id: "happy" },
-      emotion_text: "👂",
-      caption: "囁くような小さな声で。",
-    };
-    script.events = [completedEvent(env)];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.cue).toHaveBeenCalledWith({
-      emotion_text: "👂",
-      caption: "囁くような小さな声で。",
-    });
-  });
-
-  it("completed-only backend routes a caption-only envelope through the cue channel", async () => {
-    const env: ControlEnvelope = { speech_text: "안녕", caption: "落ち着いた低めの声で。" };
-    script.events = [completedEvent(env)];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.cue).toHaveBeenCalledWith({ caption: "落ち着いた低めの声で。" });
-  });
-
-  it("completed-only backend with a true silent turn (emotion_text set, empty speech_text) → turnOutput.cue still fires but turnOutput.speak does not", async () => {
-    const env: ControlEnvelope = {
-      speech_text: "",
-      emotion_text: "(whisper)",
-    };
-    script.events = [completedEvent(env)];
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("ok");
-    expect(turnOutput.cue).toHaveBeenCalledWith({ emotion_text: "(whisper)" });
-    expect(turnOutput.speak).not.toHaveBeenCalled();
+    expect(turnOutput.output).toEqual(output);
   });
 });
 
 // ── structured logging ──────────────────────────────────────────────────────
 
 describe("backend_caller — usage sink (token accounting channel)", () => {
-  it("usage stream event → onUsage fires with the usage block", async () => {
-    script.events = [usageEvent(120, 30, 150), completedEvent({ speech_text: "" })];
-    await caller.call(turnOf(userEnv()));
-    expect(usageSink).toHaveBeenCalledWith({
-      input_tokens: 120,
-      output_tokens: 30,
-      total_tokens: 150,
-    });
+  it.each([
+    {
+      name: "a usage stream event",
+      events: [usageEvent(120, 30, 150), completedEvent({ speech_text: "" })],
+      recorded: [{ input_tokens: 120, output_tokens: 30, total_tokens: 150 }],
+    },
+    {
+      name: "a stream with no usage event",
+      events: [completedEvent({ speech_text: "" })],
+      recorded: [],
+    },
+  ])("$name reports its usage blocks", async ({ events, recorded }) => {
+    script.events = events;
+    const res = await caller.call(turnOf(userEnv()));
+    expect(res).toBe("ok");
+    expect(usage).toEqual(recorded);
   });
 
-  it("no usage event → onUsage is not called", async () => {
-    script.events = [completedEvent({ speech_text: "" })];
-    await caller.call(turnOf(userEnv()));
-    expect(usageSink).not.toHaveBeenCalled();
-  });
-
-  it("usage event but no onUsage dep → does not throw", async () => {
-    caller = createBackendCaller({
-      config: CONFIG,
-      renderer: { applyDirective } as never,
-      getApiKey: async () => "k",
-      getFetch: async () => undefined,
-      stream: script.stream,
-      turnOutput,
-    });
+  it("a usage event with no onUsage dep does not throw", async () => {
+    caller = createCaller({ onUsage: undefined });
     script.events = [usageEvent(1, 2, 3), completedEvent({ speech_text: "hi" })];
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
@@ -556,67 +675,7 @@ describe("backend_caller — usage sink (token accounting channel)", () => {
 // ── reasoning feed (streaming path) ─────────────────────────────────────────────
 
 describe("backend_caller — reasoning store feed", () => {
-  it("each reasoning event → store.append in order; completed → finish(undefined)", async () => {
-    script.events = [
-      reasoningEvent("weighing"),
-      reasoningEvent(" the odds"),
-      completedEvent({ speech_text: "so" }),
-    ];
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("ok");
-    expect(reasoning.append.mock.calls.map((c) => c[0])).toEqual(["weighing", " the odds"]);
-    expect(reasoning.finish).toHaveBeenCalledWith(undefined);
-  });
-
-  it("a stream error event → interrupt once, never finish", async () => {
-    script.events = [reasoningEvent("weighing"), { type: "error", message: "boom" }];
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("network_drop");
-    expect(reasoning.interrupt).toHaveBeenCalledTimes(1);
-    expect(reasoning.finish).not.toHaveBeenCalled();
-  });
-
-  it("an external abort mid-stream → interrupt once, never finish", async () => {
-    const ac = new AbortController();
-    reasoning.append.mockImplementation(() => ac.abort());
-    script.events = [reasoningEvent("weighing"), reasoningEvent(" more")];
-    const res = await caller.call(turnOf(userEnv()), ac.signal);
-    expect(res).toBe("superseded_by_user");
-    expect(reasoning.interrupt).toHaveBeenCalledTimes(1);
-    expect(reasoning.finish).not.toHaveBeenCalled();
-  });
-
-  it("a completed turn that streamed no reasoning never calls interrupt", async () => {
-    script.events = [completedEvent({ speech_text: "so" })];
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("ok");
-    expect(reasoning.interrupt).not.toHaveBeenCalled();
-  });
-
-  it("a turn whose reasoning completed normally never calls interrupt after the finish", async () => {
-    script.events = [
-      reasoningEvent("weighing"),
-      reasoningEvent(" the odds"),
-      completedEvent({ speech_text: "so" }),
-    ];
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("ok");
-    expect(reasoning.finish).toHaveBeenCalledTimes(1);
-    expect(reasoning.interrupt).not.toHaveBeenCalled();
-  });
-
   it("leaves the real store holding the joined text, finished", async () => {
-    const store = createReasoningStore();
-    caller = createBackendCaller({
-      config: CONFIG,
-      renderer: { applyDirective } as never,
-      getApiKey: async () => "k",
-      getFetch: async () => undefined,
-      stream: script.stream,
-      turnOutput,
-      turnFeed: createTurnFeed({ onToolStatus: () => {}, reasoning: store }),
-      logger,
-    });
     script.events = [
       reasoningEvent("weighing"),
       reasoningEvent(" the odds"),
@@ -625,6 +684,42 @@ describe("backend_caller — reasoning store feed", () => {
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
     expect(store.get()).toEqual({ text: "weighing the odds", live: false });
+  });
+
+  it.each([
+    {
+      name: "a stream error event",
+      events: [reasoningEvent("weighing"), { type: "error", message: "boom" } as ChatStreamEvent],
+      fromUsage: false,
+      outcome: "network_drop",
+    },
+    {
+      name: "an external abort mid-stream",
+      events: [reasoningEvent("weighing"), usageEvent(1, 2, 3), reasoningEvent(" more")],
+      fromUsage: true,
+      outcome: "superseded_by_user",
+    },
+  ])("$name interrupts the live cycle instead of finishing it", async (row) => {
+    const ac = new AbortController();
+    caller = createCaller(row.fromUsage ? { onUsage: () => ac.abort() } : {});
+    script.events = row.events;
+    const res = await caller.call(turnOf(userEnv()), row.fromUsage ? ac.signal : undefined);
+    expect(res).toBe(row.outcome);
+    expect(store.get()).toEqual({ text: "", live: false });
+  });
+
+  it("a reply that streamed no reasoning clears the store's finished text", async () => {
+    script.events = [
+      reasoningEvent("weighing"),
+      reasoningEvent(" the odds"),
+      completedEvent({ speech_text: "so" }),
+    ];
+    await caller.call(turnOf(userEnv(), 1));
+    expect(store.get()).toEqual({ text: "weighing the odds", live: false });
+
+    script.events = [completedEvent({ speech_text: "hi" })];
+    await caller.call(turnOf(userEnv(), 2));
+    expect(store.get()).toEqual({ text: "", live: false });
   });
 });
 
@@ -635,234 +730,204 @@ describe("backend_caller — reasoning store feed", () => {
 // precede speech. Silent/error/abort turns still end thinking via finally.
 
 describe("backend_caller — TTFT thinking lifecycle", () => {
-  function makeCaller(fillerActive = true) {
-    turnOutput.hasFiller.mockReturnValue(fillerActive);
-    return createBackendCaller({
-      config: CONFIG,
-      renderer: { applyDirective } as never,
-      getApiKey: async () => "k",
-      getFetch: async () => undefined,
-      stream: script.stream,
-      turnOutput,
-      onUsage: usageSink,
-      logger,
-    });
+  function makeCaller(fillerActive = true): BackendCaller {
+    turnOutput.setFiller(fillerActive);
+    return createCaller();
   }
 
-  it("an instant reply is unchanged by the predicate", async () => {
-    caller = makeCaller(true);
+  it.each([
+    { name: "an inactive filler", filler: false, env: userEnv },
+    { name: "an instant reply (proactive.touch_chest)", filler: true, env: touchEnv },
+    { name: "an instant reply (proactive.drag_held)", filler: true, env: dragHeldEnv },
+    { name: "an instant reply (proactive.window_sit)", filler: true, env: windowSitEnv },
+    { name: "an instant reply (proactive.peek)", filler: true, env: peekEnv },
+    { name: "an instant reply (proactive.head_pat)", filler: true, env: headPatEnv },
+    { name: "an instant reply (proactive.dropped)", filler: true, env: droppedEnv },
+  ])("$name never starts thinking", async ({ filler, env }) => {
+    caller = makeCaller(filler);
     script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];
-    await caller.call(turnOf(touchEnv()));
-    expect(turnOutput.thinkingStart).not.toHaveBeenCalled();
+    const res = await caller.call(turnOf(env()));
+    expect(res).toBe("ok");
+    expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "delta", "end"]);
   });
 
   it("thinkingStart and thinkingEnd both carry the id of the turn passed to call()", async () => {
     caller = makeCaller(true);
     script.events = [deltaEvent("hi"), completedEvent({ speech_text: "hi" })];
     await caller.call(turnOf(userEnv(), 42));
-    expect(turnOutput.thinkingStart).toHaveBeenCalledWith(42);
-    expect(turnOutput.thinkingEnd).toHaveBeenCalledWith(42);
+    expect(
+      turnOutput.output.filter((e) => e.kind === "thinkingStart" || e.kind === "thinkingEnd"),
+    ).toEqual([
+      { kind: "thinkingStart", turnId: 42 },
+      { kind: "thinkingEnd", turnId: 42 },
+    ]);
   });
 
-  it("hasFiller true → thinkingStart fires synchronously at call entry, before any stream event", async () => {
-    const order: string[] = [];
-    turnOutput.thinkingStart.mockImplementation(() => order.push("start"));
-    turnOutput.delta.mockImplementation((t: string) => order.push(`delta:${t}`));
+  it("with an active filler, thinkingStart fires synchronously at call entry, before any stream event", async () => {
     caller = makeCaller(true);
     script.events = [deltaEvent("hi"), completedEvent({ speech_text: "hi" })];
-    // start must have happened before call() resolves; assert synchronous ordering vs deltas.
-    const p = caller.call(turnOf(userEnv()));
-    // thinkingStart is invoked synchronously inside call() before the first await yields.
-    expect(turnOutput.thinkingStart).toHaveBeenCalledTimes(1);
-    await p;
-    expect(order[0]).toBe("start");
-    expect(order.indexOf("start")).toBeLessThan(order.indexOf("delta:hi"));
+    const pending = caller.call(turnOf(userEnv()));
+    expect(kindsOf(turnOutput.output)).toEqual(["interrupt", "thinkingStart"]);
+    await pending;
+    expect(kindsOf(turnOutput.output)).toEqual([
+      "interrupt",
+      "thinkingStart",
+      "thinkingEnd",
+      "delta",
+      "end",
+    ]);
   });
 
   it("interrupt precedes thinking start at call entry", async () => {
-    const order: string[] = [];
-    turnOutput.interrupt.mockImplementation(() => order.push("interrupt"));
-    turnOutput.thinkingStart.mockImplementation(() => order.push("start"));
     caller = makeCaller(true);
     script.events = [deltaEvent("hi"), completedEvent({ speech_text: "hi" })];
     await caller.call(turnOf(userEnv()));
-    expect(order.indexOf("interrupt")).toBeLessThan(order.indexOf("start"));
+    expect(kindsOf(turnOutput.output)).toEqual([
+      "interrupt",
+      "thinkingStart",
+      "thinkingEnd",
+      "delta",
+      "end",
+    ]);
   });
 
-  it("hasFiller false → thinkingStart never fires", async () => {
-    caller = makeCaller(false);
-    script.events = [deltaEvent("hi"), completedEvent({ speech_text: "hi" })];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.thinkingStart).not.toHaveBeenCalled();
-    expect(turnOutput.thinkingEnd).not.toHaveBeenCalled();
-  });
-
-  it("instant reply (proactive.touch_*) skips thinking even when hasFiller true", async () => {
-    caller = makeCaller(true);
-    script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];
-    await caller.call(turnOf(touchEnv()));
-    expect(turnOutput.thinkingStart).not.toHaveBeenCalled();
-    expect(turnOutput.thinkingEnd).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["proactive.drag_held", dragHeldEnv],
-    ["proactive.window_sit", windowSitEnv],
-    ["proactive.peek", peekEnv],
-    ["proactive.head_pat", headPatEnv],
-    ["proactive.dropped", droppedEnv],
-  ] as const)("instant reply (%s) skips thinking even when hasFiller true", async (_name, env) => {
-    caller = makeCaller(true);
-    script.events = [deltaEvent("꺅"), completedEvent({ speech_text: "꺅" })];
-    await caller.call(turnOf(env()));
-    expect(turnOutput.thinkingStart).not.toHaveBeenCalled();
-    expect(turnOutput.thinkingEnd).not.toHaveBeenCalled();
-  });
-
-  it("turnOutput absent → thinkingStart never fires (missing port stays falsy, not true)", async () => {
-    caller = createBackendCaller({
-      config: CONFIG,
-      renderer: { applyDirective } as never,
-      getApiKey: async () => "k",
-      getFetch: async () => undefined,
-      stream: script.stream,
-    });
+  it("a caller with no turnOutput port completes without thinking", async () => {
+    caller = createCaller({ turnOutput: undefined });
     script.events = [completedEvent({ speech_text: "hi" })];
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
   });
 
-  it("thinking ENDS on the first speech_delta — exactly once", async () => {
-    const order: string[] = [];
-    turnOutput.thinkingStart.mockImplementation(() => order.push("start"));
-    turnOutput.thinkingEnd.mockImplementation(() => order.push("end"));
-    turnOutput.delta.mockImplementation((t: string) => order.push(`delta:${t}`));
+  it("thinking ends on the first speech_delta — exactly once, before the delta lands", async () => {
     caller = makeCaller(true);
     script.events = [deltaEvent("a"), deltaEvent("b"), completedEvent({ speech_text: "ab" })];
     await caller.call(turnOf(userEnv()));
-    expect(turnOutput.thinkingStart).toHaveBeenCalledTimes(1);
-    expect(turnOutput.thinkingEnd).toHaveBeenCalledTimes(1);
-    // end is the first thing the first delta does (endThinking precedes turnOutput.delta);
-    // the second delta does not re-end (idempotent).
-    expect(order).toEqual(["start", "end", "delta:a", "delta:b"]);
+    expect(kindsOf(turnOutput.output)).toEqual([
+      "interrupt",
+      "thinkingStart",
+      "thinkingEnd",
+      "delta",
+      "delta",
+      "end",
+    ]);
   });
 
-  it("thinking PERSISTS through usage before any speech_delta (ends on the delta, not usage)", async () => {
-    const order: string[] = [];
-    turnOutput.thinkingEnd.mockImplementation(() => order.push("end"));
-    turnOutput.delta.mockImplementation((t: string) => order.push(`delta:${t}`));
-    usageSink.mockImplementation(() => order.push("usage"));
+  it.each([
+    {
+      name: "a usage event",
+      events: [usageEvent(1, 2, 3), deltaEvent("hi"), completedEvent({ speech_text: "hi" })],
+      kinds: ["thinkingStart", "thinkingEnd", "delta", "end"],
+    },
+    {
+      name: "an express cue",
+      events: [
+        expressEvent({ emotion_id: "happy" }),
+        deltaEvent("hi"),
+        completedEvent({ speech_text: "hi" }),
+      ],
+      kinds: ["thinkingStart", "cue", "activity", "thinkingEnd", "delta", "end"],
+    },
+  ])("$name before any speech_delta does not end thinking — the first delta does", async ({
+    events,
+    kinds,
+  }) => {
     caller = makeCaller(true);
-    script.events = [usageEvent(1, 2, 3), deltaEvent("hi"), completedEvent({ speech_text: "hi" })];
+    script.events = events;
     await caller.call(turnOf(userEnv()));
-    // usage routed first WITHOUT ending thinking; end fires when the delta arrives
-    // (endThinking precedes turnOutput.delta within the case).
-    expect(order).toEqual(["usage", "end", "delta:hi"]);
-    expect(turnOutput.thinkingEnd).toHaveBeenCalledTimes(1);
+    expect(kindsOf(turnOutput.output)).toEqual(["interrupt", ...kinds]);
   });
 
-  it("thinking PERSISTS through express before any speech_delta", async () => {
-    const order: string[] = [];
-    turnOutput.thinkingEnd.mockImplementation(() => order.push("end"));
-    turnOutput.cue.mockImplementation(() => order.push("cue"));
-    turnOutput.delta.mockImplementation(() => order.push("delta"));
-    caller = makeCaller(true);
-    script.events = [
-      expressEvent({ emotion_id: "happy" }),
-      deltaEvent("hi"),
-      completedEvent({ speech_text: "hi" }),
-    ];
-    await caller.call(turnOf(userEnv()));
-    // express routed WITHOUT ending thinking; end fires at the delta (before turnOutput.delta).
-    expect(order).toEqual(["cue", "end", "delta"]);
-  });
-
-  it("silent turn (completed, empty speech, no deltas) → thinkingEnd once via finally", async () => {
-    caller = makeCaller(true);
-    script.events = [completedEvent({ speech_text: "" })];
-    await caller.call(turnOf(userEnv()));
-    expect(turnOutput.thinkingStart).toHaveBeenCalledTimes(1);
-    expect(turnOutput.thinkingEnd).toHaveBeenCalledTimes(1);
-  });
-
-  it("setup-stage reject (no speech ever) → thinkingEnd once via finally", async () => {
-    turnOutput.hasFiller.mockReturnValue(true);
-    caller = createBackendCaller({
-      config: CONFIG,
-      renderer: { applyDirective } as never,
-      getApiKey: async () => {
-        throw new Error("secret resolve failed");
-      },
-      getFetch: async () => undefined,
-      stream: script.stream,
-      logger,
-      turnOutput,
-    });
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("network_drop");
-    expect(turnOutput.thinkingStart).toHaveBeenCalledTimes(1);
-    expect(turnOutput.thinkingEnd).toHaveBeenCalledTimes(1);
-  });
-
-  it("parse_error (no completed event) → thinkingEnd once via finally", async () => {
-    caller = makeCaller(true);
-    script.events = [];
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("parse_error");
-    expect(turnOutput.thinkingStart).toHaveBeenCalledTimes(1);
-    expect(turnOutput.thinkingEnd).toHaveBeenCalledTimes(1);
-  });
-
-  it("stream throw before any speech (network_drop) → thinkingEnd once via finally", async () => {
-    caller = makeCaller(true);
-    script.error = new Error("connection reset");
-    script.events = [];
-    const res = await caller.call(turnOf(userEnv()));
-    expect(res).toBe("network_drop");
-    expect(turnOutput.thinkingStart).toHaveBeenCalledTimes(1);
-    expect(turnOutput.thinkingEnd).toHaveBeenCalledTimes(1);
-  });
-
-  it("external-signal abort mid-stream → thinkingEnd once via finally", async () => {
-    const ac = new AbortController();
-    caller = makeCaller(true);
-    turnOutput.delta.mockImplementation(() => ac.abort());
-    script.events = [deltaEvent("partial"), { type: "error", message: "boom" }];
-    const res = await caller.call(turnOf(userEnv()), ac.signal);
-    expect(res).toBe("superseded_by_user");
-    expect(turnOutput.thinkingStart).toHaveBeenCalledTimes(1);
-    // started + ended exactly once (delta ended it, finally is idempotent).
-    expect(turnOutput.thinkingEnd).toHaveBeenCalledTimes(1);
+  it.each([
+    {
+      name: "a silent completed turn",
+      events: [completedEvent({ speech_text: "" })],
+      thrown: null as Error | null,
+      failingApiKey: false,
+      abortAtDelta: false,
+      outcome: "ok",
+    },
+    {
+      name: "a setup-stage reject",
+      events: [],
+      thrown: null as Error | null,
+      failingApiKey: true,
+      abortAtDelta: false,
+      outcome: "network_drop",
+    },
+    {
+      name: "a parse_error (no completed event)",
+      events: [],
+      thrown: null as Error | null,
+      failingApiKey: false,
+      abortAtDelta: false,
+      outcome: "parse_error",
+    },
+    {
+      name: "a stream throw before any speech",
+      events: [],
+      thrown: new Error("connection reset"),
+      failingApiKey: false,
+      abortAtDelta: false,
+      outcome: "network_drop",
+    },
+    {
+      name: "an external-signal abort mid-stream",
+      events: [deltaEvent("partial"), { type: "error", message: "boom" } as ChatStreamEvent],
+      thrown: null as Error | null,
+      failingApiKey: false,
+      abortAtDelta: true,
+      outcome: "superseded_by_user",
+    },
+  ])("$name ends thinking exactly once via finally", async ({
+    events,
+    thrown,
+    failingApiKey,
+    abortAtDelta,
+    outcome,
+  }) => {
+    let signal: AbortSignal | undefined;
+    if (failingApiKey) {
+      turnOutput.setFiller(true);
+      caller = createCaller({
+        getApiKey: async () => {
+          throw new Error("secret resolve failed");
+        },
+      });
+    } else if (abortAtDelta) {
+      const controller = new AbortController();
+      signal = controller.signal;
+      turnOutput = makeRecordingTurnOutput({ delta: () => controller.abort() });
+      caller = makeCaller(true);
+    } else {
+      caller = makeCaller(true);
+    }
+    script.events = events;
+    script.error = thrown;
+    const res = await caller.call(turnOf(userEnv()), signal);
+    expect(res).toBe(outcome);
+    expect(
+      turnOutput.output.filter((e) => e.kind === "thinkingStart" || e.kind === "thinkingEnd"),
+    ).toEqual([
+      { kind: "thinkingStart", turnId: 1 },
+      { kind: "thinkingEnd", turnId: 1 },
+    ]);
   });
 });
 
 // ── 404 chain-break retry: per-attempt state must not leak ─────────────────────
 
 describe("backend_caller — 404 chain-break retry does not leak attempt-1 envelope", () => {
-  it("retry attempt with neither completed nor error → parse_error, attempt-1 responseId not persisted", async () => {
-    const onResponseId = vi.fn();
-    const onResponseIdInvalid = vi.fn();
-    const onChainReset = vi.fn();
+  it("a retry with neither completed nor error settles parse_error and does not persist attempt-1's responseId", async () => {
+    const persisted: Array<[string, unknown[]]> = [];
     let stored: string | undefined = "resp_dead";
-    const getPreviousResponseId = vi.fn(() => stored);
-    onResponseIdInvalid.mockImplementation(() => {
+    const onResponseIdInvalid = () => {
       stored = undefined;
-    });
+    };
 
-    caller = createBackendCaller({
-      config: CONFIG,
-      renderer: { applyDirective } as never,
-      getApiKey: async () => "k",
-      getFetch: async () => undefined,
-      stream: script.stream,
-      turnOutput,
-      turnFeed: createTurnFeed({ onToolStatus: toolStatusSink, reasoning: createReasoningStore() }),
-      onUsage: usageSink,
-      getPreviousResponseId,
-      onResponseId,
+    caller = createCaller({
+      getPreviousResponseId: () => stored,
+      onResponseId: (id, toolOutputs) => persisted.push([id, toolOutputs]),
       onResponseIdInvalid,
-      onChainReset,
-      logger,
     });
 
     // Attempt 1: silent completed (no speech_delta) — sets `envelope`/`newResponseId` —
@@ -878,34 +943,20 @@ describe("backend_caller — 404 chain-break retry does not leak attempt-1 envel
 
     expect(script.spy).toHaveBeenCalledTimes(2);
     expect(res).toBe("parse_error");
-    expect(applyDirective).not.toHaveBeenCalled();
-    expect(onResponseId).not.toHaveBeenCalled();
+    expect(directives).toEqual([]);
+    expect(persisted).toEqual([]);
   });
 
-  it("interrupts attempt 1's reasoning cycle before the retry, so its text does not join attempt 2's", async () => {
-    const onResponseId = vi.fn();
-    const onResponseIdInvalid = vi.fn();
-    const onChainReset = vi.fn();
+  it("the retry interrupts attempt 1's reasoning cycle, so its text does not join attempt 2's", async () => {
     let stored: string | undefined = "resp_dead";
-    const getPreviousResponseId = vi.fn(() => stored);
-    onResponseIdInvalid.mockImplementation(() => {
+    const onResponseIdInvalid = () => {
       stored = undefined;
-    });
-    const store = createReasoningStore();
+    };
 
-    caller = createBackendCaller({
-      config: CONFIG,
-      renderer: { applyDirective } as never,
-      getApiKey: async () => "k",
-      getFetch: async () => undefined,
-      stream: script.stream,
-      turnOutput,
-      turnFeed: createTurnFeed({ onToolStatus: () => {}, reasoning: store }),
-      getPreviousResponseId,
-      onResponseId,
+    caller = createCaller({
+      getPreviousResponseId: () => stored,
+      onResponseId: () => {},
       onResponseIdInvalid,
-      onChainReset,
-      logger,
     });
 
     // Attempt 1 streams reasoning, then dies on the 404 chain-break; attempt 2 is the retry.
@@ -921,5 +972,3 @@ describe("backend_caller — 404 chain-break retry does not leak attempt-1 envel
     expect(store.get()).toEqual({ text: "fresh", live: false });
   });
 });
-
-// ── Chat Completions (CC) mode — request shape ──────────────────────────────
