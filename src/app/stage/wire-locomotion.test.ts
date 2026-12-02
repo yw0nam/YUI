@@ -1,45 +1,64 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AppConfig } from "../../config/load";
 import { avatarFixture } from "../../config/load-test-helpers";
 import type { WindowRect } from "../../contract";
-import type { DescentEdge } from "../../io/window/geometry/screen-geometry";
+import { initDrag } from "../../io/window/pet/gesture/window-drag";
+import type { Renderer } from "../../renderer";
 
-// The five loops, the travel frame, the sitter and the window sources are faked so each
-// test can drive the deps wireLocomotion hands out and assert the composed handle.
-const mocks = vi.hoisted(() => ({
-  wireTravelFrame: vi.fn(),
-  wireWalker: vi.fn(),
-  wireStrollInstantReplyCancel: vi.fn(),
-  wireFaller: vi.fn(),
-  wirePercher: vi.fn(),
-  wireClimber: vi.fn(),
-  createSitter: vi.fn(),
-  wireWindowSources: vi.fn(),
+// Tauri is the only boundary faked here: the pet window, the event channels, the IPC
+// commands and the DPI values. Every YUI collaborator runs for real — the window sources,
+// the travel frame, the sitter and the five loops.
+const tauri = vi.hoisted(() => ({
+  window: null as unknown,
+  monitors: [] as unknown[],
+  listeners: new Map<string, Set<(e: { payload: unknown }) => void>>(),
+  invoke: (_cmd: string, _args?: unknown) => Promise.resolve<unknown>(undefined),
 }));
 
-vi.mock("../../ambient/locomotion/travel/wire-travel-frame", () => ({
-  wireTravelFrame: mocks.wireTravelFrame,
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (cmd: string, args?: unknown) => tauri.invoke(cmd, args),
 }));
-
-vi.mock("../../ambient/locomotion/walk/wire-walk", () => ({
-  wireWalker: mocks.wireWalker,
-  wireStrollInstantReplyCancel: mocks.wireStrollInstantReplyCancel,
+vi.mock("@tauri-apps/api/dpi", () => ({
+  LogicalPosition: class {
+    readonly x: number;
+    readonly y: number;
+    constructor(x: number, y: number) {
+      this.x = x;
+      this.y = y;
+    }
+  },
+  LogicalSize: class {
+    readonly width: number;
+    readonly height: number;
+    constructor(width: number, height: number) {
+      this.width = width;
+      this.height = height;
+    }
+  },
+  PhysicalPosition: class {
+    readonly x: number;
+    readonly y: number;
+    constructor(x: number, y: number) {
+      this.x = x;
+      this.y = y;
+    }
+  },
 }));
-
-vi.mock("../../ambient/locomotion/fall/wire-fall", () => ({
-  wireFaller: mocks.wireFaller,
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: (event: string, handler: (e: { payload: unknown }) => void) => {
+    const handlers = tauri.listeners.get(event) ?? new Set();
+    handlers.add(handler);
+    tauri.listeners.set(event, handlers);
+    return Promise.resolve(() => handlers.delete(handler));
+  },
 }));
-
-vi.mock("../../ambient/locomotion/perch/wire-perch", () => ({
-  wirePercher: mocks.wirePercher,
+vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  getCurrentWebviewWindow: () => ({ label: "pet" }),
 }));
-
-vi.mock("../../ambient/locomotion/climb/wire-climb", () => ({
-  wireClimber: mocks.wireClimber,
+vi.mock("@tauri-apps/api/window", () => ({
+  availableMonitors: async () => tauri.monitors,
+  getCurrentWindow: () => tauri.window,
 }));
-
-vi.mock("../../ambient/locomotion/sitter", () => ({ createSitter: mocks.createSitter }));
-
-vi.mock("./wire-window-sources", () => ({ wireWindowSources: mocks.wireWindowSources }));
 
 import {
   createSitLossFall,
@@ -48,304 +67,394 @@ import {
   wireLocomotion,
 } from "./wire-locomotion";
 
-const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as never;
+const MONITOR = {
+  position: { x: 0, y: 0 },
+  size: { width: 1920, height: 1080 },
+  workArea: { position: { x: 0, y: 0 }, size: { width: 1920, height: 1080 } },
+  scaleFactor: 1,
+};
+
+const config = {
+  avatar: avatarFixture(),
+  motions: {
+    idle: { kind: "ambient" },
+    walk: { kind: "ambient" },
+  },
+} as unknown as AppConfig;
+
+const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} };
+
+type PerchProbe = { seatPx: { x: number; y: number }; charHpx: number };
+
+function createRenderer(probe: PerchProbe | null = null) {
+  const ticks: Array<(ctx: { dt: number; elapsed: number }) => void> = [];
+  const motions: Array<{ id: string; fade_ms?: number } | null> = [];
+  const viewWindows: Array<{ x: number; y: number; width: number; height: number } | null> = [];
+  let current: { id: string } | null = { id: "idle" };
+
+  return {
+    ticks,
+    motions,
+    viewWindows,
+    onTick(cb: (ctx: { dt: number; elapsed: number }) => void) {
+      ticks.push(cb);
+      return () => {
+        const index = ticks.indexOf(cb);
+        if (index >= 0) ticks.splice(index, 1);
+      };
+    },
+    playMotion(motion: { id: string; fade_ms?: number } | null) {
+      motions.push(motion);
+      // A hand-back lands on the ambient idle clip the renderer holds by default.
+      current = motion === null ? { id: "idle" } : { id: motion.id };
+    },
+    getCurrentMotion: () => current,
+    getCharacterAnchor: () => ({ x: 200, y: 500 }),
+    getPxPerMetre: () => 100,
+    isPerched: () => false,
+    setBodyYaw: () => {},
+    getMotionDuration: () => 1,
+    getPerchProbe: () => probe,
+    getCharacterWidthPx: () => 100,
+    setViewWindow(view: { x: number; y: number; width: number; height: number } | null) {
+      viewWindows.push(view);
+    },
+  };
+}
 
 describe("wireLocomotion", () => {
+  let current: { dispose(): void } | null = null;
+
   beforeEach(() => {
-    for (const mock of Object.values(mocks)) mock.mockReset();
+    vi.stubGlobal("__TAURI_INTERNALS__", {});
   });
 
-  const setup = () => {
-    const cancelOrder: string[] = [];
-    const teardowns: string[] = [];
-    const registered: Array<() => void> = [];
+  afterEach(() => {
+    vi.useRealTimers();
+    current?.dispose();
+    current = null;
+    vi.unstubAllGlobals();
+    tauri.listeners.clear();
+    tauri.window = null;
+    tauri.monitors = [];
+  });
 
-    const travelFrame = {
-      getWindow: vi.fn(),
-      frameWindow: vi.fn(),
-      travel: { begin: vi.fn(), current: vi.fn(() => null) },
-      abort: vi.fn(async () => {}),
-      ready: Promise.resolve(),
-      dispose: () => teardowns.push("travelFrame.dispose"),
-    };
-    const walker = {
-      walkTo: vi.fn(async () => "arrived" as const),
-      cancel: () => cancelOrder.push("walker.cancel"),
-      isStrolling: vi.fn(() => false),
-      dispose: () => teardowns.push("walker.dispose"),
-    };
-    const sitter = {
-      start: vi.fn(),
-      stop: () => teardowns.push("sitter.stop"),
-      sitDown: vi.fn(async () => "done" as const),
-      standUp: vi.fn(async () => "done" as const),
-      cancel: () => cancelOrder.push("sitter.cancel"),
-    };
-    const faller = {
-      drop: vi.fn(async () => {}),
-      cancel: () => cancelOrder.push("faller.cancel"),
-      dispose: () => teardowns.push("faller.dispose"),
-    };
-    const windowSources = {
-      noteUserDrag: vi.fn(),
-      noteUserDragEnd: vi.fn(),
-      adoptSit: vi.fn(),
-      armedSit: vi.fn(() => null),
-      suspendSit: vi.fn(),
-      resumeSit: vi.fn(),
-      abandonSit: vi.fn(),
-      release: vi.fn(),
-      setKeepOnScreenPaused: vi.fn(),
-      resizeSettled: vi.fn(async () => {}),
-      dispose: () => teardowns.push("windowSources.dispose"),
-    };
-    const percher = {
-      cancel: () => cancelOrder.push("percher.cancel"),
-      landOn: vi.fn(),
-      dispose: () => teardowns.push("percher.dispose"),
-    };
-    const climber = {
-      cancel: () => cancelOrder.push("climber.cancel"),
-      descend: vi.fn(async () => {}),
-      setEnabled: vi.fn(),
-      dispose: () => teardowns.push("climber.dispose"),
-    };
+  const setup = async (
+    opts: { position?: { x: number; y: number }; windows?: WindowRect[]; probe?: PerchProbe } = {},
+  ) => {
+    const position = { ...(opts.position ?? { x: 800, y: 580 }) };
+    const windows = opts.windows ?? [];
+    const size = { width: 400, height: 600 };
+    const pushes: Array<{ event_name: string }> = [];
+    const commands: string[] = [];
+    const responses: unknown[] = [];
+    const frameWrites: Array<Record<string, number>> = [];
+    const moves: Array<{ x: number; y: number }> = [];
+    const sizes: Array<{ width: number; height: number }> = [];
+    const resizeSaves: Array<{ x: number; y: number; width: number; height: number }> = [];
+    const dragReleases: number[] = [];
+    const strollEnds: boolean[] = [];
+    const hitTestMoves: boolean[] = [];
+    const teardowns: Array<() => void> = [];
+    const moved = new Set<() => void>();
+    const resized = new Set<() => void>();
+    const renderer = createRenderer(opts.probe ?? null);
 
-    let travelFrameDeps: { setKeepOnScreenPaused(paused: boolean): void } | undefined;
-    let walkerDeps: { onDescend(edge: DescentEdge): void; isDragging(): boolean } | undefined;
-    let fallerDeps: { onWindowLand(target: WindowRect): void; isEnabled(): boolean } | undefined;
-    let windowSourcesDeps:
-      | {
-          onRelocated(): Promise<void>;
-          noteAgentMove(): Promise<void>;
-          onResizeApplied(bounds: { x: number; y: number; width: number; height: number }): void;
-          isResizeLocked?(): boolean;
-          onDropped?(): Promise<void>;
-        }
-      | undefined;
-    let climberDeps: { isDragging(): boolean } | undefined;
-    let percherDeps: { isBusy(): boolean } | undefined;
-    mocks.wireTravelFrame.mockImplementation((deps) => {
-      travelFrameDeps = deps;
-      return travelFrame;
-    });
-    mocks.wireWalker.mockImplementation((deps) => {
-      walkerDeps = deps;
-      return walker;
-    });
-    mocks.wireStrollInstantReplyCancel.mockImplementation(
-      () => () => teardowns.push("stroll-instant-reply-cancel"),
-    );
-    mocks.createSitter.mockImplementation(() => sitter);
-    mocks.wireFaller.mockImplementation((deps) => {
-      fallerDeps = deps;
-      return faller;
-    });
-    mocks.wireWindowSources.mockImplementation((deps) => {
-      windowSourcesDeps = deps;
-      return windowSources;
-    });
-    mocks.wirePercher.mockImplementation((deps) => {
-      percherDeps = deps;
-      return percher;
-    });
-    mocks.wireClimber.mockImplementation((deps) => {
-      climberDeps = deps;
-      return climber;
-    });
+    let frameHold: Promise<void> | null = null;
+    let onFrameWrite: (() => void) | null = null;
+    let onResponse: (() => void) | null = null;
+    let sizeGate: { promise: Promise<void>; release: () => void } | null = null;
 
-    let climbEnabled = true;
-    const climbSubscribers: Array<(state: { enabled: boolean }) => void> = [];
-    const climbSettings = {
-      get: () => ({ enabled: climbEnabled }),
-      setEnabled: (enabled: boolean) => {
-        climbEnabled = enabled;
-        for (const notify of climbSubscribers) notify({ enabled });
+    tauri.monitors = [MONITOR];
+    tauri.window = {
+      async outerPosition() {
+        return { ...position };
       },
-      reloadFromStorage: vi.fn(),
-      subscribe: vi.fn((cb: (state: { enabled: boolean }) => void) => {
-        climbSubscribers.push(cb);
-        return () => teardowns.push("climbSettings.unsubscribe");
-      }),
-      dispose: vi.fn(),
+      async outerSize() {
+        return { ...size };
+      },
+      async scaleFactor() {
+        return 1;
+      },
+      async setPosition(pos: { x: number; y: number }) {
+        moves.push({ x: pos.x, y: pos.y });
+      },
+      async setSize(next: { width: number; height: number }) {
+        const gate = sizeGate;
+        if (gate) await gate.promise;
+        sizes.push({ width: next.width, height: next.height });
+      },
+      async onMoved(cb: () => void) {
+        moved.add(cb);
+        return () => moved.delete(cb);
+      },
+      async onResized(cb: () => void) {
+        resized.add(cb);
+        return () => resized.delete(cb);
+      },
+    };
+    tauri.invoke = async (cmd, args) => {
+      commands.push(cmd);
+      if (cmd === "set_frame_logical") {
+        if (frameHold) await frameHold;
+        frameWrites.push(args as Record<string, number>);
+        onFrameWrite?.();
+        return;
+      }
+      if (cmd === "avatar_rpc_response") {
+        responses.push(args);
+        onResponse?.();
+        return;
+      }
+      if (cmd === "list_windows") return windows;
+      if (cmd === "window_bounds") return null;
+      return undefined;
     };
 
-    const windowGeometry = { onResizeApplied: vi.fn(), onDragReleased: vi.fn(async () => {}) };
+    const wheelTarget = new EventTarget();
+    vi.stubGlobal("window", wheelTarget);
+
+    const climbSubscribers = new Set<(state: { enabled: boolean }) => void>();
     const locomotion = wireLocomotion({
-      bus: { push: vi.fn() } as never,
-      renderer: {} as never,
-      getConfig: () => ({}) as never,
-      dispatcher: { isPipelineBusy: () => false } as never,
-      hitTest: { setMoving: vi.fn() },
+      bus: { push: (event: { event_name: string }) => pushes.push(event) } as never,
+      renderer: renderer as unknown as Renderer,
+      getConfig: () => config,
+      dispatcher: {
+        getPosture: () => "standing",
+        noteAvatarMoved: () => {},
+        isPipelineBusy: () => false,
+        subscribeBusy: () => () => {},
+        inFlight: () => null,
+      } as never,
+      hitTest: { setMoving: (moving: boolean) => hitTestMoves.push(moving) },
       peekActive: () => false,
       fallSettings: { get: () => ({ enabled: true }) } as never,
-      climbSettings: climbSettings as never,
+      climbSettings: {
+        get: () => ({ enabled: true }),
+        subscribe: (cb: (state: { enabled: boolean }) => void) => {
+          climbSubscribers.add(cb);
+          return () => climbSubscribers.delete(cb);
+        },
+      } as never,
       dnd: { get: () => ({ enabled: false }) } as never,
       agentNotifySettings: { get: () => ({ enabled: false, port: 8770 }) } as never,
       vrmSelection: { getActive: () => ({ id: "test", url: "/vrms/test.vrm" }) } as never,
-      onStrollEnd: vi.fn(),
-      windowGeometry,
-      register: (teardown: () => void) => {
-        registered.push(teardown);
+      onStrollEnd: (bodyReleased: boolean) => strollEnds.push(bodyReleased),
+      windowGeometry: {
+        onResizeApplied: (bounds: { x: number; y: number; width: number; height: number }) =>
+          resizeSaves.push(bounds),
+        onDragReleased: async () => {
+          dragReleases.push(1);
+        },
       },
+      register: (teardown: () => void) => teardowns.push(teardown),
       log: noopLog,
     });
 
+    await vi.waitFor(() => {
+      expect(tauri.listeners.get("window_drop_release")?.size).toBe(1);
+      expect(tauri.listeners.get("avatar-rpc")?.size).toBe(1);
+      expect(renderer.ticks).toHaveLength(4);
+    });
+
+    const deliver = (channel: string, payload: unknown) => {
+      for (const handler of tauri.listeners.get(channel) ?? []) handler({ payload });
+    };
+
+    let disposed = false;
+    const dispose = () => {
+      if (disposed) return;
+      disposed = true;
+      for (const teardown of teardowns) teardown();
+    };
+    current = { dispose };
+
     return {
       locomotion,
-      travelFrameDeps: travelFrameDeps!,
-      walkerDeps: walkerDeps!,
-      fallerDeps: fallerDeps!,
-      windowSourcesDeps: windowSourcesDeps!,
-      climberDeps: climberDeps!,
-      percherDeps: percherDeps!,
-      cancelOrder,
-      teardowns,
-      registered,
-      climbSettings,
-      windowGeometry,
-      walker,
-      sitter,
-      faller,
-      windowSources,
-      percher,
-      climber,
-      travelFrame,
+      renderer,
+      dispose,
+      motions: renderer.motions,
+      viewWindows: renderer.viewWindows,
+      pushes,
+      responses,
+      frameWrites,
+      moves,
+      sizes,
+      resizeSaves,
+      dragReleases,
+      strollEnds,
+      hitTestMoves,
+      tick(elapsed: number, dt = 0.016) {
+        for (const cb of [...renderer.ticks]) cb({ dt, elapsed });
+      },
+      emitClimb(enabled: boolean) {
+        for (const cb of climbSubscribers) cb({ enabled });
+      },
+      wheel(deltaY = -100) {
+        const event = new Event("wheel") as Event & { ctrlKey: boolean; deltaY: number };
+        event.ctrlKey = true;
+        event.deltaY = deltaY;
+        wheelTarget.dispatchEvent(event);
+      },
+      fireMoved() {
+        for (const cb of moved) cb();
+      },
+      deliverRpc(request: { id: string; method: string; params?: unknown }) {
+        deliver("avatar-rpc", request);
+      },
+      async armDrag() {
+        const surface = new EventTarget();
+        await initDrag(surface);
+        const down = Object.assign(new Event("pointerdown"), {
+          buttons: 1,
+          pointerId: 1,
+          clientX: 0,
+          clientY: 0,
+        });
+        surface.dispatchEvent(down);
+        const move = Object.assign(new Event("pointermove"), {
+          pointerId: 1,
+          clientX: 40,
+          clientY: 0,
+        });
+        surface.dispatchEvent(move);
+        await vi.waitFor(() => expect(commands).toContain("drag_window"));
+      },
+      deliverDrop() {
+        deliver("window_drop_release", "yui");
+      },
+      holdFrameWrites() {
+        let release!: () => void;
+        frameHold = new Promise<void>((resolve) => {
+          release = () => {
+            frameHold = null;
+            resolve();
+          };
+        });
+        return release;
+      },
+      onFrameWrite(cb: () => void) {
+        onFrameWrite = cb;
+      },
+      onResponse(cb: () => void) {
+        onResponse = cb;
+      },
+      holdResizeWrites() {
+        let release!: () => void;
+        const promise = new Promise<void>((resolve) => {
+          release = () => {
+            sizeGate = null;
+            resolve();
+          };
+        });
+        sizeGate = { promise, release };
+        return release;
+      },
     };
   };
 
-  it("hands a faller window landing to the percher", () => {
-    const s = setup();
+  it("holds her still: a running stroll ends and no new one starts until released", async () => {
+    const s = await setup();
+    const walkStarts = () => s.pushes.filter((e) => e.event_name === "avatar.walk_start").length;
+
+    s.tick(0);
+    s.tick(200);
+    await vi.waitFor(() => expect(walkStarts()).toBe(1));
+
+    s.locomotion.hold("menu", true);
+    expect(s.motions.at(-1)).toBeNull();
+    expect(s.pushes.at(-1)?.event_name).toBe("avatar.walk_end");
+    expect(s.strollEnds).toEqual([true]);
+
+    s.tick(300);
+    s.tick(400);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(walkStarts()).toBe(1);
+
+    s.locomotion.hold("menu", false);
+    s.tick(500);
+    await vi.waitFor(() => expect(walkStarts()).toBe(2));
+  });
+
+  it("cancel() ends a running stroll", async () => {
+    const s = await setup();
+    s.tick(0);
+    s.tick(200);
+    await vi.waitFor(() => expect(s.motions.at(-1)).toEqual({ id: "walk" }));
+
+    s.locomotion.cancel();
+
+    expect(s.pushes.at(-1)?.event_name).toBe("avatar.walk_end");
+    expect(s.strollEnds).toEqual([true]);
+    expect(s.motions.at(-1)).toBeNull();
+  });
+
+  it("keeps her held while another holder still holds her, and tells listeners at each release", async () => {
+    const s = await setup();
+    let released = 0;
+    s.locomotion.onHoldReleased(() => {
+      released += 1;
+    });
+    s.locomotion.hold("settings-visit", true, { keepsGeometry: true });
+    s.locomotion.hold("menu", true);
+
+    s.locomotion.hold("menu", false);
+
+    expect([s.locomotion.keepsGeometry(), released]).toEqual([true, 1]);
+
+    s.locomotion.hold("settings-visit", false);
+
+    expect([s.locomotion.keepsGeometry(), released]).toEqual([false, 2]);
+  });
+
+  it("widens to an end frame by parking the travel frame over it at its size", async () => {
+    const s = await setup();
+
+    await s.locomotion.widen({ x: 1000, y: 200, width: 400, height: 600 });
+
+    expect(s.frameWrites).toEqual([{ x: 800, y: 200, width: 600, height: 980 }]);
+    expect(s.viewWindows.at(-1)).toEqual({ x: 0, y: 380, width: 400, height: 600 });
+    expect(s.locomotion.isTravelling()).toBe(true);
+  });
+
+  it("hands a fall that lands on a window to the percher, which arms the seat", async () => {
     const target: WindowRect = {
-      x: 10,
-      y: 20,
-      width: 300,
+      x: 870,
+      y: 950,
+      width: 260,
       height: 200,
-      name: "Test",
-      ownerName: "Test",
+      name: "Editor",
+      ownerName: "Editor",
       pid: 42,
       windowNumber: 7,
       threadsWindow: false,
     };
-
-    s.fallerDeps.onWindowLand(target);
-
-    expect(s.percher.landOn).toHaveBeenCalledWith(target);
-  });
-
-  it("hands a walker descent to the climber", () => {
-    const s = setup();
-    const edge: DescentEdge = { side: "left", edgeX: 0, topY: 100, bottomY: 400 };
-
-    s.walkerDeps.onDescend(edge);
-
-    expect(s.climber.descend).toHaveBeenCalledWith(edge);
-  });
-
-  it("pauses the window sources' keep-on-screen guard while the travel frame parks", () => {
-    const s = setup();
-
-    s.travelFrameDeps.setKeepOnScreenPaused(true);
-    expect(s.windowSources.setKeepOnScreenPaused).toHaveBeenCalledWith("travel", true);
-
-    s.travelFrameDeps.setKeepOnScreenPaused(false);
-    expect(s.windowSources.setKeepOnScreenPaused).toHaveBeenLastCalledWith("travel", false);
-  });
-
-  it("hands out the real frame window", () => {
-    const s = setup();
-
-    s.locomotion.frame.frameWindow();
-    expect(s.travelFrame.frameWindow).toHaveBeenCalledOnce();
-  });
-
-  it("answers the relocate callback with a seam-landing faller drop", () => {
-    const s = setup();
-
-    void s.windowSourcesDeps.onRelocated();
-
-    expect(s.faller.drop).toHaveBeenCalledWith({ landOnSeam: true });
-  });
-
-  it("cancels walker, faller, climber, percher and sitter in that order", () => {
-    const s = setup();
-
-    s.locomotion.cancel();
-
-    expect(s.cancelOrder).toEqual([
-      "walker.cancel",
-      "faller.cancel",
-      "climber.cancel",
-      "percher.cancel",
-      "sitter.cancel",
-    ]);
-  });
-
-  it("holds her still: the loops cancel, and no stroll, climb or perch walk starts until released", () => {
-    const s = setup();
-
-    s.locomotion.hold("menu", true);
-
-    expect(s.cancelOrder).toEqual([
-      "walker.cancel",
-      "faller.cancel",
-      "climber.cancel",
-      "percher.cancel",
-      "sitter.cancel",
-    ]);
-    expect([s.walkerDeps.isDragging(), s.climberDeps.isDragging(), s.percherDeps.isBusy()]).toEqual(
-      [true, true, true],
-    );
-
-    s.locomotion.hold("menu", false);
-    expect([s.walkerDeps.isDragging(), s.climberDeps.isDragging(), s.percherDeps.isBusy()]).toEqual(
-      [false, false, false],
-    );
-  });
-
-  it("keeps her held while another holder still holds her, and tells listeners at each release", () => {
-    const s = setup();
-    const released = vi.fn();
-    s.locomotion.onHoldReleased(released);
-    s.locomotion.hold("settings-visit", true);
-    s.locomotion.hold("menu", true);
-
-    s.locomotion.hold("menu", false);
-    expect([s.walkerDeps.isDragging(), s.climberDeps.isDragging(), s.percherDeps.isBusy()]).toEqual(
-      [true, true, true],
-    );
-
-    s.locomotion.hold("settings-visit", false);
-    expect([s.walkerDeps.isDragging(), s.climberDeps.isDragging(), s.percherDeps.isBusy()]).toEqual(
-      [false, false, false],
-    );
-    expect(released).toHaveBeenCalledTimes(2);
-  });
-
-  it("widens to an end frame by parking the travel frame over it at its size", async () => {
-    const s = setup();
-
-    await s.locomotion.widen({ x: 100, y: 80, width: 400, height: 600 });
-
-    expect(s.travelFrame.travel.begin).toHaveBeenCalledExactlyOnceWith({ x: 100, y: 80 }, [], {
-      width: 400,
-      height: 600,
+    const s = await setup({
+      position: { x: 800, y: 400 },
+      windows: [target],
+      probe: { seatPx: { x: 200, y: 300 }, charHpx: 400 },
     });
+
+    await s.locomotion.drop({ landOnSeam: true });
+    s.tick(0);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    for (const elapsed of [0.25, 0.5, 0.75, 1]) {
+      s.tick(elapsed, 0.25);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    await vi.waitFor(() =>
+      expect(s.locomotion.armedSit()).toEqual({
+        windowNumber: 7,
+        origin: "commit",
+        charHpx: 400,
+      }),
+    );
   });
 
   it("gives her window back once an agent move's holds let go and its travel unparked, before the move", async () => {
-    const s = setup();
+    const s = await setup();
     const order: string[] = [];
-    let unpark!: () => void;
-    s.travelFrame.abort.mockImplementationOnce(
-      () =>
-        new Promise<void>((resolve) => {
-          unpark = () => {
-            order.push("unparked");
-            resolve();
-          };
-        }),
-    );
     s.locomotion.hold("settings-visit", true, {
       onAbort: async () => {
         order.push("let go");
@@ -354,47 +463,73 @@ describe("wireLocomotion", () => {
     s.locomotion.onMoverTakesOver(async () => {
       order.push("given back");
     });
+    await s.locomotion.widen({ x: 1000, y: 200, width: 400, height: 600 });
 
-    const moved = s.windowSourcesDeps.noteAgentMove().then(() => order.push("move"));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    const unpark = s.holdFrameWrites();
+    s.onFrameWrite(() => order.push("unparked"));
+    s.onResponse(() => order.push("move"));
+    s.deliverRpc({ id: "stand-1", method: "command", params: { action: "stand" } });
+
+    await vi.waitFor(() => expect(order).toEqual(["let go"]));
     unpark();
-    await moved;
 
-    expect(order).toEqual(["let go", "unparked", "given back", "move"]);
+    await vi.waitFor(() => expect(order).toEqual(["let go", "unparked", "given back", "move"]));
   });
 
   it("gives her window back at a drag's drop", async () => {
-    const s = setup();
-    const givenBack = vi.fn(async () => {});
-    s.locomotion.onMoverTakesOver(givenBack);
+    const s = await setup();
+    let given = 0;
+    s.locomotion.onMoverTakesOver(async () => {
+      given += 1;
+    });
+    await s.armDrag();
 
-    await s.windowSourcesDeps.onDropped?.();
+    s.deliverDrop();
 
-    expect(givenBack).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(given).toBe(1));
+    await vi.waitFor(() => expect(s.dragReleases).toHaveLength(1));
   });
 
-  it("locks Ctrl+wheel while a travel parks her or a hold keeps her geometry", () => {
-    const s = setup();
-    const locked = () => s.windowSourcesDeps.isResizeLocked?.();
-    const seen = [locked()];
+  it("hands a relocated window to the faller", async () => {
+    const s = await setup({
+      position: { x: 800, y: 400 },
+      probe: { seatPx: { x: 200, y: 300 }, charHpx: 400 },
+    });
+
+    s.deliverRpc({
+      id: "move-1",
+      method: "command",
+      params: { action: "move_to", spot: "center" },
+    });
+
+    await vi.waitFor(() => expect(s.motions.at(-1)).toEqual({ id: "falling" }));
+    expect(s.hitTestMoves.at(-1)).toBe(true);
+    await vi.waitFor(() => expect(s.responses).toHaveLength(1));
+  });
+
+  it("locks Ctrl+wheel while a travel parks her or a hold keeps her geometry", async () => {
+    const s = await setup();
+
+    s.wheel();
+    await s.locomotion.abortTravel();
+    expect(s.sizes).toEqual([{ width: 424, height: 636 }]);
 
     s.locomotion.hold("settings-visit", true, { keepsGeometry: true });
-    seen.push(locked());
-    s.locomotion.hold("settings-visit", false);
-    s.travelFrame.travel.current.mockReturnValue({} as never);
-    seen.push(locked());
+    s.wheel();
+    await s.locomotion.abortTravel();
+    expect(s.sizes).toHaveLength(1);
 
-    expect(seen).toEqual([false, true, true]);
+    s.locomotion.hold("settings-visit", false);
+    await s.locomotion.widen({ x: 1000, y: 200, width: 400, height: 600 });
+    s.wheel();
+    await s.locomotion.abortTravel();
+    expect(s.sizes).toHaveLength(1);
   });
 
   it("ends a travel abort only once a Ctrl+wheel resize in flight has landed", async () => {
-    const s = setup();
-    let land!: () => void;
-    s.windowSources.resizeSettled.mockReturnValueOnce(
-      new Promise<void>((resolve) => {
-        land = resolve;
-      }),
-    );
+    const s = await setup();
+    const land = s.holdResizeWrites();
+    s.wheel();
     let ended = false;
 
     void s.locomotion.abortTravel().then(() => {
@@ -402,36 +537,52 @@ describe("wireLocomotion", () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(ended).toBe(false);
+
     land();
 
     await vi.waitFor(() => expect(ended).toBe(true));
   });
 
   it("tells every holder once when an agent move takes her", async () => {
-    const s = setup();
-    const menuAbort = vi.fn();
-    const settingsVisitAbort = vi.fn();
-    s.locomotion.hold("menu", true, { onAbort: menuAbort });
-    s.locomotion.hold("settings-visit", true, { onAbort: settingsVisitAbort });
+    const s = await setup();
+    const aborts: string[] = [];
+    s.locomotion.hold("menu", true, {
+      onAbort: () => {
+        aborts.push("menu");
+      },
+    });
+    s.locomotion.hold("settings-visit", true, {
+      onAbort: () => {
+        aborts.push("settings-visit");
+      },
+    });
 
-    await s.windowSourcesDeps.noteAgentMove();
-    await s.windowSourcesDeps.noteAgentMove();
+    s.deliverRpc({ id: "stand-1", method: "command", params: { action: "stand" } });
+    await vi.waitFor(() => expect(s.responses).toHaveLength(1));
+    s.deliverRpc({ id: "stand-2", method: "command", params: { action: "stand" } });
+    await vi.waitFor(() => expect(s.responses).toHaveLength(2));
 
-    expect([menuAbort.mock.calls.length, settingsVisitAbort.mock.calls.length]).toEqual([1, 1]);
+    expect(aborts).toEqual(["menu", "settings-visit"]);
   });
 
   it("ends only the holds that end on a drag at a drag start, and its abort travel waits for them", async () => {
-    const s = setup();
+    const s = await setup();
+    const aborts: string[] = [];
     let release!: () => void;
-    const settingsVisitAbort = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
+    s.locomotion.hold("menu", true, {
+      onAbort: () => {
+        aborts.push("menu");
+      },
+    });
+    s.locomotion.hold("settings-visit", true, {
+      onAbort: () => {
+        aborts.push("settings-visit");
+        return new Promise<void>((resolve) => {
           release = resolve;
-        }),
-    );
-    const menuAbort = vi.fn();
-    s.locomotion.hold("menu", true, { onAbort: menuAbort });
-    s.locomotion.hold("settings-visit", true, { onAbort: settingsVisitAbort, endsOnDrag: true });
+        });
+      },
+      endsOnDrag: true,
+    });
 
     s.locomotion.setDragging(true);
     let settled = false;
@@ -440,17 +591,14 @@ describe("wireLocomotion", () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect([settingsVisitAbort.mock.calls.length, menuAbort.mock.calls.length, settled]).toEqual([
-      1,
-      0,
-      false,
-    ]);
+    expect([aborts, settled]).toEqual([["settings-visit"], false]);
+
     release();
     await vi.waitFor(() => expect(settled).toBe(true));
   });
 
   it("lets an agent move wait for a holder's release", async () => {
-    const s = setup();
+    const s = await setup();
     let release!: () => void;
     s.locomotion.hold("settings-visit", true, {
       onAbort: () =>
@@ -458,96 +606,105 @@ describe("wireLocomotion", () => {
           release = resolve;
         }),
     });
-    let settled = false;
 
-    void s.windowSourcesDeps.noteAgentMove().then(() => {
-      settled = true;
-    });
+    s.deliverRpc({ id: "stand-1", method: "command", params: { action: "stand" } });
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(settled).toBe(false);
+    expect(s.responses).toHaveLength(0);
+
     release();
-
-    await vi.waitFor(() => expect(settled).toBe(true));
+    await vi.waitFor(() => expect(s.responses).toHaveLength(1));
   });
 
-  it("pauses the keep-on-screen guard while a hold that asks it lasts", () => {
-    const s = setup();
+  it("pauses the keep-on-screen guard while a hold or a travel asks it", async () => {
+    const s = await setup({ position: { x: -5000, y: 0 } });
+    await vi.waitFor(() => expect(s.moves).toHaveLength(1));
+    vi.useFakeTimers();
 
-    s.locomotion.hold("menu", true);
-    expect(s.windowSources.setKeepOnScreenPaused).toHaveBeenLastCalledWith("hold", false);
     s.locomotion.hold("settings-visit", true, { pausesKeepOnScreen: true });
-    s.locomotion.hold("menu", false);
-    expect(s.windowSources.setKeepOnScreenPaused).toHaveBeenLastCalledWith("hold", true);
+    s.fireMoved();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(s.moves).toHaveLength(1);
 
     s.locomotion.hold("settings-visit", false);
-    expect(s.windowSources.setKeepOnScreenPaused).toHaveBeenLastCalledWith("hold", false);
-  });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.moves).toHaveLength(2);
 
-  it("saves a resize as her window geometry only while no hold keeps it", () => {
-    const s = setup();
-    const bounds = { x: 0, y: 0, width: 424, height: 636 };
-    s.locomotion.hold("settings-visit", true, { keepsGeometry: true });
+    await s.locomotion.widen({ x: 1000, y: 200, width: 400, height: 600 });
+    s.fireMoved();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(s.moves).toHaveLength(2);
 
-    s.windowSourcesDeps.onResizeApplied(bounds);
-    s.locomotion.hold("settings-visit", false);
-    s.windowSourcesDeps.onResizeApplied(bounds);
-
-    expect(s.windowGeometry.onResizeApplied.mock.calls).toEqual([[bounds]]);
-  });
-
-  it("follows the climb toggle: the stored value at start and each later store change", () => {
-    const s = setup();
-
-    expect(s.climber.setEnabled).toHaveBeenCalledWith(true);
-
-    s.climbSettings.setEnabled(false);
-    expect(s.climber.setEnabled).toHaveBeenLastCalledWith(false);
-
-    s.climbSettings.setEnabled(true);
-    expect(s.climber.setEnabled).toHaveBeenLastCalledWith(true);
-  });
-
-  it("registers the teardowns in composition order", () => {
-    const s = setup();
-
-    expect(s.registered).toHaveLength(9);
-    for (const teardown of s.registered) teardown();
-
-    expect(s.teardowns).toEqual([
-      "travelFrame.dispose",
-      "walker.dispose",
-      "stroll-instant-reply-cancel",
-      "sitter.stop",
-      "faller.dispose",
-      "windowSources.dispose",
-      "percher.dispose",
-      "climbSettings.unsubscribe",
-      "climber.dispose",
+    await s.locomotion.abortTravel();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.moves).toHaveLength(3);
+    expect(s.moves).toEqual([
+      { x: -200, y: 0 },
+      { x: -200, y: 0 },
+      { x: -200, y: 0 },
     ]);
+  });
+
+  it("follows the climb toggle: a disabled climb leaves the frame loop", async () => {
+    const s = await setup();
+    expect(s.renderer.ticks).toHaveLength(4);
+
+    s.emitClimb(false);
+    expect(s.renderer.ticks).toHaveLength(3);
+
+    s.emitClimb(true);
+    expect(s.renderer.ticks).toHaveLength(4);
+  });
+
+  it("disposes every loop and Tauri listener", async () => {
+    const s = await setup();
+    const listeners = [...tauri.listeners.values()];
+    expect(s.renderer.ticks).toHaveLength(4);
+
+    s.dispose();
+
+    expect(s.renderer.ticks).toEqual([]);
+    expect(listeners.map((handlers) => handlers.size)).toEqual([0, 0]);
+  });
+
+  it("saves a resize as her window geometry only while no hold keeps it", async () => {
+    const s = await setup({ position: { x: 0, y: 0 } });
+    const land = s.holdResizeWrites();
+    s.wheel();
+    s.locomotion.hold("settings-visit", true, { keepsGeometry: true });
+    land();
+    await s.locomotion.abortTravel();
+    expect(s.resizeSaves).toEqual([]);
+
+    s.locomotion.hold("settings-visit", false);
+    s.wheel();
+    await s.locomotion.abortTravel();
+
+    expect(s.resizeSaves).toEqual([{ x: -12, y: -36, width: 424, height: 636 }]);
   });
 });
 
 describe("fallConfigFor", () => {
   const fall = { ...avatarFixture().fall, step_off_probability: 0.3 };
 
-  it("passes the config through while the fall is on", () => {
-    expect(fallConfigFor(fall, true)).toBe(fall);
-  });
-
-  it("never steps off the ledge while the fall is off", () => {
-    expect(fallConfigFor(fall, false)).toEqual({ ...fall, step_off_probability: 0 });
+  it.each([
+    ["passes the config through while the fall is on", true, 0.3],
+    ["never steps off the ledge while the fall is off", false, 0],
+  ])("%s", (_title, enabled, stepOff) => {
+    expect(fallConfigFor(fall, enabled)).toEqual({ ...fall, step_off_probability: stepOff });
   });
 });
 
 describe("descendConfigFor", () => {
   const descend = { chance: 0.5, climb_down_chance: 0.5 };
 
-  it("passes the config through while the fall is on", () => {
-    expect(descendConfigFor(descend, true)).toBe(descend);
-  });
-
-  it("always climbs down while the fall is off", () => {
-    expect(descendConfigFor(descend, false)).toEqual({ ...descend, climb_down_chance: 1 });
+  it.each([
+    ["passes the config through while the fall is on", true, 0.5],
+    ["always climbs down while the fall is off", false, 1],
+  ])("%s", (_title, enabled, climbDown) => {
+    expect(descendConfigFor(descend, enabled)).toEqual({
+      ...descend,
+      climb_down_chance: climbDown,
+    });
   });
 });
 
