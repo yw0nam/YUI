@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { fireEvent } from "@testing-library/dom";
-import { act } from "@testing-library/react";
+import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Logger } from "../../logger";
 import { setLocale } from "../i18n";
 import { mountReactRoot } from "./mount-react-root";
 
 const { log } = vi.hoisted(() => ({
-  log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as Logger,
 }));
 vi.mock("../../logger", () => ({ createLogger: () => log }));
 
@@ -19,7 +19,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  for (const root of roots.splice(0)) root.unmount();
+  act(() => {
+    for (const root of roots.splice(0)) root.unmount();
+  });
   document.body.innerHTML = "";
 });
 
@@ -86,6 +88,6 @@ it("Copy error copies the error and reads Copied", async () => {
   });
 
   expect(writeText).toHaveBeenCalledTimes(1);
-  expect(writeText.mock.calls[0][0].startsWith("Error: boom\n")).toBe(true);
+  expect(writeText.mock.calls[0][0].split("\n")[0]).toBe("Error: boom");
   expect(copy.textContent).toBe("Copied");
 });
