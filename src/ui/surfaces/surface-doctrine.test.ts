@@ -3,8 +3,8 @@
  *
  * Guards two doctrine rules across the small-label-chip surfaces
  * (the status label) and the boot-error notice:
- *  - the bubble is the only surface allowed a frosted backdrop-filter;
- *    chips/pills use an opaque-enough scrim instead of blur.
+ *  - no surface takes a frosted backdrop-filter; each owns its contrast
+ *    through Plate or a scrim instead of blur.
  *  - status colors come from tokens (--yui-accent / --yui-danger), never
  *    raw oklch literals baked into a single component.
  */
@@ -184,7 +184,7 @@ describe("surfaces.css — components with a display rule honour [hidden]", () =
   });
 });
 
-// The message window reuses the bubble and the input verbatim, so the frost stays
+// The message window reuses the bubble and the input verbatim, so the cloud outline stays
 // where doctrine puts it — on the bubble — and the plate takes a strong scrim instead.
 describe("message-window.css — the plate is a chip, not a frosted panel", () => {
   // surfaces.css is injected after this file, so a single-class root rule would lose the
@@ -249,9 +249,9 @@ describe("message-window.css — the delegation list wraps under the plate row",
   });
 });
 
-// The bubble is a positioning wrapper around a box: the box wears the frost and scrolls, so the
-// edge tools can sit outside it without being clipped or faded by the scroll mask.
-describe("surfaces.css — the bubble's box carries the material", () => {
+// The bubble is a positioning wrapper around a box: the cloud frame draws the plate and the
+// outline behind the box's content, so the edge tools can sit outside it without being clipped.
+describe("surfaces.css — the cloud frame carries the material", () => {
   const css = (): string => read("surfaces.css");
 
   it("leaves the wrapper bare: no background, no frost, no overflow", () => {
@@ -259,25 +259,22 @@ describe("surfaces.css — the bubble's box carries the material", () => {
     expect(block).not.toMatch(/background|backdrop-filter|overflow/);
   });
 
-  it("gives the box the scrim, the frost and the speech size, and its scroller the scroll", () => {
+  it("leaves the box to its content, at the speech size with its scroller scrolling", () => {
     const block = extractBlock(css(), ".yui-bubble__box");
-    expect(block).toMatch(/background:\s*var\(--yui-scrim\)/);
-    expect(block).toMatch(/backdrop-filter:\s*blur\(10px\) saturate\(1\.1\)/);
+    expect(block).not.toMatch(/background|backdrop-filter/);
     expect(extractBlock(css(), ".yui-bubble__scroll")).toMatch(/overflow-y:\s*auto/);
     expect(block).toMatch(/font-size:\s*var\(--yui-fs-speech\)/);
+  });
+
+  it("fills and lines the cloud from the cloud tokens", () => {
+    const cloud = read("../cloud/cloud.css");
+    expect(cloud).toMatch(/fill:\s*var\(--yui-cloud-plate\)/);
+    expect(cloud).toMatch(/stroke:\s*var\(--yui-cloud-line\)/);
   });
 
   it("fades the top of the scroller, not the wrapper, once it overflows", () => {
     expect(extractBlock(css(), ".yui-bubble.is-scrollable .yui-bubble__scroll")).toMatch(
       /mask-image/,
-    );
-  });
-
-  it("drops the frost for a solid strong scrim under reduced transparency", () => {
-    const c = css();
-    const reduced = c.slice(c.indexOf("@media (prefers-reduced-transparency: reduce)"));
-    expect(reduced).toMatch(
-      /\.yui-bubble__box\s*\{\s*background:\s*var\(--yui-scrim-strong\);\s*backdrop-filter:\s*none;/,
     );
   });
 
@@ -363,7 +360,7 @@ describe("surfaces.css — the box's floor stays under its cap, and its cap over
 
   it("keeps three speech lines under the cap, with the input closed and open", () => {
     expect(read("../tokens.css")).toMatch(
-      /--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 58px\);/,
+      /--yui-bubble-three-lines:\s*calc\(3 \* 1\.75 \* var\(--yui-fs-speech\) \+ 56px\);/,
     );
     expect(read("../tokens.css")).toMatch(
       /--yui-bubble-max-h:\s*max\(34vh, var\(--yui-bubble-three-lines\)\);/,

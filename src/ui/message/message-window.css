@@ -13,8 +13,8 @@
   align-items: flex-start;
   gap: 8px;
   width: 340px;
-  /* 12 lines at the speech size and line-height 1.75 + 56px padding + 2px border */
-  --yui-bubble-max-h: calc(12 * 1.75 * var(--yui-fs-speech) + 58px);
+  /* 12 lines at the speech size and line-height 1.75 + 56px padding */
+  --yui-bubble-max-h: calc(12 * 1.75 * var(--yui-fs-speech) + 56px);
   padding: 8px;
   pointer-events: auto;
 }
@@ -148,17 +148,17 @@
   }
 }
 
-.yui-plate-row:has(.yui-plate[data-state="responding"]) ~ .yui-bubble .yui-bubble__box {
+.yui-plate-row:has(.yui-plate[data-state="responding"]) ~ .yui-bubble .yui-cloud__shape {
   animation: yui-bubble-ember 2.4s ease-in-out infinite;
 }
 
 @keyframes yui-bubble-ember {
   0%,
   100% {
-    border-color: var(--yui-edge);
+    stroke: var(--yui-cloud-line);
   }
   50% {
-    border-color: var(--yui-accent-soft);
+    stroke: var(--yui-accent);
   }
 }
 
@@ -176,9 +176,9 @@
     animation: none;
     border-color: var(--yui-accent);
   }
-  .yui-plate-row:has(.yui-plate[data-state="responding"]) ~ .yui-bubble .yui-bubble__box {
+  .yui-plate-row:has(.yui-plate[data-state="responding"]) ~ .yui-bubble .yui-cloud__shape {
     animation: none;
-    border-color: var(--yui-accent-soft);
+    stroke: var(--yui-accent);
   }
   .yui-ui--message .yui-plate-row:has(+ .yui-bubble.is-visible) > .yui-plate {
     animation: none;

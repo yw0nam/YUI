@@ -1,0 +1,61 @@
+/* The cloud frame: an SVG outline the surface's material is drawn in. Its fill, line and
+   shadow are the --yui-cloud-* tokens; the bubble is its only wearer. */
+
+.yui-cloud {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  filter: var(--yui-cloud-shadow);
+}
+
+.yui-cloud__shape,
+.yui-cloud__puff {
+  fill: var(--yui-cloud-plate);
+  stroke: var(--yui-cloud-line);
+  stroke-width: 1;
+}
+
+.yui-cloud__shape {
+  transition: stroke var(--yui-dur) var(--yui-ease);
+}
+
+/* The puffs rise off the box's top edge after it, one 40 ms behind the last. */
+.yui-cloud__puff {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.yui-bubble.is-visible .yui-cloud__puff {
+  animation: yui-cloud-puff var(--yui-dur) var(--yui-ease) both;
+}
+
+.yui-bubble.is-visible .yui-cloud__puff:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.yui-bubble.is-visible .yui-cloud__puff:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+@keyframes yui-cloud-puff {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes yui-cloud-puff-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-bubble.is-visible .yui-cloud__puff {
+    animation-name: yui-cloud-puff-fade;
+  }
+}
