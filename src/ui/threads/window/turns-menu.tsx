@@ -9,8 +9,8 @@ import {
   THREAD_TURNS,
   type ThreadTurnsLevel,
 } from "../../../settings/threads/thread-turns-settings";
+import { Glyph } from "../../glyph/glyph";
 import { t } from "../../i18n";
-import { Glyph } from "./glyph";
 
 const CAPTION_ID = "yui-threads-turns-caption";
 const BELL_PATHS =

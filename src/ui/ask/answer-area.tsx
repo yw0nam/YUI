@@ -1,17 +1,16 @@
 /** An Ask card's answer area: toggling numbered choices, a growing field with its Enter hint under it, and a send button named after what it sends. */
 
 import "./answer-area.css";
+import clsx from "clsx";
 import { type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import type { Ask, AskAnswer } from "../../contract";
+import { Glyph } from "../glyph/glyph";
+import { CHECK_PATHS } from "../glyph/glyph-markup";
 import { t } from "../i18n";
-import { CHECK_PATHS } from "../threads/glyphs";
-import { Glyph } from "../threads/window/glyph";
+import { isImeComposing } from "../ime/is-ime-composing";
 
 /** The field grows with its text up to this height, then scrolls. */
 const FIELD_MAX_PX = 200;
-/** The keyCode a keydown carries while an IME composes, where `isComposing` is not set. */
-export const IME_KEYCODE = 229;
-
 export interface AnswerAreaHandle {
   /** Toggles the choice at `index`, as its number key does. */
   pick(index: number): void;
@@ -19,14 +18,7 @@ export interface AnswerAreaHandle {
   send(): void;
 }
 
-export function AnswerArea({
-  ask,
-  promptId,
-  error,
-  sending,
-  onSend,
-  ref,
-}: {
+interface AnswerAreaProps {
   ask: Ask;
   /** The id of the prompt heading the area, which may sit outside it. */
   promptId: string;
@@ -35,8 +27,10 @@ export function AnswerArea({
   /** A send is in flight; send stays disabled until it settles. */
   sending: boolean;
   onSend(answer: AskAnswer): void;
-  ref?: Ref<AnswerAreaHandle>;
-}) {
+  handle?: Ref<AnswerAreaHandle>;
+}
+
+export function AnswerArea({ ask, promptId, error, sending, onSend, handle }: AnswerAreaProps) {
   const id = useId();
   const [picks, setPicks] = useState<string[]>([]);
   // The field owns its text; the area keeps only whether it holds any.
@@ -88,7 +82,7 @@ export function AnswerArea({
     });
   }
 
-  useImperativeHandle(ref, () => ({ pick, send: submit }));
+  useImperativeHandle(handle, () => ({ pick, send: submit }));
 
   const label =
     picked.length > 1
@@ -115,7 +109,7 @@ export function AnswerArea({
           <button
             key={choice.id}
             type="button"
-            className={choice.tone === "danger" ? "is-danger" : undefined}
+            className={clsx(choice.tone === "danger" && "is-danger") || undefined}
             aria-pressed={picks.includes(choice.id)}
             onClick={() => pick(i)}
           >
@@ -139,8 +133,7 @@ export function AnswerArea({
             }}
             onKeyDown={(e) => {
               const native = e.nativeEvent;
-              if (e.key !== "Enter" || e.shiftKey || native.isComposing) return;
-              if (native.keyCode === IME_KEYCODE) return;
+              if (e.key !== "Enter" || e.shiftKey || isImeComposing(native)) return;
               e.preventDefault();
               submit();
             }}
@@ -148,7 +141,7 @@ export function AnswerArea({
         )}
         <button
           type="button"
-          className={danger ? "yui-answer__send is-danger" : "yui-answer__send"}
+          className={clsx("yui-answer__send", danger && "is-danger")}
           disabled={!ready}
           onClick={submit}
         >

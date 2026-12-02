@@ -3,12 +3,20 @@
 import { type RefCallback, useLayoutEffect, useRef, useState } from "react";
 
 export interface AskHeight {
+  readonly element: HTMLElement | null;
   /** The page's box. */
   el: RefCallback<HTMLElement>;
   /** The box that scrolls when the window caps the page. */
   scroller: RefCallback<HTMLElement>;
   /** Each card's page; a scroll box keeps its size while its content grows, so each is watched too. */
   page: RefCallback<HTMLElement>;
+}
+
+function paddedHeight(mount: HTMLElement, contentHeight: number): number {
+  const { paddingTop, paddingBottom } = getComputedStyle(mount);
+  return Math.ceil(
+    contentHeight + Number.parseFloat(paddingTop) + Number.parseFloat(paddingBottom),
+  );
 }
 
 /**
@@ -33,11 +41,8 @@ export function useAskHeight(deps: {
     function measure(): void {
       const { mount, el, scroller, shown, report } = live.current;
       if (!shown || !el || !scroller) return;
-      const { paddingTop, paddingBottom } = getComputedStyle(mount);
       const cut = scroller.scrollHeight - scroller.clientHeight;
-      const px = Math.ceil(
-        el.offsetHeight + cut + Number.parseFloat(paddingTop) + Number.parseFloat(paddingBottom),
-      );
+      const px = paddedHeight(mount, el.offsetHeight + cut);
       if (px === live.current.reported) return;
       live.current.reported = px;
       report(px);
@@ -50,6 +55,9 @@ export function useAskHeight(deps: {
       return () => observer?.unobserve(node);
     };
     return {
+      get element() {
+        return live.current.el;
+      },
       el: (node) => {
         live.current.el = node;
         return watch(node);
@@ -61,4 +69,31 @@ export function useAskHeight(deps: {
     };
   });
   return refs;
+}
+
+/** Reports the fallback's height after the card page and its observer have unmounted. */
+export function watchAskFallbackHeight(
+  mount: HTMLElement,
+  root: HTMLElement,
+  report: (px: number) => void,
+): () => void {
+  if (typeof ResizeObserver !== "function") return () => {};
+  let fallback: HTMLElement | null = null;
+  const resize = new ResizeObserver(() => {
+    if (fallback) report(paddedHeight(mount, fallback.offsetHeight));
+  });
+  function findFallback(): void {
+    const next = root.querySelector<HTMLElement>(":scope > .yui-root-fallback");
+    if (next === fallback) return;
+    resize.disconnect();
+    fallback = next;
+    if (fallback) resize.observe(fallback);
+  }
+  const children = new MutationObserver(findFallback);
+  children.observe(root, { childList: true });
+  findFallback();
+  return () => {
+    children.disconnect();
+    resize.disconnect();
+  };
 }

@@ -3,7 +3,7 @@
 import "./ask-chip.css";
 import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { AskWindowController } from "../../io/window/openers/ask-window";
-import { formatMmss, secondsLeft, untilNextSecond } from "../ask/time-format";
+import { formatMmss, secondsLeft, untilNextSecond } from "../countdown/time-format";
 import { subscribe as subscribeLocale, t } from "../i18n";
 
 /** The mock's exit, `--yui-dur`. */

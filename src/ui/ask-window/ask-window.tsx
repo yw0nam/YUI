@@ -2,14 +2,16 @@
 
 import "../quick-controls/sections/check-line/check-line.css";
 import "./ask-window.css";
-import { useCallback, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import clsx from "clsx";
+import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { AnswerAreaHandle } from "../ask/answer-area";
-import { AskCard, AskPrompt } from "../ask/ask-card";
-import { Countdown } from "../ask/countdown";
+import { AskCard } from "../ask/ask-card";
+import { AskPrompt } from "../ask/ask-prompt";
 import { mountCloudFrame } from "../cloud/cloud-frame";
 import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
 import { PluginRequestCard, pluginRequestTitle } from "../plugin-request/plugin-request-card";
+import { RefMount } from "../ref-mount/ref-mount";
 import {
   SettingsRequestCard,
   settingsRequestTitle,
@@ -18,6 +20,7 @@ import { AskPager } from "./ask-pager";
 import { useAskHeight } from "./ask-window-height";
 import { useAskKeys } from "./ask-window-keys";
 import { type AskWindowStore, keyOf, shownIndex, waiting } from "./ask-window-store";
+import { Countdown } from "./countdown";
 
 /** The outline: wider puffs than the bubble's, and no tail. */
 const ASK_CLOUD = {
@@ -70,21 +73,11 @@ export function AskWindow({
   const at = shownIndex(state);
   const shown = frames[at];
   const cards = useRef(new Map<string, AnswerAreaHandle>());
-  const faceHost = useRef<HTMLSpanElement>(null);
-  const el = useRef<HTMLElement>(null);
   const height = useAskHeight({ mount, shown: !state.hidden, report: onHeight });
-  const sectionRef = useCallback(
-    (node: HTMLElement | null) => {
-      el.current = node;
-      return height.el(node);
-    },
-    [height],
-  );
-
   useLayoutEffect(() => {
-    if (face) faceHost.current?.replaceChildren(face);
-  }, [face]);
-  useLayoutEffect(() => mountCloudFrame(el.current!, ASK_CLOUD).dispose, []);
+    const section = height.element;
+    if (section) return mountCloudFrame(section, ASK_CLOUD).dispose;
+  }, [height]);
 
   function later(): void {
     // The window hides at once, so the page drops to its entrance's start without a transition.
@@ -100,14 +93,14 @@ export function AskWindow({
     dismiss: onDismiss,
   });
 
-  const className = ["yui-ask-window", state.entered && "is-entered", state.instant && "is-instant"]
-    .filter(Boolean)
-    .join(" ");
-
   return (
     <section
-      ref={sectionRef}
-      className={className}
+      ref={height.el}
+      className={clsx(
+        "yui-ask-window",
+        state.entered && "is-entered",
+        state.instant && "is-instant",
+      )}
       role="dialog"
       tabIndex={-1}
       hidden={state.hidden}
@@ -116,7 +109,16 @@ export function AskWindow({
       data-side={state.side}
     >
       <div className="yui-ask-window__head">
-        {face && <span ref={faceHost} className="yui-ask-window__face" />}
+        {face && (
+          <RefMount
+            className="yui-ask-window__face"
+            mount={(host) => {
+              host.append(face);
+              return () => face.remove();
+            }}
+            deps={[face]}
+          />
+        )}
         <div className="yui-ask-window__titles">
           <div className="yui-ask-window__title-row">
             {frames.map((frame, i) => (
@@ -157,7 +159,7 @@ export function AskWindow({
             <div key={key} ref={height.page} className="yui-ask-window__page" hidden={i !== at}>
               {frame.type === "ask" ? (
                 <AskCard
-                  ref={(card) => {
+                  handle={(card) => {
                     if (!card) return;
                     cards.current.set(key, card);
                     return () => void cards.current.delete(key);

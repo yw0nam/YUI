@@ -197,3 +197,59 @@ it("stays hidden until its first cards, grows in from the side facing her, and s
     left: [false, "회의록을 어디에 저장할까요?"],
   });
 });
+
+it("reports the fallback's full height when the first card fails to render", async () => {
+  class InitialResizeObserver {
+    readonly report: () => void;
+
+    constructor(report: () => void) {
+      this.report = report;
+    }
+
+    observe(): void {
+      queueMicrotask(this.report);
+    }
+
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  vi.stubGlobal("ResizeObserver", InitialResizeObserver);
+  const layout = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(111);
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    let w!: AskWindowHarness;
+    await act(async () => {
+      w = build([]);
+      w.mount.style.padding = "24.25px 0";
+      Object.defineProperty(w.mount, "offsetHeight", { value: 1 });
+    });
+    const heights: number[] = [];
+    w.view.onHeight((px) => heights.push(px));
+
+    await act(async () => {
+      w.view.set(
+        [
+          {
+            ...ASK,
+            ask: {
+              ...ASK.ask,
+              get prompt(): string {
+                throw new Error("Ask render failed");
+              },
+            },
+          },
+        ],
+        "유이",
+      );
+    });
+
+    expect({ fallback: w.screen.getByRole("alert").textContent, heights }).toEqual({
+      fallback: expect.stringContaining("요청 창을 불러오지 못했어요"),
+      heights: [160],
+    });
+  } finally {
+    errors.mockRestore();
+    layout.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});

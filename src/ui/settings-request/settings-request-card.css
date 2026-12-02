@@ -209,5 +209,5 @@
 }
 
 .yui-settings-card__link:focus-visible {
-  border-radius: 4px;
+  border-radius: var(--yui-radius-link);
 }

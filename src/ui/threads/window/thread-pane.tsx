@@ -4,12 +4,12 @@ import "./thread-pane.css";
 import { type RefObject, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { AttachedThread, Thread, ThreadEntry } from "../../../contract";
 import { isWaiting } from "../../../io/threads/threads-waiting";
+import { Glyph } from "../../glyph/glyph";
+import { CHECK_PATHS } from "../../glyph/glyph-markup";
 import { t } from "../../i18n";
+import { entryMarkdown } from "../../markdown/entry-markdown";
 import { RefMount } from "../../ref-mount";
-import { CHECK_PATHS } from "../glyphs";
 import { threadSource } from "../thread-source";
-import { entryMarkdown } from "./entry-markdown";
-import { Glyph } from "./glyph";
 import { relativeTime } from "./relative-time";
 import { SourceLine, StateWord } from "./thread-meta";
 

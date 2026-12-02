@@ -1,5 +1,6 @@
 /** The Ask window's pager: "1/2" and the ‹ › arrows, each marked while a page it leads to runs low on time. */
 
+import clsx from "clsx";
 import { useLayoutEffect, useRef } from "react";
 import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import { t } from "../i18n";
@@ -7,16 +8,14 @@ import { useArrowAlerts } from "./ask-window-alert";
 
 const ARROW = { prev: "m15 6-6 6 6 6", next: "m9 6 6 6-6 6" } as const;
 
-export function AskPager({
-  frames,
-  at,
-  onGo,
-}: {
+interface AskPagerProps {
   frames: AskSlotFrame[];
   /** The shown page's index. */
   at: number;
   onGo(step: number): void;
-}) {
+}
+
+export function AskPager({ frames, at, onGo }: AskPagerProps) {
   const alert = useArrowAlerts(frames, at);
   const arrows = { prev: useRef<HTMLButtonElement>(null), next: useRef<HTMLButtonElement>(null) };
   // An arrow that turns disabled under focus hands it to the other one.
@@ -39,7 +38,7 @@ export function AskPager({
             key={dir}
             ref={arrows[dir]}
             type="button"
-            className={low ? "yui-ask-window__arrow is-alert" : "yui-ask-window__arrow"}
+            className={clsx("yui-ask-window__arrow", low && "is-alert")}
             data-go={dir}
             disabled={dir === "prev" ? at <= 0 : at >= frames.length - 1}
             aria-label={t(low ? `ask_window.${dir}_low` : `ask_window.${dir}`)}
