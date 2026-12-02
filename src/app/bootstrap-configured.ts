@@ -286,6 +286,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       run: wireYuiRun({
         stores: settings,
         asks,
+        name: phase1.menuHost.name,
         lastTogether: lastTogetherSettings,
         vrm: phase1.vrm,
         speaker: phase1.speaker,
