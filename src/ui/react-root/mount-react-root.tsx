@@ -31,10 +31,10 @@ export function mountReactRoot(
       createElement(
         ErrorBoundary,
         {
-          fallbackRender: () =>
+          fallbackRender: ({ error }) =>
             options.title === undefined
               ? null
-              : createElement(RootFallback, { title: options.title, head: options.head }),
+              : createElement(RootFallback, { error, title: options.title, head: options.head }),
           onError: (error: unknown, info: ErrorInfo) =>
             log.error("render_failed", {
               root: options.name,
