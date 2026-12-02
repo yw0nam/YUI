@@ -495,7 +495,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       surfaces,
       settings,
       config,
-      drag: locomotion,
+      drag: locomotion.drag,
       isPeeking: () => peekState?.active() ?? false,
     });
     register(askPerformance.dispose);

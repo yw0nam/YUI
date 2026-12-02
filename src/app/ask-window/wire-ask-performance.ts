@@ -5,6 +5,7 @@ import {
   type AskPerformanceDeps,
   createAskPerformance,
 } from "../../ambient/ask-performance/ask-performance";
+import type { DragState } from "../../ambient/locomotion/drag/drag-state";
 import type { ConfigStore } from "../../config/store";
 import { effectiveFillerPool } from "../../io/voice/filler/filler-pool";
 import type { Renderer } from "../../renderer";
@@ -20,7 +21,7 @@ export function wireAskPerformance(deps: {
   surfaces: Pick<Surfaces, "leanTail">;
   settings: Pick<SettingsStores, "fillerSettings">;
   config: Pick<ConfigStore, "get">;
-  drag: Pick<AskPerformanceDeps, "isDragging" | "onDragEnd">;
+  drag: Pick<DragState, "isUnsettled" | "onSettled">;
   isPeeking: () => boolean;
 }): AskPerformance {
   const { renderer, voice } = deps;
@@ -33,8 +34,8 @@ export function wireAskPerformance(deps: {
     speech: voice.speechPlayback,
     lines: () => effectiveFillerPool(deps.settings.fillerSettings.get(), deps.config.get().filler),
     leanTail: (side) => deps.surfaces.leanTail(side),
-    isDragging: deps.drag.isDragging,
-    onDragEnd: deps.drag.onDragEnd,
+    isDropUnsettled: deps.drag.isUnsettled,
+    onDropSettled: deps.drag.onSettled,
     isPerched: () => renderer.isPerched(),
     isPeeking: deps.isPeeking,
   });

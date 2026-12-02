@@ -71,14 +71,16 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     if (line !== undefined) deps.speech.speakAside(line);
   }
 
-  async function perform(token: number): Promise<void> {
+  /** `rested` is where a drop just came to rest; without one she is where she was. */
+  async function perform(token: number, rested?: DropSettle): Promise<void> {
     const card = frames.find(answerable);
     if (!card) return;
     const allow = card.type !== "ask";
     const side = await deps.window.resolveSide().catch(() => deps.window.side());
     if (token !== run) return;
     deps.leanTail(side);
-    if (!allow || deps.isPerched() || deps.isPeeking()) {
+    const seated = rested ? rested !== "floor" : deps.isPerched() || deps.isPeeking();
+    if (!allow || seated) {
       openAndSay(allow);
       return;
     }
@@ -107,10 +109,11 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       void perform(token);
       return;
     }
-    offDrop = deps.onDropSettled(() => {
+    // The perch and peek reads lag the drop, so where it rested decides.
+    offDrop = deps.onDropSettled((rested) => {
       offDrop?.();
       offDrop = undefined;
-      void perform(token);
+      void perform(token, rested);
     });
   }
 

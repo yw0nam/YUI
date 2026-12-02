@@ -84,12 +84,14 @@ export interface WindowDropSourceDeps {
   getPeekConfig: () => PeekConfig;
   /** Returns the current instant-reply gesture speech cues (window_sit / peek used here). */
   getGestureCues: () => GestureCuesConfig;
-  /** A drag release that neither sat nor peeked — the character is left mid-air. */
-  onDragMiss?: () => void;
+  /** A drag release that neither sat nor peeked — the character is left mid-air; settles once she is down. */
+  onDragMiss?: () => Promise<void>;
   /** The dragged window's release, before the drop settles; the settle waits for it. */
   onDropped?: () => Promise<void>;
   /** The OS drag release settled — the window-geometry store saves the position. */
   onReleased?: () => Promise<void>;
+  /** This window's drop came to rest: seated, peeking, or down after any fall. */
+  onSettled?: (outcome: DropSettle) => void;
   /** True when this window's drag gesture started and its release is unconsumed. */
   wasDragging?: () => boolean;
   /** An armed sit lost its host — the seat is gone and the character hangs where it was. */
@@ -115,6 +117,11 @@ type SettleOutcome =
   | { kind: "peek"; side: "left" | "right"; app: string | null; window_title: string | null }
   | { kind: "none" }
   | { kind: "interrupted" };
+
+const RESTED = { sit: "sat", peek: "peeked", none: "floor" } as const satisfies Record<
+  Exclude<SettleOutcome["kind"], "interrupted">,
+  DropSettle
+>;
 
 export interface WindowDropSource {
   /** Register the release listener. Idempotent. */
@@ -450,7 +457,9 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
             const outcome = await settle();
             // Only the dragged window saves; every pet window still settles the release.
             if (dragged) await deps.onReleased?.();
-            if (outcome.kind === "none") deps.onDragMiss?.();
+            if (outcome.kind === "none") await deps.onDragMiss?.();
+            // A sit a pickup cut short has no rest yet: the new drag's drop brings one.
+            if (dragged && outcome.kind !== "interrupted") deps.onSettled?.(RESTED[outcome.kind]);
           })().catch((err) =>
             log.warn("release_handling_failed", { degrade: true, error: String(err) }),
           );
