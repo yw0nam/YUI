@@ -34,7 +34,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 14px;
+  border-radius: var(--yui-radius);
   background: var(--yui-hover);
 }
 
@@ -116,7 +116,7 @@
   margin-top: 3px;
   padding: 8px 10px;
   border: 1px solid var(--yui-edge);
-  border-radius: 10px;
+  border-radius: var(--yui-radius-row);
   background: var(--yui-field);
   color: var(--yui-text);
   font-family: var(--yui-font-mono);
@@ -226,7 +226,7 @@
 }
 
 .yui-plugin-card__toggle:focus-visible {
-  border-radius: 4px;
+  border-radius: var(--yui-radius-link);
 }
 
 /* What a disabled Allow waits for, at the row's left. */
@@ -248,8 +248,8 @@
   box-sizing: border-box;
   border: 2px solid var(--yui-edge-strong);
   border-top-color: var(--yui-text-dim);
-  border-radius: 50%;
-  animation: yui-plugin-card-spin 0.8s linear infinite;
+  border-radius: var(--yui-radius-pill);
+  animation: yui-plugin-card-spin var(--yui-dur-spin) linear infinite;
 }
 
 @keyframes yui-plugin-card-spin {
@@ -270,7 +270,7 @@
   margin: 6px 0 8px;
   padding: 8px 10px;
   border: 1px solid var(--yui-edge);
-  border-radius: 10px;
+  border-radius: var(--yui-radius-row);
   background: var(--yui-field);
   color: var(--yui-text);
   font: var(--yui-fs-sub) / 1.5 var(--yui-font-mono);

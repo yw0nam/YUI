@@ -2,18 +2,21 @@
 
 import "../settings-request/settings-request-card.css";
 import "./plugin-request-card.css";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import clsx from "clsx";
+import { useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { oneLine } from "../../io/chat/one-line";
 import type {
   PluginRequestDecision,
   PluginRequestFrame,
   PluginRequestPlugin,
 } from "../../io/chat/tools/plugins/plugin-request-frame";
-import { useSecondsLeft } from "../ask/countdown";
+import { copyText } from "../copy-text/copy-text";
+import { useSecondsLeft } from "../countdown/use-seconds-left";
+import { Glyph } from "../glyph/glyph";
+import { CHECK_PATHS } from "../glyph/glyph-markup";
 import { t } from "../i18n";
-import { markClipped } from "../scroll-fade/scroll-fade";
-import { CHECK_PATHS } from "../threads/glyphs";
-import { Glyph } from "../threads/window/glyph";
+import { useScrollFade } from "../scroll-fade/use-scroll-fade";
 import { PluginFacts } from "./plugin-facts";
 
 // The risk line's terminal and each key label's key, inline at 15px and 13px.
@@ -49,19 +52,17 @@ const KEY_SVG = (
 export const pluginRequestTitle = (frame: PluginRequestFrame): string =>
   t(`plugin_request.title_${frame.kind}`, { name: oneLine(frame.name) });
 
-export function PluginRequestCard({
-  frame,
-  onDecision,
-  onDismiss,
-}: {
+interface PluginRequestCardProps {
   frame: PluginRequestFrame;
   onDecision(decision: PluginRequestDecision): void;
   /** The failed card's close link, with its request_id. */
   onDismiss(id: string): void;
-}) {
+}
+
+export function PluginRequestCard({ frame, onDecision, onDismiss }: PluginRequestCardProps) {
   return (
     <section
-      className={`yui-ask-card yui-settings-card yui-plugin-card${frame.phase ? " is-phase" : ""}`}
+      className={clsx("yui-ask-card yui-settings-card yui-plugin-card", frame.phase && "is-phase")}
       aria-label={t("plugin_request.label")}
     >
       {frame.phase === "failed" ? (
@@ -80,7 +81,7 @@ function PhaseLine({ frame }: { frame: PluginRequestFrame }) {
   const { phase, kind } = frame;
   const id = frame.plugin.id;
   return (
-    <p className={`yui-plugin-card__result is-${phase}`} role="status">
+    <p className={clsx("yui-plugin-card__result", phase && `is-${phase}`)} role="status">
       {phase === "busy" && (
         <>
           <span className="yui-plugin-card__spin" />
@@ -107,13 +108,9 @@ function Failure({ frame, onDismiss }: { frame: PluginRequestFrame; onDismiss(id
         <button
           type="button"
           className="yui-settings-card__link"
-          onClick={() => {
-            Promise.resolve()
-              .then(() => navigator.clipboard.writeText(frame.reason ?? ""))
-              .then(
-                () => setCopy("ask_window.copied"),
-                () => setCopy("ask_window.copy_failed"),
-              );
+          onClick={async () => {
+            const copied = await copyText(frame.reason ?? "");
+            setCopy(copied ? "ask_window.copied" : "ask_window.copy_failed");
           }}
         >
           {t(copy)}
@@ -188,15 +185,18 @@ function PluginForm({
   const fixed = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const deny = useRef<HTMLButtonElement>(null);
+  const fixedFade = useScrollFade("yui-plugin-card__fixed", { top: true });
+  const bodyFade = useScrollFade("yui-settings-card__body yui-plugin-card__body", { top: true });
 
   // Re-measures the scroll boxes' edge fades; a render, a scroll, the files fold and each tick of the deadline call it.
   const fade = (): void => {
-    if (fixed.current) markClipped(fixed.current, { top: true });
-    if (body.current) markClipped(body.current, { top: true });
+    if (fixed.current) fixedFade.measure(fixed.current);
+    if (body.current) bodyFade.measure(body.current);
   };
   useSecondsLeft(frame.expires_at);
   useLayoutEffect(fade);
-  useEffect(() => {
+  const onScroll = () => flushSync(fade);
+  useLayoutEffect(() => {
     if (frame.kind === "remove") deny.current?.focus({ preventScroll: true });
   }, [frame.kind]);
 
@@ -222,7 +222,7 @@ function PluginForm({
   return (
     <>
       {frame.kind !== "remove" && (
-        <div ref={fixed} className="yui-plugin-card__fixed" onScroll={fade}>
+        <div ref={fixed} className={fixedFade.className} onScroll={onScroll}>
           <p className="yui-plugin-card__risk">
             {RISK_SVG}
             <span>{t("plugin_request.risk")}</span>
@@ -252,7 +252,7 @@ function PluginForm({
           )}
         </div>
       )}
-      <div ref={body} className="yui-settings-card__body yui-plugin-card__body" onScroll={fade}>
+      <div ref={body} className={bodyFade.className} onScroll={onScroll}>
         <PluginFacts frame={frame} onToggle={fade} />
       </div>
       <div className="yui-settings-card__actions">

@@ -2,8 +2,8 @@
 import "./command-reply.css";
 import type { CommandReplyState } from "../../io/bridge/message/message-bridge";
 import { subscribe, t } from "../i18n";
+import { entryMarkdown } from "../markdown/entry-markdown";
 import { markClipped } from "../scroll-fade/scroll-fade";
-import { entryMarkdown } from "../threads/window/entry-markdown";
 import { attachDragScroll } from "./drag-scroll";
 import { createReplyResize } from "./reply-resize";
 

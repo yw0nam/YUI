@@ -196,7 +196,7 @@ html.yui-ask-page #app {
   margin: -2px -6px 0 0;
   padding: 2px 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--yui-radius-compact);
   background: none;
   color: var(--yui-text-dim);
   font: inherit;
@@ -246,8 +246,16 @@ html.yui-ask-page #app {
   }
 }
 
-/* The page's React root and her face's host draw no box of their own. */
+/* The React root and the vanilla mounts draw no box of their own. */
 .yui-ask-root,
+.yui-ask-window__cloud,
 .yui-ask-window__face {
   display: contents;
+}
+
+/* The fallback sizes to its content and carries its own contrast on the transparent window. */
+.yui-ask-root > .yui-root-fallback {
+  height: auto;
+  border-radius: var(--yui-radius);
+  background: var(--yui-cloud-puff);
 }

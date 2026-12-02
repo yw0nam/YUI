@@ -1,10 +1,9 @@
 /** The Ask window's view: its page rendered with React in one root, fed the frames its owner pet window sends. */
 
-import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
 import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import { mountReactRoot } from "../react-root/mount-react-root";
 import { AskWindow } from "./ask-window";
-import { AskWindowBoundary } from "./ask-window-boundary";
+import { watchAskFallbackHeight } from "./ask-window-height";
 import { createAskWindowStore } from "./ask-window-store";
 
 export interface AskWindowView {
@@ -35,28 +34,27 @@ export function createAskWindowView(deps: {
   const container = document.createElement("div");
   container.className = "yui-ask-root";
   deps.mount.append(container);
-  const root = createRoot(container);
-  flushSync(() =>
-    root.render(
-      <AskWindowBoundary>
-        <AskWindow
-          store={store}
-          mount={deps.mount}
-          face={deps.face}
-          onAnswer={(answer) => answerHandlers.map((cb) => cb(answer))[0] ?? false}
-          onLater={() => {
-            for (const cb of laterHandlers) cb();
-          }}
-          onDismiss={(id) => {
-            for (const cb of dismissHandlers) cb(id);
-          }}
-          onHeight={(px) => {
-            for (const cb of heightHandlers) cb(px);
-          }}
-        />
-      </AskWindowBoundary>,
-    ),
+  function reportHeight(px: number): void {
+    for (const cb of heightHandlers) cb(px);
+  }
+  const root = mountReactRoot(
+    container,
+    <AskWindow
+      store={store}
+      mount={deps.mount}
+      face={deps.face}
+      onAnswer={(answer) => answerHandlers.map((cb) => cb(answer))[0] ?? false}
+      onLater={() => {
+        for (const cb of laterHandlers) cb();
+      }}
+      onDismiss={(id) => {
+        for (const cb of dismissHandlers) cb(id);
+      }}
+      onHeight={reportHeight}
+    />,
+    { name: "ask-window", title: "root_fallback.ask_title" },
   );
+  const stopWatchingFallback = watchAskFallbackHeight(deps.mount, container, reportHeight);
 
   return {
     set: store.set,
@@ -70,6 +68,7 @@ export function createAskWindowView(deps: {
     onDismiss: (cb) => void dismissHandlers.push(cb),
     onHeight: (cb) => void heightHandlers.push(cb),
     dispose() {
+      stopWatchingFallback();
       root.unmount();
       container.remove();
     },

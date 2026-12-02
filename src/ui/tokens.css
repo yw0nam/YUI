@@ -106,6 +106,7 @@
   --yui-fs-title: calc(1.25rem * var(--yui-text-scale, 1)); /* 20px: tab title */
   /* speech bubble and composer text; outside the panel scale on purpose */
   --yui-fs-speech: calc(0.95rem * var(--yui-text-scale, 1));
+  --yui-fs-inline-code: 0.88em;
   --yui-radius: 14px;
   --yui-radius-input: 12px;
   --yui-radius-chip: 999px;
@@ -113,6 +114,8 @@
   --yui-radius-img: 10px;
   --yui-radius-group: 12px;
   --yui-radius-control: 8px;
+  --yui-radius-compact: 6px;
+  --yui-radius-link: 4px;
   --yui-radius-pill: 999px;
   --yui-sigchip-h: 1.75rem; /* 28px: a signal pill, and the chip column's "+N" row in its look */
   --yui-bubble-bottom: 16%; /* Character's lower-half band — bottom anchor so face isn't hidden */
@@ -123,6 +126,7 @@
   --yui-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --yui-dur: 200ms;
   --yui-dur-fast: 140ms;
+  --yui-dur-spin: 800ms;
   --yui-dwell: 5000ms; /* Time to hold after speech settles */
   /* Terminal ANSI colours: dark inks, white and bright white as greys, on the light Panel; each reads at 4.5:1 or more on the Panel (terminal-theme.test.ts) */
   --yui-ansi-black: oklch(0.27 0.02 60);

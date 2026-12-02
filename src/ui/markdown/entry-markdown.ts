@@ -1,6 +1,6 @@
 /** An entry's text as Markdown nodes, with only absolute https images and no list or table formatting whitespace. */
 
-import { renderMarkdownInline } from "../../message/markdown";
+import { renderMarkdownInline } from "../message/markdown";
 
 const GROUPS = new Set(["UL", "OL", "LI", "TABLE", "THEAD", "TBODY", "TR"]);
 

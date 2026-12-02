@@ -9,21 +9,20 @@ import {
   type SettingsRequestDecision,
   type SettingsRequestFrame,
 } from "../../io/chat/tools/run/settings-request-frame";
-import { IME_KEYCODE } from "../ask/answer-area";
 import { t } from "../i18n";
+import { isImeComposing } from "../ime/is-ime-composing";
 import { changeLine, whyLine } from "./change-lines";
 
 /** The request's title for the Ask window's head. */
 export const settingsRequestTitle = (frame: SettingsRequestFrame): string =>
   t("settings_request.title", { name: oneLine(frame.name) });
 
-export function SettingsRequestCard({
-  frame,
-  onDecision,
-}: {
+interface SettingsRequestCardProps {
   frame: SettingsRequestFrame;
   onDecision(decision: SettingsRequestDecision): void;
-}) {
+}
+
+export function SettingsRequestCard({ frame, onDecision }: SettingsRequestCardProps) {
   const hintId = useId();
   const [checks, setChecks] = useState(() => frame.changes.map(() => false));
   const [noteOpen, setNoteOpen] = useState(false);
@@ -106,8 +105,7 @@ export function SettingsRequestCard({
           }}
           onKeyDown={(e) => {
             const native = e.nativeEvent;
-            if (e.key !== "Enter" || e.shiftKey || native.isComposing) return;
-            if (native.keyCode === IME_KEYCODE) return;
+            if (e.key !== "Enter" || e.shiftKey || isImeComposing(native)) return;
             e.preventDefault();
             emit(checked ? paths : []);
           }}

@@ -226,6 +226,7 @@ const ja: Record<string, string> = {
   "root_fallback.settings_title": "設定を読み込めませんでした",
   "root_fallback.threads_title": "スレッドを読み込めませんでした",
   "root_fallback.devtools_title": "開発者ツールを読み込めませんでした",
+  "root_fallback.ask_title": "リクエストウィンドウを読み込めませんでした",
   "root_fallback.line":
     "ウィンドウを再読み込みしてください。また表示されたら、エラーをコピーして報告してください。",
   "root_fallback.reload": "ウィンドウを再読み込み",

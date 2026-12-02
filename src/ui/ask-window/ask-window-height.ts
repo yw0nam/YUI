@@ -62,3 +62,17 @@ export function useAskHeight(deps: {
   });
   return refs;
 }
+
+/** Reports the fallback's height after the card page and its observer have unmounted. */
+export function watchAskFallbackHeight(
+  mount: HTMLElement,
+  root: HTMLElement,
+  report: (px: number) => void,
+): () => void {
+  if (typeof ResizeObserver !== "function") return () => {};
+  const observer = new ResizeObserver(() => {
+    if (root.querySelector(".yui-root-fallback")) report(mount.offsetHeight);
+  });
+  observer.observe(mount);
+  return () => observer.disconnect();
+}

@@ -131,7 +131,12 @@ function Names({ labelKey, values }: { labelKey: string; values: string[] }) {
 }
 
 /** The frame's facts; `onToggle` follows the files fold opening or closing. */
-export function PluginFacts({ frame, onToggle }: { frame: PluginRequestFrame; onToggle(): void }) {
+interface PluginFactsProps {
+  frame: PluginRequestFrame;
+  onToggle(): void;
+}
+
+export function PluginFacts({ frame, onToggle }: PluginFactsProps) {
   const { plugin } = frame;
   return (
     <>
