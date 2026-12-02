@@ -4,7 +4,8 @@ import "./answer-area.css";
 import { type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import type { Ask, AskAnswer } from "../../contract";
 import { t } from "../i18n";
-import { CHECK_PATHS, GLYPH_ATTRS } from "../threads/glyphs";
+import { CHECK_PATHS } from "../threads/glyphs";
+import { Glyph } from "../threads/window/glyph";
 
 /** The field grows with its text up to this height, then scrolls. */
 const FIELD_MAX_PX = 200;
@@ -38,12 +39,12 @@ export function AnswerArea({
 }) {
   const id = useId();
   const [picks, setPicks] = useState<string[]>([]);
-  const [draft, setDraft] = useState("");
+  // The field owns its text; the area keeps only whether it holds any.
+  const [typed, setTyped] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
 
-  const text = ask.text ? draft.trim() : "";
   const picked = ask.choices.filter((choice) => picks.includes(choice.id));
-  const ready = !sending && (picked.length > 0 || text !== "");
+  const ready = !sending && (picked.length > 0 || (ask.text && typed));
 
   function grow(): void {
     const el = field.current;
@@ -76,6 +77,7 @@ export function AnswerArea({
 
   function submit(): void {
     if (!ready) return;
+    const text = ask.text ? (field.current?.value.trim() ?? "") : "";
     onSend({
       ...(picked.length
         ? ask.multiple
@@ -119,14 +121,7 @@ export function AnswerArea({
           >
             <kbd>{i + 1}</kbd>
             {choice.label}
-            {ask.multiple && (
-              <svg
-                {...GLYPH_ATTRS}
-                className={`${GLYPH_ATTRS.className} yui-answer__check`}
-                // biome-ignore lint/security/noDangerouslySetInnerHtml: the path is a constant glyph.
-                dangerouslySetInnerHTML={{ __html: CHECK_PATHS }}
-              />
-            )}
+            {ask.multiple && <Glyph paths={CHECK_PATHS} className="yui-answer__check" />}
           </button>
         ))}
       </div>
@@ -135,12 +130,11 @@ export function AnswerArea({
           <textarea
             ref={field}
             rows={1}
-            defaultValue=""
             placeholder={ask.placeholder ?? ""}
             aria-label={t("ask.reply_aria")}
             aria-describedby={`${id}-hint`}
             onInput={(e) => {
-              setDraft(e.currentTarget.value);
+              setTyped(e.currentTarget.value.trim() !== "");
               grow();
             }}
             onKeyDown={(e) => {

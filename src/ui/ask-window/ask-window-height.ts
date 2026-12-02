@@ -12,8 +12,8 @@ export interface AskHeight {
 }
 
 /**
- * Calls `report` with the page's natural height — its box, plus what its scroll box cuts off, plus
- * the mount's vertical padding — each time it changes while `shown` holds.
+ * Calls `report` with the page's natural height each time it changes while `shown` holds: its box,
+ * plus what its scroll box cuts off, plus the mount's vertical padding.
  */
 export function useAskHeight(deps: {
   mount: HTMLElement;

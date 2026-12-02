@@ -14,7 +14,7 @@ import {
   SettingsRequestCard,
   settingsRequestTitle,
 } from "../settings-request/settings-request-card";
-import { useArrowAlerts } from "./ask-window-alert";
+import { AskPager } from "./ask-pager";
 import { useAskHeight } from "./ask-window-height";
 import { useAskKeys } from "./ask-window-keys";
 import { type AskWindowStore, keyOf, shownIndex, waiting } from "./ask-window-store";
@@ -28,8 +28,6 @@ const ASK_CLOUD = {
   jitter: 0.3,
   seed: 11,
 } as const;
-
-const ARROW = { prev: "m15 6-6 6 6 6", next: "m9 6 6 6-6 6" } as const;
 
 export interface AskWindowProps {
   store: AskWindowStore;
@@ -72,12 +70,9 @@ export function AskWindow({
   const at = shownIndex(state);
   const shown = frames[at];
   const cards = useRef(new Map<string, AnswerAreaHandle>());
-  const prev = useRef<HTMLButtonElement>(null);
-  const next = useRef<HTMLButtonElement>(null);
   const faceHost = useRef<HTMLSpanElement>(null);
   const el = useRef<HTMLElement>(null);
   const height = useAskHeight({ mount, shown: !state.hidden, report: onHeight });
-  const alert = useArrowAlerts(frames, at);
   const sectionRef = useCallback(
     (node: HTMLElement | null) => {
       el.current = node;
@@ -97,18 +92,10 @@ export function AskWindow({
     onLater();
   }
 
-  function go(step: number): void {
-    const focused = document.activeElement;
-    if (!store.go(step)) return;
-    // An arrow that turns disabled under focus hands it to the other one.
-    if (focused === prev.current && prev.current?.disabled) next.current?.focus();
-    if (focused === next.current && next.current?.disabled) prev.current?.focus();
-  }
-
   useAskKeys(mount.ownerDocument, {
     frame: shown,
     card: () => (shown ? cards.current.get(keyOf(shown)) : undefined),
-    go,
+    go: store.go,
     later,
     dismiss: onDismiss,
   });
@@ -159,38 +146,7 @@ export function AskWindow({
                 />
               </span>
             ))}
-            <div className="yui-ask-window__pager" hidden={frames.length < 2}>
-              <span className="yui-ask-window__count" aria-live="polite">
-                {`${at + 1}/${frames.length}`}
-              </span>
-              {(["prev", "next"] as const).map((dir) => {
-                const low = dir === "prev" ? alert.before : alert.after;
-                return (
-                  <button
-                    key={dir}
-                    ref={dir === "prev" ? prev : next}
-                    type="button"
-                    className={low ? "yui-ask-window__arrow is-alert" : "yui-ask-window__arrow"}
-                    data-go={dir}
-                    disabled={dir === "prev" ? at <= 0 : at >= frames.length - 1}
-                    aria-label={t(low ? `ask_window.${dir}_low` : `ask_window.${dir}`)}
-                    onClick={() => go(dir === "prev" ? -1 : 1)}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d={ARROW[dir]} />
-                    </svg>
-                  </button>
-                );
-              })}
-            </div>
+            <AskPager frames={frames} at={at} onGo={store.go} />
           </div>
         </div>
       </div>
