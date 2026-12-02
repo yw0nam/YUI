@@ -264,6 +264,65 @@ describe("createCursorGaze — step()", () => {
     expect(easingAngle).toBeLessThan(engagedAngle);
   });
 
+  // A head turn capped at 10°, split 6° head / 4° neck: the cursor far right, level with the head.
+  const CAPPED_GAZE: GazeKnobs = { ...GAZE, maxHeadYaw: 10 };
+  const FAR_RIGHT = { x: 2000, y: HEAD_CSS.y };
+
+  it("a held pose nobody rewrites keeps one frame's head/neck turn instead of adding it up", () => {
+    const { vrm, head, neck, camera } = makeFixture();
+    const gaze = createCursorGaze({
+      camera,
+      getVrm: () => vrm,
+      gaze: CAPPED_GAZE,
+      log: noopLog,
+      mountWidth: () => 800,
+      mountHeight: () => 600,
+    });
+    gaze.onVrmLoaded(vrm);
+    gaze.setCursorCss(FAR_RIGHT);
+
+    const turns: number[][] = [];
+    for (let frame = 1; frame <= 60; frame++) {
+      gaze.step(0.05);
+      if (frame % 30 === 0) {
+        turns.push([quaternionAngleDeg(head.quaternion), quaternionAngleDeg(neck.quaternion)]);
+      }
+    }
+
+    expect(turns.map((pair) => pair.map((deg) => Number(deg.toFixed(3))))).toEqual([
+      [6, 4],
+      [6, 4],
+    ]);
+  });
+
+  it("a pose rewritten every frame carries the head/neck turn on top of the new pose", () => {
+    const { vrm, head, neck, camera } = makeFixture();
+    const gaze = createCursorGaze({
+      camera,
+      getVrm: () => vrm,
+      gaze: CAPPED_GAZE,
+      log: noopLog,
+      mountWidth: () => 800,
+      mountHeight: () => 600,
+    });
+    gaze.onVrmLoaded(vrm);
+    gaze.setCursorCss(FAR_RIGHT);
+
+    const pose = new THREE.Quaternion();
+    for (let frame = 1; frame <= 60; frame++) {
+      pose.setFromAxisAngle(new THREE.Vector3(1, 0, 0), frame * 0.5 * (Math.PI / 180));
+      head.quaternion.copy(pose);
+      neck.quaternion.copy(pose);
+      gaze.step(0.05);
+    }
+
+    expect(
+      [pose.angleTo(head.quaternion), pose.angleTo(neck.quaternion)].map((rad) =>
+        Number((rad * RAD2DEG).toFixed(3)),
+      ),
+    ).toEqual([6, 4]);
+  });
+
   it("a held neutral gaze makes no bone writes (settled no-op)", () => {
     const { vrm, head, neck, camera } = makeFixture();
     const gaze = createCursorGaze({
