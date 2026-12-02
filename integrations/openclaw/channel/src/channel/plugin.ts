@@ -3,6 +3,7 @@ import type { ChannelPlugin } from "openclaw/plugin-sdk/core";
 import { sendText } from "../gateway/outbound.js";
 import { startAccount } from "../gateway/start-account.js";
 import { DEFAULT_ACCOUNT_ID, inspectAccount, resolveAccount, type YuiAccount } from "./account.js";
+import { speakingRules } from "./speaking-rules.js";
 import { looksLikeTarget } from "./target.js";
 
 export const yuiPlugin: ChannelPlugin<YuiAccount> = {
@@ -24,6 +25,7 @@ export const yuiPlugin: ChannelPlugin<YuiAccount> = {
   messaging: {
     targetResolver: { looksLikeId: looksLikeTarget, hint: "yui:<chat_id>" },
   },
+  agentPrompt: { inboundFormattingHints: speakingRules },
   outbound: { deliveryMode: "direct", sendText },
   gateway: { startAccount },
 };
