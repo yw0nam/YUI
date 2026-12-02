@@ -18,7 +18,7 @@ export function askWindowRect({
   pet: Pick<ScreenRect, "x" | "y" | "width">;
   workArea: ScreenRect;
   content: { height: number };
-}): ScreenRect {
+}): ScreenRect & { side: "left" | "right" } {
   const width = ASK_WINDOW_WIDTH;
   const { height } = content;
   const side = roomierSide({ left: pet.x, right: pet.x + pet.width }, workArea);
@@ -33,5 +33,5 @@ export function askWindowRect({
     workArea.width - 2 * ASK_GAP_PX,
     workArea.height - 2 * ASK_GAP_PX,
   );
-  return { ...at, width, height };
+  return { ...at, width, height } as ScreenRect & { side: "left" | "right" };
 }
