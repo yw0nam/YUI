@@ -130,7 +130,7 @@ function Failure({ frame, onDismiss }: { frame: PluginRequestFrame; onDismiss(id
   );
 }
 
-/** One secret's field; its typed value lives only in the field and is wiped as the field leaves. */
+/** One secret's labelled field; its typed value lives only in the field and is wiped as the field leaves. */
 function SecretField({
   secret,
   fields,
@@ -151,19 +151,26 @@ function SecretField({
     };
   }, [fields, secret.name]);
   return (
-    <input
-      ref={el}
-      className="yui-settings-card__field yui-plugin-card__field"
-      type="password"
-      autoComplete="off"
-      spellCheck={false}
-      name={secret.name}
-      placeholder={t(
-        secret.saved ? "plugin_request.saved_placeholder" : "plugin_request.secret_placeholder",
-      )}
-      required={!secret.saved}
-      onInput={(e) => onFilled(e.currentTarget.value !== "")}
-    />
+    <label className="yui-plugin-card__secret">
+      <span className="yui-plugin-card__key">
+        {KEY_SVG}
+        {secret.name}
+        {secret.saved && <em>{t("plugin_request.saved")}</em>}
+      </span>
+      <input
+        ref={el}
+        className="yui-settings-card__field yui-plugin-card__field"
+        type="password"
+        autoComplete="off"
+        spellCheck={false}
+        name={secret.name}
+        placeholder={t(
+          secret.saved ? "plugin_request.saved_placeholder" : "plugin_request.secret_placeholder",
+        )}
+        required={!secret.saved}
+        onInput={(e) => onFilled(e.currentTarget.value !== "")}
+      />
+    </label>
   );
 }
 
@@ -224,25 +231,19 @@ function PluginForm({
             // The key fields and their help share one tinted box.
             <div className="yui-plugin-card__keys">
               {secrets.map((secret) => (
-                <label key={secret.name} className="yui-plugin-card__secret">
-                  <span className="yui-plugin-card__key">
-                    {KEY_SVG}
-                    {secret.name}
-                    {secret.saved && <em>{t("plugin_request.saved")}</em>}
-                  </span>
-                  <SecretField
-                    secret={secret}
-                    fields={fields.current}
-                    onFilled={(has) =>
-                      setFilled((now) => {
-                        const next = new Set(now);
-                        if (has) next.add(secret.name);
-                        else next.delete(secret.name);
-                        return next;
-                      })
-                    }
-                  />
-                </label>
+                <SecretField
+                  key={secret.name}
+                  secret={secret}
+                  fields={fields.current}
+                  onFilled={(has) =>
+                    setFilled((now) => {
+                      const next = new Set(now);
+                      if (has) next.add(secret.name);
+                      else next.delete(secret.name);
+                      return next;
+                    })
+                  }
+                />
               ))}
               <p className="yui-plugin-card__help">
                 {t("plugin_request.secret_help", { name: oneLine(frame.name) })}
