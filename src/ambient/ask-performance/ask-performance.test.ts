@@ -107,7 +107,11 @@ function setup(
   const shown = (on: boolean) => {
     for (const cb of [...shownListeners]) cb(on);
   };
-  return { ops, settle, shown, performance: createAskPerformance(deps) };
+  const failOpen = () => {
+    state.open = false;
+    shown(false);
+  };
+  return { ops, settle, shown, failOpen, performance: createAskPerformance(deps) };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -247,6 +251,21 @@ it("cancels the delayed open and the line when Stop empties the cards before the
     "let go of the kept motion",
     "resume thinking",
   ]);
+  performance.dispose();
+});
+
+it("waits for another card to reopen the Ask window after early creation fails", async () => {
+  const { ops, failOpen, performance } = setup("left");
+  const sent = () => ops.filter((op) => op.startsWith("send"));
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(500);
+  expect(ops).toContain("prepare");
+  failOpen();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(sent()).toEqual([]);
+
+  performance.cardsChanged([SETTINGS, ASK]);
+  expect(sent()).toEqual(["send 2 for Rin"]);
   performance.dispose();
 });
 
