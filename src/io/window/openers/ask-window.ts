@@ -4,6 +4,7 @@
  * no card waits it plays its exit and is destroyed.
  */
 
+import type { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { ScreenRect } from "../../../contract";
 import { createLogger } from "../../../logger";
 import { windowLabel } from "../../../settings/preset/pet-windows";
@@ -16,6 +17,31 @@ const log = createLogger("ask-window");
 
 /** The page's exit, `--yui-dur`, which the window waits out before it goes. */
 const EXIT_MS = 200;
+
+/** Allows over twice the measured webview boot time before unblocking native teardown. */
+const CREATE_WAIT_MS = 1000;
+
+async function waitForCreate(win: WebviewWindow): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const listeners: Promise<() => void>[] = [];
+  try {
+    await new Promise<void>((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error("Ask webview creation timed out")), CREATE_WAIT_MS);
+      listeners.push(
+        win.once("tauri://error", (event) => reject(event.payload)),
+        win.once("tauri://created", () => resolve()),
+      );
+      void Promise.all(listeners).catch(reject);
+    });
+  } finally {
+    clearTimeout(timer);
+    for (const listener of listeners)
+      void listener.then(
+        (off) => off(),
+        () => {},
+      );
+  }
+}
 
 export interface AskWindowController {
   /** Creates the transparent window without sending cards. */
@@ -107,28 +133,25 @@ export function createAskWindowController(deps: {
         const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
         if (ready !== life) return;
         side = at.side;
-        await new Promise<void>((resolve, reject) => {
-          // Created shown without focus: a transparent window draws nothing until its cards arrive.
-          const win = new WebviewWindow(label, {
-            url,
-            title: "YUI",
-            x: at.x,
-            y: at.y,
-            width: at.width,
-            height: at.height,
-            resizable: false,
-            decorations: false,
-            transparent: true,
-            shadow: false,
-            alwaysOnTop: true,
-            skipTaskbar: true,
-            focus: false,
-            // The first click into the unfocused window lands as well as focusing it (macOS).
-            acceptFirstMouse: true,
-          });
-          void win.once("tauri://error", (event) => reject(event.payload));
-          void win.once("tauri://created", () => resolve());
+        // Created shown without focus: a transparent window draws nothing until its cards arrive.
+        const win = new WebviewWindow(label, {
+          url,
+          title: "YUI",
+          x: at.x,
+          y: at.y,
+          width: at.width,
+          height: at.height,
+          resizable: false,
+          decorations: false,
+          transparent: true,
+          shadow: false,
+          alwaysOnTop: true,
+          skipTaskbar: true,
+          focus: false,
+          // The first click into the unfocused window lands as well as focusing it (macOS).
+          acceptFirstMouse: true,
         });
+        await waitForCreate(win);
       } catch (error) {
         if (ready === life) failed(error);
       }
