@@ -5,10 +5,10 @@
  *  - user.text_submitted  — keyboard chat submit (tier2, dnd_override=true).
  *  - user.voice_segment_ready — STT text from VAD pipeline (tier2, dnd_override=true).
  * Both events carry the utterance in payload.text; a help-button submit also names its guide, and a
- * chat submit the Threads the user attached.
+ * chat submit the Threads the user attached and the Skill command it ran.
  */
 
-import type { AttachedThread, GuideKey, TriggerMeta } from "../../contract";
+import type { AttachedThread, GuideKey, SkillTurn, TriggerMeta } from "../../contract";
 import type { UserTurnRouted } from "../../io/bridge/settings-bridge";
 import type { BusEnvelope, EventBus } from "../core/event-bus";
 
@@ -16,12 +16,14 @@ export interface UserInputSource {
   /**
    * Chat submit → bus push. Pushes when text is non-empty OR ≥1 image or Thread is attached.
    * A routed message carries the unified chat window's send id, so every preset records the same user entry and reports done for it.
+   * A Skill command's message pushes with its skill, its text alone or empty.
    */
   submit(
     text: string,
     images?: string[],
     routed?: { mention?: TriggerMeta["mention"]; sendId: string; via?: UserTurnRouted["via"] },
     threads?: AttachedThread[],
+    skill?: SkillTurn,
   ): void;
   /** Help-button submit: the request text plus the guide that answers it → bus push, as a text turn. */
   submitGuide(guide: GuideKey, text: string): void;
@@ -31,9 +33,9 @@ export interface UserInputSource {
 
 export function createUserInputSource(bus: EventBus): UserInputSource {
   return {
-    submit(text, images, routed, threads) {
+    submit(text, images, routed, threads, skill) {
       const trimmed = text.trim();
-      if (trimmed.length === 0 && !images?.length && !threads?.length) return;
+      if (trimmed.length === 0 && !images?.length && !threads?.length && !skill) return;
       const env: BusEnvelope = {
         source: "user_input_source",
         event_name: "user.text_submitted",
@@ -49,6 +51,7 @@ export function createUserInputSource(bus: EventBus): UserInputSource {
               }
             : {}),
           ...(threads?.length ? { threads_attached: threads } : {}),
+          ...(skill ? { skill } : {}),
         },
         dnd_override: true,
       };

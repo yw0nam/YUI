@@ -21,18 +21,12 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-it("holds a request behind a shown push Ask and starts its 60 s when it shows", async () => {
+it("answers busy for a request while a push Ask shows, so no countdown waits behind it", async () => {
   const w = buildAskCard();
   w.push(ask("p1"));
   const result = w.request([SCREENSHOT]);
+  await vi.waitFor(() => expect(result.value).toBe("busy"));
   expect(w.shown()).toEqual(["Run p1?"]);
-  vi.advanceTimersByTime(90_000);
-  w.choose("Allow Once");
-  expect(w.shown()?.[0]).toBe(TITLE);
-  vi.advanceTimersByTime(59_999);
-  expect(result.value).toBeUndefined();
-  vi.advanceTimersByTime(1);
-  await vi.waitFor(() => expect(result.value).toBe("no answer"));
   w.dispose();
 });
 
@@ -57,8 +51,8 @@ it("holds a push Ask behind a shown request, and its Answer then reaches the soc
 it("shows a request after a push Ask answered before it, and ignores a late Answer to that Ask", async () => {
   const w = buildAskCard();
   w.push(ask("settings-request-1", [{ id: "allow", label: "Allow" }]));
-  const result = w.request([SCREENSHOT]);
   w.choose("Allow");
+  const result = w.request([SCREENSHOT]);
   w.end("settings-request-1");
   expect(w.shown()?.[0]).toBe(TITLE);
   expect(w.answer({ ask_id: "settings-request-1", choice: "allow" })).toBe(false);
@@ -96,7 +90,7 @@ it("gives a shown Ask no decision and a shown Settings request no Answer, though
   const w = buildAskCard();
   w.push(ask("x"));
   expect(w.shown()).toEqual(["Run x?"]);
-  expect(w.answer({ request_id: "x", allow: [] })).toBe(false);
+  expect(w.answer({ type: "settings_request", request_id: "x", allow: [] })).toBe(false);
   expect([w.sendAnswer.mock.calls, w.shown()]).toEqual([[], ["Run x?"]]);
   w.end("x");
 

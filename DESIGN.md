@@ -206,7 +206,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 
 **Display / Body / Label Font:** Pretendard JP Variable, bundled with the app as a single variable file (`public/fonts/PretendardJPVariable.woff2`) covering Korean, Japanese and Latin; weights 400/500/600 only.
 
-**Character:** one warm, slightly rounded humanist family carries everything. No separate mono, which would read tool-like. There are two exceptions. A shell command the user copies into a terminal, the key command row on the Connection page, is set in the code-span `ui-monospace` stack (`--yui-font-mono`) at the sub size. The other is the Threads window's terminal, which sets the code-span `ui-monospace` stack (`--yui-font-mono`) because shell output aligns by column, at 13px (the body size) by default. With focus in a terminal, Command (macOS) or Control with = or + and - change every terminal's size by 1px between 10px and 24px, 0 resets it, and the size is kept across restarts; there is no indicator. Crisp at small sizes (bubbles, labels), never cold or mechanical.
+**Character:** one warm, slightly rounded humanist family carries everything. No separate mono, which would read tool-like. There are three exceptions. A shell command the user copies into a terminal, the key command row on the Connection page, is set in the code-span `ui-monospace` stack (`--yui-font-mono`) at the sub size. A command the user approves to run, the launch command on the Plugin request card, is set the same way. The third is the Threads window's terminal, which sets the code-span `ui-monospace` stack (`--yui-font-mono`) because shell output aligns by column, at 13px (the body size) by default. With focus in a terminal, Command (macOS) or Control with = or + and - change every terminal's size by 1px between 10px and 24px, 0 resets it, and the size is kept across restarts; there is no indicator. Crisp at small sizes (bubbles, labels), never cold or mechanical.
 
 ### Hierarchy
 - **Display** (weight ~600): rare moments only, such as a character name.
@@ -315,6 +315,13 @@ The settings panel (`quick-controls.css`, its controls in `controls.css`) is a r
 
 - **Spec:** [`docs/agent-guide/design/settings-row-switch.md`](docs/agent-guide/design/settings-row-switch.md)
 - **Surface:** `src/ui/quick-controls`
+
+### Plugin request card
+
+The card in the Ask slot (`plugin-request/plugin-request-card.css`) on which the user allows or denies an agent adding, updating or removing a plugin.
+
+- **Spec:** [`docs/agent-guide/design/plugin-request-card.md`](docs/agent-guide/design/plugin-request-card.md)
+- **Surface:** `src/ui/plugin-request`
 
 ### Plugins page
 

@@ -10,7 +10,7 @@ use process_wrap::tokio::ChildWrapper;
 use rmcp::model::Tool;
 use rmcp::service::{Peer, RoleClient, RunningService, ServiceExt};
 use serde::Serialize;
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::ffi::OsStr;
 use std::fmt::Display;
 use std::io::Write;
@@ -27,19 +27,33 @@ type Client = RunningService<RoleClient, HostClient>;
 const TAIL_LINES: usize = 20;
 /// How long a server gets to exit after its stdin closes, so it can act on what it already read.
 const EXIT_GRACE: Duration = Duration::from_secs(1);
-/// Bytes kept of one stderr line; the rest up to its newline is dropped.
+/// Bytes kept of one log line's text; the rest is dropped.
 const MAX_LINE: usize = 2000;
 
-/// One plugin's log file and its last 20 lines.
+/// One plugin's log file and its last 20 lines, with the plugin's secret values replaced.
 pub struct PluginLog {
     plugin_id: String,
+    /// Longest first, for `line_bytes`.
+    secrets: Vec<String>,
     inner: Mutex<(DateRotatingFile, VecDeque<String>)>,
 }
 
 impl PluginLog {
-    pub fn new(dir: PathBuf, plugin_id: &str, offset: UtcOffset) -> Self {
+    pub fn new(
+        dir: PathBuf,
+        plugin_id: &str,
+        offset: UtcOffset,
+        secrets: &BTreeMap<String, String>,
+    ) -> Self {
+        let mut secrets: Vec<String> = secrets
+            .values()
+            .filter(|v| !v.is_empty())
+            .cloned()
+            .collect();
+        secrets.sort_by_key(|v| std::cmp::Reverse(v.len()));
         Self {
             plugin_id: plugin_id.to_string(),
+            secrets,
             inner: Mutex::new((
                 DateRotatingFile::new(dir, plugin_id.to_string(), "log", offset),
                 VecDeque::new(),
@@ -47,9 +61,27 @@ impl PluginLog {
         }
     }
 
-    /// Appends `[<server>] <text>` to the file and the tail.
+    /// `text` with each run of secret values replaced by one `[secret]`.
+    pub fn redact(&self, text: &str) -> String {
+        redact(text, &self.secrets)
+    }
+
+    /// Bytes of one stderr line kept before its cut: room for a secret that crosses `MAX_LINE`.
+    fn line_bytes(&self) -> usize {
+        MAX_LINE + self.secrets.first().map_or(0, String::len)
+    }
+
+    /// Appends `[<server>] <text>` to the file and the tail, redacted, then cut to `MAX_LINE`.
     pub fn line(&self, server: &str, text: &str) {
-        let line = format!("[{server}] {text}");
+        self.append(server, text, false);
+    }
+
+    /// `line` for `text` that `read_stderr` may have cut.
+    fn append(&self, server: &str, text: &str, was_cut: bool) {
+        let line = format!(
+            "[{server}] {}",
+            kept_line(text, was_cut, &self.secrets, MAX_LINE)
+        );
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         let (file, tail) = &mut *guard;
         if let Err(e) = file.write_all(format!("{line}\n").as_bytes()) {
@@ -188,11 +220,12 @@ pub fn spawn(
     spec: &ServerSpec,
     root: &Path,
     data: &Path,
+    secrets: &BTreeMap<String, String>,
     login_path: Option<&OsStr>,
     log: Arc<PluginLog>,
     groups: &Arc<ProcessGroups>,
 ) -> Result<Spawned, Failure> {
-    let (mut child, tree) = launch::command(spec, root, data, login_path)
+    let (mut child, tree) = launch::command(spec, root, data, secrets, login_path)
         .and_then(Tree::start)
         .map_err(|e| failed(&log, &spec.name, Phase::Spawn, e.to_string()))?;
     if let Some(stderr) = child.stderr().take() {
@@ -224,7 +257,10 @@ pub async fn connect(
     let end = |phase: Phase, reason: String| {
         if stopped.load(Ordering::SeqCst) {
             log.stopped(&name);
-            Failure { phase, reason }
+            Failure {
+                phase,
+                reason: log.redact(&reason),
+            }
         } else {
             failed(&log, &name, phase, reason)
         }
@@ -286,6 +322,7 @@ pub async fn connect(
 }
 
 fn failed(log: &PluginLog, server: &str, phase: Phase, reason: String) -> Failure {
+    let reason = log.redact(&reason);
     log.line(server, &format!("failed ({}): {reason}", phase.as_str()));
     log::error!(
         "mcp_server_start.failed plugin={} server={server} phase={} reason={reason}",
@@ -306,8 +343,9 @@ fn within<T, E: Display>(
     }
 }
 
-/// Splits stderr at newlines into the log; a line longer than `MAX_LINE` keeps its start only.
+/// Splits stderr at newlines into the log; a longer line than the log keeps has its rest dropped.
 async fn read_stderr(mut stderr: ChildStderr, server: String, log: Arc<PluginLog>) {
+    let keep = log.line_bytes();
     let mut chunk = [0u8; 4096];
     let mut line = Vec::new();
     let mut discarding = false;
@@ -315,14 +353,14 @@ async fn read_stderr(mut stderr: ChildStderr, server: String, log: Arc<PluginLog
         for &byte in &chunk[..n] {
             if byte == b'\n' {
                 if !discarding {
-                    log.line(&server, &decode(&line));
+                    log.line(&server, &String::from_utf8_lossy(&line));
                 }
                 line.clear();
                 discarding = false;
             } else if !discarding {
                 line.push(byte);
-                if line.len() == MAX_LINE {
-                    log.line(&server, &decode(&line));
+                if line.len() == keep {
+                    log.append(&server, &String::from_utf8_lossy(whole_chars(&line)), true);
                     line.clear();
                     discarding = true;
                 }
@@ -330,14 +368,89 @@ async fn read_stderr(mut stderr: ChildStderr, server: String, log: Arc<PluginLog
         }
     }
     if !line.is_empty() {
-        log.line(&server, &decode(&line));
+        log.line(&server, &String::from_utf8_lossy(&line));
     }
 }
 
-/// Lossy UTF-8, cut to at most `MAX_LINE` bytes at a char boundary.
-fn decode(bytes: &[u8]) -> String {
-    let mut text = String::from_utf8_lossy(bytes).into_owned();
-    let mut end = text.len().min(MAX_LINE);
+/// `line` without a last character the cut left incomplete, so lossy decoding does not turn
+/// its first bytes into a longer U+FFFD. Invalid bytes elsewhere stay for lossy decoding.
+fn whole_chars(line: &[u8]) -> &[u8] {
+    let lead = (line.len().saturating_sub(3)..line.len())
+        .rev()
+        .find(|&at| line[at] & 0xC0 != 0x80);
+    match lead.map(|at| (at, std::str::from_utf8(&line[at..]))) {
+        Some((at, Err(e))) if e.error_len().is_none() => &line[..at],
+        _ => line,
+    }
+}
+
+/// What the log keeps of `raw`, a line `read_stderr` cut when `was_cut`: its first `c` bytes,
+/// redacted, then cut to `max_line`. Uncut, `c` is the whole line. Cut, `c` starts at the
+/// length less the longest secret's, `L`: a secret that ran past the cut is at most `L` bytes,
+/// so it starts after `c` and is dropped whole. When a run of whole secrets crosses `c`, `c`
+/// moves back to the run's start, so the kept bytes hold no part of any secret that is not
+/// redacted. `read_stderr` keeps `max_line + L` bytes and passes only its whole characters, so a
+/// split secret's tail is at most `L` bytes and the cut drops only the bytes past `max_line`,
+/// less the split character, unless a run crosses it.
+fn kept_line(raw: &str, was_cut: bool, secrets: &[String], max_line: usize) -> String {
+    let mut kept = raw.len();
+    if was_cut {
+        let longest = secrets.iter().map(String::len).max().unwrap_or(0);
+        kept = kept.saturating_sub(longest);
+        while !raw.is_char_boundary(kept) {
+            kept -= 1;
+        }
+        if let Some(&(start, _)) = secret_runs(raw, secrets)
+            .iter()
+            .find(|&&(start, end)| start < kept && kept < end)
+        {
+            kept = start;
+        }
+    }
+    cut(redact(&raw[..kept], secrets), max_line)
+}
+
+/// The byte ranges of `secrets` in `text`, sorted, with ranges that overlap or touch merged.
+fn secret_runs(text: &str, secrets: &[String]) -> Vec<(usize, usize)> {
+    let bytes = text.as_bytes();
+    let mut ranges: Vec<(usize, usize)> = secrets
+        .iter()
+        .flat_map(|secret| {
+            let secret = secret.as_bytes();
+            bytes
+                .windows(secret.len())
+                .enumerate()
+                .filter(move |(_, window)| *window == secret)
+                .map(move |(start, _)| (start, start + secret.len()))
+        })
+        .collect();
+    ranges.sort_unstable();
+    let mut runs: Vec<(usize, usize)> = Vec::new();
+    for (start, end) in ranges {
+        match runs.last_mut() {
+            Some(run) if start <= run.1 => run.1 = run.1.max(end),
+            _ => runs.push((start, end)),
+        }
+    }
+    runs
+}
+
+/// `text` with each run of `secrets` replaced by one `[secret]`.
+fn redact(text: &str, secrets: &[String]) -> String {
+    let mut redacted = String::with_capacity(text.len());
+    let mut done = 0;
+    for (start, end) in secret_runs(text, secrets) {
+        redacted.push_str(&text[done..start]);
+        redacted.push_str("[secret]");
+        done = end;
+    }
+    redacted.push_str(&text[done..]);
+    redacted
+}
+
+/// `text` cut to at most `max_line` bytes at a char boundary.
+fn cut(mut text: String, max_line: usize) -> String {
+    let mut end = text.len().min(max_line);
     while !text.is_char_boundary(end) {
         end -= 1;
     }
@@ -380,7 +493,12 @@ mod tests {
         }
         let base = temp_dir();
         let (log_dir, data) = (base.join("logs"), base.join("data/yui-test"));
-        let log = Arc::new(PluginLog::new(log_dir.clone(), "yui-test", UtcOffset::UTC));
+        let log = Arc::new(PluginLog::new(
+            log_dir.clone(),
+            "yui-test",
+            UtcOffset::UTC,
+            &BTreeMap::new(),
+        ));
         let (tx, exit) = tokio::sync::oneshot::channel();
         let on_exit = move |reason| {
             let _ = tx.send(reason);
@@ -389,6 +507,7 @@ mod tests {
             &spec,
             &fixture(),
             &data,
+            &BTreeMap::new(),
             None,
             log.clone(),
             &ProcessGroups::open(None),
@@ -542,6 +661,200 @@ mod tests {
             );
         }
         server.stop().await;
+    }
+
+    /// The tail and the log file after `read_stderr` reads `lines` from a child's stderr.
+    async fn logged(secrets: &[(&str, &str)], lines: &[String]) -> (Vec<String>, String) {
+        let log_dir = temp_dir();
+        let secrets = secrets
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        let log = Arc::new(PluginLog::new(
+            log_dir.clone(),
+            "p",
+            UtcOffset::UTC,
+            &secrets,
+        ));
+        let script =
+            "import sys; sys.stderr.buffer.write(('\\n'.join(sys.argv[1:]) + '\\n').encode())";
+        let mut child = tokio::process::Command::new("python3")
+            .args(["-c", script])
+            .args(lines)
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let stderr = child.stderr.take().unwrap();
+        read_stderr(stderr, "main".to_string(), log.clone()).await;
+        child.wait().await.unwrap();
+        let file = std::fs::read_dir(&log_dir)
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        (log.tail(), std::fs::read_to_string(file).unwrap())
+    }
+
+    #[tokio::test]
+    async fn a_secret_a_line_cut_splits_leaves_no_prefix_in_the_log() {
+        require_python();
+        let (s1, s2) = ("k1".repeat(50), "k2".repeat(50));
+        let accented = format!("{}é", "k".repeat(20));
+        let x = |n: usize| "x".repeat(n);
+        let rows = [
+            (
+                vec![("A", s1.as_str()), ("B", s2.as_str())],
+                vec![
+                    format!("{s1}{}{s1}", x(1950)),
+                    format!("{s1}{}{s2}", x(1950)),
+                    format!("{s1}{}{s1}{}{s1}", x(100), x(1750)),
+                ],
+                vec![
+                    format!("[main] [secret]{}", x(1900)),
+                    format!("[main] [secret]{}", x(1900)),
+                    format!("[main] [secret]{}[secret]{}", x(100), x(1700)),
+                ],
+            ),
+            // The cut falls inside the secret's last character.
+            (
+                vec![("A", accented.as_str())],
+                vec![format!("{accented}{}{accented}", x(1979))],
+                vec![format!("[main] [secret]{}", x(1977))],
+            ),
+        ];
+        for (secrets, lines, expected) in rows {
+            let (tail, file) = logged(&secrets, &lines).await;
+            assert_eq!(tail, expected);
+            assert_eq!(file, format!("{}\n", expected.join("\n")));
+        }
+    }
+
+    fn strings(secrets: &[&str]) -> Vec<String> {
+        secrets.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn a_kept_line_drops_a_secret_the_cut_split_and_redacts_overlapping_secrets_once() {
+        let r = |c: &str, n: usize| c.repeat(n);
+        let nested = format!("ab{}{}", r("c", 20), r("d", 78));
+        let rows = [
+            // The longest secret ends the kept part; a shorter one starts in it and runs past.
+            (
+                strings(&[&format!("{}Y", r("X", 99)), &format!("Y{}", r("Z", 50))]),
+                format!("{}{}Y{}", r("x", 1951), r("X", 99), r("Z", 49)),
+                true,
+                r("x", 1951),
+            ),
+            // A secret that the cut split holds the end of a shorter secret.
+            (
+                strings(&[
+                    &r("a", 100),
+                    &format!("{}Y", r("X", 20)),
+                    &format!("Y{}", r("Z", 50)),
+                ]),
+                format!("{}{}Y{}", r("x", 2070), r("X", 20), r("Z", 9)),
+                true,
+                r("x", 2000),
+            ),
+            // The cut splits a secret that holds a shorter secret.
+            (
+                strings(&[&nested, &r("c", 20)]),
+                format!("{nested}{nested}{}{}", r("x", 1850), &nested[..50]),
+                true,
+                format!("[secret]{}", r("x", 1800)),
+            ),
+            (
+                strings(&[&format!("{}Z", r("q", 10)), &format!("Z{}", r("w", 5))]),
+                format!("a {}Z{} b", r("q", 10), r("w", 5)),
+                false,
+                "a [secret] b".to_string(),
+            ),
+            (
+                strings(&["AAA", "BBB"]),
+                "xAAABBBy".to_string(),
+                false,
+                "x[secret]y".to_string(),
+            ),
+        ];
+        for (secrets, raw, was_cut, expected) in rows {
+            assert_eq!(kept_line(&raw, was_cut, &secrets, MAX_LINE), expected);
+        }
+        let (secrets, raw) = (strings(&[&r("s", 100)]), r("x", 2100));
+        assert_eq!(
+            kept_line(&raw, true, &secrets, MAX_LINE),
+            cut(raw[..2000].to_string(), MAX_LINE)
+        );
+    }
+
+    /// Lengths `k` of `raw`, longest first, whose prefix holds no part of a secret that also
+    /// reaches past `k`, in `raw` or in any text after it.
+    fn safe_prefixes<'a>(raw: &'a str, secrets: &'a [String]) -> impl Iterator<Item = usize> + 'a {
+        (0..=raw.len()).rev().filter(move |&k| {
+            (0..k).all(|start| {
+                let rest = &raw[start..];
+                secrets.iter().all(|secret| {
+                    let crosses = rest.starts_with(secret.as_str()) && start + secret.len() > k;
+                    let runs_past = secret.len() > rest.len() && secret.starts_with(rest);
+                    !crosses && !runs_past
+                })
+            })
+        })
+    }
+
+    /// No whole secret outside the `[secret]` marks; a mark the cut ended may be partial.
+    fn shows_no_secret(shown: &str, secrets: &[String]) -> bool {
+        let shown = (1.."[secret]".len())
+            .rev()
+            .find_map(|n| shown.strip_suffix(&"[secret]"[..n]))
+            .unwrap_or(shown);
+        shown
+            .split("[secret]")
+            .all(|part| secrets.iter().all(|secret| !part.contains(secret.as_str())))
+    }
+
+    /// Every pair of distinct secrets over `abc` of 1 to 3 bytes (741 pairs), each with every
+    /// uncut line of up to 5 bytes and every cut line of `keep` = 2 + the longest secret bytes:
+    /// 438,933 cases.
+    #[test]
+    fn a_kept_line_shows_no_part_of_a_secret_in_438_933_short_cases() {
+        const MAX: usize = 2;
+        let words = |len: usize| -> Vec<String> {
+            (0..3usize.pow(len as u32))
+                .map(|mut n| {
+                    (0..len)
+                        .map(|_| {
+                            let c = char::from(b"abc"[n % 3]);
+                            n /= 3;
+                            c
+                        })
+                        .collect()
+                })
+                .collect()
+        };
+        let lines: Vec<Vec<String>> = (0..=5).map(words).collect();
+        let secrets: Vec<String> = (1..=3).flat_map(words).collect();
+        let mut cases = 0;
+        for (i, first) in secrets.iter().enumerate() {
+            for second in &secrets[i + 1..] {
+                let pair = &[first.clone(), second.clone()];
+                for raw in lines.iter().flatten() {
+                    let shown = kept_line(raw, false, pair, MAX);
+                    assert_eq!(shown, cut(redact(raw, pair), MAX), "{pair:?} {raw:?}");
+                    assert!(shows_no_secret(&shown, pair), "{pair:?} {raw:?} {shown:?}");
+                    cases += 1;
+                }
+                for raw in &lines[MAX + pair[0].len().max(pair[1].len())] {
+                    let shown = kept_line(raw, true, pair, MAX);
+                    let safe = safe_prefixes(raw, pair)
+                        .any(|k| cut(redact(&raw[..k], pair), MAX) == shown);
+                    assert!(safe, "{pair:?} {raw:?} cut -> {shown:?}");
+                    assert!(shows_no_secret(&shown, pair), "{pair:?} {raw:?} {shown:?}");
+                    cases += 1;
+                }
+            }
+        }
+        assert_eq!(cases, 438_933);
     }
 
     #[tokio::test]

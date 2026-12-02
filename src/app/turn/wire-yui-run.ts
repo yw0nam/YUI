@@ -39,7 +39,7 @@ export function selectionPort<T extends { id: string }>(
 
 export function wireYuiRun(deps: {
   stores: SettingsStores;
-  asks: Pick<AskQueue, "put" | "remove">;
+  asks: Pick<AskQueue, "reserve" | "remove">;
   lastTogether: { get(): { at: number | null } };
   vrm: Pick<ReturnType<typeof wireVrmSelection>, "vrmSelection" | "swapVrm">;
   speaker: Pick<ReturnType<typeof wireSpeakerSelection>, "speakerSelection" | "swapSpeaker">;

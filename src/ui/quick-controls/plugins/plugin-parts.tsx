@@ -9,6 +9,7 @@ import {
   useRef,
 } from "react";
 import type { PluginHostPlugin } from "../../../io/mcp-host/mcp-host";
+import { readPresetEntry } from "../../../settings/preset/active-preset";
 import { t } from "../../i18n";
 import { WARN_GLYPH } from "../glyphs";
 import { SOURCES } from "./plugin-sources";
@@ -60,6 +61,17 @@ const PEOPLE_ICON = (
   </svg>
 );
 
+const BUBBLE_ICON = (
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M5 5.5h14v9.5H10l-4 3.5V15H5z"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 export const SHIELD_ICON = (
   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path
@@ -92,6 +104,7 @@ const SOURCE_ICONS: Record<PluginHostPlugin["source"], ReactNode> = {
   official: SEAL_ICON,
   community: PEOPLE_ICON,
   local: FOLDER_ICON,
+  agent: BUBBLE_ICON,
 };
 
 const WARNING_ICONS: Partial<Record<PluginHostPlugin["source"], ReactNode>> = {
@@ -103,11 +116,19 @@ export function Spinner() {
   return <span className="yui-plg-spin" aria-hidden="true" />;
 }
 
-export function Badge({ source }: { source: PluginHostPlugin["source"] }) {
+/** The source badge; an agent plugin's names the character whose agent added it. */
+export function Badge({
+  source,
+  addedBy,
+}: {
+  source: PluginHostPlugin["source"];
+  addedBy?: string | null;
+}) {
+  const name = source === "agent" && addedBy ? readPresetEntry(addedBy)?.name : undefined;
   return (
     <span className="yui-plg-badge">
       {SOURCE_ICONS[source]}
-      {t(`plugins.source_${source}`)}
+      {name ? t("plugins.added_by", { name }) : t(`plugins.source_${source}`)}
     </span>
   );
 }

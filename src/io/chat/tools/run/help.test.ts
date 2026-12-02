@@ -4,6 +4,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { createGuideApi } from "../../../guide/guide-docs";
 import type { McpHost } from "../../../mcp-host/mcp-host";
 import { createLookApi } from "../avatar";
+import type { RequestPlugin } from "../plugins/plugin-request-frame";
 import { createPluginsApi } from "../plugins/plugins-api";
 import { createTerminalApi } from "../terminal/terminal-api";
 import { createThreadsApi } from "../threads/threads-api";
@@ -26,7 +27,8 @@ const text = helpText(label, rows);
 const declarations = [
   createGuideApi().declaration,
   createTerminalApi({ presetId: () => null, invoke: async () => "" }).declaration,
-  createPluginsApi({ host: {} as McpHost, presetId: () => "" }).declaration,
+  createPluginsApi({ host: {} as McpHost, presetId: () => "", request: {} as RequestPlugin })
+    .declaration,
   createLookApi(() => null).declaration,
   createThreadsApi({ threads: () => [] }).declaration,
   createWaitingApi({ waiting: () => [] }).declaration,
@@ -304,7 +306,7 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules, and stays under 9,664 bytes", () => {
+  it("declares the yui API and nine rules in 10,370 bytes, under 10,432", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");
@@ -322,9 +324,9 @@ describe("helpText", () => {
       "8. A yui call that fails returns its error text; only a wrong argument throws.",
     );
     expect(main).toContain(
-      `9. Before you call a plugin's tools, read its skill with help("plugin:<name>") when the description lists one.`,
+      `9. Before you call a plugin's tools, read its skill with help("plugin:<name>") when the description lists one; to add a plugin, read help("plugin:add-plugin") first.`,
     );
     expect(main.match(/^\d\. /gm)).toHaveLength(9);
-    expect(new TextEncoder().encode(main).length).toBeLessThan(9664);
+    expect(new TextEncoder().encode(main).length).toBeLessThan(10432);
   });
 });

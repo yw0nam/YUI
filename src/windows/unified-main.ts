@@ -26,6 +26,8 @@ import { createDisposers } from "../app/disposers";
 import { wireUnifiedClose } from "../app/unified/wire-unified-close";
 import { createSettingsBridge } from "../io/bridge/settings-bridge";
 import { readTranscriptAfterBoundary } from "../io/chat/conversation/chat-history-store";
+import { createMcpHost } from "../io/mcp-host/mcp-host";
+import { watchSkillCommands } from "../io/mcp-host/skill-commands";
 import { closeCurrentWindow, listenCurrentWindowCloseRequested } from "../io/window/current-window";
 import {
   focusWindow,
@@ -87,6 +89,7 @@ async function bootstrap(): Promise<void> {
   view.onThreadRemove((thread) =>
     settingsBridge.emitThreadsAttachRequest({ op: "remove", thread }),
   );
+  const mcpHost = createMcpHost();
 
   // A photo picked in another window reaches the registry through storage, so it reloads first.
   const refresh = (): void => {
@@ -106,6 +109,8 @@ async function bootstrap(): Promise<void> {
   disposers.register(() => registry.dispose());
   disposers.register(() => settingsBridge.dispose());
   disposers.register(() => view.dispose());
+  disposers.register(mcpHost.dispose);
+  disposers.register(watchSkillCommands(mcpHost, view.setSkills));
   disposers.register(settingsBridge.onSpeechStream(view.speechStream));
   disposers.register(settingsBridge.onUserTurnDone(view.turnDone));
   disposers.register(settingsBridge.onVoiceSegment(({ text }) => view.voiceSegment(text)));

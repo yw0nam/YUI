@@ -90,7 +90,9 @@ On Windows, a process started with `CREATE_BREAKAWAY_FROM_JOB` leaves the tree a
 
 A tool name held by a built-in client tool or by an already enabled plugin is hidden, though the later plugin still runs ([Plugins](./plugins.md)).
 
-These names belong to declared client tools: `address_character`, `body_action`, `generate_express`, `rate_relation` and `yui_run`. A plugin tool may take any other name.
+#### Reserved names
+
+These names belong to declared client tools: `address_character`, `body_action`, `generate_express`, `rate_relation` and `yui_run`. A plugin tool may take any other name. The skill name `add-plugin` is reserved for the built-in skill ([Client Tools § Which names resolve](../reference/client-tools.md#which-names-resolve)).
 
 | `_meta` key | Where | What it does |
 |---|---|---|
@@ -113,6 +115,9 @@ description: Greets the user in one line.
 |---|---|
 | `description` | Required. A skill without one is skipped, with a warning in the app log. |
 | `name` | Optional; the folder name when absent. `help("plugin:<name>")` and the `yui_run` description use it. |
+| `argument-hint` | Optional. Plain words shown after the command in the `/` list, such as `what to add`. |
+| `disable-model-invocation` | Optional. `true` leaves the skill out of the `yui_run` description; the user can still run it from `/`. |
+| `user-invocable` | Optional. `false` leaves the skill out of the `/` list. |
 
 `help("plugin:<name>")` returns the text after the frontmatter. `help("plugin:<name>/<file>.md")` returns a `.md` file of the skill folder the same way.
 
@@ -120,7 +125,11 @@ The path is a file name, or a folder and a file name. Each part uses only letter
 
 In served text, an inline link without a title, `[text](<file>.md)`, becomes `[text](help("plugin:<name>/<file>.md"))` when its target, read from the linking file's folder, meets the path rules and the size limit above. Other links, image targets, escaped targets and code stay as written.
 
-The body is read on each call. The name and description are read at turn-on, so a frontmatter edit needs the plugin off and on again.
+The body is read on each call. The frontmatter is read at turn-on, so a frontmatter edit needs the plugin off and on again.
+
+### Run a skill from the text input
+
+The user runs a skill by typing `/<plugin id>:<skill name>` in the text input, then the rest of the message. The turn carries the whole body, with each `$ARGUMENTS` replaced by the typed text, or `ARGUMENTS: <text>` appended when the body has none ([Client context](../reference/client-context.md#skill-command)). A skill whose name holds `/` or `:` gets no command.
 
 ## Send signals
 
@@ -141,6 +150,14 @@ The group goes to the main window's character and becomes a turn under the usual
 - A notification sent before the main window listens, early in app start, is lost.
 - A notification that arrives after the plugin is turned off is dropped.
 - A notification whose `params` is absent, `null`, or an object that breaks a rule adds a `signals refused: <reason>` line to the plugin log. Scalar or array `params` are refused while the frame is decoded, before that check, and leave no line.
+
+## Plugins an agent writes
+
+A character's agent can write a plugin with the built-in `add-plugin` skill and pass it to `yui.plugins.add`. Its `files` map holds the plugin's paths and text, and each path has at most 4 parts of letters, digits, `.`, `_` and `-`. The user sees the launch command and the files on a Plugin request before Allow ([Plugins](./plugins.md#added-by-an-agent)).
+
+A skill in `files` is `skills/<dir>/SKILL.md`. `<dir>` is 1 to 64 lowercase letters, digits and `-`, with no leading or trailing `-` and no `--`.
+
+A `<dir>` or `name` that breaks either rule makes `add` answer `invalid files: <path>: …` (`src-tauri/src/mcp_host/agent/spec.rs`). A frontmatter `name`, when present, equals `<dir>`. Sibling documents of the skill are served from its folder, one or two parts deep, as in [Tools and skills](#tools-and-skills).
 
 ## Test locally
 

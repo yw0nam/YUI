@@ -162,6 +162,14 @@ describe("dispatcher — degraded state (3 consecutive backend call failures)", 
     expect(dispatcher.state()).not.toBe("degraded");
   });
 
+  it("a skill turn too large to send is not a backend failure", async () => {
+    dispatcher.start();
+    await runOneCall(0, NOW, "skill_too_large");
+    await runOneCall(1, NOW + 1, "skill_too_large");
+    await runOneCall(2, NOW + 2, "skill_too_large");
+    expect(dispatcher.state()).toBe("running");
+  });
+
   it("while degraded, a non-user tier2 event is dropped as degraded_drop without reaching backendCaller", async () => {
     dispatcher.start();
     await runOneCall(0, NOW, "network_drop");

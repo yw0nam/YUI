@@ -1,6 +1,7 @@
-/** The server line, the hidden-name note and the tool list a plugin's group and consent panel share. */
+/** The server line, the launch commands, the hidden-name note and the tool list a plugin's group and consent panel share. */
 
 import { Fragment, type ReactNode } from "react";
+import { visibleSkills } from "../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin, PluginHostServer } from "../../../io/mcp-host/mcp-host";
 import { t } from "../../i18n";
 import "../sections/status-line/chat-status.css";
@@ -76,6 +77,21 @@ export function ServerLine({
   );
 }
 
+/** Each server's launch command, named when the plugin has more than one. */
+export function Commands({ plugin }: { plugin: PluginHostPlugin }) {
+  const many = plugin.servers.length > 1;
+  return plugin.servers.map((server) => (
+    <code className="yui-plg-cmd" key={server.id}>
+      {many ? (
+        <>
+          <b>{server.name}</b>{" "}
+        </>
+      ) : null}
+      {server.command}
+    </code>
+  ));
+}
+
 /** One muted line per kind and holder; the plugin keeps running without these names. */
 export function HiddenNote({ plugin }: { plugin: PluginHostPlugin }) {
   const groups = new Map<string, PluginHostPlugin["hidden"]>();
@@ -102,6 +118,7 @@ export function HiddenNote({ plugin }: { plugin: PluginHostPlugin }) {
 
 /** The declared tools and skills; hidden names are said once, in the hidden note. */
 export function ToolItems({ plugin }: { plugin: PluginHostPlugin }) {
+  const skills = visibleSkills(plugin);
   const li = (key: string, name: string, sum: string | null): ReactNode => (
     <li key={key}>
       <span className="yui-plg-tools__name">{name}</span>
@@ -111,10 +128,8 @@ export function ToolItems({ plugin }: { plugin: PluginHostPlugin }) {
   return (
     <ul className="yui-plg-tools">
       {plugin.tools.map((tool) => li(`tool:${tool.name}`, tool.name, tool.description))}
-      {plugin.skills.length ? (
-        <li className="yui-plg-tools__kind">{t("plugins.skills_label")}</li>
-      ) : null}
-      {plugin.skills.map((skill) => li(`skill:${skill.name}`, skill.name, skill.description))}
+      {skills.length ? <li className="yui-plg-tools__kind">{t("plugins.skills_label")}</li> : null}
+      {skills.map((skill) => li(`skill:${skill.name}`, skill.name, skill.description))}
     </ul>
   );
 }

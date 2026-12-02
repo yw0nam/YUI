@@ -1,8 +1,9 @@
 /** The consent panel: step 1's facts, then the starting, started or failed step 2. */
 
+import { visibleSkills } from "../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin } from "../../../io/mcp-host/mcp-host";
 import { t } from "../../i18n";
-import { HiddenNote, ServerLine, ToolItems } from "./plugin-lines";
+import { Commands, HiddenNote, ServerLine, ToolItems } from "./plugin-lines";
 import { Badge, KeyedBlock, SHIELD_ICON, SourceWarning, Spinner } from "./plugin-parts";
 import { SOURCES } from "./plugin-sources";
 import type { PluginsState, PluginUi } from "./plugins-state";
@@ -55,7 +56,6 @@ function Foot({
 }
 
 function StepOne({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsState }) {
-  const many = plugin.servers.length > 1;
   const question =
     plugin.enabled && !plugin.consented
       ? t("plugins.consent_q_reapprove")
@@ -86,16 +86,7 @@ function StepOne({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsSt
         <dt>{t("plugins.fact_command")}</dt>
         <dd>
           {plugin.servers.length ? (
-            plugin.servers.map((server) => (
-              <code className="yui-plg-cmd" key={server.id}>
-                {many ? (
-                  <>
-                    <b>{server.name}</b>{" "}
-                  </>
-                ) : null}
-                {server.command}
-              </code>
-            ))
+            <Commands plugin={plugin} />
           ) : (
             <small>{t("plugins.no_servers")}</small>
           )}
@@ -135,11 +126,12 @@ function Starting() {
 }
 
 function Started({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsState }) {
-  const any = plugin.tools.length || plugin.skills.length;
+  const skills = visibleSkills(plugin).length;
+  const any = plugin.tools.length || skills;
   const question = !any
     ? t("plugins.started_none")
-    : plugin.skills.length
-      ? t("plugins.started_both", { n: plugin.tools.length, m: plugin.skills.length })
+    : skills
+      ? t("plugins.started_both", { n: plugin.tools.length, m: skills })
       : t("plugins.started_tools", { n: plugin.tools.length });
   return (
     <KeyedBlock

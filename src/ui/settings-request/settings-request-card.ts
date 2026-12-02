@@ -22,7 +22,8 @@ export interface SettingsRequestCard {
   dispose(): void;
 }
 
-function make<K extends keyof HTMLElementTagNameMap>(
+/** An element of `tag` with `className`, and `text` as its text when given; the Ask slot's request cards build with it. */
+export function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className: string,
   text?: string,
@@ -114,7 +115,11 @@ export function createSettingsRequestCard(deps: { mount: HTMLElement }): Setting
     }
     function emit(paths: string[]): void {
       const text = field.value.trim();
-      const decision = { request_id: frame.request_id, allow: paths };
+      const decision = {
+        type: "settings_request" as const,
+        request_id: frame.request_id,
+        allow: paths,
+      };
       for (const cb of handlers) cb(text ? { ...decision, note: text } : decision);
     }
     function grow(): void {

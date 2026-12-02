@@ -7,6 +7,10 @@ import { createPluginsApi } from "./plugins-api";
 
 const SCHEMA = { type: "object", properties: { n: { type: "integer" } }, required: ["n"] };
 
+/** The built-in skill's listing entry, which every listing ends with. */
+const BUILTIN =
+  "add-plugin — Add a new capability to YUI: attach an MCP server or write a small one. Use when the user wants the character to do something no listed tool can.";
+
 const SNAPSHOT: PluginHostSnapshot = {
   revision: 1,
   plugins: [
@@ -69,12 +73,17 @@ function fakeHost(over: Partial<McpHost> = {}): McpHost {
     cancel: vi.fn(async () => {}),
     skill: vi.fn(async () => "# hello"),
     subscribe: vi.fn(() => () => {}),
+    readSnapshot: vi.fn(async () => SNAPSHOT),
+    agentPreview: vi.fn(),
+    agentToken: vi.fn(),
+    agentPut: vi.fn(),
+    agentRemove: vi.fn(),
     ...over,
   };
 }
 
 function api(host: McpHost = fakeHost()) {
-  return createPluginsApi({ host, presetId: () => "p1" });
+  return createPluginsApi({ host, presetId: () => "p1", request: vi.fn() });
 }
 
 const live = () => new AbortController().signal;
@@ -294,6 +303,10 @@ describe("yui.plugins skill and listing", () => {
     describe(name: string): Promise<{ description: string; input_schema: object } | \`error: \${string}\`>;
     /** Runs the tool; args that break its input schema throw. A failure is text starting with "error:". */
     call(name: string, args?: object): Promise<{ text: string; images: ImageHandle[] }>;
+    /** Asks the user, then adds the plugin, or updates the agent plugin of that name. Answers "running: …", "starting: …", "failed: …", "denied…", "changed while waiting", "timed out", "invalid <field>: <why>" or "error: …". */
+    add(plugin: { name: string; description: string; mcpServers: Record<string, { command: string; args?: string[]; env?: Record<string, string> }>; files?: Record<string, string>; secrets?: string[] }): Promise<string>;
+    /** Asks the user, then removes a plugin added with add. Answers "removed", "denied…", "changed while waiting", "timed out" or "error: …". */
+    remove(name: string): Promise<string>;
   };`);
   });
 
@@ -306,30 +319,25 @@ describe("yui.plugins skill and listing", () => {
   it("listing names the enabled tools and skills and drops a disabled plugin's", () => {
     expect(api().listing()).toBe(
       "Plugin tools, run with yui.plugins.call: echo_args — Echo argv. · odd_schema — Has a schema the validator cannot use." +
-        ' Plugin skills, read with help("plugin:<name>"): hello — Says hello.',
+        ` Plugin skills, read with help("plugin:<name>"): hello — Says hello. · ${BUILTIN}`,
     );
   });
 
-  it("listing leaves out a sentence with no entries, and is empty with none", () => {
-    const noSkills: PluginHostSnapshot = {
-      ...SNAPSHOT,
-      plugins: [{ ...SNAPSHOT.plugins[0]!, skills: [] }],
-    };
-    expect(api(fakeHost({ snapshot: () => noSkills })).listing()).toBe(
-      "Plugin tools, run with yui.plugins.call: echo_args — Echo argv. · odd_schema — Has a schema the validator cannot use.",
+  it("lists the built-in skill alone when no tool is enabled", () => {
+    expect(api(fakeHost({ snapshot: () => null })).listing()).toBe(
+      `Plugin skills, read with help("plugin:<name>"): ${BUILTIN}`,
     );
-    expect(api(fakeHost({ snapshot: () => null })).listing()).toBe("");
   });
 
   it("listing follows the host's snapshot on each read", () => {
     let snapshot: PluginHostSnapshot | null = null;
     const plugins = api(fakeHost({ snapshot: () => snapshot }));
 
-    expect(plugins.listing()).toBe("");
+    expect(plugins.listing()).toBe(`Plugin skills, read with help("plugin:<name>"): ${BUILTIN}`);
     snapshot = SNAPSHOT;
     expect(plugins.listing()).toBe(
       "Plugin tools, run with yui.plugins.call: echo_args — Echo argv. · odd_schema — Has a schema the validator cannot use." +
-        ' Plugin skills, read with help("plugin:<name>"): hello — Says hello.',
+        ` Plugin skills, read with help("plugin:<name>"): hello — Says hello. · ${BUILTIN}`,
     );
   });
 
@@ -352,7 +360,7 @@ describe("yui.plugins skill and listing", () => {
 
     expect(api(fakeHost({ snapshot: () => bare })).listing()).toBe(
       "Plugin tools, run with yui.plugins.call: echo_args — Echo argv." +
-        ' Plugin skills, read with help("plugin:<name>"): hello — Says hello.',
+        ` Plugin skills, read with help("plugin:<name>"): hello — Says hello · ${BUILTIN}`,
     );
   });
 });

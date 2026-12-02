@@ -160,6 +160,8 @@ export function createSurfacesRouter({
       remote.setAttachmentLimits(limits);
     },
 
+    // The message and unified windows read the host's skills themselves.
+    setSkills: local.setSkills,
     setCommands(list) {
       local.setCommands(list);
       remote.setCommands(list);

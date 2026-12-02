@@ -790,3 +790,35 @@ it.each([
   expect(field().value).toBe("");
   expect(document.querySelector(".yui-uc__dock .yui-input__error")?.textContent).toBe("");
 });
+
+describe("unified view — Skill commands", () => {
+  const A = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
+
+  it("routes a picked skill to the checked recipient with the typed args and the attached Threads", () => {
+    mount();
+    view.setSkills([
+      {
+        name: "herdr:herdr",
+        description: "Run coding agents",
+        hint: "",
+        call: { name: "herdr", pluginId: "herdr" },
+      },
+    ]);
+    stream("perlica", { op: "threads", threads: [A] });
+    pick(0);
+
+    type("/herdr:herdr watch the build");
+    press("Enter");
+
+    expect(routed).toEqual([
+      {
+        sendId: "send-1",
+        to: "perlica",
+        text: "@Perlica watch the build",
+        mention: "character",
+        threads: [A],
+        skill: { name: "herdr", pluginId: "herdr", args: "watch the build" },
+      },
+    ]);
+  });
+});

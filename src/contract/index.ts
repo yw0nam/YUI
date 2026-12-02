@@ -46,6 +46,9 @@ export type {
   SignalEnvelope,
   SignalGroup,
   SignalItem,
+  // A Skill command a message route carries, and the turn the pet window read for it
+  SkillCall,
+  SkillTurn,
   // PTY terminal shared by the user and a preset
   Terminal,
   TerminalOwner,

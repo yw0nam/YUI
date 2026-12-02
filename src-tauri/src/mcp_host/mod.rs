@@ -1,5 +1,6 @@
-//! The MCP host: installs Catalog plugins, runs the MCP servers of local and Catalog plugins as
-//! YUI-hosted servers, and answers the webview's tool calls and skill reads.
+//! The MCP host: installs Catalog plugins, writes the plugins a character's agent adds, runs the
+//! MCP servers of local, Catalog and agent plugins as YUI-hosted servers, and answers the
+//! webview's tool calls and skill reads.
 //!
 //! - **State.** `<app_data>/plugins/state.json` lists each plugin's id, folder, enablement,
 //!   the folder the user consented to, and the order plugins were enabled in. It is written to
@@ -14,12 +15,24 @@
 //!   `YUI_PLUGIN_CATALOG_URL` instead. Install downloads this platform's release zip, checks its
 //!   sha256 (the catalog's for an official plugin, the release's `checksums.txt` for a community
 //!   one), and unpacks it into `<app_data>/plugins/installed/<id>/<version>/` after checking the
-//!   plugin id and version it holds. An update prepares the new folder, switches and saves the
-//!   stored path, then stops the old servers, then deletes the old folder and starts the servers
-//!   again when consent holds; while the old servers stop, enable and retry of that plugin are
-//!   refused.
+//!   plugin id and version it holds; an id a local or agent plugin holds is refused. An update
+//!   prepares the new folder, switches and saves the stored path, then stops the old servers,
+//!   then deletes the old folder and starts the servers again when consent holds; while the old
+//!   servers stop, enable and retry of that plugin are refused.
 //!   Remove stops the servers, unlists the plugin, and deletes `<app_data>/plugins/data/<id>/`
-//!   and, for a Catalog plugin, `installed/<id>/`; a local plugin's folder and the logs stay.
+//!   and, for a Catalog plugin, `installed/<id>/`, for an agent plugin its folder under
+//!   `agent/`; a local plugin's folder and the logs stay.
+//! - **Agent plugins.** An agent's plugin is checked against the size and path limits, then
+//!   written with a generated `plugin.json` and `.mcp.json` into
+//!   `<app_data>/plugins/agent/<id>-<n>/`, `n` from a counter in `state.json` that is never
+//!   reused. Saving the new folder as enabled and consented switches to it; the old servers then
+//!   stop, the new ones start, and the old folder is deleted. A put or remove carries the
+//!   generation the user allowed and a deadline, and is refused when either no longer holds. An
+//!   id a local or Catalog plugin holds is taken. At start, after `state.json` loaded, a folder
+//!   under `agent/` no stored plugin names is deleted. Its secrets are stored in `state.json`
+//!   and given to its servers as env after the command is found.
+//! - **Built-in skill.** Every app ships the `add-plugin` skill: the host serves its body and its
+//!   sibling documents from files compiled into the app, and keeps its name ahead of a plugin's.
 //! - **Servers.** Each `.mcp.json` server is spawned without a shell, in the plugin folder, with
 //!   `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` (`<app_data>/plugins/data/<id>/`)
 //!   expanded, in its own process tree (a process group, or a job object on Windows). A bare
@@ -29,12 +42,14 @@
 //!   for all its servers, before it spawns them. After the spawn, `initialize` and `tools/list`
 //!   share a 30 s deadline; a failure names the phase. A server that ends by itself shows
 //!   `exited` and is not restarted; retry or the next app start runs it again.
-//! - **Logs.** stderr lines, at most 2000 bytes each, and lifecycle lines go to
-//!   `<log dir>/plugins/<id>_YYYY-MM-DD.log` and to a tail of the last 20 lines.
+//! - **Logs.** stderr lines and lifecycle lines, at most 2000 bytes each, go to
+//!   `<log dir>/plugins/<id>_YYYY-MM-DD.log` and to a tail of the last 20 lines. Each value of
+//!   the plugin's secrets is written as `[secret]`, also in a failure's reason.
 //! - **Snapshot.** Every change emits `plugin-host-snapshot` to every window with a revision one
 //!   higher, starting from 0 at app start. A built-in client tool, then the plugin enabled
 //!   first, keeps a tool name; the plugin enabled first keeps a skill name. A later plugin's
-//!   colliding name is left out of its declared lists and calls and recorded in its `hidden`.
+//!   colliding name is recorded in its `hidden`; a tool is left out of its list and calls, and a
+//!   skill stays in its list flagged `hidden`, out of `help()` but still a Skill command.
 //! - **Calls.** A call carries the window's preset in `_meta` and ends at the tool's `wait_ms`
 //!   (30 s by default, 120 s at most), when its window cancels it or is destroyed, or when its
 //!   server stops; each sends `notifications/cancelled`. A cancel that arrives before its call
@@ -55,6 +70,8 @@
 //!   started when the app was killed without its exit hook. At app start each enabled plugin
 //!   starts as its own task.
 
+mod agent;
+mod builtin_skill;
 mod calls;
 mod catalog;
 mod client;

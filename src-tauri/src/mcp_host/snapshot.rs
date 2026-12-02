@@ -1,5 +1,6 @@
 //! The published snapshot, its types, and the name conflict rule.
 
+use super::builtin_skill;
 use super::manifest::Manifest;
 use super::server::Phase;
 use super::store::{Source, StoredPlugin};
@@ -30,6 +31,7 @@ pub struct PluginEntry {
     pub tools: Vec<ToolEntry>,
     pub skills: Vec<SkillEntry>,
     pub hidden: Vec<Hidden>,
+    pub added_by: Option<String>,
     #[serde(skip)]
     pub enabled_seq: Option<u64>,
 }
@@ -76,9 +78,15 @@ pub struct ToolEntry {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SkillEntry {
     pub name: String,
     pub description: String,
+    pub model_invocable: bool,
+    pub user_invocable: bool,
+    pub argument_hint: Option<String>,
+    /// Another holder keeps the name for `help()`; the skill still runs as a Skill command.
+    pub hidden: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -130,6 +138,10 @@ pub fn plugin_entry(
         .map(|s| SkillEntry {
             name: s.name.clone(),
             description: s.description.clone(),
+            model_invocable: s.model_invocable,
+            user_invocable: s.user_invocable,
+            argument_hint: s.argument_hint.clone(),
+            hidden: false,
         })
         .collect();
     PluginEntry {
@@ -145,11 +157,13 @@ pub fn plugin_entry(
         tools,
         skills,
         hidden: Vec::new(),
+        added_by: plugin.added_by.clone(),
         enabled_seq: plugin.enabled_seq,
     }
 }
 
 /// Hides each name another holder keeps: built-ins first, then plugins in `enabled_seq` order.
+/// A hidden tool leaves the list; a hidden skill stays, flagged.
 pub fn resolve(plugins: &mut [PluginEntry]) {
     let builtin: Vec<String> = serde_json::from_str(include_str!(
         "../../../src/contract/builtin-client-tools.json"
@@ -159,7 +173,10 @@ pub fn resolve(plugins: &mut [PluginEntry]) {
         .into_iter()
         .map(|name| (name, "builtin".to_string()))
         .collect();
-    let mut skill_holders: HashMap<String, String> = HashMap::new();
+    let mut skill_holders: HashMap<String, String> = builtin_skill::SKILLS
+        .iter()
+        .map(|skill| (skill.name.to_string(), "builtin".to_string()))
+        .collect();
     let mut order: Vec<&mut PluginEntry> = plugins.iter_mut().collect();
     order.sort_by_key(|p| p.enabled_seq);
     for PluginEntry {
@@ -187,6 +204,8 @@ pub fn resolve(plugins: &mut [PluginEntry]) {
                 }
             };
         tools.retain(|t| claim(&mut tool_holders, Kind::Tool, &t.name));
-        skills.retain(|s| claim(&mut skill_holders, Kind::Skill, &s.name));
+        for skill in skills.iter_mut() {
+            skill.hidden = !claim(&mut skill_holders, Kind::Skill, &skill.name);
+        }
     }
 }

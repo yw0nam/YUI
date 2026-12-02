@@ -173,6 +173,7 @@ export const DROP_SEVERITY: Record<DropRecord["reason"], LogLevel> = {
   network_stall: "warn",
   http_4xx_drop: "error",
   superseded_by_user: "info",
+  skill_too_large: "warn",
   degraded_drop: "warn",
   addressed_cap: "info",
   waiting_evicted: "info",
@@ -455,7 +456,8 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         restoreGroups(groupsOf(env));
         recordDrop(env, outcome);
         deps.onTurnFailed?.(turn, outcome);
-        noteCallFailure();
+        // A skill turn too large to send never reached the backend.
+        if (outcome !== "skill_too_large") noteCallFailure();
         const source = userTurnSourceOf(env);
         if (source) deps.onUserTurnFailed?.(outcome, source, errorDetail);
       })

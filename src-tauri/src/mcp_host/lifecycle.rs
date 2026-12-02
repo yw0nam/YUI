@@ -6,6 +6,7 @@ use super::launch;
 use super::manifest::ServerSpec;
 use super::server::{self, PluginLog, Server, Stopper};
 use super::snapshot::{ServerEntry, Status};
+use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -56,6 +57,7 @@ pub struct Ticket {
     server_id: String,
     spec: ServerSpec,
     root: PathBuf,
+    secrets: BTreeMap<String, String>,
     log: Arc<PluginLog>,
     epoch: u64,
 }
@@ -63,13 +65,13 @@ pub struct Ticket {
 impl Inner {
     /// Marks the matching servers of `plugin_id` as starting and returns their tickets.
     pub fn tickets(&mut self, plugin_id: &str, which: impl Fn(&LiveServer) -> bool) -> Vec<Ticket> {
-        let root = self
+        let stored = self
             .state
             .as_ref()
             .ok()
             .and_then(|s| s.plugin(plugin_id))
-            .map(|p| p.path.clone());
-        let (Some(root), Some(live)) = (root, self.live.get_mut(plugin_id)) else {
+            .map(|p| (p.path.clone(), p.secrets.clone()));
+        let (Some((root, secrets)), Some(live)) = (stored, self.live.get_mut(plugin_id)) else {
             return Vec::new();
         };
         let mut tickets = Vec::new();
@@ -82,6 +84,7 @@ impl Inner {
                 server_id: ls.entry.id.clone(),
                 spec: ls.spec.clone(),
                 root: root.clone(),
+                secrets: secrets.clone(),
                 log: live.log.clone(),
                 epoch: ls.epoch,
             });
@@ -210,6 +213,7 @@ impl Host {
             &ticket.spec,
             &ticket.root,
             &data,
+            &ticket.secrets,
             login_path,
             ticket.log,
             &self.groups,

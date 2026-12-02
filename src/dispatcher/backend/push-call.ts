@@ -11,6 +11,7 @@ import type { TurnOutput } from "../turn/turn-output";
 import { type buildContext, imageDataUrlsOf } from "./context-builder";
 import { PRE_SPEECH_TIMEOUT_MS } from "./idle-watchdog";
 import { contextBlock } from "./request-input";
+import { refuseOversizedSkill } from "./skill-size";
 import type { TurnErrorDetail, TurnOutcome } from "./turn-outcome";
 import { recordSentTurn, type TurnRecordingDeps } from "./turn-recording";
 
@@ -20,6 +21,8 @@ export interface PushCallDeps extends TurnRecordingDeps {
   pushTurn?: (frame: PushTurnFrame) => boolean;
   /** The byte room the backend's stated turn size leaves for the frame's images. */
   pushImageRoom?: (frame: PushTurnFrame) => number | undefined;
+  /** The frame's wire size and the cap the socket holds it to. */
+  pushTurnSize?: (frame: PushTurnFrame) => { bytes: number; cap: number } | undefined;
   /** The socket accepted this turn's frame. */
   onPushTurnSent?: (turnId: string, eventName: string) => void;
   /** Push turn store — the call waits on it for the turn_end that closes its turn. */
@@ -173,6 +176,9 @@ export function createPushCall(deps: PushCallDeps, log: Logger): PushCall {
       client_context: contextBlock(clientContext, nowMs),
       text: ctx.user_text ?? "",
     };
+    const size = clientContext.skill ? deps.pushTurnSize?.(frame) : undefined;
+    const refused = size && refuseOversizedSkill(size, log, onErrorDetail);
+    if (refused) return refused;
     const room = deps.pushImageRoom?.(frame);
     if (images.length > 0) {
       // Over the stated room the images are re-encoded smaller; with none stated the socket leaves them out.

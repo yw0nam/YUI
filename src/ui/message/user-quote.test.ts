@@ -78,6 +78,17 @@ describe("user quote — the user's message on the bubble's first line", () => {
     expect(mount.querySelector(".yui-bubble__quote-who svg")).not.toBeNull();
   });
 
+  it("a Skill command's quote leads its text with the command's chip, and the next quote drops it", () => {
+    build();
+    const chip = () => mount.querySelector<HTMLElement>(".yui-bubble__quote-skill");
+
+    s.quoteUser({ text: "Obsidian vault", via: "text", images: 0, skill: "add-plugin" });
+    const first = [chip()?.hidden, chip()?.textContent, chip()?.nextElementSibling === quoteText()];
+    s.quoteUser({ text: "hi", via: "text", images: 0 });
+
+    expect([first, chip()?.hidden]).toEqual([[false, "/add-plugin", true], true]);
+  });
+
   it("an images-only quote reads the attachment count; text with images appends it in parentheses", () => {
     build();
 

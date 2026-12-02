@@ -1,5 +1,16 @@
-/* A scroll box with more below its visible part fades at its bottom edge. */
+/* A scroll box with more past its visible part fades at that edge: the bottom, and the top where the caller asks for it. */
 .yui-scroll-fade.is-clipped {
   mask-image: linear-gradient(to bottom, oklch(0 0 0) calc(100% - 24px), transparent);
   -webkit-mask-image: linear-gradient(to bottom, oklch(0 0 0) calc(100% - 24px), transparent);
+}
+
+.yui-scroll-fade.is-clipped-above {
+  mask-image: linear-gradient(to bottom, transparent, oklch(0 0 0) 24px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, oklch(0 0 0) 24px);
+}
+
+/* biome-ignore format: the tokens test reads a mask's colour only on its declaration's own line */
+.yui-scroll-fade.is-clipped.is-clipped-above {
+  mask-image: linear-gradient(transparent, oklch(0 0 0) 24px calc(100% - 24px), transparent);
+  -webkit-mask-image: linear-gradient(transparent, oklch(0 0 0) 24px calc(100% - 24px), transparent);
 }

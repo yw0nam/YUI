@@ -74,6 +74,14 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         #[cfg(desktop)]
         crate::mcp_host::commands::plugin_host_skill,
         #[cfg(desktop)]
+        crate::mcp_host::commands::plugin_host_agent_preview,
+        #[cfg(desktop)]
+        crate::mcp_host::commands::plugin_host_agent_token,
+        #[cfg(desktop)]
+        crate::mcp_host::commands::plugin_host_agent_put,
+        #[cfg(desktop)]
+        crate::mcp_host::commands::plugin_host_agent_remove,
+        #[cfg(desktop)]
         crate::terminal::commands::terminal_snapshot,
         #[cfg(desktop)]
         crate::terminal::commands::terminal_open,

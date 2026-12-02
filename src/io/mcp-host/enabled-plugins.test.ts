@@ -122,8 +122,44 @@ describe("pluginLines", () => {
 
     expect(pluginLines(snapshot)).toEqual({
       tools: [{ name: "echo_args", summary: "" }],
-      skills: [{ name: "hello", description: "Says hello." }],
+      skills: [
+        { name: "hello", description: "Says hello." },
+        {
+          name: "add-plugin",
+          description:
+            "Add a new capability to YUI: attach an MCP server or write a small one. Use when the user wants the character to do something no listed tool can.",
+        },
+      ],
     });
+  });
+
+  it("always lists the built-in add-plugin skill, even before a snapshot arrives", () => {
+    expect(pluginLines(null).skills).toEqual([
+      {
+        name: "add-plugin",
+        description:
+          "Add a new capability to YUI: attach an MCP server or write a small one. Use when the user wants the character to do something no listed tool can.",
+      },
+    ]);
+  });
+
+  it("leaves out a skill with disable-model-invocation and one another plugin's skill hides", () => {
+    const snapshot = SNAPSHOT({
+      plugins: [
+        PLUGIN({
+          skills: [
+            { name: "notes", description: "Reads notes." },
+            { name: "by-hand", description: "Only by hand.", modelInvocable: false },
+            { name: "hello", description: "Says hello.", hidden: true },
+          ],
+        }),
+      ],
+    });
+
+    expect(pluginLines(snapshot).skills.map((skill) => skill.name)).toEqual([
+      "notes",
+      "add-plugin",
+    ]);
   });
 
   it("cuts a long summary to 100 characters", () => {

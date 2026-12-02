@@ -101,6 +101,7 @@ describe("createPluginsPage", () => {
       for (const page of pages.splice(0)) page.unmount();
     });
     document.body.innerHTML = "";
+    localStorage.clear();
   });
 
   it("lists the installed plugins and the catalog entries not installed", async () => {
@@ -348,6 +349,45 @@ describe("createPluginsPage", () => {
     const sum = group(page.el, "p1").querySelector(".yui-plg-sum")!;
     expect(sum.textContent).toBe(description);
     expect(page.el.querySelector("img")).toBeNull();
+  });
+
+  it("shows which character added an agent plugin and its launch command", () => {
+    localStorage.setItem(
+      "yui.presets",
+      JSON.stringify({ active: "aaaa0001", list: [{ id: "aaaa0001", name: "Hana" }] }),
+    );
+    const { page } = mountPage({
+      revision: 1,
+      plugins: [
+        plugin({
+          id: "notes",
+          source: "agent",
+          addedBy: "aaaa0001",
+          servers: [server("notes", "notes")],
+        }),
+      ],
+    });
+
+    const notes = group(page.el, "notes");
+    expect(notes.querySelector(".yui-plg-badge")?.textContent).toBe("Added by Hana");
+    expect(notes.querySelector(".yui-plg-cmd")?.textContent).toBe(
+      "/plugins/notes/bin/notes --stdio",
+    );
+  });
+
+  it("says an agent added the plugin when the preset that added it is no longer listed", () => {
+    localStorage.setItem(
+      "yui.presets",
+      JSON.stringify({ active: "aaaa0001", list: [{ id: "aaaa0001", name: "Hana" }] }),
+    );
+    const { page } = mountPage({
+      revision: 1,
+      plugins: [plugin({ id: "notes", source: "agent", addedBy: "3fa9c2e1" })],
+    });
+
+    expect(group(page.el, "notes").querySelector(".yui-plg-badge")?.textContent).toBe(
+      "Added by an agent",
+    );
   });
 
   it("says a running plugin's tool count once, on the tools disclosure", () => {

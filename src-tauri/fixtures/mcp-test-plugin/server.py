@@ -44,6 +44,12 @@ TOOLS = [
         "inputSchema": {"type": "object"},
     },
 ]
+if MODE == "env":
+    TOOLS.append({
+        "name": "echo_env",
+        "description": "Returns the environment variable its argument names.",
+        "inputSchema": {"type": "object"},
+    })
 
 
 def send(message):
@@ -72,6 +78,8 @@ def call(request_id, params):
         result = text("slept")
     elif name == "spawn_child":
         result = text(subprocess.Popen(["sleep", "300"]).pid)
+    elif name == "echo_env":
+        result = text(os.environ.get(params.get("arguments", {}).get("name", "")))
     elif name == "body_action":
         result = text("looked")
     elif name == "notify":
@@ -88,6 +96,9 @@ def call(request_id, params):
 
 
 def main():
+    if MODE == "leak":
+        log(f"key={os.environ.get('API_KEY')}")
+        sys.exit(1)
     if MODE == "hang":
         log(f"child pid={subprocess.Popen(['sleep', '300']).pid}")
     if MODE == "noisy":

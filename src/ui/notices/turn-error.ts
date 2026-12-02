@@ -42,6 +42,8 @@ export function turnErrorMessage(
       return t("input.error_stall");
     case "parse_error":
       return t("input.error_parse");
+    case "skill_too_large":
+      return t("input.error_skill_too_large", { kb: Math.ceil((detail?.bytes ?? 0) / 1024) });
     default:
       return undefined;
   }

@@ -1,6 +1,8 @@
 //! The host: the listed plugins, the stored state, the published snapshot, and the commands'
 //! entry points.
 
+use super::agent;
+use super::builtin_skill;
 use super::calls::Calls;
 use super::catalog;
 use super::client::SignalsSink;
@@ -14,7 +16,7 @@ use super::skill_doc;
 use super::snapshot::{self, PluginEntry, ServerView, Snapshot};
 use super::store::{self, Source, State, StoredPlugin};
 use crate::agent_ingress::SignalsPayload;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use time::UtcOffset;
@@ -34,6 +36,8 @@ pub struct Host {
     emit: Emit,
     pub(super) signals: SignalsSink,
     inner: Mutex<Inner>,
+    /// Woken by every published revision.
+    pub(super) changed: tokio::sync::Notify,
     pub(super) calls: Calls,
     /// The running servers' process groups, in `groups.json`.
     pub(super) groups: Arc<ProcessGroups>,
@@ -44,7 +48,7 @@ pub(super) struct Inner {
     /// `Err` while `state.json` is unreadable: nothing is listed and nothing is written.
     pub(super) state: Result<State, String>,
     pub(super) live: HashMap<String, Live>,
-    published: Snapshot,
+    pub(super) published: Snapshot,
     pub(super) next_epoch: u64,
     /// Plugins whose old servers stop during an update; enable and retry refuse them.
     pub(super) updating: HashSet<String>,
@@ -54,6 +58,22 @@ pub(super) struct Live {
     pub(super) manifest: Result<Manifest, String>,
     pub(super) log: Arc<PluginLog>,
     pub(super) servers: Vec<LiveServer>,
+}
+
+/// The skill a topic names: a declared one cloned out of the lock, or a built-in.
+enum Selected {
+    Declared(manifest::Skill),
+    Builtin(&'static builtin_skill::Skill),
+}
+
+/// The declared skill with the longest name and `/` starting `topic`.
+fn selected_declared<'t>(
+    declared: &[&manifest::Skill],
+    topic: &'t str,
+) -> Result<(Selected, Option<&'t str>), String> {
+    skill_doc::resolve(declared, topic)
+        .map(|(skill, rel)| (Selected::Declared((*skill).clone()), rel))
+        .ok_or_else(|| format!("unknown plugin skill: {topic}"))
 }
 
 impl Host {
@@ -72,13 +92,20 @@ impl Host {
         // Windows records no groups: a server's job object ends its tree when the app dies.
         let groups =
             ProcessGroups::open((app_data.is_ok() && cfg!(unix)).then(|| dir.join("groups.json")));
+        let state_path = dir.join("state.json");
         let state = app_data.and_then(|_| {
-            let loaded = store::load(&dir.join("state.json"));
+            let loaded = store::load(&state_path);
             if let Err(e) = &loaded {
                 log::error!("mcp_host_state_unreadable error={e}");
             }
             loaded
         });
+        // The file still exists only when it was there and parsed.
+        if let Ok(state) = &state {
+            if state_path.exists() {
+                agent::sweep(&dir, state);
+            }
+        }
         let live = state
             .iter()
             .flat_map(|s| &s.plugins)
@@ -108,6 +135,7 @@ impl Host {
             emit: Box::new(emit),
             signals: Arc::new(signals),
             inner: Mutex::new(inner),
+            changed: tokio::sync::Notify::new(),
             calls: Calls::default(),
             groups,
             login_path,
@@ -148,6 +176,9 @@ impl Host {
             enabled: false,
             approved_path: None,
             enabled_seq: None,
+            secrets: BTreeMap::new(),
+            added_by: None,
+            generation: None,
         };
         let live = self.live(&plugin, Ok(manifest));
         state.plugins.push(plugin);
@@ -297,26 +328,41 @@ impl Host {
         self.calls.cancel_window(window);
     }
 
-    /// A declared skill's body, or for `<skill>/<file>.md` its sibling's, read from disk now.
-    pub fn skill(&self, topic: &str) -> Result<String, String> {
-        let (skill, rel) = {
+    /// A built-in or declared skill's body, or for `<skill>/<file>.md` its sibling's, read now.
+    /// With `plugin_id`, any skill of that enabled and consented plugin, also one another
+    /// plugin's skill of the same name hides. An exact declared name wins over a built-in prefix.
+    pub fn skill(&self, plugin_id: Option<&str>, topic: &str) -> Result<String, String> {
+        let (selected, rel) = {
             let inner = self.lock();
             let declared: Vec<&manifest::Skill> = inner
                 .published
                 .plugins
                 .iter()
+                .filter(|p| plugin_id.is_none_or(|id| p.id == id))
                 .filter_map(|p| Some((p, inner.live.get(&p.id)?.manifest.as_ref().ok()?)))
                 .flat_map(|(p, m)| {
-                    m.skills
-                        .iter()
-                        .filter(|s| p.skills.iter().any(|e| e.name == s.name))
+                    m.skills.iter().filter(move |s| match plugin_id {
+                        Some(_) => p.enabled && p.consented,
+                        None => p.skills.iter().any(|e| e.name == s.name && !e.hidden),
+                    })
                 })
                 .collect();
-            skill_doc::resolve(&declared, topic)
-                .map(|(skill, rel)| (skill.clone(), rel))
-                .ok_or_else(|| format!("unknown plugin skill: {topic}"))?
+            if let Some(skill) = declared.iter().find(|s| s.name == topic) {
+                (Selected::Declared((*skill).clone()), None)
+            } else if plugin_id.is_none() {
+                if let Some((skill, rel)) = skill_doc::resolve(builtin_skill::SKILLS, topic) {
+                    (Selected::Builtin(skill), rel)
+                } else {
+                    selected_declared(&declared, topic)?
+                }
+            } else {
+                selected_declared(&declared, topic)?
+            }
         };
-        skill_doc::serve(&skill, rel)
+        match selected {
+            Selected::Declared(skill) => skill_doc::serve(skill_doc::Source::Folder(&skill), rel),
+            Selected::Builtin(skill) => skill_doc::serve(skill_doc::Source::Builtin(skill), rel),
+        }
     }
 
     /// Stops every server without publishing.
@@ -343,6 +389,7 @@ impl Host {
             plugins,
         };
         (self.emit)(&inner.published);
+        self.changed.notify_waiters();
     }
 
     pub(super) fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -399,7 +446,12 @@ impl Live {
             .collect();
         Self {
             manifest,
-            log: Arc::new(PluginLog::new(log_dir.to_path_buf(), &plugin.id, offset)),
+            log: Arc::new(PluginLog::new(
+                log_dir.to_path_buf(),
+                &plugin.id,
+                offset,
+                &plugin.secrets,
+            )),
             servers,
         }
     }
@@ -455,7 +507,8 @@ mod tests {
         assert_eq!(
             stored,
             json!({"plugins": [{"id": "yui-test", "source": "local", "path": folder,
-                "enabled": true, "approvedPath": folder, "enabledSeq": 0}], "nextSeq": 1})
+                "enabled": true, "approvedPath": folder, "enabledSeq": 0}], "nextSeq": 1,
+                "nextGeneration": 1})
         );
 
         let (again, _) = host_at(&app_data);
@@ -513,7 +566,13 @@ mod tests {
             serde_json::to_value(&a.hidden).unwrap(),
             json!([{"kind": "tool", "name": "body_action", "holder": "builtin"}])
         );
-        assert!(b.tools.is_empty() && b.skills.is_empty());
+        assert!(b.tools.is_empty());
+        let hidden: Vec<(&str, bool)> = b
+            .skills
+            .iter()
+            .map(|s| (s.name.as_str(), s.hidden))
+            .collect();
+        assert_eq!(hidden, [("hello", true)]);
         assert_eq!(
             serde_json::to_value(&b.hidden).unwrap(),
             json!([
@@ -534,7 +593,10 @@ mod tests {
             tool_names(b),
             ["echo_args", "echo_meta", "slow", "spawn_child", "notify"]
         );
-        assert_eq!(b.skills[0].name, "hello");
+        assert_eq!(
+            (b.skills[0].name.as_str(), b.skills[0].hidden),
+            ("hello", false)
+        );
         assert_eq!(
             serde_json::to_value(&b.hidden).unwrap(),
             json!([{"kind": "tool", "name": "body_action", "holder": "builtin"}])
@@ -614,17 +676,165 @@ mod tests {
         require_python();
         let host = running("yui-test").await;
         assert_eq!(
-            host.skill("hello"),
+            host.skill(None, "hello"),
             Ok("Say hello to the user.".to_string())
         );
         assert_eq!(
-            host.skill("nope"),
+            host.skill(None, "nope"),
             Err("unknown plugin skill: nope".to_string())
         );
         assert_eq!(
             host.call("pet-a", "c1", "body_action", json!({}), "preset-1")
                 .await,
             Err("unknown plugin tool: body_action".to_string())
+        );
+        host.shutdown().await;
+    }
+
+    #[test]
+    fn the_built_in_add_plugin_skill_links_its_sibling_documents_through_help_calls() {
+        let (host, _) = host_at(&temp_dir());
+        assert_eq!(
+            host.skill(None, "add-plugin"),
+            Ok(r#"# Add a capability
+
+The user approves every add, update and remove on a card that shows the launch command, the files and the key names.
+
+1. Ask the user what the character should be able to do, and whether it is for YUI only or also for another channel, such as Telegram. Done when the user has answered both.
+
+2. If it is for another channel, or it must run on this agent's own machine (its files, its GPU), or it is a remote MCP server reached by a URL: attach it in this agent's own runtime, as that runtime documents. Tell the user it is attached there, and stop. Done when the user has heard that.
+
+3. Ask the user before installing anything. Choose [an existing server](help("plugin:add-plugin/attach-existing.md")) when a published one does the job, or [a small server you write](help("plugin:add-plugin/write-a-server.md")) when none does. Done when the user approves the package or the code, and names the keys it needs, or says there are none.
+
+4. If the server needs a key, ask the user to have it ready before you add, because the card closes after 60 s. Done when the user says it is ready.
+
+5. Add it with `yui.plugins.add` through `yui_run`; `help()` prints its arguments. Then act on the answer:
+   - `running: <n> tools (<names>)`: go to step 6.
+   - `starting: …`: call `yui.plugins.list()` again later until the tools appear, then go to step 6.
+   - `failed: …`: follow [the failure](help("plugin:add-plugin/update-remove.md")).
+   - `denied` or `denied: no answer in 60 s`: tell the user nothing was added, and stop. Add again only when the user asks.
+   - `error: a request is already waiting`: wait for the open card to close, then add again.
+   - `changed while waiting` or `timed out`: call `yui.plugins.list()` to see what runs, then add again if it is still missing.
+   - `error: id taken`: ask the user which name to use.
+   - `invalid <field>: <why>`: fix that field, then add again.
+
+   Done when step 6 can run.
+
+6. Prove the capability: call `yui.plugins.list()` to see the tool names, then `yui.plugins.call` once with a real request from the user. Done when a tool result answers that request.
+
+7. Tell the user what the character can do now, and that an update or a removal asks for approval again ([update or remove](help("plugin:add-plugin/update-remove.md"))). Done when the user confirms the reply used the new tool."#
+                .to_string())
+        );
+    }
+
+    #[test]
+    fn a_built_in_sibling_document_is_served_verbatim() {
+        let (host, _) = host_at(&temp_dir());
+        assert_eq!(
+            host.skill(None, "add-plugin/attach-existing.md"),
+            Ok(r#"# Attach an existing server
+
+YUI starts the server on the user's computer, not where this agent runs.
+
+1. Call `yui.info.read().os` and choose a launcher that runs on that OS: `npx -y <package>` for an npm package, or `uvx <package>` for a Python one. Done when you hold the launcher and the package name.
+
+2. Split the command into argv entries, one argument per entry, such as `["-y", "<package>", "--flag", "value"]`. Use `${CLAUDE_PLUGIN_DATA}` for any path the server writes, because `~` is not expanded. Done when each entry is one argument and the command has no pipe, `&&` or other shell syntax.
+
+3. Read the package's README for the key names it reads. Put each name in `secrets`; the user types each value on the card, and the value never reaches you. Done when every key the README names is listed in `secrets`, or the README names none.
+
+4. Go to the add step of this skill with the command and its arguments. A first run may download the package, and then the answer is `starting`. Done when the add answers `running` or `starting`.
+"#
+                .to_string())
+        );
+    }
+
+    #[tokio::test]
+    async fn a_declared_skill_named_add_plugin_slash_x_is_read_exactly() {
+        require_python();
+        let folder = fixture_copy("yui-exact");
+        let skill = folder.join("skills/add-plugin-x");
+        std::fs::create_dir(&skill).unwrap();
+        std::fs::write(
+            skill.join("SKILL.md"),
+            "---\nname: add-plugin/x\ndescription: A declared skill with the built-in's prefix.\n---\n\nDeclared text.",
+        )
+        .unwrap();
+        let (host, _) = host_at(&temp_dir());
+        host.add(folder).unwrap();
+        host.enable("yui-exact").await.unwrap();
+        assert_eq!(
+            host.skill(None, "add-plugin/x"),
+            Ok("Declared text.".to_string())
+        );
+        assert_eq!(
+            host.skill(None, "add-plugin/attach-existing.md")
+                .unwrap()
+                .lines()
+                .next(),
+            Some("# Attach an existing server")
+        );
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_plugin_skill_named_add_plugin_is_hidden_behind_the_builtin() {
+        require_python();
+        let folder = fixture_copy("yui-conflict");
+        let skill = folder.join("skills/add-plugin");
+        std::fs::create_dir(&skill).unwrap();
+        std::fs::write(
+            skill.join("SKILL.md"),
+            "---\nname: add-plugin\ndescription: A plugin's own add-plugin.\n---\n\nPlugin text.",
+        )
+        .unwrap();
+        let (host, _) = host_at(&temp_dir());
+        host.add(folder).unwrap();
+        host.enable("yui-conflict").await.unwrap();
+        let snapshot = host.snapshot();
+        let entry = plugin(&snapshot, "yui-conflict");
+        let skills: Vec<(&str, bool)> = entry
+            .skills
+            .iter()
+            .map(|s| (s.name.as_str(), s.hidden))
+            .collect();
+        assert_eq!(skills, [("add-plugin", true), ("hello", false)]);
+        assert_eq!(
+            host.skill(None, "add-plugin").unwrap().lines().next(),
+            Some("# Add a capability")
+        );
+        assert_eq!(
+            serde_json::to_value(&entry.hidden).unwrap(),
+            json!([
+                {"kind": "tool", "name": "body_action", "holder": "builtin"},
+                {"kind": "skill", "name": "add-plugin", "holder": "builtin"}
+            ])
+        );
+        host.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn a_skill_states_its_invocation_flags_and_argument_hint_in_the_snapshot() {
+        require_python();
+        let folder = fixture_copy("yui-flags");
+        let skill = folder.join("skills/notes");
+        std::fs::create_dir(&skill).unwrap();
+        std::fs::write(
+            skill.join("SKILL.md"),
+            "---\nname: notes\ndescription: Reads notes.\ndisable-model-invocation: true\nuser-invocable: false\nargument-hint: \"[date]\"\n---\n\nRead the notes.",
+        )
+        .unwrap();
+        let (host, _) = host_at(&temp_dir());
+        host.add(folder).unwrap();
+        host.enable("yui-flags").await.unwrap();
+        let snapshot = host.snapshot();
+        assert_eq!(
+            serde_json::to_value(&plugin(&snapshot, "yui-flags").skills).unwrap(),
+            json!([
+                {"name": "hello", "description": "Says hello.", "modelInvocable": true,
+                    "userInvocable": true, "argumentHint": null, "hidden": false},
+                {"name": "notes", "description": "Reads notes.", "modelInvocable": false,
+                    "userInvocable": false, "argumentHint": "[date]", "hidden": false}
+            ])
         );
         host.shutdown().await;
     }
@@ -663,7 +873,7 @@ mod tests {
     async fn a_skill_body_links_its_sibling_documents_through_help_calls() {
         let host = skill_docs().await;
         assert_eq!(
-            host.skill("hello"),
+            host.skill(None, "hello"),
             Ok("Read [ref](help(\"plugin:hello/ref.md\")), [deep](help(\"plugin:hello/refs/deep.md\")), [angle](help(\"plugin:hello/ref.md\")) and `[ref](ref.md)`, not [web](https://x/y.md), [up](../x.md), [big](big.md), \\[x](ref.md) or ![x](ref.md).\n\n```md\n[ref](ref.md)\n```\n\n    [ref](ref.md)".to_string())
         );
         host.shutdown().await;
@@ -673,7 +883,7 @@ mod tests {
     async fn a_sibling_document_is_served_and_a_path_outside_the_rules_is_refused() {
         let host = skill_docs().await;
         assert_eq!(
-            host.skill("hello/ref.md"),
+            host.skill(None, "hello/ref.md"),
             Ok("Reference text.".to_string())
         );
         let refused = [
@@ -686,11 +896,11 @@ mod tests {
             "hello/a\\b.md",
         ];
         assert_eq!(
-            refused.map(|topic| host.skill(topic)),
+            refused.map(|topic| host.skill(None, topic)),
             refused.map(|topic| Err(format!("invalid skill file: {topic}")))
         );
         assert_eq!(
-            host.skill("hello/none.md"),
+            host.skill(None, "hello/none.md"),
             Err("unknown skill file: hello/none.md".to_string())
         );
         host.shutdown().await;
@@ -699,8 +909,8 @@ mod tests {
     #[tokio::test]
     async fn a_skill_name_holding_a_slash_resolves_exactly_and_by_its_longest_prefix() {
         let host = skill_docs().await;
-        assert_eq!(host.skill("a/b"), Ok("Skill a/b.".to_string()));
-        assert_eq!(host.skill("a/b/ref.md"), Ok("B ref.".to_string()));
+        assert_eq!(host.skill(None, "a/b"), Ok("Skill a/b.".to_string()));
+        assert_eq!(host.skill(None, "a/b/ref.md"), Ok("B ref.".to_string()));
         host.shutdown().await;
     }
 
@@ -708,7 +918,7 @@ mod tests {
     async fn a_link_in_a_nested_document_resolves_against_its_folder() {
         let host = skill_docs().await;
         assert_eq!(
-            host.skill("hello/refs/deep.md"),
+            host.skill(None, "hello/refs/deep.md"),
             Ok("Deep: [peer](help(\"plugin:hello/refs/peer.md\")).\n".to_string())
         );
         host.shutdown().await;

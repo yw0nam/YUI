@@ -49,6 +49,7 @@ function makeLocal(): Surfaces {
     dismissInput: vi.fn(),
     isInputOpen: vi.fn(() => false),
     setCommands: vi.fn(),
+    setSkills: vi.fn(),
     showCommandReply: vi.fn(),
     onCommandReplyClose: vi.fn(),
     onCommand: vi.fn(),

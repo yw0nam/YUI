@@ -4,8 +4,9 @@
  * into stop while a reply runs; routing stays with the view.
  */
 
-import type { AttachedThread } from "../../contract";
+import type { AttachedThread, SkillCall } from "../../contract";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
+import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { createCommandInput } from "../commands/command-input";
 import { t } from "../i18n";
@@ -16,6 +17,7 @@ import { countedMention, type Mention, typedMention, typedMentionLength } from "
 
 export interface Composer {
   setCommands(commands: BackendCommand[], name?: string): void;
+  setSkills(skills: SkillCommand[]): void;
   onCommand(cb: (name: string, args: string) => boolean): void;
   /** The picked recipient, or null. */
   getMention(): Mention | null;
@@ -32,8 +34,8 @@ export interface Composer {
   fill(text: string): void;
   /** Drops the field's leading @name token, with its space, the way typing does; the rest stays. */
   consumeMentionToken(): void;
-  /** text is trimmed, and empty only when Threads are attached. */
-  onSubmit(cb: (text: string) => void): void;
+  /** text is trimmed, and empty only when Threads are attached or a Skill command runs. */
+  onSubmit(cb: (text: string, skill?: SkillCall) => void): void;
   /** Draws main's attached Threads as chips above the field. */
   setThreads(threads: AttachedThread[]): void;
   onThreadRemove(cb: (thread: AttachedThread) => void): void;
@@ -118,6 +120,7 @@ export function createComposer(deps: {
       if (!open) input.summonInput();
     },
   );
+  input.onSubmit(commandInput.submitted);
   input.interceptSubmit((text, images) => {
     const command = commandInput.interceptSubmit(text, images);
     if (command !== false || hint.hidden) return command;
@@ -151,6 +154,7 @@ export function createComposer(deps: {
       commandInput.setCommands(commands);
     },
     onCommand: commandInput.onCommand,
+    setSkills: commandInput.setSkills,
     getMention: () => mention,
     getExplicitMention: () => named(),
     setMention,
@@ -173,8 +177,8 @@ export function createComposer(deps: {
       field.dispatchEvent(new Event("input", { bubbles: true }));
     },
     onSubmit: (cb) =>
-      input.onSubmit((text) => {
-        cb(text);
+      commandInput.onSubmit((text, _images, _threads, skill) => {
+        cb(text, skill);
         // The field clears after the submit handlers, with no input event — the recipient follows then.
         queueMicrotask(changed);
       }),
