@@ -8,17 +8,15 @@
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import {
   createWindowResizeSource,
-  MAX_LOGICAL,
   MIN_LOGICAL,
   nextBounds,
-  RESIZE_STEP,
   stepFactor,
 } from "./window-resize-source";
 
 describe("stepFactor", () => {
   it("wheel up (negative deltaY) grows, wheel down shrinks", () => {
-    expect(stepFactor(-100)).toBeCloseTo(RESIZE_STEP, 9);
-    expect(stepFactor(100)).toBeCloseTo(1 / RESIZE_STEP, 9);
+    expect(stepFactor(-100)).toBeCloseTo(1.06, 9);
+    expect(stepFactor(100)).toBeCloseTo(0.9433962264, 9);
   });
 });
 
@@ -37,8 +35,8 @@ describe("nextBounds", () => {
     const next = nextBounds({ x: 0, y: 0 }, { width: 400, height: 600 }, 1000);
     expect(next).not.toBeNull();
     if (!next) return;
-    expect(next.size.width).toBeLessThanOrEqual(MAX_LOGICAL.width + 1e-6);
-    expect(next.size.height).toBeLessThanOrEqual(MAX_LOGICAL.height + 1e-6);
+    expect(next.size.width).toBeLessThanOrEqual(2400 + 1e-6);
+    expect(next.size.height).toBeLessThanOrEqual(1800 + 1e-6);
     // aspect preserved: 400:600 = 2:3.
     expect(next.size.width / next.size.height).toBeCloseTo(400 / 600, 6);
   });
@@ -160,8 +158,8 @@ describe("window-resize-source — wheel handler", () => {
     expect(e.defaultPrevented).toBe(true);
     expect(setBoundsLogical).toHaveBeenCalledTimes(1);
     // logical size grew by one step; fake state stores physical (×2).
-    expect(state.size.width / 2).toBeCloseTo(400 * RESIZE_STEP, 6);
-    expect(state.size.height / 2).toBeCloseTo(600 * RESIZE_STEP, 6);
+    expect(state.size.width / 2).toBeCloseTo(424, 6);
+    expect(state.size.height / 2).toBeCloseTo(636, 6);
   });
 
   it("still preventDefaults but does not resize while perched", async () => {
@@ -206,8 +204,8 @@ describe("window-resize-source — wheel handler", () => {
     fire({ ctrlKey: true, deltaY: -100 });
     await settle();
 
-    expect(state.size.width).toBeCloseTo(400 * RESIZE_STEP * RESIZE_STEP, 4);
-    expect(state.size.height).toBeCloseTo(600 * RESIZE_STEP * RESIZE_STEP, 4);
+    expect(state.size.width).toBeCloseTo(449.44, 4);
+    expect(state.size.height).toBeCloseTo(674.16, 4);
   });
 
   it("stop() removes the listener and further wheels are inert", async () => {

@@ -221,6 +221,15 @@ const ko: Record<string, string> = {
   "devtools.advanced.context_window_sub": "비워 두면 내장 엔드포인트 설정을 사용해요",
   "devtools.advanced.context_window_default": "기본값",
 
+  // render-failure fallback
+  "root_fallback.settings_title": "설정을 불러오지 못했어요",
+  "root_fallback.threads_title": "스레드를 불러오지 못했어요",
+  "root_fallback.devtools_title": "개발자 도구를 불러오지 못했어요",
+  "root_fallback.line": "창을 다시 불러와 보세요. 또 나타나면 오류를 복사해 알려 주세요.",
+  "root_fallback.reload": "창 다시 불러오기",
+  "root_fallback.copy": "오류 복사",
+  "root_fallback.copied": "복사했어요",
+
   // settings pages, rail groups, search, and the scope line above each page title
   "tabs.conn": "연결",
   "tabs.voice": "음성",

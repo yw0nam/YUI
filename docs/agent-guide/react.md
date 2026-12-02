@@ -1,0 +1,110 @@
+# React conventions
+
+Current-state rules for React code in `src/ui/`. Each rule gives its reason. A file:line example follows where the repo has one. Tests follow [`testing.md`](testing.md) § React components.
+
+## 1. Separation
+
+- A component does one thing. Split it into child components when it passes about 150 lines, so each part stays readable. This is a guide, not a CI rule.
+- Export one component per file. A small helper component used only in that file may sit beside it, so the helper needs no file of its own: `src/ui/quick-controls/body/vrm/vrm-row.tsx:14` (`Actions`).
+
+## 2. Reuse
+
+- Promote code to a shared place when a second screen needs it, not before.
+- Generic controls live in `src/ui/controls/<name>/`. A control Base UI offers is built on it and keeps Base UI's standard behaviour (`src/ui/controls/tabs/tabs.tsx:7`); the Disclosure stays a native `<details>` and the Switch is still ours. Keep them controlled-first, with no store and no i18n inside, styled through `className` and data attributes.
+- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads and Developer Tools windows).
+- Logic that two screens share is one hook: `src/ui/quick-controls/asset-list/use-asset-list.ts:101`.
+- A duplicate found later is merged when one of its files is next touched.
+
+## 3. Folder layout
+
+- Group files by feature, inside the layered `src/` (AGENTS.md § Engineering principles).
+- Inside a feature folder, use these files:
+  - `<x>.ts`: the `create*` facade.
+  - `<x>-view.tsx`: the view. Example: `src/ui/threads/window/threads-tab.ts` with `threads-tab-view.tsx`.
+  - `use-<y>.ts`: a hook, in its own file.
+  - `<x>.css`: the styles.
+  - `<x>.test.tsx`: the test, beside its source.
+- Do not add a new barrel `index.ts`. The existing `src/ui/controls/*/index.ts` and `src/ui/ref-mount/index.ts` stay.
+
+## 4. Component shape
+
+- Write `export function X({ a, b }: XProps)`, with `interface XProps` directly above it. Example: `src/ui/ref-mount/ref-mount.tsx:5` and `:13`.
+- Use named exports only. Do not use a default export.
+
+## 5. Facade and root
+
+- A window's React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/ui/quick-controls/quick-controls.ts:697`.
+- The facade keeps its signature, so the wiring in `src/app/` stays plain: `src/ui/quick-controls/quick-controls.ts:349` (`createQuickControls`).
+- The facade owns the logger and passes `log` to the view. The view does not create one: `src/ui/quick-controls/quick-controls.ts:456`, `src/ui/quick-controls/together/together-page-view.tsx:48`.
+- Views call `t()` from `src/ui/i18n.ts` directly: `src/ui/quick-controls/body/vrm/vrm-row.tsx:7`.
+
+## 6. State and stores
+
+- Keep state only for what changes and cannot be computed. Compute derived values during render, so they never drift.
+- Give each piece of state one owner. Lift it to the closest common parent, so both readers see one value.
+- Use one `status` value in place of boolean flags, so two flags cannot contradict each other.
+- Read a store with a stable snapshot through `useSyncExternalStore` directly: `src/ui/quick-controls/sections/key-row/key-row.tsx:41`.
+- Read a source whose read returns a fresh object on every call through `useSnapshot` (`src/ui/use-snapshot/use-snapshot.ts:9`). It keeps one value until the source notifies, so React sees no change between notifies: `src/ui/quick-controls/proactive/proactive-page-view.tsx:48`.
+- `useNotify` (`src/ui/use-snapshot/use-notify.ts:11`) re-renders a component that reads the source itself: `src/ui/quick-controls/preset/preset-scope.tsx:11`.
+- Do not add a global state library.
+
+## 7. Effects
+
+- Put logic caused by a user action in its event handler, not in an effect: `src/ui/quick-controls/sections/key-row/key-row.tsx:66` (`handleBlur`).
+- Use `useEffect` only for subscriptions, timers and outside systems. Each one returns its cleanup: `src/ui/quick-controls/connection/chat/chat-section.tsx:139`.
+- Use `useLayoutEffect` only for work that must land before paint: a DOM measurement, a focus move, or mounting a vanilla piece. Example, a focus move: `src/ui/quick-controls/sections/key-entry/paste-key-row.tsx:33`. Example, a DOM write before paint: `src/ui/quick-controls/sections/key-row/key-row.tsx:55`.
+- Before adding an effect, read https://react.dev/learn/you-might-not-need-an-effect.
+
+## 8. Refs and handles
+
+- `ref` is a prop (React 19). Do not use `forwardRef`. The repo has none.
+- A parent drives a child imperatively only through a `handle: Ref<XHandle>` prop and `useImperativeHandle`: `src/ui/controls/tabs/tabs.tsx:42` and `:57`.
+- Type the prop as `Ref<T>`, not `RefObject<T | null>`. No CI rule checks this type; the `child-handle` concept rule rejects only the `{ current: null }` literal.
+
+## 9. Styling
+
+- Colours, type sizes, radii and durations come from the `--yui-*` tokens in `src/ui/tokens.css`, not a literal value, so both themes and the user's text size reach every component. The visual rules themselves live in `DESIGN.md` and `docs/agent-guide/design-context.md`.
+- Name class names in BEM, as `yui-<block>__<element>`: `src/ui/quick-controls/sections/status-line/status-line.tsx:35`.
+- Show state as an `is-*` class or a data attribute rendered from state. Example: `src/ui/quick-controls/body/vrm/vrm-row.tsx:61` (`is-remove-armed`).
+- Compose conditional classes with `clsx`: `src/ui/quick-controls/voice/speaker/speaker-row.tsx:59`.
+- A React component never changes its own DOM classes with `classList`. React renders the class from state, so React and the DOM cannot disagree.
+
+## 10. Imperative islands
+
+- Hot paths stay imperative behind refs. Per-frame or per-token updates would re-render React too often. These islands exist today:
+  - streaming bubble text and the typewriter: `src/ui/message/typewriter.ts`
+  - input-slot anchoring: `src/app/stage/wire-pet-stage.ts:63`
+  - the hit-test sampler and its selector contract: `src/io/window/pet/hit-test.ts`, `src/ui/surfaces/interactive-overlay.ts:20`
+  - the three.js stage: `src/renderer/frame-loop.ts`
+  - xterm: `src/ui/terminal/terminal-view.ts`
+- Mount a vanilla piece inside a view through `RefMount`, which takes a `mount` callback: `src/ui/threads/window/thread-pane.tsx:74`.
+
+## 11. Memoization
+
+- Do not add `React.memo`, `useMemo` or `useCallback` without a measured need.
+- The React Compiler is a separate spike, tracked in #2272.
+
+## 12. Existing code
+
+- Code written before these rules is fixed when its file is next touched:
+  - props typed inline or as `props:`: `src/ui/quick-controls/sections/server-line/server-line.tsx:15`
+  - hook files without the `use-` prefix: `src/ui/quick-controls/sections/endpoint-fields/endpoint-form.ts`
+  - literal `oklch(...)` colours outside `tokens.css`: `src/ui/scroll-fade/scroll-fade.css`, `src/ui/surfaces/surfaces.css`, `src/ui/devtools/devtools.css`, `src/ui/devtools/motion-preview/motion-preview.css`
+  - handle props typed `RefObject<T | null>`: `src/ui/quick-controls/voice/voice-page-view.tsx:34`
+  - test files named `qc-*.test.tsx`: `src/ui/quick-controls/history/qc-history.test.tsx`
+  - abbreviated class names such as `yui-plg-*`: `src/ui/quick-controls/plugins/plugin-parts.tsx:29`
+  - the two `SwitchRow` components: `src/ui/quick-controls/switches/switch-row.tsx:27` and `src/ui/quick-controls/perms/perms-page-view.tsx:20`
+  - the two `ServerLine` components: `src/ui/quick-controls/sections/server-line/server-line.tsx:15` and `src/ui/quick-controls/plugins/plugin-lines.tsx:18`
+- The concept rules in section 13 list today's violations as their baseline, and a baseline only shrinks.
+
+## 13. Enforced by CI
+
+Rules live in `scripts/ci/concept-rules.json`. Biome rules live in `biome.json`.
+
+| Check | Rule | Catches |
+| --- | --- | --- |
+| `pnpm rules:check` | `react-forward-ref` | `forwardRef` in `src/**/*.ts` and `src/**/*.tsx` |
+| `pnpm rules:check` | `react-class-list` | `.classList.` in a `.tsx` file, tests excluded |
+| `pnpm rules:check` | `class-join` | `.filter(Boolean).join(" ")` or an array literal's `.join(" ")` in a `.tsx` file, tests excluded |
+| `pnpm lint` | `useExhaustiveDependencies` | a hook whose dependency list misses a value it reads |
+| `pnpm lint` | `useHookAtTopLevel` | a hook called inside a condition, a loop or a nested function |

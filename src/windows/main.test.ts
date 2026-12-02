@@ -1,136 +1,116 @@
 // @vitest-environment jsdom
-// The pet window's boot wiring: what it hands the preset switch.
+// The pet window's boot: what it mounts in `#app` when the configs fail to load.
 
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createSettingsBridge } from "../io/bridge/settings-bridge";
 
-const h = vi.hoisted(() => {
-  const windowBridge = {
-    name: "pet window settings bridge",
-    onPetWindowsChanged: () => () => {},
-    onOpenDevtools: () => () => {},
-    onThreadsOpenRequest: () => () => {},
-  };
-  const stopTurn = (): void => {};
-  const setTheme = vi.fn(async () => {});
-  return { windowBridge, stopTurn, setTheme };
-});
+// The first boot of the file transforms the whole pet window graph.
+vi.setConfig({ testTimeout: 15_000 });
 
-vi.mock("../styles.css", () => ({}));
+const h = vi.hoisted(() => ({
+  setTheme: vi.fn(async () => {}),
+  /** Every native window created, by label and url. */
+  created: [] as Array<{ label: string; url?: string }>,
+}));
+
 vi.mock("../logger", () => ({
-  initLogger: vi.fn(async () => {}),
-  createLogger: vi.fn(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() })),
+  initLogger: async () => {},
+  createLogger: () => ({ info() {}, warn() {}, error() {}, debug() {} }),
 }));
-vi.mock("../app/bootstrap-configured", () => ({ createConfiguredBootstrap: vi.fn() }));
-vi.mock("../app/dev/wire-dev-globals", () => ({ wireDevGlobals: vi.fn() }));
+// WebGL: the stage stays out of jsdom.
 vi.mock("../app/stage/stage-renderer", () => ({
-  createStageRenderer: vi.fn(() => ({ renderer: {}, ambient: {} })),
+  createStageRenderer: vi.fn<typeof import("../app/stage/stage-renderer").createStageRenderer>(
+    () => ({
+      renderer: {
+        onTick: () => () => {},
+        getCharacterAnchor: () => null,
+        setMouthOpen() {},
+        stopMouth() {},
+      } as never,
+      ambient: {} as never,
+      lockWheelZoom() {},
+    }),
+  ),
 }));
-vi.mock("../app/stage/wire-pet-stage", () => ({ wireInputAnchor: vi.fn(() => () => {}) }));
-vi.mock("../ui/chips/status-label", () => ({
-  createStatusLabel: vi.fn(() => ({ dispose: vi.fn() })),
-}));
-vi.mock("../ui/surfaces/wire", () => ({
-  wireMessageSurfaces: vi.fn(() => ({
-    surfaces: {},
-    local: { plate: { setName: vi.fn(), setFace: vi.fn() } },
-    remote: {},
-    getMode: vi.fn(),
-  })),
-}));
-vi.mock("../io/window/capture/tauri-screen", () => ({
-  resolveScreenCapturer: vi.fn(),
-  resolveScreenSourceProvider: vi.fn(),
-}));
-vi.mock("../io/window/openers/settings-window", () => ({ createSettingsWindowOpener: vi.fn() }));
-vi.mock("../io/window/openers/devtools-window", () => ({ createDevtoolsWindowOpener: vi.fn() }));
-vi.mock("../io/window/openers/threads-window", () => ({
-  createThreadsWindowController: vi.fn(() => ({
-    open: vi.fn(),
-    onShown: vi.fn(() => () => {}),
-    dispose: vi.fn(),
-  })),
-}));
-vi.mock("../app/cross-window/wire-cross-window", () => ({
-  wireCrossWindowSync: vi.fn(() => ({
-    broadcastSettings: vi.fn(),
-    onRemoteChange: vi.fn(),
-    bridge: h.windowBridge,
-    dispose: vi.fn(),
-  })),
-}));
-vi.mock("../app/settings/wire-avatar", () => ({
-  wireAvatarSelection: vi.fn(() => ({ vrm: {}, speaker: {} })),
-}));
-vi.mock("../app/cross-window/wire-window-sync", () => ({ wireSettingsReload: vi.fn() }));
-vi.mock("../app/turn/push/push-stores", () => ({
-  createPushStores: vi.fn(() => ({ stopTurn: h.stopTurn })),
-  publishPushStores: vi.fn(),
-}));
-vi.mock("../app/settings/wire-preset", () => ({ wirePresetSwitch: vi.fn(() => () => {}) }));
-vi.mock("../app/controls/wire-help-guide", () => ({ wireHelpGuide: vi.fn(() => ({})) }));
-vi.mock("../app/controls/wire-pet-controls", () => ({ wirePetControls: vi.fn() }));
-vi.mock("../ui/surfaces/summon-key", () => ({ attachSummonKey: vi.fn(() => () => {}) }));
-// Config load fails, so the boot ends on the error card right after the wiring under test.
-vi.mock("../app/settings/wire-config", () => ({
-  createPetConfig: vi.fn(() => ({
-    config: { load: vi.fn(async () => Promise.reject(new Error("no configs"))) },
-  })),
-  wireConfigReload: vi.fn(),
-  wireConfigWatch: vi.fn(),
-}));
-vi.mock("../ui/notices/boot-error", () => ({ showBootError: vi.fn() }));
 // Any other native window call resolves to nothing; the test reads setTheme only.
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () =>
     new Proxy({ setTheme: h.setTheme }, { get: (t, k) => (t as never)[k] ?? (async () => {}) }),
 }));
+vi.mock("@tauri-apps/api/webviewWindow", () => ({
+  WebviewWindow: class {
+    static getByLabel = async () => null;
+    constructor(label: string, opts: { url?: string }) {
+      h.created.push({ label, url: opts.url });
+    }
+    once() {}
+  },
+}));
 
-afterEach(() => {
-  localStorage.clear();
-});
-
-it("hands the preset switch the stop button's stopTurn and the window's settings bridge", async () => {
+beforeEach(() => {
+  vi.resetModules();
+  h.created.length = 0;
   document.body.innerHTML = '<div id="app"></div>';
-  const { wirePresetSwitch } = await import("../app/settings/wire-preset");
-  const { showBootError } = await import("../ui/notices/boot-error");
-
-  await import("./main");
-  await vi.waitFor(() => expect(showBootError).toHaveBeenCalledOnce());
-
-  expect(wirePresetSwitch).toHaveBeenCalledWith(
-    expect.objectContaining({ bridge: h.windowBridge, onBeforeReload: h.stopTurn }),
+  // The configs never arrive, so the boot ends on the error card.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => {
+      throw new TypeError("no configs");
+    }),
   );
 });
 
-it("opens the settings window from the status label's capture button", async () => {
-  vi.resetModules();
-  document.body.innerHTML = '<div id="app"></div>';
-  const { createSettingsWindowOpener } = await import("../io/window/openers/settings-window");
-  const { createStatusLabel } = await import("../ui/chips/status-label");
-  const { showBootError } = await import("../ui/notices/boot-error");
-  const openSettings = vi.fn();
-  vi.mocked(createSettingsWindowOpener).mockReturnValue(openSettings);
+afterEach(() => {
+  window.dispatchEvent(new Event("beforeunload"));
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
+/** Boots the window; the error card in `#app` marks the end of the boot. */
+async function bootToErrorCard(): Promise<void> {
   await import("./main");
-  await vi.waitFor(() => expect(showBootError).toHaveBeenCalledOnce());
-  const statusLabel = vi.mocked(createStatusLabel).mock.calls[0]![0];
+  await vi.waitFor(() => expect(document.querySelector("#app .yui-boot-error")).not.toBeNull());
+}
 
-  statusLabel.onOpenSettings?.();
-  expect(openSettings).toHaveBeenLastCalledWith();
+it("opens the settings window from the status label's capture button", async () => {
+  localStorage.setItem(
+    "yui.screenshot",
+    JSON.stringify({ enabled: true, source: { kind: "monitor", index: 0 } }),
+  );
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  await bootToErrorCard();
+
+  document.querySelector<HTMLButtonElement>(".yui-status__capture")!.click();
+
+  await vi.waitFor(() =>
+    expect(h.created.filter((w) => w.label === "settings")).toEqual([
+      { label: "settings", url: "settings.html" },
+    ]),
+  );
 });
 
 it("hands its native window the stored theme, which the tray's settings window reads", async () => {
-  vi.resetModules();
-  document.body.innerHTML = '<div id="app"></div>';
   localStorage.setItem("yui.theme", JSON.stringify({ theme: "hearth" }));
-  const globals = globalThis as { __TAURI_INTERNALS__?: unknown };
-  globals.__TAURI_INTERNALS__ = {};
-  try {
-    const { showBootError } = await import("../ui/notices/boot-error");
-    await import("./main");
-    await vi.waitFor(() => expect(showBootError).toHaveBeenCalled());
-    expect(h.setTheme).toHaveBeenCalledWith("dark");
-  } finally {
-    delete globals.__TAURI_INTERNALS__;
-  }
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  await bootToErrorCard();
+
+  expect(h.setTheme).toHaveBeenCalledWith("dark");
+});
+
+it("reloads when another window switches the preset", async () => {
+  const reload = vi.fn();
+  vi.stubGlobal("location", { ...window.location, reload });
+  const list = [
+    { id: "default", name: "default" },
+    { id: "aaaa0001", name: "natsume" },
+  ];
+  localStorage.setItem("yui.presets", JSON.stringify({ active: "default", list }));
+  await bootToErrorCard();
+  const settings = createSettingsBridge(undefined, { windowKind: "settings" });
+
+  localStorage.setItem("yui.presets", JSON.stringify({ active: "aaaa0001", list }));
+  await settings.emitPresetChanged({ active: "aaaa0001" });
+
+  await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+  settings.dispose();
 });

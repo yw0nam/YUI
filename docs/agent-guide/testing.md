@@ -12,6 +12,15 @@ The same setup with another input is a row in the sibling's `it.each` table, not
 
 The purpose and assertion principles apply to TypeScript, Rust (`#[test]` under `src-tauri/`), and Python (`pytest` under `plugins/` and `integrations/`) alike. Each language keeps its own test layout, parameterisation, mocking, and live-service conventions; the Vitest-specific rules below apply only to Vitest.
 
+## Seams
+
+A test is written at a seam: the public interface where a behaviour is observed without reaching inside. The seams of a change are agreed with the owner before its first test.
+
+- A test observes a return value, state the module exposes, or the state a boundary fake records: the positions a fake window port was moved to, the clips a fake player played, the frames a fake transport sent.
+- An ordered output is asserted once per scenario, as one list, not as one call assertion per step.
+- A call assertion stays only where the call crosses the module's external boundary (§ What a test is for).
+- A composing file (a window entry, a `wire-*` file, a `create*` factory that only wires) is tested by what its window shows or does: the DOM it mounts, the error it shows, the window it opens, the request it sends. That it called a module is not asserted.
+
 ## Placement and names
 
 1. A test sits beside the code it pins, and its file name starts with that source file's name: `x.test.ts`, or `x.<behaviour>.test.ts` when the tests of `x.ts` are split by behaviour. A test that pins a feature folder through its public entry takes the folder's feature name (`qc-vrm-section.test.ts`).
@@ -26,7 +35,7 @@ The purpose and assertion principles apply to TypeScript, Rust (`#[test]` under 
 
 ## Red before green
 
-7. For new behaviour, the `test:` commit fails when run on its own, before the `feat:` or `fix:` commit. A bug fix that ships a test shows that test failing without the fix; `CONTRIBUTING.md` § Tests accompany behavior says which fixes ship one.
+7. For new behaviour, the `test:` commit fails when run on its own, before the `feat:` or `fix:` commit. A bug fix that ships a test shows that test failing without the fix; `CONTRIBUTING.md` § Tests accompany behavior says which fixes ship one. Work in vertical slices: one failing test, then the least code that passes it, then the next test. Tests written ahead of the code in a batch test imagined behaviour.
 8. A test added to behaviour that already works is shown failing: change the production line its path takes in a throwaway worktree, watch the test fail, restore the line. The PR body names that line.
 
 `bash scripts/red-run.sh <test-commit>` runs the files a `test:` commit adds or changes at that commit, in a throwaway worktree, and prints one line per added case with its kind and the first line of its error: `red` (it failed on an assertion), `harness` (it failed before any assertion: a missing module or import, `ReferenceError`, `TypeError`, a syntax error, a timeout, a whole-file collection failure) or `passes` (it already passes); a title it cannot find in the run's results prints as `unmatched`. It exits 1 when any case passes, is `harness` or is `unmatched`, and 2 on a setup error or a commit that changes only Rust files (it runs vitest and pytest, not `cargo test`); a `passes` case needs rule 8, and a `harness` case shows no red until it reaches its assertion. A commit that changes test files but adds no case title it can name (new assertions inside existing cases) is judged by its files: the script lists their failing cases by the same kinds and exits 1 when none fails on an assertion, or any is `harness`; that commit needs rule 8 too.
@@ -37,7 +46,8 @@ The purpose and assertion principles apply to TypeScript, Rust (`#[test]` under 
 
 ## Mocks and outside services
 
-10. A YUI module a test replaces is passed in through a `deps` argument where the code takes one. `vi.mock` covers modules a test cannot pass in: `@tauri-apps/*`, `openai`, browser audio, WebGL.
+<!-- concept-owner: test-deps -->
+10. A YUI module a test replaces is passed in through a `deps` argument where the code takes one. `vi.mock` covers modules a test cannot pass in: `@tauri-apps/*`, `openai`, browser audio, WebGL, the YUI modules that wrap them (`audio-player`, `stt-vad`, `stage-renderer`, `motion-preview`), and the thin wrappers `logger`, `tauri-env` and `tauri-listen`. A CSS import needs no mock: in unit tests Vitest replaces it with an empty module. The `test-deps` concept rule fails a new `vi.mock` or `vi.doMock` on any other relative path; a file in its baseline is fixed when it is next touched, or the PR carries the `refactor-later` label with a `Refactor later:` line.
 11. A `vi.mock` factory of a YUI module is typed against the real module: `vi.mocked(...)` on the imported binding, `vi.fn<typeof import("...").name>(impl)` for a mock built in `vi.hoisted`, or `importOriginal<typeof import("...")>()` for a partial mock.
 12. A test that reaches a real service is a `*.live.test.ts` file gated by `YUI_LIVE=1` and the service's key. CI skips it.
 13. A mock's default behaviour is given in `vi.fn(impl)` or set in `beforeEach`. The config's `mockReset` runs before each test and erases an implementation or return value set on a mock at module level, including inside `vi.hoisted` and `vi.mock` factories.

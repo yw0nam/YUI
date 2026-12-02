@@ -5,13 +5,12 @@
 
 import "./threads-view.css";
 import { createElement, createRef } from "react";
-import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
 import type { AttachedThread, ScreenRect, ThreadsSnapshot } from "../../../contract";
 import type { ThreadsOpen, ThreadsTab } from "../../../io/bridge/settings-bridge";
 import type { ThreadTurnsLevel } from "../../../settings/threads/thread-turns-settings";
 import type { TabsHandle } from "../../controls/tabs";
 import { subscribe as subscribeLocale, t } from "../../i18n";
+import { mountReactRoot } from "../../react-root/mount-react-root";
 import { growOpen, shrinkClose } from "./grow";
 import { hop } from "./hop";
 import { createListSplitter } from "./list-splitter";
@@ -20,6 +19,7 @@ import { attachResizeHandles, type ResizeListener } from "./resize-handles";
 import type { TabBody, TabShell, TabView } from "./tab-body";
 import { THREADS_LIST_ID } from "./thread-list";
 import type { AttachedSource } from "./thread-pane";
+import { ThreadsFallbackHead } from "./threads-fallback-head";
 import { attachThreadsKeys } from "./threads-keys";
 import { createThreadsLayout } from "./threads-layout";
 import { createThreadsTab } from "./threads-tab";
@@ -113,34 +113,42 @@ export function createThreadsView(deps: {
   const terminal = deps.terminal({ ...shell, back: terminalBack });
   terminal.list.id = TERMINAL_LIST_ID;
   const bodies: Record<ThreadsTab, TabView> = { threads, terminal };
-  const current = () => bodies[tabs.current!.selected() as ThreadsTab];
+  const current = () => bodies[(tabs.current?.selected() ?? "threads") as ThreadsTab];
 
-  const reactRoot = createRoot(content);
-  flushSync(() =>
-    reactRoot.render(
-      createElement(ThreadsWindow, {
-        bodies,
-        threads,
-        threadsPanel,
-        terminal: terminal.el,
-        tabs,
-        turns,
-        handle: head,
-        onSelect: (tab) => {
-          layout.reset(bodies[tab].hasSelection());
-          bodies[tab].shown();
-        },
-        onRead: deps.onRead,
-        onBack: () => layout.back(),
+  const reactRoot = mountReactRoot(
+    content,
+    createElement(ThreadsWindow, {
+      bodies,
+      threads,
+      threadsPanel,
+      terminal: terminal.el,
+      tabs,
+      turns,
+      handle: head,
+      onSelect: (tab) => {
+        layout.reset(bodies[tab].hasSelection());
+        bodies[tab].shown();
+      },
+      onRead: deps.onRead,
+      onBack: () => layout.back(),
+      onClose: deps.onClose,
+      onHeadPointerDown: (event) => {
+        for (const cb of headListeners) cb(event);
+      },
+      onTurnsLevel: deps.onTurnsLevel,
+      attached: deps.attached,
+      onAttach: deps.onAttach,
+    }),
+    {
+      name: "threads",
+      title: "root_fallback.threads_title",
+      head: createElement(ThreadsFallbackHead, {
         onClose: deps.onClose,
         onHeadPointerDown: (event) => {
           for (const cb of headListeners) cb(event);
         },
-        onTurnsLevel: deps.onTurnsLevel,
-        attached: deps.attached,
-        onAttach: deps.onAttach,
       }),
-    ),
+    },
   );
 
   const threadsList = content.querySelector<HTMLElement>(`#${THREADS_LIST_ID}`)!;
@@ -159,13 +167,16 @@ export function createThreadsView(deps: {
   });
 
   const offKeys = attachThreadsKeys({
-    onToggleList: layout.toggle,
+    onToggleList: () => {
+      if (tabs.current) layout.toggle();
+    },
     onEscape: () => {
-      if (turns.current!.isOpen()) turns.current!.close();
+      if (!tabs.current) deps.onClose();
+      else if (turns.current?.isOpen()) turns.current.close();
       else if (!layout.escape()) deps.onClose();
     },
     onMove: (delta) => {
-      if (!turns.current!.isOpen()) current().move(delta);
+      if (tabs.current && !turns.current?.isOpen()) current().move(delta);
     },
   });
   const offHandles = attachResizeHandles({ panel, listener: deps.resize });
@@ -182,12 +193,12 @@ export function createThreadsView(deps: {
     async open(at, tab = "threads", opts = {}) {
       from = at;
       threads.reset(opts.thread);
-      tabs.current!.select(tab);
+      tabs.current?.select(tab);
       await growOpen({ root, panel, content }, at, { jelly: opts.focus === false });
       if (opts.focus !== false) layout.focusSelected();
     },
     select(tab) {
-      if (tabs.current!.selected() !== tab) tabs.current!.select(tab);
+      if (tabs.current && tabs.current.selected() !== tab) tabs.current.select(tab);
     },
     close: () => shrinkClose({ root, panel, content }, from),
     hop: () => hop(panel),
@@ -195,7 +206,7 @@ export function createThreadsView(deps: {
       headListeners.add(cb);
       return () => headListeners.delete(cb);
     },
-    setTurns: (state) => turns.current!.set(state),
+    setTurns: (state) => turns.current?.set(state),
     dispose() {
       offKeys();
       terminal.dispose();

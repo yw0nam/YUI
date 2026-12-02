@@ -83,7 +83,7 @@ describe("guardrails settings — store shape", () => {
       expect(store.get().tier2_max).toBe(30);
     }
     store.set({ tier2_max: RATE_LIMIT_MAX });
-    expect(store.get().tier2_max).toBe(RATE_LIMIT_MAX);
+    expect(store.get().tier2_max).toBe(999);
   });
 
   it("sanitizes a garbage stored value into no override", () => {

@@ -5,8 +5,6 @@
  */
 
 import { createElement, createRef } from "react";
-import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
 import type { ActiveHoursSettingsStore } from "../../settings/active-hours/active-hours-settings";
 import type { BasePaceSettingsStore } from "../../settings/active-hours/base-pace-settings";
 import type { createTextSizeSettings } from "../../settings/appearance/text-size-settings";
@@ -89,6 +87,7 @@ import type { VoiceInputStatus } from "../chips/voice-input-status";
 import type { TabsHandle } from "../controls/tabs";
 import type { TooltipHostHandle } from "../controls/tooltip";
 import { t } from "../i18n";
+import { mountReactRoot } from "../react-root/mount-react-root";
 import { createBodyPage } from "./body/body-page";
 import { createConnectionPage } from "./connection/connection-page";
 import type { PushSocketPanelPort } from "./connection/push-socket-port";
@@ -695,63 +694,61 @@ export function createQuickControls({
   }
 
   // ── The panel's one root: preset header · rail · every page in its panel · the tooltip ──
-  const root = createRoot(el);
-  flushSync(() =>
-    root.render(
-      createElement(SettingsPanel, {
-        pages: [...CHARACTER_PAGES, ...APP_PAGES].filter(
-          (id) => (id !== "hist" || !!historyPage) && (id !== "plugins" || !!pluginsPage),
+  const root = mountReactRoot(
+    el,
+    createElement(SettingsPanel, {
+      pages: [...CHARACTER_PAGES, ...APP_PAGES].filter(
+        (id) => (id !== "hist" || !!historyPage) && (id !== "plugins" || !!pluginsPage),
+      ),
+      views: {
+        conn: connectionPage.view,
+        voice: voicePage.view,
+        persona: personaPage.view,
+        body: bodyPage.view,
+        hist: historyPage?.view,
+        together: togetherPage.view,
+        listening: listeningPage.view,
+        perms: permsPage.view,
+        plugins: pluginsPage?.view,
+        react: proactivePage.view,
+        motion: motionPage.view,
+        general: generalPage.view,
+      },
+      initial: initialPageOf(openOnConnection),
+      preset: presetRegistry && {
+        // The window reloads into the picked preset; until then it keeps showing this one.
+        edited: createEditedPreset(presetRegistry, presetIdForWindow(), (state) =>
+          onEditTarget(boundId ?? state.active),
         ),
-        views: {
-          conn: connectionPage.view,
-          voice: voicePage.view,
-          persona: personaPage.view,
-          body: bodyPage.view,
-          hist: historyPage?.view,
-          together: togetherPage.view,
-          listening: listeningPage.view,
-          perms: permsPage.view,
-          plugins: pluginsPage?.view,
-          react: proactivePage.view,
-          motion: motionPage.view,
-          general: generalPage.view,
-        },
-        initial: initialPageOf(openOnConnection),
-        preset: presetRegistry && {
-          // The window reloads into the picked preset; until then it keeps showing this one.
-          edited: createEditedPreset(presetRegistry, presetIdForWindow(), (state) =>
-            onEditTarget(boundId ?? state.active),
-          ),
-          registry: presetRegistry,
-          log,
-          petWindows,
-          boundId,
-          onEditTarget,
-          agentNotifySettings,
-          relationsStore,
-          relationsSwitch,
-          removeCardThumbnail,
-          pickPhoto: pickPresetPhoto,
-          getDefaultChatApi,
-          endpointsSettings,
-          handle: presetHeader,
-        },
-        tabs,
-        onSelect: (id) => {
-          if (id === "conn") connectionPage.entered();
-          if (id === "voice") voicePage.entered();
-          if (id === "listening") listeningPage.entered();
-          if (id === "plugins") pluginsPage?.entered();
-        },
-        tooltip,
-        dropHost,
-      }),
-    ),
+        registry: presetRegistry,
+        log,
+        petWindows,
+        boundId,
+        onEditTarget,
+        agentNotifySettings,
+        relationsStore,
+        relationsSwitch,
+        removeCardThumbnail,
+        pickPhoto: pickPresetPhoto,
+        getDefaultChatApi,
+        endpointsSettings,
+        handle: presetHeader,
+      },
+      tabs,
+      onSelect: (id) => {
+        if (id === "conn") connectionPage.entered();
+        if (id === "voice") voicePage.entered();
+        if (id === "listening") listeningPage.entered();
+        if (id === "plugins") pluginsPage?.entered();
+      },
+      tooltip,
+      dropHost,
+    }),
+    { name: "settings-panel", title: "root_fallback.settings_title" },
   );
-  const rail = tabs.current!;
 
   const unbindTransportLinks = bindTransportLinks(el, () => {
-    rail.select("conn");
+    tabs.current?.select("conn");
     connectionPage.focusChatType();
   });
   const unbindSearch = bindSettingsSearch(el);
@@ -779,10 +776,11 @@ export function createQuickControls({
       motionPage.refresh();
       voicePage.refresh();
       // Opening on a page counts as entering it — the model list read or the server line follows.
-      if (rail.selected() === "conn") connectionPage.entered();
-      if (rail.selected() === "voice") voicePage.entered();
-      if (rail.selected() === "listening") listeningPage.entered();
-      if (rail.selected() === "plugins") pluginsPage?.entered();
+      const page = tabs.current?.selected();
+      if (page === "conn") connectionPage.entered();
+      if (page === "voice") voicePage.entered();
+      if (page === "listening") listeningPage.entered();
+      if (page === "plugins") pluginsPage?.entered();
       // Server may have come up after the app — refetch its voice list (store subscription re-renders).
       refreshVoiceList?.();
       // Last, so the list the monitors fill is already redrawn.
@@ -797,15 +795,15 @@ export function createQuickControls({
 
   function openPanel(request?: PageRequest): void {
     const tab = request?.page;
-    const known = !!tab && rail.select(tab);
+    const known = !!tab && !!tabs.current?.select(tab);
     shell.open();
     // open() lands focus on the first control; move it to the tab the caller asked for.
-    if (known) rail.focus(tab, { focusVisible: false });
+    if (known) tabs.current?.focus(tab, { focusVisible: false });
     if (request?.focus === "chat_key") connectionPage.focusKey();
   }
 
   function selectedTab(): SettingsPage {
-    return rail.selected() as SettingsPage;
+    return (tabs.current?.selected() ?? initialPageOf(openOnConnection)) as SettingsPage;
   }
 
   // The panel fills its window, so it opens at once.

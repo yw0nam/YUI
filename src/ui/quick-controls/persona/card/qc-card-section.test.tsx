@@ -19,7 +19,6 @@ import { createPresetFromCard } from "../../../../settings/preset/import-card-pr
 import { createPresetRegistry } from "../../../../settings/preset/preset-registry";
 import { createFillerSettings } from "../../../../settings/voice/filler-settings";
 import { setLocale } from "../../../i18n";
-import { CARD_GUIDE_URL } from "../../constants";
 import { createQuickControls } from "../../quick-controls";
 import { defaultQcArgs, inMemoryAgentStorage } from "../../test-helpers";
 
@@ -376,7 +375,7 @@ describe("createQuickControls — card section", () => {
   it("opens the cards guide from the ? button", () => {
     build();
     const help = sec().querySelector<HTMLAnchorElement>(".yui-card__help")!;
-    expect(help.getAttribute("href")).toBe(CARD_GUIDE_URL);
+    expect(help.getAttribute("href")).toBe("https://yw0nam.github.io/YUI/guide/cards");
     expect(help.target).toBe("_blank");
     expect(help.getAttribute("aria-label")).toBe("About cards");
   });

@@ -1,9 +1,9 @@
 /** The lines under a socket agent's key row: waiting, slow with its actions, or the refused key. */
 
+import { useCopyText } from "../../../../copy-text/copy-text";
 import { t } from "../../../../i18n";
 import type { AgentPreset } from "../../../constants";
 import { AgentError } from "../agent-error";
-import { useCopyText } from "../copy-text";
 import { slowReport } from "../setup-prompt";
 import type { SocketWait } from "./socket-wait";
 

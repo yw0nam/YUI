@@ -147,5 +147,10 @@ export async function wireThreadsWindow(deps: {
   }
   // Main answers the ready with its attached Threads, which the mirror must be listening for.
   await bridge.listening();
+  const navigation = performance.getEntriesByType("navigation")[0] as
+    | PerformanceNavigationTiming
+    | undefined;
+  // Main hears the reload as a close, so the next chip press opens a fresh window.
+  if (navigation?.type === "reload") bridge.emitThreadsClosed();
   bridge.emitThreadsReady();
 }

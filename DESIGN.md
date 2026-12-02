@@ -151,7 +151,7 @@ YUI's interface is the glow of a fireplace: it burns warmly in a corner of the r
 
 The glow comes in two themes, and the app follows the OS appearance until the user picks one. **Dawn** is the light theme: warm paper over the desktop, dark ink on it, its Plate keeping it readable over any window. **Hearth** is the dark theme: the dying embers, a dark scrim under light warm text.
 
-Every surface floats over an arbitrary desktop background in a transparent window, always on top but for the Threads window, so each must be legible against any backdrop without a heavy container. The surfaces that ever appear (speech bubble, text input, status label, delegation chip, signal chips, Threads chip, Ask chip, message window, Threads window, boot-failure notice, Character menu) are the system's entirety and its signature.
+Every surface floats over an arbitrary desktop background in a transparent window, always on top but for the Threads window, so each must be legible against any backdrop without a heavy container. The surfaces that ever appear (speech bubble, text input, status label, delegation chip, signal chips, Threads chip, Ask chip, message window, Threads window, boot-failure notice, render-failure fallback, Character menu) are the system's entirety and its signature.
 
 This system explicitly rejects the bottom-right SaaS chatbot widget (Intercom/Drift), the messenger chat list (Discord/Slack/KakaoTalk), and the pushy speech bubbles of the old desktop mascot (Clippy). YUI is not a widget, not a messenger, not a mascot.
 
@@ -326,6 +326,13 @@ A dismissible floating notice (`boot-error.css`) shown when config or VRM loadin
 
 - **Spec:** [`docs/agent-guide/design/boot-failure-notice.md`](docs/agent-guide/design/boot-failure-notice.md)
 - **Surface:** `src/ui/notices`
+
+### Render-failure fallback
+
+When a component inside a React root throws while rendering, that root shows a fallback: a Danger title naming the root (Settings, Threads or Developer Tools), one line, a Reload window button and a Copy error row action that reads Copied for 2 s.
+
+- **Spec:** [`docs/agent-guide/design/root-fallback.md`](docs/agent-guide/design/root-fallback.md)
+- **Surface:** `src/ui/react-root`
 
 ### Character menu
 

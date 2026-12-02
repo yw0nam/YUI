@@ -17,7 +17,9 @@ const TEXTS =
 
 /** Binds the field rendered under `root` to the rail's tabs and their panels. */
 export function bindSettingsSearch(root: HTMLElement): () => void {
-  const input = root.querySelector<HTMLInputElement>(".yui-search__input")!;
+  const found = root.querySelector<HTMLInputElement>(".yui-search__input");
+  if (!found) return () => {};
+  const input = found;
   const tabs = [...root.querySelectorAll<HTMLButtonElement>(".yui-tab")];
   for (const tab of tabs) {
     tab.insertAdjacentHTML("beforeend", `<span class="yui-tab__count" hidden></span>`);

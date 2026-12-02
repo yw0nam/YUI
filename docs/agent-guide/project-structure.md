@@ -272,6 +272,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         select/                      # The Select
         segment/                     # The Segment
       ref-mount/                     # The host a React view gives a vanilla piece
+      copy-text/                     # Copies text to the clipboard, and keeps the text the clipboard refused for the caller to draw
+      react-root/                    # Mounts a window's React root inside one error boundary, and the fallback a root with a title shows after a render error
       keyed-rows/                    # Keyed list rows
       listbox/                       # The shared combobox and listbox behaviour of a field: roles, one open owner, and the arrow and enter keys
       scroll-fade/                   # Marks an element whose content sits below its visible part so its bottom edge fades

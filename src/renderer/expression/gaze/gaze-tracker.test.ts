@@ -174,7 +174,7 @@ describe("advanceGaze — per-frame state advance + gating", () => {
 
   it("disabled + already-neutral state ⇒ true no-op (no motion, not converging, not active)", () => {
     const r = advanceGaze(NEUTRAL_GAZE, { ...engaged, enabled: false }, CFG, DT);
-    expect(r.state).toEqual(NEUTRAL_GAZE);
+    expect(r.state).toEqual({ headYaw: 0, headPitch: 0, eyeYaw: 0, eyePitch: 0 });
     expect(r.converging).toBe(false);
     expect(r.active).toBe(false);
   });
@@ -189,7 +189,7 @@ describe("advanceGaze — per-frame state advance + gating", () => {
     s = first.state;
     for (let i = 0; i < 400; i++) s = advanceGaze(s, { ...engaged, enabled: false }, CFG, DT).state;
     const settled = advanceGaze(s, { ...engaged, enabled: false }, CFG, DT);
-    expect(settled.state).toEqual(NEUTRAL_GAZE);
+    expect(settled.state).toEqual({ headYaw: 0, headPitch: 0, eyeYaw: 0, eyePitch: 0 });
     expect(settled.converging).toBe(false);
     expect(settled.active).toBe(false);
   });
@@ -215,7 +215,7 @@ describe("advanceGaze — per-frame state advance + gating", () => {
         DT,
       ).state;
     }
-    expect(s).toEqual(NEUTRAL_GAZE);
+    expect(s).toEqual({ headYaw: 0, headPitch: 0, eyeYaw: 0, eyePitch: 0 });
   });
 });
 

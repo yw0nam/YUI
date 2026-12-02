@@ -14,7 +14,7 @@ import { createAgentSettings } from "../../../../settings/backend/agent-settings
 import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import { createProactiveSettings } from "../../../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
-import { createVadSettings, VAD_SILENCE_DEFAULT } from "../../../../settings/voice/vad-settings";
+import { createVadSettings } from "../../../../settings/voice/vad-settings";
 import { setLocale } from "../../../i18n";
 import { createQuickControls } from "../../quick-controls";
 import {
@@ -24,7 +24,6 @@ import {
   makeVrmSelection,
   pressSlider,
 } from "../../test-helpers";
-import { PREVIEW_PEAK_RMS } from "./gain-preview";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -159,7 +158,7 @@ describe("createQuickControls — gain row", () => {
 
     // preview formula: clamp(3 * PREVIEW_PEAK_RMS, 0, 1)
     expect(onGainPreview).toHaveBeenCalledOnce();
-    expect(onGainPreview.mock.calls[0][0]).toBeCloseTo(3 * PREVIEW_PEAK_RMS);
+    expect(onGainPreview.mock.calls[0][0]).toBeCloseTo(0.45);
 
     const readout = qc.el.querySelector(".yui-lipsync-gain__value");
     expect(readout!.textContent).toBe("3.0×");
@@ -260,7 +259,7 @@ describe("createQuickControls — gain row", () => {
     fireEvent.change(gainInput, { target: { value: "3" } });
 
     expect(lipsync.get().gain).toBe(3);
-    expect(vad.get().silenceMs).toBe(VAD_SILENCE_DEFAULT);
+    expect(vad.get().silenceMs).toBe(1500);
   });
 
   it("dispose() detaches both sliders, not just one", () => {
@@ -276,7 +275,7 @@ describe("createQuickControls — gain row", () => {
     fireEvent.change(vadSlider, { target: { value: "2500" } });
 
     expect(lipsync.get().gain).toBe(2);
-    expect(vad.get().silenceMs).toBe(VAD_SILENCE_DEFAULT);
+    expect(vad.get().silenceMs).toBe(1500);
     expect(onGainPreview).not.toHaveBeenCalled();
   });
 });

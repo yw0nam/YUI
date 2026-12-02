@@ -1,5 +1,6 @@
 /** A motion or emotion row: one button with its dot, its name and its tags, lit while it plays. */
 
+import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
 export function PreviewRow({
@@ -17,9 +18,7 @@ export function PreviewRow({
   /** The tags. */
   children?: ReactNode;
 }) {
-  const className = ["motion-row", variant && "variant-row", playing && "state-playing"]
-    .filter(Boolean)
-    .join(" ");
+  const className = clsx("motion-row", variant && "variant-row", playing && "state-playing");
   return (
     <button type="button" className={className} onClick={onPlay}>
       <span className={playing ? "dot dot-filled" : "dot dot-hollow"} />

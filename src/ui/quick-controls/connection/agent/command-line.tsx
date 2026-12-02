@@ -1,7 +1,7 @@
 /** A shell command drawn as a command, with its Copy button. */
 
+import { copyText } from "../../../copy-text/copy-text";
 import { t } from "../../../i18n";
-import { copyText } from "./copy-text";
 
 export function CommandLine({ command }: { command: string }) {
   return (

@@ -6,12 +6,6 @@
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("../styles.css", () => ({}));
-vi.mock("../ui/unified/unified-window.css", () => ({}));
-vi.mock("../ui/message/message-window.css", () => ({}));
-vi.mock("../ui/surfaces/surfaces.css", () => ({}));
-vi.mock("../ui/tokens.css", () => ({}));
-
 import {
   createSettingsBridge,
   type SettingsBridge,
@@ -98,35 +92,31 @@ it("renames a chip when a pet window announces a settings change", async () => {
   await vi.waitFor(() => expect(chipNames()).toContain("Natsu"));
 });
 
-it("routes a typed message to the last speaker over the bridge", async () => {
-  const routed: UserTurnRouted[] = [];
-  petBridge.onUserTurnRouted((e) => routed.push(e));
-  await boot();
+/** Types `text` into the dock's input and sends it with Enter. */
+function send(text: string): void {
   const field = document.querySelector<HTMLTextAreaElement>(".yui-uc__dock .yui-input__field")!;
-
-  field.value = "hi";
+  field.value = text;
   field.dispatchEvent(new Event("input", { bubbles: true }));
   field.dispatchEvent(
     new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
   );
+}
 
-  await vi.waitFor(() =>
-    expect(routed).toEqual([{ sendId: expect.any(String), to: "natsume", text: "hi" }]),
-  );
-});
-
-it("routes main's spoken message to the last speaker over the bridge, marked as spoken", async () => {
+it.each<[string, () => void, UserTurnRouted]>([
+  ["a typed message", () => send("hi"), { sendId: expect.any(String), to: "natsume", text: "hi" }],
+  [
+    "main's spoken message, marked as spoken",
+    () => petBridge.emitVoiceSegment({ text: "hi" }),
+    { sendId: expect.any(String), to: "natsume", text: "hi", via: "voice" },
+  ],
+])("routes %s to the last speaker over the bridge", async (_, message, expected) => {
   const routed: UserTurnRouted[] = [];
   petBridge.onUserTurnRouted((e) => routed.push(e));
   await boot();
 
-  petBridge.emitVoiceSegment({ text: "hi" });
+  message();
 
-  await vi.waitFor(() =>
-    expect(routed).toEqual([
-      { sendId: expect.any(String), to: "natsume", text: "hi", via: "voice" },
-    ]),
-  );
+  await vi.waitFor(() => expect(routed).toEqual([expected]));
 });
 
 it("asks the pet windows to restate themselves, and draws the line a pet window streams", async () => {
@@ -143,67 +133,61 @@ it("asks the pet windows to restate themselves, and draws the line a pet window 
   );
 });
 
-it("sends the stop to every pet window", async () => {
-  const stops = vi.fn();
-  petBridge.onStopTurns(stops);
+const dockRunning = () =>
+  document.querySelector(".yui-uc__dock .yui-input")?.classList.contains("is-running");
+
+const natsumeBusy = (busy: boolean) =>
+  petBridge.emitSpeechStream({ preset: "natsume", op: { op: "busy", busy } });
+
+it.each<[string, (() => void) | null, () => void, { stops: number; running: boolean }]>([
+  [
+    "the stop button while a pet window streams sends the stop to every pet window and stays running until the pet window reports idle",
+    () => natsumeBusy(true),
+    () => document.querySelector<HTMLButtonElement>(".yui-uc__dock .yui-input__send")!.click(),
+    { stops: 1, running: true },
+  ],
+  [
+    "a speech onset while a send runs answers like the stop button",
+    () => send("hi"),
+    () => petBridge.emitSpeechOnset(),
+    { stops: 1, running: false },
+  ],
+  [
+    "a speech onset while idle sends no stop",
+    null,
+    () => petBridge.emitSpeechOnset(),
+    { stops: 0, running: false },
+  ],
+  [
+    "another window's stop ends the send without a stop of its own",
+    () => send("hi"),
+    () => petBridge.emitStopTurns(),
+    { stops: 0, running: false },
+  ],
+])("%s", async (_, start, stop, expected) => {
+  let stops = 0;
+  petBridge.onStopTurns(() => stops++);
+  const routed: string[] = [];
+  petBridge.onUserTurnRouted((e) => routed.push(e.text));
   await boot();
-  petBridge.emitSpeechStream({ preset: "natsume", op: { op: "busy", busy: true } });
-  await vi.waitFor(() =>
-    expect(
-      document.querySelector(".yui-uc__dock .yui-input")?.classList.contains("is-running"),
-    ).toBe(true),
-  );
+  if (start) {
+    start();
+    await vi.waitFor(() => expect(dockRunning()).toBe(true));
+  }
 
-  document.querySelector<HTMLButtonElement>(".yui-uc__dock .yui-input__send")!.click();
+  stop();
 
-  await vi.waitFor(() => expect(stops).toHaveBeenCalledOnce());
-});
-
-it("answers a speech onset like the stop button while a send runs, and not while idle", async () => {
-  const stops = vi.fn();
-  petBridge.onStopTurns(stops);
-  await boot();
-  petBridge.emitSpeechOnset();
-  await Promise.resolve();
-  expect(stops).not.toHaveBeenCalled();
-
-  const field = document.querySelector<HTMLTextAreaElement>(".yui-uc__dock .yui-input__field")!;
-  field.value = "hi";
-  field.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
-  );
-  await vi.waitFor(() =>
-    expect(
-      document.querySelector(".yui-uc__dock .yui-input")!.classList.contains("is-running"),
-    ).toBe(true),
-  );
-
-  petBridge.emitSpeechOnset();
-
-  await vi.waitFor(() => expect(stops).toHaveBeenCalledOnce());
-  await vi.waitFor(() =>
-    expect(
-      document.querySelector(".yui-uc__dock .yui-input")!.classList.contains("is-running"),
-    ).toBe(false),
-  );
-});
-
-it("ends its send on another window's stop without sending a stop of its own", async () => {
-  const stops = vi.fn();
-  petBridge.onStopTurns(stops);
-  await boot();
-  const field = document.querySelector<HTMLTextAreaElement>(".yui-uc__dock .yui-input__field")!;
-  const form = document.querySelector(".yui-uc__dock .yui-input")!;
-  field.value = "hi";
-  field.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
-  );
-  expect(form.classList.contains("is-running")).toBe(true);
-
-  petBridge.emitStopTurns();
-
-  await vi.waitFor(() => expect(form.classList.contains("is-running")).toBe(false));
-  expect(stops).not.toHaveBeenCalled();
+  await vi.waitFor(() => expect({ stops, running: dockRunning() }).toEqual(expected));
+  if (expected.stops === 0) {
+    // The channel delivers in order: once an idle window routes a later voice segment, any stop it sent has arrived.
+    petBridge.emitVoiceSegment({ text: "probe" });
+    await vi.waitFor(() => expect(routed).toContain("probe"));
+    expect(stops).toBe(0);
+  }
+  if (expected.running) {
+    natsumeBusy(false);
+    await vi.waitFor(() => expect(dockRunning()).toBe(false));
+  }
 });
 
 it("stops following the signals after unload", async () => {

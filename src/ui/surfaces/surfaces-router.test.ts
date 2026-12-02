@@ -6,6 +6,10 @@
  * bubble and input halves to whichever side the current mode names, keeps the
  * tool status and the anchor local, and hides the surface on the side being left
  * when the mode flips.
+ *
+ * The three sides are the module's boundaries, so each side fake records every
+ * call as an `{ op, args }` entry in one ordered log, and the tests assert that
+ * log instead of per-method spies.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,6 +21,7 @@ import { createMessageBridge } from "../../io/bridge/message/message-bridge";
 import { createRemoteSurfaces, type RemoteSurfaces } from "../../io/bridge/message/message-remote";
 import type { CommandReplyFrame } from "../../io/chat/push/push-frames";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
+import type { SkillSubmitHandler } from "../commands/command-input";
 import { createMessagePlate } from "../message/message-plate";
 import { createSurfaces, type Surfaces } from "./surfaces";
 import { createSurfacesRouter } from "./surfaces-router";
@@ -25,178 +30,149 @@ import { noTool } from "./test-helpers";
 /** The caps configs/guardrails.json delivers through setAttachmentLimits. */
 const LIMITS = guardrailsFixture().attachments;
 
-function makeLocal(): Surfaces {
+/** One boundary call: the op name and its args, in call order. */
+interface LoggedOp {
+  op: string;
+  args: unknown[];
+}
+
+/** What a side fake records beyond its log. */
+interface SideFake {
+  /** Every call the router made on this side, in order. */
+  readonly ops: LoggedOp[];
+  /** What isInputOpen() reports. */
+  inputOpen: boolean;
+  /** The callbacks the router registered on this side. */
+  readonly callbacks: {
+    command?: (name: string, args: string) => boolean;
+    commandReplyClose?: () => void;
+    submit?: SkillSubmitHandler;
+    stop?: () => void;
+  };
+}
+
+/** Args of every call of one op on one side, in order. */
+const argsOf = (side: SideFake, op: string): unknown[][] =>
+  side.ops.filter((entry) => entry.op === op).map((entry) => entry.args);
+
+function makeLocal(): Surfaces & SideFake {
+  const ops: LoggedOp[] = [];
+  const callbacks: SideFake["callbacks"] = {};
+  const record =
+    (op: string) =>
+    (...args: unknown[]) => {
+      ops.push({ op, args });
+    };
+  const keep = (op: string, key: keyof SideFake["callbacks"]) => (cb: unknown) => {
+    ops.push({ op, args: [cb] });
+    callbacks[key] = cb as never;
+  };
   return {
     el: document.createElement("div"),
     chipColumn: document.createElement("div"),
     askChipSlot: document.createElement("div"),
-    setAsks: vi.fn(),
-    beginSpeech: vi.fn(),
-    pushSpeech: vi.fn(),
-    endSpeech: vi.fn(),
-    finishSpeech: vi.fn(),
-    hideSpeech: vi.fn(),
-    leanTail: vi.fn(),
-    showSpeechActions: vi.fn(),
-    quoteUser: vi.fn(),
-    quoteSignals: vi.fn(),
-    quoteTrigger: vi.fn(),
-    settleQuote: vi.fn(),
-    clearQuote: vi.fn(),
-    showTool: vi.fn(),
-    finishTool: vi.fn(),
-    hideTool: vi.fn(),
-    summonInput: vi.fn(),
-    dismissInput: vi.fn(),
-    isInputOpen: vi.fn(() => false),
-    setCommands: vi.fn(),
-    setSkills: vi.fn(),
-    showCommandReply: vi.fn(),
-    onCommandReplyClose: vi.fn(),
-    onCommand: vi.fn(),
-    onSubmit: vi.fn(),
-    onStop: vi.fn(),
-    setBusy: vi.fn(),
-    showInputError: vi.fn(),
-    setAttachmentLimits: vi.fn(),
-    restoreInput: vi.fn(),
-    setThreads: vi.fn(),
-    onThreadRemove: vi.fn(),
-    setInputAnchor: vi.fn(),
-    dispose: vi.fn(),
+    ops,
+    inputOpen: false,
+    callbacks,
+    isInputOpen() {
+      return this.inputOpen;
+    },
+    setAsks: record("setAsks"),
+    beginSpeech: record("beginSpeech"),
+    pushSpeech: record("pushSpeech"),
+    endSpeech: record("endSpeech"),
+    finishSpeech: record("finishSpeech"),
+    hideSpeech: record("hideSpeech"),
+    leanTail: record("leanTail"),
+    showSpeechActions: record("showSpeechActions"),
+    quoteUser: record("quoteUser"),
+    quoteSignals: record("quoteSignals"),
+    quoteTrigger: record("quoteTrigger"),
+    settleQuote: record("settleQuote"),
+    clearQuote: record("clearQuote"),
+    showTool: record("showTool"),
+    finishTool: record("finishTool"),
+    hideTool: record("hideTool"),
+    summonInput: record("summonInput"),
+    dismissInput: record("dismissInput"),
+    setCommands: record("setCommands"),
+    setSkills: record("setSkills"),
+    showCommandReply: record("showCommandReply"),
+    onCommandReplyClose: keep("onCommandReplyClose", "commandReplyClose"),
+    onCommand: keep("onCommand", "command"),
+    onSubmit: keep("onSubmit", "submit"),
+    onStop: keep("onStop", "stop"),
+    setBusy: record("setBusy"),
+    showInputError: record("showInputError"),
+    setAttachmentLimits: record("setAttachmentLimits"),
+    restoreInput: record("restoreInput"),
+    setThreads: record("setThreads"),
+    onThreadRemove: record("onThreadRemove"),
+    setInputAnchor: record("setInputAnchor"),
+    dispose: record("dispose"),
   };
 }
 
-function makeRemote(): RemoteSurfaces {
+function makeRemote(): RemoteSurfaces & SideFake {
+  const ops: LoggedOp[] = [];
+  const callbacks: SideFake["callbacks"] = {};
+  const record =
+    (op: string) =>
+    (...args: unknown[]) => {
+      ops.push({ op, args });
+    };
+  const keep = (op: string, key: keyof SideFake["callbacks"]) => (cb: unknown) => {
+    ops.push({ op, args: [cb] });
+    callbacks[key] = cb as never;
+  };
   return {
-    setWaiting: vi.fn(),
-    beginSpeech: vi.fn(),
-    pushSpeech: vi.fn(),
-    endSpeech: vi.fn(),
-    finishSpeech: vi.fn(),
-    hideSpeech: vi.fn(),
-    showSpeechActions: vi.fn(),
-    quoteUser: vi.fn(),
-    quoteSignals: vi.fn(),
-    quoteTrigger: vi.fn(),
-    settleQuote: vi.fn(),
-    clearQuote: vi.fn(),
-    summonInput: vi.fn(),
-    dismissInput: vi.fn(),
-    isInputOpen: vi.fn(() => false),
-    setBusy: vi.fn(),
-    setName: vi.fn(),
-    showInputError: vi.fn(),
-    setAttachmentLimits: vi.fn(),
-    restoreInput: vi.fn(),
-    setThreads: vi.fn(),
-    setCommands: vi.fn(),
-    showCommandReply: vi.fn(),
-    onCommandReplyClose: vi.fn(),
-    onCommand: vi.fn(),
-    onSubmit: vi.fn(),
-    onStop: vi.fn(),
-    onDock: vi.fn(),
-    onOpenSettings: vi.fn(),
-    dispose: vi.fn(),
+    ops,
+    inputOpen: false,
+    callbacks,
+    isInputOpen() {
+      return this.inputOpen;
+    },
+    setWaiting: record("setWaiting"),
+    setCommands: record("setCommands"),
+    showCommandReply: record("showCommandReply"),
+    onCommand: keep("onCommand", "command"),
+    onCommandReplyClose: keep("onCommandReplyClose", "commandReplyClose"),
+    beginSpeech: record("beginSpeech"),
+    pushSpeech: record("pushSpeech"),
+    endSpeech: record("endSpeech"),
+    finishSpeech: record("finishSpeech"),
+    hideSpeech: record("hideSpeech"),
+    quoteUser: record("quoteUser"),
+    quoteSignals: record("quoteSignals"),
+    quoteTrigger: record("quoteTrigger"),
+    settleQuote: record("settleQuote"),
+    clearQuote: record("clearQuote"),
+    summonInput: record("summonInput"),
+    dismissInput: record("dismissInput"),
+    setBusy: record("setBusy"),
+    setName: record("setName"),
+    showInputError: record("showInputError"),
+    showSpeechActions: record("showSpeechActions"),
+    setAttachmentLimits: record("setAttachmentLimits"),
+    restoreInput: record("restoreInput"),
+    setThreads: record("setThreads"),
+    onSubmit: keep("onSubmit", "submit"),
+    onStop: keep("onStop", "stop"),
+    onDock: record("onDock"),
+    onOpenSettings: record("onOpenSettings"),
+    dispose: record("dispose"),
   };
 }
 
 describe("createSurfacesRouter", () => {
-  let local: Surfaces;
-  let remote: RemoteSurfaces;
-  let stream: RemoteSurfaces;
+  let local: Surfaces & SideFake;
+  let remote: RemoteSurfaces & SideFake;
+  let stream: RemoteSurfaces & SideFake;
   let mode: MessageWindowMode;
   let listeners: Array<(m: MessageWindowMode) => void>;
   let shown: boolean;
   let shownListeners: Array<(shown: boolean) => void>;
   let router: Surfaces;
-
-  const setMode = (next: MessageWindowMode): void => {
-    mode = next;
-    for (const cb of listeners) cb(shown ? "docked" : next);
-  };
-  const setShown = (next: boolean): void => {
-    shown = next;
-    for (const cb of listeners) cb(shown ? "docked" : mode);
-    for (const cb of shownListeners) cb(next);
-  };
-
-  it("hands the waiting cards to the pet surfaces and only their waiting flag to the message window", () => {
-    setMode("popped");
-    const frames = [
-      { type: "ask" as const, ask: { ask_id: "a", prompt: "Run?", choices: [], text: true } },
-    ];
-    router.setAsks(frames);
-    router.setAsks([]);
-    expect(vi.mocked(local.setAsks).mock.calls).toEqual([[frames], [[]]]);
-    expect(vi.mocked(remote.setWaiting).mock.calls).toEqual([[true], [false]]);
-    expect(stream.setWaiting).not.toHaveBeenCalled();
-  });
-
-  it("fans the command list to both windows and registers both input sources", () => {
-    const commands = [{ name: "status", description: "Info", args: "" }];
-    const cb = vi.fn(() => true);
-    router.setCommands(commands);
-    router.onCommand(cb);
-    for (const side of [local, remote]) {
-      expect(side.setCommands).toHaveBeenCalledWith(commands);
-      vi.mocked(side.onCommand).mock.calls[0]![0]("status", "");
-    }
-    expect(cb.mock.calls).toEqual([
-      ["status", ""],
-      ["status", ""],
-    ]);
-  });
-
-  it.each([
-    ["docked", "local"],
-    ["popped", "remote"],
-  ] as const)("shows a Command reply only where the input is (%s), and clears it on both", (m, where) => {
-    setMode(m);
-    const reply = { kind: "settled" as const, name: "status", text: "Ready" };
-    router.showCommandReply(reply);
-    router.showCommandReply({ kind: "clear" });
-    const [shownOn, other] = where === "local" ? [local, remote] : [remote, local];
-    expect(shownOn.showCommandReply).toHaveBeenCalledWith(reply);
-    expect(other.showCommandReply).not.toHaveBeenCalledWith(reply);
-    for (const side of [local, remote])
-      expect(side.showCommandReply).toHaveBeenCalledWith({ kind: "clear" });
-  });
-
-  it("fans commands to the stream and keeps replies on their issuing side across a mode change", () => {
-    const commands = [{ name: "status", description: "Info", args: "" }];
-    router.setCommands(commands);
-    expect(stream.setCommands).toHaveBeenCalledWith(commands);
-    const cb = vi
-      .fn(() => true)
-      .mockReturnValueOnce(true)
-      .mockReturnValueOnce(false);
-    router.onCommand(cb);
-    const issue = vi.mocked(stream.onCommand).mock.calls[0]?.[0];
-    expect(typeof issue).toBe("function");
-    issue!("status", "");
-    expect(cb).toHaveBeenCalledWith("status", "");
-    setShown(false);
-    setMode("popped");
-    for (const reply of [
-      { kind: "pending" as const, name: "status" },
-      { kind: "settled" as const, name: "status", text: "OK" },
-    ]) {
-      router.showCommandReply(reply);
-      expect(stream.showCommandReply).toHaveBeenLastCalledWith(reply);
-      expect(local.showCommandReply).not.toHaveBeenCalledWith(reply);
-      expect(remote.showCommandReply).not.toHaveBeenCalledWith(reply);
-      if (reply.kind === "pending") vi.mocked(local.onCommand).mock.calls[0]![0]("status", "");
-    }
-    router.showCommandReply({ kind: "clear" });
-    const close = vi.fn();
-    router.onCommandReplyClose(close);
-    for (const side of [local, remote, stream]) {
-      expect(side.showCommandReply).toHaveBeenLastCalledWith({ kind: "clear" });
-      expect(side.onCommandReplyClose).toHaveBeenCalledWith(close);
-    }
-  });
 
   beforeEach(() => {
     local = makeLocal();
@@ -229,46 +205,214 @@ describe("createSurfacesRouter", () => {
     });
   });
 
-  it("sends the bubble ops to the local surfaces while docked", () => {
-    router.beginSpeech();
-    router.pushSpeech("hi");
-    router.endSpeech({ defer: true });
-    router.finishSpeech();
-    router.hideSpeech();
+  const setMode = (next: MessageWindowMode): void => {
+    mode = next;
+    for (const cb of listeners) cb(shown ? "docked" : next);
+  };
+  const setShown = (next: boolean): void => {
+    shown = next;
+    for (const cb of listeners) cb(shown ? "docked" : mode);
+    for (const cb of shownListeners) cb(next);
+  };
+  const send = (op: string, args: unknown[]): void => {
+    (router[op as keyof Surfaces] as (...a: unknown[]) => void)(...args);
+  };
 
-    expect(local.beginSpeech).toHaveBeenCalledTimes(1);
-    expect(local.pushSpeech).toHaveBeenCalledWith("hi");
-    expect(local.endSpeech).toHaveBeenCalledWith({ defer: true });
-    expect(local.finishSpeech).toHaveBeenCalledTimes(1);
-    expect(local.hideSpeech).toHaveBeenCalledTimes(1);
-    expect(remote.beginSpeech).not.toHaveBeenCalled();
+  it("hands the waiting cards to the pet surfaces and only their waiting flag to the message window", () => {
+    setMode("popped");
+    const frames = [
+      { type: "ask" as const, ask: { ask_id: "a", prompt: "Run?", choices: [], text: true } },
+    ];
+    router.setAsks(frames);
+    router.setAsks([]);
+    expect(argsOf(local, "setAsks")).toEqual([[frames], [[]]]);
+    expect(argsOf(remote, "setWaiting")).toEqual([[true], [false]]);
+    expect(argsOf(stream, "setWaiting")).toEqual([]);
   });
 
-  it("sends the bubble ops to the remote surfaces while popped, leaving the local ones untouched", () => {
+  it("fans the command list to both windows and registers both input sources", () => {
+    const commands = [{ name: "status", description: "Info", args: "" }];
+    const cb = vi.fn(() => true);
+    router.setCommands(commands);
+    router.onCommand(cb);
+    expect(argsOf(local, "setCommands")).toEqual([[commands]]);
+    expect(argsOf(remote, "setCommands")).toEqual([[commands]]);
+    for (const side of [local, remote]) side.callbacks.command!("status", "");
+    expect(cb.mock.calls).toEqual([
+      ["status", ""],
+      ["status", ""],
+    ]);
+  });
+
+  it.each([
+    ["docked", "local"],
+    ["popped", "remote"],
+  ] as const)("shows a Command reply only where the input is (%s), and clears it on both", (m, where) => {
+    setMode(m);
+    const reply = { kind: "settled" as const, name: "status", text: "Ready" };
+    const clear = { kind: "clear" as const };
+    router.showCommandReply(reply);
+    router.showCommandReply(clear);
+    const [shownSide, otherSide] = where === "local" ? [local, remote] : [remote, local];
+    const replyLog = [
+      { op: "showCommandReply", args: [reply] },
+      { op: "showCommandReply", args: [clear] },
+    ];
+    const clearLog = [{ op: "showCommandReply", args: [clear] }];
+    // popping out itself leaves one hideSpeech on the abandoned pet side
+    expect(shownSide.ops).toEqual(replyLog);
+    expect(otherSide.ops).toEqual(
+      m === "docked" ? clearLog : [{ op: "hideSpeech", args: [] }, ...clearLog],
+    );
+    expect(stream.ops).toEqual(clearLog);
+  });
+
+  it("fans commands to the stream and keeps replies on their issuing side across a mode change", () => {
+    const commands = [{ name: "status", description: "Info", args: "" }];
+    router.setCommands(commands);
+    expect(argsOf(stream, "setCommands")).toEqual([[commands]]);
+    const cb = vi
+      .fn(() => true)
+      .mockReturnValueOnce(true)
+      .mockReturnValueOnce(false);
+    router.onCommand(cb);
+    stream.callbacks.command!("status", "");
+    expect(cb.mock.calls).toEqual([["status", ""]]);
+    setShown(false);
     setMode("popped");
-    vi.mocked(local.hideSpeech).mockClear();
+    const pending = { kind: "pending" as const, name: "status" };
+    const settled = { kind: "settled" as const, name: "status", text: "OK" };
+    router.showCommandReply(pending);
+    local.callbacks.command!("status", "");
+    router.showCommandReply(settled);
+    router.showCommandReply({ kind: "clear" });
+    const close = vi.fn();
+    router.onCommandReplyClose(close);
+    expect(argsOf(stream, "showCommandReply")).toEqual([[pending], [settled], [{ kind: "clear" }]]);
+    expect(argsOf(local, "showCommandReply")).toEqual([[{ kind: "clear" }]]);
+    expect(argsOf(remote, "showCommandReply")).toEqual([[{ kind: "clear" }]]);
+    for (const side of [local, remote, stream]) side.callbacks.commandReplyClose!();
+    expect(close.mock.calls).toEqual([[], [], []]);
+  });
 
-    router.beginSpeech();
-    router.pushSpeech("hi");
-    router.endSpeech();
-    router.finishSpeech();
-    router.hideSpeech();
+  type RouteSide = "local" | "remote" | "stream";
+  const sides = (): Record<RouteSide, SideFake> => ({ local, remote, stream });
+  const petRouting: Array<{
+    op: string;
+    args: unknown[];
+    mode: MessageWindowMode;
+    side: RouteSide;
+  }> = [
+    { op: "beginSpeech", args: [], mode: "docked", side: "local" },
+    { op: "beginSpeech", args: [], mode: "popped", side: "remote" },
+    { op: "pushSpeech", args: ["hi"], mode: "docked", side: "local" },
+    { op: "pushSpeech", args: ["hi"], mode: "popped", side: "remote" },
+    { op: "endSpeech", args: [{ defer: true }], mode: "docked", side: "local" },
+    { op: "endSpeech", args: [{ defer: true }], mode: "popped", side: "remote" },
+    { op: "finishSpeech", args: [], mode: "docked", side: "local" },
+    { op: "finishSpeech", args: [], mode: "popped", side: "remote" },
+    { op: "hideSpeech", args: [], mode: "docked", side: "local" },
+    { op: "hideSpeech", args: [], mode: "popped", side: "remote" },
+    {
+      op: "showSpeechActions",
+      args: [[{ label: "Retry", onClick: () => {} }]],
+      mode: "docked",
+      side: "local",
+    },
+    {
+      op: "showSpeechActions",
+      args: [[{ label: "Retry", onClick: () => {} }]],
+      mode: "popped",
+      side: "remote",
+    },
+    {
+      op: "quoteUser",
+      args: [{ text: "hi", via: "text", images: 0 }],
+      mode: "docked",
+      side: "local",
+    },
+    {
+      op: "quoteUser",
+      args: [{ text: "hi", via: "text", images: 0 }],
+      mode: "popped",
+      side: "remote",
+    },
+    {
+      op: "quoteSignals",
+      args: [[{ delivery: "urgent", source: "gh", text: "CI failed" }]],
+      mode: "docked",
+      side: "local",
+    },
+    {
+      op: "quoteSignals",
+      args: [[{ delivery: "urgent", source: "gh", text: "CI failed" }]],
+      mode: "popped",
+      side: "remote",
+    },
+    {
+      op: "quoteTrigger",
+      args: ["09:00 Morning greeting"],
+      mode: "docked",
+      side: "local",
+    },
+    {
+      op: "quoteTrigger",
+      args: ["Switched to Slack"],
+      mode: "popped",
+      side: "remote",
+    },
+    { op: "settleQuote", args: [], mode: "docked", side: "local" },
+    { op: "settleQuote", args: [], mode: "popped", side: "remote" },
+    { op: "clearQuote", args: [], mode: "docked", side: "local" },
+    { op: "clearQuote", args: [], mode: "popped", side: "remote" },
+    { op: "summonInput", args: [], mode: "docked", side: "local" },
+    { op: "summonInput", args: [], mode: "popped", side: "remote" },
+    { op: "dismissInput", args: [], mode: "docked", side: "local" },
+    { op: "dismissInput", args: [], mode: "popped", side: "remote" },
+    { op: "restoreInput", args: ["hi", []], mode: "docked", side: "local" },
+    {
+      op: "restoreInput",
+      args: ["again", ["data:image/png;base64,AAAA"]],
+      mode: "popped",
+      side: "remote",
+    },
+    {
+      op: "showInputError",
+      args: ["no backend", { label: "Open Advanced", onClick: () => {} }],
+      mode: "popped",
+      side: "remote",
+    },
+  ];
 
-    expect(remote.beginSpeech).toHaveBeenCalledTimes(1);
-    expect(remote.pushSpeech).toHaveBeenCalledWith("hi");
-    expect(remote.endSpeech).toHaveBeenCalledTimes(1);
-    expect(remote.finishSpeech).toHaveBeenCalledTimes(1);
-    expect(remote.hideSpeech).toHaveBeenCalledTimes(1);
-    expect(local.beginSpeech).not.toHaveBeenCalled();
-    expect(local.pushSpeech).not.toHaveBeenCalled();
-    expect(local.hideSpeech).not.toHaveBeenCalled();
+  it.each(petRouting)("$op goes to the $side while $mode", ({ op, args, mode: m, side }) => {
+    setMode(m);
+    send(op, [...args]);
+    const routed: LoggedOp = { op, args };
+    // popping out itself leaves one hideSpeech on the abandoned pet side
+    const flip: LoggedOp = { op: "hideSpeech", args: [] };
+    const expected: Record<RouteSide, LoggedOp[]> =
+      m === "docked"
+        ? {
+            local: side === "local" ? [routed] : [],
+            remote: side === "remote" ? [routed] : [],
+            stream: side === "stream" ? [routed] : [],
+          }
+        : {
+            local: side === "local" ? [flip, routed] : [flip],
+            remote: side === "remote" ? [routed] : [],
+            stream: [],
+          };
+    const all = sides();
+    for (const name of ["local", "remote", "stream"] as const) {
+      expect(all[name].ops).toEqual(expected[name]);
+    }
   });
 
   it.each([
     "docked",
     "popped",
-  ] as const)("sends nothing but busy to the stream while the unified window is not shown (%s)", (next) => {
-    setMode(next);
+  ] as const)("sends nothing but busy to the stream while the unified window is not shown (%s)", (m) => {
+    setMode(m);
     const identity = { turn_id: "7", event_name: "user.text_submitted" };
     router.beginSpeech(identity);
     router.pushSpeech("Hello", identity);
@@ -276,131 +420,41 @@ describe("createSurfacesRouter", () => {
     router.quoteUser({ text: "hi", via: "text", images: 0 });
     router.summonInput();
     router.setBusy(true);
-
-    const called = Object.entries(stream)
-      .filter(([, fn]) => vi.isMockFunction(fn) && fn.mock.calls.length > 0)
-      .map(([name]) => name);
-    expect(called).toEqual(["setBusy"]);
+    expect(stream.ops).toEqual([{ op: "setBusy", args: [true] }]);
   });
 
-  it("quoteUser, settleQuote and clearQuote reach the side the mode names", () => {
-    const quote = { text: "hi", via: "text" as const, images: 0 };
-    router.quoteUser(quote);
-    router.settleQuote();
-    router.clearQuote();
-    expect(local.quoteUser).toHaveBeenCalledWith(quote);
-    expect(local.settleQuote).toHaveBeenCalledTimes(1);
-    expect(local.clearQuote).toHaveBeenCalledTimes(1);
-
-    setMode("popped");
-    router.quoteUser(quote);
-    router.settleQuote();
-    router.clearQuote();
-    expect(remote.quoteUser).toHaveBeenCalledWith(quote);
-    expect(remote.settleQuote).toHaveBeenCalledTimes(1);
-    expect(remote.clearQuote).toHaveBeenCalledTimes(1);
-    expect(local.quoteUser).toHaveBeenCalledTimes(1);
-  });
-
-  it("quoteSignals reaches the side the mode names", () => {
-    const lines = [{ delivery: "urgent" as const, source: "gh", text: "CI failed" }];
-    router.quoteSignals(lines);
-    expect(local.quoteSignals).toHaveBeenCalledWith(lines);
-
-    setMode("popped");
-    router.quoteSignals(lines);
-    expect(remote.quoteSignals).toHaveBeenCalledWith(lines);
-    expect(local.quoteSignals).toHaveBeenCalledTimes(1);
-  });
-
-  it("quoteTrigger reaches the side the mode names and the unified window", () => {
-    router.quoteTrigger("09:00 Morning greeting");
-    expect(local.quoteTrigger).toHaveBeenCalledWith("09:00 Morning greeting");
-
-    setMode("popped");
-    router.quoteTrigger("Switched to Slack");
-    expect(remote.quoteTrigger).toHaveBeenCalledWith("Switched to Slack");
-    expect(local.quoteTrigger).toHaveBeenCalledTimes(1);
-
-    setShown(true);
-    router.quoteTrigger("First time today");
-    expect(stream.quoteTrigger).toHaveBeenCalledWith("First time today");
-  });
-
-  it("restoreInput reaches the input side the mode names", () => {
-    router.restoreInput("hi", []);
-    expect(local.restoreInput).toHaveBeenCalledWith("hi", []);
-
-    setMode("popped");
-    router.restoreInput("again", ["data:image/png;base64,AAAA"]);
-    expect(remote.restoreInput).toHaveBeenCalledWith("again", ["data:image/png;base64,AAAA"]);
-    expect(local.restoreInput).toHaveBeenCalledTimes(1);
-  });
-
-  it("sends the input ops to the side the mode names", () => {
-    router.summonInput();
-    expect(local.summonInput).toHaveBeenCalledTimes(1);
-
-    setMode("popped");
-    router.summonInput();
-    router.dismissInput();
-    expect(remote.summonInput).toHaveBeenCalledTimes(1);
-    expect(remote.dismissInput).toHaveBeenCalledTimes(1);
-    expect(local.summonInput).toHaveBeenCalledTimes(1);
-  });
-
-  it("sends busy to both sides and the stream in either mode", () => {
+  it("fans busy to every side in either mode, including a turn that flips sides mid-way", () => {
     router.setBusy(true);
-    expect(local.setBusy).toHaveBeenCalledWith(true);
-    expect(remote.setBusy).toHaveBeenCalledWith(true);
-    expect(stream.setBusy).toHaveBeenCalledWith(true);
-
     setMode("popped");
     router.setBusy(false);
-    expect(remote.setBusy).toHaveBeenLastCalledWith(false);
-    expect(local.setBusy).toHaveBeenLastCalledWith(false);
-    expect(stream.setBusy).toHaveBeenLastCalledWith(false);
+    for (const side of [local, remote, stream]) {
+      expect(argsOf(side, "setBusy")).toEqual([[true], [false]]);
+    }
   });
 
-  it("leaves neither side busy when a turn started popped ends after a dock", () => {
-    setMode("popped");
-    router.setBusy(true);
-    setMode("docked");
-    router.setBusy(false);
-
-    expect(remote.setBusy).toHaveBeenLastCalledWith(false);
-    expect(local.setBusy).toHaveBeenLastCalledWith(false);
-  });
-
-  it("sends the attachment limits to both sides in either mode", () => {
+  it("fans the attachment limits to both sides and not the stream", () => {
     router.setAttachmentLimits(LIMITS);
-    expect(local.setAttachmentLimits).toHaveBeenCalledTimes(1);
-    expect(remote.setAttachmentLimits).toHaveBeenCalledTimes(1);
-    expect(remote.setAttachmentLimits).toHaveBeenCalledWith(LIMITS);
-
-    setMode("popped");
-    router.setAttachmentLimits(LIMITS);
-    expect(remote.setAttachmentLimits).toHaveBeenCalledTimes(2);
-    expect(local.setAttachmentLimits).toHaveBeenCalledTimes(2);
-    expect(local.setAttachmentLimits).toHaveBeenLastCalledWith(LIMITS);
-  });
-
-  it("passes the error action through to whichever side owns the input", () => {
-    const action = { label: "Open Advanced", onClick: vi.fn() };
-    setMode("popped");
-    router.showInputError("no backend", action);
-    expect(remote.showInputError).toHaveBeenCalledWith("no backend", action);
-    expect(local.showInputError).not.toHaveBeenCalled();
+    const limitsLog = [{ op: "setAttachmentLimits", args: [LIMITS] }];
+    expect(local.ops).toEqual(limitsLog);
+    expect(remote.ops).toEqual(limitsLog);
+    expect(stream.ops).toEqual([]);
   });
 
   it("hands Retry to the pet-side input and withholds it from the unified composer", () => {
     setMode("popped");
     router.showInputError("no response", "retry");
-    expect(remote.showInputError).toHaveBeenCalledWith("no response", "retry");
-
     setShown(true);
     router.showInputError("no response", "retry");
-    expect(stream.showInputError).toHaveBeenCalledWith("no response", undefined);
+    // popping out and showing the unified window each leave one hideSpeech on the pet sides
+    expect(local.ops).toEqual([
+      { op: "hideSpeech", args: [] },
+      { op: "hideSpeech", args: [] },
+    ]);
+    expect(remote.ops).toEqual([
+      { op: "showInputError", args: ["no response", "retry"] },
+      { op: "hideSpeech", args: [] },
+    ]);
+    expect(stream.ops).toEqual([{ op: "showInputError", args: ["no response", undefined] }]);
   });
 
   it("keeps the tool ops, the anchor, the element and dispose local in both modes", () => {
@@ -410,230 +464,252 @@ describe("createSurfacesRouter", () => {
     router.hideTool();
     router.setInputAnchor(120);
     router.dispose();
-
-    expect(local.showTool).toHaveBeenCalledWith("web_search");
-    expect(local.finishTool).toHaveBeenCalledTimes(1);
-    expect(local.hideTool).toHaveBeenCalledTimes(1);
-    expect(local.setInputAnchor).toHaveBeenCalledWith(120);
-    expect(local.dispose).toHaveBeenCalledTimes(1);
+    expect(local.ops).toEqual([
+      { op: "hideSpeech", args: [] },
+      { op: "showTool", args: ["web_search"] },
+      { op: "finishTool", args: [] },
+      { op: "hideTool", args: [] },
+      { op: "setInputAnchor", args: [120] },
+      { op: "dispose", args: [] },
+    ]);
+    expect(remote.ops).toEqual([{ op: "dispose", args: [] }]);
+    expect(stream.ops).toEqual([]);
     expect(router.el).toBe(local.el);
   });
 
   it("reads isInputOpen from the side the mode names", () => {
-    vi.mocked(local.isInputOpen).mockReturnValue(true);
-    vi.mocked(remote.isInputOpen).mockReturnValue(false);
+    local.inputOpen = true;
     expect(router.isInputOpen()).toBe(true);
-
     setMode("popped");
     expect(router.isInputOpen()).toBe(false);
-
-    vi.mocked(remote.isInputOpen).mockReturnValue(true);
+    remote.inputOpen = true;
     expect(router.isInputOpen()).toBe(true);
   });
 
-  it("hides the bubble on the side being left when the mode flips", () => {
-    setMode("popped");
-    expect(local.hideSpeech).toHaveBeenCalledTimes(1);
-    expect(remote.hideSpeech).not.toHaveBeenCalled();
-
-    setMode("docked");
-    expect(remote.hideSpeech).toHaveBeenCalledTimes(1);
-    expect(local.hideSpeech).toHaveBeenCalledTimes(1);
+  it.each([
+    {
+      name: "hides the bubble on the side being left and carries nothing while its input is closed",
+      from: "docked",
+      to: "popped",
+      open: false,
+      leftNames: ["hideSpeech"],
+      enteredNames: [],
+    },
+    {
+      name: "carries an open input over to the side being entered",
+      from: "docked",
+      to: "popped",
+      open: true,
+      leftNames: ["hideSpeech", "dismissInput"],
+      enteredNames: ["summonInput"],
+    },
+    {
+      name: "carries an open input back when the window docks",
+      from: "popped",
+      to: "docked",
+      open: true,
+      // the setup flip to popped already left one hideSpeech on the pet side
+      leftNames: ["hideSpeech", "dismissInput"],
+      enteredNames: ["hideSpeech", "summonInput"],
+    },
+    {
+      name: "leaves both sides alone when a notification carries the same mode",
+      from: "docked",
+      to: "docked",
+      open: false,
+      leftNames: [],
+      enteredNames: [],
+      quiet: ["local", "remote"],
+    },
+  ] as const)("$name", ({ from, to, open, leftNames, enteredNames, quiet }) => {
+    setMode(from);
+    const leftSide = from === "popped" ? remote : local;
+    const enteredSide = to === "popped" ? remote : local;
+    leftSide.inputOpen = open;
+    setMode(to);
+    expect(leftSide.ops.map((entry) => entry.op)).toEqual([...leftNames]);
+    expect(enteredSide.ops.map((entry) => entry.op)).toEqual([...enteredNames]);
+    for (const sideName of quiet ?? []) expect(sides()[sideName].ops).toEqual([]);
   });
 
-  it("carries an open input over to the side being entered", () => {
-    vi.mocked(local.isInputOpen).mockReturnValue(true);
-
-    setMode("popped");
-
-    expect(local.dismissInput).toHaveBeenCalledTimes(1);
-    expect(remote.summonInput).toHaveBeenCalledTimes(1);
-  });
-
-  it("carries an open input back when the window docks", () => {
-    setMode("popped");
-    vi.mocked(remote.isInputOpen).mockReturnValue(true);
-
-    setMode("docked");
-
-    expect(remote.dismissInput).toHaveBeenCalledTimes(1);
-    expect(local.summonInput).toHaveBeenCalledTimes(1);
-  });
-
-  it("summons nothing when the abandoned side had no input open", () => {
-    setMode("popped");
-
-    expect(local.dismissInput).not.toHaveBeenCalled();
-    expect(remote.summonInput).not.toHaveBeenCalled();
-  });
-
-  // The store also carries the window position, so a drag notifies without changing the mode.
-  it("leaves both sides alone when a notification carries the same mode", () => {
-    for (const cb of listeners) cb("docked");
-    expect(local.hideSpeech).not.toHaveBeenCalled();
-    expect(remote.hideSpeech).not.toHaveBeenCalled();
-  });
-
-  it("fires a submit callback once, whichever side the submit came from", () => {
-    const cb = vi.fn();
-    router.onSubmit(cb);
-
-    const localSubmit = vi.mocked(local.onSubmit).mock.calls[0][0];
-    const remoteSubmit = vi.mocked(remote.onSubmit).mock.calls[0][0];
-    localSubmit("from pet", [], []);
-    remoteSubmit("from message", ["data:x"], []);
-
-    expect(cb).toHaveBeenCalledTimes(2);
-    expect(cb).toHaveBeenNthCalledWith(1, "from pet", [], []);
-    expect(cb).toHaveBeenNthCalledWith(2, "from message", ["data:x"], []);
-  });
-
-  it("fires a stop callback from either side", () => {
-    const cb = vi.fn();
-    router.onStop(cb);
-
-    vi.mocked(local.onStop).mock.calls[0][0]();
-    vi.mocked(remote.onStop).mock.calls[0][0]();
-
-    expect(cb).toHaveBeenCalledTimes(2);
+  it("fires submit and stop callbacks from whichever side fired them", () => {
+    const submitted = vi.fn();
+    const stopped = vi.fn();
+    router.onSubmit(submitted);
+    router.onStop(stopped);
+    local.callbacks.submit!("from pet", [], []);
+    remote.callbacks.submit!("from message", ["data:x"], []);
+    local.callbacks.stop!();
+    remote.callbacks.stop!();
+    expect(submitted.mock.calls).toEqual([
+      ["from pet", [], []],
+      ["from message", ["data:x"], []],
+    ]);
+    expect(stopped.mock.calls).toEqual([[], []]);
   });
 
   it("stops listening for mode changes once disposed", () => {
     router.dispose();
     setMode("popped");
-    expect(local.hideSpeech).not.toHaveBeenCalled();
+    expect(local.ops).toEqual([{ op: "dispose", args: [] }]);
+    expect(remote.ops).toEqual([{ op: "dispose", args: [] }]);
   });
 
   describe("while the unified window shows", () => {
     const identity = { turn_id: "7", event_name: "user.text_submitted" };
 
+    const closeActions = [{ label: "Open Connection", onClick: () => {} }];
+    const lineKinds: Array<{
+      kind: string;
+      begin: Parameters<Surfaces["beginSpeech"]>;
+      line: string;
+      actions: typeof closeActions | null;
+      local: LoggedOp[];
+      remote: LoggedOp[];
+      stream: LoggedOp[];
+    }> = [
+      {
+        kind: "aside",
+        begin: [undefined, { aside: true }],
+        line: "Wait.",
+        actions: null,
+        local: [{ op: "hideSpeech", args: [] }],
+        remote: [{ op: "hideSpeech", args: [] }],
+        stream: [
+          { op: "beginSpeech", args: [undefined, { aside: true }] },
+          { op: "pushSpeech", args: ["Wait."] },
+          { op: "endSpeech", args: [] },
+        ],
+      },
+      {
+        kind: "notice",
+        begin: [],
+        line: "Connect a backend first.",
+        actions: closeActions,
+        local: [
+          { op: "hideSpeech", args: [] },
+          { op: "beginSpeech", args: [] },
+          { op: "pushSpeech", args: ["Connect a backend first."] },
+          { op: "showSpeechActions", args: [closeActions] },
+          { op: "endSpeech", args: [] },
+        ],
+        remote: [{ op: "hideSpeech", args: [] }],
+        stream: [],
+      },
+    ];
+    it.each(lineKinds)("routes a $kind while the unified window shows", ({
+      begin,
+      line,
+      actions,
+      local: localLog,
+      remote: remoteLog,
+      stream: streamLog,
+    }) => {
+      setShown(true);
+      router.beginSpeech(...begin);
+      router.pushSpeech(line);
+      if (actions) router.showSpeechActions(actions);
+      router.endSpeech();
+      expect(local.ops).toEqual(localLog);
+      expect(remote.ops).toEqual(remoteLog);
+      expect(stream.ops).toEqual(streamLog);
+    });
+
     it("sends a turn's line to the stream only", () => {
       setShown(true);
-      vi.mocked(local.hideSpeech).mockClear();
-      vi.mocked(remote.hideSpeech).mockClear();
-
       router.beginSpeech(identity);
       router.pushSpeech("Hello", identity);
       router.endSpeech({ defer: true }, identity);
       router.finishSpeech();
       router.hideSpeech();
-
-      expect(stream.beginSpeech).toHaveBeenCalledWith(identity);
-      expect(stream.pushSpeech).toHaveBeenCalledWith("Hello", identity);
-      expect(stream.endSpeech).toHaveBeenCalledWith({ defer: true }, identity);
-      expect(stream.finishSpeech).toHaveBeenCalledOnce();
-      expect(stream.hideSpeech).toHaveBeenCalledOnce();
-      for (const side of [local, remote]) {
-        expect(side.beginSpeech).not.toHaveBeenCalled();
-        expect(side.pushSpeech).not.toHaveBeenCalled();
-        expect(side.hideSpeech).not.toHaveBeenCalled();
-      }
+      expect(stream.ops).toEqual([
+        { op: "beginSpeech", args: [identity] },
+        { op: "pushSpeech", args: ["Hello", identity] },
+        { op: "endSpeech", args: [{ defer: true }, identity] },
+        { op: "finishSpeech", args: [] },
+        { op: "hideSpeech", args: [] },
+      ]);
+      expect(local.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
     });
 
-    it("sends an aside to the stream", () => {
+    it.each([
+      { op: "quoteUser", args: [{ text: "hi", via: "text", images: 0, mention: "everyone" }] },
+      {
+        op: "quoteSignals",
+        args: [[{ delivery: "urgent", source: "ci", text: "Build failed" }]],
+      },
+      { op: "quoteTrigger", args: ["First time today"] },
+      { op: "settleQuote", args: [] },
+      { op: "clearQuote", args: [] },
+    ] as const)("sends $op to the stream while the unified window shows", ({ op, args }) => {
       setShown(true);
-
-      router.beginSpeech(undefined, { aside: true });
-      router.pushSpeech("Wait.");
-
-      expect(stream.beginSpeech).toHaveBeenCalledWith(undefined, { aside: true });
-      expect(stream.pushSpeech).toHaveBeenCalledWith("Wait.");
-      expect(local.beginSpeech).not.toHaveBeenCalled();
-    });
-
-    it("keeps a notice and its action on the character's own bubble", () => {
-      setShown(true);
-      const actions = [{ label: "Open Connection", onClick: () => {} }];
-
-      router.beginSpeech();
-      router.pushSpeech("Connect a backend first.");
-      router.showSpeechActions(actions);
-      router.endSpeech();
-
-      expect(local.beginSpeech).toHaveBeenCalledOnce();
-      expect(local.pushSpeech).toHaveBeenCalledWith("Connect a backend first.");
-      expect(local.showSpeechActions).toHaveBeenCalledWith(actions);
-      expect(local.endSpeech).toHaveBeenCalledOnce();
-      expect(stream.beginSpeech).not.toHaveBeenCalled();
-    });
-
-    it("sends the quote ops to the stream", () => {
-      setShown(true);
-      const quote = { text: "hi", via: "text" as const, images: 0, mention: "everyone" as const };
-      const lines = [{ delivery: "urgent" as const, source: "ci", text: "Build failed" }];
-
-      router.quoteUser(quote);
-      router.quoteSignals(lines);
-      router.settleQuote();
-      router.clearQuote();
-
-      expect(stream.quoteUser).toHaveBeenCalledWith(quote);
-      expect(stream.quoteSignals).toHaveBeenCalledWith(lines);
-      expect(stream.settleQuote).toHaveBeenCalledOnce();
-      expect(stream.clearQuote).toHaveBeenCalledOnce();
-      expect(local.quoteUser).not.toHaveBeenCalled();
+      send(op, [...args]);
+      expect(argsOf(stream, op)).toEqual([[...args]]);
+      for (const side of [local, remote]) expect(argsOf(side, op)).toEqual([]);
     });
 
     it("summons the unified composer, reports it open, and shows its errors and restores a failed send there", () => {
       setShown(true);
-
       router.summonInput();
       router.showInputError("Could not reach the backend");
       router.dismissInput();
       router.restoreInput("hi", []);
-
-      expect(stream.summonInput).toHaveBeenCalledOnce();
+      expect(stream.ops).toEqual([
+        { op: "summonInput", args: [] },
+        { op: "showInputError", args: ["Could not reach the backend", undefined] },
+        { op: "restoreInput", args: ["hi", []] },
+      ]);
       expect(router.isInputOpen()).toBe(true);
-      expect(stream.showInputError).toHaveBeenCalledWith("Could not reach the backend", undefined);
-      for (const side of [local, remote, stream]) expect(side.dismissInput).not.toHaveBeenCalled();
-      expect(stream.restoreInput).toHaveBeenCalledExactlyOnceWith("hi", []);
-      expect(local.restoreInput).not.toHaveBeenCalled();
-      expect(remote.restoreInput).not.toHaveBeenCalled();
-      expect(local.summonInput).not.toHaveBeenCalled();
+      // showing the unified window itself leaves one hideSpeech on each pet side and nothing else
+      expect(local.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
     });
 
     it("hides both bubbles and closes the open input when it starts showing", () => {
-      vi.mocked(local.isInputOpen).mockReturnValue(true);
-
+      local.inputOpen = true;
       setShown(true);
-
-      expect(local.hideSpeech).toHaveBeenCalledOnce();
-      expect(remote.hideSpeech).toHaveBeenCalledOnce();
-      expect(local.dismissInput).toHaveBeenCalledOnce();
-      expect(remote.dismissInput).not.toHaveBeenCalled();
+      expect(local.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "dismissInput", args: [] },
+      ]);
+      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(stream.ops).toEqual([]);
     });
 
     it("drops the rest of a line begun on the character's bubble once it starts showing", () => {
       router.beginSpeech(identity);
       router.pushSpeech("hello ", identity);
-
       setShown(true);
       router.pushSpeech("world", identity);
       router.endSpeech({ defer: true }, identity);
-
-      expect(vi.mocked(local.pushSpeech).mock.calls).toEqual([["hello ", identity]]);
-      expect(local.endSpeech).not.toHaveBeenCalled();
-      for (const name of ["pushSpeech", "endSpeech"] as const)
-        expect(stream[name]).not.toHaveBeenCalled();
+      expect(local.ops).toEqual([
+        { op: "beginSpeech", args: [identity] },
+        { op: "pushSpeech", args: ["hello ", identity] },
+        { op: "hideSpeech", args: [] },
+      ]);
+      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(stream.ops).toEqual([]);
     });
 
     it("keeps a line begun on the stream there until its end once it stops showing", () => {
       setShown(true);
       router.beginSpeech(identity);
       router.pushSpeech("hello ", identity);
-
       setShown(false);
       router.pushSpeech("world", identity);
       router.endSpeech({ defer: true }, identity);
       router.finishSpeech();
-
-      expect(vi.mocked(stream.pushSpeech).mock.calls).toEqual([
-        ["hello ", identity],
-        ["world", identity],
+      // showing the unified window leaves one hideSpeech on each pet side
+      expect(local.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(stream.ops).toEqual([
+        { op: "beginSpeech", args: [identity] },
+        { op: "pushSpeech", args: ["hello ", identity] },
+        { op: "pushSpeech", args: ["world", identity] },
+        { op: "endSpeech", args: [{ defer: true }, identity] },
+        { op: "finishSpeech", args: [] },
       ]);
-      expect(stream.endSpeech).toHaveBeenCalledWith({ defer: true }, identity);
-      expect(stream.finishSpeech).toHaveBeenCalledOnce();
-      expect(local.pushSpeech).not.toHaveBeenCalled();
     });
   });
 });
@@ -853,17 +929,23 @@ it.each(["settled", "clear"] as const)("drops the recorded command side on %s", 
   });
   try {
     router.onCommand(() => true);
-    vi.mocked(stream.onCommand).mock.calls[0]![0]("status", "");
-    router.showCommandReply({ kind: "pending", name: "status" });
+    stream.callbacks.command!("status", "");
+    const pending = { kind: "pending" as const, name: "status" };
+    router.showCommandReply(pending);
     router.showCommandReply(kind === "clear" ? { kind } : { kind, name: "status", text: "Done" });
-    vi.mocked(stream.showCommandReply).mockClear();
     router.showCommandReply({ kind: "settled", name: "status", text: "Local" });
-    expect(local.showCommandReply).toHaveBeenLastCalledWith({
-      kind: "settled",
-      name: "status",
-      text: "Local",
-    });
-    expect(stream.showCommandReply).not.toHaveBeenCalled();
+    const localReply = { kind: "settled", name: "status", text: "Local" };
+    expect(argsOf(local, "showCommandReply")).toEqual(
+      kind === "clear" ? [[{ kind: "clear" }], [localReply]] : [[localReply]],
+    );
+    expect(argsOf(remote, "showCommandReply")).toEqual(
+      kind === "clear" ? [[{ kind: "clear" }]] : [],
+    );
+    expect(argsOf(stream, "showCommandReply")).toEqual(
+      kind === "clear"
+        ? [[pending], [{ kind: "clear" }]]
+        : [[pending], [{ kind: "settled", name: "status", text: "Done" }]],
+    );
   } finally {
     router.dispose();
   }
@@ -904,22 +986,21 @@ it.each([
     },
   });
   try {
-    if (state === "pending") vi.mocked(local.onCommand).mock.calls[0]![0]("status", "");
-    expect(vi.mocked(stream.onCommand).mock.calls[0]![0]("status", "")).toBe(false);
-    expect(stream.showCommandReply).toHaveBeenLastCalledWith({
-      kind: "settled",
-      name: "status",
-      text: "Not run: a reply is still in progress.",
-    });
+    if (state === "pending") local.callbacks.command!("status", "");
+    expect(stream.callbacks.command!("status", "")).toBe(false);
+    expect(argsOf(stream, "showCommandReply")).toEqual([
+      [{ kind: "settled", name: "status", text: "Not run: a reply is still in progress." }],
+    ]);
     if (state === "pending") {
       reply({ type: "command_reply", id, text: "Original" });
-      expect(local.showCommandReply).toHaveBeenLastCalledWith({
-        kind: "settled",
-        name: "status",
-        text: "Original",
-      });
-    } else expect(local.showCommandReply).not.toHaveBeenCalled();
-    expect(remote.showCommandReply).not.toHaveBeenCalled();
+      expect(argsOf(local, "showCommandReply")).toEqual([
+        [{ kind: "pending", name: "status" }],
+        [{ kind: "settled", name: "status", text: "Original" }],
+      ]);
+    } else {
+      expect(argsOf(local, "showCommandReply")).toEqual([]);
+    }
+    expect(argsOf(remote, "showCommandReply")).toEqual([]);
   } finally {
     off();
     router.dispose();

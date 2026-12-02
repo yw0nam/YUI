@@ -1,43 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
-  const captured: Record<string, unknown> = {};
-  // Stands in for the pipeline's own owed-audio state, which is what the barge-in guard reads.
-  const speech = { outstanding: false };
-  const speechPlayback = {
-    onSpeechDelta: vi.fn(() => {
-      speech.outstanding = true;
-    }),
-    onSpeechEnd: vi.fn(),
-    onSpeech: vi.fn(() => {
-      speech.outstanding = true;
-    }),
-    speakAside: vi.fn(),
-    setCue: vi.fn(),
-    silentCue: vi.fn(),
-    holdMotion: vi.fn(() => false),
-    interrupt: vi.fn(() => {
-      speech.outstanding = false;
-    }),
-    hasOutstandingSpeech: vi.fn(() => speech.outstanding),
-    abort: vi.fn(),
-    dispose: vi.fn(),
-  };
-  const fillerLoop = {
-    start: vi.fn(),
-    onUtteranceDone: vi.fn(),
-    onToolRunning: vi.fn(),
-    onActivity: vi.fn(),
-    onSynthFailure: vi.fn(),
-    stop: vi.fn(),
-  };
+  const captured: {
+    audioSink?: Parameters<
+      typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
+    >[0];
+    sttVad?: import("../../../io/voice/stt-vad").SttVadOptions;
+  } = {};
+  const sink = { play: vi.fn(async () => {}), stop: vi.fn() };
   const sttVad = {
     start: vi.fn(async () => undefined),
     stop: vi.fn(),
     dispose: vi.fn(async () => undefined),
   };
-  const sink = { play: vi.fn(), stop: vi.fn() };
-  const ttsSkip = Symbol("TTS_SKIP");
   const fetchImpl = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(
     async () =>
       ({
@@ -45,73 +20,54 @@ const mocks = vi.hoisted(() => {
         status: 200,
         headers: new Headers(),
         arrayBuffer: async () => new ArrayBuffer(4),
+        blob: async () => new Blob([new ArrayBuffer(4)]),
         json: async () => ({}),
       }) as unknown as Response,
   );
+  // The Rust voice-import commands, so the real pick/rename/commit flow runs around them.
+  const invoke = vi.fn(async (cmd: string): Promise<unknown> => {
+    if (cmd === "import_voice_file") {
+      return { id: "import-staged", refPath: "/app-data/import-staged.wav", seedName: "MyVoice" };
+    }
+    if (cmd === "rename_user_voice") {
+      return { id: "myvoice", refPath: "/app-data/myvoice.wav" };
+    }
+    return undefined;
+  });
 
   return {
     captured,
-    speech,
-    speechPlayback,
-    fillerLoop,
-    sttVad,
     sink,
-    ttsSkip,
+    sttVad,
     fetchImpl,
-    createSpeechPlayback: vi.fn((options: unknown) => {
-      captured.speechPlayback = options;
-      return speechPlayback;
-    }),
-    createFillerLoop: vi.fn((options: unknown) => {
-      captured.fillerLoop = options;
-      return fillerLoop;
-    }),
-    createSttVad: vi.fn((options: unknown) => {
-      captured.sttVad = options;
-      return sttVad;
-    }),
-    createWebAudioSink: vi.fn((options: unknown) => {
+    invoke,
+    isTauri: vi.fn(() => false),
+    createWebAudioSink: vi.fn<
+      typeof import("../../../io/voice/tts/audio-player").createWebAudioSink
+    >((options) => {
       captured.audioSink = options;
       return sink;
     }),
-    selectFetch: vi.fn(async () => fetchImpl),
-    // Voice-import-flow fakes, used only by the cross-window re-import test below — drives the
-    // settings-window side with the real commitVoiceImport instead of hand-writing its effects.
-    upsertVoice: vi.fn(async () => undefined),
-    pickVoiceFile: vi.fn<typeof import("../../../io/voice/voices/voice-import").pickVoiceFile>(),
-    renameUserVoice: vi.fn(),
+    createSttVad: vi.fn<typeof import("../../../io/voice/stt-vad").createSttVad>((options) => {
+      captured.sttVad = options;
+      return sttVad;
+    }),
   };
 });
 
-vi.mock("../../../io/voice/tts/speech-playback", () => ({
-  createSpeechPlayback: mocks.createSpeechPlayback,
-}));
-vi.mock("../../../io/voice/filler/filler-loop", () => ({
-  createFillerLoop: mocks.createFillerLoop,
-}));
-vi.mock("../../../io/voice/stt-vad", () => ({ createSttVad: mocks.createSttVad }));
-vi.mock("../../../io/voice/tts/tts-pipeline", () => ({ TTS_SKIP: mocks.ttsSkip }));
-vi.mock("../../../io/voice/voices/tts-voices", () => ({
-  upsertVoice: mocks.upsertVoice,
-  listVoices: vi.fn(),
-  deleteVoice: vi.fn(),
-}));
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
-vi.mock("../../../io/voice/voices/voice-import", () => ({
-  pickVoiceFile: mocks.pickVoiceFile,
-  removeUserVoice: vi.fn(async () => undefined),
-  renameUserVoice: mocks.renameUserVoice,
+vi.mock("../../../io/voice/stt-vad", () => ({ createSttVad: mocks.createSttVad }));
+vi.mock("../../../tauri-env", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../tauri-env")>()),
+  isTauri: mocks.isTauri,
 }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 
 import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
-import type { EndpointsConfig } from "../../../contract";
+import type { EndpointsConfig, ExpressArgs, UtteranceIdentity } from "../../../contract";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
-import type { FillerLoopDeps } from "../../../io/voice/filler/filler-loop";
-import type { SttVadOptions } from "../../../io/voice/stt-vad";
-import type { SpeechPlaybackOptions } from "../../../io/voice/tts/speech-playback";
 import {
   createSpeakerSelection,
   localStorageSpeakerStorage,
@@ -119,13 +75,23 @@ import {
   type SpeakerOption,
 } from "../../../io/voice/voices/speaker-selection";
 import { createVoiceImportFlow } from "../../../io/voice/voices/voice-import-flow";
-import { wireVoicePipeline } from "./wire-voice-pipeline";
+import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
 
+const IDENTITY: UtteranceIdentity = { turn_id: "7", event_name: "user.text_submitted" };
+const CAPTION = "囁くような小さな声で。";
 const noopLog = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
-// In-memory Storage stand-in shared by two speakerSelection instances, so they behave like the
-// same localStorage two real windows would share (jsdom/window are not available in this file's
-// node test environment).
+function okResponse(): Response {
+  return {
+    ok: true,
+    status: 200,
+    headers: new Headers(),
+    arrayBuffer: async () => new ArrayBuffer(4),
+    blob: async () => new Blob([new ArrayBuffer(4)]),
+    json: async () => ({}),
+  } as unknown as Response;
+}
+
 function fillerPool(overrides: Partial<FillerPool> = {}): FillerPool {
   return {
     first: [],
@@ -142,6 +108,9 @@ function fillerPool(overrides: Partial<FillerPool> = {}): FillerPool {
   };
 }
 
+// In-memory Storage stand-in shared by two speakerSelection instances, so they behave like the
+// same localStorage two real windows would share (jsdom/window are not available in this file's
+// node test environment).
 function sharedLocalStorage(): Storage {
   const backing = new Map<string, string>();
   return {
@@ -167,11 +136,33 @@ function endpoints(overrides: Partial<EndpointsConfig> = {}): EndpointsConfig {
 }
 
 // Fetch calls the synth path makes: POST {tts_base_url}/v1/audio/speech.
-function synthCalls(): unknown[][] {
+function synthCalls(): Array<[string, RequestInit]> {
   return mocks.fetchImpl.mock.calls.filter(([url]) => String(url).endsWith("/v1/audio/speech"));
 }
 
-function setup(over: { isStrolling?: () => boolean } = {}) {
+function synthInputs(): string[] {
+  return synthCalls().map(([, init]) => JSON.parse(init.body as string).input);
+}
+
+function plays(): number {
+  return mocks.sink.play.mock.calls.length;
+}
+
+// Yields the macrotask queue, which is where a settled fetch and its playback land.
+async function drainTimers(cycles: number): Promise<void> {
+  for (let i = 0; i < cycles; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+type SetupOptions = {
+  isStrolling?: () => boolean;
+  getActive?: () => SpeakerOption;
+};
+
+const wired: VoicePipeline[] = [];
+
+function setup(over: SetupOptions = {}) {
   let currentEndpoints = endpoints();
   let fillerConfig: FillerConfig = {
     gap_ms: 1_000,
@@ -187,6 +178,7 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
     customPools: {},
   };
   let ttsEnabled = true;
+  let ttsApiKey = "tts-key";
   let gain = 2;
   let silenceMs = 1_500;
   let bargeIn = false;
@@ -204,23 +196,21 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
     endSpeech: vi.fn(),
     finishSpeech: vi.fn(),
   };
-  const getTtsApiKey = vi.fn().mockResolvedValue("tts-key");
-  const getSttApiKey = vi.fn().mockResolvedValue("stt-key");
+  const getSttApiKey = async () => "stt-key";
   const onVoiceSegment = vi.fn();
   const onUtteranceStart = vi.fn();
   const onUtteranceEnd = vi.fn();
   const onBargeIn = vi.fn();
   const onSpeechActive = vi.fn();
   const voiceInputStatus = { set: vi.fn() };
-  const turnLog = createTurnLog();
 
   const voice = wireVoicePipeline({
     renderer,
     surfaces,
-    turnLog,
+    turnLog: createTurnLog(),
     getEndpoints: () => currentEndpoints,
     getFillerConfig: () => fillerConfig,
-    getTtsApiKey,
+    getTtsApiKey: async () => ttsApiKey,
     getSttApiKey,
     ttsSettings: { get: () => ({ enabled: ttsEnabled }) },
     oneVoiceSettings: { get: () => ({ enabled: false }) },
@@ -228,7 +218,7 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
     fillerSettings: { get: () => fillerSettings },
     readingsSettings: { get: () => ({ text: "" }) },
     vadSettings: { get: () => ({ silenceMs, bargeIn }) },
-    speakerSelection: { getActive: () => activeSpeaker },
+    speakerSelection: { getActive: over.getActive ?? (() => activeSpeaker) },
     refreshVoiceList: async () => ({ kind: "skipped" }),
     checkTtsServer: async () => null,
     voiceInputStatus,
@@ -239,13 +229,12 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
     onSpeechActive,
     isStrolling: over.isStrolling ?? (() => false),
   });
+  wired.push(voice);
 
   return {
     voice,
-    renderer,
-    turnLog,
+    surfaces,
     fillerSettings,
-    getTtsApiKey,
     getSttApiKey,
     onVoiceSegment,
     onUtteranceStart,
@@ -262,6 +251,9 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
     setTtsEnabled: (enabled: boolean) => {
       ttsEnabled = enabled;
     },
+    setTtsKey: (key: string) => {
+      ttsApiKey = key;
+    },
     setGain: (next: number) => {
       gain = next;
     },
@@ -277,156 +269,163 @@ function setup(over: { isStrolling?: () => boolean } = {}) {
   };
 }
 
-function playbackOptions(): SpeechPlaybackOptions {
-  return mocks.captured.speechPlayback as SpeechPlaybackOptions;
-}
-
-function fillerOptions(): FillerLoopDeps {
-  return mocks.captured.fillerLoop as FillerLoopDeps;
-}
+type Setup = ReturnType<typeof setup>;
 
 describe("wireVoicePipeline", () => {
   beforeEach(() => {
-    mocks.speech.outstanding = false;
-    for (const key of Object.keys(mocks.captured)) delete mocks.captured[key];
-    mocks.selectFetch.mockResolvedValue(mocks.fetchImpl);
-    mocks.fetchImpl.mockImplementation(
-      async () =>
-        ({
-          ok: true,
-          status: 200,
-          headers: new Headers(),
-          arrayBuffer: async () => new ArrayBuffer(4),
-          json: async () => ({}),
-        }) as unknown as Response,
-    );
+    delete mocks.captured.audioSink;
+    delete mocks.captured.sttVad;
+    mocks.fetchImpl.mockImplementation(async () => okResponse());
+    mocks.sink.play.mockImplementation(async () => {});
+    mocks.sink.stop.mockImplementation(() => {});
+    vi.stubGlobal("fetch", mocks.fetchImpl);
+  });
+
+  afterEach(() => {
+    for (const voice of wired.splice(0)) voice.dispose();
+    vi.unstubAllGlobals();
   });
 
   it("skips synth when TTS is off, the server is unset, or no speaker is selected", async () => {
     const state = setup();
-    const synth = playbackOptions().pipeline!.synth!;
+    const { speechPlayback } = state.voice;
 
     // A filler phrase cached while TTS was on must still skip once TTS is switched off.
-    await synth("first");
-    const callsBeforeSkips = mocks.fetchImpl.mock.calls.length;
+    await speechPlayback.speakAsideAndWait("first");
+    expect(synthCalls()).toHaveLength(1);
+
     state.setTtsEnabled(false);
-    await expect(synth("first")).rejects.toBe(mocks.ttsSkip);
-    await expect(synth("off")).rejects.toBe(mocks.ttsSkip);
+    await speechPlayback.speakAsideAndWait("first");
+    await speechPlayback.speakAsideAndWait("off");
 
     state.setTtsEnabled(true);
     state.setEndpoints(endpoints({ tts_base_url: "" }));
-    await expect(synth("missing base")).rejects.toBe(mocks.ttsSkip);
+    await speechPlayback.speakAsideAndWait("missing base");
 
     state.setEndpoints(endpoints());
     state.setActiveSpeaker({ id: "", ref_url: "/missing.wav" });
-    await expect(synth("missing speaker")).rejects.toBe(mocks.ttsSkip);
+    await speechPlayback.speakAsideAndWait("missing speaker");
 
-    // None of the skip paths should have reached the network.
-    expect(mocks.fetchImpl.mock.calls.length).toBe(callsBeforeSkips);
+    // None of the skip paths may have reached the network.
+    expect(synthCalls()).toHaveLength(1);
+  });
+
+  // A skip is silent by contract: reaching the listener here would surface a synth-failure notice
+  // for the very conditions (toggle off, no server, no voice) that are not failures.
+  it.each([
+    { name: "TTS is off", apply: (state: Setup) => state.setTtsEnabled(false) },
+    {
+      name: "the server is unset",
+      apply: (state: Setup) => state.setEndpoints(endpoints({ tts_base_url: "" })),
+    },
+    {
+      name: "no speaker is selected",
+      apply: (state: Setup) => state.setActiveSpeaker({ id: "", ref_url: "/missing.wav" }),
+    },
+  ])("skips silently without a synth-failure notice when $name", async ({ apply }) => {
+    const state = setup();
+    const synthFailure = vi.fn();
+    state.voice.onSynthFailure(synthFailure);
+    apply(state);
+
+    state.voice.turnOutput.speak("hello", IDENTITY);
+
+    await vi.waitFor(() => expect(state.onUtteranceEnd.mock.calls).toHaveLength(1));
+    expect(synthFailure).not.toHaveBeenCalled();
+    expect(synthCalls()).toHaveLength(0);
   });
 
   it("routes synth to the TTS server with the model, the active speaker as voice, and the live key", async () => {
     const state = setup();
     state.setActiveSpeaker({ id: "ナツメ", ref_url: "/natsume.wav" });
 
-    await playbackOptions().pipeline!.synth!("hello");
+    await state.voice.speechPlayback.speakAsideAndWait("hello");
 
     expect(synthCalls()).toHaveLength(1);
-    const [url, init] = mocks.fetchImpl.mock.calls[0] as [string, RequestInit];
+    const [url, init] = synthCalls()[0];
     expect(url).toBe("http://tts.test/v1/audio/speech");
-    const body = JSON.parse(init.body as string);
-    expect(body).toMatchObject({
+    expect(JSON.parse(init.body as string)).toEqual({
       input: "hello",
+      response_format: "wav",
       model: "irodori-tts",
       voice: "ナツメ",
-      response_format: "wav",
     });
-    const headers = init.headers as Record<string, string>;
-    expect(headers.Authorization).toBe("Bearer tts-key");
-    expect(state.getTtsApiKey).toHaveBeenCalled();
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tts-key");
+
+    // The key is resolved per request, not captured when the pipeline is wired.
+    state.setTtsKey("tts-key-2");
+    await state.voice.speechPlayback.speakAsideAndWait("world");
+    const [, second] = synthCalls()[1];
+    expect((second.headers as Record<string, string>).Authorization).toBe("Bearer tts-key-2");
   });
 
   // The wrappers between the playback synth and createTtsSynth each take (input, signal), and TS
   // accepts a narrower function where a wider one is expected — so a dropped third argument
-  // typechecks and only shows up as a missing body key.
-  it("carries a per-call caption through the wrappers into the request body", async () => {
-    setup();
-
-    await playbackOptions().pipeline!.synth!("hello", undefined, {
-      caption: "囁くような小さな声で。",
-    });
-
-    expect(synthCalls()).toHaveLength(1);
-    const [, init] = synthCalls()[0] as [string, RequestInit];
-    const body = JSON.parse(init.body as string);
-    expect(body.irodori).toEqual({ caption: "囁くような小さな声で。" });
-    expect(body.input).toBe("hello");
-  });
-
-  it("sends no irodori key when a response sentence carries no caption", async () => {
-    setup();
-
-    await playbackOptions().pipeline!.synth!("hello");
-
-    const [, init] = synthCalls()[0] as [string, RequestInit];
-    expect("irodori" in JSON.parse(init.body as string)).toBe(false);
-  });
-
-  // Filler audio is cached under input+paramsKey, and that key carries no caption — a
-  // caption-conditioned render stored there would be replayed for every later plain filler.
-  it("never sends a caption on the cached filler path", async () => {
-    setup();
-    const synth = playbackOptions().pipeline!.synth!;
-
-    await synth("first", undefined, { caption: "囁くような小さな声で。" });
-
-    const [, init] = synthCalls()[0] as [string, RequestInit];
-    expect("irodori" in JSON.parse(init.body as string)).toBe(false);
-  });
-
-  it("caches filler-pool audio and re-synthesizes it after a TTS model change", async () => {
+  // typechecks and only shows up as a missing body key. The cached filler path also strips the
+  // caption: its cache key carries none, so a caption-conditioned render would be replayed for
+  // every later plain filler.
+  it.each([
+    {
+      name: "a response sentence carries its caption into the request body",
+      cue: { caption: CAPTION } as ExpressArgs | undefined,
+      text: "hello",
+      aside: false,
+      body: {
+        input: "hello",
+        response_format: "wav",
+        model: "irodori-tts",
+        voice: "speaker-a",
+        irodori: { caption: CAPTION },
+      },
+    },
+    {
+      name: "a response sentence with no cue sends no caption",
+      cue: undefined,
+      text: "hello",
+      aside: false,
+      body: { input: "hello", response_format: "wav", model: "irodori-tts", voice: "speaker-a" },
+    },
+    {
+      name: "the cached filler path stays caption-free",
+      cue: { caption: CAPTION } as ExpressArgs | undefined,
+      text: "first",
+      aside: true,
+      body: { input: "first", response_format: "wav", model: "irodori-tts", voice: "speaker-a" },
+    },
+  ])("sends the request body when $name", async ({ cue, text, aside, body }) => {
     const state = setup();
-    const synth = playbackOptions().pipeline!.synth!;
+    if (cue) state.voice.turnOutput.cueWithSpeech(cue);
+    if (aside) state.voice.speechPlayback.speakAside(text);
+    else state.voice.turnOutput.speak(text, IDENTITY);
 
-    await synth("first");
-    await synth("first");
-    await synth("repeat");
-    expect(synthCalls()).toHaveLength(2);
-
-    await synth("a response sentence");
-    await synth("a response sentence");
-    expect(synthCalls()).toHaveLength(4);
-
-    state.setEndpoints(endpoints({ tts_model: "another-model" }));
-    await synth("first");
-    expect(synthCalls()).toHaveLength(5);
+    await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
+    const [, init] = synthCalls()[0];
+    expect(JSON.parse(init.body as string)).toEqual(body);
   });
 
-  it("invalidates cached filler audio when the active speaker changes", async () => {
+  it.each([
+    {
+      name: "the TTS model changes",
+      apply: (state: Setup) => state.setEndpoints(endpoints({ tts_model: "another-model" })),
+    },
+    {
+      name: "the active speaker changes",
+      apply: (state: Setup) =>
+        state.setActiveSpeaker({ id: "speaker-b", ref_url: "/speaker-b.wav" }),
+    },
+    {
+      name: "the clip behind the active voice is replaced",
+      apply: (state: Setup) =>
+        state.setActiveSpeaker({ id: "speaker-a", ref_url: "/speaker-a.wav", revision: 1 }),
+    },
+  ])("re-synthesizes cached filler audio when $name", async ({ apply }) => {
     const state = setup();
-    const synth = playbackOptions().pipeline!.synth!;
-
-    await synth("first");
-    await synth("first");
-    expect(synthCalls()).toHaveLength(1);
-
-    state.setActiveSpeaker({ id: "speaker-b", ref_url: "/speaker-b.wav" });
-    await synth("first");
-    expect(synthCalls()).toHaveLength(2);
-  });
-
-  it("re-synthesizes filler after the clip behind the active voice is replaced", async () => {
-    const state = setup();
-    const synth = playbackOptions().pipeline!.synth!;
-
-    await synth("first");
-    await synth("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first");
     expect(synthCalls()).toHaveLength(1);
 
-    // Re-uploading a clip over an existing name replaces the voice while its id stays the same —
-    // the persisted revision is the only signal that earlier audio for that id is now stale.
-    state.setActiveSpeaker({ id: "speaker-a", ref_url: "/speaker-a.wav", revision: 1 });
-    await synth("first");
+    apply(state);
+    await state.voice.speechPlayback.speakAsideAndWait("first");
     expect(synthCalls()).toHaveLength(2);
   });
 
@@ -434,122 +433,65 @@ describe("wireVoicePipeline", () => {
     // Two independent speakerSelection instances sharing one localStorage — stand-ins for the
     // settings window (A, performs the re-import) and the pet window (B, owns the filler cache).
     const storage = sharedLocalStorage();
+    vi.stubGlobal("localStorage", storage);
     const storageOpts = () => ({
       storage: localStorageSpeakerStorage(),
       userStorage: localStorageUserSpeakerStorage(),
     });
-    vi.stubGlobal("localStorage", storage);
-    try {
-      // Seed the prior import directly — the event under test is the re-import below, not this setup.
-      const windowA = createSpeakerSelection({ defaultValue: "", ...storageOpts() });
-      windowA.addUserOption({
-        id: "myvoice",
-        label: "My Voice",
-        ref_url: "/myvoice-v1.wav",
-        source: "user",
-      });
-      windowA.select("myvoice");
-      // The clip is staged under a temporary id, then moved over the stored voice's folder.
-      mocks.pickVoiceFile.mockResolvedValue({
-        staged: {
-          id: "import-staged",
-          label: "import-staged",
-          ref_url: "/import-staged.wav",
-          source: "user",
-        },
-        seedName: "MyVoice",
-      });
-      mocks.renameUserVoice.mockResolvedValue("/myvoice-v2.wav");
-      const { pickVoiceImport: pickOnWindowA, commitVoiceImport: commitOnWindowA } =
-        createVoiceImportFlow({
-          getEndpoints: () => ({ tts_base_url: "http://tts.test" }),
-          speakerSelection: windowA,
-          log: noopLog,
-        });
 
-      // Window B loads the already-persisted option at construction time, same as opening the
-      // pet window after a voice was imported in a prior session.
-      const windowB = createSpeakerSelection({ defaultValue: "", ...storageOpts() });
-      // Production wires speakerSelection.subscribe(broadcastSettings), which (via the bridge and
-      // the other window's onSettingsChanged, see wire-window-sync.ts) ends in the other window's
-      // reloadFromStorage() — that glue is covered by settings-window.test.ts/wire-window-sync.test.ts.
-      // Standing in for it directly here keeps this test scoped to what actually broke: window B
-      // is only ever woken through window A's own subscriber, never by an unconditional reload.
-      let windowAChanged = false;
-      windowA.subscribe(() => {
-        windowAChanged = true;
-        windowB.reloadFromStorage();
+    // Seed the prior import directly — the event under test is the re-import below, not this setup.
+    const windowA = createSpeakerSelection({ defaultValue: "", ...storageOpts() });
+    windowA.addUserOption({
+      id: "myvoice",
+      label: "My Voice",
+      ref_url: "/myvoice-v1.wav",
+      source: "user",
+    });
+    windowA.select("myvoice");
+    const { pickVoiceImport: pickOnWindowA, commitVoiceImport: commitOnWindowA } =
+      createVoiceImportFlow({
+        getEndpoints: () => ({ tts_base_url: "http://tts.test" }),
+        speakerSelection: windowA,
+        log: noopLog,
       });
 
-      const currentEndpoints = endpoints();
-      wireVoicePipeline({
-        renderer: {
-          setMouthOpen: vi.fn(),
-          stopMouth: vi.fn(),
-          easeEmotionToNeutral: vi.fn(),
-          applyDirective: vi.fn(),
-          playMotion: vi.fn(),
-        },
-        surfaces: {
-          beginSpeech: vi.fn(),
-          pushSpeech: vi.fn(),
-          endSpeech: vi.fn(),
-          finishSpeech: vi.fn(),
-        },
-        turnLog: createTurnLog(),
-        getEndpoints: () => currentEndpoints,
-        getFillerConfig: () => ({
-          gap_ms: 1_000,
-          gap_jitter_ms: 100,
-          max_repeats: 3,
-          gap_growth: 2,
-          long_wait_ms: 40000,
-          pools: { ja: fillerPool({ first: ["first"], repeat: ["repeat"] }) },
-        }),
-        getTtsApiKey: vi.fn().mockResolvedValue(undefined),
-        getSttApiKey: vi.fn().mockResolvedValue(undefined),
-        ttsSettings: { get: () => ({ enabled: true }) },
-        oneVoiceSettings: { get: () => ({ enabled: false }) },
-        lipsyncSettings: { get: () => ({ gain: 1 }) },
-        fillerSettings: { get: () => ({ enabled: true, language: "ja", customPools: {} }) },
-        readingsSettings: { get: () => ({ text: "" }) },
-        vadSettings: { get: () => ({ silenceMs: 1_500, bargeIn: false }) },
-        speakerSelection: windowB,
-        refreshVoiceList: async () => ({ kind: "skipped" }),
-        checkTtsServer: async () => null,
-        voiceInputStatus: { set: vi.fn() },
-        onVoiceSegment: vi.fn(),
-        onUtteranceStart: vi.fn(),
-        onUtteranceEnd: vi.fn(),
-        isStrolling: () => false,
-      });
-      const synth = playbackOptions().pipeline!.synth!;
+    // Window B loads the already-persisted option at construction time, same as opening the
+    // pet window after a voice was imported in a prior session.
+    const windowB = createSpeakerSelection({ defaultValue: "", ...storageOpts() });
+    // Production wires speakerSelection.subscribe(broadcastSettings), which (via the bridge and
+    // the other window's onSettingsChanged, see wire-window-sync.ts) ends in the other window's
+    // reloadFromStorage() — that glue is covered by settings-window.test.ts/wire-window-sync.test.ts.
+    // Standing in for it directly here keeps this test scoped to what actually broke: window B
+    // is only ever woken through window A's own subscriber, never by an unconditional reload.
+    let windowAChanged = false;
+    windowA.subscribe(() => {
+      windowAChanged = true;
+      windowB.reloadFromStorage();
+    });
 
-      await synth("first");
-      await synth("first");
-      expect(synthCalls()).toHaveLength(1);
+    const state = setup({ getActive: () => windowB.getActive() });
 
-      // Window A re-imports "myvoice" under the same name it is already active under — same id,
-      // new clip, no selection change. This is the #506 scenario: re-importing the active voice.
-      const staged = (await pickOnWindowA())!.stagedId;
-      await commitOnWindowA(staged, "myvoice");
+    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first");
+    expect(synthCalls()).toHaveLength(1);
 
-      // The store must have notified its own subscribers — without that, nothing wakes window B.
-      expect(windowAChanged).toBe(true);
+    // Window A re-imports "myvoice" under the same name it is already active under — same id,
+    // new clip, no selection change. This is the #506 scenario: re-importing the active voice.
+    const staged = (await pickOnWindowA())!.stagedId;
+    await commitOnWindowA(staged, "myvoice");
 
-      await synth("first");
-      expect(synthCalls()).toHaveLength(2);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    // The store must have notified its own subscribers — without that, nothing wakes window B.
+    expect(windowAChanged).toBe(true);
+
+    await state.voice.speechPlayback.speakAsideAndWait("first");
+    expect(synthCalls()).toHaveLength(2);
   });
 
   it("drops cached filler audio only for the phrase an edit removed from the pool", async () => {
     const state = setup();
-    const synth = playbackOptions().pipeline!.synth!;
 
-    await synth("first");
-    await synth("repeat");
+    await state.voice.speechPlayback.speakAsideAndWait("first");
+    await state.voice.speechPlayback.speakAsideAndWait("repeat");
     expect(synthCalls()).toHaveLength(2);
 
     state.setFillerConfig({
@@ -562,7 +504,7 @@ describe("wireVoicePipeline", () => {
     });
 
     // The untouched phrase keeps its audio.
-    await synth("first");
+    await state.voice.speechPlayback.speakAsideAndWait("first");
     expect(synthCalls()).toHaveLength(2);
 
     // The edited-out phrase lost its audio: back in the pool, it synthesizes again.
@@ -574,122 +516,218 @@ describe("wireVoicePipeline", () => {
       long_wait_ms: 40000,
       pools: { ja: fillerPool({ first: ["first"], repeat: ["repeat"] }) },
     });
-    await synth("repeat");
+    await state.voice.speechPlayback.speakAsideAndWait("repeat");
     expect(synthCalls()).toHaveLength(3);
   });
 
-  it("reads pipeline, sink, filler, and VAD settings at call time", async () => {
+  it("reads the sink gain, the synth cap, and the VAD silence from live settings", async () => {
     const state = setup();
-    const pipeline = playbackOptions().pipeline!;
-    const sinkOptions = mocks.captured.audioSink as NonNullable<
-      Parameters<typeof import("../../../io/voice/tts/audio-player").createWebAudioSink>[0]
-    >;
-
-    expect(typeof pipeline.maxInflight).toBe("function");
-    expect((pipeline.maxInflight as () => number)()).toBe(1);
-    state.setEndpoints(endpoints({ tts_max_inflight: 4 }));
-    expect((pipeline.maxInflight as () => number)()).toBe(4);
-
+    const sinkOptions = mocks.captured.audioSink!;
     expect(sinkOptions.getGain!()).toBe(2);
     state.setGain(5);
     expect(sinkOptions.getGain!()).toBe(5);
 
-    expect(fillerOptions().getTiming()).toEqual({
-      gapMs: 1_000,
-      jitterMs: 100,
-      maxRepeats: 3,
-      gapGrowth: 2,
-      longWaitMs: 40000,
-    });
-    state.setFillerConfig({
-      gap_ms: 2_000,
-      gap_jitter_ms: 250,
-      max_repeats: 5,
-      gap_growth: 1.5,
-      long_wait_ms: 50000,
-      pools: {},
-    });
-    expect(fillerOptions().getTiming()).toEqual({
-      gapMs: 2_000,
-      jitterMs: 250,
-      maxRepeats: 5,
-      gapGrowth: 1.5,
-      longWaitMs: 50000,
-    });
+    // The cap is evaluated per drain: with one request unanswered, a cap of 3 lets two more start.
+    const pending: Array<(res: Response) => void> = [];
+    mocks.fetchImpl.mockImplementation(
+      () => new Promise<Response>((resolve) => pending.push(resolve)),
+    );
+    state.voice.turnOutput.speak("one. two.", IDENTITY);
+    await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
 
-    await state.voice.createSttEngine();
-    const sttOptions = mocks.captured.sttVad as SttVadOptions;
-    expect((sttOptions.silenceMs as () => number)()).toBe(1_500);
+    state.setEndpoints(endpoints({ tts_max_inflight: 3 }));
+    state.voice.turnOutput.speak("three. four.", IDENTITY);
+    await vi.waitFor(() => expect(synthCalls()).toHaveLength(3));
+    for (const resolve of pending) resolve(okResponse());
+
+    const engine = await state.voice.createSttEngine();
+    expect(engine).toBe(mocks.sttVad);
+    const sttOptions = mocks.captured.sttVad!;
+    expect(sttOptions.silenceMs!()).toBe(1_500);
     state.setSilenceMs(900);
-    expect((sttOptions.silenceMs as () => number)()).toBe(900);
+    expect(sttOptions.silenceMs!()).toBe(900);
   });
 
   describe("backend utterance lifecycle", () => {
-    it("hands both utterance callbacks to speech playback", () => {
+    it("reports a backend utterance's start and complete end with its identity", async () => {
       const state = setup();
-      const identity = { turn_id: "7", event_name: "user.text_submitted" };
-      playbackOptions().onUtteranceStart?.(identity);
-      expect(state.onUtteranceStart).toHaveBeenCalledWith(identity);
-      expect(playbackOptions().onUtteranceEnd).toBe(state.onUtteranceEnd);
+
+      state.voice.turnOutput.speak("こんにちは。", IDENTITY);
+
+      await vi.waitFor(() => expect(state.onUtteranceEnd.mock.calls).toHaveLength(1));
+      expect(state.onUtteranceStart.mock.calls).toEqual([[IDENTITY]]);
+      expect(state.onUtteranceEnd.mock.calls).toEqual([["complete", undefined, IDENTITY]]);
     });
 
-    it("the filler loop speaks as an aside", () => {
-      setup();
-      fillerOptions().speak("えーと");
-      expect(mocks.speechPlayback.speakAside).toHaveBeenCalledWith("えーと");
-      expect(mocks.speechPlayback.onSpeech).not.toHaveBeenCalled();
-      expect(mocks.speechPlayback.onSpeechEnd).not.toHaveBeenCalled();
+    it("speaks thinking filler as an aside, not as tracked backend speech", async () => {
+      const state = setup();
+
+      state.voice.turnOutput.thinkingStart(1);
+
+      await vi.waitFor(() => expect(synthInputs()).toEqual(["first"]));
+      expect(state.surfaces.beginSpeech.mock.calls).toEqual([[undefined, { aside: true }]]);
+      expect(state.onUtteranceStart).not.toHaveBeenCalled();
+      state.voice.turnOutput.thinkingEnd(1);
     });
   });
 
-  it("notifies the filler loop when speech playback ends", () => {
-    setup();
-    playbackOptions().onPlaybackEnd!();
-    expect(mocks.fillerLoop.onUtteranceDone).toHaveBeenCalledOnce();
+  it("arms the filler loop's next phrase when playback ends", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const state = setup();
+      state.setFillerConfig({
+        gap_ms: 0,
+        gap_jitter_ms: 0,
+        max_repeats: 1,
+        gap_growth: 1,
+        long_wait_ms: 40000,
+        pools: { ja: fillerPool({ first: ["first"], repeat: ["repeat"] }) },
+      });
+
+      state.voice.turnOutput.thinkingStart(1);
+
+      await vi.advanceTimersByTimeAsync(0);
+      expect(synthInputs()).toEqual(["first", "repeat"]);
+      state.voice.turnOutput.thinkingEnd(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it("wires STT callbacks, state, credentials, and a live endpoints getter (#611)", async () => {
+  // Fake timers keep the gap and the long wait on their measured boundaries, not on waitFor's poll.
+  // A repeat phrase is cache-hit, so playback count (not synth count) is what the schedule moves.
+  it("waits the configured gap before the next filler and grows it per repeat", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const state = setup();
+      state.setFillerConfig({
+        gap_ms: 2000,
+        gap_jitter_ms: 0,
+        max_repeats: 3,
+        gap_growth: 2,
+        long_wait_ms: 9000,
+        pools: { ja: fillerPool({ first: ["first"], repeat: ["repeat"] }) },
+      });
+
+      state.voice.turnOutput.thinkingStart(1);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(plays()).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(plays()).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(plays()).toBe(2);
+
+      // The second repeat is backed off by gap_growth: 2000 ms × 2.
+      await vi.advanceTimersByTimeAsync(3999);
+      expect(plays()).toBe(2);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(plays()).toBe(3);
+
+      state.voice.turnOutput.thinkingEnd(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("holds the long wait before speaking its phrase", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const state = setup();
+      state.setFillerConfig({
+        gap_ms: 2000,
+        gap_jitter_ms: 0,
+        max_repeats: 0,
+        gap_growth: 2,
+        long_wait_ms: 9000,
+        pools: { ja: fillerPool({ first: ["first"], long_wait: ["later"] }) },
+      });
+
+      state.voice.turnOutput.thinkingStart(1);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(plays()).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(8999);
+      expect(plays()).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(plays()).toBe(2);
+      expect(synthInputs()).toEqual(["first", "later"]);
+
+      state.voice.turnOutput.thinkingEnd(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("builds the STT engine and synth requests from live endpoints through the desktop fetch", async () => {
+    const desktopFetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () =>
+      okResponse(),
+    );
+    mocks.isTauri.mockReturnValue(true);
+    vi.stubGlobal("fetchCORS", desktopFetch);
     const state = setup();
     const snapshot = endpoints({ stt_base_url: "http://snapshot.test/v1" });
     state.setEndpoints(snapshot);
-    const selectedFetch = vi.fn<typeof fetch>();
-    mocks.selectFetch.mockResolvedValueOnce(selectedFetch);
-    const result = await state.voice.createSttEngine();
-    const options = mocks.captured.sttVad as SttVadOptions;
 
-    expect(result).toBe(mocks.sttVad);
-    expect(mocks.selectFetch).toHaveBeenCalled();
-    expect(options.fetch).toBe(selectedFetch);
-    expect(typeof options.config).toBe("function");
-    expect((options.config as () => EndpointsConfig)()).toBe(snapshot);
+    const engine = await state.voice.createSttEngine();
+    const options = mocks.captured.sttVad!;
+
+    expect(engine).toBe(mocks.sttVad);
+    // Tauri selects the CORS-bypassing fetch; the webview's own fetch is never the request path.
+    expect(options.fetch).toBe(desktopFetch);
+    expect((options.config as () => EndpointsConfig)()).toEqual(snapshot);
 
     // A settings-UI override applied after the engine was created must be read on the next
     // resolve — the bug this locks was the engine capturing a static snapshot at construction.
     const overridden = endpoints({ stt_base_url: "http://override.test/v1" });
     state.setEndpoints(overridden);
-    expect((options.config as () => EndpointsConfig)()).toBe(overridden);
+    expect((options.config as () => EndpointsConfig)()).toEqual(overridden);
 
-    options.onSpeechActive!();
-    expect(state.onSpeechActive).toHaveBeenCalledOnce();
     expect(options.getApiKey).toBe(state.getSttApiKey);
+    options.onSpeechActive!();
+    expect(state.onSpeechActive.mock.calls).toHaveLength(1);
     options.onVoiceSegment("transcript");
     options.onState!("error", "detail");
-    expect(state.onVoiceSegment).toHaveBeenCalledWith("transcript");
-    expect(state.voiceInputStatus.set).toHaveBeenCalledWith("error", "detail");
+    expect(state.onVoiceSegment.mock.calls).toEqual([["transcript"]]);
+    expect(state.voiceInputStatus.set.mock.calls).toEqual([["error", "detail"]]);
+
+    // The synth path takes the same selected fetch, never the webview's global fetch.
+    state.voice.turnOutput.speak("hello", IDENTITY);
+    await vi.waitFor(() =>
+      expect(
+        desktopFetch.mock.calls.filter(([url]) => String(url).endsWith("/v1/audio/speech")),
+      ).toHaveLength(1),
+    );
+    const [, init] = desktopFetch.mock.calls.find(([url]) =>
+      String(url).endsWith("/v1/audio/speech"),
+    )!;
+    expect(JSON.parse((init as RequestInit).body as string).input).toBe("hello");
+    expect(mocks.fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("passes STT speech-active and the live barge-in and filler settings to the speech turn", async () => {
+  it("cuts the reply at the sink on a barge-in read from live settings", async () => {
     const state = setup();
     await state.voice.createSttEngine();
-    const { onSpeechActive } = mocks.captured.sttVad as SttVadOptions;
+    const sttOptions = mocks.captured.sttVad!;
+    // Leave the sentence unanswered, so it is still owed when the user talks.
+    const pending: Array<(res: Response) => void> = [];
+    mocks.fetchImpl.mockImplementation(
+      () => new Promise<Response>((resolve) => pending.push(resolve)),
+    );
 
-    // Settings changed after construction take effect on the next call.
     state.setBargeIn(true);
-    state.voice.turnOutput.delta("여기 있어.", { turn_id: "7", event_name: "user.text_submitted" });
-    onSpeechActive!();
-    expect(state.onBargeIn).toHaveBeenCalledOnce();
-    expect(mocks.speechPlayback.interrupt).toHaveBeenCalledWith({ muteCurrentTurn: true });
-    expect(mocks.fillerLoop.stop).toHaveBeenCalledOnce();
+    state.voice.turnOutput.delta("여기 있어.", IDENTITY);
+    await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
+    expect(state.voice.turnOutput.hasOutstandingSpeech()).toBe(true);
+
+    sttOptions.onSpeechActive!();
+
+    expect(state.onBargeIn.mock.calls).toHaveLength(1);
+    expect(mocks.sink.stop).toHaveBeenCalledOnce();
+    expect(state.voice.turnOutput.hasOutstandingSpeech()).toBe(false);
+    for (const resolve of pending) resolve(okResponse());
+    await drainTimers(2);
+    expect(mocks.sink.play).not.toHaveBeenCalled();
 
     expect(state.voice.turnOutput.hasFiller()).toBe(true);
     state.fillerSettings.enabled = false;
@@ -706,10 +744,13 @@ describe("wireVoicePipeline", () => {
     expect(state.voice.turnOutput.hasFiller()).toBe(true);
   });
 
-  it("stops filler playback and disposes speech playback", () => {
+  it("silences the sink when the pipeline is disposed", async () => {
     const { voice } = setup();
+    voice.turnOutput.thinkingStart(1);
+    await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
+
     voice.dispose();
-    expect(mocks.fillerLoop.stop).toHaveBeenCalledOnce();
-    expect(mocks.speechPlayback.dispose).toHaveBeenCalledOnce();
+
+    expect(mocks.sink.stop).toHaveBeenCalledOnce();
   });
 });
