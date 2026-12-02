@@ -2,10 +2,10 @@
 
 import { createElement, createRef } from "react";
 import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
 import type { createContextHistory } from "../../io/chat/conversation/context-history";
 import type { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
 import type { TabsHandle } from "../controls/tabs";
+import { mountReactRoot } from "../react-root/mount-react-root";
 import { type DevtoolsSection, DevtoolsWindow } from "./devtools-window";
 import { createMotionLoad, type LoadMotionPreview } from "./motion-preview/motion-load";
 
@@ -26,17 +26,16 @@ export function createDevtoolsShell(options: DevtoolsShellOptions): {
 } {
   const tabs = createRef<TabsHandle>();
   const motion = createMotionLoad(options.loadMotionPreview);
-  const root = createRoot(options.mount);
-  flushSync(() =>
-    root.render(
-      createElement(DevtoolsWindow, {
-        tabs,
-        history: options.history,
-        endpoints: options.endpointsSettings,
-        defaultContextWindow: options.defaultContextWindow,
-        motion,
-      }),
-    ),
+  const root = mountReactRoot(
+    options.mount,
+    createElement(DevtoolsWindow, {
+      tabs,
+      history: options.history,
+      endpoints: options.endpointsSettings,
+      defaultContextWindow: options.defaultContextWindow,
+      motion,
+    }),
+    { name: "devtools", title: "root_fallback.devtools_title" },
   );
 
   return {

@@ -332,5 +332,24 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/1982"
+  },
+  {
+    "id": "react-root",
+    "concept": "how a window mounts a React root",
+    "owner": "src/ui/react-root/mount-react-root.tsx:mountReactRoot",
+    "patterns": [
+      {
+        "regex": "[\"']react-dom/client[\"']",
+        "paths": ["src/**"],
+        "exclude": [
+          "src/ui/react-root/mount-react-root.tsx",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx",
+          "src/ui/quick-controls/test-helpers.ts"
+        ]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2256"
   }
 ]
