@@ -14,6 +14,8 @@ function basePool(overrides: Record<string, unknown> = {}): Record<string, unkno
     unreachable: ["今つながらないみたい。"],
     threads_open: ["スレッド開くね。"],
     threads_raise: ["前に出すね。"],
+    ask_allow: ["これでいい?"],
+    ask_choose: ["どれにする?"],
     ...overrides,
   };
 }
@@ -90,6 +92,8 @@ describe("validateFiller — happy path", () => {
           unreachable: [],
           threads_open: [],
           threads_raise: [],
+          ask_allow: [],
+          ask_choose: [],
         }),
       },
     });
@@ -103,6 +107,8 @@ describe("validateFiller — happy path", () => {
       unreachable: [],
       threads_open: [],
       threads_raise: [],
+      ask_allow: [],
+      ask_choose: [],
     });
   });
 });

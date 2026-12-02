@@ -29,6 +29,8 @@ export interface AskWindowController {
   resize(px: number): void;
   /** True from the first `send` until the window goes. */
   isOpen(): boolean;
+  /** The side of her the window was last placed on. */
+  side(): "left" | "right";
   /** Calls `cb` with true once the window shows its cards, and false once hidden, closed, or failed to open. */
   onShown(cb: (shown: boolean) => void): () => void;
   /** Destroys the window at once. */
@@ -95,6 +97,7 @@ export function createAskWindowController(deps: {
   function create(life: object): void {
     void (async () => {
       const at = await deps.rect(1);
+      if (ready === life) side = at.side;
       const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
       // Created shown without focus: a transparent window draws nothing until its cards arrive.
       const win = new WebviewWindow(label, {
@@ -192,6 +195,7 @@ export function createAskWindowController(deps: {
       });
     },
     isOpen: () => ready !== null,
+    side: () => side,
     onShown(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);

@@ -2,6 +2,7 @@
 
 import { useEffect, useReducer } from "react";
 import { t } from "../i18n";
+import { formatMmss } from "./time-format";
 
 // The time left takes the danger color under this many seconds.
 const LOW_S = 10;
@@ -29,9 +30,7 @@ export function Countdown({ expiresAt }: { expiresAt: number | undefined }) {
       role="timer"
       hidden={s === undefined}
     >
-      {s === undefined
-        ? ""
-        : t("ask.time_left", { time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` })}
+      {s === undefined ? "" : t("ask.time_left", { time: formatMmss(s) })}
     </span>
   );
 }

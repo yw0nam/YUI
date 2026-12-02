@@ -432,6 +432,13 @@ A frameless always-on-top window (`ask-window/ask-window.css`) 12px beside her p
 - **Spec:** [`docs/agent-guide/design/ask-window.md`](docs/agent-guide/design/ask-window.md)
 - **Surface:** `src/ui/ask-window`
 
+### Ask chip
+
+The pill above a pet window's input while any card waits: 28px tall on Plate with a Hairline edge, one Float shadow, Text dim at the sub size, and a 6px Amber dot. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters with `yui-ask-card-in` over `--yui-dur`.
+
+- **Spec:** [`docs/agent-guide/design/ask-chip.md`](docs/agent-guide/design/ask-chip.md)
+- **Surface:** `src/ui/ask-chip`
+
 ### Relation icon and relation line
 
 How a character stands toward the user and toward each other preset, under the preset row of the settings panel (`quick-controls/preset/preset.css`). The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.

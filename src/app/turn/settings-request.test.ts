@@ -184,13 +184,17 @@ function asked() {
   const setAsks = vi.fn((_: AskSlotFrame[]) => {});
   const close = vi.fn();
   const asks = wireAskWindow({
-    surfaces: { setAsks },
+    surfaces: { setAsks, askSlot: document.createElement("div") },
     bridge: pet,
     window: {
       send: (frames) => pet.emitFrames("ask", frames),
+      show() {},
       hide() {},
       close,
       resize() {},
+      isOpen: () => true,
+      side: () => "right",
+      onShown: () => () => {},
     },
     name: () => "Rin",
   });

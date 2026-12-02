@@ -96,7 +96,7 @@ function PhaseLine({ frame }: { frame: PluginRequestFrame }) {
 
 /** The failure's headline over the host's raw reason, with links that copy it and that close the card. */
 function Failure({ frame, onDismiss }: { frame: PluginRequestFrame; onDismiss(id: string): void }) {
-  const [copy, setCopy] = useState("plugin_request.copy_error");
+  const [copy, setCopy] = useState("ask_window.copy_error");
   return (
     <div className="yui-plugin-card__failure">
       <p className="yui-plugin-card__failed-title">{t("plugin_request.failed_title")}</p>
@@ -111,8 +111,8 @@ function Failure({ frame, onDismiss }: { frame: PluginRequestFrame; onDismiss(id
             Promise.resolve()
               .then(() => navigator.clipboard.writeText(frame.reason ?? ""))
               .then(
-                () => setCopy("plugin_request.copied"),
-                () => setCopy("plugin_request.copy_failed"),
+                () => setCopy("ask_window.copied"),
+                () => setCopy("ask_window.copy_failed"),
               );
           }}
         >
@@ -123,7 +123,7 @@ function Failure({ frame, onDismiss }: { frame: PluginRequestFrame; onDismiss(id
           className="yui-settings-card__link"
           onClick={() => onDismiss(frame.request_id)}
         >
-          {t("plugin_request.dismiss")}
+          {t("ask_window.close")}
         </button>
       </div>
     </div>

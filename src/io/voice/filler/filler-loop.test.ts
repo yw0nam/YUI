@@ -58,6 +58,8 @@ function pool(overrides: Partial<FillerPool> = {}): FillerPool {
     unreachable: [],
     threads_open: [],
     threads_raise: [],
+    ask_allow: [],
+    ask_choose: [],
     ...overrides,
   };
 }
