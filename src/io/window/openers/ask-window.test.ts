@@ -3,6 +3,8 @@ import type { AskOp } from "../../bridge/ask/ask-bridge";
 
 const mocks = vi.hoisted(() => ({
   created: [] as string[],
+  reportWindow: false,
+  destroyed: [] as string[],
   onCreated: [] as Array<() => void>,
   errors: [] as Array<(event: { payload: unknown }) => void>,
 }));
@@ -13,8 +15,16 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
       mocks.created.push(label);
     }
 
-    static getByLabel() {
-      return Promise.resolve(null);
+    static getByLabel(label: string) {
+      return Promise.resolve(
+        mocks.reportWindow
+          ? {
+              destroy: async () => {
+                mocks.destroyed.push(label);
+              },
+            }
+          : null,
+      );
     }
     once(event: string, cb: (event: { payload: unknown }) => void) {
       if (event === "tauri://error") mocks.errors.push(cb);
@@ -30,6 +40,9 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 import { createAskWindowController } from "./ask-window";
 
 afterEach(() => {
+  vi.useRealTimers();
+  mocks.reportWindow = false;
+  mocks.destroyed.length = 0;
   vi.unstubAllGlobals();
   mocks.created.length = 0;
   mocks.onCreated.length = 0;
@@ -98,9 +111,29 @@ it("creates the Ask window before sending any cards, then delivers them once rea
   await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
   mocks.onCreated[0]!();
   controller.send(cards);
+  await new Promise((resolve) => setTimeout(resolve, 0));
   expect(frames.mock.calls).toEqual([]);
   for (const op of ops) op({ op: "ready" });
   await vi.waitFor(() => expect(frames.mock.calls).toEqual([["ask", cards]]));
   expect(mocks.created).toEqual(["ask"]);
+  controller.dispose();
+});
+
+it("destroys a prepared webview when the native creation event never arrives", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  vi.useFakeTimers();
+  const controller = createAskWindowController({
+    presetId: null,
+    rect: async () => ({ x: 0, y: 0, width: 458, height: 1, side: "right" }),
+    bridge: { emitFrames: vi.fn(), emitEnter: vi.fn(), onOp: () => () => {} },
+  });
+
+  controller.prepare();
+  await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
+  mocks.reportWindow = true;
+  controller.close();
+  await vi.advanceTimersByTimeAsync(2000);
+
+  expect(mocks.destroyed).toEqual(["ask"]);
   controller.dispose();
 });
