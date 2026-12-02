@@ -191,20 +191,6 @@ describe("createYuiRunTool", () => {
     expect(stores.screenshotSettings.get()).toMatchObject({ enabled, allowRequests: false });
   });
 
-  it("maps a busy answer to the error for every allow path and keeps the direct paths", async () => {
-    const { run, stores } = harness("busy");
-
-    const result = await run(
-      "return await yui.settings.write({ bubble: { keep: true }, privacy: { screenshot: true } })",
-    );
-
-    expect(result.result).toEqual({
-      "bubble.keep": "ok",
-      "privacy.screenshot": "error: a settings request is already waiting",
-    });
-    expect(stores.screenshotSettings.get()).toMatchObject({ enabled: false });
-  });
-
   it.each([
     [
       "a hand-made return value",

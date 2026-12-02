@@ -1,4 +1,4 @@
-/** A Plugin request: the user's Allow for an agent to add, update or remove a plugin, shown in the Ask slot until the host's work ends. */
+/** A Plugin request: the user's Allow for an agent to add, update or remove a plugin, held in the window's Ask queue until the host's work ends. */
 
 import type {
   PluginDecision,
@@ -9,12 +9,12 @@ import type {
 } from "../../io/chat/tools/plugins/plugin-request-frame";
 import type { AskOwner, AskQueue } from "./ask-queue";
 
-/** How long the card waits for the user once it shows. */
-const SHOWN_MS = 60_000;
-/** How long a card the turn stopped stays before it leaves. */
+/** How long the card waits from its arrival. */
+const WAIT_MS = 60_000;
+/** How long a card the turn stopped, or that expired, stays before it leaves. */
 const STOPPED_MS = 2_200;
-/** How long a failed card shows the host's reason before it leaves. */
-const FAILED_MS = 2_600;
+/** How long a card whose change succeeded stays before it leaves. */
+const DONE_MS = 1_200;
 
 /** The bridge checks only a decision's type and id, so one from the popped window may hold anything. */
 const wellFormed = ({ allow, secrets }: PluginRequestDecision): boolean =>
@@ -28,7 +28,7 @@ const wellFormed = ({ allow, secrets }: PluginRequestDecision): boolean =>
 const idle = (): void => {};
 
 export function createPluginRequest(deps: {
-  asks: Pick<AskQueue, "reserve" | "put" | "remove">;
+  asks: Pick<AskQueue, "put" | "remove">;
   /** The character's name, as the card's title shows it. */
   name: () => string;
 }): RequestPlugin {
@@ -55,19 +55,20 @@ export function createPluginRequest(deps: {
         resolve({ decision, settle });
       };
       // Shows the card in `phase` for `ms`, then removes it.
-      const linger = (phase: "failed" | "stopped", ms: number, reason?: string): void => {
-        deps.asks.put(owner, { ...frame, phase, ...(reason === undefined ? {} : { reason }) });
+      const linger = (phase: "done" | "expired" | "stopped", ms: number): void => {
+        deps.asks.put(owner, { ...frame, phase });
         setTimeout(() => deps.asks.remove(owner), ms);
       };
       let settled = false;
+      // A failed card stays until the user dismisses it.
       const settle = (outcome: PluginOutcome): void => {
         if (settled) return;
         settled = true;
-        if (outcome.ok) deps.asks.remove(owner);
-        else linger("failed", FAILED_MS, outcome.reason);
+        if (outcome.ok) linger("done", DONE_MS);
+        else deps.asks.put(owner, { ...frame, phase: "failed", reason: outcome.reason });
       };
       const owner: AskOwner<PluginRequestDecision> = {
-        shownMs: SHOWN_MS,
+        waitMs: WAIT_MS,
         answer: (decision) => {
           if (!wellFormed(decision)) return false;
           if (!decision.allow) {
@@ -92,13 +93,18 @@ export function createPluginRequest(deps: {
           finish({ secrets }, settle);
           return true;
         },
-        expired: () => finish("no answer"),
+        // Done ends the loop of a put after dispose, and keeps an answered card from turning expired.
+        expired: () => {
+          if (done) return;
+          finish("no answer");
+          linger("expired", STOPPED_MS);
+        },
       };
       const stop = (): void => {
         finish("no answer");
         linger("stopped", STOPPED_MS);
       };
       signal.addEventListener("abort", stop);
-      if (!deps.asks.reserve(owner, frame)) finish("busy");
+      deps.asks.put(owner, frame);
     });
 }

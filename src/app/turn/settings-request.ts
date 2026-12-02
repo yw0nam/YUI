@@ -1,4 +1,4 @@
-/** A Settings request: the user's decision on settings an agent may change only with their Allow, shown in the Ask slot. */
+/** A Settings request: the user's decision on settings an agent may change only with their Allow, waiting in the window's Ask queue. */
 
 import type { RequestSettings, SettingsDecision } from "../../io/chat/tools/run/settings-api";
 import {
@@ -9,8 +9,8 @@ import type { AskOwner, AskQueue } from "./ask-queue";
 
 export type { RequestSettings, SettingsDecision };
 
-/** How long the card waits for the user once it shows. */
-const SHOWN_MS = 60_000;
+/** How long the card waits from its arrival. */
+const WAIT_MS = 60_000;
 
 /** The bridge checks only a control op's name, so a decision from the popped window may hold anything. */
 const wellFormed = ({ allow, note }: SettingsRequestDecision): boolean =>
@@ -19,7 +19,7 @@ const wellFormed = ({ allow, note }: SettingsRequestDecision): boolean =>
   (note === undefined || typeof note === "string");
 
 export function createSettingsRequest(deps: {
-  asks: Pick<AskQueue, "reserve" | "remove">;
+  asks: Pick<AskQueue, "put" | "remove">;
   /** The character's name, as the card's title shows it. */
   name: () => string;
 }): RequestSettings {
@@ -34,7 +34,7 @@ export function createSettingsRequest(deps: {
         resolve(decision);
       };
       const owner: AskOwner<SettingsRequestDecision> = {
-        shownMs: SHOWN_MS,
+        waitMs: WAIT_MS,
         answer: (decision) => {
           if (!wellFormed(decision)) return false;
           const note = [...(decision.note?.trim() ?? "")].slice(0, NOTE_MAX).join("");
@@ -51,13 +51,12 @@ export function createSettingsRequest(deps: {
         finish("no answer");
       };
       signal.addEventListener("abort", withdraw);
-      const shown = deps.asks.reserve(owner, {
+      deps.asks.put(owner, {
         type: "settings_request",
         request_id: crypto.randomUUID(),
         name: deps.name(),
         changes,
         why,
       });
-      if (!shown) finish("busy");
     });
 }

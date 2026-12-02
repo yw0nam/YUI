@@ -140,19 +140,19 @@ it.each(["expiry", "abort"])("answers no answer on %s and closes the card", asyn
   w.dispose();
 });
 
-it("answers busy for a second request while one waits, with no second card, and shows a new card after the answer", async () => {
+it("holds a second request behind the open one, and each resolves with its own decision", async () => {
   const w = buildAskCard();
   const first = w.request([SCREENSHOT]);
-  const second = w.request([SCREENSHOT]);
-
-  await vi.waitFor(() => expect(second.value).toBe("busy"));
-  expect(w.setAsks).toHaveBeenCalledOnce();
+  const second = w.request([REQUESTS]);
+  expect(w.frames().length).toBe(2);
 
   w.click("Allow");
   await vi.waitFor(() => expect(first.value).toEqual({ allow: ["privacy.screenshot"] }));
+  expect(w.shown()).toEqual([TITLE, "Allow screen requests (off → on)", SHARED]);
 
-  w.request([SCREENSHOT]);
-  expect(w.shown()).not.toBeNull();
+  w.click("Deny");
+  await vi.waitFor(() => expect(second.value).toEqual({ allow: [] }));
+  expect(w.shown()).toBeNull();
   w.dispose();
 });
 
