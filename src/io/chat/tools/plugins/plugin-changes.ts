@@ -14,7 +14,6 @@ const EVENT_WAIT_MS = 1_000;
 const NOT_ALLOWED: Record<Exclude<PluginDecision, object>, string> = {
   denied: "denied",
   "no answer": "denied: no answer in 60 s",
-  busy: "error: a request is already waiting",
 };
 
 const log = createLogger("plugin-changes");
