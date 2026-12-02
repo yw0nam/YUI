@@ -50,7 +50,8 @@ import type { TurnErrorDetail } from "./turn-outcome";
 
 const script = createScriptedStream();
 
-/** One tagged entry per TurnOutput member call, in call order. */
+/** One tagged entry per TurnOutput member call, in call order — plus the usage row's
+    diagnostic usage entry, recorded into the same list to pin where usage lands. */
 type OutEvent =
   | { kind: "interrupt" }
   | { kind: "thinkingStart"; turnId: number }
@@ -64,7 +65,8 @@ type OutEvent =
   | { kind: "silentCue"; args: ExpressArgs }
   | { kind: "toolStatus"; turnId: number; state: ToolStatus["state"]; toolId?: string }
   | { kind: "activity"; turnId: number }
-  | { kind: "releaseMute" };
+  | { kind: "releaseMute" }
+  | { kind: "usage" };
 
 /** TurnOutput fake recording ordered output. `hooks.delta` runs after a delta is recorded —
     the trigger a supersede scenario needs to abort the external signal as a delta lands. */
@@ -547,12 +549,17 @@ describe("backend_caller — per-beat cue application (pipeline ownership)", () 
     {
       name: "an envelope with neither channel renders nothing (the body keeps its motion)",
       envelope: { speech_text: "[SILENT]" } as ControlEnvelope,
+      build: (env: ControlEnvelope): ChatStreamEvent[] => [
+        deltaEvent("[SILENT]"),
+        completedEvent(env),
+      ],
       applied: false,
       output: [{ kind: "interrupt" }],
     },
     {
       name: "an envelope with an explicit motion: null still renders at completed",
       envelope: { speech_text: "", motion: null } as ControlEnvelope,
+      build: (env: ControlEnvelope): ChatStreamEvent[] => [completedEvent(env)],
       applied: true,
       output: [{ kind: "interrupt" }],
     },
@@ -563,6 +570,7 @@ describe("backend_caller — per-beat cue application (pipeline ownership)", () 
         emotion: { id: "happy" },
         motion: { id: "wave" },
       } as ControlEnvelope,
+      build: (env: ControlEnvelope): ChatStreamEvent[] => [completedEvent(env)],
       applied: true,
       output: [
         { kind: "interrupt" },
@@ -573,8 +581,8 @@ describe("backend_caller — per-beat cue application (pipeline ownership)", () 
         },
       ],
     },
-  ])("$name", async ({ envelope, applied, output }) => {
-    script.events = [completedEvent(envelope)];
+  ])("$name", async ({ envelope, build, applied, output }) => {
+    script.events = build(envelope);
     const res = await caller.call(turnOf(userEnv()));
     expect(res).toBe("ok");
     expect(directives).toEqual(applied ? [envelope] : []);
@@ -690,21 +698,29 @@ describe("backend_caller — reasoning store feed", () => {
     {
       name: "a stream error event",
       events: [reasoningEvent("weighing"), { type: "error", message: "boom" } as ChatStreamEvent],
-      fromUsage: false,
+      abortOnLive: false,
       outcome: "network_drop",
     },
     {
       name: "an external abort mid-stream",
-      events: [reasoningEvent("weighing"), usageEvent(1, 2, 3), reasoningEvent(" more")],
-      fromUsage: true,
+      events: [reasoningEvent("weighing"), reasoningEvent(" more")],
+      abortOnLive: true,
       outcome: "superseded_by_user",
     },
-  ])("$name interrupts the live cycle instead of finishing it", async (row) => {
+  ])("$name interrupts the live cycle instead of finishing it", async ({
+    events,
+    abortOnLive,
+    outcome,
+  }) => {
     const ac = new AbortController();
-    caller = createCaller(row.fromUsage ? { onUsage: () => ac.abort() } : {});
-    script.events = row.events;
-    const res = await caller.call(turnOf(userEnv()), row.fromUsage ? ac.signal : undefined);
-    expect(res).toBe(row.outcome);
+    // The live cycle itself aborts the external signal, as a superseded turn's store would.
+    const unsubscribe = abortOnLive
+      ? store.subscribe((s) => (s.live ? ac.abort() : undefined))
+      : undefined;
+    script.events = events;
+    const res = await caller.call(turnOf(userEnv()), abortOnLive ? ac.signal : undefined);
+    unsubscribe?.();
+    expect(res).toBe(outcome);
     expect(store.get()).toEqual({ text: "", live: false });
   });
 
@@ -778,19 +794,6 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     ]);
   });
 
-  it("interrupt precedes thinking start at call entry", async () => {
-    caller = makeCaller(true);
-    script.events = [deltaEvent("hi"), completedEvent({ speech_text: "hi" })];
-    await caller.call(turnOf(userEnv()));
-    expect(kindsOf(turnOutput.output)).toEqual([
-      "interrupt",
-      "thinkingStart",
-      "thinkingEnd",
-      "delta",
-      "end",
-    ]);
-  });
-
   it("a caller with no turnOutput port completes without thinking", async () => {
     caller = createCaller({ turnOutput: undefined });
     script.events = [completedEvent({ speech_text: "hi" })];
@@ -816,7 +819,8 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
     {
       name: "a usage event",
       events: [usageEvent(1, 2, 3), deltaEvent("hi"), completedEvent({ speech_text: "hi" })],
-      kinds: ["thinkingStart", "thinkingEnd", "delta", "end"],
+      recordUsage: true,
+      kinds: ["thinkingStart", "usage", "thinkingEnd", "delta", "end"],
     },
     {
       name: "an express cue",
@@ -825,13 +829,18 @@ describe("backend_caller — TTFT thinking lifecycle", () => {
         deltaEvent("hi"),
         completedEvent({ speech_text: "hi" }),
       ],
+      recordUsage: false,
       kinds: ["thinkingStart", "cue", "activity", "thinkingEnd", "delta", "end"],
     },
   ])("$name before any speech_delta does not end thinking — the first delta does", async ({
     events,
+    recordUsage,
     kinds,
   }) => {
-    caller = makeCaller(true);
+    turnOutput.setFiller(true);
+    caller = createCaller(
+      recordUsage ? { onUsage: () => turnOutput.output.push({ kind: "usage" }) } : {},
+    );
     script.events = events;
     await caller.call(turnOf(userEnv()));
     expect(kindsOf(turnOutput.output)).toEqual(["interrupt", ...kinds]);
