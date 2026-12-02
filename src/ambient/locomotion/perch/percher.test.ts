@@ -289,8 +289,9 @@ function makeHarness(
   let motion = over.motion;
   const calls: string[] = [];
   let walks = 0;
-  const walkTo = vi.fn((toX: number, onAccepted?: () => void): Promise<"arrived" | "lost"> => {
+  const walkTo = (toX: number, onAccepted?: () => void): Promise<"arrived" | "lost"> => {
     walks++;
+    calls.push(`walk:${toX}`);
     if (over.legWalk && walks > 1) return Promise.resolve(over.legWalk);
     if (over.walkAccepted !== false && !over.arrivedInPlace) onAccepted?.();
     if (over.walkMovesTo) {
@@ -298,12 +299,14 @@ function makeHarness(
       pos = { x: toX * scale, y: over.walkMovesTo.y };
     }
     return over.walk ?? Promise.resolve(over.walkAccepted === false ? "lost" : "arrived");
-  });
-  const walkerCancel = vi.fn();
-  const onWalkCancel = vi.fn(() => {
+  };
+  const walkerCancel = () => {
+    calls.push("walker.cancel");
+  };
+  const onWalkCancel = () => {
     calls.push("avatar.walk_cancel");
-  });
-  const suspendSit = vi.fn(() => {
+  };
+  const suspendSit = () => {
     if (!armed) return null;
     calls.push("suspend");
     return {
@@ -312,33 +315,31 @@ function makeHarness(
       rect: { x: HOST.x, y: HOST.y },
       charHpx: 500,
     } as const;
-  });
-  const resumeSit = vi.fn((_edgeLocalYpx: number) => {
-    calls.push("resume");
-  });
-  const abandonSit = vi.fn(() => {
+  };
+  const resumeSit = (edgeLocalYpx: number) => {
+    calls.push(`resume:${edgeLocalYpx}`);
+  };
+  const abandonSit = () => {
     armed = false;
     calls.push("abandon");
-  });
-  const release = vi.fn(() => {
+  };
+  const release = () => {
     armed = false;
     calls.push("exit");
-  });
-  const onHostLost = vi.fn(() => {
+  };
+  const onHostLost = () => {
     calls.push("fall");
-  });
-  const adoptSit = vi.fn(
-    (
-      _windowNumber: number,
-      _rect: { x: number; y: number },
-      _charHpx: number,
-      _origin: "commit" | "adopt",
-    ) => {
-      armed = true;
-      calls.push("adopt");
-    },
-  );
-  const jump = vi.fn((_plan: unknown, _at: unknown, onTakeoff?: () => void) => {
+  };
+  const adoptSit = (
+    windowNumber: number,
+    rect: { x: number; y: number },
+    charHpx: number,
+    origin: "commit" | "adopt",
+  ) => {
+    armed = true;
+    calls.push(`adopt:${windowNumber}:${rect.x},${rect.y}:${charHpx}:${origin}`);
+  };
+  const jump = (_plan: unknown, _at: unknown, onTakeoff?: () => void) => {
     const outcome = over.jump ?? Promise.resolve(over.jumpOutcome ?? "landed");
     // A refused jump never left the ground, so nothing announces a takeoff.
     if (over.jumpOutcome !== "refused") {
@@ -346,29 +347,35 @@ function makeHarness(
       onTakeoff?.();
     }
     return outcome;
-  });
-  const jumperCancel = vi.fn();
-  const onTargetLost = vi.fn(() => {
+  };
+  const jumperCancel = () => {
+    calls.push("jumper.cancel");
+  };
+  const onTargetLost = () => {
     calls.push("target_lost");
-  });
-  const onTakeoff = vi.fn(() => {
+  };
+  const onTakeoff = () => {
     calls.push("avatar.jump");
-  });
-  const onStepOff = vi.fn(() => {
+  };
+  const onStepOff = () => {
     calls.push("step_off");
-  });
+  };
   const setBodyYaw = vi.fn();
   const positions: Array<{ x: number; y: number }> = [];
-  const sitterCancel = vi.fn();
-  const sitDown = vi.fn(async (target: { win: PercherWindow; scale: number } | null) => {
+  const sitterCancel = () => {
+    calls.push("sitter.cancel");
+  };
+  const sitDown = async (target: { win: PercherWindow; scale: number } | null) => {
+    calls.push(`sit:${target?.scale ?? "none"}`);
     if (target && over.sitDropPx)
       await target.win.setPositionPhysical(pos.x, pos.y + over.sitDropPx);
     return over.sitResult ?? ("done" as const);
-  });
-  const standUp = vi.fn(async (w: PercherWindow, toY: number) => {
+  };
+  const standUp = async (w: PercherWindow, toY: number) => {
+    calls.push(`stand:${toY}`);
     await w.setPositionPhysical(pos.x, toY);
     return over.standResult ?? ("done" as const);
-  });
+  };
   const deps: PercherDeps = {
     renderer: {
       onTick: (fn) => {
@@ -438,23 +445,6 @@ function makeHarness(
     frame,
     calls,
     positions,
-    walkTo,
-    walkerCancel,
-    onWalkCancel,
-    sitDown,
-    standUp,
-    sitterCancel,
-    suspendSit,
-    resumeSit,
-    abandonSit,
-    adoptSit,
-    release,
-    onHostLost,
-    jump,
-    jumperCancel,
-    onTargetLost,
-    onTakeoff,
-    onStepOff,
     setBodyYaw,
     /** Arm a fresh commit-origin sit, the way a later drop release would. */
     rearm: () => {
@@ -467,6 +457,9 @@ function makeHarness(
   };
 }
 
+type Harness = ReturnType<typeof makeHarness>;
+type Over = Parameters<typeof makeHarness>[0];
+
 describe("createPercher", () => {
   it("loops dwell to stroll to a cue-free re-sit and rearms the dwell", async () => {
     const h = makeHarness();
@@ -476,21 +469,38 @@ describe("createPercher", () => {
     await h.frame(1.1);
 
     expect(h.positions).toContainEqual({ x: 1000, y: 480 });
-    expect(h.walkTo).toHaveBeenCalledWith(1080, expect.any(Function));
     expect(h.calls).toEqual([
       "suspend",
+      "stand:480",
+      "walk:1080",
       "avatar.walk_start",
       "avatar.walk_end",
-      "resume",
+      "sit:1",
+      "resume:420",
       "avatar.window_sit",
     ]);
-    expect(h.release).not.toHaveBeenCalled();
 
-    h.walkTo.mockClear();
     await h.frame(0.5);
-    expect(h.walkTo).not.toHaveBeenCalled();
+    expect(h.calls).toHaveLength(8);
     await h.frame(0.6);
-    expect(h.walkTo).toHaveBeenCalledTimes(1);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1080",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+      "suspend",
+      "stand:480",
+      "walk:920",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("stands up before the walk and sits down before the seat is put back", async () => {
@@ -500,50 +510,94 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    // The stand-up lifts the window to the standing origin; the walk starts after it.
-    expect(h.standUp).toHaveBeenCalledTimes(1);
-    expect(h.standUp.mock.calls[0][1]).toBe(480);
-    expect(h.standUp.mock.invocationCallOrder[0]).toBeLessThan(
-      h.walkTo.mock.invocationCallOrder[0],
-    );
-    // The sit-down follows the walk, sinks the window, and the seat reads the new origin.
-    expect(h.sitDown).toHaveBeenCalledTimes(1);
-    expect(h.sitDown.mock.calls[0][0]).toMatchObject({ scale: 1 });
-    expect(h.sitDown.mock.invocationCallOrder[0]).toBeGreaterThan(
-      h.walkTo.mock.invocationCallOrder[0],
-    );
-    expect(h.resumeSit).toHaveBeenCalledWith(900 - 600);
     expect(h.calls).toEqual([
       "suspend",
+      "stand:480",
+      "walk:1080",
       "avatar.walk_start",
       "avatar.walk_end",
-      "resume",
+      "sit:1",
+      "resume:300",
       "avatar.window_sit",
     ]);
+    expect(h.positions.at(-1)).toEqual({ x: 1000, y: 600 });
   });
 
-  it("abandons the suspended sit when the stand-up is lost", async () => {
-    const h = makeHarness({ standResult: "lost" });
+  type AbandonCase = [
+    title: string,
+    scenario: () => { over: Over; drive?: (h: Harness) => Promise<void> },
+    expected: string[],
+  ];
+
+  const abandonCases: AbandonCase[] = [
+    [
+      "the stand-up is lost",
+      () => ({ over: { standResult: "lost" as const } }),
+      ["suspend", "stand:480", "abandon"],
+    ],
+    [
+      "the sit-down back onto the host is lost",
+      () => ({ over: { sitResult: "lost" as const } }),
+      [
+        "suspend",
+        "stand:480",
+        "walk:1080",
+        "avatar.walk_start",
+        "avatar.walk_end",
+        "sit:1",
+        "abandon",
+      ],
+    ],
+    [
+      "positioning the stroll throws",
+      () => ({
+        over: { setPosition: async () => Promise.reject(new Error("move failed")) },
+      }),
+      ["suspend", "stand:480", "abandon"],
+    ],
+    [
+      "the post-walk position read throws",
+      () => {
+        let reads = 0;
+        return {
+          over: {
+            outerPosition: async () => {
+              reads++;
+              if (reads > 2) throw new Error("position unavailable");
+              return { x: 1000, y: 600 };
+            },
+          },
+        };
+      },
+      ["suspend", "stand:480", "walk:1080", "avatar.walk_start", "avatar.walk_end", "abandon"],
+    ],
+    [
+      "cancelled during standing placement",
+      () => {
+        const positioned = deferred<void>();
+        return {
+          over: { setPosition: async () => positioned.promise },
+          drive: async (h) => {
+            h.percher.cancel();
+            positioned.resolve();
+            await h.frame();
+          },
+        };
+      },
+      ["suspend", "stand:480", "jumper.cancel", "sitter.cancel", "abandon"],
+    ],
+  ];
+
+  it.each(abandonCases)("abandons the suspended sit when %s", async (_case, scenario, expected) => {
+    const { over, drive } = scenario();
+    const h = makeHarness(over);
     h.percher.start();
 
     await h.frame();
     await h.frame(1.1);
+    if (drive) await drive(h);
 
-    expect(h.standUp).toHaveBeenCalledTimes(1);
-    expect(h.walkTo).not.toHaveBeenCalled();
-    expect(h.calls).toEqual(["suspend", "abandon"]);
-  });
-
-  it("abandons the suspended sit when the sit-down back onto the host is lost", async () => {
-    const h = makeHarness({ sitResult: "lost" });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    expect(h.sitDown).toHaveBeenCalledTimes(1);
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.calls).toEqual(["suspend", "avatar.walk_start", "avatar.walk_end", "abandon"]);
+    expect(h.calls).toEqual(expected);
   });
 
   it("cancels the seat transition with the loop", async () => {
@@ -551,7 +605,7 @@ describe("createPercher", () => {
     h.percher.start();
     await h.frame();
     h.percher.cancel();
-    expect(h.sitterCancel).toHaveBeenCalledTimes(1);
+    expect(h.calls).toEqual(["jumper.cancel", "sitter.cancel"]);
   });
 
   it("keeps the target out from under a window covering the host edge", async () => {
@@ -566,20 +620,31 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.walkTo).toHaveBeenCalledWith(900, expect.any(Function));
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:900",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
-  it("re-dwells without suspending when covers leave no room either way", async () => {
-    const h = makeHarness({
-      windows: async () => [cover(900, 200, 7), cover(1310, 200, 8), HOST],
-    });
+  it.each([
+    [
+      "covers leave no room either way",
+      { windows: async () => [cover(900, 200, 7), cover(1310, 200, 8), HOST] },
+    ],
+    ["the host window is too narrow", { windows: async () => [{ ...HOST, x: 1095, width: 210 }] }],
+  ] as Array<[string, Over]>)("re-dwells without suspending when %s", async (_case, over) => {
+    const h = makeHarness(over);
     h.percher.start();
 
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.suspendSit).not.toHaveBeenCalled();
-    expect(h.walkTo).not.toHaveBeenCalled();
     expect(h.calls).toEqual([]);
   });
 
@@ -593,20 +658,16 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.walkTo).toHaveBeenCalledWith(1080, expect.any(Function));
-  });
-
-  it("re-dwells without suspending on a narrow host window", async () => {
-    const narrow = { ...HOST, x: 1095, width: 210 };
-    const h = makeHarness({ windows: async () => [narrow] });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    expect(h.suspendSit).not.toHaveBeenCalled();
-    expect(h.walkTo).not.toHaveBeenCalled();
-    expect(h.calls).toEqual([]);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1080",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("strolls out of the perch hold the sit keeps playing", async () => {
@@ -616,8 +677,16 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.suspendSit).toHaveBeenCalledTimes(1);
-    expect(h.walkTo).toHaveBeenCalledWith(1080, expect.any(Function));
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1080",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it.each([
@@ -632,8 +701,6 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.suspendSit).not.toHaveBeenCalled();
-    expect(h.walkTo).not.toHaveBeenCalled();
     expect(h.calls).toEqual([]);
   });
 
@@ -648,8 +715,17 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.walkTo).toHaveBeenCalledWith(200, expect.any(Function));
     expect(h.positions).toContainEqual({ x: -150, y: 480 });
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:200",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("keeps the sit when the standing position would be clamped above the work area", async () => {
@@ -667,9 +743,7 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.suspendSit).not.toHaveBeenCalled();
-    expect(h.walkTo).not.toHaveBeenCalled();
-    expect(h.positions).toEqual([]);
+    expect(h.calls).toEqual([]);
   });
 
   it("applies scale factor conversions and resumes from the post-walk position", async () => {
@@ -694,13 +768,14 @@ describe("createPercher", () => {
     await h.frame(1.1);
 
     expect(h.positions).toContainEqual({ x: 1980, y: 960 });
-    expect(h.walkTo).toHaveBeenCalledWith(1070, expect.any(Function));
-    expect(h.resumeSit).toHaveBeenCalledWith(430);
     expect(h.calls).toEqual([
       "suspend",
+      "stand:960",
+      "walk:1070",
       "avatar.walk_start",
       "avatar.walk_end",
-      "resume",
+      "sit:2",
+      "resume:430",
       "avatar.window_sit",
     ]);
   });
@@ -712,15 +787,32 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.walkTo).toHaveBeenCalledTimes(1);
-    expect(h.abandonSit).not.toHaveBeenCalled();
-    expect(h.resumeSit).toHaveBeenCalledTimes(1);
-    expect(h.calls).toEqual(["suspend", "resume", "avatar.window_sit"]);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1080",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
 
     await h.frame(0.5);
-    expect(h.walkTo).toHaveBeenCalledTimes(1);
+    expect(h.calls).toHaveLength(6);
     await h.frame(0.6);
-    expect(h.walkTo).toHaveBeenCalledTimes(2);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1080",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+      "suspend",
+      "stand:480",
+      "walk:920",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("is inert on a climb-origin adopted perch", async () => {
@@ -729,8 +821,7 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(10);
 
-    expect(h.suspendSit).not.toHaveBeenCalled();
-    expect(h.walkTo).not.toHaveBeenCalled();
+    expect(h.calls).toEqual([]);
   });
 
   it("exits and falls when the host is already gone at stroll start", async () => {
@@ -743,28 +834,154 @@ describe("createPercher", () => {
     // Nothing was suspended and no walk began, so the exit is the whole of it — and it
     // still leaves her standing where a window no longer is.
     expect(h.calls).toEqual(["exit", "fall"]);
-    expect(h.suspendSit).not.toHaveBeenCalled();
-    expect(h.walkTo).not.toHaveBeenCalled();
-    expect(h.onHostLost).toHaveBeenCalledTimes(1);
   });
 
-  it("uses the existing exit path when the host vanishes mid-stroll", async () => {
-    const walking = deferred<"arrived" | "lost">();
-    let windows = [HOST];
-    const h = makeHarness({ walk: walking.promise, windows: async () => windows });
+  type LossCase = [
+    title: string,
+    scenario: () => { over: Over; drive: (h: Harness) => Promise<void> },
+    expected: string[],
+  ];
+
+  const lossCases: LossCase[] = [
+    [
+      "the host vanishes mid-stroll",
+      () => {
+        const walking = deferred<"arrived" | "lost">();
+        let windows = [HOST];
+        return {
+          over: { walk: walking.promise, windows: async () => windows },
+          drive: async (h) => {
+            await h.frame();
+            await h.frame(1.1);
+            windows = [];
+            await h.frame(0.8);
+          },
+        };
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:1080",
+        "avatar.walk_start",
+        "walker.cancel",
+        "avatar.walk_end",
+        "exit",
+        "fall",
+      ],
+    ],
+    [
+      "a window is raised over the top under her feet",
+      () => {
+        const walking = deferred<"arrived" | "lost">();
+        let windows = [HOST];
+        return {
+          over: { walk: walking.promise, windows: async () => windows },
+          drive: async (h) => {
+            await h.frame();
+            await h.frame(1.1);
+            // Her feet are at 1200, and this reaches across the host's top on either side.
+            windows = [cover(1150, 200, 9), HOST];
+            await h.frame(0.8);
+          },
+        };
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:1080",
+        "avatar.walk_start",
+        "walker.cancel",
+        "avatar.walk_end",
+        "exit",
+        "fall",
+      ],
+    ],
+    [
+      "the leg ends with nothing under her feet",
+      () => {
+        let reads = 0;
+        return {
+          // The host is there to plan the stroll against and gone by the time the leg ends.
+          over: { windows: async () => (++reads === 1 ? [HOST] : []) },
+          drive: async (h) => {
+            await h.frame();
+            await h.frame(1.1);
+          },
+        };
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:1080",
+        "avatar.walk_start",
+        "avatar.walk_end",
+        "walker.cancel",
+        "exit",
+        "fall",
+      ],
+    ],
+    [
+      "the leg ends under a window raised over her feet",
+      () => {
+        let reads = 0;
+        return {
+          // Her leg ends at 1200, and the window raised across the host's top since the last
+          // poll reaches over it on either side.
+          over: { windows: async () => (++reads === 1 ? [HOST] : [cover(1150, 200, 9), HOST]) },
+          drive: async (h) => {
+            await h.frame();
+            await h.frame(1.1);
+          },
+        };
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:1080",
+        "avatar.walk_start",
+        "avatar.walk_end",
+        "walker.cancel",
+        "exit",
+        "fall",
+      ],
+    ],
+    [
+      "two moved-host samples land beyond MOVE_TH",
+      () => {
+        const walking = deferred<"arrived" | "lost">();
+        let windows = [HOST];
+        return {
+          over: { walk: walking.promise, windows: async () => windows },
+          drive: async (h) => {
+            await h.frame();
+            await h.frame(1.1);
+            windows = [{ ...HOST, x: HOST.x + 13 }];
+            await h.frame(0.8);
+            // One moved sample is jitter, not a loss: the first poll leaves her walking.
+            expect(h.calls).toEqual(["suspend", "stand:480", "walk:1080", "avatar.walk_start"]);
+            await h.frame(0.8);
+          },
+        };
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:1080",
+        "avatar.walk_start",
+        "walker.cancel",
+        "avatar.walk_end",
+        "exit",
+        "fall",
+      ],
+    ],
+  ];
+
+  it.each(lossCases)("uses the existing exit path when %s", async (_case, scenario, expected) => {
+    const { over, drive } = scenario();
+    const h = makeHarness(over);
     h.percher.start();
-    await h.frame();
-    await h.frame(1.1);
-    windows = [];
-
-    await h.frame(0.8);
-
-    expect(h.walkerCancel).toHaveBeenCalledTimes(1);
-    expect(h.release).toHaveBeenCalledTimes(1);
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    // The exit leaves her standing on nothing, so the fall follows it.
-    expect(h.calls.slice(-3)).toEqual(["avatar.walk_end", "exit", "fall"]);
-    expect(h.onHostLost).toHaveBeenCalledTimes(1);
+    await drive(h);
+    expect(h.calls).toEqual(expected);
   });
 
   it("dwells again on a fresh sit after the host vanished mid-stroll", async () => {
@@ -776,7 +993,17 @@ describe("createPercher", () => {
     await h.frame(1.1);
     windows = [];
     await h.frame(0.8);
-    expect(h.release).toHaveBeenCalledTimes(1);
+
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1080",
+      "avatar.walk_start",
+      "walker.cancel",
+      "avatar.walk_end",
+      "exit",
+      "fall",
+    ]);
 
     walking.resolve("arrived");
     await h.frame();
@@ -786,82 +1013,24 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.walkTo).toHaveBeenCalledTimes(2);
-  });
-
-  it("uses the existing exit path when a window is raised over the top under her feet", async () => {
-    const walking = deferred<"arrived" | "lost">();
-    let windows = [HOST];
-    const h = makeHarness({ walk: walking.promise, windows: async () => windows });
-    h.percher.start();
-    await h.frame();
-    await h.frame(1.1);
-    // Her feet are at 1200, and this reaches across the host's top on either side of them.
-    windows = [cover(1150, 200, 9), HOST];
-
-    await h.frame(0.8);
-
-    expect(h.walkerCancel).toHaveBeenCalledTimes(1);
-    expect(h.release).toHaveBeenCalledTimes(1);
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.calls.slice(-3)).toEqual(["avatar.walk_end", "exit", "fall"]);
-    expect(h.onHostLost).toHaveBeenCalledTimes(1);
-  });
-
-  it("uses the existing exit path when the leg ends with nothing under her feet", async () => {
-    let reads = 0;
-    // The host is there to plan the stroll against and gone by the time the leg ends.
-    const h = makeHarness({ windows: async () => (++reads === 1 ? [HOST] : []) });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    expect(h.release).toHaveBeenCalledTimes(1);
-    expect(h.onHostLost).toHaveBeenCalledTimes(1);
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
-    expect(h.calls).toEqual(["suspend", "avatar.walk_start", "avatar.walk_end", "exit", "fall"]);
-  });
-
-  it("uses the existing exit path when the leg ends under a window raised over her feet", async () => {
-    let reads = 0;
-    // Her leg ends at 1200, and the window raised across the host's top since the last poll
-    // reaches over it on either side.
-    const h = makeHarness({
-      windows: async () => (++reads === 1 ? [HOST] : [cover(1150, 200, 9), HOST]),
-    });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    expect(h.release).toHaveBeenCalledTimes(1);
-    expect(h.onHostLost).toHaveBeenCalledTimes(1);
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
-    expect(h.calls).toEqual(["suspend", "avatar.walk_start", "avatar.walk_end", "exit", "fall"]);
-  });
-
-  it("uses the existing exit path after two moved-host samples beyond MOVE_TH", async () => {
-    const walking = deferred<"arrived" | "lost">();
-    let windows = [HOST];
-    const h = makeHarness({ walk: walking.promise, windows: async () => windows });
-    h.percher.start();
-    await h.frame();
-    await h.frame(1.1);
-    windows = [{ ...HOST, x: HOST.x + 13 }];
-
-    await h.frame(0.8);
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.onHostLost).not.toHaveBeenCalled();
-    await h.frame(0.8);
-
-    expect(h.walkerCancel).toHaveBeenCalledTimes(1);
-    expect(h.release).toHaveBeenCalledTimes(1);
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.calls.slice(-3)).toEqual(["avatar.walk_end", "exit", "fall"]);
-    expect(h.onHostLost).toHaveBeenCalledTimes(1);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1080",
+      "avatar.walk_start",
+      "walker.cancel",
+      "avatar.walk_end",
+      "exit",
+      "fall",
+      "suspend",
+      "stand:480",
+      "walk:920",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("cancels user pickup mid-dwell and mid-stroll without leaking late transitions", async () => {
@@ -870,9 +1039,7 @@ describe("createPercher", () => {
     await dwell.frame();
     dwell.percher.cancel();
     await dwell.frame(10);
-    expect(dwell.walkTo).not.toHaveBeenCalled();
-    expect(dwell.onWalkCancel).not.toHaveBeenCalled();
-    expect(dwell.calls).toEqual([]);
+    expect(dwell.calls).toEqual(["jumper.cancel", "sitter.cancel"]);
 
     const walking = deferred<"arrived" | "lost">();
     const stroll = makeHarness({ walk: walking.promise });
@@ -880,70 +1047,23 @@ describe("createPercher", () => {
     await stroll.frame();
     await stroll.frame(1.1);
     stroll.percher.cancel();
-    expect(stroll.walkerCancel).toHaveBeenCalledTimes(1);
-    expect(stroll.onWalkCancel).toHaveBeenCalledTimes(1);
-    const before = [...stroll.calls];
+    expect(stroll.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1080",
+      "avatar.walk_start",
+      "walker.cancel",
+      "jumper.cancel",
+      "sitter.cancel",
+      "avatar.walk_cancel",
+      "abandon",
+    ]);
 
     walking.resolve("arrived");
     await stroll.frame();
 
-    expect(stroll.calls).toEqual(before);
-    expect(stroll.resumeSit).not.toHaveBeenCalled();
-    expect(stroll.abandonSit).toHaveBeenCalledTimes(1);
-    expect(stroll.release).not.toHaveBeenCalled();
     // A pickup is not a loss — the drag owns the body, nothing falls.
-    expect(dwell.onHostLost).not.toHaveBeenCalled();
-    expect(stroll.onHostLost).not.toHaveBeenCalled();
-  });
-
-  it("abandons the suspended sit when positioning the stroll throws", async () => {
-    const h = makeHarness({ setPosition: async () => Promise.reject(new Error("move failed")) });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    expect(h.suspendSit).toHaveBeenCalledTimes(1);
-    expect(h.abandonSit).toHaveBeenCalledTimes(1);
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.calls).toEqual(["suspend", "abandon"]);
-  });
-
-  it("abandons the suspended sit when the post-walk position read throws", async () => {
-    let positionReads = 0;
-    const h = makeHarness({
-      outerPosition: async () => {
-        positionReads++;
-        if (positionReads > 2) throw new Error("position unavailable");
-        return { x: 1000, y: 600 };
-      },
-    });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    expect(positionReads).toBe(3);
-    expect(h.abandonSit).toHaveBeenCalledTimes(1);
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.calls).toEqual(["suspend", "avatar.walk_start", "avatar.walk_end", "abandon"]);
-  });
-
-  it("abandons a suspension when cancelled during standing placement", async () => {
-    const positioned = deferred<void>();
-    const h = makeHarness({ setPosition: async () => positioned.promise });
-    h.percher.start();
-    await h.frame();
-    await h.frame(1.1);
-
-    h.percher.cancel();
-    expect(h.abandonSit).toHaveBeenCalledTimes(1);
-    expect(h.calls).toEqual(["suspend", "abandon"]);
-
-    positioned.resolve();
-    await h.frame();
-    expect(h.walkTo).not.toHaveBeenCalled();
-    expect(h.resumeSit).not.toHaveBeenCalled();
+    expect(stroll.calls).toHaveLength(9);
   });
 
   it("walks to the takeoff edge, leaves the old seat behind and takes the neighbour's", async () => {
@@ -957,32 +1077,53 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    // The host's right edge less the stroll's own margin, in window coordinates.
-    expect(h.walkTo).toHaveBeenNthCalledWith(1, 1200, expect.any(Function));
+    // The host's right edge less the stroll's own margin, in window coordinates, then the
+    // landing leg along the neighbour's own top.
     expect(h.calls).toEqual([
       "suspend",
+      "stand:480",
+      "walk:1200",
       "avatar.walk_start",
       "jump",
       "abandon",
       "avatar.jump",
+      "walk:1540",
+      "sit:1",
       "avatar.walk_end",
       "avatar.window_sit",
-      "adopt",
+      "adopt:7:1560,900:500:commit",
     ]);
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    // The posture leaves walking once per cycle, whatever the jump did on the way.
-    expect(h.calls.filter((name) => name === "avatar.walk_end")).toHaveLength(1);
-    // The landing leg walks on along the neighbour's own top before sitting down.
-    expect(h.walkTo).toHaveBeenCalledTimes(2);
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1560, y: 900 }, 500, "commit");
-    expect(h.release).not.toHaveBeenCalled();
 
     // The seat she landed on is a perch like any other: the dwell runs again on it.
-    h.walkTo.mockClear();
     await h.frame(0.5);
-    expect(h.walkTo).not.toHaveBeenCalled();
+    expect(h.calls).toHaveLength(12);
     await h.frame(0.6);
-    expect(h.walkTo).toHaveBeenCalled();
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "jump",
+      "abandon",
+      "avatar.jump",
+      "walk:1540",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "jump",
+      "abandon",
+      "avatar.jump",
+      "walk:1540",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
   });
 
   it("strolls the host as usual when the jump does not come up", async () => {
@@ -992,12 +1133,14 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.jump).not.toHaveBeenCalled();
     expect(h.calls).toEqual([
       "suspend",
+      "stand:480",
+      "walk:920",
       "avatar.walk_start",
       "avatar.walk_end",
-      "resume",
+      "sit:1",
+      "resume:420",
       "avatar.window_sit",
     ]);
   });
@@ -1014,8 +1157,16 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.jump).not.toHaveBeenCalled();
-    expect(h.resumeSit).toHaveBeenCalledTimes(1);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:920",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("falls when the target window leaves while she is in the air", async () => {
@@ -1032,6 +1183,8 @@ describe("createPercher", () => {
 
     expect(h.calls).toEqual([
       "suspend",
+      "stand:480",
+      "walk:1200",
       "avatar.walk_start",
       "jump",
       "abandon",
@@ -1039,15 +1192,8 @@ describe("createPercher", () => {
       "avatar.walk_end",
       "target_lost",
     ]);
-    expect(h.onTargetLost).toHaveBeenCalledTimes(1);
-    expect(h.adoptSit).not.toHaveBeenCalled();
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.release).not.toHaveBeenCalled();
     // She falls facing forward, not still turned a quarter into the jump.
     expect(h.setBodyYaw).toHaveBeenCalledWith(0, 400);
-    expect(h.setBodyYaw.mock.invocationCallOrder[0]).toBeLessThan(
-      h.onTargetLost.mock.invocationCallOrder[0],
-    );
   });
 
   it("falls when the window she jumped onto is gone by the time she takes the seat", async () => {
@@ -1067,6 +1213,8 @@ describe("createPercher", () => {
 
     expect(h.calls).toEqual([
       "suspend",
+      "stand:480",
+      "walk:1200",
       "avatar.walk_start",
       "jump",
       "abandon",
@@ -1074,8 +1222,6 @@ describe("createPercher", () => {
       "avatar.walk_end",
       "target_lost",
     ]);
-    expect(h.onTargetLost).toHaveBeenCalledTimes(1);
-    expect(h.adoptSit).not.toHaveBeenCalled();
     expect(h.setBodyYaw).toHaveBeenLastCalledWith(0, 400);
   });
 
@@ -1094,13 +1240,17 @@ describe("createPercher", () => {
     // The walker had nothing to do, so the takeoff is what opens the walk cue.
     expect(h.calls).toEqual([
       "suspend",
+      "stand:480",
+      "walk:1200",
       "jump",
       "avatar.walk_start",
       "abandon",
       "avatar.jump",
+      "walk:1540",
+      "sit:1",
       "avatar.walk_end",
       "avatar.window_sit",
-      "adopt",
+      "adopt:7:1560,900:500:commit",
     ]);
   });
 
@@ -1118,20 +1268,37 @@ describe("createPercher", () => {
 
     expect(h.calls).toEqual([
       "suspend",
+      "stand:480",
+      "walk:1200",
       "avatar.walk_start",
       "avatar.walk_end",
-      "resume",
+      "sit:1",
+      "resume:420",
       "avatar.window_sit",
     ]);
-    expect(h.abandonSit).not.toHaveBeenCalled();
-    expect(h.onTargetLost).not.toHaveBeenCalled();
-    expect(h.onTakeoff).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
+    // The jump turned her toward a neighbour she is not going to after all.
+    expect(h.setBodyYaw).toHaveBeenCalledWith(0, 400);
 
     // The attempt settled, so the loop is free to try again on the next dwell.
-    h.walkTo.mockClear();
     await h.frame(1.1);
-    expect(h.walkTo).toHaveBeenCalled();
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("faces forward again when the landing leaves no room to walk on", async () => {
@@ -1147,9 +1314,20 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.walkTo).toHaveBeenCalledTimes(1);
     expect(h.setBodyYaw).toHaveBeenLastCalledWith(0, 400);
-    expect(h.adoptSit).toHaveBeenCalled();
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "jump",
+      "abandon",
+      "avatar.jump",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
   });
 
   it("bounds the landing leg by the stack as it is when she lands, not as it was", async () => {
@@ -1169,9 +1347,19 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(reads).toBeGreaterThan(1);
-    expect(h.walkTo).toHaveBeenCalledTimes(1);
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1560, y: 900 }, 500, "commit");
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "jump",
+      "abandon",
+      "avatar.jump",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
   });
 
   it("seats her on a landing planted a jump margin inside the target's stretch", async () => {
@@ -1197,9 +1385,20 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.onTargetLost).not.toHaveBeenCalled();
-    expect(h.calls).not.toContain("target_lost");
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1560, y: 900 }, 500, "commit");
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "jump",
+      "abandon",
+      "avatar.jump",
+      "walk:1580",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
   });
 
   it("sits her down where a landing leg that never arrived left her", async () => {
@@ -1216,11 +1415,20 @@ describe("createPercher", () => {
 
     // She is on the target's top either way, and the seat comes from where she stopped —
     // leaving her standing there would strand her with nothing scheduled.
-    expect(h.walkTo).toHaveBeenCalledTimes(2);
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1560, y: 900 }, 500, "commit");
-    expect(h.calls).toContain("avatar.window_sit");
-    expect(h.calls.filter((name) => name === "avatar.walk_end")).toHaveLength(1);
-    expect(h.release).not.toHaveBeenCalled();
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "jump",
+      "abandon",
+      "avatar.jump",
+      "walk:1540",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
     expect(h.setBodyYaw).toHaveBeenLastCalledWith(0, 400);
   });
 
@@ -1243,24 +1451,16 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.jump).not.toHaveBeenCalled();
-    expect(h.resumeSit).toHaveBeenCalledTimes(1);
-  });
-
-  it("faces forward again when the jump is refused", async () => {
-    const h = makeHarness({
-      windows: async () => [HOST, NEIGHBOUR],
-      jumpProbability: 1,
-      rng: () => 0,
-      jumpOutcome: "refused",
-    });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    expect(h.setBodyYaw).toHaveBeenCalledWith(0, 400);
-    expect(h.resumeSit).toHaveBeenCalledTimes(1);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:920",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
   it("does not watch the host she has left, so its closing announces nothing", async () => {
@@ -1281,13 +1481,32 @@ describe("createPercher", () => {
     await h.frame(0.8);
     await h.frame(0.8);
 
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.onHostLost).not.toHaveBeenCalled();
-    expect(h.calls).not.toContain("exit");
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "jump",
+      "abandon",
+      "avatar.jump",
+    ]);
 
     flight.resolve("landed");
     await h.frame();
-    expect(h.calls.filter((name) => name === "avatar.walk_end")).toHaveLength(1);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "jump",
+      "abandon",
+      "avatar.jump",
+      "walk:1540",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
   });
 
   it("closes the walk cue when a pickup catches her mid-air", async () => {
@@ -1301,20 +1520,27 @@ describe("createPercher", () => {
     h.percher.start();
     await h.frame();
     await h.frame(1.1);
-    const before = [...h.calls];
 
     h.percher.cancel();
-    expect(h.jumperCancel).toHaveBeenCalledTimes(1);
     // Nothing watches the host through the arc, so the cue is the only thing that can
     // leave the posture walking and the hit test in per-tick mode.
-    expect(h.onWalkCancel).toHaveBeenCalledTimes(1);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "jump",
+      "abandon",
+      "avatar.jump",
+      "jumper.cancel",
+      "sitter.cancel",
+      "avatar.walk_cancel",
+    ]);
 
     flight.resolve("cancelled");
     await h.frame();
 
-    expect(h.calls).toEqual([...before, "avatar.walk_cancel"]);
-    expect(h.adoptSit).not.toHaveBeenCalled();
-    expect(h.onTargetLost).not.toHaveBeenCalled();
+    expect(h.calls).toHaveLength(10);
   });
 
   it("stays quiet when a jump she did not walk to is refused", async () => {
@@ -1331,99 +1557,138 @@ describe("createPercher", () => {
     await h.frame(1.1);
 
     // No walk and no jump happened, so no walk cue is owed for either.
-    expect(h.calls).toEqual(["suspend", "resume", "avatar.window_sit"]);
-  });
-
-  it("walks off the nearer edge and hands her to the fall when the roll comes up", async () => {
-    const h = makeHarness({ stepOffProbability: 1, rng: () => 0 });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    // The host's left edge is the nearer one; she stops a standing width past it.
-    expect(h.walkTo).toHaveBeenCalledWith(720, expect.any(Function));
     expect(h.calls).toEqual([
       "suspend",
-      "avatar.walk_start",
-      "abandon",
-      "avatar.walk_end",
-      "step_off",
-    ]);
-    expect(h.onStepOff).toHaveBeenCalledTimes(1);
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.release).not.toHaveBeenCalled();
-  });
-
-  it("steps off a ledge that leaves no room to stroll", async () => {
-    const narrow = { ...HOST, x: 1095, width: 210 };
-    const h = makeHarness({
-      windows: async () => [narrow],
-      stepOffProbability: 1,
-      rng: () => 0,
-    });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    // Both edges sit 105 px away, and the tie goes to the draw.
-    expect(h.walkTo).toHaveBeenCalledWith(815, expect.any(Function));
-    expect(h.onStepOff).toHaveBeenCalledTimes(1);
-  });
-
-  it("steps off the far edge when the nearer one is past the work area", async () => {
-    // Perched at the right end of a window that reaches the work area's right edge.
-    const h = makeHarness({
-      windows: async () => [{ ...HOST, x: 2000, width: 1000 }],
-      initialPos: { x: 2700, y: 600 },
-      stepOffProbability: 1,
-      rng: () => 0,
-    });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    expect(h.walkTo).toHaveBeenCalledWith(1720, expect.any(Function));
-    expect(h.onStepOff).toHaveBeenCalledTimes(1);
-  });
-
-  it("strolls instead when neither edge leads anywhere inside the work area", async () => {
-    const h = makeHarness({
-      windows: async () => [{ ...HOST, x: 0, width: 3000 }],
-      stepOffProbability: 1,
-      rng: () => 0,
-    });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    expect(h.walkTo).toHaveBeenCalledWith(920, expect.any(Function));
-    expect(h.onStepOff).not.toHaveBeenCalled();
-    expect(h.resumeSit).toHaveBeenCalledTimes(1);
-  });
-
-  it("strolls as usual when a neighbour she could jump to leaves the roll unrolled", async () => {
-    const h = makeHarness({
-      windows: async () => [HOST, NEIGHBOUR],
-      stepOffProbability: 1,
-      rng: () => 0,
-    });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    expect(h.onStepOff).not.toHaveBeenCalled();
-    expect(h.calls).toEqual([
-      "suspend",
-      "avatar.walk_start",
-      "avatar.walk_end",
-      "resume",
+      "stand:480",
+      "walk:1200",
+      "sit:1",
+      "resume:420",
       "avatar.window_sit",
     ]);
+  });
+
+  type StepOffCase = [title: string, over: Over, expected: string[]];
+
+  const stepOffCases: StepOffCase[] = [
+    [
+      "the nearer host edge is the way out",
+      { stepOffProbability: 1, rng: () => 0 },
+      [
+        "suspend",
+        "stand:480",
+        "walk:720",
+        "avatar.walk_start",
+        "abandon",
+        "avatar.walk_end",
+        "step_off",
+      ],
+    ],
+    [
+      "the ledge leaves no room to stroll",
+      {
+        windows: async () => [{ ...HOST, x: 1095, width: 210 }],
+        stepOffProbability: 1,
+        rng: () => 0,
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:815",
+        "avatar.walk_start",
+        "abandon",
+        "avatar.walk_end",
+        "step_off",
+      ],
+    ],
+    [
+      "the nearer edge is past the work area",
+      {
+        windows: async () => [{ ...HOST, x: 2000, width: 1000 }],
+        initialPos: { x: 2700, y: 600 },
+        stepOffProbability: 1,
+        rng: () => 0,
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:1720",
+        "avatar.walk_start",
+        "abandon",
+        "avatar.walk_end",
+        "step_off",
+      ],
+    ],
+    [
+      "the ledge's outer end is the nearer edge",
+      {
+        windows: async () => [HOST, LEDGE],
+        initialPos: { x: 1200, y: 600 },
+        stepOffProbability: 1,
+        rng: () => 0,
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:720",
+        "avatar.walk_start",
+        "abandon",
+        "avatar.walk_end",
+        "step_off",
+      ],
+    ],
+  ];
+
+  it.each(stepOffCases)("steps off when %s", async (_case, over, expected) => {
+    const h = makeHarness(over);
+    h.percher.start();
+
+    await h.frame();
+    await h.frame(1.1);
+
+    expect(h.calls).toEqual(expected);
+  });
+
+  it.each([
+    [
+      "neither edge leads anywhere inside the work area",
+      {
+        windows: async () => [{ ...HOST, x: 0, width: 3000 }],
+        stepOffProbability: 1,
+        rng: () => 0,
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:920",
+        "avatar.walk_start",
+        "avatar.walk_end",
+        "sit:1",
+        "resume:420",
+        "avatar.window_sit",
+      ],
+    ],
+    [
+      "a neighbour she could jump to leaves the roll unrolled",
+      { windows: async () => [HOST, NEIGHBOUR], stepOffProbability: 1, rng: () => 0 },
+      [
+        "suspend",
+        "stand:480",
+        "walk:920",
+        "avatar.walk_start",
+        "avatar.walk_end",
+        "sit:1",
+        "resume:420",
+        "avatar.window_sit",
+      ],
+    ],
+  ] as StepOffCase[])("strolls instead when the step-off roll comes up and %s", async (_case, over, expected) => {
+    const h = makeHarness(over);
+    h.percher.start();
+
+    await h.frame();
+    await h.frame(1.1);
+
+    expect(h.calls).toEqual(expected);
   });
 
   it("re-sits when the step-off leg never gets going", async () => {
@@ -1433,36 +1698,100 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.onStepOff).not.toHaveBeenCalled();
-    expect(h.resumeSit).toHaveBeenCalledTimes(1);
-    expect(h.calls).toEqual(["suspend", "resume", "avatar.window_sit"]);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:720",
+      "sit:1",
+      "resume:420",
+      "avatar.window_sit",
+    ]);
   });
 
-  it("keeps the step-off going while her feet are out past the edge", async () => {
-    const walking = deferred<"arrived" | "lost">();
-    const h = makeHarness({
-      walk: walking.promise,
-      walkMovesTo: { y: 480 },
-      stepOffProbability: 1,
-      rng: () => 0,
-    });
+  type KeptStepOffCase = [
+    title: string,
+    scenario: () => {
+      over: Over;
+      finish: (h: Harness) => Promise<void>;
+    },
+    expected: string[],
+  ];
+
+  const keptStepOffCases: KeptStepOffCase[] = [
+    [
+      "the host's edge",
+      () => {
+        const walking = deferred<"arrived" | "lost">();
+        return {
+          over: {
+            walk: walking.promise,
+            walkMovesTo: { y: 480 },
+            stepOffProbability: 1,
+            rng: () => 0,
+          },
+          finish: async (h) => {
+            await h.frame(0.8);
+            await h.frame(0.8);
+            walking.resolve("arrived");
+            await h.frame();
+          },
+        };
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:720",
+        "avatar.walk_start",
+        "abandon",
+        "avatar.walk_end",
+        "step_off",
+      ],
+    ],
+    [
+      "the ledge's outer end",
+      () => {
+        const walking = deferred<"arrived" | "lost">();
+        return {
+          over: {
+            walk: walking.promise,
+            walkMovesTo: { y: 480 },
+            windows: async () => [HOST, LEDGE],
+            initialPos: { x: 1200, y: 600 },
+            stepOffProbability: 1,
+            rng: () => 0,
+          },
+          finish: async (h) => {
+            await h.frame(0.8);
+            await h.frame(0.8);
+            walking.resolve("arrived");
+            await h.frame();
+          },
+        };
+      },
+      [
+        "suspend",
+        "stand:480",
+        "walk:720",
+        "avatar.walk_start",
+        "abandon",
+        "avatar.walk_end",
+        "step_off",
+      ],
+    ],
+  ];
+
+  it.each(
+    keptStepOffCases,
+  )("keeps the step-off going while her feet are out past %s", async (_case, scenario, expected) => {
+    const { over, finish } = scenario();
+    const h = makeHarness(over);
     h.percher.start();
     await h.frame();
     await h.frame(1.1);
 
-    // Her feet are at 920, a standing width past the host's left edge, which is the whole
-    // point of the leg — the polls that run out there have nothing to find under them.
-    await h.frame(0.8);
-    await h.frame(0.8);
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.onHostLost).not.toHaveBeenCalled();
+    await finish(h);
 
-    walking.resolve("arrived");
-    await h.frame();
-
-    expect(h.onStepOff).toHaveBeenCalledTimes(1);
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.onHostLost).not.toHaveBeenCalled();
+    expect(h.calls).toEqual(expected);
   });
 
   it("re-sits when the step-off leg is lost after her feet have left the edge", async () => {
@@ -1477,14 +1806,14 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.onStepOff).not.toHaveBeenCalled();
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.onHostLost).not.toHaveBeenCalled();
     expect(h.calls).toEqual([
       "suspend",
+      "stand:480",
+      "walk:720",
       "avatar.walk_start",
       "avatar.walk_end",
-      "resume",
+      "sit:1",
+      "resume:420",
       "avatar.window_sit",
     ]);
   });
@@ -1508,9 +1837,16 @@ describe("createPercher", () => {
 
     await h.frame(0.8);
 
-    expect(h.release).toHaveBeenCalledTimes(1);
-    expect(h.onHostLost).toHaveBeenCalledTimes(1);
-    expect(h.calls).toEqual(["suspend", "avatar.walk_start", "avatar.walk_end", "exit", "fall"]);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:720",
+      "avatar.walk_start",
+      "walker.cancel",
+      "avatar.walk_end",
+      "exit",
+      "fall",
+    ]);
   });
 
   it("falls when the step-off leg is lost onto a host that has closed", async () => {
@@ -1528,10 +1864,16 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.release).toHaveBeenCalledTimes(1);
-    expect(h.onHostLost).toHaveBeenCalledTimes(1);
-    expect(h.calls).toEqual(["suspend", "avatar.walk_start", "avatar.walk_end", "exit", "fall"]);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:720",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "walker.cancel",
+      "exit",
+      "fall",
+    ]);
   });
 
   it("sits on the level neighbour her leg carried her onto", async () => {
@@ -1546,25 +1888,52 @@ describe("createPercher", () => {
     await h.frame(1.1);
 
     // The leg reaches 1600, which is 100 px past the seam at the host's right edge.
-    expect(h.walkTo).toHaveBeenCalledWith(1400, expect.any(Function));
     expect(h.calls).toEqual([
       "suspend",
+      "stand:480",
+      "walk:1400",
       "avatar.walk_start",
       "avatar.walk_end",
+      "sit:1",
       "abandon",
       "avatar.window_sit",
-      "adopt",
+      "adopt:7:1500,900:500:commit",
     ]);
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1500, y: 900 }, 500, "commit");
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.release).not.toHaveBeenCalled();
 
     // The seat across the seam is a perch like any other: the dwell runs on it.
-    h.walkTo.mockClear();
     await h.frame(0.5);
-    expect(h.walkTo).not.toHaveBeenCalled();
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1400",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "abandon",
+      "avatar.window_sit",
+      "adopt:7:1500,900:500:commit",
+    ]);
     await h.frame(2);
-    expect(h.walkTo).toHaveBeenCalled();
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1400",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "abandon",
+      "avatar.window_sit",
+      "adopt:7:1500,900:500:commit",
+      "suspend",
+      "stand:480",
+      "walk:1700",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "sit:1",
+      "abandon",
+      "avatar.window_sit",
+      "adopt:7:1500,900:500:commit",
+    ]);
   });
 
   it("sits back on the host when the leg stops short of the seam", async () => {
@@ -1578,56 +1947,72 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.walkTo).toHaveBeenCalledWith(1080, expect.any(Function));
     expect(h.calls).toEqual([
       "suspend",
+      "stand:480",
+      "walk:1080",
       "avatar.walk_start",
       "avatar.walk_end",
-      "resume",
+      "sit:1",
+      "resume:420",
       "avatar.window_sit",
     ]);
-    expect(h.adoptSit).not.toHaveBeenCalled();
   });
 
-  it("stays put when the far end of the ledge closes under her feet on the host", async () => {
-    const walking = deferred<"arrived" | "lost">();
-    let windows = [HOST, LEDGE];
-    const h = makeHarness({
-      walk: walking.promise,
-      windows: async () => windows,
-      rng: seqRng(0, 1, 1, 1),
-    });
+  type StayPutCase = [
+    title: string,
+    scenario: () => { over: Over; drive: (h: Harness) => Promise<void> },
+  ];
+
+  const stayPutCases: StayPutCase[] = [
+    [
+      "the far end of the ledge closes under her feet on the host",
+      () => {
+        const walking = deferred<"arrived" | "lost">();
+        let windows = [HOST, LEDGE];
+        return {
+          over: { walk: walking.promise, windows: async () => windows, rng: seqRng(0, 1, 1, 1) },
+          drive: async (h) => {
+            await h.frame();
+            await h.frame(1.1);
+            windows = [HOST];
+            await h.frame(0.8);
+            await h.frame(0.8);
+          },
+        };
+      },
+    ],
+    [
+      "the host closes after her feet have crossed the seam",
+      () => {
+        const walking = deferred<"arrived" | "lost">();
+        let windows = [HOST, LEDGE];
+        return {
+          over: {
+            walk: walking.promise,
+            walkMovesTo: { y: 480 },
+            windows: async () => windows,
+            rng: seqRng(0, 1, 1, 1),
+          },
+          drive: async (h) => {
+            await h.frame();
+            await h.frame(1.1);
+            windows = [LEDGE];
+            await h.frame(0.8);
+            await h.frame(0.8);
+          },
+        };
+      },
+    ],
+  ];
+
+  it.each(stayPutCases)("stays put when %s", async (_case, scenario) => {
+    const { over, drive } = scenario();
+    const h = makeHarness(over);
     h.percher.start();
-    await h.frame();
-    await h.frame(1.1);
-    windows = [HOST];
+    await drive(h);
 
-    await h.frame(0.8);
-    await h.frame(0.8);
-
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.onHostLost).not.toHaveBeenCalled();
-  });
-
-  it("stays put when the host closes after her feet have crossed the seam", async () => {
-    const walking = deferred<"arrived" | "lost">();
-    let windows = [HOST, LEDGE];
-    const h = makeHarness({
-      walk: walking.promise,
-      walkMovesTo: { y: 480 },
-      windows: async () => windows,
-      rng: seqRng(0, 1, 1, 1),
-    });
-    h.percher.start();
-    await h.frame();
-    await h.frame(1.1);
-    windows = [LEDGE];
-
-    await h.frame(0.8);
-    await h.frame(0.8);
-
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.onHostLost).not.toHaveBeenCalled();
+    expect(h.calls).toEqual(["suspend", "stand:480", "walk:1400", "avatar.walk_start"]);
   });
 
   it("falls when the ledge window under her feet goes", async () => {
@@ -1646,11 +2031,16 @@ describe("createPercher", () => {
 
     await h.frame(0.8);
 
-    expect(h.walkerCancel).toHaveBeenCalledTimes(1);
-    expect(h.release).toHaveBeenCalledTimes(1);
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.calls.slice(-3)).toEqual(["avatar.walk_end", "exit", "fall"]);
-    expect(h.onHostLost).toHaveBeenCalledTimes(1);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1400",
+      "avatar.walk_start",
+      "walker.cancel",
+      "avatar.walk_end",
+      "exit",
+      "fall",
+    ]);
   });
 
   it("drops the suspension when a pickup catches her mid-crossing", async () => {
@@ -1666,61 +2056,22 @@ describe("createPercher", () => {
     await h.frame(1.1);
 
     h.percher.cancel();
-    expect(h.walkerCancel).toHaveBeenCalledTimes(1);
-    expect(h.onWalkCancel).toHaveBeenCalledTimes(1);
-    expect(h.abandonSit).toHaveBeenCalledTimes(1);
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:480",
+      "walk:1400",
+      "avatar.walk_start",
+      "walker.cancel",
+      "jumper.cancel",
+      "sitter.cancel",
+      "avatar.walk_cancel",
+      "abandon",
+    ]);
 
     walking.resolve("arrived");
     await h.frame();
 
-    expect(h.resumeSit).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
-    expect(h.release).not.toHaveBeenCalled();
-  });
-
-  it("steps off the outer end of the ledge, not the host's own edge", async () => {
-    const h = makeHarness({
-      windows: async () => [HOST, LEDGE],
-      initialPos: { x: 1200, y: 600 },
-      stepOffProbability: 1,
-      rng: () => 0,
-    });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    // The ledge's left end is 400 px away and the host's right edge only 100, so the
-    // nearer edge is the one the ledge's far end puts there.
-    expect(h.walkTo).toHaveBeenCalledWith(720, expect.any(Function));
-    expect(h.onStepOff).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the ledge step-off going while her feet are out past its outer end", async () => {
-    const walking = deferred<"arrived" | "lost">();
-    const h = makeHarness({
-      walk: walking.promise,
-      walkMovesTo: { y: 480 },
-      windows: async () => [HOST, LEDGE],
-      initialPos: { x: 1200, y: 600 },
-      stepOffProbability: 1,
-      rng: () => 0,
-    });
-    h.percher.start();
-    await h.frame();
-    await h.frame(1.1);
-
-    // Neither of the ledge's two windows reaches 920, where her feet now are.
-    await h.frame(0.8);
-    await h.frame(0.8);
-    expect(h.release).not.toHaveBeenCalled();
-    expect(h.onHostLost).not.toHaveBeenCalled();
-
-    walking.resolve("arrived");
-    await h.frame();
-
-    expect(h.onStepOff).toHaveBeenCalledTimes(1);
-    expect(h.release).not.toHaveBeenCalled();
+    expect(h.calls).toHaveLength(9);
   });
 
   it("takes the seat on the window a fall came down on", async () => {
@@ -1735,18 +2086,43 @@ describe("createPercher", () => {
     h.percher.landOn(NEIGHBOUR);
     await h.frame();
 
-    expect(h.walkTo).toHaveBeenCalledWith(1580, expect.any(Function));
-    expect(h.calls).toEqual(["avatar.walk_start", "avatar.walk_end", "avatar.window_sit", "adopt"]);
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1560, y: 900 }, 500, "commit");
+    expect(h.calls).toEqual([
+      "walk:1580",
+      "avatar.walk_start",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
     expect(h.setBodyYaw).toHaveBeenLastCalledWith(0, 400);
-    expect(h.release).not.toHaveBeenCalled();
 
     // The seat she landed on is a perch like any other: the dwell runs on it.
-    h.walkTo.mockClear();
     await h.frame(0.5);
-    expect(h.walkTo).not.toHaveBeenCalled();
+    expect(h.calls).toEqual([
+      "walk:1580",
+      "avatar.walk_start",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
     await h.frame(2);
-    expect(h.walkTo).toHaveBeenCalled();
+    expect(h.calls).toEqual([
+      "walk:1580",
+      "avatar.walk_start",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+      "suspend",
+      "stand:480",
+      "walk:1200",
+      "avatar.walk_start",
+      "avatar.walk_end",
+      "walker.cancel",
+      "exit",
+      "fall",
+    ]);
   });
 
   it("sits down before taking the seat a fall came down on, from where the sit leaves the window", async () => {
@@ -1761,12 +2137,14 @@ describe("createPercher", () => {
     h.percher.landOn(NEIGHBOUR);
     await h.frame();
 
-    expect(h.sitDown).toHaveBeenCalledTimes(1);
-    expect(h.sitDown.mock.invocationCallOrder[0]).toBeGreaterThan(
-      h.walkTo.mock.invocationCallOrder[0],
-    );
-    expect(h.calls).toEqual(["avatar.walk_start", "avatar.walk_end", "avatar.window_sit", "adopt"]);
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1560, y: 900 }, 500, "commit");
+    expect(h.calls).toEqual([
+      "walk:1580",
+      "avatar.walk_start",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
     expect(h.positions.at(-1)).toEqual({ x: 1500, y: 600 });
   });
 
@@ -1782,9 +2160,7 @@ describe("createPercher", () => {
     h.percher.landOn(NEIGHBOUR);
     await h.frame();
 
-    expect(h.sitDown).toHaveBeenCalledTimes(1);
-    expect(h.adoptSit).not.toHaveBeenCalled();
-    expect(h.calls).toEqual(["avatar.walk_start", "avatar.walk_end"]);
+    expect(h.calls).toEqual(["walk:1580", "avatar.walk_start", "sit:1", "avatar.walk_end"]);
   });
 
   it("keeps a landing whose body reads are not ready and takes it on the next tick", async () => {
@@ -1799,11 +2175,18 @@ describe("createPercher", () => {
 
     h.percher.landOn(NEIGHBOUR);
     await h.frame();
-    expect(h.adoptSit).not.toHaveBeenCalled();
+    expect(h.calls).toEqual([]);
 
     await h.frame();
 
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1560, y: 900 }, 500, "commit");
+    expect(h.calls).toEqual([
+      "walk:1580",
+      "avatar.walk_start",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
   });
 
   it("takes the seat without a walk when the user asked for no motion", async () => {
@@ -1818,9 +2201,7 @@ describe("createPercher", () => {
     h.percher.landOn(NEIGHBOUR);
     await h.frame();
 
-    expect(h.walkTo).not.toHaveBeenCalled();
-    expect(h.calls).toEqual(["avatar.window_sit", "adopt"]);
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1560, y: 900 }, 500, "commit");
+    expect(h.calls).toEqual(["sit:1", "avatar.window_sit", "adopt:7:1560,900:500:commit"]);
   });
 
   it("waits for the touchdown clip to give the body back before taking the seat", async () => {
@@ -1835,188 +2216,200 @@ describe("createPercher", () => {
     h.percher.landOn(NEIGHBOUR);
     await h.frame();
     await h.frame();
-    expect(h.walkTo).not.toHaveBeenCalled();
+    expect(h.calls).toEqual([]);
 
     h.setMotion({ id: "idle", kind: "ambient" });
     await h.frame();
 
-    expect(h.walkTo).toHaveBeenCalledTimes(1);
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1560, y: 900 }, 500, "commit");
+    expect(h.calls).toEqual([
+      "walk:1580",
+      "avatar.walk_start",
+      "sit:1",
+      "avatar.walk_end",
+      "avatar.window_sit",
+      "adopt:7:1560,900:500:commit",
+    ]);
   });
 
-  it("falls again when the window she landed on has gone by the time it reads", async () => {
-    const h = makeHarness({
-      windows: async () => [],
-      initialPos: { x: 1500, y: 480 },
-      armed: false,
-    });
+  type LandingWatchCase = [
+    title: string,
+    scenario: () => { over: Over; drive: (h: Harness) => Promise<void> },
+    expected: string[],
+  ];
+
+  const landingWatchCases: LandingWatchCase[] = [
+    [
+      "its window has gone by the time the seat is read",
+      () => ({
+        over: { windows: async () => [], initialPos: { x: 1500, y: 480 }, armed: false },
+        drive: async (h) => {
+          await h.frame();
+        },
+      }),
+      ["target_lost"],
+    ],
+    [
+      "its window slid away before the seat was taken",
+      () => ({
+        over: {
+          windows: async () => [{ ...NEIGHBOUR, x: NEIGHBOUR.x + 40 }],
+          initialPos: { x: 1500, y: 480 },
+          armed: false,
+        },
+        drive: async (h) => {
+          await h.frame();
+        },
+      }),
+      ["target_lost"],
+    ],
+    [
+      "its window closes during the touchdown clip",
+      () => {
+        let stack = [NEIGHBOUR];
+        return {
+          over: {
+            windows: async () => stack,
+            initialPos: { x: 1500, y: 480 },
+            armed: false,
+            motion: { id: "landing", kind: "oneshot" as const },
+          },
+          drive: async (h) => {
+            await h.frame(0.4);
+            stack = [];
+            await h.frame(0.4);
+            h.setMotion({ id: "idle", kind: "ambient" });
+            await h.frame();
+          },
+        };
+      },
+      ["target_lost"],
+    ],
+    [
+      "its window is dragged away during the touchdown clip",
+      () => {
+        let stack = [NEIGHBOUR];
+        return {
+          over: {
+            windows: async () => stack,
+            initialPos: { x: 1500, y: 480 },
+            armed: false,
+            motion: { id: "landing", kind: "oneshot" as const },
+          },
+          drive: async (h) => {
+            stack = [{ ...NEIGHBOUR, x: NEIGHBOUR.x + 20 }];
+            await h.frame(0.8);
+          },
+        };
+      },
+      ["target_lost"],
+    ],
+    [
+      "a window comes up over her feet during the touchdown clip",
+      () => {
+        let stack: WindowRect[] = [NEIGHBOUR];
+        return {
+          over: {
+            windows: async () => stack,
+            initialPos: { x: 1500, y: 480 },
+            armed: false,
+            motion: { id: "landing", kind: "oneshot" as const },
+          },
+          drive: async (h) => {
+            // The cover reaches across her feet at 1700, so nothing of the target is under them.
+            stack = [cover(1650, 300, 9), NEIGHBOUR];
+            await h.frame(0.8);
+          },
+        };
+      },
+      ["target_lost"],
+    ],
+    [
+      "a window in front stops short of her feet",
+      () => {
+        let stack: WindowRect[] = [NEIGHBOUR];
+        return {
+          over: {
+            windows: async () => stack,
+            initialPos: { x: 1500, y: 480 },
+            armed: false,
+            motion: { id: "landing", kind: "oneshot" as const },
+          },
+          drive: async (h) => {
+            // Its near edge is at 1800, clear of her feet at 1700.
+            stack = [cover(1800, 200, 9), NEIGHBOUR];
+            await h.frame(0.8);
+            h.setMotion({ id: "idle", kind: "ambient" });
+            await h.frame();
+          },
+        };
+      },
+      ["sit:1", "avatar.window_sit", "adopt:7:1560,900:500:commit"],
+    ],
+    [
+      "its window is covered by the time the seat is read",
+      () => ({
+        over: {
+          windows: async () => [cover(1650, 300, 9), NEIGHBOUR],
+          initialPos: { x: 1500, y: 480 },
+          armed: false,
+        },
+        drive: async (h) => {
+          await h.frame();
+        },
+      }),
+      ["target_lost"],
+    ],
+    [
+      "its window barely moved and she is seated on it",
+      () => {
+        let stack = [HOST, NEIGHBOUR];
+        return {
+          over: {
+            windows: async () => stack,
+            initialPos: { x: 1500, y: 480 },
+            armed: false,
+            motion: { id: "landing", kind: "oneshot" as const },
+          },
+          drive: async (h) => {
+            stack = [HOST, { ...NEIGHBOUR, x: NEIGHBOUR.x + 5 }];
+            await h.frame(0.8);
+            h.setMotion({ id: "idle", kind: "ambient" });
+            await h.frame();
+          },
+        };
+      },
+      [
+        "walk:1580",
+        "avatar.walk_start",
+        "sit:1",
+        "avatar.walk_end",
+        "avatar.window_sit",
+        "adopt:7:1565,900:500:commit",
+      ],
+    ],
+  ];
+
+  it.each(
+    landingWatchCases,
+  )("settles a pending landing when %s", async (_case, scenario, expected) => {
+    const { over, drive } = scenario();
+    const h = makeHarness(over);
     h.percher.start();
 
     h.percher.landOn(NEIGHBOUR);
-    await h.frame();
+    await drive(h);
 
-    expect(h.walkTo).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
-    expect(h.calls).toEqual(["target_lost"]);
-    expect(h.onTargetLost).toHaveBeenCalledTimes(1);
-    expect(h.release).not.toHaveBeenCalled();
-  });
-
-  it("falls again when the window she landed on slid away before the seat was taken", async () => {
-    const h = makeHarness({
-      windows: async () => [{ ...NEIGHBOUR, x: NEIGHBOUR.x + 40 }],
-      initialPos: { x: 1500, y: 480 },
-      armed: false,
-    });
-    h.percher.start();
-
-    h.percher.landOn(NEIGHBOUR);
-    await h.frame();
-
-    expect(h.adoptSit).not.toHaveBeenCalled();
-    expect(h.onTargetLost).toHaveBeenCalledTimes(1);
-  });
-
-  it("takes the seat from the rect the fresh stack gives, not the one she came down on", async () => {
-    // A nudge inside MOVE_TH is the same window, in the place it is in now.
-    const h = makeHarness({
-      windows: async () => [HOST, { ...NEIGHBOUR, x: NEIGHBOUR.x + 5 }],
-      initialPos: { x: 1500, y: 480 },
-      armed: false,
-    });
-    h.percher.start();
-
-    h.percher.landOn(NEIGHBOUR);
-    await h.frame();
-
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1565, y: 900 }, 500, "commit");
-    expect(h.onTargetLost).not.toHaveBeenCalled();
-  });
-
-  it("falls out of a pending landing when its window closes during the touchdown clip", async () => {
-    let stack = [NEIGHBOUR];
-    const h = makeHarness({
-      windows: async () => stack,
-      initialPos: { x: 1500, y: 480 },
-      armed: false,
-      motion: { id: "landing", kind: "oneshot" },
-    });
-    h.percher.start();
-
-    h.percher.landOn(NEIGHBOUR);
-    await h.frame(0.4);
-    expect(h.onTargetLost).not.toHaveBeenCalled();
-    stack = [];
-    await h.frame(0.4);
-
-    expect(h.onTargetLost).toHaveBeenCalledTimes(1);
-    // The landing is dropped with it: the body coming back changes nothing.
-    h.setMotion({ id: "idle", kind: "ambient" });
-    await h.frame();
-    expect(h.walkTo).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
-  });
-
-  it("falls out of a pending landing when its window is dragged away", async () => {
-    let stack = [NEIGHBOUR];
-    const h = makeHarness({
-      windows: async () => stack,
-      initialPos: { x: 1500, y: 480 },
-      armed: false,
-      motion: { id: "landing", kind: "oneshot" },
-    });
-    h.percher.start();
-
-    h.percher.landOn(NEIGHBOUR);
-    stack = [{ ...NEIGHBOUR, x: NEIGHBOUR.x + 20 }];
-    await h.frame(0.8);
-
-    expect(h.onTargetLost).toHaveBeenCalledTimes(1);
-  });
-
-  it("falls out of a pending landing when a window comes up over her feet", async () => {
-    let stack: WindowRect[] = [NEIGHBOUR];
-    const h = makeHarness({
-      windows: async () => stack,
-      initialPos: { x: 1500, y: 480 },
-      armed: false,
-      motion: { id: "landing", kind: "oneshot" },
-    });
-    h.percher.start();
-
-    h.percher.landOn(NEIGHBOUR);
-    // The cover reaches across her feet at 1700, so nothing of the target is under them.
-    stack = [cover(1650, 300, 9), NEIGHBOUR];
-    await h.frame(0.8);
-
-    expect(h.onTargetLost).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps a pending landing when the window in front stops short of her feet", async () => {
-    let stack: WindowRect[] = [NEIGHBOUR];
-    const h = makeHarness({
-      windows: async () => stack,
-      initialPos: { x: 1500, y: 480 },
-      armed: false,
-      motion: { id: "landing", kind: "oneshot" },
-    });
-    h.percher.start();
-
-    h.percher.landOn(NEIGHBOUR);
-    // Its near edge is at 1800, clear of her feet at 1700.
-    stack = [cover(1800, 200, 9), NEIGHBOUR];
-    await h.frame(0.8);
-    expect(h.onTargetLost).not.toHaveBeenCalled();
-
-    h.setMotion({ id: "idle", kind: "ambient" });
-    await h.frame();
-
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1560, y: 900 }, 500, "commit");
-  });
-
-  it("falls again when the window she landed on is covered by the time it reads", async () => {
-    const h = makeHarness({
-      windows: async () => [cover(1650, 300, 9), NEIGHBOUR],
-      initialPos: { x: 1500, y: 480 },
-      armed: false,
-    });
-    h.percher.start();
-
-    h.percher.landOn(NEIGHBOUR);
-    await h.frame();
-
-    expect(h.adoptSit).not.toHaveBeenCalled();
-    expect(h.onTargetLost).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps a pending landing whose window barely moved and seats her on it", async () => {
-    let stack = [HOST, NEIGHBOUR];
-    const h = makeHarness({
-      windows: async () => stack,
-      initialPos: { x: 1500, y: 480 },
-      armed: false,
-      motion: { id: "landing", kind: "oneshot" },
-    });
-    h.percher.start();
-
-    h.percher.landOn(NEIGHBOUR);
-    stack = [HOST, { ...NEIGHBOUR, x: NEIGHBOUR.x + 5 }];
-    await h.frame(0.8);
-    expect(h.onTargetLost).not.toHaveBeenCalled();
-
-    h.setMotion({ id: "idle", kind: "ambient" });
-    await h.frame();
-
-    expect(h.adoptSit).toHaveBeenCalledWith(7, { x: 1565, y: 900 }, 500, "commit");
+    expect(h.calls).toEqual(expected);
   });
 
   it("watches a pending landing on the poll cadence, one read at a time", async () => {
     const pending = deferred<WindowRect[]>();
     let reads = 0;
+    let hold = false;
     const h = makeHarness({
       windows: () => {
         reads++;
-        return reads === 1 ? Promise.resolve([NEIGHBOUR]) : pending.promise;
+        return hold ? pending.promise : Promise.resolve([NEIGHBOUR]);
       },
       initialPos: { x: 1500, y: 480 },
       armed: false,
@@ -2029,10 +2422,11 @@ describe("createPercher", () => {
     for (let i = 0; i < 20; i++) await h.frame(0.1);
     expect(reads).toBe(2);
 
-    // The second never came back, so the cadence issues nothing on top of it.
+    // From here a read never comes back, so the cadence issues nothing on top of it.
+    hold = true;
     await h.frame(0.8);
     await h.frame(0.8);
-    expect(reads).toBe(2);
+    expect(reads).toBe(3);
   });
 
   it("drops a pending landing when the user picks her up first", async () => {
@@ -2049,8 +2443,7 @@ describe("createPercher", () => {
     h.setMotion({ id: "idle", kind: "ambient" });
     await h.frame();
 
-    expect(h.walkTo).not.toHaveBeenCalled();
-    expect(h.adoptSit).not.toHaveBeenCalled();
+    expect(h.calls).toEqual(["jumper.cancel", "sitter.cancel"]);
   });
 
   it("does not let an older attempt clear the starting state of a newer generation", async () => {
