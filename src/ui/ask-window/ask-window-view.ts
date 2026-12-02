@@ -32,6 +32,7 @@ export interface AskWindowView {
   readonly el: HTMLElement;
   /** Shows these frames, oldest first, under her `name`; a frame's card keeps its DOM and draft while its kind and id stay. */
   set(frames: AskSlotFrame[], name: string): void;
+  enter(side: "left" | "right"): void;
   onAnswer(cb: (answer: AskSlotAnswer) => boolean): void;
   /** 나중에, or Escape while it shows. */
   onLater(cb: () => void): void;
@@ -228,6 +229,7 @@ export function createAskWindowView(deps: {
       }
       draw();
     },
+    enter() {},
     onAnswer(cb) {
       answerHandlers.push(cb);
     },

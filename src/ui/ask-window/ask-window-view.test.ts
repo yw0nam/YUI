@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** ask-window-view.test.ts — the Ask window as the user pages and answers its cards. */
+/** ask-window-view.test.ts — the Ask window as the user pages, answers and leaves its cards. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AskFrame } from "../../io/chat/push/push-frames";
@@ -37,6 +37,8 @@ const ASK: AskFrame = {
   expires_at: 300_000,
 };
 
+const PLUGIN_TITLE = "유이이(가) 플러그인을 추가하려고 해요";
+
 beforeEach(() => {
   vi.useFakeTimers({ now: 0 });
   setLocale("ko");
@@ -54,7 +56,9 @@ function build(frames: AskSlotFrame[]) {
   view.onAnswer(answers);
   view.onLater(later);
   view.onDismiss(dismissed);
-  view.set(frames, "유이");
+  if (frames.length) view.set(frames, "유이");
+  const root = () => mount.querySelector<HTMLElement>(".yui-ask-window")!;
+  const head = () => mount.querySelector<HTMLElement>(".yui-ask-window__head");
   const page = () => mount.querySelector<HTMLElement>(".yui-ask-window__page:not([hidden])");
   const pager = () => mount.querySelector<HTMLElement>(".yui-ask-window__pager");
   const arrow = (go: "prev" | "next") =>
@@ -69,28 +73,37 @@ function build(frames: AskSlotFrame[]) {
     answers,
     later,
     dismissed,
+    root,
     page,
     arrow,
     button,
+    entered: () => root().classList.contains("is-entered"),
     /** The pager's count, or null while it hides. */
     count: () =>
       pager()?.hidden === false
         ? (mount.querySelector(".yui-ask-window__count")?.textContent ?? "")
         : null,
-    /** The shown page's title: a request's title or an Ask's prompt. */
-    title: () =>
-      page()?.querySelector(".yui-settings-card__title, .yui-answer__prompt")?.textContent ?? null,
-    key: (key: string) =>
-      mount.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })),
+    /** The shown card's title in the head: a request's title or an Ask's prompt. */
+    title: () => head()?.querySelector(".yui-ask-window__title:not([hidden])")?.textContent ?? null,
+    /** The shown card's time left on the head's time row. */
+    time: () =>
+      head()?.querySelector(".yui-ask-window__time-row :not([hidden]) > [role=timer]")
+        ?.textContent ?? null,
+    key: (key: string, target: Element = document.body) =>
+      target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })),
   };
 }
 
-it("shows 1/2, pages with the arrows and the arrow keys, and keeps a typed draft across pages", () => {
+it("heads the shown card with its title and its time left beside 1/2, pages with the arrows and the arrow keys, and keeps a typed draft", () => {
   const w = build([PLUGIN, ASK]);
-  expect([w.count(), w.title()]).toEqual(["1/2", "유이이(가) 플러그인을 추가하려고 해요"]);
+  expect([w.count(), w.title(), w.time()]).toEqual(["1/2", PLUGIN_TITLE, "1:00 남음"]);
 
   w.arrow("next")?.click();
-  expect([w.count(), w.title()]).toEqual(["2/2", "회의록을 어디에 저장할까요?"]);
+  expect([w.count(), w.title(), w.time()]).toEqual([
+    "2/2",
+    "회의록을 어디에 저장할까요?",
+    "5:00 남음",
+  ]);
   const field = w.page()?.querySelector("textarea");
   if (field) field.value = "바탕화면";
   field?.dispatchEvent(new Event("input", { bubbles: true }));
@@ -110,7 +123,15 @@ it("sends the answer of page 2, then shows the page left and hides the counter",
   expect(w.answers).toHaveBeenCalledWith({ ask_id: "a1", choice: "notes" });
 
   w.view.set([PLUGIN], "유이");
-  expect([w.count(), w.title()]).toEqual([null, "유이이(가) 플러그인을 추가하려고 해요"]);
+  expect([w.count(), w.title()]).toEqual([null, PLUGIN_TITLE]);
+  w.view.dispose();
+});
+
+it("picks a choice with its number key and sends with Enter from anywhere in the window", () => {
+  const w = build([ASK]);
+  w.key("1");
+  w.key("Enter");
+  expect(w.answers).toHaveBeenCalledExactlyOnceWith({ ask_id: "a1", choice: "notes" });
   w.view.dispose();
 });
 
@@ -121,20 +142,28 @@ it.each([
       w.mount.querySelector<HTMLButtonElement>(".yui-ask-window__later")?.click(),
   ],
   ["Escape", (w: ReturnType<typeof build>) => w.key("Escape")],
-])("calls onLater on %s", (_, act) => {
+])("calls onLater on %s, and the page drops its entrance at once", (_, act) => {
   const w = build([ASK]);
+  w.view.enter("right");
+  const entered = w.entered();
   act(w);
-  expect(w.later).toHaveBeenCalledTimes(1);
+  expect([entered, w.later.mock.calls.length, w.entered()]).toEqual([true, 1, false]);
   w.view.dispose();
 });
 
-it("shows a failed Plugin page's reason, and 닫기 dismisses it", () => {
+it.each([
+  ["닫기", (w: ReturnType<typeof build>) => w.button("닫기")?.click()],
+  ["Escape", (w: ReturnType<typeof build>) => w.key("Escape")],
+])("heads a failed Plugin page's reason with its failure, and %s dismisses it", (_, act) => {
   const w = build([
     { ...PLUGIN, phase: "failed", reason: "spawn npx ENOENT", expires_at: undefined },
   ]);
-  expect(w.page()?.querySelector(".yui-plugin-card__failed")?.textContent).toBe("spawn npx ENOENT");
-  w.button("닫기")?.click();
-  expect(w.dismissed).toHaveBeenCalledWith("r1");
+  expect([
+    w.page()?.querySelector(".yui-plugin-card__failed-title")?.textContent,
+    w.page()?.querySelector(".yui-plugin-card__failed")?.textContent,
+  ]).toEqual(["플러그인을 시작하지 못했어요", "spawn npx ENOENT"]);
+  act(w);
+  expect(w.dismissed.mock.calls).toEqual([["r1"]]);
   w.view.dispose();
 });
 
@@ -147,16 +176,56 @@ it.each([
   w.view.dispose();
 });
 
-it("puts a Danger dot on the arrow toward a page under 10 s from its deadline", () => {
+it("puts a Danger dot and its name on the arrow toward a page under 10 s from its deadline", () => {
   const w = build([ASK, { ...PLUGIN, expires_at: 15_000 }]);
-  expect([w.arrow("prev"), w.arrow("next")].map((a) => a?.classList.contains("is-alert"))).toEqual([
-    false,
-    false,
+  const arrows = () =>
+    [w.arrow("prev"), w.arrow("next")].map((a) => [
+      a?.classList.contains("is-alert"),
+      a?.getAttribute("aria-label"),
+    ]);
+  expect(arrows()).toEqual([
+    [false, "이전 요청"],
+    [false, "다음 요청"],
   ]);
   vi.advanceTimersByTime(5_001);
-  expect([w.arrow("prev"), w.arrow("next")].map((a) => a?.classList.contains("is-alert"))).toEqual([
-    false,
-    true,
+  expect(arrows()).toEqual([
+    [false, "이전 요청"],
+    [true, "다음 요청, 시간이 얼마 안 남았어요"],
   ]);
+  w.view.dispose();
+});
+
+it("hands focus to the other arrow when paging disables the focused one, and announces the count", () => {
+  const w = build([PLUGIN, ASK]);
+  w.arrow("next")?.focus();
+  w.arrow("next")?.click();
+  expect([
+    document.activeElement === w.arrow("prev"),
+    w.mount.querySelector(".yui-ask-window__count")?.getAttribute("aria-live"),
+  ]).toEqual([true, "polite"]);
+  w.view.dispose();
+});
+
+it("gives each paged Ask its own ids", () => {
+  const w = build([ASK, { ...ASK, ask: { ...ASK.ask, ask_id: "a2" } }]);
+  const ids = [...w.mount.querySelectorAll("[id]")].map((el) => el.id);
+  expect([ids.length > 0, ids.filter((id, i) => ids.indexOf(id) !== i)]).toEqual([true, []]);
+  w.view.dispose();
+});
+
+it("stays hidden until its first cards, grows in from the side facing her, and shrinks out over its last card", () => {
+  const w = build([]);
+  const hiddenAtFirst = w.root().hidden;
+  w.view.set([ASK], "유이");
+  const before = [w.root().hidden, w.entered()];
+  w.view.enter("left");
+  const entered = [w.entered(), w.root().dataset.side];
+  w.view.set([], "유이");
+  expect({ hiddenAtFirst, before, entered, left: [w.entered(), w.title()] }).toEqual({
+    hiddenAtFirst: true,
+    before: [false, false],
+    entered: [true, "left"],
+    left: [false, "회의록을 어디에 저장할까요?"],
+  });
   w.view.dispose();
 });
