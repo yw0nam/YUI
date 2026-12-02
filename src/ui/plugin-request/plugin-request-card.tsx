@@ -67,7 +67,7 @@ export function PluginRequestCard({
       {frame.phase === "failed" ? (
         <Failure frame={frame} onDismiss={onDismiss} />
       ) : frame.phase ? (
-        <PhaseLine frame={frame} />
+        <PhaseLine key={frame.phase} frame={frame} />
       ) : (
         <PluginForm frame={frame} onDecision={onDecision} />
       )}
@@ -75,7 +75,7 @@ export function PluginRequestCard({
   );
 }
 
-/** The card past its answer: one line for the host's work, its result, the turn's stop or its expiry. */
+/** The card past its answer: one line for the host's work, its result, the turn's stop or its expiry; each phase draws a new line, so its fade plays. */
 function PhaseLine({ frame }: { frame: PluginRequestFrame }) {
   const { phase, kind } = frame;
   const id = frame.plugin.id;
