@@ -87,7 +87,7 @@ export interface Renderer {
   stopMouth(): void;
   /** Lookup motion registry and play VRMA. Registry must be injected to operate. */
   playMotion(motion: RenderMotionSignal | null): void;
-  /** Hands a kept oneshot over to the next motion: at once once it has ended, else when it ends. */
+  /** Ends a kept oneshot's keep; a return to baseline asked while it was kept (a null `playMotion`) plays now. */
   releaseKeptMotion(): void;
   /** Currently committed motion (variant-resolved) — null before any playback. */
   getCurrentMotion(): { id: string; vrma_path: string } | null;

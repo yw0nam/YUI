@@ -19,7 +19,8 @@ export interface AskPerformanceDeps {
   filler: Pick<FillerLoop, "pause" | "resume">;
   /** Gives the body back to the thinking loop while her turn is still thinking. */
   resumeThinking(): void;
-  speech: Pick<SpeechPlayback, "speakAsideAndWait">;
+  /** Speaks her line; the kept guide holds the body through it. */
+  speech: Pick<SpeechPlayback, "speakAside">;
   lines(): Pick<FillerPool, "ask_allow" | "ask_choose">;
   /** Leans her speech bubble's tail toward the side of her the window sits on. */
   leanTail(side: "left" | "right"): void;
@@ -66,7 +67,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     send();
     const pool = deps.lines();
     const line = allow ? allowBag.draw(pool.ask_allow) : chooseBag.draw(pool.ask_choose);
-    if (line !== undefined) void deps.speech.speakAsideAndWait(line, { keepMotion: true });
+    if (line !== undefined) deps.speech.speakAside(line);
   }
 
   async function perform(token: number): Promise<void> {

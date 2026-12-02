@@ -90,11 +90,8 @@ export interface SpeechPlayback {
   onSpeech(text: string, identity: UtteranceIdentity): void;
   /** One client-side phrase (thinking filler, failure): spoken like onSpeech, never tracked as backend speech. */
   speakAside(text: string): void;
-  /**
-   * speakAside that resolves "spoken" at the first playback end after which no speech is owed, "cut" on interrupt, abort or dispose.
-   * `keepMotion` leaves the body's motion alone for this line; the expression still eases back.
-   */
-  speakAsideAndWait(text: string, options?: { keepMotion?: boolean }): Promise<"spoken" | "cut">;
+  /** speakAside that resolves "spoken" at the first playback end after which no speech is owed, "cut" on interrupt, abort or dispose. */
+  speakAsideAndWait(text: string): Promise<"spoken" | "cut">;
   /**
    * Forwards a per-beat cue to the pipeline. `withSpeech` marks a cue whose own sentence follows
    * it in the same stretch of work, so the motion hold has nothing to protect it from.
@@ -136,13 +133,9 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   let muted = false;
   // An identity marks backend speech; client-side phrases carry none.
   // displayIdentity includes muted text; identity excludes it from playback records.
-  let open: {
-    identity?: UtteranceIdentity;
-    displayIdentity?: UtteranceIdentity;
-    keepMotion?: boolean;
-  } | null = null;
+  let open: { identity?: UtteranceIdentity; displayIdentity?: UtteranceIdentity } | null = null;
   // One entry per end() whose playback boundary has not fired yet — mirrors the pipeline's boundary queue.
-  const queued: Array<{ identity?: UtteranceIdentity; keepMotion?: boolean }> = [];
+  const queued: Array<{ identity?: UtteranceIdentity }> = [];
   // The current mute window already reported its cut-off backend utterance. Clears with `muted`.
   let mutedReported = false;
   // Callbacks waiting for the next playback-end boundary — drained and cleared each time it fires.
@@ -162,10 +155,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       renderer.applyDirective(directiveOf(cue));
     } else {
       renderer.easeEmotionToNeutral(EMOTION_REVERT_MS);
-      // The utterance playing heads the queue once its text has ended.
-      if (!motionHeld && !queued[0]?.keepMotion && !options.isStrolling()) {
-        renderer.playMotion(null);
-      }
+      if (!motionHeld && !options.isStrolling()) renderer.playMotion(null);
     }
   }
 
@@ -256,11 +246,8 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
     reportAudioOwed();
   }
 
-  function speakAside(text: string, keepMotion = false): void {
-    // An aside spoken into an utterance still open joins it, and that utterance keeps its own motion rule.
-    const own = open === null;
+  function speakAside(text: string): void {
     delta(text, undefined, true);
-    if (own && keepMotion && open) open.keepMotion = true;
     end();
   }
 
@@ -275,11 +262,11 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
       delta(text, identity);
       end();
     },
-    speakAside: (text) => speakAside(text),
-    speakAsideAndWait(text, options) {
+    speakAside,
+    speakAsideAndWait(text) {
       // Registered first: an empty line ends inside end().
       const done = new Promise<"spoken" | "cut">((resolve) => asideWaiters.push(resolve));
-      speakAside(text, options?.keepMotion);
+      speakAside(text);
       return done;
     },
     setCue(cue, options) {

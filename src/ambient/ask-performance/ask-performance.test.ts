@@ -66,12 +66,7 @@ function setup(
       resume: () => ops.push("filler resume"),
     },
     resumeThinking: () => ops.push("resume thinking"),
-    speech: {
-      speakAsideAndWait: (text, options) => {
-        ops.push(`say ${text} ${JSON.stringify(options)}`);
-        return Promise.resolve("spoken");
-      },
-    },
+    speech: { speakAside: (text) => ops.push(`say ${text}`) },
     lines: () => ({ ask_allow: ["Can you allow this?"], ask_choose: ["Which one?"] }),
     leanTail: (to) => ops.push(`tail ${to}`),
     isDragging: () => state.dragging,
@@ -105,10 +100,7 @@ it("pauses the filler, points to a window on her left, opens it 1 100 ms after t
     "mirror true",
     'motion {"id":"guide","keep":true}',
   ]);
-  expect(ops.slice(beforeOpen.length)).toEqual([
-    "send 1 for Rin",
-    'say Can you allow this? {"keepMotion":true}',
-  ]);
+  expect(ops.slice(beforeOpen.length)).toEqual(["send 1 for Rin", "say Can you allow this?"]);
   performance.dispose();
 });
 
@@ -121,12 +113,7 @@ it.each([
   performance.cardsChanged([card]);
   await vi.advanceTimersByTimeAsync(0);
 
-  expect(ops).toEqual([
-    "filler pause",
-    "tail right",
-    "send 1 for Rin",
-    `say ${line} {"keepMotion":true}`,
-  ]);
+  expect(ops).toEqual(["filler pause", "tail right", "send 1 for Rin", `say ${line}`]);
   performance.dispose();
 });
 
@@ -145,7 +132,7 @@ it("starts again when an answerable card joins an open window that held none, se
     "mirror true",
     'motion {"id":"guide","keep":true}',
     "send 2 for Rin",
-    'say Can you allow this? {"keepMotion":true}',
+    "say Can you allow this?",
   ]);
   performance.dispose();
 });

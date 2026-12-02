@@ -29,7 +29,7 @@ export interface MotionPlayback extends VrmParticipant {
   /** True while a non-baseline motion clip is actively playing. */
   isConverging(): boolean;
   playMotion(motion: RenderMotionSignal | null): void;
-  /** Hands a kept oneshot over to the next motion: at once once it has ended, else when it ends. */
+  /** Ends a kept oneshot's keep; a return to baseline asked while it was kept plays now. */
   releaseKept(): void;
   current(): ResolvedMotion | null;
   /** Clip-local playhead (s) of the committed motion; null when the running action is not its own. */
@@ -190,6 +190,7 @@ export function createMotionPlayback(deps: {
       return;
     }
     if (!vrm || !mixer) return; // Playback not possible if VRM not loaded.
+    if (motion === null && kept.deferReturn()) return;
     const posture = deps.heldPosture();
     if (suppressWhileHeld(motion, posture !== null, (id) => motionRegistry?.[id]?.kind)) {
       if (motion) {
@@ -279,7 +280,7 @@ export function createMotionPlayback(deps: {
       return id != null && id !== controller?.baseline();
     },
     playMotion,
-    releaseKept: kept.release,
+    releaseKept: () => kept.release(() => playMotion(null)),
     current() {
       return controller?.current() ?? null;
     },
