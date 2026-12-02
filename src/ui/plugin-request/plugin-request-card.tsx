@@ -7,6 +7,7 @@ import { oneLine } from "../../io/chat/one-line";
 import type {
   PluginRequestDecision,
   PluginRequestFrame,
+  PluginRequestPlugin,
 } from "../../io/chat/tools/plugins/plugin-request-frame";
 import { useSecondsLeft } from "../ask/countdown";
 import { t } from "../i18n";
@@ -129,6 +130,43 @@ function Failure({ frame, onDismiss }: { frame: PluginRequestFrame; onDismiss(id
   );
 }
 
+/** One secret's field; its typed value lives only in the field and is wiped as the field leaves. */
+function SecretField({
+  secret,
+  fields,
+  onFilled,
+}: {
+  secret: PluginRequestPlugin["secrets"][number];
+  /** The card's fields by secret name, which Allow reads. */
+  fields: Map<string, HTMLInputElement>;
+  onFilled(has: boolean): void;
+}) {
+  const el = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    const input = el.current!;
+    fields.set(secret.name, input);
+    return () => {
+      input.value = "";
+      fields.delete(secret.name);
+    };
+  }, [fields, secret.name]);
+  return (
+    <input
+      ref={el}
+      className="yui-settings-card__field yui-plugin-card__field"
+      type="password"
+      autoComplete="off"
+      spellCheck={false}
+      name={secret.name}
+      placeholder={t(
+        secret.saved ? "plugin_request.saved_placeholder" : "plugin_request.secret_placeholder",
+      )}
+      required={!secret.saved}
+      onInput={(e) => onFilled(e.currentTarget.value !== "")}
+    />
+  );
+}
+
 /** The request waiting for its answer: the risk line, a field per secret, the facts, Deny and Allow. */
 function PluginForm({
   frame,
@@ -138,7 +176,6 @@ function PluginForm({
   onDecision(decision: PluginRequestDecision): void;
 }) {
   const { secrets } = frame.plugin;
-  // Typed values live only in the fields; each is wiped as its field leaves.
   const fields = useRef(new Map<string, HTMLInputElement>());
   const [filled, setFilled] = useState<ReadonlySet<string>>(new Set());
   const fixed = useRef<HTMLDivElement>(null);
@@ -193,35 +230,17 @@ function PluginForm({
                     {secret.name}
                     {secret.saved && <em>{t("plugin_request.saved")}</em>}
                   </span>
-                  <input
-                    ref={(el) => {
-                      if (!el) return;
-                      fields.current.set(secret.name, el);
-                      return () => {
-                        el.value = "";
-                        fields.current.delete(secret.name);
-                      };
-                    }}
-                    className="yui-settings-card__field yui-plugin-card__field"
-                    type="password"
-                    autoComplete="off"
-                    spellCheck={false}
-                    name={secret.name}
-                    placeholder={t(
-                      secret.saved
-                        ? "plugin_request.saved_placeholder"
-                        : "plugin_request.secret_placeholder",
-                    )}
-                    required={!secret.saved}
-                    onInput={(e) => {
-                      const has = e.currentTarget.value !== "";
+                  <SecretField
+                    secret={secret}
+                    fields={fields.current}
+                    onFilled={(has) =>
                       setFilled((now) => {
                         const next = new Set(now);
                         if (has) next.add(secret.name);
                         else next.delete(secret.name);
                         return next;
-                      });
-                    }}
+                      })
+                    }
                   />
                 </label>
               ))}
