@@ -33,7 +33,6 @@ const mocks = vi.hoisted(() => {
     captured,
     sttVad,
     createWebAudioSink: vi.fn(() => sink),
-    selectFetch: vi.fn(async () => fetchImpl),
     createSttVad: vi.fn((options: unknown) => {
       captured.sttVad = options;
       return sttVad;
@@ -44,7 +43,6 @@ const mocks = vi.hoisted(() => {
 vi.mock("../../../io/voice/tts/audio-player", () => ({
   createWebAudioSink: mocks.createWebAudioSink,
 }));
-vi.mock("../../../io/chat/stream/chat-client", () => ({ selectFetch: mocks.selectFetch }));
 vi.mock("../../../io/voice/stt-vad", () => ({ createSttVad: mocks.createSttVad }));
 
 import { createTurnLog } from "../../../dispatcher/turn/turn";
@@ -123,9 +121,11 @@ function setup(): { voice: VoicePipeline; turnLog: ReturnType<typeof createTurnL
 describe("filler scheduling after a barge-in", () => {
   afterEach(() => {
     for (const voice of wired.splice(0)) voice.dispose();
+    vi.unstubAllGlobals();
   });
 
   it("speaks no further filler once the user barged in mid-utterance", async () => {
+    vi.stubGlobal("fetch", mocks.fetchImpl);
     const { voice, turnLog } = setup();
     await voice.createSttEngine();
     const onSpeechActive = (mocks.captured.sttVad as SttVadOptions).onSpeechActive!;
