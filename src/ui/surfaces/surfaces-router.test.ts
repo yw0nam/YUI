@@ -284,9 +284,17 @@ describe("createSurfacesRouter", () => {
     router.showCommandReply(reply);
     router.showCommandReply(clear);
     const [shownSide, otherSide] = where === "local" ? [local, remote] : [remote, local];
-    expect(argsOf(shownSide, "showCommandReply")).toEqual([[reply], [clear]]);
-    expect(argsOf(otherSide, "showCommandReply")).toEqual([[clear]]);
-    expect(argsOf(stream, "showCommandReply")).toEqual([[clear]]);
+    const replyLog = [
+      { op: "showCommandReply", args: [reply] },
+      { op: "showCommandReply", args: [clear] },
+    ];
+    const clearLog = [{ op: "showCommandReply", args: [clear] }];
+    // popping out itself leaves one hideSpeech on the abandoned pet side
+    expect(shownSide.ops).toEqual(replyLog);
+    expect(otherSide.ops).toEqual(
+      m === "docked" ? clearLog : [{ op: "hideSpeech", args: [] }, ...clearLog],
+    );
+    expect(stream.ops).toEqual(clearLog);
   });
 
   it("fans commands to the stream and keeps replies on their issuing side across a mode change", () => {
@@ -313,119 +321,136 @@ describe("createSurfacesRouter", () => {
     expect(argsOf(stream, "showCommandReply")).toEqual([[pending], [settled], [{ kind: "clear" }]]);
     expect(argsOf(local, "showCommandReply")).toEqual([[{ kind: "clear" }]]);
     expect(argsOf(remote, "showCommandReply")).toEqual([[{ kind: "clear" }]]);
-    for (const side of [local, remote, stream]) {
-      expect(argsOf(side, "onCommandReplyClose")).toEqual([[close]]);
-    }
+    for (const side of [local, remote, stream]) side.callbacks.commandReplyClose!();
+    expect(close.mock.calls).toEqual([[], [], []]);
   });
 
   type RouteSide = "local" | "remote" | "stream";
   const sides = (): Record<RouteSide, SideFake> => ({ local, remote, stream });
-  const everywhere: RouteSide[] = ["local", "remote", "stream"];
   const petRouting: Array<{
     op: string;
     args: unknown[];
     mode: MessageWindowMode;
     side: RouteSide;
-    /** The sides that must hold no call of this op; a popping-out flip itself leaves hideSpeech on the abandoned pet side. */
-    clean: RouteSide[];
   }> = [
-    { op: "beginSpeech", args: [], mode: "docked", side: "local", clean: everywhere },
-    { op: "beginSpeech", args: [], mode: "popped", side: "remote", clean: everywhere },
-    { op: "pushSpeech", args: ["hi"], mode: "docked", side: "local", clean: everywhere },
-    { op: "pushSpeech", args: ["hi"], mode: "popped", side: "remote", clean: everywhere },
-    { op: "endSpeech", args: [{ defer: true }], mode: "docked", side: "local", clean: everywhere },
-    { op: "endSpeech", args: [{ defer: true }], mode: "popped", side: "remote", clean: everywhere },
-    { op: "finishSpeech", args: [], mode: "docked", side: "local", clean: everywhere },
-    { op: "finishSpeech", args: [], mode: "popped", side: "remote", clean: everywhere },
-    { op: "hideSpeech", args: [], mode: "docked", side: "local", clean: ["stream"] },
-    { op: "hideSpeech", args: [], mode: "popped", side: "remote", clean: ["stream"] },
+    { op: "beginSpeech", args: [], mode: "docked", side: "local" },
+    { op: "beginSpeech", args: [], mode: "popped", side: "remote" },
+    { op: "pushSpeech", args: ["hi"], mode: "docked", side: "local" },
+    { op: "pushSpeech", args: ["hi"], mode: "popped", side: "remote" },
+    { op: "endSpeech", args: [{ defer: true }], mode: "docked", side: "local" },
+    { op: "endSpeech", args: [{ defer: true }], mode: "popped", side: "remote" },
+    { op: "finishSpeech", args: [], mode: "docked", side: "local" },
+    { op: "finishSpeech", args: [], mode: "popped", side: "remote" },
+    { op: "hideSpeech", args: [], mode: "docked", side: "local" },
+    { op: "hideSpeech", args: [], mode: "popped", side: "remote" },
     {
       op: "showSpeechActions",
       args: [[{ label: "Retry", onClick: () => {} }]],
       mode: "docked",
       side: "local",
-      clean: everywhere,
     },
     {
       op: "showSpeechActions",
       args: [[{ label: "Retry", onClick: () => {} }]],
       mode: "popped",
       side: "remote",
-      clean: everywhere,
     },
     {
       op: "quoteUser",
       args: [{ text: "hi", via: "text", images: 0 }],
       mode: "docked",
       side: "local",
-      clean: everywhere,
     },
     {
       op: "quoteUser",
       args: [{ text: "hi", via: "text", images: 0 }],
       mode: "popped",
       side: "remote",
-      clean: everywhere,
     },
     {
       op: "quoteSignals",
       args: [[{ delivery: "urgent", source: "gh", text: "CI failed" }]],
       mode: "docked",
       side: "local",
-      clean: everywhere,
     },
     {
       op: "quoteSignals",
       args: [[{ delivery: "urgent", source: "gh", text: "CI failed" }]],
       mode: "popped",
       side: "remote",
-      clean: everywhere,
     },
     {
       op: "quoteTrigger",
       args: ["09:00 Morning greeting"],
       mode: "docked",
       side: "local",
-      clean: everywhere,
     },
     {
       op: "quoteTrigger",
       args: ["Switched to Slack"],
       mode: "popped",
       side: "remote",
-      clean: everywhere,
     },
-    { op: "settleQuote", args: [], mode: "docked", side: "local", clean: everywhere },
-    { op: "settleQuote", args: [], mode: "popped", side: "remote", clean: everywhere },
-    { op: "clearQuote", args: [], mode: "docked", side: "local", clean: everywhere },
-    { op: "clearQuote", args: [], mode: "popped", side: "remote", clean: everywhere },
-    { op: "summonInput", args: [], mode: "docked", side: "local", clean: everywhere },
-    { op: "dismissInput", args: [], mode: "popped", side: "remote", clean: everywhere },
-    { op: "restoreInput", args: ["hi", []], mode: "docked", side: "local", clean: everywhere },
+    { op: "settleQuote", args: [], mode: "docked", side: "local" },
+    { op: "settleQuote", args: [], mode: "popped", side: "remote" },
+    { op: "clearQuote", args: [], mode: "docked", side: "local" },
+    { op: "clearQuote", args: [], mode: "popped", side: "remote" },
+    { op: "summonInput", args: [], mode: "docked", side: "local" },
+    { op: "summonInput", args: [], mode: "popped", side: "remote" },
+    { op: "dismissInput", args: [], mode: "docked", side: "local" },
+    { op: "dismissInput", args: [], mode: "popped", side: "remote" },
+    { op: "restoreInput", args: ["hi", []], mode: "docked", side: "local" },
     {
       op: "restoreInput",
       args: ["again", ["data:image/png;base64,AAAA"]],
       mode: "popped",
       side: "remote",
-      clean: everywhere,
     },
     {
       op: "showInputError",
       args: ["no backend", { label: "Open Advanced", onClick: () => {} }],
       mode: "popped",
       side: "remote",
-      clean: everywhere,
     },
   ];
 
-  it.each(petRouting)("$op goes to the $side while $mode", ({ op, args, mode: m, side, clean }) => {
+  it.each(petRouting)("$op goes to the $side while $mode", ({ op, args, mode: m, side }) => {
     setMode(m);
     send(op, [...args]);
+    const routed: LoggedOp = { op, args };
+    // popping out itself leaves one hideSpeech on the abandoned pet side
+    const flip: LoggedOp = { op: "hideSpeech", args: [] };
+    const expected: Record<RouteSide, LoggedOp[]> =
+      m === "docked"
+        ? {
+            local: side === "local" ? [routed] : [],
+            remote: side === "remote" ? [routed] : [],
+            stream: side === "stream" ? [routed] : [],
+          }
+        : {
+            local: side === "local" ? [flip, routed] : [flip],
+            remote: side === "remote" ? [routed] : [],
+            stream: [],
+          };
     const all = sides();
-    expect(argsOf(all[side], op)).toEqual([args]);
-    for (const name of clean) {
-      if (name !== side) expect(argsOf(all[name], op)).toEqual([]);
+    for (const name of ["local", "remote", "stream"] as const) {
+      expect(all[name].ops).toEqual(expected[name]);
     }
+  });
+
+  it.each([
+    "docked",
+    "popped",
+  ] as const)("sends nothing but busy to the stream while the unified window is not shown (%s)", (m) => {
+    setMode(m);
+    const identity = { turn_id: "7", event_name: "user.text_submitted" };
+    router.beginSpeech(identity);
+    router.pushSpeech("Hello", identity);
+    router.endSpeech({ defer: true }, identity);
+    router.quoteUser({ text: "hi", via: "text", images: 0 });
+    router.summonInput();
+    router.setBusy(true);
+    expect(stream.ops).toEqual([{ op: "setBusy", args: [true] }]);
   });
 
   it("fans busy to every side in either mode, including a turn that flips sides mid-way", () => {
@@ -439,19 +464,27 @@ describe("createSurfacesRouter", () => {
 
   it("fans the attachment limits to both sides and not the stream", () => {
     router.setAttachmentLimits(LIMITS);
-    expect(argsOf(local, "setAttachmentLimits")).toEqual([[LIMITS]]);
-    expect(argsOf(remote, "setAttachmentLimits")).toEqual([[LIMITS]]);
-    expect(argsOf(stream, "setAttachmentLimits")).toEqual([]);
+    const limitsLog = [{ op: "setAttachmentLimits", args: [LIMITS] }];
+    expect(local.ops).toEqual(limitsLog);
+    expect(remote.ops).toEqual(limitsLog);
+    expect(stream.ops).toEqual([]);
   });
 
   it("hands Retry to the pet-side input and withholds it from the unified composer", () => {
     setMode("popped");
     router.showInputError("no response", "retry");
-    expect(argsOf(remote, "showInputError")).toEqual([["no response", "retry"]]);
     setShown(true);
     router.showInputError("no response", "retry");
-    expect(argsOf(stream, "showInputError")).toEqual([["no response", undefined]]);
-    expect(argsOf(local, "showInputError")).toEqual([]);
+    // popping out and showing the unified window each leave one hideSpeech on the pet sides
+    expect(local.ops).toEqual([
+      { op: "hideSpeech", args: [] },
+      { op: "hideSpeech", args: [] },
+    ]);
+    expect(remote.ops).toEqual([
+      { op: "showInputError", args: ["no response", "retry"] },
+      { op: "hideSpeech", args: [] },
+    ]);
+    expect(stream.ops).toEqual([{ op: "showInputError", args: ["no response", undefined] }]);
   });
 
   it("keeps the tool ops, the anchor, the element and dispose local in both modes", () => {
@@ -555,35 +588,61 @@ describe("createSurfacesRouter", () => {
   describe("while the unified window shows", () => {
     const identity = { turn_id: "7", event_name: "user.text_submitted" };
 
+    const closeActions = [{ label: "Open Connection", onClick: () => {} }];
     const lineKinds: Array<{
       kind: string;
       begin: Parameters<Surfaces["beginSpeech"]>;
-      side: "stream" | "local";
+      line: string;
+      actions: typeof closeActions | null;
+      local: LoggedOp[];
+      remote: LoggedOp[];
+      stream: LoggedOp[];
     }> = [
-      { kind: "aside", begin: [undefined, { aside: true }], side: "stream" },
-      { kind: "notice", begin: [], side: "local" },
+      {
+        kind: "aside",
+        begin: [undefined, { aside: true }],
+        line: "Wait.",
+        actions: null,
+        local: [{ op: "hideSpeech", args: [] }],
+        remote: [{ op: "hideSpeech", args: [] }],
+        stream: [
+          { op: "beginSpeech", args: [undefined, { aside: true }] },
+          { op: "pushSpeech", args: ["Wait."] },
+          { op: "endSpeech", args: [] },
+        ],
+      },
+      {
+        kind: "notice",
+        begin: [],
+        line: "Connect a backend first.",
+        actions: closeActions,
+        local: [
+          { op: "hideSpeech", args: [] },
+          { op: "beginSpeech", args: [] },
+          { op: "pushSpeech", args: ["Connect a backend first."] },
+          { op: "showSpeechActions", args: [closeActions] },
+          { op: "endSpeech", args: [] },
+        ],
+        remote: [{ op: "hideSpeech", args: [] }],
+        stream: [],
+      },
     ];
-    it.each(lineKinds)("routes a $kind to the $side while the unified window shows", ({
-      kind,
+    it.each(lineKinds)("routes a $kind while the unified window shows", ({
       begin,
-      side,
+      line,
+      actions,
+      local: localLog,
+      remote: remoteLog,
+      stream: streamLog,
     }) => {
       setShown(true);
-      const line = kind === "notice" ? "Connect a backend first." : "Wait.";
       router.beginSpeech(...begin);
       router.pushSpeech(line);
-      if (kind === "notice") {
-        router.showSpeechActions([{ label: "Open Connection", onClick: () => {} }]);
-      }
+      if (actions) router.showSpeechActions(actions);
       router.endSpeech();
-      const sink = side === "stream" ? stream : local;
-      expect(argsOf(sink, "beginSpeech")).toEqual([begin]);
-      expect(argsOf(sink, "pushSpeech")).toEqual([[line]]);
-      expect(argsOf(sink, "endSpeech")).toEqual([[]]);
-      expect(argsOf(sink, "showSpeechActions")).toHaveLength(kind === "notice" ? 1 : 0);
-      for (const other of [local, remote, stream]) {
-        if (other !== sink) expect(argsOf(other, "beginSpeech")).toEqual([]);
-      }
+      expect(local.ops).toEqual(localLog);
+      expect(remote.ops).toEqual(remoteLog);
+      expect(stream.ops).toEqual(streamLog);
     });
 
     it("sends a turn's line to the stream only", () => {
@@ -610,6 +669,7 @@ describe("createSurfacesRouter", () => {
         op: "quoteSignals",
         args: [[{ delivery: "urgent", source: "ci", text: "Build failed" }]],
       },
+      { op: "quoteTrigger", args: ["First time today"] },
       { op: "settleQuote", args: [] },
       { op: "clearQuote", args: [] },
     ] as const)("sends $op to the stream while the unified window shows", ({ op, args }) => {
@@ -631,13 +691,9 @@ describe("createSurfacesRouter", () => {
         { op: "restoreInput", args: ["hi", []] },
       ]);
       expect(router.isInputOpen()).toBe(true);
-      expect(argsOf(stream, "dismissInput")).toEqual([]);
-      for (const side of [local, remote]) {
-        expect(argsOf(side, "summonInput")).toEqual([]);
-        expect(argsOf(side, "showInputError")).toEqual([]);
-        expect(argsOf(side, "restoreInput")).toEqual([]);
-        expect(argsOf(side, "dismissInput")).toEqual([]);
-      }
+      // showing the unified window itself leaves one hideSpeech on each pet side and nothing else
+      expect(local.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
     });
 
     it("hides both bubbles and closes the open input when it starts showing", () => {
@@ -657,10 +713,13 @@ describe("createSurfacesRouter", () => {
       setShown(true);
       router.pushSpeech("world", identity);
       router.endSpeech({ defer: true }, identity);
-      expect(argsOf(local, "pushSpeech")).toEqual([["hello ", identity]]);
-      expect(argsOf(local, "endSpeech")).toEqual([]);
-      expect(argsOf(stream, "pushSpeech")).toEqual([]);
-      expect(argsOf(stream, "endSpeech")).toEqual([]);
+      expect(local.ops).toEqual([
+        { op: "beginSpeech", args: [identity] },
+        { op: "pushSpeech", args: ["hello ", identity] },
+        { op: "hideSpeech", args: [] },
+      ]);
+      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(stream.ops).toEqual([]);
     });
 
     it("keeps a line begun on the stream there until its end once it stops showing", () => {
@@ -671,13 +730,16 @@ describe("createSurfacesRouter", () => {
       router.pushSpeech("world", identity);
       router.endSpeech({ defer: true }, identity);
       router.finishSpeech();
-      expect(argsOf(stream, "pushSpeech")).toEqual([
-        ["hello ", identity],
-        ["world", identity],
+      // showing the unified window leaves one hideSpeech on each pet side
+      expect(local.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(stream.ops).toEqual([
+        { op: "beginSpeech", args: [identity] },
+        { op: "pushSpeech", args: ["hello ", identity] },
+        { op: "pushSpeech", args: ["world", identity] },
+        { op: "endSpeech", args: [{ defer: true }, identity] },
+        { op: "finishSpeech", args: [] },
       ]);
-      expect(argsOf(stream, "endSpeech")).toEqual([[{ defer: true }, identity]]);
-      expect(argsOf(stream, "finishSpeech")).toEqual([[]]);
-      expect(argsOf(local, "pushSpeech")).toEqual([]);
     });
   });
 });
