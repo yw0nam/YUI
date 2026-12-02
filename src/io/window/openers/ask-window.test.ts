@@ -3,6 +3,7 @@ import type { AskOp } from "../../bridge/ask/ask-bridge";
 
 const mocks = vi.hoisted(() => ({
   created: [] as string[],
+  onCreated: [] as Array<() => void>,
   errors: [] as Array<(event: { payload: unknown }) => void>,
 }));
 
@@ -17,6 +18,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
     }
     once(event: string, cb: (event: { payload: unknown }) => void) {
       if (event === "tauri://error") mocks.errors.push(cb);
+      if (event === "tauri://created") mocks.onCreated.push(() => cb({ payload: undefined }));
       return Promise.resolve(() => {});
     }
     destroy() {
@@ -30,6 +32,7 @@ import { createAskWindowController } from "./ask-window";
 afterEach(() => {
   vi.unstubAllGlobals();
   mocks.created.length = 0;
+  mocks.onCreated.length = 0;
   mocks.errors.length = 0;
 });
 
@@ -46,8 +49,8 @@ it("reports a failed open to its listeners and leaves the window closed", async 
   controller.send({ frames: [], name: "Rin" });
   await vi.waitFor(() => expect(mocks.errors).toHaveLength(1));
   mocks.errors[0]!({ payload: "spawn failed" });
+  await vi.waitFor(() => expect(shown).toEqual([false]));
 
-  expect(shown).toEqual([false]);
   expect(controller.isOpen()).toBe(false);
   off();
   controller.dispose();
@@ -82,12 +85,18 @@ it("creates the Ask window before sending any cards, then delivers them once rea
     },
   });
   const cards = {
-    frames: [{ type: "ask" as const, ask: { ask_id: "a1", prompt: "Which folder?" } }],
+    frames: [
+      {
+        type: "ask" as const,
+        ask: { ask_id: "a1", prompt: "Which folder?", choices: [], text: true },
+      },
+    ],
     name: "Rin",
   };
 
-  controller.prepare?.();
+  controller.prepare();
   await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
+  mocks.onCreated[0]!();
   controller.send(cards);
   expect(frames.mock.calls).toEqual([]);
   for (const op of ops) op({ op: "ready" });
