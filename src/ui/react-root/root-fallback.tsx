@@ -2,8 +2,8 @@
 
 import "./root-fallback.css";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { copyText } from "../copy-text/copy-text";
 import { getLocale, t } from "../i18n";
-import { copyText } from "../quick-controls/connection/agent/copy-text";
 
 /** How long the copy button reads Copied. */
 const COPIED_MS = 2000;

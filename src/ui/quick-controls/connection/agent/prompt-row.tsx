@@ -1,11 +1,11 @@
 /** Row 2 of an agent's path: Copy prompt, which copies the setup prompt, and Read the steps, the skill's page. */
 
 import { useState } from "react";
+import { useCopyText } from "../../../copy-text/copy-text";
 import { t } from "../../../i18n";
 import type { AgentPreset } from "../../constants";
 import { DONE_GLYPH } from "../../glyphs";
 import { KeyLink } from "../../sections/key-entry/key-link";
-import { useCopyText } from "./copy-text";
 import { skillPageUrl } from "./setup-prompt";
 import "./agent.css";
 
