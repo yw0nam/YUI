@@ -45,7 +45,9 @@ While it is on, a script runs with your rights. It can read your files, run prog
 
 When her backend runs work in the background for you, a chip near her lists that work, and you can tap it to see the list.
 
-When her backend needs an answer from you, her Ask window opens beside her with the question and its choices until you answer. A timed one shows the time left. When the first card is a Settings or Plugin request, she points to the window as it opens; either way she says one short line from her filler phrases.
+When her backend needs an answer from you, her Ask window opens beside her with the question and its choices until you answer. A timed one shows the time left.
+
+For a Settings or Plugin request she points to the window as it opens, unless she sits on a window or peeks. If you are dragging her, she waits until she comes to rest; on the floor she points from there, and the window opens beside her. She says a short line from her filler phrases.
 
 She can also use a Terminal on this device. Her first read or write on a terminal asks you for Allow, and it lasts until you press **Take back**.
 

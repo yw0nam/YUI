@@ -9,7 +9,7 @@ import type { SpeechPlayback } from "../../io/voice/tts/speech-playback";
 import type { AskWindowController } from "../../io/window/openers/ask-window";
 import type { Renderer } from "../../renderer";
 
-/** The window opens as her hand reaches the point. */
+/** The spec's open delay after the cue, owner-picked from the mock as her hand reaches the point; not a measured clip time. */
 const POINT_MS = 1100;
 
 export interface AskPerformanceDeps {
