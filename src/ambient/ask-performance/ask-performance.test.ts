@@ -1,4 +1,4 @@
-/** ask-performance.test.ts — her side of a first card: the filler pauses, she points to her Ask window, it opens, she says an ask line; she lets go once no card waits for an answer. */
+/** ask-performance.test.ts — her side of a card that takes an answer, once none did: the filler pauses, she points to her Ask window, it opens, she says an ask line; she lets go once no card takes an answer. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DropSettle } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";

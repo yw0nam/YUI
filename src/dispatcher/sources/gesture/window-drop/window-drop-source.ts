@@ -90,7 +90,7 @@ export interface WindowDropSourceDeps {
   onDropped?: () => Promise<void>;
   /** The OS drag release settled — the window-geometry store saves the position. */
   onReleased?: () => Promise<void>;
-  /** This window's drop came to rest: seated, peeking, or down after any fall. */
+  /** This window's drop comes to rest: seated, peeking, or down after any fall. */
   onSettled?: (outcome: DropSettle) => void;
   /** True when this window's drag gesture started and its release is unconsumed. */
   wasDragging?: () => boolean;
@@ -108,7 +108,7 @@ export interface WindowDropSourceDeps {
   clearInterval?: typeof clearInterval;
 }
 
-/** Where a dragged window's drop came to rest: seated on a window, peeking from its edge, or on the floor. */
+/** Where a dragged window's drop comes to rest: seated on a window, peeking from its edge, or on the floor. */
 export type DropSettle = "sat" | "peeked" | "floor";
 
 /** What a settle pass landed on. `interrupted` is a sit whose sit-down a pickup cut short. */

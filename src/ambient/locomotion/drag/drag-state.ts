@@ -1,4 +1,4 @@
-/** drag-state — the user's drag of her window: grabbed until let go, unsettled until its drop comes to rest, and where it rested. */
+/** drag-state — the user's drag of her window: grabbed until let go, unsettled until its drop comes to rest, and where it comes to rest. */
 
 import type { DropSettle } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
 
@@ -14,7 +14,7 @@ export interface DragState {
   isUnsettled(): boolean;
   /** The drop comes to rest; ignored while she is grabbed again. */
   settled(outcome: DropSettle): void;
-  /** Calls `cb` with where each drop came to rest; returns its disposer. */
+  /** Calls `cb` with where each drop comes to rest; returns its disposer. */
   onSettled(cb: (outcome: DropSettle) => void): () => void;
 }
 

@@ -80,7 +80,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     if (line !== undefined) deps.speech.speakAside(line);
   }
 
-  /** `rested` is where a drop just came to rest; without one she is where she was. */
+  /** `rested` is where a drop comes to rest; without one she stays where she is. */
   async function perform(token: number, rested?: DropSettle): Promise<void> {
     const card = frames.find(answerable);
     if (!card) return;

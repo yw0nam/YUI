@@ -48,7 +48,7 @@ export function wireWindowSources(deps: {
   noteAgentMove: () => void | Promise<void>;
   /** A drag release that caught nothing — the character falls from where she hangs; settles once she is down. */
   onDragMiss: () => Promise<void>;
-  /** This window's drop came to rest: seated, peeking, or down after any fall. */
+  /** This window's drop comes to rest: seated, peeking, or down after any fall. */
   onDropSettled?: (outcome: DropSettle) => void;
   /** A move_to left the window mid-air — the character falls from where the spot put her. */
   onRelocated: () => Promise<void>;
