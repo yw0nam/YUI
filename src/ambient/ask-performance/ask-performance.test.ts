@@ -255,3 +255,25 @@ it("opens the window and says the line once a let-go drag never reports where sh
   expect(ops).toEqual(expect.arrayContaining(["send 1 for Rin", "say Can you allow this?"]));
   performance.dispose();
 });
+
+it("ignores a rest reported while she is grabbed again, and follows the next drop's rest", async () => {
+  const drag = createDragState();
+  const { ops, performance } = setup("right", { drag });
+  drag.set(true);
+  drag.set(false);
+  drag.set(true);
+  // The first drop's fall, cut short by the new grab, reports while she is held.
+  drag.settled("floor");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(5000);
+  const whileHeld = [...ops];
+  drag.set(false);
+  drag.settled("sat");
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect([whileHeld, unordered(ops.slice(whileHeld.length))]).toEqual([
+    ["filler pause"],
+    unordered(["tail right", "send 1 for Rin", "say Can you allow this?"]),
+  ]);
+  performance.dispose();
+});
