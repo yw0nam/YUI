@@ -104,10 +104,13 @@ export function mountCloudFrame(
       if (next === side) return;
       side = next;
       draw();
-      // A reflow between clearing and restoring the animation replays the puffs' entrance.
-      for (const puff of puffs) puff.style.animation = "none";
-      void tail.getBoundingClientRect();
-      for (const puff of puffs) puff.style.animation = "";
+      // Restarting the running entrance replays it on the new side; a hidden bubble runs none.
+      for (const puff of puffs) {
+        for (const animation of puff.getAnimations?.() ?? []) {
+          animation.cancel();
+          animation.play();
+        }
+      }
     },
     dispose() {
       observer?.disconnect();

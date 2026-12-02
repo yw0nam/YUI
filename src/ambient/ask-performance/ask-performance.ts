@@ -23,7 +23,7 @@ export interface AskPerformanceDeps {
   /** Speaks her line; the kept guide holds the body through it. */
   speech: Pick<SpeechPlayback, "speakAside">;
   lines(): Pick<FillerPool, "ask_allow" | "ask_choose">;
-  /** Leans her speech bubble's tail toward the side of her the window sits on. */
+  /** Leans her speech bubble's tail toward the side of her the window sits on, or back right once it closes. */
   leanTail(side: "left" | "right"): void;
   /** True from the user's drag of her window until its drop settles. */
   isDropUnsettled(): boolean;
@@ -63,8 +63,9 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     deps.window.send({ frames, name: deps.name() });
   }
 
-  function openAndSay(allow: boolean): void {
+  function openAndSay(allow: boolean, side: "left" | "right"): void {
     opening = false;
+    deps.leanTail(side);
     send();
     const pool = deps.lines();
     const line = allow ? allowBag.draw(pool.ask_allow) : chooseBag.draw(pool.ask_choose);
@@ -78,10 +79,9 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     const allow = card.type !== "ask";
     const side = await deps.window.resolveSide().catch(() => deps.window.side());
     if (token !== run) return;
-    deps.leanTail(side);
     const seated = rested ? rested !== "floor" : deps.isPerched() || deps.isPeeking();
     if (!allow || seated) {
-      openAndSay(allow);
+      openAndSay(allow, side);
       return;
     }
     // The unmirrored guide points to screen right; its clip reads the mirror as it starts, so the mirror covers it alone.
@@ -90,8 +90,8 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     deps.renderer.setMotionMirror(false);
     pointing = true;
     // A window already showing takes the cards at once.
-    if (deps.window.isOpen()) openAndSay(allow);
-    else openTimer = setTimeout(() => openAndSay(allow), POINT_MS);
+    if (deps.window.isOpen()) openAndSay(allow, side);
+    else openTimer = setTimeout(() => openAndSay(allow, side), POINT_MS);
   }
 
   function stopWaiting(): void {
@@ -122,7 +122,6 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     stopWaiting();
     performing = false;
     opening = false;
-    deps.leanTail("right");
     if (pointing) {
       pointing = false;
       // The held guide outranks thinking, so it goes before thinking takes the body back.
@@ -139,6 +138,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       const waiting = next.some(answerable);
       if (performing && !waiting) release();
       if (next.length === 0) {
+        deps.leanTail("right");
         deps.window.close();
         return;
       }
