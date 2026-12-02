@@ -68,10 +68,10 @@ export function attachAskChipClearance(
     attributes: true,
     attributeFilter: ["hidden"],
   });
-  reducedMotion?.addEventListener("change", reduce);
+  reducedMotion?.addEventListener?.("change", reduce);
   return () => {
     observer.disconnect();
-    reducedMotion?.removeEventListener("change", reduce);
+    reducedMotion?.removeEventListener?.("change", reduce);
     movement?.cancel();
   };
 }
