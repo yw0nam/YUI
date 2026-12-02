@@ -1,17 +1,14 @@
 /** The command listbox above the field: the matching Skill commands and Backend commands in two groups, the footer counts, and the pick and activation keys. */
 import "./command-list.css";
+import { createElement } from "react";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import { subscribe, t } from "../i18n";
 import { createListbox } from "../listbox/listbox";
+import { createDrawStore } from "../react-root/draw-store";
+import { mountReactRoot } from "../react-root/mount-react-root";
+import { type CommandListDraw, CommandListView, type CommandRow } from "./command-list-view";
 import { attachDragScroll } from "./drag-scroll";
-
-/** One row: a Skill command's argument hint, or a Backend command's `args`, as its hint. */
-interface Row {
-  name: string;
-  description: string;
-  hint: string;
-}
 
 export function createCommandList({
   field,
@@ -29,17 +26,14 @@ export function createCommandList({
   const root = document.createElement("div");
   root.className = "yui-cmd-list";
   root.hidden = true;
-  const rows = document.createElement("div");
-  rows.className = "yui-cmd-list__rows";
-  rows.id = `yui-cmd-list-${crypto.randomUUID()}`;
-  const footer = document.createElement("div");
-  footer.className = "yui-cmd-list__footer";
-  const count = document.createElement("span");
-  const usage = document.createElement("span");
-  footer.append(count, usage);
-  root.append(rows, footer);
+  const draw = createDrawStore<CommandListDraw>({ groups: [], count: "", usage: "" });
+  const id = `yui-cmd-list-${crypto.randomUUID()}`;
+  const view = mountReactRoot(root, createElement(CommandListView, { id, store: draw }), {
+    name: "command-list",
+  });
   mount.prepend(root);
-  let matches: Row[] = [];
+  const rows = root.querySelector<HTMLElement>(".yui-cmd-list__rows")!;
+  let matches: CommandRow[] = [];
   let options: HTMLElement[] = [];
   const box = createListbox({
     field,
@@ -50,11 +44,11 @@ export function createCommandList({
     onActivate(index) {
       options[index]!.scrollIntoView?.({ block: "nearest" });
       const row = matches[index]!;
-      usage.textContent = `/${row.name}${row.hint ? ` ${row.hint}` : ""}`;
+      draw.set({ usage: `/${row.name}${row.hint ? ` ${row.hint}` : ""}` });
     },
   });
   const { close } = box;
-  function groups(): { label: string; rows: Row[] }[] {
+  function groups(): { label: string; rows: CommandRow[] }[] {
     return [
       {
         label: t("command.group_skills"),
@@ -66,7 +60,7 @@ export function createCommandList({
       },
     ];
   }
-  function allRows(): Row[] {
+  function allRows(): CommandRow[] {
     return groups().flatMap((group) => group.rows);
   }
   function refresh(reset = false): void {
@@ -81,47 +75,18 @@ export function createCommandList({
       close();
       return;
     }
-    rows.replaceChildren();
-    options = [];
-    for (const group of shown) {
-      if (group.rows.length === 0) continue;
-      const section = document.createElement("div");
-      section.setAttribute("role", "group");
-      section.setAttribute("aria-label", group.label);
-      const heading = document.createElement("div");
-      heading.className = "yui-cmd-list__group";
-      heading.setAttribute("aria-hidden", "true");
-      heading.textContent = group.label;
-      section.append(heading);
-      for (const entry of group.rows) {
-        const row = document.createElement("div");
-        row.className = "yui-cmd-list__row";
-        row.id = `${rows.id}-${options.length}`;
-        const name = document.createElement("span");
-        name.textContent = `/${entry.name}`;
-        if (entry.hint) {
-          const hint = document.createElement("span");
-          hint.className = "yui-cmd-list__hint";
-          hint.textContent = entry.hint;
-          name.append(hint);
-        }
-        const description = document.createElement("span");
-        description.className = "yui-cmd-list__description";
-        description.textContent = entry.description;
-        row.append(name, description);
-        section.append(row);
-        options.push(row);
-      }
-      rows.append(section);
-    }
-    rows.setAttribute("aria-label", label());
     const [skillCount, commandCount] = shown.map((group) => group.rows.length);
     const counted = (key: string, n: number): string[] =>
       n === 0 ? [] : [t(n === 1 ? `${key}_one` : key, { n })];
-    count.textContent = [
-      ...counted("command.count_skills", skillCount!),
-      ...counted("command.count", commandCount!),
-    ].join(" · ");
+    draw.set({
+      groups: shown,
+      label: label(),
+      count: [
+        ...counted("command.count_skills", skillCount!),
+        ...counted("command.count", commandCount!),
+      ].join(" · "),
+    });
+    options = [...rows.querySelectorAll<HTMLElement>(".yui-cmd-list__row")];
     box.set(options.map((el, i) => ({ id: String(i), el })));
     box.open();
     box.activate(Math.min(active, matches.length - 1));
@@ -148,6 +113,7 @@ export function createCommandList({
       field.removeEventListener("input", onInput);
       offDragScroll();
       box.dispose();
+      view.unmount();
       root.remove();
     },
   };

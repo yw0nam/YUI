@@ -5,10 +5,13 @@
  * the choice.
  */
 
+import { createElement } from "react";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { t } from "../i18n";
 import { createListbox } from "../listbox/listbox";
-import { avatarEl } from "./avatar";
+import { createDrawStore } from "../react-root/draw-store";
+import { mountReactRoot } from "../react-root/mount-react-root";
+import { type MentionListDraw, MentionListView, type MentionOption } from "./mention-list-view";
 import { EVERYONE, type Mention } from "./targets";
 
 const LIST_ID = "yui-uc-mention-list";
@@ -36,6 +39,10 @@ export function createMentionPicker(deps: {
   list.className = "yui-uc__pop";
   list.id = LIST_ID;
   list.hidden = true;
+  const draw = createDrawStore<MentionListDraw>({ options: [] });
+  const view = mountReactRoot(list, createElement(MentionListView, { id: LIST_ID, store: draw }), {
+    name: "mention-list",
+  });
   mount.prepend(list);
 
   let options: Array<{ id: string; el: HTMLElement }> = [];
@@ -52,28 +59,14 @@ export function createMentionPicker(deps: {
     const matches = deps
       .cast()
       .filter((e) => deps.allowed(e.id) && e.name.toLowerCase().startsWith(prefix));
-    options = [];
-    list.replaceChildren();
-    const add = (id: string, label: string, icon: HTMLElement | null, sub?: string): void => {
-      const el = document.createElement("div");
-      el.className = "yui-uc__opt";
-      el.id = `${LIST_ID}-${options.length}`;
-      if (icon) el.append(icon);
-      const name = document.createElement("span");
-      name.className = "yui-uc__opt-name";
-      name.textContent = label;
-      el.append(name);
-      if (sub) {
-        const s = document.createElement("span");
-        s.className = "yui-uc__opt-sub";
-        s.textContent = sub;
-        el.append(s);
-      }
-      list.append(el);
-      options.push({ id, el });
-    };
-    for (const e of matches) add(e.id, e.name, avatarEl(e, 14));
-    if (deps.allowed(EVERYONE)) add(EVERYONE, `@${EVERYONE}`, null, t("unified.everyone_sub"));
+    const shown: MentionOption[] = matches.map((e) => ({ id: e.id, label: e.name, entry: e }));
+    if (deps.allowed(EVERYONE))
+      shown.push({ id: EVERYONE, label: `@${EVERYONE}`, sub: t("unified.everyone_sub") });
+    draw.set({ options: shown });
+    options = [...list.querySelectorAll<HTMLElement>(".yui-uc__opt")].map((el, i) => ({
+      id: shown[i]!.id,
+      el,
+    }));
     if (options.length === 0) {
       close();
       return;
@@ -123,6 +116,7 @@ export function createMentionPicker(deps: {
       box.dispose();
       field.removeEventListener("input", onCaret);
       field.removeEventListener("click", onCaret);
+      view.unmount();
       list.remove();
     },
   };
