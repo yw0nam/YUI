@@ -73,7 +73,8 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
 
   function openAndSay(allow: boolean): void {
     opening = false;
-    send();
+    // A window already showing has every change of the cards by now.
+    if (!deps.window.isOpen()) send();
     const pool = deps.lines();
     const line = allow ? allowBag.draw(pool.ask_allow) : chooseBag.draw(pool.ask_choose);
     if (line !== undefined) deps.speech.speakAside(line);
@@ -148,10 +149,9 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
         deps.window.close();
         return;
       }
-      // A pending open sends the latest cards itself.
-      if (opening) return;
       if (waiting && !performing) begin();
-      else if (waiting || deps.window.isOpen()) send();
+      // A window already showing takes every change at once; a closed one waits for the performance's open.
+      if (deps.window.isOpen() || (waiting && !opening)) send();
     },
     dispose() {
       disposed = true;
