@@ -268,34 +268,12 @@ describe("createCursorGaze — step()", () => {
   const CAPPED_GAZE: GazeKnobs = { ...GAZE, maxHeadYaw: 10 };
   const FAR_RIGHT = { x: 2000, y: HEAD_CSS.y };
 
-  it("a held pose nobody rewrites keeps one frame's head/neck turn instead of adding it up", () => {
-    const { vrm, head, neck, camera } = makeFixture();
-    const gaze = createCursorGaze({
-      camera,
-      getVrm: () => vrm,
-      gaze: CAPPED_GAZE,
-      log: noopLog,
-      mountWidth: () => 800,
-      mountHeight: () => 600,
-    });
-    gaze.onVrmLoaded(vrm);
-    gaze.setCursorCss(FAR_RIGHT);
-
-    const turns: number[][] = [];
-    for (let frame = 1; frame <= 60; frame++) {
-      gaze.step(0.05);
-      if (frame % 30 === 0) {
-        turns.push([quaternionAngleDeg(head.quaternion), quaternionAngleDeg(neck.quaternion)]);
-      }
-    }
-
-    expect(turns.map((pair) => pair.map((deg) => Number(deg.toFixed(3))))).toEqual([
-      [6, 4],
-      [6, 4],
-    ]);
-  });
-
-  it("a pose rewritten every frame carries the head/neck turn on top of the new pose", () => {
+  // Over 60 frames the motion writes the bones on the frames it moves (a turn about x by 0.5° a frame) and leaves them alone after.
+  it.each([
+    ["never", 0],
+    ["every frame", 60],
+    ["for the first 30 frames, then holds its last pose", 30],
+  ])("a motion that writes the pose %s carries one head/neck turn over the pose it last wrote", (_, moving) => {
     const { vrm, head, neck, camera } = makeFixture();
     const gaze = createCursorGaze({
       camera,
@@ -310,9 +288,11 @@ describe("createCursorGaze — step()", () => {
 
     const pose = new THREE.Quaternion();
     for (let frame = 1; frame <= 60; frame++) {
-      pose.setFromAxisAngle(new THREE.Vector3(1, 0, 0), frame * 0.5 * (Math.PI / 180));
-      head.quaternion.copy(pose);
-      neck.quaternion.copy(pose);
+      if (frame <= moving) {
+        pose.setFromAxisAngle(new THREE.Vector3(1, 0, 0), frame * 0.5 * (Math.PI / 180));
+        head.quaternion.copy(pose);
+        neck.quaternion.copy(pose);
+      }
       gaze.step(0.05);
     }
 
