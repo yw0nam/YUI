@@ -400,8 +400,23 @@ describe("surfaces.css — the backlog toggle clears the input", () => {
         ".yui-ui:not(.yui-ui--message) .yui-bubble.is-above-input:has(.yui-bubble__backlog-toggle:not([hidden]))",
       ),
     ).toMatch(
-      /--yui-bubble-rest-bottom:\s*calc\(var\(--yui-bubble-bottom\) \+ var\(--yui-backlog-overhang\)\);\s*bottom:\s*var\(--yui-bubble-rest-bottom\)/,
+      /--yui-bubble-rest-bottom:\s*calc\(var\(--yui-bubble-bottom\) \+ var\(--yui-backlog-overhang\)\);/,
     );
+    expect(extractBlock(read("surfaces.css"), ".yui-bubble")).toMatch(
+      /bottom:\s*var\(--yui-bubble-rest-bottom\);/,
+    );
+  });
+});
+
+// surfaces.test.ts checks that the surfaces mark the bubble for this rule while the Ask chip shows.
+describe("surfaces.css — the bubble clears the Ask chip", () => {
+  it("raises a bubble marked for the chip to the chip's line", () => {
+    expect(
+      extractBlock(
+        read("surfaces.css"),
+        ".yui-ui:not(.yui-ui--message) > .yui-bubble[data-clears-ask-chip]",
+      ),
+    ).toMatch(/bottom:\s*max\(/);
   });
 });
 

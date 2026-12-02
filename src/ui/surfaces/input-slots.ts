@@ -43,11 +43,12 @@ export function attachAskChipClearance(
 
   function update(): void {
     const occupied = slot.querySelector(".yui-askchip:not([hidden])") !== null;
-    if (slot.hasAttribute("data-clears-bubble") === occupied) return;
+    if (bubble.hasAttribute("data-clears-ask-chip") === occupied) return;
     const animate = !reducedMotion?.matches && bubble.classList.contains("is-visible");
     const before = animate ? Number.parseFloat(getComputedStyle(bubble).bottom) : 0;
     const shift = animate && movement ? shiftOf(getComputedStyle(layer).transform) : 0;
-    slot.toggleAttribute("data-clears-bubble", occupied);
+    // On the bubble itself: WKWebView does not restyle it for a :has() over the slot.
+    bubble.toggleAttribute("data-clears-ask-chip", occupied);
     movement?.cancel();
     if (!animate) return;
 

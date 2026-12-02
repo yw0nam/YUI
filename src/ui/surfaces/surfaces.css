@@ -294,11 +294,9 @@
 /* biome-ignore format: one-line selector. Lifted above the input, the bubble also clears the backlog toggle. */
 .yui-ui:not(.yui-ui--message) .yui-bubble.is-above-input:has(.yui-bubble__backlog-toggle:not([hidden])) {
   --yui-bubble-rest-bottom: calc(var(--yui-bubble-bottom) + var(--yui-backlog-overhang));
-  bottom: var(--yui-bubble-rest-bottom);
 }
-/* The chip rule follows .is-above-input because both bottom rules have equal specificity. */
-.yui-ui:not(.yui-ui--message):has(> .yui-askchip-slot[data-clears-bubble] > .yui-askchip)
-> .yui-bubble {
+/* While the Ask chip shows, the bubble rises to clear it; input-slots.ts sets the attribute. */
+.yui-ui:not(.yui-ui--message) > .yui-bubble[data-clears-ask-chip] {
   bottom: max(
     var(--yui-bubble-rest-bottom),
     calc(
