@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** ask-window-view.test.tsx — the Ask window as the user pages, answers and leaves its cards. */
 
+import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../io/chat/tools/plugins/plugin-request-frame";
@@ -92,6 +93,22 @@ it("picks a choice with its number key and sends with Enter from anywhere in the
   w.key("1");
   w.key("Enter");
   expect(w.answers).toHaveBeenCalledExactlyOnceWith({ ask_id: "a1", choice: "notes" });
+});
+
+it("sends the pick of a number key on an Enter pressed before the next render", () => {
+  const w = build([ASK]);
+  act(() => {
+    fireEvent.keyDown(document.body, { key: "1" });
+    fireEvent.keyDown(document.body, { key: "Enter" });
+  });
+  expect(w.answers.mock.calls).toEqual([[{ ask_id: "a1", choice: "notes" }]]);
+});
+
+it("takes no key from the page once disposed", () => {
+  const w = build([ASK]);
+  w.dispose();
+  w.key("Escape");
+  expect(w.later.mock.calls).toEqual([]);
 });
 
 it.each([
