@@ -90,5 +90,184 @@
       }
     ],
     "reason": "https://github.com/yw0nam/YUI/issues/2142 — excluded: cue-row.tsx is a list row with a trigger field and delete, characters-section.tsx a face with two sub lines, filler-section.tsx a section-head switch"
+  },
+  {
+    "id": "test-deps",
+    "concept": "how a test replaces a YUI module",
+    "owner": "docs/agent-guide/testing.md:deps",
+    "patterns": [
+      {
+        "regex": "vi\\.(?:mock|doMock)\\(\\s*(?:import\\(\\s*)?[\"'`]\\.(?![^\"'`]*(?:\\.css|/logger|/tauri-env|/tauri-listen|/audio-player|/stt-vad|/stage-renderer|/motion-preview)[\"'`])",
+        "paths": ["**/*.test.ts", "**/*.test.tsx"]
+      }
+    ],
+    "baseline": [
+      { "file": "docs/landing/story.test.ts", "text": "vi.mock(\".", "count": 7 },
+      {
+        "file": "src/ambient/locomotion/climb/wire-climb.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/ambient/locomotion/fall/wire-fall.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/ambient/locomotion/perch/wire-perch.test.ts",
+        "text": "vi.mock(\".",
+        "count": 2
+      },
+      {
+        "file": "src/ambient/locomotion/travel/wire-travel-frame.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/ambient/locomotion/walk/wire-walk.test.ts",
+        "text": "vi.mock(\".",
+        "count": 2
+      },
+      { "file": "src/app/bootstrap-configured.tools.test.ts", "text": "vi.mock(\".", "count": 1 },
+      {
+        "file": "src/app/cross-window/wire-cross-window.test.ts",
+        "text": "vi.mock(\".",
+        "count": 3
+      },
+      {
+        "file": "src/app/cross-window/wire-window-sync.test.ts",
+        "text": "vi.mock(\".",
+        "count": 3
+      },
+      { "file": "src/app/dev/wire-dev-globals.test.ts", "text": "vi.mock(\".", "count": 1 },
+      {
+        "file": "src/app/message/wire-message-surface-ops.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/app/settings-window/wire-settings-window.test.ts",
+        "text": "vi.mock(\".",
+        "count": 2
+      },
+      { "file": "src/app/settings/wire-avatar.test.ts", "text": "vi.mock(\".", "count": 5 },
+      { "file": "src/app/settings/wire-config.test.ts", "text": "vi.mock(\".", "count": 1 },
+      {
+        "file": "src/app/settings/wire-cue-locale-sync.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      { "file": "src/app/stage/stage-renderer.test.ts", "text": "vi.mock(\".", "count": 3 },
+      { "file": "src/app/stage/wire-gestures.test.ts", "text": "vi.mock(\".", "count": 1 },
+      { "file": "src/app/stage/wire-locomotion.test.ts", "text": "vi.mock(\".", "count": 7 },
+      { "file": "src/app/stage/wire-settings-visit.test.ts", "text": "vi.mock(\".", "count": 2 },
+      { "file": "src/app/stage/wire-stage.test.ts", "text": "vi.mock(\".", "count": 1 },
+      {
+        "file": "src/app/stage/wire-window-sources.host-loss.test.ts",
+        "text": "vi.mock(\".",
+        "count": 5
+      },
+      { "file": "src/app/turn/plugin-request.test.ts", "text": "vi.mock(\".", "count": 1 },
+      {
+        "file": "src/app/turn/push/delegation-chip-mount.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      { "file": "src/app/turn/push/push-stores.test.ts", "text": "vi.mock(\".", "count": 1 },
+      { "file": "src/app/turn/settings-request.test.ts", "text": "vi.mock(\".", "count": 1 },
+      { "file": "src/app/turn/turn-core.test.ts", "text": "vi.mock(\".", "count": 6 },
+      {
+        "file": "src/app/turn/vocabulary/wire-vocabulary.test.ts",
+        "text": "vi.mock(\".",
+        "count": 2
+      },
+      {
+        "file": "src/app/turn/voice/wire-voice-pipeline.filler-bargein.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/app/turn/voice/wire-voice-pipeline.filler-cache.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/app/turn/voice/wire-voice-pipeline.filler-degraded.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/app/turn/voice/wire-voice-pipeline.filler-failure.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/app/turn/voice/wire-voice-pipeline.list-retry.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/app/turn/voice/wire-voice-pipeline.speak-failure.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/app/turn/voice/wire-voice-pipeline.synth-failure.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/app/turn/voice/wire-voice-pipeline.test.ts",
+        "text": "vi.mock(\".",
+        "count": 6
+      },
+      { "file": "src/app/turn/voice/wire-voice.test.ts", "text": "vi.mock(\".", "count": 1 },
+      { "file": "src/app/turn/wire-dispatcher.test.ts", "text": "vi.mock(\".", "count": 4 },
+      { "file": "src/app/turn/wire-sources.same-tick.test.ts", "text": "vi.mock(\".", "count": 1 },
+      { "file": "src/app/turn/wire-sources.test.ts", "text": "vi.mock(\".", "count": 7 },
+      {
+        "file": "src/dispatcher/backend/backend-caller.push.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      { "file": "src/io/chat/push/tool-calls.test.ts", "text": "vi.mock(\".", "count": 1 },
+      { "file": "src/io/voice/voices/fish-voices.test.ts", "text": "vi.mock(\".", "count": 1 },
+      { "file": "src/io/voice/voices/reference-clip.test.ts", "text": "vi.mock(\".", "count": 1 },
+      { "file": "src/io/voice/voices/tts-server-check.test.ts", "text": "vi.mock(\".", "count": 1 },
+      { "file": "src/io/voice/voices/tts-voices.test.ts", "text": "vi.mock(\".", "count": 1 },
+      {
+        "file": "src/io/voice/voices/voice-import-flow.test.ts",
+        "text": "vi.mock(\".",
+        "count": 5
+      },
+      {
+        "file": "src/io/voice/voices/voice-list-refresh.test.ts",
+        "text": "vi.mock(\".",
+        "count": 3
+      },
+      {
+        "file": "src/io/window/geometry/companion-column.test.ts",
+        "text": "vi.mock(\".",
+        "count": 1
+      },
+      {
+        "file": "src/ui/devtools/motion-preview/motion-preview.test.ts",
+        "text": "vi.mock(\".",
+        "count": 3
+      },
+      { "file": "src/ui/input/text-input.test.ts", "text": "vi.mock(\".", "count": 1 },
+      { "file": "src/ui/message/speech-bubble.test.ts", "text": "vi.mock(\".", "count": 1 },
+      {
+        "file": "src/ui/quick-controls/quick-controls.open-order.test.ts",
+        "text": "vi.mock(\".",
+        "count": 7
+      },
+      { "file": "src/ui/surfaces/wire.test.ts", "text": "vi.mock(\".", "count": 6 },
+      { "file": "src/windows/devtools-main.test.ts", "text": "vi.mock(\".", "count": 7 },
+      { "file": "src/windows/main.test.ts", "text": "vi.mock(\".", "count": 19 },
+      { "file": "src/windows/message-main.test.ts", "text": "vi.mock(\".", "count": 1 },
+      { "file": "src/windows/settings-main.test.ts", "text": "vi.mock(\".", "count": 2 }
+    ],
+    "reason": "https://github.com/yw0nam/YUI/issues/2250"
   }
 ]
