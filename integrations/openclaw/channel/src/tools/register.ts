@@ -66,7 +66,7 @@ export function registerClientTools(api: OpenClawPluginApi, portOf: (accountId: 
   const clientTools = (ctx: OpenClawPluginToolContext): AnyAgentTool[] | null => {
     if (ctx.messageChannel !== "yui") return null;
     const port = portOf(ctx.agentAccountId);
-    // The Claude CLI runtime omits nativeChannelId (openclaw/openclaw#200186); drop the session lookup once it is fixed.
+    // The Claude CLI runtime omits nativeChannelId (openclaw/openclaw#200186); once it is fixed, delete chatOfSession and its test.
     const chatId = ctx.nativeChannelId ?? port?.chatOfSession(ctx.sessionKey);
     if (!chatId || !port) return null;
     const { vocabulary, tools } = port.declared(chatId);
