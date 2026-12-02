@@ -4,7 +4,7 @@
 
 ## Protocol
 
-The OpenClaw channel plugin speaks the [push transport](../../docs/reference/push-transport.md). Its default socket is port 18647 at `/ws` (`channel/src/channel/account.ts:6`). Each YUI chat has its own OpenClaw session. The app sends no persona card on push, so the agent supplies the persona. The channel adds YUI's speaking rules to every agent turn that reaches a YUI chat: plain spoken words, one `generate_express` call per reply, and long work handed to a sub-agent (`channel/src/channel/speaking-rules.ts`, through OpenClaw's `agentPrompt.inboundFormattingHints`).
+The OpenClaw channel plugin speaks the [push transport](../../docs/reference/push-transport.md). Its default socket is port 18647 at `/ws` (`channel/src/channel/account.ts:6`). Each YUI chat has its own OpenClaw session. The app sends no persona card on push, so the agent supplies the persona. The channel adds YUI's speaking rules to the agent turns whose replies OpenClaw delivers to a YUI chat: replies, heartbeats, and cron and subagent announces. The rules ask for plain spoken words, one `generate_express` call per reply when the tool is there, and long work handed to a subagent (`channel/src/channel/speaking-rules.ts`, through OpenClaw's `agentPrompt.inboundFormattingHints`). A `message` tool send from another channel's turn does not get them.
 
 ## Setup
 
