@@ -1,10 +1,11 @@
 /** Her name plate and the attitude line under it: one block anchored above her head. */
 
 import { clsx } from "clsx";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect } from "react";
 import type { Attitude } from "../../contract/types";
 import { t } from "../i18n";
 import { heartsEl, setHearts } from "../relation-icon/hearts";
+import { usePrepended } from "../use-prepended/use-prepended";
 import type { MenuAttitude } from "./menu-draw";
 
 const word = (attitude: Attitude | "none"): string =>
@@ -27,16 +28,12 @@ interface AttitudeLineProps {
 }
 
 function AttitudeLine({ name, attitude, out }: AttitudeLineProps) {
-  const host = useRef<HTMLSpanElement>(null);
-  const hearts = useRef<HTMLElement | null>(null);
   // The hearts are a vanilla island: built once with the line, then morphed in place.
+  const { host, el: hearts } = usePrepended<HTMLSpanElement>(() => heartsEl(attitude), []);
   useLayoutEffect(() => {
     const el = hearts.current;
-    if (!el) {
-      hearts.current = heartsEl(attitude);
-      host.current?.prepend(hearts.current);
-    } else if (el.dataset.attitude !== attitude) setHearts(el, attitude, { animate: true });
-  }, [attitude]);
+    if (el && el.dataset.attitude !== attitude) setHearts(el, attitude, { animate: true });
+  }, [attitude, hearts]);
   return (
     <span
       ref={host}

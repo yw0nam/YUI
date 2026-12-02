@@ -196,6 +196,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       relation-icon/                # The heart-count icon of an Attitude, in the settings window's relation lines and the Character menu's name plate
       relation-shift/               # The staging her pet window plays for a relation shift: two click-through layers, eight transitions, and the player
       use-snapshot/                  # React hooks for sources that return a fresh object each read
+      use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
       settings-stage/                # The settings window's stage on its left, its spot following the window's size
       quick-controls/                # Settings panel shell parts and sections
         asset-list/                  # The state and rules the VRM and speaker radiogroups share

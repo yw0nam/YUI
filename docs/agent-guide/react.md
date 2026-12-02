@@ -77,7 +77,8 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
   - the hit-test sampler and its selector contract: `src/io/window/pet/hit-test.ts`, `src/ui/surfaces/interactive-overlay.ts:20`
   - the three.js stage: `src/renderer/frame-loop.ts`
   - xterm: `src/ui/terminal/terminal-view.ts`
-- Mount a vanilla piece inside a view through `RefMount`, which takes a `mount` callback: `src/ui/threads/window/thread-pane.tsx:74`.
+- Mount a vanilla piece inside a view through `RefMount`, which takes a `mount` callback and renders its own host `div`: `src/ui/threads/window/thread-pane.tsx:74`.
+- Put a vanilla element first inside an element the view already renders, with no host of its own, through `usePrepended` (`src/ui/use-prepended/use-prepended.ts`): `src/ui/character-menu/name-plate.tsx:32`.
 
 ## 11. Memoization
 

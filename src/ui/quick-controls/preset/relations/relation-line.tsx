@@ -4,7 +4,7 @@ import { type DOMAttributes, useLayoutEffect, useRef } from "react";
 import { attitudeOf } from "../../../../settings/relations/relations-store";
 import { t } from "../../../i18n";
 import { heartsEl } from "../../../relation-icon/hearts";
-import { usePrepended } from "../use-prepended";
+import { usePrepended } from "../../../use-prepended/use-prepended";
 import { type RelationsView, ratedInOrder } from "./view";
 
 /** One relation: the heart icon, mounted as a vanilla element the re-renders keep, then the target's name. */
