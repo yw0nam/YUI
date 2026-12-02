@@ -37,7 +37,9 @@
   font-weight: 500;
 }
 .yui-cmd-list__row > :first-child {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .yui-cmd-list__row:hover {
   background: var(--yui-hover);
