@@ -58,7 +58,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 8. Refs and handles
 
 - `ref` is a prop (React 19). Do not use `forwardRef`. The repo has none.
-- A parent drives a child imperatively only through a `handle: Ref<XHandle>` prop and `useImperativeHandle`. Example: `src/ui/quick-controls/sections/server-line/server-line.tsx:28` (the prop is named `run`) and `:74`.
+- A parent drives a child imperatively only through a `handle: Ref<XHandle>` prop and `useImperativeHandle`: `src/ui/controls/tabs/tabs.tsx:42` and `:57`.
 - Type the prop as `Ref<T>`, not `RefObject<T | null>`. The `child-handle` concept rule already rejects `{ current: null }`.
 
 ## 9. Styling
@@ -72,8 +72,8 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 - Hot paths stay imperative behind refs. Per-frame or per-token updates would re-render React too often. These islands exist today:
   - streaming bubble text and the typewriter: `src/ui/message/typewriter.ts`
-  - input-slot anchoring
-  - the hit-test sampler and its selector contract
+  - input-slot anchoring: `src/app/stage/wire-pet-stage.ts:66`
+  - the hit-test sampler and its selector contract: `src/io/window/pet/hit-test.ts`, `src/ui/surfaces/interactive-overlay.ts:20`
   - the three.js stage: `src/renderer/frame-loop.ts`
   - xterm: `src/ui/terminal/terminal-view.ts`
 - Mount a vanilla piece inside a view through `RefMount`, which takes a `mount` callback: `src/ui/threads/window/thread-pane.tsx:74`.
@@ -88,11 +88,12 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - Code written before these rules is fixed when its file is next touched:
   - props typed inline or as `props:`: `src/ui/quick-controls/sections/server-line/server-line.tsx:15`
   - hook files without the `use-` prefix: `src/ui/quick-controls/sections/endpoint-fields/endpoint-form.ts`
+  - handle props typed `RefObject<T | null>`: `src/ui/quick-controls/sections/key-entry/paste-key-row.tsx:82`
   - test files named `qc-*.test.tsx`: `src/ui/quick-controls/history/qc-history.test.tsx`
   - abbreviated class names such as `yui-plg-*`: `src/ui/quick-controls/plugins/plugin-parts.tsx:29`
   - the two `SwitchRow` components: `src/ui/quick-controls/switches/switch-row.tsx:27` and `src/ui/quick-controls/perms/perms-page-view.tsx:20`
   - the two `ServerLine` components: `src/ui/quick-controls/sections/server-line/server-line.tsx:15` and `src/ui/quick-controls/plugins/plugin-lines.tsx:18`
-- The rules below set a baseline. The concept rules hold that baseline, and it only shrinks.
+- The concept rules in section 13 list today's violations as their baseline, and a baseline only shrinks.
 
 ## 13. Enforced by CI
 
