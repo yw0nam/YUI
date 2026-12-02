@@ -8,7 +8,6 @@
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import {
   createWindowResizeSource,
-  MAX_LOGICAL,
   MIN_LOGICAL,
   nextBounds,
   stepFactor,
@@ -36,8 +35,8 @@ describe("nextBounds", () => {
     const next = nextBounds({ x: 0, y: 0 }, { width: 400, height: 600 }, 1000);
     expect(next).not.toBeNull();
     if (!next) return;
-    expect(next.size.width).toBeLessThanOrEqual(MAX_LOGICAL.width + 1e-6);
-    expect(next.size.height).toBeLessThanOrEqual(MAX_LOGICAL.height + 1e-6);
+    expect(next.size.width).toBeLessThanOrEqual(2400 + 1e-6);
+    expect(next.size.height).toBeLessThanOrEqual(1800 + 1e-6);
     // aspect preserved: 400:600 = 2:3.
     expect(next.size.width / next.size.height).toBeCloseTo(400 / 600, 6);
   });

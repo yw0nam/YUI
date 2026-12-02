@@ -24,7 +24,6 @@ import {
   makeVrmSelection,
   pressSlider,
 } from "../../test-helpers";
-import { PREVIEW_PEAK_RMS } from "./gain-preview";
 
 // React's act() only flushes in a test environment that says so.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -159,7 +158,7 @@ describe("createQuickControls — gain row", () => {
 
     // preview formula: clamp(3 * PREVIEW_PEAK_RMS, 0, 1)
     expect(onGainPreview).toHaveBeenCalledOnce();
-    expect(onGainPreview.mock.calls[0][0]).toBeCloseTo(3 * PREVIEW_PEAK_RMS);
+    expect(onGainPreview.mock.calls[0][0]).toBeCloseTo(0.45);
 
     const readout = qc.el.querySelector(".yui-lipsync-gain__value");
     expect(readout!.textContent).toBe("3.0×");
