@@ -498,10 +498,12 @@ mod tests {
             ],
             [&json!("failed"), &json!("initialize")]
         );
+        // The fixture exits at once: the reason is a closed connection or a broken pipe, by timing.
         assert!(
-            outcome.log_tail.contains(
-                &"[main] failed (initialize): connection closed: initialize response".to_string()
-            ),
+            outcome
+                .log_tail
+                .iter()
+                .any(|line| line.starts_with("[main] failed (initialize): ")),
             "{:?}",
             outcome.log_tail
         );
