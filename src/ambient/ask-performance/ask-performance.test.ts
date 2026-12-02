@@ -34,7 +34,10 @@ const PLUGIN_BUSY: PluginRequestFrame = {
   phase: "busy",
 };
 
-function setup(side: "left" | "right", dragging = false) {
+function setup(
+  side: "left" | "right",
+  { dragging = false, perched = false, peeking = false } = {},
+) {
   const ops: string[] = [];
   const drops = new Set<() => void>();
   const state = { open: false, dragging };
@@ -76,8 +79,8 @@ function setup(side: "left" | "right", dragging = false) {
       drops.add(cb);
       return () => drops.delete(cb);
     },
-    isPerched: () => false,
-    isPeeking: () => false,
+    isPerched: () => perched,
+    isPeeking: () => peeking,
   };
   const drop = () => {
     state.dragging = false;
@@ -109,22 +112,46 @@ it("pauses the filler, points to a window on her left, opens it 1 100 ms after t
   performance.dispose();
 });
 
-it("opens the window at once for an Ask, with no gesture, and says a choose line", async () => {
-  const { ops, performance } = setup("right");
-  performance.cardsChanged([ASK]);
+it.each([
+  ["an Ask", ASK, {}, "Which one?"],
+  ["a request while she sits on a window", SETTINGS, { perched: true }, "Can you allow this?"],
+  ["a request while she peeks", SETTINGS, { peeking: true }, "Can you allow this?"],
+] as const)("opens the window at once with no gesture for %s, and says its line", async (_, card, at, line) => {
+  const { ops, performance } = setup("right", at);
+  performance.cardsChanged([card]);
   await vi.advanceTimersByTimeAsync(0);
 
   expect(ops).toEqual([
     "filler pause",
     "tail right",
     "send 1 for Rin",
-    'say Which one? {"keepMotion":true}',
+    `say ${line} {"keepMotion":true}`,
+  ]);
+  performance.dispose();
+});
+
+it("starts again when an answerable card joins an open window that held none, sending it at once", async () => {
+  const { ops, performance } = setup("left");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(1100);
+  performance.cardsChanged([PLUGIN_BUSY]);
+  const again = ops.length;
+  performance.cardsChanged([PLUGIN_BUSY, { ...SETTINGS, request_id: "s2" }]);
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(ops.slice(again)).toEqual([
+    "filler pause",
+    "tail left",
+    "mirror true",
+    'motion {"id":"guide","keep":true}',
+    "send 2 for Rin",
+    'say Can you allow this? {"keepMotion":true}',
   ]);
   performance.dispose();
 });
 
 it("waits for the drop before she points when the first card arrives mid-drag", async () => {
-  const { ops, drop, performance } = setup("right", true);
+  const { ops, drop, performance } = setup("right", { dragging: true });
   performance.cardsChanged([SETTINGS]);
   await vi.advanceTimersByTimeAsync(5000);
   const whileDragged = [...ops];
