@@ -7,6 +7,6 @@ The head holds her face (32px) and the card title, then the pager and 나중에 
 
 Each card keeps its own draft, ticks and typed keys while the user pages. When the shown card leaves, the next one shows, else the one before. 나중에, Escape and the native close hide the window and answer nothing. The window enters at scale 0.94 and fades in over `--yui-dur`; under reduced motion it only fades.
 
-When she points at an Allow card, the cue creates the transparent webview. At 1.1 s the pet sends the cards through the ready handshake, and the entrance starts once the page reports its height. She starts her line when the window shows.
+The transparent webview is created as she starts to point at an Allow card. At 1.1 s the pet sends the cards through the ready handshake, and the entrance starts once the page reports its height. She starts her line when the window shows.
 
 An Ask or a request while she is perched or peeking opens at once. Her line follows the show. If the cards empty before the point, the early window closes. A failed create leaves the Ask chip available to retry.

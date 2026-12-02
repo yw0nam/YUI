@@ -6,7 +6,7 @@ type BubbleLift = Pick<SpeechBubble, "liftAboveInput" | "resetPosition">;
 
 const px = (value: number | null): string => (value === null ? "" : `${value}px`);
 
-/** Lifts the bubble over the open input and puts the slots on the same line; resetting drops them. */
+/** Lifts the bubble above the input and sets the shared line for the slots and Ask chip clearance. */
 export function liftWithInputSlots(root: HTMLElement, bubble: BubbleLift): BubbleLift {
   return {
     liftAboveInput(offsetPx) {
@@ -20,7 +20,7 @@ export function liftWithInputSlots(root: HTMLElement, bubble: BubbleLift): Bubbl
   };
 }
 
-/** Anchors the input and the slots to the same bottom line; null returns them to the default. */
+/** Sets the shared anchor for the input, its slots, and the bubble’s Ask chip clearance. */
 export function anchorWithInputSlots(
   root: HTMLElement,
   setInputAnchor: (bottomPx: number | null) => void,
