@@ -1,4 +1,4 @@
-/** The Ask and Command reply slots follow the input's anchor and the bubble's lift line. */
+/** The Command reply slot follows the input's anchor and the bubble's lift line. */
 
 import type { SpeechBubble } from "../message/speech-bubble";
 
@@ -6,7 +6,7 @@ type BubbleLift = Pick<SpeechBubble, "liftAboveInput" | "resetPosition">;
 
 const px = (value: number | null): string => (value === null ? "" : `${value}px`);
 
-/** Lifts the bubble over the open input and puts both slots on the same line; resetting drops them. */
+/** Lifts the bubble over the open input and puts the slots on the same line; resetting drops them. */
 export function liftWithInputSlots(slots: readonly HTMLElement[], bubble: BubbleLift): BubbleLift {
   return {
     liftAboveInput(offsetPx) {
@@ -20,7 +20,7 @@ export function liftWithInputSlots(slots: readonly HTMLElement[], bubble: Bubble
   };
 }
 
-/** Anchors the input and both slots to the same bottom line; null returns both to the default. */
+/** Anchors the input and the slots to the same bottom line; null returns them to the default. */
 export function anchorWithInputSlots(
   slots: readonly HTMLElement[],
   setInputAnchor: (bottomPx: number | null) => void,

@@ -12,6 +12,7 @@ import type { ScheduleSource } from "../dispatcher/sources/idle-tick/schedule-so
 import type { SignalsSource } from "../dispatcher/sources/inbox/signals-source";
 import { createUserTurnDone } from "../dispatcher/sources/routed/user-turn-done";
 import { threadEventId } from "../dispatcher/sources/threads/thread-turns";
+import { createAskBridge } from "../io/bridge/ask/ask-bridge";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
 import type {
   CharacterAddressed,
@@ -27,6 +28,7 @@ import type { ThreadsClient } from "../io/threads/threads-client";
 import { threadsWaitingProvider } from "../io/threads/threads-waiting";
 import type { ScreenCapturer } from "../io/window/capture/screen-source-provider";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
+import { createAskWindowController } from "../io/window/openers/ask-window";
 import { createUnifiedWindowController } from "../io/window/openers/unified-window";
 import { createCursorSource } from "../io/window/pet/cursor-source";
 import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
@@ -45,6 +47,8 @@ import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
+import { askRectBesidePet } from "./ask-window/ask-placement";
+import { wireAskWindow } from "./ask-window/wire-ask-window";
 import {
   type CharacterMenuHost,
   createCharacterMenuPorts,
@@ -62,7 +66,6 @@ import { wireSettingsVisit } from "./stage/wire-settings-visit";
 import { wireGaze, wireHitTest } from "./stage/wire-stage";
 import { wirePeek, wireSummonHotkey } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
-import { createAskQueue } from "./turn/ask-queue";
 import { createPluginRequest } from "./turn/plugin-request";
 import { type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { wireVocabulary } from "./turn/vocabulary/wire-vocabulary";
@@ -237,7 +240,20 @@ const realFactories: ConfiguredBootstrapFactories = {
     register(mcpHost.dispose);
     register(mcpHost.subscribe(() => phase1.pushSocket?.sendTools()));
     register(watchSkillCommands(mcpHost, surfaces.setSkills));
-    const asks = createAskQueue({ surfaces });
+    const askBridge = createAskBridge(undefined, { windowKind: "pet" });
+    register(askBridge.dispose);
+    const askWindow = createAskWindowController({
+      presetId: phase1.bound ? presetIdForWindow() : null,
+      rect: askRectBesidePet,
+      bridge: askBridge,
+    });
+    register(askWindow.dispose);
+    const asks = wireAskWindow({
+      surfaces,
+      bridge: askBridge,
+      window: askWindow,
+      name: () => readPresetName(presetIdForWindow()),
+    });
     register(asks.dispose);
     // The dispatcher and the signal buffers exist after the tools, so the waiting rows reach them late-bound.
     let waitingRows: (() => ReturnType<typeof waitingItemsOf>) | null = null;

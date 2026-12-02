@@ -1,4 +1,4 @@
-/** Renders the oldest supplied Ask above the input with its countdown, choices and draft; the session owns when it closes. */
+/** Renders the oldest supplied Ask with its countdown, choices and draft; the session owns when it closes. */
 
 import "./ask-card.css";
 import type { AskAnswer, AskFrame } from "../../io/chat/push/push-frames";

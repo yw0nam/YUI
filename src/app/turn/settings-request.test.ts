@@ -182,13 +182,14 @@ function asked() {
   const pet = createAskBridge(transport, { windowKind: "pet" });
   const page = createAskBridge(transport, { windowKind: "ask", owner: "main" });
   const setAsks = vi.fn((_: AskSlotFrame[]) => {});
+  const close = vi.fn();
   const asks = wireAskWindow({
     surfaces: { setAsks },
     bridge: pet,
     window: {
       send: (frames) => pet.emitFrames("ask", frames),
       hide() {},
-      close() {},
+      close,
       resize() {},
     },
     name: () => "Rin",
@@ -206,6 +207,8 @@ function asked() {
   return {
     root: mount,
     result,
+    /** Whether the pet window closed its Ask window. */
+    closed: () => close.mock.calls.length > 0,
     requestId: head?.type === "settings_request" ? head.request_id : undefined,
     /** A decision as the Ask window's channel carries it, whatever its shape. */
     send: (answer: object) => page.emitOp({ op: "answer", answer: answer as AskSlotAnswer }),
@@ -222,7 +225,7 @@ it("resolves a request allowed on its Ask window's card", async () => {
   expect(shownText(p.root)).toEqual([TITLE, "Attach screenshot (off → on)", SHARED]);
   cardButton(p.root, "Allow")?.click();
   await vi.waitFor(() => expect(p.result.value).toEqual({ allow: ["privacy.screenshot"] }));
-  expect(shownText(p.root)).toBeNull();
+  expect(p.closed()).toBe(true);
   p.dispose();
 });
 

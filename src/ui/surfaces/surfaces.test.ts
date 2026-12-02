@@ -442,56 +442,6 @@ describe("Command list — the bubble steps aside while it is open", () => {
   });
 });
 
-describe("Ask card — the bubble steps aside while one shows", () => {
-  it("takes the bubble out of the pointer targets while the card shows, and gives it back when the card hides", () => {
-    const { s, mount } = makeSurfaces();
-    const bubbleTargets = () =>
-      INTERACTIVE_OVERLAY_SELECTORS.flatMap((sel) => [...mount.querySelectorAll(sel)]).filter(
-        (el) => el.closest(".yui-bubble"),
-      ).length;
-    s.beginSpeech();
-    s.pushSpeech("hello");
-    s.endSpeech({ defer: true });
-    const shown = bubbleTargets();
-
-    s.setAsks([
-      {
-        type: "ask",
-        ask: { ask_id: "a1", prompt: "Run it?", choices: [], text: true },
-        expires_at: Date.now() + 60_000,
-      },
-    ]);
-    const withCard = bubbleTargets();
-    s.setAsks([]);
-
-    expect([shown > 0, withCard, bubbleTargets() === shown]).toEqual([true, 0, true]);
-    s.dispose();
-    mount.remove();
-  });
-});
-
-it("sends the mounted Ask card's picked choice to the registered Answer handler", () => {
-  const { s, mount } = makeSurfaces();
-  const answer = vi.fn(() => true);
-  s.onAskAnswer(answer);
-  s.setAsks([
-    {
-      type: "ask",
-      ask: {
-        ask_id: "a1",
-        prompt: "Run it?",
-        choices: [{ id: "once", label: "Allow Once" }],
-        text: false,
-      },
-    },
-  ]);
-  mount.querySelector<HTMLButtonElement>(".yui-answer__choices button")!.click();
-  mount.querySelector<HTMLButtonElement>(".yui-answer__send")!.click();
-  expect(answer).toHaveBeenCalledExactlyOnceWith({ ask_id: "a1", choice: "once" });
-  s.dispose();
-  mount.remove();
-});
-
 describe("Skill commands from the pet window's input", () => {
   const THREAD = { id: "gmail:18c2", source: "gmail", title: "Quote reply" };
   const SKILLS = [

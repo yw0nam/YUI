@@ -1,10 +1,9 @@
-// The chip column beside the bubble, the Ask card and the Character menu, measured with the real stylesheets in WebKit.
+// The chip column beside the bubble and the Character menu, measured with the real stylesheets in WebKit.
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import "../../styles.css";
 import type { AccessRequest } from "../../contract";
 import { createDelegationsStore } from "../../io/bridge/delegations/delegations-store";
-import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PushSocketState } from "../../io/chat/push/push-socket";
 import { createDelegationChipSettings } from "../../settings/panels/delegation-chip-settings";
 import { createDelegationChip } from "../chips/delegation-chip";
@@ -110,7 +109,7 @@ function build({ urgent = true } = {}) {
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-  // Entrances (the Ask card's keyframes, the chips' fades and slides) end here; the endless ones run on.
+  // Entrances (the chips' fades and slides) end here; the endless ones run on.
   for (const animation of document.getAnimations()) {
     if (animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY) animation.finish();
   }
@@ -140,20 +139,6 @@ const chipTargets = (column: HTMLElement): Element[] =>
     column.contains(el),
   );
 
-const ask: AskFrame = {
-  type: "ask",
-  ask: {
-    ask_id: "a1",
-    prompt: "Run the migration now?",
-    choices: [
-      { id: "yes", label: "Yes" },
-      { id: "no", label: "No" },
-    ],
-    text: false,
-  },
-  expires_at: Date.now() + 600_000,
-};
-
 it("sits at its place with nothing under it, and ends 8px above a bubble at its cap", async () => {
   const built = build();
   const { surfaces, column } = built;
@@ -167,68 +152,6 @@ it("sits at its place with nothing under it, and ends 8px above a bubble at its 
   expect({ alone, gap: Math.round(bubbleTop - columnBottom(column)) }).toEqual({
     alone: { transform: "none", rows: 5 },
     gap: 8,
-  });
-});
-
-it("ends 8px above an Ask card", async () => {
-  const { surfaces, column } = build();
-  surfaces.setAsks([ask]);
-  await settle();
-  const cardTop = surfaces.el.querySelector(".yui-ask-card")!.getBoundingClientRect().top;
-
-  expect([Math.round(cardTop - columnBottom(column)), shown(column).length]).toEqual([8, 5]);
-});
-
-it("in a 190x284 window over an Ask card folds the other rows and all but one urgent row into a +N button with the urgent dot", async () => {
-  await page.viewport(190, 284);
-  const { surfaces, column, threads } = build();
-  surfaces.setAsks([ask]);
-  await settle();
-
-  const fold = column.querySelector(".yui-chip-column__fold");
-  expect({
-    rows: shown(column).map((el) =>
-      el === fold ? el.textContent : el.hasAttribute("data-chip-urgent"),
-    ),
-    dot: drawn(fold?.querySelector(".yui-sigchip__dot") ?? null),
-    threadsSlot: threads.slotRect().height,
-  }).toEqual({ rows: [true, "+7"], dot: true, threadsSlot: 32 });
-});
-
-it("in a 190x200 window over an Ask card only the +N button remains; pressing it shows every row above the card, scrolling inside the window with Collapse at the end, and Escape folds them back", async () => {
-  await page.viewport(190, 200);
-  const { surfaces, column } = build();
-  surfaces.setAsks([ask]);
-  await settle();
-  const fold = column.querySelector<HTMLElement>(".yui-chip-column__fold");
-  const rows = () =>
-    shown(column).map((el) => (el === fold ? el.textContent : el.dataset.chipCount));
-  const folded = rows();
-
-  fold?.click();
-  await settle();
-  const end = fold?.getBoundingClientRect().bottom ?? 0;
-  const chip = column.querySelector(".yui-threadchip")!.getBoundingClientRect();
-  const open = {
-    rows: rows(),
-    collapseAt: Math.round(end),
-    scrolls: column.scrollHeight > column.clientHeight,
-    overCard:
-      surfaces.el.querySelector(".yui-ask-card")!.getBoundingClientRect().top < chip.top &&
-      column.contains(document.elementFromPoint(chip.x + chip.width / 2, chip.y + chip.height / 2)),
-  };
-  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-  await settle();
-
-  expect({ folded, open, closed: rows() }).toEqual({
-    folded: ["+8"],
-    open: {
-      rows: ["1", "1", "3", "2", "1", "Collapse"],
-      collapseAt: 192,
-      scrolls: true,
-      overCard: true,
-    },
-    closed: ["+8"],
   });
 });
 
@@ -287,19 +210,6 @@ it("fades out while the overlay marks the Character menu open, taking no hits, a
     open: { opacity: "0", visibility: "hidden", hit: false, targets: 0 },
     closed: { opacity: "1", visibility: "visible", hit: true, targets: 6 },
   });
-});
-
-it("with no urgent chip and no row that fits over the Ask card, the +N row alone sits at the column's top", async () => {
-  await page.viewport(190, 200);
-  const { surfaces, column } = build({ urgent: false });
-  surfaces.setAsks([ask]);
-  await settle();
-
-  const rows = shown(column);
-  expect([
-    rows.map((el) => el.textContent),
-    Math.round(rows[0]!.getBoundingClientRect().top),
-  ]).toEqual([["+6"], 8]);
 });
 
 it("the grouped batched pill shows its +N in place of its cross", async () => {

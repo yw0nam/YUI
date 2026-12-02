@@ -25,6 +25,16 @@ export async function listenCurrentWindowCloseRequested(
   });
 }
 
+/** Keeps this window open on a native close and calls `onRequest` instead. */
+export async function preventCurrentWindowClose(onRequest: () => void): Promise<() => void> {
+  if (!isTauri()) return () => {};
+  const { getCurrentWindow } = await import("@tauri-apps/api/window");
+  return getCurrentWindow().onCloseRequested((event) => {
+    event.preventDefault();
+    onRequest();
+  });
+}
+
 export async function focusCurrentWindow(): Promise<void> {
   if (!isTauri()) return;
   const { getCurrentWindow } = await import("@tauri-apps/api/window");

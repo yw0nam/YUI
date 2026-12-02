@@ -27,9 +27,6 @@ vi.mock("../../logger", () => ({ createLogger: () => log }));
 vi.mock("../../io/window/geometry/companion-column", () => ({ focusWindow: vi.fn() }));
 
 const LIMITS = guardrailsFixture().attachments;
-const FRAMES = [
-  { type: "ask" as const, ask: { ask_id: "a", prompt: "Run?", choices: [], text: true } },
-];
 const COMMANDS = [{ name: "status", description: "Info", args: "" }];
 const REPLY = { kind: "settled" as const, name: "status", text: "OK" };
 const QUOTE = { text: "hi", via: "voice" as const, images: 1 };
@@ -42,7 +39,6 @@ const THREADS = [
 const click = expect.any(Function);
 
 const RECEIVER_METHODS = [
-  "setAsks",
   "setCommands",
   "showCommandReply",
   "beginSpeech",
@@ -99,7 +95,6 @@ function setup() {
     };
   const fake = {
     ...Object.fromEntries(RECEIVER_METHODS.map((m) => [m, vi.fn(record(m))])),
-    onAskAnswer: vi.fn(),
     onCommandReplyClose: vi.fn(),
   } as unknown as Surfaces;
   const name = { set: vi.fn(record("name.set")) };
@@ -107,7 +102,8 @@ function setup() {
     await Promise.resolve();
     received.push(["focusWindow", [window]]);
   });
-  wireMessageSurfaceOps({ bridge: messageBridge, surfaces: fake, name });
+  const plate = { setWaiting: vi.fn(record("plate.setWaiting")) };
+  wireMessageSurfaceOps({ bridge: messageBridge, surfaces: fake, plate, name });
   sent.length = 0;
   return { sent, received, remote, petBridge, fake };
 }
@@ -126,11 +122,11 @@ interface Row {
 }
 
 const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
-  asks: [
+  waiting: [
     {
-      send: (r) => r.setAsks(FRAMES),
-      wire: { op: "asks", frames: FRAMES },
-      received: [["setAsks", [FRAMES]]],
+      send: (r) => r.setWaiting(true),
+      wire: { op: "waiting", waiting: true },
+      received: [["plate.setWaiting", [true]]],
     },
   ],
   commands: [
@@ -349,17 +345,6 @@ it.each([
   expect(onClick).toHaveBeenCalledExactlyOnceWith();
 });
 
-it("hands the Ask answer the message window reports to the pet window", () => {
-  const { fake, remote } = setup();
-  const onAnswer = vi.fn(() => true);
-  remote.onAskAnswer(onAnswer);
-
-  const answered = vi.mocked(fake.onAskAnswer).mock.calls[0]![0]({ ask_id: "a", text: "yes" });
-
-  expect(answered).toBe(true);
-  expect(onAnswer).toHaveBeenCalledExactlyOnceWith({ ask_id: "a", text: "yes" });
-});
-
 it.each(["nope", "toString"])("logs an op named %s that has no entry and draws nothing", (name) => {
   const { petBridge, received } = setup();
 
@@ -380,7 +365,12 @@ it("draws main's attached Threads in its popped composer only, sends them with a
   const pet = windowOf("main", "pet");
   const composerOf = (bridge: ReturnType<typeof createMessageBridge>) => {
     const surfaces = createSurfaces({ tool: noTool, mount: document.createElement("div") });
-    wireMessageSurfaceOps({ bridge, surfaces, name: { set: () => {} } });
+    wireMessageSurfaceOps({
+      bridge,
+      surfaces,
+      plate: { setWaiting() {} },
+      name: { set: () => {} },
+    });
     return surfaces;
   };
   const popped = composerOf(windowOf("main", "message"));

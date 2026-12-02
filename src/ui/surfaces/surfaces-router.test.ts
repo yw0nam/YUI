@@ -30,7 +30,6 @@ function makeLocal(): Surfaces {
     el: document.createElement("div"),
     chipColumn: document.createElement("div"),
     setAsks: vi.fn(),
-    onAskAnswer: vi.fn(),
     beginSpeech: vi.fn(),
     pushSpeech: vi.fn(),
     endSpeech: vi.fn(),
@@ -68,8 +67,7 @@ function makeLocal(): Surfaces {
 
 function makeRemote(): RemoteSurfaces {
   return {
-    setAsks: vi.fn(),
-    onAskAnswer: vi.fn(),
+    setWaiting: vi.fn(),
     beginSpeech: vi.fn(),
     pushSpeech: vi.fn(),
     endSpeech: vi.fn(),
@@ -122,56 +120,16 @@ describe("createSurfacesRouter", () => {
     for (const cb of shownListeners) cb(next);
   };
 
-  it.each([
-    [true, "popped", "local"],
-    [false, "docked", "local"],
-    [false, "popped", "remote"],
-  ] as const)("places Asks with shown=%s mode=%s on %s", (on, m, target) => {
-    setMode(m);
-    setShown(on);
+  it("hands the waiting cards to the pet surfaces and only their waiting flag to the message window", () => {
+    setMode("popped");
     const frames = [
       { type: "ask" as const, ask: { ask_id: "a", prompt: "Run?", choices: [], text: true } },
     ];
     router.setAsks(frames);
-    expect((target === "local" ? local : remote).setAsks).toHaveBeenLastCalledWith([
-      { type: "ask", ask: { ask_id: "a", prompt: "Run?", choices: [], text: true } },
-    ]);
-    expect(stream.setAsks).not.toHaveBeenCalled();
-  });
-
-  it("moves open Asks on dock and unified visibility changes and clears the old side", () => {
-    const frames = [
-      { type: "ask" as const, ask: { ask_id: "a", prompt: "Run?", choices: [], text: true } },
-    ];
-    router.setAsks(frames);
-    setMode("popped");
-    expect(local.setAsks).toHaveBeenLastCalledWith([]);
-    expect(remote.setAsks).toHaveBeenLastCalledWith(frames);
-    setMode("docked");
-    expect(remote.setAsks).toHaveBeenLastCalledWith([]);
-    expect(local.setAsks).toHaveBeenLastCalledWith(frames);
-    setShown(true);
-    setMode("popped");
-    expect(local.setAsks).toHaveBeenLastCalledWith(frames);
-    vi.mocked(local.setAsks).mockClear();
-    vi.mocked(remote.setAsks).mockClear();
-    setShown(false);
-    expect(local.setAsks).toHaveBeenCalledTimes(1);
-    expect(remote.setAsks).toHaveBeenCalledTimes(1);
-    expect(local.setAsks).toHaveBeenLastCalledWith([]);
-    expect(remote.setAsks).toHaveBeenLastCalledWith(frames);
-    const answer = vi.fn(() => true);
-    router.onAskAnswer(answer);
-    for (const side of [local, remote]) {
-      expect(vi.mocked(side.onAskAnswer).mock.calls[0]![0]({ ask_id: "a", text: "yes" })).toBe(
-        true,
-      );
-    }
-    expect(answer.mock.calls).toEqual([
-      [{ ask_id: "a", text: "yes" }],
-      [{ ask_id: "a", text: "yes" }],
-    ]);
-    expect(stream.onAskAnswer).not.toHaveBeenCalled();
+    router.setAsks([]);
+    expect(vi.mocked(local.setAsks).mock.calls).toEqual([[frames], [[]]]);
+    expect(vi.mocked(remote.setWaiting).mock.calls).toEqual([[true], [false]]);
+    expect(stream.setWaiting).not.toHaveBeenCalled();
   });
 
   it("fans the command list to both windows and registers both input sources", () => {
@@ -847,7 +805,12 @@ it.each([
       sendCommand: () => true,
     },
   });
-  wireMessageSurfaceOps({ bridge: messageBridge, surfaces: message, name: { set() {} } });
+  wireMessageSurfaceOps({
+    bridge: messageBridge,
+    surfaces: message,
+    plate: { setWaiting() {} },
+    name: { set() {} },
+  });
   const card = (s: Surfaces) => s.el.querySelector<HTMLElement>(".yui-cmd-reply")!;
   let late: Surfaces | undefined;
   try {
@@ -856,7 +819,12 @@ it.each([
     clicked.el.querySelector<HTMLButtonElement>(".yui-cmd-reply__close")!.click();
     expect([card(local).hidden, card(message).hidden]).toEqual([true, true]);
     late = createSurfaces({ tool: noTool, mount: document.createElement("div") });
-    wireMessageSurfaceOps({ bridge: messageBridge, surfaces: late, name: { set() {} } });
+    wireMessageSurfaceOps({
+      bridge: messageBridge,
+      surfaces: late,
+      plate: { setWaiting() {} },
+      name: { set() {} },
+    });
     messageBridge.emitControl({ op: "ready" });
     expect(card(late).hidden).toBe(true);
   } finally {

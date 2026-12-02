@@ -1,0 +1,8 @@
+# Ask window
+A frameless always-on-top window (`ask-window/ask-window.css`) 12px beside her pet window on its roomier side, 410px wide and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
+
+It shows the cards waiting for the user's answer: her Asks, Settings requests and Plugin requests. Its top sits at hers, and it stays 12px inside the work area. The outline takes the Cloud line edge and the Cloud shadow, padded 30px, with no tail and no frost.
+
+The head holds her face (32px), then the pager and 나중에 in Text dim at the sub size. The pager's ‹ › are 28px round buttons; it shows only while two or more cards wait, and the arrow keys page too. An arrow toward a card under 10 s from its deadline carries a Danger dot.
+
+Each card keeps its own draft, ticks and typed keys while the user pages. When the shown card leaves, the next one shows, else the one before. 나중에, Escape and the native close hide the window and answer nothing. The window enters at scale 0.94 and fades in over `--yui-dur`; under reduced motion it only fades.
