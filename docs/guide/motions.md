@@ -299,6 +299,8 @@ Distribution names the product, the circle and the Booth link, as the source man
 
 [Bandai-Namco-Research-Motiondataset-1](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset) by Bandai Namco Research Inc. supplies `guide_normal.vrma`, its `guide` content in the `normal` style (`dataset-1_guide_normal_001`), under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The BVH is converted to `.vrma`, then trimmed to its first 1.40 s so the clip ends on the point; the full clip lowers the hand again by 2.83 s.
 
+The clip's hips and legs are held at the first frame, so she stands on both feet while she points.
+
 ### もいらんど
 
 [もいらんど: thinking](https://booth.pm/ja/items/5562384) supplies `thinking` only. It is a purchased licensed asset. It is kept at `public/purchased_motions/thinking.vrma`, gitignored and never committed to a public repository (see [`public/purchased_motions/AGENTS.md`](https://github.com/yw0nam/YUI/blob/main/public/purchased_motions/AGENTS.md)). When the file is absent locally, `thinking` plays `thinking_free`, which reuses `idle_04.vrma`.
