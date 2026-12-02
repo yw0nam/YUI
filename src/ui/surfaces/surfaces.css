@@ -104,12 +104,17 @@
 }
 
 /* ── Ask chip slot ──
-   Above the input on its line, at the window's right edge; the slot rides the input's lift and anchor. */
+   Above the input on its line, at the window's right edge; on her left, the left edge. The slot
+   rides the input's lift and anchor. */
 .yui-askchip-slot {
   position: absolute;
   right: 30px;
   bottom: var(--yui-slot-bottom, calc(var(--yui-input-bottom, 4%) + 56px));
   pointer-events: none;
+}
+.yui-askchip-slot:has(> .yui-askchip[data-side="left"]) {
+  right: auto;
+  left: 30px;
 }
 
 /* ── Command reply slot ──

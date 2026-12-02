@@ -2,7 +2,7 @@
 
 import { useEffect, useReducer } from "react";
 import { t } from "../i18n";
-import { formatMmss } from "./time-format";
+import { formatMmss, secondsLeft, untilNextSecond } from "./time-format";
 
 // The time left takes the danger color under this many seconds.
 const LOW_S = 10;
@@ -10,11 +10,10 @@ const LOW_S = 10;
 /** The whole seconds left until `expiresAt`, rendered again each time they change; undefined without a deadline. */
 export function useSecondsLeft(expiresAt: number | undefined): number | undefined {
   const [, tick] = useReducer((n: number) => n + 1, 0);
-  const left = expiresAt === undefined ? undefined : expiresAt - Date.now();
-  const seconds = left === undefined ? undefined : Math.max(0, Math.ceil(left / 1000));
+  const seconds = expiresAt === undefined ? undefined : secondsLeft(expiresAt);
   useEffect(() => {
-    if (left === undefined || seconds === undefined || left <= 0) return;
-    const timer = setTimeout(tick, left - (seconds - 1) * 1000);
+    if (expiresAt === undefined || seconds === undefined || seconds === 0) return;
+    const timer = setTimeout(tick, untilNextSecond(expiresAt));
     return () => clearTimeout(timer);
   });
   return seconds;

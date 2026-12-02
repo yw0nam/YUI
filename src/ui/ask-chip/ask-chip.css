@@ -21,7 +21,12 @@
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  pointer-events: auto;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease);
 }
 
 .yui-askchip[hidden] {
@@ -29,7 +34,9 @@
 }
 
 .yui-askchip.is-in {
-  animation: yui-askchip-in var(--yui-dur) var(--yui-ease) both;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
 }
 
 .yui-askchip:hover {
@@ -43,12 +50,29 @@
 }
 
 .yui-askchip__dot {
+  order: 0;
   flex: none;
   width: 6px;
   height: 6px;
   border-radius: var(--yui-radius-pill);
   background: var(--yui-accent);
   transition: background-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-askchip__text {
+  order: 2;
+}
+
+.yui-askchip__arrow {
+  order: 3;
+}
+
+.yui-askchip[data-side="left"] .yui-askchip__arrow {
+  order: 1;
+}
+
+.yui-askchip__time {
+  font-variant-numeric: tabular-nums;
 }
 
 .yui-askchip.is-failed {
@@ -59,21 +83,10 @@
   background: var(--yui-danger);
 }
 
-@keyframes yui-askchip-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-@keyframes yui-askchip-fade {
-  from {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
+  .yui-askchip,
   .yui-askchip.is-in {
-    animation-name: yui-askchip-fade;
+    transform: none;
+    transition-property: opacity;
   }
 }

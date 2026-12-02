@@ -1034,7 +1034,6 @@ const ko: Record<string, string> = {
   "ask_window.prev_low": "이전 요청, 시간이 얼마 안 남았어요",
   "ask_window.next_low": "다음 요청, 시간이 얼마 안 남았어요",
   "ask_chip.waiting": "요청 대기 중",
-  "ask_chip.later": "요청 대기 중 · {time}",
   "ask_chip.retry": "요청 창 열기 · 다시 시도",
   "threads.all_count": "전체 {n}개",
   "threads.rail_aria": "스레드 목록, 간단히",
