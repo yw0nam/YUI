@@ -246,9 +246,8 @@ html.yui-ask-page #app {
   }
 }
 
-/* The React root and the vanilla mounts draw no box of their own. */
+/* The React root and the face mount draw no box of their own. */
 .yui-ask-root,
-.yui-ask-window__cloud,
 .yui-ask-window__face {
   display: contents;
 }

@@ -40,8 +40,9 @@ export function shownText(root: ParentNode): string[] | null {
   const el = shownCard(root);
   const title = root.querySelector(`${OPEN} .yui-ask-window__title:not([hidden])`);
   if (!el || !title) return null;
-  const blocks = title.matches(".yui-answer__prompt")
-    ? [...title.children]
+  const prompt = title.querySelector(".yui-answer__prompt-body");
+  const blocks = prompt
+    ? [...prompt.children]
     : [title, ...el.querySelectorAll(".yui-settings-card__body :is(p, label)")];
   return blocks.map((b) => b.textContent ?? "");
 }

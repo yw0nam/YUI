@@ -3,7 +3,7 @@
 import "../quick-controls/sections/check-line/check-line.css";
 import "./ask-window.css";
 import clsx from "clsx";
-import { useId, useRef, useSyncExternalStore } from "react";
+import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { AnswerAreaHandle } from "../ask/answer-area";
 import { AskCard } from "../ask/ask-card";
@@ -74,6 +74,10 @@ export function AskWindow({
   const shown = frames[at];
   const cards = useRef(new Map<string, AnswerAreaHandle>());
   const height = useAskHeight({ mount, shown: !state.hidden, report: onHeight });
+  useLayoutEffect(() => {
+    const section = height.element;
+    if (section) return mountCloudFrame(section, ASK_CLOUD).dispose;
+  }, [height]);
 
   function later(): void {
     // The window hides at once, so the page drops to its entrance's start without a transition.
@@ -104,11 +108,6 @@ export function AskWindow({
       aria-label={state.name || undefined}
       data-side={state.side}
     >
-      <RefMount
-        className="yui-ask-window__cloud"
-        mount={(host) => mountCloudFrame(host.parentElement!, ASK_CLOUD).dispose}
-        deps={[]}
-      />
       <div className="yui-ask-window__head">
         {face && (
           <RefMount

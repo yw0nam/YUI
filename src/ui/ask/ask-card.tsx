@@ -6,10 +6,6 @@ import type { AskAnswer, AskFrame } from "../../io/chat/push/push-frames";
 import { t } from "../i18n";
 import { AnswerArea, type AnswerAreaHandle } from "./answer-area";
 
-/**
- * The card keeps its picks, draft and focus while its Ask stays the same; a changed Ask, or a set after its answer went
- * out, clears the send state and its error.
- */
 interface AskCardProps {
   frame: AskFrame;
   promptId: string;
@@ -18,6 +14,10 @@ interface AskCardProps {
   handle?: Ref<AnswerAreaHandle>;
 }
 
+/**
+ * The card keeps its picks, draft and focus while its Ask stays the same; a changed Ask, or a set after its answer went
+ * out, clears the send state and its error.
+ */
 export function AskCard({ frame, promptId, onAnswer, handle }: AskCardProps) {
   const [status, setStatus] = useState<
     { stage: "idle" | "sending" } | { stage: "failed"; error: string }

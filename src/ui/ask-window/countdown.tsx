@@ -8,11 +8,11 @@ import { t } from "../i18n";
 // The time left takes the danger color under this many seconds.
 const LOW_S = 10;
 
-/** The time left as "m:ss", marked `is-low` under 10 s; hidden without a deadline. */
 interface CountdownProps {
   expiresAt: number | undefined;
 }
 
+/** The time left as "m:ss", marked `is-low` under 10 s; hidden without a deadline. */
 export function Countdown({ expiresAt }: CountdownProps) {
   const s = useSecondsLeft(expiresAt);
   const low = s !== undefined && s < LOW_S;

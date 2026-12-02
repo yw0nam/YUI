@@ -105,6 +105,8 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 500
     letterSpacing: "0.02em"
+  inline-code:
+    fontSize: "0.88em"
 rounded:
   md: "14px"
   input: "12px"
@@ -113,6 +115,8 @@ rounded:
   img: "10px"
   group: "12px"
   control: "8px"
+  compact: "6px"
+  link: "4px"
   pill: "999px"
 # No spacing group: no spacing custom property exists in the src/ CSS, and component padding is written as literal values.
 components:
