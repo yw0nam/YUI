@@ -9,13 +9,7 @@ import type { Logger } from "../../../logger";
 import { createTextSizeSettings } from "../../../settings/appearance/text-size-settings";
 import { createThemeSettings } from "../../../settings/appearance/theme-settings";
 import { createUserNameSettings } from "../../../settings/identity/user-name-settings";
-import {
-  getLocale,
-  subscribe as i18nSubscribe,
-  LOCALE_DISPLAY_NAMES,
-  setLocale,
-  t,
-} from "../../i18n";
+import { getLocale, subscribe as i18nSubscribe, setLocale, t } from "../../i18n";
 import { renderPage } from "../test-helpers";
 import { createGeneralPage } from "./general-page";
 import type { GeneralPageViewProps } from "./general-page-view";
@@ -138,7 +132,7 @@ describe("createGeneralPage", () => {
         within(seg)
           .getAllByRole("radio")
           .map((radio) => radio.textContent),
-      ).toEqual([LOCALE_DISPLAY_NAMES.ja, LOCALE_DISPLAY_NAMES.en, LOCALE_DISPLAY_NAMES.ko]);
+      ).toEqual(["日本語", "English", "한국어"]);
     });
 
     it("reflects the current locale as the checked segment on render", () => {
@@ -147,7 +141,7 @@ describe("createGeneralPage", () => {
       const checked = page.el.querySelector<HTMLButtonElement>(
         ".yui-lang-seg .yui-seg__btn[aria-checked='true']",
       )!;
-      expect(checked.textContent).toBe(LOCALE_DISPLAY_NAMES.ko);
+      expect(checked.textContent).toBe("한국어");
     });
 
     it("clicking a language segment calls setLocale with that locale", () => {
@@ -156,7 +150,7 @@ describe("createGeneralPage", () => {
       const koBtn = within(page.el.querySelector<HTMLElement>(".yui-lang-seg")!).getByRole(
         "radio",
         {
-          name: LOCALE_DISPLAY_NAMES.ko,
+          name: "한국어",
         },
       );
       fireEvent.click(koBtn);
