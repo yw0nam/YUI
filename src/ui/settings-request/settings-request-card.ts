@@ -1,4 +1,4 @@
-/** Renders a Settings request in the Ask window: Deny or Allow on one click, a checkbox per change when there are several, and an optional note; its owner decides when it closes. */
+/** Renders a Settings request in the Ask window, its title and time left in the head it is given: Deny or Allow on one click, a checkbox per change when there are several, and an optional note; its owner decides when it closes. */
 
 import "./settings-request-card.css";
 import { oneLine } from "../../io/chat/one-line";
@@ -8,12 +8,10 @@ import {
   type SettingsRequestFrame,
 } from "../../io/chat/tools/run/settings-request-frame";
 import { IME_KEYCODE } from "../ask/answer-area";
+import type { CardHead } from "../ask/card-head";
 import { countdown } from "../ask/countdown";
 import { t } from "../i18n";
 import { changeLine, whyLine } from "./change-lines";
-
-// The time left takes the danger color under this many seconds.
-const LOW_S = 10;
 
 export interface SettingsRequestCard {
   /** Draws this request, or hides on undefined; the same request_id keeps the DOM, the checks, the note and focus. */
@@ -34,11 +32,15 @@ export function make<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
-export function createSettingsRequestCard(deps: { mount: HTMLElement }): SettingsRequestCard {
+export function createSettingsRequestCard(deps: {
+  mount: HTMLElement;
+  head: CardHead;
+}): SettingsRequestCard {
   const handlers: Array<(decision: SettingsRequestDecision) => boolean> = [];
   let shownId: string | undefined;
-  let timer: HTMLElement | undefined;
   let stopCountdown = (): void => {};
+  const { title, time } = deps.head;
+  title.classList.add("yui-settings-card__title");
 
   const el = make("section", "yui-ask-card yui-settings-card");
   el.hidden = true;
@@ -48,13 +50,7 @@ export function createSettingsRequestCard(deps: { mount: HTMLElement }): Setting
     const several = frame.changes.length > 1;
     const name = oneLine(frame.name);
 
-    const head = make("div", "yui-settings-card__head");
-    timer = make("span", "yui-ask-card__timer yui-settings-card__timer");
-    timer.setAttribute("role", "timer");
-    head.append(
-      make("h3", "yui-settings-card__title", t("settings_request.title", { name })),
-      timer,
-    );
+    title.textContent = t("settings_request.title", { name });
 
     const body = make("div", "yui-settings-card__body");
     const boxes = frame.changes.map(() => {
@@ -151,7 +147,7 @@ export function createSettingsRequestCard(deps: { mount: HTMLElement }): Setting
 
     refresh();
     el.setAttribute("aria-label", t("settings_request.label"));
-    el.replaceChildren(head, body, note, actions);
+    el.replaceChildren(body, note, actions);
   }
 
   return {
@@ -160,15 +156,14 @@ export function createSettingsRequestCard(deps: { mount: HTMLElement }): Setting
       el.hidden = !frame;
       if (!frame) {
         el.replaceChildren();
+        title.textContent = "";
+        time.hidden = true;
         shownId = undefined;
         return;
       }
       if (frame.request_id !== shownId) render(frame);
       shownId = frame.request_id;
-      const shown = timer!;
-      stopCountdown = countdown(shown, frame.expires_at, (s) => {
-        shown.classList.toggle("is-low", s < LOW_S);
-      });
+      stopCountdown = countdown(time, frame.expires_at, () => {});
     },
     onDecision(cb) {
       handlers.push(cb);

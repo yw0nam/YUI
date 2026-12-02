@@ -9,6 +9,7 @@ import { type BridgeTransport, createBridgeCore, type WindowKind } from "../core
 
 // A global `listen` would also receive every `emitTo`, so only `listenOwn` listens on these.
 const CH_FRAMES = "yui://ask-frames";
+const CH_ENTER = "yui://ask-enter";
 const CH_OP = "yui://ask-op";
 
 /** Pet → its Ask window: the open frames, oldest first, and her name. */
@@ -29,6 +30,9 @@ export interface AskBridge {
   /** Pet → the Ask window labelled `target`. */
   emitFrames(target: string, frames: AskFrames): void;
   onFrames(cb: (frames: AskFrames) => void): () => void;
+  /** Pet → its Ask window, once the window shows sized: play the entrance, the window sitting on her `side`. */
+  emitEnter(target: string, side: "left" | "right"): void;
+  onEnter(cb: (side: "left" | "right") => void): () => void;
   /** Ask window → its owner only. */
   emitOp(op: AskOp): void;
   /** Hears the ops of this window's own Ask window, each of a known shape. */
@@ -79,6 +83,19 @@ export function createAskBridge(
         CH_FRAMES,
         (payload) => {
           if (isObject(payload) && Array.isArray(payload.frames)) cb(payload);
+        },
+        { own: true },
+      );
+    },
+    emitEnter(target, side) {
+      core.emitTo(target, CH_ENTER, { side });
+    },
+    onEnter(cb) {
+      return core.on<unknown>(
+        CH_ENTER,
+        (payload) => {
+          if (isObject(payload) && (payload.side === "left" || payload.side === "right"))
+            cb(payload.side);
         },
         { own: true },
       );

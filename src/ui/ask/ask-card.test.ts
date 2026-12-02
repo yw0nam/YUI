@@ -32,20 +32,30 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** The head a card writes its title and time left into, ahead of the card in `mount`. */
+function headIn(mount: HTMLElement) {
+  const title = document.createElement("div");
+  const time = document.createElement("span");
+  time.setAttribute("role", "timer");
+  mount.append(title, time);
+  return { title, time };
+}
+
 function build(answered = true) {
   const mount = document.createElement("div");
   document.body.append(mount);
   const onAnswer = vi.fn(() => answered);
-  const card = createAskCard({ mount });
+  const head = headIn(mount);
+  const card = createAskCard({ mount, head });
   card.onAnswer(onAnswer);
   const el = mount.querySelector<HTMLElement>(".yui-ask-card")!;
-  const prompt = () => el.querySelector(".yui-answer__prompt")?.textContent ?? null;
+  const prompt = () => head.title.textContent || null;
   const choices = () => [...el.querySelectorAll<HTMLButtonElement>(".yui-answer__choices button")];
   const answer = (index: number) => {
     choices()[index]!.click();
     el.querySelector<HTMLButtonElement>(".yui-answer__send")!.click();
   };
-  return { card, el, onAnswer, prompt, choices, answer };
+  return { card, el, head, onAnswer, prompt, choices, answer };
 }
 
 it("renders the supplied head and waits for set after an answer", () => {
@@ -92,19 +102,13 @@ it("keeps an Ask whose answer was not sent and says why", () => {
 });
 
 it("counts down to zero and waits for set at expiry", () => {
-  const { card, el, prompt } = build();
+  const { card, el, head, prompt } = build();
   card.set([frame("a", "Run a?", 5_000), frame("b", "Run b?", 9_000)]);
 
   vi.advanceTimersByTime(4_999);
-  expect([prompt(), el.querySelector("[role=timer]")?.textContent]).toEqual([
-    "Run a?",
-    "0:01 left",
-  ]);
+  expect([prompt(), head.time.textContent]).toEqual(["Run a?", "0:01 left"]);
   vi.advanceTimersByTime(1);
-  expect([prompt(), el.querySelector("[role=timer]")?.textContent]).toEqual([
-    "Run a?",
-    "0:00 left",
-  ]);
+  expect([prompt(), head.time.textContent]).toEqual(["Run a?", "0:00 left"]);
   vi.advanceTimersByTime(4_000);
   expect(el.hidden).toBe(false);
   card.set([]);
@@ -112,29 +116,12 @@ it("counts down to zero and waits for set at expiry", () => {
 });
 
 it("keeps an Ask without expires_at open and shows no time left", () => {
-  const { card, el, prompt } = build();
+  const { card, head, prompt } = build();
   const { expires_at: _none, ...open } = frame("a");
   card.set([open]);
 
   vi.advanceTimersByTime(2 * 60 * 60 * 1000);
-  expect([prompt(), el.querySelector<HTMLElement>("[role=timer]")?.hidden]).toEqual([
-    "Run a?",
-    true,
-  ]);
-});
-
-it("picks a choice with a number key while focus is inside the card, but not from the text field", () => {
-  const { card, el, choices } = build();
-  card.set([frame("a")]);
-  const press = (target: Element, key: string) =>
-    target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-
-  press(el.querySelector("textarea")!, "1");
-  press(document.body, "1");
-  expect(choices().map((c) => c.getAttribute("aria-pressed"))).toEqual(["false", "false"]);
-
-  press(choices()[0]!, "2");
-  expect(choices().map((c) => c.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+  expect([prompt(), head.time.hidden]).toEqual(["Run a?", true]);
 });
 
 it("an empty set hides the card", () => {
@@ -159,9 +146,9 @@ it.each(["same object", "equal content"])("keeps focus and draft for a %s head",
 });
 
 it("marks the prompt while more of it sits below its visible part", () => {
-  const { card, el } = build();
+  const { card, head: parts } = build();
   card.set([frame("a")]);
-  const head = el.querySelector<HTMLElement>(".yui-answer__head")!;
+  const head = parts.title;
   Object.defineProperties(head, {
     scrollHeight: { value: 300 },
     clientHeight: { value: 100 },

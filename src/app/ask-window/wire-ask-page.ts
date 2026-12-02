@@ -1,9 +1,9 @@
-/** Wires the Ask window's page: her face, the view linked to its owner pet window, its content height, 나중에 on a native close, theme and language. */
+/** Wires the Ask window's page: her face, the view linked to its owner pet window, 나중에 on a native close, the watch on its owner, theme and language. */
 
 import { createAskBridge } from "../../io/bridge/ask/ask-bridge";
 import { createSettingsBridge } from "../../io/bridge/settings-bridge";
 import { destroyCurrentWindow, preventCurrentWindowClose } from "../../io/window/current-window";
-import { watchOwner } from "../../io/window/openers/companion-windows";
+import { watchOwnerLabel } from "../../io/window/openers/companion-windows";
 import {
   createTextSizeSettings,
   localStorageTextSizeStorage,
@@ -31,24 +31,13 @@ export async function wireAskPage(deps: { app: HTMLElement; lifecycle: Disposers
   const textSizeSettings = createTextSizeSettings({ storage: localStorageTextSizeStorage() });
   const boundId = readBoundPresetId();
   const registry = createPresetRegistry();
-  const bridge = createAskBridge(undefined, {
-    windowKind: "ask",
-    owner: boundId === null ? "main" : windowLabel("pet", boundId),
-  });
+  const owner = boundId === null ? "main" : windowLabel("pet", boundId);
+  const bridge = createAskBridge(undefined, { windowKind: "ask", owner });
   const settingsBridge = createSettingsBridge(undefined, { windowKind: "ask" });
   const view = createAskWindowView({
     mount: deps.app,
     face: avatarEl(presetEntryFor(registry.get(), boundId), 32),
   });
-  // The owner sizes the window to the page once its cards show.
-  let reported = 0;
-  const height = new ResizeObserver(() => {
-    const px = deps.app.offsetHeight;
-    if (view.el.hidden || px === reported) return;
-    reported = px;
-    bridge.emitOp({ op: "height", px });
-  });
-  height.observe(deps.app);
 
   // Drains LIFO, so registered in reverse of the teardown order.
   register(() => themeSettings.dispose());
@@ -57,7 +46,6 @@ export async function wireAskPage(deps: { app: HTMLElement; lifecycle: Disposers
   register(() => bridge.dispose());
   register(() => settingsBridge.dispose());
   register(() => view.dispose());
-  register(() => height.disconnect());
   register(linkAskPage({ bridge, view }));
   register(applyTheme({ store: themeSettings, root: document.documentElement }));
   register(applyTextScale({ store: textSizeSettings, root: document.documentElement }));
@@ -70,8 +58,8 @@ export async function wireAskPage(deps: { app: HTMLElement; lifecycle: Disposers
   );
   // Closing is not Deny: the native close leaves the cards waiting, as 나중에 does.
   register(await preventCurrentWindowClose(() => bridge.emitOp({ op: "later" })));
-  // A bound pet window that goes without its teardown takes its Ask window with it.
-  if (boundId !== null) register((await watchOwner(boundId, destroyCurrentWindow)).dispose);
+  // A pet window that goes without its teardown takes its Ask window with it.
+  register((await watchOwnerLabel(owner, destroyCurrentWindow)).dispose);
   window.addEventListener("beforeunload", deps.lifecycle.dispose);
   await bridge.listening();
   bridge.emitOp({ op: "ready" });

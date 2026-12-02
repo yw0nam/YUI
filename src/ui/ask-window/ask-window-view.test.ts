@@ -127,8 +127,10 @@ it("sends the answer of page 2, then shows the page left and hides the counter",
   w.view.dispose();
 });
 
-it("picks a choice with its number key and sends with Enter from anywhere in the window", () => {
+it("picks a choice with its number key and sends with Enter from anywhere in the window, but not from the text field", () => {
   const w = build([ASK]);
+  w.key("1", w.page()?.querySelector("textarea") ?? document.body);
+  expect(w.page()?.querySelector('[aria-pressed="true"]') ?? null).toBeNull();
   w.key("1");
   w.key("Enter");
   expect(w.answers).toHaveBeenCalledExactlyOnceWith({ ask_id: "a1", choice: "notes" });
@@ -168,9 +170,9 @@ it.each([
 });
 
 it.each([
-  ["done", "notes-files를 추가했어요"],
-  ["expired", "시간이 지나 추가하지 않았어요"],
-] as const)("shows a %s Plugin page's line", (phase, line) => {
+  ["a done", "done", "notes-files를 추가했어요"],
+  ["an expired", "expired", "시간이 지나 추가하지 않았어요"],
+] as const)("shows %s Plugin page's line", (_, phase, line) => {
   const w = build([{ ...PLUGIN, phase, expires_at: undefined }]);
   expect(w.page()?.querySelector("[role=status]")?.textContent).toBe(line);
   w.view.dispose();

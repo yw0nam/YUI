@@ -9,7 +9,9 @@ import { nearestWorkArea } from "../../io/window/geometry/threads-position";
 /** The work area's 12px inset on each side, which a tall page's window stops at. */
 const INSETS_PX = 24;
 
-export async function askRectBesidePet(height: number): Promise<ScreenRect> {
+export async function askRectBesidePet(
+  height: number,
+): Promise<ScreenRect & { side: "left" | "right" }> {
   const win = getCurrentWindow();
   const [position, size, scale, list, primary] = await Promise.all([
     win.outerPosition(),

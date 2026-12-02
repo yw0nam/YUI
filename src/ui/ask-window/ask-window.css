@@ -1,4 +1,4 @@
-/* The Ask window's page: one card at a time in an opaque cloud outline, with its face, pager and 나중에 on the head. Tokens in ../tokens.css. */
+/* The Ask window's page: one card at a time in an opaque cloud outline, under a head of her face, the card's title and 나중에, then its time left and the pager. Tokens in ../tokens.css. */
 
 html.yui-ask-page,
 html.yui-ask-page body {
@@ -7,20 +7,49 @@ html.yui-ask-page body {
   background: transparent;
 }
 
-/* Room around the cloud for its puffs and its shadow inside the transparent window. */
+/* The cloud's margin (CLOUD_MARGIN in ../cloud/cloud-path.ts) on every side, so its puffs and shadow stay inside the window. */
 html.yui-ask-page #app {
-  padding: 6px 10px 24px;
+  box-sizing: border-box;
+  padding: 24px;
 }
 
 .yui-ask-window {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  max-height: 100%;
   padding: 30px 30px 28px;
   color: var(--yui-text);
   font-family: var(--yui-font);
   word-break: keep-all;
   outline: none;
-  transform-origin: 50% 40%;
-  animation: yui-ask-window-in var(--yui-dur) var(--yui-ease) both;
+  /* She sits on the left unless the window is on her left. */
+  transform-origin: 0% 40%;
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease);
+}
+
+.yui-ask-window[data-side="left"] {
+  transform-origin: 100% 40%;
+}
+
+.yui-ask-window.is-entered {
+  opacity: 1;
+  transform: none;
+}
+
+/* 나중에 and Escape hide the window at once; the page drops to its entrance's start with it. */
+.yui-ask-window.is-instant {
+  transition: none;
+}
+
+.yui-ask-window[hidden] {
+  display: none;
 }
 
 /* The page sits above its outline. */
@@ -35,9 +64,62 @@ html.yui-ask-page #app {
 
 .yui-ask-window__head {
   display: flex;
-  align-items: center;
+  flex: none;
+  align-items: flex-start;
   gap: 10px;
-  margin-bottom: 10px;
+}
+
+.yui-ask-window__titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.yui-ask-window__title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.yui-ask-window__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--yui-fs-speech);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* A long prompt scrolls in the head rather than pushing the card away. */
+.yui-ask-window__title.yui-answer__prompt {
+  max-height: 8lh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.yui-ask-window__title[hidden],
+.yui-ask-window__time-slot[hidden] {
+  display: none;
+}
+
+.yui-ask-window__time-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.yui-ask-window__time {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  font-variant-numeric: tabular-nums;
+  transition: color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-ask-window__time.is-low {
+  color: var(--yui-danger);
 }
 
 .yui-ask-window__pager {
@@ -101,7 +183,7 @@ html.yui-ask-page #app {
 
 .yui-ask-window__later {
   flex: none;
-  margin-left: auto;
+  margin: -2px -6px 0 0;
   padding: 2px 6px;
   border: 0;
   border-radius: 6px;
@@ -110,10 +192,6 @@ html.yui-ask-page #app {
   font: inherit;
   font-size: var(--yui-fs-sub);
   cursor: pointer;
-}
-
-.yui-ask-window__pager:not([hidden]) + .yui-ask-window__later {
-  margin-left: 6px;
 }
 
 .yui-ask-window__later[hidden] {
@@ -125,29 +203,25 @@ html.yui-ask-page #app {
   color: var(--yui-text);
 }
 
+/* Focus rings take full Amber: the soft variant falls under 3:1 on the cloud's fill. */
 .yui-ask-window__arrow:focus-visible,
 .yui-ask-window__later:focus-visible {
-  outline: 2px solid var(--yui-accent-soft);
+  outline: 2px solid var(--yui-accent);
   outline-offset: 1px;
+}
+
+/* The cards scroll inside a page taller than the window, so Allow, Deny and Send stay in reach. */
+.yui-ask-window__pages {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-inline: -4px;
+  padding: 2px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .yui-ask-window__page[hidden] {
   display: none;
-}
-
-/* The cloud is the card's chrome here: the card drops its own edge, plate, shadow and entrance. */
-.yui-ask-window .yui-ask-card {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  overflow: visible;
-  animation: none;
-}
-
-.yui-ask-window .yui-ask-card__timer {
-  transition: color var(--yui-dur-fast) var(--yui-ease);
 }
 
 /* The host's work gives way to its result or failure in a fade. */
@@ -156,21 +230,9 @@ html.yui-ask-page #app {
   animation: yui-check-fade var(--yui-dur-fast) var(--yui-ease) both;
 }
 
-@keyframes yui-ask-window-in {
-  from {
-    opacity: 0;
-    transform: scale(0.94);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .yui-ask-window {
-    animation-name: yui-ask-window-fade;
-  }
-}
-
-@keyframes yui-ask-window-fade {
-  from {
-    opacity: 0;
+  .yui-ask-window,
+  .yui-ask-window.is-entered {
+    transform: none;
   }
 }

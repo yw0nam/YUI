@@ -23,20 +23,23 @@ export const SCREENSHOT: SettingsChange = {
   to: true,
 };
 
+/** The open Ask window in `root`: shown, and not leaving. */
+const OPEN = ".yui-ask-window:not([hidden], [inert])";
+
 /** The card on the Ask window's shown page in `root`. */
 export const shownCard = (root: ParentNode) =>
   root.querySelector<HTMLElement>(
-    ".yui-ask-window:not([hidden]) .yui-ask-window__page:not([hidden]) .yui-ask-card:not([hidden])",
+    `${OPEN} .yui-ask-window__page:not([hidden]) .yui-ask-card:not([hidden])`,
   );
 
 /** The shown card's text: an Ask's prompt blocks, or a Settings request's title and lines; null while none shows. */
 export function shownText(root: ParentNode): string[] | null {
   const el = shownCard(root);
-  if (!el) return null;
-  const prompt = el.querySelector(".yui-answer__prompt");
-  const blocks = prompt
-    ? [...prompt.children]
-    : [...el.querySelectorAll(".yui-settings-card__title, .yui-settings-card__body :is(p, label)")];
+  const title = root.querySelector(`${OPEN} .yui-ask-window__title:not([hidden])`);
+  if (!el || !title) return null;
+  const blocks = title.matches(".yui-answer__prompt")
+    ? [...title.children]
+    : [title, ...el.querySelectorAll(".yui-settings-card__body :is(p, label)")];
   return blocks.map((b) => b.textContent ?? "");
 }
 

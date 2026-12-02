@@ -50,3 +50,13 @@ body {
   width: 100%;
   height: 100%;
 }
+
+/* A result line's fade-in, shared by every window's panels and cards. */
+@keyframes yui-check-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

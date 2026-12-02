@@ -1,10 +1,11 @@
-/** Renders the oldest supplied Ask with its countdown, choices and draft; the session owns when it closes. */
+/** Renders the oldest supplied Ask: its prompt and countdown in the head it is given, its choices and draft in its mount; the session owns when it closes. */
 
 import "./ask-card.css";
 import type { AskAnswer, AskFrame } from "../../io/chat/push/push-frames";
 import { t } from "../i18n";
 import { markClipped } from "../scroll-fade/scroll-fade";
 import { type AnswerArea, createAnswerArea, type Draft } from "./answer-area";
+import type { CardHead } from "./card-head";
 import { countdown } from "./countdown";
 
 export interface AskCard {
@@ -12,10 +13,14 @@ export interface AskCard {
   set(frames: AskFrame[]): void;
   /** Appends an Answer handler; the first handler supplies the send result. */
   onAnswer(cb: (answer: AskAnswer) => boolean): void;
+  /** Toggles the shown Ask's choice at `index`, as its number key does. */
+  pick(index: number): void;
+  /** Sends the shown Ask's pick and text, as Send does. */
+  send(): void;
   dispose(): void;
 }
 
-export function createAskCard(deps: { mount: HTMLElement }): AskCard {
+export function createAskCard(deps: { mount: HTMLElement; head: CardHead }): AskCard {
   const answerHandlers: Array<(answer: AskAnswer) => boolean> = [];
   let head: AskFrame | undefined;
   let answered = false;
@@ -27,9 +32,7 @@ export function createAskCard(deps: { mount: HTMLElement }): AskCard {
   const el = document.createElement("section");
   el.className = "yui-ask-card";
   el.hidden = true;
-  const timer = document.createElement("span");
-  timer.className = "yui-ask-card__timer";
-  timer.setAttribute("role", "timer");
+  const { title: prompt, time: timer } = deps.head;
   deps.mount.append(el);
 
   function render(error: string | null = null): void {
@@ -39,6 +42,7 @@ export function createAskCard(deps: { mount: HTMLElement }): AskCard {
     el.hidden = !frame;
     if (!frame) {
       el.replaceChildren();
+      prompt.replaceChildren();
       area = null;
       shownId = null;
       return;
@@ -59,28 +63,18 @@ export function createAskCard(deps: { mount: HTMLElement }): AskCard {
         const [sent] = answerHandlers.map((cb) => cb({ ask_id: frame.ask.ask_id, ...answer }));
         if (!sent) render(t("ask.not_sent"));
       },
-      head: timer,
+      prompt,
     });
     el.replaceChildren(area.el);
     stopCountdown = countdown(timer, frame.expires_at, cue);
     if (frame.expires_at === undefined) cue();
   }
 
-  // The prompt head, where the timer rides, marks itself while more of it sits below; a render, a scroll and each tick of a deadline re-measure it.
+  // The prompt marks itself while more of it sits below; a render, a scroll and each tick of a deadline re-measure it.
   function cue(): void {
-    if (timer.parentElement) markClipped(timer.parentElement);
+    markClipped(prompt);
   }
-  // Scroll does not bubble, so the card catches the head's on capture.
-  el.addEventListener("scroll", cue, true);
-
-  // Typing in the field keeps its keys, and a shortcut is not a choice.
-  el.addEventListener("keydown", (e) => {
-    const target = e.target as Element;
-    if (target.closest("textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (!/^[1-9]$/.test(e.key)) return;
-    e.preventDefault();
-    area?.pick(Number(e.key) - 1);
-  });
+  prompt.addEventListener("scroll", cue);
 
   return {
     set(frames) {
@@ -92,8 +86,11 @@ export function createAskCard(deps: { mount: HTMLElement }): AskCard {
     onAnswer(cb) {
       answerHandlers.push(cb);
     },
+    pick: (index) => area?.pick(index),
+    send: () => area?.send(),
     dispose() {
       stopCountdown();
+      prompt.removeEventListener("scroll", cue);
       el.remove();
     },
   };

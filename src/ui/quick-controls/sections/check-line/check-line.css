@@ -69,15 +69,6 @@
   animation: yui-check-fade var(--yui-dur-fast) var(--yui-ease) both;
 }
 
-@keyframes yui-check-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .yui-check__dot {
     animation: none;

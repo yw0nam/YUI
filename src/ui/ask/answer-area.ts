@@ -20,7 +20,12 @@ export interface AnswerArea {
   el: HTMLElement;
   /** Toggles the choice at `index`, as its number key does. */
   pick(index: number): void;
+  /** Sends what is picked and typed, as Send does; nothing while there is nothing to send. */
+  send(): void;
 }
+
+// Each area's ids stay its own, so two areas in one page never share them.
+let areas = 0;
 
 export function createAnswerArea(deps: {
   ask: Ask;
@@ -31,31 +36,36 @@ export function createAnswerArea(deps: {
   sending: boolean;
   onDraft(draft: Draft): void;
   onSend(answer: AskAnswer): void;
-  /** Rides the head after the prompt. */
-  head?: Node;
+  /** Where the prompt renders as the area's heading; it may sit outside the area. */
+  prompt: HTMLElement;
 }): AnswerArea {
   const { ask } = deps;
   const draft: Draft = { ...deps.draft, picks: [...deps.draft.picks] };
   let sending = deps.sending;
+  const id = `yui-answer-${++areas}`;
+
+  const prompt = deps.prompt;
+  prompt.classList.add("yui-answer__prompt");
+  prompt.id = `${id}-prompt`;
+  prompt.setAttribute("role", "heading");
+  prompt.setAttribute("aria-level", "3");
+  prompt.replaceChildren(...entryMarkdown(ask.prompt));
 
   const el = document.createElement("section");
   el.className = "yui-answer";
-  el.setAttribute("aria-labelledby", "yui-answer-prompt");
+  el.setAttribute("aria-labelledby", prompt.id);
   el.innerHTML = `
-    <div class="yui-answer__head">
-      <div class="yui-answer__prompt" id="yui-answer-prompt" role="heading" aria-level="3"></div>
-    </div>
-    <div class="yui-answer__choices" role="group" aria-labelledby="yui-answer-prompt"></div>
+    <div class="yui-answer__head"></div>
+    <div class="yui-answer__choices" role="group"></div>
     <div class="yui-answer__composer">
       <button type="button" class="yui-answer__send"></button>
     </div>
   `;
-  el.querySelector(".yui-answer__prompt")!.append(...entryMarkdown(ask.prompt));
-  if (deps.head) el.querySelector(".yui-answer__head")!.append(deps.head);
   const choicesEl = el.querySelector<HTMLElement>(".yui-answer__choices")!;
+  choicesEl.setAttribute("aria-labelledby", prompt.id);
   if (ask.multiple) {
     const hint = document.createElement("small");
-    hint.id = "yui-answer-multiple";
+    hint.id = `${id}-multiple`;
     hint.className = "yui-answer__multiple";
     hint.textContent = t("ask.choose_multiple");
     choicesEl.before(hint);
@@ -84,7 +94,7 @@ export function createAnswerArea(deps: {
   let field: HTMLTextAreaElement | null = null;
   if (ask.text) {
     const hint = document.createElement("small");
-    hint.id = "yui-answer-hint";
+    hint.id = `${id}-hint`;
     hint.textContent = t("ask.send_hint");
     el.querySelector(".yui-answer__head")!.append(hint);
     field = document.createElement("textarea");
@@ -175,5 +185,5 @@ export function createAnswerArea(deps: {
   send.addEventListener("click", submit);
   refresh();
   requestAnimationFrame(grow);
-  return { el, pick };
+  return { el, pick, send: submit };
 }
