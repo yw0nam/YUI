@@ -5,6 +5,7 @@ import type { DropSettle } from "../../dispatcher/sources/gesture/window-drop/wi
 import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../io/chat/tools/plugins/plugin-request-frame";
 import type { SettingsRequestFrame } from "../../io/chat/tools/run/settings-request-frame";
+import { createDragState, type DragState } from "../locomotion/drag/drag-state";
 import { type AskPerformanceDeps, createAskPerformance } from "./ask-performance";
 
 const SETTINGS: SettingsRequestFrame = {
@@ -37,7 +38,12 @@ const PLUGIN_BUSY: PluginRequestFrame = {
 
 function setup(
   side: "left" | "right",
-  { unsettled = false, perched = false, peeking = false } = {},
+  {
+    unsettled = false,
+    perched = false,
+    peeking = false,
+    drag,
+  }: { unsettled?: boolean; perched?: boolean; peeking?: boolean; drag?: DragState } = {},
 ) {
   const ops: string[] = [];
   const settles = new Set<(outcome: DropSettle) => void>();
@@ -70,11 +76,14 @@ function setup(
     speech: { speakAside: (text) => ops.push(`say ${text}`) },
     lines: () => ({ ask_allow: ["Can you allow this?"], ask_choose: ["Which one?"] }),
     leanTail: (to) => ops.push(`tail ${to}`),
-    isDropUnsettled: () => state.unsettled,
-    onDropSettled: (cb) => {
-      settles.add(cb);
-      return () => settles.delete(cb);
-    },
+    // A real drag state when given; else a fake one the case settles itself.
+    isDropUnsettled: drag ? drag.isUnsettled : () => state.unsettled,
+    onDropSettled: drag
+      ? drag.onSettled
+      : (cb) => {
+          settles.add(cb);
+          return () => settles.delete(cb);
+        },
     isPerched: () => perched,
     isPeeking: () => peeking,
   };
@@ -232,5 +241,17 @@ it("cancels the delayed open and the line when Stop empties the cards before the
     "let go of the kept motion",
     "resume thinking",
   ]);
+  performance.dispose();
+});
+
+it("opens the window and says the line once a let-go drag never reports where she came to rest", async () => {
+  const drag = createDragState();
+  const { ops, performance } = setup("right", { drag });
+  drag.set(true);
+  drag.set(false);
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(60_000);
+
+  expect(ops).toEqual(expect.arrayContaining(["send 1 for Rin", "say Can you allow this?"]));
   performance.dispose();
 });
