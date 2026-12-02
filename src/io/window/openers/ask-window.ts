@@ -89,7 +89,9 @@ export function createAskWindowController(deps: {
     ready.dispose();
     ready = null;
     later = false;
-    notify(false);
+    // A window that never showed still ends its listeners.
+    shown = false;
+    for (const cb of listeners) cb(false);
     queue(destroy);
   }
 
