@@ -25,15 +25,13 @@ function errorText(error: unknown): string {
     : line;
 }
 
-export function RootFallback({
-  error,
-  title,
-  head,
-}: {
+export interface RootFallbackProps {
   error: unknown;
   title: string;
   head?: ReactNode;
-}) {
+}
+
+export function RootFallback({ error, title, head }: RootFallbackProps) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 

@@ -1,3 +1,4 @@
+/* The fallback a React root shows after a render error: title, line, reload and copy. */
 .yui-root-fallback {
   display: flex;
   flex: 1 1 auto;
