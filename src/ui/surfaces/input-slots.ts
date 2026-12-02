@@ -30,3 +30,48 @@ export function anchorWithInputSlots(
     setInputAnchor(bottomPx);
   };
 }
+
+/** Slides the bubble between its settled anchors when the Ask chip appears or leaves. */
+export function attachAskChipClearance(
+  slot: HTMLElement,
+  bubble: HTMLElement,
+  layer: HTMLElement,
+): () => void {
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  let movement: Animation | undefined;
+
+  function update(): void {
+    const occupied = slot.querySelector(".yui-askchip:not([hidden])") !== null;
+    if (slot.hasAttribute("data-clears-bubble") === occupied) return;
+    const before = layer.getBoundingClientRect().bottom;
+    slot.toggleAttribute("data-clears-bubble", occupied);
+    movement?.cancel();
+    if (reducedMotion?.matches || !bubble.classList.contains("is-visible")) return;
+    const offset = before - layer.getBoundingClientRect().bottom;
+    if (offset === 0) return;
+
+    const style = getComputedStyle(bubble);
+    movement = layer.animate([{ transform: `translateY(${offset}px)` }, { transform: "none" }], {
+      duration: Number.parseFloat(style.getPropertyValue("--yui-dur")),
+      easing: style.getPropertyValue("--yui-ease").trim(),
+    });
+  }
+
+  function reduce(): void {
+    if (reducedMotion?.matches) movement?.cancel();
+  }
+
+  const observer = new MutationObserver(update);
+  observer.observe(slot, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["hidden"],
+  });
+  reducedMotion?.addEventListener("change", reduce);
+  return () => {
+    observer.disconnect();
+    reducedMotion?.removeEventListener("change", reduce);
+    movement?.cancel();
+  };
+}
