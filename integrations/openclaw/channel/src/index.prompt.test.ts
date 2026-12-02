@@ -1,0 +1,11 @@
+import { describe, expect, it } from "vitest";
+import entry from "./index.js";
+
+describe("the speaking rules OpenClaw adds to turns delivered to a YUI chat", () => {
+  it("asks for plain spoken text and one generate_express call per reply when the tool is there", () => {
+    expect(entry.channelPlugin.agentPrompt?.inboundFormattingHints?.({ cfg: {} })).toEqual({
+      text_markup: "plain_text",
+      rules: expect.arrayContaining([expect.stringContaining("When generate_express is available, call it once per reply")]),
+    });
+  });
+});
