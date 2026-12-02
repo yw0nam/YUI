@@ -69,7 +69,7 @@ export function wireLocomotion(deps: {
   register: (teardown: () => void) => void;
   log: Logger;
 }): {
-  walker: { isStrolling(): boolean };
+  walker: { isStrolling(): boolean; cancel(): void };
   sitter: Sitter;
   dropSource: { noteUserDrag(): void; noteUserDragEnd(): void };
   setDragging(dragging: boolean): void;
