@@ -324,7 +324,7 @@ When a component inside a React root throws while rendering, that root shows a f
 
 ### Character menu
 
-A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It is built without React, as the pet window is. Left click stays the tap gesture, and there is no long-press.
+A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It renders with React, in its own root. Left click stays the tap gesture, and there is no long-press.
 
 - **Spec:** [`docs/agent-guide/design/character-menu.md`](docs/agent-guide/design/character-menu.md)
 - **Surface:** `src/ui/character-menu`

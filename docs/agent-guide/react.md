@@ -11,7 +11,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 - Promote code to a shared place when a second screen needs it, not before.
 - Generic controls live in `src/ui/controls/<name>/`. A control Base UI offers is built on it and keeps Base UI's standard behaviour (`src/ui/controls/tabs/tabs.tsx:7`); the Disclosure stays a native `<details>` and the Switch is still ours. Keep them controlled-first, with no store and no i18n inside, styled through `className` and data attributes.
-- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads and Developer Tools windows).
+- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads, Developer Tools and Character menu windows).
 - Logic that two screens share is one hook: `src/ui/quick-controls/asset-list/use-asset-list.ts:101`.
 - A duplicate found later is merged when one of its files is next touched.
 
