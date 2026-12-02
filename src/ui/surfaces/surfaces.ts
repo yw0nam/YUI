@@ -257,7 +257,7 @@ export function createSurfaces({
   const trigger = createTriggerLine({ el: bubbleQuote, bubble });
   const input = createTextInput(
     { formEl, field, errorEl, trayEl, attachBtn, picker, sendBtn },
-    liftWithInputSlots([commandSlot, askChipSlot], bubble),
+    liftWithInputSlots(el, bubble),
     onInputOpenChange,
   );
 
@@ -335,7 +335,7 @@ export function createSurfaces({
     restoreInput: input.restoreInput,
     setThreads: input.setThreads,
     onThreadRemove: input.onThreadRemove,
-    setInputAnchor: anchorWithInputSlots([commandSlot, askChipSlot], input.setInputAnchor),
+    setInputAnchor: anchorWithInputSlots(el, input.setInputAnchor),
     dispose,
   };
   return plate ? withPlateState(plate, { ...surfaces, plate }) : surfaces;

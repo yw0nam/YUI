@@ -12,6 +12,8 @@
   bottom: 0;
   left: 0;
   width: 100%;
+  --yui-input-slot-bottom: calc(var(--yui-input-bottom, 4%) + 56px);
+  --yui-ask-chip-height: 28px;
   --yui-bubble-max-h: max(calc(100vh * 0.34), var(--yui-bubble-three-lines));
   pointer-events: none;
   /* Own stacking context: above the canvas, guarantees z-order among surfaces */
@@ -109,7 +111,8 @@
 .yui-askchip-slot {
   position: absolute;
   right: 30px;
-  bottom: var(--yui-slot-bottom, calc(var(--yui-input-bottom, 4%) + 56px));
+  bottom: var(--yui-input-slot-bottom);
+  display: flex;
   pointer-events: none;
 }
 .yui-askchip-slot:has(> .yui-askchip[data-side="left"]) {
@@ -124,7 +127,7 @@
 .yui-cmd-slot {
   position: absolute;
   top: 30%;
-  bottom: var(--yui-slot-bottom, calc(var(--yui-input-bottom, 4%) + 56px));
+  bottom: var(--yui-input-slot-bottom);
   left: 50%;
   transform: translateX(-50%);
   width: min(42ch, 84%);
@@ -290,6 +293,18 @@
 /* biome-ignore format: one-line selector. Lifted above the input, the bubble also clears the backlog toggle's 15px overhang. */
 .yui-ui:not(.yui-ui--message) .yui-bubble.is-above-input:has(.yui-bubble__backlog-toggle:not([hidden])) {
   bottom: calc(var(--yui-bubble-bottom) + 15px);
+}
+/* Reserve the gap through the chip's exit, including the backlog toggle's overhang. */
+.yui-ui:not(.yui-ui--message):has(> .yui-askchip-slot > .yui-askchip:not([hidden])) > .yui-bubble {
+  bottom: calc(
+    var(--yui-input-slot-bottom) +
+    var(--yui-ask-chip-height) +
+    10px +
+    var(--yui-ask-backlog-overhang, 0px)
+  );
+}
+.yui-bubble:has(.yui-bubble__backlog-toggle:not([hidden])) {
+  --yui-ask-backlog-overhang: 15px;
 }
 .yui-bubble.is-above-input .yui-bubble__box {
   min-height: min(132px, var(--yui-bubble-max-h, 34vh), 28vh);
