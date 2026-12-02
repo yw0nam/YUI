@@ -236,3 +236,9 @@ html.yui-ask-page #app {
     transform: none;
   }
 }
+
+/* The page's React root and her face's host draw no box of their own. */
+.yui-ask-root,
+.yui-ask-window__face {
+  display: contents;
+}
