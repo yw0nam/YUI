@@ -1,5 +1,6 @@
 /** The input slots and speech bubble share the input's anchor and lift line. */
 
+import { shiftOf } from "../chips/fit-sheet";
 import type { SpeechBubble } from "../message/speech-bubble";
 
 type BubbleLift = Pick<SpeechBubble, "liftAboveInput" | "resetPosition">;
@@ -43,14 +44,16 @@ export function attachAskChipClearance(
   function update(): void {
     const occupied = slot.querySelector(".yui-askchip:not([hidden])") !== null;
     if (slot.hasAttribute("data-clears-bubble") === occupied) return;
-    const before = layer.getBoundingClientRect().bottom;
+    const animate = !reducedMotion?.matches && bubble.classList.contains("is-visible");
+    const before = animate ? Number.parseFloat(getComputedStyle(bubble).bottom) : 0;
+    const shift = animate && movement ? shiftOf(getComputedStyle(layer).transform) : 0;
     slot.toggleAttribute("data-clears-bubble", occupied);
     movement?.cancel();
-    if (reducedMotion?.matches || !bubble.classList.contains("is-visible")) return;
-    const offset = before - layer.getBoundingClientRect().bottom;
-    if (offset === 0) return;
+    if (!animate) return;
 
     const style = getComputedStyle(bubble);
+    const offset = Number.parseFloat(style.bottom) - before + shift;
+    if (!Number.isFinite(offset) || offset === 0) return;
     movement = layer.animate([{ transform: `translateY(${offset}px)` }, { transform: "none" }], {
       duration: Number.parseFloat(style.getPropertyValue("--yui-dur")),
       easing: style.getPropertyValue("--yui-ease").trim(),
