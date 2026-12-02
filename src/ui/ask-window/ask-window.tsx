@@ -4,7 +4,10 @@ import "../quick-controls/sections/check-line/check-line.css";
 import "./ask-window.css";
 import clsx from "clsx";
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type {
+  AskWindowAnswer,
+  AskWindowFrame,
+} from "../../io/chat/tools/run/settings-request-frame";
 import type { AnswerAreaHandle } from "../ask/answer-area";
 import { AskCard } from "../ask/ask-card";
 import { AskPrompt } from "../ask/ask-prompt";
@@ -39,7 +42,7 @@ export interface AskWindowProps {
   /** Her face, at the head's left. */
   face?: HTMLElement;
   /** Sends an answer; the first handler's result says whether it went out. */
-  onAnswer(answer: AskSlotAnswer): boolean;
+  onAnswer(answer: AskWindowAnswer): boolean;
   /** 나중에, or Escape on a waiting card. */
   onLater(): void;
   /** A failed Plugin request's 닫기, or Escape on it. */
@@ -48,7 +51,7 @@ export interface AskWindowProps {
 }
 
 /** A page's title in the head: a request's title, or an Ask's prompt. */
-function PageTitle({ frame, id, hidden }: { frame: AskSlotFrame; id: string; hidden: boolean }) {
+function PageTitle({ frame, id, hidden }: { frame: AskWindowFrame; id: string; hidden: boolean }) {
   if (frame.type === "ask") return <AskPrompt frame={frame} id={id} hidden={hidden} />;
   return (
     <div className="yui-ask-window__title yui-settings-card__title" hidden={hidden}>

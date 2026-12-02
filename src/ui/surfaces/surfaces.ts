@@ -21,7 +21,7 @@ import type {
 } from "../../io/bridge/message/message-bridge";
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
-import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import type { ToolStatus } from "../chips/status-label";
 import { mountCloudFrame } from "../cloud/cloud-frame";
@@ -46,7 +46,7 @@ const POP_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 
 export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"> {
   /** The cards waiting in her Ask window, oldest first. */
-  setAsks(frames: AskSlotFrame[]): void;
+  setAsks(frames: AskWindowFrame[]): void;
   /** Register a submit callback: the TextInput's, and a Skill command's typed text with its skill. */
   onSubmit(cb: SkillSubmitHandler): void;
   setCommands(list: BackendCommand[]): void;

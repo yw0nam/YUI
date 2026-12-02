@@ -5,7 +5,7 @@
  */
 
 import type { AskAnswer } from "../../chat/push/push-frames";
-import type { AskSlotAnswer, AskSlotFrame } from "../../chat/tools/run/settings-request-frame";
+import type { AskWindowAnswer, AskWindowFrame } from "../../chat/tools/run/settings-request-frame";
 import { type BridgeTransport, createBridgeCore, type WindowKind } from "../core/bridge-core";
 
 // A global `listen` would also receive every `emitTo`, so only `listenOwn` listens on these.
@@ -15,13 +15,13 @@ const CH_OP = "yui://ask-op";
 
 /** Pet → its Ask window: the open frames, oldest first, and her name. */
 export interface AskFrames {
-  frames: AskSlotFrame[];
+  frames: AskWindowFrame[];
   name: string;
 }
 
 /** Ask window → its owner pet window: an answer, 나중에, a failed card's 닫기, its content height, or its boot. */
 export type AskOp =
-  | { op: "answer"; answer: AskSlotAnswer }
+  | { op: "answer"; answer: AskWindowAnswer }
   | { op: "later" }
   | { op: "dismiss"; id: string }
   | { op: "height"; px: number }
@@ -69,13 +69,13 @@ function readAskAnswer({
 }
 
 /** An answer as it may cross: an Ask's Answer cut to its own fields, or a request's decision by its type and id, whose owner checks the rest. */
-function readAnswer(v: unknown): AskSlotAnswer | null {
+function readAnswer(v: unknown): AskWindowAnswer | null {
   if (!isObject(v)) return null;
   if ("ask_id" in v) return readAskAnswer(v);
   const decision =
     (v.type === "settings_request" || v.type === "plugin_request") &&
     typeof v.request_id === "string";
-  return decision ? (v as unknown as AskSlotAnswer) : null;
+  return decision ? (v as unknown as AskWindowAnswer) : null;
 }
 
 /** The op in a known shape, or null. */

@@ -9,7 +9,10 @@ import type {
   PluginRequest,
   PluginRequestDecision,
 } from "../../io/chat/tools/plugins/plugin-request-frame";
-import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type {
+  AskWindowAnswer,
+  AskWindowFrame,
+} from "../../io/chat/tools/run/settings-request-frame";
 import { createAskWindowView } from "../../ui/ask-window/ask-window-view";
 import { setLocale } from "../../ui/i18n";
 import { linkAskPage } from "../ask-window/link-ask-page";
@@ -44,13 +47,13 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 /** The id of the Plugin request at `index` among the open frames. */
-function idAt(frames: AskSlotFrame[], index = 0): string {
+function idAt(frames: AskWindowFrame[], index = 0): string {
   const frame = frames[index];
   return frame?.type === "plugin_request" ? frame.request_id : "";
 }
 
 /** Each open frame's phase and reason, as the Plugin request card draws them. */
-const phases = (frames: AskSlotFrame[]) =>
+const phases = (frames: AskWindowFrame[]) =>
   frames.map((frame) => (frame.type === "plugin_request" ? [frame.phase, frame.reason] : []));
 
 it.each([
@@ -162,7 +165,9 @@ it.each([
   const w = buildAskCard();
   const result = w.plug(GITHUB);
   const id = idAt(w.frames());
-  expect(w.answer({ type: "plugin_request", request_id: id, ...bad } as AskSlotAnswer)).toBe(false);
+  expect(w.answer({ type: "plugin_request", request_id: id, ...bad } as AskWindowAnswer)).toBe(
+    false,
+  );
   await Promise.resolve();
   expect([result.value, w.frames().length]).toEqual([undefined, 1]);
   w.dispose();
@@ -249,7 +254,7 @@ function createBus() {
 function asked() {
   const bus = createBus();
   const pet = createAskBridge(bus.window("main"), { windowKind: "pet" });
-  const setAsks = vi.fn((_: AskSlotFrame[]) => {});
+  const setAsks = vi.fn((_: AskWindowFrame[]) => {});
   const asks = wireAskWindow({
     surfaces: { setAsks, askChipSlot: document.createElement("div") },
     bridge: pet,
@@ -283,7 +288,7 @@ function asked() {
     requestId: idAt(setAsks.mock.lastCall?.[0] ?? []),
     frames: () => setAsks.mock.lastCall?.[0] ?? [],
     /** The Ask window's card answering. */
-    send: (answer: AskSlotAnswer) => page.emitOp({ op: "answer", answer }),
+    send: (answer: AskWindowAnswer) => page.emitOp({ op: "answer", answer }),
     dispose: () => {
       asks.dispose();
       unlink();

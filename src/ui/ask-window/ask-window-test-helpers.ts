@@ -2,7 +2,7 @@
 
 import { act, fireEvent, within } from "@testing-library/react";
 import { vi } from "vitest";
-import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import { type AskWindowView, createAskWindowView } from "./ask-window-view";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -18,7 +18,7 @@ export function disposeAskWindows(): void {
 }
 
 /** A view in its own mount showing `frames` under `name`, whose Answer handler returns `sent`. */
-export function buildAskWindow(frames: AskSlotFrame[] = [], { name = "Rin", sent = true } = {}) {
+export function buildAskWindow(frames: AskWindowFrame[] = [], { name = "Rin", sent = true } = {}) {
   const mount = document.createElement("div");
   document.body.append(mount);
   const view = createAskWindowView({ mount });
@@ -29,7 +29,7 @@ export function buildAskWindow(frames: AskSlotFrame[] = [], { name = "Rin", sent
   view.onAnswer(answers);
   view.onLater(later);
   view.onDismiss(dismissed);
-  const set = (next: AskSlotFrame[]) => act(() => view.set(next, name));
+  const set = (next: AskWindowFrame[]) => act(() => view.set(next, name));
   if (frames.length) set(frames);
   const screen = within(mount);
   const root = () => mount.querySelector<HTMLElement>(".yui-ask-window")!;

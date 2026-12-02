@@ -4,7 +4,7 @@ import { createAskBridge } from "../../../io/bridge/ask/ask-bridge";
 import type { BridgeTransport } from "../../../io/bridge/core/bridge-core";
 import type { AskAnswer, AskFrame } from "../../../io/chat/push/push-frames";
 import type { PushSocket } from "../../../io/chat/push/push-socket";
-import type { AskSlotAnswer } from "../../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowAnswer } from "../../../io/chat/tools/run/settings-request-frame";
 import { createAskWindowView } from "../../../ui/ask-window/ask-window-view";
 import { setLocale } from "../../../ui/i18n";
 import { wireAskWindow } from "../../ask-window/wire-ask-window";
@@ -207,7 +207,7 @@ function overBridge() {
   return {
     sendAnswer,
     /** An answer op as the Ask window's channel carries it, whatever its shape. */
-    send: (answer: object) => page.emitOp({ op: "answer", answer: answer as AskSlotAnswer }),
+    send: (answer: object) => page.emitOp({ op: "answer", answer: answer as AskWindowAnswer }),
     dispose: asks.dispose,
   };
 }

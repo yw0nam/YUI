@@ -2,14 +2,14 @@
 
 import clsx from "clsx";
 import { useLayoutEffect, useRef } from "react";
-import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import { t } from "../i18n";
 import { useArrowAlerts } from "./ask-window-alert";
 
 const ARROW = { prev: "m15 6-6 6 6 6", next: "m9 6 6 6-6 6" } as const;
 
 interface AskPagerProps {
-  frames: AskSlotFrame[];
+  frames: AskWindowFrame[];
   /** The shown page's index. */
   at: number;
   onGo(step: number): void;

@@ -1,6 +1,9 @@
 /** The Ask window's view: its page rendered with React in one root, fed the frames its owner pet window sends. */
 
-import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type {
+  AskWindowAnswer,
+  AskWindowFrame,
+} from "../../io/chat/tools/run/settings-request-frame";
 import { mountReactRoot } from "../react-root/mount-react-root";
 import { AskWindow } from "./ask-window";
 import { watchAskFallbackHeight } from "./ask-window-height";
@@ -8,10 +11,10 @@ import { createAskWindowStore } from "./ask-window-store";
 
 export interface AskWindowView {
   /** Shows these frames, oldest first, under her `name`; a frame's card keeps its DOM and draft while its kind and id stay. No frames plays the exit with the last card still drawn. */
-  set(frames: AskSlotFrame[], name: string): void;
+  set(frames: AskWindowFrame[], name: string): void;
   /** Plays the entrance, grown from the side that faces her: she sits to the window's `side`'s opposite. */
   enter(side: "left" | "right"): void;
-  onAnswer(cb: (answer: AskSlotAnswer) => boolean): void;
+  onAnswer(cb: (answer: AskWindowAnswer) => boolean): void;
   /** 나중에, or Escape on a waiting card. */
   onLater(cb: () => void): void;
   /** A failed Plugin request's 닫기, or Escape on it, with its request_id. */
@@ -26,7 +29,7 @@ export function createAskWindowView(deps: {
   /** Her face, at the head's left. */
   face?: HTMLElement;
 }): AskWindowView {
-  const answerHandlers: Array<(answer: AskSlotAnswer) => boolean> = [];
+  const answerHandlers: Array<(answer: AskWindowAnswer) => boolean> = [];
   const laterHandlers: Array<() => void> = [];
   const dismissHandlers: Array<(id: string) => void> = [];
   const heightHandlers: Array<(px: number) => void> = [];

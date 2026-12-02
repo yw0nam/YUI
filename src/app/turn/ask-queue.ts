@@ -6,14 +6,14 @@ import type {
   PluginRequestFrame,
 } from "../../io/chat/tools/plugins/plugin-request-frame";
 import type {
-  AskSlotAnswer,
-  AskSlotFrame,
+  AskWindowAnswer,
+  AskWindowFrame,
   SettingsRequestDecision,
   SettingsRequestFrame,
 } from "../../io/chat/tools/run/settings-request-frame";
 
 /** Who raised a frame: it takes the user's pick and may give the frame a deadline from its arrival. */
-export interface AskOwner<A extends AskSlotAnswer = AskSlotAnswer> {
+export interface AskOwner<A extends AskWindowAnswer = AskWindowAnswer> {
   /** Takes the user's pick on its frame; true closes the frame, false keeps it open. A `put` of the same frame id from inside it replaces the frame, and the queue keeps that replacement open. */
   answer(answer: A): boolean;
   /** Milliseconds the frame stays from its arrival; without it the frame's own `expires_at` holds. */
@@ -34,11 +34,11 @@ export interface AskQueue {
   dispose(): void;
 }
 
-const idOf = (frame: AskSlotFrame): string =>
+const idOf = (frame: AskWindowFrame): string =>
   frame.type === "ask" ? frame.ask.ask_id : frame.request_id;
 
 /** A Plugin request past its answer: its owner removes it, and it takes no answer. */
-const phased = (frame: AskSlotFrame): boolean =>
+const phased = (frame: AskWindowFrame): boolean =>
   frame.type === "plugin_request" && frame.phase !== undefined;
 
 export function createAskQueue({
@@ -47,12 +47,12 @@ export function createAskQueue({
 }: {
   /** Where the open frames show and the user's picks come from. */
   surfaces: {
-    setAsks(frames: AskSlotFrame[]): void;
-    onAskAnswer(cb: (answer: AskSlotAnswer) => boolean): void;
+    setAsks(frames: AskWindowFrame[]): void;
+    onAskAnswer(cb: (answer: AskWindowAnswer) => boolean): void;
   };
   now?: () => number;
 }): AskQueue {
-  let open: { owner: AskOwner; frame: AskSlotFrame }[] = [];
+  let open: { owner: AskOwner; frame: AskWindowFrame }[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
   let expiring = false;
@@ -89,7 +89,7 @@ export function createAskQueue({
     return taken;
   });
 
-  function put(owner: AskOwner, arrived: AskSlotFrame): void {
+  function put(owner: AskOwner, arrived: AskWindowFrame): void {
     if (disposed) {
       owner.expired?.(idOf(arrived));
       return;

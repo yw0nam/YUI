@@ -4,7 +4,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createAskBridge } from "../../io/bridge/ask/ask-bridge";
 import type { BridgeTransport } from "../../io/bridge/core/bridge-core";
-import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type {
+  AskWindowAnswer,
+  AskWindowFrame,
+} from "../../io/chat/tools/run/settings-request-frame";
 import type { SettingsChange } from "../../settings/agent-access/document";
 import { createAskWindowView } from "../../ui/ask-window/ask-window-view";
 import { setLocale } from "../../ui/i18n";
@@ -181,7 +184,7 @@ function asked() {
   const transport = createFakeTransport();
   const pet = createAskBridge(transport, { windowKind: "pet" });
   const page = createAskBridge(transport, { windowKind: "ask", owner: "main" });
-  const setAsks = vi.fn((_: AskSlotFrame[]) => {});
+  const setAsks = vi.fn((_: AskWindowFrame[]) => {});
   const close = vi.fn();
   const asks = wireAskWindow({
     surfaces: { setAsks, askChipSlot: document.createElement("div") },
@@ -217,7 +220,7 @@ function asked() {
     closed: () => close.mock.calls.length > 0,
     requestId: head?.type === "settings_request" ? head.request_id : undefined,
     /** A decision as the Ask window's channel carries it, whatever its shape. */
-    send: (answer: object) => page.emitOp({ op: "answer", answer: answer as AskSlotAnswer }),
+    send: (answer: object) => page.emitOp({ op: "answer", answer: answer as AskWindowAnswer }),
     dispose: () => {
       asks.dispose();
       unlink();
