@@ -63,6 +63,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 ## 9. Styling
 
+- Colours, type sizes, radii and durations come from the `--yui-*` tokens in `src/ui/tokens.css`, not a literal value, so both themes and the user's text size reach every component. The visual rules themselves live in `DESIGN.md` and `docs/agent-guide/design-context.md`.
 - Name class names in BEM, as `yui-<block>__<element>`: `src/ui/quick-controls/sections/status-line/status-line.tsx:35`.
 - Show state as an `is-*` class or a data attribute rendered from state. Example: `src/ui/quick-controls/body/vrm/vrm-row.tsx:61` (`is-remove-armed`).
 - Compose conditional classes with `clsx`: `src/ui/quick-controls/voice/speaker/speaker-row.tsx:59`.
@@ -88,6 +89,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - Code written before these rules is fixed when its file is next touched:
   - props typed inline or as `props:`: `src/ui/quick-controls/sections/server-line/server-line.tsx:15`
   - hook files without the `use-` prefix: `src/ui/quick-controls/sections/endpoint-fields/endpoint-form.ts`
+  - literal `oklch(...)` colours outside `tokens.css`: `src/ui/scroll-fade/scroll-fade.css`, `src/ui/surfaces/surfaces.css`, `src/ui/devtools/devtools.css`, `src/ui/devtools/motion-preview/motion-preview.css`
   - handle props typed `RefObject<T | null>`: `src/ui/quick-controls/sections/key-entry/paste-key-row.tsx:82`
   - test files named `qc-*.test.tsx`: `src/ui/quick-controls/history/qc-history.test.tsx`
   - abbreviated class names such as `yui-plg-*`: `src/ui/quick-controls/plugins/plugin-parts.tsx:29`
