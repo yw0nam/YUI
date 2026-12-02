@@ -1010,7 +1010,7 @@ const en: Record<string, string> = {
   "plugin_request.env": "Env",
   "plugin_request.changed": "Changed",
   "plugin_request.was": "was:",
-  "plugin_request.keys_go": "Its saved keys are deleted too",
+  "plugin_request.keys_go": "Any keys saved for it are deleted too",
   "plugin_request.busy_add": "Adding {id}…",
   "plugin_request.busy_update": "Updating {id}…",
   "plugin_request.busy_remove": "Removing {id}…",

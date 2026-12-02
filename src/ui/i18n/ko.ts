@@ -1003,7 +1003,7 @@ const ko: Record<string, string> = {
   "plugin_request.env": "환경 변수",
   "plugin_request.changed": "바뀜",
   "plugin_request.was": "이전:",
-  "plugin_request.keys_go": "저장된 키도 함께 지워져요",
+  "plugin_request.keys_go": "저장해 둔 키가 있으면 함께 지워져요",
   "plugin_request.busy_add": "{id} 추가하는 중…",
   "plugin_request.busy_update": "{id} 바꾸는 중…",
   "plugin_request.busy_remove": "{id} 삭제하는 중…",

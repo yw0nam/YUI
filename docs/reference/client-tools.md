@@ -482,7 +482,7 @@ An `id` that is not a non-empty string throws.
 
 ### Adding and removing plugins
 
-`add` and `remove` first raise a Plugin request: a card in the Ask slot with Deny and Allow. The add and update cards name the launch commands, files and key names. The remove card names the plugin and its description, and says its saved keys are deleted too (`src/ui/plugin-request/plugin-facts.ts`).
+`add` and `remove` first raise a Plugin request: a card in the Ask slot with Deny and Allow. The add and update cards name the launch commands, files and key names. The remove card names the plugin and its description, and says any keys saved for it are deleted too (`src/ui/plugin-request/plugin-facts.ts`).
 
 The card waits 60 s once shown, and a card that times out answers `denied: no answer in 60 s`.
 

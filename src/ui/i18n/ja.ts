@@ -1018,7 +1018,7 @@ const ja: Record<string, string> = {
   "plugin_request.env": "環境変数",
   "plugin_request.changed": "変更",
   "plugin_request.was": "変更前:",
-  "plugin_request.keys_go": "保存したキーも一緒に削除されます",
+  "plugin_request.keys_go": "保存したキーがあれば一緒に削除されます",
   "plugin_request.busy_add": "{id}を追加しています…",
   "plugin_request.busy_update": "{id}を更新しています…",
   "plugin_request.busy_remove": "{id}を削除しています…",
