@@ -159,7 +159,6 @@
       },
       { "file": "src/app/stage/stage-renderer.test.ts", "text": "vi.mock(\".", "count": 3 },
       { "file": "src/app/stage/wire-gestures.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/app/stage/wire-locomotion.test.ts", "text": "vi.mock(\".", "count": 7 },
       { "file": "src/app/stage/wire-settings-visit.test.ts", "text": "vi.mock(\".", "count": 2 },
       { "file": "src/app/stage/wire-stage.test.ts", "text": "vi.mock(\".", "count": 1 },
       {
@@ -180,11 +179,6 @@
         "file": "src/app/turn/vocabulary/wire-vocabulary.test.ts",
         "text": "vi.mock(\".",
         "count": 2
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.filler-bargein.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
       },
       {
         "file": "src/app/turn/voice/wire-voice-pipeline.filler-cache.test.ts",
@@ -215,11 +209,6 @@
         "file": "src/app/turn/voice/wire-voice-pipeline.synth-failure.test.ts",
         "text": "vi.mock(\".",
         "count": 1
-      },
-      {
-        "file": "src/app/turn/voice/wire-voice-pipeline.test.ts",
-        "text": "vi.mock(\".",
-        "count": 6
       },
       { "file": "src/app/turn/voice/wire-voice.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/app/turn/wire-dispatcher.test.ts", "text": "vi.mock(\".", "count": 4 },
@@ -262,11 +251,7 @@
         "text": "vi.mock(\".",
         "count": 7
       },
-      { "file": "src/ui/surfaces/wire.test.ts", "text": "vi.mock(\".", "count": 6 },
-      { "file": "src/windows/devtools-main.test.ts", "text": "vi.mock(\".", "count": 7 },
-      { "file": "src/windows/main.test.ts", "text": "vi.mock(\".", "count": 19 },
-      { "file": "src/windows/message-main.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/windows/settings-main.test.ts", "text": "vi.mock(\".", "count": 2 }
+      { "file": "src/ui/surfaces/wire.test.ts", "text": "vi.mock(\".", "count": 6 }
     ],
     "reason": "https://github.com/yw0nam/YUI/issues/2250"
   }
