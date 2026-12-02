@@ -1,5 +1,6 @@
 /** The Ask window's page: the cards waiting for the user's answer, one at a time, under a head of her face, the card's title, its time left, a pager and 나중에. */
 
+import "../quick-controls/sections/check-line/check-line.css";
 import "./ask-window.css";
 import { useCallback, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";

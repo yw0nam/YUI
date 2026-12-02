@@ -224,7 +224,7 @@ html.yui-ask-page #app {
   display: none;
 }
 
-/* The host's work gives way to its result or failure in a fade. */
+/* The host's work gives way to its result or failure in a fade (yui-check-fade, check-line.css). */
 .yui-ask-window .yui-plugin-card__result,
 .yui-ask-window .yui-plugin-card__failure {
   animation: yui-check-fade var(--yui-dur-fast) var(--yui-ease) both;
