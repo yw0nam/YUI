@@ -295,3 +295,21 @@ it("leans her bubble's tail toward the window while it shows, and back once it i
   ]);
   performance.dispose();
 });
+
+it("keeps a window already showing up to date while she waits for her drop to come to rest", async () => {
+  const drag = createDragState();
+  const { ops, performance } = setup("left", { drag });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(1100);
+  performance.cardsChanged([PLUGIN_BUSY]);
+  drag.set(true);
+  const waiting = ops.length;
+  performance.cardsChanged([PLUGIN_BUSY, { ...SETTINGS, request_id: "s2" }]);
+  performance.cardsChanged([PLUGIN_BUSY, { ...SETTINGS, request_id: "s2" }, ASK]);
+
+  expect(ops.slice(waiting).filter((op) => op.startsWith("send"))).toEqual([
+    "send 2 for Rin",
+    "send 3 for Rin",
+  ]);
+  performance.dispose();
+});
