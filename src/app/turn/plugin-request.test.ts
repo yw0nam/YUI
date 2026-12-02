@@ -1,27 +1,21 @@
 // @vitest-environment jsdom
-/** plugin-request.test.ts — a Plugin request in the Ask slot: one Allow, its outcome on the card, and the popped window's decision. */
+/** plugin-request.test.ts — a Plugin request in the Ask window: one Allow, its outcome on the card, and the decision its own Ask window sends. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createAskBridge } from "../../io/bridge/ask/ask-bridge";
 import type { BridgeTransport } from "../../io/bridge/core/bridge-core";
-import { createMessageBridge } from "../../io/bridge/message/message-bridge";
-import { createRemoteSurfaces } from "../../io/bridge/message/message-remote";
 import type {
   PluginDecision,
   PluginRequest,
   PluginRequestDecision,
 } from "../../io/chat/tools/plugins/plugin-request-frame";
 import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import { createAskWindowView } from "../../ui/ask-window/ask-window-view";
 import { setLocale } from "../../ui/i18n";
-import { createSurfaces } from "../../ui/surfaces/surfaces";
-import { noTool } from "../../ui/surfaces/test-helpers";
-import { wireMessageSurfaceOps } from "../message/wire-message-surface-ops";
-import { createAskQueue } from "./ask-queue";
+import { linkAskPage } from "../ask-window/link-ask-page";
+import { wireAskWindow } from "../ask-window/wire-ask-window";
 import { buildAskCard, SCREENSHOT } from "./ask-test-helpers";
 import { createPluginRequest } from "./plugin-request";
-
-vi.mock("../../io/window/geometry/companion-column", () => ({
-  focusWindow: vi.fn<typeof import("../../io/window/geometry/companion-column").focusWindow>(),
-}));
 
 const GITHUB: PluginRequest = {
   kind: "add",
@@ -251,30 +245,28 @@ function createBus() {
   };
 }
 
-/** The main pet window's queue and Plugin request, another pet window, and main's popped message window. */
-function popped() {
+/** The main pet window's queue and Plugin request, another pet window, and main's Ask window. */
+function asked() {
   const bus = createBus();
-  const pet = createMessageBridge(bus.window("main"), { windowKind: "pet" });
-  const remote = createRemoteSurfaces(pet);
-  const setAsks = vi.fn((frames: AskSlotFrame[]) => remote.setAsks(frames));
-  const asks = createAskQueue({ surfaces: { setAsks, onAskAnswer: remote.onAskAnswer } });
+  const pet = createAskBridge(bus.window("main"), { windowKind: "pet" });
+  const setAsks = vi.fn((_: AskSlotFrame[]) => {});
+  const asks = wireAskWindow({
+    surfaces: { setAsks },
+    bridge: pet,
+    window: {
+      send: (frames) => pet.emitFrames("ask", frames),
+      hide() {},
+      close() {},
+      resize() {},
+    },
+    name: () => "Rin",
+  });
   const request = createPluginRequest({ asks, name: () => "Rin" });
-  const other = createRemoteSurfaces(
-    createMessageBridge(bus.window("pet-b"), { windowKind: "pet" }),
-  );
-  const otherAnswers = vi.fn(() => true);
-  other.onAskAnswer(otherAnswers);
-  const message = createMessageBridge(bus.window("message"), {
-    windowKind: "message",
-    owner: "main",
-  });
-  const surfaces = createSurfaces({ tool: noTool, mount: document.body });
-  let card!: (answer: AskSlotAnswer) => boolean;
-  wireMessageSurfaceOps({
-    bridge: message,
-    surfaces: { ...surfaces, onAskAnswer: (cb) => void (card = cb) },
-    name: { set: () => {} },
-  });
+  const otherOps = vi.fn();
+  createAskBridge(bus.window("pet-b"), { windowKind: "pet" }).onOp(otherOps);
+  const page = createAskBridge(bus.window("ask"), { windowKind: "ask", owner: "main" });
+  const view = createAskWindowView({ mount: document.body });
+  const unlink = linkAskPage({ bridge: page, view });
   const result: { value?: PluginDecision } = {};
   void request(GITHUB, new AbortController().signal).then(({ decision }) => {
     result.value = decision;
@@ -282,25 +274,24 @@ function popped() {
   return {
     bus,
     result,
-    otherAnswers,
+    otherOps,
     requestId: idAt(setAsks.mock.lastCall?.[0] ?? []),
     frames: () => setAsks.mock.lastCall?.[0] ?? [],
-    /** The message window's card answering. */
-    send: (answer: AskSlotAnswer) => card(answer),
+    /** The Ask window's card answering. */
+    send: (answer: AskSlotAnswer) => page.emitOp({ op: "answer", answer }),
     dispose: () => {
       asks.dispose();
-      remote.dispose();
-      other.dispose();
-      surfaces.dispose();
+      unlink();
+      view.dispose();
     },
   };
 }
 
-it("takes an Allow from the popped message window in the owning pet window only", async () => {
-  const p = popped();
+it("takes an Allow from its Ask window in the owning pet window only", async () => {
+  const p = asked();
   p.send(decision(p.requestId));
   await vi.waitFor(() => expect(p.result.value).toEqual({ secrets: { GITHUB_TOKEN: "ghp_1" } }));
-  expect([p.bus.heardBy("ghp_1"), p.otherAnswers.mock.calls]).toEqual([["main"], []]);
+  expect([p.bus.heardBy("ghp_1"), p.otherOps.mock.calls]).toEqual([["main"], []]);
   p.dispose();
 });
 
@@ -313,8 +304,8 @@ it.each([
       return decision(id);
     },
   ],
-])("drops %s sent from the popped message window", async (_, make) => {
-  const p = popped();
+])("drops %s sent from the Ask window", async (_, make) => {
+  const p = asked();
   p.send(make(p.requestId));
   await Promise.resolve();
   expect([p.result.value, p.frames().length]).toEqual([undefined, 1]);
