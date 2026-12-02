@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { createConfiguredBootstrap } from "./bootstrap-configured";
 import { wireTurnCore } from "./turn/turn-core";
@@ -6,15 +7,6 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => 0) }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 vi.mock("./turn/turn-core", () => ({
   wireTurnCore: vi.fn<typeof import("./turn/turn-core").wireTurnCore>(),
-}));
-// The Ask wiring mounts a chip on a real DOM; this node test stops before any surface paints.
-vi.mock("./ask-window/wire-ask-window", () => ({
-  wireAskWindow: vi.fn<typeof import("./ask-window/wire-ask-window").wireAskWindow>(() => ({
-    put: vi.fn(),
-    remove: vi.fn(),
-    dismiss: vi.fn(),
-    dispose: vi.fn(),
-  })),
 }));
 afterEach(() => vi.unstubAllGlobals());
 it.each([
@@ -37,7 +29,11 @@ it.each([
       {
         bound,
         settings,
-        surfaces: { setAsks: () => {}, setSkills: () => {} },
+        surfaces: {
+          setAsks: () => {},
+          setSkills: () => {},
+          askChipSlot: document.createElement("div"),
+        },
         conversation: { relationsStore: { current: () => ({}), subscribe: () => () => {} } },
         vrm: { vrmSelection: {} },
         speaker: { speakerSelection: {} },

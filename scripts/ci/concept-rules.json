@@ -166,14 +166,12 @@
         "text": "vi.mock(\".",
         "count": 5
       },
-      { "file": "src/app/turn/plugin-request.test.ts", "text": "vi.mock(\".", "count": 1 },
       {
         "file": "src/app/turn/push/delegation-chip-mount.test.ts",
         "text": "vi.mock(\".",
         "count": 1
       },
       { "file": "src/app/turn/push/push-stores.test.ts", "text": "vi.mock(\".", "count": 1 },
-      { "file": "src/app/turn/settings-request.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/app/turn/turn-core.test.ts", "text": "vi.mock(\".", "count": 6 },
       {
         "file": "src/app/turn/vocabulary/wire-vocabulary.test.ts",
