@@ -49,6 +49,10 @@
         "noSkippedTests": "error",
         "noImportCycles": "error"
       },
+      "correctness": {
+        "useExhaustiveDependencies": "error",
+        "useHookAtTopLevel": "error"
+      },
       "complexity": {
         "noImportantStyles": "off"
       }

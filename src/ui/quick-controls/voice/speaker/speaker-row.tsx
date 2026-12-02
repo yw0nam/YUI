@@ -1,5 +1,6 @@
 /** One speaker radio: a div holding the row's buttons, since a button in a button is invalid. */
 
+import { clsx } from "clsx";
 import { type MouseEvent, useLayoutEffect, useRef } from "react";
 import type { SpeakerOption } from "../../../../io/voice/voices/speaker-selection";
 import { Tip } from "../../../controls/tooltip";
@@ -55,14 +56,12 @@ export function SpeakerRow({
   const refreshing = refreshState === "refreshing";
   const done = refreshState === "done";
   const error = swapError || refreshError;
-  const className = [
+  const className = clsx(
     "yui-spk",
     renaming && "yui-spk--renaming",
     armed && "is-remove-armed",
     error && "is-error",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  );
   const refreshButton = useRef<HTMLButtonElement>(null);
   // A button that turns disabled loses focus, so a refresh pressed from it hands focus back once it settles.
   const refreshHadFocus = useRef(false);

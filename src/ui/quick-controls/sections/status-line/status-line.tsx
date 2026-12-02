@@ -3,6 +3,7 @@
  * the push socket's state, the model-list read's view, or a server line's view; null hides it.
  */
 
+import { clsx } from "clsx";
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import { t } from "../../../i18n";
 import { pushStateText } from "./push-state-text";
@@ -30,7 +31,7 @@ export function pushStatusView(state: PushSocketState): StatusView {
 
 export function StatusLine({ view, onAction }: { view: StatusView | null; onAction: () => void }) {
   return (
-    <p className={["yui-chat-status", ...(view?.dot ?? [])].join(" ")} hidden={view === null}>
+    <p className={clsx("yui-chat-status", view?.dot)} hidden={view === null}>
       <span className="yui-chat-status__dot" aria-hidden="true" />
       {/* The live region: React leaves identical text untouched, so screen readers keep quiet. */}
       <span className="yui-chat-status__text" role="status" aria-live="polite" aria-atomic="true">

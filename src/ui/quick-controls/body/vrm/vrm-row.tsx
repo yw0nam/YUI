@@ -1,5 +1,6 @@
 /** One VRM radio: a bundled option is a button, an imported one a div carrying rename and remove. */
 
+import { clsx } from "clsx";
 import type { MouseEvent, ReactNode } from "react";
 import type { AvatarOption } from "../../../../config/validators/avatar/types";
 import { Tip } from "../../../controls/tooltip";
@@ -93,7 +94,7 @@ export function VrmRow({ option, list }: { option: AvatarOption; list: VrmList }
       <Row
         type={user ? undefined : "button"}
         role="radio"
-        className={classes.filter(Boolean).join(" ")}
+        className={clsx(classes)}
         data-vrm-id={option.id}
         aria-checked={selected}
         aria-busy={busy ? "true" : undefined}
