@@ -65,6 +65,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       character-menu/               # The Character menu: its pet-window side and the Character menu window's side
       threads-window/                # The Threads window's wiring
       settings-window/               # The settings window's wiring
+      ask-window/                    # The pet side of the Ask window: the cards' queue to the chip and performance, the window and its placement
     windows/                         # One entry file per window, loaded by the matching HTML file
     contract/                        # TS contract types — the wire schema source of truth
       builtin-client-tools.json      # Built-in client tool names; the MCP host's name conflict rule reads them and a Vitest test checks them against the tool registry
@@ -108,8 +109,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
         fall/                        # Fall to the surface below
         travel/                      # Travel frame shared by the stroll, fall, and climb
         hold/                        # Who holds her still
+        drag/                        # The user's drag of her window: grabbed until let go, unsettled until the drop rests
       threads-reaction/              # Thread reactions: the count-edge and long-wait thresholds, and the reaction when she is free
       relation-shift/                # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
+      ask-performance/               # Her pointing for a card that waits: the filler pauses, she points, says one line, and lets go
     settings/                        # Persisted user settings, one store per setting, grouped by the part of the app they configure
       appearance/                    # The window theme
       backend/                       # What the backend connection uses
@@ -165,6 +168,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       bridge/                          # The cross-window bridges: settings, message, delegations, reasoning, push state, and the inbox seam
         core/                          # The cross-window bus every bridge here is built on
         message/                       # The pet ↔ message window bus and its remote half
+        ask/                           # The bus between a pet window and its Ask window: the cards out, the answers and height back
         delegations/                   # The backend's background-work list, live and persisted
         reasoning/                     # The backend's reasoning text as written and as mirrored
         push/                          # Push socket state mirrored to windows that do not own it
@@ -189,8 +193,14 @@ YUI/                                 # The repository: the app, the Rust shell, 
       threads/                       # The Threads chip and the Threads window
         chip/                        # The Threads chip: the pill counting waiting Threads the user has not picked
         window/                      # The Threads window: its layout, the thread list and rail, the thread pane, the list splitter and resize handles, the panel's grow and hop, the entry Markdown, the relative times, and the turns menu
-      ask/                           # The Ask card, its answer area, and the Ask slot's composer
+      ask/                           # The Ask card and its answer area: the prompt, the choices and the text field
       ask-chip/                      # The Ask chip above her pet window's input: its side, time and retry
+      ask-window/                    # The Ask window's page: the pager, the cloud frame, and the three card renderers in one React root
+      cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Amber line and tail puffs
+      countdown/                     # The seconds-left hook and the m:ss form of a deadline
+      glyph/                         # The line glyph component and its SVG markup
+      ime/                           # Whether a key event comes during IME composition
+      markdown/                      # An entry's text as Markdown nodes, with absolute https images only
       settings-request/              # The Settings request card
       plugin-request/                # The Plugin request card: an agent's add, update or remove, with a password field per secret
       character-menu/               # The pill menu a right-click on her opens, drawn in the Character menu window, built without React
