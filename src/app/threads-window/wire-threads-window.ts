@@ -139,7 +139,7 @@ export async function wireThreadsWindow(deps: {
   );
   window.addEventListener("beforeunload", deps.lifecycle.dispose);
 
-  // A reload while the window showed would leave it shown with nothing open in it; main hears the reload as a close.
+  // A reload while the window showed would leave it shown with nothing open in it.
   if (isTauri()) {
     await placement
       .hide()
@@ -150,6 +150,7 @@ export async function wireThreadsWindow(deps: {
   const navigation = performance.getEntriesByType("navigation")[0] as
     | PerformanceNavigationTiming
     | undefined;
+  // Main hears the reload as a close, so the next chip press opens a fresh window.
   if (navigation?.type === "reload") bridge.emitThreadsClosed();
   bridge.emitThreadsReady();
 }
