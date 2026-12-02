@@ -10,8 +10,8 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 2. Reuse
 
 - Promote code to a shared place when a second screen needs it, not before.
-- Generic controls live in `src/ui/controls/<name>/`, built on Base UI's standard behaviour. Keep them controlled-first, with no store and no i18n inside, styled through `className` and data attributes: `src/ui/controls/tabs/tabs.tsx:7`.
-- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/ref-mount/`.
+- Generic controls live in `src/ui/controls/<name>/`. A control Base UI offers is built on it and keeps Base UI's standard behaviour (`src/ui/controls/tabs/tabs.tsx:7`); the Disclosure stays a native `<details>` and the Switch is still ours. Keep them controlled-first, with no store and no i18n inside, styled through `className` and data attributes.
+- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/`, used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`.
 - Logic that two screens share is one hook: `src/ui/quick-controls/asset-list/use-asset-list.ts:101`.
 - A duplicate found later is merged when one of its files is next touched.
 
@@ -24,7 +24,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
   - `use-<y>.ts`: a hook, in its own file.
   - `<x>.css`: the styles.
   - `<x>.test.tsx`: the test, beside its source.
-- Do not add a new barrel `index.ts`. The existing `src/ui/controls/*/index.ts` files stay.
+- Do not add a new barrel `index.ts`. The existing `src/ui/controls/*/index.ts` and `src/ui/ref-mount/index.ts` stay.
 
 ## 4. Component shape
 
@@ -59,7 +59,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 - `ref` is a prop (React 19). Do not use `forwardRef`. The repo has none.
 - A parent drives a child imperatively only through a `handle: Ref<XHandle>` prop and `useImperativeHandle`: `src/ui/controls/tabs/tabs.tsx:42` and `:57`.
-- Type the prop as `Ref<T>`, not `RefObject<T | null>`. The `child-handle` concept rule already rejects `{ current: null }`.
+- Type the prop as `Ref<T>`, not `RefObject<T | null>`. No CI rule checks this type; the `child-handle` concept rule rejects only the `{ current: null }` literal.
 
 ## 9. Styling
 
@@ -73,7 +73,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 - Hot paths stay imperative behind refs. Per-frame or per-token updates would re-render React too often. These islands exist today:
   - streaming bubble text and the typewriter: `src/ui/message/typewriter.ts`
-  - input-slot anchoring: `src/app/stage/wire-pet-stage.ts:66`
+  - input-slot anchoring: `src/app/stage/wire-pet-stage.ts:63`
   - the hit-test sampler and its selector contract: `src/io/window/pet/hit-test.ts`, `src/ui/surfaces/interactive-overlay.ts:20`
   - the three.js stage: `src/renderer/frame-loop.ts`
   - xterm: `src/ui/terminal/terminal-view.ts`
@@ -90,7 +90,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
   - props typed inline or as `props:`: `src/ui/quick-controls/sections/server-line/server-line.tsx:15`
   - hook files without the `use-` prefix: `src/ui/quick-controls/sections/endpoint-fields/endpoint-form.ts`
   - literal `oklch(...)` colours outside `tokens.css`: `src/ui/scroll-fade/scroll-fade.css`, `src/ui/surfaces/surfaces.css`, `src/ui/devtools/devtools.css`, `src/ui/devtools/motion-preview/motion-preview.css`
-  - handle props typed `RefObject<T | null>`: `src/ui/quick-controls/sections/key-entry/paste-key-row.tsx:82`
+  - handle props typed `RefObject<T | null>`: `src/ui/quick-controls/voice/voice-page-view.tsx:34`
   - test files named `qc-*.test.tsx`: `src/ui/quick-controls/history/qc-history.test.tsx`
   - abbreviated class names such as `yui-plg-*`: `src/ui/quick-controls/plugins/plugin-parts.tsx:29`
   - the two `SwitchRow` components: `src/ui/quick-controls/switches/switch-row.tsx:27` and `src/ui/quick-controls/perms/perms-page-view.tsx:20`
@@ -105,6 +105,6 @@ Rules live in `scripts/ci/concept-rules.json`. Biome rules live in `biome.json`.
 | --- | --- | --- |
 | `pnpm rules:check` | `react-forward-ref` | `forwardRef` in `src/**/*.ts` and `src/**/*.tsx` |
 | `pnpm rules:check` | `react-class-list` | `.classList.` in a `.tsx` file, tests excluded |
-| `pnpm rules:check` | `class-join` | a className composed by `.filter(Boolean).join` or an array literal's `.join`, tests excluded |
+| `pnpm rules:check` | `class-join` | `.filter(Boolean).join(" ")` or an array literal's `.join(" ")` in a `.tsx` file, tests excluded |
 | `pnpm lint` | `useExhaustiveDependencies` | a hook whose dependency list misses a value it reads |
 | `pnpm lint` | `useHookAtTopLevel` | a hook called inside a condition, a loop or a nested function |
