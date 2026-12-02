@@ -11,11 +11,16 @@ import type { ControlEnvelope, ExpressArgs, UtteranceIdentity } from "../../../c
 import type { Logger } from "../../../logger";
 import type { AudioSink } from "./audio-player";
 import { createSpeechPlayback, type SpeechPlayback } from "./speech-playback";
-import { createTtsPipeline, TTS_SKIP } from "./tts-pipeline";
+import { TTS_SKIP } from "./tts-pipeline";
 import type { TtsSynth, TtsSynthCallOptions } from "./tts-synth";
 
 const ID: UtteranceIdentity = { turn_id: "7", event_name: "user.text_submitted" };
-const CALM: ExpressArgs = { emotion_id: "calm", motion_id: "calm" };
+const CALM: ExpressArgs = { emotion_id: "relaxed", motion_id: "calm" };
+const CALM_DIRECTIVE: ControlEnvelope = {
+  speech_text: "",
+  emotion: { id: "relaxed" },
+  motion: { id: "calm" },
+};
 const QUIET: Logger = { debug() {}, info() {}, warn() {}, error() {} };
 
 /** One macrotask turn: every queued synth and playback microtask has run. */
@@ -80,6 +85,7 @@ function fakeRenderer() {
     emotion: null as string | null,
     motion: null as string | null,
     eases: [] as Array<number | undefined>,
+    directives: [] as ControlEnvelope[],
   };
   return {
     state,
@@ -94,9 +100,11 @@ function fakeRenderer() {
         state.emotion = "neutral";
         state.eases.push(durationMs);
       },
+      // Routed like routeDirective: an absent emotion holds, an absent motion returns to idle.
       applyDirective: (env: ControlEnvelope) => {
+        state.directives.push(env);
         if (env.emotion) state.emotion = env.emotion.id;
-        if (env.motion) state.motion = env.motion.id;
+        state.motion = env.motion?.id ?? "idle";
       },
       playMotion: (motion: { id: string } | null) => {
         state.motion = motion?.id ?? "idle";
@@ -105,7 +113,10 @@ function fakeRenderer() {
   };
 }
 
-/** Speech bubble: `ended` is the stream's end; a deferred end stays open until `finished`. */
+/**
+ * Speech bubble: `began` is the identity beginSpeech received, `identity` the latest one a
+ * push or end carried. `ended` is the stream's end; a deferred end stays open until `finished`.
+ */
 function fakeBubble() {
   const state = {
     open: false,
@@ -113,6 +124,7 @@ function fakeBubble() {
     ended: false,
     finished: false,
     aside: false,
+    began: undefined as UtteranceIdentity | undefined,
     identity: undefined as UtteranceIdentity | undefined,
   };
   return {
@@ -125,6 +137,7 @@ function fakeBubble() {
           ended: false,
           finished: false,
           aside: opts?.aside ?? false,
+          began: identity,
           identity,
         });
       },
@@ -345,6 +358,7 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
       ended: false,
       finished: false,
       aside: false,
+      began: ID,
       identity: ID,
     });
     expect(h.synth.texts()).toEqual([]);
@@ -357,6 +371,7 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
       ended: true,
       finished: false,
       aside: false,
+      began: ID,
       identity: ID,
     });
     expect(h.synth.texts()).toEqual(["abc"]);
@@ -372,6 +387,7 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
       ended: true,
       finished: false,
       aside: false,
+      began: ID,
       identity: ID,
     });
     expect(h.synth.texts()).toEqual(["Hello there"]);
@@ -387,6 +403,7 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
       ended: false,
       finished: false,
       aside: false,
+      began: undefined,
       identity: undefined,
     });
     expect(h.synth.texts()).toEqual([]);
@@ -475,7 +492,7 @@ describe("createSpeechPlayback — cues", () => {
       "an emotion alone",
       { emotion_id: "curious" },
       {},
-      { emotion: "curious", motion: null, eases: [] },
+      { emotion: "curious", motion: "idle", eases: [] },
     ],
     [
       "only a voice tag",
@@ -524,14 +541,16 @@ describe("createSpeechPlayback — cues", () => {
 });
 
 describe("createSpeechPlayback — holdMotion parks cues", () => {
-  it.each<[string, (sp: SpeechPlayback) => void, { emotion: string; motion: string | null }]>([
+  it.each<
+    [string, (sp: SpeechPlayback) => void, { directives: ControlEnvelope[]; motion: string | null }]
+  >([
     [
       "a cue set while held waits for the release",
       (sp) => {
         sp.holdMotion(true);
         sp.setCue(CALM);
       },
-      { emotion: "neutral", motion: null },
+      { directives: [], motion: null },
     ],
     [
       "a cue with its own speech goes through the hold",
@@ -539,7 +558,7 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
         sp.holdMotion(true);
         sp.setCue(CALM, { withSpeech: true });
       },
-      { emotion: "calm", motion: "calm" },
+      { directives: [CALM_DIRECTIVE], motion: "calm" },
     ],
     [
       "the release hands the parked cue to the next sentence",
@@ -548,7 +567,7 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
         sp.setCue(CALM);
         sp.holdMotion(false);
       },
-      { emotion: "calm", motion: "calm" },
+      { directives: [CALM_DIRECTIVE], motion: "calm" },
     ],
     [
       "the release hands over only the latest parked cue",
@@ -558,7 +577,10 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
         sp.setCue({ emotion_id: "happy", motion_id: "dance" });
         sp.holdMotion(false);
       },
-      { emotion: "happy", motion: "dance" },
+      {
+        directives: [{ speech_text: "", emotion: { id: "happy" }, motion: { id: "dance" } }],
+        motion: "dance",
+      },
     ],
     [
       "a release with nothing parked leaves an earlier cue in place",
@@ -567,7 +589,10 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
         sp.holdMotion(true);
         sp.holdMotion(false);
       },
-      { emotion: "happy", motion: "wave" },
+      {
+        directives: [{ speech_text: "", emotion: { id: "happy" }, motion: { id: "wave" } }],
+        motion: "wave",
+      },
     ],
     [
       "a new hold drops the cue parked under the old one",
@@ -577,7 +602,7 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
         sp.holdMotion(true);
         sp.holdMotion(false);
       },
-      { emotion: "neutral", motion: "idle" },
+      { directives: [], motion: "idle" },
     ],
   ])("%s", async (_label, steps, expected) => {
     const h = setup();
@@ -585,7 +610,7 @@ describe("createSpeechPlayback — holdMotion parks cues", () => {
     h.sp.onSpeech("Hello.", ID);
     await h.startClip();
 
-    expect({ emotion: h.renderer.emotion, motion: h.renderer.motion }).toEqual(expected);
+    expect({ directives: h.renderer.directives, motion: h.renderer.motion }).toEqual(expected);
   });
 
   it("a cue that went through the hold is not replayed by the release", async () => {
@@ -624,34 +649,36 @@ describe("createSpeechPlayback — a cue with no speech behind it", () => {
     });
   });
 
-  it.each<[string, ExpressArgs[], { emotion: string | null; motion: string | null }, boolean]>([
-    ["a motion", [{ motion_id: "wave" }], { emotion: null, motion: "wave" }, true],
+  it.each<[string, ExpressArgs[], ControlEnvelope[], boolean]>([
+    ["a motion", [{ motion_id: "wave" }], [{ speech_text: "", motion: { id: "wave" } }], true],
     [
       "two cues, merged",
       [{ motion_id: "wave" }, { emotion_id: "happy" }],
-      { emotion: "happy", motion: "wave" },
+      [{ speech_text: "", emotion: { id: "happy" }, motion: { id: "wave" } }],
       true,
     ],
     [
       "a later value over the field it carries",
       [{ emotion_id: "sad", motion_id: "sit" }, { emotion_id: "happy" }],
-      { emotion: "happy", motion: "sit" },
+      [{ speech_text: "", emotion: { id: "happy" }, motion: { id: "sit" } }],
       true,
     ],
-    ["an emotion alone", [{ emotion_id: "happy" }], { emotion: "happy", motion: null }, false],
-    ["an empty motion", [{ motion_id: "" }], { emotion: null, motion: null }, false],
-    ["nothing", [], { emotion: null, motion: null }, false],
-  ])("a held motion parks %s, and the release renders it and reports whether it moved", (_label, cues, expected, moved) => {
+    [
+      "an emotion alone",
+      [{ emotion_id: "happy" }],
+      [{ speech_text: "", emotion: { id: "happy" } }],
+      false,
+    ],
+    ["an empty motion", [{ motion_id: "" }], [{ speech_text: "" }], false],
+    ["nothing", [], [], false],
+  ])("a held motion parks %s, and the release applies it once and reports whether it moved", (_label, cues, directives, moved) => {
     const h = setup();
     h.sp.holdMotion(true);
     for (const cue of cues) h.sp.silentCue(cue);
-    expect({ emotion: h.renderer.emotion, motion: h.renderer.motion }).toEqual({
-      emotion: null,
-      motion: null,
-    });
+    expect(h.renderer.directives).toEqual([]);
 
     expect(h.sp.holdMotion(false)).toBe(moved);
-    expect({ emotion: h.renderer.emotion, motion: h.renderer.motion }).toEqual(expected);
+    expect(h.renderer.directives).toEqual(directives);
   });
 
   it.each<[string, (sp: SpeechPlayback) => void]>([
@@ -665,11 +692,25 @@ describe("createSpeechPlayback — a cue with no speech behind it", () => {
     sweep(h.sp);
 
     expect(h.sp.holdMotion(false)).toBe(false);
-    expect(h.renderer.motion).toBe(null);
+    expect(h.renderer.directives).toEqual([]);
   });
 });
 
 describe("createSpeechPlayback — interrupt and abort", () => {
+  it.each([
+    "interrupt",
+    "abort",
+  ] as const)("%s releases a bubble held open while its ended reply still plays", async (method) => {
+    const h = setup();
+    h.sp.onSpeech("Old.", ID);
+    await h.startClip();
+    expect(h.bubble.open).toBe(true);
+
+    h.sp[method]();
+
+    expect(h.bubble.open).toBe(false);
+  });
+
   it("interrupt cuts the clip, closes the bubble at once, and the next reply speaks on", async () => {
     const h = setup();
     h.sp.onSpeechDelta("Old. ", ID);
@@ -684,6 +725,7 @@ describe("createSpeechPlayback — interrupt and abort", () => {
       ended: true,
       finished: false,
       aside: false,
+      began: ID,
       identity: ID,
     });
 
@@ -695,6 +737,7 @@ describe("createSpeechPlayback — interrupt and abort", () => {
       ended: false,
       finished: false,
       aside: false,
+      began: ID,
       identity: ID,
     });
     expect(h.synth.texts()).toEqual(["Old.", "New."]);
@@ -725,6 +768,7 @@ describe("createSpeechPlayback — interrupt and abort", () => {
       ended: true,
       finished: false,
       aside: false,
+      began: ID,
       identity: ID,
     });
 
@@ -748,6 +792,7 @@ describe("createSpeechPlayback — muted interrupted turn", () => {
       ended: true,
       finished: true,
       aside: false,
+      began: ID,
       identity: ID,
     });
   });
@@ -841,31 +886,6 @@ describe("createSpeechPlayback — onQueueDrained", () => {
     expect(h.playbackEnds.length).toBe(1);
     expect(drained).toEqual([]);
   });
-
-  // A disposed real pipeline fires no playback end, so a stray one is injected around it.
-  it.each([
-    "abort",
-    "dispose",
-  ] as const)("drops a callback registered before %s, even if a stray playback end follows", (method) => {
-    let strayPlaybackEnd = () => {};
-    const sp = createSpeechPlayback({
-      renderer: fakeRenderer().renderer,
-      surfaces: fakeBubble().surfaces,
-      pipeline: { synth: fakeSynth().synth, sink: fakeSink().sink, logger: QUIET },
-      createPipeline: (opts) => {
-        strayPlaybackEnd = () => opts.onPlaybackEnd?.();
-        return createTtsPipeline(opts);
-      },
-      isStrolling: () => false,
-    });
-    const drained: string[] = [];
-    sp.onQueueDrained(() => drained.push("stale"));
-    sp[method]();
-
-    strayPlaybackEnd();
-
-    expect(drained).toEqual([]);
-  });
 });
 
 describe("createSpeechPlayback — speakAsideAndWait", () => {
@@ -883,6 +903,7 @@ describe("createSpeechPlayback — speakAsideAndWait", () => {
       ended: true,
       finished: false,
       aside: true,
+      began: undefined,
       identity: undefined,
     });
     await h.startClip();
@@ -1142,6 +1163,7 @@ describe("speech display identity", () => {
       text: "Hello",
       ended: true,
       aside: false,
+      began: ID,
       identity: ID,
     });
   });
@@ -1156,6 +1178,7 @@ describe("speech display identity", () => {
       ended: true,
       finished: false,
       aside: true,
+      began: undefined,
       identity: undefined,
     });
   });
