@@ -4,13 +4,13 @@ import "./cloud.css";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** The mock's tail: two puffs at +4/+16, rising 14/32px off the top edge, radii 7/4.5. */
+/** The tail: two puffs at +4/+16, rising 14/32px off the top edge, radii 7/4.5. */
 const TAIL = [
   { dx: 4, dy: -14, r: 7 },
   { dx: 16, dy: -32, r: 4.5 },
 ] as const;
 
-/** The tail leaves the box 70% along its top edge, as the mock's bubble does. */
+/** The tail leaves the box 70% along its top edge. */
 const TAIL_AT = 0.7;
 
 function pathOf(className: string): SVGPathElement {
@@ -51,7 +51,7 @@ export function mountCloudFrame(
   TAIL.forEach(({ dx, dy, r }, i) => {
     puffs[i]!.setAttribute(
       "d",
-      // The mock's puff: spacing 5px floor or 90% of the radius, lift 1.05, jitter 0.2, seed r×13.
+      // A puff: spacing 5px floor or 90% of the radius, lift 1.05, jitter 0.2, seed r×13.
       cloudPath(r * 2, r * 2, {
         x: dx - r,
         y: dy - r,

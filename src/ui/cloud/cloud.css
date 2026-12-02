@@ -18,8 +18,7 @@
   stroke-width: 1.5;
 }
 
-/* The puffs fill opaque, as the mock's tail does, so their overlap with the outline
-   never stacks the plate's alpha. */
+/* The puffs fill opaque, so their overlap with the outline never stacks the plate's alpha. */
 .yui-cloud__puff {
   fill: var(--yui-cloud-puff);
   stroke-width: 1.3;
