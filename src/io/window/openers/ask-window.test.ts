@@ -45,3 +45,15 @@ it("reports a failed open to its listeners and leaves the window closed", async 
   off();
   controller.dispose();
 });
+
+it("resolves the side of her the window will sit on before it opens, and keeps it", async () => {
+  const controller = createAskWindowController({
+    presetId: null,
+    rect: async () => ({ x: 0, y: 0, width: 458, height: 1, side: "left" }),
+    bridge: { emitFrames: vi.fn(), emitEnter: vi.fn(), onOp: () => () => {} },
+  });
+
+  expect(await controller.resolveSide()).toBe("left");
+  expect(controller.side()).toBe("left");
+  controller.dispose();
+});

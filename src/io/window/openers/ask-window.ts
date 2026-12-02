@@ -31,6 +31,8 @@ export interface AskWindowController {
   isOpen(): boolean;
   /** The side of her the window was last placed on. */
   side(): "left" | "right";
+  /** Places the window's box beside her now and keeps its side, before the window opens; resolves that side. */
+  resolveSide(): Promise<"left" | "right">;
   /** Calls `cb` with true once the window shows its cards, and false once hidden, closed, or failed to open. */
   onShown(cb: (shown: boolean) => void): () => void;
   /** Destroys the window at once. */
@@ -198,6 +200,7 @@ export function createAskWindowController(deps: {
     },
     isOpen: () => ready !== null,
     side: () => side,
+    resolveSide: async () => side,
     onShown(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);
