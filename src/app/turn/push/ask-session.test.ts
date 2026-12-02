@@ -181,13 +181,13 @@ function overBridge() {
       send() {},
       show() {},
       hide() {},
-      close() {},
       resize() {},
       isOpen: () => true,
       side: () => "right",
       onShown: () => () => {},
     },
     name: () => "Rin",
+    cardsChanged() {},
   });
   let ask!: Parameters<PushSocket["onAsk"]>[0];
   const sendAnswer = vi.fn(() => true);

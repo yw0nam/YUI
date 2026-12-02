@@ -1,0 +1,315 @@
+/** ask-performance.test.ts — her side of a card that takes an answer, once none did: the filler pauses, she points to her Ask window, it opens, she says an ask line; she lets go once no card takes an answer. */
+
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { DropSettle } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
+import type { AskFrame } from "../../io/chat/push/push-frames";
+import type { PluginRequestFrame } from "../../io/chat/tools/plugins/plugin-request-frame";
+import type { SettingsRequestFrame } from "../../io/chat/tools/run/settings-request-frame";
+import { createDragState, type DragState } from "../locomotion/drag/drag-state";
+import { type AskPerformanceDeps, createAskPerformance } from "./ask-performance";
+
+const SETTINGS: SettingsRequestFrame = {
+  type: "settings_request",
+  request_id: "s1",
+  name: "Rin",
+  changes: [],
+};
+const ASK: AskFrame = {
+  type: "ask",
+  ask: { ask_id: "a1", prompt: "Which folder?", choices: [], text: true },
+};
+const PLUGIN_BUSY: PluginRequestFrame = {
+  type: "plugin_request",
+  request_id: "p1",
+  name: "Rin",
+  kind: "add",
+  plugin: {
+    id: "calendar-read",
+    description: "",
+    servers: [],
+    files: [],
+    env: [],
+    secrets: [],
+    skills: [],
+  },
+  expected_generation: null,
+  phase: "busy",
+};
+
+function setup(
+  side: "left" | "right",
+  {
+    unsettled = false,
+    perched = false,
+    peeking = false,
+    drag,
+  }: { unsettled?: boolean; perched?: boolean; peeking?: boolean; drag?: DragState } = {},
+) {
+  const ops: string[] = [];
+  const settles = new Set<(outcome: DropSettle) => void>();
+  const state = { open: false, unsettled, side: "right" as "left" | "right" };
+  const shownListeners = new Set<(shown: boolean) => void>();
+  const deps: AskPerformanceDeps = {
+    window: {
+      send: (frames) => {
+        state.open = true;
+        ops.push(`send ${frames.frames.length} for ${frames.name}`);
+      },
+      close: () => {
+        state.open = false;
+        ops.push("close");
+      },
+      isOpen: () => state.open,
+      side: () => state.side,
+      resolveSide: async () => {
+        state.side = side;
+        return side;
+      },
+      onShown: (cb) => {
+        shownListeners.add(cb);
+        return () => shownListeners.delete(cb);
+      },
+    },
+    name: () => "Rin",
+    renderer: {
+      playMotion: (motion) => ops.push(`motion ${JSON.stringify(motion)}`),
+      setMotionMirror: (on) => ops.push(`mirror ${on}`),
+      releaseKeptMotion: () => ops.push("let go of the kept motion"),
+    },
+    filler: {
+      pause: () => ops.push("filler pause"),
+      resume: () => ops.push("filler resume"),
+    },
+    resumeThinking: () => ops.push("resume thinking"),
+    speech: { speakAside: (text) => ops.push(`say ${text}`) },
+    lines: () => ({ ask_allow: ["Can you allow this?"], ask_choose: ["Which one?"] }),
+    leanTail: (to) => ops.push(`tail ${to}`),
+    // A real drag state when given; else a fake one the case settles itself.
+    isDropUnsettled: drag ? drag.isUnsettled : () => state.unsettled,
+    onDropSettled: drag
+      ? drag.onSettled
+      : (cb) => {
+          settles.add(cb);
+          return () => settles.delete(cb);
+        },
+    isPerched: () => perched,
+    isPeeking: () => peeking,
+  };
+  const settle = (outcome: DropSettle) => {
+    state.unsettled = false;
+    for (const cb of [...settles]) cb(outcome);
+  };
+  /** The window reports it shows its cards (true) or no longer does (false). */
+  const shown = (on: boolean) => {
+    for (const cb of [...shownListeners]) cb(on);
+  };
+  return { ops, settle, shown, performance: createAskPerformance(deps) };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+const GUIDE = 'motion {"id":"guide","keep":true}';
+
+/** The ops, in any order. */
+const unordered = (ops: string[]) => [...ops].sort();
+/** The members of `run` among the ops, in the order they happened. */
+const inOrder = (ops: string[], run: string[]) => ops.filter((op) => run.includes(op));
+
+it("pauses the filler, points to a window on her left, opens it 1 100 ms after the cue, then says an allow line", async () => {
+  const { ops, performance } = setup("left");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(1099);
+  const beforeOpen = [...ops];
+  await vi.advanceTimersByTimeAsync(1);
+  const afterOpen = ops.slice(beforeOpen.length);
+
+  expect(unordered(beforeOpen)).toEqual(
+    unordered(["filler pause", "mirror true", GUIDE, "mirror false"]),
+  );
+  expect(unordered(afterOpen)).toEqual(unordered(["send 1 for Rin", "say Can you allow this?"]));
+  expect(inOrder(ops, ["filler pause", "mirror true", GUIDE, "mirror false"])).toEqual([
+    "filler pause",
+    "mirror true",
+    GUIDE,
+    "mirror false",
+  ]);
+  // The line follows the open.
+  expect(inOrder(ops, ["send 1 for Rin", "say Can you allow this?"])).toEqual([
+    "send 1 for Rin",
+    "say Can you allow this?",
+  ]);
+  performance.dispose();
+});
+
+it.each([
+  ["an Ask", ASK, {}, "Which one?"],
+  ["a request while she sits on a window", SETTINGS, { perched: true }, "Can you allow this?"],
+  ["a request while she peeks", SETTINGS, { peeking: true }, "Can you allow this?"],
+] as const)("opens the window at once with no gesture for %s, and says its line", async (_, card, at, line) => {
+  const { ops, performance } = setup("right", at);
+  performance.cardsChanged([card]);
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(unordered(ops)).toEqual(unordered(["filler pause", "send 1 for Rin", `say ${line}`]));
+  expect(inOrder(ops, ["send 1 for Rin", `say ${line}`])).toEqual([
+    "send 1 for Rin",
+    `say ${line}`,
+  ]);
+  performance.dispose();
+});
+
+it("starts again when an answerable card joins an open window that held none, sending it at once", async () => {
+  const { ops, performance } = setup("left");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(1100);
+  performance.cardsChanged([PLUGIN_BUSY]);
+  const again = ops.length;
+  performance.cardsChanged([PLUGIN_BUSY, { ...SETTINGS, request_id: "s2" }]);
+  await vi.advanceTimersByTimeAsync(0);
+  const started = ops.slice(again);
+
+  expect(unordered(started)).toEqual(
+    unordered([
+      "filler pause",
+      "mirror true",
+      GUIDE,
+      "mirror false",
+      "send 2 for Rin",
+      "say Can you allow this?",
+    ]),
+  );
+  expect(inOrder(started, ["mirror true", GUIDE, "mirror false"])).toEqual([
+    "mirror true",
+    GUIDE,
+    "mirror false",
+  ]);
+  performance.dispose();
+});
+
+// The reads before the drop settles are stale, so each row reads the opposite of where she settles.
+it.each([
+  ["on the floor", "floor", { perched: true }, ["mirror false", GUIDE, "mirror false"]],
+  ["on a window's top", "sat", {}, ["send 1 for Rin", "say Can you allow this?"]],
+  ["peeking", "peeked", {}, ["send 1 for Rin", "say Can you allow this?"]],
+] as const)("waits for a drop to settle %s, then follows where she settled", async (_, outcome, at, after) => {
+  const { ops, settle, performance } = setup("right", { unsettled: true, ...at });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(5000);
+  const whileUnsettled = [...ops];
+  settle(outcome);
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect([whileUnsettled, unordered(ops.slice(whileUnsettled.length))]).toEqual([
+    ["filler pause"],
+    unordered([...after]),
+  ]);
+  performance.dispose();
+});
+
+it("lets go of the point, gives the body back to thinking and resumes the filler once no card takes an answer", async () => {
+  const { ops, performance } = setup("left");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(1100);
+  const shown = ops.length;
+  performance.cardsChanged([PLUGIN_BUSY]);
+  const released = ops.slice(shown);
+
+  expect(unordered(released)).toEqual(
+    unordered(["let go of the kept motion", "resume thinking", "filler resume", "send 1 for Rin"]),
+  );
+  expect(
+    inOrder(released, ["let go of the kept motion", "resume thinking", "filler resume"]),
+  ).toEqual(["let go of the kept motion", "resume thinking", "filler resume"]);
+  performance.dispose();
+});
+
+it("cancels the delayed open and the line when Stop empties the cards before the window opens", async () => {
+  const { ops, performance } = setup("left");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(500);
+  const pointing = ops.length;
+  performance.cardsChanged([]);
+  await vi.advanceTimersByTimeAsync(5000);
+  const stopped = ops.slice(pointing);
+
+  expect(unordered(stopped)).toEqual(
+    unordered(["let go of the kept motion", "resume thinking", "filler resume", "close"]),
+  );
+  expect(inOrder(stopped, ["let go of the kept motion", "resume thinking"])).toEqual([
+    "let go of the kept motion",
+    "resume thinking",
+  ]);
+  performance.dispose();
+});
+
+it("opens the window and says the line once a let-go drag never reports where she came to rest", async () => {
+  const drag = createDragState();
+  const { ops, performance } = setup("right", { drag });
+  drag.set(true);
+  drag.set(false);
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(60_000);
+
+  expect(ops).toEqual(expect.arrayContaining(["send 1 for Rin", "say Can you allow this?"]));
+  performance.dispose();
+});
+
+it("ignores a rest reported while she is grabbed again, and follows the next drop's rest", async () => {
+  const drag = createDragState();
+  const { ops, performance } = setup("right", { drag });
+  drag.set(true);
+  drag.set(false);
+  drag.set(true);
+  // The first drop's fall, cut short by the new grab, reports while she is held.
+  drag.settled("floor");
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(5000);
+  const whileHeld = [...ops];
+  drag.set(false);
+  drag.settled("sat");
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect([whileHeld, unordered(ops.slice(whileHeld.length))]).toEqual([
+    ["filler pause"],
+    unordered(["send 1 for Rin", "say Can you allow this?"]),
+  ]);
+  performance.dispose();
+});
+
+it("leans her bubble's tail toward the window while it shows, and back once it is hidden", async () => {
+  const { ops, shown, performance } = setup("left");
+  const tails = (from: number, to = ops.length) =>
+    ops.slice(from, to).filter((op) => op.startsWith("tail"));
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(1100);
+  const beforeShow = ops.length;
+  shown(true);
+  const beforeHide = ops.length;
+  shown(false);
+
+  expect([tails(0, beforeShow), tails(beforeShow, beforeHide), tails(beforeHide)]).toEqual([
+    [],
+    ["tail left"],
+    ["tail right"],
+  ]);
+  performance.dispose();
+});
+
+it("keeps a window already showing up to date while she waits for her drop to come to rest", async () => {
+  const drag = createDragState();
+  const { ops, performance } = setup("left", { drag });
+  performance.cardsChanged([SETTINGS]);
+  await vi.advanceTimersByTimeAsync(1100);
+  performance.cardsChanged([PLUGIN_BUSY]);
+  drag.set(true);
+  const waiting = ops.length;
+  performance.cardsChanged([PLUGIN_BUSY, { ...SETTINGS, request_id: "s2" }]);
+  performance.cardsChanged([PLUGIN_BUSY, { ...SETTINGS, request_id: "s2" }, ASK]);
+
+  expect(ops.slice(waiting).filter((op) => op.startsWith("send"))).toEqual([
+    "send 2 for Rin",
+    "send 3 for Rin",
+  ]);
+  performance.dispose();
+});

@@ -10,7 +10,7 @@ const TAIL = [
   { dx: 16, dy: -32, r: 4.5 },
 ] as const;
 
-/** The tail leaves the box 70% along its top edge. */
+/** The tail leaves the box 70% along its top edge, rising rightward; leaning left mirrors it to 30%. */
 const TAIL_AT = 0.7;
 
 function pathOf(className: string): SVGPathElement {
@@ -25,7 +25,11 @@ type CloudFrameOptions = Omit<CloudPathOptions, "x" | "y"> & { tail?: boolean };
 export function mountCloudFrame(
   host: HTMLElement,
   { tail: withTail = true, ...outline }: CloudFrameOptions = {},
-): { dispose(): void } {
+): {
+  /** Leans the tail toward a side; its puffs rise again on a change. */
+  setTail(side: "left" | "right"): void;
+  dispose(): void;
+} {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.classList.add("yui-cloud");
   svg.setAttribute("aria-hidden", "true");
@@ -45,6 +49,7 @@ export function mountCloudFrame(
   svg.append(shape);
   if (withTail) svg.append(tail);
   host.prepend(svg, glow);
+  let side: "left" | "right" = "right";
 
   // A puff's size never changes with the host, so its path is built once; a resize only moves
   // the tail, as the group's transform.
@@ -81,7 +86,12 @@ export function mountCloudFrame(
     const d = cloudPath(width, height, { ...outline, x: CLOUD_MARGIN, y: CLOUD_MARGIN });
     shape.setAttribute("d", d);
     line.setAttribute("d", d);
-    tail.setAttribute("transform", `translate(${CLOUD_MARGIN + width * TAIL_AT} ${CLOUD_MARGIN})`);
+    const at = side === "left" ? 1 - TAIL_AT : TAIL_AT;
+    const mirror = side === "left" ? " scale(-1 1)" : "";
+    tail.setAttribute(
+      "transform",
+      `translate(${CLOUD_MARGIN + width * at} ${CLOUD_MARGIN})${mirror}`,
+    );
   }
 
   // Environments without ResizeObserver (jsdom) get one draw at mount and never redraw.
@@ -90,6 +100,18 @@ export function mountCloudFrame(
   draw();
 
   return {
+    setTail(next) {
+      if (next === side) return;
+      side = next;
+      draw();
+      // Restarting the running entrance replays it on the new side; a hidden bubble runs none.
+      for (const puff of puffs) {
+        for (const animation of puff.getAnimations?.() ?? []) {
+          animation.cancel();
+          animation.play();
+        }
+      }
+    },
     dispose() {
       observer?.disconnect();
       svg.remove();

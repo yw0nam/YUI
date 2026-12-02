@@ -84,12 +84,14 @@ export interface WindowDropSourceDeps {
   getPeekConfig: () => PeekConfig;
   /** Returns the current instant-reply gesture speech cues (window_sit / peek used here). */
   getGestureCues: () => GestureCuesConfig;
-  /** A drag release that neither sat nor peeked — the character is left mid-air. */
-  onDragMiss?: () => void;
+  /** A drag release that neither sat nor peeked — the character is left mid-air; settles once she is down. */
+  onDragMiss?: () => Promise<void>;
   /** The dragged window's release, before the drop settles; the settle waits for it. */
   onDropped?: () => Promise<void>;
   /** The OS drag release settled — the window-geometry store saves the position. */
   onReleased?: () => Promise<void>;
+  /** This window's drop comes to rest: seated, peeking, or down after any fall. */
+  onSettled?: (outcome: DropSettle) => void;
   /** True when this window's drag gesture started and its release is unconsumed. */
   wasDragging?: () => boolean;
   /** An armed sit lost its host — the seat is gone and the character hangs where it was. */
@@ -106,12 +108,20 @@ export interface WindowDropSourceDeps {
   clearInterval?: typeof clearInterval;
 }
 
+/** Where a dragged window's drop comes to rest: seated on a window, peeking from its edge, or on the floor. */
+export type DropSettle = "sat" | "peeked" | "floor";
+
 /** What a settle pass landed on. `interrupted` is a sit whose sit-down a pickup cut short. */
 type SettleOutcome =
   | { kind: "sit"; app: string | null; window_title: string | null }
   | { kind: "peek"; side: "left" | "right"; app: string | null; window_title: string | null }
   | { kind: "none" }
   | { kind: "interrupted" };
+
+const RESTED = { sit: "sat", peek: "peeked", none: "floor" } as const satisfies Record<
+  Exclude<SettleOutcome["kind"], "interrupted">,
+  DropSettle
+>;
 
 export interface WindowDropSource {
   /** Register the release listener. Idempotent. */
@@ -442,15 +452,24 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
           // The Threads window's drop moved no pet window; it settles in its own window.
           if (payload === THREADS_WINDOW_LABEL) return;
           const dragged = deps.wasDragging?.() ?? true;
+          const failed = (err: unknown): void =>
+            log.warn("release_handling_failed", { degrade: true, error: String(err) });
+          // A release that fails before its settle reports the floor, so nothing waits on it forever.
+          let rest: DropSettle | null = "floor";
           void (async () => {
             if (dragged && deps.onDropped) await deps.onDropped();
             const outcome = await settle();
+            // A sit a pickup cut short has no rest yet: the new drag's drop brings one.
+            rest = outcome.kind === "interrupted" ? null : RESTED[outcome.kind];
             // Only the dragged window saves; every pet window still settles the release.
             if (dragged) await deps.onReleased?.();
-            if (outcome.kind === "none") deps.onDragMiss?.();
-          })().catch((err) =>
-            log.warn("release_handling_failed", { degrade: true, error: String(err) }),
-          );
+            if (outcome.kind === "none") await deps.onDragMiss?.();
+          })()
+            .catch(failed)
+            .then(() => {
+              if (dragged && rest) deps.onSettled?.(rest);
+            })
+            .catch(failed);
         });
       } catch (err) {
         log.warn("listen_subscribe_failed", { degrade: true, error: String(err) });

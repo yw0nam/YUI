@@ -47,6 +47,7 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `happy` | oneshot | no | — | PET_MISC/PET_HAPPY | — |
 | `laugh` | oneshot | no | — | PET_MISC/PET_LAUGHING | — |
 | `embarrassed` | oneshot | no | — | PET_MISC/PET_SHY_POINT | — |
+| `guide` | oneshot | no | She points with an open palm. A caller that asks for it to keep its last frame holds the point until it lets go, as her Ask window's opening does; it plays mirrored when that window sits on her screen left. `broker_publish: false`. | Bandai Namco Research `guide` (normal), trimmed | 1.4s |
 | `body_tap` | oneshot | no | The chest and hips tap clip: `embarrassed.vrma` at closeness `neutral`. `broker_publish: false`. | PET_MISC/PET_SHY_POINT | — |
 | `body_tap_closer` | oneshot | no | The chest and hips tap clip at closeness `closer`: `shy_02.vrma`. `broker_publish: false`. | necocoya `14_tere2` | 6.5s |
 | `body_tap_distant` | oneshot | no | The chest and hips tap clip at closeness `distant`: `suneru.vrma`. `broker_publish: false`. | necocoya `06_suneru` | 4.2s |
@@ -294,6 +295,10 @@ Distribution names the product, the circle and the Booth link, as the source man
 
 [八ツ橋まろん「サンプルモーションパック」](https://booth.pm/ja/items/1570252) supplies `idle_14.vrma`, the pack's `Idle` clip (3.267 s). Its Unity `.anim` is converted to `.vrma` with the Mate-Engine exporter at 30 FPS. The item page grants the licence: 「このアニメーションは、私的利用・商用利用など、ご自由にお使いください。再配布も可です。」 No credit is required, and the catalog records the source.
 
+### Bandai Namco Research
+
+[Bandai-Namco-Research-Motiondataset-1](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset) by Bandai Namco Research Inc. supplies `guide_normal.vrma`, its `guide` content in the `normal` style (`dataset-1_guide_normal_001`), under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The BVH is converted to `.vrma`, then trimmed to its first 1.40 s so the clip ends on the point; the full clip lowers the hand again by 2.83 s.
+
 ### もいらんど
 
 [もいらんど: thinking](https://booth.pm/ja/items/5562384) supplies `thinking` only. It is a purchased licensed asset. It is kept at `public/purchased_motions/thinking.vrma`, gitignored and never committed to a public repository (see [`public/purchased_motions/AGENTS.md`](https://github.com/yw0nam/YUI/blob/main/public/purchased_motions/AGENTS.md)). When the file is absent locally, `thinking` plays `thinking_free`, which reuses `idle_04.vrma`.
@@ -335,6 +340,7 @@ The agent-selectable set is `happy, laugh, embarrassed, sheepish, calm, idle_liv
 | `jump` | `broker_publish: false`, its window-to-window crossing |
 | `falling`, `landing` | `broker_publish: false`, the client-owned fall chain |
 | `climb_up`, `climb_up_done`, `climb_down`, `climb_down_landing` | `broker_publish: false`, the client-owned climb chain |
+| `guide` | `broker_publish: false`, the client's point toward her Ask window |
 | `hi_01`, `hi_02`, `idle_10`, `bow`, `excited`, `banzai`, `peace`, `flustered`, `startled`, `stretch`, `gaow`, `peek_in`, `orz`, `shy`, `sleep` | `broker_publish: false`, client-played stage reactions and entry sets |
 
 ## Playback settings

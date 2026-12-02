@@ -1,5 +1,6 @@
 /** Composes the travel frame, the five locomotion loops and the window sources into one handle. */
 import { wireClimber } from "../../ambient/locomotion/climb/wire-climb";
+import { createDragState, type DragState } from "../../ambient/locomotion/drag/drag-state";
 import { wireFaller } from "../../ambient/locomotion/fall/wire-fall";
 import { createHolds, type HoldOptions } from "../../ambient/locomotion/hold/holds";
 import { wirePercher } from "../../ambient/locomotion/perch/wire-perch";
@@ -72,6 +73,8 @@ export function wireLocomotion(deps: {
   sitter: Sitter;
   dropSource: { noteUserDrag(): void; noteUserDragEnd(): void };
   setDragging(dragging: boolean): void;
+  /** The user's drag of her window, until its drop comes to rest. */
+  drag: Pick<DragState, "isUnsettled" | "onSettled">;
   /** Cancels the five loops in the order a drag start and an agent move cancel them. */
   cancel(): void;
   /** Settles once a travel ended, a Ctrl+wheel resize in flight landed, and a holder a drag let go has finished letting go. */
@@ -140,7 +143,7 @@ export function wireLocomotion(deps: {
 
   // Ambient walking outranks nothing: a drag, an agent command or an instant reply cancels a
   // stroll at once; an ordinary turn walks on. A hold keeps her still the way a drag does.
-  let dragging = false;
+  const drag = createDragState();
   const holds = createHolds({
     pauseKeepOnScreen: (paused) => windowSourcesRef?.setKeepOnScreenPaused("hold", paused),
   });
@@ -157,7 +160,7 @@ export function wireLocomotion(deps: {
     getDescendConfig: () => getConfig().avatar.descend,
     getMotionKind: (id) => getConfig().motions[id]?.kind,
     isPeeking: () => peekActive(),
-    isDragging: () => dragging || held(),
+    isDragging: () => drag.isGrabbed() || held(),
     setHitTestMoving: (moving) => hitTest.setMoving(moving),
     onStrollEnd,
     onDescend: (edge) => climberRef?.descend(edge),
@@ -216,6 +219,7 @@ export function wireLocomotion(deps: {
       return Promise.all([holdsLetGo, travelFrame.abort()]).then(moverTakesOver);
     },
     onDragMiss: () => faller.drop({ landOnSeam: true, byUser: true }),
+    onDropSettled: drag.settled,
     onRelocated: () => faller.drop({ landOnSeam: true }),
     onSitLost: createSitLossFall({ getClimber: () => climberRef, faller }),
     sitDown: () => sitter.sitDown(null),
@@ -266,7 +270,7 @@ export function wireLocomotion(deps: {
     getWalkConfig: () => getConfig().avatar.walk,
     getMotionKind: (id) => getConfig().motions[id]?.kind,
     isPeeking: () => peekActive(),
-    isDragging: () => dragging || held(),
+    isDragging: () => drag.isGrabbed() || held(),
     isBusy: dispatcher.isPipelineBusy,
     walker,
     faller,
@@ -293,9 +297,10 @@ export function wireLocomotion(deps: {
     sitter,
     dropSource: windowSources,
     setDragging(next) {
-      dragging = next;
+      drag.set(next);
       if (next) void holds.abort("drag");
     },
+    drag,
     cancel,
     async abortTravel() {
       await Promise.all([travelFrame.abort(), windowSources.resizeSettled()]);

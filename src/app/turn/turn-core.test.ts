@@ -25,6 +25,7 @@ vi.mock("./voice/wire-voice", async (importOriginal) => {
           turnOutput: {} as TurnVoice["voice"]["turnOutput"],
           speakFailure: () => {},
           resumeThinking: () => {},
+          filler: { pause: () => {}, resume: () => {} },
           onSynthFailure: () => () => {},
           onTtsReach: () => () => {},
           reconnectTts: async () => true,

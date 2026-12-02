@@ -1,4 +1,5 @@
 /** Pet window's config-derived bootstrap: runs the turn core and the pet-only wirings in order and drains their teardowns. */
+import type { AskPerformance } from "../ambient/ask-performance/ask-performance";
 import type { Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import type { ThreadReactionDeps } from "../ambient/threads-reaction/thread-reaction";
@@ -48,6 +49,7 @@ import { t } from "../ui/i18n";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
 import { askRectBesidePet } from "./ask-window/ask-placement";
+import { wireAskPerformance } from "./ask-window/wire-ask-performance";
 import { wireAskWindow } from "./ask-window/wire-ask-window";
 import {
   type CharacterMenuHost,
@@ -248,11 +250,14 @@ const realFactories: ConfiguredBootstrapFactories = {
       bridge: askBridge,
     });
     register(askWindow.dispose);
+    // Her Ask performance reads the voice pipeline and the stage, so it is wired below, once they exist.
+    let askPerformance: AskPerformance | null = null;
     const asks = wireAskWindow({
       surfaces,
       bridge: askBridge,
       window: askWindow,
       name: () => readPresetName(presetIdForWindow()),
+      cardsChanged: (frames) => askPerformance?.cardsChanged(frames),
     });
     register(asks.dispose);
     // The dispatcher and the signal buffers exist after the tools, so the waiting rows reach them late-bound.
@@ -482,6 +487,18 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
     });
     ensureActive();
+    askPerformance = wireAskPerformance({
+      window: askWindow,
+      name: () => readPresetName(presetIdForWindow()),
+      renderer,
+      voice,
+      surfaces,
+      settings,
+      config,
+      drag: locomotion.drag,
+      isPeeking: () => peekState?.active() ?? false,
+    });
+    register(askPerformance.dispose);
 
     const summonHotkey = wireSummonHotkey({
       bound: phase1.bound,
