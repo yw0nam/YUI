@@ -59,3 +59,14 @@ it("a render error shows the titled fallback, keeps the outside DOM, and logs", 
     componentStack: expect.stringContaining("Boom"),
   });
 });
+
+it("a root without a fallback title shows nothing and still logs", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const el = scene();
+
+  roots.push(mountReactRoot(el, <Boom />, { name: "y" }));
+
+  expect(el.innerHTML).toBe("");
+  expect(log.error).toHaveBeenCalledTimes(1);
+  expect(log.error).toHaveBeenCalledWith("render_failed", expect.objectContaining({ root: "y" }));
+});
