@@ -367,6 +367,15 @@ describe("status label — Open mic settings", () => {
     expect(p.matchAny()).toBeNull();
   });
 
+  it("takes no clicks on the capture button while a relation shift's staging plays", () => {
+    const p = setup({ capture: true });
+    expect(p.matchAny()).toBe(p.capture());
+
+    p.mount.dataset.relationShift = "pop";
+
+    expect(p.matchAny()).toBeNull();
+  });
+
   it.each(["no_mic", "mic_unavailable"])("offers nothing beside %s", (code) => {
     const p = setup({ withMicSettings: true });
     p.voice.set("error", code);
