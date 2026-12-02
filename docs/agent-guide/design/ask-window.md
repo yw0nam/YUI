@@ -3,6 +3,10 @@ A frameless always-on-top window (`ask-window/ask-window.css`) 12px beside her p
 
 It shows the cards waiting for the user's answer: her Asks, Settings requests and Plugin requests. Its top sits at hers, and it stays 12px inside the work area. The outline takes the Cloud line edge and the Cloud shadow, padded 30px, with no tail and no frost.
 
-The head holds her face (32px), then the pager and 나중에 in Text dim at the sub size. The pager's ‹ › are 28px round buttons; it shows only while two or more cards wait, and the arrow keys page too. An arrow toward a card under 10 s from its deadline carries a Danger dot.
+The head holds her face (32px) and the card title, then the pager and 나중에 in Text dim at the sub size. Request titles use the name on her speech bubble's plate. The pager's ‹ › are 28px round buttons; it shows only while two or more cards wait, and the arrow keys page too. An arrow toward a card under 10 s from its deadline carries a Danger dot.
 
 Each card keeps its own draft, ticks and typed keys while the user pages. When the shown card leaves, the next one shows, else the one before. 나중에, Escape and the native close hide the window and answer nothing. The window enters at scale 0.94 and fades in over `--yui-dur`; under reduced motion it only fades.
+
+When she points at an Allow card, the cue creates the transparent webview. At 1.1 s the pet sends the cards through the ready handshake, and the entrance starts once the page reports its height. She starts her line when the window shows.
+
+An Ask or a request while she is perched or peeking opens at once. Her line follows the show. If the cards empty before the point, the early window closes. A failed create leaves the Ask chip available to retry.

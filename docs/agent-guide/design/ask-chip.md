@@ -2,6 +2,8 @@
 
 The pill above a pet window's input while any card waits: 28px tall on Plate with a Hairline edge, one Float shadow, Text dim at the sub size, and a 6px Amber dot. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters and leaves with a fade and a 4px rise over `--yui-dur`.
 
+The speech bubble stays 10px above the chip with the input open or closed. It returns to its usual anchor when the chip finishes leaving.
+
 The pill sits 30px in from the input's right edge; while the Ask window is on her left it sits 30px in from the left instead. Its arrow points toward the window, before the text on the left and after it on the right. Until the window first shows the side is unknown, so the waiting label has no arrow.
 
 Three states:
