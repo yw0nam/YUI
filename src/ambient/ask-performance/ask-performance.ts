@@ -1,4 +1,4 @@
-/** ask-performance — her side of a first card: the filler pauses, she points to her Ask window as it opens and says one ask line; once no card takes an answer she lets go and the filler resumes. */
+/** ask-performance — her side of a card that takes an answer, once none did: the filler pauses, she points to her Ask window as it opens and says one ask line; once no card takes an answer she lets go and the filler resumes. */
 
 import type { FillerPool } from "../../config/validators/filler";
 import type { AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
@@ -45,9 +45,9 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   const allowBag = createShuffleBag();
   const chooseBag = createShuffleBag();
   let frames: AskSlotFrame[] = [];
-  /** From the first card until no card takes an answer: the filler stays paused. */
+  /** From an answerable card until none is left: the filler stays paused. */
   let performing = false;
-  /** From the first card until the window is sent its cards. */
+  /** From the performance's start until the window is sent its cards. */
   let opening = false;
   /** The guide plays and keeps its last frame. */
   let pointing = false;
@@ -84,7 +84,9 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     deps.renderer.setMotionMirror(side === "left");
     deps.renderer.playMotion({ id: "guide", keep: true });
     pointing = true;
-    openTimer = setTimeout(() => openAndSay(allow), POINT_MS);
+    // A window already showing takes the cards at once.
+    if (deps.window.isOpen()) openAndSay(allow);
+    else openTimer = setTimeout(() => openAndSay(allow), POINT_MS);
   }
 
   function stopWaiting(): void {
@@ -128,7 +130,6 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   return {
     cardsChanged(next) {
       if (disposed) return;
-      const first = frames.length === 0;
       frames = next;
       const waiting = next.some(answerable);
       if (performing && !waiting) release();
@@ -138,7 +139,7 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       }
       // A pending open sends the latest cards itself.
       if (opening) return;
-      if (first && waiting) begin();
+      if (waiting && !performing) begin();
       else if (waiting || deps.window.isOpen()) send();
     },
     dispose() {
