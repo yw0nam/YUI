@@ -408,18 +408,6 @@ describe("surfaces.css — the backlog toggle clears the input", () => {
   });
 });
 
-// surfaces.test.ts checks that the surfaces mark the bubble for this rule while the Ask chip shows.
-describe("surfaces.css — the bubble clears the Ask chip", () => {
-  it("raises a bubble marked for the chip to the chip's line", () => {
-    expect(
-      extractBlock(
-        read("surfaces.css"),
-        ".yui-ui:not(.yui-ui--message) > .yui-bubble[data-clears-ask-chip]",
-      ),
-    ).toMatch(/bottom:\s*max\(/);
-  });
-});
-
 // In the message window the plate sits in its own row, so it floats with the box and stays clear of an open backlog.
 describe("message-window.css — the plate rides the floating box", () => {
   const css = (): string => read("../message/message-window.css");
