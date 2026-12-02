@@ -22,7 +22,7 @@
 
 .yui-ask-card .yui-answer__choices {
   overflow: visible;
-  color: var(--yui-text-dim);
+  color: var(--yui-text);
 }
 
 .yui-ask-card .yui-answer__choices button {
