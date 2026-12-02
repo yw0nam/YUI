@@ -1,5 +1,6 @@
 /** One relations row: the heart icon, the target's name and sub line, and a slider that previews on drag and commits on release. */
 
+import { clsx } from "clsx";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import type { Attitude, RelationPreview } from "../../../../contract/types";
 import type { Logger } from "../../../../logger";
@@ -91,13 +92,11 @@ export function RelationRow({
 
   return (
     <div
-      className={[
+      className={clsx(
         "yui-row yui-relations__row",
         !record && "is-unrated",
         firstUnrated && "is-first-unrated",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      )}
       data-target={target}
     >
       <div className="yui-row__main">
