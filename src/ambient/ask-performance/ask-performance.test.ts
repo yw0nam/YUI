@@ -127,22 +127,18 @@ it("pauses the filler, points to a window on her left, opens it 1 100 ms after t
   expect(unordered(beforeOpen)).toEqual(
     unordered(["filler pause", "mirror true", GUIDE, "mirror false"]),
   );
-  expect(unordered(afterOpen)).toEqual(
-    unordered(["tail left", "send 1 for Rin", "say Can you allow this?"]),
-  );
+  expect(unordered(afterOpen)).toEqual(unordered(["send 1 for Rin", "say Can you allow this?"]));
   expect(inOrder(ops, ["filler pause", "mirror true", GUIDE, "mirror false"])).toEqual([
     "filler pause",
     "mirror true",
     GUIDE,
     "mirror false",
   ]);
-  // The line follows the open, and her bubble leans before the line shows in it.
-  for (const pair of [
-    ["send 1 for Rin", "say Can you allow this?"],
-    ["tail left", "say Can you allow this?"],
-  ]) {
-    expect(inOrder(ops, pair)).toEqual(pair);
-  }
+  // The line follows the open.
+  expect(inOrder(ops, ["send 1 for Rin", "say Can you allow this?"])).toEqual([
+    "send 1 for Rin",
+    "say Can you allow this?",
+  ]);
   performance.dispose();
 });
 
@@ -155,9 +151,7 @@ it.each([
   performance.cardsChanged([card]);
   await vi.advanceTimersByTimeAsync(0);
 
-  expect(unordered(ops)).toEqual(
-    unordered(["filler pause", "tail right", "send 1 for Rin", `say ${line}`]),
-  );
+  expect(unordered(ops)).toEqual(unordered(["filler pause", "send 1 for Rin", `say ${line}`]));
   expect(inOrder(ops, ["send 1 for Rin", `say ${line}`])).toEqual([
     "send 1 for Rin",
     `say ${line}`,
@@ -181,7 +175,6 @@ it("starts again when an answerable card joins an open window that held none, se
       "mirror true",
       GUIDE,
       "mirror false",
-      "tail left",
       "send 2 for Rin",
       "say Can you allow this?",
     ]),
@@ -197,8 +190,8 @@ it("starts again when an answerable card joins an open window that held none, se
 // The reads before the drop settles are stale, so each row reads the opposite of where she settles.
 it.each([
   ["on the floor", "floor", { perched: true }, ["mirror false", GUIDE, "mirror false"]],
-  ["on a window's top", "sat", {}, ["tail right", "send 1 for Rin", "say Can you allow this?"]],
-  ["peeking", "peeked", {}, ["tail right", "send 1 for Rin", "say Can you allow this?"]],
+  ["on a window's top", "sat", {}, ["send 1 for Rin", "say Can you allow this?"]],
+  ["peeking", "peeked", {}, ["send 1 for Rin", "say Can you allow this?"]],
 ] as const)("waits for a drop to settle %s, then follows where she settled", async (_, outcome, at, after) => {
   const { ops, settle, performance } = setup("right", { unsettled: true, ...at });
   performance.cardsChanged([SETTINGS]);
@@ -241,13 +234,7 @@ it("cancels the delayed open and the line when Stop empties the cards before the
   const stopped = ops.slice(pointing);
 
   expect(unordered(stopped)).toEqual(
-    unordered([
-      "let go of the kept motion",
-      "resume thinking",
-      "filler resume",
-      "tail right",
-      "close",
-    ]),
+    unordered(["let go of the kept motion", "resume thinking", "filler resume", "close"]),
   );
   expect(inOrder(stopped, ["let go of the kept motion", "resume thinking"])).toEqual([
     "let go of the kept motion",
@@ -285,7 +272,7 @@ it("ignores a rest reported while she is grabbed again, and follows the next dro
 
   expect([whileHeld, unordered(ops.slice(whileHeld.length))]).toEqual([
     ["filler pause"],
-    unordered(["tail right", "send 1 for Rin", "say Can you allow this?"]),
+    unordered(["send 1 for Rin", "say Can you allow this?"]),
   ]);
   performance.dispose();
 });
