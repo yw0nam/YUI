@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { fireEvent } from "@testing-library/dom";
+import { act } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setLocale } from "../i18n";
 import { mountReactRoot } from "./mount-react-root";
@@ -69,4 +71,21 @@ it("a root without a fallback title shows nothing and still logs", () => {
   expect(el.innerHTML).toBe("");
   expect(log.error).toHaveBeenCalledTimes(1);
   expect(log.error).toHaveBeenCalledWith("render_failed", expect.objectContaining({ root: "y" }));
+});
+
+it("Copy error copies the error and reads Copied", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  const el = scene();
+  roots.push(mountReactRoot(el, <Boom />, { name: "z", title: "root_fallback.settings_title" }));
+  const copy = el.querySelector<HTMLButtonElement>(".yui-root-fallback__copy")!;
+
+  await act(async () => {
+    fireEvent.click(copy);
+  });
+
+  expect(writeText).toHaveBeenCalledTimes(1);
+  expect(writeText.mock.calls[0][0].startsWith("Error: boom\n")).toBe(true);
+  expect(copy.textContent).toBe("Copied");
 });
