@@ -1,5 +1,5 @@
 /** The cloud frame: an SVG outline behind a surface's content, redrawn as the surface resizes. */
-import { CLOUD_MARGIN, cloudPath } from "./cloud-path";
+import { CLOUD_MARGIN, type CloudPathOptions, cloudPath } from "./cloud-path";
 import "./cloud.css";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -19,7 +19,13 @@ function pathOf(className: string): SVGPathElement {
   return path;
 }
 
-export function mountCloudFrame(host: HTMLElement): { dispose(): void } {
+/** The outline's puff options; `tail: false` draws it without the tail. */
+type CloudFrameOptions = Omit<CloudPathOptions, "x" | "y"> & { tail?: boolean };
+
+export function mountCloudFrame(
+  host: HTMLElement,
+  { tail: withTail = true, ...outline }: CloudFrameOptions = {},
+): { dispose(): void } {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.classList.add("yui-cloud");
   svg.setAttribute("aria-hidden", "true");
@@ -32,7 +38,8 @@ export function mountCloudFrame(host: HTMLElement): { dispose(): void } {
   // The puffs keep their elements across a redraw, so their entrance does not replay on a resize.
   const puffs = TAIL.map(() => pathOf("yui-cloud__puff"));
   tail.append(...puffs);
-  svg.append(shape, line, tail);
+  svg.append(shape, line);
+  if (withTail) svg.append(tail);
   host.prepend(svg);
 
   // A puff's size never changes with the host, so its path is built once; a resize only moves
@@ -65,7 +72,7 @@ export function mountCloudFrame(host: HTMLElement): { dispose(): void } {
     svg.style.width = `${boxWidth}px`;
     svg.style.height = `${boxHeight}px`;
 
-    const d = cloudPath(width, height, { x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+    const d = cloudPath(width, height, { ...outline, x: CLOUD_MARGIN, y: CLOUD_MARGIN });
     shape.setAttribute("d", d);
     line.setAttribute("d", d);
     tail.setAttribute("transform", `translate(${CLOUD_MARGIN + width * TAIL_AT} ${CLOUD_MARGIN})`);

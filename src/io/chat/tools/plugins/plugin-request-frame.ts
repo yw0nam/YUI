@@ -1,4 +1,4 @@
-/** The Plugin request the Ask slot shows and the decision it returns. */
+/** The Plugin request the Ask window shows and the decision it returns. */
 
 /** What an agent asks to add, update or remove, as the MCP host's preview states it; it never holds a secret value. */
 export interface PluginRequestPlugin {
@@ -14,7 +14,7 @@ export interface PluginRequestPlugin {
   skills: string[];
 }
 
-/** A Plugin request as the Ask slot draws it: the client raises it, so it never crosses the push transport. */
+/** A Plugin request as the Ask window draws it: the client raises it, so it never crosses the push transport. */
 export interface PluginRequestFrame {
   type: "plugin_request";
   request_id: string;

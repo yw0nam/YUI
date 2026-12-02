@@ -1,4 +1,4 @@
-/** Renders a Plugin request in the Ask slot: what an agent wants to run, a field per secret, Deny and Allow, then the host's work after Allow; its owner decides when it closes. */
+/** Renders a Plugin request in the Ask window: what an agent wants to run, a field per secret, Deny and Allow, then the host's work after Allow; its owner decides when it closes. */
 
 import "../settings-request/settings-request-card.css";
 import "./plugin-request-card.css";
@@ -11,6 +11,7 @@ import { countdown } from "../ask/countdown";
 import { t } from "../i18n";
 import { markClipped } from "../scroll-fade/scroll-fade";
 import { make } from "../settings-request/settings-request-card";
+import { CHECK_SVG } from "../threads/glyphs";
 import { renderFacts } from "./plugin-facts";
 
 // The time left takes the danger color under this many seconds.
@@ -20,11 +21,14 @@ export interface PluginRequestCard {
   /** Draws this request, or hides on undefined; the same request_id and phase keep the DOM, the typed values and focus. */
   set(frame: PluginRequestFrame | undefined): void;
   onDecision(cb: (decision: PluginRequestDecision) => boolean): void;
+  /** The failed card's close link, with its request_id. */
+  onDismiss(cb: (id: string) => void): void;
   dispose(): void;
 }
 
 export function createPluginRequestCard(deps: { mount: HTMLElement }): PluginRequestCard {
   const handlers: Array<(decision: PluginRequestDecision) => boolean> = [];
+  const dismissHandlers: Array<(id: string) => void> = [];
   let shown: string | undefined;
   let fields: HTMLInputElement[] = [];
   let timer: HTMLElement | undefined;
@@ -54,7 +58,7 @@ export function createPluginRequestCard(deps: { mount: HTMLElement }): PluginReq
     return box;
   }
 
-  /** The card after Allow, or stopped: its title and one status line, or the stopped line alone. */
+  /** The card past its answer: the stopped line alone, else its title over the host's work, its result, its failure or its expiry. */
   function renderPhase(frame: PluginRequestFrame): void {
     el.classList.add("is-phase");
     el.classList.toggle("is-stopped", frame.phase === "stopped");
@@ -73,12 +77,47 @@ export function createPluginRequestCard(deps: { mount: HTMLElement }): PluginReq
         t(`plugin_request.busy_${frame.kind}`, { id: frame.plugin.id }),
       );
       box.append(busy);
-    } else {
-      const failed = make("span", "yui-plugin-card__failed", frame.reason ?? "");
-      failed.setAttribute("role", "alert");
-      box.append(failed);
+      el.replaceChildren(box);
+      return;
     }
+    if (frame.phase === "failed") {
+      el.replaceChildren(box, failure(frame));
+      return;
+    }
+    const line = make(
+      "p",
+      `yui-plugin-card__result is-${frame.phase}`,
+      t(`plugin_request.${frame.phase}_${frame.kind}`, { id: frame.plugin.id }),
+    );
+    line.setAttribute("role", "status");
+    if (frame.phase === "done") line.insertAdjacentHTML("afterbegin", CHECK_SVG);
+    box.append(line);
     el.replaceChildren(box);
+  }
+
+  /** The host's raw reason, with links that copy it and that close the card. */
+  function failure(frame: PluginRequestFrame): HTMLElement {
+    const part = make("div", "yui-plugin-card__failure");
+    const reason = make("pre", "yui-plugin-card__failed", frame.reason ?? "");
+    reason.setAttribute("role", "alert");
+    const links = make("div", "yui-plugin-card__links");
+    const copy = make("button", "yui-settings-card__link", t("plugin_request.copy_error"));
+    const close = make("button", "yui-settings-card__link", t("plugin_request.dismiss"));
+    copy.type = close.type = "button";
+    copy.addEventListener("click", () => {
+      const shown = (key: string) => () => {
+        copy.textContent = t(key);
+      };
+      Promise.resolve()
+        .then(() => navigator.clipboard.writeText(frame.reason ?? ""))
+        .then(shown("plugin_request.copied"), shown("plugin_request.copy_failed"));
+    });
+    close.addEventListener("click", () => {
+      for (const cb of dismissHandlers) cb(frame.request_id);
+    });
+    links.append(copy, close);
+    part.append(reason, links);
+    return part;
   }
 
   function render(frame: PluginRequestFrame): void {
@@ -189,6 +228,9 @@ export function createPluginRequestCard(deps: { mount: HTMLElement }): PluginReq
     },
     onDecision(cb) {
       handlers.push(cb);
+    },
+    onDismiss(cb) {
+      dismissHandlers.push(cb);
     },
     dispose() {
       stopCountdown();

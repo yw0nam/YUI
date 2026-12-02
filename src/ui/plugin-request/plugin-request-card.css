@@ -1,4 +1,4 @@
-/* The Plugin request card in the Ask slot; it wears the Settings request card's chrome (../settings-request/settings-request-card.css) and adds its parts. Tokens in ../tokens.css. */
+/* The Plugin request card in the Ask window; it wears the Settings request card's chrome (../settings-request/settings-request-card.css) and adds its parts. Tokens in ../tokens.css. */
 
 /* The head and the buttons stay whole; the fixed part and the body scroll. */
 .yui-plugin-card {
@@ -260,11 +260,43 @@
   }
 }
 
+/* The host's raw reason, as it came: mono on a field, Danger kept for the head. */
 .yui-plugin-card__failed {
-  color: var(--yui-danger);
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: 10px;
+  background: var(--yui-field);
+  color: var(--yui-text);
+  font: var(--yui-fs-sub) / 1.5 var(--yui-font-mono);
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.yui-plugin-card__links {
+  display: flex;
+  gap: 14px;
+}
+
+.yui-plugin-card__links .yui-settings-card__link {
+  margin-right: 0;
+  color: var(--yui-accent-ink);
+}
+
+.yui-plugin-card__result {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-body);
+}
+
+.yui-plugin-card__result svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--yui-ok);
 }
 
 /* A request the turn stopped flashes one line as a pill, then leaves. */

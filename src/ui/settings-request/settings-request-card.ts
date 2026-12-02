@@ -1,4 +1,4 @@
-/** Renders a Settings request in the Ask slot: Deny or Allow on one click, a checkbox per change when there are several, and an optional note; its owner decides when it closes. */
+/** Renders a Settings request in the Ask window: Deny or Allow on one click, a checkbox per change when there are several, and an optional note; its owner decides when it closes. */
 
 import "./settings-request-card.css";
 import { oneLine } from "../../io/chat/one-line";
@@ -22,7 +22,7 @@ export interface SettingsRequestCard {
   dispose(): void;
 }
 
-/** An element of `tag` with `className`, and `text` as its text when given; the Ask slot's request cards build with it. */
+/** An element of `tag` with `className`, and `text` as its text when given; the Ask window's request cards build with it. */
 export function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className: string,
