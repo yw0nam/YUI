@@ -9,6 +9,8 @@ import "./status-label.css";
 import { createElement } from "react";
 import { isMicErrorCode } from "../../io/voice/mic-error";
 import type { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
+import type { SettingsPage } from "../../settings/panels/settings-pages";
+import type { FlagSettingsStore } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";
 import { clockOf, minutesLeft } from "../../settings/rest/rest-end";
 import { subscribe as subscribeLocale, t } from "../i18n";
@@ -38,9 +40,11 @@ interface StatusLabelOptions {
   mount: HTMLElement;
   /** The screenshot setting behind the capture segment; without it the segment is absent. */
   settings?: Pick<ReturnType<typeof createScreenshotSettings>, "get" | "subscribe">;
+  /** The screen-watch setting behind the eye segment; without it the segment is absent. */
+  screenSettings?: Pick<FlagSettingsStore, "get" | "subscribe">;
   voice: VoiceInputStatus;
-  /** Opens the settings panel from the capture button. */
-  onOpenSettings?: () => void;
+  /** Opens the settings panel (or a specific page when named). */
+  onOpenSettings?: (page?: SettingsPage) => void;
   /** Opens the system's microphone privacy pane beside a blocked mic; without it the label offers none. */
   onOpenMicSettings?: () => void;
   /** A failed turn's notice and its action; without it the label carries none. */
@@ -73,6 +77,7 @@ function voiceLabelOf(snapshot: VoiceInputStatusSnapshot): string {
 export function createStatusLabel({
   mount,
   settings,
+  screenSettings: _screenSettings,
   voice,
   onOpenSettings,
   onOpenMicSettings,
@@ -108,7 +113,7 @@ export function createStatusLabel({
     el,
     createElement(StatusLabelView, {
       store: draw,
-      onOpenSettings,
+      onOpenSettings: onOpenSettings ? () => onOpenSettings() : undefined,
       onAction: () => action?.(),
       onToggleVoice,
     }),
