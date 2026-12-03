@@ -15,7 +15,7 @@ import { createElement } from "react";
 import type { DelegationItem } from "../../io/chat/push/push-frames";
 import type { PushSocketState } from "../../io/chat/push/push-socket";
 import type { DelegationChipSettingsStore } from "../../settings/panels/delegation-chip-settings";
-import { subscribe as subscribeLocale, t } from "../i18n";
+import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
 import { afterFadeOut } from "../notices/fade-out";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
@@ -76,13 +76,13 @@ export function createDelegationChip({
     label: "",
     count: "",
     expanded: false,
-    listTitle: t("deleg.list_title"),
+    locale: getLocale(),
     items: [],
     now: now(),
     open: false,
     hidden: true,
   });
-  mountReactRoot(el, createElement(DelegationChipView, { store: draw }), {
+  const view = mountReactRoot(el, createElement(DelegationChipView, { store: draw }), {
     name: "delegation-chip",
   });
   mount.appendChild(el);
@@ -95,6 +95,7 @@ export function createDelegationChip({
   let refreshTimer: ReturnType<typeof setInterval> | null = null;
   let cancelListFade: (() => void) | null = null;
   let cancelHideFade: (() => void) | null = null;
+  let listFrame: number | null = null;
 
   function clearRefreshTimer(): void {
     if (refreshTimer !== null) {
@@ -111,13 +112,20 @@ export function createDelegationChip({
     if (listOpen) return;
     listOpen = true;
     draw.set({ expanded: true, items: store.get(), now: now(), hidden: false });
-    requestAnimationFrame(() => draw.set({ open: true }));
+    listFrame = requestAnimationFrame(() => {
+      listFrame = null;
+      draw.set({ open: true });
+    });
     document.addEventListener("keydown", onListKeydown);
   }
 
   function closeList(): void {
     if (!listOpen) return;
     listOpen = false;
+    if (listFrame !== null) {
+      cancelAnimationFrame(listFrame);
+      listFrame = null;
+    }
     draw.set({ expanded: false, open: false });
     document.removeEventListener("keydown", onListKeydown);
     cancelListFade?.();
@@ -224,8 +232,8 @@ export function createDelegationChip({
   chipBtn.addEventListener("click", onClick);
 
   // Created outside main.ts's locale remount set, so the labels re-apply here.
-  const unsubscribeLocale = subscribeLocale(() => {
-    draw.set({ listTitle: t("deleg.list_title") });
+  const unsubscribeLocale = subscribeLocale((locale) => {
+    draw.set({ locale });
     refresh();
   });
 
@@ -237,6 +245,10 @@ export function createDelegationChip({
 
   function dispose(): void {
     clearRefreshTimer();
+    if (listFrame !== null) {
+      cancelAnimationFrame(listFrame);
+      listFrame = null;
+    }
     document.removeEventListener("keydown", onListKeydown);
     cancelListFade?.();
     cancelHideFade?.();
@@ -246,6 +258,7 @@ export function createDelegationChip({
     unsubscribeLocale();
     fold.dispose();
     chipBtn.removeEventListener("click", onClick);
+    view.unmount();
     el.remove();
   }
 

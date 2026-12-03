@@ -3,6 +3,7 @@
 import { clsx } from "clsx";
 import { useSyncExternalStore } from "react";
 import type { DelegationItem } from "../../io/chat/push/push-frames";
+import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
 import { DelegationRows } from "./delegation-rows-view";
 
@@ -11,7 +12,8 @@ export interface DelegationChipDraw {
   count: string;
   /** undefined while the connection is lost — the button claims no expandable list. */
   expanded: boolean | undefined;
-  listTitle: string;
+  /** Changes on a locale switch, so the labels render again. */
+  locale: Locale;
   items: DelegationItem[];
   now: number;
   /** The list's fade phase, driven by the facade. */
@@ -24,7 +26,7 @@ interface DelegationChipViewProps {
 }
 
 export function DelegationChipView({ store }: DelegationChipViewProps) {
-  const { label, count, expanded, listTitle, items, now, open, hidden } = useSyncExternalStore(
+  const { label, count, expanded, items, now, open, hidden } = useSyncExternalStore(
     store.subscribe,
     store.get,
   );
@@ -43,7 +45,7 @@ export function DelegationChipView({ store }: DelegationChipViewProps) {
         </span>
       </button>
       <div className={clsx("yui-deleg__list", open && "is-open")} hidden={hidden}>
-        <div className="yui-deleg__list-title">{listTitle}</div>
+        <div className="yui-deleg__list-title">{t("deleg.list_title")}</div>
         <div className="yui-deleg__rows">
           <DelegationRows items={items} now={now} />
         </div>
