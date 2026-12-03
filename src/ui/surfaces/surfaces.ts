@@ -29,6 +29,7 @@ import type { SkillSubmitHandler } from "../commands/command-input";
 import { createCommandReply } from "../commands/command-reply";
 import { createSurfaceCommands } from "../commands/surface-commands";
 import { subscribe as subscribeLocale, t } from "../i18n";
+import { POP_ICON_PATHS } from "../input/pop-icon";
 import { createTextInput, type TextInput } from "../input/text-input";
 import { type BacklogSource, createBacklog } from "../message/backlog";
 import { createMessagePlate, type MessagePlate } from "../message/message-plate";
@@ -41,8 +42,7 @@ import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, liftWithInputSlots } from "./input-slots";
 
 // Arrows-out: moves speech into the message window. Stroke width comes from each button's CSS.
-const POP_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
-     stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg>`;
+const POP_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${POP_ICON_PATHS}</svg>`;
 
 export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"> {
   setAsks(frames: AskSlotFrame[]): void;
@@ -227,12 +227,10 @@ export function createSurfaces({
   const popButtons = [bubblePop, input.pop!];
   for (const button of popButtons) button.hidden = onPop === undefined;
 
-  // Surfaces aren't remounted on locale change, so the labels are (re)applied here.
+  // The bubble isn't remounted on a locale switch, so its labels are (re)applied here.
   function applyLocaleLabels(): void {
-    for (const button of popButtons) {
-      button.setAttribute("aria-label", t("aria.pop_message"));
-      button.setAttribute("title", t("aria.pop_message"));
-    }
+    bubblePop.setAttribute("aria-label", t("aria.pop_message"));
+    bubblePop.setAttribute("title", t("aria.pop_message"));
   }
   applyLocaleLabels();
   const unsubscribeLocale = subscribeLocale(applyLocaleLabels);

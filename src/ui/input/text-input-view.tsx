@@ -2,8 +2,10 @@
 
 import { type ChangeEvent, type ClipboardEvent, useRef, useSyncExternalStore } from "react";
 import type { AttachedThread } from "../../contract";
+import { Glyph } from "../glyph/glyph";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
+import { POP_ICON_PATHS } from "./pop-icon";
 import { SendButton } from "./send-button";
 
 export interface InputAttachment {
@@ -139,17 +141,23 @@ export function TextInputView({
         {/* The facade fills the error line: it writes the text after showing the alert. */}
         <span className="yui-input__error" role="alert" />
         {pop && (
-          <button type="button" className="yui-input__btn yui-input__pop">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8" />
-            </svg>
+          <button
+            type="button"
+            className="yui-input__btn yui-input__pop"
+            aria-label={t("aria.pop_message")}
+            title={t("aria.pop_message")}
+          >
+            <Glyph
+              attrs={{
+                viewBox: "0 0 24 24",
+                fill: "none",
+                stroke: "currentColor",
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
+                "aria-hidden": "true",
+              }}
+              paths={POP_ICON_PATHS}
+            />
           </button>
         )}
         <SendButton busy={busy} onStop={onStop} />
