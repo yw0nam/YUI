@@ -49,7 +49,7 @@ export function CommandReplyView({ store, onClose }: CommandReplyViewProps) {
       </div>
       <RefMount
         className="yui-cmd-reply__body"
-        deps={[text, locale]}
+        deps={[text, text === "" ? locale : null]}
         mount={(host) => {
           if (text === null) host.replaceChildren();
           else if (text === "") host.textContent = t("command.empty");
