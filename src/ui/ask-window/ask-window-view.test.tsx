@@ -76,6 +76,18 @@ it("heads the shown card with its title and its time left beside 1/2, pages with
   expect([w.count(), w.field()?.value]).toEqual(["2/2", "바탕화면"]);
 });
 
+it("drags the window from a press on the head's title, but not from 나중에 or a pager arrow", () => {
+  const w = build([PLUGIN, ASK]);
+  const press = (target: Element | null | undefined) => {
+    if (target) fireEvent.mouseDown(target, { button: 0, bubbles: true });
+  };
+  press(w.title());
+  expect(w.startDragging).toHaveBeenCalledTimes(1);
+  press(w.button("나중에"));
+  press(w.button(NEXT));
+  expect(w.startDragging).toHaveBeenCalledTimes(1);
+});
+
 it("sends the answer of page 2, then shows the page left and hides the counter", () => {
   const w = build([PLUGIN, ASK]);
   w.click(w.button(NEXT));

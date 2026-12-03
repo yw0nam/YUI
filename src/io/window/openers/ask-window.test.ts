@@ -7,12 +7,16 @@ const mocks = vi.hoisted(() => ({
   destroyed: [] as string[],
   onCreated: [] as Array<() => void>,
   errors: [] as Array<(event: { payload: unknown }) => void>,
+  position: { x: 0, y: 0 },
+  sizes: [] as Array<{ width: number; height: number }>,
+  positions: [] as Array<{ x: number; y: number }>,
 }));
 
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: class {
-    constructor(label: string) {
+    constructor(label: string, options?: { x?: number; y?: number }) {
       mocks.created.push(label);
+      mocks.position = { x: options?.x ?? 0, y: options?.y ?? 0 };
     }
 
     static getByLabel(label: string) {
@@ -22,6 +26,15 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
               destroy: async () => {
                 mocks.destroyed.push(label);
               },
+              setSize: async (size: { width: number; height: number }) => {
+                mocks.sizes.push({ width: size.width, height: size.height });
+              },
+              setPosition: async (position: { x: number; y: number }) => {
+                mocks.positions.push({ x: position.x, y: position.y });
+                mocks.position = { x: position.x, y: position.y };
+              },
+              outerPosition: async () => ({ ...mocks.position }),
+              scaleFactor: async () => 1,
             }
           : null,
       );
@@ -47,6 +60,9 @@ afterEach(() => {
   mocks.created.length = 0;
   mocks.onCreated.length = 0;
   mocks.errors.length = 0;
+  mocks.position = { x: 0, y: 0 };
+  mocks.sizes.length = 0;
+  mocks.positions.length = 0;
 });
 
 it("reports a failed open to its listeners and leaves the window closed", async () => {
@@ -135,5 +151,38 @@ it("destroys a prepared webview when the native creation event never arrives", a
   await vi.advanceTimersByTimeAsync(2000);
 
   expect(mocks.destroyed).toEqual(["ask"]);
+  controller.dispose();
+});
+
+it("keeps a dragged Ask window where the user put it, and re-places one still where it was placed", async () => {
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  const controller = createAskWindowController({
+    presetId: null,
+    rect: async (height) => ({ x: 100, y: 50, width: 458, height, side: "left" }),
+    bridge: { emitFrames: vi.fn(), emitEnter: vi.fn(), onOp: () => () => {} },
+  });
+
+  controller.prepare();
+  await vi.waitFor(() => expect(mocks.created).toEqual(["ask"]));
+  mocks.reportWindow = true;
+  mocks.onCreated[0]!();
+
+  // The user drags the window away from the spot the controller placed it at.
+  mocks.position = { x: 700, y: 400 };
+  controller.resize(300);
+  await vi.waitFor(() => expect(mocks.sizes).toEqual([{ width: 458, height: 300 }]));
+  expect(mocks.positions).toEqual([]);
+
+  // Back at the placed spot, a later height change moves it beside her again.
+  mocks.position = { x: 100, y: 50 };
+  controller.resize(200);
+  await vi.waitFor(() =>
+    expect(mocks.sizes).toEqual([
+      { width: 458, height: 300 },
+      { width: 458, height: 200 },
+    ]),
+  );
+  expect(mocks.positions).toEqual([{ x: 100, y: 50 }]);
+
   controller.dispose();
 });

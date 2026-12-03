@@ -21,7 +21,8 @@ export function disposeAskWindows(): void {
 export function buildAskWindow(frames: AskWindowFrame[] = [], { name = "Rin", sent = true } = {}) {
   const mount = document.createElement("div");
   document.body.append(mount);
-  const view = createAskWindowView({ mount });
+  const startDragging = vi.fn<() => void>();
+  const view = createAskWindowView({ mount, startDragging });
   views.push(view);
   const answers = vi.fn(() => sent);
   const later = vi.fn();
@@ -58,6 +59,7 @@ export function buildAskWindow(frames: AskWindowFrame[] = [], { name = "Rin", se
     mount,
     screen,
     view,
+    startDragging,
     answers,
     later,
     dismissed,
