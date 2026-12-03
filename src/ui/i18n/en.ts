@@ -120,7 +120,8 @@ const en: Record<string, string> = {
   "boot.error_vrm": "No VRM model found. Put a .vrm file in resources/vrms/ and restart.",
   "boot.error_dismiss": "Dismiss",
 
-  // status label (capture)
+  // status label (screen & capture)
+  "screen.watching": "Watching screen changes",
   "capture.watching": "Watching your screen",
   "capture.blocked": "Screen recording blocked",
   "capture.action_screen_settings": "Open screen settings",

@@ -120,7 +120,8 @@ const ja: Record<string, string> = {
     "VRM モデルが見つかりません。resources/vrms/ に .vrm ファイルを置いて再起動してください。",
   "boot.error_dismiss": "閉じる",
 
-  // status label (capture)
+  // status label (screen & capture)
+  "screen.watching": "画面の変化を見守り中",
   "capture.watching": "画面を見ています",
   "capture.blocked": "画面収録の許可なし",
   "capture.action_screen_settings": "画面収録の設定を開く",
