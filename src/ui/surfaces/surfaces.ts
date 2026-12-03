@@ -29,6 +29,7 @@ import type { SkillSubmitHandler } from "../commands/command-input";
 import { createCommandReply } from "../commands/command-reply";
 import { createSurfaceCommands } from "../commands/surface-commands";
 import { subscribe as subscribeLocale, t } from "../i18n";
+import { POP_ICON_PATHS } from "../input/pop-icon";
 import { createTextInput, type TextInput } from "../input/text-input";
 import { type BacklogSource, createBacklog } from "../message/backlog";
 import { createMessagePlate, type MessagePlate } from "../message/message-plate";
@@ -41,8 +42,7 @@ import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, liftWithInputSlots } from "./input-slots";
 
 // Arrows-out: moves speech into the message window. Stroke width comes from each button's CSS.
-const POP_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
-     stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg>`;
+const POP_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${POP_ICON_PATHS}</svg>`;
 
 export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"> {
   setAsks(frames: AskSlotFrame[]): void;
@@ -168,36 +168,6 @@ export function createSurfaces({
     <span class="yui-bubble__sr" role="status" aria-live="polite"></span>
     <div class="yui-ask-slot"></div>
     <div class="yui-cmd-slot"></div>
-    <form class="yui-input" novalidate hidden>
-      <div class="yui-input__tray"></div>
-      <div class="yui-input__row">
-        <button type="button" class="yui-input__btn yui-input__attach">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-          </svg>
-        </button>
-        <textarea
-          class="yui-input__field"
-          rows="1"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-        ></textarea>
-        <span class="yui-input__error" role="alert"></span>
-        <button type="button" class="yui-input__btn yui-input__pop">${POP_ICON}</button>
-        <button class="yui-input__btn yui-input__send" type="submit">
-          <span class="icon-send" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
-          </span>
-          <span class="icon-stop" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
-          </span>
-        </button>
-        <input type="file" class="yui-input__picker" accept="image/*" multiple hidden />
-      </div>
-    </form>
   `;
   mount.appendChild(el);
 
@@ -217,14 +187,6 @@ export function createSurfaces({
   const bubbleSr = el.querySelector<HTMLSpanElement>(".yui-bubble__sr")!;
   const bubbleClose = el.querySelector<HTMLButtonElement>(".yui-bubble__close")!;
   const bubblePop = el.querySelector<HTMLButtonElement>(".yui-bubble__pop")!;
-  const inputPop = el.querySelector<HTMLButtonElement>(".yui-input__pop")!;
-  const formEl = el.querySelector<HTMLFormElement>(".yui-input")!;
-  const field = el.querySelector<HTMLTextAreaElement>(".yui-input__field")!;
-  const errorEl = el.querySelector<HTMLSpanElement>(".yui-input__error")!;
-  const trayEl = el.querySelector<HTMLDivElement>(".yui-input__tray")!;
-  const attachBtn = el.querySelector<HTMLButtonElement>(".yui-input__attach")!;
-  const picker = el.querySelector<HTMLInputElement>(".yui-input__picker")!;
-  const sendBtn = el.querySelector<HTMLButtonElement>(".yui-input__send")!;
 
   const bubble = createSpeechBubble(
     {
@@ -252,25 +214,23 @@ export function createSurfaces({
   const sources = createSignalSourceLines({ el: bubbleQuote, bubble });
   const trigger = createTriggerLine({ el: bubbleQuote, bubble });
   const input = createTextInput(
-    { formEl, field, errorEl, trayEl, attachBtn, picker, sendBtn },
+    { mount: el, images: true, pop: true },
     liftWithInputSlots([askSlot, commandSlot], bubble),
     onInputOpenChange,
   );
 
-  const commandInput = createSurfaceCommands({ field, form: formEl, input });
+  const commandInput = createSurfaceCommands({ field: input.field, form: input.form, input });
   input.interceptSubmit(commandInput.interceptSubmit);
 
   const plate = namePlate ? createMessagePlate({ mount: bubbleFrame, startDragging }) : undefined;
 
-  const popButtons = [bubblePop, inputPop];
+  const popButtons = [bubblePop, input.pop!];
   for (const button of popButtons) button.hidden = onPop === undefined;
 
-  // Surfaces aren't remounted on locale change, so the labels are (re)applied here.
+  // The bubble isn't remounted on a locale switch, so its labels are (re)applied here.
   function applyLocaleLabels(): void {
-    for (const button of popButtons) {
-      button.setAttribute("aria-label", t("aria.pop_message"));
-      button.setAttribute("title", t("aria.pop_message"));
-    }
+    bubblePop.setAttribute("aria-label", t("aria.pop_message"));
+    bubblePop.setAttribute("title", t("aria.pop_message"));
   }
   applyLocaleLabels();
   const unsubscribeLocale = subscribeLocale(applyLocaleLabels);

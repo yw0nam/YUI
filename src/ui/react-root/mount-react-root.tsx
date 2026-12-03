@@ -1,4 +1,4 @@
-/** Mounts a window's React root inside one error boundary. */
+/** Mounts a React root inside one error boundary; a window may hold several. */
 // concept-owner: react-root
 
 import type { ReactNode } from "react";

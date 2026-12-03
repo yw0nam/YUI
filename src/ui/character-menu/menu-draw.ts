@@ -1,7 +1,7 @@
 /** What the Character menu draws: one snapshot the facade and its motion set, rendered before `set` returns. */
 
-import { flushSync } from "react-dom";
 import type { Attitude } from "../../contract/types";
+import { createDrawStore, type DrawStore } from "../react-root/draw-store";
 import type { ListId, MenuItem } from "./items";
 import { columnLeft, gridWidth } from "./layout";
 
@@ -84,15 +84,10 @@ export function drawMenu(input: DrawInput): Pick<MenuDraw, "plate" | "columns"> 
   };
 }
 
-export interface MenuDrawStore {
-  get(): MenuDraw;
-  subscribe(cb: () => void): () => void;
-  /** Merges `next` into the snapshot; the DOM shows it when this returns. */
-  set(next: Partial<MenuDraw>): void;
-}
+export type MenuDrawStore = DrawStore<MenuDraw>;
 
 export function createMenuDraw(): MenuDrawStore {
-  let draw: MenuDraw = {
+  return createDrawStore<MenuDraw>({
     hidden: true,
     leaving: false,
     back: false,
@@ -100,19 +95,5 @@ export function createMenuDraw(): MenuDrawStore {
     columns: [],
     outgoing: null,
     measuring: [],
-  };
-  const listeners = new Set<() => void>();
-  return {
-    get: () => draw,
-    subscribe(cb) {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-    set(next) {
-      draw = { ...draw, ...next };
-      flushSync(() => {
-        for (const cb of listeners) cb();
-      });
-    },
-  };
+  });
 }
