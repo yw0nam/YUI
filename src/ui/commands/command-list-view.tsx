@@ -39,15 +39,18 @@ export function CommandListView({ id, store }: CommandListViewProps) {
               <div className="yui-cmd-list__group" aria-hidden="true">
                 {group.label}
               </div>
-              {group.rows.map((row) => (
-                <div key={row.name} className="yui-cmd-list__row" id={`${id}-${index++}`}>
-                  <span>
-                    {`/${row.name}`}
-                    {row.hint ? <span className="yui-cmd-list__hint">{row.hint}</span> : null}
-                  </span>
-                  <span className="yui-cmd-list__description">{row.description}</span>
-                </div>
-              ))}
+              {group.rows.map((row) => {
+                const i = index++;
+                return (
+                  <div key={i} className="yui-cmd-list__row" id={`${id}-${i}`}>
+                    <span>
+                      {`/${row.name}`}
+                      {row.hint ? <span className="yui-cmd-list__hint">{row.hint}</span> : null}
+                    </span>
+                    <span className="yui-cmd-list__description">{row.description}</span>
+                  </div>
+                );
+              })}
             </div>
           ))}
       </div>
