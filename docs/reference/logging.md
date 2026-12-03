@@ -306,11 +306,11 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `app/th
 
 ## Render-failure fallback
 
-`src/ui/react-root/mount-react-root.tsx` (namespace `mount-react-root`) logs in whichever window mounts a React root at `error`.
+`src/ui/react-root/render-boundary.tsx` (namespace `render-boundary`) logs in whichever window mounts a React root at `error`.
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
-| `mount-react-root` | `render_failed` | `root`, `error`, `componentStack` | A React root caught a render error. `root` is `settings-panel`, `settings-stage`, `threads` or `devtools`; `error` is its text; `componentStack` is React's component stack. |
+| `render-boundary` | `render_failed` | `root`, `error`, `componentStack` | A React root or a settings page caught a render error. `root` is `settings-panel` or `settings-page:<id>`, `settings-stage`, `threads`, `devtools`, `character-menu`, `text-input`, `command-list`, `command-reply` or `mention-list`; `error` is its text; `componentStack` is React's component stack. |
 
 ## Do-not-disturb tray
 

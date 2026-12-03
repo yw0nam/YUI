@@ -11,6 +11,8 @@ import { type PageView, pageStack } from "../page-view";
 export interface PluginsPage extends PageView {
   /** The page was entered: the catalog loads unless a load is in flight. */
   entered(): void;
+  /** Releases the host subscription and the catalog timer. */
+  dispose(): void;
 }
 
 export function createPluginsPage(deps: {
@@ -22,5 +24,6 @@ export function createPluginsPage(deps: {
   return {
     view: () => pageStack(() => createElement(PluginsPageView, { state })),
     entered: () => state.load(),
+    dispose: () => state.dispose(),
   };
 }
