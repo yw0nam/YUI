@@ -50,6 +50,7 @@ import type { Surfaces } from "../../ui/surfaces/surfaces";
 import type { WindowActiveHours } from "../active-hours/window-active-hours";
 import { wireGuardrailsOverrides } from "../cross-window/wire-window-sync";
 import type { ConversationStores } from "../settings/conversation-stores";
+import { createFreeProactive } from "./free-proactive";
 import { createTurnFailureReporter } from "./report-turn-failure";
 import type { VoicePipeline } from "./voice/wire-voice-pipeline";
 
@@ -104,6 +105,8 @@ export function wireDispatcher(deps: {
   /** This pet window's active hours: the scaled pacer gap and what holds her own turns. */
   activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "dnd" | "rest">;
   oneVoiceSettings: SettingsStores["oneVoiceSettings"];
+  proactiveSettings: Pick<SettingsStores["proactiveSettings"], "get" | "setEnabled">;
+  scheduleSettings: Pick<SettingsStores["scheduleSettings"], "get" | "setEnabled">;
   screenshotSettings: SettingsStores["screenshotSettings"];
   screenCapturer: ScreenCapturer;
   contextProviders: Required<Pick<ContextProviders, "getFrontmost">> &
@@ -264,11 +267,17 @@ export function wireDispatcher(deps: {
   // One per pet window: release() holds every self-started class but the direct ones while she is away.
   const presence = createPresence({ threshold: () => deps.presenceSettings.get().value });
   register(presence.dispose);
+  const freeProactive = createFreeProactive({
+    getEndpoints,
+    proactiveSettings: deps.proactiveSettings,
+    scheduleSettings: deps.scheduleSettings,
+  });
   const reportFailure = createTurnFailureReporter({
     surfaces,
     openSettings,
     turnNotice,
     showVoiceError,
+    freeProactive,
   });
   const dispatcher = createDispatcher({
     bus,

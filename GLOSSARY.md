@@ -401,7 +401,7 @@ The Fish Audio voice that the Voice page's Voice server section adds to the voic
 _Avoid_: starter voice, fallback voice
 
 **Quick start**:
-The free Google Gemini path under "Or start now with a free key" on the Connection page's No agent yet option: what is sent and the daily limit, the key page link, and one key field confirmed by the model list read. A confirmed key writes the preset's URL, model and key, turns idle check-ins and the schedule off, and has the pet window greet. With another server configured it warns that connecting replaces it. Once connected the page shows a done line, the row naming Google Gemini with Change, and the Next group.
+The free Google Gemini path under "If you don't want an agent, start with a free Gemini key" on the Connection page's No agent yet option: what is sent and the daily limit, the key page link, and one key field confirmed by the model list read. A confirmed key writes the preset's URL, model and key, turns idle check-ins and the schedule off, and has the pet window greet. With another server configured it warns that connecting replaces it. Once connected the page shows a done line, the row naming Google Gemini with Change, and the Next group. Right after a first free-key connect, a standalone switch lets the user turn check-ins and scheduled greetings on or off together.
 _Avoid_: setup page, First conversation page
 
 **Voice server**:

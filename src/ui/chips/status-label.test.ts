@@ -493,6 +493,53 @@ describe("status label — failed-turn notice", () => {
     p.notice.set(null);
     expect(p.label().textContent).toBe("Listening…");
   });
+
+  it.each([
+    ["action click", (p: StatusLabelHarness) => p.action()!.click()],
+    ["notice.clear()", (p: StatusLabelHarness) => p.notice.clear()],
+  ])("sets data-wrap on a wrapped notice and preserves it through fade-out after %s", (_name, dismiss) => {
+    const p = setup();
+
+    p.notice.set({
+      message: "Usage limit reached · try again later",
+      action: { label: "Stop starting conversations", onClick: vi.fn() },
+      wrap: true,
+    });
+    flushFrames();
+    expect(p.root().dataset.wrap).toBe("true");
+
+    dismiss(p);
+    expect(p.root().classList.contains("is-visible")).toBe(false);
+    expect(p.root().dataset.wrap).toBe("true");
+  });
+
+  it("clears data-wrap when replaced by a non-wrap notice or overridden by showTool", () => {
+    const p = setup();
+
+    p.notice.set({
+      message: "Usage limit reached · try again later",
+      action: { label: "Stop starting conversations", onClick: vi.fn() },
+      wrap: true,
+    });
+    flushFrames();
+    expect(p.root().dataset.wrap).toBe("true");
+
+    p.notice.set({ message: "Auth failed · check API key" });
+    expect(p.root().dataset.wrap).toBeUndefined();
+
+    p.notice.set({
+      message: "Usage limit reached · try again later",
+      action: { label: "Stop starting conversations", onClick: vi.fn() },
+      wrap: true,
+    });
+    expect(p.root().dataset.wrap).toBe("true");
+
+    p.statusLabel.showTool("web_search");
+    expect(p.root().dataset.wrap).toBeUndefined();
+
+    p.statusLabel.hideTool();
+    expect(p.root().dataset.wrap).toBe("true");
+  });
 });
 
 describe("status label — screen recording blocked", () => {

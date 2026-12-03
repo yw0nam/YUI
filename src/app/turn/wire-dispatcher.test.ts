@@ -48,7 +48,7 @@ describe("wireDispatcher", () => {
 
   const setup = (
     windowTools?: ClientTool[],
-    endpoints = {} as EndpointsConfig,
+    endpoints = { chat_base_url: "" } as EndpointsConfig,
     restSettings = createRestSettings(),
     inputOpen = false,
   ) => {
@@ -133,6 +133,8 @@ describe("wireDispatcher", () => {
       } as never,
       activeHours,
       oneVoiceSettings: { get: () => ({ enabled: false }) } as never,
+      proactiveSettings: { get: () => ({ enabled: false, entries: [] }), setEnabled: vi.fn() },
+      scheduleSettings: { get: () => ({ enabled: false, entries: [] }), setEnabled: vi.fn() },
       screenshotSettings: {} as never,
       screenCapturer: {} as never,
       contextProviders: { getFrontmost: () => undefined },
@@ -329,7 +331,7 @@ describe("wireDispatcher", () => {
     ["network_drop", { status: 503, message: "overloaded" }, "503 overloaded", "retry"],
     ["network_stall", undefined, "The connection stopped responding", "retry"],
   ] as const)("offers the %s next step on the open input: %j", (reason, detail, message, offer) => {
-    const s = setup(undefined, {} as EndpointsConfig, createRestSettings(), true);
+    const s = setup(undefined, undefined, createRestSettings(), true);
 
     s.dispatcherDeps.onUserTurnFailed!(reason, "text", detail);
 
@@ -337,7 +339,7 @@ describe("wireDispatcher", () => {
   });
 
   it("opens Connection from a key action on the open input", () => {
-    const s = setup(undefined, {} as EndpointsConfig, createRestSettings(), true);
+    const s = setup(undefined, undefined, createRestSettings(), true);
     s.dispatcherDeps.onUserTurnFailed!("http_4xx_drop", "text");
 
     const offer = s.showInputError.mock.calls[0]![1];
@@ -396,7 +398,7 @@ describe("wireDispatcher", () => {
   });
 
   it("keeps a typed failure on the open input and off the status label", () => {
-    const s = setup(undefined, {} as EndpointsConfig, createRestSettings(), true);
+    const s = setup(undefined, undefined, createRestSettings(), true);
 
     s.dispatcherDeps.onUserTurnFailed!("http_4xx_drop", "text");
 

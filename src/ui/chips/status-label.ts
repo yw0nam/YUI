@@ -203,6 +203,8 @@ export function createStatusLabel({
       !tool && (turnNotice !== null || (snapshot.state === "error" && Boolean(snapshot.message)));
     if (messaged) el.dataset.message = "true";
     else delete el.dataset.message;
+    if (!tool && turnNotice?.wrap) el.dataset.wrap = "true";
+    else delete el.dataset.wrap;
 
     setShown(true);
   }

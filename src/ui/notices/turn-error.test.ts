@@ -155,6 +155,15 @@ describe("failureAction", () => {
   ] as const)("gives %s with %j the action %s", (reason, detail, expected) => {
     expect(failureAction(reason, detail)).toBe(expected);
   });
+
+  it("gives 429 network_drop stop_starting only when canStopStarting is true", () => {
+    expect(
+      failureAction("network_drop", { status: 429, message: "quota" }, { canStopStarting: true }),
+    ).toBe("stop_starting");
+    expect(
+      failureAction("network_drop", { status: 429, message: "quota" }, { canStopStarting: false }),
+    ).toBeUndefined();
+  });
 });
 
 describe("fixAction", () => {
@@ -179,6 +188,17 @@ describe("fixAction", () => {
     expect(fixAction("retry", () => {})).toBeUndefined();
     expect(fixAction(undefined, () => {})).toBeUndefined();
     expect(fixAction("change_key")).toBeUndefined();
+  });
+
+  it("gives stop_starting an action without openSettings, and returns undefined without onStopStarting", () => {
+    const onStop = vi.fn();
+
+    const button = fixAction("stop_starting", undefined, onStop);
+
+    expect(button?.label).toBe("Stop starting conversations");
+    button?.onClick();
+    expect(onStop).toHaveBeenCalledOnce();
+    expect(fixAction("stop_starting", vi.fn())).toBeUndefined();
   });
 });
 
