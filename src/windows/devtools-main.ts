@@ -38,7 +38,7 @@ async function bootstrap(): Promise<void> {
   });
   const conversationStores = createConversationStores();
   const { contextHistory } = conversationStores;
-  const { endpointsSettings } = settingsStores;
+  const { endpointsSettings, contextWordingSettings } = settingsStores;
   const config = createConfigStore();
   let defaultContextWindow: number | undefined;
   try {
@@ -57,6 +57,7 @@ async function bootstrap(): Promise<void> {
     mount,
     history: contextHistory,
     endpointsSettings,
+    contextWordingSettings,
     defaultContextWindow,
     loadMotionPreview: async (view) => {
       const { mountMotionPreview } = await import("../ui/devtools/motion-preview/motion-preview");

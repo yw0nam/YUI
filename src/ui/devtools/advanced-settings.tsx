@@ -1,20 +1,26 @@
 /** The Advanced panel: the context-window limit, saved to the endpoints store when committed. */
 
 import { useSyncExternalStore } from "react";
+import type { ContextWordingSettingsStore } from "../../settings/backend/context-wording-settings";
 import type { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
 import { NumberField } from "../controls/number-field";
 import { t } from "../i18n";
+import { ContextWordingSection } from "./context-wording/context-wording-section";
 
 const CONTEXT_WINDOW_ID = "devtools-context-window";
 
-export function AdvancedSettings({
-  endpoints,
-  defaultContextWindow,
-}: {
+interface AdvancedSettingsProps {
   endpoints: ReturnType<typeof createEndpointsSettings>;
+  contextWordingSettings: ContextWordingSettingsStore;
   /** The configured value, shown while the field is empty. */
   defaultContextWindow?: number;
-}) {
+}
+
+export function AdvancedSettings({
+  endpoints,
+  contextWordingSettings,
+  defaultContextWindow,
+}: AdvancedSettingsProps) {
   const stored = useSyncExternalStore(
     endpoints.subscribe,
     () => endpoints.get().chat_model_context_window,
@@ -41,6 +47,7 @@ export function AdvancedSettings({
           }
         />
       </div>
+      <ContextWordingSection contextWordingSettings={contextWordingSettings} />
     </>
   );
 }

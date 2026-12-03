@@ -226,6 +226,33 @@ const ko: Record<string, string> = {
   "devtools.advanced.context_window_label": "컨텍스트 창(토큰)",
   "devtools.advanced.context_window_sub": "비워 두면 내장 엔드포인트 설정을 사용해요",
   "devtools.advanced.context_window_default": "기본값",
+  "devtools.advanced.wording_heading": "클라이언트 컨텍스트 문구",
+  "devtools.advanced.wording_note":
+    "<client_context> 안의 설명 문구를 바꿉니다. 고정 파서 접두사와 trigger: user message는 바뀌지 않아요.",
+  "devtools.advanced.wording_group_triggers": "트리거",
+  "devtools.advanced.wording_group_status": "상태 및 대기",
+  "devtools.advanced.wording_reset_all": "모두 재설정",
+  "devtools.advanced.wording_reset_row": "기본값으로 재설정",
+  "devtools.advanced.wording_edited": "수정됨",
+  "devtools.advanced.wording_locked_prefix": "고정 접두사:",
+  "devtools.advanced.wording_vars": "변수:",
+  "devtools.advanced.wording_insert_chip_aria": "{label}에 {token} 넣기",
+  "devtools.advanced.wording_unknown_warn":
+    "알 수 없는 자리표시자 {tokens}은(는) 그대로 전송돼요. 사용 가능: {available}.",
+  "devtools.advanced.wording_unknown_warn_none":
+    "알 수 없는 자리표시자 {tokens}은(는) 그대로 전송돼요. 이 줄에는 변수가 없어요.",
+  "devtools.advanced.wording_field_screen_app_switched": "앱 전환 트리거 헤드라인",
+  "devtools.advanced.wording_field_screen_long_session": "오랜 체류 트리거 헤드라인",
+  "devtools.advanced.wording_field_cue_note": "큐 노트 문구",
+  "devtools.advanced.wording_field_milestone": "마일스톤 트리거 헤드라인",
+  "devtools.advanced.wording_field_addressed": "말 건넴 트리거 헤드라인",
+  "devtools.advanced.wording_field_handoff": "넘겨주기 트리거 헤드라인",
+  "devtools.advanced.wording_field_relation": "관계 변화 트리거 헤드라인",
+  "devtools.advanced.wording_field_dnd_rest": "방해 금지: 쉬는 중",
+  "devtools.advanced.wording_field_dnd_focus": "방해 금지: 집중",
+  "devtools.advanced.wording_field_dnd_off_span": "방해 금지: 조용히",
+  "devtools.advanced.wording_field_screenshot_blocked": "화면 캡처 차단 안내",
+  "devtools.advanced.wording_field_waited_intro": "대기 목록 안내",
 
   // render-failure fallback
   "root_fallback.settings_title": "설정을 불러오지 못했어요",

@@ -34,6 +34,10 @@ import {
   localStorageChatKeyStorage,
 } from "./backend/api-key-settings";
 import {
+  createContextWordingSettings,
+  localStorageContextWordingStorage,
+} from "./backend/context-wording-settings";
+import {
   createEndpointsSettings,
   localStorageEndpointsStorage,
 } from "./backend/endpoints-settings";
@@ -238,6 +242,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   // The user's last presence (epoch ms) for the milestone payload and yui.state. Each pet window
   // records its own present ticks, so it stays local: no broadcast per minute.
   const lastTogetherSettings = createLastTogetherSettings();
+  // Device-wide overrides for editable client_context line wording; Developer Tools writes, pet windows read.
+  const contextWordingSettings = createContextWordingSettings({
+    storage: localStorageContextWordingStorage(),
+  });
 
   return {
     screenshotSettings,
@@ -285,6 +293,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     relationsSwitch,
     unifiedChatSwitch,
     lastTogetherSettings,
+    contextWordingSettings,
   };
 }
 
@@ -346,6 +355,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   relationsSwitch: "broadcast",
   unifiedChatSwitch: "broadcast",
   lastTogetherSettings: "local",
+  contextWordingSettings: "broadcast",
 };
 
 /** Stores that reload on a remote signal — the `storage` event and a bridge settings-changed alike. */

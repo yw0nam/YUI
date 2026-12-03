@@ -227,6 +227,33 @@ const ja: Record<string, string> = {
   "devtools.advanced.context_window_label": "コンテキストウィンドウ（トークン）",
   "devtools.advanced.context_window_sub": "空欄の場合は同梱のエンドポイント設定を使用",
   "devtools.advanced.context_window_default": "デフォルト",
+  "devtools.advanced.wording_heading": "クライアントコンテキストの文言",
+  "devtools.advanced.wording_note":
+    "<client_context> 内の説明文を調整します。固定のパーサー接頭辞と trigger: user message は変更されません。",
+  "devtools.advanced.wording_group_triggers": "トリガー",
+  "devtools.advanced.wording_group_status": "状態と待機",
+  "devtools.advanced.wording_reset_all": "すべてリセット",
+  "devtools.advanced.wording_reset_row": "デフォルトに戻す",
+  "devtools.advanced.wording_edited": "編集済み",
+  "devtools.advanced.wording_locked_prefix": "固定プレフィックス:",
+  "devtools.advanced.wording_vars": "変数:",
+  "devtools.advanced.wording_insert_chip_aria": "{label} に {token} を挿入",
+  "devtools.advanced.wording_unknown_warn":
+    "不明なプレースホルダー {tokens} はそのまま送信されます。利用可能: {available}。",
+  "devtools.advanced.wording_unknown_warn_none":
+    "不明なプレースホルダー {tokens} はそのまま送信されます。この行に変数はありません。",
+  "devtools.advanced.wording_field_screen_app_switched": "アプリ切り替えトリガー見出し",
+  "devtools.advanced.wording_field_screen_long_session": "長時間滞在トリガー見出し",
+  "devtools.advanced.wording_field_cue_note": "キューノート文言",
+  "devtools.advanced.wording_field_milestone": "マイルストーントリガー見出し",
+  "devtools.advanced.wording_field_addressed": "話しかけトリガー見出し",
+  "devtools.advanced.wording_field_handoff": "引き継ぎトリガー見出し",
+  "devtools.advanced.wording_field_relation": "関係変化トリガー見出し",
+  "devtools.advanced.wording_field_dnd_rest": "休憩中: 休む",
+  "devtools.advanced.wording_field_dnd_focus": "休憩中: 集中",
+  "devtools.advanced.wording_field_dnd_off_span": "休憩中: 静か",
+  "devtools.advanced.wording_field_screenshot_blocked": "スクリーンショット無効時の注記",
+  "devtools.advanced.wording_field_waited_intro": "待機リスト冒頭",
 
   // render-failure fallback
   "root_fallback.settings_title": "設定を読み込めませんでした",

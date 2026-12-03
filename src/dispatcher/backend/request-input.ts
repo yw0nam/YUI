@@ -4,17 +4,8 @@ import type { ChatRequest, ToolOutputItem } from "../../io/chat/stream/chat-clie
 import { frameClientContext } from "../../io/chat/stream/client-context-frame";
 import type { BusEnvelope } from "../core/event-bus";
 import { backgroundMarker } from "./background-marker";
-import { renderClientContext } from "./client-context-text";
 import type { buildContext } from "./context-builder";
 import { imageDataUrlsOf } from "./context-builder";
-
-/** The tagged client_context block every transport sends. */
-export function contextBlock(
-  clientContext: Awaited<ReturnType<typeof buildContext>>["clientContext"],
-  nowMs: number,
-): string {
-  return frameClientContext(renderClientContext(clientContext, nowMs));
-}
 
 /**
  * InputContext → OpenAI Responses input — one user item carrying the tagged post-history block
@@ -27,14 +18,14 @@ export function encodeInput(
   ctx: InputContext,
   env: BusEnvelope,
   clientContext: Awaited<ReturnType<typeof buildContext>>["clientContext"],
-  nowMs: number,
+  clientContextText: string,
   postHistory = "",
 ): ChatRequest["input"] {
   const text = [
     ...(postHistory
       ? ["<post_history_instructions>", postHistory, "</post_history_instructions>"]
       : []),
-    contextBlock(clientContext, nowMs),
+    frameClientContext(clientContextText),
     "",
     ctx.user_text ?? backgroundMarker(env.event_name, clientContext.trigger),
   ].join("\n");

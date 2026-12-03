@@ -8,6 +8,7 @@
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { InputContext, PreviousTurn, ToolStatus, Usage } from "../../contract";
 import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
+import type { PushTurnFrame } from "../../io/chat/push/push-frames";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Logger } from "../../logger";
 import type { BusEnvelope } from "../core/event-bus";
@@ -23,6 +24,7 @@ import {
   turnOf,
   userEnv,
 } from "../test-helpers";
+import { createPushTurns } from "../turn/push-turn";
 import { createTurnFeed } from "../turn/turn-feed";
 import type { BackendCaller } from "./backend-caller";
 
@@ -712,5 +714,159 @@ describe("backend_caller — do not disturb line on the request transports", () 
     const [, request] = script.spy.mock.calls[0];
 
     expect(contextOf(JSON.parse(JSON.stringify(request))).split("\n")).toContain(LINE);
+  });
+});
+
+describe("backend_caller — context wording overrides across transports", () => {
+  it.each([
+    [
+      "responses",
+      (request: any) =>
+        clientContextTextOf(
+          (request.input as Array<{ role: string; content: string }>).find(
+            (m) => m.role === "user",
+          )!.content,
+        ),
+    ],
+    [
+      "chat_completions",
+      (request: any) =>
+        clientContextTextOf(
+          (request.messages as Array<{ role: string; content: string }>).find(
+            (m) => m.role === "system" && m.content.startsWith("<client_context>"),
+          )!.content,
+        ),
+    ],
+  ] as const)("%s renders identical overridden lines from getContextWording", async (chatApi, contextOf) => {
+    script.events = [completedEvent({ speech_text: "" })];
+    const getContextWording = vi.fn(() => ({
+      dnd_rest: "custom rest{{age}}{{ends}}",
+      cue_note: "custom intent: {{context}}",
+    }));
+    const endsAt = new Date();
+    endsAt.setHours(8, 0, 0, 0);
+    caller = createBackendCaller({
+      config: { ...CONFIG, chat_api: chatApi },
+      renderer: { applyDirective } as never,
+      getApiKey: async () => "k",
+      getFetch: async () => undefined,
+      stream: script.stream,
+      turnOutput,
+      getContextWording,
+      contextProviders: {
+        getRest: () => ({
+          kind: "rest",
+          choice: "morning",
+          startedAt: Date.now() - 720_000,
+          endsAt: endsAt.getTime() + 86_400_000,
+        }),
+      },
+    });
+
+    await caller.call(
+      turnOf({
+        seq_id: 2,
+        source: "timer_scheduler",
+        event_name: "schedule.morning",
+        ts: Date.now(),
+        payload: { cue_id: "morning", label: "Morning", context: "Stretch" },
+      }),
+    );
+    const [, request] = script.spy.mock.calls[0];
+    const lines = contextOf(JSON.parse(JSON.stringify(request))).split("\n");
+    expect(lines).toContain(
+      "do not disturb: custom rest (for 12min); the rest ends at 08:00 local",
+    );
+    expect(lines).toContain("cue note custom intent: Stretch");
+    expect(getContextWording).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies getContextWording in the skill size check before sending", async () => {
+    script.events = [completedEvent({ speech_text: "" })];
+    caller = createBackendCaller({
+      config: CONFIG,
+      renderer: { applyDirective } as never,
+      getApiKey: async () => "k",
+      getFetch: async () => undefined,
+      stream: script.stream,
+      turnOutput,
+      getContextWording: () => ({ dnd_rest: "x".repeat(260 * 1024) }),
+      contextProviders: {
+        getRest: () => ({
+          kind: "rest",
+          choice: "until_off",
+          startedAt: Date.now(),
+        }),
+      },
+    });
+    const details: number[] = [];
+    const outcome = await caller.call(
+      turnOf({
+        seq_id: 3,
+        source: "user_input_source",
+        event_name: "user.text_submitted",
+        ts: Date.now(),
+        payload: { text: "run", skill: { name: "add-plugin", body: "Add.", args: "" } },
+      }),
+      undefined,
+      (detail) => {
+        if ("bytes" in detail && detail.bytes !== undefined) details.push(detail.bytes);
+      },
+    );
+    expect([outcome, script.spy.mock.calls.length, details.length]).toEqual([
+      "skill_too_large",
+      0,
+      1,
+    ]);
+  });
+
+  it("push renders identical overridden lines from getContextWording", async () => {
+    const getContextWording = vi.fn(() => ({
+      dnd_focus: "deep work{{age}}{{ends}}",
+      cue_note: "intent: {{context}}",
+    }));
+    const pushTurns = createPushTurns();
+    const sentFrames: PushTurnFrame[] = [];
+    const pushCaller = createBackendCaller({
+      config: { ...CONFIG, chat_api: "push" },
+      renderer: { applyDirective: vi.fn() } as never,
+      getApiKey: async () => "k",
+      getFetch: async () => undefined,
+      turnOutput,
+      getContextWording,
+      contextProviders: {
+        getRest: () => ({
+          kind: "focus",
+          choice: "focus_25",
+          startedAt: Date.now() - 300_000,
+          endsAt: Date.now() + 1_200_000,
+        }),
+      },
+      pushTurn: (frame) => {
+        sentFrames.push(frame);
+        queueMicrotask(() => {
+          pushTurns.rendered(frame.turn_id);
+          pushTurns.ended(frame.turn_id);
+        });
+        return true;
+      },
+      pushTurns,
+      turnFeed: createTurnFeed({ onToolStatus: toolStatusSink, reasoning: createReasoningStore() }),
+    });
+
+    const outcome = await pushCaller.call(
+      turnOf({
+        seq_id: 4,
+        source: "timer_scheduler",
+        event_name: "schedule.morning",
+        ts: Date.now(),
+        payload: { cue_id: "morning", label: "Morning", context: "Check PRs" },
+      }),
+    );
+
+    expect(outcome).toBe("ok");
+    expect(getContextWording).toHaveBeenCalledTimes(1);
+    expect(sentFrames[0]!.client_context).toContain("do not disturb: deep work (for 5min)");
+    expect(sentFrames[0]!.client_context).toContain("cue note intent: Check PRs");
   });
 });

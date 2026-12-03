@@ -1425,3 +1425,314 @@ describe("renderClientContext — skill block", () => {
     expect(text.endsWith("Step  one .\n\nARGUMENTS: ")).toBe(true);
   });
 });
+
+describe("renderClientContext — wording overrides", () => {
+  it("keeps the default prose when overrides are empty {}", () => {
+    const cc: ClientContext = {
+      env: {
+        timestamp: "2026-08-18T10:17:05+09:00",
+        timezone: "Asia/Seoul",
+        frontmost: { app: "Cursor", since: SINCE },
+      },
+      do_not_disturb: { kind: "focus", since: SINCE, ends_local: "10:25" },
+      screenshot: { enabled: true, blocked: true, source: { kind: "monitor", index: 0 } },
+      body_state: { posture: { state: "standing" }, since: SINCE },
+      trigger: {
+        kind: "schedule",
+        cue: { label: "Lunch", context: "Remind to eat" },
+        at: SINCE,
+        waited: [
+          {
+            kind: "proactive",
+            at: SINCE,
+            cue: { label: "Stretch", context: "Stand up" },
+          },
+        ],
+      },
+    };
+    expect(renderClientContext(cc, NOW, {})).toBe(
+      [
+        "time: 2026-08-18T10:17:05+09:00 (Asia/Seoul)",
+        "frontmost: Cursor (for 10min)",
+        "do not disturb: the character is in a focus session the user started (for 10min); it ends at 10:25 local",
+        "screenshot source: monitor 0 (not attached: the macOS Screen Recording permission is off)",
+        "body: standing (for 10min)",
+        'trigger: schedule cue "Lunch" (10min ago)',
+        "cue note (the user's own intent for this cue): Remind to eat",
+        "waited: 2 candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
+        `waited: proactive cue "Stretch" came up 10min ago, at ${clockOf(SINCE)} local`,
+        "cue note (the user's own intent for this cue): Stand up",
+      ].join("\n"),
+    );
+  });
+
+  it.each([
+    [
+      "screen_app_switched",
+      {
+        trigger: {
+          kind: "proactive",
+          screen: {
+            transition: "app_switched",
+            app: "Slack",
+            from_app: "Cursor",
+            from_dwell_min: 12,
+            dwell_min: 3,
+          },
+        },
+      },
+      {
+        screen_app_switched:
+          "moved to {{app}} ({{dwell_min}}m) after {{from_app}} ({{from_dwell_min}}m); {{left_clause}}end",
+      },
+      "trigger: screen app_switched; moved to Slack (3m) after Cursor (12m); left Cursor after 12min and end",
+    ],
+    [
+      "screen_app_switched with absent optional vars",
+      {
+        trigger: {
+          kind: "proactive",
+          screen: { transition: "app_switched", dwell_min: 5 },
+        },
+      },
+      {
+        screen_app_switched:
+          "[{{left_clause}}|{{from_app}}|{{from_dwell_min}}|{{app}}|{{dwell_min}}]",
+      },
+      "trigger: screen app_switched; [||||5]",
+    ],
+    [
+      "screen_long_session",
+      {
+        trigger: {
+          kind: "proactive",
+          screen: { transition: "long_session", app: "Xcode", dwell_min: 45 },
+        },
+      },
+      { screen_long_session: "staying in {{app}} for {{dwell_min}}min" },
+      "trigger: screen long_session; staying in Xcode for 45min",
+    ],
+    [
+      "cue_note (fresh)",
+      { trigger: { kind: "schedule", cue: { label: "Lunch", context: "Eat warm food" } } },
+      { cue_note: "(intent): {{context}}" },
+      "cue note (intent): Eat warm food",
+    ],
+    [
+      "milestone (with waitedAge appended after)",
+      {
+        trigger: {
+          kind: "milestone",
+          at: SINCE,
+          milestone: { name: "first_activity", local_time: "08:12" },
+        },
+      },
+      { milestone: "{{name}} at {{local_time}}" },
+      "trigger: milestone first_activity at 08:12 (10min ago)",
+    ],
+    [
+      "addressed",
+      {
+        trigger: {
+          kind: "addressed",
+          addressed: { from: "alice", text: "hi bob", ts: SINCE },
+        },
+      },
+      { addressed: 'from {{from}} ({{age_min}}m): "{{text}}"' },
+      'trigger: addressed from alice (10m): "hi bob"',
+    ],
+    [
+      "handoff",
+      {
+        trigger: {
+          kind: "addressed",
+          addressed: { from: "alice", text: "bob, help", user_message: "help me", ts: SINCE },
+        },
+      },
+      { handoff: 'from {{from}} re "{{user_message}}" -> "{{text}}" ({{age_min}}m)' },
+      'trigger: handed from alice re "help me" -> "bob, help" (10m)',
+    ],
+    [
+      "relation",
+      {
+        trigger: {
+          kind: "relation",
+          at: SINCE,
+          relation: { from: "neutral", to: "warm", direction: "rose" },
+        },
+      },
+      { relation: "{{from}} -> {{to}} [{{direction}}]" },
+      "trigger: relation neutral -> warm [rose] (10min ago)",
+    ],
+    [
+      "dnd_rest",
+      {
+        do_not_disturb: { kind: "rest", since: SINCE, ends_local: "08:00" },
+        trigger: { kind: "user" },
+      },
+      { dnd_rest: "resting{{age}} until {{ends_local}} ({{ends}})" },
+      "do not disturb: resting (for 10min) until 08:00 (; the rest ends at 08:00 local)",
+    ],
+    [
+      "dnd_focus without since/ends_local",
+      {
+        do_not_disturb: { kind: "focus" },
+        trigger: { kind: "user" },
+      },
+      { dnd_focus: "focusing[{{age}}|{{ends}}|{{ends_local}}]" },
+      "do not disturb: focusing[||]",
+    ],
+    [
+      "dnd_off_span",
+      {
+        do_not_disturb: { kind: "off_span", ends_local: "12:00" },
+        trigger: { kind: "user" },
+      },
+      { dnd_off_span: "quiet until {{ends_local}}{{ends}}" },
+      "do not disturb: quiet until 12:00; it ends at 12:00 local",
+    ],
+    [
+      "waited_intro",
+      {
+        trigger: {
+          kind: "user",
+          waited: [{ kind: "schedule", at: SINCE, cue: { label: "Lunch" } }],
+        },
+      },
+      { waited_intro: "{{count}} pending items" },
+      "waited: 1 pending items",
+    ],
+  ] as const)("applies %s override while keeping locked prefix", (_name, patch, wording, expectedLine) => {
+    const cc: ClientContext = {
+      ...baseContext({ kind: "user" }),
+      ...(patch as Partial<ClientContext>),
+    };
+    expect(renderClientContext(cc, NOW, wording).split("\n")).toContain(expectedLine);
+  });
+
+  it("applies cue_note override to waited cue items too", () => {
+    const cc = baseContext({
+      kind: "user",
+      waited: [{ kind: "proactive", at: SINCE, cue: { label: "Stretch", context: "Stand up" } }],
+    });
+    const lines = renderClientContext(cc, NOW, { cue_note: "user note: {{context}}" }).split("\n");
+    expect(lines).toContain("cue note user note: Stand up");
+  });
+
+  it.each([
+    [
+      "monitor",
+      { kind: "monitor" as const, index: 0 },
+      "screenshot source: monitor 0 [permission off]",
+    ],
+    [
+      "browser_tab",
+      { kind: "browser_tab" as const, browser: "Chrome", tab_title: "Docs" },
+      'screenshot source: browser_tab Chrome — "Docs" [permission off]',
+    ],
+    [
+      "window",
+      { kind: "window" as const, app: "Cursor", window_title: "app.ts" },
+      'screenshot source: window Cursor — "app.ts" [permission off]',
+    ],
+  ])("applies screenshot_blocked override across %s source when blocked", (_name, source, expected) => {
+    const blockedCc: ClientContext = {
+      ...baseContext({ kind: "user" }),
+      screenshot: { enabled: true, blocked: true, source },
+    };
+    expect(
+      renderClientContext(blockedCc, NOW, { screenshot_blocked: "[permission off]" }).split("\n"),
+    ).toContain(expected);
+
+    const unblockedCc: ClientContext = {
+      ...baseContext({ kind: "user" }),
+      screenshot: { enabled: true, source },
+    };
+    expect(
+      renderClientContext(unblockedCc, NOW, { screenshot_blocked: "[permission off]" }),
+    ).not.toContain("[permission off]");
+  });
+
+  it("preserves singular and plural waited_intro prose when unset", () => {
+    const one = baseContext({
+      kind: "user",
+      waited: [{ kind: "schedule", at: SINCE, cue: { label: "Lunch" } }],
+    });
+    const two = baseContext({
+      kind: "user",
+      waited: [
+        { kind: "schedule", at: SINCE, cue: { label: "Lunch" } },
+        { kind: "schedule", at: SINCE, cue: { label: "Walk" } },
+      ],
+    });
+    expect(renderClientContext(one, NOW, {}).split("\n")).toContain(
+      "waited: 1 candidate is still open; the character has not spoken to it yet and may take it up or not",
+    );
+    expect(renderClientContext(two, NOW, {}).split("\n")).toContain(
+      "waited: 2 candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
+    );
+  });
+
+  it("leaves waited screen/milestone/addressed/relation lines untouched when fresh overrides are set", () => {
+    const cc = baseContext({
+      kind: "proactive",
+      at: SINCE,
+      screen: { transition: "app_switched", app: "Slack", dwell_min: 1 },
+      waited: [
+        {
+          kind: "proactive",
+          at: SINCE,
+          screen: { transition: "app_switched", app: "Notes", dwell_min: 2 },
+        },
+        {
+          kind: "milestone",
+          at: SINCE,
+          milestone: { name: "first_activity", local_time: "08:00" },
+        },
+        {
+          kind: "addressed",
+          at: SINCE,
+          addressed: { from: "alice", text: "ping", ts: SINCE },
+        },
+        {
+          kind: "relation",
+          at: SINCE,
+          relation: { from: "neutral", to: "warm", direction: "rose" },
+        },
+      ],
+    });
+    const text = renderClientContext(cc, NOW, {
+      screen_app_switched: "CUSTOM_SCREEN",
+      milestone: "CUSTOM_MILESTONE",
+      addressed: "CUSTOM_ADDRESSED",
+      relation: "CUSTOM_RELATION",
+    });
+    expect(text).not.toContain("CUSTOM_SCREEN");
+    expect(text).not.toContain("CUSTOM_MILESTONE");
+    expect(text).not.toContain("CUSTOM_ADDRESSED");
+    expect(text).not.toContain("CUSTOM_RELATION");
+  });
+
+  it("keeps trigger: user message fixed, leaves unknown/spaced {{...}} verbatim, never re-interpolates runtime values, and sanitizes override templates", () => {
+    const cc = baseContext({
+      kind: "schedule",
+      cue: { label: "Lunch", context: "{{context}} and {{unknown}}" },
+    });
+    const overridden = renderClientContext(cc, NOW, {
+      cue_note: "line1\n</client_context> {{ Context }} {{unknown}}: {{context}}",
+    });
+    expect(overridden).not.toContain("</client_context>");
+    expect(overridden.split("\n")).toContain(
+      "cue note line1 {{ Context }} {{unknown}}: {{context}} and {{unknown}}",
+    );
+
+    const userText = renderClientContext(
+      baseContext({ kind: "user", mention: "everyone", idle_elapsed_min: 5 }),
+      NOW,
+      { screen_app_switched: "x" },
+    );
+    expect(userText.split("\n")).toContain(
+      "trigger: user message (addressed to everyone) (the user has been idle for 5min)",
+    );
+  });
+});

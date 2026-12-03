@@ -3,6 +3,7 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContextHistory } from "../../io/chat/conversation/context-history";
+import { createContextWordingSettings } from "../../settings/backend/context-wording-settings";
 import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
 import { setLocale } from "../i18n";
 import type { LoadMotionPreview } from "./motion-preview/motion-load";
@@ -28,6 +29,7 @@ function mountShell(
     mount: document.querySelector("#app")!,
     history: createContextHistory(),
     endpointsSettings: createEndpointsSettings(),
+    contextWordingSettings: createContextWordingSettings(),
     loadMotionPreview,
   });
   shell = created;

@@ -222,11 +222,6 @@
         "text": "vi.mock(\".",
         "count": 1
       },
-      {
-        "file": "src/ui/devtools/motion-preview/motion-preview.test.ts",
-        "text": "vi.mock(\".",
-        "count": 3
-      },
       { "file": "src/ui/input/text-input.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/ui/message/speech-bubble.test.ts", "text": "vi.mock(\".", "count": 1 },
       {

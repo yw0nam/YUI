@@ -6,31 +6,24 @@ import { avatarFixture } from "../../../config/load-test-helpers";
 import type { AvatarConfig } from "../../../config/validators/avatar/types";
 import type { EmotionRegistry, MotionRegistry } from "../../../contract";
 import { createContextHistory } from "../../../io/chat/conversation/context-history";
+import { createContextWordingSettings } from "../../../settings/backend/context-wording-settings";
 import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
 import { createDevtoolsShell } from "../shell";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const { load, resolveAssetUrl, createRenderer, rendererStub } = vi.hoisted(() => {
-  const rendererStub = {
-    playMotion: vi.fn(),
-    setEmotion: vi.fn(),
-    getCurrentMotion: vi.fn<() => { id: string; vrma_path: string } | null>(() => null),
-    setPerchTarget: vi.fn(),
-    getPerchProbe: vi.fn(),
-    loadVRM: vi.fn(),
-    dispose: vi.fn(),
-  };
-  return {
-    load: vi.fn(),
-    resolveAssetUrl: vi.fn(),
-    rendererStub,
-    createRenderer: vi.fn((_options: unknown) => rendererStub),
-  };
-});
-vi.mock("../../../config/store", () => ({ createConfigStore: () => ({ load }) }));
-vi.mock("../../../config/asset-url", () => ({ resolveAssetUrl }));
-vi.mock("../../../renderer", () => ({ createRenderer }));
+const rendererStub = {
+  playMotion: vi.fn(),
+  setEmotion: vi.fn(),
+  getCurrentMotion: vi.fn<() => { id: string; vrma_path: string } | null>(() => null),
+  setPerchTarget: vi.fn(),
+  getPerchProbe: vi.fn(),
+  loadVRM: vi.fn(),
+  dispose: vi.fn(),
+};
+const load = vi.fn();
+const resolveAssetUrl = vi.fn();
+const createRenderer = vi.fn((_options: unknown) => rendererStub);
 
 import { mountMotionPreview } from "./motion-preview";
 
@@ -82,7 +75,13 @@ function mountShell() {
     mount: document.querySelector("#app")!,
     history: createContextHistory(),
     endpointsSettings: createEndpointsSettings(),
-    loadMotionPreview: mountMotionPreview,
+    contextWordingSettings: createContextWordingSettings(),
+    loadMotionPreview: (view) =>
+      mountMotionPreview(view, {
+        loadConfig: load,
+        resolveAssetUrl,
+        createRenderer: createRenderer as never,
+      }),
   });
   shell = created;
   return created;

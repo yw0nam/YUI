@@ -3,6 +3,7 @@
 import { createElement, createRef } from "react";
 import { flushSync } from "react-dom";
 import type { createContextHistory } from "../../io/chat/conversation/context-history";
+import type { ContextWordingSettingsStore } from "../../settings/backend/context-wording-settings";
 import type { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
 import type { TabsHandle } from "../controls/tabs";
 import { mountReactRoot } from "../react-root/mount-react-root";
@@ -13,6 +14,7 @@ interface DevtoolsShellOptions {
   mount: HTMLElement;
   history: ReturnType<typeof createContextHistory>;
   endpointsSettings: ReturnType<typeof createEndpointsSettings>;
+  contextWordingSettings: ContextWordingSettingsStore;
   defaultContextWindow?: number;
   /** Loads the motion preview into the Motion panel's view, on the panel's first activation. */
   loadMotionPreview: LoadMotionPreview;
@@ -32,6 +34,7 @@ export function createDevtoolsShell(options: DevtoolsShellOptions): {
       tabs,
       history: options.history,
       endpoints: options.endpointsSettings,
+      contextWordingSettings: options.contextWordingSettings,
       defaultContextWindow: options.defaultContextWindow,
       motion,
     }),
