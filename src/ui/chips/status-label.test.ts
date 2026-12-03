@@ -12,12 +12,15 @@ import { createScreenshotSettings } from "../../settings/capture/screenshot-sett
 import type { RestState } from "../../settings/rest/rest-choices";
 import { setLocale, t } from "../i18n";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
-import { createStatusLabel } from "./status-label";
+import { createStatusLabel, type StatusLabel } from "./status-label";
 import type { TurnNotice } from "./turn-notice";
 import { createVoiceInputStatus } from "./voice-input-status";
 
 const pending = new Map<number, FrameRequestCallback>();
 let nextFrame = 1;
+
+// Every label mounts a React root; each one is unmounted in afterEach.
+const created: StatusLabel[] = [];
 
 function flushFrames(): void {
   for (const cb of [...pending.values()]) cb(0);
@@ -94,6 +97,7 @@ function setup(
     ...(opts.withMicSettings ? { onOpenMicSettings } : {}),
     ...(rest ? { rest } : {}),
   });
+  created.push(statusLabel);
   flushFrames();
   const q = <T extends Element>(sel: string): T => mount.querySelector<T>(sel)!;
   return {
@@ -142,6 +146,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const statusLabel of created.splice(0)) statusLabel.dispose();
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
   vi.useRealTimers();

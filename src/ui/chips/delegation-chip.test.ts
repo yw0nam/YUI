@@ -20,10 +20,13 @@ import {
 } from "../../settings/panels/delegation-chip-settings";
 import { setLocale, t } from "../i18n";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
-import { createDelegationChip } from "./delegation-chip";
+import { createDelegationChip, type DelegationChip } from "./delegation-chip";
 
 const NOW = 1_789_365_900_000;
 const STORAGE_KEY = "yui.test.delegation-chip";
+
+// Every chip mounts a React root; each one is unmounted in afterEach.
+const created: DelegationChip[] = [];
 
 function running(id: string, startedAgoMs: number): DelegationItem {
   return { id, title: `work ${id}`, started_at: NOW - startedAgoMs, state: "running" };
@@ -63,6 +66,7 @@ describe("createDelegationChip", () => {
   });
 
   afterEach(() => {
+    for (const chip of created.splice(0)) chip.dispose();
     globalThis.localStorage?.removeItem(STORAGE_KEY);
     document.body.innerHTML = "";
     vi.restoreAllMocks();
@@ -111,6 +115,7 @@ describe("createDelegationChip", () => {
       onOpenSettings,
       now: () => clock,
     });
+    created.push(chip);
     return { store, collapsed, chip, pushState, onOpenSettings };
   }
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** wire-threads-chip.test.ts — main's Threads chip seeds from the window's clients, follows them, opens the Threads window, and hides from its tap until the window's closed report. */
 
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { TerminalSnapshot, ThreadsSnapshot } from "../../contract";
 import type { ThreadsClient } from "../../io/threads/threads-client";
 
@@ -106,8 +106,17 @@ beforeEach(() => {
   ready.clear();
 });
 
+const wirings: (() => void)[] = [];
+const wire = (deps: Parameters<typeof wireThreadsChip>[0]): void => {
+  wirings.push(wireThreadsChip(deps).dispose);
+};
+
+afterEach(() => {
+  for (const dispose of wirings.splice(0)) dispose();
+});
+
 it("draws no chip without a client", () => {
-  wireThreadsChip({
+  wire({
     client: null,
     mount: document.body,
     collapsed: createDelegationChipSettings(),
@@ -120,7 +129,7 @@ it("draws no chip without a client", () => {
 
 it("seeds the chip from a preloaded client without a new snapshot", () => {
   const client = fakeClient(snapshotOf(2));
-  wireThreadsChip({
+  wire({
     client,
     mount: document.body,
     collapsed: createDelegationChipSettings(),
@@ -135,7 +144,7 @@ it("seeds the chip from a preloaded client without a new snapshot", () => {
 
 it("does not wiggle on the first snapshot after a null seed", () => {
   const client = fakeClient(null);
-  wireThreadsChip({
+  wire({
     client,
     mount: document.body,
     collapsed: createDelegationChipSettings(),
@@ -152,7 +161,7 @@ it("does not wiggle on the first snapshot after a null seed", () => {
 
 it("hides the chip from its tap until the Threads window reports closed", () => {
   const client = fakeClient(null);
-  wireThreadsChip({
+  wire({
     client,
     mount: document.body,
     collapsed: createDelegationChipSettings(),
@@ -173,7 +182,7 @@ it("hides the chip from its tap until the Threads window reports closed", () => 
 
 it("counts a waiting access request and opens the Terminal tab while one waits", async () => {
   const b = bridge();
-  wireThreadsChip({
+  wire({
     client: fakeClient(snapshotOf(1)),
     mount: document.body,
     collapsed: createDelegationChipSettings(),
