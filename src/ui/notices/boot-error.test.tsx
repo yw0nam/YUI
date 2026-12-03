@@ -1,20 +1,23 @@
 // @vitest-environment jsdom
 
 /**
- * boot-error.test.ts
+ * boot-error.test.tsx
  *
  * Boot-failure notice (issue #316): classification of the boot error into
  * actionable guidance (ConfigError → file + issues, otherwise VRM guidance),
  * and the dismissible DOM notice itself.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./boot-error.css", () => ({}));
 
 import { ConfigError } from "../../config/validators/shared";
 import { setLocale, t } from "../i18n";
 import { bootErrorContent, showBootError } from "./boot-error";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("bootErrorContent — failure classification", () => {
   beforeEach(() => setLocale("en"));
@@ -43,6 +46,10 @@ describe("bootErrorContent — failure classification", () => {
 
 describe("showBootError — dismissible DOM notice", () => {
   let mount: HTMLElement;
+  const teardowns: (() => void)[] = [];
+
+  const show = (err: unknown): HTMLElement =>
+    showBootError(mount, err, (dispose) => teardowns.push(dispose));
 
   beforeEach(() => {
     setLocale("en");
@@ -51,8 +58,14 @@ describe("showBootError — dismissible DOM notice", () => {
     document.body.appendChild(mount);
   });
 
+  afterEach(() => {
+    act(() => {
+      for (const dispose of teardowns.splice(0)) dispose();
+    });
+  });
+
   it("mounts a role=alert notice carrying title, guidance and detail", () => {
-    const el = showBootError(mount, new Error("boom"));
+    const el = show(new Error("boom"));
     expect(el.getAttribute("role")).toBe("alert");
     expect(mount.contains(el)).toBe(true);
     expect(el.textContent).toContain(t("boot.error_title"));
@@ -61,17 +74,17 @@ describe("showBootError — dismissible DOM notice", () => {
   });
 
   it("renders ConfigError guidance with the failing file name", () => {
-    const el = showBootError(mount, new ConfigError("motions.json", ["idle: vrma_path missing"]));
+    const el = show(new ConfigError("motions.json", ["idle: vrma_path missing"]));
     expect(el.textContent).toContain("motions.json");
     expect(el.textContent).toContain("idle: vrma_path missing");
   });
 
   it("dismiss button removes the notice from the DOM", () => {
-    const el = showBootError(mount, new Error("boom"));
+    const el = show(new Error("boom"));
     const dismiss = el.querySelector<HTMLButtonElement>(".yui-boot-error__dismiss");
     expect(dismiss).not.toBeNull();
     expect(dismiss?.getAttribute("aria-label")).toBe(t("boot.error_dismiss"));
-    dismiss?.click();
+    if (dismiss) fireEvent.click(dismiss);
     expect(mount.contains(el)).toBe(false);
   });
 });

@@ -469,7 +469,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     if (isDisposed()) return { dispose };
     log.error("config_or_vrm_load_failed", { error: String(err) });
     // The boot error card names the cause, ConfigError or VRM.
-    if (!isDisposed()) showBootError(root, err);
+    if (!isDisposed()) showBootError(root, err, register);
   }
   return { dispose };
 }
