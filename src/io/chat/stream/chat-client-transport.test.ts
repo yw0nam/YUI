@@ -97,7 +97,6 @@ describe("streamChat — fetch injection seam (D-TAURI-FETCH)", () => {
     );
 
     const final = events.find((e) => e.type === "completed");
-    expect(final).toBeDefined();
     expect(final!.type === "completed" && final!.envelope.speech_text).toBe("");
   });
 });

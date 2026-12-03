@@ -777,7 +777,7 @@ describe("streamChat — Chat Completions tool-call round trip", () => {
 
     const appended = ccCreateMock.mock.calls[1][0].messages.slice(-2);
     expect(appended[0].tool_calls[0].id).toBe(appended[1].tool_call_id);
-    expect(appended[1].tool_call_id).toBeTruthy();
+    expect(appended[1].tool_call_id).toBe("call_0");
     expect(log.info).toHaveBeenCalledWith(
       "tool_result",
       expect.objectContaining({ call_id: appended[1].tool_call_id }),

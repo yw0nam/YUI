@@ -32,6 +32,7 @@ describe.skipIf(!LIVE)("streamChat — LIVE Hermes (SecretProvider path)", () =>
       [CHAT_API_KEY_SECRET]: process.env.YUI_CHAT_KEY,
     });
     const apiKey = await secrets.get(CHAT_API_KEY_SECRET);
+    // Any non-empty key from the environment is the behaviour; the test cannot know its value.
     expect(apiKey, "YUI_CHAT_KEY env가 있어야 함").toBeTruthy();
 
     const events: ChatStreamEvent[] = [];
@@ -53,7 +54,7 @@ describe.skipIf(!LIVE)("streamChat — LIVE Hermes (SecretProvider path)", () =>
     ).toBe(false);
 
     const completed = events.find((e) => e.type === "completed");
-    expect(completed, "completed 이벤트가 와야 함").toBeDefined();
+    expect(completed?.type).toBe("completed");
     const envelope = (completed as { envelope: { speech_text: string } }).envelope;
     console.log("[live] speech_text:", JSON.stringify(envelope.speech_text));
     expect(envelope.speech_text.length).toBeGreaterThan(0);
@@ -96,6 +97,7 @@ async function runTurn(
 describe.skipIf(!LIVE)("streamChat — LIVE previous_response_id conversation threading", () => {
   it("completed carries a resp_ id, and passing it back as previous_response_id recalls the previous turn", async () => {
     const apiKey = process.env.YUI_CHAT_KEY;
+    // Any non-empty key from the environment is the behaviour; the test cannot know its value.
     expect(apiKey, "YUI_CHAT_KEY env가 있어야 함").toBeTruthy();
 
     const turn1 = await runTurn(
@@ -124,6 +126,7 @@ describe.skipIf(!LIVE)("streamChat — LIVE reasoning.effort acceptance", () => 
     "minimal",
   ] as const)("accepts reasoning_effort '%s' through to completed without error", async (effort) => {
     const apiKey = process.env.YUI_CHAT_KEY;
+    // Any non-empty key from the environment is the behaviour; the test cannot know its value.
     expect(apiKey, "YUI_CHAT_KEY env가 있어야 함").toBeTruthy();
     const events: ChatStreamEvent[] = [];
     for await (const ev of streamChat(

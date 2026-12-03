@@ -340,7 +340,7 @@ describe("upsertFishVoice", () => {
         fetch: fetchMock as unknown as typeof fetch,
         logger: noopLog,
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("upsertFishVoice requires a reference clip");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
