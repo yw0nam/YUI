@@ -242,10 +242,13 @@ The line is present only when automatic attachment is enabled (`screenshot.enabl
 
 The pixels never ride in the line. They arrive as a separate `input_image` content part, alongside the text. On push, they arrive in the `turn` frame's `images` field when the backend states `max_turn_bytes`. Otherwise the line arrives alone.
 
+When macOS denies Screen Recording permission, YUI sends the selected source line with `(not attached: the macOS Screen Recording permission is off)` and omits the screenshot image.
+
 There is one line per `ScreenSource` kind:
 
 ```text
 screenshot source: monitor 0 (Built-in Retina Display)
+screenshot source: monitor 0 (Built-in Retina Display) (not attached: the macOS Screen Recording permission is off)
 screenshot source: browser_tab Chrome — "GitHub" (github.com/yw0nam/YUI)
 screenshot source: window Cursor — "client-context.md"
 ```

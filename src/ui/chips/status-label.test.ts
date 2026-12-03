@@ -11,6 +11,7 @@ vi.mock("./status-label.css", () => ({}));
 import { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import type { RestState } from "../../settings/rest/rest-choices";
 import { setLocale, t } from "../i18n";
+import { screenBlockedNotice } from "../notices/screen-blocked";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
 import { createStatusLabel, type StatusLabel } from "./status-label";
 import type { TurnNotice } from "./turn-notice";
@@ -500,10 +501,7 @@ describe("status label — screen recording blocked", () => {
     const openPane = vi.fn();
 
     p.statusLabel.showTool("look");
-    p.notice.set({
-      message: t("capture.blocked"),
-      action: { label: t("capture.action_screen_settings"), onClick: openPane },
-    });
+    p.notice.set(screenBlockedNotice(openPane));
     flushFrames();
     expect(p.label().textContent).toBe("Looking…");
 
