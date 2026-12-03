@@ -149,7 +149,7 @@ describe("createVoiceImportFlow", () => {
       ]);
 
       const staged = (await pickVoiceImport())!.stagedId;
-      await expect(commitVoiceImport(staged, "natsume")).rejects.toThrow();
+      await expect(commitVoiceImport(staged, "natsume")).rejects.toThrow("HTTP 400: invalid audio");
 
       expect(removeUserVoice).toHaveBeenCalledWith(staged);
       expect(removeUserVoice).not.toHaveBeenCalledWith("natsume");
