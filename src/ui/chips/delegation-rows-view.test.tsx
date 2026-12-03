@@ -72,10 +72,10 @@ describe("DelegationRows — the row DOM", () => {
     const [first, second] = rows();
     expect(rows()).toHaveLength(2);
     expect(first!.dataset.state).toBe("running");
-    expect(within(first!).getByText("work d-1")).toBeTruthy();
-    expect(within(first!).getByText("4분")).toBeTruthy();
+    within(first!).getByText("work d-1");
+    within(first!).getByText("4분");
     expect(second!.dataset.state).toBe("done");
-    expect(within(second!).getByText("끝남 · 12분 전")).toBeTruthy();
+    within(second!).getByText("끝남 · 12분 전");
   });
 
   it("replaces the previous rows instead of appending", () => {
@@ -103,7 +103,7 @@ describe("DelegationRows — the row DOM", () => {
 
     const row = rows()[0]!;
     expect(row.dataset.status).toBe("unknown");
-    expect(within(row).getByText("Outcome unverified · 9m ago")).toBeTruthy();
+    within(row).getByText("Outcome unverified · 9m ago");
   });
 
   describe("with a summary disclosure", () => {
@@ -135,10 +135,10 @@ describe("DelegationRows — the row DOM", () => {
       act(() => button.focus());
       fireEvent.click(button);
 
-      expect(screen.getByRole("button", { expanded: true })).toBeTruthy();
+      screen.getByRole("button", { expanded: true });
       const region = screen.getByRole("region");
-      expect(within(region).getByText("All green.")).toBeTruthy();
-      expect(within(region).getByText("Took 10m")).toBeTruthy();
+      within(region).getByText("All green.");
+      within(region).getByText("Took 10m");
       expect(document.activeElement).toBe(button);
 
       fireEvent.click(button);

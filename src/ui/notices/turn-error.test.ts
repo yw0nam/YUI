@@ -51,7 +51,7 @@ describe("turnErrorMessage", () => {
     for (const locale of ["en", "ko", "ja"] as const) {
       setLocale(locale);
       const message = turnErrorMessage("not_configured");
-      expect(message).toBeTruthy();
+      expect(message).toMatch(/\S/);
       expect(message).not.toContain(t("hint.setup_action"));
     }
   });
@@ -131,7 +131,6 @@ describe("turnErrorMessage — server error detail", () => {
   it("collapses newlines and cuts a 300-char message to one line of at most 200 chars ending with …", () => {
     const message = Array.from({ length: 300 }, (_, i) => (i % 25 === 24 ? "\n" : "x")).join("");
     const rendered = turnErrorMessage("network_drop", { status: 500, message });
-    expect(rendered).toBeDefined();
     expect(rendered).not.toContain("\n");
     expect(rendered!.length).toBeLessThanOrEqual(200);
     expect(rendered!.endsWith("…")).toBe(true);

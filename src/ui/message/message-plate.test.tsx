@@ -57,7 +57,7 @@ describe("createMessagePlate", () => {
     expect(el()).not.toBeNull();
     expect(el().querySelector(".yui-plate__dot")).not.toBeNull();
     expect(el().querySelector(".yui-plate__name")?.textContent).toBe("YUI");
-    expect(dock().getAttribute("aria-label")).toBeTruthy();
+    expect(dock().getAttribute("aria-label")).toBe("Move speech back to the character");
   });
 
   it("shows the preset's photo as its face", () => {

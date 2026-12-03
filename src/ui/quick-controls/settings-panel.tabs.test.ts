@@ -239,7 +239,7 @@ describe("createQuickControls — tab rail", () => {
     const tips: (string | undefined)[] = [];
     for (const tab of tabs(qc)) {
       const name = tab.getAttribute("aria-label");
-      expect(name).toBeTruthy();
+      expect(name).toMatch(/\S/);
       expect(tab.querySelector(".yui-tab__label")?.textContent).toBe(name);
       keyboardFocus(tab);
       tips.push(shownTip());

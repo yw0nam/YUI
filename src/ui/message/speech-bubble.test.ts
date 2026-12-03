@@ -827,7 +827,7 @@ describe("close button — dismiss the bubble by hand", () => {
     expect(box.contains(tools)).toBe(false);
     expect(closeBtn().querySelector("svg")).not.toBeNull();
     expect(closeBtn().textContent?.trim()).toBe("");
-    expect(closeBtn().getAttribute("aria-label")).toBeTruthy();
+    expect(closeBtn().getAttribute("aria-label")).toBe("Dismiss speech bubble");
   });
 
   // The pet window is click-through wherever nothing interactive sits, so the button must be a
@@ -1011,7 +1011,7 @@ describe("pop-out button — moving speech to the message window", () => {
     expect(tools.contains(popBtn())).toBe(true);
     expect(popBtn().querySelector("svg")).not.toBeNull();
     expect(popBtn().textContent?.trim()).toBe("");
-    expect(popBtn().getAttribute("aria-label")).toBeTruthy();
+    expect(popBtn().getAttribute("aria-label")).toBe("Move speech to the message window");
   });
 
   it("is registered as an interactive overlay target while the bubble shows", () => {

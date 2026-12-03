@@ -280,9 +280,9 @@ describe("session & cue copy — shape", () => {
 
   it("every locale carries the cue delete-confirm keys", () => {
     for (const dict of [en, ja, ko]) {
-      expect(dict["cue.confirm_q"]).toBeTruthy();
-      expect(dict["cue.confirm_go"]).toBeTruthy();
-      expect(dict["cue.confirm_cancel"]).toBeTruthy();
+      expect(dict["cue.confirm_q"]).toMatch(/\S/);
+      expect(dict["cue.confirm_go"]).toMatch(/\S/);
+      expect(dict["cue.confirm_cancel"]).toMatch(/\S/);
     }
   });
 });
