@@ -121,11 +121,12 @@
 .yui-plate:hover .yui-plate__dock {
   opacity: 0.5;
 }
-.yui-plate__dock:hover,
-.yui-plate__dock:focus-visible {
+/* As specific as the plate-hover rule above, so the button's own hover and focus win over it. */
+.yui-plate .yui-plate__dock:hover,
+.yui-plate .yui-plate__dock:focus-visible {
   opacity: 1;
 }
-.yui-plate__dock:focus-visible {
+.yui-plate .yui-plate__dock:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--yui-accent-soft);
 }
