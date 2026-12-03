@@ -223,6 +223,7 @@ const en: Record<string, string> = {
 
   // render-failure fallback
   "root_fallback.settings_title": "Could not load settings",
+  "root_fallback.page_title": "Could not load this page",
   "root_fallback.threads_title": "Could not load Threads",
   "root_fallback.devtools_title": "Could not load Developer Tools",
   "root_fallback.line": "Reload the window. If this comes back, copy the error to report it.",

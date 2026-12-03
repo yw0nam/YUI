@@ -813,6 +813,7 @@ export function createQuickControls({
   function dispose(): void {
     // The typed keys and endpoints land first: the locale remount and the window's teardown rely on it.
     closePages();
+    pluginsPage?.dispose();
     delegationFeed.dispose();
     unbindTransportLinks();
     unbindSearch();

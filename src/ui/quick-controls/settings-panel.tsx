@@ -10,6 +10,7 @@ import { isCharacterPage, type SettingsPage } from "../../settings/panels/settin
 import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../controls/tabs";
 import { Tip, TooltipHost, type TooltipHostHandle } from "../controls/tooltip";
 import { t } from "../i18n";
+import { RenderBoundary } from "../react-root/render-boundary";
 import { TAB_ICONS } from "./glyphs";
 import { PresetHeader, type PresetHeaderProps } from "./preset/preset-header";
 import { CharacterHeadingText, ScopeLine } from "./preset/preset-scope";
@@ -27,6 +28,14 @@ interface SettingsPanelProps {
   tooltip: Ref<TooltipHostHandle>;
   /** The panel-wide element the card's drop cover fills. */
   dropHost: RefObject<HTMLDivElement | null>;
+}
+
+interface PageContentProps {
+  view?: () => ReactNode;
+}
+
+function PageContent({ view }: PageContentProps) {
+  return view?.();
 }
 
 // The selection lives here and the pages render inline, with no memo between: a rail switch
@@ -84,7 +93,13 @@ export function SettingsPanel({
             <TabPanel key={id} value={id} className="yui-tabpanel">
               {preset && <ScopeLine page={id} edited={preset.edited} />}
               <h1 className="yui-tabpanel__title">{t(`tabs.${id}`)}</h1>
-              {views[id]?.()}
+              <RenderBoundary
+                name={`settings-page:${id}`}
+                title="root_fallback.page_title"
+                resetKeys={[tabs.value === id]}
+              >
+                <PageContent view={views[id]} />
+              </RenderBoundary>
             </TabPanel>
           ))}
         </div>
