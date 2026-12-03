@@ -3,7 +3,7 @@
  * quick-start.test.tsx — the no-agent path through the Connection page: the recommendation with the
  * agents' install guides, and the free Gemini key, confirmed by a model-list read and checked again once stored.
  */
-import { act } from "@testing-library/react";
+import { act, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointOverrides } from "../../../../settings/backend/endpoints-settings";
 import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
@@ -169,60 +169,70 @@ describe("the free key", () => {
     expect(s.text('[role="status"]')).toEqual([DONE]);
   });
 
-  it("first free-key connect shows She starts conversations on her own off, toggles proactive and schedule together, and hides it on later visits", async () => {
+  it("first free-key connect shows She starts conversations on her own off and toggles proactive and schedule together", async () => {
     const s = setup();
     s.openFree();
 
     await s.connect("AIza-good");
 
-    expect(s.text(".yui-row__label")).toContain("She starts conversations on her own");
-    const toggle = s
-      .shown('[role="switch"]')
-      .find((el) => el.getAttribute("aria-label") === "She starts conversations on her own") as
-      | HTMLButtonElement
-      | undefined;
-    expect(toggle?.getAttribute("aria-checked")).toBe("false");
+    const toggle = within(s.el).getByRole("switch", {
+      name: "She starts conversations on her own",
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(s.text(".yui-row__sub")).toContain(
       "On the free tier this is off, so the free daily limit lasts longer. Turning it on also turns on scheduled greetings.",
     );
 
-    act(() => toggle!.click());
+    act(() => toggle.click());
 
-    expect(toggle!.getAttribute("aria-checked")).toBe("true");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect(s.proactiveSettings.get().enabled).toBe(true);
     expect(s.scheduleSettings.get().enabled).toBe(true);
     expect(s.text(".yui-row__sub")).toContain(
       "The free daily limit runs out sooner. You can change it on the Proactive page.",
     );
 
-    act(() => toggle!.click());
+    act(() => toggle.click());
 
-    expect(toggle!.getAttribute("aria-checked")).toBe("false");
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(s.proactiveSettings.get().enabled).toBe(false);
     expect(s.scheduleSettings.get().enabled).toBe(false);
     expect(s.text(".yui-row__sub")).toContain(
       "On the free tier this is off, so the free daily limit lasts longer. Turning it on also turns on scheduled greetings.",
     );
+  });
+
+  it("hides She starts conversations on her own on later visits", async () => {
+    const s = setup();
+    s.openFree();
+    await s.connect("AIza-good");
+    expect(
+      within(s.el).getByRole("switch", { name: "She starts conversations on her own" }),
+    ).not.toBeNull();
 
     s.entered();
     await s.settle();
 
-    expect(s.text(".yui-row__label")).not.toContain("She starts conversations on her own");
-    expect(s.el.querySelector('[role="switch"]')).toBeNull();
+    expect(
+      within(s.el).queryByRole("switch", { name: "She starts conversations on her own" }),
+    ).toBeNull();
   });
 
   it("hides She starts conversations on her own after a key replacement", async () => {
     const s = setup();
     s.openFree();
     await s.connect("AIza-good");
-    expect(s.text(".yui-row__label")).toContain("She starts conversations on her own");
+    expect(
+      within(s.el).getByRole("switch", { name: "She starts conversations on her own" }),
+    ).not.toBeNull();
 
     s.click("Change");
     await s.connect("AIza-new");
 
     expect(s.text('[role="status"]')).toEqual(["Key replaced"]);
-    expect(s.text(".yui-row__label")).not.toContain("She starts conversations on her own");
-    expect(s.el.querySelector('[role="switch"]')).toBeNull();
+    expect(
+      within(s.el).queryByRole("switch", { name: "She starts conversations on her own" }),
+    ).toBeNull();
   });
 
   it.each([

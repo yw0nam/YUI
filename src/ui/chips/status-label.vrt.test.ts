@@ -68,5 +68,6 @@ it.each([
   expect(rootRect.height).toBeGreaterThan(32);
   expect(actionRect.top).toBeGreaterThanOrEqual(labelRect.bottom - 4);
   expect(actionRect.right).toBeLessThanOrEqual(rootRect.right);
+  expect(rootRect.right - actionRect.right).toBeLessThanOrEqual(24);
   expect(actionRect.left).toBeGreaterThan(labelRect.left);
 });

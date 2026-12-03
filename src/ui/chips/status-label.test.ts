@@ -494,33 +494,21 @@ describe("status label — failed-turn notice", () => {
     expect(p.label().textContent).toBe("Listening…");
   });
 
-  it("sets data-wrap on a wrapped notice and preserves it through fade-out after action click or clear", () => {
+  it.each([
+    ["action click", (p: StatusLabelHarness) => p.action()!.click()],
+    ["notice.clear()", (p: StatusLabelHarness) => p.notice.clear()],
+  ])("sets data-wrap on a wrapped notice and preserves it through fade-out after %s", (_name, dismiss) => {
     const p = setup();
-    const onClick = vi.fn();
 
     p.notice.set({
       message: "Usage limit reached · try again later",
-      action: { label: "Stop starting conversations", onClick },
-      wrap: true,
-    });
-    flushFrames();
-
-    expect(p.root().dataset.wrap).toBe("true");
-    p.action()!.click();
-    expect(onClick).toHaveBeenCalledOnce();
-    expect(p.root().classList.contains("is-visible")).toBe(false);
-    expect(p.root().dataset.wrap).toBe("true");
-
-    opacityTransitionEnd(p.root());
-    p.notice.set({
-      message: "Usage limit reached · try again later",
-      action: { label: "Stop starting conversations", onClick },
+      action: { label: "Stop starting conversations", onClick: vi.fn() },
       wrap: true,
     });
     flushFrames();
     expect(p.root().dataset.wrap).toBe("true");
 
-    p.notice.clear();
+    dismiss(p);
     expect(p.root().classList.contains("is-visible")).toBe(false);
     expect(p.root().dataset.wrap).toBe("true");
   });

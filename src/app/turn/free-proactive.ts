@@ -13,7 +13,7 @@ export function createFreeProactive(deps: {
   return {
     isActive(): boolean {
       return (
-        (deps.getEndpoints().chat_base_url ?? "").trim() === GEMINI_PRESET.url &&
+        deps.getEndpoints().chat_base_url.trim() === GEMINI_PRESET.url &&
         (deps.proactiveSettings.get().enabled || deps.scheduleSettings.get().enabled)
       );
     },

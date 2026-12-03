@@ -40,7 +40,9 @@ it("keeps No agent yet and Option C post-connect within the 507px narrow panel w
   const panel = qc.el.querySelector<HTMLElement>("#yui-panel-conn")!;
   const radios = [...qc.el.querySelectorAll<HTMLElement>('[role="radio"]')];
   radios.find((r) => r.textContent === "No agent yet")!.click();
-  await new Promise((r) => setTimeout(r, 0));
+  await expect
+    .poll(() => qc?.el.textContent?.includes("We strongly recommend using an agent"))
+    .toBe(true);
 
   expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
   expect(qc.el.scrollWidth).toBeLessThanOrEqual(qc.el.clientWidth);
@@ -49,7 +51,7 @@ it("keeps No agent yet and Option C post-connect within the 507px narrow panel w
     (b) => b.textContent === "If you don't want an agent, start with a free Gemini key",
   )!;
   openFreeBtn.click();
-  await new Promise((r) => setTimeout(r, 0));
+  await expect.poll(() => qc?.el.querySelector("#yui-start-key") !== null).toBe(true);
 
   const keyInput = qc.el.querySelector<HTMLInputElement>("#yui-start-key")!;
   keyInput.value = "AIza-narrow-vrt";
