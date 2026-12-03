@@ -68,6 +68,7 @@ import { wireSettingsVisit } from "./stage/wire-settings-visit";
 import { wireGaze, wireHitTest } from "./stage/wire-stage";
 import { wirePeek, wireSummonHotkey } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
+import { wireTrayLabels } from "./tray/wire-tray-labels";
 import { createPluginRequest } from "./turn/plugin-request";
 import { type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { wireVocabulary } from "./turn/vocabulary/wire-vocabulary";
@@ -529,6 +530,7 @@ const realFactories: ConfiguredBootstrapFactories = {
         }),
       );
       register(wireTrayDnd({ rest: phase1.activeHours, restSettings: settings.restSettings, log }));
+      register(wireTrayLabels({ log }));
     }
     // Every pet window marks its root: do-not-disturb stills the urgent chip pulse.
     register(wireDndRoot({ dnd: phase1.activeHours.dnd, root: document.documentElement }));

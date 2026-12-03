@@ -1190,6 +1190,13 @@ const ko: Record<string, string> = {
 
   // reasoning
   "think.chip": "추론",
+
+  // system tray
+  "tray.toggle": "캐릭터 보이기 / 숨기기",
+  "tray.dnd": "방해 금지",
+  "tray.settings": "설정…",
+  "tray.terminal": "터미널",
+  "tray.quit": "YUI 종료",
 };
 
 export default ko;

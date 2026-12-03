@@ -1,12 +1,29 @@
 //! System tray menu and its show and hide actions.
+use serde::Deserialize;
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,
     AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder,
 };
 
-/// The tray's Do Not Disturb check; the main webview's store owns the state.
-struct TrayDnd(CheckMenuItem<tauri::Wry>);
+/// Handles to the native system tray menu items for runtime check and label updates.
+struct TrayMenuItems {
+    toggle: MenuItem<tauri::Wry>,
+    dnd: CheckMenuItem<tauri::Wry>,
+    settings: MenuItem<tauri::Wry>,
+    terminal: MenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
+}
+
+/// Localized labels for the five system tray menu items.
+#[derive(Deserialize)]
+pub struct TrayLabels {
+    toggle: String,
+    dnd: String,
+    settings: String,
+    terminal: String,
+    quit: String,
+}
 
 #[derive(Debug, PartialEq, Eq)]
 enum TrayAction {
@@ -64,11 +81,11 @@ fn toggle_visibility(app: &AppHandle) {
 }
 
 fn toggle_dnd(app: &AppHandle) {
-    let Some(dnd) = app.try_state::<TrayDnd>() else {
+    let Some(items) = app.try_state::<TrayMenuItems>() else {
         log::warn!("tray_dnd_state_missing");
         return;
     };
-    let item = &dnd.0;
+    let item = &items.dnd;
     // muda flips the check before it sends the menu event.
     let checked = match item.is_checked() {
         Ok(checked) => checked,
@@ -97,10 +114,32 @@ fn toggle_dnd(app: &AppHandle) {
 /// Sets the tray's Do Not Disturb check to the main webview's store value.
 #[tauri::command]
 pub fn set_tray_dnd(app: AppHandle, on: bool) -> Result<(), String> {
-    let dnd = app
-        .try_state::<TrayDnd>()
+    let items = app
+        .try_state::<TrayMenuItems>()
         .ok_or_else(|| "tray not set up".to_string())?;
-    dnd.0.set_checked(on).map_err(|e| e.to_string())
+    items.dnd.set_checked(on).map_err(|e| e.to_string())
+}
+
+/// Updates the five system tray menu item labels to match the active UI language.
+#[tauri::command]
+pub fn set_tray_labels(app: AppHandle, labels: TrayLabels) -> Result<(), String> {
+    let items = app
+        .try_state::<TrayMenuItems>()
+        .ok_or_else(|| "tray not set up".to_string())?;
+    items
+        .toggle
+        .set_text(&labels.toggle)
+        .map_err(|e| e.to_string())?;
+    items.dnd.set_text(&labels.dnd).map_err(|e| e.to_string())?;
+    items
+        .settings
+        .set_text(&labels.settings)
+        .map_err(|e| e.to_string())?;
+    items
+        .terminal
+        .set_text(&labels.terminal)
+        .map_err(|e| e.to_string())?;
+    items.quit.set_text(&labels.quit).map_err(|e| e.to_string())
 }
 
 /// `--yui-panel-bg` (src/ui/tokens.css) in sRGB for the theme in effect: the window's first frame.
@@ -181,7 +220,13 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
             &quit,
         ],
     )?;
-    app.manage(TrayDnd(dnd.clone()));
+    app.manage(TrayMenuItems {
+        toggle,
+        dnd,
+        settings,
+        terminal,
+        quit,
+    });
 
     let mut builder = TrayIconBuilder::new()
         .menu(&menu)

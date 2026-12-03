@@ -1211,6 +1211,13 @@ const ja: Record<string, string> = {
 
   // reasoning
   "think.chip": "思考",
+
+  // system tray
+  "tray.toggle": "キャラクターを表示 / 非表示",
+  "tray.dnd": "おやすみモード",
+  "tray.settings": "設定…",
+  "tray.terminal": "ターミナル",
+  "tray.quit": "YUI を終了",
 };
 
 export default ja;

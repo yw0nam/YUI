@@ -1201,6 +1201,13 @@ const en: Record<string, string> = {
 
   // reasoning
   "think.chip": "Reasoning",
+
+  // system tray
+  "tray.toggle": "Show / Hide Character",
+  "tray.dnd": "Do Not Disturb",
+  "tray.settings": "Settings…",
+  "tray.terminal": "Terminal",
+  "tray.quit": "Quit YUI",
 };
 
 export default en;
