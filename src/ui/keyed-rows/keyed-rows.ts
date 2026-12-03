@@ -54,7 +54,7 @@ export function keepFocus(container: HTMLElement, render: () => void): void {
 }
 
 /** Copies `fresh` onto `row` in place: attributes, text and child elements are reused where the tags match. */
-export function syncRow(row: Element, fresh: Element): void {
+function syncRow(row: Element, fresh: Element): void {
   for (const { name } of [...row.attributes])
     if (!fresh.hasAttribute(name)) row.removeAttribute(name);
   for (const { name, value } of fresh.attributes) {

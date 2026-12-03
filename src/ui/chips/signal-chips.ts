@@ -352,13 +352,13 @@ export function createSignalChips({
     dispose(): void {
       for (const pill of pills.values()) pill.fold.dispose();
       cancelHide?.();
-      view.unmount();
       document.removeEventListener("keydown", onKeydown);
       resizes.disconnect();
       moves.disconnect();
       offModel();
       offCollapsed();
       offLocale();
+      view.unmount();
       el.remove();
     },
   };

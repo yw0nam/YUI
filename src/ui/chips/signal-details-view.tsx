@@ -7,7 +7,7 @@ import { renderSourceLine } from "../signals/source-line";
 import { usePrepended } from "../use-prepended/use-prepended";
 import type { SignalChipItem } from "./signal-chips-model";
 
-export interface SignalDetailsProps {
+interface SignalDetailsProps {
   item: SignalChipItem;
   onClose(): void;
   onDismiss(): void;
