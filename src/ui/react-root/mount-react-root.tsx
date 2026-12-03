@@ -4,11 +4,7 @@
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { ErrorBoundary } from "react-error-boundary";
-import { createLogger } from "../../logger";
-import { describe, RootFallback } from "./root-fallback";
-
-const log = createLogger("mount-react-root");
+import { RenderBoundary } from "./render-boundary";
 
 export interface ReactRootOptions {
   /** Names the root in the render_failed log line. */
@@ -28,22 +24,9 @@ export function mountReactRoot(
   const root = createRoot(el);
   flushSync(() =>
     root.render(
-      <ErrorBoundary
-        fallbackRender={({ error }) =>
-          options.title === undefined ? null : (
-            <RootFallback error={error} title={options.title} head={options.head} />
-          )
-        }
-        onError={(error, info) =>
-          log.error("render_failed", {
-            root: options.name,
-            error: describe(error),
-            componentStack: info.componentStack,
-          })
-        }
-      >
+      <RenderBoundary name={options.name} title={options.title} head={options.head}>
         {element}
-      </ErrorBoundary>,
+      </RenderBoundary>,
     ),
   );
   return { unmount: () => root.unmount() };

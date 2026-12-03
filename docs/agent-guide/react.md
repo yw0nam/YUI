@@ -34,6 +34,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 5. Facade and root
 
 - A React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/ui/quick-controls/quick-controls.ts:697`. A window may hold several roots, one per facade: in the pet window the input box, `/` list, Command reply, status label, signal chips and delegation chip each mount one.
+- A part of a view that may fail on its own data renders inside `RenderBoundary` (`src/ui/react-root/render-boundary.tsx`), so its failure stays inside it: `src/ui/quick-controls/settings-panel.tsx:96`.
 - The facade keeps its signature, so the wiring in `src/app/` stays plain: `src/ui/quick-controls/quick-controls.ts:349` (`createQuickControls`).
 - The facade owns the logger and passes `log` to the view. The view does not create one: `src/ui/quick-controls/quick-controls.ts:456`, `src/ui/quick-controls/together/together-page-view.tsx:48`.
 - Views call `t()` from `src/ui/i18n.ts` directly: `src/ui/quick-controls/body/vrm/vrm-row.tsx:7`.

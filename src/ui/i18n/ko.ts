@@ -223,6 +223,7 @@ const ko: Record<string, string> = {
 
   // render-failure fallback
   "root_fallback.settings_title": "설정을 불러오지 못했어요",
+  "root_fallback.page_title": "이 페이지를 불러오지 못했어요",
   "root_fallback.threads_title": "스레드를 불러오지 못했어요",
   "root_fallback.devtools_title": "개발자 도구를 불러오지 못했어요",
   "root_fallback.line": "창을 다시 불러와 보세요. 또 나타나면 오류를 복사해 알려 주세요.",

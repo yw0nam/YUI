@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 /** A page controller as the panel sees it; a page implements the hooks below it needs and no other lifecycle name. */
 // concept-owner: page-lifecycle
 export interface PageView {
-  /** The page's view; the panel calls it in each of its renders, so a rail switch reaches the page. */
+  /** The page's view; the panel calls it inside the page's render boundary in each of its renders, so a rail switch reaches the page. */
   view(): ReactNode;
   /** Reads the stored values: the window opened. */
   refresh?(): void;
