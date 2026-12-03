@@ -11,7 +11,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 - Promote code to a shared place when a second screen needs it, not before.
 - Generic controls live in `src/ui/controls/<name>/`. A control Base UI offers is built on it and keeps Base UI's standard behaviour (`src/ui/controls/tabs/tabs.tsx:7`); the Disclosure stays a native `<details>` and the Switch is still ours. Keep them controlled-first, with no store and no i18n inside, styled through `className` and data attributes.
-- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads and Developer Tools windows).
+- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads, Developer Tools and Character menu windows, the input box, its lists and the Command reply in the pet, message and unified windows, and the status label, signal chips and delegation chip).
 - Logic that two screens share is one hook: `src/ui/quick-controls/asset-list/use-asset-list.ts:101`.
 - A duplicate found later is merged when one of its files is next touched.
 
@@ -33,7 +33,8 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 ## 5. Facade and root
 
-- A window's React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/ui/quick-controls/quick-controls.ts:697`.
+- A React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/ui/quick-controls/quick-controls.ts:697`. A window may hold several roots, one per facade: in the pet window the input box, `/` list, Command reply, status label, signal chips and delegation chip each mount one.
+- A part of a view that may fail on its own data renders inside `RenderBoundary` (`src/ui/react-root/render-boundary.tsx`), so its failure stays inside it: `src/ui/quick-controls/settings-panel.tsx:96`.
 - The facade keeps its signature, so the wiring in `src/app/` stays plain: `src/ui/quick-controls/quick-controls.ts:349` (`createQuickControls`).
 - The facade owns the logger and passes `log` to the view. The view does not create one: `src/ui/quick-controls/quick-controls.ts:456`, `src/ui/quick-controls/together/together-page-view.tsx:48`.
 - Views call `t()` from `src/ui/i18n.ts` directly: `src/ui/quick-controls/body/vrm/vrm-row.tsx:7`.
@@ -43,6 +44,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - Keep state only for what changes and cannot be computed. Compute derived values during render, so they never drift.
 - Give each piece of state one owner. Lift it to the closest common parent, so both readers see one value.
 - Use one `status` value in place of boolean flags, so two flags cannot contradict each other.
+- A facade publishes what its view draws through `createDrawStore` (`src/ui/react-root/draw-store.ts`), whose `set` renders before it returns, so a caller reads the DOM at once: `src/ui/input/text-input.ts:116`.
 - Read a store with a stable snapshot through `useSyncExternalStore` directly: `src/ui/quick-controls/sections/key-row/key-row.tsx:41`.
 - Read a source whose read returns a fresh object on every call through `useSnapshot` (`src/ui/use-snapshot/use-snapshot.ts:9`). It keeps one value until the source notifies, so React sees no change between notifies: `src/ui/quick-controls/proactive/proactive-page-view.tsx:48`.
 - `useNotify` (`src/ui/use-snapshot/use-notify.ts:11`) re-renders a component that reads the source itself: `src/ui/quick-controls/preset/preset-scope.tsx:11`.
@@ -77,7 +79,8 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
   - the hit-test sampler and its selector contract: `src/io/window/pet/hit-test.ts`, `src/ui/surfaces/interactive-overlay.ts:20`
   - the three.js stage: `src/renderer/frame-loop.ts`
   - xterm: `src/ui/terminal/terminal-view.ts`
-- Mount a vanilla piece inside a view through `RefMount`, which takes a `mount` callback: `src/ui/threads/window/thread-pane.tsx:74`.
+- Mount a vanilla piece inside a view through `RefMount`, which takes a `mount` callback and renders its own host `div`: `src/ui/threads/window/thread-pane.tsx:74`.
+- Put a vanilla element first inside an element the view already renders, with no host of its own, through `usePrepended` (`src/ui/use-prepended/use-prepended.ts`): `src/ui/character-menu/name-plate.tsx:32`.
 
 ## 11. Memoization
 

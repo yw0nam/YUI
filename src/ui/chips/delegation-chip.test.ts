@@ -435,9 +435,9 @@ describe("createDelegationChip", () => {
   it("stops listening after dispose", () => {
     const { store, chip } = build();
     store.replace([running("d-1", 60_000)]);
-    const before = chip.el.outerHTML;
 
     chip.dispose();
+    const before = chip.el.outerHTML;
     store.replace([running("d-2", 60_000), running("d-3", 60_000)]);
 
     expect(chip.el.outerHTML).toBe(before);

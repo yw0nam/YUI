@@ -224,6 +224,7 @@ const ja: Record<string, string> = {
 
   // render-failure fallback
   "root_fallback.settings_title": "設定を読み込めませんでした",
+  "root_fallback.page_title": "このページを読み込めませんでした",
   "root_fallback.threads_title": "スレッドを読み込めませんでした",
   "root_fallback.devtools_title": "開発者ツールを読み込めませんでした",
   "root_fallback.ask_title": "Askウィンドウを読み込めませんでした",

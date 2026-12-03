@@ -1,8 +1,7 @@
 /** Shared attributes and markup for line glyphs. */
 
 /** A 24px line glyph's attributes, as React names them; they draw it without a stylesheet. */
-export const GLYPH_ATTRS = {
-  className: "yui-threads-glyph",
+export const ICON_ATTRS = {
   viewBox: "0 0 24 24",
   fill: "none",
   stroke: "currentColor",
@@ -11,6 +10,9 @@ export const GLYPH_ATTRS = {
   strokeLinejoin: "round",
   "aria-hidden": "true",
 } as const;
+
+/** The 24px line glyph the Threads window styles. */
+export const GLYPH_ATTRS = { className: "yui-threads-glyph", ...ICON_ATTRS } as const;
 
 /** An attribute's markup name: `class`, `viewBox` as it is, the rest in kebab case. */
 const markupName = (name: string): string =>

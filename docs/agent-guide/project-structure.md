@@ -8,7 +8,7 @@
 | Build / dev server | Vite | 8.x (dev port `YUI_DEV_PORT`, default **1420**; auto-port launchers pick a free port per worktree) |
 | Language | TypeScript | 6.x (bundler mode, `noEmit`) |
 | Render | three.js | 0.180.x |
-| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings pages ported so far, other surfaces are imperative DOM | 19.3.x |
+| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists and the Command reply in the pet, message and unified windows, and the status label, signal chips and delegation chip in the pet window; other surfaces are imperative DOM | 19.3.x |
 | VRM / motion | `@pixiv/three-vrm`, `@pixiv/three-vrm-animation` | 3.5.x |
 | Voice | `@ricky0123/vad-web` (Silero+ONNX) | 0.0.x |
 
@@ -84,6 +84,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         playback/                    # Motion scheduling, variant swaps, and mixer playback
         yaw/                         # Root-yaw easing math and its per-frame apply
         grounding/                   # Grounding: the per-frame floor height, the sole points, and the sole offset
+        bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
       expression/                    # Emotion, mouth, and gaze apply layers over the face
         gaze/                        # Cursor-gaze math and its three.js apply layer
     dispatcher/                      # Event bus + classify, guardrail, route
@@ -182,13 +183,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
       snapshot-feed/                   # The webview side of a Rust store's snapshots: the highest revision across its event and command
     ui/                              # Floating surfaces, panels, and indicators
       surfaces/                      # Speech-bubble and text-input host surface
-      input/                         # Text entry and its supporting transforms
-      commands/                      # The slash-command layer: the input interception, the command listbox, the reply card, and its drag and resize helpers
+      input/                         # Text entry and its supporting transforms; the input box renders with React
+      commands/                      # The slash-command layer: the input interception, the command listbox, the reply card (both rendered with React), and its drag and resize helpers
       message/                       # The bubble and the name plate riding its box in both modes
-      unified/                       # The unified chat window
+      unified/                       # The unified chat window; its `@` list renders with React
         commands/                    # The unified composer's per-preset backend commands and their reply routing
       signals/                       # The source line of a signal group, shared by the bubble and History
-      chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate
+      chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate; all three render with React
       notices/                       # One-off and error notices
       threads/                       # The Threads chip and the Threads window
         chip/                        # The Threads chip: the pill counting waiting Threads the user has not picked
@@ -203,10 +204,12 @@ YUI/                                 # The repository: the app, the Rust shell, 
       markdown/                      # An entry's text as Markdown nodes, with absolute https images only
       settings-request/              # The Settings request card
       plugin-request/                # The Plugin request card: an agent's add, update or remove, with a password field per secret
-      character-menu/               # The pill menu a right-click on her opens, drawn in the Character menu window, built without React
+      character-menu/               # The pill menu a right-click on her opens, drawn with React in the Character menu window
       relation-icon/                # The heart-count icon of an Attitude, in the settings window's relation lines and the Character menu's name plate
       relation-shift/               # The staging her pet window plays for a relation shift: two click-through layers, eight transitions, and the player
       use-snapshot/                  # React hooks for sources that return a fresh object each read
+      use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
+      glyph/                         # A line glyph as JSX, drawn in the Threads window, the Character menu, the Ask card, the status label and the input box
       settings-stage/                # The settings window's stage on its left, its spot following the window's size
       quick-controls/                # Settings panel shell parts and sections
         asset-list/                  # The state and rules the VRM and speaker radiogroups share
@@ -283,7 +286,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         segment/                     # The Segment
       ref-mount/                     # The host a React view gives a vanilla piece
       copy-text/                     # Copies text to the clipboard, and keeps the text the clipboard refused for the caller to draw
-      react-root/                    # Mounts a window's React root inside one error boundary, and the fallback a root with a title shows after a render error
+      react-root/                    # Mounts a React root inside one error boundary, one or more per window, the fallback a root with a title shows after a render error, and the draw store a facade renders its view from
       keyed-rows/                    # Keyed list rows
       listbox/                       # The shared combobox and listbox behaviour of a field: roles, one open owner, and the arrow and enter keys
       scroll-fade/                   # Marks an element whose content sits below its visible part so its bottom edge fades

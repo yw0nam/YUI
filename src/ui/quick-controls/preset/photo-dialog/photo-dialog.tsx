@@ -18,7 +18,7 @@ import {
 } from "../../../../settings/preset/photo-crop";
 import { t } from "../../../i18n";
 import { applyCrop, avatarEl } from "../../../unified/avatar";
-import { usePrepended } from "../use-prepended";
+import { usePrepended } from "../../../use-prepended/use-prepended";
 import {
   CIRCLE,
   clampStage,

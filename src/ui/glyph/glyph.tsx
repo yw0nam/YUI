@@ -1,19 +1,16 @@
-/** A line glyph as JSX, with the same attributes as the vanilla SVG markup. */
-
-import clsx from "clsx";
-import { GLYPH_ATTRS } from "./glyph-markup";
+/** A line glyph as JSX: one `<svg>` with the given attributes around constant inner markup. */
 
 interface GlyphProps {
+  /** The svg's attributes, as React names them. */
+  attrs: Readonly<Record<string, string | boolean>>;
   paths: string;
-  className?: string;
 }
 
-export function Glyph({ paths, className }: GlyphProps) {
+export function Glyph({ attrs, paths }: GlyphProps) {
   return (
     <svg
-      {...GLYPH_ATTRS}
-      className={clsx(GLYPH_ATTRS.className, className)}
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: the paths are static SVG path markup.
+      {...attrs}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: the paths are constants of the calling feature.
       dangerouslySetInnerHTML={{ __html: paths }}
     />
   );

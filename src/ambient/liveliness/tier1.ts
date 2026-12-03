@@ -1,10 +1,9 @@
 /**
  * Tier 1 ambient engine — local liveliness such as blink / idle sway / breath / look-around.
  *
- * Always on, **backend-independent** (no network). Via the renderer.onTick(rAF) hook, every frame
- * it writes bone (head/spine/chest) rotations + the blink expression just before vrm.update.
- * Ambient "owns" these channels (head/spine/chest rotation, blink) — it overwrites them with
- * absolute values every frame.
+ * Always on, **backend-independent** (no network). Via the renderer.onBoneOffsets(rAF) hook, every
+ * frame it adds bone (head/spine/chest) rotations on top of what the motion wrote after the mixer, and
+ * sets the blink expression, just before vrm.update.
  *
  * Cue table:
  *  - blink         : random 3~6s, 150ms pulse
@@ -17,14 +16,14 @@
  */
 
 import type { VRM } from "@pixiv/three-vrm";
-import type { Object3D } from "three";
-import { downPitchSign, type Renderer, type TickContext } from "../../renderer";
+import { Euler, type Object3D, Quaternion } from "three";
+import { type BoneOffsetFn, downPitchSign, type Renderer } from "../../renderer";
 import * as cues from "./cues";
 
 type AmbientCue = "blink" | "idle_sway" | "breath" | "look_around" | "idle_returned";
 
 export interface Tier1Engine {
-  /** Register the renderer.onTick hook + start periodic cues. */
+  /** Register the renderer.onBoneOffsets hook + start periodic cues. */
   start(): void;
   /** Trigger a one-shot cue (idle_returned). */
   trigger(cue: AmbientCue): void;
@@ -34,12 +33,12 @@ export interface Tier1Engine {
 
 // ── Amplitude (radians) — all subtle. It should feel "alive", not like "dancing". ──
 const SWAY = {
-  headYaw: 0.05,
-  headPitch: 0.035,
-  headRoll: 0.03,
-  spinePitch: 0.02,
+  headYaw: 0.1,
+  headPitch: 0.07,
+  headRoll: 0.06,
+  spinePitch: 0.04,
 } as const;
-const BREATH_AMP = 0.022; // chest sine
+const BREATH_AMP = 0.044; // chest sine
 const LOOK_LAMBDA = 1.8; // look target damping speed
 const IDLE_RETURN_AMP = -0.09; // slight upward on idle return
 
@@ -92,6 +91,10 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
   // one-shot cues
   const oneShots: OneShot[] = [];
 
+  // scratch for the rotation turned into a delta each frame
+  const euler = new Euler();
+  const quat = new Quaternion();
+
   // reduced-motion (reflected live)
   let reduce = prefersReducedMotion();
   let mql: MediaQueryList | null = null;
@@ -122,7 +125,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
     return { head, pitchSign: downPitchSign(vrm), spine, chest, blinkNames };
   }
 
-  function tick(ctx: TickContext): void {
+  const tick: BoneOffsetFn = (ctx, add) => {
     const { vrm, dt, elapsed } = ctx;
     const tMs = elapsed * 1000;
 
@@ -153,13 +156,8 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
       }
     }
 
-    // reduced-motion: keep only blink and pin the pose to rest.
-    if (reduce) {
-      if (c.head) c.head.rotation.set(0, 0, 0);
-      if (c.spine) c.spine.rotation.x = 0;
-      if (c.chest) c.chest.rotation.x = 0;
-      return;
-    }
+    // reduced-motion: keep only blink; the bones stay as the motion wrote them.
+    if (reduce) return;
 
     // ── idle_sway ──
     const sway = cues.swayOffsets(elapsed);
@@ -187,18 +185,28 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
       if (e >= cues.IDLE_RETURNED_MS) oneShots.splice(i, 1);
     }
 
-    // ── After composing, write absolute values (ambient owns these channels) ──
+    // ── After composing, add the turns on top of what the motion wrote ──
     if (c.head) {
-      c.head.rotation.set(
-        c.pitchSign * (sway.headPitch * SWAY.headPitch + lookPitch + bobPitch), // x = pitch
-        sway.headYaw * SWAY.headYaw + lookYaw, // y = yaw
-        sway.headRoll * SWAY.headRoll, // z = roll
+      add(
+        c.head,
+        quat.setFromEuler(
+          euler.set(
+            c.pitchSign * (sway.headPitch * SWAY.headPitch + lookPitch + bobPitch), // x = pitch
+            sway.headYaw * SWAY.headYaw + lookYaw, // y = yaw
+            sway.headRoll * SWAY.headRoll, // z = roll
+          ),
+        ),
       );
     }
     // Distribute breath/sway across spine and chest (chest breathes more).
-    if (c.spine) c.spine.rotation.x = sway.spinePitch * SWAY.spinePitch + breath * 0.4;
-    if (c.chest) c.chest.rotation.x = breath * 0.6;
-  }
+    if (c.spine) {
+      add(
+        c.spine,
+        quat.setFromEuler(euler.set(sway.spinePitch * SWAY.spinePitch + breath * 0.4, 0, 0)),
+      );
+    }
+    if (c.chest) add(c.chest, quat.setFromEuler(euler.set(breath * 0.6, 0, 0)));
+  };
 
   return {
     start() {
@@ -213,7 +221,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
       } catch {
         /* matchMedia unavailable (tests, etc.) — ignore */
       }
-      unsub = renderer.onTick(tick);
+      unsub = renderer.onBoneOffsets(tick);
     },
     trigger(cue) {
       // Queue one-shots only (periodic cues are automatic). startMs is fixed on the next tick (-1 sentinel).

@@ -59,25 +59,15 @@ export function createComposer(deps: {
   allowed: (mention: Mention) => boolean;
 }): Composer {
   const dock = deps.mount;
-  dock.insertAdjacentHTML(
-    "beforeend",
-    `<form class="yui-input" novalidate hidden>
-      <div class="yui-input__tray"></div>
-      <div class="yui-input__row">
-        <button type="button" class="yui-input__btn yui-input__attach" hidden></button>
-        <textarea class="yui-input__field" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-        <span class="yui-input__error" role="alert"></span>
-        <button class="yui-input__btn yui-input__send" type="submit">
-          <span class="icon-send" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
-          <span class="icon-stop" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg></span>
-        </button>
-        <input type="file" class="yui-input__picker" hidden />
-      </div>
-    </form>`,
+  // No summon hotkey here: a dismissed field opens again at once.
+  const input = createTextInput(
+    { mount: dock, images: false, pop: false },
+    { liftAboveInput() {}, resetPosition() {} },
+    (open) => {
+      if (!open) input.summonInput();
+    },
   );
-  const q = <T extends HTMLElement>(sel: string): T => dock.querySelector<T>(sel)!;
-  const form = q<HTMLFormElement>(".yui-input");
-  const field = q<HTMLTextAreaElement>(".yui-input__field");
+  const { form, field } = input;
   const hint = document.createElement("p");
   hint.className = "yui-uc__threads-hint";
   hint.hidden = true;
@@ -86,7 +76,7 @@ export function createComposer(deps: {
   let mention: Mention | null = null;
   const changeCbs: Array<() => void> = [];
 
-  // The picker's capture listener is added first, so it sees Enter and Escape before the text input.
+  // The lists' capture listeners on the field see Enter, Tab and Escape before the text input's own keydown listener.
   const picker = createMentionPicker({
     field,
     mount: dock,
@@ -104,22 +94,6 @@ export function createComposer(deps: {
         ? t("command.list_label")
         : t("command.list_label_for", { name: commandRecipient }),
   });
-  // No summon hotkey here: a dismissed field opens again at once.
-  const input = createTextInput(
-    {
-      formEl: form,
-      field,
-      errorEl: q(".yui-input__error"),
-      trayEl: q(".yui-input__tray"),
-      attachBtn: q(".yui-input__attach"),
-      picker: q(".yui-input__picker"),
-      sendBtn: q(".yui-input__send"),
-    },
-    { liftAboveInput() {}, resetPosition() {} },
-    (open) => {
-      if (!open) input.summonInput();
-    },
-  );
   input.onSubmit(commandInput.submitted);
   input.interceptSubmit((text, images) => {
     const command = commandInput.interceptSubmit(text, images);

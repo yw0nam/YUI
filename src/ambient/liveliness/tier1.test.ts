@@ -1,43 +1,22 @@
-import { describe, expect, it, vi } from "vitest";
-import type { Renderer, TickContext, TickFn } from "../../renderer";
+import { Object3D, type Quaternion } from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { BoneOffsetFn, Renderer, TickContext } from "../../renderer";
 import { createTier1Engine, type Tier1Engine } from "./tier1";
 
 /**
  * Drive Tier1 engine **headless deterministically** (without browser / rAF).
- * fake renderer captures onTick(fn), flow synthetic frames through fake VRM.
+ * fake renderer captures onBoneOffsets(fn), flow synthetic frames through fake VRM.
  * → Stronger integration validation than cue-unit tests: does engine actually move bones, blink,
  *   and react to triggers? (preview environment throttles rAF, so can't validate there.)
  */
 
-interface FakeBone {
-  rotation: {
-    x: number;
-    y: number;
-    z: number;
-    set(x: number, y: number, z: number): void;
-  };
-}
-function makeBone(): FakeBone {
-  const r = {
-    x: 0,
-    y: 0,
-    z: 0,
-    set(x: number, y: number, z: number) {
-      r.x = x;
-      r.y = y;
-      r.z = z;
-    },
-  };
-  return { rotation: r };
-}
-
 function makeVrm(opts: { blink?: boolean; metaVersion?: "0" | "1" } = {}) {
   const blink = opts.blink ?? true;
-  const bones: Record<string, FakeBone> = {
-    head: makeBone(),
-    spine: makeBone(),
-    chest: makeBone(),
-    upperChest: makeBone(),
+  const bones: Record<string, Object3D> = {
+    head: new Object3D(),
+    spine: new Object3D(),
+    chest: new Object3D(),
+    upperChest: new Object3D(),
   };
   const exprValues: Record<string, number> = {};
   const present = new Set(blink ? ["blink"] : []);
@@ -57,11 +36,11 @@ function makeVrm(opts: { blink?: boolean; metaVersion?: "0" | "1" } = {}) {
   return { vrm, bones, exprValues, elapsed: 0 };
 }
 
-/** Minimal fake renderer that captures onTick. */
-function makeRenderer(): { renderer: Renderer; getTick: () => TickFn } {
-  let tick: TickFn | null = null;
+/** Minimal fake renderer that captures onBoneOffsets(fn). */
+function makeRenderer(): { renderer: Renderer; getTick: () => BoneOffsetFn } {
+  let tick: BoneOffsetFn | null = null;
   const renderer = {
-    onTick: (fn: TickFn) => {
+    onBoneOffsets: (fn: BoneOffsetFn) => {
       tick = fn;
       return () => {
         tick = null;
@@ -76,8 +55,13 @@ function makeRenderer(): { renderer: Renderer; getTick: () => TickFn } {
   return { renderer, getTick: () => tick! };
 }
 
+/** Stands in for the frame's restore: the bone is back at rest before the turn lands on it. */
+const addOnRest = (bone: Object3D, delta: Quaternion): void => {
+  bone.quaternion.copy(delta);
+};
+
 /** Synthetic frame driver: call tick for durationS seconds at 60fps, collect samples. elapsed accumulates between calls. */
-function drive(tick: TickFn, m: ReturnType<typeof makeVrm>, durationS: number, fps = 60) {
+function drive(tick: BoneOffsetFn, m: ReturnType<typeof makeVrm>, durationS: number, fps = 60) {
   const dt = 1 / fps;
   const n = Math.round(durationS * fps);
   const samples: Array<{
@@ -91,7 +75,7 @@ function drive(tick: TickFn, m: ReturnType<typeof makeVrm>, durationS: number, f
   for (let i = 0; i < n; i++) {
     m.elapsed += dt;
     const ctx: TickContext = { vrm: m.vrm as never, dt, elapsed: m.elapsed };
-    tick(ctx);
+    tick(ctx, addOnRest);
     samples.push({
       elapsed: m.elapsed,
       headY: m.bones.head.rotation.y,
@@ -107,9 +91,13 @@ function drive(tick: TickFn, m: ReturnType<typeof makeVrm>, durationS: number, f
 const range = (a: number[]) => Math.max(...a) - Math.min(...a);
 
 describe("Tier1Engine — drives a VRM (headless)", () => {
-  it("registers a single onTick hook on start, unregisters on stop", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("registers a single onBoneOffsets hook on start, unregisters on stop", () => {
     const { renderer } = makeRenderer();
-    const spy = vi.spyOn(renderer, "onTick");
+    const spy = vi.spyOn(renderer, "onBoneOffsets");
     const unsub = vi.fn();
     spy.mockReturnValue(unsub);
     const engine: Tier1Engine = createTier1Engine(renderer);
@@ -184,5 +172,32 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     // bones still move (sway independent of expressions)
     const samples = drive(getTick(), m, 3);
     expect(range(samples.map((s) => s.headY))).toBeGreaterThan(0.01);
+  });
+
+  it("under reduced motion she blinks and leaves the bones as the motion wrote them", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const rand = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const { renderer, getTick } = makeRenderer();
+      const m = makeVrm();
+      m.bones.head.rotation.set(0.1, 0.2, 0.05);
+      m.bones.spine.rotation.x = 0.07;
+      m.bones.upperChest.rotation.x = 0.05;
+      createTier1Engine(renderer).start();
+      const samples = drive(getTick(), m, 7);
+
+      expect(m.bones.head.rotation.x).toBeCloseTo(0.1, 5);
+      expect(m.bones.head.rotation.y).toBeCloseTo(0.2, 5);
+      expect(m.bones.head.rotation.z).toBeCloseTo(0.05, 5);
+      expect(m.bones.spine.rotation.x).toBeCloseTo(0.07, 5);
+      expect(m.bones.upperChest.rotation.x).toBeCloseTo(0.05, 5);
+      expect(Math.max(...samples.map((s) => s.blink))).toBeGreaterThan(0.85);
+    } finally {
+      rand.mockRestore();
+    }
   });
 });

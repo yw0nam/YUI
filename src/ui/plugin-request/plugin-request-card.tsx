@@ -14,7 +14,7 @@ import type {
 import { copyText } from "../copy-text/copy-text";
 import { useSecondsLeft } from "../countdown/use-seconds-left";
 import { Glyph } from "../glyph/glyph";
-import { CHECK_PATHS } from "../glyph/glyph-markup";
+import { CHECK_PATHS, GLYPH_ATTRS } from "../glyph/glyph-markup";
 import { t } from "../i18n";
 import { useScrollFade } from "../scroll-fade/use-scroll-fade";
 import { PluginFacts } from "./plugin-facts";
@@ -89,7 +89,7 @@ function PhaseLine({ frame }: { frame: PluginRequestFrame }) {
         </>
       )}
       {phase === "stopped" && t(`plugin_request.stopped_${kind}`)}
-      {phase === "done" && <Glyph paths={CHECK_PATHS} />}
+      {phase === "done" && <Glyph attrs={GLYPH_ATTRS} paths={CHECK_PATHS} />}
       {(phase === "done" || phase === "expired") && t(`plugin_request.${phase}_${kind}`, { id })}
     </p>
   );

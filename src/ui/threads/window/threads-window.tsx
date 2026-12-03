@@ -20,6 +20,7 @@ import { TooltipHost } from "../../controls/tooltip";
 import { Glyph } from "../../glyph/glyph";
 import { subscribe as subscribeLocale, t } from "../../i18n";
 import { RefMount } from "../../ref-mount";
+import { GLYPH_ATTRS } from "../glyphs";
 import { CloseButton } from "./close-button";
 import type { TabView } from "./tab-body";
 import { THREADS_LIST_ID } from "./thread-list";
@@ -106,7 +107,7 @@ export function ThreadsWindow({
             aria-label={sidebar}
             title={`${sidebar} (⌃⌘S)`}
           >
-            <Glyph paths={SIDEBAR_PATHS} />
+            <Glyph attrs={GLYPH_ATTRS} paths={SIDEBAR_PATHS} />
           </button>
           <Tabs.List
             className="yui-threads__tabs"

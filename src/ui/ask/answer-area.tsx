@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import type { Ask, AskAnswer } from "../../contract";
 import { Glyph } from "../glyph/glyph";
-import { CHECK_PATHS } from "../glyph/glyph-markup";
+import { CHECK_PATHS, GLYPH_ATTRS } from "../glyph/glyph-markup";
 import { t } from "../i18n";
 import { isImeComposing } from "../ime/is-ime-composing";
 
@@ -115,7 +115,12 @@ export function AnswerArea({ ask, promptId, error, sending, onSend, handle }: An
           >
             <kbd>{i + 1}</kbd>
             {choice.label}
-            {ask.multiple && <Glyph paths={CHECK_PATHS} className="yui-answer__check" />}
+            {ask.multiple && (
+              <Glyph
+                attrs={{ ...GLYPH_ATTRS, className: "yui-threads-glyph yui-answer__check" }}
+                paths={CHECK_PATHS}
+              />
+            )}
           </button>
         ))}
       </div>

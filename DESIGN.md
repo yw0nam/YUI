@@ -335,12 +335,14 @@ A dismissible floating notice (`boot-error.css`) shown when config or VRM loadin
 
 When a component inside a React root throws while rendering, that root shows a fallback: a Danger title naming the root (Settings, Threads or Developer Tools), one line, a Reload window button and a Copy error row action that reads Copied for 2 s.
 
+A settings page that fails shows the fallback in its page area under the page title; the header, search and rail keep working. Selecting the page renders it again.
+
 - **Spec:** [`docs/agent-guide/design/root-fallback.md`](docs/agent-guide/design/root-fallback.md)
 - **Surface:** `src/ui/react-root`
 
 ### Character menu
 
-A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It is built without React, as the pet window is. Left click stays the tap gesture, and there is no long-press.
+A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It renders with React, in its own root. Left click stays the tap gesture, and there is no long-press.
 
 - **Spec:** [`docs/agent-guide/design/character-menu.md`](docs/agent-guide/design/character-menu.md)
 - **Surface:** `src/ui/character-menu`

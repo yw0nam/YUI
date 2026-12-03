@@ -37,12 +37,13 @@ import { clientToStage } from "./geometry/hit/stage-coords";
 import { SEAT_DROP_DEFAULT } from "./geometry/probe/perch-geometry";
 import { createScreenProbes } from "./geometry/probe/screen-probes";
 import { createLanding } from "./landing";
+import { createBoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import { createClipLibrary } from "./motion/clip/clip-library";
 import { createGrounding } from "./motion/grounding/grounding";
 import { createMotionPlayback } from "./motion/playback/motion-playback";
 import { createRootYaw } from "./motion/yaw/root-yaw";
 import { createPinController, type PinController } from "./pin-controller";
-import type { Renderer, RendererOptions, TickFn, VrmLoadResult } from "./types";
+import type { BoneOffsetFn, Renderer, RendererOptions, TickFn, VrmLoadResult } from "./types";
 import { prepareVrm, readVrmMetaName } from "./vrm-loading";
 import { buildVrmParticipants, notifyVrmDisposed, notifyVrmLoaded } from "./vrm-participant";
 
@@ -59,6 +60,7 @@ export { downPitchSign } from "./expression/gaze/bone-pitch";
 export type { MouthLipsync } from "./expression/mouth-lipsync";
 export type { RenderMotionSignal } from "./motion/playback/motion-controller";
 export type {
+  BoneOffsetFn,
   Renderer,
   RendererOptions,
   TickContext,
@@ -154,12 +156,15 @@ export function createRenderer(options: RendererOptions): Renderer {
     log,
   });
 
+  const boneOffsets = createBoneOffsets();
+
   // ── Cursor gaze (head/eye tracking) ───────────────────────────────────
   // Owns the damped gaze state + head/neck/lookAt apply; steps each frame in the rAF loop.
   const gaze: CursorGaze = createCursorGaze({
     camera,
     getVrm: () => currentVrm,
     gaze: options.gaze ?? null,
+    addRotation: boneOffsets.add,
     log,
     mountWidth: () => mount.clientWidth || 1,
     mountHeight: () => mount.clientHeight || 1,
@@ -182,6 +187,7 @@ export function createRenderer(options: RendererOptions): Renderer {
   ro.observe(mount);
 
   const tickHooks = new Set<TickFn>();
+  const offsetHooks = new Set<BoneOffsetFn>();
 
   // ── Root yaw (ambient stroll facing) ──────────────────────────────────
   const rootYaw = createRootYaw({ getElapsedMs: () => frameLoop.elapsedMs() });
@@ -216,6 +222,8 @@ export function createRenderer(options: RendererOptions): Renderer {
     rig,
     rootYaw,
     tickHooks,
+    offsetHooks,
+    boneOffsets,
     getVrm: () => currentVrm,
     render: () => {
       renderer.render(scene, camera);
@@ -304,6 +312,12 @@ export function createRenderer(options: RendererOptions): Renderer {
       tickHooks.add(fn);
       return () => {
         tickHooks.delete(fn);
+      };
+    },
+    onBoneOffsets(fn) {
+      offsetHooks.add(fn);
+      return () => {
+        offsetHooks.delete(fn);
       };
     },
     applyDirective(env) {

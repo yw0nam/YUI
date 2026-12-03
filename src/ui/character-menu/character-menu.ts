@@ -1,18 +1,19 @@
 /** The Character menu: two pill columns beside her in the Character menu window, their lists swapped in place. */
 
 import "./character-menu.css";
+import { createElement } from "react";
 import type { MenuKind, MenuState } from "../../io/bridge/settings-bridge";
 import { createLogger } from "../../logger";
 import type { BasePace } from "../../settings/active-hours/base-pace-settings";
 import type { RestChoice } from "../../settings/rest/rest-choices";
-import { CHECK_SVG } from "../glyph/glyph-markup";
 import { t } from "../i18n";
-import { CHEVRON, GLYPHS } from "./glyphs";
+import { mountReactRoot } from "../react-root/mount-react-root";
 import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
 import { menuKey } from "./keys";
-import { columnLeft, type Fold, gridWidth, type MenuWidths } from "./layout";
+import type { Fold, MenuWidths } from "./layout";
+import { createMenuDraw, drawMenu } from "./menu-draw";
+import { MenuView } from "./menu-view";
 import { createMenuMotion, LIVE } from "./motion";
-import { createNamePlate } from "./name-plate";
 
 /** Where the menu draws, in the mount's px. */
 export interface MenuPlacement {
@@ -77,11 +78,10 @@ export function createCharacterMenu(deps: {
   isOpen(): boolean;
 } {
   const { mount, actions } = deps;
-  const root = document.createElement("div");
-  root.className = "yui-cmenu";
-  root.setAttribute("role", "menu");
-  root.hidden = true;
-  mount.appendChild(root);
+  const store = createMenuDraw();
+  const view = mountReactRoot(mount, createElement(MenuView, { store }), {
+    name: "character-menu",
+  });
 
   // "leaving": the exit toward her chest is running, and a reopen takes it back.
   let phase: "closed" | "opening" | "open" | "leaving" | "closing" = "closed";
@@ -92,90 +92,7 @@ export function createCharacterMenu(deps: {
   let widths: Record<ColumnKey, number> | null = null;
   /** The state at open, cut to the Body and Voice options it shows, which stay until close. */
   let opened: MenuState | null = null;
-  const namePlate = createNamePlate();
-  const motion = createMenuMotion(root);
-
-  function pill(item: MenuItem, measuring = false): HTMLElement {
-    if (item.role === "divider") {
-      const d = document.createElement("div");
-      d.className = "yui-cmenu__sep";
-      d.setAttribute("role", "separator");
-      return d;
-    }
-    if (item.role === "status") {
-      const row = document.createElement("div");
-      row.className = "yui-cmenu__status";
-      row.setAttribute("role", "menuitem");
-      row.setAttribute("aria-disabled", "true");
-      row.textContent = item.label;
-      return row;
-    }
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "yui-cmenu__pill";
-    b.dataset.id = item.id;
-    b.classList.toggle(
-      "is-on",
-      (item.role === "toggle" || item.role === "list") && item.on === true,
-    );
-    b.classList.toggle("is-back", item.role === "back");
-    b.classList.toggle("is-danger", item.role === "danger");
-    if (item.role === "toggle" || item.role === "choice") {
-      b.setAttribute("role", item.role === "toggle" ? "menuitemcheckbox" : "menuitemradio");
-      b.setAttribute("aria-checked", String(item.on === true));
-    } else b.setAttribute("role", "menuitem");
-    if (item.role === "list") b.setAttribute("aria-haspopup", "menu");
-    if (item.aria) b.setAttribute("aria-label", item.aria);
-    b.innerHTML = GLYPHS[item.glyph] ?? "";
-    const label = document.createElement("span");
-    label.className = "yui-cmenu__label";
-    label.textContent = item.label;
-    b.appendChild(label);
-    if (item.role === "list") b.insertAdjacentHTML("beforeend", CHEVRON);
-    if (item.role === "choice" && (item.on || measuring))
-      b.insertAdjacentHTML("beforeend", CHECK_SVG);
-    if (item.badge !== undefined) {
-      const badge = document.createElement("span");
-      badge.className = "yui-cmenu__badge";
-      badge.textContent = String(item.badge);
-      b.appendChild(badge);
-    }
-    // Talk's ON state is the open input itself; every other ON toggle names it in text.
-    const onText =
-      item.role === "toggle" ? item.id !== "talk" && (item.on || measuring) : item.onText === true;
-    if (onText) {
-      const on = document.createElement("span");
-      on.className = "yui-cmenu__on";
-      on.textContent = t("character_menu.on");
-      b.appendChild(on);
-    }
-    return b;
-  }
-
-  function confirmRow(item: MenuItem): HTMLElement {
-    const row = document.createElement("div");
-    row.className = "yui-cmenu__confirm";
-    row.dataset.id = item.id;
-    row.setAttribute("role", "group");
-    row.setAttribute("aria-label", t("character_menu.confirm_label", { label: item.label }));
-    const sure = document.createElement("button");
-    sure.type = "button";
-    sure.className = "yui-cmenu__pill yui-cmenu__sure";
-    sure.dataset.act = "sure";
-    sure.setAttribute("aria-label", t("character_menu.sure_aria", { label: item.label }));
-    sure.innerHTML = GLYPHS[item.glyph] ?? "";
-    const sureLabel = document.createElement("span");
-    sureLabel.className = "yui-cmenu__label";
-    sureLabel.textContent = t("character_menu.sure");
-    sure.appendChild(sureLabel);
-    const cancel = document.createElement("button");
-    cancel.type = "button";
-    cancel.className = "yui-cmenu__pill yui-cmenu__cancel";
-    cancel.dataset.act = "cancel";
-    cancel.textContent = t("character_menu.cancel");
-    row.append(sure, cancel);
-    return row;
-  }
+  const motion = createMenuMotion(mount, store);
 
   function columnItems(state: MenuState, now = Date.now()): Record<ColumnKey, MenuItem[]> {
     const kind = deps.kind();
@@ -195,22 +112,25 @@ export function createCharacterMenu(deps: {
     ...(opened && { bodies: opened.bodies, voices: opened.voices }),
   });
 
-  /** The widest row of every column state, with every check and On text shown, More with its confirm row. */
-  function measure(items: Record<ColumnKey, MenuItem[]>): Record<ColumnKey, number> {
-    const box = document.createElement("div");
-    box.className = "yui-cmenu__measure";
-    mount.appendChild(box);
-    const out = {} as Record<ColumnKey, number>;
-    for (const key of Object.keys(items) as ColumnKey[]) {
-      const danger = items[key].find((i) => i.role === "danger");
-      box.replaceChildren(
-        ...items[key].map((i) => pill(i, true)),
-        ...(danger ? [confirmRow(danger)] : []),
-      );
-      out[key] = box.getBoundingClientRect().width;
-    }
-    box.remove();
-    return out;
+  /** The widest row of each column state across `sets`, with every check and On text shown, More with its confirm row. */
+  function measure(sets: readonly Record<ColumnKey, MenuItem[]>[]): Record<ColumnKey, number> {
+    const keys = Object.keys(sets[0]!) as ColumnKey[];
+    store.set({
+      measuring: sets.flatMap((items, n) =>
+        keys.map((key) => ({
+          id: `${n}:${key}`,
+          items: items[key],
+          confirm: items[key].find((i) => i.role === "danger") ?? null,
+        })),
+      ),
+    });
+    const boxes = [...mount.querySelectorAll(":scope > .yui-cmenu__measure")].map(
+      (box) => box.getBoundingClientRect().width,
+    );
+    store.set({ measuring: [] });
+    return Object.fromEntries(
+      keys.map((key, k) => [key, Math.max(...sets.map((_, n) => boxes[n * keys.length + k] ?? 0))]),
+    ) as Record<ColumnKey, number>;
   }
 
   /** The columns as drawn, in keyboard order: the right one first, so Talk leads. */
@@ -228,36 +148,27 @@ export function createCharacterMenu(deps: {
     if (!placement || !widths) return;
     const state = drawn();
     const items = columnItems(state);
-    const centre = mount.clientWidth / 2;
-    namePlate.update(deps.name(), state.attitude, placement.head);
-    const nameBlock = namePlate.el;
-    for (const el of [...root.children])
-      if (el !== nameBlock && !el.classList.contains("is-leaving")) el.remove();
-    // Re-inserting a connected node restarts the hearts' idle motion, so only move it in once.
-    if (nameBlock.parentNode !== root) root.appendChild(nameBlock);
-    for (const { side, key } of columns()) {
-      const width = gridWidth(widths[key]);
-      const left = columnLeft(side, centre, width);
-      const col = document.createElement("div");
-      col.className = `yui-cmenu__col yui-cmenu__col--${side}`;
-      col.setAttribute("role", "group");
-      if (LISTS.includes(key as ListId)) col.dataset.list = key;
-      col.style.setProperty("left", `${left}px`);
-      col.style.setProperty("top", `${placement.top}px`);
-      if (width > 0) col.style.setProperty("width", `${width}px`);
-      col.style.setProperty(
-        "transform-origin",
-        `${placement.chest.x - left}px ${placement.chest.y - placement.top}px`,
-      );
-      for (const item of items[key])
-        col.appendChild(confirm === item.id ? confirmRow(item) : pill(item));
-      root.appendChild(col);
-    }
+    store.set(
+      drawMenu({
+        name: deps.name(),
+        attitude: state.attitude,
+        placement,
+        centre: mount.clientWidth / 2,
+        widths,
+        confirm,
+        columns: columns().map(({ side, key }) => ({
+          side,
+          key,
+          list: LISTS.includes(key as ListId) ? (key as ListId) : undefined,
+          items: items[key],
+        })),
+      }),
+    );
   }
 
   /** The columns left to right, as the keyboard moves between them. */
   const columnsByX = (): HTMLElement[] =>
-    [...root.querySelectorAll<HTMLElement>(LIVE)].sort(
+    [...mount.querySelectorAll<HTMLElement>(LIVE)].sort(
       (a, b) => Number.parseFloat(a.style.left) - Number.parseFloat(b.style.left),
     );
 
@@ -268,7 +179,7 @@ export function createCharacterMenu(deps: {
     (target as HTMLElement | null | undefined)?.focus({ preventScroll: true });
   }
 
-  const focusId = (id: string): void => focusRow(root.querySelector(`${LIVE} [data-id="${id}"]`));
+  const focusId = (id: string): void => focusRow(mount.querySelector(`${LIVE} [data-id="${id}"]`));
 
   /** Swaps the list column; a mouse swap crossfades the old column out and the new one in. */
   function show(next: ListId | null, focus: string, animate: boolean): void {
@@ -360,6 +271,13 @@ export function createCharacterMenu(deps: {
     const column = colEl ? cols.indexOf(colEl) : -1;
     // Away from the pills, only Esc reaches the menu.
     if (column < 0 && e.key !== "Escape") return;
+    // A render error left no menu: Esc closes at once, dropping any confirm.
+    if (!mount.querySelector(".yui-cmenu")) {
+      e.preventDefault();
+      confirm = null;
+      void close();
+      return;
+    }
     const listCol = cols.findIndex((c) => c.dataset.list);
     const rowsOf = (col: Element | null | undefined): Element[] =>
       col ? [...col.querySelectorAll(KEY_ROWS)] : [];
@@ -398,7 +316,7 @@ export function createCharacterMenu(deps: {
         );
         return;
       case "tab": {
-        const all = [...root.querySelectorAll<HTMLButtonElement>(`${LIVE} button`)];
+        const all = [...mount.querySelectorAll<HTMLButtonElement>(`${LIVE} button`)];
         const at = all.indexOf(active as HTMLButtonElement);
         all[(at + move.by + all.length) % all.length]?.focus({ preventScroll: true });
         return;
@@ -412,7 +330,8 @@ export function createCharacterMenu(deps: {
   }
 
   const inMenu = (target: EventTarget | null): boolean =>
-    target instanceof Node && root.contains(target);
+    // Read live: a render error leaves no menu, and every target is outside it.
+    target instanceof Node && (mount.querySelector(".yui-cmenu")?.contains(target) ?? false);
 
   // A right-click closes through contextmenu instead, so the press that closes the menu never reopens it.
   function onPointerDown(e: PointerEvent): void {
@@ -449,7 +368,7 @@ export function createCharacterMenu(deps: {
     if (phase === "leaving") {
       motion.takeBack();
       phase = "open";
-      if (!inMenu(document.activeElement)) focusRow(root.querySelector(`${LIVE} > *`));
+      if (!inMenu(document.activeElement)) focusRow(mount.querySelector(`${LIVE} > *`));
       return;
     }
     if (phase !== "closed") return;
@@ -468,13 +387,7 @@ export function createCharacterMenu(deps: {
       columnItems(atOpen),
       ...samples.states.map((rest) => columnItems({ ...atOpen, rest }, samples.now)),
     ];
-    const measures = sets.map(measure);
-    const measured = Object.fromEntries(
-      (Object.keys(measures[0]!) as ColumnKey[]).map((key) => [
-        key,
-        Math.max(...measures.map((w) => w[key])),
-      ]),
-    ) as Record<ColumnKey, number>;
+    const measured = measure(sets);
     const most = (keys: readonly ColumnKey[]): number =>
       Math.max(...sets.flatMap((items) => keys.map((key) => items[key].length)));
     const opening = (async () => {
@@ -500,8 +413,7 @@ export function createCharacterMenu(deps: {
       placement = placed;
       widths = measured;
       phase = "open";
-      root.setAttribute("aria-label", t("character_menu.label", { name: deps.name() }));
-      root.hidden = false;
+      store.set({ hidden: false, label: t("character_menu.label", { name: deps.name() }) });
       render();
       motion.enter();
       focusId("talk");
@@ -517,14 +429,12 @@ export function createCharacterMenu(deps: {
     if (phase !== "open" && phase !== "leaving") return pending;
     phase = "closing";
     motion.stop();
-    root.hidden = true;
-    root.replaceChildren();
-    namePlate.reset();
+    store.set({ hidden: true, columns: [], plate: null });
     pending = settle();
     return pending;
   }
 
-  root.addEventListener("click", onClick);
+  mount.addEventListener("click", onClick);
   document.addEventListener("keydown", onKeydown);
   document.addEventListener("pointerdown", onPointerDown, true);
   document.addEventListener("contextmenu", onContextMenu, true);
@@ -540,7 +450,7 @@ export function createCharacterMenu(deps: {
       render();
       if (!focused) return;
       // A row that left with the state hands focus to End now, else Back.
-      const has = (id: string) => root.querySelector(`${LIVE} [data-id="${id}"]`) !== null;
+      const has = (id: string) => mount.querySelector(`${LIVE} [data-id="${id}"]`) !== null;
       focusId(has(focused) ? focused : has("rest:end") ? "rest:end" : "back");
     },
     dispose() {
@@ -549,7 +459,8 @@ export function createCharacterMenu(deps: {
       document.removeEventListener("keydown", onKeydown);
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("contextmenu", onContextMenu, true);
-      root.remove();
+      mount.removeEventListener("click", onClick);
+      view.unmount();
     },
   };
 }

@@ -1,11 +1,15 @@
 /** The Character menu's motion: the entrance from her chest, the exit toward it, and a list swap's crossfade. */
 
 import { createExit } from "./exit";
+import type { MenuDrawStore } from "./menu-draw";
 
 /** The columns the menu acts on: a column leaving in a list swap is out of reach. */
 export const LIVE = ".yui-cmenu__col:not(.is-leaving)";
 
-export function createMenuMotion(root: HTMLElement): {
+export function createMenuMotion(
+  mount: HTMLElement,
+  store: MenuDrawStore,
+): {
   /** The drawn columns and her name enter from her chest. */
   enter(): void;
   /** Redraws a list swap on `side`; with `crossfade` the old column fades out inert as the new one comes in. */
@@ -19,53 +23,51 @@ export function createMenuMotion(root: HTMLElement): {
   const menuExit = createExit();
   const swapExit = createExit();
 
-  /** Starts `els` from `state` and lets them transition to how they are drawn. */
+  /** Starts `els` from `state` for one frame and lets them transition to how they are drawn. */
   function from(els: readonly Element[], state: string): void {
     for (const el of els) el.classList.add(state);
-    void root.offsetWidth;
+    void mount.offsetWidth;
     for (const el of els) el.classList.remove(state);
   }
 
   return {
     enter() {
       from(
-        [...root.querySelectorAll(".yui-cmenu__col, .yui-cmenu__name, .yui-cmenu__attitude")],
+        [...mount.querySelectorAll(".yui-cmenu__col, .yui-cmenu__name, .yui-cmenu__attitude")],
         "is-out",
       );
     },
     swap(side, crossfade, redraw) {
       swapExit.cancel();
-      for (const el of root.querySelectorAll(".is-leaving")) el.remove();
-      const old = crossfade ? root.querySelector<HTMLElement>(`.yui-cmenu__col--${side}`) : null;
-      if (old) {
-        root.classList.toggle("is-back", crossfade?.back === true);
-        old.classList.add("is-leaving");
-        old.setAttribute("inert", "");
-      }
+      const { columns } = store.get();
+      const old = crossfade ? (columns.find((c) => c.side === side) ?? null) : null;
+      store.set(
+        old
+          ? {
+              back: crossfade?.back === true,
+              outgoing: old,
+              columns: columns.filter((c) => c !== old),
+            }
+          : { outgoing: null },
+      );
       redraw();
       if (!old) return;
-      from([...root.querySelectorAll(`${LIVE}.yui-cmenu__col--${side}`)], "is-entering");
-      swapExit.run([old], () => old.remove());
+      from([...mount.querySelectorAll(`${LIVE}.yui-cmenu__col--${side}`)], "is-entering");
+      const leaving = mount.querySelector(".yui-cmenu__col.is-leaving");
+      swapExit.run(leaving ? [leaving] : [], () => store.set({ outgoing: null }));
     },
     leave(done) {
-      root.classList.add("is-closing");
-      const columns = [...root.querySelectorAll(LIVE)];
-      for (const el of [
-        ...columns,
-        ...root.querySelectorAll(".yui-cmenu__name, .yui-cmenu__attitude"),
-      ])
-        el.classList.add("is-out");
-      menuExit.run(columns, done);
+      store.set({ leaving: true });
+      menuExit.run([...mount.querySelectorAll(LIVE)], done);
     },
     takeBack() {
       menuExit.cancel();
-      root.classList.remove("is-closing");
-      for (const el of root.querySelectorAll(".is-out")) el.classList.remove("is-out");
+      store.set({ leaving: false });
     },
     stop() {
       menuExit.cancel();
       swapExit.cancel();
-      root.classList.remove("is-closing", "is-back");
+      store.set({ leaving: false, back: false, outgoing: null });
     },
   };
 }
