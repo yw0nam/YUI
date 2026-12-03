@@ -1,4 +1,4 @@
-/** Her Ask performance in a pet window: it reads the Ask window, the renderer, the voice pipeline, her bubble, her drag, her stroll, and her seat, peek or climb. */
+/** Her Ask performance in a pet window: it reads the Ask window, the renderer, the voice pipeline, her bubble, her drag, her stroll, and her posture, seat and peek. */
 
 import {
   type AskPerformance,
@@ -17,16 +17,13 @@ import type { VoicePipeline } from "../turn/voice/wire-voice-pipeline";
 export function wireAskPerformance(deps: {
   window: AskPerformanceDeps["window"];
   name: () => string;
-  renderer: Pick<
-    Renderer,
-    "playMotion" | "setMotionMirror" | "releaseKeptMotion" | "setBodyYaw" | "isPerched"
-  >;
+  renderer: Pick<Renderer, "playMotion" | "setMotionMirror" | "releaseKeptMotion" | "isPerched">;
   voice: Pick<VoicePipeline, "filler" | "resumeThinking" | "speechPlayback">;
   surfaces: Pick<Surfaces, "leanTail">;
   settings: Pick<SettingsStores, "fillerSettings">;
   config: Pick<ConfigStore, "get">;
   drag: Pick<DragState, "isUnsettled" | "onSettled">;
-  walker: { cancel(): void };
+  walker: { cancel(): void; isStrolling(): boolean };
   getPosture: () => Posture;
   isPeeking: () => boolean;
 }): AskPerformance {
@@ -45,6 +42,7 @@ export function wireAskPerformance(deps: {
     isPerched: () => renderer.isPerched(),
     isPeeking: deps.isPeeking,
     cancelStroll: () => deps.walker.cancel(),
-    isClimbing: () => deps.getPosture().state === "climbing",
+    posture: () => deps.getPosture().state,
+    isStrolling: () => deps.walker.isStrolling(),
   });
 }

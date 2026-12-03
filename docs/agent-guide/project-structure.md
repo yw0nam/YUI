@@ -112,7 +112,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         drag/                        # The user's drag of her window: grabbed until let go, unsettled until the drop rests
       threads-reaction/              # Thread reactions: the count-edge and long-wait thresholds, and the reaction when she is free
       relation-shift/                # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
-      ask-performance/               # Her side of a card that waits: the filler pauses, she points at an Allow card unless seated, says one line, and lets go
+      ask-performance/               # Her side of a card that waits: the filler pauses, she points at an Allow card while standing or strolling, says one line, and lets go
     settings/                        # Persisted user settings, one store per setting, grouped by the part of the app they configure
       appearance/                    # The window theme
       backend/                       # What the backend connection uses

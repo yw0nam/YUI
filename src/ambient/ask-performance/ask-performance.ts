@@ -1,6 +1,7 @@
 /** ask-performance — her side of a card that takes an answer, once none did: the filler pauses, she points to her Ask window as it opens and says one ask line once it shows; once no card takes an answer she lets go and the filler resumes. */
 
 import type { FillerPool } from "../../config/validators/filler";
+import type { Posture } from "../../contract";
 import type { DropSettle } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { FillerLoop } from "../../io/voice/filler/filler-loop";
@@ -8,12 +9,9 @@ import { createShuffleBag } from "../../io/voice/filler/shuffle-bag";
 import type { SpeechPlayback } from "../../io/voice/tts/speech-playback";
 import type { AskWindowController } from "../../io/window/openers/ask-window";
 import type { Renderer } from "../../renderer";
-import { WALK_YAW_EASE_MS } from "../locomotion/walk/walker";
 
 /** The spec's open delay after the cue, owner-picked from the mock as her hand reaches the point; not a measured clip time. */
 const POINT_MS = 1100;
-/** Her whole-body turn toward the window while she points (25°), owner-picked from the mock renders. */
-const POINT_YAW_RAD = (25 * Math.PI) / 180;
 
 export interface AskPerformanceDeps {
   window: Pick<
@@ -22,7 +20,7 @@ export interface AskPerformanceDeps {
   >;
   /** Her name, the window's label. */
   name(): string;
-  renderer: Pick<Renderer, "playMotion" | "setMotionMirror" | "releaseKeptMotion" | "setBodyYaw">;
+  renderer: Pick<Renderer, "playMotion" | "setMotionMirror" | "releaseKeptMotion">;
   /** Ends an ambient stroll at once, its own turn back to the camera included. */
   cancelStroll(): void;
   filler: Pick<FillerLoop, "pause" | "resume">;
@@ -39,8 +37,10 @@ export interface AskPerformanceDeps {
   onDropSettled(cb: (outcome: DropSettle) => void): () => void;
   isPerched(): boolean;
   isPeeking(): boolean;
-  /** A climb is under way, its walk to the wall included. */
-  isClimbing(): boolean;
+  /** Her posture as the dispatcher last set it. */
+  posture(): Posture["state"];
+  /** An ambient stroll is under way; a percher's or climber's directed walk is not one. */
+  isStrolling(): boolean;
 }
 
 export interface AskPerformance {
@@ -105,7 +105,10 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     if (token !== run) return;
     const noPoint = rested
       ? rested !== "floor"
-      : deps.isPerched() || deps.isPeeking() || deps.isClimbing();
+      : !(
+          deps.isStrolling() ||
+          (deps.posture() === "standing" && !deps.isPerched() && !deps.isPeeking())
+        );
     pendingLine = allow ? "allow" : "choose";
     if (!allow || noPoint) {
       opening = false;
@@ -113,13 +116,12 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       sayWhenShown();
       return;
     }
-    // The stroll's turn back to the camera lands before hers toward the window.
+    // The stroll stops before she points.
     deps.cancelStroll();
     // The unmirrored guide points to screen left; its clip reads the mirror as it starts, so the mirror covers it alone.
     deps.renderer.setMotionMirror(side === "right");
     deps.renderer.playMotion({ id: "guide", keep: true });
     deps.renderer.setMotionMirror(false);
-    deps.renderer.setBodyYaw(side === "right" ? POINT_YAW_RAD : -POINT_YAW_RAD, WALK_YAW_EASE_MS);
     pointing = true;
     if (deps.window.isOpen()) {
       opening = false;
@@ -165,7 +167,6 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
       pointing = false;
       // The held guide outranks thinking, so it goes before thinking takes the body back.
       deps.renderer.releaseKeptMotion();
-      deps.renderer.setBodyYaw(0, WALK_YAW_EASE_MS);
       deps.resumeThinking();
     }
     deps.filler.resume();

@@ -89,7 +89,6 @@ function setup(
       playMotion: (motion) => ops.push(`motion ${JSON.stringify(motion)}`),
       setMotionMirror: (on) => ops.push(`mirror ${on}`),
       releaseKeptMotion: () => ops.push("let go of the kept motion"),
-      setBodyYaw: (rad, easeMs) => ops.push(`yaw ${Math.round(rad * 1000) / 1000} over ${easeMs}`),
     },
     cancelStroll: () => ops.push("end the stroll"),
     filler: {
@@ -110,7 +109,6 @@ function setup(
         },
     isPerched: () => perched,
     isPeeking: () => peeking,
-    isClimbing: () => posture === "climbing",
     posture: () => posture,
     isStrolling: () => strolling,
   };
@@ -261,12 +259,7 @@ it("lets go of the point, gives the body back to thinking and resumes the filler
   const released = ops.slice(shown);
 
   expect(unordered(released)).toEqual(
-    unordered([
-      "let go of the kept motion",
-      "resume thinking",
-      "filler resume",
-      "send 1 for Rin",
-    ]),
+    unordered(["let go of the kept motion", "resume thinking", "filler resume", "send 1 for Rin"]),
   );
   expect(inOrder(released, ["let go of the kept motion", "resume thinking"])).toEqual([
     "let go of the kept motion",
@@ -286,20 +279,8 @@ it("cancels the delayed open and the line when Stop empties the cards before the
   const stopped = ops.slice(pointing);
 
   expect([unordered(beforeStop), unordered(stopped)]).toEqual([
-    unordered([
-      "filler pause",
-      "end the stroll",
-      "mirror false",
-      GUIDE,
-      "mirror false",
-      "prepare",
-    ]),
-    unordered([
-      "let go of the kept motion",
-      "resume thinking",
-      "filler resume",
-      "close",
-    ]),
+    unordered(["filler pause", "end the stroll", "mirror false", GUIDE, "mirror false", "prepare"]),
+    unordered(["let go of the kept motion", "resume thinking", "filler resume", "close"]),
   ]);
   expect(inOrder(stopped, ["let go of the kept motion", "resume thinking"])).toEqual([
     "let go of the kept motion",
