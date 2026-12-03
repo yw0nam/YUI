@@ -903,9 +903,9 @@
   display: flex;
   flex-direction: column;
   padding: 0.1rem;
-  border-radius: var(--yui-radius-input);
-  background: var(--yui-scrim-strong);
-  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-composer);
+  background: var(--yui-cloud-plate);
+  border: 1.5px solid var(--yui-cloud-line);
   box-shadow: var(--yui-float);
 
   opacity: 0;
@@ -1102,6 +1102,7 @@
   border: 0;
   background: transparent;
   color: var(--yui-text);
+  caret-color: var(--yui-accent-ink);
   font: inherit;
   font-size: var(--yui-fs-speech);
   line-height: 1.4;
@@ -1111,6 +1112,9 @@
   max-height: calc(6 * 1.33rem * var(--yui-text-scale, 1) + 1.1rem);
   scrollbar-width: thin;
   scrollbar-color: var(--yui-edge-strong) transparent;
+}
+.yui-input__field::selection {
+  background: var(--yui-accent-faint);
 }
 .yui-input__field:focus {
   outline: none;

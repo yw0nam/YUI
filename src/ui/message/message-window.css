@@ -135,7 +135,7 @@
 @keyframes yui-input-ember {
   0%,
   100% {
-    border-color: var(--yui-edge);
+    border-color: var(--yui-cloud-line);
     box-shadow:
       var(--yui-float),
       0 0 0 1px transparent;
