@@ -2,7 +2,7 @@
  * Tier 1 ambient engine — local liveliness such as blink / idle sway / breath / look-around.
  *
  * Always on, **backend-independent** (no network). Via the renderer.onBoneOffsets(rAF) hook, every
- * frame it adds bone (head/spine/chest) rotations on top of the motion's pose after the mixer, and
+ * frame it adds bone (head/spine/chest) rotations on top of what the motion wrote after the mixer, and
  * sets the blink expression, just before vrm.update.
  *
  * Cue table:
@@ -156,7 +156,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
       }
     }
 
-    // reduced-motion: keep only blink; the motion's pose stands.
+    // reduced-motion: keep only blink; the bones stay as the motion wrote them.
     if (reduce) return;
 
     // ── idle_sway ──
@@ -185,7 +185,7 @@ export function createTier1Engine(renderer: Renderer): Tier1Engine {
       if (e >= cues.IDLE_RETURNED_MS) oneShots.splice(i, 1);
     }
 
-    // ── After composing, add the turns on top of the motion's pose ──
+    // ── After composing, add the turns on top of what the motion wrote ──
     if (c.head) {
       add(
         c.head,

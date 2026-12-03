@@ -26,7 +26,7 @@ interface FrameLoopDeps {
   rootYaw: FrameStepper & { step(ctx: TickContext): void };
   tickHooks: ReadonlySet<TickFn>;
   offsetHooks: ReadonlySet<BoneOffsetFn>;
-  boneOffsets: Pick<BoneOffsets, "add" | "restore">;
+  boneOffsets: BoneOffsets;
   getVrm: () => VRM | undefined;
   /** Draws the scene and refreshes whatever reads the fresh frame. */
   render: () => void;
@@ -104,7 +104,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
             }
           }
         }
-        // Mixer first — it overwrites bone rotations, so a turn on top of the pose waits for it.
+        // Mixer first — it overwrites bone rotations, so a turn on top of its rotation waits for it.
         motion.step(ctx);
         rootYaw.step(ctx);
         for (const fn of offsetHooks) {
@@ -121,7 +121,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
       }
       render();
     } finally {
-      // The mixer skips a bone whose clip value is unchanged, so the pose must be back before the next frame.
+      // The mixer skips a bone whose clip value is unchanged, so the rotation must be back before the next frame.
       boneOffsets.restore();
     }
   }

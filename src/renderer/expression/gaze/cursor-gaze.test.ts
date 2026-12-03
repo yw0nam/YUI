@@ -118,6 +118,11 @@ function quaternionAngleDeg(q: THREE.Quaternion): number {
   return q.angleTo(new THREE.Quaternion()) * RAD2DEG;
 }
 
+/** The frame-local behaviour of the renderer's bone offsets; the frame loop's restore is tested there. */
+const addRotation = (bone: THREE.Object3D, delta: THREE.Quaternion): void => {
+  bone.quaternion.multiply(delta);
+};
+
 /** The tracking thresholds configs/avatar.json hands the layer. */
 const GAZE: GazeKnobs = {
   deadDeg: 2,
@@ -139,7 +144,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
-      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
+      addRotation,
       mountWidth: () => 800,
       mountHeight: () => 600,
     });
@@ -164,7 +169,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
-      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
+      addRotation,
       mountWidth: () => 800,
       mountHeight: () => 600,
     });
@@ -193,7 +198,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
-      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
+      addRotation,
       mountWidth: () => 800,
       mountHeight: () => 600,
     });
@@ -219,7 +224,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
-      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
+      addRotation,
       mountWidth: () => 800,
       mountHeight: () => 600,
     });
@@ -249,7 +254,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
-      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
+      addRotation,
       mountWidth: () => 800,
       mountHeight: () => 600,
     });
@@ -276,7 +281,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
-      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
+      addRotation,
       mountWidth: () => 800,
       mountHeight: () => 600,
     });

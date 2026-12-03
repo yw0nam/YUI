@@ -43,7 +43,7 @@ export interface TickContext {
 /** Frame hook before the mixer. Expression changes and anything the mixer must see go here; a bone rotation on top of the motion goes through `onBoneOffsets`. */
 export type TickFn = (ctx: TickContext) => void;
 
-/** Frame hook that adds bone rotations on top of the motion's pose through `add`. */
+/** Frame hook that adds bone rotations on top of what the motion wrote through `add`. */
 export type BoneOffsetFn = (ctx: TickContext, add: BoneOffsets["add"]) => void;
 
 /** loadVRM result — model name read from VRMC_vrm/VRM0 meta (null if absent). */
@@ -60,7 +60,7 @@ export interface Renderer {
    * use `onBoneOffsets` for one. Returns unregister function.
    */
   onTick(fn: TickFn): () => void;
-  /** Adds rotations on top of the motion's pose each frame, after the mixer and before cursor gaze. */
+  /** Adds rotations on top of what the motion wrote each frame, after the mixer and before cursor gaze. */
   onBoneOffsets(fn: BoneOffsetFn): () => void;
   /**
    * Apply render directive per render contract.

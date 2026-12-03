@@ -7,9 +7,9 @@
  * offset reads as a far smaller angle once actually unprojected through a camera.
  *
  * Owns the damped gaze state, cached head/neck bones, the claimed lookAt, and the
- * per-frame scratch vectors. step() adds its head/neck turn on top of the motion's pose
- * through the renderer's bone offsets and sets the eye yaw/pitch each frame; nothing else reads gaze state except the frame
- * gate, which reads isConverging().
+ * per-frame scratch vectors. step() adds its head/neck turn on top of what the motion wrote
+ * through the renderer's bone offsets and sets the eye yaw/pitch each frame; nothing else
+ * reads gaze state except the frame gate, which reads isConverging().
  */
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -62,7 +62,7 @@ interface CursorGazeDeps {
   /** configs/avatar.json thresholds; live path is setConfig. null until the config arrives. */
   gaze: GazeKnobs | null;
   log: GazeLog;
-  /** Adds a bone turn on top of the motion's pose for this frame. */
+  /** Adds a bone turn on top of what the motion wrote for this frame. */
   addRotation: BoneOffsets["add"];
   /** Mount element width (CSS px) — head screen-projection + residual normalization. */
   mountWidth(): number;
@@ -124,9 +124,9 @@ export function createCursorGaze(deps: CursorGazeDeps): CursorGaze {
    *
    * Projects the head bone through the camera to its screen position, then maps the
    * cursor's screen offset from it directly to a yaw/pitch residual (see cursorToResidual),
-   * damps toward the shaped targets, then adds the head/neck turn through addRotation and sets the
-   * eye yaw/pitch. Additive over whatever motion is playing. No-op (no bone writes) once
-   * settled.
+   * damps toward the shaped targets, then adds the head/neck turn through addRotation and
+   * sets the eye yaw/pitch. Additive over whatever motion is playing. No-op (no bone writes)
+   * once settled.
    */
   function step(dt: number): void {
     const currentVrm = getVrm();

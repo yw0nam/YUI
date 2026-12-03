@@ -137,7 +137,7 @@ describe("createFrameLoop", () => {
     h.loop.dispose();
   });
 
-  it("a held clip keeps its pose under two offsets every frame, and the bone holds the clip's pose between frames", () => {
+  it("a held clip keeps its rotation under two offsets every frame, and the bone holds the clip's rotation between frames", () => {
     stubVisibleDocument();
     const { head, mixer, headDeg } = holdHead(0, 21);
     const boneOffsets = createBoneOffsets();

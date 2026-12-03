@@ -1,6 +1,6 @@
 import { Object3D, type Quaternion } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BoneOffsetFn, Renderer, TickContext, TickFn } from "../../renderer";
+import type { BoneOffsetFn, Renderer, TickContext } from "../../renderer";
 import { createTier1Engine, type Tier1Engine } from "./tier1";
 
 /**
@@ -36,21 +36,14 @@ function makeVrm(opts: { blink?: boolean; metaVersion?: "0" | "1" } = {}) {
   return { vrm, bones, exprValues, elapsed: 0 };
 }
 
-/** Minimal fake renderer that captures the frame hook (onBoneOffsets, else onTick). */
+/** Minimal fake renderer that captures onBoneOffsets(fn). */
 function makeRenderer(): { renderer: Renderer; getTick: () => BoneOffsetFn } {
-  let offsetTick: BoneOffsetFn | null = null;
-  let tickTick: TickFn | null = null;
+  let tick: BoneOffsetFn | null = null;
   const renderer = {
     onBoneOffsets: (fn: BoneOffsetFn) => {
-      offsetTick = fn;
+      tick = fn;
       return () => {
-        offsetTick = null;
-      };
-    },
-    onTick: (fn: TickFn) => {
-      tickTick = fn;
-      return () => {
-        tickTick = null;
+        tick = null;
       };
     },
     loadVRM: async () => {},
@@ -59,7 +52,7 @@ function makeRenderer(): { renderer: Renderer; getTick: () => BoneOffsetFn } {
     playMotion: () => {},
     dispose: () => {},
   } as unknown as Renderer;
-  return { renderer, getTick: () => offsetTick ?? ((ctx) => tickTick!(ctx)) };
+  return { renderer, getTick: () => tick! };
 }
 
 /** Stands in for the frame's restore: the bone is back at rest before the turn lands on it. */
@@ -181,7 +174,7 @@ describe("Tier1Engine — drives a VRM (headless)", () => {
     expect(range(samples.map((s) => s.headY))).toBeGreaterThan(0.01);
   });
 
-  it("under reduced motion she blinks and leaves the motion's pose standing", () => {
+  it("under reduced motion she blinks and leaves the bones as the motion wrote them", () => {
     vi.stubGlobal("matchMedia", () => ({
       matches: true,
       addEventListener: () => {},
