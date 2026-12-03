@@ -89,11 +89,13 @@ describe("createConfiguredBootstrap", () => {
     const factories = fakeFactories();
     const configured = await createConfiguredBootstrap(validConfig(), {} as never, factories);
 
-    expect(configured.voice).toBeTruthy();
-    expect(configured.dispatcher).toBeTruthy();
-    expect(configured.guardrails).toBeTruthy();
-    expect(configured.summonHotkey).toBeTruthy();
-    expect(configured.vocabulary).toBeTruthy();
+    expect(configured).toMatchObject({
+      voice: { name: "voice" },
+      dispatcher: { name: "dispatcher" },
+      guardrails: { name: "guardrails" },
+      summonHotkey: { name: "summonHotkey" },
+      vocabulary: { name: "vocabulary" },
+    });
     expect(factories.create).toHaveBeenCalledWith(validConfig(), {}, expect.any(Function));
   });
 
