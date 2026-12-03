@@ -262,6 +262,8 @@ describe("wireDispatcherSources", () => {
     expect(screen.getConfig()).toEqual(screenConfig);
     // A screen fire re-anchors the idle gap so proactive cues do not pile on.
     expect(screen.noteInteraction).toBe(result.proactiveSource.noteInteraction);
+    // Any handle is the behaviour here: the exact source is the mock factory's own
+    // return, unreachable from the test; its wiring is pinned via created.screen above.
     expect(result.screenSource).toBeDefined();
   });
 

@@ -639,8 +639,7 @@ describe("wirePushTransport — tool calls", () => {
     pushTurns.opened("7", "user.text_submitted");
     const dispose = wire(turnFeed, [slow]);
     socket.pushToolCall(frame("c1", "7"));
-    await vi.waitFor(() => expect(signal).toBeDefined());
-    expect(signal?.aborted).toBe(false);
+    await vi.waitFor(() => expect(signal?.aborted).toBe(false));
 
     act(dispose);
 
@@ -667,7 +666,7 @@ describe("wirePushTransport — tool calls", () => {
       name: "yui_run",
       arguments: { code: "return 1" },
     });
-    await vi.waitFor(() => expect(finish).toBeDefined());
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
     socket.pushToolStatus({
       type: "tool_status",
       turn_id: "7",
@@ -701,7 +700,7 @@ describe("wirePushTransport — tool calls", () => {
       name: "yui_run",
       arguments: { code: "return 1" },
     });
-    await vi.waitFor(() => expect(finish).toBeDefined());
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
     socket.pushToolStatus({
       type: "tool_status",
       turn_id: "7",
@@ -731,7 +730,7 @@ describe("wirePushTransport — tool calls", () => {
     };
     wire(turnFeed, [run]);
     socket.pushToolCall({ ...frame("c1", "7"), name: "yui_run", arguments: { code: "" } });
-    await vi.waitFor(() => expect(finish).toBeDefined());
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
 
     const shown = toolStatusSink.mock.lastCall?.[0];
     expect(shown).toEqual({ state: "running", tool_id: "look" });
