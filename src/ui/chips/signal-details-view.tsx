@@ -3,8 +3,7 @@
 import { Fragment } from "react";
 import { getLocale, t } from "../i18n";
 import { CROSS_SVG } from "../quick-controls/constants";
-import { renderSourceLine } from "../signals/source-line";
-import { usePrepended } from "../use-prepended/use-prepended";
+import { SourceLine } from "../signals/source-line-view";
 import type { SignalChipItem } from "./signal-chips-model";
 
 interface SignalDetailsProps {
@@ -16,10 +15,6 @@ interface SignalDetailsProps {
 export function SignalDetails({ item, onClose, onDismiss }: SignalDetailsProps) {
   const { envelope, items } = item.group;
   const text = envelope.label ?? envelope.event_type;
-  const { host } = usePrepended<HTMLDivElement>(
-    () => renderSourceLine({ delivery: item.delivery, source: envelope.source, text }),
-    [item.delivery, envelope.source, text, getLocale()],
-  );
   const rows: [string, string][] = [["sigchip.kind", envelope.event_type]];
   if (envelope.label) rows.push(["sigchip.label", envelope.label]);
   rows.push([
@@ -31,7 +26,8 @@ export function SignalDetails({ item, onClose, onDismiss }: SignalDetailsProps) 
   ]);
   return (
     <div className="yui-sigdetails" role="dialog" aria-label={t("sigchip.details_aria")}>
-      <div className="yui-sigdetails__head" ref={host}>
+      <div className="yui-sigdetails__head">
+        <SourceLine delivery={item.delivery} source={envelope.source} text={text} />
         <button
           type="button"
           className="yui-sigdetails__close"
