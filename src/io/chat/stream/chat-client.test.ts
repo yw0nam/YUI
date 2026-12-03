@@ -195,7 +195,6 @@ describe("streamChat — text streaming", () => {
     expect(done).toEqual({ type: "speech_done", text: "안녕하세요" });
 
     const final = events.find((e) => e.type === "completed");
-    expect(final).toBeDefined();
     expect(final!.type === "completed" && final!.envelope.speech_text).toBe("안녕하세요");
   });
 });
@@ -213,7 +212,6 @@ describe("streamChat — generate_express capture (flat args)", () => {
     const events = await collect(streamChat(CONFIG, req()));
 
     const express = events.find((e) => e.type === "express");
-    expect(express).toBeDefined();
     if (express?.type !== "express") throw new Error("narrow");
     // FLAT shape — no nested emotion/motion objects.
     expect(express.args.emotion_id).toBe("happy");
@@ -234,7 +232,6 @@ describe("streamChat — generate_express capture (flat args)", () => {
 
     const events = await collect(streamChat(CONFIG, req()));
     const final = events.find((e) => e.type === "completed");
-    expect(final).toBeDefined();
     if (final?.type !== "completed") throw new Error("narrow");
     const env = final.envelope;
     // Text and generate_express are merged into a single normalized envelope.
@@ -374,7 +371,6 @@ describe("streamChat — generate_express-absent turn", () => {
 
     const events = await collect(streamChat(CONFIG, req()));
     const final = events.find((e) => e.type === "completed");
-    expect(final).toBeDefined();
     if (final?.type !== "completed") throw new Error("narrow");
     const env = final.envelope;
     expect(env.speech_text).toBe("그냥 텍스트");
@@ -653,7 +649,6 @@ describe("streamChat — abort", () => {
 
     expect(createMock).toHaveBeenCalledTimes(1);
     const opts = createMock.mock.calls[0]?.[1] ?? createMock.mock.calls[0]?.[0];
-    expect(opts).toBeDefined();
     expect((opts as any).signal).toBe(ac.signal);
   });
 });
@@ -784,7 +779,6 @@ describe("streamChat — completed responseId", () => {
 
     const events = await collect(streamChat(CONFIG, req()));
     const final = events.find((e) => e.type === "completed");
-    expect(final).toBeDefined();
     if (final?.type !== "completed") throw new Error("narrow");
     expect(final.responseId).toBe("resp_abc");
   });
@@ -818,7 +812,6 @@ describe("streamChat — usage event", () => {
     const events = await collect(streamChat(CONFIG, req()));
 
     const usage = events.find((e) => e.type === "usage");
-    expect(usage).toBeDefined();
     if (usage?.type !== "usage") throw new Error("narrow");
     expect(usage.usage).toEqual({
       input_tokens: 120,
