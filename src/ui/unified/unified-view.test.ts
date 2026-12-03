@@ -654,6 +654,34 @@ describe("unified view — the backlog", () => {
       ["You → Perlica", "@Natsume what do you think?"],
     ]);
   });
+
+  it("names the default character by its card name or Unnamed character in the backlog", () => {
+    cast = [
+      { id: "default", name: "default" },
+      { id: "natsume", name: "Natsume" },
+    ];
+    transcripts = {
+      default: [{ role: "assistant", text: "Hi there.", ts: T - 80_000 }],
+      natsume: [],
+    };
+    mount();
+    stream("default", { op: "begin" });
+    stream("default", { op: "push", delta: "Now." });
+
+    document.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
+
+    expect(
+      document.querySelector(".yui-bubble__backlog-list .yui-bubble__backlog-who")?.textContent,
+    ).toBe("Unnamed character");
+
+    stream("default", { op: "name", name: "Yui" });
+    document.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
+    document.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
+
+    expect(
+      document.querySelector(".yui-bubble__backlog-list .yui-bubble__backlog-who")?.textContent,
+    ).toBe("Yui");
+  });
 });
 
 describe("unified Backend commands", () => {
