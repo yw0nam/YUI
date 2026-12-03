@@ -74,6 +74,39 @@ function setup(): Harness {
   };
 }
 
+const xDeg = (deg: number) =>
+  new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (deg * Math.PI) / 180);
+
+function stubVisibleDocument(): void {
+  vi.stubGlobal("document", {
+    visibilityState: "visible",
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  });
+}
+
+/** A head bone under a root whose 0.5 s clip turns it about x from `fromDeg` to `toDeg` and holds there. */
+function holdHead(fromDeg: number, toDeg: number) {
+  const root = new THREE.Object3D();
+  const head = new THREE.Object3D();
+  head.name = "head";
+  root.add(head);
+  const clip = new THREE.AnimationClip("hold", 0.5, [
+    new THREE.QuaternionKeyframeTrack(
+      "head.quaternion",
+      [0, 0.5],
+      [...xDeg(fromDeg).toArray(), ...xDeg(toDeg).toArray()],
+    ),
+  ]);
+  const mixer = new THREE.AnimationMixer(root);
+  const action = mixer.clipAction(clip);
+  action.setLoop(THREE.LoopOnce, 1);
+  action.clampWhenFinished = true;
+  action.play();
+  const headDeg = () => (2 * Math.atan2(head.quaternion.x, head.quaternion.w) * 180) / Math.PI;
+  return { head, mixer, headDeg };
+}
+
 describe("createFrameLoop", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -105,31 +138,8 @@ describe("createFrameLoop", () => {
   });
 
   it("a held clip keeps its pose under two offsets every frame, and the bone holds the clip's pose between frames", () => {
-    vi.stubGlobal("document", {
-      visibilityState: "visible",
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    });
-    const root = new THREE.Object3D();
-    const head = new THREE.Object3D();
-    head.name = "head";
-    root.add(head);
-    const xDeg = (deg: number) =>
-      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (deg * Math.PI) / 180);
-    const headDeg = () => (2 * Math.atan2(head.quaternion.x, head.quaternion.w) * 180) / Math.PI;
-    const clip = new THREE.AnimationClip("hold", 0.5, [
-      new THREE.QuaternionKeyframeTrack(
-        "head.quaternion",
-        [0, 0.5],
-        [...xDeg(0).toArray(), ...xDeg(21).toArray()],
-      ),
-    ]);
-    const mixer = new THREE.AnimationMixer(root);
-    const action = mixer.clipAction(clip);
-    action.setLoop(THREE.LoopOnce, 1);
-    action.clampWhenFinished = true;
-    action.play();
-
+    stubVisibleDocument();
+    const { head, mixer, headDeg } = holdHead(0, 21);
     const boneOffsets = createBoneOffsets();
     const offsetHooks = new Set<BoneOffsetFn>([(_ctx, add) => add(head, xDeg(1))]);
     let time = 0;
@@ -166,6 +176,46 @@ describe("createFrameLoop", () => {
     expect(seenByUpdate.length).toBeGreaterThan(40);
     expect([...new Set(seenByUpdate)]).toEqual([24]);
     expect([...new Set(seenBeforeMixer)]).toEqual([21]);
+  });
+
+  it("a throwing layer still leaves the bone on the motion's rotation", () => {
+    stubVisibleDocument();
+    const { head, mixer, headDeg } = holdHead(21, 21);
+    const boneOffsets = createBoneOffsets();
+    let throwing = true;
+    const seenByUpdate: number[] = [];
+    const vrm = {
+      update: () => seenByUpdate.push(Math.round(headDeg() * 100) / 100),
+    } as unknown as VRM;
+    const loop = createFrameLoop({
+      participants: [
+        {
+          step: () => {
+            boneOffsets.add(head, xDeg(2));
+            if (throwing) throw new Error("boom");
+          },
+          isConverging: () => false,
+        },
+      ],
+      motion: { isConverging: () => true, step: (ctx) => mixer.update(ctx.dt) },
+      rig: { isConverging: () => false, step: () => {} },
+      rootYaw: { isConverging: () => false, step: () => {} },
+      tickHooks: new Set(),
+      offsetHooks: new Set(),
+      boneOffsets,
+      getVrm: () => vrm,
+      render: () => {},
+      log: { error: vi.fn() } as unknown as Logger,
+    });
+    expect(() => loop.start()).toThrow("boom");
+    expect(headDeg()).toBeCloseTo(21, 2);
+
+    throwing = false;
+    vi.advanceTimersByTime(100);
+    loop.dispose();
+
+    expect(seenByUpdate.length).toBeGreaterThan(3);
+    expect([...new Set(seenByUpdate)]).toEqual([23]);
   });
 
   it("keeps the frame going when a tick hook throws", () => {
