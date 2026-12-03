@@ -48,6 +48,7 @@ export interface SignalsSource {
   start(): Promise<void>;
   stop(): void;
   drain(): SignalGroup[];
+  drainUrgent(): SignalGroup[];
   /** The groups in both buffers, urgent first; removes nothing. */
   peek(): SignalGroup[];
   restore(env: BusEnvelope): void;
@@ -377,6 +378,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     start,
     stop,
     drain,
+    drainUrgent: () => [],
     peek,
     restore,
     offer,

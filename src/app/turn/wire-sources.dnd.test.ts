@@ -2,9 +2,26 @@
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { BusEnvelope } from "../../dispatcher/core/event-bus";
+import { createEventBus } from "../../dispatcher/core/event-bus";
+import { createGuardrails } from "../../dispatcher/core/guardrails";
+import { createDispatcher } from "../../dispatcher/dispatcher";
+import {
+  createDefaultAddressedChain,
+  makeDeferredBackendCaller,
+  makeLogger,
+  permissiveGuardrailsConfig,
+} from "../../dispatcher/test-helpers";
+import { createTurnLog } from "../../dispatcher/turn/turn";
 import type { OsEventListen, OsEventPayload } from "../../io/window/tauri-listen";
+import { createActiveHoursSettings } from "../../settings/active-hours/active-hours-settings";
+import { createBasePaceSettings } from "../../settings/active-hours/base-pace-settings";
+import { createAgentSettings } from "../../settings/backend/agent-settings";
 import type { ScheduleSettings } from "../../settings/cues/schedule-settings";
-import { createFlagSettings } from "../../settings/persisted-store";
+import { createFlagSettings, type PersistedStorage } from "../../settings/persisted-store";
+import { createRestSettings } from "../../settings/rest/rest-settings";
+import { createPacerGapStore } from "../../settings/settings-stores";
+import { createWindowActiveHours } from "../active-hours/window-active-hours";
+import { wireFocusEnded } from "../active-hours/wire-focus-ended";
 import { wireDispatcherSources } from "./wire-sources";
 
 // The fake Tauri channel every real source subscribes to.
@@ -172,4 +189,150 @@ it("buffers an urgent and a batched group while DND is on; turning it off fires 
   dnd.setEnabled(false);
   expect(pushed).toHaveLength(1);
   stop();
+});
+
+it("ending Focus in main bundles urgent and batched signals into one focus.ended turn, while a bound window keeps preset-local catch-up", async () => {
+  const mem = <T>(): PersistedStorage<T> => {
+    let saved: T | null = null;
+    return { load: () => saved, save: (s) => (saved = s) };
+  };
+  const restSettings = createRestSettings({ storage: mem() });
+  const activeHours = createWindowActiveHours({
+    activeHoursSettings: createActiveHoursSettings({ storage: mem() }),
+    basePaceSettings: createBasePaceSettings({ storage: mem() }),
+    agentSettings: createAgentSettings({ storage: mem() }),
+    pacerGapSettings: createPacerGapStore(mem()),
+    restSettings,
+  });
+
+  const makeWindow = (mainWindow: boolean) => {
+    const bus = createEventBus();
+    const calls: Array<{ trigger: BusEnvelope }> = [];
+    const backendCaller = makeDeferredBackendCaller([]);
+    vi.mocked(backendCaller.call).mockImplementation(async (turn) => {
+      calls.push({ trigger: turn.trigger });
+      return "ok";
+    });
+    let signalsRef: {
+      drain(): never[];
+      drainUrgent(): never[];
+      restore(env: BusEnvelope): void;
+    } | null = null;
+    const dispatcher = createDispatcher({
+      bus,
+      renderer: {
+        applyDirective: vi.fn(),
+        setPerchTarget: vi.fn(),
+        setPeekTarget: vi.fn(),
+        setMotionMirror: vi.fn(),
+        easeEmotionToNeutral: vi.fn(),
+      } as never,
+      backendCaller,
+      guardrails: createGuardrails(permissiveGuardrailsConfig(), { now: () => Date.now() }),
+      turnLog: createTurnLog(),
+      hasOutstandingSpeech: () => false,
+      addressedChain: createDefaultAddressedChain(),
+      logger: makeLogger(),
+      peekConfig: () => ({
+        side_out_frac: 0.28,
+        side_in_frac: 0.23,
+        inset_frac: 0.12,
+        mirror_side: "right",
+      }),
+      tapConfig: () => ({
+        spam_count: 4,
+        spam_window_ms: 3_000,
+        region_radius_frac: 0.18,
+        region_motions: { head: "head_pat", chest: "embarrassed", hips: "embarrassed" },
+        bored_cue: { label: "bored", context: "ctx" },
+        touch_cue_cooldown_ms: 60_000,
+        touch_emotion_hold_ms: 4_000,
+        pat_hold_ms: 300,
+      }),
+      isDndOn: () => activeHours.dnd.get().enabled,
+      isPresent: () => true,
+      drainSignals: () => (activeHours.dnd.get().enabled ? [] : (signalsRef?.drain() ?? [])),
+      drainUrgentSignals: () =>
+        activeHours.dnd.get().enabled ? [] : (signalsRef?.drainUrgent() ?? []),
+      restoreSignals: (env) => signalsRef?.restore(env),
+    } as never);
+    dispatcher.start();
+    const stopFocus = mainWindow ? wireFocusEnded({ activeHours, bus }) : () => {};
+    const sources = wireDispatcherSources({
+      bus,
+      presenceSettings: { get: () => ({ value: PRESENT_MAX }) },
+      proactiveSettings: { get: () => ({ enabled: false, entries: [] }) },
+      scheduleSettings: { get: () => ({ enabled: false, entries: [] }) },
+      agentNotifySettings: { get: () => ({ enabled: true, port: 8770 }) },
+      screenSettings: { get: () => ({ enabled: false }) },
+      getScreenConfig: () => ({
+        prev_dwell_ms: 600000,
+        settle_ms: 90000,
+        long_session_ms: 2700000,
+      }),
+      pipelineBusy: {
+        isBusy: dispatcher.isPipelineBusy,
+        subscribe: dispatcher.subscribePipelineBusy,
+      },
+      pacer: { isHolding: () => false, subscribe: () => () => {} },
+      dnd: activeHours.dnd,
+      paceFactor: () => 1,
+      onCharacterAddressed: () => () => {},
+      onUserTurnRouted: () => () => {},
+      submitUser: vi.fn(),
+      selfPresetId: mainWindow ? "natsume" : "bound_char",
+      lastTogetherSettings: { get: () => ({ at: null }), record: () => {} },
+    });
+    signalsRef = sources.signalsSource as never;
+    return {
+      calls,
+      stop: () => {
+        stopFocus();
+        dispatcher.stop();
+        sources.signalsSource.stop();
+        sources.proactiveSource.stop();
+        sources.scheduleSource.stop();
+        sources.milestoneSource.stop();
+        sources.screenSource.stop();
+        sources.addressedSource.stop();
+        sources.routedUserSource.stop();
+      },
+    };
+  };
+
+  const mainWin = makeWindow(true);
+  const boundWin = makeWindow(false);
+  await vi.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(0);
+
+  vi.setSystemTime(new Date(2026, 5, 15, 10, 0, 0));
+  restSettings.start("focus_25");
+  channel.emit("os_event", idleTick(500));
+  const env = (event_id: string, delivery: "urgent" | "batched") => ({
+    source: "n8n",
+    event_type: "workflow_done",
+    delivery,
+    event_id,
+    occurred_at: 1_787_449_000_000,
+  });
+  channel.emit("signals-inbox", { signals: [{ id: 1 }], ts: 1000, envelope: env("u1", "urgent") });
+  channel.emit("signals-inbox", { signals: [{ id: 2 }], ts: 2000, envelope: env("b2", "batched") });
+
+  vi.advanceTimersByTime(25 * 60_000);
+  await vi.advanceTimersByTimeAsync(30);
+
+  expect(mainWin.calls.map((c) => c.trigger.event_name)).toEqual(["focus.ended"]);
+  expect(
+    (mainWin.calls[0]!.trigger.payload?.signals as Array<{ envelope: { event_id: string } }>).map(
+      (g) => g.envelope.event_id,
+    ),
+  ).toEqual(["u1", "b2"]);
+  expect(boundWin.calls.map((c) => c.trigger.event_name)).toEqual([
+    "signals.urgent_catchup",
+    "signals.catchup",
+  ]);
+
+  mainWin.stop();
+  boundWin.stop();
+  activeHours.dispose();
 });
