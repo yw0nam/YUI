@@ -8,7 +8,7 @@
 | Build / dev server | Vite | 8.x (dev port `YUI_DEV_PORT`, default **1420**; auto-port launchers pick a free port per worktree) |
 | Language | TypeScript | 6.x (bundler mode, `noEmit`) |
 | Render | three.js | 0.180.x |
-| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists and the Command reply in the pet, message and unified windows; other surfaces are imperative DOM | 19.3.x |
+| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists and the Command reply in the pet, message and unified windows, and the status label, signal chips and delegation chip in the pet window; other surfaces are imperative DOM | 19.3.x |
 | VRM / motion | `@pixiv/three-vrm`, `@pixiv/three-vrm-animation` | 3.5.x |
 | Voice | `@ricky0123/vad-web` (Silero+ONNX) | 0.0.x |
 
@@ -184,7 +184,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       unified/                       # The unified chat window; its `@` list renders with React
         commands/                    # The unified composer's per-preset backend commands and their reply routing
       signals/                       # The source line of a signal group, shared by the bubble and History
-      chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate
+      chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate; all three render with React
       notices/                       # One-off and error notices
       threads/                       # The Threads chip and the Threads window
         chip/                        # The Threads chip: the pill counting waiting Threads the user has not picked
