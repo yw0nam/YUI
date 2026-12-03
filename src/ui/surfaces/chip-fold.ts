@@ -1,6 +1,10 @@
 /** The chip column's "+N" button: counts the folded rows and, pressed, shows them until Collapse, Escape, a press outside the column or the window losing focus. */
 
+import { createElement } from "react";
 import { t } from "../i18n";
+import { createDrawStore } from "../react-root/draw-store";
+import { mountReactRoot } from "../react-root/mount-react-root";
+import { type ChipFoldDraw, ChipFoldView } from "./chip-fold-view";
 
 export interface ChipFold {
   el: HTMLButtonElement;
@@ -25,11 +29,10 @@ export function createChipFold({
   el.type = "button";
   el.className = "yui-chip-column__fold";
   el.hidden = true;
-  const dot = document.createElement("span");
-  dot.className = "yui-sigchip__dot";
-  dot.setAttribute("aria-hidden", "true");
-  const label = document.createTextNode("");
-  el.append(dot, label);
+  const draw = createDrawStore<ChipFoldDraw>({ dot: false, label: "" });
+  const view = mountReactRoot(el, createElement(ChipFoldView, { store: draw }), {
+    name: "chip-fold",
+  });
   let open = false;
 
   function foldBack(): void {
@@ -63,8 +66,10 @@ export function createChipFold({
       el.hidden = folded === 0;
       const dotted = urgent && !open;
       el.classList.toggle("yui-sigchip--urgent", dotted);
-      dot.hidden = !dotted;
-      label.data = open ? t("sigchip.collapse") : t("sigchip.more", { n: folded });
+      draw.set({
+        dot: dotted,
+        label: open ? t("sigchip.collapse") : t("sigchip.more", { n: folded }),
+      });
       el.setAttribute(
         "aria-label",
         open ? t("sigchip.collapse") : t("sigchip.more_aria", { n: folded }),
@@ -79,6 +84,7 @@ export function createChipFold({
       document.removeEventListener("keydown", onKeydown);
       document.removeEventListener("pointerdown", onPointerDown, true);
       void unlistenBlur.then((unlisten) => unlisten());
+      view.unmount();
       el.remove();
     },
   };

@@ -310,7 +310,7 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `app/th
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
-| `render-boundary` | `render_failed` | `root`, `error`, `componentStack` | A React root or a settings page caught a render error. `root` is `settings-panel` or `settings-page:<id>`, `settings-stage`, `threads`, `devtools`, `character-menu`, `text-input`, `command-list`, `command-reply`, `mention-list`, `status-label`, `signal-chips`, `delegation-chip`, `speech-bubble`, `backlog`, `quote-slot`, `reasoning-disclosure`, `message-plate` or `cast-chips`; `error` is its text; `componentStack` is React's component stack. |
+| `render-boundary` | `render_failed` | `root`, `error`, `componentStack` | A React root or a settings page caught a render error. `root` is `settings-panel` or `settings-page:<id>`, `settings-stage`, `threads`, `devtools`, `character-menu`, `text-input`, `command-list`, `command-reply`, `mention-list`, `status-label`, `signal-chips`, `delegation-chip`, `speech-bubble`, `backlog`, `quote-slot`, `reasoning-disclosure`, `message-plate`, `cast-chips`, `chip-fold`, `threads-chip` or `boot-error`; `error` is its text; `componentStack` is React's component stack. |
 
 ## Do-not-disturb tray
 

@@ -4,11 +4,14 @@
  * Rendering only; no judgment or recovery logic lives here.
  */
 
+import { createElement } from "react";
 import { ConfigError } from "../../config/validators/shared";
 import "./boot-error.css";
 import { t } from "../i18n";
+import { mountReactRoot } from "../react-root/mount-react-root";
+import { BootErrorView } from "./boot-error-view";
 
-interface BootErrorContent {
+export interface BootErrorContent {
   /** Localized headline. */
   title: string;
   /** Localized guidance for the failure class. */
@@ -33,37 +36,31 @@ export function bootErrorContent(err: unknown): BootErrorContent {
   };
 }
 
-/** Mounts the notice into `mount`; the dismiss button removes it. */
-export function showBootError(mount: HTMLElement, err: unknown): HTMLElement {
-  const { title, guidance, detail } = bootErrorContent(err);
-
+/** Mounts the notice into `mount`; the dismiss button removes it. The registrar unmounts the card with its window. */
+export function showBootError(
+  mount: HTMLElement,
+  err: unknown,
+  register: (dispose: () => void) => void,
+): HTMLElement {
   const el = document.createElement("div");
   el.className = "yui-boot-error";
   el.setAttribute("role", "alert");
 
-  const titleEl = document.createElement("strong");
-  titleEl.className = "yui-boot-error__title";
-  titleEl.textContent = title;
+  const view = mountReactRoot(
+    el,
+    createElement(BootErrorView, {
+      content: bootErrorContent(err),
+      onDismiss: dispose,
+    }),
+    { name: "boot-error" },
+  );
 
-  const dismiss = document.createElement("button");
-  dismiss.type = "button";
-  dismiss.className = "yui-boot-error__dismiss";
-  dismiss.setAttribute("aria-label", t("boot.error_dismiss"));
-  dismiss.innerHTML =
-    `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">` +
-    `<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` +
-    `</svg>`;
-  dismiss.addEventListener("click", () => el.remove());
+  function dispose(): void {
+    view.unmount();
+    el.remove();
+  }
 
-  const guidanceEl = document.createElement("p");
-  guidanceEl.className = "yui-boot-error__guidance";
-  guidanceEl.textContent = guidance;
-
-  const detailEl = document.createElement("p");
-  detailEl.className = "yui-boot-error__detail";
-  detailEl.textContent = detail;
-
-  el.append(titleEl, dismiss, guidanceEl, detailEl);
   mount.appendChild(el);
+  register(dispose);
   return el;
 }
