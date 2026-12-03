@@ -110,6 +110,7 @@ typography:
 rounded:
   md: "14px"
   input: "12px"
+  composer: "20px"
   chip: "999px"
   row: "10px"
   img: "10px"
@@ -126,9 +127,9 @@ components:
     typography: "{typography.body}"
     padding: "30px 28px 32px"
   text-input:
-    backgroundColor: "{colors.scrim-strong}"
+    backgroundColor: "{colors.cloud-plate}"
     textColor: "{colors.text}"
-    rounded: "{rounded.input}"
+    rounded: "{rounded.composer}"
     padding: "0.55rem 0.7rem"
   status-label:
     backgroundColor: "{colors.scrim-strong}"
@@ -197,19 +198,19 @@ Components name a colour by its role, never by a value. Each role below has one 
 ### Roles
 
 - **Surface**: the semi-transparent backdrop under every floating surface.
-- **Plate**: the denser variant under the text input and the small-label chips (the status label, the name plate), sharpening their definition.
+- **Plate**: the denser variant under the small-label chips (the status label, the name plate), sharpening their definition.
 - **Text**: primary body and speech text on a floating surface; warm, not pure black or white.
 - **Text dim**: labels, the status label, secondary text.
 - **Text mute**: disabled text, hints, eyebrows, placeholders.
 - **Hairline**: the thin edge that holds a surface outline against the backdrop; the strong variant marks hover and dividers that need more weight.
-- **Amber**: the accent and the carrier of warmth, as a border, ring, caret, underline or dot. Used in *moments* only: active input border, speech onset caret, focus and hover, the message window's waiting glow (the input border while thinking, the bubble border while responding), and the Relations section's slider fill on the positive side. The soft and faint variants carry focus rings and underlines.
-- **Amber ink**: the same hue deepened (Dawn) or lifted (Hearth) so amber holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the status label's notice action, the speech action links and the settings panel's row action links (`.yui-help-btn`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
+- **Amber**: the accent and the carrier of warmth, as a border, ring, caret, underline or dot. Used in *moments* only: active input border and selection, speech onset caret, focus and hover, the message window's waiting glow (the input border while thinking, the bubble border while responding), and the Relations section's slider fill on the positive side. The soft and faint variants carry focus rings and underlines.
+- **Amber ink**: the same hue deepened (Dawn) or lifted (Hearth) so amber holds contrast as text or an icon on a Surface: links on hover and focus, the History page's character name, the text input's caret, the status label's notice action, the speech action links and the settings panel's row action links (`.yui-help-btn`), such as Change, Change key, Copy, Copy prompt, Copy error, Copy for your agent, Reconnect, Connect now, Try again, Update, Ask, Replay and the Connection page's Next links.
 - **Ink**: dark text for the count on the folded delegation chip's amber badge, in both themes. Body text on a floating surface stays Text.
 - **Danger**: undo, failure messaging, the failed-delegation dot and the Relations section's slider fill on the negative side while the attitude is hostile. Hue 35 keeps it clear of the amber accent; soft and faint variants match the accent pattern.
 - **Ok**: the status label's tool-done check, the finished-delegation dot, the Connection page's done line (`.yui-start__done`) and Copy prompt's Copied state. Hue 150 keeps it clear of both Amber and Danger; the soft variant carries the connected ring in the settings panel.
-- **Cloud plate**: the speech bubble's fill under its text, Plate at 0.93 in both themes.
+- **Cloud plate**: the fill under the speech bubble and the text input, Plate at 0.93 in both themes.
 - **Cloud puff**: the tail puffs' opaque fill, so their overlap with the outline never stacks the plate's alpha.
-- **Cloud line**: the 1.5px outline and the 1.3px tail puffs drawn around the bubble's Plate.
+- **Cloud line**: the 1.5px outline around the bubble and the text input at rest, and the 1.3px tail puffs on the bubble.
 
 ### Panel tokens
 
@@ -235,7 +236,7 @@ The settings window's panel and stage, the Threads window's surfaces and the swi
 ### Named Rules
 **The 10% Warmth Rule.** Amber occupies ≤10% of any surface. Scarcity is the warmth; once common it reads as branding and breaks invisible-by-default.
 
-**The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is light glass under dark ink: the bubble's cloud plate at 0.93 in both themes, and the input, the name plate and the status label on Plate. In Hearth it is a dark scrim (0.8, Plate 0.9) under light text. The Dawn values of Text, Text dim, Text mute, Amber ink, Danger and Ok hold at least 4.5:1 over the Surface composited on a white and on a black desktop window and are chosen for that; Hearth keeps its settled values, whose Text mute reads 3.1:1 over a white window. Legibility never depends on the desktop background.
+**The Legible-on-Anything Rule.** Every text-bearing surface owns its contrast through its surface material. In Dawn that is light glass under dark ink: the speech bubble and the text input on Cloud plate at 0.93 in both themes, and the name plate and the status label on Plate. In Hearth it is a dark scrim (0.8, Plate 0.9) under light text. The Dawn values of Text, Text dim, Text mute, Amber ink, Danger and Ok hold at least 4.5:1 over the Surface composited on a white and on a black desktop window and are chosen for that; Hearth keeps its settled values, whose Text mute reads 3.1:1 over a white window. Legibility never depends on the desktop background.
 
 ## 3. Typography
 
@@ -298,7 +299,7 @@ The trigger line is the quote slot's first line on a turn she started, in the si
 
 ### Text input
 
-A slim field summoned by hotkey, sliding up from the bottom (`surfaces.css`). Plate, 12px corners, and a transparent inner field set at the speech size with a Text-mute placeholder kept on one line. The field is multi-line.
+A slim field summoned by hotkey, sliding up from the bottom (`surfaces.css`). Cloud plate, 20px corners, and a transparent inner field set at the speech size with an Amber-ink caret, Amber-faint selection, and a Text-mute placeholder kept on one line. The field is multi-line.
 
 - **Spec:** [`docs/agent-guide/design/text-input.md`](docs/agent-guide/design/text-input.md)
 - **Surface:** `src/ui/input`
@@ -483,7 +484,7 @@ When her attitude toward the user crosses into another attitude, her pet window 
 - **Do** stay flat, adding the single Float shadow only when a surface lifts.
 - **Do** lay the settings panel out as titled sections of borderless groups with Hairline-split rows, and keep its selection neutral. Amber stays on switches, focus and hover.
 - **Do** keep controls off the text: the bubble's buttons ride its top edge, outside the box — the one exception is the speech actions, a row of inline links under the text that wraps with a 14px gap. They sit inside the box but outside its scrolling text, so a long line never scrolls them away.
-- **Do** let the Plate carry the bubble's, the text input's, the name plate's and the status label's contrast.
+- **Do** let Cloud plate and Plate carry the bubble's, the text input's, the name plate's and the status label's contrast.
 - **Do** finish frequent picks in place in the Character menu, and confirm a destructive pick inline, with focus on Cancel.
 - **Do** keep her travel and reactions short, and keep the window usable while they play.
 - **Do** keep amber for ON states and focus in the Character menu.

@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Input &amp; Speech Bubble Style Alignment Mock — #2288</title>
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/ask-chip/ask-chip.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/message/message-window.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--yui-panel-bg); }
+body {
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  padding: 24px 16px 80px;
+}
+.mock-wrap { max-width: 1420px; margin: 0 auto; display: grid; gap: 24px; }
+.mock-head { display: grid; gap: 8px; }
+.mock-mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+.mock-head h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; }
+.mock-lede { margin: 0; color: var(--yui-text-dim); max-width: 84ch; }
+.mock-controls {
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center;
+  padding: 16px; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-seg {
+  display: inline-flex; border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control); overflow: hidden;
+}
+.mock-seg button {
+  font: inherit; font-size: var(--yui-fs-sub); padding: 4px 12px; border: 0;
+  background: transparent; color: var(--yui-text-dim); cursor: pointer;
+}
+.mock-seg button + button { border-left: 1px solid var(--yui-edge); }
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected); color: var(--yui-text); font-weight: 600;
+}
+.mock-check {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  font-size: var(--yui-fs-sub); color: var(--yui-text); user-select: none;
+}
+.mock-check input { accent-color: var(--yui-accent); width: 15px; height: 15px; margin: 0; }
+.mock-grid { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.mock-card { display: grid; gap: 8px; }
+.mock-card__title {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: var(--yui-fs-sub); font-weight: 600;
+}
+.mock-card__badge { font-size: var(--yui-fs-caption); color: var(--yui-accent-ink); font-weight: 600; }
+.mock-card__desc { font-size: var(--yui-fs-caption); color: var(--yui-text-dim); max-width: 400px; }
+
+:root {
+  --mock-desk-a: oklch(0.86 0.01 250);
+  --mock-desk-b: oklch(0.42 0.05 240);
+  --mock-sil: oklch(0.45 0.02 60 / 0.30);
+}
+:root[data-theme="hearth"] {
+  --mock-desk-a: oklch(0.30 0.006 250);
+  --mock-desk-b: oklch(0.60 0.05 230);
+  --mock-sil: oklch(0.70 0.02 70 / 0.40);
+}
+.petwin {
+  position: relative; width: 400px; height: 600px; overflow: hidden;
+  background: var(--mock-desk-a); border-radius: 8px;
+  outline: 1px dashed var(--yui-edge-strong); outline-offset: -1px;
+}
+.petwin--msg { width: 340px; height: auto; min-height: 290px; padding: 12px 0; }
+.petwin__b { position: absolute; inset: 0 0 0 52%; background: var(--mock-desk-b); }
+.petwin__sil {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: 230px; height: 520px; color: var(--mock-sil); pointer-events: none;
+}
+.mock-root { position: relative; width: 100%; height: 100%; }
+.mock-root .yui-ui { --yui-bubble-max-h: 204px; --yui-input-bottom: 24px; --yui-input-slot-bottom: 24px; }
+.mock-root .yui-ui--message { position: relative; }
+.yui-ui:not(.yui-ui--message) .yui-bubble.is-above-input {
+  bottom: var(--yui-bubble-bottom, 96px);
+}
+.mock-avatar {
+  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  background: oklch(0.5 0.12 62);
+}
+.mock-gap-readout {
+  font-size: var(--yui-fs-caption); color: var(--yui-text-mute); font-variant-numeric: tabular-nums;
+}
+.mock-gap-readout.is-bad { color: var(--yui-danger); font-weight: 600; }
+
+/* ── Direction A (Recommended): Cloud-family soft composer ──
+   Note: DESIGN.md § 2 keeps amber off idle chrome; A tests using --yui-cloud-line (60% amber) on the
+   idle border vs keeping --yui-edge at rest and stepping to 1.5px --yui-accent on focus. */
+.dir-a .yui-input {
+  border-radius: 20px;
+  background: var(--yui-cloud-plate);
+  border: 1.5px solid var(--yui-cloud-line);
+  box-shadow: var(--yui-float);
+  padding: 0.1rem;
+}
+.dir-a .yui-input.is-focused,
+.dir-a .yui-input:focus-within {
+  border-color: var(--yui-accent);
+  box-shadow: var(--yui-float), 0 0 0 1px var(--yui-accent-soft);
+}
+.dir-a .yui-input__field { caret-color: var(--yui-accent-ink); }
+.dir-a .yui-input__field::selection { background: var(--yui-accent-faint); }
+
+/* ── Direction B: Puffy-cloud SVG input (uses .yui-cloud-glow on focus, outside drop-shadow) ── */
+.dir-b .yui-input {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 16px;
+}
+.dir-b .yui-input > :not(svg) { position: relative; z-index: 1; }
+.dir-b .yui-input.is-focused .yui-cloud-glow,
+.dir-b .yui-input:focus-within .yui-cloud-glow {
+  opacity: 1;
+}
+.dir-b .yui-input.is-focused .yui-cloud__line,
+.dir-b .yui-input:focus-within .yui-cloud__line {
+  stroke: var(--yui-accent);
+  stroke-width: 1.8;
+}
+
+/* ── Direction C: Softened compromise ── */
+.dir-c .yui-cloud__shape,
+.dir-c .yui-cloud__puff {
+  stroke: var(--yui-edge-strong);
+  stroke-width: 1.2;
+}
+.dir-c .yui-bubble.is-typing .yui-cloud__line { stroke: var(--yui-accent-soft); }
+.dir-c .yui-input {
+  border-radius: 18px;
+  background: var(--yui-cloud-plate);
+  border: 1.2px solid var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+}
+.dir-c .yui-input.is-focused,
+.dir-c .yui-input:focus-within {
+  border-color: var(--yui-accent);
+  box-shadow: var(--yui-float), 0 0 0 1px var(--yui-accent-soft);
+}
+
+/* Simulated reduced motion & focus */
+.mock-rm *, .mock-rm *::before, .mock-rm *::after {
+  animation: none !important; transition: none !important;
+}
+.mock-now .yui-input.is-focused {
+  border-color: var(--yui-accent);
+  box-shadow: var(--yui-float), 0 0 0 1px var(--yui-accent-soft);
+}
+</style>
+</head>
+<body>
+<main class="mock-wrap">
+  <header class="mock-head">
+    <span class="mock-mute">mocks/character-window · #2288</span>
+    <h1>Unify the speech bubble and text input style</h1>
+    <p class="mock-lede">
+      Compares the current mismatch against three directions at the real 400×600 character window (and 340px message window). Direction A keeps the input's flat multi-line ergonomics while bringing it into the speech bubble's cloud family (<code>--yui-cloud-plate</code>, <code>1.5px --yui-cloud-line</code>, <code>20px</code> corners).
+    </p>
+  </header>
+
+  <section class="mock-controls" aria-label="Mock controls">
+    <div class="mock-seg" id="segTheme" role="group" aria-label="Theme">
+      <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+      <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+    </div>
+    <div class="mock-seg" id="segWindow" role="group" aria-label="Window">
+      <button type="button" data-v="pet" aria-pressed="true">Character window (400×600)</button>
+      <button type="button" data-v="msg" aria-pressed="false">Message window (340px)</button>
+    </div>
+    <div class="mock-seg" id="segInput" role="group" aria-label="Input state">
+      <button type="button" data-v="idle" aria-pressed="true">Idle</button>
+      <button type="button" data-v="focused" aria-pressed="false">Focused</button>
+      <button type="button" data-v="running" aria-pressed="false">Running / Typing</button>
+      <button type="button" data-v="max" aria-pressed="false">6-line + capped bubble</button>
+      <button type="button" data-v="error" aria-pressed="false">Inline error</button>
+    </div>
+    <label class="mock-check"><input type="checkbox" id="chkAsk" checked> Ask chip visible</label>
+    <label class="mock-check"><input type="checkbox" id="chkRm"> Reduced motion</label>
+  </section>
+
+  <section class="mock-grid" id="grid"></section>
+</main>
+
+<script>
+const CLOUD_MARGIN = 24;
+const round = (n) => Math.round(n * 10) / 10;
+function jitterFor(seed, index, spread) {
+  let state = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+  state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+  return ((state / 4294967296) * 2 - 1) * spread;
+}
+function roundedOutline(x, y, width, height, radius) {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  const points = [];
+  const line = (x0, y0, x1, y1) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+    for (let i = 0; i < n; i++) points.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+  };
+  const arc = (cx, cy, from) => {
+    const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+    for (let i = 0; i < n; i++) {
+      const a = from + ((Math.PI / 2) * i) / n;
+      points.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+    }
+  };
+  line(x + r, y, x + width - r, y); arc(x + width - r, y + r, -Math.PI / 2);
+  line(x + width, y + r, x + width, y + height - r); arc(x + width - r, y + height - r, 0);
+  line(x + width - r, y + height, x + r, y + height); arc(x + r, y + height - r, Math.PI / 2);
+  line(x, y + height - r, x, y + r); arc(x + r, y + r, Math.PI);
+  return points;
+}
+function walker(points) {
+  const cumulative = [0];
+  for (let i = 1; i <= points.length; i++) {
+    const a = points[i % points.length];
+    const b = points[i - 1];
+    cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+  }
+  const length = cumulative[cumulative.length - 1];
+  return {
+    length,
+    at(distance) {
+      const s = ((distance % length) + length) % length;
+      let i = 1;
+      while (cumulative[i] < s) i++;
+      const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+      const a = points[i - 1];
+      const b = points[i % points.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    },
+  };
+}
+function cloudPath(width, height, opts = {}) {
+  const { x = 0, y = 0, spacing = 34, lift = 1.08, corner = 46, jitter = 0.3, seed = 7 } = opts;
+  const half = spacing / 2;
+  const radius = half * lift;
+  const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+  if (!(inset > 0)) return "";
+  const { length, at } = walker(roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, corner));
+  const chords = [];
+  let total = 0;
+  while (total < length - spacing * 0.5) {
+    const chord = spacing * (1 + jitterFor(seed, chords.length, jitter));
+    chords.push(chord);
+    total += chord;
+  }
+  if (chords.length === 0) return "";
+  let walked = 0;
+  const points = chords.map((chord) => { const p = at(walked); walked += chord; return p; });
+  let d = `M${round(points[0][0])} ${round(points[0][1])}`;
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length];
+    const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const r = Math.max(chord / 2 + 0.01, (chord / 2) * lift * (1 + jitterFor(seed ^ 0x5bd1e995, i, 0.12)));
+    d += `A${round(r)} ${round(r)} 0 0 1 ${round(b[0])} ${round(b[1])}`;
+  });
+  return `${d}Z`;
+}
+function mountCloud(el, opts = {}) {
+  const w = Math.ceil(el.offsetWidth);
+  const h = Math.ceil(el.offsetHeight);
+  if (w < 8 || h < 8) return;
+  const { tail = true, spacing = 34, lift = 1.08, corner = 46, jitter = 0.3, seed = 7 } = opts;
+  const m = CLOUD_MARGIN;
+  const d = cloudPath(w, h, { x: m, y: m, spacing, lift, corner, jitter, seed });
+  const puffs = tail
+    ? `<circle class="yui-cloud__puff" cx="${round(m + w * 0.7)}" cy="${round(m - 5)}" r="6"/><circle class="yui-cloud__puff" cx="${round(m + w * 0.7 + 9)}" cy="${round(m - 17)}" r="4"/>`
+    : "";
+  el.insertAdjacentHTML("afterbegin", `
+    <svg class="yui-cloud" style="left:${-m}px;top:${-m}px;width:${w + 2 * m}px;height:${h + 2 * m}px" viewBox="0 0 ${w + 2 * m} ${h + 2 * m}" aria-hidden="true">
+      <path class="yui-cloud__shape" d="${d}"/>${puffs}
+    </svg>
+    <svg class="yui-cloud-glow" style="left:${-m}px;top:${-m}px;width:${w + 2 * m}px;height:${h + 2 * m}px" viewBox="0 0 ${w + 2 * m} ${h + 2 * m}" aria-hidden="true">
+      <path class="yui-cloud__line" d="${d}"/>
+    </svg>`);
+}
+
+const SILHOUETTE = `<svg class="petwin__sil" viewBox="0 0 230 520" fill="currentColor" aria-hidden="true"><ellipse cx="115" cy="92" rx="54" ry="60"/><path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/></svg>`;
+const ATTACH_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
+const POP_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`;
+const SEND_SVG = `<svg class="icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`;
+const STOP_SVG = `<svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>`;
+const CROSS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+
+const state = { win: "pet", input: "idle", ask: true, rm: false };
+
+const VARIANTS = [
+  { id: "now", cls: "mock-now", title: "Now (Current mismatch)", badge: "", desc: "Scalloped Amber cloud bubble above a 12px neutral hairline rectangle." },
+  { id: "a", cls: "dir-a", title: "Direction A — Cloud-family composer", badge: "Recommended", desc: "Regular multi-line box using Cloud plate fill, 1.5px Cloud line, and 20px rounded corners." },
+  { id: "b", cls: "dir-b", title: "Direction B — Puffy-cloud SVG input", badge: "", desc: "Wraps the text input in its own tail-free SVG cloud outline with .yui-cloud-glow focus." },
+  { id: "c", cls: "dir-c", title: "Direction C — Softened compromise", badge: "", desc: "Softens bubble stroke to Hairline strong and rounds input to 18px on Cloud plate." },
+];
+
+function buildVariant(v) {
+  const isMsg = state.win === "msg";
+  const isFocused = state.input === "focused";
+  const isRunning = state.input === "running";
+  const isMax = state.input === "max";
+  const isError = state.input === "error";
+
+  const draft = isMax
+    ? "Line 1: checking the build logs after dinner.\nLine 2: reviewing the four UI PRs carefully.\nLine 3: keeping screen watch enabled for now.\nLine 4: verifying the 10px Ask chip gap.\nLine 5: testing maximum six-line growth.\nLine 6: scroll kicks in past this line."
+    : (isFocused ? "How's the afternoon going?" : "");
+  const rows = isMax ? 6 : 1;
+
+  const bubbleCopy = isMax
+    ? "<p>I kept an eye on your workspace while you stepped away. Here is a longer status update so we can inspect how the capped speech bubble sits under the status label while the 6-line draft and Ask chip are both visible on screen at the same time.</p>"
+    : "<p>I kept an eye on your workspace while you stepped away. Ready whenever you want to continue.</p>";
+
+  const plateHtml = `<div class="yui-plate"><span class="mock-avatar"></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot"></span></div>`;
+
+  const bubbleHtml = `
+    <div class="yui-bubble is-visible ${isRunning ? "is-typing" : ""} ${isMax ? "is-scrollable" : ""} ${isMsg ? "" : "is-above-input"}" ${!isMsg && state.ask ? 'data-clears-ask-chip="true"' : ""}>
+      <div class="yui-bubble__float">
+        <div class="yui-bubble__frame">
+          ${!isMsg ? plateHtml : ""}
+          <div class="yui-bubble__box">
+            <div class="yui-bubble__scroll">
+              <div class="yui-bubble__text">${bubbleCopy}${isRunning ? '<span class="yui-bubble__caret"></span>' : ""}</div>
+            </div>
+          </div>
+          ${!isMsg ? `<button type="button" class="yui-bubble__backlog-toggle" ${isMax ? "" : "hidden"}>History (3)</button>` : ""}
+        </div>
+      </div>
+    </div>`;
+
+  const askChipHtml = !isMsg && state.ask
+    ? `<div class="yui-askchip-slot"><button type="button" class="yui-askchip is-in"><span class="yui-askchip__dot"></span><span class="yui-askchip__text">Request waiting</span><span class="yui-askchip__arrow">›</span></button></div>`
+    : "";
+
+  const inputHtml = `
+    <div class="yui-input is-open ${isFocused ? "is-focused" : ""} ${isRunning ? "is-running" : ""} ${isError ? "is-error" : ""}">
+      <div class="yui-input__row">
+        <button type="button" class="yui-input__btn yui-input__attach" aria-label="Attach image">${ATTACH_SVG}</button>
+        <textarea class="yui-input__field" rows="${rows}" placeholder="Say something…">${draft}</textarea>
+        <span class="yui-input__error" role="alert">
+          <span class="yui-input__error-text">Couldn’t reach your backend.</span>
+          <button type="button" class="yui-input__error-action">Retry</button>
+          <button type="button" class="yui-input__error-dismiss" aria-label="Dismiss error">${CROSS_SVG}</button>
+        </span>
+        ${!isMsg ? `<button type="button" class="yui-input__btn yui-input__pop" aria-label="Pop out">${POP_SVG}</button>` : ""}
+        <button type="button" class="yui-input__btn yui-input__send" aria-label="Send">${SEND_SVG}${STOP_SVG}</button>
+      </div>
+    </div>`;
+
+  if (isMsg) {
+    const msgState = isRunning ? "thinking" : "responding";
+    return `
+      <div class="mock-card ${v.cls}" data-vid="${v.id}">
+        <div class="mock-card__title"><span>${v.title}</span>${v.badge ? `<span class="mock-card__badge">${v.badge}</span>` : ""}</div>
+        <div class="mock-card__desc">${v.desc}</div>
+        <div class="petwin petwin--msg">
+          <div class="petwin__b"></div>
+          <div class="mock-root ${state.rm ? "mock-rm" : ""}">
+            <div class="yui-ui yui-ui--message">
+              <div class="yui-plate-row" data-state="${msgState}">
+                <div class="yui-plate"><span class="mock-avatar"></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" data-state="${msgState}"></span><span class="yui-plate__state">${isRunning ? "Thinking…" : "Speaking"}</span></div>
+              </div>
+              ${bubbleHtml}
+              ${inputHtml}
+            </div>
+          </div>
+        </div>
+        <div class="mock-gap-readout" data-gap="${v.id}"></div>
+      </div>`;
+  }
+
+  return `
+    <div class="mock-card ${v.cls}" data-vid="${v.id}">
+      <div class="mock-card__title"><span>${v.title}</span>${v.badge ? `<span class="mock-card__badge">${v.badge}</span>` : ""}</div>
+      <div class="mock-card__desc">${v.desc}</div>
+      <div class="petwin">
+        <div class="petwin__b"></div>
+        ${SILHOUETTE}
+        <div class="mock-root ${state.rm ? "mock-rm" : ""}">
+          <div class="yui-ui">
+            ${isMax ? `<div class="yui-status is-visible" role="status"><span class="yui-status__dot" data-tool="running"></span><span class="yui-status__label">Running a script…</span></div>` : ""}
+            ${bubbleHtml}
+            ${askChipHtml}
+            ${inputHtml}
+          </div>
+        </div>
+      </div>
+      <div class="mock-gap-readout" data-gap="${v.id}"></div>
+    </div>`;
+}
+
+function render() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = VARIANTS.map(buildVariant).join("");
+
+  grid.querySelectorAll(".mock-card").forEach((card) => {
+    const vid = card.dataset.vid;
+    const inputEl = card.querySelector(".yui-input");
+    const askSlot = card.querySelector(".yui-askchip-slot");
+    const bubbleEl = card.querySelector(".yui-bubble");
+
+    if (state.win === "pet" && inputEl) {
+      const inputH = Math.ceil(inputEl.getBoundingClientRect().height);
+      const askBottom = 24 + inputH + 10;
+      if (askSlot) {
+        askSlot.style.bottom = `${askBottom}px`;
+        askSlot.style.left = "30px";
+        askSlot.style.right = "30px";
+      }
+      const overhang = state.input === "max" ? 15 : 0;
+      const bubbleBottom = (state.ask ? askBottom + 28 + 10 : 24 + inputH + 10) + overhang;
+      bubbleEl.style.setProperty("--yui-bubble-bottom", `${bubbleBottom}px`);
+    }
+
+    const box = card.querySelector(".yui-bubble__box");
+    mountCloud(box, { tail: true });
+    if (vid === "b") {
+      mountCloud(inputEl, { tail: false, spacing: 26, lift: 1.06, corner: 20, jitter: 0.22, seed: 19 });
+    }
+
+    const gapEl = card.querySelector(`[data-gap="${vid}"]`);
+    if (state.win === "pet" && askSlot) {
+      const br = card.querySelector(".yui-bubble").getBoundingClientRect();
+      const ar = askSlot.getBoundingClientRect();
+      const gap = Math.round(ar.top - br.bottom);
+      const status = card.querySelector(".yui-status");
+      const topClear = status ? ` · Top→status: ${Math.round(br.top - status.getBoundingClientRect().bottom)} px` : "";
+      gapEl.textContent = `Bubble → Ask chip: ${gap} px (req ≥ 10 px)${topClear}`;
+      if (gap < 10) gapEl.classList.add("is-bad");
+    } else if (state.win === "pet") {
+      const br = card.querySelector(".yui-bubble").getBoundingClientRect();
+      const ir = inputEl.getBoundingClientRect();
+      gapEl.textContent = `Bubble → Input gap: ${Math.round(ir.top - br.bottom)} px`;
+    } else {
+      gapEl.textContent = "Message window (340 px, 8 px column gap)";
+    }
+  });
+}
+
+function wireSeg(id, fn) {
+  document.getElementById(id).addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    for (const x of e.currentTarget.children) x.setAttribute("aria-pressed", String(x === b));
+    fn(b.dataset.v);
+  });
+}
+wireSeg("segTheme", (v) => {
+  if (v === "hearth") document.documentElement.dataset.theme = "hearth";
+  else delete document.documentElement.dataset.theme;
+  render();
+});
+wireSeg("segWindow", (v) => { state.win = v; render(); });
+wireSeg("segInput", (v) => { state.input = v; render(); });
+document.getElementById("chkAsk").addEventListener("change", (e) => { state.ask = e.target.checked; render(); });
+document.getElementById("chkRm").addEventListener("change", (e) => { state.rm = e.target.checked; render(); });
+
+render();
+</script>
+</body>
+</html>
