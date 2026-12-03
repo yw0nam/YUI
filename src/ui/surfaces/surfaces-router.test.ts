@@ -221,7 +221,13 @@ describe("createSurfacesRouter", () => {
   it("hands the waiting cards to the pet surfaces and only their waiting flag to the message window", () => {
     setMode("popped");
     const frames = [
-      { type: "ask" as const, ask: { ask_id: "a", prompt: "Run?", choices: [], text: true } },
+      {
+        type: "ask" as const,
+        ask: {
+          ask_id: "a",
+          questions: [{ id: "q1", prompt: "Run?", choices: [], text: true }],
+        },
+      },
     ];
     router.setAsks(frames);
     router.setAsks([]);

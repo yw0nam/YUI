@@ -13,11 +13,16 @@ def _prompt(title: str, message: str) -> str:
 
 def slash_confirm_ask(title: str, message: str, answer: Callable) -> tuple[dict, Callable]:
     return {
-        "prompt": _prompt(title, message),
-        "choices": [
-            {"id": "once", "label": "Approve once", "tone": "primary"},
-            {"id": "always", "label": "Always approve"},
-            {"id": "cancel", "label": "Cancel", "tone": "danger"},
-        ],
-        "text": False,
-    }, lambda choice, _text: answer(choice)
+        "questions": [
+            {
+                "id": "q1",
+                "prompt": _prompt(title, message),
+                "choices": [
+                    {"id": "once", "label": "Approve once", "tone": "primary"},
+                    {"id": "always", "label": "Always approve"},
+                    {"id": "cancel", "label": "Cancel", "tone": "danger"},
+                ],
+                "text": False,
+            }
+        ]
+    }, lambda answers: answer(answers["q1"]["choice"])

@@ -8,7 +8,7 @@ import type {
   AskWindowAnswer,
   AskWindowFrame,
 } from "../../io/chat/tools/run/settings-request-frame";
-import type { AnswerAreaHandle } from "../ask/answer-area";
+import type { AskCardHandle } from "../ask/ask-card";
 import { AskCard } from "../ask/ask-card";
 import { AskPrompt } from "../ask/ask-prompt";
 import { mountCloudFrame } from "../cloud/cloud-frame";
@@ -52,9 +52,25 @@ export interface AskWindowProps {
   startDragging(): void;
 }
 
-/** A page's title in the head: a request's title, or an Ask's prompt. */
+/** A page's title in the head: a request's title, a 1-question Ask's prompt, or a multi-question Ask's heading. */
 function PageTitle({ frame, id, hidden }: { frame: AskWindowFrame; id: string; hidden: boolean }) {
-  if (frame.type === "ask") return <AskPrompt frame={frame} id={id} hidden={hidden} />;
+  if (frame.type === "ask") {
+    if (frame.ask.questions.length === 1) {
+      return (
+        <AskPrompt
+          prompt={frame.ask.questions[0]!.prompt}
+          expiresAt={frame.expires_at}
+          id={id}
+          hidden={hidden}
+        />
+      );
+    }
+    return (
+      <div id={id} className="yui-ask-window__title yui-settings-card__title" hidden={hidden}>
+        {frame.ask.title ?? t("ask.multi_title")}
+      </div>
+    );
+  }
   return (
     <div className="yui-ask-window__title yui-settings-card__title" hidden={hidden}>
       {frame.type === "settings_request" ? settingsRequestTitle(frame) : pluginRequestTitle(frame)}
@@ -78,7 +94,7 @@ export function AskWindow({
   const { frames } = state;
   const at = shownIndex(state);
   const shown = frames[at];
-  const cards = useRef(new Map<string, AnswerAreaHandle>());
+  const cards = useRef(new Map<string, AskCardHandle>());
   const height = useAskHeight({ mount, shown: !state.hidden, report: onHeight });
   useLayoutEffect(() => {
     const section = height.element;

@@ -265,15 +265,16 @@ export interface AskChoice {
   tone?: "primary" | "danger";
 }
 
-/** Picked choice ids and free text answering an Ask. */
-export interface AskAnswer {
+/** Picked choice ids and free text answering one question in an Ask. */
+export interface QuestionAnswer {
   choice?: string;
   choices?: string[];
   text?: string;
 }
 
-export interface Ask {
-  ask_id: string;
+/** One question inside an Ask. */
+export interface AskQuestion {
+  id: string;
   prompt: string;
   choices: AskChoice[];
   /** Whether several choices may be picked. */
@@ -281,6 +282,19 @@ export interface Ask {
   /** Whether free text is accepted. */
   text: boolean;
   placeholder?: string;
+}
+
+export interface Ask {
+  ask_id: string;
+  /** Optional card heading shown for multi-question Asks. */
+  title?: string;
+  questions: AskQuestion[];
+}
+
+/** The user's reply to an Ask, mapping every offered question id to its answer. */
+export interface AskAnswer {
+  ask_id: string;
+  answers: Record<string, QuestionAnswer>;
 }
 
 // ── Threads (docs/reference/threads.md): the store's snapshot as threads_snapshot and threads-snapshot carry it ──

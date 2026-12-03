@@ -115,7 +115,7 @@ export interface PushSocket {
   onToolStatus(cb: (frame: ToolStatusFrame) => void): () => void;
   onError(cb: (frame: ErrorFrame) => void): () => void;
   onToolCall(cb: (frame: ToolCallFrame) => void): () => void;
-  /** A question the backend holds open; `ask.choices` is `[]` when the frame had none. */
+  /** An open Ask (1–4 questions); each question's `choices` is `[]` when the frame had none. */
   onAsk(cb: (frame: AskFrame) => void): () => void;
   onAskEnd(cb: (askId: string) => void): () => void;
   /** True when the frame went out; false when the socket is not ready. */
@@ -379,7 +379,14 @@ export function createPushSocket(deps: PushSocketDeps): PushSocket {
         const ask = frame.ask as AskFrame["ask"];
         dispatch(askSubs, {
           ...(frame as unknown as AskFrame),
-          ask: { ...ask, choices: ask.choices ?? [] },
+          ask: {
+            ...ask,
+            questions: ask.questions.map(({ multiple, ...rest }) => ({
+              ...rest,
+              ...(multiple === true ? { multiple } : {}),
+              choices: rest.choices ?? [],
+            })),
+          },
         });
         return;
       }

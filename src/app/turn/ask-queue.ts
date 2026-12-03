@@ -1,6 +1,7 @@
 /** The cards one pet window holds open, the push socket's Asks and the client's Settings and Plugin requests, oldest first: the user's pick on any of them goes to its owner. */
 
-import type { AskAnswer, AskFrame } from "../../io/chat/push/push-frames";
+import type { AskAnswer } from "../../contract";
+import type { AskFrame } from "../../io/chat/push/push-frames";
 import type {
   PluginRequestDecision,
   PluginRequestFrame,

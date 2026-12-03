@@ -57,7 +57,7 @@ globalThis.YUI_MAP =
     {"id":"tools/image-result","module":"client-tools","label":"image results","paths":["integrations/hermes/platform/yui/src/tools/image_result.py"],"role":"A result with images as an ImageResult, and as the _multimodal envelope the model reads."},
     {"id":"turns/state","module":"turns","label":"turn state","paths":["integrations/hermes/platform/yui/src/turns/state.py"],"role":"Per-chat vocabulary, open and joined turns, buffered cues, delivered, muted and closing marks, connected chats."},
     {"id":"turns/session","module":"turns","label":"session","paths":["integrations/hermes/platform/yui/src/turns/session.py"],"role":"The chat of the turn in flight, or the sole connected chat when the session context is empty."},
-    {"id":"asks/asks","module":"adapter","label":"Open Asks","role":"Per-chat exec approvals and clarify questions, offered choices, multiple selection, text and optional expiry, held until answered or settled.","paths":["integrations/hermes/platform/yui/src/asks"]},
+    {"id":"asks/asks","module":"adapter","label":"Open Asks","role":"Per-chat exec approvals, clarify questions and slash confirmations (1-4 questions), offered choices, multiple selection, text and optional expiry, held until answered or settled.","paths":["integrations/hermes/platform/yui/src/asks"]},
     {"id":"commands","module":"commands","label":"Backend commands","paths":["integrations/hermes/platform/yui/src/commands"],"role":"Lists gateway built-ins, dispatches command events through explicit ports, collects output, discards retired-command sends, and settles confirmations without a Turn."}
   ],
   "edges": [
@@ -75,7 +75,7 @@ globalThis.YUI_MAP =
     {"id":"frame-render","from":"transport/adapter","to":"client","carries":"render {turn_id, source: hermes, segments, reasoning}","kind":"websocket","transport":"push"},
     {"id":"frame-turn-end","from":"transport/adapter","to":"client","carries":"turn_end {turn_id, usage}","kind":"websocket","transport":"push"},
     {"id":"frame-error","from":"transport/adapter","to":"client","carries":"error {turn_id, message}, to a client whose hello accepts error","kind":"websocket","transport":"push"},
-    {"id":"frame-ask","from":"transport/adapter","to":"client","carries":"ask {ask with multiple?, expires_at?}, ask_end {ask_id}","kind":"websocket","transport":"push"},
+    {"id":"frame-ask","from":"transport/adapter","to":"client","carries":"ask {ask {ask_id, title?, questions}, expires_at?}, ask_end {ask_id}","kind":"websocket","transport":"push"},
     {"id":"frame-reasoning","from":"transport/adapter","to":"client","carries":"reasoning {turn_id, delta}, one per 100 ms window","kind":"websocket","transport":"push"},
     {"id":"frame-tool-status","from":"transport/adapter","to":"client","carries":"tool_status {turn_id, state: running, done or failed, tool_id}","kind":"websocket","transport":"push"},
     {"id":"frame-tool-call","from":"transport/adapter","to":"client","carries":"tool_call {id, turn_id, name, arguments}","kind":"websocket","transport":"push"},
@@ -152,7 +152,7 @@ globalThis.YUI_MAP =
     {"id":"handler-image","from":"tools/handler","to":"tools/image-result","carries":"model_result(result)","kind":"call","transport":"push"},
     {"id":"pending-image","from":"tools/pending","to":"tools/image-result","carries":"client_result(text, images)","kind":"call","transport":"push"},
     {"id":"session-state","from":"turns/session","to":"turns/state","carries":"connected_chats()","kind":"call","transport":"push"},
-    {"id":"frame-answer","from":"client","to":"transport/adapter","carries":"answer {ask_id, choice?, choices?, text?}","kind":"websocket","transport":"push"},
+    {"id":"frame-answer","from":"client","to":"transport/adapter","carries":"answer {ask_id, answers}","kind":"websocket","transport":"push"},
     {"id":"adapter-asks","from":"transport/adapter","to":"asks/asks","carries":"open, get, take, pending, chat_of, drop","kind":"call","transport":"push"},
     {"id":"adapter-commands","from":"transport/adapter","to":"commands","carries":"Commands.ready, handle(frame, source, dispatch), collect, complete, confirm, expire, drop","kind":"call","transport":"push","wiring":"integrations/hermes/platform/yui/src/transport/adapter.py"},
     {"id":"commands-send","from":"commands","to":"transport/adapter","carries":"send_frame, accepts, ask_fits, start_task ports; dispatch(MessageEvent with _yui_command_id)","kind":"call","transport":"push","wiring":"integrations/hermes/platform/yui/src/commands/gateway.py"},

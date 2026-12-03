@@ -11,7 +11,10 @@ const TITLE = "Rin wants to change settings";
 
 const ask = (id: string, choices = [{ id: "once", label: "Allow Once" }]): AskFrame => ({
   type: "ask",
-  ask: { ask_id: id, prompt: `Run ${id}?`, choices, text: false },
+  ask: {
+    ask_id: id,
+    questions: [{ id: "q1", prompt: `Run ${id}?`, choices, text: false }],
+  },
 });
 
 beforeEach(() => {
@@ -55,7 +58,7 @@ it("holds a push Ask behind a shown request, and its Answer then reaches the soc
   expect(w.sendAnswer).toHaveBeenCalledExactlyOnceWith({
     type: "answer",
     ask_id: "p1",
-    choice: "once",
+    answers: { q1: { choice: "once" } },
   });
   expect(w.shown()).toBeNull();
   w.dispose();
@@ -68,7 +71,9 @@ it("shows a request after a push Ask answered before it, and ignores a late Answ
   const result = w.request([SCREENSHOT]);
   w.end("settings-request-1");
   expect(w.shown()?.[0]).toBe(TITLE);
-  expect(w.answer({ ask_id: "settings-request-1", choice: "allow" })).toBe(false);
+  expect(w.answer({ ask_id: "settings-request-1", answers: { q1: { choice: "allow" } } })).toBe(
+    false,
+  );
   await Promise.resolve();
   expect(result.value).toBeUndefined();
   w.dispose();
@@ -93,11 +98,11 @@ it("sends the Answer to the second open Ask while the first stays open", () => {
   const w = buildAskCard();
   w.push(ask("p1"));
   w.push(ask("p2"));
-  expect(w.answer({ ask_id: "p2", choice: "once" })).toBe(true);
+  expect(w.answer({ ask_id: "p2", answers: { q1: { choice: "once" } } })).toBe(true);
   expect(w.sendAnswer).toHaveBeenCalledExactlyOnceWith({
     type: "answer",
     ask_id: "p2",
-    choice: "once",
+    answers: { q1: { choice: "once" } },
   });
   expect(w.shown()).toEqual(["Run p1?"]);
   w.dispose();
@@ -115,7 +120,7 @@ it("gives a shown Ask no decision and a shown Settings request no Answer, though
   expect(w.shown()?.[0]).toBe(TITLE);
   const head = w.setAsks.mock.lastCall?.[0][0];
   const id = head?.type === "settings_request" ? head.request_id : "";
-  expect(w.answer({ ask_id: id, choice: "allow" })).toBe(false);
+  expect(w.answer({ ask_id: id, answers: { q1: { choice: "allow" } } })).toBe(false);
   await Promise.resolve();
   expect([result.value, w.shown()?.[0]]).toEqual([undefined, TITLE]);
   w.dispose();

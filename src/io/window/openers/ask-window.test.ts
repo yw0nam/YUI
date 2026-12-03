@@ -116,7 +116,10 @@ it("creates the Ask window before sending any cards, then delivers them once rea
     frames: [
       {
         type: "ask" as const,
-        ask: { ask_id: "a1", prompt: "Which folder?", choices: [], text: true },
+        ask: {
+          ask_id: "a1",
+          questions: [{ id: "q1", prompt: "Which folder?", choices: [], text: true }],
+        },
       },
     ],
     name: "Rin",

@@ -48,30 +48,105 @@ it("playback frame carries only a failed turn id", () => {
   }>();
 });
 
-it.each([false, "true", 1, {}])("refuses an Ask with multiple %j", (multiple) => {
+it.each([false, "true", 1, {}])("refuses an Ask question with multiple %j", (multiple) => {
   expect(
     askFrameFault({
       ask: {
         ask_id: "a",
-        prompt: "Pick?",
-        choices: [{ id: "a", label: "A" }],
-        text: true,
-        multiple,
+        questions: [
+          {
+            id: "q1",
+            prompt: "Pick?",
+            choices: [{ id: "a", label: "A" }],
+            text: true,
+            multiple,
+          },
+        ],
       },
     }),
-  ).toBe("multiple");
+  ).toBe("questions");
 });
 it.each([[undefined], [[]]])("refuses multiple without offered choices %j", (choices) => {
   expect(
-    askFrameFault({ ask: { ask_id: "a", prompt: "Pick?", choices, text: true, multiple: true } }),
-  ).toBe("multiple");
+    askFrameFault({
+      ask: {
+        ask_id: "a",
+        questions: [{ id: "q1", prompt: "Pick?", choices, text: true, multiple: true }],
+      },
+    }),
+  ).toBe("questions");
 });
 
 it.each([
   [{ multiple: true, choices: [{ id: "a", label: "A" }] }, null],
   [{ multiple: null }, null],
-])("accepts an Ask with multiple rules %j", (fields, expected) => {
-  expect(askFrameFault({ ask: { ask_id: "a", prompt: "Pick?", text: true, ...fields } })).toBe(
-    expected,
-  );
+])("accepts an Ask question with multiple rules %j", (fields, expected) => {
+  expect(
+    askFrameFault({
+      ask: {
+        ask_id: "a",
+        questions: [{ id: "q1", prompt: "Pick?", text: true, ...fields }],
+      },
+    }),
+  ).toBe(expected);
+});
+
+it.each([
+  ["title is empty", { title: "" }, "title"],
+  ["title is not a string", { title: 7 }, "title"],
+  ["title exceeds 128 code points", { title: "😀".repeat(129) }, "title"],
+  ["questions is missing", { questions: undefined }, "questions"],
+  ["questions is empty", { questions: [] }, "questions"],
+  [
+    "questions exceeds 4",
+    {
+      questions: Array.from({ length: 5 }, (_, i) => ({
+        id: `q${i}`,
+        prompt: "Pick?",
+        text: true,
+      })),
+    },
+    "questions",
+  ],
+  [
+    "question id repeats",
+    {
+      questions: [
+        { id: "q1", prompt: "First?", text: true },
+        { id: "q1", prompt: "Second?", text: true },
+      ],
+    },
+    "questions",
+  ],
+  [
+    "question id exceeds 64 code points",
+    { questions: [{ id: "😀".repeat(65), prompt: "First?", text: true }] },
+    "questions",
+  ],
+])("validates Ask title and questions when %s", (_rule, patch, expected) => {
+  expect(
+    askFrameFault({
+      ask: {
+        ask_id: "a",
+        questions: [{ id: "q1", prompt: "Pick?", text: true }],
+        ...patch,
+      },
+    }),
+  ).toBe(expected);
+});
+
+it("accepts an Ask with a valid optional title and 4 questions", () => {
+  expect(
+    askFrameFault({
+      ask: {
+        ask_id: "a",
+        title: "Deploy checks",
+        questions: Array.from({ length: 4 }, (_, i) => ({
+          id: `q${i}`,
+          prompt: `Step ${i}?`,
+          text: true,
+        })),
+      },
+    }),
+  ).toBeNull();
 });

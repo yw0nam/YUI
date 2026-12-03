@@ -8,12 +8,17 @@ import { setLocale } from "../i18n";
 
 const ASK: Ask = {
   ask_id: "a1",
-  prompt: "Allow this command?",
-  choices: [
-    { id: "allow", label: "Allow", tone: "primary" },
-    { id: "deny", label: "Deny", tone: "danger" },
+  questions: [
+    {
+      id: "q1",
+      prompt: "Allow this command?",
+      choices: [
+        { id: "allow", label: "Allow", tone: "primary" },
+        { id: "deny", label: "Deny", tone: "danger" },
+      ],
+      text: true,
+    },
   ],
-  text: true,
 };
 
 beforeEach(() => setLocale("en"));
@@ -25,7 +30,8 @@ afterEach(() => {
 function build(ask: Ask = ASK) {
   const w = buildAskWindow([{ type: "ask", ask }]);
   // The area is the region its prompt names.
-  const area = (name: string | RegExp = ask.prompt) => w.screen.getByRole("region", { name });
+  const area = (name: string | RegExp = ask.questions[0]!.prompt) =>
+    w.screen.getByRole("region", { name });
   const pick = (index: number) => w.click(w.choices()[index]);
   return {
     ...w,
@@ -36,7 +42,11 @@ function build(ask: Ask = ASK) {
 }
 
 it.each([
-  ["Enter sends", { key: "Enter" }, [{ ask_id: "a1", choice: "deny", text: "use pnpm" }]],
+  [
+    "Enter sends",
+    { key: "Enter" },
+    [{ ask_id: "a1", answers: { q1: { choice: "deny", text: "use pnpm" } } }],
+  ],
   ["Shift+Enter does not send", { key: "Enter", shiftKey: true }, []],
   ["Enter during IME composition does not send", { key: "Enter", isComposing: true }, []],
 ])("%s", (_name, init, calls) => {
@@ -67,18 +77,23 @@ it("labels send with the picked choice, else Send, and disables it until there i
 });
 
 it("takes no text when the ask refuses it", () => {
-  const w = build({ ...ASK, text: false });
+  const w = build({
+    ...ASK,
+    questions: [{ ...ASK.questions[0]!, text: false }],
+  });
   expect(w.field()).toBe(null);
 
   w.choose("Allow");
 
-  expect(w.sent()).toEqual([{ ask_id: "a1", choice: "allow" }]);
+  expect(w.sent()).toEqual([{ ask_id: "a1", answers: { q1: { choice: "allow" } } }]);
 });
 
 it("renders the prompt as Markdown under the heading the area is labelled by", () => {
   const w = build({
     ...ASK,
-    prompt: "**Dangerous** command\n\n```\nrm -rf build\n```",
+    questions: [
+      { ...ASK.questions[0]!, prompt: "**Dangerous** command\n\n```\nrm -rf build\n```" },
+    ],
   });
   const prompt = w.screen.getByRole("heading", { level: 3 });
   expect(w.area(/^Dangerous command/).getAttribute("aria-labelledby")).toBe(prompt.id);
@@ -96,7 +111,12 @@ it("sizes the field to its text, and an empty field to one line whatever its pla
   vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(89);
   const w = build({
     ...ASK,
-    placeholder: "Reply with the number, the option text, or your own answer.",
+    questions: [
+      {
+        ...ASK.questions[0]!,
+        placeholder: "Reply with the number, the option text, or your own answer.",
+      },
+    ],
   });
   for (const frame of frames) frame(0);
   const empty = w.field()!.style.height;
@@ -106,7 +126,10 @@ it("sizes the field to its text, and an empty field to one line whatever its pla
 });
 
 it("toggles multiple picks with checks, a count and danger feedback", () => {
-  const w = build({ ...ASK, multiple: true });
+  const w = build({
+    ...ASK,
+    questions: [{ ...ASK.questions[0]!, multiple: true }],
+  });
   const send = w.button("Send")!;
   const group = w.screen.getByRole("group");
   const multiple = w.screen.getByText("Choose one or more");
@@ -148,9 +171,12 @@ it.each([
   [[0], "", "Allow", { choices: ["allow"] }],
   [[], " why ", "Send", { text: "why" }],
 ])("sends multiple picks %j in Ask order with text %j", (indices, text, label, expected) => {
-  const w = build({ ...ASK, multiple: true });
+  const w = build({
+    ...ASK,
+    questions: [{ ...ASK.questions[0]!, multiple: true }],
+  });
   if (text) w.type(text);
   for (const index of indices) w.pick(index);
   w.click(w.button(label));
-  expect(w.sent()).toEqual([{ ask_id: "a1", ...expected }]);
+  expect(w.sent()).toEqual([{ ask_id: "a1", answers: { q1: expected } }]);
 });

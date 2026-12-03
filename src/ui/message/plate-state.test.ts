@@ -4,7 +4,10 @@ import { withPlateState } from "./plate-state";
 
 const frame: AskFrame = {
   type: "ask",
-  ask: { ask_id: "a", prompt: "p", choices: [{ id: "deny", label: "Deny" }], text: false },
+  ask: {
+    ask_id: "a",
+    questions: [{ id: "q1", prompt: "p", choices: [{ id: "deny", label: "Deny" }], text: false }],
+  },
 };
 
 it("keeps the plate responding from a line's begin to its end or hide, and thinking while busy", () => {

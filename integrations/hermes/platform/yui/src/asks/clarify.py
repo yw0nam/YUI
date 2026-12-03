@@ -27,20 +27,23 @@ def cut(text: str, limit: int) -> str:
 def clarify_ask(question: str, choices: list[str] | None, clarify_id: str) -> tuple[dict, Callable]:
     entry = get_pending(clarify_id)
     multi = entry.multi_select if entry is not None else False
-    body = {"prompt": question, "text": True}
+    q: dict = {"id": "q1", "prompt": question, "text": True}
     if choices:
         if len(choices) <= MAX_CHOICES:
-            body["choices"] = [
+            q["choices"] = [
                 {"id": str(i), "label": cut(c, MAX_LABEL_CODE_POINTS)} for i, c in enumerate(choices, 1)
             ]
         if len(choices) > MAX_CHOICES or any(len(c) > MAX_LABEL_CODE_POINTS for c in choices):
-            body["prompt"] += "\n\n" + "\n".join(f"{i}. {c}" for i, c in enumerate(choices, 1))
-        if multi and "choices" in body:
-            body["multiple"] = True
+            q["prompt"] += "\n\n" + "\n".join(f"{i}. {c}" for i, c in enumerate(choices, 1))
+        if multi and "choices" in q:
+            q["multiple"] = True
         elif multi:
-            body["prompt"] += "\n\n" + t("gateway.clarify.hint_multi")
+            q["prompt"] += "\n\n" + t("gateway.clarify.hint_multi")
 
-    def resolve(selection: str | list[str] | None, text: str | None) -> None:
+    def resolve(answers: dict[str, dict]) -> None:
+        answer = answers["q1"]
+        selection = answer.get("choices") or answer.get("choice")
+        text = answer.get("text")
         if isinstance(selection, list):
             values = [label for i, label in enumerate(choices, 1) if str(i) in selection]
             if text is not None:
@@ -58,4 +61,4 @@ def clarify_ask(question: str, choices: list[str] | None, clarify_id: str) -> tu
         if not resolved:
             logger.debug("yui: clarify %s is no longer pending", clarify_id)
 
-    return body, resolve
+    return {"questions": [q]}, resolve

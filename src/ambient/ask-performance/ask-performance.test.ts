@@ -17,7 +17,10 @@ const SETTINGS: SettingsRequestFrame = {
 };
 const ASK: AskFrame = {
   type: "ask",
-  ask: { ask_id: "a1", prompt: "Which folder?", choices: [], text: true },
+  ask: {
+    ask_id: "a1",
+    questions: [{ id: "q1", prompt: "Which folder?", choices: [], text: true }],
+  },
 };
 const PLUGIN_BUSY: PluginRequestFrame = {
   type: "plugin_request",

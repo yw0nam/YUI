@@ -1,7 +1,8 @@
 /** A Settings request as the Ask window carries it, and the user's decision on it, beside the push Ask and its Answer. */
 
+import type { AskAnswer } from "../../../../contract";
 import type { SettingsChange } from "../../../../settings/agent-access/document";
-import type { AskAnswer, AskFrame } from "../../push/push-frames";
+import type { AskFrame } from "../../push/push-frames";
 import type { PluginRequestDecision, PluginRequestFrame } from "../plugins/plugin-request-frame";
 
 /** A Settings request as the Ask window draws it: the client raises it, so it never crosses the push transport. */

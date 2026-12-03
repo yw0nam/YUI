@@ -35,9 +35,39 @@ const ASK: AskFrame = {
   type: "ask",
   ask: {
     ask_id: "a1",
-    prompt: "회의록을 어디에 저장할까요?",
-    choices: [{ id: "notes", label: "노트 폴더" }],
-    text: true,
+    questions: [
+      {
+        id: "q1",
+        prompt: "회의록을 어디에 저장할까요?",
+        choices: [{ id: "notes", label: "노트 폴더" }],
+        text: true,
+      },
+    ],
+  },
+  expires_at: 300_000,
+};
+
+const MULTI_ASK: AskFrame = {
+  type: "ask",
+  ask: {
+    ask_id: "m1",
+    questions: [
+      {
+        id: "q1",
+        prompt: "어디에 배포할까요?",
+        choices: [
+          { id: "staging", label: "스테이징" },
+          { id: "prod", label: "프로덕션" },
+        ],
+        text: false,
+      },
+      {
+        id: "q2",
+        prompt: "메모를 남길까요?",
+        choices: [{ id: "ok", label: "좋아요" }],
+        text: true,
+      },
+    ],
   },
   expires_at: 300_000,
 };
@@ -93,7 +123,7 @@ it("sends the answer of page 2, then shows the page left and hides the counter",
   const w = build([PLUGIN, ASK]);
   w.click(w.button(NEXT));
   w.choose("노트 폴더");
-  expect(w.answers).toHaveBeenCalledWith({ ask_id: "a1", choice: "notes" });
+  expect(w.answers).toHaveBeenCalledWith({ ask_id: "a1", answers: { q1: { choice: "notes" } } });
 
   w.set([PLUGIN]);
   expect([w.count(), w.prompt()]).toEqual([null, PLUGIN_TITLE]);
@@ -105,7 +135,10 @@ it("picks a choice with its number key and sends with Enter from anywhere in the
   expect(w.choices().map((choice) => choice.getAttribute("aria-pressed"))).toEqual(["false"]);
   w.key("1");
   w.key("Enter");
-  expect(w.answers).toHaveBeenCalledExactlyOnceWith({ ask_id: "a1", choice: "notes" });
+  expect(w.answers).toHaveBeenCalledExactlyOnceWith({
+    ask_id: "a1",
+    answers: { q1: { choice: "notes" } },
+  });
 });
 
 it("sends the pick of a number key on an Enter pressed before the next render", () => {
@@ -114,7 +147,7 @@ it("sends the pick of a number key on an Enter pressed before the next render", 
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.body, { key: "Enter" });
   });
-  expect(w.answers.mock.calls).toEqual([[{ ask_id: "a1", choice: "notes" }]]);
+  expect(w.answers.mock.calls).toEqual([[{ ask_id: "a1", answers: { q1: { choice: "notes" } } }]]);
 });
 
 it("takes no key from the page once disposed", () => {
@@ -246,9 +279,14 @@ it("reports the fallback's full height when the first card fails to render", asy
             ...ASK,
             ask: {
               ...ASK.ask,
-              get prompt(): string {
-                throw new Error("Ask render failed");
-              },
+              questions: [
+                {
+                  ...ASK.ask.questions[0]!,
+                  get prompt(): string {
+                    throw new Error("Ask render failed");
+                  },
+                },
+              ],
             },
           },
         ],
@@ -265,4 +303,80 @@ it("reports the fallback's full height when the first card fails to render", asy
     layout.mockRestore();
     vi.unstubAllGlobals();
   }
+});
+
+it("supports dual paging between cards and questions while keeping hidden on inactive titles", () => {
+  const w = build([MULTI_ASK, PLUGIN]);
+  const titles = () => [
+    ...w.mount.querySelectorAll<HTMLElement>(".yui-ask-window__head .yui-ask-window__title"),
+  ];
+  expect(w.count()).toBe("1/2");
+  expect(w.prompt()).toBe("질문");
+  expect(titles().map((el) => el.hidden)).toEqual([false, true]);
+  expect(w.screen.getByText("질문 1/2")).toBeTruthy();
+
+  w.click(w.button("다음 질문"));
+  expect(w.screen.getByText("질문 2/2")).toBeTruthy();
+
+  w.click(w.button(NEXT));
+  expect(w.count()).toBe("2/2");
+  expect(w.prompt()).toBe(PLUGIN_TITLE);
+  expect(titles().map((el) => el.hidden)).toEqual([true, false]);
+});
+
+it("routes digits, clamped arrows, guarded Enter and Escape on a multi-question Ask", () => {
+  const w = build([MULTI_ASK, PLUGIN]);
+
+  // ArrowLeft at Q1 clamps at Q1 and does not page to PLUGIN card
+  w.key("ArrowLeft");
+  expect([w.count(), w.screen.getByText("질문 1/2").textContent]).toEqual(["1/2", "질문 1/2"]);
+
+  // Digit 2 picks on Q1
+  w.key("2");
+  expect(w.choices().map((c) => c.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+
+  // Enter when Q2 is still unanswered does nothing
+  w.key("Enter");
+  expect(w.answers).not.toHaveBeenCalled();
+
+  // ArrowRight moves to Q2, and another ArrowRight clamps at Q2 (stays on card 1/2)
+  w.key("ArrowRight");
+  w.key("ArrowRight");
+  expect([w.count(), w.screen.getByText("질문 2/2").textContent]).toEqual(["1/2", "질문 2/2"]);
+
+  // Enter inside textarea when Q2 is empty does nothing
+  w.key("Enter", w.field()!);
+  expect(w.answers).not.toHaveBeenCalled();
+
+  // Type into Q2 and press Enter in textarea -> sends batch Answer
+  w.type("완료");
+  w.key("Enter", w.field()!);
+  expect(w.answers).toHaveBeenCalledExactlyOnceWith({
+    ask_id: "m1",
+    answers: {
+      q1: { choice: "prod" },
+      q2: { text: "완료" },
+    },
+  });
+
+  // Escape calls later
+  w.key("Escape");
+  expect(w.later).toHaveBeenCalledTimes(1);
+});
+
+it("submits one batch Answer when window-level Enter is pressed after all questions are answered", () => {
+  const w = build([MULTI_ASK]);
+
+  w.key("1");
+  w.key("ArrowRight");
+  w.key("1");
+  w.key("Enter");
+
+  expect(w.answers).toHaveBeenCalledExactlyOnceWith({
+    ask_id: "m1",
+    answers: {
+      q1: { choice: "staging" },
+      q2: { choice: "ok" },
+    },
+  });
 });

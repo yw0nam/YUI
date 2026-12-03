@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Logger } from "../../../logger";
 import type { ClientToolDefinition } from "../tools/client-tools";
 import { createRateRelationTool } from "../tools/relation";
-import type { PushTurnFrame, ReasoningFrame, RenderFrame } from "./push-frames";
+import type { AnswerFrame, PushTurnFrame, ReasoningFrame, RenderFrame } from "./push-frames";
 import {
   createPushSocket,
   PUSH_FRAME_MAX_BYTES,
@@ -1578,15 +1578,20 @@ describe("createPushSocket — tool calls", () => {
 describe("push socket asks", () => {
   const VALID_ASK = {
     ask_id: "a1",
-    prompt: "Run `uptime`?",
-    choices: [
-      { id: "once", label: "Allow Once", tone: "primary" },
-      { id: "deny", label: "Deny", tone: "danger" },
+    questions: [
+      {
+        id: "q1",
+        prompt: "Run `uptime`?",
+        choices: [
+          { id: "once", label: "Allow Once", tone: "primary" },
+          { id: "deny", label: "Deny", tone: "danger" },
+        ],
+        text: false,
+      },
     ],
-    text: false,
   };
 
-  it("hands a valid ask to onAsk, with absent choices as []", async () => {
+  it("hands a valid ask to onAsk, with absent choices as [] and multiple: null stripped", async () => {
     await connected();
     const seen: unknown[] = [];
     socket.onAsk((frame) => seen.push(frame));
@@ -1594,7 +1599,20 @@ describe("push socket asks", () => {
     FakeSocket.last().push({ type: "ask", ask: VALID_ASK, expires_at: 1793690000000 });
     FakeSocket.last().push({
       type: "ask",
-      ask: { ask_id: "a2", prompt: "Name?", text: true },
+      ask: {
+        ask_id: "a2",
+        title: "Two questions",
+        questions: [
+          { id: "q1", prompt: "Name?", text: true, multiple: null },
+          {
+            id: "q2",
+            prompt: "Targets?",
+            choices: [{ id: "dev", label: "Dev" }],
+            multiple: true,
+            text: false,
+          },
+        ],
+      },
       expires_at: 1793690000000,
     });
 
@@ -1602,7 +1620,20 @@ describe("push socket asks", () => {
       { type: "ask", ask: VALID_ASK, expires_at: 1793690000000 },
       {
         type: "ask",
-        ask: { ask_id: "a2", prompt: "Name?", choices: [], text: true },
+        ask: {
+          ask_id: "a2",
+          title: "Two questions",
+          questions: [
+            { id: "q1", prompt: "Name?", choices: [], text: true },
+            {
+              id: "q2",
+              prompt: "Targets?",
+              choices: [{ id: "dev", label: "Dev" }],
+              multiple: true,
+              text: false,
+            },
+          ],
+        },
         expires_at: 1793690000000,
       },
     ]);
@@ -1626,51 +1657,99 @@ describe("push socket asks", () => {
       { ask: { ...VALID_ASK, ask_id: "😀".repeat(129) } },
       "ask_id",
     ],
-    ["prompt is empty", { ask: { ...VALID_ASK, prompt: "" } }, "prompt"],
-    ["choices is not an array", { ask: { ...VALID_ASK, choices: "once" } }, "choices"],
+    ["title is empty", { ask: { ...VALID_ASK, title: "" } }, "title"],
+    ["questions is empty", { ask: { ...VALID_ASK, questions: [] } }, "questions"],
     [
-      "choices holds more than 6",
+      "question prompt is empty",
+      { ask: { ...VALID_ASK, questions: [{ ...VALID_ASK.questions[0], prompt: "" }] } },
+      "questions",
+    ],
+    [
+      "question choices is not an array",
+      { ask: { ...VALID_ASK, questions: [{ ...VALID_ASK.questions[0], choices: "once" }] } },
+      "questions",
+    ],
+    [
+      "question choices holds more than 6",
       {
         ask: {
           ...VALID_ASK,
-          choices: Array.from({ length: 7 }, (_, i) => ({ id: `c${i}`, label: "x" })),
+          questions: [
+            {
+              ...VALID_ASK.questions[0],
+              choices: Array.from({ length: 7 }, (_, i) => ({ id: `c${i}`, label: "x" })),
+            },
+          ],
         },
       },
-      "choices",
+      "questions",
     ],
     [
       "a choice id is empty",
-      { ask: { ...VALID_ASK, choices: [{ id: "", label: "x" }] } },
-      "choices",
+      {
+        ask: {
+          ...VALID_ASK,
+          questions: [{ ...VALID_ASK.questions[0], choices: [{ id: "", label: "x" }] }],
+        },
+      },
+      "questions",
     ],
     [
       "a choice label is over 64 code points",
-      { ask: { ...VALID_ASK, choices: [{ id: "a", label: "😀".repeat(65) }] } },
-      "choices",
+      {
+        ask: {
+          ...VALID_ASK,
+          questions: [
+            { ...VALID_ASK.questions[0], choices: [{ id: "a", label: "😀".repeat(65) }] },
+          ],
+        },
+      },
+      "questions",
     ],
     [
       "a choice tone is unknown",
-      { ask: { ...VALID_ASK, choices: [{ id: "a", label: "x", tone: "warn" }] } },
-      "choices",
+      {
+        ask: {
+          ...VALID_ASK,
+          questions: [
+            { ...VALID_ASK.questions[0], choices: [{ id: "a", label: "x", tone: "warn" }] },
+          ],
+        },
+      },
+      "questions",
     ],
     [
       "choice ids repeat",
       {
         ask: {
           ...VALID_ASK,
-          choices: [
-            { id: "a", label: "x" },
-            { id: "a", label: "y" },
+          questions: [
+            {
+              ...VALID_ASK.questions[0],
+              choices: [
+                { id: "a", label: "x" },
+                { id: "a", label: "y" },
+              ],
+            },
           ],
         },
       },
-      "choices",
+      "questions",
     ],
-    ["text is not a boolean", { ask: { ...VALID_ASK, text: "yes" } }, "text"],
     [
-      "placeholder is over 200 code points",
-      { ask: { ...VALID_ASK, placeholder: "😀".repeat(201) } },
-      "placeholder",
+      "question text is not a boolean",
+      { ask: { ...VALID_ASK, questions: [{ ...VALID_ASK.questions[0], text: "yes" }] } },
+      "questions",
+    ],
+    [
+      "question placeholder is over 200 code points",
+      {
+        ask: {
+          ...VALID_ASK,
+          questions: [{ ...VALID_ASK.questions[0], placeholder: "😀".repeat(201) }],
+        },
+      },
+      "questions",
     ],
     ["expires_at is not a finite number", { ask: VALID_ASK, expires_at: "soon" }, "expires_at"],
   ])("drops an ask when %s", async (_rule, patch, field) => {
@@ -1696,10 +1775,16 @@ describe("push socket asks", () => {
     expect(seen).toEqual(["a1"]);
   });
 
-  it.each([
-    { type: "answer" as const, ask_id: "a1", choice: "once" },
-    { type: "answer" as const, ask_id: "a1", choices: ["once", "deny"], text: "why" },
-    { type: "answer" as const, ask_id: "a1", text: "why" },
+  it.each<AnswerFrame>([
+    { type: "answer", ask_id: "a1", answers: { q1: { choice: "once" } } },
+    {
+      type: "answer",
+      ask_id: "a1",
+      answers: {
+        q1: { choices: ["once", "deny"], text: "why" },
+        q2: { text: "note" },
+      },
+    },
   ])("sendAnswer sends only while the socket is ready %j", async (frame) => {
     socket = build();
     socket.connect();

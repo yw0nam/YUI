@@ -106,7 +106,13 @@ it("resolves no answer after 60 s, shows the card expired for 2.2 s, then remove
 it("turns expired in its own place, so no published queue lacks the card", () => {
   const w = buildAskCard();
   w.plug(GITHUB);
-  w.push({ type: "ask", ask: { ask_id: "p1", prompt: "Run p1?", choices: [], text: false } });
+  w.push({
+    type: "ask",
+    ask: {
+      ask_id: "p1",
+      questions: [{ id: "q1", prompt: "Run p1?", choices: [], text: false }],
+    },
+  });
   vi.advanceTimersByTime(60_000);
   expect(w.setAsks.mock.calls.map(([frames]) => phases(frames))).toEqual([
     [[undefined, undefined]],
@@ -120,7 +126,13 @@ it.each([
   [
     "a push Ask",
     (w: ReturnType<typeof buildAskCard>) =>
-      w.push({ type: "ask", ask: { ask_id: "p1", prompt: "Run p1?", choices: [], text: false } }),
+      w.push({
+        type: "ask",
+        ask: {
+          ask_id: "p1",
+          questions: [{ id: "q1", prompt: "Run p1?", choices: [], text: false }],
+        },
+      }),
   ],
   ["a Settings request", (w: ReturnType<typeof buildAskCard>) => void w.request([SCREENSHOT])],
   ["another Plugin request", (w: ReturnType<typeof buildAskCard>) => void w.plug(GITHUB)],

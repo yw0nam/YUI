@@ -29,7 +29,10 @@ afterEach(() => {
 function ask(id: string, expiresAt?: number): AskWindowFrame {
   return {
     type: "ask",
-    ask: { ask_id: id, prompt: "Ship it tonight?", choices: [], text: true },
+    ask: {
+      ask_id: id,
+      questions: [{ id: "q1", prompt: "Ship it tonight?", choices: [], text: true }],
+    },
     ...(expiresAt === undefined ? {} : { expires_at: expiresAt }),
   };
 }

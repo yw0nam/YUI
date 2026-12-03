@@ -444,20 +444,18 @@ class YuiAdapter(BasePlatformAdapter):
         if ask is None:
             logger.warning("yui: unknown Ask %r chat=%s", ask_id, chat_id)
             return
-        choice = frame.get("choice")
-        text = frame.get("text")
-        choices = frame.get("choices")
-        ask = self._asks.take(chat_id, ask_id, choice, text, choices)
+        answers = frame.get("answers")
+        ask = self._asks.take(chat_id, ask_id, answers)
         if ask is None:
+            keys = list(answers.keys()) if isinstance(answers, dict) else type(answers).__name__
             logger.warning(
-                "yui: refused answer choice=%r choices=%r for Ask %s chat=%s",
-                choice,
-                choices,
+                "yui: refused answer keys=%r for Ask %s chat=%s",
+                keys,
                 ask_id,
                 chat_id,
             )
             return
-        ask.resolve(choices or choice, text)
+        ask.resolve(answers)
 
     def _forget(self, chat_id: str, ws: web.WebSocketResponse) -> None:
         if chat_id and self._sockets.get(chat_id) is ws:

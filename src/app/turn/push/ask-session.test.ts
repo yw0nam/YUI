@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { AskAnswer } from "../../../contract";
 import { createAskBridge } from "../../../io/bridge/ask/ask-bridge";
 import type { BridgeTransport } from "../../../io/bridge/core/bridge-core";
-import type { AskAnswer, AskFrame } from "../../../io/chat/push/push-frames";
+import type { AskFrame } from "../../../io/chat/push/push-frames";
 import type { PushSocket } from "../../../io/chat/push/push-socket";
 import type { AskWindowAnswer } from "../../../io/chat/tools/run/settings-request-frame";
 import { createAskWindowView } from "../../../ui/ask-window/ask-window-view";
@@ -13,7 +14,10 @@ import { wireAskSession } from "./ask-session";
 
 const frame = (id: string, expires_at?: number): AskFrame => ({
   type: "ask",
-  ask: { ask_id: id, prompt: `Run ${id}?`, choices: [], text: true },
+  ask: {
+    ask_id: id,
+    questions: [{ id: "q1", prompt: `Run ${id}?`, choices: [], text: true }],
+  },
   ...(expires_at === undefined ? {} : { expires_at }),
 });
 
@@ -81,14 +85,38 @@ it("holds arrival order, replaces in place and removes an ended Ask", () => {
   const w = build();
   w.ask(frame("a"));
   w.ask(frame("b"));
-  w.ask({ type: "ask", ask: { ask_id: "a", prompt: "Again?", choices: [], text: false } });
+  w.ask({
+    type: "ask",
+    ask: {
+      ask_id: "a",
+      questions: [{ id: "q1", prompt: "Again?", choices: [], text: false }],
+    },
+  });
   expect(w.setAsks).toHaveBeenLastCalledWith([
-    { type: "ask", ask: { ask_id: "a", prompt: "Again?", choices: [], text: false } },
-    { type: "ask", ask: { ask_id: "b", prompt: "Run b?", choices: [], text: true } },
+    {
+      type: "ask",
+      ask: {
+        ask_id: "a",
+        questions: [{ id: "q1", prompt: "Again?", choices: [], text: false }],
+      },
+    },
+    {
+      type: "ask",
+      ask: {
+        ask_id: "b",
+        questions: [{ id: "q1", prompt: "Run b?", choices: [], text: true }],
+      },
+    },
   ]);
   w.end("a");
   expect(w.setAsks).toHaveBeenLastCalledWith([
-    { type: "ask", ask: { ask_id: "b", prompt: "Run b?", choices: [], text: true } },
+    {
+      type: "ask",
+      ask: {
+        ask_id: "b",
+        questions: [{ id: "q1", prompt: "Run b?", choices: [], text: true }],
+      },
+    },
   ]);
   w.dispose();
 });
@@ -108,7 +136,17 @@ it.each([
   { sent: true, expected: [[]] },
   {
     sent: false,
-    expected: [[{ type: "ask", ask: { ask_id: "a", prompt: "Run a?", choices: [], text: true } }]],
+    expected: [
+      [
+        {
+          type: "ask",
+          ask: {
+            ask_id: "a",
+            questions: [{ id: "q1", prompt: "Run a?", choices: [], text: true }],
+          },
+        },
+      ],
+    ],
   },
 ])("answers through the socket and publishes the retained list on sent=$sent", ({
   sent,
@@ -117,12 +155,11 @@ it.each([
   const w = build();
   w.ask(frame("a"));
   w.sendAnswer.mockReturnValue(sent);
-  expect(w.answer({ ask_id: "a", choice: "once", text: "yes" })).toBe(sent);
+  expect(w.answer({ ask_id: "a", answers: { q1: { choice: "once", text: "yes" } } })).toBe(sent);
   expect(w.sendAnswer).toHaveBeenCalledExactlyOnceWith({
     type: "answer",
     ask_id: "a",
-    choice: "once",
-    text: "yes",
+    answers: { q1: { choice: "once", text: "yes" } },
   });
   expect(w.setAsks.mock.calls.at(-1)).toEqual(expected);
   w.dispose();
@@ -131,7 +168,7 @@ it.each([
 it("rejects an unknown Ask without sending an Answer", () => {
   const w = build();
   w.ask(frame("a"));
-  expect(w.answer({ ask_id: "other", text: "yes" })).toBe(false);
+  expect(w.answer({ ask_id: "other", answers: { q1: { text: "yes" } } })).toBe(false);
   expect(w.sendAnswer.mock.calls).toEqual([]);
   w.dispose();
 });
@@ -214,16 +251,54 @@ function overBridge() {
 
 it.each([
   [
-    "keeps only ask_id, choice, choices and text of",
-    { ask_id: "a", text: "yes", type: "ping", extra: 1 },
-    [[{ type: "answer", ask_id: "a", text: "yes" }]],
+    "keeps only ask_id and sanitized question answers of",
+    {
+      ask_id: "a",
+      answers: {
+        q1: { text: "yes", extra: 1 },
+        q2: { choices: ["x", "y"] },
+      },
+      type: "ping",
+      extra: 1,
+    },
+    [
+      [
+        {
+          type: "answer",
+          ask_id: "a",
+          answers: { q1: { text: "yes" }, q2: { choices: ["x", "y"] } },
+        },
+      ],
+    ],
   ],
-  ["drops", { ask_id: "a", choice: 5 }, []],
-  ["drops", { ask_id: "a", choices: ["x", 2] }, []],
-  ["drops", { ask_id: "a", text: ["yes"] }, []],
+  ["drops", { ask_id: "a", answers: {} }, []],
+  ["drops", { ask_id: "a", answers: [] }, []],
+  ["drops", { ask_id: "a", answers: { q1: { choice: 5 } } }, []],
+  ["drops", { ask_id: "a", answers: { q1: { choices: ["x", 2] } } }, []],
+  ["drops", { ask_id: "a", answers: { q1: { text: ["yes"] } } }, []],
+  ["drops", { ask_id: "a", answers: { "": { text: "yes" } } }, []],
 ])("%s an Answer %j from the Ask window", (_, answer, sent) => {
   const w = overBridge();
   w.send(answer);
   expect(w.sendAnswer.mock.calls).toEqual(sent);
+  w.dispose();
+});
+
+it("preserves __proto__ question keys as own properties across the Ask bridge", () => {
+  const w = overBridge();
+  const answer = JSON.parse('{"ask_id":"a","answers":{"__proto__":{"text":"yes"}}}') as object;
+  w.send(answer);
+  expect(w.sendAnswer.mock.calls).toEqual([
+    [
+      {
+        type: "answer",
+        ask_id: "a",
+        answers: Object.fromEntries([["__proto__", { text: "yes" }]]),
+      },
+    ],
+  ]);
+  const first = w.sendAnswer.mock.calls[0] as unknown[] | undefined;
+  const received = first?.[0] as { answers: Record<string, unknown> } | undefined;
+  expect(received ? Object.hasOwn(received.answers, "__proto__") : false).toBe(true);
   w.dispose();
 });

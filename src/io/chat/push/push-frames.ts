@@ -1,6 +1,6 @@
 /** The wire shape of the frames the push socket carries and the checks that tell an unreadable one. */
 
-import type { AskAnswer as AnswerPayload, Ask, ExpressArgs, Usage } from "../../../contract";
+import type { Ask, AskAnswer, ExpressArgs, Usage } from "../../../contract";
 
 /** One ordered piece of a reply: its cues render, then its speech is spoken. */
 export interface RenderSegment {
@@ -83,9 +83,6 @@ export interface AskFrame {
   ask: Ask;
   expires_at?: number;
 }
-
-/** The user's reply to one Ask: picked choice ids, free text, or both. */
-export type AskAnswer = AnswerPayload & { ask_id: string };
 
 export interface AnswerFrame extends AskAnswer {
   type: "answer";
@@ -199,23 +196,43 @@ function choicesReadable(choices: unknown): boolean {
   return ids.size === choices.length;
 }
 
-/** The field that makes an ask frame unreadable, or null: the Ask fields of push-transport.md (no prompt cap) and an `expires_at` that is absent or finite. */
-export function askFrameFault(v: Record<string, unknown>): string | null {
-  const ask = v.ask;
-  if (ask === null || typeof ask !== "object" || Array.isArray(ask)) return "ask";
-  const { ask_id, prompt, choices, multiple, text, placeholder } = ask as Record<string, unknown>;
-  if (!textWithin(ask_id, 128)) return "ask_id";
-  if (typeof prompt !== "string" || prompt === "") return "prompt";
-  if (choices !== undefined && !choicesReadable(choices)) return "choices";
-  if (multiple != null && (multiple !== true || !Array.isArray(choices) || choices.length === 0))
-    return "multiple";
-  if (typeof text !== "boolean") return "text";
+function questionReadable(question: unknown): boolean {
+  if (question === null || typeof question !== "object" || Array.isArray(question)) return false;
+  const { id, prompt, choices, multiple, text, placeholder } = question as Record<string, unknown>;
+  if (!textWithin(id, 64)) return false;
+  if (typeof prompt !== "string" || prompt === "") return false;
+  if (choices !== undefined && !choicesReadable(choices)) return false;
+  if (multiple != null && (multiple !== true || !Array.isArray(choices) || choices.length === 0)) {
+    return false;
+  }
+  if (typeof text !== "boolean") return false;
   if (
     placeholder !== undefined &&
     (typeof placeholder !== "string" || [...placeholder].length > 200)
   ) {
-    return "placeholder";
+    return false;
   }
+  return true;
+}
+
+function questionsReadable(questions: unknown): boolean {
+  if (!Array.isArray(questions) || questions.length === 0 || questions.length > 4) return false;
+  const ids = new Set<unknown>();
+  for (const question of questions) {
+    if (!questionReadable(question)) return false;
+    ids.add((question as Record<string, unknown>).id);
+  }
+  return ids.size === questions.length;
+}
+
+/** The field that makes an ask frame unreadable, or null: the Ask fields of push-transport.md and an `expires_at` that is absent or finite. */
+export function askFrameFault(v: Record<string, unknown>): string | null {
+  const ask = v.ask;
+  if (ask === null || typeof ask !== "object" || Array.isArray(ask)) return "ask";
+  const { ask_id, title, questions } = ask as Record<string, unknown>;
+  if (!textWithin(ask_id, 128)) return "ask_id";
+  if (title !== undefined && !textWithin(title, 128)) return "title";
+  if (!questionsReadable(questions)) return "questions";
   if (v.expires_at !== undefined && !Number.isFinite(v.expires_at)) return "expires_at";
   return null;
 }

@@ -8,17 +8,22 @@ from tools.approval import resolve_gateway_approval
 
 def exec_approval_ask(prompt: ExecApprovalPrompt) -> tuple[dict, Callable]:
     body = {
-        "prompt": prompt.text,
-        "choices": [
+        "questions": [
             {
-                "id": choice,
-                "label": label,
-                **({"tone": style} if style in ("primary", "danger") else {}),
+                "id": "q1",
+                "prompt": prompt.text,
+                "choices": [
+                    {
+                        "id": choice,
+                        "label": label,
+                        **({"tone": style} if style in ("primary", "danger") else {}),
+                    }
+                    for label, choice, style in prompt.actions
+                ],
+                "text": False,
             }
-            for label, choice, style in prompt.actions
-        ],
-        "text": False,
+        ]
     }
-    return body, lambda choice, _text: resolve_gateway_approval(
-        prompt.session_key, choice, request_id=prompt.request_id
+    return body, lambda answers: resolve_gateway_approval(
+        prompt.session_key, answers["q1"]["choice"], request_id=prompt.request_id
     )

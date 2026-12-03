@@ -1,24 +1,26 @@
-/** The Ask prompt that heads its answer area, drawn as Markdown in the Ask window's head. */
+/** An Ask prompt rendered as Markdown with scroll-fade clipping. */
 
+import clsx from "clsx";
 import { useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
-import type { AskFrame } from "../../io/chat/push/push-frames";
 import { useSecondsLeft } from "../countdown/use-seconds-left";
 import { entryMarkdown } from "../markdown/entry-markdown";
 import { RefMount } from "../ref-mount/ref-mount";
 import { useScrollFade } from "../scroll-fade/use-scroll-fade";
 
 interface AskPromptProps {
-  frame: AskFrame;
+  prompt: string;
+  expiresAt?: number;
   id: string;
-  hidden: boolean;
+  hidden?: boolean;
+  className?: string;
 }
 
-export function AskPrompt({ frame, id, hidden }: AskPromptProps) {
+export function AskPrompt({ prompt, expiresAt, id, hidden, className }: AskPromptProps) {
   const el = useRef<HTMLDivElement>(null);
-  const fade = useScrollFade("yui-ask-window__title yui-answer__prompt");
+  const fade = useScrollFade(clsx("yui-answer__prompt", className ?? "yui-ask-window__title"));
   // A render, a scroll and each tick of a deadline re-measure the clip.
-  useSecondsLeft(frame.expires_at);
+  useSecondsLeft(expiresAt);
   useLayoutEffect(() => {
     if (el.current) fade.measure(el.current);
   });
@@ -36,10 +38,10 @@ export function AskPrompt({ frame, id, hidden }: AskPromptProps) {
       <RefMount
         className="yui-answer__prompt-body"
         mount={(host) => {
-          host.replaceChildren(...entryMarkdown(frame.ask.prompt));
+          host.replaceChildren(...entryMarkdown(prompt));
           return () => host.replaceChildren();
         }}
-        deps={[frame.ask.prompt]}
+        deps={[prompt]}
       />
     </div>
   );

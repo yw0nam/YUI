@@ -175,11 +175,11 @@ One outside conversation a producer posts for the user to read, with an id, sour
 _Avoid_: session, ticket, inbox
 
 **Ask**:
-One question held open for the user, which the backend asks in a character's own chat over the push transport (an `ask` frame). It has an `ask_id`, a prompt, optional choices, and whether free text is accepted.
+One to four questions held open together for the user, which the backend asks in a character's own chat over the push transport (an `ask` frame). It has an `ask_id`, an optional `title`, and `questions`, each with an `id`, prompt, optional choices, and whether free text is accepted.
 _Avoid_: prompt, request
 
 **Answer**:
-The user's reply to one Ask: a choice id, several choice ids for a multi-select Ask, text, or both. It travels as an `answer` frame.
+The user's reply to every question in one Ask: an `answers` map from each question `id` to its `QuestionAnswer` (a choice id, several choice ids for a multi-select question, text, or both). It travels together as one `answer` frame.
 _Avoid_: reply, response
 
 **Settings request**:

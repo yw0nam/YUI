@@ -92,11 +92,17 @@ export function buildAskCard() {
     asks,
   });
   const card = () => shownCard(mount);
-  const choices = () => [
-    ...(card()?.querySelectorAll<HTMLButtonElement>(".yui-answer__choices button") ?? []),
-  ];
+  const choices = () =>
+    [
+      ...(card()?.querySelectorAll<HTMLButtonElement>(
+        ".yui-answer__choices:not([hidden]) button",
+      ) ?? []),
+    ].filter((b) => !b.closest("[hidden]"));
   const button = (label: string) => cardButton(mount, label);
-  const field = () => card()?.querySelector<HTMLTextAreaElement>("textarea");
+  const field = () =>
+    [...(card()?.querySelectorAll<HTMLTextAreaElement>("textarea") ?? [])].find(
+      (el) => !el.closest("[hidden]"),
+    );
   return {
     card,
     asks,

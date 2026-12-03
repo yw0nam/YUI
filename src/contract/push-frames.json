@@ -79,6 +79,14 @@
       "id": "c-1a2b3c",
       "turn_id": "1789365854947",
       "result": "ok"
+    },
+    "answer": {
+      "type": "answer",
+      "ask_id": "a1",
+      "answers": {
+        "q1": { "choice": "once" },
+        "q2": { "choices": ["dev", "prod"], "text": "Deploy both" }
+      }
     }
   },
   "backend": {
@@ -142,7 +150,41 @@
           "summary": "All three logs are under 10 MB."
         }
       ]
+    },
+    "ask": {
+      "type": "ask",
+      "ask": {
+        "ask_id": "a1",
+        "title": "Deploy options",
+        "questions": [
+          {
+            "id": "q1",
+            "prompt": "Run `uptime` on **aemeath**?",
+            "choices": [
+              { "id": "once", "label": "Allow Once", "tone": "primary" },
+              { "id": "deny", "label": "Deny", "tone": "danger" }
+            ],
+            "text": false
+          },
+          {
+            "id": "q2",
+            "prompt": "Which targets?",
+            "multiple": true,
+            "choices": [
+              { "id": "dev", "label": "Development" },
+              { "id": "prod", "label": "Production", "tone": "danger" }
+            ],
+            "text": true,
+            "placeholder": "Optional note"
+          }
+        ]
+      },
+      "expires_at": 1793690000000
+    },
+    "ask_end": {
+      "type": "ask_end",
+      "ask_id": "a1"
     }
   },
-  "optional": ["usage"]
+  "optional": ["usage", "expires_at"]
 }

@@ -2427,12 +2427,17 @@ async def test_exec_ask_shape(client, adapter, smart_denied):
     frame = await recv(ws)
     assert frame["ask"] == {
         "ask_id": result.message_id,
-        "prompt": prompt.text,
-        "choices": [
-            {"id": choice, "label": label, **({"tone": style} if style else {})}
-            for label, choice, style in prompt.actions
+        "questions": [
+            {
+                "id": "q1",
+                "prompt": prompt.text,
+                "choices": [
+                    {"id": choice, "label": label, **({"tone": style} if style else {})}
+                    for label, choice, style in prompt.actions
+                ],
+                "text": False,
+            }
         ],
-        "text": False,
     }
     assert frame["type"] == "ask"
     assert before + 300000 <= frame["expires_at"] <= time.time() * 1000 + 300000
@@ -2455,12 +2460,15 @@ async def test_exec_ask_answer_resolves_only_offered_choice(client, adapter, inv
     assert result.success
     await recv(ws)
     if invalid_first:
-        await ws.send_json({"type": "answer", "ask_id": "unknown", "choice": "once"})
+        await ws.send_json({"type": "answer", "ask_id": "unknown", "answers": {"q1": {"choice": "once"}}})
         await wait_for(lambda: "unknown" in caplog.text)
-        await ws.send_json({"type": "answer", "ask_id": result.message_id, "choice": "always"})
-        await wait_for(lambda: "always" in caplog.text)
+        await ws.send_json(
+            {"type": "answer", "ask_id": result.message_id, "answers": {"q1": {"choice": "always"}}}
+        )
+        await wait_for(lambda: "refused answer" in caplog.text)
+        assert "always" not in caplog.text
         assert APPROVAL_RESOLVED == []
-    await ws.send_json({"type": "answer", "ask_id": result.message_id, "choice": "once"})
+    await ws.send_json({"type": "answer", "ask_id": result.message_id, "answers": {"q1": {"choice": "once"}}})
     await wait_for(lambda: APPROVAL_RESOLVED)
     assert APPROVAL_RESOLVED == [(prompt.session_key, "once", prompt.request_id)]
 
@@ -2473,7 +2481,9 @@ async def test_exec_ask_settle_ends_only_open_ask(client, adapter, answered):
     assert result.success
     await recv(ws)
     if answered:
-        await ws.send_json({"type": "answer", "ask_id": result.message_id, "choice": "deny"})
+        await ws.send_json(
+            {"type": "answer", "ask_id": result.message_id, "answers": {"q1": {"choice": "deny"}}}
+        )
         await wait_for(lambda: APPROVAL_RESOLVED)
     await asyncio.to_thread(APPROVAL_OBSERVERS[prompt.session_key, prompt.request_id], "timeout")
     if answered:
@@ -2542,22 +2552,30 @@ async def test_clarify_frame(client, adapter):
     frame = await recv(ws)
     assert frame["ask"] == {
         "ask_id": "clarify-1",
-        "prompt": "Pick?",
-        "text": True,
-        "choices": [{"id": str(i), "label": c} for i, c in enumerate(["A", "B", "C"], 1)],
+        "questions": [
+            {
+                "id": "q1",
+                "prompt": "Pick?",
+                "text": True,
+                "choices": [{"id": str(i), "label": c} for i, c in enumerate(["A", "B", "C"], 1)],
+            }
+        ],
     }
     assert before + 3600000 <= frame["expires_at"] <= time.time() * 1000 + 3600000
     await clarify(adapter)
-    assert (await recv(ws))["ask"] == {"ask_id": "clarify-1", "prompt": "Pick?", "text": True}
+    assert (await recv(ws))["ask"] == {
+        "ask_id": "clarify-1",
+        "questions": [{"id": "q1", "prompt": "Pick?", "text": True}],
+    }
 
 
 async def test_clarify_long_label(client, adapter):
     ws = await ready(client, accepts=["ask"])
     label = "😀" * 70
     await clarify(adapter, choices=[label, "B"])
-    ask = (await recv(ws))["ask"]
-    assert ask["choices"][0]["label"] == "😀" * 63 + "…"
-    assert ask["prompt"] == f"Pick?\n\n1. {label}\n2. B"
+    q = (await recv(ws))["ask"]["questions"][0]
+    assert q["choices"][0]["label"] == "😀" * 63 + "…"
+    assert q["prompt"] == f"Pick?\n\n1. {label}\n2. B"
 
 
 async def test_clarify_unlimited_replay(client, adapter, monkeypatch):
@@ -2578,12 +2596,17 @@ async def test_clarify_unlimited_replay(client, adapter, monkeypatch):
 async def test_clarify_choice(client, adapter, multi):
     ws = await ready(client, accepts=["ask"])
     await clarify(adapter, choices=["α", "B"], multi=multi)
-    ask = (await recv(ws))["ask"]
-    assert "placeholder" not in ask
-    assert ask["prompt"] == "Pick?"
-    assert ask.get("multiple") is (True if multi else None)
+    q = (await recv(ws))["ask"]["questions"][0]
+    assert "placeholder" not in q
+    assert q["prompt"] == "Pick?"
+    assert q.get("multiple") is (True if multi else None)
     await adapter._on_frame(
-        CHAT, {"type": "answer", "ask_id": "clarify-1", **({"choices": ["1"]} if multi else {"choice": "1"})}
+        CHAT,
+        {
+            "type": "answer",
+            "ask_id": "clarify-1",
+            "answers": {"q1": {"choices": ["1"]} if multi else {"choice": "1"}},
+        },
     )
     assert CLARIFY.calls == [("resolve", "clarify-1", '["α"]' if multi else "α")]
 
@@ -2592,7 +2615,9 @@ async def test_clarify_text(client, adapter):
     ws = await ready(client, accepts=["ask"])
     await clarify(adapter, choices=["A", "B", "C"])
     await recv(ws)
-    await adapter._on_frame(CHAT, {"type": "answer", "ask_id": "clarify-1", "text": "why"})
+    await adapter._on_frame(
+        CHAT, {"type": "answer", "ask_id": "clarify-1", "answers": {"q1": {"text": "why"}}}
+    )
     assert CLARIFY.calls == [("mark", "clarify-1"), ("attempt", "clarify-1", "why")]
 
 
@@ -2600,7 +2625,9 @@ async def test_clarify_choice_and_text(client, adapter):
     ws = await ready(client, accepts=["ask"])
     await clarify(adapter, choices=["A (Recommended)", "B"])
     await recv(ws)
-    await adapter._on_frame(CHAT, {"type": "answer", "ask_id": "clarify-1", "choice": "1", "text": "why"})
+    await adapter._on_frame(
+        CHAT, {"type": "answer", "ask_id": "clarify-1", "answers": {"q1": {"choice": "1", "text": "why"}}}
+    )
     assert CLARIFY.calls == [("resolve", "clarify-1", "A\nwhy")]
 
 
@@ -2609,13 +2636,16 @@ async def test_clarify_refused_answers_stay_open(client, adapter):
     result = await adapter._send_exec_approval_prompt(approval_prompt())
     await recv(ws)
     await adapter._on_frame(
-        CHAT, {"type": "answer", "ask_id": result.message_id, "choice": "once", "text": "why"}
+        CHAT,
+        {"type": "answer", "ask_id": result.message_id, "answers": {"q1": {"choice": "once", "text": "why"}}},
     )
     assert APPROVAL_RESOLVED == []
     assert adapter._asks.get(CHAT, result.message_id) is not None
     await clarify(adapter, choices=["A"])
     await recv(ws)
-    await adapter._on_frame(CHAT, {"type": "answer", "ask_id": "clarify-1", "choice": "2"})
+    await adapter._on_frame(
+        CHAT, {"type": "answer", "ask_id": "clarify-1", "answers": {"q1": {"choice": "2"}}}
+    )
     assert CLARIFY.calls == []
     assert adapter._asks.get(CHAT, "clarify-1") is not None
 
@@ -2626,7 +2656,9 @@ async def test_clarify_retire(client, adapter, answered):
     await clarify(adapter, choices=["A"])
     await recv(ws)
     if answered:
-        await adapter._on_frame(CHAT, {"type": "answer", "ask_id": "clarify-1", "choice": "1"})
+        await adapter._on_frame(
+            CHAT, {"type": "answer", "ask_id": "clarify-1", "answers": {"q1": {"choice": "1"}}}
+        )
     await adapter.retire_clarify_card("clarify-1", "expired")
     assert adapter._asks.get(CHAT, "clarify-1") is None
     if answered:
@@ -2656,11 +2688,11 @@ async def test_clarify_seven_choices(client, adapter, multi, prompt):
     ws = await ready(client, accepts=["ask"])
     choices = list("ABCDEFG")
     await clarify(adapter, choices=choices, multi=multi)
-    ask = (await recv(ws))["ask"]
-    assert "choices" not in ask
-    assert "multiple" not in ask
-    assert ask["text"] is True
-    assert ask["prompt"] == prompt
+    q = (await recv(ws))["ask"]["questions"][0]
+    assert "choices" not in q
+    assert "multiple" not in q
+    assert q["text"] is True
+    assert q["prompt"] == prompt
 
 
 @pytest.mark.parametrize("source", ["clarify", "exec"])
@@ -2784,13 +2816,18 @@ async def command_confirmation(client, adapter):
     ask = await recv(ws)
     assert ask["ask"] == {
         "ask_id": result.message_id,
-        "prompt": "⚠️ **Confirm /undo**\n\nDiscard turn?",
-        "choices": [
-            {"id": "once", "label": "Approve once", "tone": "primary"},
-            {"id": "always", "label": "Always approve"},
-            {"id": "cancel", "label": "Cancel", "tone": "danger"},
+        "questions": [
+            {
+                "id": "q1",
+                "prompt": "⚠️ **Confirm /undo**\n\nDiscard turn?",
+                "choices": [
+                    {"id": "once", "label": "Approve once", "tone": "primary"},
+                    {"id": "always", "label": "Always approve"},
+                    {"id": "cancel", "label": "Cancel", "tone": "danger"},
+                ],
+                "text": False,
+            }
         ],
-        "text": False,
     }
     assert before + 300000 <= ask["expires_at"] <= time.time() * 1000 + 300000
     await adapter.on_processing_complete(event, ProcessingOutcome.SUCCESS)
@@ -2808,7 +2845,7 @@ async def test_backend_command_confirmation_answer(client, adapter, monkeypatch)
 
     monkeypatch.setattr(slash_confirm, "resolve", resolve)
     ws, session, ask_id = await command_confirmation(client, adapter)
-    await adapter._on_frame(CHAT, {"type": "answer", "ask_id": ask_id, "choice": "once"})
+    await adapter._on_frame(CHAT, {"type": "answer", "ask_id": ask_id, "answers": {"q1": {"choice": "once"}}})
     assert await recv(ws) == {"type": "command_reply", "id": "c1", "text": "Undone."}
     assert SLASH_CONFIRM.resolved == [(session, "confirm-1", "once")]
 
@@ -2887,8 +2924,11 @@ async def test_backend_command_late_output_is_not_rendered(client, adapter, monk
 async def test_clarify_multiple_answer(client, adapter, picks, text, expected):
     ws = await ready(client, accepts=["ask"])
     await clarify(adapter, choices=["α (Recommended)", "B"], multi=True)
-    assert (await recv(ws))["ask"]["prompt"] == "Pick?"
-    await adapter._on_frame(CHAT, {"type": "answer", "ask_id": "clarify-1", "choices": picks, "text": text})
+    assert (await recv(ws))["ask"]["questions"][0]["prompt"] == "Pick?"
+    await adapter._on_frame(
+        CHAT,
+        {"type": "answer", "ask_id": "clarify-1", "answers": {"q1": {"choices": picks, "text": text}}},
+    )
     assert CLARIFY.calls == [("resolve", "clarify-1", expected)]
 
 
@@ -2905,6 +2945,84 @@ async def test_clarify_invalid_multiple_answer(client, adapter, fields):
     ws = await ready(client, accepts=["ask"])
     await clarify(adapter, choices=["A", "B"], multi=True)
     await recv(ws)
-    await adapter._on_frame(CHAT, {"type": "answer", "ask_id": "clarify-1", "text": "why", **fields})
+    await adapter._on_frame(
+        CHAT, {"type": "answer", "ask_id": "clarify-1", "answers": {"q1": {"text": "why", **fields}}}
+    )
     assert CLARIFY.calls == []
     assert adapter._asks.get(CHAT, "clarify-1") is not None
+
+
+async def test_multi_question_ask_accepts_complete_answers(client, adapter):
+    await ready(client, accepts=["ask"])
+    resolved = []
+    adapter._asks.open(
+        CHAT,
+        "multi-1",
+        {
+            "title": "Deploy",
+            "questions": [
+                {
+                    "id": "target",
+                    "prompt": "Target?",
+                    "choices": [{"id": "staging", "label": "Staging"}, {"id": "prod", "label": "Prod"}],
+                    "text": False,
+                },
+                {
+                    "id": "checks",
+                    "prompt": "Checks?",
+                    "choices": [{"id": "unit", "label": "Unit"}, {"id": "smoke", "label": "Smoke"}],
+                    "multiple": True,
+                    "text": True,
+                },
+            ],
+        },
+        None,
+        lambda answers: resolved.append(answers),
+    )
+    payload = {
+        "target": {"choice": "staging"},
+        "checks": {"choices": ["unit", "smoke"], "text": "fast"},
+    }
+    await adapter._on_frame(CHAT, {"type": "answer", "ask_id": "multi-1", "answers": payload})
+    assert resolved == [payload]
+    assert adapter._asks.get(CHAT, "multi-1") is None
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [
+        {"target": {"choice": "staging"}},
+        {"target": {"choice": "staging"}, "checks": {"choices": ["unit"]}, "extra": {"text": "x"}},
+        {"target": {"choice": "staging"}, "checks": {"choices": ["unknown"]}},
+        [{"choice": "staging"}],
+    ],
+)
+async def test_multi_question_ask_rejects_invalid_answers(client, adapter, answers):
+    await ready(client, accepts=["ask"])
+    resolved = []
+    adapter._asks.open(
+        CHAT,
+        "multi-1",
+        {
+            "questions": [
+                {
+                    "id": "target",
+                    "prompt": "Target?",
+                    "choices": [{"id": "staging", "label": "Staging"}],
+                    "text": False,
+                },
+                {
+                    "id": "checks",
+                    "prompt": "Checks?",
+                    "choices": [{"id": "unit", "label": "Unit"}],
+                    "multiple": True,
+                    "text": True,
+                },
+            ],
+        },
+        None,
+        lambda ans: resolved.append(ans),
+    )
+    await adapter._on_frame(CHAT, {"type": "answer", "ask_id": "multi-1", "answers": answers})
+    assert resolved == []
+    assert adapter._asks.get(CHAT, "multi-1") is not None
