@@ -378,7 +378,15 @@ export type GuideKey = "controls" | "capabilities";
 
 /** trigger envelope describing what fired this backend turn. */
 export interface TriggerMeta {
-  kind: "user" | "schedule" | "proactive" | "signals" | "milestone" | "addressed" | "relation";
+  kind:
+    | "user"
+    | "schedule"
+    | "proactive"
+    | "signals"
+    | "milestone"
+    | "addressed"
+    | "relation"
+    | "focus";
   /** user only: the in-app help button that asked, naming the guide that answers it. */
   guide?: GuideKey;
   /** user only: the unified chat window's recipient pick — one preset, or everyone. */
@@ -404,6 +412,8 @@ export interface TriggerMeta {
   };
   /** relation.shift — her Relation toward the user crossed into another Attitude. */
   relation?: { from: Attitude; to: Attitude; direction: "rose" | "fell" };
+  /** focus.ended — a Focus choice the user started ended by timer or End now. */
+  focus?: { planned_min: number; elapsed_min: number; ended_early: boolean };
   /** signals.batch / signals.catchup / signals.urgent / signals.urgent_catchup — grouped opaque items forwarded from the /signals ingress. */
   signals?: SignalGroup[];
   /** proactive.screen_* — a frontmost-app transition fired this turn. */

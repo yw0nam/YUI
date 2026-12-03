@@ -519,7 +519,7 @@ describe("backend_caller — signals trigger forwarding", () => {
       seq_id: 47,
       source: "focus_source" as BusEnvelope["source"],
       event_name: "focus.ended",
-      ts: 1_717_000_000_000,
+      ts: NOW_MS,
       payload: {
         planned_min: 25,
         elapsed_min: 18,
@@ -751,7 +751,7 @@ describe("backend_caller — Chat Completions (CC) mode request shape", () => {
       seq_id: 48,
       source: "focus_source" as BusEnvelope["source"],
       event_name: "focus.ended",
-      ts: 1_717_000_000_000,
+      ts: NOW_MS,
       payload: {
         planned_min: 25,
         elapsed_min: 25,

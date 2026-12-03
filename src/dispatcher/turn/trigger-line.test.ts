@@ -250,16 +250,8 @@ describe("triggerLineOf", () => {
   });
 
   it.each([
-    [
-      "finished",
-      { planned_min: 25, elapsed_min: 25, ended_early: false },
-      "Focus · 25 min",
-    ],
-    [
-      "ended early",
-      { planned_min: 25, elapsed_min: 18, ended_early: true },
-      "Focus · 18 / 25 min",
-    ],
+    ["finished", { planned_min: 25, elapsed_min: 25, ended_early: false }, "Focus · 25 min"],
+    ["ended early", { planned_min: 25, elapsed_min: 18, ended_early: true }, "Focus · 18 / 25 min"],
     [
       "bundled with signals",
       {

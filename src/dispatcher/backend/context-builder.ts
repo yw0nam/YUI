@@ -231,7 +231,26 @@ function triggerKind(eventName: string): TriggerMeta["kind"] {
   if (eventName.startsWith("time_milestone.")) return "milestone";
   if (eventName.startsWith("addressed.")) return "addressed";
   if (eventName.startsWith("relation.")) return "relation";
+  if (eventName.startsWith("focus.")) return "focus";
   return "user";
+}
+
+/** focus.* — planned and elapsed minutes plus early flag, absent unless all three are valid. */
+function focusOf(env: BusEnvelope): TriggerMeta["focus"] | undefined {
+  if (!env.event_name.startsWith("focus.")) return undefined;
+  const { planned_min, elapsed_min, ended_early } = env.payload ?? {};
+  if (
+    typeof planned_min !== "number" ||
+    !Number.isFinite(planned_min) ||
+    planned_min < 0 ||
+    typeof elapsed_min !== "number" ||
+    !Number.isFinite(elapsed_min) ||
+    elapsed_min < 0 ||
+    typeof ended_early !== "boolean"
+  ) {
+    return undefined;
+  }
+  return { planned_min, elapsed_min, ended_early };
 }
 
 /** relation.* — the attitudes the shift names, absent unless the payload carries two attitudes and a direction. */
@@ -290,6 +309,7 @@ export function buildClientContext(
   const screen = screenOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
+  const focus = focusOf(env);
   const waited = waitedOf(env);
   const guide = guideKeyOf(env);
   const mention = env.event_name === "user.text_submitted" ? mentionOf(env) : undefined;
@@ -323,6 +343,7 @@ export function buildClientContext(
       ...(screen ? { screen } : {}),
       ...(addressed ? { addressed } : {}),
       ...(relation ? { relation } : {}),
+      ...(focus ? { focus } : {}),
       ...(waited ? { at: env.ts, waited } : {}),
     },
   };

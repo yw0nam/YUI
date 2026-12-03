@@ -75,6 +75,8 @@ const en: Record<string, string> = {
   "bubble.trigger_first_meeting": "First time today",
   "bubble.trigger_screen": "Switched to {app}",
   "bubble.trigger_addressed": "{name} spoke to her",
+  "bubble.trigger_focus_finished": "Focus · {planned} min",
+  "bubble.trigger_focus_early": "Focus · {elapsed} / {planned} min",
   "signals.delivery_urgent": "Urgent signal",
   "signals.delivery_batched": "Batched signal",
   "aria.dock_message": "Move speech back to the character",

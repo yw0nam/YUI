@@ -74,6 +74,8 @@ const ja: Record<string, string> = {
   "bubble.trigger_first_meeting": "今日はじめて",
   "bubble.trigger_screen": "{app} に切り替え",
   "bubble.trigger_addressed": "{name}から",
+  "bubble.trigger_focus_finished": "集中 · {planned}分",
+  "bubble.trigger_focus_early": "集中 · {elapsed} / {planned}分",
   "signals.delivery_urgent": "緊急シグナル",
   "signals.delivery_batched": "まとめて届いたシグナル",
   "aria.dock_message": "吹き出しをキャラクターに戻す",
