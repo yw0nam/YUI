@@ -2,7 +2,7 @@
 
 interface GlyphProps {
   /** The svg's attributes, as React names them. */
-  attrs: Readonly<Record<string, string>>;
+  attrs: Readonly<Record<string, string | boolean>>;
   paths: string;
 }
 

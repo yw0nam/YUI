@@ -8,7 +8,7 @@
 | Build / dev server | Vite | 8.x (dev port `YUI_DEV_PORT`, default **1420**; auto-port launchers pick a free port per worktree) |
 | Language | TypeScript | 6.x (bundler mode, `noEmit`) |
 | Render | three.js | 0.180.x |
-| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows; the input box, its `/` and `@` lists and the Command reply in the pet, message and unified windows; the unified chat window's cast chips; other surfaces are imperative DOM | 19.3.x |
+| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists and the Command reply in the pet, message and unified windows, the unified chat window's cast chips, and the status label, signal chips and delegation chip in the pet window; other surfaces are imperative DOM | 19.3.x |
 | VRM / motion | `@pixiv/three-vrm`, `@pixiv/three-vrm-animation` | 3.5.x |
 | Voice | `@ricky0123/vad-web` (Silero+ONNX) | 0.0.x |
 
@@ -83,6 +83,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         playback/                    # Motion scheduling, variant swaps, and mixer playback
         yaw/                         # Root-yaw easing math and its per-frame apply
         grounding/                   # Grounding: the per-frame floor height, the sole points, and the sole offset
+        bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
       expression/                    # Emotion, mouth, and gaze apply layers over the face
         gaze/                        # Cursor-gaze math and its three.js apply layer
     dispatcher/                      # Event bus + classify, guardrail, route
@@ -184,7 +185,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       unified/                       # The unified chat window; its cast row and `@` list render with React
         commands/                    # The unified composer's per-preset backend commands and their reply routing
       signals/                       # The source line of a signal group, shared by the bubble and History
-      chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate
+      chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate; all three render with React
       notices/                       # One-off and error notices
       threads/                       # The Threads chip and the Threads window
         chip/                        # The Threads chip: the pill counting waiting Threads the user has not picked

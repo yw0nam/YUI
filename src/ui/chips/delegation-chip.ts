@@ -11,12 +11,16 @@
  */
 
 import "./delegation-chip.css";
+import { createElement } from "react";
 import type { DelegationItem } from "../../io/chat/push/push-frames";
 import type { PushSocketState } from "../../io/chat/push/push-socket";
 import type { DelegationChipSettingsStore } from "../../settings/panels/delegation-chip-settings";
-import { subscribe as subscribeLocale, t } from "../i18n";
+import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
 import { afterFadeOut } from "../notices/fade-out";
-import { DELEGATION_REFRESH_MS, renderDelegationRows } from "./delegation-rows";
+import { createDrawStore } from "../react-root/draw-store";
+import { mountReactRoot } from "../react-root/mount-react-root";
+import { type DelegationChipDraw, DelegationChipView } from "./delegation-chip-view";
+import { DELEGATION_REFRESH_MS } from "./delegation-rows";
 import { holdToFold } from "./hold-to-fold";
 
 /** Where the push socket stands, as the chip reads it — the real socket or a window's mirror. */
@@ -68,25 +72,22 @@ export function createDelegationChip({
   const el = document.createElement("div");
   el.className = "yui-deleg";
   el.hidden = true;
-  el.innerHTML = `
-    <button type="button" class="yui-deleg__chip" aria-expanded="false">
-      <span class="yui-deleg__dot" aria-hidden="true"></span>
-      <span class="yui-deleg__label"></span>
-      <span class="yui-deleg__count" aria-hidden="true"></span>
-    </button>
-    <div class="yui-deleg__list" hidden>
-      <div class="yui-deleg__list-title"></div>
-      <div class="yui-deleg__rows"></div>
-    </div>
-  `;
+  const draw = createDrawStore<DelegationChipDraw>({
+    label: "",
+    count: "",
+    expanded: false,
+    locale: getLocale(),
+    items: [],
+    now: now(),
+    open: false,
+    hidden: true,
+  });
+  const view = mountReactRoot(el, createElement(DelegationChipView, { store: draw }), {
+    name: "delegation-chip",
+  });
   mount.appendChild(el);
-
   const chipBtn = el.querySelector<HTMLButtonElement>(".yui-deleg__chip")!;
-  const labelEl = el.querySelector<HTMLElement>(".yui-deleg__label")!;
-  const countEl = el.querySelector<HTMLElement>(".yui-deleg__count")!;
   const listEl = el.querySelector<HTMLElement>(".yui-deleg__list")!;
-  const listTitleEl = el.querySelector<HTMLElement>(".yui-deleg__list-title")!;
-  const rowsEl = el.querySelector<HTMLElement>(".yui-deleg__rows")!;
 
   let visible = false;
   let listOpen = false;
@@ -94,6 +95,7 @@ export function createDelegationChip({
   let refreshTimer: ReturnType<typeof setInterval> | null = null;
   let cancelListFade: (() => void) | null = null;
   let cancelHideFade: (() => void) | null = null;
+  let listFrame: number | null = null;
 
   function clearRefreshTimer(): void {
     if (refreshTimer !== null) {
@@ -109,23 +111,27 @@ export function createDelegationChip({
   function openList(): void {
     if (listOpen) return;
     listOpen = true;
-    chipBtn.setAttribute("aria-expanded", "true");
-    renderDelegationRows(rowsEl, store.get(), now());
-    listEl.hidden = false;
-    requestAnimationFrame(() => listEl.classList.add("is-open"));
+    draw.set({ expanded: true, items: store.get(), now: now(), hidden: false });
+    listFrame = requestAnimationFrame(() => {
+      listFrame = null;
+      draw.set({ open: true });
+    });
     document.addEventListener("keydown", onListKeydown);
   }
 
   function closeList(): void {
     if (!listOpen) return;
     listOpen = false;
-    chipBtn.setAttribute("aria-expanded", "false");
-    listEl.classList.remove("is-open");
+    if (listFrame !== null) {
+      cancelAnimationFrame(listFrame);
+      listFrame = null;
+    }
+    draw.set({ expanded: false, open: false });
     document.removeEventListener("keydown", onListKeydown);
     cancelListFade?.();
     cancelListFade = afterFadeOut(listEl, () => {
       cancelListFade = null;
-      if (!listOpen) listEl.hidden = true;
+      if (!listOpen) draw.set({ hidden: true });
     });
   }
 
@@ -180,29 +186,23 @@ export function createDelegationChip({
     if (lost) {
       clearRefreshTimer();
       closeList();
-      chipBtn.removeAttribute("aria-expanded");
-      labelEl.textContent = lostLabel(state);
-      chipBtn.setAttribute("aria-label", labelEl.textContent);
-      countEl.textContent = "";
+      draw.set({ expanded: undefined, label: lostLabel(state), count: "" });
       el.dataset.chipCount = "1";
       show();
       return;
     }
-    if (!chipBtn.hasAttribute("aria-expanded")) {
-      chipBtn.setAttribute("aria-expanded", String(listOpen));
-    }
+    if (draw.get().expanded === undefined) draw.set({ expanded: listOpen });
     const items = store.get();
     const running = store.runningCount();
     if (running === 0) {
       hide();
       return;
     }
-    labelEl.textContent =
+    const label =
       running === 1 ? t("deleg.chip_running_one") : t("deleg.chip_running", { n: running });
-    chipBtn.setAttribute("aria-label", labelEl.textContent);
-    countEl.textContent = String(running);
+    draw.set({ label, count: String(running) });
     el.dataset.chipCount = String(running);
-    if (listOpen) renderDelegationRows(rowsEl, items, now());
+    if (listOpen) draw.set({ items, now: now() });
     show();
     // A chip already visible from the lost state still needs the timer the lost branch cleared.
     if (refreshTimer === null) refreshTimer = setInterval(refresh, DELEGATION_REFRESH_MS);
@@ -231,10 +231,9 @@ export function createDelegationChip({
 
   chipBtn.addEventListener("click", onClick);
 
-  listTitleEl.textContent = t("deleg.list_title");
   // Created outside main.ts's locale remount set, so the labels re-apply here.
-  const unsubscribeLocale = subscribeLocale(() => {
-    listTitleEl.textContent = t("deleg.list_title");
+  const unsubscribeLocale = subscribeLocale((locale) => {
+    draw.set({ locale });
     refresh();
   });
 
@@ -246,6 +245,10 @@ export function createDelegationChip({
 
   function dispose(): void {
     clearRefreshTimer();
+    if (listFrame !== null) {
+      cancelAnimationFrame(listFrame);
+      listFrame = null;
+    }
     document.removeEventListener("keydown", onListKeydown);
     cancelListFade?.();
     cancelHideFade?.();
@@ -255,6 +258,7 @@ export function createDelegationChip({
     unsubscribeLocale();
     fold.dispose();
     chipBtn.removeEventListener("click", onClick);
+    view.unmount();
     el.remove();
   }
 
