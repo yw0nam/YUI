@@ -60,7 +60,7 @@ it("is a radio group whose checked chip holds the tab stop, and a click picks an
   render(CAST, () => "idle", "natsume");
   fireEvent.click(radios()[3]!);
 
-  expect(mount.querySelector("[role=radiogroup]")?.getAttribute("aria-label")).toBe("Send to");
+  expect(within(mount).getByRole("radiogroup", { name: "Send to" })).toBeTruthy();
   expect(radios().map((r) => [r.dataset.id, r.getAttribute("aria-checked"), r.tabIndex])).toEqual([
     ["perlica", "false", -1],
     ["natsume", "true", 0],
@@ -144,4 +144,33 @@ it("keeps a tab stop with nothing checked, and focus when the focused chip's pre
   render([CAST[0]!, CAST[2]!], () => "idle", "yui");
 
   expect((document.activeElement as HTMLElement).dataset.id).toBe("yui");
+});
+
+it("puts a preset's face first and keeps the same node across a fresh entry with the same look", () => {
+  const { render, radios } = setup();
+  const photo = {
+    id: "perlica",
+    name: "Perlica",
+    thumbnail: "asset://perlica.png",
+    crop: { x: 0.1, y: 0.2, size: 0.5 },
+  };
+  render([photo], () => "idle", "perlica");
+  const avatar = radios()[0]!.firstElementChild;
+
+  expect(avatar?.tagName).toBe("SPAN");
+  expect(avatar?.className).toBe("yui-uc__avatar");
+
+  render(
+    [{ ...photo, crop: { ...photo.crop } }],
+    (id) => (id === "perlica" ? "talk" : "idle"),
+    "perlica",
+  );
+
+  expect(radios()[0]!.dataset.state).toBe("talk");
+  expect(radios()[0]!.firstElementChild).toBe(avatar);
+
+  render([{ id: "natsume", name: "Natsume" }], () => "idle", "natsume");
+
+  expect(radios()[0]!.firstElementChild?.className).toBe("yui-uc__dot");
+  expect(radios()[0]!.firstElementChild?.tagName).toBe("SPAN");
 });
