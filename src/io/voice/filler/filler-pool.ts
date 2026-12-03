@@ -26,6 +26,8 @@ export function emptyFillerPool(): FillerPool {
     unreachable: [],
     threads_open: [],
     threads_raise: [],
+    ask_allow: [],
+    ask_choose: [],
   };
 }
 
@@ -37,6 +39,8 @@ const LIST_TIERS = [
   "unreachable",
   "threads_open",
   "threads_raise",
+  "ask_allow",
+  "ask_choose",
 ] as const;
 
 export function effectiveFillerPool(settings: FillerSettings, config: FillerConfig): FillerPool {
@@ -79,6 +83,8 @@ export function fillerSubmissions(pool: FillerPool): Set<string> {
     ...pool.unreachable,
     ...pool.threads_open,
     ...pool.threads_raise,
+    ...pool.ask_allow,
+    ...pool.ask_choose,
     ...Object.values(pool.tool).flat(),
   ];
   for (const phrase of phrases) {

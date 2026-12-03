@@ -20,7 +20,6 @@ import type { BridgeTransport } from "../../io/bridge/core/bridge-core";
 import { createMessageBridge } from "../../io/bridge/message/message-bridge";
 import { createRemoteSurfaces, type RemoteSurfaces } from "../../io/bridge/message/message-remote";
 import type { CommandReplyFrame } from "../../io/chat/push/push-frames";
-import type { AskSlotAnswer } from "../../io/chat/tools/run/settings-request-frame";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import { createMessagePlate } from "../message/message-plate";
@@ -45,7 +44,6 @@ interface SideFake {
   inputOpen: boolean;
   /** The callbacks the router registered on this side. */
   readonly callbacks: {
-    askAnswer?: (answer: AskSlotAnswer) => boolean;
     command?: (name: string, args: string) => boolean;
     commandReplyClose?: () => void;
     submit?: SkillSubmitHandler;
@@ -72,6 +70,7 @@ function makeLocal(): Surfaces & SideFake {
   return {
     el: document.createElement("div"),
     chipColumn: document.createElement("div"),
+    askChipSlot: document.createElement("div"),
     ops,
     inputOpen: false,
     callbacks,
@@ -79,12 +78,12 @@ function makeLocal(): Surfaces & SideFake {
       return this.inputOpen;
     },
     setAsks: record("setAsks"),
-    onAskAnswer: keep("onAskAnswer", "askAnswer"),
     beginSpeech: record("beginSpeech"),
     pushSpeech: record("pushSpeech"),
     endSpeech: record("endSpeech"),
     finishSpeech: record("finishSpeech"),
     hideSpeech: record("hideSpeech"),
+    leanTail: record("leanTail"),
     showSpeechActions: record("showSpeechActions"),
     quoteUser: record("quoteUser"),
     quoteSignals: record("quoteSignals"),
@@ -133,8 +132,7 @@ function makeRemote(): RemoteSurfaces & SideFake {
     isInputOpen() {
       return this.inputOpen;
     },
-    setAsks: record("setAsks"),
-    onAskAnswer: keep("onAskAnswer", "askAnswer"),
+    setWaiting: record("setWaiting"),
     setCommands: record("setCommands"),
     showCommandReply: record("showCommandReply"),
     onCommand: keep("onCommand", "command"),
@@ -220,44 +218,16 @@ describe("createSurfacesRouter", () => {
     (router[op as keyof Surfaces] as (...a: unknown[]) => void)(...args);
   };
 
-  it.each([
-    [true, "popped", "local"],
-    [false, "docked", "local"],
-    [false, "popped", "remote"],
-  ] as const)("places Asks with shown=%s mode=%s on %s", (on, m, target) => {
-    setMode(m);
-    setShown(on);
+  it("hands the waiting cards to the pet surfaces and only their waiting flag to the message window", () => {
+    setMode("popped");
     const frames = [
       { type: "ask" as const, ask: { ask_id: "a", prompt: "Run?", choices: [], text: true } },
     ];
     router.setAsks(frames);
-    expect(argsOf(target === "local" ? local : remote, "setAsks")).toEqual([[frames]]);
-    expect(stream.ops).toEqual([]);
-  });
-
-  it("moves open Asks on dock and unified visibility changes and clears the old side", () => {
-    const frames = [
-      { type: "ask" as const, ask: { ask_id: "a", prompt: "Run?", choices: [], text: true } },
-    ];
-    router.setAsks(frames);
-    setMode("popped");
-    setMode("docked");
-    setShown(true);
-    setMode("popped");
-    setShown(false);
-    expect(argsOf(local, "setAsks")).toEqual([[frames], [[]], [frames], [[]]]);
-    expect(argsOf(remote, "setAsks")).toEqual([[frames], [[]], [frames]]);
-    expect(argsOf(stream, "setAsks")).toEqual([]);
-    const answer = vi.fn(() => true);
-    router.onAskAnswer(answer);
-    for (const side of [local, remote]) {
-      expect(side.callbacks.askAnswer!({ ask_id: "a", text: "yes" })).toBe(true);
-    }
-    expect(answer.mock.calls).toEqual([
-      [{ ask_id: "a", text: "yes" }],
-      [{ ask_id: "a", text: "yes" }],
-    ]);
-    expect(argsOf(stream, "onAskAnswer")).toEqual([]);
+    router.setAsks([]);
+    expect(argsOf(local, "setAsks")).toEqual([[frames], [[]]]);
+    expect(argsOf(remote, "setWaiting")).toEqual([[true], [false]]);
+    expect(argsOf(stream, "setWaiting")).toEqual([]);
   });
 
   it("fans the command list to both windows and registers both input sources", () => {
@@ -913,7 +883,12 @@ it.each([
       sendCommand: () => true,
     },
   });
-  wireMessageSurfaceOps({ bridge: messageBridge, surfaces: message, name: { set() {} } });
+  wireMessageSurfaceOps({
+    bridge: messageBridge,
+    surfaces: message,
+    plate: { setWaiting() {} },
+    name: { set() {} },
+  });
   const card = (s: Surfaces) => s.el.querySelector<HTMLElement>(".yui-cmd-reply")!;
   let late: Surfaces | undefined;
   try {
@@ -922,7 +897,12 @@ it.each([
     clicked.el.querySelector<HTMLButtonElement>(".yui-cmd-reply__close")!.click();
     expect([card(local).hidden, card(message).hidden]).toEqual([true, true]);
     late = createSurfaces({ tool: noTool, mount: document.createElement("div") });
-    wireMessageSurfaceOps({ bridge: messageBridge, surfaces: late, name: { set() {} } });
+    wireMessageSurfaceOps({
+      bridge: messageBridge,
+      surfaces: late,
+      plate: { setWaiting() {} },
+      name: { set() {} },
+    });
     messageBridge.emitControl({ op: "ready" });
     expect(card(late).hidden).toBe(true);
   } finally {

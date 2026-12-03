@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createAskBridge } from "../../../io/bridge/ask/ask-bridge";
+import type { BridgeTransport } from "../../../io/bridge/core/bridge-core";
 import type { AskAnswer, AskFrame } from "../../../io/chat/push/push-frames";
 import type { PushSocket } from "../../../io/chat/push/push-socket";
-import { createAskCard } from "../../../ui/ask/ask-card";
+import type { AskWindowAnswer } from "../../../io/chat/tools/run/settings-request-frame";
+import { createAskWindowView } from "../../../ui/ask-window/ask-window-view";
 import { setLocale } from "../../../ui/i18n";
+import { wireAskWindow } from "../../ask-window/wire-ask-window";
 import { createAskQueue } from "../ask-queue";
 import { wireAskSession } from "./ask-session";
 
@@ -22,9 +26,9 @@ function build(card = false) {
   const off = vi.fn();
   const mount = document.createElement("div");
   document.body.append(mount);
-  const view = card ? createAskCard({ mount }) : undefined;
-  view?.onAnswer((a) => answer(a));
-  const setAsks = vi.fn((frames: AskFrame[]) => view?.set(frames));
+  const view = card ? createAskWindowView({ mount, startDragging: vi.fn() }) : undefined;
+  view?.onAnswer((a) => ("ask_id" in a ? answer(a) : false));
+  const setAsks = vi.fn((frames: AskFrame[]) => view?.set(frames, "Rin"));
   const asks = createAskQueue({
     surfaces: {
       setAsks,
@@ -147,5 +151,79 @@ it.each([
   else vi.advanceTimersByTime(1000);
   expect(document.activeElement).toBe(field);
   expect(w.mount.querySelector("textarea")?.value).toBe("my draft");
+  w.dispose();
+});
+
+/** The pet window's push Asks fed by its Ask window over one bus that copies each payload as a webview event does. */
+function overBridge() {
+  const listeners = new Map<string, Set<(p: unknown) => void>>();
+  const emit = (name: string, payload: unknown): void => {
+    for (const cb of [...(listeners.get(name) ?? [])]) cb(JSON.parse(JSON.stringify(payload)));
+  };
+  const listen = (name: string, cb: (p: unknown) => void) => {
+    const set = listeners.get(name) ?? new Set();
+    listeners.set(name, set);
+    set.add(cb);
+    return () => void set.delete(cb);
+  };
+  const transport: BridgeTransport = {
+    emit,
+    emitTo: (_, name, payload) => emit(name, payload),
+    listen,
+    listenOwn: listen,
+  };
+  const pet = createAskBridge(transport, { windowKind: "pet" });
+  const page = createAskBridge(transport, { windowKind: "ask", owner: "main" });
+  const asks = wireAskWindow({
+    surfaces: { setAsks() {}, askChipSlot: document.createElement("div") },
+    bridge: pet,
+    window: {
+      send() {},
+      show() {},
+      hide() {},
+      resize() {},
+      isOpen: () => true,
+      side: () => "right",
+      onShown: () => () => {},
+    },
+    name: () => "Rin",
+    cardsChanged() {},
+  });
+  let ask!: Parameters<PushSocket["onAsk"]>[0];
+  const sendAnswer = vi.fn(() => true);
+  wireAskSession({
+    socket: {
+      onAsk: (cb) => {
+        ask = cb;
+        return () => {};
+      },
+      onAskEnd: () => () => {},
+      onState: () => () => {},
+      sendAnswer,
+    },
+    asks,
+  });
+  ask(frame("a"));
+  return {
+    sendAnswer,
+    /** An answer op as the Ask window's channel carries it, whatever its shape. */
+    send: (answer: object) => page.emitOp({ op: "answer", answer: answer as AskWindowAnswer }),
+    dispose: asks.dispose,
+  };
+}
+
+it.each([
+  [
+    "keeps only ask_id, choice, choices and text of",
+    { ask_id: "a", text: "yes", type: "ping", extra: 1 },
+    [[{ type: "answer", ask_id: "a", text: "yes" }]],
+  ],
+  ["drops", { ask_id: "a", choice: 5 }, []],
+  ["drops", { ask_id: "a", choices: ["x", 2] }, []],
+  ["drops", { ask_id: "a", text: ["yes"] }, []],
+])("%s an Answer %j from the Ask window", (_, answer, sent) => {
+  const w = overBridge();
+  w.send(answer);
+  expect(w.sendAnswer.mock.calls).toEqual(sent);
   w.dispose();
 });

@@ -12,11 +12,6 @@ import type { AttachmentLimits } from "../../../config/validators/guardrails";
 import type { AttachedThread, SkillCall, UtteranceIdentity } from "../../../contract";
 import { createLogger } from "../../../logger";
 import type { BackendCommand } from "../../chat/push/push-frames";
-import {
-  type AskSlotAnswer,
-  type AskSlotFrame,
-  isPluginDecision,
-} from "../../chat/tools/run/settings-request-frame";
 import { createCoalescingBridge } from "./coalesce-pushes";
 import type { CommandReplyState, MessageBridge, SourceLine, UserQuote } from "./message-bridge";
 import { createSurfaceSender } from "./surface-ops";
@@ -48,8 +43,8 @@ type SubmitCallback = (
 
 /** The half of `Surfaces` the message window owns, plus the dock request it can raise. */
 export interface RemoteSurfaces {
-  setAsks(frames: AskSlotFrame[]): void;
-  onAskAnswer(cb: (answer: AskSlotAnswer) => boolean): void;
+  /** A card waits in her Ask window: the message window's plate shows it. */
+  setWaiting(waiting: boolean): void;
   setCommands(list: BackendCommand[]): void;
   showCommandReply(reply: CommandReplyState): void;
   onCommand(cb: (name: string, args: string) => boolean): void;
@@ -102,22 +97,14 @@ export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
   const openSettingsHandlers: Array<() => void> = [];
   const commandReplyCloseHandlers: Array<() => void> = [];
   const commandHandlers: Array<(name: string, args: string) => boolean> = [];
-  const askAnswerHandlers: Array<(answer: AskSlotAnswer) => boolean> = [];
   let inputOpen = false;
   let pendingErrorAction: (() => void) | null = null;
   let speechActionClicks: Array<() => void> = [];
 
   const sender = createSurfaceSender((op) => bridge.emitSurface(op));
 
-  const unlistenDecision = bridge.onDecision((decision) => {
-    for (const cb of askAnswerHandlers) cb(decision);
-  });
   const unlisten = bridge.onControl((op) => {
     switch (op.op) {
-      case "ask-answer":
-        // A Plugin request's decision is taken only from the owning window's own channel.
-        if (!isPluginDecision(op.answer)) for (const cb of askAnswerHandlers) cb(op.answer);
-        break;
       case "command-reply-close":
         for (const cb of commandReplyCloseHandlers) cb();
         break;
@@ -158,9 +145,6 @@ export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
 
   return {
     ...sender.methods,
-    onAskAnswer(cb) {
-      askAnswerHandlers.push(cb);
-    },
     onCommandReplyClose(cb) {
       commandReplyCloseHandlers.push(cb);
     },
@@ -205,7 +189,6 @@ export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
     dispose() {
       bridge.flush();
       unlisten();
-      unlistenDecision();
       submitHandlers.length = 0;
       commandHandlers.length = 0;
       commandReplyCloseHandlers.length = 0;

@@ -1,32 +1,81 @@
-/** The Ask and Command reply slots follow the input's anchor and the bubble's lift line. */
+/** The input slots and speech bubble share the input's anchor and lift line. */
 
+import { shiftOf } from "../chips/fit-sheet";
 import type { SpeechBubble } from "../message/speech-bubble";
 
 type BubbleLift = Pick<SpeechBubble, "liftAboveInput" | "resetPosition">;
 
 const px = (value: number | null): string => (value === null ? "" : `${value}px`);
 
-/** Lifts the bubble over the open input and puts both slots on the same line; resetting drops them. */
-export function liftWithInputSlots(slots: readonly HTMLElement[], bubble: BubbleLift): BubbleLift {
+/** Lifts the bubble above the input and sets the shared line for the slots and Ask chip clearance. */
+export function liftWithInputSlots(root: HTMLElement, bubble: BubbleLift): BubbleLift {
   return {
     liftAboveInput(offsetPx) {
       bubble.liftAboveInput(offsetPx);
-      for (const slot of slots) slot.style.setProperty("--yui-slot-bottom", px(offsetPx));
+      root.style.setProperty("--yui-input-slot-bottom", px(offsetPx));
     },
     resetPosition() {
       bubble.resetPosition();
-      for (const slot of slots) slot.style.setProperty("--yui-slot-bottom", px(null));
+      root.style.setProperty("--yui-input-slot-bottom", px(null));
     },
   };
 }
 
-/** Anchors the input and both slots to the same bottom line; null returns both to the default. */
+/** Sets the shared anchor for the input, its slots, and the bubble’s Ask chip clearance. */
 export function anchorWithInputSlots(
-  slots: readonly HTMLElement[],
+  root: HTMLElement,
   setInputAnchor: (bottomPx: number | null) => void,
 ): (bottomPx: number | null) => void {
   return (bottomPx) => {
+    root.style.setProperty("--yui-input-bottom", px(bottomPx));
     setInputAnchor(bottomPx);
-    for (const slot of slots) slot.style.setProperty("--yui-input-bottom", px(bottomPx));
+  };
+}
+
+/** Slides the bubble between its settled anchors when the Ask chip appears or leaves. */
+export function attachAskChipClearance(
+  slot: HTMLElement,
+  bubble: HTMLElement,
+  layer: HTMLElement,
+): () => void {
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  let movement: Animation | undefined;
+
+  function update(): void {
+    const occupied = slot.querySelector(".yui-askchip:not([hidden])") !== null;
+    if (bubble.hasAttribute("data-clears-ask-chip") === occupied) return;
+    const animate = !reducedMotion?.matches && bubble.classList.contains("is-visible");
+    const before = animate ? Number.parseFloat(getComputedStyle(bubble).bottom) : 0;
+    const shift = animate && movement ? shiftOf(getComputedStyle(layer).transform) : 0;
+    // On the bubble itself: WKWebView does not restyle it for a :has() over the slot.
+    bubble.toggleAttribute("data-clears-ask-chip", occupied);
+    movement?.cancel();
+    if (!animate) return;
+
+    const style = getComputedStyle(bubble);
+    const offset = Number.parseFloat(style.bottom) - before + shift;
+    if (!Number.isFinite(offset) || offset === 0) return;
+    movement = layer.animate([{ transform: `translateY(${offset}px)` }, { transform: "none" }], {
+      duration: Number.parseFloat(style.getPropertyValue("--yui-dur")),
+      easing: style.getPropertyValue("--yui-ease").trim(),
+    });
+  }
+
+  function reduce(): void {
+    if (reducedMotion?.matches) movement?.cancel();
+  }
+
+  const observer = new MutationObserver(update);
+  observer.observe(slot, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["hidden"],
+  });
+  reducedMotion?.addEventListener?.("change", reduce);
+  return () => {
+    observer.disconnect();
+    reducedMotion?.removeEventListener?.("change", reduce);
+    movement?.cancel();
   };
 }

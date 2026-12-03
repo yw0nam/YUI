@@ -92,8 +92,6 @@ describe("attachChipColumn", () => {
   let root: HTMLElement;
   let column: HTMLElement;
   let bubble: HTMLElement;
-  let askSlot: HTMLElement;
-  let card: HTMLElement;
   let statusLabel: HTMLElement;
   let blur: (() => void) | undefined;
   let rows: HTMLElement[];
@@ -131,9 +129,6 @@ describe("attachChipColumn", () => {
     bubble = el("yui-bubble", root);
     column = el("yui-chip-column", root);
     column.style.rowGap = "6px";
-    askSlot = el("yui-ask-slot", root);
-    card = el("yui-ask-card", askSlot);
-    card.hidden = true;
     statusLabel = el("yui-status", root);
     statusLabel.hidden = true;
   });
@@ -180,27 +175,6 @@ describe("attachChipColumn", () => {
     await Promise.resolve();
   }
 
-  it("an Ask card over a shown bubble leads, and with both gone the column returns", async () => {
-    layout(180, [
-      [180, 28],
-      [214, 28],
-      [248, 28],
-    ]);
-    attach();
-    bubble.style.top = "250px";
-    boxes.set(card, [200, 120]);
-
-    bubble.classList.add("is-visible");
-    card.hidden = false;
-    await settle();
-    const both = column.style.transform;
-    card.hidden = true;
-    bubble.classList.remove("is-visible");
-    await settle();
-
-    expect([both, column.style.transform]).toEqual(["translateY(-84px)", ""]);
-  });
-
   it("a bubble that has stepped aside is no obstacle", async () => {
     layout(180, [
       [180, 28],
@@ -229,9 +203,9 @@ describe("attachChipColumn", () => {
     ]);
     rows[0]!.toggleAttribute("data-chip-urgent", true);
     const detach = attach();
-    boxes.set(card, [128, 120]);
+    bubble.style.top = "128px";
 
-    card.hidden = false;
+    bubble.classList.add("is-visible");
     await settle();
 
     const fold = column.querySelector<HTMLElement>(".yui-chip-column__fold");
@@ -255,7 +229,7 @@ describe("attachChipColumn", () => {
     ]).toEqual(["", 0]);
   });
 
-  it("with neither a bubble nor an Ask card, rows that pass the window's bottom move the column up", async () => {
+  it("with no bubble, rows that pass the window's bottom move the column up", async () => {
     vi.stubGlobal("innerHeight", 300);
     layout(180, [
       [180, 28],
@@ -302,8 +276,8 @@ describe("attachChipColumn", () => {
       rows[index]!.dataset.chipAge = age;
     }
     attach();
-    boxes.set(card, [98, 120]);
-    card.hidden = false;
+    bubble.style.top = "98px";
+    bubble.classList.add("is-visible");
     await settle();
 
     const fold = column.querySelector<HTMLElement>(".yui-chip-column__fold");
@@ -349,8 +323,8 @@ describe("attachChipColumn", () => {
     ]);
     rows[0]!.toggleAttribute("data-chip-urgent", true);
     attach();
-    boxes.set(card, [128, 120]);
-    card.hidden = false;
+    bubble.style.top = "128px";
+    bubble.classList.add("is-visible");
     await settle();
     const fold = column.querySelector<HTMLElement>(".yui-chip-column__fold")!;
     const state = () => ({
@@ -396,8 +370,8 @@ describe("attachChipColumn", () => {
     rows[3]!.classList.add("yui-deleg");
     const list = el("yui-deleg__list", rows[3]!);
     attach();
-    boxes.set(card, [128, 120]);
-    card.hidden = false;
+    bubble.style.top = "128px";
+    bubble.classList.add("is-visible");
     await settle();
     const fold = column.querySelector<HTMLElement>(".yui-chip-column__fold")!;
     fold.click();

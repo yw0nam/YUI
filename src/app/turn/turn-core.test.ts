@@ -25,6 +25,7 @@ vi.mock("./voice/wire-voice", async (importOriginal) => {
           turnOutput: {} as TurnVoice["voice"]["turnOutput"],
           speakFailure: () => {},
           resumeThinking: () => {},
+          filler: { pause: () => {}, resume: () => {} },
           onSynthFailure: () => () => {},
           onTtsReach: () => () => {},
           reconnectTts: async () => true,
@@ -83,7 +84,6 @@ function wire(over: Partial<TurnCorePhase1> = {}) {
       showCommandReply: () => {},
       onCommandReplyClose: () => {},
       setAsks: vi.fn(),
-      onAskAnswer: vi.fn(),
     },
     onStopTurns: (cb: () => void) => {
       onStopTurns = cb;
@@ -246,7 +246,6 @@ describe("wireTurnCore", () => {
           showCommandReply: () => {},
           onCommandReplyClose: () => {},
           setAsks: vi.fn(),
-          onAskAnswer: vi.fn(),
           setThreads,
           onThreadRemove: () => {},
           summonInput,

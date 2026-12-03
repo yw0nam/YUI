@@ -1,5 +1,5 @@
 /**
- * Shared FillerPool fixture — every filler test constructing a pool literal needs all six tiers
+ * Shared FillerPool fixture — every filler test constructing a pool literal needs every tier
  * even when it only cares about one or two, so it starts from the production empty pool.
  */
 

@@ -9,7 +9,6 @@
 import type { RemoteSurfaces } from "../../io/bridge/message/message-remote";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
-import { createAskRoute } from "../ask/ask-route";
 import type { Surfaces } from "./surfaces";
 
 interface SurfacesRouterOptions {
@@ -49,10 +48,6 @@ export function createSurfacesRouter({
   subscribeMode,
   shown,
 }: SurfacesRouterOptions): Surfaces {
-  const asks = createAskRoute(
-    () => (shown.get() ? local : getMode() === "popped" ? remote : local),
-    [local, remote],
-  );
   const speech = (): SpeechSide & Pick<Surfaces, "showSpeechActions"> =>
     getMode() === "popped" ? remote : local;
   const input = (): Pick<
@@ -81,7 +76,6 @@ export function createSurfacesRouter({
   const unsubscribeMode = subscribeMode((mode) => {
     if (mode === lastMode) return;
     lastMode = mode;
-    asks.resend();
     // The unified window takes over the input, so nothing is carried across.
     if (shown.get()) return;
     const left: Pick<Surfaces, "hideSpeech" | "isInputOpen" | "dismissInput"> =
@@ -106,8 +100,12 @@ export function createSurfacesRouter({
   return {
     el: local.el,
     chipColumn: local.chipColumn,
-    setAsks: asks.setAsks,
-    onAskAnswer: asks.onAskAnswer,
+    askChipSlot: local.askChipSlot,
+    // Her cards answer in her Ask window; the plate on either side and the chip on her pet window show that one waits.
+    setAsks(frames) {
+      local.setAsks(frames);
+      remote.setWaiting(frames.length > 0);
+    },
 
     beginSpeech(...args) {
       chatLine = args[0] !== undefined || args[1]?.aside === true;
@@ -118,6 +116,8 @@ export function createSurfacesRouter({
     endSpeech: (...args) => line().endSpeech(...args),
     finishSpeech: () => line().finishSpeech(),
     hideSpeech: () => line().hideSpeech(),
+    // Her own bubble leans toward her Ask window; the message window has no such neighbour.
+    leanTail: local.leanTail,
     showSpeechActions: (actions) => speech().showSpeechActions(actions),
     quoteUser: (q) => quote().quoteUser(q),
     quoteSignals: (lines) => quote().quoteSignals(lines),

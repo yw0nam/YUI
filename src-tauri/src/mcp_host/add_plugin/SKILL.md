@@ -21,7 +21,6 @@ The user approves every add, update and remove on a card that shows the launch c
    - `starting: …`: call `yui.plugins.list()` again later until the tools appear, then go to step 6.
    - `failed: …`: follow [the failure](update-remove.md).
    - `denied` or `denied: no answer in 60 s`: tell the user nothing was added, and stop. Add again only when the user asks.
-   - `error: a request is already waiting`: wait for the open card to close, then add again.
    - `changed while waiting` or `timed out`: call `yui.plugins.list()` to see what runs, then add again if it is still missing.
    - `error: id taken`: ask the user which name to use.
    - `invalid <field>: <why>`: fix that field, then add again.

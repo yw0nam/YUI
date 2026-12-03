@@ -8,7 +8,7 @@ export const PET_WINDOWS_KEY = "yui.windows";
 export const LIVE_KEY_PREFIX = "yui.live-window.";
 /** Most presets open at once, main's included. */
 export const OPEN_PRESET_CAP = 4;
-export type PresetWindowKind = "pet" | "settings" | "message";
+export type PresetWindowKind = "pet" | "settings" | "message" | "ask";
 export const windowLabel = (kind: PresetWindowKind, id: string): string => `${kind}-${id}`;
 export const liveKey = (label: string): string => `${LIVE_KEY_PREFIX}${label}`;
 export function isWindowLive(label: string): boolean {

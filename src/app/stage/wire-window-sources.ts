@@ -4,6 +4,7 @@ import type { Posture, WindowRect } from "../../contract";
 import type { EventBus } from "../../dispatcher/core/event-bus";
 import {
   createWindowDropSource,
+  type DropSettle,
   type WindowDropSource,
 } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import { type AvatarExecutor, createAvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
@@ -45,8 +46,10 @@ export function wireWindowSources(deps: {
   /** An agent command is taking the avatar — ambient motion yields to it. Its return
    *  value, when a promise, resolves once a travel that motion parked has settled. */
   noteAgentMove: () => void | Promise<void>;
-  /** A drag release that caught nothing — the character falls from where she hangs. */
-  onDragMiss: () => void;
+  /** A drag release that caught nothing — the character falls from where she hangs; settles once she is down. */
+  onDragMiss: () => Promise<void>;
+  /** This window's drop comes to rest: seated, peeking, or down after any fall. */
+  onDropSettled?: (outcome: DropSettle) => void;
   /** A move_to left the window mid-air — the character falls from where the spot put her. */
   onRelocated: () => Promise<void>;
   /** An armed sit lost its host — the character falls from where the seat was. */
@@ -158,6 +161,7 @@ export function wireWindowSources(deps: {
       getPeekConfig,
       getGestureCues,
       onDragMiss: deps.onDragMiss,
+      onSettled: deps.onDropSettled,
       onDropped: deps.onDropped,
       onReleased: deps.onDragReleased,
       wasDragging: wasWindowDragging,

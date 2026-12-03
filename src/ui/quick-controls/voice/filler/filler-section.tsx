@@ -1,4 +1,4 @@
-/** The Voice page's thinking-filler section: the enable switch, the language segment and the eight phrase-pool textareas. */
+/** The Voice page's thinking-filler section: the enable switch, the language segment and the ten phrase-pool textareas. */
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { FillerLang } from "../../../../config/validators/filler";
@@ -18,7 +18,7 @@ const LANG_OPTIONS = [
   { value: "ko", label: "한국어" },
 ] as const satisfies readonly { value: FillerLang; label: string }[];
 
-/** The eight textareas in the store's pool order: the first two sit in the group, the rest fold. */
+/** The ten textareas in the store's pool order: the first two sit in the group, the rest fold. */
 const FIELDS = [
   { key: "first", cls: "first" },
   { key: "repeat", cls: "repeat" },
@@ -27,6 +27,8 @@ const FIELDS = [
   { key: "unreachable", cls: "unreachable" },
   { key: "threads_open", cls: "threads-open" },
   { key: "threads_raise", cls: "threads-raise" },
+  { key: "ask_allow", cls: "ask-allow" },
+  { key: "ask_choose", cls: "ask-choose" },
   { key: "tool", cls: "tool" },
 ] as const;
 
@@ -96,6 +98,8 @@ export function FillerSection({
       unreachable: parseLines(value("unreachable")),
       threads_open: parseLines(value("threads_open")),
       threads_raise: parseLines(value("threads_raise")),
+      ask_allow: parseLines(value("ask_allow")),
+      ask_choose: parseLines(value("ask_choose")),
       tool: parseToolLines(value("tool")),
     });
   }

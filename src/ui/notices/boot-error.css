@@ -1,6 +1,6 @@
 /* Boot-failure notice — shown only when boot fails and the window is otherwise blank.
    Doctrine: own dark scrim + light text (legible-on-anything), no frosted blur
-   (the speech bubble owns the only frosted surface), danger color from tokens. */
+   (no surface blurs the desktop behind it), danger color from tokens. */
 
 .yui-boot-error {
   position: fixed;

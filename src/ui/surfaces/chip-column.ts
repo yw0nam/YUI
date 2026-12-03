@@ -1,5 +1,5 @@
 /**
- * Chip column — keeps the column inside the window and clear of a shown Ask card or bubble: it moves up,
+ * Chip column — keeps the column inside the window and clear of a shown bubble: it moves up,
  * then folds rows into one "+N" button (chip-fold.ts), the non-urgent rows first and the oldest urgent
  * groups last, and never a row whose list or sheet is open. The rows are the column's `[data-chip-count]`
  * elements, set by the chips; urgent groups carry `data-chip-urgent` and signal rows `data-chip-age`.
@@ -119,7 +119,7 @@ const HANGING = ".yui-sigdetails, .yui-deleg__list.is-open";
 /** A row whose list or details sheet is open. */
 const PINNED = ':has(.yui-deleg__list.is-open, .yui-sigchip__open[aria-expanded="true"])';
 
-/** Keeps the chip column of the surfaces at `root` inside the window and clear of their Ask card and bubble; returns its dispose. */
+/** Keeps the chip column of the surfaces at `root` inside the window and clear of their bubble; returns its dispose. */
 export function attachChipColumn(
   root: HTMLElement,
   {
@@ -134,15 +134,13 @@ export function attachChipColumn(
 ): () => void {
   const column = root.querySelector<HTMLElement>(".yui-chip-column")!;
   const bubble = root.querySelector<HTMLElement>(".yui-bubble")!;
-  const askSlot = root.querySelector<HTMLElement>(".yui-ask-slot")!;
+  const askChipSlot = root.querySelector(".yui-askchip-slot");
   let frame = 0;
   let hung = false;
   const fold = createChipFold({ onChange: schedule, onWindowBlur });
   column.append(fold.el);
 
   function obstacleTop(): number | null {
-    const card = askSlot.querySelector<HTMLElement>(".yui-ask-card:not([hidden])");
-    if (card) return settledBox(card).top - root.getBoundingClientRect().top;
     const shown =
       !bubble.hidden &&
       bubble.classList.contains("is-visible") &&
@@ -227,14 +225,17 @@ export function attachChipColumn(
   });
   const surfaceAttributes = ["hidden", "class", "style"];
   mutations.observe(bubble, { attributes: true, attributeFilter: surfaceAttributes });
-  mutations.observe(askSlot, {
-    subtree: true,
-    attributes: true,
-    attributeFilter: surfaceAttributes,
-  });
+  if (askChipSlot) {
+    mutations.observe(askChipSlot, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+  }
   mutations.observe(statusLabel, { attributes: true, attributeFilter: ["hidden", "class"] });
   const resizes = new ResizeObserver(schedule);
-  for (const el of [root, column, bubble, statusLabel, ...askSlot.children]) resizes.observe(el);
+  for (const el of [root, column, bubble, statusLabel]) resizes.observe(el);
   schedule();
 
   return () => {

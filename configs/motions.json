@@ -178,6 +178,15 @@
     "priority": 70,
     "interrupt_policy": "replace"
   },
+  "guide": {
+    "vrma_path": "/motions/guide_normal.vrma",
+    "grounded": true,
+    "kind": "oneshot",
+    "loop": false,
+    "priority": 70,
+    "interrupt_policy": "replace",
+    "broker_publish": false
+  },
   "body_tap": {
     "vrma_path": "/motions/embarrassed.vrma",
     "grounded": true,

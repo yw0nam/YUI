@@ -46,7 +46,6 @@ import {
 } from "../settings/panels/message-window-settings";
 import { createFlagSettings, localStorageStore } from "../settings/persisted-store";
 import { presetEntryFor } from "../settings/preset/active-preset";
-import { windowLabel } from "../settings/preset/pet-windows";
 import { isTauri } from "../tauri-env";
 import { createDelegationChip } from "../ui/chips/delegation-chip";
 import { reloadFromStorage as reloadLocale } from "../ui/i18n";
@@ -86,10 +85,7 @@ async function bootstrap(): Promise<void> {
   disposers.register(() => textSizeSettings.dispose());
   disposers.register(applyTextScale({ store: textSizeSettings, root: document.documentElement }));
 
-  const bridge = createMessageBridge(undefined, {
-    windowKind: "message",
-    owner: boundId === null ? "main" : windowLabel("pet", boundId),
-  });
+  const bridge = createMessageBridge(undefined, { windowKind: "message" });
   const settingsBridge = createSettingsBridge(undefined, { windowKind: "message" });
 
   // The pet window reloads into another preset; this window reloads with it.
@@ -157,7 +153,12 @@ async function bootstrap(): Promise<void> {
     onOpenSettings: () => bridge.emitControl({ op: "open-settings" }),
   });
 
-  wireMessageSurfaceOps({ bridge, surfaces: withPlateState(plate, surfaces), name: characterName });
+  wireMessageSurfaceOps({
+    bridge,
+    surfaces: withPlateState(plate, surfaces),
+    plate,
+    name: characterName,
+  });
 
   const detachSummonKey = attachSummonKey(surfaces);
 
