@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** threads-chip.test.ts — the Threads chip drawn from the snapshot's Threads: count, source marks, visibility, and the arrival wiggle. */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./threads-chip.css", () => ({}));
 
@@ -24,11 +24,16 @@ function thread(id: string, source: string, updated_at: number, waiting = true):
 }
 
 let mount: HTMLElement;
+const chips: { dispose(): void }[] = [];
 beforeEach(() => {
   setLocale("en");
   document.body.innerHTML = "";
   mount = document.createElement("div");
   document.body.appendChild(mount);
+});
+
+afterEach(() => {
+  for (const chip of chips.splice(0)) chip.dispose();
 });
 
 function build(isDndOn: () => boolean = () => false) {
@@ -38,6 +43,7 @@ function build(isDndOn: () => boolean = () => false) {
     onOpen: vi.fn(),
     isDndOn,
   });
+  chips.push(chip);
   const button = () => mount.querySelector<HTMLButtonElement>(".yui-threadchip")!;
   return { chip, button };
 }
@@ -138,6 +144,7 @@ describe("slotRect", () => {
     const collapsed = createDelegationChipSettings();
     collapsed.setCollapsed(folded);
     const chip = createThreadsChip({ mount, collapsed, onOpen: vi.fn(), isDndOn: () => false });
+    chips.push(chip);
     const button = mount.querySelector<HTMLButtonElement>(".yui-threadchip")!;
     const seen: { hidden: boolean; measuring: boolean; mini: boolean }[] = [];
     button.getBoundingClientRect = () => {

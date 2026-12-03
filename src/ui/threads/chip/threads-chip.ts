@@ -6,13 +6,17 @@
  */
 
 import "./threads-chip.css";
+import { createElement } from "react";
 import type { AccessRequest, ScreenRect, Thread } from "../../../contract";
 import { isWaiting } from "../../../io/threads/threads-waiting";
 import type { DelegationChipSettingsStore } from "../../../settings/panels/delegation-chip-settings";
 import { holdToFold } from "../../chips/hold-to-fold";
 import { subscribe as subscribeLocale, t } from "../../i18n";
+import { createDrawStore } from "../../react-root/draw-store";
+import { mountReactRoot } from "../../react-root/mount-react-root";
 import { CAPPED } from "../../surfaces/chip-column";
 import { threadSource } from "../thread-source";
+import { type ThreadsChipDraw, ThreadsChipView } from "./threads-chip-view";
 
 const MAX_MARKS = 3;
 
@@ -45,15 +49,11 @@ export function createThreadsChip({
   el.type = "button";
   el.className = "yui-threadchip";
   el.hidden = true;
-  el.innerHTML = `
-    <span class="yui-threadchip__marks" aria-hidden="true"></span>
-    <span class="yui-threadchip__label"></span>
-    <span class="yui-threadchip__count" aria-hidden="true"></span>
-  `;
+  const draw = createDrawStore<ThreadsChipDraw>({ marks: [], label: "", count: "" });
+  const view = mountReactRoot(el, createElement(ThreadsChipView, { store: draw }), {
+    name: "threads-chip",
+  });
   mount.appendChild(el);
-  const marksEl = el.querySelector<HTMLElement>(".yui-threadchip__marks")!;
-  const labelEl = el.querySelector<HTMLElement>(".yui-threadchip__label")!;
-  const countEl = el.querySelector<HTMLElement>(".yui-threadchip__count")!;
 
   let waiting: Thread[] = [];
   const keys = { thread: [] as string[], request: [] as string[] };
@@ -69,19 +69,16 @@ export function createThreadsChip({
 
   function render(): void {
     const sources = [...new Set(waiting.map((th) => th.source))].slice(0, MAX_MARKS);
-    marksEl.replaceChildren(
-      ...sources.map((source) => {
-        const mark = document.createElement("span");
-        mark.className = "yui-threadchip__mark";
-        const { name, mark: glyph } = threadSource(source);
-        mark.textContent = glyph;
-        mark.title = name;
-        return mark;
-      }),
-    );
+    const marks = sources.map((source) => {
+      const { name, mark: glyph } = threadSource(source);
+      return { source, glyph, name };
+    });
     const n = waiting.length + keys.request.length;
-    labelEl.textContent = t("threads.chip_label");
-    countEl.textContent = String(n);
+    draw.set({
+      marks,
+      label: t("threads.chip_label"),
+      count: String(n),
+    });
     el.setAttribute("aria-label", t("threads.chip_aria", { n }));
     el.dataset.chipCount = String(n);
     el.hidden = n === 0 || windowOpen;
@@ -157,6 +154,7 @@ export function createThreadsChip({
       offLocale();
       el.removeEventListener("click", onClick);
       el.removeEventListener("animationend", onAnimationEnd);
+      view.unmount();
       el.remove();
     },
   };
