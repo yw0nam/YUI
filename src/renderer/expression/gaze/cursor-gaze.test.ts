@@ -139,6 +139,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
+      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
       mountWidth: () => 800,
       mountHeight: () => 600,
     });
@@ -163,6 +164,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
+      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
       mountWidth: () => 800,
       mountHeight: () => 600,
     });
@@ -191,6 +193,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
+      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
       mountWidth: () => 800,
       mountHeight: () => 600,
     });
@@ -216,6 +219,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
+      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
       mountWidth: () => 800,
       mountHeight: () => 600,
     });
@@ -245,6 +249,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
+      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
       mountWidth: () => 800,
       mountHeight: () => 600,
     });
@@ -271,6 +276,7 @@ describe("createCursorGaze — step()", () => {
       getVrm: () => vrm,
       gaze: GAZE,
       log: noopLog,
+      addRotation: (bone, delta) => bone.quaternion.multiply(delta),
       mountWidth: () => 800,
       mountHeight: () => 600,
     });

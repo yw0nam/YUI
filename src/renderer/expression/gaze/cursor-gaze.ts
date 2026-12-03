@@ -15,6 +15,7 @@
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import type { GazeKnobs } from "../../../config/validators/avatar/types";
+import type { BoneOffsets } from "../../motion/bone-offsets/bone-offsets";
 import { downPitchSign } from "./bone-pitch";
 import { advanceGaze, type GazeState, NEUTRAL_GAZE, splitHeadNeck } from "./gaze-tracker";
 
@@ -61,6 +62,8 @@ interface CursorGazeDeps {
   /** configs/avatar.json thresholds; live path is setConfig. null until the config arrives. */
   gaze: GazeKnobs | null;
   log: GazeLog;
+  /** Adds a bone turn on top of the motion's pose for this frame. */
+  addRotation: BoneOffsets["add"];
   /** Mount element width (CSS px) — head screen-projection + residual normalization. */
   mountWidth(): number;
   /** Mount element height (CSS px) — head screen-projection. */

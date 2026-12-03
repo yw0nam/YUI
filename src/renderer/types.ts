@@ -5,6 +5,7 @@ import type { ControlEnvelope, EmotionRegistry, MotionRegistry } from "../contra
 import type { OrbitAngles } from "./camera/camera-fit";
 import type { RenderEmotionSignal } from "./expression/emotion-resolver";
 import type { ScreenAnchor } from "./geometry/probe/project-anchor";
+import type { BoneOffsets } from "./motion/bone-offsets/bone-offsets";
 import type { RenderMotionSignal } from "./motion/playback/motion-controller";
 import type { PeekTarget } from "./pin-controller";
 
@@ -42,6 +43,9 @@ export interface TickContext {
 /** Frame hook. Bone/expression changes must be made here (before vrm.update) to reflect in spring bone. */
 export type TickFn = (ctx: TickContext) => void;
 
+/** Frame hook that adds bone rotations on top of the motion's pose through `add`. */
+export type BoneOffsetFn = (ctx: TickContext, add: BoneOffsets["add"]) => void;
+
 /** loadVRM result — model name read from VRMC_vrm/VRM0 meta (null if absent). */
 export interface VrmLoadResult {
   metaName: string | null;
@@ -55,6 +59,8 @@ export interface Renderer {
    * fires only when currentVrm exists. Returns unregister function.
    */
   onTick(fn: TickFn): () => void;
+  /** Adds rotations on top of the motion's pose each frame, after the mixer and before cursor gaze. */
+  onBoneOffsets(fn: BoneOffsetFn): () => void;
   /**
    * Apply render directive per render contract.
    * emotion → setEmotion (only if present, otherwise hold/no-op), motion → playMotion

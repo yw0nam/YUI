@@ -7,7 +7,8 @@ import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 import type { Logger } from "../logger";
 import { isActive, shouldRenderFrame } from "./frame-gate";
-import type { TickContext, TickFn } from "./types";
+import type { BoneOffsets } from "./motion/bone-offsets/bone-offsets";
+import type { BoneOffsetFn, TickContext, TickFn } from "./types";
 import { anyConverging, stepParticipants, type VrmParticipant } from "./vrm-participant";
 
 /** Idle (ambient-only) frame cap — full refresh is reserved for active animation. */
@@ -24,6 +25,8 @@ interface FrameLoopDeps {
   rig: FrameStepper & { step(): void };
   rootYaw: FrameStepper & { step(ctx: TickContext): void };
   tickHooks: ReadonlySet<TickFn>;
+  offsetHooks: ReadonlySet<BoneOffsetFn>;
+  boneOffsets: Pick<BoneOffsets, "add" | "restore">;
   getVrm: () => VRM | undefined;
   /** Draws the scene and refreshes whatever reads the fresh frame. */
   render: () => void;

@@ -1,8 +1,10 @@
 import type { VRM } from "@pixiv/three-vrm";
+import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Logger } from "../logger";
 import { createFrameLoop } from "./frame-loop";
-import type { TickFn } from "./types";
+import { createBoneOffsets } from "./motion/bone-offsets/bone-offsets";
+import type { BoneOffsetFn, TickFn } from "./types";
 import type { VrmParticipant } from "./vrm-participant";
 
 const FRAME_MS = 1000 / 60;
@@ -11,6 +13,7 @@ interface Harness {
   order: string[];
   loop: ReturnType<typeof createFrameLoop>;
   hooks: Set<TickFn>;
+  offsetHooks: Set<BoneOffsetFn>;
   dts: number[];
   log: Logger;
   setConverging(on: boolean): void;
@@ -40,6 +43,7 @@ function setup(): Harness {
     { step: () => order.push("participant"), isConverging: () => converging },
   ];
   const hooks = new Set<TickFn>();
+  const offsetHooks = new Set<BoneOffsetFn>();
   const log = { error: vi.fn() } as unknown as Logger;
   const loop = createFrameLoop({
     participants,
@@ -47,6 +51,8 @@ function setup(): Harness {
     rig: { isConverging: () => false, step: () => order.push("rig") },
     rootYaw: { isConverging: () => false, step: () => order.push("rootYaw") },
     tickHooks: hooks,
+    offsetHooks,
+    boneOffsets: { add: () => {}, restore: () => order.push("restore") },
     getVrm: () => vrm,
     render: () => order.push("render"),
     log,
@@ -55,6 +61,7 @@ function setup(): Harness {
     order,
     loop,
     hooks,
+    offsetHooks,
     dts,
     log,
     setConverging: (on) => {
@@ -78,20 +85,87 @@ describe("createFrameLoop", () => {
     vi.unstubAllGlobals();
   });
 
-  it("steps rig, hooks, motion, root yaw, participants, vrm.update, then renders", () => {
+  it("steps rig, hooks, motion, root yaw, bone offsets, participants, vrm.update, render, then puts the bones back", () => {
     const h = setup();
     h.hooks.add(() => h.order.push("hook"));
+    h.offsetHooks.add(() => h.order.push("offsetHook"));
     h.loop.start();
     expect(h.order).toEqual([
       "rig",
       "hook",
       "motion",
       "rootYaw",
+      "offsetHook",
       "participant",
       "vrm.update",
       "render",
+      "restore",
     ]);
     h.loop.dispose();
+  });
+
+  it("a held clip keeps its pose under two offsets every frame, and the bone holds the clip's pose between frames", () => {
+    vi.stubGlobal("document", {
+      visibilityState: "visible",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    const root = new THREE.Object3D();
+    const head = new THREE.Object3D();
+    head.name = "head";
+    root.add(head);
+    const xDeg = (deg: number) =>
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (deg * Math.PI) / 180);
+    const headDeg = () => (2 * Math.atan2(head.quaternion.x, head.quaternion.w) * 180) / Math.PI;
+    const clip = new THREE.AnimationClip("hold", 0.5, [
+      new THREE.QuaternionKeyframeTrack(
+        "head.quaternion",
+        [0, 0.5],
+        [...xDeg(0).toArray(), ...xDeg(21).toArray()],
+      ),
+    ]);
+    const mixer = new THREE.AnimationMixer(root);
+    const action = mixer.clipAction(clip);
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    action.play();
+
+    const boneOffsets = createBoneOffsets();
+    const offsetHooks = new Set<BoneOffsetFn>([(_ctx, add) => add(head, xDeg(1))]);
+    let time = 0;
+    const seenByUpdate: number[] = [];
+    const seenBeforeMixer: number[] = [];
+    const vrm = {
+      update: () => {
+        if (time >= 0.5) seenByUpdate.push(Math.round(headDeg() * 100) / 100);
+      },
+    } as unknown as VRM;
+    const loop = createFrameLoop({
+      participants: [{ step: () => boneOffsets.add(head, xDeg(2)), isConverging: () => false }],
+      motion: {
+        isConverging: () => true,
+        step: (ctx) => {
+          if (time >= 0.5) seenBeforeMixer.push(Math.round(headDeg() * 100) / 100);
+          time += ctx.dt;
+          mixer.update(ctx.dt);
+        },
+      },
+      rig: { isConverging: () => false, step: () => {} },
+      rootYaw: { isConverging: () => false, step: () => {} },
+      tickHooks: new Set(),
+      offsetHooks,
+      boneOffsets,
+      getVrm: () => vrm,
+      render: () => {},
+      log: { error: vi.fn() } as unknown as Logger,
+    });
+    loop.start();
+    vi.advanceTimersByTime(1500);
+    loop.dispose();
+
+    expect(seenByUpdate.length).toBeGreaterThan(40);
+    expect([...new Set(seenByUpdate)]).toEqual([24]);
+    expect([...new Set(seenBeforeMixer)]).toEqual([21]);
   });
 
   it("keeps the frame going when a tick hook throws", () => {
@@ -102,7 +176,7 @@ describe("createFrameLoop", () => {
     h.loop.start();
     expect(h.log.error).toHaveBeenCalledWith("tick_hook_error", { error: "Error: boom" });
     expect(h.order).toContain("vrm.update");
-    expect(h.order.at(-1)).toBe("render");
+    expect(h.order.slice(-2)).toEqual(["render", "restore"]);
     h.loop.dispose();
   });
 
