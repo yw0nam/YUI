@@ -38,7 +38,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - The facade keeps its signature, so the wiring in `src/app/` stays plain: `src/ui/quick-controls/quick-controls.ts:349` (`createQuickControls`).
 - The facade owns the logger and passes `log` to the view. The view does not create one: `src/ui/quick-controls/quick-controls.ts:456`, `src/ui/quick-controls/together/together-page-view.tsx:48`.
 - Views call `t()` from `src/ui/i18n.ts` directly: `src/ui/quick-controls/body/vrm/vrm-row.tsx:7`.
-- A facade may compute a label once when it is both the visible text and the element's accessible name: `src/ui/ask-chip/ask-chip.ts`.
+- A facade may compute a label once when it is both the visible text and the element's accessible name: `src/ui/ask-chip/ask-chip.ts:92`.
 
 ## 6. State and stores
 
