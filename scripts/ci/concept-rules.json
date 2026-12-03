@@ -351,7 +351,11 @@
       {
         "regex": "[\"']react-error-boundary[\"']",
         "paths": ["src/**"],
-        "exclude": ["src/ui/react-root/render-boundary.tsx", "src/**/*.test.ts", "src/**/*.test.tsx"]
+        "exclude": [
+          "src/ui/react-root/render-boundary.tsx",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
       }
     ],
     "baseline": [],
