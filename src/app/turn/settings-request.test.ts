@@ -206,7 +206,7 @@ function asked() {
   const request = createSettingsRequest({ asks, name: () => "Rin" });
   const mount = document.createElement("div");
   document.body.append(mount);
-  const view = createAskWindowView({ mount });
+  const view = createAskWindowView({ mount, startDragging: vi.fn() });
   const unlink = linkAskPage({ bridge: page, view });
   const result: { value?: SettingsDecision } = {};
   void request({ changes: [SCREENSHOT] }, new AbortController().signal).then((value) => {

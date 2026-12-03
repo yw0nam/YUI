@@ -3,7 +3,7 @@
 import "../quick-controls/sections/check-line/check-line.css";
 import "./ask-window.css";
 import clsx from "clsx";
-import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { type MouseEvent, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type {
   AskWindowAnswer,
   AskWindowFrame,
@@ -48,6 +48,8 @@ export interface AskWindowProps {
   /** A failed Plugin request's 닫기, or Escape on it. */
   onDismiss(id: string): void;
   onHeight(px: number): void;
+  /** Starts the OS window drag from a press on the head, outside its buttons. */
+  startDragging(): void;
 }
 
 /** A page's title in the head: a request's title, or an Ask's prompt. */
@@ -68,6 +70,7 @@ export function AskWindow({
   onLater,
   onDismiss,
   onHeight,
+  startDragging,
 }: AskWindowProps) {
   const state = useSyncExternalStore(store.subscribe, store.current);
   useSyncExternalStore(subscribeLocale, getLocale);
@@ -86,6 +89,12 @@ export function AskWindow({
     // The window hides at once, so the page drops to its entrance's start without a transition.
     store.drop();
     onLater();
+  }
+
+  function onHeadMouseDown(event: MouseEvent<HTMLDivElement>): void {
+    if (event.button !== 0) return;
+    if ((event.target as Element).closest("button")) return;
+    startDragging();
   }
 
   useAskKeys(mount.ownerDocument, {
@@ -111,7 +120,8 @@ export function AskWindow({
       aria-label={state.name || undefined}
       data-side={state.side}
     >
-      <div className="yui-ask-window__head">
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: a press drags the OS window, as her plate does */}
+      <div className="yui-ask-window__head" onMouseDown={onHeadMouseDown}>
         {face && (
           <RefMount
             className="yui-ask-window__face"

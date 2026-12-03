@@ -275,7 +275,7 @@ function asked() {
   const otherOps = vi.fn();
   createAskBridge(bus.window("pet-b"), { windowKind: "pet" }).onOp(otherOps);
   const page = createAskBridge(bus.window("ask"), { windowKind: "ask", owner: "main" });
-  const view = createAskWindowView({ mount: document.body });
+  const view = createAskWindowView({ mount: document.body, startDragging: vi.fn() });
   const unlink = linkAskPage({ bridge: page, view });
   const result: { value?: PluginDecision } = {};
   void request(GITHUB, new AbortController().signal).then(({ decision }) => {

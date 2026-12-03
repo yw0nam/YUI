@@ -1,7 +1,8 @@
 /**
- * A frameless companion column window (the message window, the unified chat window): OS focus,
- * the OS drag, the height that tracks the column's content at the column width, the moved-position
- * report, and keep-on-screen. Each failure logs with the window it happened in.
+ * A frameless companion column window (the message window, the unified chat window, the Ask
+ * window): OS focus, the OS drag, the height that tracks the column's content at the column
+ * width, the moved-position report, and keep-on-screen. Each failure logs with the window it
+ * happened in.
  */
 
 import { createLogger } from "../../../logger";
@@ -13,7 +14,7 @@ import { toScreenMonitor } from "./screen-geometry";
 const log = createLogger("companion-column");
 
 /** The companion window a log line names. */
-export type CompanionWindow = "message" | "unified";
+export type CompanionWindow = "message" | "unified" | "ask";
 
 /** Take OS focus so typing lands in this window's field. */
 export async function focusWindow(window: CompanionWindow): Promise<void> {

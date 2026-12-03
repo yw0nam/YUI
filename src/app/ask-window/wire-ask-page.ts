@@ -3,6 +3,7 @@
 import { createAskBridge } from "../../io/bridge/ask/ask-bridge";
 import { createSettingsBridge } from "../../io/bridge/settings-bridge";
 import { destroyCurrentWindow, preventCurrentWindowClose } from "../../io/window/current-window";
+import { startDragging } from "../../io/window/geometry/companion-column";
 import { watchOwnerLabel } from "../../io/window/openers/companion-windows";
 import {
   createTextSizeSettings,
@@ -37,6 +38,7 @@ export async function wireAskPage(deps: { app: HTMLElement; lifecycle: Disposers
   const view = createAskWindowView({
     mount: deps.app,
     face: avatarEl(presetEntryFor(registry.get(), boundId), 32),
+    startDragging: () => void startDragging("ask"),
   });
 
   // Drains LIFO, so registered in reverse of the teardown order.

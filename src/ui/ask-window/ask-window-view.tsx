@@ -28,6 +28,8 @@ export function createAskWindowView(deps: {
   mount: HTMLElement;
   /** Her face, at the head's left. */
   face?: HTMLElement;
+  /** Starts the OS window drag from a press on the head. */
+  startDragging(): void;
 }): AskWindowView {
   const answerHandlers: Array<(answer: AskWindowAnswer) => boolean> = [];
   const laterHandlers: Array<() => void> = [];
@@ -54,6 +56,7 @@ export function createAskWindowView(deps: {
         for (const cb of dismissHandlers) cb(id);
       }}
       onHeight={reportHeight}
+      startDragging={deps.startDragging}
     />,
     { name: "ask-window", title: "root_fallback.ask_title" },
   );

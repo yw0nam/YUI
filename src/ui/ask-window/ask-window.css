@@ -76,6 +76,11 @@ html.yui-ask-page #app {
   flex: none;
   align-items: flex-start;
   gap: 10px;
+  cursor: grab;
+}
+
+.yui-ask-window__head:active {
+  cursor: grabbing;
 }
 
 .yui-ask-window__titles {

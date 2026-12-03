@@ -92,6 +92,8 @@ export function createAskWindowController(deps: {
   let later = false;
   let side: "left" | "right" = "right";
   let name = "";
+  // The logical spot this open's placement last put the window at, so a resize can tell the user moved it.
+  let placed: { x: number; y: number } | null = null;
   let leaving: ReturnType<typeof setTimeout> | undefined;
   // A window left by this pet window's previous page, such as before a reload, goes first.
   if (isTauri()) queue(destroy);
@@ -119,6 +121,7 @@ export function createAskWindowController(deps: {
     ready.dispose();
     ready = null;
     later = false;
+    placed = null;
     // A window that never showed still ends its listeners.
     shown = false;
     for (const cb of listeners) cb(false);
@@ -133,6 +136,7 @@ export function createAskWindowController(deps: {
         const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
         if (ready !== life) return;
         side = at.side;
+        placed = { x: at.x, y: at.y };
         // Created shown without focus: a transparent window draws nothing until its cards arrive.
         const win = new WebviewWindow(label, {
           url,
@@ -219,9 +223,18 @@ export function createAskWindowController(deps: {
         const win = await windowOf(label);
         if (!win) return;
         const { LogicalPosition, LogicalSize } = await import("@tauri-apps/api/dpi");
+        const [position, scale] = await Promise.all([win.outerPosition(), win.scaleFactor()]);
         const at = await deps.rect(px);
+        // A window the user dragged stays where they put it; a window on our spot follows her.
+        const moved =
+          placed !== null &&
+          (Math.abs(position.x / scale - placed.x) > 1 ||
+            Math.abs(position.y / scale - placed.y) > 1);
         await win.setSize(new LogicalSize(at.width, at.height));
-        await win.setPosition(new LogicalPosition(at.x, at.y));
+        if (!moved) {
+          await win.setPosition(new LogicalPosition(at.x, at.y));
+          placed = { x: at.x, y: at.y };
+        }
         side = at.side;
         // The first size after an open shows the cards: the page plays its entrance.
         if (!ready || later || shown) return;
