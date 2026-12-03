@@ -33,7 +33,7 @@ repo; the backend agent, TTS and STT are separate and optional: see
   Issues labelled [`help wanted`](https://github.com/yw0nam/YUI/labels/help%20wanted)
   are open to contributors, and ideas start in
   [Ideas](https://github.com/yw0nam/YUI/discussions/categories/ideas). For a UI
-  change, the issue shows how it looks (a sketch or a screenshot) before the code.
+  change, the issue says how it should look; a sketch helps.
 
 To claim an issue, comment `/take` on it: the `Take` workflow assigns it to
 you (on a `ready-for-agent` issue it also removes that label). Open the PR
@@ -51,7 +51,6 @@ within 14 days; after that a maintainer may unassign it so anyone can take it.
 - **A test for changed behaviour.** The `test-guard` CI job asks for one when a
   PR adds more than 20 source lines. [`docs/agent-guide/testing.md`](docs/agent-guide/testing.md)
   says what a good test looks like here.
-- **A screenshot for a UI change**, in the PR body.
 - **Green CI.** Locally, `pnpm test`, `pnpm lint` and `pnpm typecheck:test`
   catch most failures; `pnpm gates` runs every app check CI runs. A Python
   project under `integrations/` that the PR touches adds its own
