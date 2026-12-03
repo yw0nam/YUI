@@ -8,7 +8,7 @@
 | Build / dev server | Vite | 8.x (dev port `YUI_DEV_PORT`, default **1420**; auto-port launchers pick a free port per worktree) |
 | Language | TypeScript | 6.x (bundler mode, `noEmit`) |
 | Render | three.js | 0.180.x |
-| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists, the Command reply and the speech bubble's shell, quote, reasoning and backlog in the pet, message and unified windows, the name plate in the message and unified windows, the unified chat window's cast chips, and the status label, signal chips, delegation chip, chip column's fold button, Threads chip and boot-failure card in the pet window; other surfaces are imperative DOM | 19.3.x |
+| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists, the Command reply and the speech bubble's shell, quote, reasoning and backlog in the pet, message and unified windows, the name plate in the message and unified windows, the unified chat window's cast chips, and the status label, signal chips, delegation chip, Ask chip, chip column's fold button, Threads chip and boot-failure card in the pet window; other surfaces are imperative DOM | 19.3.x |
 | VRM / motion | `@pixiv/three-vrm`, `@pixiv/three-vrm-animation` | 3.5.x |
 | Voice | `@ricky0123/vad-web` (Silero+ONNX) | 0.0.x |
 
@@ -195,7 +195,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         chip/                        # The Threads chip: the pill counting waiting Threads the user has not picked
         window/                      # The Threads window: its layout, the thread list and rail, the thread pane, the list splitter and resize handles, the panel's grow and hop, the relative times, and the turns menu
       ask/                           # The Ask card and its answer area: the prompt, the choices and the text field
-      ask-chip/                      # The Ask chip above her pet window's input: its side, time and retry
+      ask-chip/                      # The Ask chip above her pet window's input, rendered with React: its side, time and retry
       ask-window/                    # The Ask window's page: the pager, the cloud frame, and the three card renderers in one React root
       cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Amber line and tail puffs
       countdown/                     # The seconds-left hook and the m:ss form of a deadline
