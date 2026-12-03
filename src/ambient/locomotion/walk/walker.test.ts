@@ -1078,6 +1078,8 @@ describe("createWalker — walkTo", () => {
     await h.frame();
     await h.frame();
     const held = h.positions.at(-1);
+    // Any mid-walk position is the behaviour: the case pins that it is held unchanged
+    // across the clip swap, not a specific value.
     expect(held).toBeDefined();
 
     kind = "oneshot";

@@ -917,7 +917,7 @@ describe("backend_caller — a running tool's reports", () => {
       clientTools: () => createClientToolRegistry([run]),
     });
     const pending = caller.call(turnOf(userEnv()));
-    await vi.waitFor(() => expect(finish).toBeDefined());
+    await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const shown = toolStatusSink.mock.lastCall?.[0];

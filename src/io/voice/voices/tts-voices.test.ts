@@ -314,7 +314,7 @@ describe("upsertVoice", () => {
         refUrl: "",
         fetch: fetchMock as unknown as typeof fetch,
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("upsertVoice requires a reference clip");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

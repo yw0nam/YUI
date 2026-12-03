@@ -144,7 +144,6 @@ describe("window-drop-source — perch hit", () => {
     await Promise.resolve();
 
     const env = pushed.find((e) => e.event_name === "proactive.window_sit")!;
-    expect(env).toBeDefined();
     expect(env.source).toBe("os_event_watcher");
     expect(env.payload).toEqual({
       cue_id: "window_sit",
@@ -590,7 +589,12 @@ describe("window-drop-source — side peek drop", () => {
     fire("main");
     await settleRelease();
     expect(pushed).toHaveLength(2);
-    expect(pushed.find((e) => e.event_name === "user.window_sit_drop")).toBeDefined();
+    // 300 is the top candidate's own top edge (the side candidate's is 150): the
+    // top edge won the drop, so the sit drop carries its geometry.
+    expect(pushed.find((e) => e.event_name === "user.window_sit_drop")).toMatchObject({
+      source: "os_event_watcher",
+      payload: { edge_local_ypx: 300, app: "Visual Studio Code", window_title: "Other" },
+    });
   });
 
   it("composes the side-target window name into an authored peek context", async () => {
@@ -660,7 +664,6 @@ describe("window-drop-source — side peek drop", () => {
     await settleRelease();
 
     const env = pushed.find((e) => e.event_name === "proactive.peek")!;
-    expect(env).toBeDefined();
     expect(env.source).toBe("os_event_watcher");
     expect(env.payload).toEqual({ cue_id: "peek", label: CUES.peek.label });
     expect(env.payload).not.toHaveProperty("context");

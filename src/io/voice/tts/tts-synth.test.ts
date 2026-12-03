@@ -225,7 +225,7 @@ describe("createTtsSynth", () => {
     const ac = new AbortController();
     const pending = synth("hi", ac.signal);
     ac.abort();
-    await expect(pending).rejects.toThrow();
+    await expect(pending).rejects.toThrow(DOMException);
     const init = fetchMock.mock.calls[0][1];
     expect(init.signal?.aborted).toBe(true);
   });
@@ -252,7 +252,7 @@ describe("createTtsSynth", () => {
       });
 
       const pending = synth("hi");
-      const assertion = expect(pending).rejects.toThrow();
+      const assertion = expect(pending).rejects.toThrow("TimeoutError: TTS request timed out");
       await vi.advanceTimersByTimeAsync(TTS_SYNTH_TIMEOUT_MS + 10);
       await assertion;
     });

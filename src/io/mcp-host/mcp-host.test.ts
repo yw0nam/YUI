@@ -88,7 +88,7 @@ describe("createMcpHost", () => {
     const host = createMcpHost();
 
     events.emit(SNAPSHOT(7));
-    await vi.waitFor(() => expect(read.resolve).toBeDefined());
+    await vi.waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("plugin_host_snapshot"));
     read.resolve(SNAPSHOT(5));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
