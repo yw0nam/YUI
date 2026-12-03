@@ -172,6 +172,151 @@ describe("createMotionPlayback — idle pool", () => {
   });
 });
 
+describe("createMotionPlayback — a motion started mid-crossfade", () => {
+  const IDLE_XFADE_PATH = "/motions/xfade-idle.vrma";
+  const POINT_XFADE_PATH = "/motions/xfade-point.vrma";
+  const THINK_XFADE_PATH = "/motions/xfade-think.vrma";
+  const IDLE_DEG = 10;
+  const POINT_DEG = 20;
+  const THINK_DEG = -5;
+
+  const rotationOf = (deg: number): THREE.Quaternion =>
+    new THREE.Quaternion().setFromAxisAngle(
+      new THREE.Vector3(0, 1, 0),
+      THREE.MathUtils.degToRad(deg),
+    );
+
+  /** A 2 s clip holding one constant head rotation of `deg` about Y. */
+  function headClip(path: string, deg: number): THREE.AnimationClip {
+    const q = rotationOf(deg).toArray();
+    return new THREE.AnimationClip(path, 2, [
+      new THREE.QuaternionKeyframeTrack("head.quaternion", [0, 2], [...q, ...q]),
+    ]);
+  }
+
+  const xfadeRegistry: MotionRegistry = {
+    idle: {
+      vrma_path: IDLE_XFADE_PATH,
+      kind: "ambient",
+      loop: true,
+      priority: 0,
+      interrupt_policy: "replace",
+      fade_ms: 200,
+    },
+    point: {
+      vrma_path: POINT_XFADE_PATH,
+      kind: "state",
+      loop: true,
+      priority: 50,
+      interrupt_policy: "replace",
+      fade_ms: 200,
+    },
+    think: {
+      vrma_path: THINK_XFADE_PATH,
+      kind: "state",
+      loop: true,
+      priority: 60,
+      interrupt_policy: "replace",
+      fade_ms: 200,
+    },
+  };
+
+  /**
+   * Starts playback on a VRM whose scene holds the "head" node the clips bind to, and steps
+   * 60 fps while collecting the head's one-frame turn in degrees once `record()` is called.
+   */
+  async function start() {
+    // The real ClipLibrary returns its cached clip for a path; a fresh clip per load would
+    // give every request a new uuid and hide an action reused across them.
+    const byPath = new Map([
+      [IDLE_XFADE_PATH, headClip(IDLE_XFADE_PATH, IDLE_DEG)],
+      [POINT_XFADE_PATH, headClip(POINT_XFADE_PATH, POINT_DEG)],
+      [THINK_XFADE_PATH, headClip(THINK_XFADE_PATH, THINK_DEG)],
+    ]);
+    const { motion, vrm } = makePlayback(async (path) => byPath.get(path) ?? null, xfadeRegistry);
+    const head = new THREE.Object3D();
+    head.name = "head";
+    vrm.scene.add(head);
+    motion.onVrmLoaded(vrm);
+    await flush();
+
+    const steps: number[] = [];
+    let recording = false;
+    let previous = head.quaternion.clone();
+    return {
+      motion,
+      head,
+      steps,
+      record: () => {
+        recording = true;
+      },
+      step(frames: number) {
+        for (let i = 0; i < frames; i++) {
+          motion.step({ dt: 1 / 60 });
+          if (recording) steps.push(THREE.MathUtils.radToDeg(previous.angleTo(head.quaternion)));
+          previous.copy(head.quaternion);
+        }
+      },
+    };
+  }
+
+  it.each([
+    ["point → think → idle 67 ms later", true],
+    ["idle → think → idle 67 ms later", false],
+  ] as const)("keeps every one-frame head turn under 3° and settles on idle: %s", async (_name, startsFromPoint) => {
+    const { motion, head, steps, record, step } = await start();
+    expect(motion.current()?.id).toBe("idle");
+    step(30); // the baseline's own fade-in, before the first request
+    record();
+    if (startsFromPoint) {
+      motion.playMotion({ id: "point" });
+      await flush();
+      expect(motion.current()?.id).toBe("point");
+      step(30);
+    }
+    motion.playMotion({ id: "think" });
+    await flush();
+    expect(motion.current()?.id).toBe("think");
+    step(4); // 67 ms at 60 fps
+    motion.playMotion({ id: "idle" });
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+    step(60);
+
+    expect(steps.length).toBeGreaterThan(0);
+    expect(Math.max(...steps)).toBeLessThan(3);
+    expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(IDLE_DEG)))).toBeLessThan(
+      0.5,
+    );
+  });
+
+  it("an idle clip whose fade was overtaken plays at full weight when it returns", async () => {
+    const { motion, head, step } = await start();
+    expect(motion.current()?.id).toBe("idle");
+    step(30);
+    motion.playMotion({ id: "think" });
+    await flush();
+    expect(motion.current()?.id).toBe("think");
+    step(4);
+    motion.playMotion({ id: "idle" });
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+    step(60);
+    motion.playMotion({ id: "think" });
+    await flush();
+    expect(motion.current()?.id).toBe("think");
+    step(30);
+    motion.playMotion({ id: "idle" });
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+    step(30);
+
+    expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(IDLE_DEG)))).toBeLessThan(
+      0.5,
+    );
+  });
+});
+
 describe("groundedWeight", () => {
   // idle is grounded (no fade), sit is not (200 ms fade), nod is grounded (200 ms fade), wave is not (no fade).
   it.each([
