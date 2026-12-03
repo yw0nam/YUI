@@ -582,7 +582,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     await locomotion.drop({ landOnSeam: true });
   }
 
-  /** A failed start or trip home lets her go where she is, and the next stage spot starts afresh. */
+  /** A failed start or trip home lets her go where she is, and the next stage spot starts afresh, unless a move took her over. */
   async function releaseOnFailure(step: Promise<void>): Promise<void> {
     const id = move;
     try {
