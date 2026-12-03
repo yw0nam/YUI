@@ -99,23 +99,17 @@ body {
 }
 .mock-gap-readout.is-bad { color: var(--yui-danger); font-weight: 600; }
 
-/* ── Direction A (Recommended): Cloud-family soft composer ──
-   Note: DESIGN.md § 2 keeps amber off idle chrome; A tests using --yui-cloud-line (60% amber) on the
-   idle border vs keeping --yui-edge at rest and stepping to 1.5px --yui-accent on focus. */
-.dir-a .yui-input {
-  border-radius: 20px;
-  background: var(--yui-cloud-plate);
-  border: 1.5px solid var(--yui-cloud-line);
-  box-shadow: var(--yui-float);
-  padding: 0.1rem;
+/* ── Before (previous 12px hairline baseline) ── */
+.mock-now .yui-input {
+  border-radius: var(--yui-radius-input);
+  background: var(--yui-scrim-strong);
+  border: 1px solid var(--yui-edge);
 }
-.dir-a .yui-input.is-focused,
-.dir-a .yui-input:focus-within {
-  border-color: var(--yui-accent);
-  box-shadow: var(--yui-float), 0 0 0 1px var(--yui-accent-soft);
+.mock-now .yui-input__field {
+  caret-color: auto;
 }
-.dir-a .yui-input__field { caret-color: var(--yui-accent-ink); }
-.dir-a .yui-input__field::selection { background: var(--yui-accent-faint); }
+
+/* ── Direction A (Shipped): Cloud-family soft composer — inherits shipped rules from surfaces.css ── */
 
 /* ── Direction B: Puffy-cloud SVG input (uses .yui-cloud-glow on focus, outside drop-shadow) ── */
 .dir-b .yui-input {
@@ -159,7 +153,8 @@ body {
 .mock-rm *, .mock-rm *::before, .mock-rm *::after {
   animation: none !important; transition: none !important;
 }
-.mock-now .yui-input.is-focused {
+.mock-now .yui-input.is-focused,
+.dir-a .yui-input.is-focused {
   border-color: var(--yui-accent);
   box-shadow: var(--yui-float), 0 0 0 1px var(--yui-accent-soft);
 }
@@ -171,7 +166,7 @@ body {
     <span class="mock-mute">mocks/character-window · #2288</span>
     <h1>Unify the speech bubble and text input style</h1>
     <p class="mock-lede">
-      Compares the current mismatch against three directions at the real 400×600 character window (and 340px message window). Direction A keeps the input's flat multi-line ergonomics while bringing it into the speech bubble's cloud family (<code>--yui-cloud-plate</code>, <code>1.5px --yui-cloud-line</code>, <code>20px</code> corners).
+      Compares the previous 12px hairline baseline against the shipped Direction A cloud-family composer (<code>--yui-cloud-plate</code>, <code>1.5px --yui-cloud-line</code>, <code>20px</code> corners) and two alternatives at the real 400×600 character window (and 340px message window).
     </p>
   </header>
 
@@ -302,8 +297,8 @@ const CROSS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const state = { win: "pet", input: "idle", ask: true, rm: false };
 
 const VARIANTS = [
-  { id: "now", cls: "mock-now", title: "Now (Current mismatch)", badge: "", desc: "Scalloped Amber cloud bubble above a 12px neutral hairline rectangle." },
-  { id: "a", cls: "dir-a", title: "Direction A — Cloud-family composer", badge: "Recommended", desc: "Regular multi-line box using Cloud plate fill, 1.5px Cloud line, and 20px rounded corners." },
+  { id: "now", cls: "mock-now", title: "Before (previous 12px hairline)", badge: "", desc: "Previous mismatch: scalloped Amber cloud bubble above a 12px neutral hairline rectangle." },
+  { id: "a", cls: "dir-a", title: "Direction A — Cloud-family composer", badge: "Shipped", desc: "Inherits shipped surfaces.css rules: Cloud plate fill, 1.5px Cloud line, 20px corners, Amber-ink caret, Amber-faint selection." },
   { id: "b", cls: "dir-b", title: "Direction B — Puffy-cloud SVG input", badge: "", desc: "Wraps the text input in its own tail-free SVG cloud outline with .yui-cloud-glow focus." },
   { id: "c", cls: "dir-c", title: "Direction C — Softened compromise", badge: "", desc: "Softens bubble stroke to Hairline strong and rounds input to 18px on Cloud plate." },
 ];

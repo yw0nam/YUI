@@ -272,7 +272,7 @@ Flat by default. Depth comes from a single soft ambient shadow on the one floati
 ### Shadow Vocabulary
 - **Float** (`--yui-float`): the single ambient layer under every floating surface. Dawn `box-shadow: 0 10px 30px oklch(0.2 0.03 60 / 0.22)`, Hearth `box-shadow: 0 8px 32px oklch(0.12 0.02 70 / 0.4)`. No neon glow, no hard drop shadow.
 - **Cloud shadow** (`--yui-cloud-shadow`): the Float above traced along the speech bubble's cloud outline as a `drop-shadow` filter, since a box shadow cannot follow a puffed path. Dawn `drop-shadow(0 8px 14px oklch(0.2 0.03 60 / 0.2))`, Hearth `drop-shadow(0 8px 16px oklch(0.12 0.02 70 / 0.45))`.
-- **Text Shadow** (`--yui-text-shadow`): exists in Hearth only, `text-shadow: 0 1px 2px oklch(0.1 0.01 70 / 0.55)`, and is `none` in Dawn. The unified chat window and the boot-failure notice wear it. The speech bubble, the text input, the name plate, the status label and the delegation chip take their contrast from the Surface or Plate alone.
+- **Text Shadow** (`--yui-text-shadow`): exists in Hearth only, `text-shadow: 0 1px 2px oklch(0.1 0.01 70 / 0.55)`, and is `none` in Dawn. The unified chat window and the boot-failure notice wear it. The speech bubble, the text input, the name plate, the status label and the delegation chip take their contrast from the Surface, Plate, or Cloud plate alone.
 
 ### Named Rules
 **The Float Rule.** A surface floats with exactly one soft ambient shadow. Multiple shadows, hard drop shadows, and neon glows are forbidden.
