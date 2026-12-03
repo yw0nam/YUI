@@ -12,6 +12,12 @@ import { restAt, restDrawnKey, restWakeAt } from "../../settings/rest/rest-state
 import type { SettingsStores } from "../../settings/settings-stores";
 import { getLocale } from "../../ui/i18n";
 
+export interface FocusEnded {
+  plannedMinutes: 25 | 50;
+  elapsedMinutes: number;
+  endedEarly: boolean;
+}
+
 export interface WindowActiveHours {
   /** The pacer gap now: the gap store × the pace factor (base × span; an off span scales nothing). */
   gapMs(): number;
@@ -25,6 +31,8 @@ export interface WindowActiveHours {
   rest(now?: number): RestState | null;
   /** Called when rest()'s kind, choice or end changes, on each Focus minute, and at 00:00 and 08:00. */
   subscribeRest(cb: () => void): () => void;
+  /** Called when a running Focus ends by timer or End now, before dnd flips. */
+  subscribeFocusEnded(cb: (event: FocusEnded) => void): () => void;
   /** The bundled persona config, once it has loaded; until then the default card is unknown. */
   setPersona(persona: PersonaConfig): void;
   dispose(): void;
@@ -123,6 +131,9 @@ export function createWindowActiveHours(deps: {
     subscribeRest(cb) {
       restListeners.add(cb);
       return () => restListeners.delete(cb);
+    },
+    subscribeFocusEnded(_cb) {
+      return () => {};
     },
     setPersona(next) {
       persona = next;
