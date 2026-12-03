@@ -28,8 +28,6 @@ import type { ToolStatus } from "../chips/status-label";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import { createCommandReply } from "../commands/command-reply";
 import { createSurfaceCommands } from "../commands/surface-commands";
-import { subscribe as subscribeLocale, t } from "../i18n";
-import { POP_ICON_PATHS } from "../input/pop-icon";
 import { createTextInput, type TextInput } from "../input/text-input";
 import { type BacklogSource, createBacklog } from "../message/backlog";
 import { createMessagePlate, type MessagePlate } from "../message/message-plate";
@@ -40,9 +38,6 @@ import { createSpeechBubble } from "../message/speech-bubble";
 import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, liftWithInputSlots } from "./input-slots";
-
-// Arrows-out: moves speech into the message window. Stroke width comes from each button's CSS.
-const POP_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${POP_ICON_PATHS}</svg>`;
 
 export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"> {
   setAsks(frames: AskSlotFrame[]): void;
@@ -148,22 +143,7 @@ export function createSurfaces({
   const el = document.createElement("div");
   el.className = "yui-ui";
   el.innerHTML = `
-    <div class="yui-bubble" hidden>
-      <div class="yui-bubble__float">
-        <div class="yui-bubble__tools">
-          <button class="yui-bubble__pop" type="button">${POP_ICON}</button>
-          <button class="yui-bubble__close" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18"/>
-            </svg>
-          </button>
-        </div>
-        <div class="yui-bubble__frame">
-          <div class="yui-bubble__box"><div class="yui-bubble__scroll"><div class="yui-bubble__quote" hidden></div><span class="yui-bubble__text"></span><span class="yui-bubble__caret" aria-hidden="true">|</span></div><span class="yui-bubble__speech-action" hidden></span></div>
-          <span class="yui-bubble__next" aria-hidden="true" hidden>▼</span>
-        </div>
-      </div>
-    </div>
+    <div class="yui-bubble" hidden></div>
     <div class="yui-chip-column"></div>
     <span class="yui-bubble__sr" role="status" aria-live="polite"></span>
     <div class="yui-ask-slot"></div>
@@ -177,42 +157,22 @@ export function createSurfaces({
   const commandSlot = el.querySelector<HTMLDivElement>(".yui-cmd-slot")!;
   const commandReply = createCommandReply({ mount: commandSlot });
   const bubbleEl = el.querySelector<HTMLDivElement>(".yui-bubble")!;
-  const bubbleFrame = el.querySelector<HTMLDivElement>(".yui-bubble__frame")!;
-  const bubbleBox = el.querySelector<HTMLDivElement>(".yui-bubble__box")!;
-  const bubbleScroll = el.querySelector<HTMLDivElement>(".yui-bubble__scroll")!;
-  const bubbleNext = el.querySelector<HTMLSpanElement>(".yui-bubble__next")!;
-  const bubbleQuote = el.querySelector<HTMLDivElement>(".yui-bubble__quote")!;
-  const bubbleText = el.querySelector<HTMLSpanElement>(".yui-bubble__text")!;
-  const bubbleAction = el.querySelector<HTMLSpanElement>(".yui-bubble__speech-action")!;
   const bubbleSr = el.querySelector<HTMLSpanElement>(".yui-bubble__sr")!;
-  const bubbleClose = el.querySelector<HTMLButtonElement>(".yui-bubble__close")!;
-  const bubblePop = el.querySelector<HTMLButtonElement>(".yui-bubble__pop")!;
 
   const bubble = createSpeechBubble(
-    {
-      root: el,
-      bubbleEl,
-      bubbleBox,
-      bubbleScroll,
-      bubbleNext,
-      bubbleQuote,
-      bubbleText,
-      bubbleAction,
-      bubbleSr,
-      bubbleClose,
-    },
+    { root: el, bubbleEl, bubbleSr },
     { dwellMs, keepUntilDismissed: keepBubbleUntilDismissed, onAllShown },
   );
   const unsubscribeShown = onShown ? bubble.onShown(onShown) : () => {};
-  const backlog = backlogSource && createBacklog({ mount: bubbleFrame, ...backlogSource, bubble });
+  const backlog = backlogSource && createBacklog({ mount: bubble.frame, ...backlogSource, bubble });
   // A reasoning cycle's first delta shows the bubble and holds off its fade until the cycle ends; the end hands
   // a bubble with no speech in flight to the dwell, or hides it when nothing is left to show.
   const think = reasoning
-    ? createReasoningDisclosure({ before: bubbleText, source: reasoning, bubble })
+    ? createReasoningDisclosure({ before: bubble.text, source: reasoning, bubble })
     : null;
-  const quote = createUserQuote({ el: bubbleQuote, bubble, lead: quoteLead });
-  const sources = createSignalSourceLines({ el: bubbleQuote, bubble });
-  const trigger = createTriggerLine({ el: bubbleQuote, bubble });
+  const quote = createUserQuote({ el: bubble.quote, bubble, lead: quoteLead });
+  const sources = createSignalSourceLines({ el: bubble.quote, bubble });
+  const trigger = createTriggerLine({ el: bubble.quote, bubble });
   const input = createTextInput(
     { mount: el, images: true, pop: true },
     liftWithInputSlots([askSlot, commandSlot], bubble),
@@ -222,24 +182,15 @@ export function createSurfaces({
   const commandInput = createSurfaceCommands({ field: input.field, form: input.form, input });
   input.interceptSubmit(commandInput.interceptSubmit);
 
-  const plate = namePlate ? createMessagePlate({ mount: bubbleFrame, startDragging }) : undefined;
+  const plate = namePlate ? createMessagePlate({ mount: bubble.frame, startDragging }) : undefined;
 
-  const popButtons = [bubblePop, input.pop!];
+  const popButtons = [bubble.pop, input.pop!];
   for (const button of popButtons) button.hidden = onPop === undefined;
-
-  // The bubble isn't remounted on a locale switch, so its labels are (re)applied here.
-  function applyLocaleLabels(): void {
-    bubblePop.setAttribute("aria-label", t("aria.pop_message"));
-    bubblePop.setAttribute("title", t("aria.pop_message"));
-  }
-  applyLocaleLabels();
-  const unsubscribeLocale = subscribeLocale(applyLocaleLabels);
 
   const onPopClick = (): void => onPop?.();
   for (const button of popButtons) button.addEventListener("click", onPopClick);
 
   function dispose(): void {
-    unsubscribeLocale();
     for (const button of popButtons) button.removeEventListener("click", onPopClick);
     unsubscribeShown();
     think?.dispose();
