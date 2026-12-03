@@ -87,8 +87,7 @@ describe("createTauriScreenCapturer — monitor source", () => {
     const capturer = createTauriScreenCapturer(1280, fakeInvoke);
     const source: ScreenSource = { kind: "monitor", index: 0 };
     const result = await capturer.capture(source);
-    expect(result).not.toBeNull();
-    expect(result!.data_url).toBe("data:image/png;base64,iVBORw0KGgo=");
+    expect(result).toEqual({ data_url: "data:image/png;base64,iVBORw0KGgo=" });
   });
 
   it("calls invoke with { index, maxEdge } matching the source and config", async () => {

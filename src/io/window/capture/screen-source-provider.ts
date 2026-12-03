@@ -20,15 +20,16 @@ export interface ScreenSourceProvider {
 }
 
 export interface ScreenCapturer {
-  capture(source: ScreenSource): Promise<ScreenCapture | null>;
-  captureAt(point: ScreenPoint): Promise<ScreenCapture | null>;
+  /** A capture, `"blocked"` when the OS refused for lack of permission, or `null` for any other failure. */
+  capture(source: ScreenSource): Promise<ScreenCapture | "blocked" | null>;
+  captureAt(point: ScreenPoint): Promise<ScreenCapture | "blocked" | null>;
 }
 
 export const noopScreenCapturer: ScreenCapturer = {
-  captureAt(): Promise<ScreenCapture | null> {
+  captureAt(): Promise<ScreenCapture | "blocked" | null> {
     return Promise.resolve(null);
   },
-  capture(_source: ScreenSource): Promise<ScreenCapture | null> {
+  capture(_source: ScreenSource): Promise<ScreenCapture | "blocked" | null> {
     return Promise.resolve(null);
   },
 };

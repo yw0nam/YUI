@@ -58,29 +58,39 @@ export function createTauriScreenSourceProvider(
 
 // ─── Tauri screen capturer ────────────────────────────────────────────────────
 
+// The reserved IPC token the shell rejects with when macOS denies Screen Recording.
+const SCREEN_RECORDING_DENIED = "screen_recording_denied";
+
 export function createTauriScreenCapturer(
   maxEdge = 1280,
   invoke: InvokeFn = tauriInvoke,
+  onBlocked?: () => void,
 ): ScreenCapturer {
+  async function captureWith(
+    command: string,
+    args: Record<string, unknown>,
+  ): Promise<ScreenCapture | "blocked" | null> {
+    try {
+      const dto = await invoke<CaptureDto>(command, args);
+      return { data_url: dto.dataUrl };
+    } catch (err) {
+      if (err === SCREEN_RECORDING_DENIED) {
+        log.warn("screen_capture_blocked");
+        onBlocked?.();
+        return "blocked";
+      }
+      log.error("screen_capture_failed", { error: String(err) });
+      return null;
+    }
+  }
+
   return {
-    async captureAt(point: ScreenPoint): Promise<ScreenCapture | null> {
-      try {
-        const dto = await invoke<CaptureDto>("capture_screen_at", { ...point, maxEdge });
-        return { data_url: dto.dataUrl };
-      } catch (err) {
-        log.error("screen_capture_failed", { error: String(err) });
-        return null;
-      }
+    captureAt(point: ScreenPoint): Promise<ScreenCapture | "blocked" | null> {
+      return captureWith("capture_screen_at", { ...point, maxEdge });
     },
-    async capture(source: ScreenSource): Promise<ScreenCapture | null> {
-      if (source.kind !== "monitor") return null;
-      try {
-        const dto = await invoke<CaptureDto>("capture_screen", { index: source.index, maxEdge });
-        return { data_url: dto.dataUrl };
-      } catch (err) {
-        log.error("screen_capture_failed", { error: String(err) });
-        return null;
-      }
+    capture(source: ScreenSource): Promise<ScreenCapture | "blocked" | null> {
+      if (source.kind !== "monitor") return Promise.resolve(null);
+      return captureWith("capture_screen", { index: source.index, maxEdge });
     },
   };
 }
@@ -91,6 +101,6 @@ export function resolveScreenSourceProvider(): ScreenSourceProvider {
   return isTauri() ? createTauriScreenSourceProvider() : createBrowserScreenSourceProvider();
 }
 
-export function resolveScreenCapturer(): ScreenCapturer {
-  return isTauri() ? createTauriScreenCapturer() : noopScreenCapturer;
+export function resolveScreenCapturer(onBlocked?: () => void): ScreenCapturer {
+  return isTauri() ? createTauriScreenCapturer(1280, undefined, onBlocked) : noopScreenCapturer;
 }

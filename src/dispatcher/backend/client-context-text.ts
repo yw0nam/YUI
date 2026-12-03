@@ -51,15 +51,18 @@ function renderDoNotDisturb(
 function renderScreenshot(screenshot: ClientContext["screenshot"]): string | undefined {
   if (!screenshot?.enabled) return undefined;
   const source = screenshot.source;
+  const blocked = screenshot.blocked
+    ? " (not attached: the macOS Screen Recording permission is off)"
+    : "";
   if (source.kind === "monitor") {
     const label = source.label ? ` (${oneLine(source.label)})` : "";
-    return `screenshot source: monitor ${source.index}${label}`;
+    return `screenshot source: monitor ${source.index}${label}${blocked}`;
   }
   if (source.kind === "browser_tab") {
     const url = source.url ? ` (${oneLine(source.url)})` : "";
-    return `screenshot source: browser_tab ${oneLine(source.browser)} — "${oneLine(source.tab_title)}"${url}`;
+    return `screenshot source: browser_tab ${oneLine(source.browser)} — "${oneLine(source.tab_title)}"${url}${blocked}`;
   }
-  return `screenshot source: window ${oneLine(source.app)} — "${oneLine(source.window_title)}"`;
+  return `screenshot source: window ${oneLine(source.app)} — "${oneLine(source.window_title)}"${blocked}`;
 }
 
 function renderBody(bodyState: ClientContext["body_state"], nowMs: number): string | undefined {

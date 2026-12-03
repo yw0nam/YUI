@@ -12,9 +12,13 @@ export interface ScreenCapture {
 
 export function buildScreenshotBlock(
   settings: ScreenshotSettings,
-  capture?: ScreenCapture,
+  capture?: ScreenCapture | "blocked",
 ): InputContext["screenshot"] | undefined {
   if (!settings.enabled) return undefined;
+
+  if (capture === "blocked") {
+    return { enabled: true, source: settings.source, blocked: true };
+  }
 
   if (!capture) {
     return { enabled: true, source: settings.source };

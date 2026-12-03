@@ -57,6 +57,7 @@ export async function queryScreen(
     const holder =
       chosen ?? (ports.pointsAreLogical ? monitorAtLogical : monitorAt)(monitors, point.x, point.y);
     const capture = holder && (await ports.capturer.captureAt(point));
+    if (capture === "blocked") return "error: screen recording permission is off";
     if (!capture) return "error: screen capture failed";
     return {
       text: `screenshot of display ${monitors.indexOf(holder)}`,
