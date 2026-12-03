@@ -1,14 +1,9 @@
 /* ── Preset header — spanning rail and body; the one place the edited preset is picked ── */
-/* The header, not the columns, sits below the native macOS titlebar (28px). */
 .yui-preset {
   position: relative;
   flex: 0 0 auto;
-  padding: calc(28px + 0.5rem) 0.55rem 0.5rem 0.7rem;
+  padding: 0.5rem 0.55rem 0.5rem 0.7rem;
   border-bottom: 1px solid var(--yui-edge);
-}
-
-.yui-preset + .yui-quick__cols {
-  padding-top: 0;
 }
 
 .yui-preset__row {

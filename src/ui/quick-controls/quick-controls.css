@@ -46,12 +46,10 @@
 }
 
 /* ── Two-column layout — tab rail + scrollable content ── */
-/* The row sits below the native macOS titlebar (28px). */
 .yui-quick__cols {
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
-  padding-top: 28px;
 }
 
 /* ── Rail: the search field over the tablist — general sits at the bottom ── */
