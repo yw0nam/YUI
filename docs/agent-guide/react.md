@@ -85,7 +85,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 11. Memoization
 
 - Do not add `React.memo`, `useMemo` or `useCallback` without a measured need.
-- The React Compiler is a separate spike, tracked in #2272.
+- The React Compiler stays off. Its spike (#2272) failed 67 unit tests, because views call `t()` and read store values during render, and the compiler caches both. It can be turned on once views read the locale and store values through subscriptions (§6), and Biome's `useReactCompiler` rule is available.
 
 ## 12. Existing code
 
