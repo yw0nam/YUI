@@ -584,9 +584,12 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
 
   /** A failed start or trip home lets her go where she is, and the next stage spot starts afresh. */
   async function releaseOnFailure(step: Promise<void>): Promise<void> {
+    const id = move;
     try {
       await step;
     } catch (err) {
+      // A mover or a newer move took her over; her session is that move's to settle.
+      if (id !== move) throw err;
       session = "none";
       store(null);
       letGo(true);
