@@ -5,8 +5,8 @@ import type { Logger } from "../../../../logger";
 import { enabledExpressMotions } from "../../../../settings/avatar/express-motion-settings";
 import { Checkbox } from "../../../controls/checkbox";
 import { Switch } from "../../../controls/switch";
+import { SMALL_CHEVRON_SVG } from "../../../glyph/glyph-markup";
 import { t } from "../../../i18n";
-import { HIST_CHEVRON_SVG } from "../../constants";
 import type { MotionPorts } from "../motion-ports";
 
 /** Static display grouping. Ids the table does not name fall into the trailing `other` group. */
@@ -96,7 +96,7 @@ function MotionGroup({
           <span
             className={open ? "yui-express__chev is-open" : "yui-express__chev"}
             // biome-ignore lint/security/noDangerouslySetInnerHtml: a static SVG constant
-            dangerouslySetInnerHTML={{ __html: HIST_CHEVRON_SVG }}
+            dangerouslySetInnerHTML={{ __html: SMALL_CHEVRON_SVG }}
           />
           <span className="yui-express__name">{name}</span>
           <span className="yui-express__count">

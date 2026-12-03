@@ -3,8 +3,9 @@
 import { type MouseEvent as ReactMouseEvent, useSyncExternalStore } from "react";
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import { Glyph } from "../glyph/glyph";
+import { CROSS_PATHS, LINE_ATTRS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
-import { POP_ICON_ATTRS, POP_ICON_PATHS } from "../input/pop-icon";
+import { POP_ICON_PATHS } from "../input/pop-icon";
 import type { DrawStore } from "../react-root/draw-store";
 
 export interface SpeechBubbleDraw {
@@ -17,15 +18,6 @@ export interface SpeechBubbleDraw {
   /** The ▼ marker shows. */
   next: boolean;
 }
-
-const CLOSE_ATTRS = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeLinecap: "round",
-  "aria-hidden": "true",
-} as const;
-const CLOSE_PATHS = '<path d="M6 6l12 12M18 6L6 18"/>';
 
 interface SpeechBubbleViewProps {
   store: DrawStore<SpeechBubbleDraw>;
@@ -50,7 +42,7 @@ export function SpeechBubbleView({ store, onClose, onBoxClick }: SpeechBubbleVie
             aria-label={t("aria.pop_message")}
             title={t("aria.pop_message")}
           >
-            <Glyph attrs={POP_ICON_ATTRS} paths={POP_ICON_PATHS} />
+            <Glyph attrs={LINE_ATTRS} paths={POP_ICON_PATHS} />
           </button>
           <button
             className="yui-bubble__close"
@@ -59,7 +51,7 @@ export function SpeechBubbleView({ store, onClose, onBoxClick }: SpeechBubbleVie
             title={t("aria.dismiss_bubble")}
             onClick={onClose}
           >
-            <Glyph attrs={CLOSE_ATTRS} paths={CLOSE_PATHS} />
+            <Glyph attrs={LINE_ATTRS} paths={CROSS_PATHS} />
           </button>
         </div>
         <div className="yui-bubble__frame">

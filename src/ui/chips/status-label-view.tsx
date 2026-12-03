@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { useSyncExternalStore } from "react";
 import type { VoiceInputState } from "../../io/voice/stt-vad";
 import { Glyph } from "../glyph/glyph";
+import { ICON_ATTRS } from "../glyph/glyph-markup";
 import type { DrawStore } from "../react-root/draw-store";
 
 export type ToolMark = "running" | "done" | "failed";
@@ -27,14 +28,6 @@ export interface StatusLabelDraw {
   dnd: { shown: boolean; text: string };
   dndSeparator: boolean;
 }
-
-const ICON_ATTRS = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: "1.5",
-  strokeLinecap: "round",
-} as const;
 
 const CAPTURE_PATHS =
   '<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><circle cx="12" cy="12" r="2.4"/>';
@@ -71,10 +64,7 @@ export function StatusLabelView({
           aria-label={capture.label}
           onClick={() => onOpenSettings?.()}
         >
-          <Glyph
-            attrs={{ className: "yui-status__icon", ...ICON_ATTRS, "aria-hidden": "true" }}
-            paths={CAPTURE_PATHS}
-          />
+          <Glyph attrs={{ className: "yui-status__icon", ...ICON_ATTRS }} paths={CAPTURE_PATHS} />
           <span className="yui-status__capture-dot" aria-hidden="true" />
         </button>
       )}
@@ -87,21 +77,10 @@ export function StatusLabelView({
         aria-label={voice.label}
         onClick={() => onToggleVoice?.()}
       >
-        <Glyph
-          attrs={{
-            className: "yui-status__icon",
-            ...ICON_ATTRS,
-            strokeLinejoin: "round",
-            "aria-hidden": "true",
-          }}
-          paths={VOICE_PATHS}
-        />
+        <Glyph attrs={{ className: "yui-status__icon", ...ICON_ATTRS }} paths={VOICE_PATHS} />
       </button>
       <span className="yui-status__turn" hidden={!turn} aria-hidden="true">
-        <Glyph
-          attrs={{ className: "yui-status__icon", ...ICON_ATTRS, strokeLinejoin: "round" }}
-          paths={TURN_PATHS}
-        />
+        <Glyph attrs={{ className: "yui-status__icon", ...ICON_ATTRS }} paths={TURN_PATHS} />
       </span>
       <span className="yui-status__sep" hidden={!separator} aria-hidden="true" />
       <span
@@ -127,8 +106,6 @@ export function StatusLabelView({
             className: "yui-status__action-glyph",
             ...ICON_ATTRS,
             viewBox: "0 0 16 16",
-            strokeLinejoin: "round",
-            "aria-hidden": "true",
             hidden: !action.glyph,
           }}
           paths={ACTION_PATHS}
@@ -136,15 +113,7 @@ export function StatusLabelView({
       </button>
       <span className="yui-status__sep" data-dnd="" hidden={!dndSeparator} aria-hidden="true" />
       <span className="yui-status__dnd" hidden={!dnd.shown}>
-        <Glyph
-          attrs={{
-            className: "yui-status__icon",
-            ...ICON_ATTRS,
-            strokeLinejoin: "round",
-            "aria-hidden": "true",
-          }}
-          paths={DND_PATHS}
-        />
+        <Glyph attrs={{ className: "yui-status__icon", ...ICON_ATTRS }} paths={DND_PATHS} />
         <span className="yui-status__dnd-label">{dnd.text}</span>
       </span>
     </>

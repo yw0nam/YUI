@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { Glyph } from "../glyph/glyph";
+import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
 import { usePrepended } from "../use-prepended/use-prepended";
@@ -20,17 +21,6 @@ export interface CastChipsDraw {
   /** Changes on a locale switch, so the labels render again. */
   locale: Locale;
 }
-
-const CROSS_ATTRS = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: "2",
-  strokeLinecap: "round",
-  "aria-hidden": "true",
-} as const;
-
-const CROSS_PATHS = '<path d="M6 6l12 12M18 6L6 18"/>';
 
 const GRIP_ATTRS = {
   viewBox: "0 0 24 24",
@@ -133,7 +123,7 @@ export function CastChipsView({ store }: CastChipsViewProps) {
         <Glyph attrs={GRIP_ATTRS} paths={GRIP_PATHS} />
       </span>
       <button type="button" className="yui-uc__close" aria-label={t("unified.close")}>
-        <Glyph attrs={CROSS_ATTRS} paths={CROSS_PATHS} />
+        <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
       </button>
     </>
   );

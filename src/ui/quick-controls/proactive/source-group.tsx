@@ -1,6 +1,8 @@
 /** A source group: its switch row over a fold that dims and reads Off while the source is off. */
 
 import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react";
+import { Glyph } from "../../glyph/glyph";
+import { CHEVRON_PATHS, ICON_ATTRS } from "../../glyph/glyph-markup";
 import { t } from "../../i18n";
 import { SwitchRow } from "../switches/switch-row";
 
@@ -18,15 +20,7 @@ export function SourceFold({
   return (
     <details className={off ? "yui-fold yui-fold--off" : "yui-fold"}>
       <summary>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M9 6l6 6-6 6"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <Glyph attrs={ICON_ATTRS} paths={CHEVRON_PATHS} />
         <span className="yui-fold__title">{title}</span>
         <span className="yui-fold__aside">{off ? t("fold.off") : aside}</span>
       </summary>

@@ -9,8 +9,8 @@ import {
   idleCatalog,
 } from "../../../../settings/avatar/idle-motion-settings";
 import { Switch } from "../../../controls/switch";
+import { SMALL_CHEVRON_SVG } from "../../../glyph/glyph-markup";
 import { t } from "../../../i18n";
-import { HIST_CHEVRON_SVG } from "../../constants";
 import type { MotionPorts } from "../motion-ports";
 
 const GROUPS: readonly Closeness[] = ["closer", "neutral", "distant"];
@@ -87,7 +87,7 @@ function ClosenessGroup({
         <span
           className={open ? "yui-express__chev is-open" : "yui-express__chev"}
           // biome-ignore lint/security/noDangerouslySetInnerHtml: a static SVG constant
-          dangerouslySetInnerHTML={{ __html: HIST_CHEVRON_SVG }}
+          dangerouslySetInnerHTML={{ __html: SMALL_CHEVRON_SVG }}
         />
         <span className="yui-express__name">{t(`idle_motion.group.${closeness}`)}</span>
         <span className="yui-express__count">

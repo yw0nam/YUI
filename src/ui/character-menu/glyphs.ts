@@ -1,5 +1,6 @@
 /** The Character menu's line glyphs, by the glyph id its items name. */
 
+import { BOLD_ICON_ATTRS } from "../glyph/glyph-markup";
 import {
   CHECK_PATHS,
   GLYPH_ATTRS,
@@ -60,7 +61,7 @@ export const GLYPHS: Partial<Record<string, MenuGlyph>> = {
 
 /** The trailing chevron on a pill that opens a list. */
 export const CHEVRON: MenuGlyph = {
-  attrs: { className: "yui-cmenu__chev", ...ICON_ATTRS, strokeWidth: "2" },
+  attrs: { className: "yui-cmenu__chev", ...BOLD_ICON_ATTRS },
   paths: '<path d="M9.5 6.5 15 12l-5.5 5.5"/>',
 };
 

@@ -3,9 +3,10 @@
 import { type ChangeEvent, type ClipboardEvent, useRef, useSyncExternalStore } from "react";
 import type { AttachedThread } from "../../contract";
 import { Glyph } from "../glyph/glyph";
+import { BOLD_ICON_ATTRS, LINE_ATTRS, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
-import { POP_ICON_ATTRS, POP_ICON_PATHS } from "./pop-icon";
+import { POP_ICON_PATHS } from "./pop-icon";
 import { SendButton } from "./send-button";
 
 export interface InputAttachment {
@@ -25,11 +26,7 @@ export interface InputDraw {
 }
 
 function RemoveGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M7 7l10 10M17 7L7 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
+  return <Glyph attrs={BOLD_ICON_ATTRS} paths={SMALL_CROSS_PATHS} />;
 }
 
 interface TextInputViewProps {
@@ -147,7 +144,7 @@ export function TextInputView({
             aria-label={t("aria.pop_message")}
             title={t("aria.pop_message")}
           >
-            <Glyph attrs={POP_ICON_ATTRS} paths={POP_ICON_PATHS} />
+            <Glyph attrs={LINE_ATTRS} paths={POP_ICON_PATHS} />
           </button>
         )}
         <SendButton busy={busy} onStop={onStop} />

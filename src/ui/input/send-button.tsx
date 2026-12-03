@@ -2,15 +2,9 @@
 
 import type { MouseEvent } from "react";
 import { Glyph } from "../glyph/glyph";
+import { LINE_ATTRS } from "../glyph/glyph-markup";
 import { t } from "../i18n";
 
-const SEND_ATTRS = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-};
 const STOP_ATTRS = { viewBox: "0 0 24 24" };
 
 interface SendButtonProps {
@@ -44,7 +38,7 @@ export function SendButton({ busy, onStop }: SendButtonProps) {
       onMouseDown={keepFieldFocus}
     >
       <span className="icon-send" aria-hidden="true">
-        <Glyph attrs={SEND_ATTRS} paths='<path d="M12 19V5M6 11l6-6 6 6"/>' />
+        <Glyph attrs={LINE_ATTRS} paths='<path d="M12 19V5M6 11l6-6 6 6"/>' />
       </span>
       <span className="icon-stop" aria-hidden="true">
         <Glyph

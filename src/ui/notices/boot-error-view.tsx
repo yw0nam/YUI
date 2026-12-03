@@ -1,7 +1,7 @@
 /** The boot-failure card as drawn: its title, dismiss button, guidance and detail. */
 
+import { CROSS_SVG } from "../glyph/glyph-markup";
 import { t } from "../i18n";
-import { CROSS_SVG } from "../quick-controls/constants";
 import type { BootErrorContent } from "./boot-error";
 
 interface BootErrorViewProps {

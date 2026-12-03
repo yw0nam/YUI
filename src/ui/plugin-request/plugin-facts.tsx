@@ -6,6 +6,8 @@ import type {
   PluginRequestFrame,
   PluginRequestPlugin,
 } from "../../io/chat/tools/plugins/plugin-request-frame";
+import { Glyph } from "../glyph/glyph";
+import { BOLD_ICON_ATTRS, CHEVRON_PATHS } from "../glyph/glyph-markup";
 import { getLocale, t } from "../i18n";
 
 /** Files past this many fold under one "N files" toggle. */
@@ -56,17 +58,7 @@ function fileRows(plugin: PluginRequestPlugin): { path: string; bytes?: number }
   }));
 }
 
-const CHEVRON = (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path
-      d="M9 6l6 6-6 6"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+const CHEVRON = <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_PATHS} />;
 
 function Files({ plugin, onToggle }: { plugin: PluginRequestPlugin; onToggle(): void }) {
   const [open, setOpen] = useState(false);

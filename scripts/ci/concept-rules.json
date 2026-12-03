@@ -358,5 +358,19 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2256"
+  },
+  {
+    "id": "line-glyph-paths",
+    "concept": "the shared line glyph paths, defined once in the glyph module",
+    "owner": "src/ui/glyph/glyph-markup.ts:CROSS_PATHS",
+    "patterns": [
+      {
+        "regex": "M6 6l12 12M18 6L6 18|M7 7l10 10M17 7L7 17|M9 6l6 6-6 6",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": ["src/ui/glyph/**", "src/**/*.test.ts", "src/**/*.test.tsx"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2301"
   }
 ]
