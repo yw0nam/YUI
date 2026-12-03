@@ -15,12 +15,7 @@ export function clipCacheKey(
   return `${vrmaPath}${mirrored ? "#mirror" : ""}${rootLockY ? "#ylock" : ""}${rootKeepXz ? "#keepxz" : ""}`;
 }
 
-/**
- * Resolves the clip an action should play: `clip` itself when no fade is asked or no action
- * draws it, else the first clone no action draws, else a fresh clone the caller fades in
- * beside the ones still on screen. Mutates `clones`, one list per base clip uuid; a list
- * holds at most one clip per fade that overlaps.
- */
+/** The clip a new action plays: `clip` unless an action draws it, else a clone no action draws (made on demand). */
 export function playbackClip(
   clip: AnimationClip,
   isDrawn: (c: AnimationClip) => boolean,

@@ -76,9 +76,8 @@ export function createMotionPlayback(deps: {
   const actionGrounded = new Map<THREE.AnimationAction, boolean>();
   /** Clips cloned so a new motion never reuses an action still on screen, keyed by the base clip's uuid. */
   const xfadeClones = new Map<string, THREE.AnimationClip[]>();
-  /** An action the mixer still contributes to the pose. */
-  const drawn = (action: THREE.AnimationAction): boolean =>
-    action.enabled && action.isScheduled() && action.getEffectiveWeight() > 0;
+  /** An action still held in the pose, including one that has not drawn a frame yet. */
+  const drawn = (action: THREE.AnimationAction): boolean => action.enabled && action.isScheduled();
   const motionStartGeneration = createMotionStartGeneration();
   /** Scheduler for dwell (settling frame hold) before cycle motion variant swap — startMotion is cancel chokepoint. */
   const cycleDwell = createCycleDwell();

@@ -220,13 +220,9 @@ describe("createMotionPlayback — a motion started mid-crossfade", () => {
     },
   };
 
-  /**
-   * Starts playback on a VRM whose scene holds the "head" node the clips bind to, and steps
-   * 60 fps while collecting the head's one-frame turn in degrees once `record()` is called.
-   */
+  /** Starts playback on a VRM whose scene holds the "head" node, and records each 60 fps step. */
   async function start() {
-    // The real ClipLibrary returns its cached clip for a path; a fresh clip per load would
-    // give every request a new uuid and hide an action reused across them.
+    // The real ClipLibrary returns one cached clip per path; a fresh clip per load hides a reused action.
     const byPath = new Map([
       [IDLE_XFADE_PATH, headClip(IDLE_XFADE_PATH, IDLE_DEG)],
       [POINT_XFADE_PATH, headClip(POINT_XFADE_PATH, POINT_DEG)],
