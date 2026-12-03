@@ -3,7 +3,6 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import "../../styles.css";
 import "../quick-controls/settings-window.css";
-import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
 import { createPetWindows } from "../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../settings/preset/preset-registry";
 import { setLocale } from "../i18n";
@@ -35,9 +34,7 @@ async function mount() {
     mount: app,
     presetRegistry: createPresetRegistry(),
     petWindows: createPetWindows(),
-    endpointsSettings: createEndpointsSettings(),
     boundId: null,
-    getDefaultChatApi: () => undefined,
     onSettingsChanged: () => () => {},
   });
   const panel = app.appendChild(document.createElement("div"));

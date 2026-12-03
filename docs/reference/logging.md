@@ -143,6 +143,7 @@ These modules log at `info` unless a row says otherwise:
 - `app/unified/wire-unified-close.ts` (namespace `wire-unified-close`)
 - `ui/unified/sequence.ts` (namespace `sequence`)
 - `io/window/openers/unified-window.ts` (namespace `unified-window`)
+- `app/unified/open-cast.ts` via `windows/unified-main.ts` (namespace `unified-main`)
 - The Together page's switch row and Characters list (namespace `quick-controls`, in the settings window)
 - The Character menu's Unified chat item (namespace `character-menu-ports`, in the pet window)
 
@@ -169,6 +170,7 @@ Field notes for `route`:
 | `unified-window` | `unified_window_create_error` | `error` | The window could not be created (`error` level). |
 | `unified-window` | `unified_window_open_failed` | `error` | Showing or creating the window threw (`warn` level). |
 | `unified-window` | `unified_window_close_failed` | `error` | Destroying the window threw (`warn` level). |
+| `unified-main` | `unified_persona_load_failed` | `error` | Loading the bundled persona config failed (`warn` level), so unnamed default keeps its raw fallback until named. |
 
 ### Switches and characters
 
@@ -312,14 +314,15 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `app/th
 |---|---|---|---|
 | `render-boundary` | `render_failed` | `root`, `error`, `componentStack` | A React root or a settings page caught a render error. `root` is `settings-panel` or `settings-page:<id>`, `settings-stage`, `threads`, `devtools`, `character-menu`, `text-input`, `command-list`, `command-reply`, `mention-list`, `status-label`, `signal-chips`, `delegation-chip`, `ask-chip`, `speech-bubble`, `backlog`, `quote-slot`, `reasoning-disclosure`, `message-plate`, `cast-chips`, `chip-fold`, `threads-chip` or `boot-error`; `error` is its text; `componentStack` is React's component stack. |
 
-## Do-not-disturb tray
+## Do-not-disturb and tray menu
 
-`app/dnd/wire-tray-dnd.ts` logs through the `bootstrap` namespace, in main's pet window. `src-tauri/src/tray.rs` logs the tray check's clicks. Rust events carry no namespace.
+`app/dnd/wire-tray-dnd.ts` and `app/tray/wire-tray-labels.ts` log through the `bootstrap` namespace, in main's pet window. `src-tauri/src/tray.rs` logs the tray check's clicks. Rust events carry no namespace.
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
 | `bootstrap` | `tray_dnd_set_failed` | `on`, `error` | `set_tray_dnd` rejected, so the tray check may not match the store (`warn` level). |
 | `bootstrap` | `tray_dnd_listen_failed` | `error` | Listening to `tray-dnd` failed, so a tray click does not reach the store (`warn` level). |
+| `bootstrap` | `tray_labels_set_failed` | `error` | `set_tray_labels` rejected, so the tray menu keeps its earlier language (`warn` level). |
 | Rust `tray.rs` | `tray_dnd_state_missing` | none | The tray's check item is not in managed state, so the click does nothing (`warn` level). |
 | Rust `tray.rs` | `tray_dnd_read_failed` | `error` | Reading the check's state after a click failed, so the click does nothing (`warn` level). |
 | Rust `tray.rs` | `tray_dnd_emit_failed` | `enabled`, `error` | Sending `tray-dnd` to the main window failed, so the check goes back (`warn` level). |

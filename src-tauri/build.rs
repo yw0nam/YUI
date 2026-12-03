@@ -23,6 +23,7 @@ const COMMANDS: &[&str] = &[
     "export_card_png",
     "set_click_through",
     "set_tray_dnd",
+    "set_tray_labels",
     "start_agent_ingress",
     "sync_preset_ids",
     "avatar_rpc_response",

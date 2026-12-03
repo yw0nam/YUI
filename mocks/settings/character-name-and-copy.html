@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Name per Character &amp; Settings Words Mock — #2008</title>
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/quick-controls.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/preset/preset.css">
+<link rel="stylesheet" href="../../src/ui/settings-stage/settings-stage.css">
+<link rel="stylesheet" href="../../src/ui/unified/avatar.css">
+<link rel="stylesheet" href="../../src/ui/unified/unified-window.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--yui-panel-bg); }
+body {
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  padding: 24px 16px 80px;
+}
+.mock-wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 28px; }
+.mock-head { display: grid; gap: 8px; }
+.mock-mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+.mock-head h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; }
+.mock-lede { margin: 0; color: var(--yui-text-dim); max-width: 82ch; }
+.mock-bar {
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center;
+  padding: 16px; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-seg {
+  display: inline-flex; border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control); overflow: hidden;
+}
+.mock-seg button {
+  font: inherit; font-size: var(--yui-fs-sub); padding: 4px 12px; border: 0;
+  background: transparent; color: var(--yui-text-dim); cursor: pointer;
+}
+.mock-seg button + button { border-left: 1px solid var(--yui-edge); }
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected); color: var(--yui-text); font-weight: 600;
+}
+.mock-sec-block { display: grid; gap: 12px; }
+.mock-sec-block h2 { margin: 0; font-size: var(--yui-fs-head); font-weight: 600; }
+.mock-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 20px; align-items: start; }
+.mock-panel {
+  border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group);
+  background: var(--yui-panel-bg); overflow: hidden; position: relative;
+}
+.mock-panel__cap {
+  padding: 8px 14px; border-bottom: 1px solid var(--yui-edge);
+  font-size: var(--yui-fs-sub); font-weight: 600; display: flex; justify-content: space-between;
+  background: var(--yui-group-bg);
+}
+.mock-badge-old { color: var(--yui-danger); }
+.mock-badge-new { color: var(--yui-ok); }
+.mock-ring-old { outline: 2px dashed var(--yui-danger); outline-offset: 2px; border-radius: 4px; }
+.mock-ring-new { outline: 2px dashed var(--yui-ok); outline-offset: 2px; border-radius: 4px; }
+
+/* Real Settings shell inside mock panel */
+.mock-qhost { height: 420px; width: 100%; }
+.mock-qhost.is-narrow { width: 480px; max-width: 100%; }
+.mock-qhost .yui-preset-pop { position: static; margin: 8px 8px 0 auto; width: min(24rem, calc(100% - 16px)); }
+
+/* Real Settings stage preview (wide + <680px folded) */
+.mock-stage-pair { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; background: var(--yui-stage-bg); }
+.mock-stage-frame {
+  width: 300px; --yui-stage-spot-w: 300px; --yui-stage-spot-h: 56px;
+  border: 1px dashed var(--yui-edge-strong); border-radius: var(--yui-radius-group); overflow: hidden;
+}
+.mock-stage-frame--tall { height: 150px; }
+.mock-stage-frame--short { height: 112px; }
+/* Simulate @media (height < 680px) folded foot */
+.mock-stage-frame--short .yui-settings-stage__foot {
+  flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 0.5rem; padding: 0 1rem;
+}
+.mock-stage-frame--short .yui-settings-stage__name { flex: 0 1 auto; font-size: var(--yui-fs-head); letter-spacing: 0; }
+.mock-stage-frame--short .yui-settings-stage__meta { flex: 1 1 auto; min-width: 0; }
+.mock-stage-frame--short .yui-settings-stage__meta::before { content: "· "; }
+
+/* Real 340px Unified chat cast row over desktop stand-in */
+:root {
+  --mock-desk-a: oklch(0.86 0.01 250);
+  --mock-menu-bg: oklch(0.97 0 0 / 0.94); --mock-menu-text: oklch(0.2 0 0); --mock-menu-sep: oklch(0.2 0 0 / 0.12);
+}
+:root[data-theme="hearth"] {
+  --mock-desk-a: oklch(0.30 0.006 250);
+  --mock-menu-bg: oklch(0.27 0.004 250 / 0.94); --mock-menu-text: oklch(0.96 0 0); --mock-menu-sep: oklch(0.96 0 0 / 0.12);
+}
+.mock-uc-desk { background: var(--mock-desk-a); padding: 12px; }
+.mock-uc-desk .yui-uc { width: 340px; }
+
+/* macOS tray menu preview */
+.mock-tray-wrap { padding: 16px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.mmenu {
+  width: 248px; padding: 5px; border-radius: 8px; background: var(--mock-menu-bg);
+  box-shadow: 0 0 0 0.5px oklch(0 0 0 / 0.25), 0 10px 30px oklch(0 0 0 / 0.2);
+  font: 13px/1 var(--yui-font); color: var(--mock-menu-text);
+}
+.mmenu__item { position: relative; display: flex; align-items: center; height: 24px; padding: 0 10px 0 24px; border-radius: 4px; white-space: nowrap; }
+.mmenu__check { position: absolute; left: 7px; top: 50%; transform: translateY(-50%); width: 11px; height: 11px; }
+.mmenu__sep { height: 1px; margin: 5px 10px; background: var(--mock-menu-sep); }
+
+/* Copy diff table */
+.mock-tablewrap { overflow-x: auto; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group); background: var(--yui-group-bg); }
+table { width: 100%; border-collapse: collapse; font-size: var(--yui-fs-sub); }
+th, td { padding: 8px 12px; border-bottom: 1px solid var(--yui-edge); text-align: left; vertical-align: top; }
+th { color: var(--yui-text-mute); font-weight: 600; background: var(--yui-selected); }
+tr:last-child td { border-bottom: 0; }
+code { font-family: var(--yui-font-mono); font-size: 0.88em; }
+</style>
+</head>
+<body>
+<main class="mock-wrap">
+  <header class="mock-head">
+    <span class="mock-mute">mocks/settings · #2008</span>
+    <h1>One name per character, and the settings window in the user's words</h1>
+    <p class="mock-lede">
+      Replaces internal names (<code>default</code>, <code>preset</code>, <code>main</code>, <code>Chat Completions</code>, <code>ingress URL</code>, <code>system prompt</code>) with the character's card name and plain user language across Settings, Unified chat, and the system tray. Note: user-facing wording updates in <code>GLOSSARY.md</code> (e.g. character vs preset in UI) accompany this change.
+    </p>
+  </header>
+
+  <section class="mock-bar" aria-label="Mock controls">
+    <div class="mock-seg" id="segTheme" role="group" aria-label="Theme">
+      <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+      <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+    </div>
+    <div class="mock-seg" id="segLocale" role="group" aria-label="Locale">
+      <button type="button" data-v="en" aria-pressed="true">en</button>
+      <button type="button" data-v="ko" aria-pressed="false">ko</button>
+      <button type="button" data-v="ja" aria-pressed="false">ja</button>
+    </div>
+    <div class="mock-seg" id="segName" role="group" aria-label="Card name state">
+      <button type="button" data-v="named" aria-pressed="true">Card named "Yui"</button>
+      <button type="button" data-v="unnamed" aria-pressed="false">Blank card name (fallback)</button>
+    </div>
+    <div class="mock-seg" id="segWidth" role="group" aria-label="Settings panel width">
+      <button type="button" data-v="wide" aria-pressed="true">Default width (760 px)</button>
+      <button type="button" data-v="narrow" aria-pressed="false">Min width (480 px rail fold)</button>
+    </div>
+  </section>
+
+  <section class="mock-sec-block">
+    <h2>1. Settings header, rail, scope line, Voice page &amp; Manage popover</h2>
+    <div class="mock-cols" id="settingsCompare"></div>
+  </section>
+
+  <section class="mock-sec-block">
+    <h2>2. Settings stage foot (tall + folded &lt;680 px), Together › Characters &amp; Unified chat (340 px)</h2>
+    <div class="mock-cols" id="surfacesCompare"></div>
+  </section>
+
+  <section class="mock-sec-block">
+    <h2>3. System tray menu (synced from app locale via <code>MenuItem::set_text</code>)</h2>
+    <div class="mock-panel">
+      <div class="mock-tray-wrap" id="trayCompare"></div>
+    </div>
+  </section>
+
+  <section class="mock-sec-block">
+    <h2>4. Full copy reword table (user-facing strings across <code>en</code> / <code>ko</code> / <code>ja</code>)</h2>
+    <div class="mock-tablewrap" id="copyTable"></div>
+  </section>
+</main>
+
+<script>
+const DOTS_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`;
+const GRIP_SVG = `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="4" r="1.2"/><circle cx="11" cy="4" r="1.2"/><circle cx="5" cy="8" r="1.2"/><circle cx="11" cy="8" r="1.2"/><circle cx="5" cy="12" r="1.2"/><circle cx="11" cy="12" r="1.2"/></svg>`;
+const CROSS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+
+const state = { locale: "en", nameMode: "named", panelWidth: "wide" };
+
+const STR = {
+  en: {
+    unnamed: "Unnamed character",
+    everyone: "Everyone",
+    before: {
+      mainState: "Chat Completions · In main",
+      secondState: "Push · Window open",
+      rel: "No one rated yet",
+      scope: (n) => `Applies to ${n} only`,
+      pageTitle: "Voice",
+      note: (n) => `${n} is shown in main.`,
+      manage: "Manage presets",
+      inUse: "Shown in main",
+      newChar: "New preset",
+      delConfirm: (n) => `Delete ${n} and its history?`,
+      charsSec: "Characters",
+      charsInMain: "In main · always on",
+      tray: ["Show / Hide Character", "Do Not Disturb", "Settings…", "Terminal", "Quit YUI"],
+    },
+    after: {
+      mainState: "Main window",
+      secondState: "Window open",
+      scope: (n) => `Applies to ${n} only`,
+      pageTitle: "Voice",
+      note: (n) => `${n} is in the main character window.`,
+      manage: "Manage characters",
+      inUse: "Main window",
+      newChar: "New character",
+      delConfirm: (n) => `Delete ${n} and her history?`,
+      charsSec: "Characters",
+      charsInMain: "Main window · always on",
+      tray: ["Show / Hide Character", "Do Not Disturb", "Settings…", "Terminal", "Quit YUI"],
+    },
+  },
+  ko: {
+    unnamed: "이름 없는 캐릭터",
+    everyone: "모두",
+    before: {
+      mainState: "Chat Completions · 메인",
+      secondState: "Push · 창 열림",
+      rel: "아직 평가한 상대가 없어요",
+      scope: (n) => `${n}에만 적용돼요`,
+      pageTitle: "목소리",
+      note: (n) => `${n}은(는) main 창에 떠 있어요.`,
+      manage: "프리셋 관리",
+      inUse: "main에 표시 중",
+      newChar: "새 프리셋",
+      delConfirm: (n) => `${n} 프리셋과 대화 기록을 삭제할까요?`,
+      charsSec: "캐릭터",
+      charsInMain: "메인 · 항상 켜짐",
+      tray: ["Show / Hide Character", "Do Not Disturb", "Settings…", "Terminal", "Quit YUI"],
+    },
+    after: {
+      mainState: "기본 창",
+      secondState: "창 열림",
+      scope: (n) => `${n}에만 적용돼요`,
+      pageTitle: "목소리",
+      note: (n) => `${n}은(는) 기본 캐릭터 창에 있어요.`,
+      manage: "캐릭터 관리",
+      inUse: "기본 창",
+      newChar: "새 캐릭터",
+      delConfirm: (n) => `${n} 캐릭터와 대화 기록을 삭제할까요?`,
+      charsSec: "캐릭터",
+      charsInMain: "기본 창 · 항상 켜짐",
+      tray: ["캐릭터 보이기 / 숨기기", "방해 금지", "설정…", "터미널", "YUI 종료"],
+    },
+  },
+  ja: {
+    unnamed: "名前のないキャラクター",
+    everyone: "みんな",
+    before: {
+      mainState: "Chat Completions · メイン",
+      secondState: "Push · ウィンドウ開",
+      rel: "まだ誰も評価していません",
+      scope: (n) => `${n}にのみ適用`,
+      pageTitle: "声",
+      note: (n) => `${n}はmainに表示中です。`,
+      manage: "プリセットを管理",
+      inUse: "mainに表示中",
+      newChar: "新しいプリセット",
+      delConfirm: (n) => `${n} と履歴を削除しますか？`,
+      charsSec: "キャラクター",
+      charsInMain: "メイン · 常にオン",
+      tray: ["Show / Hide Character", "Do Not Disturb", "Settings…", "Terminal", "Quit YUI"],
+    },
+    after: {
+      mainState: "メインウィンドウ",
+      secondState: "ウィンドウ開",
+      scope: (n) => `${n}にのみ適用`,
+      pageTitle: "声",
+      note: (n) => `${n}はメインウィンドウにいます。`,
+      manage: "キャラクター管理",
+      inUse: "メインウィンドウ",
+      newChar: "新しいキャラクター",
+      delConfirm: (n) => `${n} と会話履歴を削除しますか？`,
+      charsSec: "キャラクター",
+      charsInMain: "メインウィンドウ · 常にオン",
+      tray: ["キャラクターを表示 / 非表示", "おやすみモード", "設定…", "ターミナル", "YUI を終了"],
+    },
+  },
+};
+
+const COPY_ROWS = [
+  ["head.meta / characterMeta", "{transport} · {state}", "Window state only (Main window / Window open / Off)", "기본 창 / 창 열림 / 꺼짐", "メインウィンドウ / ウィンドウ開 / オフ"],
+  ["preset.manage", "Manage presets", "Manage characters", "캐릭터 관리", "キャラクター管理"],
+  ["preset.new", "New preset", "New character", "새 캐릭터", "新しいキャラクター"],
+  ["preset.name_aria", "Preset name", "Character name", "캐릭터 이름", "キャラクター名"],
+  ["preset.in_use / note_main / use_in_main", "Shown in main / main에 표시 중", "Main window / {name} is in the main character window", "기본 창 / {name}은(는) 기본 캐릭터 창에 있어요", "メインウィンドウ / {name}はメインウィンドウにいます"],
+  ["preset.confirm_q", "{name} 프리셋과 대화 기록을 삭제할까요?", "Delete {name} and her history?", "{name} 캐릭터와 대화 기록을 삭제할까요?", "{name} と会話履歴を削除しますか？"],
+  ["card.io_note / export_preset / drop_sub", "Preset file (.yui) / Export preset (.yui)", "Character file (.yui) / Export character (.yui)", "캐릭터 파일 (.yui) / 캐릭터 내보내기 (.yui)", "キャラクターファイル (.yui) / キャラクターを書き出す (.yui)"],
+  ["card.user_name_sub", "Shared by every preset", "Shared by every character", "모든 캐릭터가 함께 써요", "すべてのキャラクターで共通です"],
+  ["card.send_sub / card.system_prompt", "as the system prompt / System prompt", "as her instructions / Instructions", "행동 지침으로 백엔드에 보내요 / 행동 지침", "行動指針としてバックエンドに送ります / 行動指針"],
+  ["svc.chat_preset_aria / tts_preset_aria", "Chat provider preset / TTS provider preset", "Chat service option / Voice service option", "채팅 서비스 선택 / 음성 서비스 선택", "チャットサービス選択 / 音声サービス選択"],
+  ["reactions.port_label / url_label / preset.copy_url", "Listener port / Ingress URL / Copy ingress URL", "Local webhook port / Notification URL / Copy notification URL for {name}", "로컬 알림 포트 / 알림 URL / {name}의 알림 URL 복사", "ローカル通知ポート / 通知 URL / {name} の通知 URL をコピー"],
+  ["ko-only: voice.state.asr / session.context", "ko: ASR 전송 / Context", "(unchanged: Transcribing… / Context)", "음성 인식 중… / 대화 맥락", "(unchanged: 文字起こし中… / コンテキスト)"],
+];
+
+function renderSettingsCard(kind) {
+  const s = STR[state.locale][kind];
+  const isBefore = kind === "before";
+  const yuiName = isBefore ? "default" : (state.nameMode === "named" ? "Yui" : STR[state.locale].unnamed);
+  const ring = isBefore ? "mock-ring-old" : "mock-ring-new";
+  return `
+    <div class="mock-panel">
+      <div class="mock-panel__cap">
+        <span>${isBefore ? "Now (Before)" : "Proposed (After)"}</span>
+        <span class="${isBefore ? "mock-badge-old" : "mock-badge-new"}">${isBefore ? "2 names + code words" : "1 name + user words"}</span>
+      </div>
+      <div class="mock-qhost ${state.panelWidth === "narrow" ? "is-narrow" : ""}">
+        <div class="yui-quick">
+          <div class="yui-preset">
+            <div class="yui-preset__row">
+              <div class="yui-chead" role="group">
+                <button type="button" class="yui-chead__item" aria-current="true">
+                  <span class="yui-uc__dot" style="--yui-uc-size:28px;background:oklch(0.5 0.12 62)"></span>
+                  <span class="yui-chead__text">
+                    <span class="yui-chead__name ${ring}">${yuiName}</span>
+                    <span class="yui-chead__meta ${ring}">${s.mainState}</span>
+                  </span>
+                </button>
+                <button type="button" class="yui-chead__item">
+                  <span class="yui-uc__dot" style="--yui-uc-size:28px;background:oklch(0.5 0.12 225)"></span>
+                  <span class="yui-chead__text">
+                    <span class="yui-chead__name">Natsume</span>
+                    <span class="yui-chead__meta">${s.secondState}</span>
+                  </span>
+                </button>
+              </div>
+              <button type="button" class="yui-iconbtn yui-preset__manage is-pressed" aria-label="${s.manage}">${DOTS_SVG}</button>
+            </div>
+            <p class="yui-preset__note">${s.note(yuiName)}</p>
+            ${isBefore
+              ? `<div class="yui-preset__rel"><span class="yui-preset__rel-empty ${ring}">${s.rel}</span></div>`
+              : `<div class="mock-mute" style="margin-top:4px">(No relation line in top header — lives on Body › Relations)</div>`}
+          </div>
+          <div class="yui-quick__cols">
+            <aside class="yui-rail">
+              <div class="yui-tabs" role="tablist">
+                <div class="yui-tabs__group ${ring}">${yuiName}</div>
+                <button type="button" class="yui-tab" role="tab"><span class="yui-tab__label">Connection</span></button>
+                <button type="button" class="yui-tab" role="tab" aria-selected="true"><span class="yui-tab__label">${s.pageTitle}</span></button>
+                <button type="button" class="yui-tab" role="tab"><span class="yui-tab__label">Persona</span></button>
+                <button type="button" class="yui-tab" role="tab"><span class="yui-tab__label">Body</span></button>
+              </div>
+            </aside>
+            <div class="yui-quick__body">
+              <p class="yui-tabpanel__scope ${ring}">${s.scope(yuiName)}</p>
+              <h3 class="yui-tabpanel__title">${s.pageTitle}</h3>
+              <div class="yui-preset-pop" style="display:block;position:static;width:100%;margin-top:8px">
+                <div class="yui-preset-row">
+                  <span class="yui-preset-row__name ${ring}">${yuiName}</span>
+                  <span class="yui-preset-row__badge ${ring}">${s.inUse}</span>
+                </div>
+                <div class="yui-preset-row">
+                  <span class="yui-preset-row__name">Natsume</span>
+                  <span class="yui-preset-row__acts"><span class="mock-mute">${s.delConfirm("Natsume")}</span></span>
+                </div>
+                <div class="yui-preset-pop__foot" style="padding:6px 10px 2px">
+                  <button type="button" class="yui-btn ${ring}">${s.newChar}</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSurfacesCard(kind) {
+  const s = STR[state.locale][kind];
+  const isBefore = kind === "before";
+  const yuiName = isBefore ? "default" : (state.nameMode === "named" ? "Yui" : STR[state.locale].unnamed);
+  const ring = isBefore ? "mock-ring-old" : "mock-ring-new";
+  const mentionHint = !isBefore && yuiName.includes(" ")
+    ? `@${yuiName} (quotes or chip pick when name has spaces)`
+    : `@${yuiName}`;
+  return `
+    <div class="mock-panel">
+      <div class="mock-panel__cap">
+        <span>${isBefore ? "Now (Before)" : "Proposed (After)"}</span>
+        <span class="${isBefore ? "mock-badge-old" : "mock-badge-new"}">${isBefore ? "Shows 'default'" : "Shows card name everywhere"}</span>
+      </div>
+      <div class="mock-stage-pair">
+        <div class="mock-stage-frame mock-stage-frame--tall">
+          <div class="yui-settings-stage">
+            <div class="yui-settings-stage__foot">
+              <span class="yui-settings-stage__name ${ring}">${yuiName}</span>
+              <span class="yui-settings-stage__meta ${ring}">${s.mainState}</span>
+            </div>
+          </div>
+        </div>
+        <div class="mock-stage-frame mock-stage-frame--short">
+          <div class="yui-settings-stage">
+            <div class="yui-settings-stage__foot">
+              <span class="yui-settings-stage__name ${ring}">${yuiName}</span>
+              <span class="yui-settings-stage__meta ${ring}">${s.mainState}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="padding:12px 16px">
+        <section class="yui-sec">
+          <h3 class="yui-sec__title">${s.charsSec}</h3>
+          <div class="yui-group">
+            <div class="yui-row">
+              <div class="yui-row__label" style="display:flex;align-items:center;gap:10px">
+                <span class="yui-uc__dot" style="--yui-uc-size:28px;background:oklch(0.5 0.12 62)"></span>
+                <span>
+                  <span class="yui-row__name ${ring}">${yuiName}</span>
+                  <span class="yui-row__sub ${ring}">${s.charsInMain}</span>
+                </span>
+              </div>
+              <span class="mock-mute">On</span>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="mock-uc-desk">
+        <div class="yui-uc">
+          <div class="yui-uc__cast">
+            <div class="yui-uc__chips" role="radiogroup">
+              <button type="button" class="yui-uc__chip" aria-checked="true">
+                <span class="yui-uc__dot" style="--yui-uc-size:22px;background:oklch(0.5 0.12 62)"></span>
+                <span class="yui-uc__chip-name ${ring}">${yuiName}</span>
+                <span class="yui-uc__chip-dot"></span>
+              </button>
+              <button type="button" class="yui-uc__chip" aria-checked="false">
+                <span class="yui-uc__dot" style="--yui-uc-size:22px;background:oklch(0.5 0.12 225)"></span>
+                <span class="yui-uc__chip-name">Natsume</span>
+                <span class="yui-uc__chip-dot"></span>
+              </button>
+              <button type="button" class="yui-uc__chip" aria-checked="false">
+                <span class="yui-uc__chip-name">${STR[state.locale].everyone}</span>
+              </button>
+            </div>
+            <span class="yui-uc__grip">${GRIP_SVG}</span>
+            <button type="button" class="yui-uc__close" aria-label="Close">${CROSS_SVG}</button>
+          </div>
+          <div class="mock-mute" style="padding:2px 4px;background:var(--yui-scrim-strong);border-radius:6px">${mentionHint}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderTray() {
+  const CHECK = `<svg class="mmenu__check" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5 5 9.5 10 3"/></svg>`;
+  const makeMenu = (items, title, badgeCls) => `
+    <div style="display:grid;gap:6px">
+      <span class="mock-mute ${badgeCls}" style="font-weight:600">${title}</span>
+      <div class="mmenu">
+        <div class="mmenu__item">${items[0]}</div>
+        <div class="mmenu__sep"></div>
+        <div class="mmenu__item">${CHECK}${items[1]}</div>
+        <div class="mmenu__sep"></div>
+        <div class="mmenu__item">${items[2]}</div>
+        <div class="mmenu__item">${items[3]}</div>
+        <div class="mmenu__item">${items[4]}</div>
+      </div>
+    </div>
+  `;
+  const loc = STR[state.locale];
+  document.getElementById("trayCompare").innerHTML =
+    makeMenu(loc.before.tray, `Now (${state.locale}) — hardcoded English`, "mock-badge-old") +
+    makeMenu(loc.after.tray, `Proposed (${state.locale}) — localized via MenuItem::set_text`, "mock-badge-new");
+}
+
+function renderTable() {
+  const rows = COPY_ROWS.map(
+    ([key, before, en, ko, ja]) =>
+      `<tr><td><code>${key}</code></td><td>${before}</td><td>${en}</td><td>${ko}</td><td>${ja}</td></tr>`
+  ).join("");
+  document.getElementById("copyTable").innerHTML = `
+    <table>
+      <thead><tr><th>Key / Area</th><th>Before</th><th>en (After)</th><th>ko (After)</th><th>ja (After)</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function render() {
+  document.getElementById("settingsCompare").innerHTML = renderSettingsCard("before") + renderSettingsCard("after");
+  document.getElementById("surfacesCompare").innerHTML = renderSurfacesCard("before") + renderSurfacesCard("after");
+  renderTray();
+  renderTable();
+}
+
+function wireSeg(id, onPick) {
+  document.getElementById(id).addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    for (const x of e.currentTarget.children) x.setAttribute("aria-pressed", String(x === b));
+    onPick(b.dataset.v);
+  });
+}
+wireSeg("segTheme", (v) => {
+  if (v === "hearth") document.documentElement.dataset.theme = "hearth";
+  else delete document.documentElement.dataset.theme;
+});
+wireSeg("segLocale", (v) => { state.locale = v; render(); });
+wireSeg("segName", (v) => { state.nameMode = v; render(); });
+wireSeg("segWidth", (v) => { state.panelWidth = v; render(); });
+
+render();
+</script>
+</body>
+</html>

@@ -20,6 +20,7 @@ import type { ProactiveSettings } from "../../../../settings/cues/proactive-sett
 import type { ScheduleSettings } from "../../../../settings/cues/schedule-settings";
 import type { PresetEntry } from "../../../../settings/preset/active-preset";
 import { getLocale, t } from "../../../i18n";
+import { presetDisplayName } from "../../../preset-display-name";
 import { avatarEl } from "../../../unified/avatar";
 import { presetEntry } from "../../persona/card/card-entry";
 import { checkinLadder, paceRuns } from "./day-geometry";
@@ -107,7 +108,9 @@ export function DayStrip({
     // biome-ignore lint/a11y/useSemanticElements: a row group the panel's shared group CSS styles
     <div className="yui-group yui-day" role="group" aria-labelledby={nameId}>
       <p className="yui-day__name" id={nameId}>
-        {t("day_strip.label", { name: entry.name })}
+        {t("day_strip.label", {
+          name: presetDisplayName(entry, { card: userCard, persona: getPersona?.() }),
+        })}
       </p>
       <div className="yui-day__marks">
         <Face entry={entry} x={now / DAY} />

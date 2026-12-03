@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 // Preset header, manage popover, and per-tab scope line, through the panel mount.
 
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement, createRef } from "react";
 import { flushSync } from "react-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { EMPTY_CARD, type PersonaConfig } from "../../../config/validators/persona/types";
 import { createAgentNotifySettings } from "../../../settings/backend/agent-notify-settings";
 import {
-  createEndpointsSettings,
-  localStorageEndpointsStorage,
-} from "../../../settings/backend/endpoints-settings";
+  createAgentSettings,
+  localStorageAgentStorage,
+} from "../../../settings/backend/agent-settings";
 import { presetIdForWindow } from "../../../settings/preset/active-preset";
 import {
   clearWindowLive,
@@ -20,8 +21,6 @@ import {
   createPresetRegistry,
   type PresetRegistry,
 } from "../../../settings/preset/preset-registry";
-import { createRelationsStore } from "../../../settings/relations/relations-store";
-import { createRelationsSwitch } from "../../../settings/relations/relations-switch";
 import { setLocale } from "../../i18n";
 import { createQuickControls } from "../quick-controls";
 import { defaultQcArgs, keyboardFocus, shownTip } from "../test-helpers";
@@ -107,52 +106,52 @@ describe("createQuickControls — presets", () => {
   const heads = () => [...qc.el.querySelectorAll<HTMLButtonElement>(".yui-chead__item")];
   const head = (name: string) =>
     heads().find((b) => b.querySelector(".yui-chead__name")?.textContent === name)!;
+  const headById = (id: string) => heads().find((b) => b.dataset.presetId === id)!;
 
-  it("the header lists every character with its transport and window state", () => {
-    localStorage.setItem("yui.endpoints", JSON.stringify({ chat_api: "push" }));
-    localStorage.setItem(
-      "yui.bbbb0002.endpoints",
-      JSON.stringify({ chat_api: "chat_completions" }),
-    );
-    const { petWindows } = editing("aaaa0001");
-    act(() => petWindows.open("bbbb0002"));
+  const persona: PersonaConfig = {
+    framing: { en: "f", ja: "f", ko: "f" },
+    user_fallback: { en: "User", ja: "ユーザー", ko: "사용자" },
+    cards: {
+      en: { ...EMPTY_CARD, name: "Yui" },
+      ja: { ...EMPTY_CARD, name: "Yui" },
+      ko: { ...EMPTY_CARD, name: "Yui" },
+    },
+  };
 
-    expect(
-      heads().map((b) => [
-        b.querySelector(".yui-chead__name")!.textContent,
-        b.querySelector(".yui-chead__meta")!.textContent,
-      ]),
-    ).toEqual([
-      ["default", "Push · Off"],
-      ["natsume", "Responses · In main"],
-      ["perlica", "Chat Completions · Window open"],
-    ]);
-  });
-
-  it("the header re-reads the edited character's transport when this window switches the chat type", () => {
-    history.replaceState(null, "", "/?edit=aaaa0001");
+  it("the header lists every character with its card name and window state, without transport or relation line", () => {
     qc.dispose();
-    const endpointsSettings = createEndpointsSettings({ storage: localStorageEndpointsStorage() });
+    const petWindows = createPetWindows();
+    act(() => petWindows.open("bbbb0002"));
+    history.replaceState(null, "", "/?edit=aaaa0001");
     qc = createQuickControls({
       ...defaultQcArgs(mount),
       presetRegistry: registry,
-      endpointsSettings,
+      petWindows,
+      getPersona: () => persona,
     });
     qc.open();
 
-    act(() => endpointsSettings.set({ chat_api: "push" }));
-
-    expect(head("natsume").querySelector(".yui-chead__meta")!.textContent).toBe("Push · In main");
+    expect(
+      heads().map((b) => [
+        b.querySelector(".yui-chead__name")?.textContent,
+        b.querySelector(".yui-chead__meta")?.textContent,
+      ]),
+    ).toEqual([
+      ["Yui", "Off"],
+      ["natsume", "Main window"],
+      ["perlica", "Window open"],
+    ]);
+    expect(qc.el.querySelector(".yui-preset__rel")).toBeNull();
   });
 
   it("clicking a character hands its id over without activating; an off one is dimmed and clickable", () => {
     const { onEditTarget } = editing("aaaa0001");
 
     expect(head("natsume").getAttribute("aria-current")).toBe("true");
-    expect([head("default").classList.contains("is-off"), head("default").disabled]).toEqual([
-      true,
-      false,
-    ]);
+    expect([
+      headById("default").classList.contains("is-off"),
+      headById("default").disabled,
+    ]).toEqual([true, false]);
     head("perlica").click();
 
     expect(onEditTarget).toHaveBeenCalledWith("bbbb0002");
@@ -170,26 +169,26 @@ describe("createQuickControls — presets", () => {
     expect(registry.get().active).toBe("aaaa0001");
   });
 
-  it("a non-active row offers Use in main, disabled while its window is open", () => {
+  it("a non-active row offers Show in main window, disabled while its window is open", () => {
     const { petWindows } = editing("bbbb0002");
     act(() => petWindows.open("default"));
     openManage();
-    const buttons = (name: string) =>
-      Array.from(rowOf(name).querySelectorAll<HTMLButtonElement>(".yui-preset-row__window"));
+    const buttons = (id: string) =>
+      Array.from(rowById(id).querySelectorAll<HTMLButtonElement>(".yui-preset-row__window"));
 
     expect(buttons("default").map((b) => [b.textContent, b.disabled])).toEqual([
-      ["Use in main", true],
+      ["Show in main window", true],
     ]);
-    expect(buttons("natsume")).toEqual([]);
-    act(() => buttons("perlica")[0]!.click());
+    expect(buttons("aaaa0001")).toEqual([]);
+    act(() => buttons("bbbb0002")[0]!.click());
 
     expect(registry.get().active).toBe("bbbb0002");
   });
 
-  it("the note says where the edited preset lives", () => {
+  it("the note says where the edited character lives", () => {
     const note = () => $(".yui-preset__note").textContent;
     editing("aaaa0001");
-    expect(note()).toBe("natsume is shown in main.");
+    expect(note()).toBe("natsume is in the main character window.");
     const { petWindows } = editing("bbbb0002");
     expect(note()).toBe("perlica is in no window now. Changes are saved and apply when it opens.");
     act(() => petWindows.open("bbbb0002"));
@@ -244,7 +243,6 @@ describe("createQuickControls — presets", () => {
           registry,
           log,
           agentNotifySettings,
-          relationsSwitch: createRelationsSwitch({ load: () => null, save() {} }),
           onEditTarget: vi.fn(),
           handle: createRef<PresetHeaderHandle>(),
         }),
@@ -308,6 +306,8 @@ describe("createQuickControls — presets", () => {
     Array.from(qc.el.querySelectorAll<HTMLElement>(".yui-preset-pop .yui-preset-row"));
   const rowOf = (name: string): HTMLElement =>
     rows().find((r) => r.querySelector(".yui-preset-row__name")?.textContent === name)!;
+  const rowById = (id: string): HTMLElement =>
+    qc.el.querySelector<HTMLElement>(`.yui-preset-pop [data-preset-id="${id}"]`)!;
   const openManage = (): void => act(() => $<HTMLButtonElement>(".yui-preset__manage").click());
   function typeInto(input: HTMLInputElement, value: string, key?: string): void {
     input.value = value;
@@ -374,47 +374,11 @@ describe("createQuickControls — presets", () => {
     expect(scope.textContent).toBe("Applies to natsume only");
   });
 
-  it("keeps an open reasons card across a rail switch and closes it when a source notifies", () => {
-    const now = Date.now();
-    const store = createRelationsStore({
-      storage: {
-        load: () => ({
-          user: { value: 5, updated_at: now, log: [{ at: now, delta: 2, why: "said hello" }] },
-        }),
-        save: () => {},
-      },
-    });
-    const petWindows = createPetWindows();
-    qc.dispose();
-    qc = createQuickControls({
-      ...defaultQcArgs(mount),
-      presetRegistry: registry,
-      relationsStore: store,
-      petWindows,
-      agentNotifySettings: createAgentNotifySettings(),
-    });
-    qc.open();
-    const card = () => qc.el.querySelector<HTMLElement>(".yui-reasons")!;
-    const chip = qc.el.querySelector<HTMLElement>(
-      '.yui-preset__rel .yui-relation[data-target="user"]',
-    )!;
-
-    act(() => chip.dispatchEvent(new Event("pointerover", { bubbles: true })));
-    expect(card().classList.contains("is-open")).toBe(true);
-    act(() => qc.open({ page: "general" }));
-    expect(card().classList.contains("is-open")).toBe(true);
-
-    act(() => petWindows.invalidate());
-    expect(card().classList.contains("is-open")).toBe(false);
-    store.dispose();
-    petWindows.dispose();
-  });
-
   it("closing the window hides an open tip and closes Manage before the window goes", () => {
     openManage();
     const manage = $<HTMLButtonElement>(".yui-preset__manage");
     keyboardFocus(manage);
-    expect(shownTip()).toBe("Manage presets");
+    expect(shownTip()).toBe("Manage characters");
     let atClose: unknown[] = [];
     onCloseWindow.mockImplementation(() => {
       flushSync(() => {});
@@ -487,7 +451,7 @@ describe("createQuickControls — presets", () => {
     expect(onCloseWindow).not.toHaveBeenCalled();
   });
 
-  it("offers delete on neither the default nor the active preset", () => {
+  it("offers delete on neither the default nor the active character", () => {
     openManage();
 
     expect(
@@ -497,13 +461,13 @@ describe("createQuickControls — presets", () => {
         !!r.querySelector(".yui-preset-row__remove"),
       ]),
     ).toEqual([
-      ["default", null, false],
-      ["natsume", "Shown in main", false],
+      ["Unnamed character", null, false],
+      ["natsume", "Main window", false],
       ["perlica", null, true],
     ]);
   });
 
-  it("creates a preset from the name field and marks a taken name invalid", () => {
+  it("creates a character from the name field and marks a taken name invalid", () => {
     openManage();
     act(() => $<HTMLButtonElement>(".yui-preset-pop .yui-add-btn").click());
     const field = $<HTMLElement>(".yui-preset-new");
@@ -519,14 +483,22 @@ describe("createQuickControls — presets", () => {
     typeInto(input, "kanna", "Enter");
     expect(registry.get().list.at(-1)).toEqual({ id: "cccc0003", name: "kanna" });
     expect(rows().map((r) => r.querySelector(".yui-preset-row__name")?.textContent)).toEqual([
-      "default",
+      "Unnamed character",
       "natsume",
       "perlica",
       "kanna",
     ]);
   });
 
-  it("renames a preset inline", () => {
+  it("renames a character inline and syncs stored card.name", () => {
+    localStorage.setItem(
+      "yui.bbbb0002.agent",
+      JSON.stringify({
+        reasoning_effort: "default",
+        send_card: true,
+        card: { ...EMPTY_CARD, name: "perlica" },
+      }),
+    );
     openManage();
     act(() =>
       rowOf("perlica").querySelector<HTMLButtonElement>(".yui-preset-row__rename")!.click(),
@@ -536,17 +508,49 @@ describe("createQuickControls — presets", () => {
     typeInto(input, "endmin", "Enter");
 
     expect(registry.get().list[2]).toEqual({ id: "bbbb0002", name: "endmin" });
+    expect(JSON.parse(localStorage.getItem("yui.bbbb0002.agent")!).card.name).toBe("endmin");
     expect(rowOf("endmin")).toBeInstanceOf(HTMLElement);
   });
 
-  it("deletes a preset after the inline confirm", () => {
+  it("syncs card name on CardSection commit only when registry.rename succeeds, and shows Unnamed character when default is blank", () => {
+    history.replaceState(null, "", "/?edit=default");
+    qc.dispose();
+    const agentSettings = createAgentSettings({ storage: localStorageAgentStorage() });
+    qc = createQuickControls({
+      ...defaultQcArgs(mount),
+      presetRegistry: registry,
+      agentSettings,
+      getPersona: () => persona,
+    });
+    qc.open({ page: "persona" });
+    const nameInput = () => qc.el.querySelector<HTMLInputElement>('[data-card-field="name"]')!;
+
+    fireEvent.change(nameInput(), { target: { value: "natsume" } });
+    expect(nameInput().getAttribute("aria-invalid")).toBe("true");
+    expect(registry.get().list[0]?.name).toBe("default");
+    expect(agentSettings.get().card).toBeNull();
+
+    fireEvent.change(nameInput(), { target: { value: "Mio" } });
+    expect(registry.get().list[0]?.name).toBe("Mio");
+    expect(agentSettings.get().card?.name).toBe("Mio");
+    expect(headById("default").querySelector(".yui-chead__name")?.textContent).toBe("Mio");
+
+    fireEvent.change(nameInput(), { target: { value: "" } });
+    expect(registry.get().list[0]?.name).toBe("default");
+    expect(agentSettings.get().card?.name).toBe("");
+    expect(headById("default").querySelector(".yui-chead__name")?.textContent).toBe(
+      "Unnamed character",
+    );
+  });
+
+  it("deletes a character after the inline confirm", () => {
     openManage();
     act(() =>
       rowOf("perlica").querySelector<HTMLButtonElement>(".yui-preset-row__remove")!.click(),
     );
 
     expect($(".yui-preset-pop .yui-confirm__q").textContent).toBe(
-      "Delete perlica and its conversation?",
+      "Delete perlica and her history?",
     );
     act(() => $<HTMLButtonElement>(".yui-preset-pop .yui-pill--go").click());
 

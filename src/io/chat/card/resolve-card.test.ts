@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { personaFixture } from "../../../config/load-test-helpers";
 import { EMPTY_CARD } from "../../../config/validators/persona/types";
-import { cardName, resolveCard } from "./resolve-card";
+import { cardName, displayName, resolveCard } from "./resolve-card";
 
 const CARD = { ...EMPTY_CARD, name: "Mira" };
 
@@ -12,6 +12,17 @@ describe("cardName", () => {
     [{ id: "p1", name: "default" }, "default"],
   ])("preset %o → %s", (entry, name) => {
     expect(cardName(CARD, entry)).toBe(name);
+  });
+});
+
+describe("displayName", () => {
+  it.each([
+    [{ name: "Yui" }, { id: "default", name: "default" }, "Yui"],
+    [{ name: "   " }, { id: "default", name: "default" }, "Unnamed character"],
+    [{ name: "Yui" }, { id: "p1", name: "Mio" }, "Mio"],
+    [{ name: "  " }, { id: "p1", name: "" }, "Unnamed character"],
+  ])("card %o, entry %o → %s", (card, entry, expected) => {
+    expect(displayName(card, entry, "Unnamed character")).toBe(expected);
   });
 });
 

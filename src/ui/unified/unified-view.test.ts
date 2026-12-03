@@ -654,6 +654,54 @@ describe("unified view — the backlog", () => {
       ["You → Perlica", "@Natsume what do you think?"],
     ]);
   });
+
+  it("names the default character by its card name or Unnamed character in the backlog", () => {
+    cast = [
+      { id: "default", name: "default" },
+      { id: "natsume", name: "Natsume" },
+    ];
+    transcripts = {
+      default: [{ role: "assistant", text: "Hi there.", ts: T - 80_000 }],
+      natsume: [],
+    };
+    mount();
+    stream("default", { op: "begin" });
+    stream("default", { op: "push", delta: "Now." });
+
+    document.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
+
+    expect(
+      document.querySelector(".yui-bubble__backlog-list .yui-bubble__backlog-who")?.textContent,
+    ).toBe("Unnamed character");
+
+    stream("default", { op: "name", name: "Yui" });
+    document.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
+    document.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
+
+    expect(
+      document.querySelector(".yui-bubble__backlog-list .yui-bubble__backlog-who")?.textContent,
+    ).toBe("Yui");
+  });
+
+  it("displays Unnamed character on chip and placeholder while routing raw preset id in send text", () => {
+    cast = [
+      { id: "default", name: "default" },
+      { id: "natsume", name: "Natsume" },
+    ];
+    transcripts = { default: [], natsume: [] };
+    mount();
+    pick(0);
+
+    expect(recipients()[0]).toEqual(["Unnamed character", "true"]);
+    expect(field().placeholder).toBe("Say something to Unnamed character…");
+
+    type("hi");
+    press("Enter");
+
+    expect(routed).toEqual([
+      { sendId: "send-1", to: "default", text: "@default hi", mention: "character" },
+    ]);
+  });
 });
 
 describe("unified Backend commands", () => {

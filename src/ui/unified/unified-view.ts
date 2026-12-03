@@ -99,6 +99,7 @@ export function createUnifiedView(deps: {
 
   const entryOf = (id: string): PresetEntry | undefined => deps.cast().find((e) => e.id === id);
   const nameOf = (id: string): string => castState.nameOf(id);
+  const displayCast = (): PresetEntry[] => deps.cast().map((e) => ({ ...e, name: nameOf(e.id) }));
   const rows = () => {
     const now = deps.now();
     pending = pending.filter((p) => now - p.at < SEND_TIMEOUT_MS);
@@ -124,7 +125,7 @@ export function createUnifiedView(deps: {
     namePlate: true,
     startDragging: deps.startDragging,
     keepBubbleUntilDismissed: () => false,
-    backlog: { read: () => backlogLines(rows(), nameOf, deps.cast()) },
+    backlog: { read: () => backlogLines(rows(), nameOf, displayCast()) },
     onAllShown: () => lanes.allShown(),
     onShown: (shown) => lanes.boxShown(shown),
     quoteLead: (quote) =>
@@ -133,11 +134,11 @@ export function createUnifiedView(deps: {
   box.el.classList.add("yui-ui--message");
   const lanes = createLaneQueue({ box });
   const castState = createCastState({ cast: deps.cast, lanes });
-  const composer = createComposer({ mount: dock, cast: deps.cast, allowed });
+  const composer = createComposer({ mount: dock, cast: displayCast, allowed });
   const commands = createUnifiedCommands({
     composer,
     box,
-    cast: deps.cast,
+    cast: displayCast,
     nameOf,
     isBusy: castState.isBusy,
   });
@@ -169,7 +170,7 @@ export function createUnifiedView(deps: {
 
   function paint(): void {
     const recipient = shown();
-    chips.render(deps.cast(), castState.stateOf, recipient, allowed);
+    chips.render(displayCast(), castState.stateOf, recipient, allowed);
     composer.holdRecipients(
       attached.length ? t("unified.threads_hint", { name: nameOf(deps.mainId()) }) : undefined,
     );
@@ -257,7 +258,8 @@ export function createUnifiedView(deps: {
           break;
         case "name":
           castState.setName(preset, op.name);
-          if (lanes.speaker() === preset) box.plate.setName(op.name);
+          if (lanes.speaker() === preset) box.plate.setName(nameOf(preset));
+          composer.refreshCast();
           break;
         case "summon-input":
           // A document focus in an unfocused webview leaves the keystrokes with the pet window.
@@ -283,7 +285,7 @@ export function createUnifiedView(deps: {
           );
           break;
         case "quote":
-          lanes.accept(preset, shownQuote(op, preset, deps.cast()));
+          lanes.accept(preset, shownQuote(op, preset, displayCast()));
           break;
         case "begin":
         case "push":

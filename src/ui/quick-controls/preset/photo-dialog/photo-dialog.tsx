@@ -6,6 +6,7 @@
 
 import "./photo-dialog.css";
 import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
+import type { PersonaConfig } from "../../../../config/validators/persona/types";
 import { loadPhotoSize } from "../../../../io/assets/card/photo-size";
 import type { Logger } from "../../../../logger";
 import type { PresetEntry } from "../../../../settings/preset/active-preset";
@@ -17,6 +18,7 @@ import {
   wholeCrop,
 } from "../../../../settings/preset/photo-crop";
 import { t } from "../../../i18n";
+import { presetDisplayName } from "../../../preset-display-name";
 import { applyCrop, avatarEl } from "../../../unified/avatar";
 import { usePrepended } from "../../../use-prepended/use-prepended";
 import {
@@ -57,6 +59,7 @@ export interface PhotoDialogProps {
   save: (url: string, crop: PhotoCrop) => void;
   /** Stores a newly picked URL with no crop. */
   saveUrl: (url: string) => void;
+  persona?: PersonaConfig;
   log: Logger;
   measure?: (url: string) => Promise<PhotoSize>;
   /** The dialog closed; the caller unmounts it. */
@@ -225,7 +228,9 @@ export function PhotoDialog(props: PhotoDialogProps) {
       }
     >
       <div className="yui-photo-dialog__head">
-        <h2 id="yui-photo-dialog-title">{t("preset.photo", { name: entry.name })}</h2>
+        <h2 id="yui-photo-dialog-title">
+          {t("preset.photo", { name: presetDisplayName(entry, { persona: props.persona }) })}
+        </h2>
         <span>{t("photo.hint")}</span>
       </div>
       <div className="yui-photo-dialog__body">

@@ -41,8 +41,12 @@ export async function wireSettingsWindow(deps: {
   app: HTMLElement;
   lifecycle: Disposers;
   presetRegistry: PresetRegistry;
+  createQuickControls?: typeof createQuickControls;
+  wireWindowSettings?: typeof wireWindowSettings;
 }): Promise<void> {
   const { app } = deps;
+  const makeQuickControls = deps.createQuickControls ?? createQuickControls;
+  const initWindowSettings = deps.wireWindowSettings ?? wireWindowSettings;
   const { register, dispose } = deps.lifecycle;
   const boundId = readBoundPresetId();
   const requested = takeRequestedPage();
@@ -61,7 +65,7 @@ export async function wireSettingsWindow(deps: {
   });
   register(settingsPage.dispose);
 
-  const shared = await wireWindowSettings({
+  const shared = await initWindowSettings({
     bridge,
     register,
     isDisposed: deps.lifecycle.isDisposed,
@@ -187,8 +191,8 @@ export async function wireSettingsWindow(deps: {
     presetRegistry,
     petWindows,
     boundId,
-    getDefaultChatApi: quickControlsConfigDefaults(config).getDefaultChatApi,
-    endpointsSettings,
+    agentSettings,
+    getPersona: quickControlsConfigDefaults(config).getPersona,
     onSettingsChanged: bridge.onSettingsChanged,
   });
   const panelHost = app.appendChild(document.createElement("div"));
@@ -196,7 +200,7 @@ export async function wireSettingsWindow(deps: {
 
   const buildQuickControls = (): ReturnType<typeof createQuickControls> => {
     titleSettingsWindow(t("settings.title"));
-    return createQuickControls({
+    return makeQuickControls({
       mount: panelHost,
       pushSocket,
       announceSessionReset: sessionReset.announce,

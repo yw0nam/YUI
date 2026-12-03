@@ -4,12 +4,15 @@
  */
 
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import type { Card, PersonaConfig } from "../../../config/validators/persona/types";
 import type { Logger } from "../../../logger";
 import type { PresetEntry, PresetState } from "../../../settings/preset/active-preset";
+import { renameCharacter } from "../../../settings/preset/character-rename";
 import type { PhotoCrop } from "../../../settings/preset/photo-crop";
 import { DEFAULT_PRESET_ID } from "../../../settings/preset/preset-keys";
 import { type PresetRegistry, RESERVED_NAMES } from "../../../settings/preset/preset-registry";
 import { t } from "../../i18n";
+import { editablePresetName, presetDisplayName } from "../../preset-display-name";
 import { COPY_GLYPH, PHOTO_GLYPH, PLUS_GLYPH, REMOVE_GLYPH, RENAME_GLYPH } from "../glyphs";
 
 type Registry = Pick<
@@ -33,8 +36,12 @@ interface PresetManageProps {
   state: PresetState;
   registry: Registry;
   log: Logger;
-  /** The edited preset's name, which a new preset copies. */
+  editedId?: string;
+  editedCard?: Pick<Card, "name"> | null;
+  /** The edited character's name, which a new character copies. */
   editedName: string;
+  getPersona?: () => PersonaConfig | undefined;
+  onRename?: (id: string) => void;
   /** Whether the preset's window is open. */
   isOpen(id: string): boolean;
   boundId?: string | null;
@@ -128,15 +135,21 @@ export function PresetManage(p: PresetManageProps) {
     }
   }
 
+  const persona = p.getPersona?.();
+  const cardFor = (entry: PresetEntry) => (entry.id === p.editedId ? p.editedCard : undefined);
+  const display = (entry: PresetEntry): string =>
+    presetDisplayName(entry, { card: cardFor(entry), persona });
+
   function row(entry: PresetEntry) {
     const active = state.active;
     const open = p.isOpen(entry.id);
     const removable =
       entry.id !== DEFAULT_PRESET_ID && entry.id !== active && entry.id !== p.boundId && !open;
     const url = entry.id !== active ? p.presetUrl?.(entry.id) : null;
+    const name = display(entry);
     return (
       <div key={entry.id} className="yui-preset-row" data-preset-id={entry.id}>
-        <span className="yui-preset-row__name">{entry.name}</span>
+        <span className="yui-preset-row__name">{name}</span>
         {entry.id === active && <span className="yui-preset-row__badge">{t("preset.in_use")}</span>}
         {open && <span className="yui-preset-row__badge">{t("preset.window_open")}</span>}
         <span className="yui-preset-row__acts">
@@ -144,7 +157,7 @@ export function PresetManage(p: PresetManageProps) {
             <button
               className="yui-preset-row__photo"
               type="button"
-              aria-label={t("preset.photo", { name: entry.name })}
+              aria-label={t("preset.photo", { name })}
               onClick={() => photo(entry)}
             >
               {PHOTO_GLYPH}
@@ -153,7 +166,7 @@ export function PresetManage(p: PresetManageProps) {
           <button
             className="yui-preset-row__rename"
             type="button"
-            aria-label={t("preset.rename", { name: entry.name })}
+            aria-label={t("preset.rename", { name })}
             onClick={() => {
               setRenamingId(entry.id);
               setConfirmId(null);
@@ -167,7 +180,7 @@ export function PresetManage(p: PresetManageProps) {
             <button
               className="yui-preset-row__remove"
               type="button"
-              aria-label={t("preset.remove", { name: entry.name })}
+              aria-label={t("preset.remove", { name })}
               onClick={() => {
                 setConfirmId(entry.id);
                 setRenamingId(null);
@@ -192,7 +205,7 @@ export function PresetManage(p: PresetManageProps) {
             <button
               type="button"
               className="yui-preset-row__url"
-              aria-label={t("preset.copy_url", { name: entry.name })}
+              aria-label={t("preset.copy_url", { name })}
               title={t("reactions.restart_hint")}
               onClick={() => copy(entry.id, url)}
             >
@@ -208,17 +221,19 @@ export function PresetManage(p: PresetManageProps) {
   }
 
   function renamingRow(entry: PresetEntry) {
+    const initial = editablePresetName(entry, { card: cardFor(entry), persona });
     function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
       if (e.key !== "Enter" && e.key !== "Escape") return;
       e.preventDefault();
       // Esc cancels the rename only; the popover and the panel stay open.
       e.stopPropagation();
       const next = e.currentTarget.value.trim();
-      if (e.key === "Enter" && next !== entry.name) {
-        if (!registry.rename(entry.id, next)) {
+      if (e.key === "Enter" && next !== initial) {
+        if (!renameCharacter({ entry, name: next, registry })) {
           setInvalid(true);
           return;
         }
+        p.onRename?.(entry.id);
         log.info("preset_rename", { preset: entry.id });
       }
       setRenamingId(null);
@@ -239,7 +254,7 @@ export function PresetManage(p: PresetManageProps) {
             type="text"
             aria-label={t("preset.name_aria")}
             aria-invalid={invalid}
-            defaultValue={entry.name}
+            defaultValue={initial}
             onInput={(e) => setInvalid(isTaken(registry.get(), e.currentTarget.value, entry.id))}
             onKeyDown={onKeyDown}
           />
@@ -250,15 +265,16 @@ export function PresetManage(p: PresetManageProps) {
   }
 
   function confirmRow(entry: PresetEntry) {
+    const name = display(entry);
     return (
       // biome-ignore lint/a11y/useSemanticElements: the confirm box the shared confirm CSS styles
       <div
         key={entry.id}
         className="yui-confirm yui-preset-row__confirm"
         role="group"
-        aria-label={t("preset.remove", { name: entry.name })}
+        aria-label={t("preset.remove", { name })}
       >
-        <span className="yui-confirm__q">{t("preset.confirm_q", { name: entry.name })}</span>
+        <span className="yui-confirm__q">{t("preset.confirm_q", { name })}</span>
         <span className="yui-confirm__btns">
           <button className="yui-pill" type="button" onClick={() => setConfirmId(null)}>
             {t("preset.confirm_cancel")}

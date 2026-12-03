@@ -1,17 +1,35 @@
 /** The Body page's Relations section: one row per target with a slider that sets this preset's relation by hand, shown while the Relations switch is on. */
 
 import { useSyncExternalStore } from "react";
+import type { PersonaConfig } from "../../../../config/validators/persona/types";
+import type { PresetEntry } from "../../../../settings/preset/active-preset";
+import type { Relations } from "../../../../settings/relations/relations-store";
 import { t } from "../../../i18n";
-import { ratedInOrder, targetName } from "../../preset/relations/view";
+import { presetDisplayName } from "../../../preset-display-name";
 import "./relations-edit.css";
 import { RelationRow } from "./relation-row";
 import type { RelationsPort } from "./relations-port";
+
+/** "you" for `user`, else the character's display name, else the id. */
+function targetName(id: string, presets: readonly PresetEntry[], persona?: PersonaConfig): string {
+  if (id === "user") return t("relation.to_you");
+  const entry = presets.find((p) => p.id === id);
+  return entry ? presetDisplayName(entry, { persona }) : id;
+}
+
+/** The rated targets: "you" first, then by value, close first; ties keep registry order. */
+function ratedInOrder(targets: readonly string[], own: Relations): string[] {
+  return targets
+    .filter((id) => own[id])
+    .sort((a, b) => (a === "user" ? -1 : b === "user" ? 1 : own[b]!.value - own[a]!.value));
+}
 
 export function RelationsEditSection({
   store,
   enabled,
   self,
   presets,
+  getPersona,
   preview,
   log,
 }: RelationsPort) {
@@ -19,7 +37,8 @@ export function RelationsEditSection({
   const on = useSyncExternalStore(enabled.subscribe, enabled.current);
   // The presets are read on each render and not subscribed: a rename shows on the next open or write.
   const list = presets();
-  const nameOf = (id: string): string => targetName(id, list);
+  const persona = getPersona?.();
+  const nameOf = (id: string): string => targetName(id, list, persona);
   const targets = ["user", ...list.map((p) => p.id).filter((id) => id !== self)];
   const rated = ratedInOrder(targets, own);
   const ordered = [...rated, ...targets.filter((id) => !own[id])];

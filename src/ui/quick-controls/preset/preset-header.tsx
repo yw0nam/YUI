@@ -1,23 +1,22 @@
 /**
  * Preset header — the character header and the dots button that opens the manage popover, above
- * the tab rail and body, with the edited preset's note and relation line under it. Picking a
- * character hands its id to `onEditTarget`.
+ * the tab rail and body, with the edited character's note under it. Picking a character hands its id
+ * to `onEditTarget`.
  */
 
 import "../row-actions.css";
 import "./preset.css";
 import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { PersonaConfig } from "../../../config/validators/persona/types";
 import type { Logger } from "../../../logger";
 import {
   type createAgentNotifySettings,
   ingressUrl,
 } from "../../../settings/backend/agent-notify-settings";
-import type { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
-import type { FlagSettingsStore } from "../../../settings/persisted-store";
+import type { createAgentSettings } from "../../../settings/backend/agent-settings";
 import { isPresetOpen, type PetWindows } from "../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../settings/preset/preset-registry";
-import type { RelationsStore } from "../../../settings/relations/relations-store";
 import { Tip } from "../../controls/tooltip";
 import { t } from "../../i18n";
 import { useNotify } from "../../use-snapshot/use-notify";
@@ -27,7 +26,6 @@ import type { EditedPreset } from "./edited-preset";
 import { PhotoDialog } from "./photo-dialog/photo-dialog";
 import { type PhotoRequest, PresetManage } from "./preset-manage";
 import { useEditedName } from "./preset-scope";
-import { PresetRelations } from "./relations/relations-section";
 
 export interface PresetHeaderHandle {
   /** Closes the manage popover — the panel closed. */
@@ -46,31 +44,25 @@ export interface PresetHeaderProps {
   /** Takes the picked preset as the one the window edits. */
   onEditTarget: (id: string) => void;
   agentNotifySettings?: ReturnType<typeof createAgentNotifySettings>;
-  /** This window's preset's relations; absent, the header shows no relation line. */
-  relationsStore?: RelationsStore;
-  /** The Relations switch; off, the relation line hides. */
-  relationsSwitch: FlagSettingsStore;
+  agentSettings?: Pick<
+    ReturnType<typeof createAgentSettings>,
+    "current" | "subscribe" | "reloadFromStorage"
+  >;
+  getPersona?: () => PersonaConfig | undefined;
   /** Deletes a removed preset's thumbnail file; injected by the app wiring. */
   removeCardThumbnail?: (id: string) => Promise<void>;
   /** Opens the photo picker for a preset; injected under Tauri. */
   pickPhoto?: (presetId: string) => Promise<string | null>;
-  /** The bundled chat transport, for a preset without its own; the edit header names it. */
-  getDefaultChatApi?: () => string | undefined;
-  /** The edited preset's endpoints: a chat type switched in this window redraws the header. */
-  endpointsSettings?: Pick<ReturnType<typeof createEndpointsSettings>, "subscribe">;
   handle: Ref<PresetHeaderHandle>;
 }
 
 export function PresetHeader(p: PresetHeaderProps) {
   const { edited, registry, log, petWindows, boundId = null } = p;
   const { shownId } = edited;
-  // Each source's notify, the card's cue to close as the line redraws.
-  const notified = [
-    useNotify(edited.subscribe),
-    useNotify(petWindows?.subscribe),
-    useNotify(p.agentNotifySettings?.subscribe),
-  ];
-  useNotify(p.endpointsSettings?.subscribe);
+  useNotify(edited.subscribe);
+  useNotify(petWindows?.subscribe);
+  useNotify(p.agentNotifySettings?.subscribe);
+  useNotify(p.agentSettings?.subscribe);
   const state = edited.get();
   const windows = petWindows?.get();
   const ingress = p.agentNotifySettings?.get();
@@ -81,7 +73,9 @@ export function PresetHeader(p: PresetHeaderProps) {
   const [managing, setManaging] = useState(false);
   const [photo, setPhoto] = useState<PhotoRequest | null>(null);
 
-  const name = useEditedName(edited);
+  const editedCard = p.agentSettings?.current().card;
+  const persona = p.getPersona?.();
+  const name = useEditedName(edited, { card: editedCard, persona });
   const key = shownId === state.active ? "main" : isOpen(shownId) ? "window" : "idle";
 
   function closeManage(restoreFocus: boolean): void {
@@ -116,7 +110,8 @@ export function PresetHeader(p: PresetHeaderProps) {
           list={state.list}
           main={state.active}
           isOpen={isOpen}
-          getDefaultChatApi={p.getDefaultChatApi}
+          editedCard={p.agentSettings ? editedCard : undefined}
+          getPersona={p.getPersona}
           onPick={p.onEditTarget}
         />
         <Tip text={t("preset.manage")}>
@@ -138,17 +133,6 @@ export function PresetHeader(p: PresetHeaderProps) {
         </Tip>
       </div>
       <p className="yui-preset__note">{t(`preset.note_${key}`, { name })}</p>
-      {p.relationsStore && (
-        <PresetRelations
-          header={header}
-          store={p.relationsStore}
-          self={shownId}
-          presets={state.list}
-          isOpen={isOpen}
-          relationsSwitch={p.relationsSwitch}
-          closeOn={notified}
-        />
-      )}
       <div
         ref={pop}
         className="yui-preset-pop"
@@ -169,7 +153,13 @@ export function PresetHeader(p: PresetHeaderProps) {
             state={state}
             registry={registry}
             log={log}
+            editedId={shownId}
+            editedCard={p.agentSettings ? editedCard : undefined}
             editedName={name}
+            getPersona={p.getPersona}
+            onRename={(id) => {
+              if (id === shownId) p.agentSettings?.reloadFromStorage();
+            }}
             isOpen={isOpen}
             boundId={boundId}
             removeCardThumbnail={p.removeCardThumbnail}
@@ -181,7 +171,7 @@ export function PresetHeader(p: PresetHeaderProps) {
       </div>
       {photo &&
         createPortal(
-          <PhotoDialog {...photo} log={log} onClosed={() => setPhoto(null)} />,
+          <PhotoDialog {...photo} persona={persona} log={log} onClosed={() => setPhoto(null)} />,
           document.body,
         )}
     </div>

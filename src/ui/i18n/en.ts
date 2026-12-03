@@ -115,7 +115,7 @@ const en: Record<string, string> = {
   "hotkey.register_failed":
     "Summon hotkey {accelerator} could not be registered: another app may hold it",
   "ingress.dead_notice":
-    "Agent event listener failed to start (port {port} in use), so External signals are off this session",
+    "Could not start local notification receiver (port {port} in use), so External signals are off this session",
 
   // boot-failure notice
   "boot.error_title": "YUI failed to start",
@@ -260,7 +260,7 @@ const en: Record<string, string> = {
 
   // Together page: the Characters list and its "On the desktop" switches
   "chars.section": "Characters",
-  "chars.in_main": "In main · always on",
+  "chars.in_main": "Main window · always on",
   "chars.on": "On the desktop",
   "chars.off": "Off · settings kept",
   "chars.cap_reason": "Up to {cap} at once. Turn one off first.",
@@ -268,18 +268,18 @@ const en: Record<string, string> = {
   "chars.count": "{n} of {cap} on the desktop",
   "chars.switch_aria": "{name} on the desktop",
 
-  // settings window character header: each character's transport and window state
-  "head.meta": "{transport} · {state}",
-  "head.main": "In main",
+  // settings window character header: each character's window state
+  "head.main": "Main window",
   "head.off": "Off",
 
   // preset header and manage popover
-  "preset.manage": "Manage presets",
-  "preset.in_use": "Shown in main",
-  "preset.note_main": "{name} is shown in main.",
+  "character.unnamed": "Unnamed character",
+  "preset.manage": "Manage characters",
+  "preset.in_use": "Main window",
+  "preset.note_main": "{name} is in the main character window.",
   "preset.note_window": "{name} is open in its own window. Changes apply there at once.",
   "preset.note_idle": "{name} is in no window now. Changes are saved and apply when it opens.",
-  "preset.use_in_main": "Use in main",
+  "preset.use_in_main": "Show in main window",
   "preset.window_open": "Window open",
   "preset.rename": "Rename {name}",
   "preset.photo": "Photo for {name}",
@@ -297,20 +297,19 @@ const en: Record<string, string> = {
   "photo.cancel": "Cancel",
   "photo.use": "Use photo",
   "preset.remove": "Delete {name}",
-  "preset.name_aria": "Preset name",
+  "preset.name_aria": "Character name",
   "preset.hint_save": "save",
   "preset.hint_create": "create",
   "preset.hint_cancel": "cancel",
-  "preset.confirm_q": "Delete {name} and its conversation?",
+  "preset.confirm_q": "Delete {name} and her history?",
   "preset.confirm_go": "Delete",
   "preset.confirm_cancel": "Cancel",
-  "preset.new": "New preset",
+  "preset.new": "New character",
   "preset.new_sub": "Copies {name}'s settings. Starts with an empty conversation.",
   "preset.new_ph": "Name",
   "preset.taken": "{name} already exists",
   "relation.group": "How {name} feels",
   "relation.to_you": "you",
-  "relation.none": "No one rated yet",
   "relation.more": "Show {n} more",
   "relation.attitude.hostile": "hostile",
   "relation.attitude.cold": "cold",
@@ -368,7 +367,7 @@ const en: Record<string, string> = {
   "card.default_state": "Default card ({language})",
   "card.reset": "Reset to default",
   "card.send_label": "Send card",
-  "card.send_sub": "Her persona goes to the backend as the system prompt",
+  "card.send_sub": "Her persona goes to the backend as her instructions",
   "card.name": "Name",
   "card.description": "Description",
   "card.personality": "Personality",
@@ -379,20 +378,20 @@ const en: Record<string, string> = {
   "card.greeting_add": "Add greeting",
   "card.advanced": "Advanced",
   "card.mes_example": "Example dialogue",
-  "card.system_prompt": "System prompt",
+  "card.system_prompt": "Instructions",
   "card.system_prompt_sub": "Replaces the built-in framing. {{original}} inserts it.",
   "card.post_history": "Post-history instructions",
   "card.macros": "Macros: {{char}} = her name · {{user}} = your name",
   "card.import": "Import…",
-  "card.io_note": "Preset file (.yui), JSON or PNG card in · preset file or PNG card out",
-  "card.export_preset": "Export preset (.yui)",
+  "card.io_note": "Character file (.yui), JSON or PNG card in · character file or PNG card out",
+  "card.export_preset": "Export character (.yui)",
   "card.export_png": "Export card only (PNG)…",
-  "card.png_no_picture": "{note}. PNG export needs a picture, and this preset has none",
+  "card.png_no_picture": "{note}. PNG export needs a picture, and this character has none",
   "card.export_saved": "Saved",
   "card.export_saved_vrm_out": "Saved · VRM left out",
   "card.import_voice_notice":
-    "The voice could not be registered with your TTS, so the new preset uses the default voice",
-  "preset_export.title": "In the preset file",
+    "The voice could not be registered with your TTS, so the new character uses the default voice",
+  "preset_export.title": "In the character file",
   "preset_export.card": "Card",
   "preset_export.thumbnail": "Thumbnail",
   "preset_export.vrm": "VRM",
@@ -405,7 +404,7 @@ const en: Record<string, string> = {
   "preset_export.vrm_unknown": "No license info. It goes in only if you have the right to share it",
   "preset_export.vrm_unreadable": "The VRM file could not be read",
   "preset_export.vrm_config":
-    "This VRM is set in the config file, so it cannot go in the preset file",
+    "This VRM is set in the config file, so it cannot go in the character file",
   "preset_export.voice_in": "The receiver registers it with their own TTS",
   "preset_export.voice_no_clip": "This voice has no local clip",
   "preset_export.foot":
@@ -422,15 +421,15 @@ const en: Record<string, string> = {
   "card.import_failed": "Could not import that card",
   "card.import_error": "That file holds no card",
   "card.drop_title": "Drop to import",
-  "card.drop_sub": "One preset file (.yui), or one JSON or PNG card",
+  "card.drop_sub": "One character file (.yui), or one JSON or PNG card",
   "card.drop_busy_title": "Importing",
   "card.drop_busy_sub": "Drop it again when this one is done",
   "card.drop_multi": "Drop one file at a time",
   "card.drop_extension":
-    "That file can't be imported. Drop a preset file (.yui), or a JSON or PNG card",
+    "That file can't be imported. Drop a character file (.yui), or a JSON or PNG card",
   "card.export_error": "Could not write the file",
   "card.user_name": "Your name",
-  "card.user_name_sub": "Shared by every preset",
+  "card.user_name_sub": "Shared by every character",
 
   // unified chat window
   "unified.enable_label": "Unified chat",
@@ -688,7 +687,7 @@ const en: Record<string, string> = {
   "svc.chat_models_malformed": "The server returned an invalid model list",
   "svc.chat_models_no_match": "No match. The typed name is kept.",
   "svc.chat_preset_label": "Provider",
-  "svc.chat_preset_aria": "Chat provider preset",
+  "svc.chat_preset_aria": "Chat service option",
   "svc.chat_preset_custom": "Custom",
   "svc.stt": "STT",
   "svc.stt_hint": "OpenAI-compatible",
@@ -696,7 +695,7 @@ const en: Record<string, string> = {
   "svc.tts": "TTS",
   "svc.tts_hint": "OpenAI-compatible",
   "svc.tts_type": "Provider",
-  "svc.tts_preset_aria": "TTS provider preset",
+  "svc.tts_preset_aria": "Voice service option",
   "svc.reset_chat": "Reset Chat",
   "svc.reset_stt": "Reset STT",
   "svc.reset_tts": "Reset TTS",
@@ -852,16 +851,16 @@ const en: Record<string, string> = {
   "start.voice_is_on": "Voice is on. The default voice is {name}.",
 
   // reactions tab
-  "reactions.port_label": "Listener port",
-  "reactions.port_sub": "Port the completion hook server listens on",
+  "reactions.port_label": "Local notification port",
+  "reactions.port_sub": "Port the local notification server listens on",
   "reactions.reacts_title": "What she reacts to",
   "reactions.advanced": "Advanced",
   "fold.off": "Off",
   "reactions.presence_label": "Present when idle for",
   "reactions.presence_sub": "You count as at your desk while your last input is this recent",
   "reactions.seconds_suffix": "s",
-  "preset.copy_url": "Copy ingress URL for {name}",
-  "reactions.url_label": "Ingress URL",
+  "preset.copy_url": "Copy notification URL for {name}",
+  "reactions.url_label": "Notification URL",
   "reactions.url_sub": "Send signals to this window.",
   "reactions.restart_hint": "Restart the app to apply this change",
   "reactions.pacer_gap_label": "Wait after a conversation",
@@ -909,7 +908,7 @@ const en: Record<string, string> = {
   // workflows
   "workflows.title": "Workflows",
   "workflows.sub":
-    "Fire a saved endpoint on demand; ▶ runs it, and the first run doubles as your connection test.",
+    "Fire a saved link on demand; ▶ runs it, and the first run doubles as your connection test.",
   "workflows.label_label": "Label",
   "workflows.label_ph": "e.g. Morning digest",
   "workflows.url_label": "URL",
@@ -1217,6 +1216,13 @@ const en: Record<string, string> = {
 
   // reasoning
   "think.chip": "Reasoning",
+
+  // system tray
+  "tray.toggle": "Show / Hide Character",
+  "tray.dnd": "Do Not Disturb",
+  "tray.settings": "Settings…",
+  "tray.terminal": "Terminal",
+  "tray.quit": "Quit YUI",
 };
 
 export default en;

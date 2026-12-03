@@ -1,5 +1,6 @@
 /** The Together page: the switch rows and the chain cap, then the characters on the desktop. */
 
+import type { PersonaConfig } from "../../../config/validators/persona/types";
 import type { Logger } from "../../../logger";
 import type {
   GuardrailsSettingsStore,
@@ -19,6 +20,7 @@ export function TogetherPageView({
   registry,
   petWindows,
   boundId,
+  getPersona,
   log,
 }: {
   unifiedChatSwitch?: SwitchRowStore;
@@ -30,6 +32,7 @@ export function TogetherPageView({
   registry?: Pick<PresetRegistry, "get" | "subscribe">;
   petWindows?: WindowsPort;
   boundId?: string | null;
+  getPersona?: () => PersonaConfig | undefined;
   log: Logger;
 }) {
   return (
@@ -80,6 +83,7 @@ export function TogetherPageView({
           registry={registry}
           petWindows={petWindows}
           boundId={boundId ?? null}
+          getPersona={getPersona}
           log={log}
         />
       ) : null}

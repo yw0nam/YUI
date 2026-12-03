@@ -53,6 +53,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       dev/                           # DEV-only console handles
       cross-window/                  # State the windows share
       dnd/                           # Do-not-disturb wiring: the root marker that holds the urgent chip's pulse, and the tray's Do Not Disturb check
+      tray/                          # System tray menu label sync with the active UI language
       controls/                      # The pet window's summonable control surface
       settings/                      # Selections and conversation state applied to the running app
       signal-chips/                  # The signal chips beside the avatar
@@ -61,7 +62,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       threads-chip/                  # Main's ways into the Threads window: the chip, the tray's Terminal item and a bound Character menu's requests
       pet-windows/                   # Windows bound to one preset: the shared open list, their lifecycle, and the windows each one opens
       message/                       # The message window's wiring, and the character's name both windows' plates and backlogs show
-      unified/                       # The unified chat window's wiring
+      unified/                       # The unified chat window's wiring and open-cast character resolution
       character-menu/               # The Character menu: its pet-window side and the Character menu window's side
       threads-window/                # The Threads window's wiring
       settings-window/               # The settings window's wiring
@@ -125,7 +126,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       agent-access/                  # The settings a backend agent may read and change through yui_run, and the tier each row takes
       avatar/                        # Camera, motion, and lip-sync
       voice/                         # Filler speech and voice activity detection
-      preset/                        # Presets: which keys belong to one, the active one, the registry, and the windows bound to one
+      preset/                        # Presets: keys, active preset, registry, card rename sync, and bound windows
       relations/                     # Each preset's relation toward the user and the other presets
       unified/                       # The unified chat window's switch and position
       identity/                      # Who the user is to the character
@@ -159,7 +160,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         tts/                           # Speech synthesis, in-order playback, and the spoken-text filters
         voices/                        # The speaker catalogue: selection, the voices API, and voice import
       stage/                           # What every stage surface shares for pointer gestures
-      window/                          # The window and OS seams: capture, geometry, openers, the pet window's gestures, and the shared window helpers
+      window/                          # The window and OS seams: capture, geometry, openers, tray label updates, the pet window's gestures, and the shared window helpers
         capture/                       # Screen enumeration and screenshot capture
         file-drop/                     # A file drag over this window, from the native drag-drop events
         geometry/                      # Monitor and floor math the window movers share
@@ -236,7 +237,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
         delegations/                 # The delegated list's sync, which lives with the panel and not with a page
         preset/                      # Preset header above the rail, rendered with React
           photo-dialog/              # The photo dialog
-          relations/                 # The relation line under the preset row, and the reasons card
         general/                     # The General page, rendered with React
           help/                      # The General page's help section: one Ask button per bundled guide
           user-name/                 # The General page's user-name row: the device-wide user name field

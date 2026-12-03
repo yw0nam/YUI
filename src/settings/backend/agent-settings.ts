@@ -11,6 +11,7 @@ import {
   localStorageStore,
   type PersistedStorage,
 } from "../persisted-store";
+import { resolveStorageKey } from "../preset/preset-keys";
 
 export type ReasoningEffort = "default" | "none" | "minimal" | "low" | "medium";
 export const REASONING_EFFORTS: readonly ReasoningEffort[] = [
@@ -112,4 +113,12 @@ export function createAgentSettings(opts?: { storage?: AgentStorage }) {
 /** localStorage-based AgentStorage adapter. Gracefully ignored in environments without localStorage. */
 export function localStorageAgentStorage(key = "yui.agent"): AgentStorage {
   return localStorageStore<AgentSettings>(key);
+}
+
+/** Patches `card.name` on the stored settings of `presetId` when it already holds an own card. */
+export function patchStoredCardName(presetId: string, name: string): void {
+  const storage = localStorageAgentStorage(resolveStorageKey("yui.agent", presetId));
+  const stored = storage.load();
+  if (!stored?.card) return;
+  storage.save({ ...stored, card: readCard({ ...stored.card, name }).card });
 }

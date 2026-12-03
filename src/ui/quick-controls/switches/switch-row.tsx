@@ -32,6 +32,8 @@ export function SwitchRow({
   labelIcon,
   store,
   lock,
+  disabled,
+  reason,
   logKey,
   log,
 }: {
@@ -43,12 +45,15 @@ export function SwitchRow({
   labelIcon?: ReactNode;
   store: SwitchRowStore;
   lock?: SwitchRowLock;
+  disabled?: boolean;
+  reason?: ReactNode;
   logKey?: string;
   log?: Logger;
 }) {
   const enabled = useSyncExternalStore(store.subscribe, () => store.get().enabled);
   const locked = useSyncExternalStore(lock?.subscribe ?? subscribeNever, lock?.get ?? never);
   const sub = locked && lock ? t(lock.reasonKey) : subKey ? t(subKey) : null;
+  const isDisabled = locked || Boolean(disabled);
   return (
     <div className="yui-row">
       <div className="yui-row__main">
@@ -57,15 +62,16 @@ export function SwitchRow({
           {t(labelKey)}
         </span>
         {sub ? <span className="yui-row__sub">{sub}</span> : null}
+        {reason}
       </div>
       <Switch
         className={className}
         // The store keeps its value while locked, so unlocking shows it again.
         checked={!locked && enabled}
-        disabled={locked}
+        disabled={isDisabled}
         label={t(ariaKey)}
         onCheckedChange={() => {
-          if (locked) return;
+          if (isDisabled) return;
           const next = !store.get().enabled;
           store.setEnabled(next);
           if (logKey) log?.info(logKey, { enabled: next });

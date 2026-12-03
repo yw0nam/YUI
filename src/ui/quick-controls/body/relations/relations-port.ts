@@ -1,5 +1,6 @@
 /** What the relations section reads, each told to redraw only while the panel is open. */
 
+import type { PersonaConfig } from "../../../../config/validators/persona/types";
 import type { RelationPreview } from "../../../../contract/types";
 import type { Logger } from "../../../../logger";
 import type { FlagSettingsStore } from "../../../../settings/persisted-store";
@@ -18,6 +19,7 @@ export interface RelationsPort {
   /** This window's preset id. */
   self: string;
   presets: () => readonly PresetEntry[];
+  getPersona?: () => PersonaConfig | undefined;
   /** The last sent and new attitudes of the user slider. */
   preview(crossing: RelationPreview): void;
   log: Logger;
@@ -30,6 +32,7 @@ export interface RelationsDeps {
   /** This window's preset id. */
   self: string;
   presets: () => readonly PresetEntry[];
+  getPersona?: () => PersonaConfig | undefined;
   /** The last sent and new attitudes of the user slider. */
   preview(crossing: RelationPreview): void;
 }
@@ -52,6 +55,7 @@ export function createRelationsPort(
     },
     self: deps.self,
     presets: deps.presets,
+    getPersona: deps.getPersona,
     preview: deps.preview,
     log: deps.log,
   };

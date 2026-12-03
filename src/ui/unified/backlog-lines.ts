@@ -45,6 +45,6 @@ export function backlogLines(
           who: youTo(row.to ?? "", nameOf),
           text: withoutLeadMention(row.text, row.to ?? "", cast),
         }
-      : { who: row.name, text: row.text },
+      : { who: nameOf(row.who), text: row.text },
   );
 }

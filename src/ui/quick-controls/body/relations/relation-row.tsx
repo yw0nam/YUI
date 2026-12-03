@@ -13,8 +13,14 @@ import {
 import { Slider } from "../../../controls/slider";
 import { t } from "../../../i18n";
 import { heartsEl, setHearts } from "../../../relation-icon/hearts";
-import { ageText } from "../../preset/relations/relation-atoms";
 import type { RelationsPort } from "./relations-port";
+
+/** `Nmin` under an hour, `Nh` under a day, else `Nd`. */
+function ageText(ms: number): string {
+  const mins = Math.max(0, Math.round(ms / 60_000));
+  if (mins < 60) return `${mins}min`;
+  return mins < 1440 ? `${Math.round(mins / 60)}h` : `${Math.round(mins / 1440)}d`;
+}
 
 /** `+9`, `−6` with a true minus, `0`. */
 const signed = (v: number): string => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0");

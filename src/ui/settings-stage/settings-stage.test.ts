@@ -2,10 +2,6 @@
 // The stage's foot re-reads its own character on each source a change can arrive through.
 import { act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  createEndpointsSettings,
-  localStorageEndpointsStorage,
-} from "../../settings/backend/endpoints-settings";
 import { createPetWindows } from "../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../settings/preset/preset-registry";
 import { setLocale } from "../i18n";
@@ -19,14 +15,11 @@ let stage: { dispose(): void } | undefined;
 function mount() {
   const app = document.body.appendChild(document.createElement("div"));
   const presetRegistry = createPresetRegistry();
-  const endpointsSettings = createEndpointsSettings({ storage: localStorageEndpointsStorage() });
   stage = createSettingsStage({
     mount: app,
     presetRegistry,
     petWindows: createPetWindows(),
     boundId: null,
-    getDefaultChatApi: () => undefined,
-    endpointsSettings,
     onSettingsChanged: (cb) => {
       settingsChanged.add(cb);
       return () => settingsChanged.delete(cb);
@@ -36,7 +29,7 @@ function mount() {
     [".yui-settings-stage__name", ".yui-settings-stage__meta"].map(
       (s) => app.querySelector(s)?.textContent,
     );
-  return { presetRegistry, endpointsSettings, shown };
+  return { presetRegistry, shown };
 }
 
 describe("createSettingsStage", () => {
@@ -68,40 +61,37 @@ describe("createSettingsStage", () => {
     const { presetRegistry, shown } = mount();
 
     act(() => void presetRegistry.rename("default", "Yuna"));
-    expect(shown()).toEqual(["Yuna", "Responses · In main"]);
+    expect(shown()).toEqual(["Yuna", "Main window"]);
     act(() => setLocale("ko"));
 
-    expect(shown()).toEqual(["Yuna", "Responses · 메인"]);
+    expect(shown()).toEqual(["Yuna", "기본 창"]);
   });
 
-  it("re-reads its character's transport when this window switches the chat type", () => {
-    const { endpointsSettings, shown } = mount();
-
-    act(() => endpointsSettings.set({ chat_api: "push" }));
-
-    expect(shown()).toEqual(["Yui", "Push · In main"]);
-  });
-
-  it.each([
-    [
-      "a storage event",
-      () => window.dispatchEvent(new StorageEvent("storage", { key: "yui.endpoints" })),
-    ],
-    [
-      "another window's settings change",
-      () => {
-        for (const cb of settingsChanged) cb();
-      },
-    ],
-    ["the window's focus", () => window.dispatchEvent(new Event("focus"))],
-  ])("re-reads its own character's transport on %s while the panel edits another", (_, signal) => {
-    history.replaceState(null, "", "/settings.html?edit=b");
+  it("shows the default card name when unnamed, and Unnamed character when blank", () => {
+    localStorage.setItem(
+      "yui.presets",
+      JSON.stringify({
+        active: "default",
+        list: [
+          { id: "default", name: "default" },
+          { id: "b", name: "Mio" },
+        ],
+      }),
+    );
+    localStorage.setItem(
+      "yui.agent",
+      JSON.stringify({ reasoning_effort: "default", send_card: true, card: { name: "Yui" } }),
+    );
     const { shown } = mount();
-    expect(shown()).toEqual(["Yui", "Responses · In main"]);
+    expect(shown()).toEqual(["Yui", "Main window"]);
 
-    localStorage.setItem("yui.endpoints", JSON.stringify({ chat_api: "push" }));
-    act(signal);
-
-    expect(shown()).toEqual(["Yui", "Push · In main"]);
+    localStorage.setItem(
+      "yui.agent",
+      JSON.stringify({ reasoning_effort: "default", send_card: true, card: { name: "" } }),
+    );
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "yui.agent" }));
+    });
+    expect(shown()).toEqual(["Unnamed character", "Main window"]);
   });
 });

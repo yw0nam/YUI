@@ -37,7 +37,7 @@ const ko: Record<string, string> = {
   // voice state labels
   "voice.state.idle": "대기 중",
   "voice.state.listening": "듣는 중…",
-  "voice.state.asr": "ASR 전송",
+  "voice.state.asr": "음성 인식 중…",
   "voice.state.fired": "전달됨",
   "voice.state.error": "오류",
   "voice.error.mic_denied": "마이크 차단됨",
@@ -260,7 +260,7 @@ const ko: Record<string, string> = {
 
   // Together page: the Characters list and its "On the desktop" switches
   "chars.section": "캐릭터",
-  "chars.in_main": "메인 · 항상 켜짐",
+  "chars.in_main": "기본 창 · 항상 켜짐",
   "chars.on": "데스크톱에 있음",
   "chars.off": "꺼짐 · 설정 유지",
   "chars.cap_reason": "한 번에 {cap}명까지예요. 먼저 한 명을 꺼 주세요.",
@@ -268,19 +268,19 @@ const ko: Record<string, string> = {
   "chars.count": "데스크톱에 {n}/{cap}명",
   "chars.switch_aria": "{name} 데스크톱에 띄우기",
 
-  // settings window character header: each character's transport and window state
-  "head.meta": "{transport} · {state}",
-  "head.main": "메인",
+  // settings window character header: each character's window state
+  "head.main": "기본 창",
   "head.off": "꺼짐",
 
   // preset header and manage popover
-  "preset.manage": "프리셋 관리",
-  "preset.in_use": "main에 표시 중",
-  "preset.note_main": "{name}은(는) main 창에 떠 있어요.",
+  "character.unnamed": "이름 없는 캐릭터",
+  "preset.manage": "캐릭터 관리",
+  "preset.in_use": "기본 창",
+  "preset.note_main": "{name}은(는) 기본 캐릭터 창에 있어요.",
   "preset.note_window": "{name}은(는) 자기 창에 열려 있어요. 바꾼 설정은 그 창에 바로 적용돼요.",
   "preset.note_idle":
     "{name}은(는) 지금 어느 창에도 없어요. 설정은 저장되고 다음에 띄울 때 적용돼요.",
-  "preset.use_in_main": "main에 띄우기",
+  "preset.use_in_main": "기본 창에 띄우기",
   "preset.window_open": "창 열림",
   "preset.rename": "{name} 이름 바꾸기",
   "preset.photo": "{name}의 사진",
@@ -298,20 +298,19 @@ const ko: Record<string, string> = {
   "photo.cancel": "취소",
   "photo.use": "이 사진 쓰기",
   "preset.remove": "{name} 삭제",
-  "preset.name_aria": "프리셋 이름",
+  "preset.name_aria": "캐릭터 이름",
   "preset.hint_save": "저장",
   "preset.hint_create": "만들기",
   "preset.hint_cancel": "취소",
-  "preset.confirm_q": "{name} 프리셋과 대화 기록을 삭제할까요?",
+  "preset.confirm_q": "{name} 캐릭터와 대화 기록을 삭제할까요?",
   "preset.confirm_go": "삭제",
   "preset.confirm_cancel": "취소",
-  "preset.new": "새 프리셋",
+  "preset.new": "새 캐릭터",
   "preset.new_sub": "{name}의 설정을 복사해요. 대화는 비어 있는 상태로 시작해요.",
   "preset.new_ph": "이름",
   "preset.taken": "이미 있는 이름이에요",
   "relation.group": "{name}의 마음",
   "relation.to_you": "나",
-  "relation.none": "아직 평가한 상대가 없어요",
   "relation.more": "{n}개 더 보기",
   "relation.attitude.hostile": "적대",
   "relation.attitude.cold": "냉담",
@@ -369,7 +368,7 @@ const ko: Record<string, string> = {
   "card.default_state": "기본 카드 ({language})",
   "card.reset": "기본값으로 되돌리기",
   "card.send_label": "카드 보내기",
-  "card.send_sub": "그녀의 페르소나를 시스템 프롬프트로 백엔드에 보내요",
+  "card.send_sub": "그녀의 페르소나를 행동 지침으로 백엔드에 보내요",
   "card.name": "이름",
   "card.description": "설명",
   "card.personality": "성격",
@@ -380,20 +379,20 @@ const ko: Record<string, string> = {
   "card.greeting_add": "인사 추가",
   "card.advanced": "고급",
   "card.mes_example": "대화 예시",
-  "card.system_prompt": "시스템 프롬프트",
+  "card.system_prompt": "행동 지침",
   "card.system_prompt_sub": "기본 틀을 대체해요. {{original}}로 기본 틀을 넣을 수 있어요.",
   "card.post_history": "기록 뒤 지침",
   "card.macros": "매크로: {{char}} = 그녀의 이름 · {{user}} = 내 이름",
   "card.import": "가져오기…",
   "card.io_note":
-    "프리셋 파일(.yui)과 JSON·PNG 카드를 가져와요. 내보내기는 프리셋 파일이나 PNG 카드로 해요",
-  "card.export_preset": "프리셋 내보내기 (.yui)",
+    "캐릭터 파일(.yui)과 JSON·PNG 카드를 가져와요. 내보내기는 캐릭터 파일이나 PNG 카드로 해요",
+  "card.export_preset": "캐릭터 내보내기 (.yui)",
   "card.export_png": "카드만 내보내기 (PNG)…",
-  "card.png_no_picture": "{note}. 이 프리셋에는 그림이 없어 PNG로 내보낼 수 없어요",
+  "card.png_no_picture": "{note}. 이 캐릭터에는 그림이 없어 PNG로 내보낼 수 없어요",
   "card.export_saved": "저장했어요",
   "card.export_saved_vrm_out": "저장했어요 · VRM은 빠졌어요",
-  "card.import_voice_notice": "음성을 내 TTS에 등록하지 못해서 새 프리셋은 기본 음성을 써요",
-  "preset_export.title": "프리셋 파일에 넣을 것",
+  "card.import_voice_notice": "음성을 내 TTS에 등록하지 못해서 새 캐릭터는 기본 음성을 써요",
+  "preset_export.title": "캐릭터 파일에 넣을 것",
   "preset_export.card": "카드",
   "preset_export.thumbnail": "썸네일",
   "preset_export.vrm": "VRM",
@@ -405,7 +404,7 @@ const ko: Record<string, string> = {
   "preset_export.vrm_prohibited": "이 VRM은 재배포를 허용하지 않아요",
   "preset_export.vrm_unknown": "라이선스 정보가 없어요. 공유할 권리가 있을 때만 넣어요",
   "preset_export.vrm_unreadable": "VRM 파일을 읽지 못했어요",
-  "preset_export.vrm_config": "설정 파일에서 지정한 VRM이라 프리셋 파일에 넣을 수 없어요",
+  "preset_export.vrm_config": "설정 파일에서 지정한 VRM이라 캐릭터 파일에 넣을 수 없어요",
   "preset_export.voice_in": "받는 사람이 자기 TTS에 다시 등록해요",
   "preset_export.voice_no_clip": "로컬 클립이 없는 음성이에요",
   "preset_export.foot": "API 키, 연결 설정, 대화 기록, 관계 값은 넣지 않아요.",
@@ -421,15 +420,15 @@ const ko: Record<string, string> = {
   "card.import_failed": "그 카드를 가져오지 못했어요",
   "card.import_error": "이 파일에는 카드가 없어요",
   "card.drop_title": "놓으면 가져와요",
-  "card.drop_sub": "프리셋 파일(.yui)이나 JSON·PNG 카드 하나",
+  "card.drop_sub": "캐릭터 파일(.yui)이나 JSON·PNG 카드 하나",
   "card.drop_busy_title": "가져오는 중이에요",
   "card.drop_busy_sub": "끝난 뒤에 다시 놓아 주세요",
   "card.drop_multi": "한 번에 파일 하나만 가져올 수 있어요",
   "card.drop_extension":
-    "이 파일은 가져올 수 없어요. 프리셋 파일(.yui)이나 JSON·PNG 카드를 놓아 주세요",
+    "이 파일은 가져올 수 없어요. 캐릭터 파일(.yui)이나 JSON·PNG 카드를 놓아 주세요",
   "card.export_error": "파일을 쓰지 못했어요",
   "card.user_name": "내 이름",
-  "card.user_name_sub": "모든 프리셋이 함께 써요",
+  "card.user_name_sub": "모든 캐릭터가 함께 써요",
 
   // unified chat window
   "unified.enable_label": "통합 채팅창",
@@ -685,7 +684,7 @@ const ko: Record<string, string> = {
   "svc.chat_models_malformed": "서버가 잘못된 형식의 모델 목록을 돌려줌",
   "svc.chat_models_no_match": "일치하는 모델 없음. 입력한 이름을 그대로 씁니다.",
   "svc.chat_preset_label": "제공자",
-  "svc.chat_preset_aria": "채팅 제공자 프리셋",
+  "svc.chat_preset_aria": "채팅 서비스 선택",
   "svc.chat_preset_custom": "직접 입력",
   "svc.stt": "STT",
   "svc.stt_hint": "OpenAI 호환",
@@ -693,7 +692,7 @@ const ko: Record<string, string> = {
   "svc.tts": "TTS",
   "svc.tts_hint": "OpenAI 호환",
   "svc.tts_type": "제공자",
-  "svc.tts_preset_aria": "TTS 제공자 프리셋",
+  "svc.tts_preset_aria": "음성 서비스 선택",
   "svc.reset_chat": "채팅 되돌리기",
   "svc.reset_stt": "STT 되돌리기",
   "svc.reset_tts": "TTS 되돌리기",
@@ -848,16 +847,16 @@ const ko: Record<string, string> = {
   "start.voice_is_on": "음성을 켰습니다. 기본 목소리는 {name}입니다.",
 
   // reactions tab
-  "reactions.port_label": "리스너 포트",
-  "reactions.port_sub": "완료 훅 서버가 기다릴 포트",
+  "reactions.port_label": "로컬 알림 포트",
+  "reactions.port_sub": "외부 알림을 받는 로컬 서버 포트",
   "reactions.reacts_title": "무엇에 반응할지",
   "reactions.advanced": "고급",
   "fold.off": "꺼짐",
   "reactions.presence_label": "자리 비움 허용 시간",
   "reactions.presence_sub": "마지막 입력이 이만큼 최근이면 자리에 있는 걸로 봐요",
   "reactions.seconds_suffix": "초",
-  "preset.copy_url": "{name}의 수신 URL 복사",
-  "reactions.url_label": "수신 URL",
+  "preset.copy_url": "{name}의 알림 URL 복사",
+  "reactions.url_label": "알림 URL",
   "reactions.url_sub": "이 창으로 신호를 보내요.",
   "reactions.restart_hint": "변경 사항을 적용하려면 앱을 재시작해요",
   "reactions.pacer_gap_label": "대화 뒤 기다리는 시간",
@@ -903,7 +902,7 @@ const ko: Record<string, string> = {
 
   // workflows
   "workflows.title": "워크플로",
-  "workflows.sub": "저장한 엔드포인트를 바로 실행해요. ▶ 첫 실행으로 연결 상태도 확인할 수 있어요.",
+  "workflows.sub": "저장한 링크를 바로 실행해요. ▶ 첫 실행으로 연결 상태도 확인할 수 있어요.",
   "workflows.label_label": "이름",
   "workflows.label_ph": "예: 아침 요약",
   "workflows.url_label": "URL",
@@ -917,7 +916,7 @@ const ko: Record<string, string> = {
 
   // session
   "session.section": "세션",
-  "session.context": "Context",
+  "session.context": "대화 맥락",
   "session.action_label": "새 대화 시작 · Start fresh",
   "session.action_sub": "새 대화를 시작해요. 지금까지의 대화는 위 기록에 그대로 남아요.",
   "session.reset": "대화 초기화 · Reset conversation",
@@ -1206,6 +1205,13 @@ const ko: Record<string, string> = {
 
   // reasoning
   "think.chip": "추론",
+
+  // system tray
+  "tray.toggle": "캐릭터 보이기 / 숨기기",
+  "tray.dnd": "방해 금지",
+  "tray.settings": "설정…",
+  "tray.terminal": "터미널",
+  "tray.quit": "YUI 종료",
 };
 
 export default ko;

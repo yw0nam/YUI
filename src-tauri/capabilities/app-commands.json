@@ -36,6 +36,7 @@
     "allow-export-card-png",
     "allow-set-click-through",
     "allow-set-tray-dnd",
+    "allow-set-tray-labels",
     "allow-start-agent-ingress",
     "allow-sync-preset-ids",
     "allow-avatar-rpc-response",

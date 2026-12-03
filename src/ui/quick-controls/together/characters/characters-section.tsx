@@ -1,12 +1,14 @@
 /** The Together page's character rows: one row per preset with its face, state, and an "On the desktop" switch. */
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import type { PersonaConfig } from "../../../../config/validators/persona/types";
 import type { Logger } from "../../../../logger";
 import type { PresetEntry } from "../../../../settings/preset/active-preset";
 import { OPEN_PRESET_CAP, type PetWindows } from "../../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
 import { Switch } from "../../../controls/switch";
 import { t } from "../../../i18n";
+import { presetDisplayName } from "../../../preset-display-name";
 import { avatarEl } from "../../../unified/avatar";
 import { useSnapshot } from "../../../use-snapshot/use-snapshot";
 import "./characters-section.css";
@@ -22,6 +24,7 @@ function Face({ entry }: { entry: PresetEntry }) {
 
 function CharacterRow({
   entry,
+  display,
   main,
   own,
   open,
@@ -30,6 +33,7 @@ function CharacterRow({
   log,
 }: {
   entry: PresetEntry;
+  display: string;
   main: boolean;
   own: boolean;
   open: boolean;
@@ -54,7 +58,7 @@ function CharacterRow({
     <div className="yui-row yui-chars__row" data-off={on ? undefined : ""}>
       <Face entry={entry} />
       <div className="yui-row__main">
-        <span className="yui-row__label">{entry.name}</span>
+        <span className="yui-row__label">{display}</span>
         <span className="yui-row__sub yui-chars__meta">
           {t(main ? "chars.in_main" : on ? "chars.on" : "chars.off")}
         </span>
@@ -65,7 +69,7 @@ function CharacterRow({
       <Switch
         checked={on}
         disabled={main || own || capped}
-        label={t("chars.switch_aria", { name: entry.name })}
+        label={t("chars.switch_aria", { name: display })}
         onCheckedChange={toggle}
       />
     </div>
@@ -76,12 +80,14 @@ export function CharactersSection({
   registry,
   petWindows,
   boundId,
+  getPersona,
   log,
 }: {
   registry: Pick<PresetRegistry, "get" | "subscribe">;
   petWindows: WindowsPort;
   /** A bound window's own preset; turning it off would close the window showing this list. */
   boundId: string | null;
+  getPersona?: () => PersonaConfig | undefined;
   log: Logger;
 }) {
   // The registry clones on read, so the box keeps the value until the next notify.
@@ -91,6 +97,7 @@ export function CharactersSection({
   const open = openIds ? openIds.split(" ") : [];
   const count = new Set([active, ...open]).size;
   const full = count >= OPEN_PRESET_CAP;
+  const persona = getPersona?.();
   return (
     <div className="yui-sec yui-chars">
       <div className="yui-sec__head">
@@ -105,6 +112,7 @@ export function CharactersSection({
           <CharacterRow
             key={entry.id}
             entry={entry}
+            display={presetDisplayName(entry, { persona })}
             main={entry.id === active}
             own={entry.id === boundId}
             open={open.includes(entry.id)}
