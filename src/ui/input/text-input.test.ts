@@ -685,8 +685,8 @@ describe("surfaces — i18n chrome", () => {
 
 describe("input i18n labels — applied from a single site", () => {
   // The four labels (attach/placeholder/field aria/send aria) must come from one
-  // call site (text-input.ts's applyLocaleLabels), not be duplicated into the
-  // surfaces.ts template as well — otherwise the two copies can drift.
+  // call site (the input view), not be duplicated into the surfaces.ts template
+  // as well — otherwise the two copies can drift.
   it("surfaces.ts template does not bake these labels in independently", () => {
     const surfacesSrc = readSrc("../surfaces/surfaces.ts");
     for (const key of ["aria.attach_image", "input.placeholder", "aria.input_field", "aria.send"]) {

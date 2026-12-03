@@ -428,7 +428,7 @@ export function createTextInput(
     if (e.dataTransfer) addFiles(e.dataTransfer.files);
   }
 
-  // The field's keydown and input stay native: a non-bubbling event never reaches React's root listener.
+  // The field's keydown and input stay native: the lists' capture listeners on the field run first.
   formEl.addEventListener("submit", handleSubmit);
   field.addEventListener("keydown", handleFieldKey);
   field.addEventListener("input", clearErrorOnInput);

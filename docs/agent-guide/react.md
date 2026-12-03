@@ -43,7 +43,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - Keep state only for what changes and cannot be computed. Compute derived values during render, so they never drift.
 - Give each piece of state one owner. Lift it to the closest common parent, so both readers see one value.
 - Use one `status` value in place of boolean flags, so two flags cannot contradict each other.
-- A facade publishes what its view draws through `createDrawStore` (`src/ui/react-root/draw-store.ts`), whose `set` renders before it returns, so a caller reads the DOM at once: `src/ui/input/text-input.ts`.
+- A facade publishes what its view draws through `createDrawStore` (`src/ui/react-root/draw-store.ts`), whose `set` renders before it returns, so a caller reads the DOM at once: `src/ui/input/text-input.ts:116`.
 - Read a store with a stable snapshot through `useSyncExternalStore` directly: `src/ui/quick-controls/sections/key-row/key-row.tsx:41`.
 - Read a source whose read returns a fresh object on every call through `useSnapshot` (`src/ui/use-snapshot/use-snapshot.ts:9`). It keeps one value until the source notifies, so React sees no change between notifies: `src/ui/quick-controls/proactive/proactive-page-view.tsx:48`.
 - `useNotify` (`src/ui/use-snapshot/use-notify.ts:11`) re-renders a component that reads the source itself: `src/ui/quick-controls/preset/preset-scope.tsx:11`.

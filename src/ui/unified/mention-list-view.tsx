@@ -18,12 +18,6 @@ export interface MentionListDraw {
   options: MentionOption[];
 }
 
-interface MentionListViewProps {
-  /** The list's id, which each option's id extends. */
-  id: string;
-  store: DrawStore<MentionListDraw>;
-}
-
 interface CastOptionProps {
   id: string;
   entry: PresetEntry;
@@ -37,6 +31,12 @@ function CastOption({ id, entry, label }: CastOptionProps) {
       <span className="yui-uc__opt-name">{label}</span>
     </div>
   );
+}
+
+interface MentionListViewProps {
+  /** The list's id, which each option's id extends. */
+  id: string;
+  store: DrawStore<MentionListDraw>;
 }
 
 export function MentionListView({ id, store }: MentionListViewProps) {
