@@ -5,7 +5,7 @@ import type { AttachedThread } from "../../contract";
 import { Glyph } from "../glyph/glyph";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
-import { POP_ICON_PATHS } from "./pop-icon";
+import { POP_ICON_ATTRS, POP_ICON_PATHS } from "./pop-icon";
 import { SendButton } from "./send-button";
 
 export interface InputAttachment {
@@ -147,17 +147,7 @@ export function TextInputView({
             aria-label={t("aria.pop_message")}
             title={t("aria.pop_message")}
           >
-            <Glyph
-              attrs={{
-                viewBox: "0 0 24 24",
-                fill: "none",
-                stroke: "currentColor",
-                strokeLinecap: "round",
-                strokeLinejoin: "round",
-                "aria-hidden": "true",
-              }}
-              paths={POP_ICON_PATHS}
-            />
+            <Glyph attrs={POP_ICON_ATTRS} paths={POP_ICON_PATHS} />
           </button>
         )}
         <SendButton busy={busy} onStop={onStop} />

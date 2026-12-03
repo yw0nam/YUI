@@ -1,10 +1,10 @@
 /** The speech bubble's shell as drawn: the tools, the box around the text island, the speech actions and the ▼ marker. */
 
-import { useSyncExternalStore } from "react";
+import { type MouseEvent as ReactMouseEvent, useSyncExternalStore } from "react";
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import { Glyph } from "../glyph/glyph";
 import { type Locale, t } from "../i18n";
-import { POP_ICON_PATHS } from "../input/pop-icon";
+import { POP_ICON_ATTRS, POP_ICON_PATHS } from "../input/pop-icon";
 import type { DrawStore } from "../react-root/draw-store";
 
 export interface SpeechBubbleDraw {
@@ -18,14 +18,6 @@ export interface SpeechBubbleDraw {
   next: boolean;
 }
 
-const POP_ATTRS = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": "true",
-} as const;
 const CLOSE_ATTRS = {
   viewBox: "0 0 24 24",
   fill: "none",
@@ -43,6 +35,11 @@ interface SpeechBubbleViewProps {
 
 export function SpeechBubbleView({ store, onClose, onBoxClick }: SpeechBubbleViewProps) {
   const { actions, actionsKey, next } = useSyncExternalStore(store.subscribe, store.get);
+
+  function handleBoxClick(e: ReactMouseEvent): void {
+    onBoxClick(e.nativeEvent);
+  }
+
   return (
     <div className="yui-bubble__float">
       <div className="yui-bubble__tools">
@@ -52,7 +49,7 @@ export function SpeechBubbleView({ store, onClose, onBoxClick }: SpeechBubbleVie
           aria-label={t("aria.pop_message")}
           title={t("aria.pop_message")}
         >
-          <Glyph attrs={POP_ATTRS} paths={POP_ICON_PATHS} />
+          <Glyph attrs={POP_ICON_ATTRS} paths={POP_ICON_PATHS} />
         </button>
         <button
           className="yui-bubble__close"
@@ -67,7 +64,7 @@ export function SpeechBubbleView({ store, onClose, onBoxClick }: SpeechBubbleVie
       <div className="yui-bubble__frame">
         {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut to the rest of the line; the line is also announced in full */}
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: a pointer shortcut to the rest of the line; the line is also announced in full */}
-        <div className="yui-bubble__box" onClick={(e) => onBoxClick(e.nativeEvent)}>
+        <div className="yui-bubble__box" onClick={handleBoxClick}>
           {/* The island: the facade fills the scroller with the quote, the streamed text and the caret. */}
           <div className="yui-bubble__scroll" />
           <span className="yui-bubble__speech-action" hidden={actions.length === 0}>
