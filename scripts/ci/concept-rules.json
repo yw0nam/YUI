@@ -335,7 +335,7 @@
   },
   {
     "id": "react-root",
-    "concept": "how a window mounts a React root",
+    "concept": "how a window mounts a React root and catches its render errors",
     "owner": "src/ui/react-root/mount-react-root.tsx:mountReactRoot",
     "patterns": [
       {
@@ -347,6 +347,11 @@
           "src/**/*.test.tsx",
           "src/ui/quick-controls/test-helpers.ts"
         ]
+      },
+      {
+        "regex": "[\"']react-error-boundary[\"']",
+        "paths": ["src/**"],
+        "exclude": ["src/ui/react-root/render-boundary.tsx", "src/**/*.test.ts", "src/**/*.test.tsx"]
       }
     ],
     "baseline": [],
