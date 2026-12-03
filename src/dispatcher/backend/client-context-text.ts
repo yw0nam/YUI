@@ -203,6 +203,12 @@ function relationBody(r: NonNullable<TriggerMeta["relation"]>): string {
   return `relation toward the user went from ${r.from} to ${r.to} (${r.direction})`;
 }
 
+function focusBody(f: NonNullable<TriggerMeta["focus"]>): string {
+  return f.ended_early
+    ? `focus ended (planned ${f.planned_min}min, ended early after ${f.elapsed_min}min)`
+    : `focus ended (planned ${f.planned_min}min, finished after ${f.elapsed_min}min)`;
+}
+
 /** The exchange fact an addressed turn carries: the used budget, the max, and that silence ends it. */
 function exchangeLine(e: { used: number; max: number }): string {
   return `exchange: the character has answered other characters ${e.used} time${e.used === 1 ? "" : "s"} since the user last spoke, at most ${e.max}; a reply without address_character ends the exchange`;
@@ -305,6 +311,8 @@ function renderTrigger(trigger: TriggerMeta, nowMs: number): string[] {
     if (trigger.addressed.exchange) lines.push(exchangeLine(trigger.addressed.exchange));
   } else if (trigger.relation) {
     lines.push(`trigger: ${relationBody(trigger.relation)}${waitedAge}`);
+  } else if (trigger.focus) {
+    lines.push(`trigger: ${focusBody(trigger.focus)}${waitedAge}`);
   } else if (trigger.kind === "user") {
     const addressed =
       trigger.mention === "everyone"

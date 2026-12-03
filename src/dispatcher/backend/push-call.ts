@@ -31,6 +31,8 @@ export interface PushCallDeps extends TurnRecordingDeps {
   turnOutput?: TurnOutput;
   /** Registers a callback for the push socket leaving `ready`; returns the unsubscribe. */
   onPushSocketNotReady?: (cb: () => void) => () => void;
+  /** Re-encodes turn images to fit the socket's stated byte room; defaults to the shared encoder. */
+  fitTurnImages?: typeof fitTurnImages;
 }
 
 export interface PushCallArgs {
@@ -182,7 +184,8 @@ export function createPushCall(deps: PushCallDeps, log: Logger): PushCall {
     const room = deps.pushImageRoom?.(frame);
     if (images.length > 0) {
       // Over the stated room the images are re-encoded smaller; with none stated the socket leaves them out.
-      frame.images = room === undefined ? images : await fitTurnImages(images, room);
+      const resize = deps.fitTurnImages ?? fitTurnImages;
+      frame.images = room === undefined ? images : await resize(images, room);
     }
     if (externalSignal?.aborted) return "superseded_by_user";
     const accepted = deps.pushTurn?.(frame);
