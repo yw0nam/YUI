@@ -258,7 +258,7 @@ A floating piece of chrome the character speaks or listens through (speech bubbl
 _Avoid_: widget, overlay, panel
 
 **Status label**:
-The small rounded strip at the top of the character window whose icons and short text show that the screen is being captured, that she is listening, which tool the backend runs, or that she is resting. Its Rest segment reads "Resting · until 08:00", "Resting" with no end, "Focus · 18 min left" or "Quiet · until 12:00".
+The small rounded strip at the top of the character window whose icons and short text show that screen watch is on (a still eye icon), that the screen is being captured, that she is listening, which tool the backend runs, or that she is resting. Its Rest segment reads "Resting · until 08:00", "Resting" with no end, "Focus · 18 min left" or "Quiet · until 12:00".
 _Avoid_: status bar, tell bar, status pill
 
 **Unified chat window**:

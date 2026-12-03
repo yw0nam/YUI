@@ -10,6 +10,7 @@ Standalone HTML mocks of YUI screens, kept so the next change to a screen starts
 
 | Mock | Screen | Issue |
 |---|---|---|
+| [`character-window/screen-watch-indicator.html`](character-window/screen-watch-indicator.html) | Character window: the status label's static eye icon when Screen watch is on (Option A over the rejected green-dot Option B), clicking to open Settings › Proactive, worst-case 400 × 600 pill width cap, Dawn and Hearth, 100% and 140% text, reduced motion, and relation-shift hide | #1967 |
 | [`character-window/threads-reaction.html`](character-window/threads-reaction.html) | Character window and Threads window: the character sits on the Threads window when a Thread changes state; animation variants | #1936 |
 | [`character-window/do-not-disturb.html`](character-window/do-not-disturb.html) | Character window and tray: the status label's still moon segment, the tray's Do Not Disturb check item | #1961 |
 | [`character-window/rest-and-trigger.html`](character-window/rest-and-trigger.html) | Character window and Character menu: the Rest list with its status row and End now, the Rest, Focus and Quiet pills, the status label's end, and the trigger line in the bubble's quote slot of a turn she started | #2113 |

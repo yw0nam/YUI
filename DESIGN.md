@@ -319,7 +319,7 @@ A frameless, transparent, always-on-top window (`unified-window.css`) holding on
 
 ### Status label
 
-One label at the top edge of the character window (`chips/status-label.css`) carries the three tells above the character: screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a fourth: a still moon with its label, with no dot and no pulse.
+One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character: screen watch (a static eye outline opening Settings › Proactive), screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a still moon with its label, with no dot and no pulse.
 
 - **Spec:** [`docs/agent-guide/design/status-label.md`](docs/agent-guide/design/status-label.md)
 - **Surface:** `src/ui/chips`

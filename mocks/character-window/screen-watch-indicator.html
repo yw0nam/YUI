@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen Watch Indicator Mock — #1967</title>
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--yui-panel-bg); }
+body {
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  padding: 24px 16px 72px;
+}
+.mock-wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 24px; }
+.mock-head { display: grid; gap: 8px; }
+.mock-mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+.mock-head h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; }
+.mock-lede { margin: 0; color: var(--yui-text-dim); max-width: 78ch; }
+.mock-controls {
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center;
+  padding: 16px; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-seg {
+  display: inline-flex; border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control); overflow: hidden;
+}
+.mock-seg button {
+  font: inherit; font-size: var(--yui-fs-sub); padding: 4px 12px; border: 0;
+  background: transparent; color: var(--yui-text-dim); cursor: pointer;
+}
+.mock-seg button + button { border-left: 1px solid var(--yui-edge); }
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected); color: var(--yui-text); font-weight: 600;
+}
+.mock-check {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  font-size: var(--yui-fs-sub); color: var(--yui-text); user-select: none;
+}
+.mock-check input { accent-color: var(--yui-accent); width: 15px; height: 15px; margin: 0; }
+.mock-grid { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.mock-card { display: grid; gap: 8px; }
+.mock-card__title {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text);
+}
+.mock-card__badge { font-weight: 600; font-size: var(--yui-fs-caption); color: var(--yui-accent-ink); }
+.mock-card__badge.is-rejected { color: var(--yui-text-mute); }
+.mock-card__measure {
+  font-size: var(--yui-fs-caption); color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.mock-card__measure.is-warn { color: var(--yui-danger); font-weight: 600; }
+
+:root {
+  --mock-desk-a: oklch(0.86 0.01 250);
+  --mock-desk-b: oklch(0.42 0.05 240);
+  --mock-sil: oklch(0.45 0.02 60 / 0.32);
+}
+:root[data-theme="hearth"] {
+  --mock-desk-a: oklch(0.30 0.006 250);
+  --mock-desk-b: oklch(0.60 0.05 230);
+  --mock-sil: oklch(0.70 0.02 70 / 0.42);
+}
+.petwin {
+  position: relative; width: 400px; height: 600px; overflow: hidden;
+  background: var(--mock-desk-a); border-radius: 8px;
+  outline: 1px dashed var(--yui-edge-strong); outline-offset: -1px;
+}
+.petwin__b { position: absolute; inset: 0 0 0 52%; background: var(--mock-desk-b); }
+.petwin__sil {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: 230px; height: 520px; color: var(--mock-sil); pointer-events: none;
+}
+.yui-root { position: relative; width: 100%; height: 100%; }
+
+/* Rejected Option B dot for comparison only (--yui-ok is reserved for completion states). */
+.yui-status__screen-dot {
+  position: absolute;
+  top: -0.15rem;
+  right: -0.15rem;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--yui-ok);
+}
+
+/* Simulated reduced motion */
+.mock-rm .yui-status,
+.mock-rm .yui-status * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.mock-tip {
+  position: absolute; top: calc(4.5% + 2.15rem); left: 50%; transform: translateX(-50%);
+  padding: 4px 10px; border-radius: var(--yui-radius-control);
+  background: var(--yui-scrim-strong); border: 1px solid var(--yui-edge);
+  box-shadow: var(--yui-float); font-size: var(--yui-fs-caption); color: var(--yui-text);
+  white-space: nowrap; pointer-events: none;
+}
+.mock-tip[hidden] { display: none; }
+.mock-note {
+  padding: 12px 16px; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg); font-size: var(--yui-fs-sub); color: var(--yui-text-dim);
+  display: grid; gap: 6px;
+}
+</style>
+</head>
+<body>
+<main class="mock-wrap">
+  <header class="mock-head">
+    <span class="mock-mute">mocks/character-window · #1967</span>
+    <h1>Screen watch on-screen indicator</h1>
+    <p class="mock-lede">
+      Shows when Screen watch (app switches and long stretches; never pixel capture) is on, while keeping the screenshot capture segment and its meaning untouched. Toggle the states below or click the eye icon to check the Proactive settings jump.
+    </p>
+  </header>
+
+  <section class="mock-controls" aria-label="State controls">
+    <div class="mock-seg" id="segTheme" role="group" aria-label="Theme">
+      <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+      <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+    </div>
+    <div class="mock-seg" id="segScale" role="group" aria-label="Text size">
+      <button type="button" data-v="1" aria-pressed="true">100% text</button>
+      <button type="button" data-v="1.4" aria-pressed="false">140% text</button>
+    </div>
+    <label class="mock-check"><input type="checkbox" id="chkScreen" checked> Screen watch on</label>
+    <label class="mock-check"><input type="checkbox" id="chkCapture"> Attach screenshot on</label>
+    <label class="mock-check"><input type="checkbox" id="chkVoice"> Voice listening</label>
+    <label class="mock-check"><input type="checkbox" id="chkTool"> Running tool</label>
+    <label class="mock-check"><input type="checkbox" id="chkDnd"> Focus · 18 min left</label>
+    <label class="mock-check"><input type="checkbox" id="chkBlocked"> Screen recording blocked</label>
+    <label class="mock-check"><input type="checkbox" id="chkShift"> Relation shift playing</label>
+    <label class="mock-check"><input type="checkbox" id="chkRm"> Reduced motion</label>
+  </section>
+
+  <section class="mock-grid" id="frames"></section>
+
+  <section class="mock-note">
+    <div><strong>Behavior summary:</strong></div>
+    <div>• When Screen watch is off and nothing else is active, the status label stays hidden (invisible-by-default).</div>
+    <div>• <strong>Option A (Recommended)</strong> uses a still eye outline in <code>--yui-text-dim</code> (no dot, no pulse, hover in <code>--yui-text</code>) so passive app-change watching is visibly calmer than pixel capture's viewfinder + Amber corner point.</div>
+    <div>• Option B (green dot) is shown only for comparison and rejected: <code>--yui-ok</code> is reserved for completion states, and two tiny adjacent colored dots risk color-only confusion.</div>
+    <div>• Clicking the eye button opens <strong>Settings › Proactive</strong> (Screen changes); clicking the viewfinder opens <strong>Settings › Permissions</strong> (Attach screenshot).</div>
+    <div>• During a relation-shift staging (<code>data-relation-shift</code>), the entire status label hides and stops taking clicks.</div>
+  </section>
+</main>
+
+<script>
+const EYE_ICON = `<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>`;
+const CAPTURE_ICON = `<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><circle cx="12" cy="12" r="2.4"/></svg>`;
+const VOICE_ICON = `<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg>`;
+const TURN_ICON = `<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16h-1A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5Z"/></svg>`;
+const MOON_ICON = `<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/></svg>`;
+const SILHOUETTE = `<svg class="petwin__sil" viewBox="0 0 230 520" fill="currentColor" aria-hidden="true"><ellipse cx="115" cy="92" rx="54" ry="60"/><path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/></svg>`;
+
+const state = {
+  screen: true,
+  capture: false,
+  voice: false,
+  tool: false,
+  dnd: false,
+  blocked: false,
+  shift: false,
+  rm: false,
+  tip: { A: "", B: "", W1: "", W2: "" },
+};
+
+function buildPillHtml(opts) {
+  const { screen, capture, voice, tool, dnd, blocked, withDot } = opts;
+  const parts = [];
+  if (screen) {
+    parts.push(`<button class="yui-status__screen" type="button" data-role="screen" aria-label="Watching screen changes">${EYE_ICON}${withDot ? `<span class="yui-status__screen-dot" aria-hidden="true"></span>` : ""}</button>`);
+  }
+  if (capture) {
+    parts.push(`<button class="yui-status__capture" type="button" data-role="capture" aria-label="Watching your screen">${CAPTURE_ICON}<span class="yui-status__capture-dot" aria-hidden="true"></span></button>`);
+  }
+  if (voice) {
+    parts.push(`<button class="yui-status__voice" type="button" aria-label="Listening">${VOICE_ICON}</button>`);
+  }
+  if (blocked && !tool && !voice) {
+    parts.push(`<span class="yui-status__turn" aria-hidden="true">${TURN_ICON}</span>`);
+  }
+
+  let labelText = "";
+  let dotAttrs = "";
+  let actionHtml = "";
+  let isMessage = false;
+  if (tool) {
+    labelText = "Running a script…";
+    dotAttrs = `data-tool="running"`;
+  } else if (blocked) {
+    labelText = "Screen recording blocked";
+    dotAttrs = `data-notice="error"`;
+    actionHtml = `<button class="yui-status__action" type="button">Open screen settings</button>`;
+    isMessage = true;
+  } else if (voice) {
+    labelText = "Listening…";
+    dotAttrs = `data-voice="listening"`;
+  }
+
+  const hasLeft = screen || capture || voice || (blocked && !tool && !voice);
+  if (labelText) {
+    if (hasLeft) parts.push(`<span class="yui-status__sep" aria-hidden="true"></span>`);
+    parts.push(`<span class="yui-status__dot" ${dotAttrs} aria-hidden="true"></span>`);
+    parts.push(`<span class="yui-status__label">${labelText}</span>`);
+    if (actionHtml) parts.push(actionHtml);
+  }
+
+  if (dnd) {
+    if (hasLeft || labelText) parts.push(`<span class="yui-status__sep" data-dnd aria-hidden="true"></span>`);
+    parts.push(`<span class="yui-status__dnd">${MOON_ICON}<span class="yui-status__dnd-label">Focus · 18 min left</span></span>`);
+  }
+
+  const visible = parts.length > 0;
+  return { visible, isMessage, html: parts.join("") };
+}
+
+function renderCard(key, title, badge, badgeCls, opts, withDot) {
+  const pill = buildPillHtml({ ...opts, withDot });
+  const tipText = state.shift ? "" : state.tip[key];
+  return `
+    <div class="mock-card" data-key="${key}">
+      <div class="mock-card__title">
+        <span>${title}</span>
+        ${badge ? `<span class="mock-card__badge ${badgeCls}">${badge}</span>` : ""}
+      </div>
+      <div class="petwin">
+        <div class="petwin__b"></div>
+        ${SILHOUETTE}
+        <div class="yui-root ${state.rm ? "mock-rm" : ""}" ${state.shift ? 'data-relation-shift="warm"' : ""}>
+          <div class="yui-status ${pill.visible ? "is-visible" : ""}" role="status" ${pill.visible ? "" : "hidden"} ${pill.isMessage ? 'data-message="true"' : ""}>
+            ${pill.html}
+          </div>
+          <div class="mock-tip" ${tipText ? "" : "hidden"}>${tipText}</div>
+        </div>
+      </div>
+      <div class="mock-card__measure" data-measure="${key}"></div>
+    </div>
+  `;
+}
+
+function render() {
+  const container = document.getElementById("frames");
+  const worstTool = { screen: true, capture: true, voice: true, tool: true, dnd: true, blocked: false };
+  const worstBlocked = { screen: true, capture: true, voice: false, tool: false, dnd: true, blocked: true };
+  container.innerHTML = [
+    renderCard("A", "Option A — Still eye icon (400×600)", "Recommended", "", state, false),
+    renderCard("B", "Option B — Eye + green dot (400×600)", "Rejected (--yui-ok clash)", "is-rejected", state, true),
+    renderCard("W1", "Worst case 1: all active + tool + Focus", "400×600 cap check", "", worstTool, false),
+    renderCard("W2", "Worst case 2: permission blocked + Focus", "400×600 cap check", "", worstBlocked, false),
+  ].join("");
+
+  container.querySelectorAll(".mock-card").forEach((card) => {
+    const key = card.dataset.key;
+    const status = card.querySelector(".yui-status");
+    const measure = card.querySelector(`[data-measure="${key}"]`);
+    if (status.hasAttribute("hidden")) {
+      measure.textContent = "Hidden at rest (0 px)";
+    } else if (state.shift) {
+      measure.textContent = "Hidden during relation-shift staging";
+    } else {
+      const w = Math.round(status.getBoundingClientRect().width);
+      const max = 400 - 24;
+      measure.textContent = `Pill width: ${w} px / ${max} px max (400 px window)`;
+      if (w > max) measure.classList.add("is-warn");
+    }
+  });
+}
+
+document.getElementById("segTheme").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  if (btn.dataset.v === "hearth") document.documentElement.dataset.theme = "hearth";
+  else delete document.documentElement.dataset.theme;
+  for (const b of e.currentTarget.children) b.setAttribute("aria-pressed", String(b === btn));
+  render();
+});
+
+document.getElementById("segScale").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  document.documentElement.style.setProperty("--yui-text-scale", btn.dataset.v);
+  for (const b of e.currentTarget.children) b.setAttribute("aria-pressed", String(b === btn));
+  render();
+});
+
+const bindCheck = (id, field) => {
+  document.getElementById(id).addEventListener("change", (e) => {
+    state[field] = e.target.checked;
+    if (field === "shift" && state.shift) {
+      state.tip = { A: "", B: "", W1: "", W2: "" };
+    }
+    render();
+  });
+};
+bindCheck("chkScreen", "screen");
+bindCheck("chkCapture", "capture");
+bindCheck("chkVoice", "voice");
+bindCheck("chkTool", "tool");
+bindCheck("chkDnd", "dnd");
+bindCheck("chkBlocked", "blocked");
+bindCheck("chkShift", "shift");
+bindCheck("chkRm", "rm");
+
+document.getElementById("frames").addEventListener("click", (e) => {
+  const card = e.target.closest(".mock-card");
+  if (!card) return;
+  const key = card.dataset.key;
+  if (e.target.closest('[data-role="screen"]')) {
+    state.tip[key] = "Clicked eye → Opens Settings › Proactive (Screen changes)";
+    render();
+  } else if (e.target.closest('[data-role="capture"]')) {
+    state.tip[key] = "Clicked capture → Opens Settings › Permissions (Attach screenshot)";
+    render();
+  } else if (e.target.closest(".yui-status__action")) {
+    state.tip[key] = "Clicked action → Opens macOS Screen Recording pane";
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
