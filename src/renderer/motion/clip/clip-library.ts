@@ -1,4 +1,4 @@
-/** Per-VRM .vrma clip cache: load, mirror, root-lock detrend, dead-clip memo, crossfade clone. */
+/** Per-VRM .vrma clip cache: load, mirror, root-lock detrend, dead-clip memo. */
 import { type VRM, VRMHumanBoneList, type VRMHumanBoneName } from "@pixiv/three-vrm";
 import { createVRMAnimationClip } from "@pixiv/three-vrm-animation";
 import * as THREE from "three";
@@ -13,7 +13,7 @@ import {
   recenterClipRootMotion,
   sampleRootYCurve,
 } from "./recenter-root-motion";
-import { clipCacheKey, playbackClip } from "./self-crossfade";
+import { clipCacheKey } from "./self-crossfade";
 
 export interface ClipLibrary {
   onVrmLoaded(vrm: VRM): void;
@@ -24,12 +24,6 @@ export interface ClipLibrary {
     rootLockY?: boolean,
     rootKeepXz?: boolean,
   ): Promise<THREE.AnimationClip | null>;
-  /** The clip an action should play: `clip` itself, or its crossfade clone for a same-clip re-trigger with a fade. */
-  playbackClip(
-    clip: THREE.AnimationClip,
-    prevClip: THREE.AnimationClip | null,
-    fadeMs: number,
-  ): THREE.AnimationClip;
   setMirror(on: boolean): void;
   duration(id: string): number | null;
   travelY(id: string): number | null;
@@ -50,8 +44,6 @@ export function createClipLibrary(deps: {
   const clipTravelY = new Map<string, number>();
   /** The rise each root-locked clip carries, as a curve a mover can follow. */
   const clipRootCurve = new Map<string, RootYCurve>();
-  /** Crossfade clones for same-clip re-triggers, keyed by the base clip's uuid. */
-  const xfadeClones = new Map<string, THREE.AnimationClip>();
   /** Hips world y in the loaded VRM's rest pose — where a root-locked clip is anchored. */
   let restHipsY: number | undefined;
   const deadClips = createDeadClipRegistry(log);
@@ -168,7 +160,6 @@ export function createClipLibrary(deps: {
       clipCache.clear();
       clipTravelY.clear();
       clipRootCurve.clear();
-      xfadeClones.clear();
       restHipsY = undefined;
       motionMirror = false;
       boneNameSwap.clear();
@@ -176,9 +167,6 @@ export function createClipLibrary(deps: {
     },
     load(vrmaPath, rootLockY = false, rootKeepXz = false) {
       return loadClip(vrmaPath, motionMirror, rootLockY, rootKeepXz);
-    },
-    playbackClip(clip, prevClip, fadeMs) {
-      return playbackClip(clip, prevClip, fadeMs, xfadeClones);
     },
     setMirror(on) {
       motionMirror = on;
