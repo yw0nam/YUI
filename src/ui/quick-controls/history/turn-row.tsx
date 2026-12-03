@@ -11,7 +11,7 @@ function SourceLines({ records }: { records: readonly SignalRecord[] }) {
   return (
     <div className="yui-hist__source">
       {records.map((record, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: one record per turn and event, with no id on the row
+        // biome-ignore lint/suspicious/noArrayIndexKey: one event_id may repeat across plugins
         <SourceLine key={`${record.turn_id}:${record.event_id}:${i}`} {...sourceLineOf(record)} />
       ))}
     </div>

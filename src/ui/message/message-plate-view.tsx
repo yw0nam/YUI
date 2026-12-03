@@ -74,7 +74,7 @@ export function MessagePlateView({ store, onDock }: MessagePlateViewProps) {
           type="button"
           aria-label={t("aria.dock_message")}
           title={t("aria.dock_message")}
-          onClick={onDock}
+          onClick={() => onDock()}
         >
           <Glyph attrs={DOCK_ATTRS} paths={DOCK_PATHS} />
         </button>

@@ -30,7 +30,7 @@ export interface MessagePlate {
   /** A turn runs — "thinking" while set, unless speech or a card outranks it. */
   setBusy(busy: boolean): void;
   /** The transport behind this window — a non-"up" state outranks the turn state. */
-  setConnection(conn: "up" | "reconnecting" | "failed"): void;
+  setConnection(conn: PlateConnection): void;
   dispose(): void;
 }
 

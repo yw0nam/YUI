@@ -57,8 +57,7 @@ export function createReasoningDisclosure({ before, source, bubble }: ReasoningD
     if (cycleEnd) bubble.release(state.text !== "");
   }
 
-  // Surfaces aren't remounted on locale change, so the label re-renders here — a store bump that
-  // never runs the cycle handler, so it resets no open the user chose.
+  // A locale switch only re-renders the label, so it never resets the open the user chose.
   const unsubscribeLocale = subscribeLocale((locale) => draw.set({ locale }));
   const onToggle = (): void => bubble.measure();
   el.addEventListener("toggle", onToggle);
