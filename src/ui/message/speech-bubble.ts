@@ -5,9 +5,13 @@
  * Judgment (whether/what to speak) is the backend's.
  */
 
+import { createElement } from "react";
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
-import { subscribe as subscribeLocale, t } from "../i18n";
+import { getLocale, subscribe as subscribeLocale } from "../i18n";
 import { afterFadeOut } from "../notices/fade-out";
+import { createDrawStore } from "../react-root/draw-store";
+import { mountReactRoot } from "../react-root/mount-react-root";
+import { type SpeechBubbleDraw, SpeechBubbleView } from "./speech-bubble-view";
 import { stableMarkdown } from "./stable-markdown";
 import { createStreamingMarkdown } from "./streaming-markdown";
 import { createTypewriter, TYPE_MS_PER_CHAR } from "./typewriter";
@@ -53,23 +57,22 @@ export interface SpeechBubble {
 interface SpeechBubbleElements {
   /** overlay root (.yui-ui) — read for the --yui-dwell CSS token. */
   root: HTMLElement;
-  /** Positioning wrapper — carries the state classes and the fade. */
+  /** Positioning wrapper — carries the state classes and the fade; the bubble's React root mounts into it. */
   bubbleEl: HTMLElement;
-  /** The panel inside the wrapper; a click on it shows the rest of the line. */
-  bubbleBox: HTMLElement;
-  /** The box's scrolling part, above the actions slot. */
-  bubbleScroll: HTMLElement;
-  /** The ▼ marker at the box's bottom-right; shows once the line ended and all of it shows. */
-  bubbleNext: HTMLElement;
-  /** The quoted user line, the box's first child; user-quote.ts fills it, the bubble drops it. */
-  bubbleQuote: HTMLElement;
-  bubbleText: HTMLElement;
-  /** The in-place buttons' slot, under the scroller; empty and hidden unless actions are offered. */
-  bubbleAction: HTMLElement;
   /** Screen-reader-only announce region — the visual bubble is not live; once speech settles, announce once here. */
   bubbleSr: HTMLElement;
-  /** Hover-revealed dismiss button on the bubble's edge. The bubble is pointer-events:none, so this is its own pointer target. */
-  bubbleClose: HTMLElement;
+}
+
+/** The bubble's inner elements the other writers fill or wire; read-only. */
+export interface SpeechBubbleParts {
+  /** The box's frame; the backlog and the plate mount into it, so its React child list stays static. */
+  readonly frame: HTMLElement;
+  /** The quoted lines' slot, the scroller's first child; hidden unless a writer fills it. */
+  readonly quote: HTMLElement;
+  /** The streamed text, after the quote. */
+  readonly text: HTMLElement;
+  /** Moves speech into the message window; the window's wiring shows it and answers its click. */
+  readonly pop: HTMLButtonElement;
 }
 
 const DEFAULT_DWELL = 5000;
@@ -88,20 +91,9 @@ interface SpeechBubbleOptions {
 }
 
 export function createSpeechBubble(
-  {
-    root,
-    bubbleEl,
-    bubbleBox,
-    bubbleScroll,
-    bubbleNext,
-    bubbleQuote,
-    bubbleText,
-    bubbleAction,
-    bubbleSr,
-    bubbleClose,
-  }: SpeechBubbleElements,
+  { root, bubbleEl, bubbleSr }: SpeechBubbleElements,
   { dwellMs, keepUntilDismissed, onAllShown }: SpeechBubbleOptions = {},
-): SpeechBubble {
+): SpeechBubble & SpeechBubbleParts {
   const dwell = dwellMs ?? readDwellToken(root) ?? DEFAULT_DWELL;
   const holdOpen = (): boolean => keepUntilDismissed?.() ?? false;
   let dwellTimer: ReturnType<typeof setTimeout> | null = null;
@@ -138,6 +130,32 @@ export function createSpeechBubble(
   // Whether speech actions show; cleared with the slot.
   let actionsShown = false;
 
+  const draw = createDrawStore<SpeechBubbleDraw>({
+    locale: getLocale(),
+    actions: [],
+    actionsKey: 0,
+    next: false,
+  });
+  const view = mountReactRoot(
+    bubbleEl,
+    createElement(SpeechBubbleView, { store: draw, onClose: onCloseClick, onBoxClick }),
+    { name: "speech-bubble" },
+  );
+  const frame = bubbleEl.querySelector<HTMLElement>(".yui-bubble__frame")!;
+  const bubbleScroll = bubbleEl.querySelector<HTMLElement>(".yui-bubble__scroll")!;
+  const pop = bubbleEl.querySelector<HTMLButtonElement>(".yui-bubble__pop")!;
+  // The scroller is an island: React renders it empty and never updates inside it.
+  const bubbleQuote = document.createElement("div");
+  bubbleQuote.className = "yui-bubble__quote";
+  bubbleQuote.hidden = true;
+  const bubbleText = document.createElement("span");
+  bubbleText.className = "yui-bubble__text";
+  const caret = document.createElement("span");
+  caret.className = "yui-bubble__caret";
+  caret.setAttribute("aria-hidden", "true");
+  caret.textContent = "|";
+  bubbleScroll.append(bubbleQuote, bubbleText, caret);
+
   const typer = createTypewriter((count, { done }) => {
     if (!done) {
       if (count !== revealed) {
@@ -149,7 +167,7 @@ export function createSpeechBubble(
     revealed = count;
     renderSpeech();
     bubbleEl.classList.remove("is-typing");
-    bubbleNext.hidden = speechRaw === "";
+    draw.set({ next: speechRaw !== "" });
     settleIntoDwell();
     onAllShown?.();
   });
@@ -256,7 +274,7 @@ export function createSpeechBubble(
     clearRenderTimer();
     clearParseTimer();
     bubbleEl.classList.remove("is-typing");
-    bubbleNext.hidden = true;
+    draw.set({ next: false });
   }
 
   // Drops the line's text and its rendering.
@@ -279,7 +297,7 @@ export function createSpeechBubble(
     clearRenderTimer();
     clearParseTimer();
     bubbleSr.textContent = "";
-    bubbleNext.hidden = true;
+    draw.set({ next: false });
     clearSpeechActions();
     typer.begin();
     if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) typer.flush();
@@ -419,35 +437,24 @@ export function createSpeechBubble(
 
   function clearSpeechActions(): void {
     actionsShown = false;
-    bubbleAction.replaceChildren();
-    bubbleAction.hidden = true;
+    draw.set({ actions: [] });
     measure();
   }
 
   function showSpeechActions(actions: readonly SpeechAction[]): void {
     const wasShown = actionsShown;
-    clearSpeechActions();
     // The actions hold the bubble — a pending dwell must not drop it under the buttons.
     clearDwell();
     dwellArmed = false;
     if (actions.length > 0) {
-      for (const action of actions) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = action.label;
-        button.disabled = action.busy === true;
-        // A button dropped with its list does nothing.
-        button.addEventListener("click", () => {
-          if (button.isConnected && !button.disabled) action.onClick();
-        });
-        bubbleAction.append(button);
-      }
       actionsShown = true;
-      bubbleAction.hidden = false;
+      // A new key remounts the buttons, so a replaced list leaves no focus on the old one.
+      draw.set({ actions, actionsKey: draw.get().actionsKey + 1 });
       measure();
       hold();
       return;
     }
+    clearSpeechActions();
     // The hold leaves with the actions — the bubble takes its normal dwell again.
     if (wasShown) settleIntoDwell();
   }
@@ -494,20 +501,13 @@ export function createSpeechBubble(
     hideSpeech();
   }
 
-  // Surfaces aren't remounted on locale change, so the label is (re)applied here.
-  function applyLocaleLabels(): void {
-    bubbleClose.setAttribute("aria-label", t("aria.dismiss_bubble"));
-    bubbleClose.setAttribute("title", t("aria.dismiss_bubble"));
-  }
-  applyLocaleLabels();
-  const unsubscribeLocale = subscribeLocale(applyLocaleLabels);
+  // Surfaces aren't remounted on locale change, so the labels render again here.
+  const unsubscribeLocale = subscribeLocale((locale) => draw.set({ locale }));
 
   bubbleEl.addEventListener("pointerenter", onBubbleEnter);
   bubbleEl.addEventListener("pointerleave", onBubbleLeave);
-  bubbleClose.addEventListener("click", onCloseClick);
   // On the persistent text slot, so it outlives the renderings and copies swapped into it; error does not bubble.
   bubbleText.addEventListener("error", onImageError, true);
-  bubbleBox.addEventListener("click", onBoxClick);
 
   function dispose(): void {
     stopTyping();
@@ -519,9 +519,8 @@ export function createSpeechBubble(
     unsubscribeLocale();
     bubbleEl.removeEventListener("pointerenter", onBubbleEnter);
     bubbleEl.removeEventListener("pointerleave", onBubbleLeave);
-    bubbleClose.removeEventListener("click", onCloseClick);
-    bubbleBox.removeEventListener("click", onBoxClick);
     bubbleText.removeEventListener("error", onImageError, true);
+    view.unmount();
   }
 
   return {
@@ -543,6 +542,10 @@ export function createSpeechBubble(
     liftAboveInput,
     resetPosition,
     dispose,
+    frame,
+    quote: bubbleQuote,
+    text: bubbleText,
+    pop,
   };
 }
 

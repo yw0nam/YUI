@@ -6,8 +6,12 @@
  * spoken and never stored.
  */
 
+import { createElement } from "react";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
-import { subscribe as subscribeLocale, t } from "../i18n";
+import { getLocale, subscribe as subscribeLocale } from "../i18n";
+import { createDrawStore } from "../react-root/draw-store";
+import { mountReactRoot } from "../react-root/mount-react-root";
+import { type ReasoningDisclosureDraw, ReasoningDisclosureView } from "./reasoning-disclosure-view";
 import type { SpeechBubble } from "./speech-bubble";
 
 /** The reasoning state as the disclosure reads it — the message window's mirror of the pet window's store. */
@@ -27,19 +31,16 @@ export function createReasoningDisclosure({ before, source, bubble }: ReasoningD
   const el = document.createElement("details");
   el.className = "yui-bubble__think";
   el.hidden = true;
-  el.innerHTML = `
-    <summary>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M9 6l6 6-6 6"/>
-      </svg>
-      <span class="yui-bubble__think-label"></span>
-    </summary>
-    <p class="yui-bubble__think-text"></p>
-  `;
   before.before(el);
 
-  const labelEl = el.querySelector<HTMLElement>(".yui-bubble__think-label")!;
+  const draw = createDrawStore<ReasoningDisclosureDraw>({
+    text: "",
+    live: false,
+    locale: getLocale(),
+  });
+  const view = mountReactRoot(el, createElement(ReasoningDisclosureView, { store: draw }), {
+    name: "reasoning-disclosure",
+  });
   const textEl = el.querySelector<HTMLElement>(".yui-bubble__think-text")!;
   let prevLive = false;
 
@@ -48,8 +49,7 @@ export function createReasoningDisclosure({ before, source, bubble }: ReasoningD
     const cycleEnd = prevLive && !state.live;
     prevLive = state.live;
     el.hidden = state.text === "";
-    textEl.classList.toggle("is-live", state.live);
-    textEl.textContent = state.text;
+    draw.set({ text: state.text, live: state.live });
     if (cycleStart) bubble.reveal();
     else if (!state.live) el.open = false;
     if (state.live) textEl.scrollTop = textEl.scrollHeight;
@@ -57,12 +57,8 @@ export function createReasoningDisclosure({ before, source, bubble }: ReasoningD
     if (cycleEnd) bubble.release(state.text !== "");
   }
 
-  // Surfaces aren't remounted on locale change, so the label is (re)applied here.
-  const applyLocaleLabel = (): void => {
-    labelEl.textContent = t("think.chip");
-  };
-  applyLocaleLabel();
-  const unsubscribeLocale = subscribeLocale(applyLocaleLabel);
+  // A locale switch only re-renders the label, so it never resets the open the user chose.
+  const unsubscribeLocale = subscribeLocale((locale) => draw.set({ locale }));
   const onToggle = (): void => bubble.measure();
   el.addEventListener("toggle", onToggle);
   const unsubscribeSource = source.subscribe(render);
@@ -73,6 +69,7 @@ export function createReasoningDisclosure({ before, source, bubble }: ReasoningD
       el.removeEventListener("toggle", onToggle);
       unsubscribeSource();
       unsubscribeLocale();
+      view.unmount();
       el.remove();
     },
   };
