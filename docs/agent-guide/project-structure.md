@@ -185,7 +185,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       surfaces/                      # Speech-bubble and text-input host surface
       input/                         # Text entry and its supporting transforms; the input box renders with React
       commands/                      # The slash-command layer: the input interception, the command listbox, the reply card (both rendered with React), and its drag and resize helpers
-      message/                       # The bubble (its shell renders with React) and the name plate riding its box in both modes
+      message/                       # The bubble and the name plate riding its box in both modes; the shell, quote, reasoning and plate render with React
       unified/                       # The unified chat window; its `@` list renders with React
         commands/                    # The unified composer's per-preset backend commands and their reply routing
       signals/                       # The source line of a signal group, shared by the bubble, the signal details sheet and History
