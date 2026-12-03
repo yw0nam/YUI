@@ -152,9 +152,10 @@ async function bootstrap(): Promise<BootstrapHandle> {
   const statusLabel = createStatusLabel({
     mount: root,
     settings: settingsStores.screenshotSettings,
+    screenSettings: settingsStores.screenSettings,
     voice: voiceInputStatus,
     rest: activeHours,
-    onOpenSettings: () => openSettings(),
+    onOpenSettings: (page) => openSettings(page),
     onOpenMicSettings: micSettingsOpener({ tauri: isTauri(), mac: isMacOS() }),
     notice: turnNotice,
   });
