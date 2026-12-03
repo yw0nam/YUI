@@ -63,7 +63,7 @@ The backend can pick all 10 emotions and 8 of the motions. Each emotion has a fa
 | --- | --- |
 | Scheduled greetings and Quiet for a while | Greetings at 09:00, 12:00, 18:00, and 23:00, and reactions after 5, 10, or 30 quiet minutes |
 | Screen changes | App switches after 10 minutes, and every 45 minutes in one app; off by default |
-| First activity of the day | A cue on your first activity of the day |
+| First activity of the day | A cue on your first activity of the day; part of Scheduled greetings, and off when they are off |
 | Guardrails | Per-source debounce, hourly caps, a 2-turn chain cap, and a 10-minute proactive gap |
 | Active hours | Per-character time spans that make her speak up first more or less often, or not at all |
 | Loopback ingress | A local listener for hooks, signals, and avatar RPC; off by default |
