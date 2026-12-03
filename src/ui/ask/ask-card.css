@@ -1,56 +1,28 @@
-/* The pet window's Ask card. Tokens in ../tokens.css. */
+/* The Ask card in the Ask window. Tokens in ../tokens.css. */
 
 .yui-ask-card {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  padding: 8px 14px 0;
-  border: 1px solid var(--yui-edge-strong);
-  border-radius: var(--yui-radius-group);
-  background: var(--yui-scrim-strong);
-  box-shadow: var(--yui-float);
   color: var(--yui-text);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  pointer-events: auto;
-  animation: yui-ask-card-in var(--yui-dur) var(--yui-ease);
 }
 
 .yui-ask-card[hidden] {
   display: none;
 }
 
-/* The answer area as a column without the pane's chrome; what the prompt cannot give up scrolls the card. */
+/* The answer area as a column without the pane's chrome; the Ask window's head holds its prompt. */
 .yui-ask-card .yui-answer {
   display: flex;
   flex-direction: column;
-  min-height: 0;
   gap: 10px;
   padding: 0;
   border-top: 0;
   background: none;
 }
 
-/* The card's top gap is 8px of padding and a 4px spacer that gives way before the head shrinks; the area's gap after it is taken back. */
-.yui-ask-card .yui-answer::before {
-  content: "";
-  flex: 0 1000 4px;
-  margin-bottom: -10px;
-}
-
-/* The card's bottom gap (the area's 10px gap and 4px): card padding sits after the area's box, not after the content that overflows it. */
-.yui-ask-card .yui-answer::after {
-  content: "";
-  flex: none;
-  height: 4px;
-}
-
-/* Every choice and Send stay whole; the prompt gives up its room and scrolls instead. */
 .yui-ask-card .yui-answer__choices {
-  flex: none;
-  min-height: 0;
   overflow: visible;
-  color: var(--yui-text-dim);
+  color: var(--yui-text);
 }
 
 .yui-ask-card .yui-answer__choices button {
@@ -74,7 +46,7 @@
 /* The shared answer area defines no focus ring, and the Threads window's reaches only .yui-threads. */
 .yui-ask-card .yui-answer button:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+  box-shadow: 0 0 0 2px var(--yui-ask-ring);
 }
 
 .yui-ask-card .yui-answer textarea:focus {
@@ -83,51 +55,9 @@
   box-shadow: 0 0 0 1px var(--yui-accent-soft);
 }
 
-/* The composer is as tall as Send or the field, and never shrinks under them. */
-.yui-ask-card .yui-answer__composer {
-  flex: none;
-  min-height: 0;
-}
-
-.yui-ask-card .yui-answer__head {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.yui-ask-card .yui-answer__prompt {
-  flex: 1 1 0;
-}
-
-/* The Enter hint takes its own line under the prompt and the time left. */
-.yui-ask-card .yui-answer__head small {
-  flex-basis: 100%;
-  order: 1;
-}
-
-.yui-ask-card__timer {
-  flex: none;
+/* The Enter hint sits 6px under the field. */
+.yui-ask-card .yui-answer__hint {
+  margin-top: -4px;
   color: var(--yui-text-mute);
-  font-size: var(--yui-fs-sub);
-  font-variant-numeric: tabular-nums;
-}
-
-@keyframes yui-ask-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-@keyframes yui-ask-card-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yui-ask-card {
-    animation-name: yui-ask-card-fade;
-  }
+  font-size: var(--yui-fs-caption);
 }

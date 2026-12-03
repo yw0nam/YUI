@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { createConfiguredBootstrap } from "./bootstrap-configured";
 import { wireTurnCore } from "./turn/turn-core";
@@ -27,8 +28,13 @@ it.each([
       {} as never,
       {
         bound,
+        menuHost: { name: () => "Rin" },
         settings,
-        surfaces: { setAsks: () => {}, onAskAnswer: () => {}, setSkills: () => {} },
+        surfaces: {
+          setAsks: () => {},
+          setSkills: () => {},
+          askChipSlot: document.createElement("div"),
+        },
         conversation: { relationsStore: { current: () => ({}), subscribe: () => () => {} } },
         vrm: { vrmSelection: {} },
         speaker: { speakerSelection: {} },

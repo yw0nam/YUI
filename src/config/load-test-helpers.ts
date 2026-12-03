@@ -241,6 +241,8 @@ export function goodFixture(): Record<string, unknown> {
           unreachable: ["今つながらないみたい。"],
           threads_open: ["スレッド開くね。"],
           threads_raise: ["前に出すね。"],
+          ask_allow: ["これでいい?"],
+          ask_choose: ["どれにする?"],
         },
         en: {
           first: ["Let me think...", "Hmm..."],
@@ -251,6 +253,8 @@ export function goodFixture(): Record<string, unknown> {
           unreachable: ["I can't connect right now."],
           threads_open: ["Opening Threads."],
           threads_raise: ["Bringing it up."],
+          ask_allow: ["Can you allow this?"],
+          ask_choose: ["Which one?"],
         },
         ko: {
           first: ["음…", "그건…"],
@@ -261,6 +265,8 @@ export function goodFixture(): Record<string, unknown> {
           unreachable: ["지금 연결이 안 돼."],
           threads_open: ["스레드 창 열게."],
           threads_raise: ["앞으로 낼게."],
+          ask_allow: ["이거 허락해 줄래?"],
+          ask_choose: ["골라 줄래?"],
         },
       },
     },

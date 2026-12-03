@@ -669,12 +669,12 @@ Each choice has a required non-empty `id` and `label`, each at most 64 code poin
 - `choices` absent reads as none.
 - The client closes the Ask at `expires_at`, when it has one.
 - A second `ask` with an `ask_id` the client holds replaces that Ask in place.
-- Several Asks may be open. The client shows the oldest first and sends an Answer only for the one it shows.
-- The client's own Settings requests share the Ask slot with Asks, in arrival order, each on its own card. An Ask that arrives while a Settings request shows waits behind it.
-- A Settings request closes unanswered 60 s after it shows.
-- The card shows in the message window while it is popped out and unified chat is hidden. Otherwise it shows in the character's (pet) window. The card moves when that changes.
-- Unified chat shows no card.
-- An answered or ended Ask closes in both windows.
+- Several Asks may be open. The client shows them in the Ask window one at a time with a pager, and sends an Answer for whichever one the user answers.
+- The client's Settings and Plugin requests share the Ask window with Asks, in arrival order.
+- A Settings request closes unanswered 60 s after it arrives.
+- The Ask window is the character's own window beside her pet window. It opens on her first waiting card and closes when no card waits.
+- The message window and unified chat show no card.
+- 나중에, Escape and the window's native close hide the Ask window; none of them answers.
 - The backend sends `ask` only to a client whose `hello` `accepts` lists `ask`.
 - While the client is away, the backend holds open Asks. After `ready` on the next connection whose `accepts` lists `ask`, it sends the unexpired ones.
 - The client drops every Ask when the socket leaves `ready`.

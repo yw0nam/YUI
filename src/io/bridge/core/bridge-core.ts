@@ -22,7 +22,8 @@ export type WindowKind =
   | "message"
   | "unified"
   | "threads"
-  | "character-menu";
+  | "character-menu"
+  | "ask";
 
 export interface BridgeTransport {
   /** A transport that sends asynchronously returns the send's promise; it never rejects. */

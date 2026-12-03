@@ -51,12 +51,6 @@ export function createCoalescingBridge(bridge: MessageBridge): CoalescingBridge 
     onControl(cb) {
       return bridge.onControl(cb);
     },
-    emitDecision(decision) {
-      bridge.emitDecision(decision);
-    },
-    onDecision(cb) {
-      return bridge.onDecision(cb);
-    },
     dispose() {
       flush();
       bridge.dispose();

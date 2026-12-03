@@ -27,16 +27,20 @@
   overflow-wrap: anywhere;
 }
 
-.yui-answer__prompt > * {
+.yui-answer__prompt-body {
+  display: contents;
+}
+
+.yui-answer__prompt-body > * {
   margin: 0 0 0.5em;
 }
 
-.yui-answer__prompt > :last-child {
+.yui-answer__prompt-body > :last-child {
   margin-bottom: 0;
 }
 
 /* The first block heads the prompt; the blocks after it read as its body. */
-.yui-answer__prompt > * + * {
+.yui-answer__prompt-body > * + * {
   color: var(--yui-text-dim);
   font-size: var(--yui-fs-body);
   font-weight: 400;
@@ -49,7 +53,7 @@
 
 .yui-answer__prompt code {
   font-family: var(--yui-font-mono);
-  font-size: 0.88em;
+  font-size: var(--yui-fs-inline-code);
 }
 
 /* A command wraps inside the prompt rather than scrolling it sideways. */

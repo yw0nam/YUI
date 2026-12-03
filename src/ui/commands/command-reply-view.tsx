@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { type Locale, t } from "../i18n";
+import { entryMarkdown } from "../markdown/entry-markdown";
 import type { DrawStore } from "../react-root/draw-store";
 import { RefMount } from "../ref-mount";
-import { entryMarkdown } from "../threads/window/entry-markdown";
 
 export interface CommandReplyDraw {
   /** Changes on a locale switch, so the labels and an empty body render again. */
