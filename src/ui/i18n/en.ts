@@ -270,6 +270,7 @@ const en: Record<string, string> = {
   "head.off": "Off",
 
   // preset header and manage popover
+  "character.unnamed": "Unnamed character",
   "preset.manage": "Manage presets",
   "preset.in_use": "Shown in main",
   "preset.note_main": "{name} is shown in main.",

@@ -272,6 +272,7 @@ const ja: Record<string, string> = {
   "head.off": "オフ",
 
   // preset header and manage popover
+  "character.unnamed": "名前のないキャラクター",
   "preset.manage": "プリセットを管理",
   "preset.in_use": "mainに表示中",
   "preset.note_main": "{name}はmainに表示中です。",

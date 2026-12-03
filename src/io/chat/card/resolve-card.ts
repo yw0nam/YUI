@@ -21,11 +21,13 @@ export function cardName(card: Card, presetEntry: PresetEntry): string {
 
 /** Display name for UI surfaces: the card's effective name, or `unnamed` when blank. */
 export function displayName(
-  _card: Pick<Card, "name"> | null | undefined,
-  _presetEntry: PresetEntry | undefined,
-  _unnamed: string,
+  card: Pick<Card, "name"> | null | undefined,
+  presetEntry: PresetEntry | undefined,
+  unnamed: string,
 ): string {
-  return "";
+  if (!presetEntry) return card?.name.trim() || unnamed;
+  const effective = isUnnamedBuiltIn(presetEntry) ? (card?.name ?? "") : presetEntry.name;
+  return effective.trim() || unnamed;
 }
 
 /** The card a preset sends and its effective name; null on push or with the switch off. */

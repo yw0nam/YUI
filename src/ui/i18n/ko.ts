@@ -270,6 +270,7 @@ const ko: Record<string, string> = {
   "head.off": "꺼짐",
 
   // preset header and manage popover
+  "character.unnamed": "이름 없는 캐릭터",
   "preset.manage": "프리셋 관리",
   "preset.in_use": "main에 표시 중",
   "preset.note_main": "{name}은(는) main 창에 떠 있어요.",
