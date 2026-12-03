@@ -129,6 +129,15 @@ describe("the Ask chip", () => {
     act(() => vi.advanceTimersByTime(688));
 
     expect(chip.time().textContent).toBe(" · 1:05");
+
+    act(() => vi.advanceTimersByTime(65_000));
+
+    expect(chip.time().textContent).toBe(" · 0:00");
+    expect(vi.getTimerCount()).toBe(0);
+
+    act(() => vi.advanceTimersByTime(5_000));
+
+    expect(chip.time().textContent).toBe(" · 0:00");
   });
 
   it("marks a failed open as retry and re-sends the cards on a click", () => {
