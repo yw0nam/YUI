@@ -402,6 +402,26 @@ describe("buildClientContext — cue forwarding", () => {
 
     expect(client.screenshot).toEqual({ enabled: true, source: { kind: "monitor", index: 0 } });
   });
+
+  it("keeps the blocked marker beside enabled + source", () => {
+    const client = buildClientContext(
+      {
+        ...CTX,
+        screenshot: {
+          enabled: true,
+          source: { kind: "monitor", index: 0 },
+          blocked: true,
+        },
+      },
+      cueEnv({}),
+    );
+
+    expect(client.screenshot).toEqual({
+      enabled: true,
+      source: { kind: "monitor", index: 0 },
+      blocked: true,
+    });
+  });
 });
 
 describe("buildClientContext — screen forwarding", () => {

@@ -8,6 +8,7 @@
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { InputContext, PreviousTurn, ToolStatus, Usage } from "../../contract";
 import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
+import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Logger } from "../../logger";
 import type { BusEnvelope } from "../core/event-bus";
 import {
@@ -288,6 +289,35 @@ describe("backend_caller — screenshot port", () => {
     expect(textPart?.text).toContain("이 화면 뭐야?");
     const imagePart = content.find((p) => p.type === "input_image");
     expect(imagePart?.image_url).toBe("data:image/png;base64,AAA");
+  });
+
+  it("a blocked capture reaches the request as the stated reason and no image", async () => {
+    script.events = [completedEvent({ speech_text: "" })];
+    const blocked = buildScreenshotBlock(
+      {
+        enabled: true,
+        allowRequests: false,
+        source: { kind: "monitor", index: 0, label: "Built-in Retina Display" },
+      },
+      "blocked",
+    );
+    caller = createBackendCaller({
+      config: CONFIG,
+      renderer: { applyDirective } as never,
+      getApiKey: async () => "k",
+      getFetch: async () => undefined,
+      stream: script.stream,
+      turnOutput,
+      contextProviders: { getScreenshot: async () => blocked },
+    });
+    await caller.call(turnOf(userEnv("이 화면 뭐야?")));
+    const [, request] = script.spy.mock.calls[0];
+    const content = userMessageOf(request.input).content;
+    expect(typeof content).toBe("string");
+    expect(clientContextTextOf(content as string)).toContain(
+      "screenshot source: monitor 0 (Built-in Retina Display) (not attached: the macOS Screen Recording permission is off)",
+    );
+    expect(JSON.stringify(request.input)).not.toContain("input_image");
   });
 
   it("getScreenshot omitted → user content is a plain string (unchanged)", async () => {

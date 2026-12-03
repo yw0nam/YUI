@@ -15,6 +15,7 @@ import type { EndpointsConfig, InputContext } from "../../contract";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
 import { fitTurnImages } from "../../io/chat/push/fit-turn-images";
 import type { PushTurnFrame } from "../../io/chat/push/push-frames";
+import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Logger } from "../../logger";
 import type { RestState } from "../../settings/rest/rest-choices";
 import type { BusEnvelope } from "../core/event-bus";
@@ -288,6 +289,25 @@ describe("backend_caller — push transport", () => {
     );
 
     expect(sent[0]!.images).toEqual(["data:image/png;base64,AAA", "data:image/jpeg;base64,BBB"]);
+  });
+
+  it("states a blocked capture in the reason line and sends no image", async () => {
+    const blocked = buildScreenshotBlock(
+      {
+        enabled: true,
+        allowRequests: false,
+        source: { kind: "monitor", index: 0, label: "Built-in Retina Display" },
+      },
+      "blocked",
+    );
+    const caller = callerWith(true, PUSH_CONFIG, async () => blocked);
+
+    await caller.call(turnOf(userEnv("look"), 7));
+
+    expect(sent[0]!.client_context).toContain(
+      "screenshot source: monitor 0 (Built-in Retina Display) (not attached: the macOS Screen Recording permission is off)",
+    );
+    expect(sent[0]!.images).toBeUndefined();
   });
 
   it("sends no images field on a turn with no image", async () => {

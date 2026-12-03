@@ -145,6 +145,27 @@ describe("createTauriScreenCapturer — invoke failure", () => {
   });
 });
 
+describe("createTauriScreenCapturer — Screen Recording denied", () => {
+  const denied = () => vi.fn().mockRejectedValue("screen_recording_denied");
+
+  it("capture reports blocked and calls the denial callback for the reserved token", async () => {
+    const onBlocked = vi.fn();
+    const capturer = createTauriScreenCapturer(1280, denied(), onBlocked);
+    const source: ScreenSource = { kind: "monitor", index: 0 };
+
+    await expect(capturer.capture(source)).resolves.toBe("blocked");
+    expect(onBlocked).toHaveBeenCalledTimes(1);
+  });
+
+  it("captureAt reports blocked and calls the denial callback for the reserved token", async () => {
+    const onBlocked = vi.fn();
+    const capturer = createTauriScreenCapturer(1280, denied(), onBlocked);
+
+    await expect(capturer.captureAt({ x: 10, y: 20 })).resolves.toBe("blocked");
+    expect(onBlocked).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("Tauri point capture", () => {
   it("passes logical desktop coordinates to capture_screen_at with the existing default edge", async () => {
     const invoke = vi.fn().mockResolvedValue({ dataUrl: "data:image/jpeg;base64,YQ==" });

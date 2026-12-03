@@ -17,6 +17,7 @@ import {
   createChatHistoryStore,
 } from "../../io/chat/conversation/chat-history-store";
 import { runClientCall } from "../../io/chat/stream/client-tool-run";
+import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import {
   type ClientTool,
   type ClientToolDefinition,
@@ -677,6 +678,34 @@ describe("backend_caller — Chat Completions (CC) mode request shape", () => {
     expect("tools" in request).toBe(false);
     expect("previous_response_id" in request).toBe(false);
     expect("instructions" in request).toBe(false);
+  });
+
+  it("a blocked capture sends the reason line and no image", async () => {
+    script.events = [completedEvent({ speech_text: "" }, "")];
+    const blocked = buildScreenshotBlock(
+      {
+        enabled: true,
+        allowRequests: false,
+        source: { kind: "monitor", index: 0, label: "Built-in Retina Display" },
+      },
+      "blocked",
+    );
+    caller = createBackendCaller({
+      config: CC_CONFIG,
+      renderer: { applyDirective } as never,
+      getApiKey: async () => "k",
+      getFetch: async () => undefined,
+      stream: script.stream,
+      turnOutput,
+      contextProviders: { getScreenshot: async () => blocked },
+    });
+    await caller.call(turnOf(userEnv("이 화면 뭐야?")));
+    const [, request] = script.spy.mock.calls[0];
+    const system = messagesOf(request).find((m) => m.role === "system")!;
+    expect(clientContextTextOf(system.content as string)).toContain(
+      "screenshot source: monitor 0 (Built-in Retina Display) (not attached: the macOS Screen Recording permission is off)",
+    );
+    expect(JSON.stringify(request)).not.toContain("input_image");
   });
 
   it("replays only the entries after the latest session boundary", async () => {
