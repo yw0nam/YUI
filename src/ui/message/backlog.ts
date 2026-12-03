@@ -1,8 +1,11 @@
 /** Backlog — the current session's earlier lines, opened above the bubble's box by a toggle on its bottom edge. */
 
+import { createElement } from "react";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
-import { subscribe as subscribeLocale, t } from "../i18n";
-import { renderMarkdownInline } from "./markdown";
+import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
+import { createDrawStore } from "../react-root/draw-store";
+import { mountReactRoot } from "../react-root/mount-react-root";
+import { type BacklogDraw, BacklogView } from "./backlog-view";
 import type { SpeechBubble } from "./speech-bubble";
 
 /** One earlier line: who said it, as the backlog labels it, and what was said. */
@@ -46,46 +49,33 @@ export function createBacklog({ mount, read, bubble }: BacklogOptions): Backlog 
   const panel = document.createElement("div");
   panel.className = "yui-bubble__backlog";
   panel.hidden = true;
-  const title = document.createElement("div");
-  title.className = "yui-bubble__backlog-title";
-  const list = document.createElement("ol");
-  list.className = "yui-bubble__backlog-list";
-  panel.append(title, list);
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "yui-bubble__backlog-toggle";
   mount.before(panel);
   mount.append(toggle);
-  let isOpen = false;
-
-  function line(entry: BacklogLine): HTMLLIElement {
-    const li = document.createElement("li");
-    const who = document.createElement("span");
-    who.className = "yui-bubble__backlog-who";
-    who.textContent = entry.who;
-    const text = renderMarkdownInline(entry.text);
-    text.className = "yui-bubble__backlog-text";
-    li.append(who, text);
-    return li;
-  }
+  const draw = createDrawStore<BacklogDraw>({ open: false, lines: [], locale: getLocale() });
+  const view = mountReactRoot(panel, createElement(BacklogView, { store: draw }), {
+    name: "backlog",
+  });
+  const list = panel.querySelector<HTMLElement>(".yui-bubble__backlog-list")!;
 
   function applyLabels(): void {
-    title.textContent = t("bubble.backlog");
-    toggle.textContent = t(isOpen ? "bubble.backlog_hide" : "bubble.backlog");
-    toggle.setAttribute("aria-expanded", String(isOpen));
+    const open = draw.get().open;
+    toggle.textContent = t(open ? "bubble.backlog_hide" : "bubble.backlog");
+    toggle.setAttribute("aria-expanded", String(open));
   }
 
   function setOpen(open: boolean): void {
-    if (open === isOpen) return;
-    isOpen = open;
-    if (open) list.replaceChildren(...read().map(line));
+    if (open === draw.get().open) return;
+    draw.set(open ? { open, lines: read() } : { open });
     panel.hidden = !open;
     if (open) list.scrollTop = list.scrollHeight;
     applyLabels();
     bubble.keepOpen(open);
   }
 
-  const onToggle = (): void => setOpen(!isOpen);
+  const onToggle = (): void => setOpen(!draw.get().open);
   toggle.addEventListener("click", onToggle);
   // The toggle shows only while the session has lines.
   const unsubscribeBubble = bubble.onShown((shown) => {
@@ -94,13 +84,17 @@ export function createBacklog({ mount, read, bubble }: BacklogOptions): Backlog 
   });
   // Surfaces aren't remounted on locale change, so the labels are (re)applied here.
   applyLabels();
-  const unsubscribeLocale = subscribeLocale(applyLabels);
+  const unsubscribeLocale = subscribeLocale((locale) => {
+    draw.set({ locale });
+    applyLabels();
+  });
 
   return {
     dispose() {
       unsubscribeBubble();
       unsubscribeLocale();
       toggle.removeEventListener("click", onToggle);
+      view.unmount();
       panel.remove();
       toggle.remove();
     },

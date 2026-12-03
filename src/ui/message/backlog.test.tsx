@@ -1,27 +1,35 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type ChatHistoryEntry,
   createChatHistoryStore,
 } from "../../io/chat/conversation/chat-history-store";
-import { createBacklog, transcriptBacklog } from "./backlog";
+import { type Backlog, createBacklog, transcriptBacklog } from "./backlog";
+
+// React's act() only flushes in a test environment that says so.
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const created: Backlog[] = [];
 
 function setup(read: () => ChatHistoryEntry[]) {
   const bubble = document.createElement("div");
   const frame = document.createElement("div");
   bubble.append(frame);
   let shown: (shown: boolean) => void = () => {};
-  createBacklog({
-    mount: frame,
-    ...transcriptBacklog(read, () => "Perlica"),
-    bubble: {
-      keepOpen: vi.fn(),
-      onShown: (listener) => {
-        shown = listener;
-        return () => {};
+  created.push(
+    createBacklog({
+      mount: frame,
+      ...transcriptBacklog(read, () => "Perlica"),
+      bubble: {
+        keepOpen: vi.fn(),
+        onShown: (listener) => {
+          shown = listener;
+          return () => {};
+        },
       },
-    },
-  });
+    }),
+  );
   shown(true);
   const toggle = bubble.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!;
   const panel = bubble.querySelector<HTMLElement>(".yui-bubble__backlog")!;
@@ -33,6 +41,12 @@ function setup(read: () => ChatHistoryEntry[]) {
   return { toggle, panel, rows, frame };
 }
 
+afterEach(() => {
+  act(() => {
+    for (const backlog of created.splice(0)) backlog.dispose();
+  });
+});
+
 describe("createBacklog", () => {
   it("lists the current session's user and character lines above the box, oldest first", () => {
     const transcript = createChatHistoryStore();
@@ -43,7 +57,7 @@ describe("createBacklog", () => {
     const { toggle, panel, rows, frame } = setup(transcript.entriesAfterLastBoundary);
 
     expect(panel.hidden).toBe(true);
-    toggle.click();
+    act(() => toggle.click());
 
     expect(panel.hidden).toBe(false);
     expect(panel.nextElementSibling).toBe(frame);
@@ -64,7 +78,7 @@ describe("createBacklog", () => {
         ts: 1,
       },
     ]);
-    toggle.click();
+    act(() => toggle.click());
     expect(rows()).toEqual([["Perlica", "See this part and the guide with code."]]);
     expect(panel.querySelector("strong")?.textContent).toBe("this part");
     expect(panel.querySelector("a")?.getAttribute("href")).toBe("https://example.com/x");
@@ -73,10 +87,10 @@ describe("createBacklog", () => {
   it("reads the transcript again on each open", () => {
     const entries: ChatHistoryEntry[] = [{ role: "user", text: "Hi", ts: 1 }];
     const { toggle, rows } = setup(() => entries);
-    toggle.click();
-    toggle.click();
+    act(() => toggle.click());
+    act(() => toggle.click());
     entries.push({ role: "assistant", text: "Hello!", ts: 2 });
-    toggle.click();
+    act(() => toggle.click());
     expect(rows()).toEqual([
       ["You", "Hi"],
       ["Perlica", "Hello!"],
@@ -87,13 +101,15 @@ describe("createBacklog", () => {
     const bubble = document.createElement("div");
     const frame = document.createElement("div");
     bubble.append(frame);
-    createBacklog({
-      mount: frame,
-      read: () => [{ who: "You → everyone", text: "Hi all" }],
-      bubble: { keepOpen: vi.fn(), onShown: () => () => {} },
-    });
+    created.push(
+      createBacklog({
+        mount: frame,
+        read: () => [{ who: "You → everyone", text: "Hi all" }],
+        bubble: { keepOpen: vi.fn(), onShown: () => () => {} },
+      }),
+    );
 
-    bubble.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
+    act(() => bubble.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click());
 
     expect(bubble.querySelector(".yui-bubble__backlog-who")?.textContent).toBe("You → everyone");
   });
