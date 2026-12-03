@@ -207,7 +207,7 @@ describe("createSttVad — onSpeechActive (barge-in trigger, #279)", () => {
     const stt = createSttVad({ config: () => CONFIG, onVoiceSegment: vi.fn(), onSpeechActive });
     await stt.start();
 
-    expect(triggerSpeechRealStart).toBeDefined();
+    expect(triggerSpeechRealStart).toBeTypeOf("function");
     triggerSpeechRealStart!();
 
     expect(onSpeechActive).toHaveBeenCalledOnce();
@@ -561,7 +561,7 @@ describe("createSttVad — onSpeechEnd → STT fetch → onVoiceSegment", () => 
     const stt = createSttVad({ config: () => CONFIG, onVoiceSegment, fetch: fetchMock });
     await stt.start();
 
-    expect(triggerSpeechEnd).toBeDefined();
+    expect(triggerSpeechEnd).toBeTypeOf("function");
     const audio = new Float32Array([0.1, 0.2, 0.3]);
     await triggerSpeechEnd!(audio);
 
