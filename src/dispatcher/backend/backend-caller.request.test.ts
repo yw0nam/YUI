@@ -17,13 +17,13 @@ import {
   createChatHistoryStore,
 } from "../../io/chat/conversation/chat-history-store";
 import { runClientCall } from "../../io/chat/stream/client-tool-run";
-import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import {
   type ClientTool,
   type ClientToolDefinition,
   createClientToolRegistry,
 } from "../../io/chat/tools/client-tools";
 import { createRateRelationTool } from "../../io/chat/tools/relation";
+import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Logger } from "../../logger";
 import { createAgentSettings } from "../../settings/backend/agent-settings";
 import { clockOf } from "../../settings/rest/rest-end";
