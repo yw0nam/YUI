@@ -474,9 +474,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
 
@@ -488,17 +488,17 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
       "suspend",
       "stand:480",
       "walk:920",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -548,9 +548,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:300",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
     expect(h.positions.at(-1)).toEqual({ x: 1000, y: 600 });
@@ -576,8 +576,8 @@ describe("createPercher", () => {
         "stand:480",
         "walk:1080",
         "avatar.walk_start",
-        "avatar.walk_end",
         "sit:1",
+        "avatar.walk_end",
         "abandon",
       ],
     ],
@@ -658,9 +658,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:900",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -696,9 +696,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -715,9 +715,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -754,9 +754,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:200",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -806,9 +806,9 @@ describe("createPercher", () => {
       "stand:960",
       "walk:1070",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:2",
       "resume:430",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -947,8 +947,8 @@ describe("createPercher", () => {
         "stand:480",
         "walk:1080",
         "avatar.walk_start",
-        "avatar.walk_end",
         "walker.cancel",
+        "avatar.walk_end",
         "exit",
         "fall",
       ],
@@ -972,8 +972,8 @@ describe("createPercher", () => {
         "stand:480",
         "walk:1080",
         "avatar.walk_start",
-        "avatar.walk_end",
         "walker.cancel",
+        "avatar.walk_end",
         "exit",
         "fall",
       ],
@@ -1059,9 +1059,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:920",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -1171,9 +1171,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:920",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -1195,9 +1195,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:920",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -1304,9 +1304,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1200",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
     // The jump turned her toward a neighbour she is not going to after all.
@@ -1319,17 +1319,17 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1200",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
       "suspend",
       "stand:480",
       "walk:1200",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -1489,9 +1489,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:920",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -1694,9 +1694,9 @@ describe("createPercher", () => {
         "stand:480",
         "walk:920",
         "avatar.walk_start",
-        "avatar.walk_end",
         "sit:1",
         "resume:420",
+        "avatar.walk_end",
         "avatar.window_sit",
       ],
     ],
@@ -1708,9 +1708,9 @@ describe("createPercher", () => {
         "stand:480",
         "walk:920",
         "avatar.walk_start",
-        "avatar.walk_end",
         "sit:1",
         "resume:420",
+        "avatar.walk_end",
         "avatar.window_sit",
       ],
     ],
@@ -1844,9 +1844,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:720",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -1902,8 +1902,8 @@ describe("createPercher", () => {
       "stand:480",
       "walk:720",
       "avatar.walk_start",
-      "avatar.walk_end",
       "walker.cancel",
+      "avatar.walk_end",
       "exit",
       "fall",
     ]);
@@ -1926,9 +1926,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1400",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "abandon",
+      "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1500,900:500:commit",
     ]);
@@ -1940,9 +1940,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1400",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "abandon",
+      "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1500,900:500:commit",
     ]);
@@ -1952,18 +1952,18 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1400",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "abandon",
+      "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1500,900:500:commit",
       "suspend",
       "stand:480",
       "walk:1700",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "abandon",
+      "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1500,900:500:commit",
     ]);
@@ -1985,9 +1985,9 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "avatar.walk_end",
       "sit:1",
       "resume:420",
+      "avatar.walk_end",
       "avatar.window_sit",
     ]);
   });
@@ -2151,8 +2151,8 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1200",
       "avatar.walk_start",
-      "avatar.walk_end",
       "walker.cancel",
+      "avatar.walk_end",
       "exit",
       "fall",
     ]);
