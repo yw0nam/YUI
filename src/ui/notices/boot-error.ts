@@ -36,34 +36,31 @@ export function bootErrorContent(err: unknown): BootErrorContent {
   };
 }
 
-/** Mounts the notice into `mount`; the dismiss button removes it. A teardown registrar unmounts the card with its window. */
+/** Mounts the notice into `mount`; the dismiss button removes it. The registrar unmounts the card with its window. */
 export function showBootError(
   mount: HTMLElement,
   err: unknown,
-  register?: (dispose: () => void) => void,
+  register: (dispose: () => void) => void,
 ): HTMLElement {
   const el = document.createElement("div");
   el.className = "yui-boot-error";
   el.setAttribute("role", "alert");
 
-  let disposed = false;
   const view = mountReactRoot(
     el,
     createElement(BootErrorView, {
       content: bootErrorContent(err),
-      onDismiss: () => dispose(),
+      onDismiss: dispose,
     }),
     { name: "boot-error" },
   );
 
   function dispose(): void {
-    if (disposed) return;
-    disposed = true;
     view.unmount();
     el.remove();
   }
 
   mount.appendChild(el);
-  register?.(dispose);
+  register(dispose);
   return el;
 }
