@@ -187,8 +187,8 @@ export async function wireSettingsWindow(deps: {
     presetRegistry,
     petWindows,
     boundId,
-    getDefaultChatApi: quickControlsConfigDefaults(config).getDefaultChatApi,
-    endpointsSettings,
+    agentSettings,
+    getPersona: quickControlsConfigDefaults(config).getPersona,
     onSettingsChanged: bridge.onSettingsChanged,
   });
   const panelHost = app.appendChild(document.createElement("div"));

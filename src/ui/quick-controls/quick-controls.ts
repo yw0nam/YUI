@@ -561,6 +561,7 @@ export function createQuickControls({
             relationsSwitch,
             self: presetIdForWindow(),
             presets: () => presetRegistry.get().list,
+            getPersona,
             preview: onRelationPreview,
           }
         : undefined,
@@ -679,6 +680,7 @@ export function createQuickControls({
     registry: presetRegistry,
     petWindows,
     boundId,
+    getPersona,
     log,
   });
 
@@ -726,12 +728,10 @@ export function createQuickControls({
         boundId,
         onEditTarget,
         agentNotifySettings,
-        relationsStore,
-        relationsSwitch,
+        agentSettings,
+        getPersona,
         removeCardThumbnail,
         pickPhoto: pickPresetPhoto,
-        getDefaultChatApi,
-        endpointsSettings,
         handle: presetHeader,
       },
       tabs,

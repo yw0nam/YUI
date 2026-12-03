@@ -52,10 +52,15 @@ export function SettingsPanel({
 }: SettingsPanelProps) {
   const tabs = useTabs({ ids: pages, initial, onSelect, handle });
   // The character group's heading names the edited character where the panel shows a preset header.
+  const persona = preset?.getPersona?.();
   const group = (id: "character" | "app") => (
     <p key={id} className="yui-tabs__group" role="presentation" data-rail-group={id}>
       {id === "character" && preset ? (
-        <CharacterHeadingText edited={preset.edited} />
+        <CharacterHeadingText
+          edited={preset.edited}
+          agentSettings={preset.agentSettings}
+          persona={persona}
+        />
       ) : (
         t(`rail.group_${id}`)
       )}
@@ -91,7 +96,14 @@ export function SettingsPanel({
         <div className="yui-quick__body">
           {pages.map((id) => (
             <TabPanel key={id} value={id} className="yui-tabpanel">
-              {preset && <ScopeLine page={id} edited={preset.edited} />}
+              {preset && (
+                <ScopeLine
+                  page={id}
+                  edited={preset.edited}
+                  agentSettings={preset.agentSettings}
+                  persona={persona}
+                />
+              )}
               <h1 className="yui-tabpanel__title">{t(`tabs.${id}`)}</h1>
               <RenderBoundary
                 name={`settings-page:${id}`}

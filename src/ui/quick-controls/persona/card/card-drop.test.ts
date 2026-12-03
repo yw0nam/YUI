@@ -79,12 +79,12 @@ describe("createCardDrop", () => {
     [
       "a file of another kind",
       ["/a/notes.txt"],
-      "That file can't be imported. Drop a preset file (.yui), or a JSON or PNG card",
+      "That file can't be imported. Drop a character file (.yui), or a JSON or PNG card",
     ],
     [
       "a dotfile named .yui",
       ["/a/.yui"],
-      "That file can't be imported. Drop a preset file (.yui), or a JSON or PNG card",
+      "That file can't be imported. Drop a character file (.yui), or a JSON or PNG card",
     ],
   ])("a drop of %s shows its refusal and reads nothing", (_label, paths, message) => {
     const s = setup();

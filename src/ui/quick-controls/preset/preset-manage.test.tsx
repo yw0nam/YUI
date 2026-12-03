@@ -9,7 +9,6 @@ import {
   createPresetRegistry,
   type PresetRegistry,
 } from "../../../settings/preset/preset-registry";
-import { createRelationsSwitch } from "../../../settings/relations/relations-switch";
 import { createEditedPreset } from "./edited-preset";
 import { closeDialogs, stubModalDialog } from "./photo-dialog/test-helpers";
 import { PresetHeader, type PresetHeaderHandle, type PresetHeaderProps } from "./preset-header";
@@ -34,7 +33,6 @@ function openManage(registry: PresetRegistry, over: Partial<PresetHeaderProps> =
         edited={createEditedPreset(registry, presetIdForWindow(), () => {})}
         registry={registry}
         log={newLog()}
-        relationsSwitch={createRelationsSwitch({ load: () => null, save() {} })}
         onEditTarget={vi.fn()}
         handle={createRef<PresetHeaderHandle>()}
         {...over}

@@ -1,9 +1,9 @@
 /** The name this window's character goes by: the card's effective name once the persona loads, the preset's before. */
 
 import type { Card, PersonaConfig } from "../../config/validators/persona/types";
-import { cardName } from "../../io/chat/card/resolve-card";
+import { displayName } from "../../io/chat/card/resolve-card";
 import { type PresetState, presetEntryFor } from "../../settings/preset/active-preset";
-import { getLocale, subscribe as subscribeLocale } from "../../ui/i18n";
+import { getLocale, subscribe as subscribeLocale, t } from "../../ui/i18n";
 
 interface Source<T> {
   get(): T;
@@ -28,8 +28,8 @@ export function createCharacterName(deps: {
   return {
     get() {
       const entry = presetEntryFor(deps.registry.get(), deps.boundId);
-      if (!persona) return entry.name;
-      return cardName(deps.agentSettings.get().card ?? persona.cards[getLocale()], entry);
+      const card = deps.agentSettings.get().card ?? persona?.cards[getLocale()];
+      return displayName(card, entry, t("character.unnamed"));
     },
     subscribe(cb) {
       listeners.add(cb);

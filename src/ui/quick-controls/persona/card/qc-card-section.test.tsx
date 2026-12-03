@@ -113,7 +113,7 @@ describe("createQuickControls — card section", () => {
   const exportPreset = async (
     exportPresetFile: ReturnType<typeof vi.fn<(r: PresetExportRequest) => unknown>>,
   ): Promise<PresetExportRequest> => {
-    fireEvent.click(ioButton("Export preset (.yui)"));
+    fireEvent.click(ioButton("Export character (.yui)"));
     fireEvent.click(rightsSwitch());
     fireEvent.click(panelButton("Export…"));
     await vi.waitFor(() => expect(exportPresetFile).toHaveBeenCalledTimes(1));
@@ -258,7 +258,7 @@ describe("createQuickControls — card section", () => {
     expect(field("description").value).toBe("English text");
   });
 
-  it("renames a non-built-in preset through the registry", () => {
+  it("renames a non-built-in character through the registry and syncs card.name", () => {
     localStorage.setItem(
       "yui.presets",
       JSON.stringify({
@@ -275,7 +275,7 @@ describe("createQuickControls — card section", () => {
     expect(field("name").value).toBe("natsume");
     type(field("name"), "mio", "change");
     expect(rename).toHaveBeenCalledWith("aaaa0001", "mio");
-    expect(updateCard).not.toHaveBeenCalled();
+    expect(updateCard).toHaveBeenCalledWith({ name: "mio" }, persona.cards.en);
   });
 
   it("marks a refused preset name invalid and keeps what was typed", () => {
@@ -311,17 +311,18 @@ describe("createQuickControls — card section", () => {
       name.getAttribute("aria-invalid"),
     ]).toEqual([0, 0, null]);
     fireEvent.change(name, { target: { value: "Mio" } });
+    expect(rename).toHaveBeenCalledWith("default", "Mio");
     expect(updateCard).toHaveBeenCalledWith({ name: "Mio" }, persona.cards.en);
   });
 
-  it("writes the card name for the unnamed built-in preset", () => {
+  it("renames the unnamed built-in character and syncs card.name", () => {
     const rename = vi.spyOn(registry, "rename");
     const updateCard = vi.spyOn(agentSettings, "updateCard");
     build();
     expect(field("name").value).toBe("Yui");
     type(field("name"), "Mio", "change");
+    expect(rename).toHaveBeenCalledWith("default", "Mio");
     expect(updateCard).toHaveBeenCalledWith({ name: "Mio" }, persona.cards.en);
-    expect(rename).not.toHaveBeenCalled();
   });
 
   it("adds and removes a greeting", () => {
@@ -477,20 +478,20 @@ describe("createQuickControls — card section", () => {
     expect(sec().querySelector<HTMLElement>(".yui-card__io-done")?.hidden).toBe(true);
   });
 
-  it("the action row holds Import…, Export preset (.yui) and Export card only (PNG)…", () => {
+  it("the action row holds Import…, Export character (.yui) and Export card only (PNG)…", () => {
     build();
     expect(
       [...sec().querySelectorAll<HTMLButtonElement>(".yui-card__io button")].map(
         (b) => b.textContent,
       ),
-    ).toEqual(["Import…", "Export preset (.yui)", "Export card only (PNG)…"]);
+    ).toEqual(["Import…", "Export character (.yui)", "Export card only (PNG)…"]);
   });
 
   it("Export card only (PNG) is disabled without a picture, with the reason in the note line", () => {
     build();
     expect(ioButton("Export card only (PNG)…").disabled).toBe(true);
     expect(sec().querySelector(".yui-card__io-note")!.textContent).toBe(
-      "Preset file (.yui), JSON or PNG card in · preset file or PNG card out. PNG export needs a picture, and this preset has none",
+      "Character file (.yui), JSON or PNG card in · character file or PNG card out. PNG export needs a picture, and this character has none",
     );
   });
 
@@ -500,7 +501,7 @@ describe("createQuickControls — card section", () => {
     const exportCardPng = vi.fn(async (_n: string, _j: string, _id: string) => "written" as const);
     build({ exportCardPng });
     expect(sec().querySelector(".yui-card__io-note")!.textContent).toBe(
-      "Preset file (.yui), JSON or PNG card in · preset file or PNG card out",
+      "Character file (.yui), JSON or PNG card in · character file or PNG card out",
     );
     fireEvent.click(ioButton("Export card only (PNG)…"));
     await vi.waitFor(() => expect(exportCardPng).toHaveBeenCalledTimes(1));
@@ -548,7 +549,7 @@ describe("createQuickControls — card section", () => {
   ] as const)("the panel's VRM row for a user VRM whose license is %s", async (license, row) => {
     const inspectPresetVrm = vi.fn(async (_id: string) => ({ license, bytes: 9 }));
     build({ vrmSelection: userVrm(), inspectPresetVrm });
-    fireEvent.click(ioButton("Export preset (.yui)"));
+    fireEvent.click(ioButton("Export character (.yui)"));
     await vi.waitFor(() => expect(panelRows()[1]).toEqual(row));
     expect(inspectPresetVrm).toHaveBeenCalledWith("mine");
   });
@@ -559,7 +560,7 @@ describe("createQuickControls — card section", () => {
       bytes: 1,
     }));
     build({ inspectPresetVrm });
-    fireEvent.click(ioButton("Export preset (.yui)"));
+    fireEvent.click(ioButton("Export character (.yui)"));
     await vi.waitFor(() =>
       expect(panelRows()).toEqual([
         ["Card", "Included", "Yui"],
@@ -573,7 +574,7 @@ describe("createQuickControls — card section", () => {
   it("the panel lists the thumbnail when the preset has a picture, and a user voice clip as included", async () => {
     pictured();
     build({ speakerSelection: userVoice() });
-    fireEvent.click(ioButton("Export preset (.yui)"));
+    fireEvent.click(ioButton("Export character (.yui)"));
     await vi.waitFor(() =>
       expect(panelRows()).toEqual([
         ["Card", "Included", "natsume"],
@@ -593,7 +594,7 @@ describe("createQuickControls — card section", () => {
       inspectPresetVrm: vi.fn(async () => ({ license: "allowed" as const, bytes: 9 })),
       exportPresetFile,
     });
-    fireEvent.click(ioButton("Export preset (.yui)"));
+    fireEvent.click(ioButton("Export character (.yui)"));
     const go = panelButton("Export…");
     expect(go.disabled).toBe(true);
     fireEvent.click(rightsSwitch());
@@ -639,7 +640,7 @@ describe("createQuickControls — card section", () => {
     expect(panelRows()[1]).toEqual([
       "VRM",
       "Left out",
-      "This VRM is set in the config file, so it cannot go in the preset file",
+      "This VRM is set in the config file, so it cannot go in the character file",
     ]);
     expect(["vrm" in request, inspectPresetVrm.mock.calls.length]).toEqual([false, 0]);
   });
@@ -664,7 +665,7 @@ describe("createQuickControls — card section", () => {
     const notice = sec().querySelector<HTMLElement>(".yui-card__io-notice");
     expect([notice?.hidden, notice?.textContent]).toEqual([
       false,
-      "The voice could not be registered with your TTS, so the new preset uses the default voice",
+      "The voice could not be registered with your TTS, so the new character uses the default voice",
     ]);
     expect(sessionStorage.getItem("yui.card-import-notice")).toBe(null);
   });

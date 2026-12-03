@@ -120,9 +120,9 @@ describe("wireSettingsWindow", () => {
     afterEach(() => localStorage.clear());
 
     it.each([
-      ["main's", "/settings.html", ["Yui", "Responses · In main"]],
-      ["a bound window's", "/settings.html?preset=b", ["Mio", "Responses · Window open"]],
-    ])("names %s own character over its transport and state", async (_, url, text) => {
+      ["main's", "/settings.html", ["Yui", "Main window"]],
+      ["a bound window's", "/settings.html?preset=b", ["Mio", "Window open"]],
+    ])("names %s own character over its window state", async (_, url, text) => {
       history.replaceState(null, "", url);
       const { app } = await open(() => "http://localhost:8643/v1");
 

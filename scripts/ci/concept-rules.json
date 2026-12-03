@@ -303,11 +303,6 @@
         "count": 1
       },
       {
-        "file": "src/ui/quick-controls/preset/relations/relation-line.tsx",
-        "text": ".classList.",
-        "count": 2
-      },
-      {
         "file": "src/ui/quick-controls/sections/endpoint-fields/endpoint-row.tsx",
         "text": ".classList.",
         "count": 1

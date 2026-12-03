@@ -6,6 +6,7 @@
  */
 
 import { createElement } from "react";
+import { displayName } from "../../io/chat/card/resolve-card";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { t } from "../i18n";
 import { createListbox } from "../listbox/listbox";
@@ -56,10 +57,11 @@ export function createMentionPicker(deps: {
   function open(next: string): void {
     fragment = next;
     const prefix = fragment.toLowerCase();
+    const labelOf = (e: PresetEntry): string => displayName(null, e, t("character.unnamed"));
     const matches = deps
       .cast()
-      .filter((e) => deps.allowed(e.id) && e.name.toLowerCase().startsWith(prefix));
-    const shown: MentionOption[] = matches.map((e) => ({ id: e.id, label: e.name, entry: e }));
+      .filter((e) => deps.allowed(e.id) && labelOf(e).toLowerCase().startsWith(prefix));
+    const shown: MentionOption[] = matches.map((e) => ({ id: e.id, label: labelOf(e), entry: e }));
     if (deps.allowed(EVERYONE))
       shown.push({ id: EVERYONE, label: `@${EVERYONE}`, sub: t("unified.everyone_sub") });
     draw.set({ options: shown });

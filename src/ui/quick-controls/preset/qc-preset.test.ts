@@ -17,8 +17,10 @@ import {
   createPetWindows,
   setWindowLive,
 } from "../../../settings/preset/pet-windows";
-import { createPresetRegistry, type PresetRegistry } from "../../../settings/preset/preset-registry";
-import { createRelationsSwitch } from "../../../settings/relations/relations-switch";
+import {
+  createPresetRegistry,
+  type PresetRegistry,
+} from "../../../settings/preset/preset-registry";
 import { setLocale } from "../../i18n";
 import { createQuickControls } from "../quick-controls";
 import { defaultQcArgs, keyboardFocus, shownTip } from "../test-helpers";
@@ -104,8 +106,7 @@ describe("createQuickControls — presets", () => {
   const heads = () => [...qc.el.querySelectorAll<HTMLButtonElement>(".yui-chead__item")];
   const head = (name: string) =>
     heads().find((b) => b.querySelector(".yui-chead__name")?.textContent === name)!;
-  const headById = (id: string) =>
-    heads().find((b) => b.dataset.presetId === id)!;
+  const headById = (id: string) => heads().find((b) => b.dataset.presetId === id)!;
 
   const persona: PersonaConfig = {
     framing: { en: "f", ja: "f", ko: "f" },
@@ -147,10 +148,10 @@ describe("createQuickControls — presets", () => {
     const { onEditTarget } = editing("aaaa0001");
 
     expect(head("natsume").getAttribute("aria-current")).toBe("true");
-    expect([headById("default").classList.contains("is-off"), headById("default").disabled]).toEqual([
-      true,
-      false,
-    ]);
+    expect([
+      headById("default").classList.contains("is-off"),
+      headById("default").disabled,
+    ]).toEqual([true, false]);
     head("perlica").click();
 
     expect(onEditTarget).toHaveBeenCalledWith("bbbb0002");
@@ -242,7 +243,6 @@ describe("createQuickControls — presets", () => {
           registry,
           log,
           agentNotifySettings,
-          relationsSwitch: createRelationsSwitch({ load: () => null, save() {} }),
           onEditTarget: vi.fn(),
           handle: createRef<PresetHeaderHandle>(),
         }),
@@ -493,7 +493,11 @@ describe("createQuickControls — presets", () => {
   it("renames a character inline and syncs stored card.name", () => {
     localStorage.setItem(
       "yui.bbbb0002.agent",
-      JSON.stringify({ reasoning_effort: "default", send_card: true, card: { ...EMPTY_CARD, name: "perlica" } }),
+      JSON.stringify({
+        reasoning_effort: "default",
+        send_card: true,
+        card: { ...EMPTY_CARD, name: "perlica" },
+      }),
     );
     openManage();
     act(() =>

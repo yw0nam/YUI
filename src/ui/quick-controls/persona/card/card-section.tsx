@@ -9,6 +9,7 @@ import {
 import { cardName, isUnnamedBuiltIn } from "../../../../io/chat/card/resolve-card";
 import type { Logger } from "../../../../logger";
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
+import { DEFAULT_PRESET_ID } from "../../../../settings/preset/preset-keys";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
 import { Disclosure } from "../../../controls/disclosure";
 import { Switch } from "../../../controls/switch";
@@ -124,7 +125,8 @@ export function CardSection({
     }
   }
 
-  // The name is one value in two places: the preset's, or the card's while the built-in preset is unnamed.
+  // The name is one value in two places: registry entry and card.name stay synced when rename succeeds;
+  // blank on `default` restores the unnamed built-in entry and writes card.name = "".
   const commitName = useCallback(() => {
     const name = nameRef.current;
     if (!name) return;
@@ -136,10 +138,15 @@ export function CardSection({
     // A refused name keeps what was typed and marks the row until a name is accepted; the registry's
     // own change notice must not redraw over it, so the row is marked before the rename runs.
     mark(true);
+    const trimmed = name.value.trim();
     let ok = true;
-    if (isUnnamedBuiltIn(entry))
-      agentSettings.updateCard({ name: name.value }, cardBase(getPersona));
-    else ok = registry?.rename(entry.id, name.value) ?? true;
+    if (entry.id === DEFAULT_PRESET_ID && trimmed === "") {
+      if (!isUnnamedBuiltIn(entry)) registry?.rename(entry.id, DEFAULT_PRESET_ID);
+      agentSettings.updateCard({ name: "" }, cardBase(getPersona));
+    } else {
+      ok = registry?.rename(entry.id, trimmed) ?? true;
+      if (ok) agentSettings.updateCard({ name: trimmed }, cardBase(getPersona));
+    }
     mark(!ok);
     refresh();
   }, [agentSettings, registry, getPersona, refresh]);

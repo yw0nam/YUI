@@ -1,7 +1,12 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import type { Card, PersonaConfig } from "../../config/validators/persona/types";
 import type { PresetState } from "../../settings/preset/active-preset";
+import { setLocale } from "../../ui/i18n";
 import { createCharacterName } from "./character-name";
+
+beforeEach(() => {
+  setLocale("en");
+});
 
 const card = (name: string): Card => ({ name }) as Card;
 const persona = { cards: { en: card("YUI"), ja: card("YUI"), ko: card("YUI") } } as PersonaConfig;
@@ -15,9 +20,9 @@ function setup(state: PresetState, custom: Card | null = null) {
   return name;
 }
 
-it("names the unnamed built-in preset by its card once the persona loads, the preset's name before", () => {
+it("names the unnamed built-in preset by its card once the persona loads, and Unnamed character before", () => {
   const name = setup({ active: "default", list: [{ id: "default", name: "default" }] });
-  expect(name.get()).toBe("default");
+  expect(name.get()).toBe("Unnamed character");
   const changed = vi.fn();
   name.subscribe(changed);
   name.setPersona(persona);

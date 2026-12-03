@@ -1,18 +1,20 @@
 /**
- * The settings window's character header: one button per preset with its face, name, transport and
- * window state. A click hands the preset to edit to `onPick`; a preset in no window is dimmed and
+ * The settings window's character header: one button per character with its face, name, and
+ * window state. A click hands the preset to edit to `onPick`; a character in no window is dimmed and
  * stays editable.
  */
 
-import { readChatApiOverride } from "../../../settings/backend/endpoints-settings";
+import type { Card, PersonaConfig } from "../../../config/validators/persona/types";
 import type { PresetEntry } from "../../../settings/preset/active-preset";
 import { t } from "../../i18n";
+import { presetDisplayName } from "../../preset-display-name";
 import { avatarEl } from "../../unified/avatar";
 import { usePrepended } from "../../use-prepended/use-prepended";
 import { characterMeta } from "./character-meta";
 
 function Item(p: {
   entry: PresetEntry;
+  display: string;
   off: boolean;
   current: boolean;
   meta: string;
@@ -30,7 +32,7 @@ function Item(p: {
       onClick={p.onClick}
     >
       <span className="yui-chead__text">
-        <span className="yui-chead__name">{p.entry.name}</span>
+        <span className="yui-chead__name">{p.display}</span>
         <span className="yui-chead__meta">{p.meta}</span>
       </span>
     </button>
@@ -43,9 +45,11 @@ export function CharacterHeader(p: {
   list: readonly PresetEntry[];
   main: string;
   isOpen: (id: string) => boolean;
-  getDefaultChatApi?: () => string | undefined;
+  editedCard?: Pick<Card, "name"> | null;
+  getPersona?: () => PersonaConfig | undefined;
   onPick: (id: string) => void;
 }) {
+  const persona = p.getPersona?.();
   return (
     // biome-ignore lint/a11y/useSemanticElements: the header row the preset header's CSS styles
     <div className="yui-chead" role="group" aria-label={t("chars.section")}>
@@ -54,13 +58,16 @@ export function CharacterHeader(p: {
           id: entry.id,
           main: p.main,
           isOpen: p.isOpen,
-          chatApiOverride: readChatApiOverride(entry.id),
-          defaultChatApi: p.getDefaultChatApi?.(),
+        });
+        const display = presetDisplayName(entry, {
+          ...(entry.id === p.shownId && p.editedCard !== undefined ? { card: p.editedCard } : {}),
+          persona,
         });
         return (
           <Item
             key={entry.id}
             entry={entry}
+            display={display}
             off={state === "off"}
             current={entry.id === p.shownId}
             meta={line}

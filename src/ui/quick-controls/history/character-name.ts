@@ -1,10 +1,10 @@
-/** The name the edited character goes by: its preset's, or its card's while the built-in preset is unnamed. */
+/** The name the edited character goes by: its card's effective name, or `character.unnamed` when blank. */
 
 import type { PersonaConfig } from "../../../config/validators/persona/types";
-import { cardName } from "../../../io/chat/card/resolve-card";
+import { displayName } from "../../../io/chat/card/resolve-card";
 import type { AgentSettings } from "../../../settings/backend/agent-settings";
 import { presetIdForWindow, readPresetName } from "../../../settings/preset/active-preset";
-import { getLocale } from "../../i18n";
+import { getLocale, t } from "../../i18n";
 
 export function editedCharacterName(
   agent: AgentSettings,
@@ -13,5 +13,5 @@ export function editedCharacterName(
   const id = presetIdForWindow();
   const entry = { id, name: readPresetName(id) };
   const card = agent.card ?? persona?.cards[getLocale()];
-  return card ? cardName(card, entry) : entry.name;
+  return displayName(card, entry, t("character.unnamed"));
 }

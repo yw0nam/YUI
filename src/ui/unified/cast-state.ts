@@ -1,6 +1,8 @@
 /** Each open character's state in the unified window: its turn state and the name its window last sent, and the rule for its chip. */
 
 import type { PresetEntry } from "../../settings/preset/active-preset";
+import { t } from "../i18n";
+import { presetDisplayName } from "../preset-display-name";
 import type { CastState } from "./cast-chips";
 import type { LaneQueue } from "./lane-queue";
 
@@ -15,9 +17,13 @@ export function createCastState(deps: {
     isBusy: (preset: string): boolean => busy.get(preset) === true,
     setBusy: (preset: string, on: boolean): void => void busy.set(preset, on),
     setName: (preset: string, name: string): void => void names.set(preset, name),
-    /** The name the preset's window last sent, else its registry name. */
-    nameOf: (id: string): string =>
-      names.get(id) ?? deps.cast().find((e) => e.id === id)?.name ?? id,
+    /** The name the preset's window last sent, else its resolved display name. */
+    nameOf: (id: string): string => {
+      const sent = names.get(id);
+      if (sent !== undefined) return sent.trim() || t("character.unnamed");
+      const entry = deps.cast().find((e) => e.id === id);
+      return entry ? presetDisplayName(entry) : id;
+    },
     /** talk while its line holds the box, think while its turn runs or its line waits, else idle. */
     stateOf: (id: string): CastState =>
       deps.lanes.speaker() === id ? "talk" : thinking(id) ? "think" : "idle",

@@ -53,7 +53,7 @@ function build(boundId: string | null = null) {
 it("lists every character with its state; main's switch is on and locked", () => {
   const { sw, meta, count, row } = build();
 
-  expect(meta("natsume")).toBe("In main · always on");
+  expect(meta("natsume")).toBe("Main window · always on");
   expect([sw("natsume").getAttribute("aria-checked"), sw("natsume").disabled]).toEqual([
     "true",
     true,

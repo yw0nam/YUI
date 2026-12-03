@@ -1,6 +1,7 @@
 /** The Together page: its view, and the redraw that re-reads the bundled defaults. */
 
 import { createElement } from "react";
+import type { PersonaConfig } from "../../../config/validators/persona/types";
 import type { Logger } from "../../../logger";
 import type {
   GuardrailsSettingsStore,
@@ -30,6 +31,7 @@ export function createTogetherPage(deps: {
   petWindows?: WindowsPort;
   /** A bound window's own preset; turning it off would close the window showing this list. */
   boundId?: string | null;
+  getPersona?: () => PersonaConfig | undefined;
   log: Logger;
 }): TogetherPage {
   const revision = createPageRevision();
