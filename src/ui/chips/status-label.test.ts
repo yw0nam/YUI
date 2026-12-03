@@ -493,6 +493,65 @@ describe("status label — failed-turn notice", () => {
     p.notice.set(null);
     expect(p.label().textContent).toBe("Listening…");
   });
+
+  it("sets data-wrap on a wrapped notice and preserves it through fade-out after action click or clear", () => {
+    const p = setup();
+    const onClick = vi.fn();
+
+    p.notice.set({
+      message: "Usage limit reached · try again later",
+      action: { label: "Stop starting conversations", onClick },
+      wrap: true,
+    });
+    flushFrames();
+
+    expect(p.root().dataset.wrap).toBe("true");
+    p.action()!.click();
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(p.root().classList.contains("is-visible")).toBe(false);
+    expect(p.root().dataset.wrap).toBe("true");
+
+    opacityTransitionEnd(p.root());
+    p.notice.set({
+      message: "Usage limit reached · try again later",
+      action: { label: "Stop starting conversations", onClick },
+      wrap: true,
+    });
+    flushFrames();
+    expect(p.root().dataset.wrap).toBe("true");
+
+    p.notice.clear();
+    expect(p.root().classList.contains("is-visible")).toBe(false);
+    expect(p.root().dataset.wrap).toBe("true");
+  });
+
+  it("clears data-wrap when replaced by a non-wrap notice or overridden by showTool", () => {
+    const p = setup();
+
+    p.notice.set({
+      message: "Usage limit reached · try again later",
+      action: { label: "Stop starting conversations", onClick: vi.fn() },
+      wrap: true,
+    });
+    flushFrames();
+    expect(p.root().dataset.wrap).toBe("true");
+
+    p.notice.set({ message: "Auth failed · check API key" });
+    expect(p.root().dataset.wrap).toBeUndefined();
+
+    p.notice.set({
+      message: "Usage limit reached · try again later",
+      action: { label: "Stop starting conversations", onClick: vi.fn() },
+      wrap: true,
+    });
+    expect(p.root().dataset.wrap).toBe("true");
+
+    p.statusLabel.showTool("web_search");
+    expect(p.root().dataset.wrap).toBeUndefined();
+
+    p.statusLabel.hideTool();
+    expect(p.root().dataset.wrap).toBe("true");
+  });
 });
 
 describe("status label — screen recording blocked", () => {
