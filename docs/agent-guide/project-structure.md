@@ -8,7 +8,7 @@
 | Build / dev server | Vite | 8.x (dev port `YUI_DEV_PORT`, default **1420**; auto-port launchers pick a free port per worktree) |
 | Language | TypeScript | 6.x (bundler mode, `noEmit`) |
 | Render | three.js | 0.180.x |
-| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists and the Command reply in the pet, message and unified windows; other surfaces are imperative DOM | 19.3.x |
+| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists, the Command reply and the speech bubble's shell in the pet, message and unified windows; other surfaces are imperative DOM | 19.3.x |
 | VRM / motion | `@pixiv/three-vrm`, `@pixiv/three-vrm-animation` | 3.5.x |
 | Voice | `@ricky0123/vad-web` (Silero+ONNX) | 0.0.x |
 
@@ -180,7 +180,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       surfaces/                      # Speech-bubble and text-input host surface
       input/                         # Text entry and its supporting transforms; the input box renders with React
       commands/                      # The slash-command layer: the input interception, the command listbox, the reply card (both rendered with React), and its drag and resize helpers
-      message/                       # The bubble and the name plate riding its box in both modes
+      message/                       # The bubble (its shell renders with React) and the name plate riding its box in both modes
       unified/                       # The unified chat window; its `@` list renders with React
         commands/                    # The unified composer's per-preset backend commands and their reply routing
       signals/                       # The source line of a signal group, shared by the bubble and History

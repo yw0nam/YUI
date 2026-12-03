@@ -11,7 +11,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 - Promote code to a shared place when a second screen needs it, not before.
 - Generic controls live in `src/ui/controls/<name>/`. A control Base UI offers is built on it and keeps Base UI's standard behaviour (`src/ui/controls/tabs/tabs.tsx:7`); the Disclosure stays a native `<details>` and the Switch is still ours. Keep them controlled-first, with no store and no i18n inside, styled through `className` and data attributes.
-- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads, Developer Tools and Character menu windows, and the input box, its lists and the Command reply in the pet, message and unified windows).
+- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads, Developer Tools and Character menu windows, and the input box, its lists, the Command reply and the speech bubble's shell in the pet, message and unified windows).
 - Logic that two screens share is one hook: `src/ui/quick-controls/asset-list/use-asset-list.ts:101`.
 - A duplicate found later is merged when one of its files is next touched.
 
@@ -74,7 +74,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 10. Imperative islands
 
 - Hot paths stay imperative behind refs. Per-frame or per-token updates would re-render React too often. These islands exist today:
-  - streaming bubble text and the typewriter: `src/ui/message/typewriter.ts`
+  - streaming bubble text and the typewriter, written into the bubble's scroll element, which React renders empty: `src/ui/message/typewriter.ts`, `src/ui/message/speech-bubble-view.tsx`
   - input-slot anchoring: `src/app/stage/wire-pet-stage.ts:63`
   - the hit-test sampler and its selector contract: `src/io/window/pet/hit-test.ts`, `src/ui/surfaces/interactive-overlay.ts:20`
   - the three.js stage: `src/renderer/frame-loop.ts`
