@@ -11,6 +11,7 @@ vi.mock("./status-label.css", () => ({}));
 import { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import type { RestState } from "../../settings/rest/rest-choices";
 import { setLocale, t } from "../i18n";
+import { screenBlockedNotice } from "../notices/screen-blocked";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
 import { createStatusLabel, type StatusLabel } from "./status-label";
 import type { TurnNotice } from "./turn-notice";
@@ -491,6 +492,36 @@ describe("status label — failed-turn notice", () => {
 
     p.notice.set(null);
     expect(p.label().textContent).toBe("Listening…");
+  });
+});
+
+describe("status label — screen recording blocked", () => {
+  it("shows the blocked notice with its action once a tool segment clears", () => {
+    const p = setup();
+    const openPane = vi.fn();
+
+    p.statusLabel.showTool("look");
+    p.notice.set(screenBlockedNotice(openPane));
+    flushFrames();
+    expect(p.label().textContent).toBe("Looking…");
+
+    p.statusLabel.hideTool();
+    flushFrames();
+
+    expect(p.label().textContent).toBe("Screen recording blocked");
+    expect(p.action()?.textContent).toBe("Open screen settings");
+    p.action()!.click();
+    expect(openPane).toHaveBeenCalledOnce();
+  });
+
+  it("shows the blocked notice without an action where no pane can open", () => {
+    const p = setup();
+
+    p.notice.set(screenBlockedNotice());
+    flushFrames();
+
+    expect(p.label().textContent).toBe("Screen recording blocked");
+    expect(p.action()?.hidden).toBe(true);
   });
 });
 

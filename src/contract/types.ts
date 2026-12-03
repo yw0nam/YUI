@@ -212,6 +212,8 @@ export interface InputContext {
     /** Explicitly specifies the toggle state itself. */
     enabled: boolean;
     source: ScreenSource;
+    /** Set when the OS refused the capture for lack of the macOS Screen Recording permission. */
+    blocked?: true;
     /** "data:image/png;base64,..." or "https://...". Internal use only; removed from system context. */
     data_url?: string;
   };
@@ -485,6 +487,8 @@ export interface ClientContext {
   screenshot?: {
     enabled: boolean;
     source: ScreenSource;
+    /** Set when the OS refused the capture for lack of the macOS Screen Recording permission. */
+    blocked?: true;
   };
   /** Populated on every turn; `standing` is the free-state posture. */
   body_state?: BodyState;

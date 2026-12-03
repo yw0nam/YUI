@@ -294,7 +294,11 @@ export function buildClientContext(
   const guide = guideKeyOf(env);
   const mention = env.event_name === "user.text_submitted" ? mentionOf(env) : undefined;
   const screenshot = ctx.screenshot
-    ? { enabled: ctx.screenshot.enabled, source: ctx.screenshot.source }
+    ? {
+        enabled: ctx.screenshot.enabled,
+        source: ctx.screenshot.source,
+        ...(ctx.screenshot.blocked ? { blocked: true as const } : {}),
+      }
     : undefined;
 
   // A turn that spoke to the end leaves nothing worth telling the backend.

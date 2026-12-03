@@ -442,6 +442,7 @@ After Allow, each allowed path answers `ok`, `ok: <note>` when the user wrote a 
 - `perch_targets()` returns the windows she can sit on and the sides of the frontmost window she can peek from.
 - `screen(monitor?)` returns `{ text, images }`: `text` is `screenshot of display <n>`, and `images` holds one handle ([Image handles](#image-handles)). An omitted `monitor` selects the display her window's centre is on.
 - `screen` answers `error: screen capture is off` while `privacy.screen_requests` is off (`screen-query.ts`; `src/settings/agent-access/rows.ts`), and `error: invalid field monitor` for an index past the displays. A `monitor` that is not an integer throws.
+- When macOS denies Screen Recording permission, a capture attempt answers `error: screen recording permission is off`.
 
 ### yui.threads
 

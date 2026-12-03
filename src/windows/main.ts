@@ -54,6 +54,7 @@ import { createTerminalClient } from "../io/terminal/terminal-client";
 import { onTerminalOpen } from "../io/terminal/terminal-open-event";
 import { createThreadsClient } from "../io/threads/threads-client";
 import { micSettingsOpener } from "../io/voice/open-mic-settings";
+import { screenSettingsOpener } from "../io/window/capture/open-screen-settings";
 import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
 import { listenCurrentWindowBlur } from "../io/window/current-window";
 import { createCharacterMenuWindow } from "../io/window/openers/character-menu-window";
@@ -70,6 +71,7 @@ import { createStatusLabel } from "../ui/chips/status-label";
 import { createTurnNotice } from "../ui/chips/turn-notice";
 import { createVoiceInputStatus } from "../ui/chips/voice-input-status";
 import { showBootError } from "../ui/notices/boot-error";
+import { screenBlockedNotice } from "../ui/notices/screen-blocked";
 import { attachChipColumn } from "../ui/surfaces/chip-column";
 import { attachSummonKey } from "../ui/surfaces/summon-key";
 import { wireMessageSurfaces } from "../ui/surfaces/wire";
@@ -207,7 +209,11 @@ async function bootstrap(): Promise<BootstrapHandle> {
     }),
   );
 
-  const screenCapturer = resolveScreenCapturer();
+  const screenCapturer = resolveScreenCapturer(() =>
+    turnNotice.show(
+      screenBlockedNotice(screenSettingsOpener({ tauri: isTauri(), mac: isMacOS() })),
+    ),
+  );
   // Settings opens the current pet window's companion in Tauri or a browser popup.
   const openSettings = createSettingsWindowOpener(boundId, windowBridge.emitSettingsPage);
   const openDevtools = createDevtoolsWindowOpener();

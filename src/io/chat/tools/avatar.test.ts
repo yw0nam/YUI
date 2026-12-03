@@ -139,7 +139,9 @@ describe("yui.look screen geometry", () => {
   function screenMethod(
     allowRequests = true,
     capture = vi.fn(
-      async (): Promise<ScreenCapture | null> => ({ data_url: "data:image/jpeg;base64,YQ==" }),
+      async (): Promise<ScreenCapture | "blocked" | null> => ({
+        data_url: "data:image/jpeg;base64,YQ==",
+      }),
     ),
     layout: {
       window?: ReturnType<typeof pet>;
@@ -213,6 +215,13 @@ describe("yui.look screen geometry", () => {
     expect(capture).toHaveBeenCalledWith({ x: 4225, y: 400 });
     await screen(1);
     expect(capture).toHaveBeenLastCalledWith({ x: 5280, y: 810 });
+  });
+
+  it("screen answers the denied Screen Recording permission", async () => {
+    const capture = vi.fn(async (): Promise<ScreenCapture | "blocked" | null> => "blocked");
+    const { screen } = screenMethod(true, capture);
+
+    await expect(screen()).resolves.toBe("error: screen recording permission is off");
   });
 
   it.each([

@@ -122,6 +122,8 @@ const ja: Record<string, string> = {
 
   // status label (capture)
   "capture.watching": "画面を見ています",
+  "capture.blocked": "画面収録の許可なし",
+  "capture.action_screen_settings": "画面収録の設定を開く",
   "status.resting_until": "休憩中 · {time}まで",
   "status.resting": "休憩中",
   "status.focus_left": "集中 · 残り{n}分",

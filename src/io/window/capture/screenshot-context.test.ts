@@ -58,6 +58,20 @@ describe("buildScreenshotBlock — enabled, with capture", () => {
     });
   });
 
+  it("states a blocked capture without an image", () => {
+    const settings: ScreenshotSettings = {
+      enabled: true,
+      allowRequests: false,
+      source: { kind: "monitor", index: 0, label: "Built-in Retina Display" },
+    };
+    const result = buildScreenshotBlock(settings, "blocked");
+    expect(result).toEqual({
+      enabled: true,
+      source: { kind: "monitor", index: 0, label: "Built-in Retina Display" },
+      blocked: true,
+    });
+  });
+
   it("source in result matches settings.source (not mutated)", () => {
     const source = { kind: "monitor" as const, index: 2, label: "외부" };
     const settings: ScreenshotSettings = { enabled: true, allowRequests: false, source };

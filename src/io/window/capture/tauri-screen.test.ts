@@ -87,8 +87,7 @@ describe("createTauriScreenCapturer — monitor source", () => {
     const capturer = createTauriScreenCapturer(1280, fakeInvoke);
     const source: ScreenSource = { kind: "monitor", index: 0 };
     const result = await capturer.capture(source);
-    expect(result).not.toBeNull();
-    expect(result!.data_url).toBe("data:image/png;base64,iVBORw0KGgo=");
+    expect(result).toEqual({ data_url: "data:image/png;base64,iVBORw0KGgo=" });
   });
 
   it("calls invoke with { index, maxEdge } matching the source and config", async () => {
@@ -142,6 +141,27 @@ describe("createTauriScreenCapturer — invoke failure", () => {
     const capturer = createTauriScreenCapturer(1280, fakeInvoke);
     const source: ScreenSource = { kind: "monitor", index: 0 };
     await expect(capturer.capture(source)).resolves.toBeNull();
+  });
+});
+
+describe("createTauriScreenCapturer — Screen Recording denied", () => {
+  const denied = () => vi.fn().mockRejectedValue("screen_recording_denied");
+
+  it("capture reports blocked and calls the denial callback for the reserved token", async () => {
+    const onBlocked = vi.fn();
+    const capturer = createTauriScreenCapturer(1280, denied(), onBlocked);
+    const source: ScreenSource = { kind: "monitor", index: 0 };
+
+    await expect(capturer.capture(source)).resolves.toBe("blocked");
+    expect(onBlocked).toHaveBeenCalledTimes(1);
+  });
+
+  it("captureAt reports blocked and calls the denial callback for the reserved token", async () => {
+    const onBlocked = vi.fn();
+    const capturer = createTauriScreenCapturer(1280, denied(), onBlocked);
+
+    await expect(capturer.captureAt({ x: 10, y: 20 })).resolves.toBe("blocked");
+    expect(onBlocked).toHaveBeenCalledTimes(1);
   });
 });
 
