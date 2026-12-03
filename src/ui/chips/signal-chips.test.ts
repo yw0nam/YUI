@@ -7,8 +7,11 @@ import type { SignalEnvelope, SignalGroup } from "../../contract";
 import type { SignalRecord } from "../../io/chat/conversation/signal-history-store";
 import { createDelegationChipSettings } from "../../settings/panels/delegation-chip-settings";
 import { setLocale } from "../i18n";
-import { createSignalChips } from "./signal-chips";
+import { createSignalChips, type SignalChips } from "./signal-chips";
 import { createSignalChipsModel } from "./signal-chips-model";
+
+// Every chips row mounts a React root; each one is unmounted in afterEach.
+const created: SignalChips[] = [];
 
 function group(n: number, over: Partial<SignalEnvelope> = {}): SignalGroup {
   return {
@@ -49,6 +52,7 @@ describe("createSignalChips", () => {
   });
 
   afterEach(() => {
+    for (const chips of created.splice(0)) chips.dispose();
     document.body.innerHTML = "";
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -68,6 +72,7 @@ describe("createSignalChips", () => {
     });
     const collapsed = createDelegationChipSettings();
     const chips = createSignalChips({ mount, model, collapsed });
+    created.push(chips);
     for (const g of groups) model.add(g);
     return { model, collapsed, chips };
   }
