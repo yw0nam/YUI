@@ -174,3 +174,22 @@ it("puts a preset's face first and keeps the same node across a fresh entry with
   expect(radios()[0]!.firstElementChild?.className).toBe("yui-uc__dot");
   expect(radios()[0]!.firstElementChild?.tagName).toBe("SPAN");
 });
+
+it("shows Unnamed character when default or an entry has no resolved name", () => {
+  const { render, mount } = setup();
+
+  render(
+    [
+      { id: "default", name: "default" },
+      { id: "p1", name: "" },
+    ],
+    () => "idle",
+    "default",
+  );
+
+  expect(
+    [...mount.querySelectorAll<HTMLElement>(".yui-uc__chip .yui-uc__chip-name")].map(
+      (n) => n.textContent,
+    ),
+  ).toEqual(["Unnamed character", "Unnamed character", "everyone"]);
+});

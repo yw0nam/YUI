@@ -176,6 +176,13 @@ describe("typedMention", () => {
       "allstars",
     ],
     ["an empty preset name", "@", [{ id: "blank", name: "" }], null],
+    ["default character's card name", "@Yui hi", [{ id: "default", name: "Yui" }], "default"],
+    [
+      "default character's unnamed fallback",
+      "@Unnamed character hi",
+      [{ id: "default", name: "Unnamed character" }],
+      "default",
+    ],
   ])("%s", (_name, text, use, expected) => {
     expect(typedMention(text, use)).toBe(expected);
   });

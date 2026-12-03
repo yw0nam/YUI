@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { setLocale } from "../i18n";
 import { createCastState } from "./cast-state";
+
+beforeEach(() => {
+  globalThis.localStorage?.clear?.();
+  setLocale("en");
+});
 
 function setup(lane: { speaker?: string; waiting?: string } = {}) {
   let cast = [
@@ -48,5 +54,20 @@ describe("createCastState", () => {
     state.setName("natsume", "Natsu");
 
     expect([state.nameOf("natsume"), state.nameOf("perlica")]).toEqual(["Natsu", "Perlica"]);
+  });
+
+  it("falls back to Unnamed character for unnamed default or blank name", () => {
+    const state = createCastState({
+      cast: () => [{ id: "default", name: "default" }],
+      lanes: { speaker: () => null, waiting: () => false },
+    });
+
+    expect(state.nameOf("default")).toBe("Unnamed character");
+
+    state.setName("default", "Yui");
+    expect(state.nameOf("default")).toBe("Yui");
+
+    state.setName("default", "   ");
+    expect(state.nameOf("default")).toBe("Unnamed character");
   });
 });
