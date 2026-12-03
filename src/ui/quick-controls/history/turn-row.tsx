@@ -1,19 +1,21 @@
 /** One turn of a History session: who spoke, what was said, when, and the source lines of the signals that ran in it. */
 
-import { useLayoutEffect, useRef } from "react";
 import type { SignalRecord } from "../../../io/chat/conversation/signal-history-store";
 import { t } from "../../i18n";
-import { renderSourceLine, sourceLineOf } from "../../signals/source-line";
+import { sourceLineOf } from "../../signals/source-line";
+import { SourceLine } from "../../signals/source-line-view";
 import { type HistoryRow, tsOf } from "./history-rows";
 import { formatTime } from "./history-time";
 
 function SourceLines({ records }: { records: readonly SignalRecord[] }) {
-  const host = useRef<HTMLDivElement>(null);
-  useLayoutEffect(
-    () => host.current?.replaceChildren(...records.map((r) => renderSourceLine(sourceLineOf(r)))),
-    [records],
+  return (
+    <div className="yui-hist__source">
+      {records.map((record, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: one event_id may repeat across plugins
+        <SourceLine key={`${record.turn_id}:${record.event_id}:${i}`} {...sourceLineOf(record)} />
+      ))}
+    </div>
   );
-  return <div className="yui-hist__source" ref={host} />;
 }
 
 export function TurnRow({ row, name }: { row: HistoryRow; name: string }) {

@@ -14,6 +14,7 @@ vi.mock("./surfaces.css", () => ({}));
 vi.mock("../tokens.css", () => ({}));
 
 import { createReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
+import { setLocale } from "../i18n";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "./interactive-overlay";
 import { createSurfaces } from "./surfaces";
 import { noTool } from "./test-helpers";
@@ -189,6 +190,7 @@ describe("reasoning disclosure — only when a reasoning source is given", () =>
 
   beforeEach(() => {
     vi.useFakeTimers();
+    setLocale("en");
     mount = document.createElement("div");
     document.body.appendChild(mount);
   });
@@ -196,6 +198,7 @@ describe("reasoning disclosure — only when a reasoning source is given", () =>
   afterEach(() => {
     mount.remove();
     vi.useRealTimers();
+    setLocale("en");
   });
 
   const bubble = (): HTMLElement => mount.querySelector<HTMLElement>(".yui-bubble")!;
@@ -371,6 +374,19 @@ describe("reasoning disclosure — only when a reasoning source is given", () =>
 
     reasoning.finish("hmm more");
     expect(think().open).toBe(false);
+    s.dispose();
+  });
+
+  it("re-renders the label on a locale switch and keeps the open the user chose", () => {
+    const { s, reasoning } = build();
+    reasoning.append("hmm");
+    think().querySelector<HTMLElement>("summary")!.click();
+    expect(think().open).toBe(true);
+
+    setLocale("ja");
+
+    expect(think().querySelector(".yui-bubble__think-label")!.textContent).toBe("思考");
+    expect(think().open).toBe(true);
     s.dispose();
   });
 
