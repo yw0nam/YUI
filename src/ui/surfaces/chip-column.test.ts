@@ -97,6 +97,7 @@ describe("attachChipColumn", () => {
   let statusLabel: HTMLElement;
   let blur: (() => void) | undefined;
   let rows: HTMLElement[];
+  const detaches = new Set<() => void>();
 
   const el = (className: string, parent: HTMLElement): HTMLElement => {
     const made = document.createElement("div");
@@ -138,6 +139,8 @@ describe("attachChipColumn", () => {
   });
 
   afterEach(() => {
+    for (const detach of detaches) detach();
+    detaches.clear();
     boxes.clear();
     document.body.innerHTML = "";
     vi.restoreAllMocks();
@@ -155,14 +158,21 @@ describe("attachChipColumn", () => {
     });
   }
 
-  const attach = () =>
-    attachChipColumn(root, {
+  const attach = () => {
+    const detach = attachChipColumn(root, {
       statusLabel,
       onWindowBlur: async (onBlur) => {
         blur = onBlur;
         return () => {};
       },
     });
+    const once = () => {
+      detaches.delete(once);
+      detach();
+    };
+    detaches.add(once);
+    return once;
+  };
 
   async function settle(): Promise<void> {
     await Promise.resolve();
