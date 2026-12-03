@@ -6,15 +6,12 @@
  */
 import type { UserQuote } from "../../io/bridge/message/message-bridge";
 import { subscribe as subscribeLocale, t } from "../i18n";
+import type { QuoteSlot } from "./quote-slot";
 import type { SpeechBubble } from "./speech-bubble";
 
-const MIC_ICON =
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">` +
-  `<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
-
 interface UserQuoteOptions {
-  /** The quote slot inside the bubble's box; the bubble hides it when the quote no longer applies. */
-  el: HTMLElement;
+  /** The bubble's quote slot; its content and the `is-sources` class are drawn through it. */
+  slot: QuoteSlot;
   bubble: Pick<SpeechBubble, "reveal" | "release" | "measure" | "holdForTurn">;
   /** The label that leads the line; "You" without it. */
   lead?: (quote: UserQuote) => string;
@@ -30,29 +27,9 @@ export interface UserQuoteLine {
   dispose(): void;
 }
 
-export function createUserQuote({ el, bubble, lead }: UserQuoteOptions): UserQuoteLine {
-  el.innerHTML = `<span class="yui-bubble__quote-who"></span><span class="yui-bubble__quote-skill" hidden></span><span class="yui-bubble__quote-text"></span><span class="yui-bubble__quote-threads"></span>`;
-  const whoEl = el.querySelector<HTMLElement>(".yui-bubble__quote-who")!;
-  const skillEl = el.querySelector<HTMLElement>(".yui-bubble__quote-skill")!;
-  const textEl = el.querySelector<HTMLElement>(".yui-bubble__quote-text")!;
-  const threadsEl = el.querySelector<HTMLElement>(".yui-bubble__quote-threads")!;
+export function createUserQuote({ slot, bubble, lead }: UserQuoteOptions): UserQuoteLine {
   let shown: UserQuote | null = null;
-
-  function renderWho(): void {
-    whoEl.innerHTML = shown?.via === "voice" ? MIC_ICON : "";
-    whoEl.append(shown && lead ? lead(shown) : t("bubble.you"));
-  }
-
-  function renderThreads(): void {
-    threadsEl.replaceChildren(
-      ...(shown?.threads ?? []).map((title) => {
-        const chip = document.createElement("span");
-        chip.className = "yui-bubble__quote-thread";
-        chip.textContent = t("bubble.quote_thread", { title });
-        return chip;
-      }),
-    );
-  }
+  let text = "";
 
   function quoteText(quote: UserQuote): string {
     const attached = quote.images > 0 ? t("bubble.quote_attached", { count: quote.images }) : "";
@@ -60,40 +37,38 @@ export function createUserQuote({ el, bubble, lead }: UserQuoteOptions): UserQuo
     return attached ? `${quote.text} (${attached})` : quote.text;
   }
 
+  function draw(quote: UserQuote): void {
+    slot.set({ kind: "user", quote, lead: lead ? lead(quote) : t("bubble.you"), text });
+  }
+
   function show(quote: UserQuote): void {
     shown = quote;
-    // The slot may hold source lines, so the spans are put back.
-    el.classList.remove("is-sources");
-    el.replaceChildren(whoEl, skillEl, textEl, threadsEl);
+    text = quoteText(quote);
+    // The whole quote goes in one render: the slot may hold source lines, which it replaces outright.
+    draw(quote);
     // Hold first, so the reveal keeps the slot.
     bubble.holdForTurn(true);
     bubble.reveal({ clearSpeech: true });
-    renderWho();
-    skillEl.textContent = quote.skill ? `/${quote.skill}` : "";
-    skillEl.hidden = !quote.skill;
-    textEl.textContent = quoteText(quote);
-    renderThreads();
-    el.hidden = false;
+    slot.el.hidden = false;
     bubble.measure();
   }
 
   function settle(): void {
     bubble.holdForTurn(false);
-    bubble.release(!el.hidden);
+    bubble.release(!slot.el.hidden);
   }
 
   function clear(): void {
-    el.hidden = true;
+    slot.el.hidden = true;
     bubble.holdForTurn(false);
     bubble.release(false);
     bubble.measure();
   }
 
-  // Surfaces aren't remounted on locale change, so the label and the chips are (re)applied here.
-  renderWho();
+  // Surfaces aren't remounted on locale change, so the label and the chips are (re)applied here,
+  // while the slot still draws this quote.
   const unsubscribeLocale = subscribeLocale(() => {
-    renderWho();
-    renderThreads();
+    if (shown && slot.kind() === "user") draw(shown);
   });
 
   return {
