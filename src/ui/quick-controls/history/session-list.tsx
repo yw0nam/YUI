@@ -5,8 +5,8 @@ import {
   type ChatSession,
   projectSessions,
 } from "../../../io/chat/conversation/chat-history-store";
+import { HIST_CHEVRON_SVG } from "../../glyph/glyph-markup";
 import { t } from "../../i18n";
-import { HIST_CHEVRON_SVG } from "../constants";
 import "./history-section.css";
 import type { HistoryPorts } from "./history-ports";
 import { type HistoryRow, mergeSessionRows, tsOf } from "./history-rows";

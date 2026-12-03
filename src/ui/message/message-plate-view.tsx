@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { Glyph } from "../glyph/glyph";
+import { LINE_ATTRS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
 import { avatarEl } from "../unified/avatar";
@@ -22,15 +23,6 @@ export interface MessagePlateDraw {
 }
 
 const DOCK_PATHS = '<path d="M4 14h6v6M10 14l-6 6M20 10h-6V4M14 10l6-6"/>';
-const DOCK_ATTRS = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: "2",
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": "true",
-} as const;
 
 /** The sentence the plate shows for the turn state, unless the connection outranks it. */
 function stateTextOf(state: PlateState, conn: PlateConnection): string {
@@ -76,7 +68,7 @@ export function MessagePlateView({ store, onDock }: MessagePlateViewProps) {
           title={t("aria.dock_message")}
           onClick={() => onDock()}
         >
-          <Glyph attrs={DOCK_ATTRS} paths={DOCK_PATHS} />
+          <Glyph attrs={{ ...LINE_ATTRS, strokeWidth: "2" }} paths={DOCK_PATHS} />
         </button>
       )}
     </>

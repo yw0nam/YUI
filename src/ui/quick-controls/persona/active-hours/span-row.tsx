@@ -8,8 +8,8 @@ import {
   wrapsMidnight,
 } from "../../../../settings/active-hours/spans";
 import { Select } from "../../../controls/select";
+import { CROSS_SVG } from "../../../glyph/glyph-markup";
 import { t } from "../../../i18n";
-import { CROSS_SVG } from "../../constants";
 import { setValue } from "../set-value";
 
 export function SpanRow({

@@ -1,7 +1,7 @@
 /** The Threads window's × button, shared by the window head and the render-failure head. */
 
+import { CROSS_SVG } from "../../glyph/glyph-markup";
 import { t } from "../../i18n";
-import { CROSS_SVG } from "../../quick-controls/constants";
 
 export interface CloseButtonProps {
   onClose(): void;

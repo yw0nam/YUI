@@ -4,8 +4,8 @@ import "./delegation-rows.css";
 import { clsx } from "clsx";
 import { Fragment } from "react";
 import type { DelegationItem } from "../../io/chat/push/push-frames";
+import { HIST_CHEVRON_SVG } from "../glyph/glyph-markup";
 import { t } from "../i18n";
-import { HIST_CHEVRON_SVG } from "../quick-controls/constants";
 import { formatDelegationDuration, formatDelegationTime, sortDelegations } from "./delegation-rows";
 
 interface DelegationRowsProps {

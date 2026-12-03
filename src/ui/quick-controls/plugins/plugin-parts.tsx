@@ -10,6 +10,8 @@ import {
 } from "react";
 import type { PluginHostPlugin } from "../../../io/mcp-host/mcp-host";
 import { readPresetEntry } from "../../../settings/preset/active-preset";
+import { Glyph } from "../../glyph/glyph";
+import { CHEVRON_PATHS, LINE_ATTRS } from "../../glyph/glyph-markup";
 import { t } from "../../i18n";
 import { WARN_GLYPH } from "../glyphs";
 import { SOURCES } from "./plugin-sources";
@@ -26,15 +28,10 @@ const FOLDER_ICON = (
 );
 
 export const CHEV_ICON = (
-  <svg className="yui-plg-chev" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path
-      d="M9 6l6 6-6 6"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
+  <Glyph
+    attrs={{ className: "yui-plg-chev", ...LINE_ATTRS, strokeWidth: "2" }}
+    paths={CHEVRON_PATHS}
+  />
 );
 
 const SEAL_ICON = (

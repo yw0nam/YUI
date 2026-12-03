@@ -5,8 +5,8 @@ import type { Logger } from "../../../../logger";
 import { enabledExpressMotions } from "../../../../settings/avatar/express-motion-settings";
 import { Checkbox } from "../../../controls/checkbox";
 import { Switch } from "../../../controls/switch";
+import { HIST_CHEVRON_SVG } from "../../../glyph/glyph-markup";
 import { t } from "../../../i18n";
-import { HIST_CHEVRON_SVG } from "../../constants";
 import type { MotionPorts } from "../motion-ports";
 
 /** Static display grouping. Ids the table does not name fall into the trailing `other` group. */

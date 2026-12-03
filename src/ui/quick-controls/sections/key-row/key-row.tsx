@@ -16,8 +16,8 @@ import {
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import { Tip } from "../../../controls/tooltip";
+import { CHATKEY_CLEAR_SVG } from "../../../glyph/glyph-markup";
 import { t } from "../../../i18n";
-import { CHATKEY_CLEAR_SVG } from "../../constants";
 import { RevealToggle } from "./reveal-toggle";
 
 /** The row's commit-if-dirty, which the page calls on close and dispose. */

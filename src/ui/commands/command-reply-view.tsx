@@ -1,6 +1,8 @@
 /** The command reply card as drawn: its title, running mark and close button, and the Markdown body. */
 
 import { useSyncExternalStore } from "react";
+import { Glyph } from "../glyph/glyph";
+import { CROSS_PATHS, LINE_ATTRS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
 import { entryMarkdown } from "../markdown/entry-markdown";
 import type { DrawStore } from "../react-root/draw-store";
@@ -35,16 +37,7 @@ export function CommandReplyView({ store, onClose }: CommandReplyViewProps) {
           aria-label={t("command.close")}
           onClick={onClose}
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <Glyph attrs={{ ...LINE_ATTRS, strokeWidth: "2" }} paths={CROSS_PATHS} />
         </button>
       </div>
       <RefMount

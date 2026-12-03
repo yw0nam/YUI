@@ -1,8 +1,8 @@
 /** The signal details sheet as drawn: one signal group's source line, kind, label, time, and its raw items. */
 
 import { Fragment } from "react";
+import { CROSS_SVG } from "../glyph/glyph-markup";
 import { getLocale, t } from "../i18n";
-import { CROSS_SVG } from "../quick-controls/constants";
 import { SourceLine } from "../signals/source-line-view";
 import type { SignalChipItem } from "./signal-chips-model";
 

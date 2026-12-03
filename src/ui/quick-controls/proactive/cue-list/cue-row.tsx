@@ -4,8 +4,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Cue, createCueListSettings } from "../../../../settings/cues/cue-list-settings";
 import { Switch } from "../../../controls/switch";
+import { Glyph } from "../../../glyph/glyph";
+import { CHEVRON_PATHS, CROSS_SVG, LINE_ATTRS } from "../../../glyph/glyph-markup";
 import { t } from "../../../i18n";
-import { CROSS_SVG } from "../../constants";
 import { setValue } from "../../persona/set-value";
 
 export type CueTrigger<C extends Cue> = {
@@ -75,15 +76,7 @@ export function CueRow<C extends Cue>({
           onClick={() => setExpanded(!expanded)}
         >
           <span className="yui-cue__chevron" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M9 6l6 6-6 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <Glyph attrs={{ ...LINE_ATTRS, strokeWidth: "2" }} paths={CHEVRON_PATHS} />
           </span>
           <span className="yui-cue__name">{cue.label}</span>
           <span className="yui-cue__ctx-preview" data-testid="cue-ctx-preview">

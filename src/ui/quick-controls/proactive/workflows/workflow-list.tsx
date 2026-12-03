@@ -7,9 +7,9 @@ import {
   isValidWorkflowUrl,
   type WorkflowEntry,
 } from "../../../../settings/backend/workflow-settings";
+import { CROSS_SVG } from "../../../glyph/glyph-markup";
 import { t } from "../../../i18n";
 import { useSnapshot } from "../../../use-snapshot/use-snapshot";
-import { CROSS_SVG } from "../../constants";
 import "./workflow-list.css";
 import { PLUS_GLYPH } from "../../glyphs";
 

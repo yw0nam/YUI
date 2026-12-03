@@ -9,8 +9,8 @@ import {
   idleCatalog,
 } from "../../../../settings/avatar/idle-motion-settings";
 import { Switch } from "../../../controls/switch";
+import { HIST_CHEVRON_SVG } from "../../../glyph/glyph-markup";
 import { t } from "../../../i18n";
-import { HIST_CHEVRON_SVG } from "../../constants";
 import type { MotionPorts } from "../motion-ports";
 
 const GROUPS: readonly Closeness[] = ["closer", "neutral", "distant"];
