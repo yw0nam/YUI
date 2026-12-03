@@ -682,6 +682,26 @@ describe("unified view — the backlog", () => {
       document.querySelector(".yui-bubble__backlog-list .yui-bubble__backlog-who")?.textContent,
     ).toBe("Yui");
   });
+
+  it("displays Unnamed character on chip and placeholder while routing raw preset id in send text", () => {
+    cast = [
+      { id: "default", name: "default" },
+      { id: "natsume", name: "Natsume" },
+    ];
+    transcripts = { default: [], natsume: [] };
+    mount();
+    pick(0);
+
+    expect(recipients()[0]).toEqual(["Unnamed character", "true"]);
+    expect(field().placeholder).toBe("Say something to Unnamed character…");
+
+    type("hi");
+    press("Enter");
+
+    expect(routed).toEqual([
+      { sendId: "send-1", to: "default", text: "@default hi", mention: "character" },
+    ]);
+  });
 });
 
 describe("unified Backend commands", () => {

@@ -315,6 +315,17 @@ describe("createQuickControls — card section", () => {
     expect(updateCard).toHaveBeenCalledWith({ name: "Mio" }, persona.cards.en);
   });
 
+  it("rejects literal default on the built-in character without saving card.name = default", () => {
+    const rename = vi.spyOn(registry, "rename");
+    const updateCard = vi.spyOn(agentSettings, "updateCard");
+    build();
+    type(field("name"), "default", "change");
+    expect(field("name").getAttribute("aria-invalid")).toBe("true");
+    expect(rename).not.toHaveBeenCalled();
+    expect(updateCard).not.toHaveBeenCalled();
+    expect(agentSettings.get().card).toBeNull();
+  });
+
   it("renames the unnamed built-in character and syncs card.name", () => {
     const rename = vi.spyOn(registry, "rename");
     const updateCard = vi.spyOn(agentSettings, "updateCard");
