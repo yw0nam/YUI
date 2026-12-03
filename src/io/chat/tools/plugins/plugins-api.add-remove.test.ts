@@ -156,7 +156,6 @@ describe("yui.plugins.add", () => {
   it.each([
     ["denied", "denied"],
     ["no answer", "denied: no answer in 60 s"],
-    ["busy", "error: a request is already waiting"],
   ] as const)("answers a %s decision as %j and adds nothing", async (decision, answer) => {
     const { host } = fakeHost();
     const { request } = fakeRequest(decision);

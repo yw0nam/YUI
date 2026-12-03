@@ -1,4 +1,4 @@
-/** The speech bubble's shell as drawn: the tools, the box around the text island, the speech actions and the ▼ marker. */
+/** The speech bubble's shell as drawn: the Ask-chip clearance, the tools, the box around the text island, the speech actions and the ▼ marker. */
 
 import { type MouseEvent as ReactMouseEvent, useSyncExternalStore } from "react";
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
@@ -41,49 +41,51 @@ export function SpeechBubbleView({ store, onClose, onBoxClick }: SpeechBubbleVie
   }
 
   return (
-    <div className="yui-bubble__float">
-      <div className="yui-bubble__tools">
-        <button
-          className="yui-bubble__pop"
-          type="button"
-          aria-label={t("aria.pop_message")}
-          title={t("aria.pop_message")}
-        >
-          <Glyph attrs={POP_ICON_ATTRS} paths={POP_ICON_PATHS} />
-        </button>
-        <button
-          className="yui-bubble__close"
-          type="button"
-          aria-label={t("aria.dismiss_bubble")}
-          title={t("aria.dismiss_bubble")}
-          onClick={onClose}
-        >
-          <Glyph attrs={CLOSE_ATTRS} paths={CLOSE_PATHS} />
-        </button>
-      </div>
-      <div className="yui-bubble__frame">
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut to the rest of the line; the line is also announced in full */}
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: a pointer shortcut to the rest of the line; the line is also announced in full */}
-        <div className="yui-bubble__box" onClick={handleBoxClick}>
-          {/* The island: the facade fills the scroller with the quote, the streamed text and the caret. */}
-          <div className="yui-bubble__scroll" />
-          <span className="yui-bubble__speech-action" hidden={actions.length === 0}>
-            {actions.map((action, i) => (
-              <button
-                // biome-ignore lint/suspicious/noArrayIndexKey: a button is its position in the list shown
-                key={`${actionsKey}:${i}`}
-                type="button"
-                disabled={action.busy === true}
-                onClick={() => action.onClick()}
-              >
-                {action.label}
-              </button>
-            ))}
+    <div className="yui-bubble__clearance">
+      <div className="yui-bubble__float">
+        <div className="yui-bubble__tools">
+          <button
+            className="yui-bubble__pop"
+            type="button"
+            aria-label={t("aria.pop_message")}
+            title={t("aria.pop_message")}
+          >
+            <Glyph attrs={POP_ICON_ATTRS} paths={POP_ICON_PATHS} />
+          </button>
+          <button
+            className="yui-bubble__close"
+            type="button"
+            aria-label={t("aria.dismiss_bubble")}
+            title={t("aria.dismiss_bubble")}
+            onClick={onClose}
+          >
+            <Glyph attrs={CLOSE_ATTRS} paths={CLOSE_PATHS} />
+          </button>
+        </div>
+        <div className="yui-bubble__frame">
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut to the rest of the line; the line is also announced in full */}
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents: a pointer shortcut to the rest of the line; the line is also announced in full */}
+          <div className="yui-bubble__box" onClick={handleBoxClick}>
+            {/* The island: the facade fills the scroller with the quote, the streamed text and the caret. */}
+            <div className="yui-bubble__scroll" />
+            <span className="yui-bubble__speech-action" hidden={actions.length === 0}>
+              {actions.map((action, i) => (
+                <button
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a button is its position in the list shown
+                  key={`${actionsKey}:${i}`}
+                  type="button"
+                  disabled={action.busy === true}
+                  onClick={() => action.onClick()}
+                >
+                  {action.label}
+                </button>
+              ))}
+            </span>
+          </div>
+          <span className="yui-bubble__next" aria-hidden="true" hidden={!next}>
+            ▼
           </span>
         </div>
-        <span className="yui-bubble__next" aria-hidden="true" hidden={!next}>
-          ▼
-        </span>
       </div>
     </div>
   );

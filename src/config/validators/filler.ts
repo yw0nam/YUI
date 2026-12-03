@@ -23,6 +23,10 @@ export interface FillerPool {
   threads_open: string[];
   /** Phrases spoken before a covered Threads window comes to the front. */
   threads_raise: string[];
+  /** Phrases spoken before an Ask that needs the user's permission. */
+  ask_allow: string[];
+  /** Phrases spoken before an Ask that asks the user to choose. */
+  ask_choose: string[];
 }
 
 /** configs/filler.json — TTFT filler phrases + loop timing. */
@@ -42,7 +46,7 @@ export interface FillerConfig {
   pools: Partial<Record<FillerLang, FillerPool>>;
 }
 
-/** Validates a string[] filler tier (first, repeat, long_wait, timeout, unreachable, threads_open, threads_raise). Returns cleaned array or records issues. */
+/** Validates a string[] filler tier (first, repeat, long_wait, timeout, unreachable, threads_open, threads_raise, ask_allow, ask_choose). Returns cleaned array or records issues. */
 function validateFillerTier(issues: string[], tier: unknown, path: string): string[] {
   if (!Array.isArray(tier)) {
     issues.push(`${path} must be an array (got: ${JSON.stringify(tier)})`);
@@ -164,6 +168,8 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
         entry.threads_raise,
         `pools.${lang}.threads_raise`,
       );
+      const ask_allow = validateFillerTier(issues, entry.ask_allow, `pools.${lang}.ask_allow`);
+      const ask_choose = validateFillerTier(issues, entry.ask_choose, `pools.${lang}.ask_choose`);
       const tool = validateFillerToolTier(issues, entry.tool, `pools.${lang}.tool`);
       pools[lang] = {
         first,
@@ -174,6 +180,8 @@ export function validateFiller(file: string, raw: unknown): FillerConfig {
         unreachable,
         threads_open,
         threads_raise,
+        ask_allow,
+        ask_choose,
       };
     }
   }

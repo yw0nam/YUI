@@ -1,19 +1,13 @@
 // @vitest-environment jsdom
 /**
- * delegation-rows.test.ts — the delegation list's shared pieces: relative time text off the
- * backend's epoch stamps, running-first order, and the row DOM both the chip and the
- * settings panel render.
+ * delegation-rows.test.ts — the delegation list's shared text off the backend's epoch stamps:
+ * the relative duration and time wording, and the running-first order.
  */
 
 import { afterEach, describe, expect, it } from "vitest";
 import type { DelegationItem } from "../../io/chat/push/push-frames";
 import { type Locale, setLocale } from "../i18n";
-import {
-  formatDelegationDuration,
-  formatDelegationTime,
-  renderDelegationRows,
-  sortDelegations,
-} from "./delegation-rows";
+import { formatDelegationDuration, formatDelegationTime, sortDelegations } from "./delegation-rows";
 
 const NOW = 1_789_365_900_000;
 
@@ -106,158 +100,5 @@ describe("sortDelegations — running first, each group in the backend's order",
       running("d-2", 60_000),
     ];
     expect(sortDelegations(items).map((d) => d.id)).toEqual(["d-1", "d-2", "d-3", "d-4"]);
-  });
-});
-
-describe("renderDelegationRows — the row DOM", () => {
-  it("builds one row per item with its state, title, and time", () => {
-    setLocale("ko");
-    const container = document.createElement("div");
-    renderDelegationRows(container, [done("d-2", 12 * 60_000), running("d-1", 4 * 60_000)], NOW);
-
-    const rows = [...container.querySelectorAll<HTMLDivElement>(".yui-deleg__item")];
-    expect(rows).toHaveLength(2);
-    expect(rows[0]!.dataset.state).toBe("running");
-    expect(rows[0]!.querySelector(".yui-deleg__item-title")!.textContent).toBe("work d-1");
-    expect(rows[0]!.querySelector(".yui-deleg__item-time")!.textContent).toBe("4분");
-    expect(rows[1]!.dataset.state).toBe("done");
-    expect(rows[1]!.querySelector(".yui-deleg__item-time")!.textContent).toBe("끝남 · 12분 전");
-  });
-
-  it("replaces the previous rows instead of appending", () => {
-    const container = document.createElement("div");
-    renderDelegationRows(container, [running("d-1", 60_000)], NOW);
-    renderDelegationRows(container, [running("d-2", 60_000)], NOW);
-
-    const rows = [...container.querySelectorAll<HTMLDivElement>(".yui-deleg__item")];
-    expect(rows.map((r) => r.querySelector(".yui-deleg__item-title")!.textContent)).toEqual([
-      "work d-2",
-    ]);
-  });
-
-  it("stamps the status on the row and leaves it off when the backend sent none", () => {
-    const container = document.createElement("div");
-    renderDelegationRows(container, [{ ...done("d-1", 0), status: "error" }, done("d-2", 0)], NOW);
-
-    const rows = [...container.querySelectorAll<HTMLDivElement>(".yui-deleg__item")];
-    expect(rows[0]!.dataset.status).toBe("error");
-    expect(rows[1]!.dataset.status).toBeUndefined();
-  });
-
-  it("stamps unknown on the row and words its time as unverified", () => {
-    setLocale("en");
-    const container = document.createElement("div");
-    renderDelegationRows(container, [{ ...done("d-1", 9 * 60_000), status: "unknown" }], NOW);
-
-    const row = container.querySelector<HTMLDivElement>(".yui-deleg__item")!;
-    expect(row.dataset.status).toBe("unknown");
-    expect(row.querySelector(".yui-deleg__item-time")!.textContent).toBe(
-      "Outcome unverified · 9m ago",
-    );
-  });
-
-  describe("with a summary disclosure", () => {
-    it("renders a done item with a summary as a closed disclosure button", () => {
-      const container = document.createElement("div");
-      renderDelegationRows(
-        container,
-        [{ ...done("d-1", 100_000), status: "ok", summary: "All three logs are under 10 MB." }],
-        NOW,
-        { open: new Set<string>(), onToggle: () => {} },
-      );
-
-      const button = container.querySelector<HTMLButtonElement>("button.yui-deleg__item--toggle");
-      expect(button).not.toBeNull();
-      expect(button!.getAttribute("aria-expanded")).toBe("false");
-      expect(button!.querySelector(".yui-deleg__item-chev")).not.toBeNull();
-      expect(container.querySelector(".yui-deleg__summary")).toBeNull();
-    });
-
-    it("opens the summary and the duration on click, keeps focus on the rebuilt row, and closes on the next", () => {
-      const container = document.createElement("div");
-      document.body.appendChild(container);
-      const open = new Set<string>();
-      const item = { ...done("d-1", 100_000), status: "ok" as const, summary: "All green." };
-      const render = (): void =>
-        renderDelegationRows(container, [item], NOW, { open, onToggle: render });
-      render();
-
-      const button = (): HTMLButtonElement =>
-        container.querySelector<HTMLButtonElement>("button.yui-deleg__item--toggle")!;
-      // jsdom's click() skips the native focus-on-click, so emulate it.
-      button().focus();
-      button().click();
-
-      expect(button().getAttribute("aria-expanded")).toBe("true");
-      expect(container.querySelector(".yui-deleg__summary-text")!.textContent).toBe("All green.");
-      expect(container.querySelector(".yui-deleg__summary-meta")!.textContent).toBe("Took 10m");
-      expect(document.activeElement).toBe(button());
-
-      button().click();
-
-      expect(container.querySelector(".yui-deleg__summary")).toBeNull();
-      expect(open.size).toBe(0);
-      container.remove();
-    });
-
-    it("keeps focus on the open row across a re-render", () => {
-      const container = document.createElement("div");
-      document.body.appendChild(container);
-      const open = new Set<string>();
-      const item = { ...done("d-1", 100_000), status: "ok" as const, summary: "All green." };
-      const render = (items: DelegationItem[]): void =>
-        renderDelegationRows(container, items, NOW, { open, onToggle: () => render(items) });
-      render([item]);
-
-      const first = container.querySelector<HTMLButtonElement>("button.yui-deleg__item--toggle")!;
-      // jsdom's click() skips the native focus-on-click, so emulate it.
-      first.focus();
-      first.click();
-      expect(document.activeElement!.tagName).toBe("BUTTON");
-
-      // A new running item lands before the done row, so its index changes.
-      render([running("d-2", 60_000), item]);
-
-      const button = container.querySelector<HTMLButtonElement>("button.yui-deleg__item");
-      expect(button!.dataset.id).toBe("d-1");
-      expect(document.activeElement).toBe(button);
-      expect(button!.getAttribute("aria-expanded")).toBe("true");
-      container.remove();
-    });
-
-    it("keeps the same row node and its focus when a refresh renders the same items", () => {
-      const container = document.createElement("div");
-      document.body.appendChild(container);
-      const items = [{ ...done("d-1", 100_000), status: "ok" as const, summary: "All green." }];
-      const render = (): void =>
-        renderDelegationRows(container, items, NOW, { open: new Set(), onToggle: render });
-      render();
-      const button = container.querySelector<HTMLButtonElement>("button.yui-deleg__item")!;
-      button.focus();
-
-      render();
-
-      expect(container.querySelector("button.yui-deleg__item")).toBe(button);
-      expect(document.activeElement).toBe(button);
-      container.remove();
-    });
-
-    it("leaves a running item, a done item without a summary, and one with an empty summary as plain rows", () => {
-      const container = document.createElement("div");
-      renderDelegationRows(
-        container,
-        [running("d-1", 60_000), done("d-2", 60_000), { ...done("d-3", 60_000), summary: "" }],
-        NOW,
-        { open: new Set<string>(), onToggle: () => {} },
-      );
-
-      const rows = [...container.querySelectorAll(".yui-deleg__item")];
-      expect(rows).toHaveLength(3);
-      for (const row of rows) {
-        expect(row.tagName).toBe("DIV");
-        expect(row.classList.contains("yui-deleg__item--toggle")).toBe(false);
-        expect(row.querySelector(".yui-deleg__item-chev")).toBeNull();
-      }
-    });
   });
 });

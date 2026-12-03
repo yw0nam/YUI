@@ -21,10 +21,10 @@ import type {
 } from "../../io/bridge/message/message-bridge";
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
-import type { AskSlotAnswer, AskSlotFrame } from "../../io/chat/tools/run/settings-request-frame";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
-import { createSlotCards } from "../ask/slot-cards";
 import type { ToolStatus } from "../chips/status-label";
+import { mountCloudFrame } from "../cloud/cloud-frame";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import { createCommandReply } from "../commands/command-reply";
 import { createSurfaceCommands } from "../commands/surface-commands";
@@ -37,11 +37,11 @@ import { createSignalSourceLines } from "../message/signal-source-lines";
 import { createSpeechBubble } from "../message/speech-bubble";
 import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
-import { anchorWithInputSlots, liftWithInputSlots } from "./input-slots";
+import { anchorWithInputSlots, attachAskChipClearance, liftWithInputSlots } from "./input-slots";
 
 export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"> {
-  setAsks(frames: AskSlotFrame[]): void;
-  onAskAnswer(cb: (answer: AskSlotAnswer) => boolean): void;
+  /** The cards waiting in her Ask window, oldest first. */
+  setAsks(frames: AskWindowFrame[]): void;
   /** Register a submit callback: the TextInput's, and a Skill command's typed text with its skill. */
   onSubmit(cb: SkillSubmitHandler): void;
   setCommands(list: BackendCommand[]): void;
@@ -53,6 +53,8 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   readonly el: HTMLElement;
   /** Where the chips beside the avatar mount, signal chips first and the delegation chip after. */
   readonly chipColumn: HTMLElement;
+  /** Where the Ask chip mounts, above the input on its line. */
+  readonly askChipSlot: HTMLElement;
 
   // ── speech bubble (output) ──
   /**
@@ -71,6 +73,8 @@ export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"
   finishSpeech(): void;
   /** Hide the bubble immediately (ignoring dwell). */
   hideSpeech(): void;
+  /** Leans the bubble's tail toward the side of her a window sits on; right until told otherwise. */
+  leanTail(side: "left" | "right"): void;
   /** Offers in-place buttons under the current speech; an empty list drops the ones shown. */
   showSpeechActions(actions: readonly SpeechAction[]): void;
   /** A turn the user started was admitted: the bubble opens with the message quoted on its first line and holds through the turn. */
@@ -146,15 +150,14 @@ export function createSurfaces({
     <div class="yui-bubble" hidden></div>
     <div class="yui-chip-column"></div>
     <span class="yui-bubble__sr" role="status" aria-live="polite"></span>
-    <div class="yui-ask-slot"></div>
     <div class="yui-cmd-slot"></div>
+    <div class="yui-askchip-slot"></div>
   `;
   mount.appendChild(el);
 
   const chipColumn = el.querySelector<HTMLDivElement>(".yui-chip-column")!;
-  const askSlot = el.querySelector<HTMLDivElement>(".yui-ask-slot")!;
-  const slot = createSlotCards({ mount: askSlot });
   const commandSlot = el.querySelector<HTMLDivElement>(".yui-cmd-slot")!;
+  const askChipSlot = el.querySelector<HTMLDivElement>(".yui-askchip-slot")!;
   const commandReply = createCommandReply({ mount: commandSlot });
   const bubbleEl = el.querySelector<HTMLDivElement>(".yui-bubble")!;
   const bubbleSr = el.querySelector<HTMLSpanElement>(".yui-bubble__sr")!;
@@ -164,6 +167,12 @@ export function createSurfaces({
     { dwellMs, keepUntilDismissed: keepBubbleUntilDismissed, onAllShown },
   );
   const unsubscribeShown = onShown ? bubble.onShown(onShown) : () => {};
+  const disposeAskChipClearance = attachAskChipClearance(
+    askChipSlot,
+    bubbleEl,
+    bubbleEl.querySelector<HTMLElement>(".yui-bubble__clearance")!,
+  );
+  const cloud = mountCloudFrame(bubbleEl.querySelector<HTMLElement>(".yui-bubble__box")!);
   const backlog = backlogSource && createBacklog({ mount: bubble.frame, ...backlogSource, bubble });
   // A reasoning cycle's first delta shows the bubble and holds off its fade until the cycle ends; the end hands
   // a bubble with no speech in flight to the dwell, or hides it when nothing is left to show.
@@ -175,7 +184,7 @@ export function createSurfaces({
   const trigger = createTriggerLine({ el: bubble.quote, bubble });
   const input = createTextInput(
     { mount: el, images: true, pop: true },
-    liftWithInputSlots([askSlot, commandSlot], bubble),
+    liftWithInputSlots(el, bubble),
     onInputOpenChange,
   );
 
@@ -196,25 +205,28 @@ export function createSurfaces({
     think?.dispose();
     plate?.dispose();
     backlog?.dispose();
+    cloud.dispose();
     quote.dispose();
+    disposeAskChipClearance();
     bubble.dispose();
     commandInput.dispose();
     input.dispose();
     commandReply.dispose();
-    slot.dispose();
     el.remove();
   }
 
   const surfaces: Surfaces = {
     el,
     chipColumn,
-    setAsks: slot.set,
-    onAskAnswer: slot.onAnswer,
+    askChipSlot,
+    // The name plate follows the cards waiting (withPlateState); they show in her Ask window.
+    setAsks() {},
     beginSpeech: bubble.beginSpeech,
     pushSpeech: bubble.pushSpeech,
     endSpeech: bubble.endSpeech,
     finishSpeech: bubble.finishSpeech,
     hideSpeech: bubble.hideSpeech,
+    leanTail: cloud.setTail,
     showSpeechActions: bubble.showSpeechActions,
     quoteUser: quote.show,
     quoteSignals: sources.show,
@@ -240,7 +252,7 @@ export function createSurfaces({
     restoreInput: input.restoreInput,
     setThreads: input.setThreads,
     onThreadRemove: input.onThreadRemove,
-    setInputAnchor: anchorWithInputSlots([askSlot, commandSlot], input.setInputAnchor),
+    setInputAnchor: anchorWithInputSlots(el, input.setInputAnchor),
     dispose,
   };
   return plate ? withPlateState(plate, { ...surfaces, plate }) : surfaces;

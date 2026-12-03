@@ -415,6 +415,8 @@ function goodFillerPool(overrides: Record<string, unknown> = {}): Record<string,
     unreachable: ["今つながらないみたい。"],
     threads_open: ["スレッド開くね。"],
     threads_raise: ["前に出すね。"],
+    ask_allow: ["これでいい?"],
+    ask_choose: ["どれにする?"],
     ...overrides,
   };
 }
@@ -521,6 +523,8 @@ describe("loadConfig — filler (accept)", () => {
           unreachable: [],
           threads_open: [],
           threads_raise: [],
+          ask_allow: [],
+          ask_choose: [],
         }),
       },
     };
@@ -534,6 +538,8 @@ describe("loadConfig — filler (accept)", () => {
       unreachable: [],
       threads_open: [],
       threads_raise: [],
+      ask_allow: [],
+      ask_choose: [],
     });
   });
 });

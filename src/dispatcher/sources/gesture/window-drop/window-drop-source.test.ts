@@ -2249,7 +2249,7 @@ describe("window-drop-source — geometry save gating", () => {
     const onReleased = vi.fn(async () => {
       order.push("released");
     });
-    const onDragMiss = vi.fn(() => {
+    const onDragMiss = vi.fn(async () => {
       order.push("miss");
     });
 

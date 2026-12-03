@@ -5,8 +5,8 @@ import { applyPatch, readDocument, writeRow } from "../../../../settings/agent-a
 import { ROWS } from "../../../../settings/agent-access/rows";
 import type { SettingsStores } from "../../../../settings/settings-stores";
 
-/** The user's decision on a write's allow paths: the paths allowed and their note, or no answer, or another request already waiting. */
-export type SettingsDecision = { allow: readonly string[]; note?: string } | "no answer" | "busy";
+/** The user's decision on a write's allow paths: the paths allowed and their note, or no answer. */
+export type SettingsDecision = { allow: readonly string[]; note?: string } | "no answer";
 
 /** Asks the user once for every allow path of a write; the signal withdraws the ask. */
 export type RequestSettings = (
@@ -40,8 +40,7 @@ export function createSettingsApi(deps: {
       const decision = await deps.request({ changes: allow, why }, signal);
       for (const change of allow) {
         if (typeof decision === "string") {
-          results[change.path] =
-            decision === "busy" ? "error: a settings request is already waiting" : "no answer";
+          results[change.path] = decision;
           continue;
         }
         const { note } = decision;

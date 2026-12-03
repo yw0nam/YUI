@@ -11,7 +11,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 - Promote code to a shared place when a second screen needs it, not before.
 - Generic controls live in `src/ui/controls/<name>/`. A control Base UI offers is built on it and keeps Base UI's standard behaviour (`src/ui/controls/tabs/tabs.tsx:7`); the Disclosure stays a native `<details>` and the Switch is still ours. Keep them controlled-first, with no store and no i18n inside, styled through `className` and data attributes.
-- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads, Developer Tools and Character menu windows, and the input box, its lists, the Command reply and the speech bubble's shell in the pet, message and unified windows).
+- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads, Developer Tools and Character menu windows, the input box, its lists and the Command reply in the pet, message and unified windows, and the status label, signal chips and delegation chip, and the speech bubble's shell).
 - Logic that two screens share is one hook: `src/ui/quick-controls/asset-list/use-asset-list.ts:101`.
 - A duplicate found later is merged when one of its files is next touched.
 
@@ -33,7 +33,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 ## 5. Facade and root
 
-- A React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/ui/quick-controls/quick-controls.ts:697`. A window may hold several roots, one per facade: the pet window's input box, `/` list and Command reply are three.
+- A React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/ui/quick-controls/quick-controls.ts:697`. A window may hold several roots, one per facade: in the pet window the input box, `/` list, Command reply, status label, signal chips and delegation chip each mount one.
 - A part of a view that may fail on its own data renders inside `RenderBoundary` (`src/ui/react-root/render-boundary.tsx`), so its failure stays inside it: `src/ui/quick-controls/settings-panel.tsx:96`.
 - The facade keeps its signature, so the wiring in `src/app/` stays plain: `src/ui/quick-controls/quick-controls.ts:349` (`createQuickControls`).
 - The facade owns the logger and passes `log` to the view. The view does not create one: `src/ui/quick-controls/quick-controls.ts:456`, `src/ui/quick-controls/together/together-page-view.tsx:48`.
@@ -74,7 +74,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 10. Imperative islands
 
 - Hot paths stay imperative behind refs. Per-frame or per-token updates would re-render React too often. These islands exist today:
-  - streaming bubble text and the typewriter, written into the bubble's scroll element, which React renders empty: `src/ui/message/typewriter.ts`, `src/ui/message/speech-bubble-view.tsx`. The bubble's float and frame also host foreign nodes whose React child lists stay static: the backlog's panel before the frame and toggle inside it (`src/ui/message/backlog.ts:57-58`), and the message plate prepended into the frame (`src/ui/message/message-plate.ts:62`).
+  - streaming bubble text and the typewriter, written into the bubble's scroll element, which React renders empty: `src/ui/message/typewriter.ts`, `src/ui/message/speech-bubble-view.tsx`. The bubble's float, frame and box also host foreign nodes whose React child lists stay static: the backlog's panel before the frame and toggle inside it (`src/ui/message/backlog.ts:57-58`), the message plate prepended into the frame (`src/ui/message/message-plate.ts:62`), and the cloud outline's two SVGs prepended into the box (`src/ui/cloud/cloud-frame.ts:51`).
   - input-slot anchoring: `src/app/stage/wire-pet-stage.ts:63`
   - the hit-test sampler and its selector contract: `src/io/window/pet/hit-test.ts`, `src/ui/surfaces/interactive-overlay.ts:20`
   - the three.js stage: `src/renderer/frame-loop.ts`
@@ -85,7 +85,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 11. Memoization
 
 - Do not add `React.memo`, `useMemo` or `useCallback` without a measured need.
-- The React Compiler is a separate spike, tracked in #2272.
+- The React Compiler stays off. Its spike (#2272) failed 67 unit tests, because views call `t()` and read store values during render, and the compiler caches both. It can be turned on once views read the locale and store values through subscriptions (§6), and Biome's `useReactCompiler` rule is available.
 
 ## 12. Existing code
 

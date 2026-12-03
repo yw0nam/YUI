@@ -1,4 +1,5 @@
 /** Pet window's config-derived bootstrap: runs the turn core and the pet-only wirings in order and drains their teardowns. */
+import type { AskPerformance } from "../ambient/ask-performance/ask-performance";
 import type { Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import type { ThreadReactionDeps } from "../ambient/threads-reaction/thread-reaction";
@@ -12,6 +13,7 @@ import type { ScheduleSource } from "../dispatcher/sources/idle-tick/schedule-so
 import type { SignalsSource } from "../dispatcher/sources/inbox/signals-source";
 import { createUserTurnDone } from "../dispatcher/sources/routed/user-turn-done";
 import { threadEventId } from "../dispatcher/sources/threads/thread-turns";
+import { createAskBridge } from "../io/bridge/ask/ask-bridge";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
 import type {
   CharacterAddressed,
@@ -27,6 +29,7 @@ import type { ThreadsClient } from "../io/threads/threads-client";
 import { threadsWaitingProvider } from "../io/threads/threads-waiting";
 import type { ScreenCapturer } from "../io/window/capture/screen-source-provider";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
+import { createAskWindowController } from "../io/window/openers/ask-window";
 import { createUnifiedWindowController } from "../io/window/openers/unified-window";
 import { createCursorSource } from "../io/window/pet/cursor-source";
 import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
@@ -45,6 +48,9 @@ import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
+import { askRectBesidePet } from "./ask-window/ask-placement";
+import { wireAskPerformance } from "./ask-window/wire-ask-performance";
+import { wireAskWindow } from "./ask-window/wire-ask-window";
 import {
   type CharacterMenuHost,
   createCharacterMenuPorts,
@@ -62,7 +68,6 @@ import { wireSettingsVisit } from "./stage/wire-settings-visit";
 import { wireGaze, wireHitTest } from "./stage/wire-stage";
 import { wirePeek, wireSummonHotkey } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
-import { createAskQueue } from "./turn/ask-queue";
 import { createPluginRequest } from "./turn/plugin-request";
 import { type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { wireVocabulary } from "./turn/vocabulary/wire-vocabulary";
@@ -237,7 +242,23 @@ const realFactories: ConfiguredBootstrapFactories = {
     register(mcpHost.dispose);
     register(mcpHost.subscribe(() => phase1.pushSocket?.sendTools()));
     register(watchSkillCommands(mcpHost, surfaces.setSkills));
-    const asks = createAskQueue({ surfaces });
+    const askBridge = createAskBridge(undefined, { windowKind: "pet" });
+    register(askBridge.dispose);
+    const askWindow = createAskWindowController({
+      presetId: phase1.bound ? presetIdForWindow() : null,
+      rect: askRectBesidePet,
+      bridge: askBridge,
+    });
+    register(askWindow.dispose);
+    // Her Ask performance reads the voice pipeline and the stage, so it is wired below, once they exist.
+    let askPerformance: AskPerformance | null = null;
+    const asks = wireAskWindow({
+      surfaces,
+      bridge: askBridge,
+      window: askWindow,
+      name: phase1.menuHost.name,
+      cardsChanged: (frames) => askPerformance?.cardsChanged(frames),
+    });
     register(asks.dispose);
     // The dispatcher and the signal buffers exist after the tools, so the waiting rows reach them late-bound.
     let waitingRows: (() => ReturnType<typeof waitingItemsOf>) | null = null;
@@ -260,11 +281,12 @@ const realFactories: ConfiguredBootstrapFactories = {
       waiting: () => waitingRows?.() ?? [],
       requestPlugin: createPluginRequest({
         asks,
-        name: () => readPresetName(presetIdForWindow()),
+        name: phase1.menuHost.name,
       }),
       run: wireYuiRun({
         stores: settings,
         asks,
+        name: phase1.menuHost.name,
         lastTogether: lastTogetherSettings,
         vrm: phase1.vrm,
         speaker: phase1.speaker,
@@ -466,6 +488,20 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
     });
     ensureActive();
+    askPerformance = wireAskPerformance({
+      window: askWindow,
+      name: phase1.menuHost.name,
+      renderer,
+      voice,
+      surfaces,
+      settings,
+      config,
+      drag: locomotion.drag,
+      walker: locomotion.walker,
+      getPosture: dispatcher.getPosture,
+      isPeeking: () => peekState?.active() ?? false,
+    });
+    register(askPerformance.dispose);
 
     const summonHotkey = wireSummonHotkey({
       bound: phase1.bound,

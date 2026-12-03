@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "ask",
+  "description": "Ask window — a frameless always-on-top window beside a pet window that shows the cards waiting for the user's answer; its pet window creates, places, shows, hides and destroys it, and it drags by its head, listens to its pet window, turns a native close into 나중에, and destroys itself once its pet window is gone",
+  "windows": [
+    "ask",
+    "ask-*"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-destroy",
+    "core:window:allow-start-dragging",
+    "log:default"
+  ]
+}

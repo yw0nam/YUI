@@ -1,42 +1,54 @@
-/* The Plugin request card in the Ask slot; it wears the Settings request card's chrome (../settings-request/settings-request-card.css) and adds its parts. Tokens in ../tokens.css. */
-
-/* The head and the buttons stay whole; the fixed part and the body scroll. */
-.yui-plugin-card {
-  overflow: hidden;
-}
+/* The Plugin request card in the Ask window, whose cloud outline is its chrome; it shares the Settings request card's rows and buttons (../settings-request/settings-request-card.css) and adds its parts. Tokens in ../tokens.css. */
 
 .yui-plugin-card p {
   margin: 0;
 }
 
-/* The fixed part keeps its room above the body's two-line floor; when the rest does not fit it scrolls, so Deny and Allow stay in the card. */
+/* The risk line and the key box; the Ask window's page scrolls when the card outgrows it. */
 .yui-plugin-card__fixed {
   display: flex;
-  flex: 0 1 auto;
   flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  gap: 10px;
 }
 
 .yui-plugin-card__risk {
+  display: flex;
+  gap: 8px;
   color: var(--yui-text);
   font-size: var(--yui-fs-sub);
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.55;
+}
+
+.yui-plugin-card__risk svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--yui-text-dim);
+}
+
+/* The key fields and their help in one tinted box: the Hover tint lays one step off the cloud's fill in both themes. */
+.yui-plugin-card__keys {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--yui-radius);
+  background: var(--yui-hover);
 }
 
 .yui-plugin-card__secret {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
 }
 
 .yui-plugin-card__key {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
+  font-weight: 600;
   color: var(--yui-text);
   font-family: var(--yui-font-mono);
   font-size: var(--yui-fs-sub);
@@ -55,19 +67,20 @@
 .yui-plugin-card .yui-plugin-card__field {
   min-height: 34px;
   padding: 4px 12px;
+  border-color: var(--yui-edge-strong);
   font-size: var(--yui-fs-body);
+}
+
+.yui-plugin-card__key svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
 }
 
 .yui-plugin-card__help {
   color: var(--yui-text-mute);
-  font-size: var(--yui-fs-sub);
-  line-height: 1.45;
-}
-
-/* The body gives up its room before the fixed part gives up any, down to two of its own lines, so it always shows and scrolls. */
-.yui-plugin-card .yui-plugin-card__body {
-  flex-shrink: 1000;
-  min-height: 2lh;
+  font-size: var(--yui-fs-caption);
+  line-height: 1.5;
 }
 
 .yui-plugin-card__name {
@@ -101,8 +114,9 @@
 .yui-plugin-card__cmd {
   display: block;
   margin-top: 3px;
-  padding: 6px 8px;
-  border-radius: var(--yui-radius-control);
+  padding: 8px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
   background: var(--yui-field);
   color: var(--yui-text);
   font-family: var(--yui-font-mono);
@@ -212,7 +226,7 @@
 }
 
 .yui-plugin-card__toggle:focus-visible {
-  border-radius: 4px;
+  border-radius: var(--yui-radius-link);
 }
 
 /* What a disabled Allow waits for, at the row's left. */
@@ -227,22 +241,6 @@
   display: none;
 }
 
-/* After Allow the card is its head alone: the title over the busy line or the host's reason. */
-.yui-plugin-card.is-phase .yui-settings-card__head {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.yui-plugin-card__busy {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--yui-text-dim);
-  font-size: var(--yui-fs-sub);
-  overflow-wrap: anywhere;
-}
-
 .yui-plugin-card__spin {
   flex: none;
   width: 11px;
@@ -250,8 +248,8 @@
   box-sizing: border-box;
   border: 2px solid var(--yui-edge-strong);
   border-top-color: var(--yui-text-dim);
-  border-radius: 50%;
-  animation: yui-plugin-card-spin 0.8s linear infinite;
+  border-radius: var(--yui-radius-pill);
+  animation: yui-plugin-card-spin var(--yui-dur-spin) linear infinite;
 }
 
 @keyframes yui-plugin-card-spin {
@@ -260,25 +258,52 @@
   }
 }
 
-.yui-plugin-card__failed {
+.yui-plugin-card__failed-title {
+  margin: 0;
   color: var(--yui-danger);
-  font-size: var(--yui-fs-sub);
+  font-size: var(--yui-fs-body);
   font-weight: 500;
+}
+
+/* The host's raw reason, as it came: mono on a field. */
+.yui-plugin-card__failed {
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-field);
+  color: var(--yui-text);
+  font: var(--yui-fs-sub) / 1.5 var(--yui-font-mono);
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
+  user-select: text;
 }
 
-/* A request the turn stopped flashes one line as a pill, then leaves. */
-.yui-ask-card.yui-plugin-card.is-stopped {
-  align-self: center;
-  padding: 4px 12px;
-  border-color: var(--yui-edge);
-  border-radius: var(--yui-radius-pill);
+.yui-plugin-card__links {
+  display: flex;
+  gap: 14px;
 }
 
-.yui-plugin-card__stopped {
+.yui-plugin-card__links .yui-settings-card__link {
+  margin-right: 0;
+  color: var(--yui-accent-ink);
+}
+
+/* The host's work, its result, the turn's stop or the expiry: one line under the title. */
+.yui-plugin-card__result {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
   color: var(--yui-text-dim);
-  font-size: var(--yui-fs-sub);
-  font-weight: 500;
+  font-size: var(--yui-fs-body);
+}
+
+.yui-plugin-card__result svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--yui-ok);
 }
 
 @media (prefers-reduced-motion: reduce) {

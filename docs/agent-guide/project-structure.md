@@ -8,7 +8,7 @@
 | Build / dev server | Vite | 8.x (dev port `YUI_DEV_PORT`, default **1420**; auto-port launchers pick a free port per worktree) |
 | Language | TypeScript | 6.x (bundler mode, `noEmit`) |
 | Render | three.js | 0.180.x |
-| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists, the Command reply and the speech bubble's shell in the pet, message and unified windows; other surfaces are imperative DOM | 19.3.x |
+| Window UI | React 19 with `@vitejs/plugin-react` (Fast Refresh); the settings, Threads, Developer Tools and Character menu windows, and the input box, its `/` and `@` lists, the Command reply and the speech bubble's shell in the pet, message and unified windows, and the status label, signal chips and delegation chip in the pet window; other surfaces are imperative DOM | 19.3.x |
 | VRM / motion | `@pixiv/three-vrm`, `@pixiv/three-vrm-animation` | 3.5.x |
 | Voice | `@ricky0123/vad-web` (Silero+ONNX) | 0.0.x |
 
@@ -32,7 +32,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     emotion_registry.json            # emotion id -> vrm_expression + fallback
     motions.json                     # Motion registry
     avatar.json                      # VRM avatar config
-    filler.json                      # Backed-off filler schedule + first/repeat/long_wait/tool/timeout/unreachable/threads_open/threads_raise phrase pools
+    filler.json                      # Backed-off filler schedule + first/repeat/long_wait/tool/timeout/unreachable/threads_open/threads_raise/ask_allow/ask_choose phrase pools
     guardrails.json                  # Dispatcher debounce and hourly caps + attachment caps (max_count, max_image_bytes)
     hotkeys.json                     # Global summon accelerator (empty = disabled)
     screen.json                      # Frontmost-transition detector thresholds (dwell/settle/session/gap/quiet)
@@ -65,6 +65,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       character-menu/               # The Character menu: its pet-window side and the Character menu window's side
       threads-window/                # The Threads window's wiring
       settings-window/               # The settings window's wiring
+      ask-window/                    # The pet side of the Ask window: the cards' queue to the chip and performance, the window and its placement
     windows/                         # One entry file per window, loaded by the matching HTML file
     contract/                        # TS contract types — the wire schema source of truth
       builtin-client-tools.json      # Built-in client tool names; the MCP host's name conflict rule reads them and a Vitest test checks them against the tool registry
@@ -83,6 +84,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         playback/                    # Motion scheduling, variant swaps, and mixer playback
         yaw/                         # Root-yaw easing math and its per-frame apply
         grounding/                   # Grounding: the per-frame floor height, the sole points, and the sole offset
+        bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
       expression/                    # Emotion, mouth, and gaze apply layers over the face
         gaze/                        # Cursor-gaze math and its three.js apply layer
     dispatcher/                      # Event bus + classify, guardrail, route
@@ -108,8 +110,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
         fall/                        # Fall to the surface below
         travel/                      # Travel frame shared by the stroll, fall, and climb
         hold/                        # Who holds her still
+        drag/                        # The user's drag of her window: grabbed until let go, unsettled until the drop rests
       threads-reaction/              # Thread reactions: the count-edge and long-wait thresholds, and the reaction when she is free
       relation-shift/                # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
+      ask-performance/               # Her side of a card that waits: the filler pauses, she points at an Allow card while standing or strolling, says one line, and lets go
     settings/                        # Persisted user settings, one store per setting, grouped by the part of the app they configure
       appearance/                    # The window theme
       backend/                       # What the backend connection uses
@@ -159,12 +163,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
         capture/                       # Screen enumeration and screenshot capture
         file-drop/                     # A file drag over this window, from the native drag-drop events
         geometry/                      # Monitor and floor math the window movers share
-        openers/                       # Openers and placement of the message, settings, devtools, and pet windows, the first two bound to a pet window's preset
+        openers/                       # Openers and placement of the Ask, message, settings, devtools, and pet windows, the first three bound to a pet window's preset
         pet/                           # The pet window's own gestures, hit-test, gaze cursor, and peek
           gesture/                     # The three pointer-gesture detectors the stage wires
-      bridge/                          # The cross-window bridges: settings, message, delegations, reasoning, push state, and the inbox seam
+      bridge/                          # The cross-window bridges: settings, message, Ask, delegations, reasoning, push state, and the inbox seam
         core/                          # The cross-window bus every bridge here is built on
         message/                       # The pet ↔ message window bus and its remote half
+        ask/                           # The bus between a pet window and its Ask window: the cards out, the answers and height back
         delegations/                   # The backend's background-work list, live and persisted
         reasoning/                     # The backend's reasoning text as written and as mirrored
         push/                          # Push socket state mirrored to windows that do not own it
@@ -184,12 +189,19 @@ YUI/                                 # The repository: the app, the Rust shell, 
       unified/                       # The unified chat window; its `@` list renders with React
         commands/                    # The unified composer's per-preset backend commands and their reply routing
       signals/                       # The source line of a signal group, shared by the bubble and History
-      chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate
+      chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate; all three render with React
       notices/                       # One-off and error notices
       threads/                       # The Threads chip and the Threads window
         chip/                        # The Threads chip: the pill counting waiting Threads the user has not picked
-        window/                      # The Threads window: its layout, the thread list and rail, the thread pane, the list splitter and resize handles, the panel's grow and hop, the entry Markdown, the relative times, and the turns menu
-      ask/                           # The Ask card, its answer area, and the Ask slot's composer
+        window/                      # The Threads window: its layout, the thread list and rail, the thread pane, the list splitter and resize handles, the panel's grow and hop, the relative times, and the turns menu
+      ask/                           # The Ask card and its answer area: the prompt, the choices and the text field
+      ask-chip/                      # The Ask chip above her pet window's input: its side, time and retry
+      ask-window/                    # The Ask window's page: the pager, the cloud frame, and the three card renderers in one React root
+      cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Amber line and tail puffs
+      countdown/                     # The seconds-left hook and the m:ss form of a deadline
+      glyph/                         # The line glyph component and its SVG markup
+      ime/                           # Whether a key event comes during IME composition
+      markdown/                      # An entry's text as Markdown nodes, with absolute https images only
       settings-request/              # The Settings request card
       plugin-request/                # The Plugin request card: an agent's add, update or remove, with a password field per secret
       character-menu/               # The pill menu a right-click on her opens, drawn with React in the Character menu window
@@ -197,7 +209,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       relation-shift/               # The staging her pet window plays for a relation shift: two click-through layers, eight transitions, and the player
       use-snapshot/                  # React hooks for sources that return a fresh object each read
       use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
-      glyph/                         # A line glyph as JSX, drawn in the Threads window and the Character menu
+      glyph/                         # A line glyph as JSX, drawn in the Threads window, the Character menu, the Ask card, the status label and the input box
       settings-stage/                # The settings window's stage on its left, its spot following the window's size
       quick-controls/                # Settings panel shell parts and sections
         asset-list/                  # The state and rules the VRM and speaker radiogroups share
