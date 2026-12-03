@@ -83,6 +83,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         playback/                    # Motion scheduling, variant swaps, and mixer playback
         yaw/                         # Root-yaw easing math and its per-frame apply
         grounding/                   # Grounding: the per-frame floor height, the sole points, and the sole offset
+        bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
       expression/                    # Emotion, mouth, and gaze apply layers over the face
         gaze/                        # Cursor-gaze math and its three.js apply layer
     dispatcher/                      # Event bus + classify, guardrail, route
