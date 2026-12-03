@@ -1,10 +1,14 @@
 /** The Ask chip in her pet window: a pill above the input that says a card waits, with the nearest deadline once hidden, and opens or retries her Ask window. */
 
 import "./ask-chip.css";
+import { createElement } from "react";
 import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { AskWindowController } from "../../io/window/openers/ask-window";
 import { formatMmss, secondsLeft, untilNextSecond } from "../countdown/time-format";
 import { subscribe as subscribeLocale, t } from "../i18n";
+import { createDrawStore } from "../react-root/draw-store";
+import { mountReactRoot } from "../react-root/mount-react-root";
+import { type AskChipDraw, AskChipView } from "./ask-chip-view";
 
 /** The mock's exit, `--yui-dur`. */
 const EXIT_MS = 200;
@@ -41,15 +45,11 @@ export function createAskChip({
   el.type = "button";
   el.className = "yui-askchip";
   el.hidden = true;
-  el.innerHTML = `
-    <span class="yui-askchip__dot" aria-hidden="true"></span>
-    <span class="yui-askchip__arrow" aria-hidden="true"></span>
-    <span class="yui-askchip__text"><span class="yui-askchip__label"></span><span class="yui-askchip__time" aria-hidden="true"></span></span>
-  `;
+  const draw = createDrawStore<AskChipDraw>({ label: "", arrow: "", time: "" });
+  const view = mountReactRoot(el, createElement(AskChipView, { store: draw }), {
+    name: "ask-chip",
+  });
   mount.appendChild(el);
-  const arrowEl = el.querySelector<HTMLElement>(".yui-askchip__arrow")!;
-  const labelEl = el.querySelector<HTMLElement>(".yui-askchip__label")!;
-  const timeEl = el.querySelector<HTMLElement>(".yui-askchip__time")!;
   let frames: AskWindowFrame[] = [];
   let later = false;
   let failed = false;
@@ -82,28 +82,30 @@ export function createAskChip({
     show(frames.length > 0);
     if (frames.length === 0) return;
     el.classList.toggle("is-failed", failed);
-    arrowEl.textContent = "";
-    timeEl.textContent = "";
+    let label: string;
+    let arrow: AskChipDraw["arrow"] = "";
+    let time = "";
+    let wait = 0;
     if (failed) {
-      labelEl.textContent = t("ask_chip.retry");
-      el.setAttribute("aria-label", t("ask_chip.retry"));
+      label = t("ask_chip.retry");
     } else {
-      const waiting = t("ask_chip.waiting");
-      labelEl.textContent = waiting;
-      el.setAttribute("aria-label", waiting);
+      label = t("ask_chip.waiting");
       if (later) {
         const at = nearestDeadline(frames);
         if (at !== undefined) {
-          timeEl.textContent = ` · ${formatMmss(secondsLeft(at))}`;
-          const wait = untilNextSecond(at);
-          if (wait > 0) ticker = setTimeout(render, wait);
+          const now = Date.now();
+          time = ` · ${formatMmss(secondsLeft(at, now))}`;
+          wait = untilNextSecond(at, now);
         }
       } else if (knownSide !== undefined) {
-        arrowEl.textContent = knownSide === "left" ? "←" : "→";
+        arrow = knownSide === "left" ? "←" : "→";
       }
     }
+    draw.set({ label, arrow, time });
+    el.setAttribute("aria-label", label);
     if (knownSide === undefined) delete el.dataset.side;
     else el.dataset.side = knownSide;
+    if (wait > 0) ticker = setTimeout(render, wait);
   }
 
   function open(): void {
@@ -149,6 +151,7 @@ export function createAskChip({
       offShown();
       offLocale();
       el.removeEventListener("click", open);
+      view.unmount();
       el.remove();
     },
   };
