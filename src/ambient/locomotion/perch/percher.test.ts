@@ -461,7 +461,7 @@ type Harness = ReturnType<typeof makeHarness>;
 type Over = Parameters<typeof makeHarness>[0];
 
 describe("createPercher", () => {
-  it("loops dwell to stroll to a cue-free re-sit and rearms the dwell", async () => {
+  it("loops dwell to stroll to a re-sit with no exit cue and rearms the dwell", async () => {
     const h = makeHarness();
     h.percher.start();
 
