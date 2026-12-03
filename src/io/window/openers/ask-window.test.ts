@@ -34,7 +34,6 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
                 mocks.position = { x: position.x, y: position.y };
               },
               outerPosition: async () => ({ ...mocks.position }),
-              scaleFactor: async () => 1,
             }
           : null,
       );
@@ -154,11 +153,12 @@ it("destroys a prepared webview when the native creation event never arrives", a
   controller.dispose();
 });
 
-it("keeps a dragged Ask window where the user put it, and re-places one still where it was placed", async () => {
+it("keeps a dragged Ask window where the user put it, and re-places one still on its spot", async () => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
+  let spot = { x: 100, y: 50 };
   const controller = createAskWindowController({
     presetId: null,
-    rect: async (height) => ({ x: 100, y: 50, width: 458, height, side: "left" }),
+    rect: async (height) => ({ ...spot, width: 458, height, side: "left" }),
     bridge: { emitFrames: vi.fn(), emitEnter: vi.fn(), onOp: () => () => {} },
   });
 
@@ -167,14 +167,13 @@ it("keeps a dragged Ask window where the user put it, and re-places one still wh
   mocks.reportWindow = true;
   mocks.onCreated[0]!();
 
+  // The first size of an open places the window and takes the spot it really landed on.
+  controller.resize(300);
+  await vi.waitFor(() => expect(mocks.positions).toEqual([{ x: 100, y: 50 }]));
+  expect(mocks.sizes).toEqual([{ width: 458, height: 300 }]);
+
   // The user drags the window away from the spot the controller placed it at.
   mocks.position = { x: 700, y: 400 };
-  controller.resize(300);
-  await vi.waitFor(() => expect(mocks.sizes).toEqual([{ width: 458, height: 300 }]));
-  expect(mocks.positions).toEqual([]);
-
-  // Back at the placed spot, a later height change moves it beside her again.
-  mocks.position = { x: 100, y: 50 };
   controller.resize(200);
   await vi.waitFor(() =>
     expect(mocks.sizes).toEqual([
@@ -183,6 +182,18 @@ it("keeps a dragged Ask window where the user put it, and re-places one still wh
     ]),
   );
   expect(mocks.positions).toEqual([{ x: 100, y: 50 }]);
+
+  // Back on the placed spot, a later height change moves it beside her again.
+  spot = { x: 120, y: 60 };
+  mocks.position = { x: 100, y: 50 };
+  controller.resize(100);
+  await vi.waitFor(() =>
+    expect(mocks.positions).toEqual([
+      { x: 100, y: 50 },
+      { x: 120, y: 60 },
+    ]),
+  );
+  expect(mocks.sizes).toHaveLength(3);
 
   controller.dispose();
 });

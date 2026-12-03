@@ -78,8 +78,9 @@ it("heads the shown card with its title and its time left beside 1/2, pages with
 
 it("drags the window from a press on the head's title, but not from 나중에 or a pager arrow", () => {
   const w = build([PLUGIN, ASK]);
-  const press = (target: Element | null | undefined) => {
-    if (target) fireEvent.mouseDown(target, { button: 0, bubbles: true });
+  const press = (target: Element | null) => {
+    expect(target).not.toBeNull();
+    fireEvent.mouseDown(target!, { button: 0, bubbles: true });
   };
   press(w.title());
   expect(w.startDragging).toHaveBeenCalledTimes(1);

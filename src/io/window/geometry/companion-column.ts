@@ -1,8 +1,8 @@
 /**
- * A frameless companion column window (the message window, the unified chat window, the Ask
- * window): OS focus, the OS drag, the height that tracks the column's content at the column
- * width, the moved-position report, and keep-on-screen. Each failure logs with the window it
- * happened in.
+ * A frameless companion column window (the message window, the unified chat window): OS focus,
+ * the OS drag, the height that tracks the column's content at the column width, the moved-position
+ * report, and keep-on-screen. Each failure logs with the window it happened in. The Ask window
+ * uses only its OS drag.
  */
 
 import { createLogger } from "../../../logger";

@@ -1,7 +1,8 @@
 /**
  * A pet window's Ask window: created beside her once a card waits, sent the open cards once it
  * reports ready, sized and placed by the height it reports, then told to play its entrance; when
- * no card waits it plays its exit and is destroyed.
+ * no card waits it plays its exit and is destroyed. A window the user drags stays where they put
+ * it until it closes.
  */
 
 import type { WebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -92,7 +93,7 @@ export function createAskWindowController(deps: {
   let later = false;
   let side: "left" | "right" = "right";
   let name = "";
-  // The logical spot this open's placement last put the window at, so a resize can tell the user moved it.
+  // The physical spot this open's placement last put the window at, so a resize can tell the user moved it.
   let placed: { x: number; y: number } | null = null;
   let leaving: ReturnType<typeof setTimeout> | undefined;
   // A window left by this pet window's previous page, such as before a reload, goes first.
@@ -136,7 +137,6 @@ export function createAskWindowController(deps: {
         const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
         if (ready !== life) return;
         side = at.side;
-        placed = { x: at.x, y: at.y };
         // Created shown without focus: a transparent window draws nothing until its cards arrive.
         const win = new WebviewWindow(label, {
           url,
@@ -223,17 +223,18 @@ export function createAskWindowController(deps: {
         const win = await windowOf(label);
         if (!win) return;
         const { LogicalPosition, LogicalSize } = await import("@tauri-apps/api/dpi");
-        const [position, scale] = await Promise.all([win.outerPosition(), win.scaleFactor()]);
         const at = await deps.rect(px);
+        // Read after the rect and before the size: a drag can start while the rect is computed.
+        const position = await win.outerPosition();
         // A window the user dragged stays where they put it; a window on our spot follows her.
         const moved =
           placed !== null &&
-          (Math.abs(position.x / scale - placed.x) > 1 ||
-            Math.abs(position.y / scale - placed.y) > 1);
+          (Math.abs(position.x - placed.x) > 1 || Math.abs(position.y - placed.y) > 1);
         await win.setSize(new LogicalSize(at.width, at.height));
         if (!moved) {
           await win.setPosition(new LogicalPosition(at.x, at.y));
-          placed = { x: at.x, y: at.y };
+          // The OS may nudge the window, so the next resize compares against where it really went.
+          placed = await win.outerPosition();
         }
         side = at.side;
         // The first size after an open shows the cards: the page plays its entrance.
