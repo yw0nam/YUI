@@ -95,7 +95,7 @@ export function createWindowActiveHours(deps: {
       const plannedMinutes = prev.choice === "focus_25" ? 25 : 50;
       const endedEarly = now < prev.endsAt;
       const elapsedMinutes = endedEarly
-        ? Math.max(0, Math.round((now - prev.startedAt) / 60_000))
+        ? Math.min(plannedMinutes - 1, Math.max(0, Math.round((now - prev.startedAt) / 60_000)))
         : plannedMinutes;
       const event: FocusEnded = { plannedMinutes, elapsedMinutes, endedEarly };
       for (const cb of focusEndedListeners) cb(event);

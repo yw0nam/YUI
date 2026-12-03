@@ -80,6 +80,9 @@ export function planRelease(input: ReleaseInput): {
   groups: SignalGroup[];
   overCap: WaitingEntry[];
 } {
+  if (input.focus && !input.groupsJoin) {
+    return { trigger: input.focus, members: [], groups: [], overCap: [] };
+  }
   let addressed = 0;
   const members = input.list.take((w) => {
     if (!input.admissible(w.env)) return false;

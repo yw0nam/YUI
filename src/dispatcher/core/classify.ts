@@ -160,12 +160,25 @@ export type WaitClass = "now" | "scheduled" | "room";
  * gesture name, and `proactive.*` is an idle cue from timer_scheduler but a gesture reaction from
  * os_event_watcher.
  */
-export function waitClassOf(env: BusEnvelope): WaitClass {
+export function focusPayloadOf(
+  env: Pick<BusEnvelope, "event_name" | "payload">,
+): TriggerMeta["focus"] | undefined {
+  if (!env.event_name.startsWith("focus.")) return undefined;
+  const { planned_min, elapsed_min, ended_early } = env.payload ?? {};
   if (
-    env.source === "addressed_source" ||
-    env.source === "relation_source" ||
-    env.source === "focus_source"
+    (planned_min !== 25 && planned_min !== 50) ||
+    typeof elapsed_min !== "number" ||
+    !Number.isFinite(elapsed_min) ||
+    elapsed_min < 0 ||
+    typeof ended_early !== "boolean"
   ) {
+    return undefined;
+  }
+  return { planned_min, elapsed_min, ended_early };
+}
+
+export function waitClassOf(env: BusEnvelope): WaitClass {
+  if (env.source === "addressed_source" || env.source === "relation_source") {
     return "now";
   }
   if (isGestureReaction(env)) return "now";

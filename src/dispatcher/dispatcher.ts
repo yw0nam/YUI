@@ -391,6 +391,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     if (inFlight) {
       log.info("abort", { event_name: inFlight.trigger.event_name, reason: "superseded_by_user" });
       inFlight.abort.abort();
+      if (inFlight.focus && !deps.turnLog.didSpeakText()) focusQueue.unshift(inFlight.focus);
       list.putBack(inFlight.members);
       restoreGroups(groupsOf(inFlight.trigger));
       setInFlight(null);
@@ -610,7 +611,6 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     if (state !== "running" && state !== "degraded") return;
     // Before the bus: a turn popped now asks for the lock again, behind any window already waiting.
     if (!currentPipelineBusy()) releaseGate();
-    deps.isDndOn?.();
     let env: BusEnvelope | null;
     while ((env = bus.pop()) !== null) {
       handle(env);

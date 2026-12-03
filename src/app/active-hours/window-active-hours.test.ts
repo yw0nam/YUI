@@ -11,7 +11,7 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { validatePersona } from "../../config/validators/persona/persona";
 import type { PersonaConfig } from "../../config/validators/persona/types";
-import type { BusEnvelope } from "../../dispatcher/core/event-bus";
+import { createEventBus } from "../../dispatcher/core/event-bus";
 import { createActiveHoursSettings } from "../../settings/active-hours/active-hours-settings";
 import {
   type BasePace,
@@ -345,16 +345,21 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     expect(log).toEqual(["focusEnded", "dnd:false"]);
   });
 
-  it("emits rounded elapsed minutes and endedEarly true on End now", () => {
+  it.each([
+    ["round down at 24:30", 24 * 60_000 + 30_000, 24],
+    ["round at 18:20", 18 * 60_000 + 20_000, 18],
+  ])("emits %s as endedEarly true on End now", (_label, elapsedMs, expectedMinutes) => {
     vi.setSystemTime(at(10, 0, 0));
     const { handle, restSettings } = build({ rest: "focus_25", spans: [] });
     const events: FocusEnded[] = [];
     handle.subscribeFocusEnded((event) => events.push(event));
 
-    vi.advanceTimersByTime(18 * 60_000 + 20_000);
+    vi.advanceTimersByTime(elapsedMs);
     restSettings.end();
 
-    expect(events).toEqual([{ plannedMinutes: 25, elapsedMinutes: 18, endedEarly: true }]);
+    expect(events).toEqual([
+      { plannedMinutes: 25, elapsedMinutes: expectedMinutes, endedEarly: true },
+    ]);
   });
 
   it("ignores an already-expired Focus on startup, then emits when a newly started Focus ends", () => {
@@ -384,15 +389,19 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     expect(events).toEqual([{ plannedMinutes: 25, elapsedMinutes: 25, endedEarly: false }]);
   });
 
-  it("emits nothing when Focus is replaced directly by another Rest choice, then emits when a subsequent Focus ends", () => {
+  it.each([
+    ["hour", 60 * 60_000],
+    ["until_off", 60 * 60_000],
+  ] as const)("emits nothing when Focus is replaced directly by %s, then emits when a subsequent Focus ends", (replacement, waitMs) => {
     vi.setSystemTime(at(10, 0, 0));
     const { handle, restSettings } = build({ rest: "focus_25", spans: [] });
     const events: FocusEnded[] = [];
     handle.subscribeFocusEnded((event) => events.push(event));
 
     vi.advanceTimersByTime(5 * 60_000);
-    restSettings.start("hour");
-    vi.advanceTimersByTime(60 * 60_000);
+    restSettings.start(replacement);
+    vi.advanceTimersByTime(waitMs);
+    restSettings.end();
 
     expect(events).toEqual([]);
 
@@ -401,6 +410,18 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     restSettings.end();
 
     expect(events).toEqual([{ plannedMinutes: 25, elapsedMinutes: 10, endedEarly: true }]);
+  });
+
+  it("emits FocusEnded when dnd.get() reads past endsAt before the wake timer fires", () => {
+    vi.setSystemTime(at(10, 0, 0));
+    const { handle } = build({ rest: "focus_25", spans: [] });
+    const events: FocusEnded[] = [];
+    handle.subscribeFocusEnded((event) => events.push(event));
+
+    vi.setSystemTime(at(10, 25, 0));
+
+    expect(handle.dnd.get()).toEqual({ enabled: false });
+    expect(events).toEqual([{ plannedMinutes: 25, elapsedMinutes: 25, endedEarly: false }]);
   });
 
   it("emits FocusEnded during an Active hours off span while dnd stays true", () => {
@@ -422,32 +443,21 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     expect(handle.dnd.get()).toEqual({ enabled: true });
   });
 
-  it("wireFocusEnded pushes focus.ended onto the bus when Focus ends", () => {
+  it("wireFocusEnded pushes focus.ended onto the event bus when Focus ends", () => {
     vi.setSystemTime(at(10, 0, 0));
     const { handle } = build({ rest: "focus_25", spans: [] });
-    const pushed: BusEnvelope[] = [];
-    const stop = wireFocusEnded({
-      activeHours: handle,
-      bus: {
-        push: (env) => {
-          pushed.push(env);
-          return true;
-        },
-      },
-      now: () => at(10, 25, 0),
-    });
+    const bus = createEventBus();
+    const stop = wireFocusEnded({ activeHours: handle, bus });
 
     vi.advanceTimersByTime(25 * 60_000);
     stop();
 
-    expect(pushed).toEqual([
-      {
-        source: "focus_source",
-        event_name: "focus.ended",
-        ts: at(10, 25, 0),
-        dnd_override: true,
-        payload: { planned_min: 25, elapsed_min: 25, ended_early: false },
-      },
-    ]);
+    expect(bus.pop()).toMatchObject({
+      source: "focus_source",
+      event_name: "focus.ended",
+      dnd_override: true,
+      payload: { planned_min: 25, elapsed_min: 25, ended_early: false },
+    });
+    expect(bus.pop()).toBeNull();
   });
 });

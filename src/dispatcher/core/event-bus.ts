@@ -30,7 +30,7 @@ export interface BusEnvelope {
   /** client epoch ms. */
   ts: number;
   payload?: Record<string, unknown>;
-  /** True only for user-initiated (DND/debounce bypass). */
+  /** True for user-initiated and Focus-end turns (DND/debounce bypass). */
   dnd_override?: boolean;
 }
 

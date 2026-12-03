@@ -1,5 +1,6 @@
 /** Why she spoke: the line a self-started turn's bubble shows, or null for a turn it does not name. */
 
+import { focusPayloadOf } from "../core/classify";
 import type { BusEnvelope } from "../core/event-bus";
 
 /** Catalog lookup for the line's fixed phrases; ui's `t` satisfies it. */
@@ -31,22 +32,15 @@ function ownLineOf(env: BusEnvelope, translate: Translate): string | null {
     const from = payloadText(env, "name");
     return from !== null ? translate("bubble.trigger_addressed", { name: from }) : null;
   }
-  if (event === "focus.ended") {
-    const planned = env.payload?.planned_min;
-    const elapsed = env.payload?.elapsed_min;
-    const endedEarly = env.payload?.ended_early;
-    if (
-      typeof planned !== "number" ||
-      !Number.isFinite(planned) ||
-      typeof elapsed !== "number" ||
-      !Number.isFinite(elapsed) ||
-      typeof endedEarly !== "boolean"
-    ) {
-      return null;
-    }
-    return endedEarly
-      ? translate("bubble.trigger_focus_early", { elapsed, planned })
-      : translate("bubble.trigger_focus_finished", { planned });
+  if (env.source === "focus_source" && event === "focus.ended") {
+    const focus = focusPayloadOf(env);
+    if (!focus) return null;
+    return focus.ended_early
+      ? translate("bubble.trigger_focus_early", {
+          elapsed: focus.elapsed_min,
+          planned: focus.planned_min,
+        })
+      : translate("bubble.trigger_focus_finished", { planned: focus.planned_min });
   }
   return null;
 }

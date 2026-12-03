@@ -781,31 +781,26 @@ describe("buildClientContext — focus forwarding", () => {
     };
   }
 
-  it("maps focus.ended to kind 'focus' and forwards planned_min, elapsed_min, and ended_early", () => {
-    const client = buildClientContext(
-      CTX,
-      focusEnv({ planned_min: 25, elapsed_min: 18, ended_early: true }),
-    );
+  it.each([
+    [{ planned_min: 25, elapsed_min: 18, ended_early: true }],
+    [{ planned_min: 50, elapsed_min: 50, ended_early: false }],
+  ])("maps focus.ended to kind 'focus' and forwards %o", (payload) => {
+    const client = buildClientContext(CTX, focusEnv(payload));
 
     expect(client.trigger.kind).toBe("focus");
-    expect(client.trigger).toMatchObject({
-      focus: { planned_min: 25, elapsed_min: 18, ended_early: true },
-    });
+    expect(client.trigger.focus).toEqual(payload);
   });
 
-  it("keeps kind 'focus' but omits the focus field when payload fields are missing or invalid", () => {
-    const malformed: Array<Record<string, unknown>> = [
-      { planned_min: 25, elapsed_min: 25 },
-      { planned_min: "25", elapsed_min: 25, ended_early: false },
-      { planned_min: -1, elapsed_min: 0, ended_early: true },
-    ];
+  it.each<[string, Record<string, unknown>]>([
+    ["missing ended_early", { planned_min: 25, elapsed_min: 25 }],
+    ["non-numeric planned_min", { planned_min: "25", elapsed_min: 25, ended_early: false }],
+    ["unsupported planned_min", { planned_min: 12, elapsed_min: 12, ended_early: false }],
+    ["negative elapsed_min", { planned_min: 25, elapsed_min: -1, ended_early: true }],
+  ])("keeps kind 'focus' without focus field on %s", (_label, payload) => {
+    const client = buildClientContext(CTX, focusEnv(payload));
 
-    for (const payload of malformed) {
-      const client = buildClientContext(CTX, focusEnv(payload));
-
-      expect(client.trigger.kind).toBe("focus");
-      expect("focus" in client.trigger).toBe(false);
-    }
+    expect(client.trigger.kind).toBe("focus");
+    expect("focus" in client.trigger).toBe(false);
   });
 });
 

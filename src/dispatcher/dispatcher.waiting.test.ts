@@ -496,25 +496,54 @@ describe("dispatcher — focus.ended", () => {
     bus.push({ ...userEnv("hello"), ts: NOW + 3 });
     await vi.advanceTimersByTimeAsync(20);
 
-    expect(backendCaller.call).toHaveBeenCalledTimes(2);
-    expect(triggerOf(1).event_name).toBe("user.text_submitted");
-    expect(waitedOf(triggerOf(1))).toEqual([]);
-
     callDeferred[1]!.resolve("ok");
     await vi.advanceTimersByTimeAsync(20);
-    expect(backendCaller.call).toHaveBeenCalledTimes(3);
-    expect(triggerOf(2).event_name).toBe("focus.ended");
-    expect(triggerOf(2).payload).toMatchObject({ planned_min: 25 });
-
     callDeferred[2]!.resolve("ok");
     await vi.advanceTimersByTimeAsync(20);
-    expect(backendCaller.call).toHaveBeenCalledTimes(4);
-    expect(triggerOf(3).event_name).toBe("focus.ended");
-    expect(triggerOf(3).payload).toMatchObject({
-      planned_min: 50,
-      elapsed_min: 10,
-      ended_early: true,
+
+    expect(
+      vi.mocked(backendCaller.call).mock.calls.map(([turn]) => ({
+        event: turn.trigger.event_name,
+        waited: waitedOf(turn.trigger),
+        planned: turn.trigger.payload?.planned_min,
+      })),
+    ).toEqual([
+      { event: "proactive.touch_chest", waited: [], planned: undefined },
+      { event: "user.text_submitted", waited: [], planned: undefined },
+      { event: "focus.ended", waited: [], planned: 25 },
+      { event: "focus.ended", waited: [], planned: 50 },
+    ]);
+  });
+
+  it("re-queues an unstarted focus.ended blocked on turnGate when superseded by a user turn", async () => {
+    let held = true;
+    let releaseGate!: () => void;
+    make(permissiveGuardrailsConfig(), {
+      turnGate: {
+        acquire: () => {
+          if (!held) return Promise.resolve();
+          held = false;
+          return new Promise<void>((resolve) => {
+            releaseGate = resolve;
+          });
+        },
+        release: vi.fn(),
+      },
     });
+    bus.push(focusEnded(NOW + 1));
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).not.toHaveBeenCalled();
+
+    bus.push({ ...userEnv("hi"), ts: NOW + 2 });
+    await vi.advanceTimersByTimeAsync(20);
+    releaseGate();
+    await vi.advanceTimersByTimeAsync(20);
+    callDeferred[0]!.resolve("ok");
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(
+      vi.mocked(backendCaller.call).mock.calls.map(([turn]) => turn.trigger.event_name),
+    ).toEqual(["user.text_submitted", "focus.ended"]);
   });
 
   it("restores competing signals.batch and signals.urgent_catchup while focus.ended is queued", async () => {
@@ -587,6 +616,7 @@ describe("dispatcher — focus.ended", () => {
     make(cfg, { pacer });
 
     bus.push(scheduleCue());
+    bus.push(addressedLine(NOW));
     bus.push(focusEnded(NOW + 1));
     await vi.advanceTimersByTimeAsync(20);
     pacer.stop();

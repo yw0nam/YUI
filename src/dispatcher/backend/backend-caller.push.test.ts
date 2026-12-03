@@ -13,7 +13,7 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { EndpointsConfig, InputContext } from "../../contract";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
-import { fitTurnImages } from "../../io/chat/push/fit-turn-images";
+import type { fitTurnImages } from "../../io/chat/push/fit-turn-images";
 import type { PushTurnFrame } from "../../io/chat/push/push-frames";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Logger } from "../../logger";
@@ -34,9 +34,7 @@ import { createTurnFeed } from "../turn/turn-feed";
 import type { TurnErrorDetail, TurnOutcome } from "./backend-caller";
 import { PRE_SPEECH_TIMEOUT_MS } from "./idle-watchdog";
 
-vi.mock("../../io/chat/push/fit-turn-images", () => ({ fitTurnImages: vi.fn() }));
-
-const fitImages = vi.mocked(fitTurnImages);
+const fitImages = vi.fn<typeof fitTurnImages>();
 
 function scheduleEnv(): BusEnvelope {
   return {
@@ -146,6 +144,7 @@ function callerWith(
     },
     ...(pushImageRoom ? { pushImageRoom } : {}),
     ...(pushTurnSize ? { pushTurnSize } : {}),
+    fitTurnImages: fitImages,
     pushTurn: (frame) => {
       sent.push(frame);
       onTurnSent?.();

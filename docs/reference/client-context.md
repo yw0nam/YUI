@@ -700,11 +700,13 @@ trigger: focus ended (planned 25min, finished after 25min)
 trigger: focus ended (planned 25min, ended early after 18min)
 ```
 
-A Focus choice (`25` or `50` minutes) ends either when its timer reaches its end or when the user chooses **End now**. The `main` character window fires one `focus.ended` turn to the backend, bypassing the proactive pacer, hourly caps, and user presence checks.
+A Focus choice (`25` or `50` minutes) ends either when its timer reaches its end or when the user chooses **End now**. The `main` pet window queues one `focus.ended` turn to the backend, bypassing the proactive pacer, hourly caps, and user presence checks.
 
-The `ClientContext` field is `trigger.focus?: { planned_min, elapsed_min, ended_early }`. `planned_min` is `25` or `50`, `elapsed_min` is the rounded elapsed minutes (`planned_min` on a timer finish), and `ended_early` is `true` when stopped before the planned end.
+The `ClientContext` field is `trigger.focus?: { planned_min, elapsed_min, ended_early }`. `planned_min` is `25` or `50`, `elapsed_min` is the rounded elapsed minutes (`planned_min` on a timer finish, capped below `planned_min` on an early end), and `ended_early` is `true` when stopped before the planned end.
 
-When do-not-disturb ends with the Focus choice, every eligible candidate in `main`'s waiting list and every buffered batched and urgent signal group in `main` rides on this single turn instead of firing separate catch-up turns. If an Active hours `off` span still holds turns in `main`, `focus.ended` fires alone while those candidates and signals remain held until the `off` span ends. Bound pet windows emit no `focus.ended` turn and deliver their own preset-local signal catch-up as usual. Replacing a running Focus directly with another Rest choice, or restarting the app after Focus already expired while closed, fires nothing.
+When do-not-disturb ends with Focus, `main`'s admissible waiting candidates and deliverable batched and urgent signal groups ride on this turn instead of firing separate catch-up turns. Held Thread and gated groups stay buffered, and a user turn running first still takes waiting candidates and batched groups.
+
+If an Active hours `off` span still holds turns in `main`, `focus.ended` fires alone while waiting candidates and signals stay held until the `off` span ends. Bound pet windows emit no `focus.ended` turn and deliver preset-local signal catch-up. Direct Rest replacement or a restart past expiry fires nothing.
 
 On Chat Completions and Responses, `focus.ended` uses the default background marker `(something just caught your attention)`. The bubble's quote slot shows `"Focus · 25 min"` when finished or `"Focus · 18 / 25 min"` when ended early (plus `+N` when waited candidates or signal groups ride along).
 
