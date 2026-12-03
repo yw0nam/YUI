@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick start tells the user she will not speak up · #2009</title>
+<!-- Settings and character windows are drawn at their real content size in iframes that link the real
+     stylesheets, so the panel's container queries and the stage's height query fire as in the app; the
+     markup uses their class names. Mock-only staging (the page, the player, the captions, the desktop
+     backdrop, her placeholder figure) lives in the first <style>. The proposed classes, none of which
+     exist in src/ yet, live in <style id="proposed"> and are copied into every drawn window. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<style>
+/* mock:font:start */
+@font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
+/* mock:font:end */
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--yui-panel-bg); }
+body {
+  color: var(--yui-text); font-family: var(--yui-font); font-size: var(--yui-fs-body); line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+}
+.mock-page { max-width: 1360px; margin: 0 auto; padding-block: 24px 64px; display: grid; gap: 16px; min-width: 0; }
+.mock-page h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.mock-page h2 { margin: 0; font-size: var(--yui-fs-head); font-weight: 600; }
+.mock-page p { margin: 0; }
+.mock-lede { color: var(--yui-text-dim); max-width: 84ch; }
+.mock-mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+
+/* The player's controls: one row per kind of choice, labels in one column. */
+.mock-controls { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px 16px; align-items: center; padding: 16px; border-radius: var(--yui-radius-group); background: var(--yui-group-bg); border: 1px solid var(--yui-edge); }
+.mock-controls > .lbl { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text-mute); }
+.mock-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+.mock-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-control); overflow: hidden; }
+.mock-seg button, .mock-step, .mock-chip {
+  font: inherit; font-size: var(--yui-fs-sub); height: 32px; padding: 0 12px; border: 0; background: transparent; color: var(--yui-text-dim); cursor: pointer; white-space: nowrap;
+}
+.mock-seg button + button { border-left: 1px solid var(--yui-edge); }
+.mock-seg button[aria-pressed="true"] { background: var(--yui-selected); color: var(--yui-text); font-weight: 600; }
+.mock-step { border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-control); color: var(--yui-text); }
+.mock-step:disabled { color: var(--yui-text-mute); cursor: default; opacity: 0.6; }
+.mock-chip { height: 28px; padding: 0 10px; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-pill); }
+.mock-chip[aria-current="true"] { background: var(--yui-selected); color: var(--yui-text); font-weight: 600; border-color: var(--yui-edge-strong); }
+.mock-chip.is-other { opacity: 0.45; border-style: dashed; }
+.mock-chip.is-fail { color: var(--yui-danger); }
+.mock-seg button:focus-visible, .mock-step:focus-visible, .mock-chip:focus-visible { outline: 2px solid var(--yui-accent-soft); outline-offset: 2px; }
+.mock-count { font-variant-numeric: tabular-nums; color: var(--yui-text-dim); font-size: var(--yui-fs-sub); min-width: 64px; text-align: center; }
+
+/* The caption: what the user sees, does, and what shows next. */
+.mock-cap { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group); background: var(--yui-group-bg); min-width: 0; }
+.mock-cap__head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
+.mock-cap__head b { font-size: var(--yui-fs-head); }
+.mock-cap dl { margin: 0; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 4px 16px; }
+.mock-cap dt { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); font-weight: 600; padding-top: 1px; }
+.mock-cap dd { margin: 0; max-width: 96ch; }
+.mock-cap code { font-family: var(--yui-font-mono); font-size: 0.92em; }
+
+/* The windows, at real size, scaled down only when the page is narrower. */
+.mock-canvas { display: grid; gap: 16px; min-width: 0; }
+.mock-slot { display: grid; gap: 8px; min-width: 0; }
+.mock-fit { width: 100%; overflow: hidden; }
+.mock-scaler { transform-origin: 0 0; width: max-content; }
+.mock-win { background: var(--yui-panel-bg); border: 1px solid var(--yui-edge-strong); border-radius: 12px; box-shadow: var(--yui-float); overflow: hidden; }
+.mock-tbar { height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--yui-edge); }
+.mock-tbar i { width: 12px; height: 12px; border-radius: 50%; background: var(--yui-track); }
+.mock-tbar span { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--yui-text-dim); }
+.mock-tbar small { margin-left: auto; font-size: 11px; color: var(--yui-text-mute); font-variant-numeric: tabular-nums; }
+.mock-win iframe, .mock-pet iframe { display: block; border: 0; }
+.mock-pet { width: max-content; border-radius: 8px; overflow: hidden; }
+
+/* The notes under the player. */
+.mock-notes { display: grid; gap: 12px; }
+.mock-notes details { border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group); background: var(--yui-group-bg); }
+.mock-notes summary { cursor: pointer; padding: 12px 16px; font-weight: 600; }
+.mock-notes .inner { padding: 0 16px 16px; display: grid; gap: 8px; }
+.mock-tablewrap { overflow-x: auto; max-width: 100%; }
+.mock-notes table { border-collapse: collapse; font-size: var(--yui-fs-sub); width: 100%; }
+.mock-notes th, .mock-notes td { padding: 6px 10px; border-bottom: 1px solid var(--yui-edge); text-align: left; vertical-align: top; }
+.mock-notes th { color: var(--yui-text-mute); font-weight: 600; white-space: nowrap; }
+.mock-notes td.key { font-family: var(--yui-font-mono); font-size: 11px; color: var(--yui-text-dim); white-space: nowrap; }
+</style>
+
+<style id="proposed">
+/* Proposed: B2's switch sits under Paste the key's label and before the field and Connect. */
+.yui-start__speak-choice { flex-basis:100%; display:flex; align-items:center; flex-wrap:wrap; gap:0.5rem 1rem; min-width:0; }
+.yui-start__speak-choice > .yui-row__main { flex:1 1 8rem; min-width:0; }
+/* Proposed: B3's one line naming the choice, under the done line and above the connection. */
+.yui-start__choice-line { margin:0; padding:0 0.875rem; font-size:var(--yui-fs-sub); color:var(--yui-text-dim); }
+/* Proposed: the free-key choice row's edge, as the Connection page's choice rows take today. */
+.yui-start__choice { box-shadow:inset 0 0 0 1px var(--yui-edge-strong); }
+.yui-start__choice .yui-seg__btn { color:var(--yui-text-dim); }
+.yui-start__choice .yui-seg__btn[aria-checked="true"] { color:var(--yui-text); }
+/* A row that appears after a pick rises 6 px as it fades, on the panel's tokens. */
+.mock-enter { animation:mock-rise var(--yui-dur) var(--yui-ease) both; }
+@keyframes mock-rise { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .mock-enter { animation-name:mock-fade; } }
+@keyframes mock-fade { from { opacity:0; } to { opacity:1; } }
+</style>
+</head>
+<body>
+<main class="mock-page">
+  <header style="display:grid;gap:8px">
+    <span class="mock-mute">mocks/settings · #2009</span>
+    <h1>Quick start tells her not to speak up — or asks first</h1>
+    <p class="mock-lede">The storyboard of #2009 played frame by frame, at the windows' real sizes. Frames 1–2 are shared. Option A tells the user after connecting, with one row and one action; Option B asks with a switch before Connect. Frames F1–F3 are the failure paths both options share. Settings frames are drawn at the 1160 × 680 default content size (stage 400 + panel 760) or the 880 × 640 minimum; the character window at 400 × 600. Deep links: <code>#a3</code>, <code>#b2</code>, <code>#f3</code>; add <code>&amp;theme=hearth</code> or <code>&amp;size=min</code>. A hash that no longer exists falls back to frame 1.</p>
+  </header>
+
+  <section class="mock-controls" aria-label="Storyboard player">
+    <span class="lbl">Option</span>
+    <div class="mock-line">
+      <div class="mock-seg" id="segOption" role="group" aria-label="Option"><button type="button" data-v="A">A · Tell after connecting</button><button type="button" data-v="B">B · Ask before connecting</button></div>
+    </div>
+    <span class="lbl">Frame</span>
+    <div class="mock-line">
+      <button class="mock-step" id="btnPrev" type="button">← Back</button>
+      <span class="mock-count" id="count" aria-live="polite"></span>
+      <button class="mock-step" id="btnNext" type="button">Next →</button>
+      <div class="mock-line" id="chips"></div>
+    </div>
+    <span class="lbl">Show</span>
+    <div class="mock-line">
+      <div class="mock-seg" id="segTheme" role="group" aria-label="Theme"><button type="button" data-v="dawn">Dawn</button><button type="button" data-v="hearth">Hearth</button></div>
+      <div class="mock-seg" id="segSize" role="group" aria-label="Settings window size"><button type="button" data-v="default">1160 × 680</button><button type="button" data-v="min">880 × 640</button></div>
+    </div>
+  </section>
+
+  <section class="mock-cap" aria-live="polite">
+    <div class="mock-cap__head"><b id="capTitle"></b><span class="mock-mute" id="capMeta"></span></div>
+    <dl>
+      <dt>Sees</dt><dd id="capSees"></dd>
+      <dt>Does</dt><dd id="capDoes"></dd>
+      <dt>Next</dt><dd id="capNext"></dd>
+    </dl>
+  </section>
+
+  <div class="mock-canvas" id="canvas"></div>
+
+  <section class="mock-notes">
+    <details id="strings">
+      <summary>New strings</summary>
+      <div class="inner">
+        <p class="mock-mute">The storyboard's strings and proposed keys. Strings that exist today are quoted from <code>src/ui/i18n/en.ts</code> unchanged and are not listed; they are named under the table.</p>
+        <div class="mock-tablewrap"><table><thead><tr><th>Key</th><th>String</th><th>Where</th></tr></thead><tbody id="stringRows"></tbody></table></div>
+        <p class="mock-mute" id="existingKeys"></p>
+      </div>
+    </details>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  // ── Stylesheets each drawn window links, as the app's windows load them. ──
+  const SETTINGS_CSS = [
+    "../../src/styles.css",
+    "../../src/ui/quick-controls/quick-controls.css",
+    "../../src/ui/quick-controls/controls.css",
+    "../../src/ui/controls/segment/segment.css",
+    "../../src/ui/quick-controls/row-actions.css",
+    "../../src/ui/quick-controls/sections/status-line/chat-status.css",
+    "../../src/ui/quick-controls/connection/chat/chat-type.css",
+    "../../src/ui/quick-controls/sections/endpoint-fields/endpoints-section.css",
+    "../../src/ui/quick-controls/sections/check-line/check-line.css",
+    "../../src/ui/quick-controls/sections/key-entry/key-entry.css",
+    "../../src/ui/quick-controls/connection/quick-start/quick-start.css",
+    "../../src/ui/quick-controls/preset/preset.css",
+    "../../src/ui/quick-controls/search/settings-search.css",
+    "../../src/ui/unified/avatar.css",
+    "../../src/ui/surfaces/surfaces.css",
+    "../../src/ui/message/message-plate.css",
+    "../../src/ui/quick-controls/settings-window.css",
+    "../../src/ui/settings-stage/settings-stage.css",
+  ];
+  const PET_CSS = [
+    "../../src/styles.css",
+    "../../src/ui/unified/avatar.css",
+    "../../src/ui/surfaces/surfaces.css",
+    "../../src/ui/message/message-plate.css",
+    "../../src/ui/chips/status-label.css",
+    "../../src/ui/cloud/cloud.css",
+  ];
+
+  // ── Glyphs, copied from src/ui. ──
+  const svg = (p, sw = 1.5) => `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${p.replace(/<path /g, `<path stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" `)}</svg>`;
+  const DONE = svg(`<path d="m5 12.5 4.5 4.5L19 7.5"/>`);
+  const WARN = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v5.5M12 16.2v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+  const EYE = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.5"/></svg>`;
+  const POP = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg>`;
+  const XX = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+  const CHEVRON = svg(`<path d="M9 6l6 6-6 6"/>`);
+  const SIL = `<svg class="mock-sil" viewBox="0 0 230 520" fill="currentColor" aria-hidden="true"><ellipse cx="115" cy="92" rx="54" ry="60"/><path d="M70 168c-22 10-34 40-38 92l-6 98h28l12-110 4 262h40l5-170 5 170h40l4-262 12 110h28l-6-98c-4-52-16-82-38-92-14 8-30 12-45 12s-31-4-45-12Z"/></svg>`;
+  // The typed-turn mark a notice leads with when no mic shows (status-label.ts).
+  const TURN = `<svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16h-1A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5Z"/></svg>`;
+  const TABS = {
+    conn: `<path d="M9 7.5V4M15 7.5V4M12 16.5V20"/><path d="M7 7.5h10v4a5 5 0 0 1-10 0v-4Z"/>`,
+    voice: `<path d="M4.5 9.5h3l4.5-3.5v12l-4.5-3.5h-3v-5Z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>`,
+    persona: `<path d="M4 6.8A2.3 2.3 0 0 1 6.3 4.5h11.4A2.3 2.3 0 0 1 20 6.8v6.4a2.3 2.3 0 0 1-2.3 2.3H10l-4.3 3.3v-3.3H6.3A2.3 2.3 0 0 1 4 13.2V6.8Z"/>`,
+    body: `<path d="M12 5.2a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z"/><path d="M5.2 19c1.15-3.4 3.9-5 6.8-5s5.65 1.6 6.8 5"/>`,
+    hist: `<path d="M12 8v4l2.5 2.5"/><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 17v-4h4"/>`,
+    together: `<path d="M9 5.7a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z"/><path d="M3.5 18.5c.9-2.9 3-4.3 5.5-4.3s4.6 1.4 5.5 4.3"/><path d="M15.5 6.2a2.8 2.8 0 0 1 0 5.4M17.2 14.4c1.6.6 2.7 1.9 3.3 4.1"/>`,
+    listening: `<path d="M12 4.5v7"/><path d="M8 9.5v1.8a4 4 0 0 0 8 0V9.5"/><path d="M12 15.5v3"/><path d="M9.5 18.5h5"/>`,
+    perms: `<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="m9.3 12 1.9 1.9 3.6-3.7"/>`,
+    plugins: `<path d="M5 8.5h3.2a.8.8 0 0 0 .7-1.2 2.1 2.1 0 1 1 3.6 0 .8.8 0 0 0 .7 1.2H16v3.2a.8.8 0 0 0 1.2.7 2.1 2.1 0 1 1 0 3.6.8.8 0 0 0-1.2.7V19.5H5v-11Z"/>`,
+    react: `<path d="M13 3 5.5 13h4.7l-1 8L18 11h-4.7l1-8Z"/>`,
+    motion: `<path d="M13.5 3.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6Z"/><path d="m8 20 2.6-5 2.9 2.2V21M10.6 15l1.4-6 3.5 2.6 2.5-.8M12 9l-3.2 1.4L7.5 13"/>`,
+    general: `<path d="M4 6h16M4 12h16M4 18h16"/>`,
+  };
+  const RAIL = [["g", "Yui"], ["conn", "Connection"], ["voice", "Voice"], ["persona", "Persona"], ["body", "Body"], ["hist", "History"], ["g", "Every character"], ["together", "Together"], ["listening", "Listening and bubble"], ["perms", "Permissions"], ["plugins", "Plugins"], ["react", "Proactive"], ["motion", "Motion and desktop"], ["general", "General"]];
+
+  // ── Values the frames stand on. ──
+  const NAME = "Yui";
+  const GREETING = "Hi. I'm right here if you need me."; // configs/persona.json, first_mes
+  const GEMINI_KEY_URL = "https://aistudio.google.com/apikey";
+  const INSTALL_URL = { oc: "https://docs.openclaw.ai/install", hm: "https://hermes-agent.nousresearch.com/docs/getting-started/installation" };
+  const GEMINI_KEY = "AIzaSyD-0000000000000000000000000000";
+
+  // ── Strings that exist today, exactly as en.ts has them: key: [i18n key, English]. ──
+  const E = {
+    conn: ["tabs.conn", "Connection"],
+    voice: ["tabs.voice", "Voice"],
+    scopeOnly: ["scope.only", "Applies to {name} only"],
+    shownInMain: ["preset.note_main", "{name} is shown in main."],
+    headMeta: ["head.meta", "{transport} · {state}"],
+    headMain: ["head.main", "In main"],
+    search: ["search.placeholder", "Search settings"],
+    manage: ["preset.manage", "Manage presets"],
+    chars: ["chars.section", "Characters"],
+    apiChatCompletions: ["svc.chat_name_chat_completions", "Chat Completions"],
+    showKey: ["chatkey.show", "Show key"],
+    // Quick start's free-key path.
+    intro: ["start.agent_intro", "Connect the agent you already run. She keeps its memory and tools, and speaks first on her own."],
+    whichAgent: ["start.which_agent", "Which agent?"],
+    noneYet: ["start.agent_none", "No agent yet"],
+    installTitle: ["start.install_title", "Install an agent first"],
+    installNote: ["start.install_note", "With an agent she keeps its memory and tools, and speaks first on her own. Once it runs, come back and pick it above."],
+    installGuide: ["start.install_guide", "{name} guide"],
+    sendLabel: ["start.send_label", "What gets sent"],
+    sendSub: ["start.send_sub", "Your conversation and the name and window title of the app in front go to Google. Google may use them to improve its products and people may review them, so keep sensitive details out."],
+    limitLabel: ["start.limit_label", "Daily limit"],
+    limitSub: ["start.limit_sub", "The free tier has a daily limit. Past it, you can talk again the next day."],
+    makeLabel: ["start.make_label", "Make a key"],
+    makeSub: ["start.make_sub", "Google AI Studio opens in your browser. You need a Google account."],
+    makeLink: ["start.make_link", "Open key page"],
+    pasteLabel: ["start.paste_label", "Paste the key"],
+    pastePh: ["start.paste_placeholder", "Paste the key you copied"],
+    connect: ["start.connect", "Connect"],
+    checking: ["start.checking", "Checking the key…"],
+    refused: ["start.refused", "Google did not accept this key. Paste the key you copied again."],
+    failed: ["start.failed", "Could not reach Google. Check your internet connection and try again."],
+    done: ["start.done", "Connected. You can start talking now."],
+    keySub: ["start.key_sub", "You can replace it with a new key at any time."],
+    // The connected page's Next group.
+    nextTitle: ["start.next_title", "Next"],
+    giveVoice: ["start.give_voice", "Give her a voice"],
+    voiceServerNote: ["start.voice_server_note", "She answers in text until a voice server is set."],
+    helpControlsLabel: ["help.controls.label", "Controls"],
+    helpControlsSub: ["help.controls.sub", "She walks you through the shortcuts and mouse controls."],
+    helpAsk: ["help.ask", "Ask"],
+    runAgent: ["start.run_agent", "Run an agent?"],
+    runAgentSub: ["start.run_agent_sub", "She keeps its memory and tools, and speaks first on her own."],
+    connectIt: ["start.connect_agent", "Connect it"],
+    change: ["start.agent_change", "Change"],
+    // Today's usage-limit line on the status label.
+    rate: ["input.error_rate_limit", "Usage limit reached · try again later"],
+  };
+  // ── Proposed strings: key: [proposed i18n key, English, where it shows]. ──
+  const N = {
+    speakOffLabel: ["start.speak_off_label", "She waits for you to talk first", "Connection · A3's row, and B3's line when the switch stayed off"],
+    speakOffSub: ["start.speak_off_sub", "On the free tier she does not speak up on her own or greet you on schedule, so the daily limit lasts longer.", "Connection · A3's row sub-line"],
+    speakUp: ["start.speak_up", "Let her speak up", "Connection · A3's row action"],
+    speakOnLabel: ["start.speak_on_label", "She speaks up on her own", "Connection · A4's row, and B3's line when the switch was on"],
+    speakOnSub: ["start.speak_on_sub", "This uses more of the daily limit.", "Connection · A4's row sub-line"],
+    undo: ["start.speak_undo", "Undo", "Connection · A4's row action"],
+    chooseLabel: ["start.speak_choose_label", "Let her speak up on her own", "Connection · B2's switch row"],
+    chooseSub: ["start.speak_choose_sub", "Uses more of the daily limit. You can change it later on the Proactive page.", "Connection · B2's switch row sub-line"],
+  };
+  /** A string's English, with its placeholders filled: existing and proposed alike. */
+  const s = (k, vars) => {
+    let text = (E[k] ?? N[k])[1];
+    for (const [a, b] of Object.entries(vars || {})) text = text.replace(`{${a}}`, b);
+    return text;
+  };
+  const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  // ── Builders: the real components' markup. ──
+  const row = (label, sub, right = "", cls = "") => `<div class="yui-row ${cls}"><div class="yui-row__main"><span class="yui-row__label">${label}</span>${sub ? `<span class="yui-row__sub">${sub}</span>` : ""}</div>${right}</div>`;
+  const sec = (title, inner) => `<div class="yui-sec"><div class="yui-sec__head"><h2 class="yui-sec__title">${title}</h2></div>${inner}</div>`;
+  const act = (text, attrs = "") => `<button class="yui-link-btn yui-help-btn" type="button"${attrs ? ` ${attrs}` : ""}>${text}</button>`;
+  const keyLink = (text, url) => `<a class="yui-chat-type__link yui-start__key-link" href="${url}" target="_blank" rel="noopener noreferrer" tabindex="0">${text}</a>`;
+  const switchEl = (on, label) => `<button class="yui-switch" type="button" role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button>`;
+  const doneLine = (text) => `<p class="yui-start__done" role="status">${DONE}<span class="yui-start__done-text">${text}</span></p>`;
+  const errLine = (lines) => `<div class="yui-check__err" role="alert">${WARN}<div><span class="yui-check__err-text">${lines.join(" ")}</span></div></div>`;
+
+  /** Today's PasteKeyRow: the label, an optional line between the label and the field, the masked field
+   *  with its reveal toggle, the pill, the checking line and the error. */
+  function pasteRow({ id, label, pre = "", ph, value = "", action, rowCls, actionCls, checkingCls, checking = "", busy = false, go = "", err = "" }) {
+    return `<div class="yui-row yui-chatkey ${rowCls}"><div class="yui-row__main"><label class="yui-input-row__label" for="${id}">${label}</label></div>${pre}<div class="yui-input-wrap yui-chatkey__wrap"><input class="yui-ep-input yui-chatkey__input" id="${id}" placeholder="${esc(ph)}" autocomplete="off" autocapitalize="off" spellcheck="false" type="password" value="${esc(value)}"${busy ? " disabled" : ""}><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-pressed="false" aria-label="${s("showKey")}">${EYE}</button></div><button class="yui-pill yui-pill--ok ${actionCls}" type="button"${busy ? " disabled" : ""}${go && !busy ? ` data-go="${go}"` : ""}>${action}</button>${busy ? `<p class="${checkingCls}" role="status"><i class="yui-check__dot"></i>${checking}</p>` : ""}${err || `<div class="yui-check__err" role="alert" hidden="">${WARN}<div><span class="yui-check__err-text"></span></div></div>`}</div>`;
+  }
+
+  // ── Connection: the free-key path. ──
+  const choiceRow = `<div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">${s("whichAgent")}</span></div><div class="yui-seg yui-start__choice" role="radiogroup" aria-label="${s("whichAgent")}"><button class="yui-seg__btn" type="button" role="radio" aria-checked="false" tabindex="-1">OpenClaw</button><button class="yui-seg__btn" type="button" role="radio" aria-checked="false" tabindex="-1">Hermes Agent</button><button class="yui-seg__btn" type="button" role="radio" aria-checked="true" tabindex="0">${s("noneYet")}</button></div></div>`;
+  const installRow = row(s("installTitle"), s("installNote"), `<span class="yui-start__guides">${keyLink(s("installGuide", { name: "OpenClaw" }), INSTALL_URL.oc)}${keyLink(s("installGuide", { name: "Hermes Agent" }), INSTALL_URL.hm)}</span>`);
+  /** B2's switch, between Paste the key's label and its field and Connect. */
+  const speakChoice = (on) => `<div class="yui-start__speak-choice"><div class="yui-row__main"><span class="yui-row__label" id="yui-start-speak">${s("chooseLabel")}</span><span class="yui-row__sub">${s("chooseSub")}</span></div>${switchEl(on, s("chooseLabel"))}</div>`;
+  /** Today's free-key rows, with B2's switch and the lines the Connect action writes. */
+  function freeRows({ pasted = false, busy = false, error = "", showSwitch = false, switchOn = false, go = "" } = {}) {
+    return row(s("sendLabel"), s("sendSub"))
+      + row(s("makeLabel"), s("makeSub"), keyLink(s("makeLink"), GEMINI_KEY_URL))
+      + pasteRow({ id: "yui-start-key", label: s("pasteLabel"), pre: showSwitch ? speakChoice(switchOn) : "", ph: s("pastePh"), value: pasted ? GEMINI_KEY : "", action: s("connect"), rowCls: "yui-start__paste", actionCls: "yui-start__connect", checkingCls: "yui-check__checking", checking: s("checking"), busy, go, err: error })
+      + row(s("limitLabel"), s("limitSub"));
+  }
+  const freePage = (opts = {}) => `<div class="yui-sec"><p class="yui-sec__note">${s("intro")}</p><div class="yui-group">${choiceRow}${installRow}${freeRows(opts)}</div></div>`;
+  /** The connected page's Next group, as today. */
+  const nextGroup = () => sec(s("nextTitle"), `<div class="yui-group">${row(s("voice"), s("voiceServerNote"), act(s("giveVoice")))}${row(s("helpControlsLabel"), s("helpControlsSub"), act(s("helpAsk")))}${row(s("runAgent"), s("runAgentSub"), act(s("connectIt")))}</div>`);
+  /** A3/A4: the done line, then one row about speaking up, then today's connected row. */
+  function connected({ speak = "off" } = {}) {
+    const speech = speak === "off"
+      ? row(s("speakOffLabel"), s("speakOffSub"), act(s("speakUp"), 'data-go="a4"'))
+      : row(s("speakOnLabel"), s("speakOnSub"), act(s("undo"), 'data-go="a3"'));
+    return `<div class="yui-start__key-stack">${doneLine(s("done"))}<div class="yui-group">${speech}${row("Google Gemini", s("keySub"), act(s("change")))}</div></div>${nextGroup()}`;
+  }
+  /** B3: the done line, then one line naming the choice the switch wrote. */
+  function connectedChoice(on) {
+    return `<div class="yui-start__key-stack">${doneLine(s("done"))}<p class="yui-start__choice-line">${s(on ? "speakOnLabel" : "speakOffLabel")}</p><div class="yui-group">${row("Google Gemini", s("keySub"), act(s("change")))}</div></div>${nextGroup()}`;
+  }
+
+  // ── The settings window: the stage beside the panel. ──
+  function spotSize(w, h) { const fits = Math.min(h - 80, (w - 480) * 1.5); const height = Math.round(Math.min(900, Math.max(560, fits))); return { width: Math.round((height * 2) / 3), height }; }
+  function bubble(text) {
+    return `<div class="yui-bubble is-visible"><div class="yui-bubble__float"><div class="yui-bubble__tools"><button class="yui-bubble__pop" type="button" aria-label="Pop out">${POP}</button><button class="yui-bubble__close" type="button" aria-label="Dismiss">${XX}</button></div>
+      <div class="yui-bubble__frame"><div class="yui-bubble__box"><div class="yui-bubble__scroll"><span class="yui-bubble__text">${text}</span></div></div><span class="yui-bubble__next" aria-hidden="true">▼</span>
+      <div class="yui-plate" data-state=""><span class="yui-plate__face"><span class="yui-uc__dot" style="--yui-uc-size:20px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 18)"></span></span><span class="yui-plate__name">${NAME}</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state"></span></div></div></div></div>`;
+  }
+  /** The status label as status-label.ts renders a typed turn's notice: the turn mark, the Danger dot and the text. */
+  const statusNotice = (text) => `<div class="yui-status is-visible" role="status" data-message="true"><span class="yui-status__turn" aria-hidden="true">${TURN}</span><span class="yui-status__sep" aria-hidden="true"></span><span class="yui-status__dot" data-voice="error" aria-hidden="true"></span><span class="yui-status__label">${text}</span></div>`;
+  const emptyStatus = `<div class="yui-status" role="status" hidden=""></div>`;
+  /** The panel: the character header, then the rail beside the page. */
+  function panelHTML(page, body, meta) {
+    const rail = RAIL.map(([id, n]) => id === "g" ? `<p class="yui-tabs__group" role="presentation">${n}</p>` : `<button type="button" role="tab" class="yui-tab" id="yui-tab-${id}" aria-label="${n}" aria-selected="${id === page}"${id === page ? " data-active" : ""}>${svg(TABS[id])}<span class="yui-tab__label">${n}</span></button>`).join("");
+    return `<div class="yui-quick" role="dialog" aria-label="Settings"><div class="yui-preset"><div class="yui-preset__row"><div class="yui-chead" role="group" aria-label="${s("chars")}"><button type="button" class="yui-chead__item" aria-current="true"><span style="--yui-uc-size:28px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 18)" class="yui-uc__dot"></span><span class="yui-chead__text"><span class="yui-chead__name">${NAME}</span><span class="yui-chead__meta">${meta}</span></span></button></div><button class="yui-iconbtn yui-preset__manage" type="button" aria-label="${s("manage")}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></button></div><p class="yui-preset__note">${s("shownInMain", { name: NAME })}</p></div>
+      <div class="yui-quick__cols"><div class="yui-rail"><input class="yui-search__input" placeholder="${s("search")}" aria-label="${s("search")}" type="search"><div role="tablist" aria-orientation="vertical" class="yui-tabs">${rail}</div></div>
+      <div class="yui-quick__body"><div role="tabpanel" class="yui-tabpanel" style="animation:none"><p class="yui-tabpanel__scope" data-scope-tab="${page}">${s("scopeOnly", { name: NAME })}</p><h1 class="yui-tabpanel__title">${s("conn")}</h1><div class="yui-tab-stack">${body}</div></div></div></div></div>`;
+  }
+  const metaFor = () => s("headMeta", { transport: s("apiChatCompletions"), state: s("headMain") });
+  const docHead = (sheets, theme) => `<!doctype html><html lang="en" data-theme="${theme}"><head><meta charset="utf-8">${sheets.map((h) => `<link rel="stylesheet" href="${h}">`).join("")}<style>${document.getElementById("proposed").textContent}${FRAME_CSS}</style></head>`;
+  const FRAME_CSS = `
+    @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
+    .mock-region { position: absolute; top: 0; left: 0; overflow: hidden; }
+    .mock-sil { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 58%; height: 87%; color: var(--mock-sil); }
+    .mock-region .yui-ui, .mock-pet .yui-ui { --yui-bubble-max-h: var(--mock-cap-h); }
+    :root { --mock-sil: oklch(0.45 0.02 60 / 0.22); --mock-desk-a: oklch(0.86 0.01 250); --mock-desk-b: oklch(0.42 0.05 240); --mock-win-edge: oklch(0.25 0.01 250 / 0.5); }
+    :root[data-theme="hearth"] { --mock-sil: oklch(0.7 0.02 70 / 0.28); --mock-desk-a: oklch(0.3 0.006 250); --mock-desk-b: oklch(0.6 0.05 230); --mock-win-edge: oklch(0.95 0.01 250 / 0.45); }
+    .mock-pet { position: relative; width: 400px; height: 600px; background: linear-gradient(90deg, var(--mock-desk-a) 56%, var(--mock-desk-b) 56%); }
+    .mock-pet::after { content: ""; position: absolute; inset: 0; outline: 1px dashed var(--mock-win-edge); outline-offset: -1px; pointer-events: none; }
+    .mock-pet .mock-sil { --mock-sil: oklch(0.45 0.02 60 / 0.35); }
+    body { margin: 0; }`;
+
+  function settingsDoc(frame, theme, size) {
+    const g = size === "min" ? { w: 880, h: 640 } : { w: 1160, h: 680 };
+    const spot = spotSize(g.w, g.h);
+    const b = frame.build();
+    const region = `<div class="mock-region" style="width:${spot.width}px;height:${spot.height}px;--mock-cap-h:${Math.round(spot.height * 0.34)}px">${SIL}</div>`;
+    return { g, scroll: size === "min" ? (b.scrollMin ?? b.scroll) : b.scroll, scrollPad: b.scrollPad, html: `${docHead(SETTINGS_CSS, theme)}<body><div id="app" style="height:${g.h}px"><div class="yui-settings-stage" style="position:relative;--yui-stage-spot-w:${spot.width}px;--yui-stage-spot-h:${spot.height}px">${region}<div class="yui-settings-stage__foot"><span class="yui-settings-stage__name">${NAME}</span><span class="yui-settings-stage__meta">${metaFor()}</span></div></div><div class="yui-settings-panel">${panelHTML("conn", b.body, metaFor())}</div></div></body></html>` };
+  }
+  function petDoc(frame, theme) {
+    const b = frame.build();
+    const inner = b.status ? statusNotice(b.status) : `${emptyStatus}${bubble(b.text)}`;
+    return `${docHead(PET_CSS, theme)}<body><div class="mock-pet" style="--mock-cap-h:204px">${SIL}<div class="yui-ui">${inner}</div></div></body></html>`;
+  }
+
+  // ── Frames: shared 1–2, option A, option B, failures F1–F3. ──
+  const FR = [];
+  const add = (id, label, def) => FR.push({ id, label, ...def });
+  const settings = (body, rest = {}) => () => ({ page: "conn", body, ...rest });
+
+  add("f1", "1", { opt: "", win: "settings", title: "Free key, before connecting", sees: `The Connection page with ${s("noneYet")} picked and the free-key rows open: What gets sent, Make a key, Paste the key and Connect, Daily limit.`, does: "Makes a key and pastes it.", next: "Connect checks the key.", build: settings(freePage({ go: "f2" })) });
+  add("f2", "2", { opt: "", win: "settings", title: "Checking the key", sees: `The key is pasted and locked, and Connect is disabled. The checking line pulses: ${s("checking")}`, does: "Waits.", next: "Connected, or one of the failure frames.", build: settings(freePage({ pasted: true, busy: true })) });
+
+  add("a3", "A3", { opt: "A", win: "settings", title: "Connected, and she stays quiet", sees: `${s("done")} One new row below it: ${s("speakOffLabel")} — ${s("speakOffSub")} — with ${s("speakUp")}. The Google Gemini row keeps Change, and the Next group follows.`, does: "Reads the row, or presses Let her speak up.", next: "If pressed: the row turns to the on state (A4).", build: settings(connected({ speak: "off" })) });
+  add("a4", "A4", { opt: "A", win: "settings", title: "Let her speak up", sees: `Proactive speech and scheduled greetings are on. The row reads ${s("speakOnLabel")} — ${s("speakOnSub")} — with ${s("undo")}.`, does: "Can undo, or leave it on.", next: "Her first greeting (A5).", build: settings(connected({ speak: "on" })) });
+  add("a5", "A5", { opt: "A", win: "pet", title: "Her first greeting", sees: "Her character window with today's first-conversation greeting. Nothing holds the status label, so it stays hidden.", does: "Talks to her.", next: "End.", build: () => ({ text: GREETING }) });
+
+  add("b2", "B2", { opt: "B", win: "settings", title: "Ask before connecting", sees: `The free-key rows, with the key pasted. A switch row sits under ${s("pasteLabel")} and before Connect: ${s("chooseLabel")} — ${s("chooseSub")} — off by default.`, does: "Sets the switch as they like, then presses Connect.", next: "Connected, with the choice named (B3).", build: settings(freePage({ pasted: true, showSwitch: true, switchOn: false, go: "b3" }), { scrollMin: ".yui-start__paste", scrollPad: 0 }) });
+  add("b3", "B3", { opt: "B", win: "settings", title: "Connected with the choice", sees: `${s("done")} One line names the choice the switch wrote: ${s("speakOffLabel")}. With the switch on, it reads ${s("speakOnLabel")}. The Google Gemini row keeps Change, and the Next group follows.`, does: "Leaves it, or changes it later on the Proactive page.", next: "Her first greeting (B4).", build: settings(connectedChoice(false)) });
+  add("b4", "B4", { opt: "B", win: "pet", title: "Her first greeting", sees: "Her character window with today's first-conversation greeting. Nothing holds the status label, so it stays hidden.", does: "Talks to her.", next: "End.", build: () => ({ text: GREETING }) });
+
+  add("f1e", "F1", { opt: "", fail: true, win: "settings", title: "Google refuses the key", sees: `The pasted key stays in place, with the error line: ${s("refused")} Nothing was turned on or off.`, does: "Pastes the key again.", next: "Connect checks it again (frame 2).", build: settings(freePage({ pasted: true, error: errLine([s("refused")]), go: "f2" })) });
+  add("f2e", "F2", { opt: "", fail: true, win: "settings", title: "Google cannot be reached", sees: `The pasted key stays in place, with the error line: ${s("failed")} Nothing changed.`, does: "Checks the connection, then tries again.", next: "Connect checks it again (frame 2).", build: settings(freePage({ pasted: true, error: errLine([s("failed")]), go: "f2" })) });
+  add("f3", "F3", { opt: "", fail: true, win: "pet", title: "The free tier runs out", sees: `Later, with speaking up on, the free tier is spent. The status label reads ${s("rate")}.`, does: "Waits for the next day, or opens the Proactive page.", next: "Talk again tomorrow.", build: () => ({ status: s("rate") }) });
+
+  // ── Player state. ──
+  const ALL = ["f1", "f2", "a3", "a4", "a5", "b2", "b3", "b4", "f1e", "f2e", "f3"];
+  const SHARED = ["f1", "f2"];
+  const BRANCH = { A: ["a3", "a4", "a5"], B: ["b2", "b3", "b4"] };
+  const FAILS = ["f1e", "f2e", "f3"];
+  const S = { id: "f1", option: "A", theme: "dawn", size: "default" };
+  const $ = (id) => document.getElementById(id);
+  const byId = (id) => FR.find((f) => f.id === id);
+  const seq = () => [...SHARED, ...BRANCH[S.option], ...FAILS];
+
+  function parseHash() {
+    const [id, ...rest] = location.hash.replace(/^#/, "").split("&");
+    const f = byId(id);
+    S.id = f ? f.id : "f1";
+    S.theme = "dawn"; S.size = "default";
+    if (f && f.opt) S.option = f.opt; else S.option = "A";
+    for (const kv of rest) { const [k, v] = kv.split("="); if ((k === "theme" || k === "size") && v) S[k] = v; if (k === "option" && BRANCH[v]) S.option = v; }
+  }
+  function writeHash() {
+    const extra = [S.theme !== "dawn" ? `theme=${S.theme}` : "", S.size !== "default" ? `size=${S.size}` : "", S.option !== "A" && !byId(S.id)?.opt ? `option=${S.option}` : ""].filter(Boolean);
+    history.replaceState(null, "", `#${[S.id, ...extra].join("&")}`);
+  }
+
+  function windowEl(frame) {
+    const slotEl = document.createElement("div");
+    slotEl.className = "mock-slot";
+    const fit = document.createElement("div"); fit.className = "mock-fit";
+    const scaler = document.createElement("div"); scaler.className = "mock-scaler";
+    fit.append(scaler); slotEl.append(fit);
+    const iframe = document.createElement("iframe");
+    let w, h, built;
+    if (frame.win === "pet") {
+      w = 400; h = 600;
+      scaler.innerHTML = `<div class="mock-pet"></div>`;
+      scaler.firstChild.append(iframe);
+      iframe.srcdoc = petDoc(frame, S.theme);
+    } else {
+      built = settingsDoc(frame, S.theme, S.size);
+      w = built.g.w + 2; h = built.g.h + 30;
+      scaler.innerHTML = `<div class="mock-win"><div class="mock-tbar"><i></i><i></i><i></i><span>YUI Settings</span><small>${built.g.w} × ${built.g.h}</small></div></div>`;
+      scaler.firstChild.append(iframe);
+      iframe.srcdoc = built.html;
+    }
+    iframe.width = frame.win === "pet" ? 400 : w - 2; iframe.height = frame.win === "pet" ? 600 : h - 30;
+    iframe.title = frame.title;
+    iframe.addEventListener("load", () => wireFrame(iframe, built), { once: true });
+    const doFit = () => { const sc = Math.min(1, fit.clientWidth / w); scaler.style.transform = `scale(${sc})`; fit.style.height = `${Math.ceil(h * sc)}px`; };
+    requestAnimationFrame(doFit);
+    fits.push(doFit);
+    return slotEl;
+  }
+  let fits = [];
+
+  // ── The bubble's cloud frame, drawn as cloud-frame.ts draws it (mock-only: the real one mounts at runtime). ──
+  const CLOUD_MARGIN = 24;
+  const round1 = (n) => Math.round(n * 10) / 10;
+  function jitterFor(seed, index, spread) {
+    let state = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return ((state / 4294967296) * 2 - 1) * spread;
+  }
+  function roundedOutline(x, y, width, height, radius) {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    const points = [];
+    const line = (x0, y0, x1, y1) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2)); for (let i = 0; i < n; i++) points.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]); };
+    const arc = (cx, cy, from) => { const n = Math.max(2, Math.ceil((r * Math.PI) / 4)); for (let i = 0; i < n; i++) { const a = from + ((Math.PI / 2) * i) / n; points.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+    line(x + r, y, x + width - r, y);
+    arc(x + width - r, y + r, -Math.PI / 2);
+    line(x + width, y + r, x + width, y + height - r);
+    arc(x + width - r, y + height - r, 0);
+    line(x + width - r, y + height, x + r, y + height);
+    arc(x + r, y + height - r, Math.PI / 2);
+    line(x, y + height - r, x, y + r);
+    arc(x + r, y + r, Math.PI);
+    return points;
+  }
+  function walker(points) {
+    const cumulative = [0];
+    for (let i = 1; i <= points.length; i++) { const a = points[i % points.length], b = points[i - 1]; cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1])); }
+    const length = cumulative[cumulative.length - 1];
+    return { length, at: (distance) => {
+      const s = ((distance % length) + length) % length;
+      let i = 1; while (cumulative[i] < s) i++;
+      const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+      const a = points[i - 1], b = points[i % points.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    } };
+  }
+  function cloudPath(width, height, { x = 0, y = 0, spacing = 34, lift = 1.08, corner = 46, jitter = 0.3, seed = 7 } = {}) {
+    const half = spacing / 2, radius = half * lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+    if (!(inset > 0)) return "";
+    const { length, at } = walker(roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, corner));
+    const chords = []; let total = 0;
+    while (total < length - spacing * 0.5) { const chord = spacing * (1 + jitterFor(seed, chords.length, jitter)); chords.push(chord); total += chord; }
+    if (chords.length === 0) return "";
+    let walked = 0;
+    const points = chords.map((chord) => { const point = at(walked); walked += chord; return point; });
+    let d = `M${round1(points[0][0])} ${round1(points[0][1])}`;
+    points.forEach((a, i) => {
+      const b = points[(i + 1) % points.length];
+      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(chord / 2 + 0.01, (chord / 2) * lift * (1 + jitterFor(seed ^ 0x5bd1e995, i, 0.12)));
+      d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+    });
+    return `${d}Z`;
+  }
+  /** Draws the cloud over every bubble box in a drawn window, as cloud-frame.ts mounts it. */
+  function drawClouds(doc) {
+    const NS = "http://www.w3.org/2000/svg";
+    for (const box of doc.querySelectorAll(".yui-bubble__box")) {
+      const width = box.offsetWidth, height = box.offsetHeight;
+      if (!width || !height) continue;
+      const bw = width + CLOUD_MARGIN * 2, bh = height + CLOUD_MARGIN * 2;
+      const d = cloudPath(width, height, { x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+      if (!d) continue;
+      const svg = doc.createElementNS(NS, "svg");
+      svg.classList.add("yui-cloud");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+      svg.style.left = `${-CLOUD_MARGIN}px`; svg.style.top = `${-CLOUD_MARGIN}px`;
+      svg.style.width = `${bw}px`; svg.style.height = `${bh}px`;
+      const shape = doc.createElementNS(NS, "path");
+      shape.setAttribute("class", "yui-cloud__shape");
+      shape.setAttribute("d", d);
+      svg.append(shape);
+      const tail = doc.createElementNS(NS, "g");
+      tail.setAttribute("class", "yui-cloud__tail");
+      tail.setAttribute("transform", `translate(${CLOUD_MARGIN + width * 0.7} ${CLOUD_MARGIN})`);
+      for (const { dx, dy, r } of [{ dx: 4, dy: -14, r: 7 }, { dx: 16, dy: -32, r: 4.5 }]) {
+        const puff = doc.createElementNS(NS, "path");
+        puff.setAttribute("class", "yui-cloud__puff");
+        puff.setAttribute("d", cloudPath(r * 2, r * 2, { x: dx - r, y: dy - r, spacing: Math.max(5, r * 0.9), lift: 1.05, corner: r, jitter: 0.2, seed: Math.round(r * 13) }));
+        tail.append(puff);
+      }
+      svg.append(tail);
+      box.prepend(svg);
+    }
+  }
+
+  // Inside a drawn window: storyboard navigation.
+  function wireFrame(iframe, built) {
+    const doc = iframe.contentDocument;
+    if (!doc) return;
+    const apply = () => {
+      drawClouds(doc);
+      if (built?.scroll) {
+        const body = doc.querySelector(".yui-quick__body"), target = doc.querySelector(built.scroll);
+        if (body && target) body.scrollTop = target.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - (built.scrollPad ?? 16);
+      }
+    };
+    apply();
+    if (doc.fonts) doc.fonts.ready.then(apply);
+    doc.addEventListener("click", (e) => {
+      const go = e.target.closest("[data-go]");
+      if (go) { S.id = go.dataset.go; const f = byId(S.id); if (f?.opt) S.option = f.opt; render(); return; }
+      if (e.target.closest('a[href="#"]')) e.preventDefault();
+    });
+  }
+
+  function render() {
+    const f = byId(S.id) || byId("f1");
+    const list = seq();
+    const i = list.indexOf(f.id);
+    document.documentElement.dataset.theme = S.theme;
+    $("segOption").innerHTML = [["A", "A · Tell after connecting"], ["B", "B · Ask before connecting"]].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${v === S.option}">${n}</button>`).join("");
+    $("chips").innerHTML = ALL.map((id) => { const x = byId(id); return `<button type="button" class="mock-chip${x.fail ? " is-fail" : ""}${x.opt && x.opt !== S.option ? " is-other" : ""}" data-id="${x.id}" aria-current="${x === f}" title="#${x.id}">${x.label}</button>`; }).join("");
+    $("count").textContent = `${i + 1} / ${list.length}`;
+    $("btnPrev").disabled = i <= 0; $("btnNext").disabled = i >= list.length - 1;
+    for (const b of $("segTheme").children) b.setAttribute("aria-pressed", String(b.dataset.v === S.theme));
+    for (const b of $("segSize").children) { b.setAttribute("aria-pressed", String(b.dataset.v === S.size)); b.disabled = f.win === "pet"; }
+    $("capTitle").textContent = `Frame ${f.label} · ${f.title}`;
+    $("capMeta").textContent = `#${f.id}${f.win === "pet" ? " · character window 400 × 600" : ` · settings window ${S.size === "min" ? "880 × 640" : "1160 × 680"}`}${f.opt ? ` · option ${f.opt}` : ""}`;
+    $("capSees").innerHTML = f.sees; $("capDoes").textContent = f.does; $("capNext").textContent = f.next;
+    const canvas = $("canvas");
+    fits = [];
+    canvas.replaceChildren();
+    canvas.append(windowEl(f));
+    writeHash();
+  }
+
+  $("segOption").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.option = b.dataset.v; if (!seq().includes(S.id)) S.id = BRANCH[S.option][0]; render(); } });
+  $("chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { S.id = b.dataset.id; const f = byId(S.id); if (f?.opt) S.option = f.opt; render(); } });
+  const step = (d) => { const list = seq(); const n = list[list.indexOf(S.id) + d]; if (n) { S.id = n; render(); } };
+  $("btnPrev").addEventListener("click", () => step(-1));
+  $("btnNext").addEventListener("click", () => step(1));
+  for (const [seg, k] of [["segTheme", "theme"], ["segSize", "size"]]) $(seg).addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) { S[k] = b.dataset.v; render(); } });
+  addEventListener("keydown", (e) => { if (e.target.closest("input, textarea")) return; if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+  addEventListener("hashchange", () => { parseHash(); render(); });
+  addEventListener("resize", () => fits.forEach((fn) => fn()));
+
+  // New strings table and the existing keys the frames reuse.
+  $("stringRows").innerHTML = Object.values(N).map(([key, str, where]) => `<tr><td class="key">${key}</td><td>${esc(str)}</td><td>${esc(where)}</td></tr>`).join("");
+  $("existingKeys").textContent = "Existing keys reused unchanged: " + ["start.agent_intro", "start.which_agent", "start.agent_none", "start.install_title", "start.install_note", "start.install_guide", "start.send_label", "start.send_sub", "start.limit_label", "start.limit_sub", "start.make_label", "start.make_sub", "start.make_link", "start.paste_label", "start.paste_placeholder", "start.connect", "start.checking", "start.refused", "start.failed", "start.done", "start.key_sub", "start.next_title", "start.give_voice", "start.voice_server_note", "start.run_agent", "start.run_agent_sub", "start.connect_agent", "start.agent_change", "help.controls.label", "help.controls.sub", "help.ask", "input.error_rate_limit"].join(", ") + ".";
+
+  parseHash();
+  render();
+})();
+</script>
+</body>
+</html>
