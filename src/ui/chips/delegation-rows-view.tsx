@@ -1,5 +1,6 @@
 /** The delegation list's rows: dot, title and time, with an optional summary disclosure under a finished row. */
 
+import "./delegation-rows.css";
 import { clsx } from "clsx";
 import { Fragment } from "react";
 import type { DelegationItem } from "../../io/chat/push/push-frames";
@@ -11,8 +12,8 @@ interface DelegationRowsProps {
   items: DelegationItem[];
   now: number;
   /** The ids whose summary is open; with `onToggle`, a finished row carries a disclosure. */
-  open?: Set<string>;
-  onToggle?(): void;
+  open?: ReadonlySet<string>;
+  onToggle?(id: string): void;
 }
 
 export function DelegationRows({ items, now, open, onToggle }: DelegationRowsProps) {
@@ -42,11 +43,7 @@ export function DelegationRows({ items, now, open, onToggle }: DelegationRowsPro
                 id={`yui-deleg-row-${n}`}
                 aria-expanded={expanded}
                 aria-controls={`yui-deleg-sum-${n}`}
-                onClick={() => {
-                  if (open.has(item.id)) open.delete(item.id);
-                  else open.add(item.id);
-                  onToggle();
-                }}
+                onClick={() => onToggle(item.id)}
               >
                 <RowParts item={item} now={now} />
                 <span

@@ -6,7 +6,6 @@
  * re-renders once a minute to keep them current.
  */
 
-import "./delegation-rows.css";
 import type { DelegationItem } from "../../io/chat/push/push-frames";
 import { t } from "../i18n";
 
