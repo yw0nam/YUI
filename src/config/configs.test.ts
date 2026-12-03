@@ -196,9 +196,8 @@ describe("configs/motions.json", () => {
     ["thinking", "state", true],
     ["head_pat", "reactive", true],
   ])("registers %s, a clip the client plays, as kind %s with loop %s", (id, kind, loop) => {
-    expect(m[id], id).toBeDefined();
-    expect(m[id].kind).toBe(kind);
-    expect(m[id].loop).toBe(loop);
+    expect(m[id]?.kind, id).toBe(kind);
+    expect(m[id]?.loop, id).toBe(loop);
   });
 
   it.each([
@@ -211,9 +210,8 @@ describe("configs/motions.json", () => {
     "sheepish",
     "sulk",
   ])("registers the agent-selectable %s as a oneshot that ends by itself", (id) => {
-    expect(m[id], id).toBeDefined();
-    expect(m[id].kind).toBe("oneshot");
-    expect(m[id].loop).toBe(false);
+    expect(m[id]?.kind, id).toBe("oneshot");
+    expect(m[id]?.loop, id).toBe(false);
   });
 
   it.each([
