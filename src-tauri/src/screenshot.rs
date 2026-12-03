@@ -294,9 +294,8 @@ mod tests {
     fn capture_gate_refuses_without_the_screen_recording_permission() {
         assert_eq!(
             capture_gate(Some(false)),
-            Err(SCREEN_RECORDING_DENIED.to_string())
+            Err("screen_recording_denied".to_string())
         );
-        assert_eq!(SCREEN_RECORDING_DENIED, "screen_recording_denied");
         assert_eq!(capture_gate(Some(true)), Ok(()));
         // Off macOS there is no preflight API to ask, so capture proceeds.
         assert_eq!(capture_gate(None), Ok(()));

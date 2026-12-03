@@ -513,6 +513,16 @@ describe("status label — screen recording blocked", () => {
     p.action()!.click();
     expect(openPane).toHaveBeenCalledOnce();
   });
+
+  it("shows the blocked notice without an action where no pane can open", () => {
+    const p = setup();
+
+    p.notice.set(screenBlockedNotice());
+    flushFrames();
+
+    expect(p.label().textContent).toBe("Screen recording blocked");
+    expect(p.action()?.hidden).toBe(true);
+  });
 });
 
 describe("status label — tool running", () => {

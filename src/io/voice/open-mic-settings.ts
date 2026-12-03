@@ -5,7 +5,7 @@ import { createLogger } from "../../logger";
 
 const log = createLogger("open-mic-settings");
 
-// The one URL the pet window's capability lets the opener plugin open besides web links.
+// A privacy-pane URL the pet window's capability lets the opener plugin open.
 const MIC_SETTINGS_URL =
   "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone";
 

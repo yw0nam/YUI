@@ -5,7 +5,7 @@ import { createLogger } from "../../../logger";
 
 const log = createLogger("open-screen-settings");
 
-// The one URL the pet window's capability lets the opener plugin open besides web links.
+// A privacy-pane URL the pet window's capability lets the opener plugin open.
 const SCREEN_RECORDING_SETTINGS_URL =
   "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
 
