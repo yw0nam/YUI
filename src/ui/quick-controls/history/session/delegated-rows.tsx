@@ -1,16 +1,24 @@
-/** Mounts the shared delegation rows, which reconcile in place on each commit and keep their open summaries. */
+/** Renders the shared delegation rows, keeping their open summaries across a re-render. */
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { DelegationItem } from "../../../../io/chat/push/push-frames";
-import { renderDelegationRows } from "../../../chips/delegation-rows";
+import { DelegationRows } from "../../../chips/delegation-rows-view";
 
-export function DelegatedRows({ items }: { items: DelegationItem[] }) {
-  const host = useRef<HTMLDivElement>(null);
+interface DelegatedRowsProps {
+  items: DelegationItem[];
+}
+
+export function DelegatedRows({ items }: DelegatedRowsProps) {
   const [open] = useState(() => new Set<string>());
-  useLayoutEffect(() => {
-    const draw = (): void =>
-      renderDelegationRows(host.current!, items, Date.now(), { open, onToggle: draw });
-    draw();
-  });
-  return <div className="yui-session__deleg-rows" ref={host} />;
+  const [, bump] = useState(0);
+  return (
+    <div className="yui-session__deleg-rows">
+      <DelegationRows
+        items={items}
+        now={Date.now()}
+        open={open}
+        onToggle={() => bump((n) => n + 1)}
+      />
+    </div>
+  );
 }
