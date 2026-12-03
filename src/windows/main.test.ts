@@ -89,6 +89,22 @@ it("opens the settings window from the status label's capture button", async () 
   );
 });
 
+it("opens Proactive settings from the status label's screen-watch button", async () => {
+  localStorage.setItem("yui.screen", JSON.stringify({ enabled: true }));
+  vi.stubGlobal("__TAURI_INTERNALS__", {});
+  await bootToErrorCard();
+
+  const screenBtn = document.querySelector<HTMLButtonElement>(".yui-status__screen");
+  expect(screenBtn).not.toBeNull();
+  screenBtn!.click();
+
+  await vi.waitFor(() =>
+    expect(h.created.filter((w) => w.label === "settings")).toEqual([
+      { label: "settings", url: "settings.html?page=react" },
+    ]),
+  );
+});
+
 it("hands its native window the stored theme, which the tray's settings window reads", async () => {
   localStorage.setItem("yui.theme", JSON.stringify({ theme: "hearth" }));
   vi.stubGlobal("__TAURI_INTERNALS__", {});
