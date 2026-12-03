@@ -4,7 +4,7 @@ import "./delegation-rows.css";
 import { clsx } from "clsx";
 import { Fragment } from "react";
 import type { DelegationItem } from "../../io/chat/push/push-frames";
-import { HIST_CHEVRON_SVG } from "../glyph/glyph-markup";
+import { SMALL_CHEVRON_SVG } from "../glyph/glyph-markup";
 import { t } from "../i18n";
 import { formatDelegationDuration, formatDelegationTime, sortDelegations } from "./delegation-rows";
 
@@ -49,7 +49,7 @@ export function DelegationRows({ items, now, open, onToggle }: DelegationRowsPro
                 <span
                   className="yui-deleg__item-chev"
                   // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with other surfaces
-                  dangerouslySetInnerHTML={{ __html: HIST_CHEVRON_SVG }}
+                  dangerouslySetInnerHTML={{ __html: SMALL_CHEVRON_SVG }}
                 />
               </button>
             ) : (

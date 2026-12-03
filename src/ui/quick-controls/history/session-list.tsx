@@ -5,7 +5,7 @@ import {
   type ChatSession,
   projectSessions,
 } from "../../../io/chat/conversation/chat-history-store";
-import { HIST_CHEVRON_SVG } from "../../glyph/glyph-markup";
+import { SMALL_CHEVRON_SVG } from "../../glyph/glyph-markup";
 import { t } from "../../i18n";
 import "./history-section.css";
 import type { HistoryPorts } from "./history-ports";
@@ -68,7 +68,7 @@ function SessionGroup({
         <span
           className={open ? "yui-hist__sess-chev is-open" : "yui-hist__sess-chev"}
           // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with other surfaces
-          dangerouslySetInnerHTML={{ __html: HIST_CHEVRON_SVG }}
+          dangerouslySetInnerHTML={{ __html: SMALL_CHEVRON_SVG }}
         />
         <span className="yui-hist__sess-main">
           <span className="yui-hist__sess-date">{date}</span>

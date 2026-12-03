@@ -9,7 +9,7 @@ import { createElement } from "react";
 import type { AttachmentLimits } from "../../config/validators/guardrails";
 import type { AttachedThread } from "../../contract";
 import type { InputErrorOffer } from "../../io/bridge/message/message-remote";
-import { glyph, LINE_ATTRS, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS, glyph, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
 import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
@@ -237,7 +237,7 @@ export function createTextInput(
     dismiss.className = "yui-input__error-dismiss";
     dismiss.setAttribute("aria-label", t("aria.dismiss_error"));
     // Icon-only — a text glyph would land inside the alert's announced string.
-    dismiss.innerHTML = glyph(SMALL_CROSS_PATHS, { ...LINE_ATTRS, strokeWidth: "2" });
+    dismiss.innerHTML = glyph(SMALL_CROSS_PATHS, BOLD_ICON_ATTRS);
     dismiss.addEventListener("click", () => {
       clearInputError();
       field.focus();

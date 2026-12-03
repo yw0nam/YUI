@@ -11,7 +11,7 @@ import {
 import type { PluginHostPlugin } from "../../../io/mcp-host/mcp-host";
 import { readPresetEntry } from "../../../settings/preset/active-preset";
 import { Glyph } from "../../glyph/glyph";
-import { CHEVRON_PATHS, LINE_ATTRS } from "../../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS, CHEVRON_PATHS } from "../../glyph/glyph-markup";
 import { t } from "../../i18n";
 import { WARN_GLYPH } from "../glyphs";
 import { SOURCES } from "./plugin-sources";
@@ -28,10 +28,7 @@ const FOLDER_ICON = (
 );
 
 export const CHEV_ICON = (
-  <Glyph
-    attrs={{ className: "yui-plg-chev", ...LINE_ATTRS, strokeWidth: "2" }}
-    paths={CHEVRON_PATHS}
-  />
+  <Glyph attrs={{ className: "yui-plg-chev", ...BOLD_ICON_ATTRS }} paths={CHEVRON_PATHS} />
 );
 
 const SEAL_ICON = (

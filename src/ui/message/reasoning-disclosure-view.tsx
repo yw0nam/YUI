@@ -3,7 +3,7 @@
 import { clsx } from "clsx";
 import { useSyncExternalStore } from "react";
 import { Glyph } from "../glyph/glyph";
-import { CHEVRON_PATHS, LINE_ATTRS } from "../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS, CHEVRON_PATHS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
 
@@ -25,7 +25,7 @@ export function ReasoningDisclosureView({ store }: ReasoningDisclosureViewProps)
   return (
     <>
       <summary>
-        <Glyph attrs={{ ...LINE_ATTRS, strokeWidth: "2" }} paths={CHEVRON_PATHS} />
+        <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_PATHS} />
         <span className="yui-bubble__think-label">{t("think.chip")}</span>
       </summary>
       <p className={clsx("yui-bubble__think-text", live && "is-live")}>{text}</p>

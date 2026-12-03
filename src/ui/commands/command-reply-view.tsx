@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Glyph } from "../glyph/glyph";
-import { CROSS_PATHS, LINE_ATTRS } from "../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
 import { entryMarkdown } from "../markdown/entry-markdown";
 import type { DrawStore } from "../react-root/draw-store";
@@ -37,7 +37,7 @@ export function CommandReplyView({ store, onClose }: CommandReplyViewProps) {
           aria-label={t("command.close")}
           onClick={onClose}
         >
-          <Glyph attrs={{ ...LINE_ATTRS, strokeWidth: "2" }} paths={CROSS_PATHS} />
+          <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
         </button>
       </div>
       <RefMount

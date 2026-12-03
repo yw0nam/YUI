@@ -3,7 +3,7 @@
 import { type ChangeEvent, type ClipboardEvent, useRef, useSyncExternalStore } from "react";
 import type { AttachedThread } from "../../contract";
 import { Glyph } from "../glyph/glyph";
-import { LINE_ATTRS, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS, LINE_ATTRS, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
 import { POP_ICON_PATHS } from "./pop-icon";
@@ -26,7 +26,7 @@ export interface InputDraw {
 }
 
 function RemoveGlyph() {
-  return <Glyph attrs={{ ...LINE_ATTRS, strokeWidth: "2" }} paths={SMALL_CROSS_PATHS} />;
+  return <Glyph attrs={BOLD_ICON_ATTRS} paths={SMALL_CROSS_PATHS} />;
 }
 
 interface TextInputViewProps {

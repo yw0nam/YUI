@@ -16,7 +16,7 @@ import {
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import { Tip } from "../../../controls/tooltip";
-import { CHATKEY_CLEAR_SVG } from "../../../glyph/glyph-markup";
+import { CROSS_PATHS, glyph, ICON_ATTRS } from "../../../glyph/glyph-markup";
 import { t } from "../../../i18n";
 import { RevealToggle } from "./reveal-toggle";
 
@@ -115,7 +115,7 @@ export function KeyRow({
             aria-label={t(`${idPrefix}.clear`)}
             onClick={handleClear}
             // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with the other key fields
-            dangerouslySetInnerHTML={{ __html: CHATKEY_CLEAR_SVG }}
+            dangerouslySetInnerHTML={{ __html: glyph(CROSS_PATHS, ICON_ATTRS) }}
           />
         </Tip>
       </div>

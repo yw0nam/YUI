@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { Glyph } from "../glyph/glyph";
-import { LINE_ATTRS } from "../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
 import { avatarEl } from "../unified/avatar";
@@ -68,7 +68,7 @@ export function MessagePlateView({ store, onDock }: MessagePlateViewProps) {
           title={t("aria.dock_message")}
           onClick={() => onDock()}
         >
-          <Glyph attrs={{ ...LINE_ATTRS, strokeWidth: "2" }} paths={DOCK_PATHS} />
+          <Glyph attrs={BOLD_ICON_ATTRS} paths={DOCK_PATHS} />
         </button>
       )}
     </>

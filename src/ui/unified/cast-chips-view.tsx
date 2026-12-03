@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { Glyph } from "../glyph/glyph";
-import { CROSS_PATHS, LINE_ATTRS } from "../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
 import { usePrepended } from "../use-prepended/use-prepended";
@@ -123,7 +123,7 @@ export function CastChipsView({ store }: CastChipsViewProps) {
         <Glyph attrs={GRIP_ATTRS} paths={GRIP_PATHS} />
       </span>
       <button type="button" className="yui-uc__close" aria-label={t("unified.close")}>
-        <Glyph attrs={{ ...LINE_ATTRS, strokeWidth: "2" }} paths={CROSS_PATHS} />
+        <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
       </button>
     </>
   );

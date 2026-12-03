@@ -7,7 +7,7 @@ import type {
   PluginRequestPlugin,
 } from "../../io/chat/tools/plugins/plugin-request-frame";
 import { Glyph } from "../glyph/glyph";
-import { CHEVRON_PATHS, LINE_ATTRS } from "../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS, CHEVRON_PATHS } from "../glyph/glyph-markup";
 import { getLocale, t } from "../i18n";
 
 /** Files past this many fold under one "N files" toggle. */
@@ -58,7 +58,7 @@ function fileRows(plugin: PluginRequestPlugin): { path: string; bytes?: number }
   }));
 }
 
-const CHEVRON = <Glyph attrs={{ ...LINE_ATTRS, strokeWidth: "2" }} paths={CHEVRON_PATHS} />;
+const CHEVRON = <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_PATHS} />;
 
 function Files({ plugin, onToggle }: { plugin: PluginRequestPlugin; onToggle(): void }) {
   const [open, setOpen] = useState(false);

@@ -5,7 +5,7 @@ import type {
   UserQuote,
 } from "../../io/bridge/message/message-bridge";
 import { Glyph } from "../glyph/glyph";
-import { LINE_ATTRS } from "../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS } from "../glyph/glyph-markup";
 import { t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
 import { SourceLine } from "../signals/source-line-view";
@@ -30,9 +30,7 @@ export function QuoteSlotView({ store }: QuoteSlotViewProps) {
       return (
         <>
           <span className="yui-bubble__quote-who">
-            {draw.quote.via === "voice" && (
-              <Glyph attrs={{ ...LINE_ATTRS, strokeWidth: "2" }} paths={MIC_PATHS} />
-            )}
+            {draw.quote.via === "voice" && <Glyph attrs={BOLD_ICON_ATTRS} paths={MIC_PATHS} />}
             {draw.lead}
           </span>
           <span className="yui-bubble__quote-skill" hidden={!draw.quote.skill}>

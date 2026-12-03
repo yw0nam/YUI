@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import type { Cue, createCueListSettings } from "../../../../settings/cues/cue-list-settings";
 import { Switch } from "../../../controls/switch";
 import { Glyph } from "../../../glyph/glyph";
-import { CHEVRON_PATHS, CROSS_SVG, LINE_ATTRS } from "../../../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS, CHEVRON_PATHS, CROSS_SVG } from "../../../glyph/glyph-markup";
 import { t } from "../../../i18n";
 import { setValue } from "../../persona/set-value";
 
@@ -76,7 +76,7 @@ export function CueRow<C extends Cue>({
           onClick={() => setExpanded(!expanded)}
         >
           <span className="yui-cue__chevron" aria-hidden="true">
-            <Glyph attrs={{ ...LINE_ATTRS, strokeWidth: "2" }} paths={CHEVRON_PATHS} />
+            <Glyph attrs={BOLD_ICON_ATTRS} paths={CHEVRON_PATHS} />
           </span>
           <span className="yui-cue__name">{cue.label}</span>
           <span className="yui-cue__ctx-preview" data-testid="cue-ctx-preview">
