@@ -1,0 +1,140 @@
+/* Editable `client_context` wording section inside Developer Tools › Advanced Settings. */
+
+.yui-context-wording {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.yui-context-wording__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.yui-context-wording__head .devtools-section-title {
+  margin: 0;
+  flex: 1;
+}
+
+.yui-context-wording__note {
+  margin: 0;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}
+
+.yui-context-wording__group-title {
+  margin: 0.35rem 0 0;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+}
+
+.yui-context-wording__group {
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+
+.yui-context-wording__group > * + * {
+  border-top: 1px solid var(--yui-edge);
+}
+
+.yui-context-wording__row {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0.75rem 0.875rem;
+}
+
+.yui-context-wording__row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+}
+
+.yui-context-wording__row-label {
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+}
+
+.yui-context-wording__tag {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  color: var(--yui-accent-ink);
+}
+
+.yui-context-wording__row-top .yui-reset {
+  margin-left: auto;
+}
+
+.yui-context-wording__prefix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  overflow-wrap: anywhere;
+}
+
+.yui-context-wording__lock {
+  padding: 1px 6px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text-dim);
+}
+
+.yui-context-wording__textarea {
+  min-height: 3.3rem;
+}
+
+.yui-context-wording__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.yui-context-wording__chips-label {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+}
+
+.yui-context-wording__chip {
+  padding: 2px 8px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-panel-bg);
+  color: var(--yui-text-dim);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-caption);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yui-context-wording__chip:hover {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+
+.yui-context-wording__chip:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 1px;
+}
+
+.yui-context-wording__warn {
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+  color: var(--yui-accent-ink);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.4;
+}

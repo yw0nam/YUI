@@ -123,6 +123,33 @@ The `guide:` block is outside points 3 and 4. It is one instruction line: it nam
 
 The `skill:` block is outside points 3 to 5 too. It carries a skill the user picked from the `/` list, which is the user's own instruction.
 
+### Wording overrides
+
+Users can override the descriptive English span of 12 lines in Developer Tools › Advanced Settings. Overrides live device-wide in `localStorage` under `yui.context-wording` as a sparse JSON object.
+
+Each field keeps its locked parser prefix fixed so backend integrations and `trigger: user message` never break. Unset, blank, or default-equal entries are omitted from storage.
+
+Templates use single-pass `{{var}}` interpolation. Exact variable names substitute once without re-parsing substituted values. Unknown or spaced placeholders stay verbatim, and the rendered line passes through `oneLine`.
+
+Clause variables include their leading separator when present, and expand to empty text when absent: `{{left_clause}}` (`left <app> after <min>min and `), `{{age}}` (` (for <min>min)`), and `{{ends}}` (`; the rest ends at <HH:MM> local` or `; it ends at <HH:MM> local`).
+
+#### Editable wording keys
+
+| Key | Locked prefix | Variables | Applies in |
+|---|---|---|---|
+| `screen_app_switched` | `trigger: screen app_switched; ` | `left_clause`, `from_app`, `from_dwell_min`, `dwell_min`, `app` | Fresh screen switch (`trigger.at` absent) |
+| `screen_long_session` | `trigger: screen long_session; ` | `left_clause`, `from_app`, `from_dwell_min`, `dwell_min`, `app` | Fresh long session (`trigger.at` absent) |
+| `cue_note` | `cue note ` | `context` | Fresh and waited cue notes |
+| `milestone` | `trigger: milestone ` | `name`, `local_time` | Fresh headline (the waited-age suffix follows) |
+| `addressed` | `trigger: addressed ` | `from`, `text`, `age_min` | Fresh addressed headline |
+| `handoff` | `trigger: handed ` | `from`, `user_message`, `text`, `age_min` | Fresh handoff headline |
+| `relation` | `trigger: relation ` | `from`, `to`, `direction` | Fresh headline (the waited-age suffix follows) |
+| `dnd_rest` | `do not disturb: ` | `age`, `ends`, `ends_local` | `do_not_disturb.kind === "rest"` |
+| `dnd_focus` | `do not disturb: ` | `age`, `ends`, `ends_local` | `do_not_disturb.kind === "focus"` |
+| `dnd_off_span` | `do not disturb: ` | `ends`, `ends_local` | `do_not_disturb.kind === "off_span"` |
+| `screenshot_blocked` | `screenshot source: <source> ` | (none) | All 3 sources when permission is off |
+| `waited_intro` | `waited: ` | `count` | Waited bundle intro (unset keeps singular/plural prose) |
+
 ## Rendered lines
 
 Everything between the header line and the closing tag is a sequence of `key: value` plain-text lines. `renderClientContext` builds them (`src/dispatcher/backend/client-context-text.ts`). Each fact gets one line, in this fixed order:

@@ -37,6 +37,7 @@ import { buildCCMessages } from "../../io/chat/stream/chat-completions";
 import type { ClientToolRegistry } from "../../io/chat/tools/client-tools";
 import type { Logger } from "../../logger";
 import { createLogger } from "../../logger";
+import type { ContextWordingOverrides } from "../../settings/backend/context-wording-settings";
 import { sendIdOf } from "../core/classify";
 import type { Turn } from "../turn/turn";
 import { backgroundMarker } from "./background-marker";
@@ -112,6 +113,8 @@ interface BackendCallerDeps extends PushCallDeps, SettleDeps, StreamAttemptDeps 
   getAgentSettings?: () => import("../../settings/backend/agent-settings").AgentSettings;
   /** The assembled card for this turn; null sends config.chat_instructions alone. */
   getCardText?: () => { system: string; postHistory: string } | null;
+  /** Per-line wording overrides for `client_context`, resolved once per turn. */
+  getContextWording?: () => ContextWordingOverrides;
   /** Client-declared tool registry, resolved per turn so vocabulary edits land on the next call. */
   clientTools: () => ClientToolRegistry;
   /** The user typed or spoke, so the push turns still outstanding are stopped with the speech. */
@@ -210,6 +213,11 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
       // Single "now" snapshot reused for every duration computed into this turn's rendered
       // client_context (Responses input and CC system message alike) so both stay consistent.
       const nowMs = Date.now();
+      const clientContextText = renderClientContext(
+        clientContext,
+        nowMs,
+        deps.getContextWording?.(),
+      );
       // The overheard lines are heard only once the turn that carried them ended ok.
       const done = (outcome: TurnOutcome): TurnOutcome => {
         if (outcome === "ok") deps.commitOverheard?.(overheard);
@@ -224,7 +232,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
             env,
             ctx,
             clientContext,
-            nowMs,
+            clientContextText,
             startSessionToken,
             endThinking,
             externalSignal,
@@ -234,14 +242,20 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
 
       const isCC = deps.config.chat_api === "chat_completions";
       const cardText = deps.getCardText?.() ?? null;
-      const input = encodeInput(ctx, env, clientContext, nowMs, isCC ? "" : cardText?.postHistory);
+      const input = encodeInput(
+        ctx,
+        env,
+        clientContext,
+        clientContextText,
+        isCC ? "" : cardText?.postHistory,
+      );
       if (clientContext.skill) {
         // Measured without its images, as push measures its frame before they are added.
         const items = encodeInput(
           { ...ctx, screenshot: undefined, user_images: undefined },
           env,
           clientContext,
-          nowMs,
+          clientContextText,
           isCC ? "" : cardText?.postHistory,
         );
         const refused = refuseOversizedSkill(requestTurnSize(items), log, onErrorDetail);
@@ -299,7 +313,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         const imageDataUrls = imageDataUrlsOf(ctx);
         request.messages = buildCCMessages({
           ...(effectiveInstructions ? { instructions: effectiveInstructions } : {}),
-          clientContextText: renderClientContext(clientContext, nowMs),
+          clientContextText,
           transcript: ccTranscript,
           postHistoryInstructions: cardText?.postHistory,
           userText: ctx.user_text ?? backgroundMarker(env.event_name, clientContext.trigger),

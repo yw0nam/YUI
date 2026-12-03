@@ -37,6 +37,7 @@ describe("resolveStorageKey", () => {
     "yui.vad",
     "yui.locale",
     "yui.presets",
+    "yui.context-wording",
   ])("leaves the device-wide key %s unchanged", (key) => {
     expect(resolveStorageKey(key, "ab12cd34")).toBe(key);
   });

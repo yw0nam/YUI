@@ -270,6 +270,7 @@ export async function wireTurnCore(
     overheardStore,
     relationsStore,
     agentSettings: settings.agentSettings,
+    contextWordingSettings: settings.contextWordingSettings,
     relationsSwitch: settings.relationsSwitch,
     getCardText: deps.getCardText,
     guardrailsSettings: settings.guardrailsSettings,

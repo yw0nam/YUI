@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createContextHistory } from "../../io/chat/conversation/context-history";
+import { createContextWordingSettings } from "../../settings/backend/context-wording-settings";
 import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
 import { setLocale } from "../i18n";
 import { createDevtoolsShell } from "./shell";
@@ -12,20 +13,29 @@ import { createDevtoolsShell } from "./shell";
 describe("Advanced Settings", () => {
   let shell: ReturnType<typeof createDevtoolsShell> | null = null;
 
-  /** The Advanced panel shown, and its context-window input, asserted before a case types in it. */
-  async function contextWindow(
+  async function openAdvanced(
     endpoints = createEndpointsSettings(),
-    label = "Context window (tokens)",
+    contextWordingSettings = createContextWordingSettings(),
   ) {
     document.body.innerHTML = '<div id="app"></div>';
     const created = createDevtoolsShell({
       mount: document.querySelector("#app")!,
       history: createContextHistory(),
       endpointsSettings: endpoints,
+      contextWordingSettings,
       loadMotionPreview: vi.fn(async () => ({ dispose: vi.fn() })),
     });
     shell = created;
     await act(() => created.activate("advanced"));
+    return { created, contextWordingSettings };
+  }
+
+  /** The Advanced panel shown, and its context-window input, asserted before a case types in it. */
+  async function contextWindow(
+    endpoints = createEndpointsSettings(),
+    label = "Context window (tokens)",
+  ) {
+    await openAdvanced(endpoints);
     const input = screen.queryByLabelText<HTMLInputElement>(label);
     expect(input).not.toBeNull();
     return input!;
@@ -66,6 +76,8 @@ describe("Advanced Settings", () => {
     );
 
     expect(document.body.textContent).toContain("上限");
+    expect(document.body.textContent).toContain("クライアントコンテキストの文言");
+    expect(screen.queryByRole("textbox", { name: "アプリ切り替えトリガー見出し" })).not.toBeNull();
     expect(input.placeholder).toBe("デフォルト");
   });
 
@@ -90,5 +102,111 @@ describe("Advanced Settings", () => {
     act(() => input.blur());
     expect(input.value).toBe("64000");
     expect(endpoints.get().chat_model_context_window).toBe("64000");
+  });
+
+  it("renders all 12 context-wording fields grouped under Triggers and Status & waiting with locked prefixes and default placeholders", async () => {
+    await openAdvanced();
+
+    expect(screen.queryByRole("heading", { name: "Client context wording" })).not.toBeNull();
+    expect(screen.queryByText("Triggers")).not.toBeNull();
+    expect(screen.queryByText("Status & waiting")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Reset all" })).toBeNull();
+
+    const appSwitched = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "App switched trigger headline",
+    });
+    expect(appSwitched.placeholder).toBe(
+      "the user {{left_clause}}has been in the frontmost app for {{dwell_min}}min",
+    );
+    expect(screen.queryByRole("textbox", { name: "Long session trigger headline" })).not.toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Cue note wording" })).not.toBeNull();
+
+    expect(screen.getAllByText("Locked prefix:")).toHaveLength(12);
+    expect(screen.getByText("trigger: screen app_switched;")).not.toBeNull();
+    expect(screen.getByText("cue note")).not.toBeNull();
+    expect(screen.getByText("screenshot source: <source>")).not.toBeNull();
+  });
+
+  it("preserves trailing space and newline in the raw draft while persisting trimmed overrides, with live Edited and Reset to default", async () => {
+    const wording = createContextWordingSettings();
+    await openAdvanced(createEndpointsSettings(), wording);
+
+    const row = screen.getByRole("group", { name: "Cue note wording" });
+    const textarea = within(row).getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Cue note wording",
+    });
+
+    fireEvent.change(textarea, { target: { value: "note: {{context}}\n " } });
+    expect(textarea.value).toBe("note: {{context}}\n ");
+    expect(wording.get()).toEqual({ cue_note: "note: {{context}}" });
+    expect(within(row).queryByText("Edited")).not.toBeNull();
+
+    const resetRow = within(row).getByRole("button", { name: "Reset to default" });
+    fireEvent.click(resetRow);
+    expect(wording.get()).toEqual({});
+    expect(textarea.value).toBe("");
+    expect(within(row).queryByText("Edited")).toBeNull();
+  });
+
+  it("inserts a clicked {{var}} chip at the cursor selection and restores focus and caret", async () => {
+    const wording = createContextWordingSettings();
+    await openAdvanced(createEndpointsSettings(), wording);
+
+    const textarea = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "App switched trigger headline",
+    });
+    fireEvent.change(textarea, { target: { value: "user in now" } });
+    textarea.focus();
+    textarea.setSelectionRange(7, 7);
+
+    const chip = screen.getByRole("button", {
+      name: "Insert {{app}} into App switched trigger headline",
+    });
+    fireEvent.click(chip);
+
+    expect(textarea.value).toBe("user in {{app}} now");
+    expect(wording.get()).toEqual({ screen_app_switched: "user in {{app}} now" });
+    expect(document.activeElement).toBe(textarea);
+    expect(textarea.selectionStart).toBe(15);
+    expect(textarea.selectionEnd).toBe(15);
+  });
+
+  it("warns without blocking when an unknown or spaced placeholder is typed", async () => {
+    const wording = createContextWordingSettings();
+    await openAdvanced(createEndpointsSettings(), wording);
+
+    const row = screen.getByRole("group", { name: "Cue note wording" });
+    const textarea = within(row).getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Cue note wording",
+    });
+
+    fireEvent.change(textarea, { target: { value: "{{ Context }} {{bogus}}" } });
+    expect(wording.get()).toEqual({ cue_note: "{{ Context }} {{bogus}}" });
+    const warn = within(row).getByRole("status");
+    expect(warn.textContent).toContain("{{ Context }}");
+    expect(warn.textContent).toContain("{{bogus}}");
+    expect(warn.textContent).toContain("{{context}}");
+  });
+
+  it("resets all overrides and clears drafts on Reset all and on external store resets", async () => {
+    const wording = createContextWordingSettings();
+    await openAdvanced(createEndpointsSettings(), wording);
+
+    const cue = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Cue note wording" });
+    const waited = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Waiting list intro" });
+    fireEvent.change(cue, { target: { value: "custom cue " } });
+    fireEvent.change(waited, { target: { value: "{{count}} open" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
+    expect(wording.get()).toEqual({});
+    expect(cue.value).toBe("");
+    expect(waited.value).toBe("");
+    expect(screen.queryByRole("button", { name: "Reset all" })).toBeNull();
+
+    // External store update also syncs the draft.
+    act(() => wording.setField("cue_note", "from peer"));
+    expect(cue.value).toBe("from peer");
+    act(() => wording.resetAll());
+    expect(cue.value).toBe("");
   });
 });

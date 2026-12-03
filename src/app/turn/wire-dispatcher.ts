@@ -98,6 +98,7 @@ export function wireDispatcher(deps: {
   overheardStore: ConversationStores["overheardStore"];
   relationsStore: ConversationStores["relationsStore"];
   agentSettings: SettingsStores["agentSettings"];
+  contextWordingSettings?: SettingsStores["contextWordingSettings"];
   relationsSwitch: SettingsStores["relationsSwitch"];
   /** The assembled card for each turn; absent in a window that sends no card. */
   getCardText?: () => { system: string; postHistory: string } | null;
@@ -242,6 +243,7 @@ export function wireDispatcher(deps: {
     contextHistory,
     appendTurnRecord,
     getAgentSettings: () => agentSettings.get(),
+    getContextWording: () => deps.contextWordingSettings?.get() ?? {},
     getCardText,
     clientTools: turnTools,
     pushTurn: (frame) => pushSocket?.sendTurn(frame) ?? false,

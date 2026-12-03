@@ -65,6 +65,7 @@ describe("createSettingsStores", () => {
       "relationsSwitch",
       "unifiedChatSwitch",
       "lastTogetherSettings",
+      "contextWordingSettings",
     ]);
   });
 
@@ -165,6 +166,12 @@ describe("createSettingsStores", () => {
     const stores = createSettingsStores();
 
     expect(broadcastSyncStores(stores)).toContain(stores.expressMotionSettings);
+  });
+
+  it("broadcasts context-wording overrides so pet windows pick up DevTools edits", () => {
+    const stores = createSettingsStores();
+
+    expect(broadcastSyncStores(stores)).toContain(stores.contextWordingSettings);
   });
 
   it("broadcasts the text size and persists it under yui.text-size", () => {

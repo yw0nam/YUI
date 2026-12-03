@@ -2,6 +2,7 @@
 import type { InputContext } from "../../contract";
 import { fitTurnImages } from "../../io/chat/push/fit-turn-images";
 import type { PushTurnFrame } from "../../io/chat/push/push-frames";
+import { frameClientContext } from "../../io/chat/stream/client-context-frame";
 import type { Logger } from "../../logger";
 import { sendIdOf } from "../core/classify";
 import type { BusEnvelope } from "../core/event-bus";
@@ -10,7 +11,6 @@ import type { Turn } from "../turn/turn";
 import type { TurnOutput } from "../turn/turn-output";
 import { type buildContext, imageDataUrlsOf } from "./context-builder";
 import { PRE_SPEECH_TIMEOUT_MS } from "./idle-watchdog";
-import { contextBlock } from "./request-input";
 import { refuseOversizedSkill } from "./skill-size";
 import type { TurnErrorDetail, TurnOutcome } from "./turn-outcome";
 import { recordSentTurn, type TurnRecordingDeps } from "./turn-recording";
@@ -40,7 +40,7 @@ export interface PushCallArgs {
   env: BusEnvelope;
   ctx: InputContext;
   clientContext: Awaited<ReturnType<typeof buildContext>>["clientContext"];
-  nowMs: number;
+  clientContextText: string;
   startSessionToken: string | undefined;
   endThinking: () => void;
   externalSignal?: AbortSignal;
@@ -164,7 +164,7 @@ export function createPushCall(deps: PushCallDeps, log: Logger): PushCall {
     env,
     ctx,
     clientContext,
-    nowMs,
+    clientContextText,
     startSessionToken,
     endThinking,
     externalSignal,
@@ -175,7 +175,7 @@ export function createPushCall(deps: PushCallDeps, log: Logger): PushCall {
     const images = imageDataUrlsOf(ctx);
     const frame: PushTurnFrame = {
       turn_id: String(turn.id),
-      client_context: contextBlock(clientContext, nowMs),
+      client_context: frameClientContext(clientContextText),
       text: ctx.user_text ?? "",
     };
     const size = clientContext.skill ? deps.pushTurnSize?.(frame) : undefined;

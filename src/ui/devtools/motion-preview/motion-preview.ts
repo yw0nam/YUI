@@ -41,16 +41,32 @@ export interface MotionView {
   clip(clip: Clip | null): void;
 }
 
+export interface MotionPreviewDeps {
+  loadConfig?: () => Promise<{
+    motions: MotionRegistry;
+    emotionRegistry: EmotionRegistry;
+    avatar: AvatarConfig;
+  }>;
+  resolveAssetUrl?: typeof resolveAssetUrl;
+  createRenderer?: typeof createRenderer;
+}
+
 /** Resolves once the VRM load settles; rejects when the registry or config load fails, before any renderer exists. */
-export async function mountMotionPreview(view: MotionView): Promise<{ dispose(): void }> {
+export async function mountMotionPreview(
+  view: MotionView,
+  deps?: MotionPreviewDeps,
+): Promise<{ dispose(): void }> {
   const live = createLiveStatus(view.status, view.emotion, view.clip);
+  const loadConfig = deps?.loadConfig ?? (() => createConfigStore().load());
+  const resolveUrl = deps?.resolveAssetUrl ?? resolveAssetUrl;
+  const makeRenderer = deps?.createRenderer ?? createRenderer;
 
   let motionsRegistry: MotionRegistry;
   let emotionsRegistry: EmotionRegistry;
   let avatar: AvatarConfig;
   let vrmUrl: string;
   try {
-    const config = await createConfigStore().load();
+    const config = await loadConfig();
     motionsRegistry = config.motions;
     emotionsRegistry = config.emotionRegistry;
     avatar = config.avatar;
@@ -60,14 +76,14 @@ export async function mountMotionPreview(view: MotionView): Promise<{ dispose():
       storage: localStorageVrmStorage(),
       userStorage: localStorageUserVrmStorage(),
     });
-    vrmUrl = await resolveAssetUrl(selection.getActive().url);
+    vrmUrl = await resolveUrl(selection.getActive().url);
   } catch (err) {
     log.error("registry_load_failed", { error: String(err) });
     throw err;
   }
 
   const { registry, variantIds } = expandVariantEntries(motionsRegistry);
-  const renderer = createRenderer({
+  const renderer = makeRenderer({
     mount: view.host,
     motionRegistry: registry,
     emotionRegistry: emotionsRegistry,

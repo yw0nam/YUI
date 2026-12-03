@@ -226,6 +226,33 @@ const en: Record<string, string> = {
   "devtools.advanced.context_window_label": "Context window (tokens)",
   "devtools.advanced.context_window_sub": "Empty uses the bundled endpoint configuration",
   "devtools.advanced.context_window_default": "Default",
+  "devtools.advanced.wording_heading": "Client context wording",
+  "devtools.advanced.wording_note":
+    "Customize the descriptive wording inside <client_context>. Locked parser prefixes stay fixed, and trigger: user message never changes.",
+  "devtools.advanced.wording_group_triggers": "Triggers",
+  "devtools.advanced.wording_group_status": "Status & waiting",
+  "devtools.advanced.wording_reset_all": "Reset all",
+  "devtools.advanced.wording_reset_row": "Reset to default",
+  "devtools.advanced.wording_edited": "Edited",
+  "devtools.advanced.wording_locked_prefix": "Locked prefix:",
+  "devtools.advanced.wording_vars": "Variables:",
+  "devtools.advanced.wording_insert_chip_aria": "Insert {token} into {label}",
+  "devtools.advanced.wording_unknown_warn":
+    "Unknown placeholder {tokens} will be sent verbatim. Available: {available}.",
+  "devtools.advanced.wording_unknown_warn_none":
+    "Unknown placeholder {tokens} will be sent verbatim. This line has no variables.",
+  "devtools.advanced.wording_field_screen_app_switched": "App switched trigger headline",
+  "devtools.advanced.wording_field_screen_long_session": "Long session trigger headline",
+  "devtools.advanced.wording_field_cue_note": "Cue note wording",
+  "devtools.advanced.wording_field_milestone": "Milestone trigger headline",
+  "devtools.advanced.wording_field_addressed": "Addressed trigger headline",
+  "devtools.advanced.wording_field_handoff": "Handoff trigger headline",
+  "devtools.advanced.wording_field_relation": "Relation shift trigger headline",
+  "devtools.advanced.wording_field_dnd_rest": "Do-not-disturb: Rest",
+  "devtools.advanced.wording_field_dnd_focus": "Do-not-disturb: Focus",
+  "devtools.advanced.wording_field_dnd_off_span": "Do-not-disturb: Active hours off",
+  "devtools.advanced.wording_field_screenshot_blocked": "Screenshot blocked note",
+  "devtools.advanced.wording_field_waited_intro": "Waiting list intro",
 
   // render-failure fallback
   "root_fallback.settings_title": "Could not load settings",
