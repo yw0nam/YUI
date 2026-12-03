@@ -52,10 +52,7 @@ export function StageFoot(p: StageFootProps) {
     p.agentSettings && entry.id === presetIdForWindow()
       ? p.agentSettings.current().card
       : undefined;
-  const name = presetDisplayName(entry, {
-    ...(ownCard !== undefined ? { card: ownCard } : {}),
-    persona: p.getPersona?.(),
-  });
+  const name = presetDisplayName(entry, { card: ownCard, persona: p.getPersona?.() });
   return (
     <div className="yui-settings-stage__foot">
       <span className="yui-settings-stage__name">{name}</span>

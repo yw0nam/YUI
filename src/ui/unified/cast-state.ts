@@ -1,7 +1,6 @@
 /** Each open character's state in the unified window: its turn state and the name its window last sent, and the rule for its chip. */
 
 import type { PresetEntry } from "../../settings/preset/active-preset";
-import { t } from "../i18n";
 import { presetDisplayName } from "../preset-display-name";
 import type { CastState } from "./cast-chips";
 import type { LaneQueue } from "./lane-queue";
@@ -20,7 +19,7 @@ export function createCastState(deps: {
     /** The name the preset's window last sent, else its resolved display name. */
     nameOf: (id: string): string => {
       const sent = names.get(id);
-      if (sent !== undefined) return sent.trim() || t("character.unnamed");
+      if (sent !== undefined) return sent;
       const entry = deps.cast().find((e) => e.id === id);
       return entry ? presetDisplayName(entry) : id;
     },

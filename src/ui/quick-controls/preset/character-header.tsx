@@ -60,7 +60,7 @@ export function CharacterHeader(p: {
           isOpen: p.isOpen,
         });
         const display = presetDisplayName(entry, {
-          ...(entry.id === p.shownId && p.editedCard !== undefined ? { card: p.editedCard } : {}),
+          card: entry.id === p.shownId ? p.editedCard : undefined,
           persona,
         });
         return (

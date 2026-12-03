@@ -75,10 +75,7 @@ export function PresetHeader(p: PresetHeaderProps) {
 
   const editedCard = p.agentSettings?.current().card;
   const persona = p.getPersona?.();
-  const name = useEditedName(edited, {
-    ...(p.agentSettings ? { card: editedCard } : {}),
-    persona,
-  });
+  const name = useEditedName(edited, { card: editedCard, persona });
   const key = shownId === state.active ? "main" : isOpen(shownId) ? "window" : "idle";
 
   function closeManage(restoreFocus: boolean): void {

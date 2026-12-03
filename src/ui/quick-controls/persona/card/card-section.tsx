@@ -6,10 +6,10 @@ import {
   type Card,
   type PersonaConfig,
 } from "../../../../config/validators/persona/types";
-import { cardName, isUnnamedBuiltIn } from "../../../../io/chat/card/resolve-card";
+import { cardName } from "../../../../io/chat/card/resolve-card";
 import type { Logger } from "../../../../logger";
 import type { createAgentSettings } from "../../../../settings/backend/agent-settings";
-import { DEFAULT_PRESET_ID } from "../../../../settings/preset/preset-keys";
+import { renameCharacter } from "../../../../settings/preset/character-rename";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
 import { Disclosure } from "../../../controls/disclosure";
 import { Switch } from "../../../controls/switch";
@@ -138,15 +138,13 @@ export function CardSection({
     // A refused name keeps what was typed and marks the row until a name is accepted; the registry's
     // own change notice must not redraw over it, so the row is marked before the rename runs.
     mark(true);
-    const trimmed = name.value.trim();
-    let ok = true;
-    if (entry.id === DEFAULT_PRESET_ID && trimmed === "") {
-      if (!isUnnamedBuiltIn(entry)) registry?.rename(entry.id, DEFAULT_PRESET_ID);
-      agentSettings.updateCard({ name: "" }, cardBase(getPersona));
-    } else {
-      ok = registry?.rename(entry.id, trimmed) ?? true;
-      if (ok) agentSettings.updateCard({ name: trimmed }, cardBase(getPersona));
-    }
+    const ok = renameCharacter({
+      entry,
+      name: name.value,
+      registry,
+      allowBlankDefault: true,
+      updateCardName: (next) => agentSettings.updateCard({ name: next }, cardBase(getPersona)),
+    });
     mark(!ok);
     refresh();
   }, [agentSettings, registry, getPersona, refresh]);

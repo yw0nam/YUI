@@ -19,9 +19,8 @@ export function useEditedName(
   useNotify(edited.subscribe);
   useNotify(opts?.agentSettings?.subscribe);
   const card = opts?.agentSettings ? opts.agentSettings.current().card : opts?.card;
-  const hasCard = Boolean(opts?.agentSettings) || (opts !== undefined && "card" in opts);
   return presetDisplayName(presetEntryFor(edited.get(), edited.shownId), {
-    ...(hasCard ? { card } : {}),
+    card,
     persona: opts?.persona,
   });
 }

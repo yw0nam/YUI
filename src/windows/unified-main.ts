@@ -23,9 +23,8 @@ import "../styles.css";
 import "../ui/message/message-window.css";
 import "../ui/unified/unified-window.css";
 import { createDisposers } from "../app/disposers";
+import { createOpenCast } from "../app/unified/open-cast";
 import { wireUnifiedClose } from "../app/unified/wire-unified-close";
-import { createConfigStore } from "../config/store";
-import type { PersonaConfig } from "../config/validators/persona/types";
 import { createSettingsBridge } from "../io/bridge/settings-bridge";
 import { readTranscriptAfterBoundary } from "../io/chat/conversation/chat-history-store";
 import { createMcpHost } from "../io/mcp-host/mcp-host";
@@ -39,12 +38,10 @@ import {
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
 import { readActivePresetId } from "../settings/preset/active-preset";
-import { readOpenPresets } from "../settings/preset/pet-windows";
 import { createPresetRegistry } from "../settings/preset/preset-registry";
 import { createUnifiedChatSwitch } from "../settings/unified/unified-chat-switch";
 import { createUnifiedWindowSettings } from "../settings/unified/unified-window-settings";
 import { reloadFromStorage as reloadLocale } from "../ui/i18n";
-import { presetDisplayName } from "../ui/preset-display-name";
 import { createUnifiedView } from "../ui/unified/unified-view";
 
 const log = createLogger("unified-main");
@@ -70,11 +67,14 @@ async function bootstrap(): Promise<void> {
   disposers.register(applyTextScale({ store: textSizeSettings, root: document.documentElement }));
   const settingsBridge = createSettingsBridge(undefined, { windowKind: "unified" });
   const registry = createPresetRegistry();
-  let persona: PersonaConfig | undefined;
-  const cast = () =>
-    readOpenPresets().map((e) => ({ ...e, name: presetDisplayName(e, { persona }) }));
+  let view!: ReturnType<typeof createUnifiedView>;
+  const { cast } = createOpenCast({
+    onPersona: () => view.refresh(),
+    isDisposed: disposers.isDisposed,
+    log,
+  });
 
-  const view = createUnifiedView({
+  view = createUnifiedView({
     mount: app,
     cast,
     transcripts: () => cast().map((c) => ({ ...c, entries: readTranscriptAfterBoundary(c.id) })),
@@ -129,14 +129,6 @@ async function bootstrap(): Promise<void> {
   disposers.register(() => window.removeEventListener("storage", refresh));
   window.addEventListener("beforeunload", disposers.dispose);
   view.refresh();
-  void createConfigStore()
-    .load()
-    .then((cfg) => {
-      if (disposers.isDisposed()) return;
-      persona = cfg.persona;
-      view.refresh();
-    })
-    .catch(() => {});
   // A pet window answers with its character's name and turn state; a line already under way shows from its next line.
   settingsBridge.emitSpeechStreamAsk();
 

@@ -6,12 +6,12 @@
 import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import type { Card, PersonaConfig } from "../../../config/validators/persona/types";
 import type { Logger } from "../../../logger";
-import { patchStoredCardName } from "../../../settings/backend/agent-settings";
 import type { PresetEntry, PresetState } from "../../../settings/preset/active-preset";
+import { renameCharacter } from "../../../settings/preset/character-rename";
 import type { PhotoCrop } from "../../../settings/preset/photo-crop";
 import { DEFAULT_PRESET_ID } from "../../../settings/preset/preset-keys";
 import { type PresetRegistry, RESERVED_NAMES } from "../../../settings/preset/preset-registry";
-import { getLocale, t } from "../../i18n";
+import { t } from "../../i18n";
 import { editablePresetName, presetDisplayName } from "../../preset-display-name";
 import { COPY_GLYPH, PHOTO_GLYPH, PLUS_GLYPH, REMOVE_GLYPH, RENAME_GLYPH } from "../glyphs";
 
@@ -136,11 +136,9 @@ export function PresetManage(p: PresetManageProps) {
   }
 
   const persona = p.getPersona?.();
+  const cardFor = (entry: PresetEntry) => (entry.id === p.editedId ? p.editedCard : undefined);
   const display = (entry: PresetEntry): string =>
-    presetDisplayName(entry, {
-      ...(entry.id === p.editedId && p.editedCard !== undefined ? { card: p.editedCard } : {}),
-      persona,
-    });
+    presetDisplayName(entry, { card: cardFor(entry), persona });
 
   function row(entry: PresetEntry) {
     const active = state.active;
@@ -223,10 +221,7 @@ export function PresetManage(p: PresetManageProps) {
   }
 
   function renamingRow(entry: PresetEntry) {
-    const initial =
-      entry.id === p.editedId && p.editedCard !== undefined && entry.name === DEFAULT_PRESET_ID
-        ? (p.editedCard?.name ?? persona?.cards[getLocale()]?.name ?? "")
-        : editablePresetName(entry, persona);
+    const initial = editablePresetName(entry, { card: cardFor(entry), persona });
     function onKeyDown(e: KeyboardEvent<HTMLInputElement>): void {
       if (e.key !== "Enter" && e.key !== "Escape") return;
       e.preventDefault();
@@ -234,11 +229,10 @@ export function PresetManage(p: PresetManageProps) {
       e.stopPropagation();
       const next = e.currentTarget.value.trim();
       if (e.key === "Enter" && next !== initial) {
-        if (!registry.rename(entry.id, next)) {
+        if (!renameCharacter({ entry, name: next, registry })) {
           setInvalid(true);
           return;
         }
-        patchStoredCardName(entry.id, next);
         p.onRename?.(entry.id);
         log.info("preset_rename", { preset: entry.id });
       }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { type TrayLabels, wireTrayLabels } from "./wire-tray-labels";
+import type { TrayLabels } from "../../io/window/tray-labels";
+import { wireTrayLabels } from "./wire-tray-labels";
 
 const EN: TrayLabels = {
   toggle: "Show / Hide Character",

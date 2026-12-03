@@ -126,20 +126,24 @@ pub fn set_tray_labels(app: AppHandle, labels: TrayLabels) -> Result<(), String>
     let items = app
         .try_state::<TrayMenuItems>()
         .ok_or_else(|| "tray not set up".to_string())?;
-    items
-        .toggle
-        .set_text(&labels.toggle)
-        .map_err(|e| e.to_string())?;
-    items.dnd.set_text(&labels.dnd).map_err(|e| e.to_string())?;
-    items
-        .settings
-        .set_text(&labels.settings)
-        .map_err(|e| e.to_string())?;
-    items
-        .terminal
-        .set_text(&labels.terminal)
-        .map_err(|e| e.to_string())?;
-    items.quit.set_text(&labels.quit).map_err(|e| e.to_string())
+    let mut errors = Vec::new();
+    let updates: [(&str, tauri::Result<()>); 5] = [
+        ("toggle", items.toggle.set_text(&labels.toggle)),
+        ("dnd", items.dnd.set_text(&labels.dnd)),
+        ("settings", items.settings.set_text(&labels.settings)),
+        ("terminal", items.terminal.set_text(&labels.terminal)),
+        ("quit", items.quit.set_text(&labels.quit)),
+    ];
+    for (name, res) in updates {
+        if let Err(err) = res {
+            errors.push(format!("{name}: {err}"));
+        }
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("; "))
+    }
 }
 
 /// `--yui-panel-bg` (src/ui/tokens.css) in sRGB for the theme in effect: the window's first frame.

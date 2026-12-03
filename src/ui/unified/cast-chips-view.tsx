@@ -1,7 +1,6 @@
 /** The head row as drawn: the recipient radio group, the drag grip and the window's close button. */
 
 import { useSyncExternalStore } from "react";
-import { displayName } from "../../io/chat/card/resolve-card";
 import type { PresetEntry } from "../../settings/preset/active-preset";
 import { Glyph } from "../glyph/glyph";
 import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../glyph/glyph-markup";
@@ -58,7 +57,7 @@ function Chip({ entry, state, checked, disabled, tabIndex }: ChipProps) {
       disabled={disabled}
       tabIndex={tabIndex}
     >
-      <span className="yui-uc__chip-name">{displayName(null, entry, t("character.unnamed"))}</span>
+      <span className="yui-uc__chip-name">{entry.name}</span>
       <span className="yui-uc__chip-dot" aria-hidden="true" />
     </button>
   );

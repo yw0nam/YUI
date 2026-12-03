@@ -112,7 +112,7 @@ const en: Record<string, string> = {
   "hotkey.register_failed":
     "Summon hotkey {accelerator} could not be registered: another app may hold it",
   "ingress.dead_notice":
-    "Agent event listener failed to start (port {port} in use), so External signals are off this session",
+    "Could not start local notification receiver (port {port} in use), so External signals are off this session",
 
   // boot-failure notice
   "boot.error_title": "YUI failed to start",
@@ -842,7 +842,7 @@ const en: Record<string, string> = {
   "start.voice_is_on": "Voice is on. The default voice is {name}.",
 
   // reactions tab
-  "reactions.port_label": "Local webhook port",
+  "reactions.port_label": "Local notification port",
   "reactions.port_sub": "Port the local notification server listens on",
   "reactions.reacts_title": "What she reacts to",
   "reactions.advanced": "Advanced",

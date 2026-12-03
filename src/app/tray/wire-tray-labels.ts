@@ -2,10 +2,7 @@
 
 import { setTrayLabels, type TrayLabels } from "../../io/window/tray-labels";
 import type { Logger } from "../../logger";
-import { isTauri } from "../../tauri-env";
 import { subscribe as subscribeAppLocale, t } from "../../ui/i18n";
-
-export type { TrayLabels };
 
 function currentTrayLabels(): TrayLabels {
   return {
@@ -26,7 +23,6 @@ export function wireTrayLabels(deps: {
   /** Injectable; defaults to the `set_tray_labels` Tauri command. */
   setLabels?: (labels: TrayLabels) => Promise<void>;
 }): () => void {
-  if (!deps.setLabels && !isTauri()) return () => {};
   const getLabels = deps.getLabels ?? currentTrayLabels;
   const subscribe = deps.subscribeLocale ?? subscribeAppLocale;
   const setLabels = deps.setLabels ?? setTrayLabels;

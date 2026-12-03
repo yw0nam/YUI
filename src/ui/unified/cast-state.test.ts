@@ -56,7 +56,7 @@ describe("createCastState", () => {
     expect([state.nameOf("natsume"), state.nameOf("perlica")]).toEqual(["Natsu", "Perlica"]);
   });
 
-  it("falls back to Unnamed character for unnamed default or blank name", () => {
+  it("falls back to Unnamed character for unnamed default before its window sends a name", () => {
     const state = createCastState({
       cast: () => [{ id: "default", name: "default" }],
       lanes: { speaker: () => null, waiting: () => false },
@@ -66,8 +66,5 @@ describe("createCastState", () => {
 
     state.setName("default", "Yui");
     expect(state.nameOf("default")).toBe("Yui");
-
-    state.setName("default", "   ");
-    expect(state.nameOf("default")).toBe("Unnamed character");
   });
 });

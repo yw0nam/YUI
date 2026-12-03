@@ -178,9 +178,9 @@ describe("typedMention", () => {
     ["an empty preset name", "@", [{ id: "blank", name: "" }], null],
     ["default character's card name", "@Yui hi", [{ id: "default", name: "Yui" }], "default"],
     [
-      "default character's unnamed fallback",
-      "@Unnamed character hi",
-      [{ id: "default", name: "Unnamed character" }],
+      "unnamed default keeps raw preset id for mention",
+      "@default hi",
+      [{ id: "default", name: "default" }],
       "default",
     ],
   ])("%s", (_name, text, use, expected) => {

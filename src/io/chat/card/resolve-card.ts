@@ -15,7 +15,7 @@ export function isUnnamedBuiltIn(presetEntry: PresetEntry): boolean {
 }
 
 /** The card's effective name: the preset's, or the card's own while the built-in preset is unnamed. */
-export function cardName(card: Card, presetEntry: PresetEntry): string {
+export function cardName(card: Pick<Card, "name">, presetEntry: PresetEntry): string {
   return isUnnamedBuiltIn(presetEntry) ? card.name : presetEntry.name;
 }
 
@@ -26,8 +26,7 @@ export function displayName(
   unnamed: string,
 ): string {
   if (!presetEntry) return card?.name.trim() || unnamed;
-  const effective = isUnnamedBuiltIn(presetEntry) ? (card?.name ?? "") : presetEntry.name;
-  return effective.trim() || unnamed;
+  return cardName({ name: card?.name ?? "" }, presetEntry).trim() || unnamed;
 }
 
 /** The card a preset sends and its effective name; null on push or with the switch off. */
