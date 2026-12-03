@@ -1,6 +1,14 @@
 /** The card's fields, send switch, reset, greeting list and file actions. */
 
-import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   CARD_FIELD_MAX_LEN,
   type Card,
@@ -12,12 +20,12 @@ import type { createAgentSettings } from "../../../../settings/backend/agent-set
 import { renameCharacter } from "../../../../settings/preset/character-rename";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
 import { Disclosure } from "../../../controls/disclosure";
-import { Switch } from "../../../controls/switch";
 import { Tip } from "../../../controls/tooltip";
 import { getLocale, LOCALE_DISPLAY_NAMES, t } from "../../../i18n";
 import { avatarEl } from "../../../unified/avatar";
 import { CARD_GUIDE_URL } from "../../constants";
 import { PushReason } from "../../sections/push-reason/push-reason";
+import { SwitchRow, type SwitchRowStore } from "../../switches/switch-row";
 import { setValue } from "../set-value";
 import { cardBase, currentCard, presetEntry } from "./card-entry";
 import { CardFileRow } from "./card-file-row";
@@ -88,6 +96,8 @@ export function CardSection({
   const nameRef = useRef<HTMLInputElement>(null);
   const fieldRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
   const greetRefs = useRef(new Map<number, HTMLTextAreaElement>());
+  const [nameInvalid, setNameInvalid] = useState<boolean | undefined>(undefined);
+  const nameInvalidRef = useRef(false);
 
   const a = agentSettings.current();
   const push = isPushMode();
@@ -98,10 +108,18 @@ export function CardSection({
   // The user's Send card switch folds the body; on push the greetings stay reachable.
   const open = push || a.send_card;
   const help = t("card.help_aria");
+  const sendCardStore = useMemo<SwitchRowStore>(
+    () => ({
+      get: () => ({ enabled: agentSettings.current().send_card }),
+      setEnabled: (enabled) => agentSettings.setSendCard(enabled),
+      subscribe: agentSettings.subscribe,
+    }),
+    [agentSettings],
+  );
 
   useLayoutEffect(() => {
     const name = nameRef.current;
-    if (name && name.getAttribute("aria-invalid") !== "true") setValue(name, cardName(card, shown));
+    if (name && !nameInvalidRef.current) setValue(name, cardName(card, shown));
     for (const [field, el] of Object.entries(fieldRefs.current))
       setValue(el, card[field as TextField]);
     for (const [i, el] of greetRefs.current) setValue(el, card.alternate_greetings[i] ?? "");
@@ -131,13 +149,8 @@ export function CardSection({
     const name = nameRef.current;
     if (!name) return;
     const entry = presetEntry();
-    const mark = (invalid: boolean): void => {
-      name.closest(".yui-input-row")?.classList.toggle("is-invalid", invalid);
-      name.setAttribute("aria-invalid", String(invalid));
-    };
-    // A refused name keeps what was typed and marks the row until a name is accepted; the registry's
-    // own change notice must not redraw over it, so the row is marked before the rename runs.
-    mark(true);
+    // Keep synchronous subscriber redraws from overwriting the typed invalid name in useLayoutEffect.
+    nameInvalidRef.current = true;
     const ok = renameCharacter({
       entry,
       name: name.value,
@@ -145,7 +158,8 @@ export function CardSection({
       allowBlankDefault: true,
       updateCardName: (next) => agentSettings.updateCard({ name: next }, cardBase(getPersona)),
     });
-    mark(!ok);
+    nameInvalidRef.current = !ok;
+    setNameInvalid(!ok);
     refresh();
   }, [agentSettings, registry, getPersona, refresh]);
 
@@ -172,13 +186,9 @@ export function CardSection({
     );
   }
 
-  function toggleSend(): void {
-    const enabled = !agentSettings.current().send_card;
-    agentSettings.setSendCard(enabled);
-    log.info("card_send_toggle", { enabled });
-  }
-
   function resetCard(): void {
+    nameInvalidRef.current = false;
+    setNameInvalid(undefined);
     agentSettings.resetCard();
     log.info("card_reset");
   }
@@ -209,26 +219,25 @@ export function CardSection({
         </button>
       </div>
       <div className="yui-group yui-group--switch">
-        <div className="yui-row">
-          <div className="yui-row__main">
-            <span className="yui-row__label">{t("card.send_label")}</span>
-            <span className="yui-row__sub">{t("card.send_sub")}</span>
-            <PushReason reasonKey="push.reason_card" hidden={!push} />
-          </div>
-          <Switch
-            className="yui-card-switch"
-            checked={a.send_card}
-            disabled={push}
-            label={t("card.send_label")}
-            onCheckedChange={toggleSend}
-          />
-        </div>
+        <SwitchRow
+          className="yui-card-switch"
+          labelKey="card.send_label"
+          subKey="card.send_sub"
+          ariaKey="card.send_label"
+          disabled={push}
+          reason={<PushReason reasonKey="push.reason_card" hidden={!push} />}
+          store={sendCardStore}
+          logKey="card_send_toggle"
+          log={log}
+        />
       </div>
       <div className="yui-card-body" hidden={!open}>
         <div className="yui-group">
           <div className="yui-card__namerow">
             <span className="yui-card-thumb" ref={thumbRef} hidden={!hasPicture} />
-            <div className="yui-row yui-input-row">
+            <div
+              className={nameInvalid ? "yui-row yui-input-row is-invalid" : "yui-row yui-input-row"}
+            >
               <div className="yui-row__main">
                 <label className="yui-input-row__label" htmlFor="yui-card-name">
                   {t("card.name")}
@@ -240,6 +249,7 @@ export function CardSection({
                   className="yui-ep-input yui-card-name"
                   id="yui-card-name"
                   type="text"
+                  aria-invalid={nameInvalid}
                   spellCheck={false}
                   autoComplete="off"
                   data-card-field="name"

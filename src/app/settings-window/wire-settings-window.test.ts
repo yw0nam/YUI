@@ -10,22 +10,21 @@ import { createFlagSettings } from "../../settings/persisted-store";
 import { createPetWindows } from "../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../settings/preset/preset-registry";
 import { setLocale } from "../../ui/i18n";
+import type { createQuickControls as createQuickControlsType } from "../../ui/quick-controls/quick-controls";
 import { createDisposers } from "../disposers";
+import { wireWindowSettings as realWireWindowSettings } from "../settings/wire-window-settings";
 import { wireSettingsWindow } from "./wire-settings-window";
 
-const { createQuickControls, wireWindowSettings } = vi.hoisted(() => ({
-  createQuickControls:
-    vi.fn<typeof import("../../ui/quick-controls/quick-controls").createQuickControls>(),
-  wireWindowSettings: vi.fn<typeof import("../settings/wire-window-settings").wireWindowSettings>(),
-}));
-vi.mock("../../ui/quick-controls/quick-controls", () => ({ createQuickControls }));
-vi.mock("../settings/wire-window-settings", () => ({ wireWindowSettings }));
+const createQuickControls = vi.fn<typeof createQuickControlsType>();
+const wireWindowSettings = vi.fn<typeof realWireWindowSettings>();
 
 const settle = () => new Promise<void>((r) => setTimeout(r, 0));
 const lifecycle = { current: createDisposers() };
 
 async function open(chatUrl: () => string) {
   const presetRegistry = createPresetRegistry();
+  createQuickControls.mockReset();
+  wireWindowSettings.mockReset();
   createQuickControls.mockImplementation(
     () =>
       ({
@@ -52,7 +51,13 @@ async function open(chatUrl: () => string) {
   } as never);
   lifecycle.current = createDisposers();
   const app = document.createElement("div");
-  await wireSettingsWindow({ app, lifecycle: lifecycle.current, presetRegistry });
+  await wireSettingsWindow({
+    app,
+    lifecycle: lifecycle.current,
+    presetRegistry,
+    createQuickControls,
+    wireWindowSettings,
+  });
   return { app, presetRegistry };
 }
 
@@ -190,14 +195,8 @@ describe("wireSettingsWindow", () => {
       return Promise.resolve(new Response(body, { status: body ? 200 : 404 }));
     }) as typeof fetch);
     // The real window wiring, so the secret provider the check reads is the one under review.
-    wireWindowSettings.mockImplementation(async (deps) => {
-      const actual = await vi.importActual<typeof import("../settings/wire-window-settings")>(
-        "../settings/wire-window-settings",
-      );
-      return actual.wireWindowSettings(deps);
-    });
-
     const presetRegistry = createPresetRegistry();
+    createQuickControls.mockReset();
     createQuickControls.mockImplementation(
       () =>
         ({
@@ -211,6 +210,8 @@ describe("wireSettingsWindow", () => {
       app: document.createElement("div"),
       lifecycle: lifecycle.current,
       presetRegistry,
+      createQuickControls,
+      wireWindowSettings: realWireWindowSettings,
     });
 
     const deps = createQuickControls.mock.calls.at(-1)![0];
