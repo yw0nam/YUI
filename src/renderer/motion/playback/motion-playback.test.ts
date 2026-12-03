@@ -70,13 +70,12 @@ function makePlayback(
       async (path: string): Promise<THREE.AnimationClip | null> =>
         new THREE.AnimationClip(path, 1, []),
     ),
-    playbackClip: vi.fn((clip: THREE.AnimationClip) => clip),
   };
   if (loadImpl) clips.load.mockImplementation(loadImpl);
   const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const vrm = { scene: new THREE.Object3D() } as unknown as VRM;
   const motion = createMotionPlayback({
-    clips: clips as Pick<ClipLibrary, "load" | "playbackClip">,
+    clips: clips as Pick<ClipLibrary, "load">,
     registry: motions,
     heldPosture: () => null,
     log,
@@ -242,7 +241,7 @@ describe("createMotionPlayback — a motion started mid-crossfade", () => {
 
     const steps: number[] = [];
     let recording = false;
-    let previous = head.quaternion.clone();
+    const previous = head.quaternion.clone();
     return {
       motion,
       head,
@@ -326,7 +325,12 @@ describe("groundedWeight", () => {
       ["sit", 0.1, 0.15],
       [0.5, 0],
     ],
-    ["a grounded motion interrupting that fade 50 ms in", ["sit", 0.05, "nod", 0.05], [0.75, 0.5]],
+    // 50 ms into nod: idle 0.5625 + nod 0.25, over a total weight of 1.0.
+    [
+      "a grounded motion interrupting that fade 50 ms in",
+      ["sit", 0.05, "nod", 0.05],
+      [0.75, 0.8125],
+    ],
     ["a zero-fade switch to an ungrounded motion", [0.1, "wave", 0.1], [1, 0]],
   ] as const)("follows the crossfade: %s", async (_title, steps, expected) => {
     const { motion, vrm } = makePlayback();

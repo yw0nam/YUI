@@ -16,25 +16,28 @@ export function clipCacheKey(
 }
 
 /**
- * Resolves the clip an action should play, unless a same-clip re-trigger with a fade is
- * in flight: clipAction caches one action per clip, and reset+fadeIn on the sole active
- * action dips weight below 1, blending toward the bind pose — so that case must
- * crossfade via a cloned clip instead. Mutates `clones`: stores the clone under the
- * clip's uuid for reuse. Cycle-free by design: any same-clip re-trigger clones,
- * whether the motion loops, cycles, or plays once.
+ * Resolves the clip an action should play: `clip` itself when no fade is asked or no action
+ * draws it, else the first clone no action draws, else a fresh clone the caller fades in
+ * beside the ones still on screen. Mutates `clones`, one list per base clip uuid; a list
+ * holds at most one clip per fade that overlaps.
  */
 export function playbackClip(
   clip: AnimationClip,
-  prevClip: AnimationClip | null,
+  isDrawn: (c: AnimationClip) => boolean,
   fadeMs: number,
-  clones: Map<string, AnimationClip>,
+  clones: Map<string, AnimationClip[]>,
 ): AnimationClip {
-  if (fadeMs <= 0 || !prevClip || prevClip.uuid !== clip.uuid) return clip;
+  if (fadeMs <= 0 || !isDrawn(clip)) return clip;
 
-  let cloneClip = clones.get(clip.uuid);
-  if (!cloneClip) {
-    cloneClip = clip.clone();
-    clones.set(clip.uuid, cloneClip);
+  let list = clones.get(clip.uuid);
+  if (!list) {
+    list = [];
+    clones.set(clip.uuid, list);
   }
-  return cloneClip;
+  const free = list.find((c) => !isDrawn(c));
+  if (free) return free;
+
+  const clone = clip.clone();
+  list.push(clone);
+  return clone;
 }

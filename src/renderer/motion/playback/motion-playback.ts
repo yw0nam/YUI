@@ -5,6 +5,7 @@ import type { MotionRegistry } from "../../../contract";
 import type { Logger } from "../../../logger";
 import type { VrmParticipant } from "../../vrm-participant";
 import type { ClipLibrary } from "../clip/clip-library";
+import { playbackClip } from "../clip/self-crossfade";
 import { createCycleDwell } from "./cycle-dwell";
 import { resolveFallback } from "./fallback";
 import { createKeptMotion } from "./kept-motion";
@@ -41,7 +42,7 @@ export interface MotionPlayback extends VrmParticipant {
 }
 
 export function createMotionPlayback(deps: {
-  clips: Pick<ClipLibrary, "load" | "playbackClip">;
+  clips: Pick<ClipLibrary, "load">;
   registry: MotionRegistry | undefined;
   /** "sitting" | "peeking" while a pin holds the posture, else null. */
   heldPosture: () => "sitting" | "peeking" | null;
@@ -73,6 +74,11 @@ export function createMotionPlayback(deps: {
   const actionToId = new Map<THREE.AnimationAction, string>();
   /** Whether each started action plays a grounded motion. */
   const actionGrounded = new Map<THREE.AnimationAction, boolean>();
+  /** Clips cloned so a new motion never reuses an action still on screen, keyed by the base clip's uuid. */
+  const xfadeClones = new Map<string, THREE.AnimationClip[]>();
+  /** An action the mixer still contributes to the pose. */
+  const drawn = (action: THREE.AnimationAction): boolean =>
+    action.enabled && action.isScheduled() && action.getEffectiveWeight() > 0;
   const motionStartGeneration = createMotionStartGeneration();
   /** Scheduler for dwell (settling frame hold) before cycle motion variant swap — startMotion is cancel chokepoint. */
   const cycleDwell = createCycleDwell();
@@ -123,9 +129,18 @@ export function createMotionPlayback(deps: {
 
       const fadeMs = Math.max(0, motion.fade_ms);
       const prev = currentAction;
-      clip = deps.clips.playbackClip(clip, prev ? prev.getClip() : null, fadeMs);
+      const activeMixer = mixer;
+      clip = playbackClip(
+        clip,
+        (c) => {
+          const a = activeMixer.existingAction(c);
+          return a !== null && drawn(a);
+        },
+        fadeMs,
+        xfadeClones,
+      );
 
-      const action = mixer.clipAction(clip);
+      const action = activeMixer.clipAction(clip);
       actionGrounded.set(action, motion.grounded);
       action.timeScale = motion.speed;
       if (motion.loop && !motion.cycle) {
@@ -148,13 +163,18 @@ export function createMotionPlayback(deps: {
       const fade = fadeMs / 1000;
       action.reset();
       action.enabled = true;
-      if (prev && prev !== action && fade > 0) {
-        action.crossFadeFrom(prev, fade, false).play();
-      } else {
-        if (prev && prev !== action) prev.stop();
-        if (fade > 0) action.fadeIn(fade);
-        action.play();
+      action.setEffectiveWeight(1);
+      for (const other of actionGrounded.keys()) {
+        if (other === action || !drawn(other)) continue;
+        if (fade > 0) {
+          // Fade out from the weight drawn now; three's crossFadeFrom restarts it from 1.
+          other.setEffectiveWeight(other.getEffectiveWeight()).fadeOut(fade);
+        } else {
+          other.stop();
+        }
       }
+      if (fade > 0) action.fadeIn(fade);
+      action.play();
       currentAction = action;
       currentActionId = motion.id;
       if (motion.kind === "state") lastStateMotionId = motion.id;
@@ -258,6 +278,7 @@ export function createMotionPlayback(deps: {
       }
       actionToId.clear();
       actionGrounded.clear();
+      xfadeClones.clear();
       currentAction = undefined;
       currentActionId = undefined;
       // Controller has no simple no-op reset, so recreate to empty current/queue.
