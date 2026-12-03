@@ -12,6 +12,7 @@
   bottom: 0;
   left: 0;
   width: 100%;
+  --yui-input-slot-bottom: calc(var(--yui-input-bottom, 4%) + 56px);
   --yui-bubble-max-h: max(calc(100vh * 0.34), var(--yui-bubble-three-lines));
   pointer-events: none;
   /* Own stacking context: above the canvas, guarantees z-order among surfaces */
@@ -103,15 +104,29 @@
   width: 100%;
 }
 
-/* ── Ask slot ──
+/* ── Ask chip slot ──
+   Above the input on its line, at the window's right edge; on her left, the left edge. The slot
+   rides the input's lift and anchor. */
+.yui-askchip-slot {
+  position: absolute;
+  right: 30px;
+  bottom: var(--yui-input-slot-bottom);
+  display: flex; /* Keeps the chip flush with the slot instead of sitting on a text baseline. */
+  pointer-events: none;
+}
+.yui-askchip-slot:has(> .yui-askchip[data-side="left"]) {
+  right: auto;
+  left: 30px;
+}
+
+/* ── Command reply slot ──
    As wide as the input and above it: over the open input at the line the bubble lifts to, else over
-   its one-line place (44px tall, then the bubble's 12px gap); its top at 30% keeps the card off the
-   face, and a taller card scrolls its choices to fit. */
-.yui-ask-slot,
+   its one-line place (44px tall, then the bubble's 12px gap); its top at 30% keeps the reply off the
+   face, and a taller reply scrolls to fit. */
 .yui-cmd-slot {
   position: absolute;
   top: 30%;
-  bottom: var(--yui-slot-bottom, calc(var(--yui-input-bottom, 4%) + 56px));
+  bottom: var(--yui-input-slot-bottom);
   left: 50%;
   transform: translateX(-50%);
   width: min(42ch, 84%);
@@ -144,25 +159,27 @@
   .yui-bubble__think svg {
     transition: none;
   }
-  .yui-bubble__speech-action button,
-  .yui-bubble__box {
+  .yui-bubble__speech-action button {
     transition: none;
   }
 }
 
 /* ════════════════════════════════════════════════════════════
-   1. Speech bubble — floating caption panel. No tail, no hard border.
-      The *only* frost backdrop location permitted by DESIGN.md (for readability).
-      The wrapper positions and fades; the box inside carries the material and its scroller scrolls,
-      so the tools on the wrapper's top edge and the actions under the text are neither clipped nor masked.
+   1. Speech bubble — floating caption panel.
+      The wrapper positions and fades; the box is plain content over the cloud frame's outline,
+      and its scroller scrolls, so the tools on the wrapper's top edge and the actions under the
+      text are neither clipped nor masked.
    ════════════════════════════════════════════════════════════ */
 .yui-bubble {
   position: absolute;
   /* Anchor to the bottom of the character's lower half — does not cover face/head.
      Pixel adjustment available after build via --yui-bubble-bottom. */
-  bottom: var(--yui-bubble-bottom, 16%);
+  --yui-backlog-overhang: 15px;
+  --yui-bubble-rest-bottom: var(--yui-bubble-bottom, 16%);
+  bottom: var(--yui-bubble-rest-bottom);
   left: 50%;
-  transform: translate(-50%, 6px) scale(0.98);
+  transform: translateX(-50%) scale(0.94);
+  transform-origin: 50% 100%;
   /* One width while it shows, so what rides the box's edges never moves with its text. */
   width: min(34ch, 78%);
 
@@ -173,27 +190,28 @@
     transform var(--yui-dur) var(--yui-ease);
 }
 
+/* The cloud frame draws the plate, the outline and the float; the box holds only its content. */
 .yui-bubble__box {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   min-height: min(132px, var(--yui-bubble-max-h, 34vh));
-  --yui-bubble-pad-top: 26px;
-  --yui-bubble-pad-bottom: 30px;
-  padding: var(--yui-bubble-pad-top) 20px var(--yui-bubble-pad-bottom);
-  border-radius: var(--yui-radius);
-  background: var(--yui-scrim);
-  border: 1px solid var(--yui-edge);
-  box-shadow: var(--yui-float);
-  backdrop-filter: blur(10px) saturate(1.1);
-  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  --yui-bubble-pad-top: 30px;
+  --yui-bubble-pad-bottom: 32px;
+  padding: var(--yui-bubble-pad-top) 28px var(--yui-bubble-pad-bottom);
 
   color: var(--yui-text);
   font-size: var(--yui-fs-speech);
   line-height: 1.75;
   text-wrap: pretty;
-  /* The border swells to amber while the line types. */
-  transition: border-color var(--yui-dur) var(--yui-ease);
+}
+
+/* Above the cloud frame that fills the box. */
+.yui-bubble__scroll,
+.yui-bubble__speech-action {
+  position: relative;
+  z-index: 1;
 }
 
 /* Long utterance height cap + internal scroll — does not grow upward over model even when overflowing.
@@ -209,14 +227,6 @@
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--yui-edge-strong) transparent;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .yui-bubble__box {
-    background: var(--yui-scrim-strong);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 /* Top fade appears only when scrolling due to overflow, suggesting scroll-up.
@@ -241,12 +251,11 @@
 
 .yui-bubble.is-visible {
   opacity: 1;
-  transform: translate(-50%, 0) scale(1);
+  transform: translateX(-50%) scale(1);
 }
 
-/* While an Ask card, a Command reply or the command list shows, the bubble steps aside; its line keeps playing and typing underneath. */
-.yui-ui:has(.yui-ask-card:not([hidden]), .yui-cmd-reply:not([hidden]), .yui-cmd-list:not([hidden]))
-.yui-bubble {
+/* While a Command reply or the command list shows, the bubble steps aside; its line keeps playing and typing underneath. */
+.yui-ui:has(.yui-cmd-reply:not([hidden]), .yui-cmd-list:not([hidden])) .yui-bubble {
   visibility: hidden;
 }
 
@@ -282,9 +291,24 @@
 
 /* While input is open — lift the bubble above input (--yui-bubble-bottom is set to px by JS),
    constrain height further to prevent growing downward and encroaching on input area. */
-/* biome-ignore format: one-line selector. Lifted above the input, the bubble also clears the backlog toggle's 15px overhang. */
+/* biome-ignore format: one-line selector. Lifted above the input, the bubble also clears the backlog toggle. */
 .yui-ui:not(.yui-ui--message) .yui-bubble.is-above-input:has(.yui-bubble__backlog-toggle:not([hidden])) {
-  bottom: calc(var(--yui-bubble-bottom) + 15px);
+  --yui-bubble-rest-bottom: calc(var(--yui-bubble-bottom) + var(--yui-backlog-overhang));
+}
+/* While the Ask chip shows, the bubble rises to clear it; input-slots.ts sets the attribute. */
+.yui-ui:not(.yui-ui--message) > .yui-bubble[data-clears-ask-chip] {
+  bottom: max(
+    var(--yui-bubble-rest-bottom),
+    calc(
+      var(--yui-input-slot-bottom) +
+      var(--yui-ask-chip-height) +
+      10px +
+      var(--yui-ask-backlog-overhang, 0px)
+    )
+  );
+}
+.yui-bubble:has(.yui-bubble__backlog-toggle:not([hidden])) {
+  --yui-ask-backlog-overhang: var(--yui-backlog-overhang);
 }
 .yui-bubble.is-above-input .yui-bubble__box {
   min-height: min(132px, var(--yui-bubble-max-h, 34vh), 28vh);
@@ -415,9 +439,6 @@
 .yui-bubble.is-typing .yui-bubble__caret {
   display: inline;
 }
-.yui-bubble.is-typing .yui-bubble__box {
-  border-color: var(--yui-accent-soft);
-}
 
 /* The box scrolls, so what rides its edges hangs on this frame instead. */
 .yui-bubble__frame {
@@ -435,8 +456,8 @@
 /* ▼ — the line finished. An indicator only. */
 .yui-bubble__next {
   position: absolute;
-  right: 14px;
-  bottom: 8px;
+  right: 26px;
+  bottom: 16px;
   color: var(--yui-accent-ink);
   font-size: var(--yui-fs-sub);
   line-height: 1;
@@ -718,7 +739,7 @@
 /* The toggle rides the box's bottom-left edge, half over it, so it adds no height under the box. */
 .yui-bubble__backlog-toggle {
   position: absolute;
-  bottom: -15px;
+  bottom: calc(-1 * var(--yui-backlog-overhang));
   left: 14px;
   z-index: 1;
   height: 30px;
@@ -1234,8 +1255,4 @@
   .yui-input__error-dismiss {
     transition: none;
   }
-}
-
-.yui-ui:has(.yui-ask-card:not([hidden])) .yui-cmd-reply {
-  display: none;
 }

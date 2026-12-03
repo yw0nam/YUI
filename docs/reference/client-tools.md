@@ -398,7 +398,6 @@ Each settings row is `direct` or `allow`. A `direct` row applies its write at on
 | `denied` | The user did not allow the path |
 | `denied: <note>` | The user did not allow the path and wrote this note |
 | `no answer` | The card's 60 s passed, or the turn ended before an answer |
-| `error: a settings request is already waiting` | The window already holds one Settings request; put every allow change in one write |
 | `error: invalid <path>` | The row refuses the value, or an allowed write finds the value refused when it runs |
 | `error: unknown <path>` | The patch names a path no row holds |
 | `error: <path> failed to load` | A write rejected before it stored the value |
@@ -413,13 +412,11 @@ Writing `off` ends the running Rest or Focus, and writing a choice starts it fro
 
 ### Settings request
 
-An allow write raises one Settings request for all of its allow paths. The window's Ask slot shows it on its own card, whose title names the character.
-
-A window holds one Settings request at a time. A write whose allow paths would ask while one waits raises no card and answers `error: a settings request is already waiting` for every allow path; its direct paths are still written.
+An allow write raises one Settings request for all of its allow paths. The character's Ask window shows it on its own card, whose title names the character.
 
 Each allow path has a line with its label and the value it changes from and to. Then come the `why` text, up to 200 characters, and a line saying the change applies to every character. Under them sit the "Add a note" link, Deny and Allow.
 
-The window's ask queue holds the card behind the Asks already open, and the oldest shows first. The card waits 60 s once shown. A card that times out, or whose turn stops, answers `no answer` for every allow path, and a note typed but not sent is dropped ([`settings-request.ts`](../../src/app/turn/settings-request.ts), [`settings-request-card.ts`](../../src/ui/settings-request/settings-request-card.ts)).
+The card waits 60 s from its arrival; it queues behind the cards already open. A card that times out, or whose turn stops, answers `no answer` for every allow path, and a note typed but not sent is dropped ([`settings-request.ts`](../../src/app/turn/settings-request.ts), [`settings-request-card.tsx`](https://github.com/yw0nam/YUI/blob/main/src/ui/settings-request/settings-request-card.tsx)).
 
 #### Decision
 
@@ -482,9 +479,9 @@ An `id` that is not a non-empty string throws.
 
 ### Adding and removing plugins
 
-`add` and `remove` first raise a Plugin request: a card in the Ask slot with Deny and Allow. The add and update cards name the launch commands, files and key names. The remove card names the plugin and its description, and says any keys saved for it are deleted too (`src/ui/plugin-request/plugin-facts.ts`).
+`add` and `remove` first raise a Plugin request: a card in the Ask window with Deny and Allow. The add and update cards name the launch commands, files and key names. The remove card names the plugin and its description, and says any keys saved for it are deleted too (`src/ui/plugin-request/plugin-facts.tsx`).
 
-The card waits 60 s once shown, and a card that times out answers `denied: no answer in 60 s`.
+The card waits 60 s from its arrival; it queues behind the cards already open. A card that times out answers `denied: no answer in 60 s`.
 
 #### Arguments
 
@@ -509,7 +506,6 @@ After a put, the `add` answer waits up to 1 s for the snapshot event that reache
 | `failed: <server> <phase>: <reason>`, then `log:` and the log's last lines | A server did not start; the phase names the step that stopped |
 | `denied` | The user did not allow |
 | `denied: no answer in 60 s` | The card expired |
-| `error: a request is already waiting` | Another card holds the window's Ask slot (an Ask, a Settings request or a Plugin request) |
 | `changed while waiting` | The plugin changed while the card waited |
 | `timed out` | The host ran past the deadline before it started the change |
 | `error: id taken` | A local or Catalog plugin holds the name |
@@ -522,7 +518,7 @@ After a put, the `add` answer waits up to 1 s for the snapshot event that reache
 | `error: unknown plugin: <name>` | No plugin of that name is listed |
 | `error: not added by an agent` | The plugin came from a folder or the Catalog |
 
-`remove` also answers `denied`, `denied: no answer in 60 s`, `error: a request is already waiting`, `changed while waiting` and `timed out`, as `add` does.
+`remove` also answers `denied`, `denied: no answer in 60 s`, `changed while waiting` and `timed out`, as `add` does.
 
 ### The lists in the descriptions
 

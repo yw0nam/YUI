@@ -27,10 +27,10 @@ function entry<M extends keyof RemoteSurfaces, P extends object, const F extends
 }
 
 export const surfaceOps = {
-  asks: entry(
-    "setAsks",
-    (frames) => ({ frames }),
-    (p, s) => s.setAsks(p.frames),
+  waiting: entry(
+    "setWaiting",
+    (waiting) => ({ waiting }),
+    (p, s) => s.setWaiting(p.waiting),
     { replay: true },
   ),
   commands: entry(

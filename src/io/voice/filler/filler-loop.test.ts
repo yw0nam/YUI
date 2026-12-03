@@ -58,6 +58,8 @@ function pool(overrides: Partial<FillerPool> = {}): FillerPool {
     unreachable: [],
     threads_open: [],
     threads_raise: [],
+    ask_allow: [],
+    ask_choose: [],
     ...overrides,
   };
 }
@@ -597,6 +599,49 @@ describe("createFillerLoop — stop()", () => {
     expect(deps.timers.hasPending()).toBe(false); // no tool-gap timer armed either
     deps.timers.advance(100_000);
     expect(deps.spoken.length).toBe(before);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// pause() / resume() — her Ask performance silences the filler while she asks
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("createFillerLoop — pause()/resume()", () => {
+  const timing = () => ({
+    gapMs: 1000,
+    jitterMs: 0,
+    maxRepeats: 3,
+    gapGrowth: 1,
+    longWaitMs: 5000,
+  });
+
+  it("speaks nothing for a turn started while paused, and says long_wait once resumed", () => {
+    const deps = makeDeps({ getTiming: timing });
+    const loop = createFillerLoop(deps);
+    loop.pause();
+    loop.start();
+    deps.timers.advance(60_000);
+    const whilePaused = [...deps.spoken];
+    loop.resume();
+    deps.timers.advance(5000);
+
+    expect([whilePaused, deps.spoken]).toEqual([[], ["long-wait-a"]]);
+  });
+
+  it("waits only for long_wait after resume, even when a line ends after it", () => {
+    const deps = makeDeps({ getTiming: timing });
+    const loop = createFillerLoop(deps);
+    loop.start();
+    loop.pause();
+    loop.onUtteranceDone();
+    loop.resume();
+    // Her ask line, queued behind the first phrase, ends after the resume.
+    loop.onUtteranceDone();
+    deps.timers.advance(4999);
+    const beforeLongWait = [...deps.spoken];
+    deps.timers.advance(1);
+
+    expect([beforeLongWait, deps.spoken]).toEqual([["first-a"], ["first-a", "long-wait-a"]]);
   });
 });
 

@@ -1,4 +1,4 @@
-/** The Plugin request the Ask slot shows and the decision it returns. */
+/** The Plugin request the Ask window shows and the decision it returns. */
 
 /** What an agent asks to add, update or remove, as the MCP host's preview states it; it never holds a secret value. */
 export interface PluginRequestPlugin {
@@ -14,7 +14,7 @@ export interface PluginRequestPlugin {
   skills: string[];
 }
 
-/** A Plugin request as the Ask slot draws it: the client raises it, so it never crosses the push transport. */
+/** A Plugin request as the Ask window draws it: the client raises it, so it never crosses the push transport. */
 export interface PluginRequestFrame {
   type: "plugin_request";
   request_id: string;
@@ -24,10 +24,10 @@ export interface PluginRequestFrame {
   plugin: PluginRequestPlugin;
   /** The approval token's generation the host checks before it writes; null when no entry has the id. */
   expected_generation: number | null;
-  /** After Allow: busy while the host works, failed with its reason, or stopped by the turn. */
-  phase?: "busy" | "failed" | "stopped";
+  /** Past its answer: busy while the host works, then done or failed with its reason; or expired unanswered, or stopped by the turn. */
+  phase?: "busy" | "done" | "failed" | "expired" | "stopped";
   reason?: string;
-  /** Epoch ms; set when the frame heads the queue, never while it has a phase. */
+  /** Epoch ms; set on arrival, never while it has a phase. */
   expires_at?: number;
 }
 
@@ -42,10 +42,10 @@ export interface PluginRequestDecision {
 /** What the caller asks: the frame's facts, without what the owner stamps. */
 export type PluginRequest = Pick<PluginRequestFrame, "kind" | "plugin" | "expected_generation">;
 
-/** Allowed with a value for each declared secret the user typed, denied, unanswered, or refused while another request waits. */
-export type PluginDecision = { secrets: Record<string, string> } | "denied" | "no answer" | "busy";
+/** Allowed with a value for each declared secret the user typed, denied, or unanswered. */
+export type PluginDecision = { secrets: Record<string, string> } | "denied" | "no answer";
 
-/** How the host's work after Allow ended: the card leaves, or shows the reason first. */
+/** How the host's work after Allow ended: the card shows done, or the reason until the user dismisses it. */
 export type PluginOutcome = { ok: true } | { ok: false; reason: string };
 
 /** Asks the user once; the signal withdraws the ask. After Allow the card stays busy until `settle`. */

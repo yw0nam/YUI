@@ -6,10 +6,10 @@ import type { AttachedThread, Thread, ThreadEntry } from "../../../contract";
 import { isWaiting } from "../../../io/threads/threads-waiting";
 import { Glyph } from "../../glyph/glyph";
 import { t } from "../../i18n";
+import { entryMarkdown } from "../../markdown/entry-markdown";
 import { RefMount } from "../../ref-mount";
 import { CHECK_PATHS, GLYPH_ATTRS } from "../glyphs";
 import { threadSource } from "../thread-source";
-import { entryMarkdown } from "./entry-markdown";
 import { relativeTime } from "./relative-time";
 import { SourceLine, StateWord } from "./thread-meta";
 

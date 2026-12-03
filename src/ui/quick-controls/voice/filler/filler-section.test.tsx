@@ -30,6 +30,8 @@ const TEXTAREAS = [
   "unreachable",
   "threads-open",
   "threads-raise",
+  "ask-allow",
+  "ask-choose",
   "tool",
 ] as const;
 
@@ -81,6 +83,8 @@ const EN_POOL = {
   unreachable: ["No connection"],
   threads_open: ["Opening Threads"],
   threads_raise: ["Bringing it up"],
+  ask_allow: ["Can you allow this?"],
+  ask_choose: ["Which one?"],
   tool: { web_search: ["searching"], _default: ["checking..."] },
 };
 const EN_VALUES = [
@@ -91,6 +95,8 @@ const EN_VALUES = [
   "No connection",
   "Opening Threads",
   "Bringing it up",
+  "Can you allow this?",
+  "Which one?",
   "checking...\nweb_search = searching",
 ];
 
@@ -162,6 +168,8 @@ describe("the thinking-filler section", () => {
         unreachable: [],
         threads_open: [],
         threads_raise: [],
+        ask_allow: [],
+        ask_choose: [],
         tool: { _default: ["checking..."], terminal: ["running it"] },
       },
     });

@@ -1,5 +1,6 @@
-/** A pet window's Ask slot fed by the ask queue, the push session, Settings requests and Plugin requests, driven as the user would. */
+/** A pet window's Ask window fed by the ask queue, the push session, Settings requests and Plugin requests, driven as the user would. */
 
+import { act, fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
 import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PushSocket } from "../../io/chat/push/push-socket";
@@ -8,13 +9,18 @@ import type {
   PluginOutcome,
   PluginRequest,
 } from "../../io/chat/tools/plugins/plugin-request-frame";
-import type { AskSlotAnswer } from "../../io/chat/tools/run/settings-request-frame";
+import type {
+  AskWindowAnswer,
+  AskWindowFrame,
+} from "../../io/chat/tools/run/settings-request-frame";
 import type { SettingsChange } from "../../settings/agent-access/document";
-import { createSlotCards } from "../../ui/ask/slot-cards";
+import { createAskWindowView } from "../../ui/ask-window/ask-window-view";
 import { createAskQueue } from "./ask-queue";
 import { createPluginRequest } from "./plugin-request";
 import { wireAskSession } from "./push/ask-session";
 import { createSettingsRequest, type SettingsDecision } from "./settings-request";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 export const SCREENSHOT: SettingsChange = {
   path: "privacy.screenshot",
@@ -23,18 +29,24 @@ export const SCREENSHOT: SettingsChange = {
   to: true,
 };
 
-/** The shown card in `root`'s slot. */
+/** The open Ask window in `root`: shown, and not leaving. */
+const OPEN = ".yui-ask-window:not([hidden], [inert])";
+
+/** The card on the Ask window's shown page in `root`. */
 export const shownCard = (root: ParentNode) =>
-  root.querySelector<HTMLElement>(".yui-ask-card:not([hidden])");
+  root.querySelector<HTMLElement>(
+    `${OPEN} .yui-ask-window__page:not([hidden]) .yui-ask-card:not([hidden])`,
+  );
 
 /** The shown card's text: an Ask's prompt blocks, or a Settings request's title and lines; null while none shows. */
 export function shownText(root: ParentNode): string[] | null {
   const el = shownCard(root);
-  if (!el) return null;
-  const prompt = el.querySelector(".yui-answer__prompt");
+  const title = root.querySelector(`${OPEN} .yui-ask-window__title:not([hidden])`);
+  if (!el || !title) return null;
+  const prompt = title.querySelector(".yui-answer__prompt-body");
   const blocks = prompt
     ? [...prompt.children]
-    : [...el.querySelectorAll(".yui-settings-card__title, .yui-settings-card__body :is(p, label)")];
+    : [title, ...el.querySelectorAll(".yui-settings-card__body :is(p, label)")];
   return blocks.map((b) => b.textContent ?? "");
 }
 
@@ -47,9 +59,9 @@ export const cardButton = (root: ParentNode, label: string) =>
 export function buildAskCard() {
   const mount = document.createElement("div");
   document.body.append(mount);
-  const cards = createSlotCards({ mount });
-  let answer!: (answer: AskSlotAnswer) => boolean;
-  const setAsks = vi.fn(cards.set);
+  const cards = createAskWindowView({ mount, startDragging: vi.fn() });
+  let answer!: (answer: AskWindowAnswer) => boolean;
+  const setAsks = vi.fn((frames: AskWindowFrame[]) => act(() => cards.set(frames, "Rin")));
   const asks = createAskQueue({
     surfaces: {
       setAsks,
@@ -96,25 +108,30 @@ export function buildAskCard() {
     shown: () => shownText(mount),
     /** On the Ask card: picks the choice whose label ends with `label` and sends it. */
     choose: (label: string) => {
-      choices()
-        .find((b) => b.textContent?.endsWith(label))
-        ?.click();
-      card()?.querySelector<HTMLButtonElement>(".yui-answer__send")?.click();
+      const choice = choices().find((b) => b.textContent?.endsWith(label));
+      if (choice) act(() => void fireEvent.click(choice));
+      const send = card()?.querySelector<HTMLButtonElement>(".yui-answer__send");
+      if (send) act(() => void fireEvent.click(send));
     },
     /** Clicks the shown card's button labelled `label`. */
-    click: (label: string) => button(label)?.click(),
+    click: (label: string) => {
+      const el = button(label);
+      if (el) act(() => void fireEvent.click(el));
+    },
     /** Ticks the Settings request's checkboxes at these indexes. */
     check: (...indexes: number[]) => {
       const boxes = [...(card()?.querySelectorAll<HTMLInputElement>("[type=checkbox]") ?? [])];
-      for (const i of indexes) boxes[i]?.click();
+      for (const i of indexes) {
+        const box = boxes[i];
+        if (box) act(() => void fireEvent.click(box));
+      }
     },
     /** Opens the note with "Add a note" and types `text` into it. */
     note: (text: string) => {
-      button("Add a note")?.click();
+      const open = button("Add a note");
+      if (open) act(() => void fireEvent.click(open));
       const el = field();
-      if (!el) return;
-      el.value = text;
-      el.dispatchEvent(new Event("input", { bubbles: true }));
+      if (el) act(() => void fireEvent.input(el, { target: { value: text } }));
     },
     /** Presses Enter in the note field. */
     enter: (init: KeyboardEventInit = {}) => {
@@ -126,10 +143,11 @@ export function buildAskCard() {
       });
       // jsdom drops keyCode from the init.
       if (init.keyCode !== undefined) Object.defineProperty(e, "keyCode", { value: init.keyCode });
-      field()?.dispatchEvent(e);
+      const el = field();
+      if (el) act(() => void el.dispatchEvent(e));
     },
-    /** An Answer or decision arriving from outside this card, as the popped message window sends one. */
-    answer: (value: AskSlotAnswer) => answer(value),
+    /** An Answer or decision arriving from outside this card. */
+    answer: (value: AskWindowAnswer) => answer(value),
     request: (changes: SettingsChange[], signal = new AbortController().signal, why?: string) => {
       const result: { value?: SettingsDecision } = {};
       void request({ changes, why }, signal).then((value) => {
@@ -146,14 +164,14 @@ export function buildAskCard() {
       });
       return result;
     },
-    /** The frames the slot shows now, head first. */
+    /** The frames the Ask window shows now, oldest first. */
     frames: () => setAsks.mock.lastCall?.[0] ?? [],
     push: (frame: AskFrame) => ask(frame),
     end: (id: string) => end(id),
     dispose: () => {
       stop();
       asks.dispose();
-      cards.dispose();
+      act(() => cards.dispose());
     },
   };
 }

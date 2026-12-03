@@ -14,6 +14,8 @@ function basePool(overrides: Record<string, unknown> = {}): Record<string, unkno
     unreachable: ["今つながらないみたい。"],
     threads_open: ["スレッド開くね。"],
     threads_raise: ["前に出すね。"],
+    ask_allow: ["これでいい?"],
+    ask_choose: ["どれにする?"],
     ...overrides,
   };
 }
@@ -53,6 +55,19 @@ describe("validateFiller — happy path", () => {
     expect(out).toEqual(baseRaw());
   });
 
+  it("keeps the ask_allow and ask_choose tiers it is given", () => {
+    const raw = baseRaw({
+      pools: {
+        ja: basePool({ ask_allow: ["これでいい?"], ask_choose: ["どれにする?"] }),
+      },
+    });
+    const out = validateFiller(FILE, raw);
+    expect([out.pools.ja?.ask_allow, out.pools.ja?.ask_choose]).toEqual([
+      ["これでいい?"],
+      ["どれにする?"],
+    ]);
+  });
+
   it("accepts all three languages", () => {
     const raw = baseRaw({
       pools: {
@@ -77,6 +92,8 @@ describe("validateFiller — happy path", () => {
           unreachable: [],
           threads_open: [],
           threads_raise: [],
+          ask_allow: [],
+          ask_choose: [],
         }),
       },
     });
@@ -90,6 +107,8 @@ describe("validateFiller — happy path", () => {
       unreachable: [],
       threads_open: [],
       threads_raise: [],
+      ask_allow: [],
+      ask_choose: [],
     });
   });
 });

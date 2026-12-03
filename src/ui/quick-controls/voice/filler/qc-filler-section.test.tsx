@@ -204,6 +204,8 @@ describe("createQuickControls — thinking filler section", () => {
       unreachable: [],
       threads_open: [],
       threads_raise: [],
+      ask_allow: [],
+      ask_choose: [],
       tool: {},
     });
   });
@@ -232,6 +234,8 @@ describe("createQuickControls — thinking filler section", () => {
       unreachable: [],
       threads_open: [],
       threads_raise: [],
+      ask_allow: [],
+      ask_choose: [],
       tool: {},
     });
   });
@@ -256,6 +260,8 @@ describe("createQuickControls — thinking filler section", () => {
       unreachable: [],
       threads_open: [],
       threads_raise: [],
+      ask_allow: [],
+      ask_choose: [],
       tool: {},
     });
   });
@@ -306,7 +312,7 @@ describe("createQuickControls — thinking filler section", () => {
 
   // ── "More phrases" details (long_wait / timeout / unreachable / threads / tool) ─────────
 
-  it("wraps the six extra tiers in a closed-by-default <details class='yui-more'>", () => {
+  it("wraps the eight extra tiers in a closed-by-default <details class='yui-more'>", () => {
     const qc = buildQc({ fillerSettings: makeFillerSettings() });
     act(() => qc.open());
 
@@ -320,6 +326,8 @@ describe("createQuickControls — thinking filler section", () => {
       ".yui-filler-unreachable-textarea",
       ".yui-filler-threads-open-textarea",
       ".yui-filler-threads-raise-textarea",
+      ".yui-filler-ask-allow-textarea",
+      ".yui-filler-ask-choose-textarea",
       ".yui-filler-tool-textarea",
     ]) {
       expect(details.querySelector(cls)).not.toBeNull();
@@ -364,6 +372,8 @@ describe("createQuickControls — thinking filler section", () => {
       unreachable: [],
       threads_open: [],
       threads_raise: [],
+      ask_allow: [],
+      ask_choose: [],
       tool: {},
     });
   });
@@ -386,6 +396,8 @@ describe("createQuickControls — thinking filler section", () => {
       unreachable: [],
       threads_open: [],
       threads_raise: [],
+      ask_allow: [],
+      ask_choose: [],
       tool: { _default: ["checking..."], terminal: ["running it"] },
     });
   });

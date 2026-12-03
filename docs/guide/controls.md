@@ -39,7 +39,7 @@ Every key, click, and menu that moves her.
 | Pop-out | Moves speech and typing to a draggable message window; the dock button returns them |
 | Hover on a long reply | Pauses its auto-hide so you can read it |
 | Reasoning | Folds open at the top of a reply in the message window |
-| Ask card | A question from a push backend, with its choices, above the input until you answer; a timed one shows the time left |
+| Ask window | A question from a push backend, with its choices, in her own window beside her until you answer; a timed one shows the time left, and 나중에 hides it |
 | Slash command | Type `/` and a command name, then send, to run a command the backend offers |
 | Skill command | Type `/` and pick a skill: `/add-plugin` to add a capability, or `/<plugin>:<skill>` for a plugin's skill, then the rest of your message; she gets the skill with it. Works on every connection |
 
