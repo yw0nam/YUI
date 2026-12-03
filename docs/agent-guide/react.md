@@ -11,7 +11,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 - Promote code to a shared place when a second screen needs it, not before.
 - Generic controls live in `src/ui/controls/<name>/`. A control Base UI offers is built on it and keeps Base UI's standard behaviour (`src/ui/controls/tabs/tabs.tsx:7`); the Disclosure stays a native `<details>` and the Switch is still ours. Keep them controlled-first, with no store and no i18n inside, styled through `className` and data attributes.
-- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads, Developer Tools and Character menu windows, the input box, its lists and the Command reply in the pet, message and unified windows, and the status label, signal chips and delegation chip).
+- An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/ui/unified/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback) and `src/ui/react-root/` (the settings, Threads, Developer Tools and Character menu windows, the input box, its lists and the Command reply in the pet, message and unified windows, the status label, signal chips and delegation chip in the pet window, the chip column's fold button and the Threads chip, and the boot-failure card).
 - Logic that two screens share is one hook: `src/ui/quick-controls/asset-list/use-asset-list.ts:101`.
 - A duplicate found later is merged when one of its files is next touched.
 
@@ -33,7 +33,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 ## 5. Facade and root
 
-- A React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/ui/quick-controls/quick-controls.ts:697`. A window may hold several roots, one per facade: in the pet window the input box, `/` list, Command reply, status label, signal chips and delegation chip each mount one.
+- A React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/ui/quick-controls/quick-controls.ts:697`. A window may hold several roots, one per facade: in the pet window the input box, `/` list, Command reply, status label, signal chips, delegation chip, the chip column's fold button and the Threads chip each mount one, and the boot-failure card mounts its own when boot fails.
 - A part of a view that may fail on its own data renders inside `RenderBoundary` (`src/ui/react-root/render-boundary.tsx`), so its failure stays inside it: `src/ui/quick-controls/settings-panel.tsx:96`.
 - The facade keeps its signature, so the wiring in `src/app/` stays plain: `src/ui/quick-controls/quick-controls.ts:349` (`createQuickControls`).
 - The facade owns the logger and passes `log` to the view. The view does not create one: `src/ui/quick-controls/quick-controls.ts:456`, `src/ui/quick-controls/together/together-page-view.tsx:48`.
