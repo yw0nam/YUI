@@ -35,6 +35,9 @@ export function classify(env: BusEnvelope): Classification {
   if (n.startsWith("relation.")) {
     return { tier: 2, target: "backend_caller" };
   }
+  if (n.startsWith("focus.")) {
+    return { tier: 2, target: "backend_caller" };
+  }
   if (
     n === "user.drag_start" ||
     n === "user.drag_end" ||
@@ -108,6 +111,7 @@ export const PACED_SOURCES: Record<BusEnvelope["source"], boolean> = {
   urgent_signal_source: false,
   addressed_source: false,
   relation_source: false,
+  focus_source: false,
 };
 
 /**
@@ -123,6 +127,7 @@ const DND_HELD_SOURCES: Record<BusEnvelope["source"], boolean> = {
   urgent_signal_source: true,
   addressed_source: false,
   relation_source: true,
+  focus_source: false,
 };
 
 /** Whether do-not-disturb holds this envelope: every self-fired trigger, never user input or gestures. */
@@ -145,7 +150,7 @@ export const isSignalsEvent = (env: BusEnvelope): boolean => env.event_name.star
 
 /** Whether a candidate waits for the user to be present: all but gesture reactions and addressed lines, which speak to her directly. */
 export const waitsForPresence = (env: BusEnvelope): boolean =>
-  env.source !== "addressed_source" && !isGestureReaction(env);
+  env.source !== "addressed_source" && env.source !== "focus_source" && !isGestureReaction(env);
 
 /** Waiting-list rank of a self-started candidate, highest first. */
 export type WaitClass = "now" | "scheduled" | "room";
@@ -156,7 +161,13 @@ export type WaitClass = "now" | "scheduled" | "room";
  * os_event_watcher.
  */
 export function waitClassOf(env: BusEnvelope): WaitClass {
-  if (env.source === "addressed_source" || env.source === "relation_source") return "now";
+  if (
+    env.source === "addressed_source" ||
+    env.source === "relation_source" ||
+    env.source === "focus_source"
+  ) {
+    return "now";
+  }
   if (isGestureReaction(env)) return "now";
   if (env.source === "os_event_watcher" && env.event_name.startsWith("time_milestone.")) {
     return "now";

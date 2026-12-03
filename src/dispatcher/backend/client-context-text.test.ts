@@ -1261,7 +1261,7 @@ describe("renderClientContext — exhaustiveness", () => {
       {
         kind: "focus",
         focus: { planned_min: 25, elapsed_min: 25, ended_early: false },
-      } as ClientContext["trigger"],
+      },
       ["trigger: focus ended (planned 25min, finished after 25min)"],
     ],
     [
@@ -1269,7 +1269,7 @@ describe("renderClientContext — exhaustiveness", () => {
       {
         kind: "focus",
         focus: { planned_min: 25, elapsed_min: 18, ended_early: true },
-      } as ClientContext["trigger"],
+      },
       ["trigger: focus ended (planned 25min, ended early after 18min)"],
     ],
   ];

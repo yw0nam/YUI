@@ -128,6 +128,7 @@ export async function wireTurnCore(
     contextProviders: DispatcherDeps["contextProviders"];
     onTurnDropped?: DispatcherDeps["onTurnDropped"];
     drainSignals?: DispatcherDeps["drainSignals"];
+    drainUrgentSignals?: DispatcherDeps["drainUrgentSignals"];
     restoreSignals?: DispatcherDeps["restoreSignals"];
     onTurnSpoken?: DispatcherDeps["onTurnSpoken"];
     screenCapturer: DispatcherDeps["screenCapturer"];
@@ -248,6 +249,7 @@ export async function wireTurnCore(
   const turnWiring = wireDispatcher({
     onTurnDropped: deps.onTurnDropped,
     drainSignals: deps.drainSignals,
+    drainUrgentSignals: deps.drainUrgentSignals,
     restoreSignals: deps.restoreSignals,
     onTurnSpoken: deps.onTurnSpoken,
     presenceSettings: settings.presenceSettings,

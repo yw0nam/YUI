@@ -1,6 +1,6 @@
 /** Main-window bridge from Focus end notifications to the event bus. */
 
-import type { BusEnvelope, EventBus } from "../../dispatcher/core/event-bus";
+import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { WindowActiveHours } from "./window-active-hours";
 
 export function wireFocusEnded(deps: {
@@ -11,7 +11,7 @@ export function wireFocusEnded(deps: {
   const now = deps.now ?? Date.now;
   return deps.activeHours.subscribeFocusEnded((event) => {
     deps.bus.push({
-      source: "focus_source" as BusEnvelope["source"],
+      source: "focus_source",
       event_name: "focus.ended",
       ts: now(),
       dnd_override: true,

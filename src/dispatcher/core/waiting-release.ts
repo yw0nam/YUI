@@ -53,6 +53,8 @@ export const addressedIn = (env: BusEnvelope, members: readonly WaitingEntry[]):
 
 export interface ReleaseInput {
   list: WaitingList;
+  /** Reserved Focus completion to headline this release, if any. */
+  focus?: BusEnvelope;
   /** Whether a candidate may go out once the slot is free. */
   admissible: (env: BusEnvelope) => boolean;
   /** The addressed chain's room, with `pending` addressed entries already taken. */
@@ -64,6 +66,7 @@ export interface ReleaseInput {
   /** Drained groups may go out alone: the edge into a free slot. */
   catchupEdge: boolean;
   drain: () => SignalGroup[];
+  drainUrgent?: () => SignalGroup[];
   now: number;
 }
 
@@ -88,6 +91,15 @@ export function planRelease(input: ReleaseInput): {
     return true;
   });
   const overCap = input.list.take((w) => isAddressedEvent(w.env) && !input.canAdmit(addressed));
+  if (input.focus) {
+    const groups = input.groupsJoin ? [...(input.drainUrgent?.() ?? []), ...input.drain()] : [];
+    return {
+      trigger: withWaited(input.focus, members, groups),
+      members,
+      groups,
+      overCap,
+    };
+  }
   const [top, ...rest] = members;
   const drains = top ? input.groupsJoin : input.catchupEdge;
   const groups = drains ? input.drain() : [];

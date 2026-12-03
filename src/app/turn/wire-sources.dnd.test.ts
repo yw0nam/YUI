@@ -254,7 +254,7 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
       drainSignals: () => (activeHours.dnd.get().enabled ? [] : (signalsRef?.drain() ?? [])),
       drainUrgentSignals: () =>
         activeHours.dnd.get().enabled ? [] : (signalsRef?.drainUrgent() ?? []),
-      restoreSignals: (env) => signalsRef?.restore(env),
+      restoreSignals: (env: BusEnvelope) => signalsRef?.restore(env),
     } as never);
     dispatcher.start();
     const stopFocus = mainWindow ? wireFocusEnded({ activeHours, bus }) : () => {};

@@ -270,7 +270,7 @@ describe("triggerLineOf", () => {
     expect(
       triggerLineOf(
         envOf({
-          source: "focus_source" as BusEnvelope["source"],
+          source: "focus_source",
           event_name: "focus.ended",
           payload,
         }),

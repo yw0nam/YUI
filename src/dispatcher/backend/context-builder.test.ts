@@ -774,7 +774,7 @@ describe("buildClientContext — focus forwarding", () => {
 
   function focusEnv(payload: Record<string, unknown>): BusEnvelope {
     return {
-      source: "focus_source" as BusEnvelope["source"],
+      source: "focus_source",
       event_name: "focus.ended",
       ts: 1_717_000_000_000,
       payload,

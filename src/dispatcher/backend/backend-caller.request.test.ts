@@ -517,7 +517,7 @@ describe("backend_caller — signals trigger forwarding", () => {
     script.events = [completedEvent({ speech_text: "" })];
     const env: BusEnvelope = {
       seq_id: 47,
-      source: "focus_source" as BusEnvelope["source"],
+      source: "focus_source",
       event_name: "focus.ended",
       ts: NOW_MS,
       payload: {
@@ -749,7 +749,7 @@ describe("backend_caller — Chat Completions (CC) mode request shape", () => {
     });
     const env: BusEnvelope = {
       seq_id: 48,
-      source: "focus_source" as BusEnvelope["source"],
+      source: "focus_source",
       event_name: "focus.ended",
       ts: NOW_MS,
       payload: {

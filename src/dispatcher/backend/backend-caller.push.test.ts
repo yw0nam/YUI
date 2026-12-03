@@ -231,7 +231,7 @@ describe("backend_caller — push transport", () => {
   it("carries focus.ended and its bundled signals in the push turn frame", async () => {
     const env: BusEnvelope = {
       seq_id: 8,
-      source: "focus_source" as BusEnvelope["source"],
+      source: "focus_source",
       event_name: "focus.ended",
       ts: 1_717_000_000_000,
       payload: {

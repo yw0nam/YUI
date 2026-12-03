@@ -264,6 +264,12 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     return groups;
   }
 
+  function drainUrgent(): SignalGroup[] {
+    const groups = urgentBuffer.filter(urgentMayLeave).map(({ group }) => group);
+    removeGroups(urgentBuffer, groups);
+    return groups;
+  }
+
   function peek(): SignalGroup[] {
     return [...urgentBuffer, ...batchBuffer].map(({ group }) => group);
   }
@@ -378,7 +384,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     start,
     stop,
     drain,
-    drainUrgent: () => [],
+    drainUrgent,
     peek,
     restore,
     offer,

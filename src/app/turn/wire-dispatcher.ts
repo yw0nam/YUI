@@ -58,8 +58,9 @@ type CreateDeps = Parameters<typeof createDispatcher>[0];
 export function wireDispatcher(deps: {
   bus: EventBus;
   onTurnDropped?: CreateDeps["onTurnDropped"];
-  /** The batched signals buffer's drain and restore, and the schedule source's spoken mark. */
+  /** The batched and urgent signals buffers' drains and restore, and the schedule source's spoken mark. */
   drainSignals?: CreateDeps["drainSignals"];
+  drainUrgentSignals?: CreateDeps["drainUrgentSignals"];
   restoreSignals?: CreateDeps["restoreSignals"];
   onTurnSpoken?: CreateDeps["onTurnSpoken"];
   /** The away threshold this window's presence reads. */
@@ -288,6 +289,7 @@ export function wireDispatcher(deps: {
     isDndOn: () => activeHours.dnd.get().enabled,
     isPresent: presence.isPresent,
     drainSignals: deps.drainSignals,
+    drainUrgentSignals: deps.drainUrgentSignals,
     restoreSignals: deps.restoreSignals,
     onTurnSpoken: deps.onTurnSpoken,
     appendSkipRecord: appendTurnRecord,

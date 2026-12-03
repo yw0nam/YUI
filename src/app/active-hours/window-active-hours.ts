@@ -146,7 +146,11 @@ export function createWindowActiveHours(deps: {
       return () => gapListeners.delete(cb);
     },
     dnd: {
-      get: () => ({ enabled: rest() !== null }),
+      get: () => {
+        const now = Date.now();
+        if (runningFocus !== null && now >= runningFocus.endsAt) recompute();
+        return { enabled: rest(now) !== null };
+      },
       subscribe(cb) {
         dndListeners.add(cb);
         return () => dndListeners.delete(cb);

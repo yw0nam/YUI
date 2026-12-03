@@ -455,7 +455,7 @@ describe("dispatcher — relation shift", () => {
 
 describe("dispatcher — focus.ended", () => {
   const focusEnded = (ts = NOW, over: Record<string, unknown> = {}): BusEnvelope => ({
-    source: "focus_source" as BusEnvelope["source"],
+    source: "focus_source",
     event_name: "focus.ended",
     ts,
     dnd_override: true,
@@ -541,13 +541,17 @@ describe("dispatcher — focus.ended", () => {
   });
 
   it("returns newly held riders and signal groups when DND turns on during turnGate wait and sends focus.ended alone", async () => {
+    let held = true;
     let releaseGate!: () => void;
     make(permissiveGuardrailsConfig(), {
       turnGate: {
-        acquire: () =>
-          new Promise<void>((resolve) => {
+        acquire: () => {
+          if (!held) return Promise.resolve();
+          held = false;
+          return new Promise<void>((resolve) => {
             releaseGate = resolve;
-          }),
+          });
+        },
         release: vi.fn(),
       },
     });
