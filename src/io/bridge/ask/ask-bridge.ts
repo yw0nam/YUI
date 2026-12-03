@@ -4,7 +4,7 @@
  * hold secret values.
  */
 
-import type { AskAnswer } from "../../chat/push/push-frames";
+import type { AskAnswer, QuestionAnswer } from "../../../contract";
 import type { AskWindowAnswer, AskWindowFrame } from "../../chat/tools/run/settings-request-frame";
 import { type BridgeTransport, createBridgeCore, type WindowKind } from "../core/bridge-core";
 
@@ -49,23 +49,35 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 const isStrings = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((item) => typeof item === "string");
 
-/** An Ask's Answer in its own shape — a non-empty ask_id, and only a string choice, string choices and string text — or null. */
-function readAskAnswer({
-  ask_id,
-  choice,
-  choices,
-  text,
-}: Record<string, unknown>): AskAnswer | null {
-  if (typeof ask_id !== "string" || ask_id === "") return null;
+/** One question's answer cut to `{ choice?, choices?, text? }`, or null when unreadable. */
+function readQuestionAnswer(v: unknown): QuestionAnswer | null {
+  if (!isObject(v)) return null;
+  const { choice, choices, text } = v;
   if (choice !== undefined && typeof choice !== "string") return null;
   if (choices !== undefined && !isStrings(choices)) return null;
   if (text !== undefined && typeof text !== "string") return null;
+  if (choice === undefined && choices === undefined && text === undefined) return null;
   return {
-    ask_id,
     ...(choice === undefined ? {} : { choice }),
     ...(choices === undefined ? {} : { choices }),
     ...(text === undefined ? {} : { text }),
   };
+}
+
+/** An Ask's Answer in its own shape — a non-empty ask_id and non-empty question answers map — or null. */
+function readAskAnswer({ ask_id, answers }: Record<string, unknown>): AskAnswer | null {
+  if (typeof ask_id !== "string" || ask_id === "") return null;
+  if (!isObject(answers)) return null;
+  const rawEntries = Object.entries(answers);
+  if (rawEntries.length === 0) return null;
+  const entries: [string, QuestionAnswer][] = [];
+  for (const [qId, raw] of rawEntries) {
+    if (qId === "") return null;
+    const cleaned = readQuestionAnswer(raw);
+    if (!cleaned) return null;
+    entries.push([qId, cleaned]);
+  }
+  return { ask_id, answers: Object.fromEntries(entries) };
 }
 
 /** An answer as it may cross: an Ask's Answer cut to its own fields, or a request's decision by its type and id, whose owner checks the rest. */

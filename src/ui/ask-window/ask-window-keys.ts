@@ -3,14 +3,14 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
-import type { AnswerAreaHandle } from "../ask/answer-area";
+import type { AskCardHandle } from "../ask/ask-card";
 import { waiting } from "./ask-window-store";
 
 export interface AskKeys {
   /** The shown page's frame. */
   frame: AskWindowFrame | undefined;
-  /** The shown Ask's answer area as it stands at the key; absent on a request. */
-  card(): AnswerAreaHandle | undefined;
+  /** The shown Ask's card handle as it stands at the key; absent on a request. */
+  card(): AskCardHandle | undefined;
   go(step: number): void;
   later(): void;
   dismiss(id: string): void;
@@ -36,7 +36,9 @@ export function useAskKeys(doc: Document, keys: AskKeys): void {
       if (target.closest?.("input, textarea")) return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
-        go(e.key === "ArrowLeft" ? -1 : 1);
+        const step = e.key === "ArrowLeft" ? -1 : 1;
+        if (flushSync(() => card?.stepQuestion?.(step))) return;
+        go(step);
       } else if (/^[1-9]$/.test(e.key) && card) {
         e.preventDefault();
         // Drawn at once, so an Enter right after sends this pick.

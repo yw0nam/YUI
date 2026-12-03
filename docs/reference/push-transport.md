@@ -639,12 +639,12 @@ The history lives in `localStorage`, one history per preset: `yui.delegation_his
 
 ## Asks
 
-An Ask is a question the backend holds open for the user in a character's own chat. The user's reply is an Answer.
+An Ask holds 1 to 4 questions the backend keeps open for the user in a character's own chat. The user replies to all of them together in one Answer.
 
 ### `ask` (backend → client)
 
 ```json
-{ "type": "ask", "ask": { "ask_id": "a1", "prompt": "Run `uptime` on **aemeath**?", "choices": [{ "id": "once", "label": "Allow Once", "tone": "primary" }, { "id": "deny", "label": "Deny", "tone": "danger" }], "text": false }, "expires_at": 1793690000000 }
+{ "type": "ask", "ask": { "ask_id": "a1", "title": "Check deploy", "questions": [{ "id": "q1", "prompt": "Run `uptime` on **aemeath**?", "choices": [{ "id": "once", "label": "Allow Once", "tone": "primary" }, { "id": "deny", "label": "Deny", "tone": "danger" }], "text": false }] }, "expires_at": 1793690000000 }
 ```
 
 | Field | Value |
@@ -657,6 +657,14 @@ An Ask is a question the backend holds open for the user in a character's own ch
 | Field | Rule |
 |---|---|
 | `ask_id` | Required non-empty string, at most 128 code points |
+| `title` | Optional non-empty string, at most 128 code points; shown in the window head for multi-question Asks |
+| `questions` | Required array of 1 to 4 questions with unique `id` values |
+
+#### Question fields
+
+| Field | Rule |
+|---|---|
+| `id` | Required non-empty string, at most 64 code points, unique within `questions` |
 | `prompt` | Required non-empty string. No length cap of its own; the [text frame size](#frame-sizes) applies |
 | `choices` | Optional array of at most 6 choices with unique ids |
 | `multiple` | Optional. Omitted or `null` means single-select; `true` requires non-empty `choices` |
@@ -667,9 +675,10 @@ Each choice has a required non-empty `id` and `label`, each at most 64 code poin
 
 - `prompt` is Markdown, rendered as Thread entry text is.
 - `choices` absent reads as none.
+- When `questions` has one item, the client shows its `prompt` in the window head without a question bar; `title` is unused.
 - The client closes the Ask at `expires_at`, when it has one.
 - A second `ask` with an `ask_id` the client holds replaces that Ask in place.
-- Several Asks may be open. The client shows them in the Ask window one at a time with a pager, and sends an Answer for whichever one the user answers.
+- Several Asks may be open. The client shows them in the Ask window one card at a time with a card pager, and sends an Answer for whichever Ask the user submits.
 - The client's Settings and Plugin requests share the Ask window with Asks, in arrival order.
 - A Settings request closes unanswered 60 s after it arrives.
 - The Ask window is the character's own window beside her pet window. It opens on her first waiting card and closes when no card waits.
@@ -682,27 +691,33 @@ Each choice has a required non-empty `id` and `label`, each at most 64 code poin
 ### `answer` (client → backend)
 
 ```json
-{ "type": "answer", "ask_id": "a1", "choice": "once" }
+{ "type": "answer", "ask_id": "a1", "answers": { "q1": { "choice": "once" } } }
 ```
 
 | Field | Value |
 |---|---|
 | `ask_id` | The `ask_id` of the open Ask |
-| `choice` | Optional choice id the Ask offered |
-| `choices` | Optional non-empty array of distinct offered ids, only for a `multiple` Ask; never with `choice` |
-| `text` | Optional free text, sent only when `ask.text` is true |
+| `answers` | Non-empty map from every offered question `id` to its `QuestionAnswer` |
 
-- An `answer` carries a valid pick (`choice` or `choices`), non-blank `text`, or both. The client trims `text` and omits it when blank. The [text frame size](#frame-sizes) applies.
-- A multi-select Answer uses `choices` even for one pick, in the Ask's choice order, and never `choice`. A text-only Answer omits both.
-- A choice belongs to the Ask it answers.
+#### `QuestionAnswer` fields
+
+| Field | Value |
+|---|---|
+| `choice` | Optional choice id the question offered |
+| `choices` | Optional non-empty array of distinct offered ids, only for a `multiple` question; never with `choice` |
+| `text` | Optional free text, sent only when that question's `text` is true |
+
+- Every entry in `answers` carries a valid pick (`choice` or `choices`), non-blank `text`, or both. The client trims `text` and omits it when blank. The [text frame size](#frame-sizes) applies.
+- A multi-select answer uses `choices` even for one pick, in the question's choice order, and never `choice`. A text-only answer omits both.
+- `answers` must cover every offered question `id` with no unknown keys; a choice belongs to the question it answers.
 - The client sends `answer` only while the socket is `ready`.
-- A backend leaves the Ask open when the Answer names a choice the Ask did not offer.
+- A backend leaves the Ask open when `answers` omits a question, adds an unknown key, or names a choice a question did not offer.
 
-A multi-select Ask and its Answer:
+A multi-question Ask and its Answer:
 
 ```json
-{ "type": "ask", "ask": { "ask_id": "a2", "prompt": "Which targets?", "multiple": true, "choices": [{ "id": "dev", "label": "Development" }, { "id": "prod", "label": "Production", "tone": "danger" }], "text": true } }
-{ "type": "answer", "ask_id": "a2", "choices": ["dev", "prod"], "text": "Deploy both" }
+{ "type": "ask", "ask": { "ask_id": "a2", "title": "Deploy options", "questions": [{ "id": "targets", "prompt": "Which targets?", "multiple": true, "choices": [{ "id": "dev", "label": "Development" }, { "id": "prod", "label": "Production", "tone": "danger" }], "text": true }, { "id": "note", "prompt": "Release note?", "text": true, "placeholder": "Optional short note" }] } }
+{ "type": "answer", "ask_id": "a2", "answers": { "targets": { "choices": ["dev", "prod"], "text": "Deploy both" }, "note": { "text": "v1.4.2" } } }
 ```
 
 ### `ask_end` (backend → client)

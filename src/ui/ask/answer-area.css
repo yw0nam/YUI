@@ -192,32 +192,36 @@
   color: var(--yui-text-mute);
 }
 
-.yui-answer__composer > :only-child {
+.yui-answer__composer > .yui-answer__send:only-child {
   grid-column: 2;
 }
 
-.yui-answer .yui-answer__send {
+.yui-answer__send {
   min-height: 44px;
-  border-color: var(--yui-text);
+  border: 1px solid var(--yui-text);
+  border-radius: var(--yui-radius-control);
   background: var(--yui-text);
   color: var(--yui-panel-bg);
+  font: inherit;
   font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.yui-answer .yui-answer__send:hover:not(:disabled) {
+.yui-answer__send:hover:not(:disabled) {
   background: var(--yui-text-dim);
 }
 
-.yui-answer .yui-answer__send:active:not(:disabled) {
+.yui-answer__send:active:not(:disabled) {
   opacity: 0.82;
 }
 
-.yui-answer .yui-answer__send.is-danger {
+.yui-answer__send.is-danger {
   border-color: var(--yui-danger);
   background: var(--yui-danger);
 }
 
-.yui-answer .yui-answer__send:disabled {
+.yui-answer__send:disabled {
   opacity: 0.55;
   border-color: var(--yui-edge-strong);
   background: var(--yui-selected);

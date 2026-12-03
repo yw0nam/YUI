@@ -75,6 +75,19 @@ async def test_every_client_fixture_frame_is_accepted(client, adapter):
     await ws.send_json(CLIENT["tool_result"])
     await wait_for(call.done)
     assert call.result() == CLIENT["tool_result"]["result"]
+    resolved = []
+    ask_body = FIXTURES["backend"]["ask"]["ask"]
+    ask = adapter._asks.open(
+        CHAT,
+        ask_body["ask_id"],
+        {"title": ask_body["title"], "questions": ask_body["questions"]},
+        None,
+        lambda answers: resolved.append(answers),
+    )
+    check_backend_frame(ask.frame)
+    await ws.send_json(CLIENT["answer"])
+    await wait_for(lambda: resolved)
+    assert resolved == [CLIENT["answer"]["answers"]]
 
     assert not ws.closed
     with pytest.raises(asyncio.TimeoutError):

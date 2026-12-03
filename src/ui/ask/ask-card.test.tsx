@@ -11,12 +11,62 @@ function frame(id: string, prompt = `Run ${id}?`, expires_at = 60_000): AskFrame
     type: "ask",
     ask: {
       ask_id: id,
-      prompt,
-      choices: [
-        { id: "once", label: "Allow Once", tone: "primary" },
-        { id: "deny", label: "Deny", tone: "danger" },
+      questions: [
+        {
+          id: "q1",
+          prompt,
+          choices: [
+            { id: "once", label: "Allow Once", tone: "primary" },
+            { id: "deny", label: "Deny", tone: "danger" },
+          ],
+          text: true,
+        },
       ],
-      text: true,
+    },
+    expires_at,
+  };
+}
+
+function multiFrame(
+  id = "m1",
+  overrides: Partial<AskFrame["ask"]> = {},
+  expires_at = 60_000,
+): AskFrame {
+  return {
+    type: "ask",
+    ask: {
+      ask_id: id,
+      title: "Deploy checklist",
+      questions: [
+        {
+          id: "target",
+          prompt: "Which target?",
+          choices: [
+            { id: "staging", label: "Staging" },
+            { id: "prod", label: "Production", tone: "danger" },
+          ],
+          text: false,
+        },
+        {
+          id: "checks",
+          prompt: "Which checks?",
+          choices: [
+            { id: "unit", label: "Unit" },
+            { id: "smoke", label: "Smoke" },
+          ],
+          multiple: true,
+          text: true,
+          placeholder: "Extra flags…",
+        },
+        {
+          id: "note",
+          prompt: "Release note?",
+          choices: [],
+          text: true,
+          placeholder: "Short note…",
+        },
+      ],
+      ...overrides,
     },
     expires_at,
   };
@@ -41,7 +91,10 @@ it("renders the supplied head and waits for set after an answer", () => {
 
   w.choose("Allow Once");
 
-  expect(w.answers).toHaveBeenCalledExactlyOnceWith({ ask_id: "a", choice: "once" });
+  expect(w.answers).toHaveBeenCalledExactlyOnceWith({
+    ask_id: "a",
+    answers: { q1: { choice: "once" } },
+  });
   expect(w.prompt()).toBe("Run a?");
   w.set([frame("b")]);
   expect(w.prompt()).toBe("Run b?");
@@ -153,8 +206,8 @@ it("enables retry with the draft and no error when the answered head is sent aga
   ]).toEqual(["my draft", false, null]);
   w.click(w.button("Allow Once"));
   expect(w.answers.mock.calls).toEqual([
-    [{ ask_id: "a", choice: "once", text: "my draft" }],
-    [{ ask_id: "a", choice: "once", text: "my draft" }],
+    [{ ask_id: "a", answers: { q1: { choice: "once", text: "my draft" } } }],
+    [{ ask_id: "a", answers: { q1: { choice: "once", text: "my draft" } } }],
   ]);
 });
 
@@ -167,7 +220,140 @@ it.each([
   w.view.onAnswer(next);
   w.set([frame("a")]);
   w.choose("Allow Once");
-  expect(w.answers).toHaveBeenCalledExactlyOnceWith({ ask_id: "a", choice: "once" });
-  expect(next).toHaveBeenCalledExactlyOnceWith({ ask_id: "a", choice: "once" });
+  expect(w.answers).toHaveBeenCalledExactlyOnceWith({
+    ask_id: "a",
+    answers: { q1: { choice: "once" } },
+  });
+  expect(next).toHaveBeenCalledExactlyOnceWith({
+    ask_id: "a",
+    answers: { q1: { choice: "once" } },
+  });
   expect(w.screen.queryByRole("alert")?.textContent).toBe(error);
+});
+
+it("renders a 1-question Ask with its prompt in the head and no question bar", () => {
+  const w = build();
+  w.set([frame("a")]);
+  expect(w.prompt()).toBe("Run a?");
+  expect(w.mount.querySelector(".yui-ask-qbar")).toBeNull();
+});
+
+it("pages a 3-question Ask preserving picks and drafts, gates batch Send until all 3 are answered, and submits one Answer", () => {
+  const w = build();
+  w.set([multiFrame()]);
+
+  expect(w.prompt()).toBe("Deploy checklist");
+  expect(w.mount.querySelector(".yui-ask-qbar")).not.toBeNull();
+  expect(w.screen.getByText("Question 1/3")).toBeTruthy();
+  expect(w.screen.getByText("0/3 answered")).toBeTruthy();
+
+  const send = () => w.card()!.querySelector<HTMLButtonElement>(".yui-answer__send")!;
+  expect(send().disabled).toBe(true);
+
+  // Q1: pick Production (danger)
+  w.click(w.choices()[1]);
+  expect(w.screen.getByText("1/3 answered")).toBeTruthy();
+  expect(send().disabled).toBe(true);
+
+  // Move to Q2 via Next question button
+  w.click(w.button("Next question"));
+  expect(w.screen.getByText("Question 2/3")).toBeTruthy();
+  w.click(w.choices()[0]);
+  w.click(w.choices()[1]);
+  w.type("--strict");
+  expect(w.screen.getByText("2/3 answered")).toBeTruthy();
+  expect(send().disabled).toBe(true);
+
+  // Move to Q3 via dot 3
+  w.click(w.button("Question 3"));
+  expect(w.screen.getByText("Question 3/3")).toBeTruthy();
+  w.type("Shipped");
+
+  expect(w.screen.getByText("3/3 answered")).toBeTruthy();
+  expect(send().disabled).toBe(false);
+  expect(send().textContent).toBe("Send (3)");
+  expect(send().classList.contains("is-danger")).toBe(true);
+
+  // Flip back to Q1 and Q2 to confirm picks and drafts stayed intact
+  w.click(w.button("Question 1"));
+  expect(w.choices()[1]!.getAttribute("aria-pressed")).toBe("true");
+  w.click(w.button("Question 2"));
+  expect(w.choices().map((c) => c.getAttribute("aria-pressed"))).toEqual(["true", "true"]);
+  expect(w.field()?.value).toBe("--strict");
+
+  w.click(send());
+  expect(w.answers).toHaveBeenCalledExactlyOnceWith({
+    ask_id: "m1",
+    answers: {
+      target: { choice: "prod" },
+      checks: { choices: ["unit", "smoke"], text: "--strict" },
+      note: { text: "Shipped" },
+    },
+  });
+  expect(send().disabled).toBe(true);
+});
+
+it("resets a reused question id when its content changes while keeping unchanged questions and identical republishes", () => {
+  const w = build();
+  const initial = multiFrame();
+  w.set([initial]);
+
+  // Answer Q1 and Q2
+  w.click(w.choices()[0]);
+  w.click(w.button("Question 2"));
+  w.click(w.choices()[0]);
+  w.type("keep me");
+
+  // Identical republish keeps everything
+  w.set([structuredClone(initial)]);
+  expect(w.field()?.value).toBe("keep me");
+  expect(w.choices()[0]!.getAttribute("aria-pressed")).toBe("true");
+  expect(w.screen.getByText("2/3 answered")).toBeTruthy();
+
+  // Replace Ask changing Q1 prompt while keeping Q2 & Q3 identical
+  const updated = structuredClone(initial);
+  updated.ask.questions[0]!.prompt = "Which target really?";
+  w.set([updated]);
+
+  // Q2 still answered and kept its draft
+  expect(w.field()?.value).toBe("keep me");
+  expect(w.choices()[0]!.getAttribute("aria-pressed")).toBe("true");
+  expect(w.screen.getByText("1/3 answered")).toBeTruthy();
+
+  // Q1 was reset
+  w.click(w.button("Question 1"));
+  expect(w.choices()[0]!.getAttribute("aria-pressed")).toBe("false");
+});
+
+it("handles __proto__ question ids safely", () => {
+  const w = build();
+  const protoAsk: AskFrame = {
+    type: "ask",
+    ask: {
+      ask_id: "p1",
+      questions: [
+        { id: "__proto__", prompt: "First?", choices: [{ id: "a", label: "A" }], text: false },
+        { id: "q2", prompt: "Second?", choices: [{ id: "b", label: "B" }], text: false },
+      ],
+    },
+  };
+  w.set([protoAsk]);
+  w.click(w.choices()[0]);
+  w.click(w.button("Question 2"));
+  w.click(w.choices()[0]);
+  const send = w.card()!.querySelector<HTMLButtonElement>(".yui-answer__send")!;
+  w.click(send);
+  expect(w.answers).toHaveBeenCalledTimes(1);
+  const sent = (w.answers.mock.calls as unknown[][])[0]![0] as {
+    ask_id: string;
+    answers: Record<string, unknown>;
+  };
+  expect(sent.ask_id).toBe("p1");
+  expect(Object.hasOwn(sent.answers, "__proto__")).toBe(true);
+  expect(sent.answers).toEqual(
+    Object.fromEntries([
+      ["__proto__", { choice: "a" }],
+      ["q2", { choice: "b" }],
+    ]),
+  );
 });

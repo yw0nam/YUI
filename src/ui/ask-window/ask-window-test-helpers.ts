@@ -49,7 +49,12 @@ export function buildAskWindow(frames: AskWindowFrame[] = [], { name = "Rin", se
     mount.querySelector<HTMLElement>(".yui-ask-window__head .yui-ask-window__title:not([hidden])");
   const button = (name: string | RegExp) =>
     screen.queryByRole<HTMLButtonElement>("button", { name });
-  const choices = () => within(screen.getByRole("group")).getAllByRole<HTMLButtonElement>("button");
+  const choices = () => {
+    const group = [
+      ...mount.querySelectorAll<HTMLElement>(".yui-answer__choices:not([hidden])"),
+    ].find((el) => !el.closest("[hidden]"));
+    return group ? within(group).getAllByRole<HTMLButtonElement>("button") : [];
+  };
   const field = () => screen.queryByRole<HTMLTextAreaElement>("textbox");
   const pager = () => mount.querySelector<HTMLElement>(".yui-ask-window__pager");
   const click = (el: Element | null | undefined) => {

@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="en" data-theme="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ask Multi-Question Mock (#2246)</title>
+<!-- Storyboard mock for #2246: one Ask carrying several questions, paged inside the Ask window and sent once all questions have an answer.
+     Links the real stylesheets; mock-only staging (desktop backdrop, toolbar, character silhouette, storyboard caption) and proposed multi-question stepper CSS live in <style>. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/ask-window/ask-window.css">
+<link rel="stylesheet" href="../../src/ui/ask/answer-area.css">
+<link rel="stylesheet" href="../../src/ui/ask/ask-card.css">
+<link rel="stylesheet" href="../../src/ui/ask-chip/ask-chip.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+:root {
+  --mock-desk-a: oklch(0.88 0.01 80);
+  --mock-desk-b: oklch(0.56 0.03 240);
+  --mock-win-edge: oklch(0.28 0.02 60 / 0.38);
+  --mock-sil: oklch(0.42 0.02 60 / 0.34);
+}
+:root[data-theme="hearth"] {
+  --mock-desk-a: oklch(0.22 0.012 70);
+  --mock-desk-b: oklch(0.32 0.02 240);
+  --mock-win-edge: oklch(0.95 0.01 80 / 0.3);
+  --mock-sil: oklch(0.74 0.02 75 / 0.36);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+body {
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  padding-block: 24px 56px;
+}
+
+.mock-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+}
+.mock-head h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.mock-lede {
+  margin: 4px 0 0;
+  color: var(--yui-text-dim);
+  max-width: 72ch;
+}
+
+/* Mock toolbar */
+.mock-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-tg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mock-tg__lbl {
+  font-size: var(--yui-fs-caption);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--yui-text-mute);
+}
+.mock-seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+}
+.mock-seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  height: 28px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  border-radius: var(--yui-radius-control);
+}
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-switch:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+.mock-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  cursor: pointer;
+}
+.mock-switch i {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-track);
+  transition: background-color var(--yui-dur) var(--yui-ease);
+}
+.mock-switch i::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--yui-knob);
+  transition: transform var(--yui-dur) var(--yui-ease);
+}
+.mock-switch[aria-checked="true"] i {
+  background: var(--yui-accent);
+}
+.mock-switch[aria-checked="true"] i::after {
+  transform: translateX(14px);
+}
+
+/* Storyboard bar */
+.mock-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.mock-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mock-frame-pill {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  cursor: pointer;
+}
+.mock-frame-pill[aria-current="step"] {
+  border-color: var(--yui-accent);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-count {
+  margin-left: auto;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Desktop stage: Character window (400x600) + Ask window (458px wide, 12px gap) */
+.mock-stagewrap {
+  width: 100%;
+  overflow: hidden;
+}
+.mock-desk {
+  position: relative;
+  width: 918px;
+  height: 620px;
+  transform-origin: 0 0;
+  border-radius: var(--yui-radius-group);
+  background: linear-gradient(135deg, var(--mock-desk-a) 0%, var(--mock-desk-a) 55%, var(--mock-desk-b) 100%);
+  overflow: hidden;
+}
+.mock-pet {
+  position: absolute;
+  left: 24px;
+  top: 10px;
+  width: 400px;
+  height: 600px;
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px 18px 20px;
+}
+.mock-pet__label {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  background: var(--yui-scrim);
+  padding: 2px 8px;
+  border-radius: var(--yui-radius-pill);
+}
+.mock-sil {
+  position: absolute;
+  left: 85px;
+  bottom: 36px;
+  width: 230px;
+  height: 490px;
+  color: var(--mock-sil);
+  pointer-events: none;
+}
+.mock-pet__bottom {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+.mock-pet__chipwrap {
+  padding-right: 12px;
+}
+.mock-pet__input {
+  width: 341px;
+  justify-self: center;
+  padding: 9px 12px;
+  border-radius: var(--yui-radius-input);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-speech);
+}
+
+/* Ask window shell at real 458px width, 12px beside pet window */
+.mock-ask-host {
+  position: absolute;
+  left: 436px;
+  top: 10px;
+  width: 458px;
+  max-height: 600px;
+  padding: 24px;
+}
+.mock-ask-host[hidden] {
+  display: none;
+}
+.mock-ask-host .yui-ask-window {
+  max-height: 552px;
+  border-radius: 26px;
+  border: 1.5px solid var(--yui-cloud-line);
+  background: var(--yui-cloud-puff);
+  filter: var(--yui-cloud-shadow);
+}
+.mock-face {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 18);
+  display: grid;
+  place-items: center;
+  color: var(--yui-panel-bg);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+}
+.mock-pager-label {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  margin-right: 2px;
+}
+
+/* Proposed multi-question stepper inside AskCard (neutral selection; Amber stays out of the card) */
+.yui-ask-qbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--yui-edge);
+}
+.yui-ask-qbar[hidden] {
+  display: none;
+}
+.yui-ask-qdots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.yui-ask-card .yui-answer .yui-ask-qdot {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid var(--yui-edge-strong);
+  border-radius: var(--yui-radius-pill);
+  background: transparent;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+}
+.yui-ask-card .yui-answer .yui-ask-qdot.is-answered {
+  border-color: var(--yui-text);
+  background: var(--yui-text);
+  color: var(--yui-panel-bg);
+}
+.yui-ask-card .yui-answer .yui-ask-qdot[aria-current="step"] {
+  border-color: var(--yui-text);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+.yui-ask-card .yui-answer .yui-ask-qdot.is-answered[aria-current="step"] {
+  border-color: var(--yui-text);
+  background: var(--yui-text);
+  color: var(--yui-panel-bg);
+  box-shadow: inset 0 0 0 2px var(--yui-panel-bg);
+}
+.yui-ask-card .yui-answer .yui-ask-qdot:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--yui-ask-ring);
+}
+.yui-ask-qbar__nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.yui-ask-qbar__count {
+  margin-right: 4px;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-variant-numeric: tabular-nums;
+}
+.yui-ask-qprompt {
+  margin: 0 0 4px;
+  font-size: var(--yui-fs-head);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.yui-ask-qprompt code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+}
+.yui-ask-send-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.yui-ask-send-meta__note {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.yui-ask-card .yui-ask-send-meta .yui-answer__hint {
+  margin-top: 0;
+}
+.yui-settings-card__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: var(--yui-fs-body);
+}
+.yui-settings-card__check {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--yui-accent);
+}
+.yui-settings-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.yui-settings-card__btn {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--yui-radius-pill);
+  border: 1px solid var(--yui-edge-strong);
+  background: transparent;
+  color: var(--yui-text);
+  font: inherit;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .yui-settings-card__btn:hover {
+    background: var(--yui-hover);
+  }
+  .yui-settings-card__btn--primary:hover {
+    background: var(--yui-text-dim);
+  }
+}
+.yui-settings-card__btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--yui-ask-ring);
+}
+.yui-settings-card__btn--primary {
+  border-color: var(--yui-text);
+  background: var(--yui-text);
+  color: var(--yui-panel-bg);
+  font-weight: 600;
+}
+
+/* Reduced motion override via toolbar switch or OS preference */
+.is-reduced *,
+.is-reduced *::before,
+.is-reduced *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mock-switch i,
+  .mock-switch i::after {
+    transition: none;
+  }
+}
+
+/* Caption & Notes */
+.mock-cap {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-cap__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.mock-cap__head b { font-size: var(--yui-fs-head); }
+.mock-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+}
+.mock-cap dt {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.mock-cap dd {
+  margin: 0;
+  max-width: 72ch;
+}
+.mock-wire {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-field);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  overflow-x: auto;
+  color: var(--yui-text-dim);
+}
+</style>
+</head>
+<body>
+<main class="mock-page" id="root">
+  <header class="mock-head">
+    <h1>Ask Window: Multi-Question Batch (#2246)</h1>
+    <p class="mock-lede">One push <code>ask</code> frame carries 1 to 4 questions. The user pages through questions inside the Ask card, keeps pending picks across flips, and sends one <code>answer</code> frame once every question has an answer.</p>
+  </header>
+
+  <section class="mock-toolbar" aria-label="Mock display controls">
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Theme</span>
+      <div class="mock-seg" role="group" aria-label="Theme">
+        <button type="button" data-theme-pick="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-theme-pick="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Text size</span>
+      <div class="mock-seg" role="group" aria-label="Text size">
+        <button type="button" data-scale-pick="1" aria-pressed="true">100%</button>
+        <button type="button" data-scale-pick="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+    <button type="button" class="mock-switch" id="toggle-reduced" role="switch" aria-checked="false">
+      <i></i>Reduced motion
+    </button>
+    <button type="button" class="mock-btn" id="replay-entrance">Replay entrance</button>
+  </section>
+
+  <nav class="mock-stepper" aria-label="Storyboard frames">
+    <button type="button" class="mock-btn" id="step-prev">‹ Prev frame</button>
+    <div class="mock-frames" id="frame-pills"></div>
+    <button type="button" class="mock-btn" id="step-next">Next frame ›</button>
+    <span class="mock-count" id="frame-count"></span>
+  </nav>
+
+  <div class="mock-stagewrap" id="stage-wrap">
+    <div class="mock-desk" id="desk">
+      <!-- Character window (400 x 600) -->
+      <section class="mock-pet" aria-label="Character window (400 by 600)">
+        <span class="mock-pet__label">Character window (400 × 600)</span>
+        <svg class="mock-sil" viewBox="0 0 230 490" aria-hidden="true">
+          <ellipse cx="115" cy="72" rx="34" ry="40" fill="currentColor"></ellipse>
+          <path d="M62 150c0-26 24-42 53-42s53 16 53 42l12 162H50l12-162Z" fill="currentColor"></path>
+          <rect x="74" y="305" width="32" height="170" rx="14" fill="currentColor"></rect>
+          <rect x="124" y="305" width="32" height="170" rx="14" fill="currentColor"></rect>
+        </svg>
+        <div class="mock-pet__bottom">
+          <div class="mock-pet__chipwrap">
+            <button type="button" class="yui-askchip is-in" id="ask-chip" data-side="right">
+              <span class="yui-askchip__dot" aria-hidden="true"></span>
+              <span class="yui-askchip__text" id="ask-chip-text">Request waiting</span>
+              <span class="yui-askchip__arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <div class="mock-pet__input">Say something to Yui…</div>
+        </div>
+      </section>
+
+      <!-- Ask window (458px wide, 12px beside Character window) -->
+      <div class="mock-ask-host" id="ask-host">
+        <section class="yui-ask-window is-entered" id="ask-win" role="dialog" aria-label="Yui requests">
+          <div class="yui-ask-window__head">
+            <div class="mock-face" aria-hidden="true">Y</div>
+            <div class="yui-ask-window__titles">
+              <div class="yui-ask-window__title-row">
+                <h2 class="yui-ask-window__title" id="win-title">Deploy checklist</h2>
+                <button type="button" class="yui-ask-window__later" id="btn-later">Later</button>
+              </div>
+              <div class="yui-ask-window__time-row">
+                <span class="yui-ask-window__time" id="win-time">1:42 left</span>
+                <!-- Window-level card pager (D-140: shown only when 2+ cards wait) -->
+                <div class="yui-ask-window__pager" id="card-pager" hidden>
+                  <span class="mock-pager-label">Card</span>
+                  <span class="yui-ask-window__count" id="card-count">1/2</span>
+                  <button type="button" class="yui-ask-window__arrow" id="card-prev" aria-label="Previous request">‹</button>
+                  <button type="button" class="yui-ask-window__arrow is-alert" id="card-next" aria-label="Next request, almost out of time">›</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="yui-ask-window__pages">
+            <!-- Card 1: Multi-question Ask -->
+            <div class="yui-ask-window__page" id="page-ask">
+              <div class="yui-ask-card">
+                <div class="yui-answer">
+                  <div class="yui-ask-qbar" id="q-bar">
+                    <div class="yui-ask-qdots" id="q-dots" role="group" aria-label="Questions in this Ask"></div>
+                    <div class="yui-ask-qbar__nav">
+                      <span class="mock-pager-label">Question</span>
+                      <span class="yui-ask-qbar__count" id="q-count">1/3</span>
+                      <button type="button" class="yui-ask-window__arrow" id="q-prev" aria-label="Previous question">‹</button>
+                      <button type="button" class="yui-ask-window__arrow" id="q-next" aria-label="Next question">›</button>
+                    </div>
+                  </div>
+
+                  <p class="yui-ask-qprompt" id="q-prompt"></p>
+                  <div class="yui-answer__choices" id="q-choices"></div>
+
+                  <div class="yui-answer__composer" id="q-composer">
+                    <textarea id="q-text" rows="1" placeholder="Write another answer…"></textarea>
+                    <button type="button" class="yui-answer__send" id="q-send">Send</button>
+                  </div>
+
+                  <div class="yui-ask-send-meta">
+                    <span class="yui-ask-send-meta__note" id="q-status-note">0/3 answered</span>
+                    <span class="yui-answer__hint">1-3 pick · ←/→ question · Enter send · Esc hide</span>
+                  </div>
+
+                  <p class="yui-answer__error" id="q-error" hidden>Not connected. Reconnect and send again.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2: Settings request card (shown when toggling Card 2 in Frame 4) -->
+            <div class="yui-ask-window__page" id="page-settings-req" hidden>
+              <div class="yui-settings-card__row">
+                <input class="yui-settings-card__check" type="checkbox" checked id="sr-1">
+                <label for="sr-1">Enable proactive screen watch (<code>yui.screen</code>)</label>
+              </div>
+              <div class="yui-settings-card__actions">
+                <button type="button" class="yui-settings-card__btn" id="sr-deny">Deny</button>
+                <button type="button" class="yui-settings-card__btn yui-settings-card__btn--primary" id="sr-allow">Allow</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <section class="mock-cap" aria-live="polite">
+    <div class="mock-cap__head">
+      <b id="cap-title"></b>
+      <span class="mock-count" id="cap-badge"></span>
+    </div>
+    <dl>
+      <dt>What shows</dt>
+      <dd id="cap-shows"></dd>
+      <dt>User action</dt>
+      <dd id="cap-action"></dd>
+      <dt>Wire payload</dt>
+      <dd><pre class="mock-wire" id="cap-wire"></pre></dd>
+    </dl>
+  </section>
+</main>
+
+<script>
+const QUESTIONS = [
+  {
+    id: "target",
+    prompt: "Which target should receive the build?",
+    multiple: false,
+    text: false,
+    choices: [
+      { id: "staging", label: "Staging" },
+      { id: "prod", label: "Production", tone: "danger" },
+      { id: "dry", label: "Dry run only" }
+    ]
+  },
+  {
+    id: "checks",
+    prompt: "Which checks run before <code>deploy</code>?",
+    multiple: true,
+    text: true,
+    placeholder: "Extra flags or note…",
+    choices: [
+      { id: "unit", label: "Unit suite" },
+      { id: "smoke", label: "Live smoke check" },
+      { id: "vrt", label: "Visual regression" }
+    ]
+  },
+  {
+    id: "notify",
+    prompt: "Who gets notified once it lands?",
+    multiple: false,
+    text: true,
+    placeholder: "Channel or @handle…",
+    choices: [
+      { id: "me", label: "Only me" },
+      { id: "team", label: "Release channel" }
+    ]
+  }
+];
+
+const FRAMES = [
+  {
+    name: "1. Arrive (1/3)",
+    title: "Deploy checklist",
+    cardCount: 1,
+    activeCard: 0,
+    windowHidden: false,
+    timeText: "1:42 left",
+    timeLow: false,
+    error: false,
+    sent: false,
+    qIndex: 0,
+    answers: { target: { choices: [], text: "" }, checks: { choices: [], text: "" }, notify: { choices: [], text: "" } },
+    shows: "One Ask card waits, so the window-head card pager stays hidden. Inside the card body, a flat question bar shows step dots (1/3) and question navigation.",
+    action: "Press 1-3 (or click) to pick Staging, then press → to move to Q2. Send stays disabled until all 3 questions have an answer.",
+    wireNote: "Incoming ask frame (3 questions, 1 deadline):"
+  },
+  {
+    name: "2. Mid-progress (2/3)",
+    title: "Deploy checklist",
+    cardCount: 1,
+    activeCard: 0,
+    windowHidden: false,
+    timeText: "1:18 left",
+    timeLow: false,
+    error: false,
+    sent: false,
+    qIndex: 1,
+    answers: {
+      target: { choices: ["staging"], text: "" },
+      checks: { choices: ["unit", "smoke"], text: "--strict" },
+      notify: { choices: [], text: "" }
+    },
+    shows: "Q1 dot is filled because Staging is saved in client draft state. Q2 is multi-select with free text enabled; both stay preserved when paging.",
+    action: "Press → or click dot 3 to finish Q3. Send stays disabled and reads 2/3 answered.",
+    wireNote: "Pending draft stays local (nothing sent yet):"
+  },
+  {
+    name: "3. Ready (3/3)",
+    title: "Deploy checklist",
+    cardCount: 1,
+    activeCard: 0,
+    windowHidden: false,
+    timeText: "0:55 left",
+    timeLow: false,
+    error: false,
+    sent: false,
+    qIndex: 2,
+    answers: {
+      target: { choices: ["staging"], text: "" },
+      checks: { choices: ["unit", "smoke"], text: "--strict" },
+      notify: { choices: ["team"], text: "" }
+    },
+    shows: "All 3 step dots are filled. The single Send pill activates in solid Text ink (Send (3)).",
+    action: "Click Send (or press Enter outside the text field) to submit all 3 answers together in one answer frame.",
+    wireNote: "Single outgoing answer frame:"
+  },
+  {
+    name: "4. Dual paging",
+    title: "Deploy checklist",
+    cardCount: 2,
+    activeCard: 0,
+    windowHidden: false,
+    timeText: "0:48 left",
+    timeLow: false,
+    error: false,
+    sent: false,
+    qIndex: 1,
+    answers: {
+      target: { choices: ["staging"], text: "" },
+      checks: { choices: ["unit"], text: "" },
+      notify: { choices: [], text: "" }
+    },
+    shows: "Head shows Card 1/2 (with a Danger dot on › for a Settings request under 10s). Card body shows Question 2/3 for this Ask.",
+    action: "Click › next to Card 1/2 in the head to view the Settings request card, or use ←/→ to page Q1-Q3.",
+    wireNote: "Separate cards keep separate answers (D-140):"
+  },
+  {
+    name: "5. Later / Hidden",
+    title: "Deploy checklist",
+    cardCount: 1,
+    activeCard: 0,
+    windowHidden: true,
+    timeText: "0:41 left",
+    timeLow: false,
+    error: false,
+    sent: false,
+    qIndex: 1,
+    answers: {
+      target: { choices: ["staging"], text: "" },
+      checks: { choices: ["unit"], text: "" },
+      notify: { choices: [], text: "" }
+    },
+    shows: "Clicking Later or pressing Escape hides the Ask window immediately without answering. The Ask chip shows the remaining deadline.",
+    action: "Click the Ask chip (Request waiting · 0:41) to reopen the window with all pending question drafts intact.",
+    wireNote: "No frame sent on Later / Escape:"
+  },
+  {
+    name: "6. Expiry / Reconnect",
+    title: "Deploy checklist",
+    cardCount: 1,
+    activeCard: 0,
+    windowHidden: true,
+    timeText: "0:00 left",
+    timeLow: true,
+    error: false,
+    sent: true,
+    qIndex: 2,
+    answers: {
+      target: { choices: ["prod"], text: "" },
+      checks: { choices: ["unit", "vrt"], text: "" },
+      notify: { choices: ["me"], text: "ping after smoke" }
+    },
+    shows: "At expires_at (or when the socket leaves ready on disconnect), the client clears open Asks and hides both the Ask window and the Ask chip. If the client reconnects before expires_at, the backend replays the unexpired Ask.",
+    action: "Wait past expires_at (or disconnect and reconnect): expired Asks close cleanly; unexpired Asks replay fresh on ready.",
+    wireNote: "Cleared on expiry/disconnect (or ask_end from backend):"
+  }
+];
+
+const state = {
+  frame: 0,
+  activeCard: 0,
+  windowHidden: false,
+  qIndex: 0,
+  renderedQuestionIdx: -1,
+  sent: false,
+  error: false,
+  answers: structuredClone(FRAMES[0].answers)
+};
+
+const $ = (id) => document.getElementById(id);
+
+function isAnswered(q, ans) {
+  const hasPick = ans.choices.length > 0;
+  const hasText = q.text && ans.text.trim().length > 0;
+  return hasPick || hasText;
+}
+
+function buildWirePreview() {
+  const f = FRAMES[state.frame];
+  if (state.frame === 0) {
+    return `${f.wireNote}\n` + JSON.stringify({
+      type: "ask",
+      ask: {
+        ask_id: "ask-91",
+        title: "Deploy checklist",
+        questions: QUESTIONS.map((q) => ({
+          id: q.id,
+          prompt: q.prompt.replace(/<[^>]+>/g, ""),
+          choices: q.choices,
+          multiple: q.multiple || undefined,
+          text: q.text
+        }))
+      },
+      expires_at: 1793690102000
+    }, null, 2);
+  }
+  if (state.frame === 5) {
+    return `${f.wireNote}\n` + JSON.stringify({
+      type: "ask_end",
+      ask_id: "ask-91"
+    }, null, 2);
+  }
+  const answersMap = {};
+  for (const q of QUESTIONS) {
+    const a = state.answers[q.id];
+    if (!isAnswered(q, a)) continue;
+    const entry = {};
+    if (q.multiple) {
+      if (a.choices.length) entry.choices = a.choices;
+    } else if (a.choices[0]) {
+      entry.choice = a.choices[0];
+    }
+    if (q.text && a.text.trim()) entry.text = a.text.trim();
+    answersMap[q.id] = entry;
+  }
+  return `${f.wireNote}\n` + JSON.stringify({
+    type: "answer",
+    ask_id: "ask-91",
+    answers: answersMap
+  }, null, 2);
+}
+
+function initStaticControls() {
+  const pills = $("frame-pills");
+  FRAMES.forEach((item, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mock-frame-pill";
+    btn.textContent = item.name;
+    btn.addEventListener("click", () => loadFrame(idx));
+    pills.append(btn);
+  });
+
+  const dots = $("q-dots");
+  QUESTIONS.forEach((item, idx) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "yui-ask-qdot";
+    dot.textContent = String(idx + 1);
+    dot.addEventListener("click", () => {
+      state.qIndex = idx;
+      render();
+    });
+    dots.append(dot);
+  });
+}
+
+function toggleChoice(choiceId) {
+  const q = QUESTIONS[state.qIndex];
+  const ans = state.answers[q.id];
+  const pressed = ans.choices.includes(choiceId);
+  if (q.multiple) {
+    ans.choices = pressed ? ans.choices.filter((c) => c !== choiceId) : [...ans.choices, choiceId];
+  } else {
+    ans.choices = pressed ? [] : [choiceId];
+  }
+  render();
+}
+
+function submitBatch() {
+  const allDone = QUESTIONS.every((item) => isAnswered(item, state.answers[item.id]));
+  if (!allDone || state.windowHidden || state.activeCard !== 0) return;
+  if (state.error) state.error = false;
+  state.sent = true;
+  render();
+}
+
+function loadFrame(index) {
+  state.frame = Math.max(0, Math.min(FRAMES.length - 1, index));
+  const f = FRAMES[state.frame];
+  state.activeCard = f.activeCard;
+  state.windowHidden = f.windowHidden;
+  state.qIndex = f.qIndex;
+  state.renderedQuestionIdx = -1;
+  state.sent = f.sent;
+  state.error = f.error;
+  state.answers = structuredClone(f.answers);
+  render();
+}
+
+function render() {
+  const f = FRAMES[state.frame];
+
+  // Update stepper pills in place
+  Array.from($("frame-pills").children).forEach((btn, idx) => {
+    if (idx === state.frame) btn.setAttribute("aria-current", "step");
+    else btn.removeAttribute("aria-current");
+  });
+  $("frame-count").textContent = `${state.frame + 1}/${FRAMES.length}`;
+  $("step-prev").disabled = state.frame === 0;
+  $("step-next").disabled = state.frame === FRAMES.length - 1;
+
+  // Chip & Window visibility (chip always shows remaining deadline when hidden)
+  const rawTime = f.timeText.replace(/\s*left$/, "");
+  $("ask-chip-text").textContent = state.windowHidden ? `Request waiting · ${rawTime}` : "Request waiting";
+  $("ask-host").hidden = state.windowHidden || state.sent;
+  $("ask-chip").hidden = state.sent;
+
+  // Head
+  $("win-title").textContent = state.activeCard === 0 ? f.title : "Allow setting change?";
+  $("win-time").textContent = state.activeCard === 0 ? f.timeText : "0:08 left";
+  $("win-time").classList.toggle("is-low", state.activeCard === 1 || f.timeLow);
+  $("card-pager").hidden = f.cardCount < 2;
+  $("card-count").textContent = `${state.activeCard + 1}/${f.cardCount}`;
+  $("card-prev").disabled = state.activeCard === 0;
+  $("card-next").disabled = state.activeCard === f.cardCount - 1;
+  $("card-next").classList.toggle("is-alert", state.activeCard === 0 && f.cardCount > 1);
+
+  // Card switch
+  $("page-ask").hidden = state.activeCard !== 0;
+  $("page-settings-req").hidden = state.activeCard !== 1;
+
+  // Question dots updated in place (preserves focus!)
+  let answeredCount = 0;
+  Array.from($("q-dots").children).forEach((dot, idx) => {
+    const done = isAnswered(QUESTIONS[idx], state.answers[QUESTIONS[idx].id]);
+    if (done) answeredCount += 1;
+    dot.classList.toggle("is-answered", done);
+    dot.setAttribute("aria-label", `Question ${idx + 1}${done ? ", answered" : ""}`);
+    if (idx === state.qIndex) dot.setAttribute("aria-current", "step");
+    else dot.removeAttribute("aria-current");
+  });
+
+  $("q-count").textContent = `${state.qIndex + 1}/${QUESTIONS.length}`;
+  $("q-prev").disabled = state.qIndex === 0;
+  $("q-next").disabled = state.qIndex === QUESTIONS.length - 1;
+
+  const q = QUESTIONS[state.qIndex];
+  const ans = state.answers[q.id];
+
+  // Rebuild prompt & choice nodes ONLY when question index changes (preserves focus on click)
+  const choicesEl = $("q-choices");
+  if (state.renderedQuestionIdx !== state.qIndex) {
+    state.renderedQuestionIdx = state.qIndex;
+    $("q-prompt").innerHTML = q.prompt + (q.multiple ? ' <span class="yui-answer__multiple">(Select any)</span>' : "");
+    choicesEl.innerHTML = "";
+    q.choices.forEach((choice, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.choiceId = choice.id;
+      if (choice.tone === "danger") btn.className = "is-danger";
+      btn.innerHTML = `<svg class="yui-answer__check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><kbd>${idx + 1}</kbd><span>${choice.label}</span>`;
+      btn.addEventListener("click", () => toggleChoice(choice.id));
+      choicesEl.append(btn);
+    });
+  }
+
+  // Patch choice pressed state in place
+  Array.from(choicesEl.children).forEach((btn) => {
+    const pressed = ans.choices.includes(btn.dataset.choiceId);
+    btn.setAttribute("aria-pressed", String(pressed));
+  });
+
+  const textEl = $("q-text");
+  textEl.hidden = !q.text;
+  if (q.text) {
+    textEl.placeholder = q.placeholder || "Write an answer…";
+    if (textEl.value !== ans.text) textEl.value = ans.text;
+  }
+
+  const allDone = answeredCount === QUESTIONS.length;
+  const sendBtn = $("q-send");
+  sendBtn.disabled = !allDone;
+  sendBtn.classList.toggle("is-danger", QUESTIONS.some((item) => {
+    const picked = state.answers[item.id].choices;
+    return item.choices.some((c) => c.tone === "danger" && picked.includes(c.id));
+  }));
+  sendBtn.textContent = allDone ? `Send (${QUESTIONS.length})` : "Send";
+
+  $("q-status-note").textContent = allDone
+    ? `${QUESTIONS.length}/${QUESTIONS.length} ready to send`
+    : `${answeredCount}/${QUESTIONS.length} answered (${QUESTIONS.length - answeredCount} left)`;
+  $("q-error").hidden = !state.error;
+
+  // Caption
+  $("cap-title").textContent = f.name;
+  $("cap-badge").textContent = state.sent ? "Sent one batch frame" : `${answeredCount}/${QUESTIONS.length} answered`;
+  $("cap-shows").textContent = f.shows;
+  $("cap-action").textContent = f.action;
+  $("cap-wire").textContent = buildWirePreview();
+}
+
+$("q-text").addEventListener("input", (e) => {
+  const q = QUESTIONS[state.qIndex];
+  state.answers[q.id].text = e.target.value;
+  render();
+});
+
+$("q-text").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    submitBatch();
+  }
+});
+
+$("q-prev").addEventListener("click", () => {
+  if (state.qIndex > 0) { state.qIndex -= 1; render(); }
+});
+$("q-next").addEventListener("click", () => {
+  if (state.qIndex < QUESTIONS.length - 1) { state.qIndex += 1; render(); }
+});
+$("card-prev").addEventListener("click", () => {
+  if (state.activeCard > 0) { state.activeCard -= 1; render(); }
+});
+$("card-next").addEventListener("click", () => {
+  if (state.activeCard < FRAMES[state.frame].cardCount - 1) { state.activeCard += 1; render(); }
+});
+$("btn-later").addEventListener("click", () => {
+  state.windowHidden = true;
+  render();
+});
+$("ask-chip").addEventListener("click", () => {
+  if (state.windowHidden) {
+    state.windowHidden = false;
+    render();
+  }
+});
+$("q-send").addEventListener("click", submitBatch);
+$("sr-deny").addEventListener("click", () => { state.activeCard = 0; render(); });
+$("sr-allow").addEventListener("click", () => { state.activeCard = 0; render(); });
+
+$("step-prev").addEventListener("click", () => loadFrame(state.frame - 1));
+$("step-next").addEventListener("click", () => loadFrame(state.frame + 1));
+
+document.querySelectorAll("[data-theme-pick]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.documentElement.dataset.theme = btn.dataset.themePick;
+    document.querySelectorAll("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+  });
+});
+
+document.querySelectorAll("[data-scale-pick]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.documentElement.style.setProperty("--yui-text-scale", btn.dataset.scalePick);
+    document.querySelectorAll("[data-scale-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+  });
+});
+
+$("toggle-reduced").addEventListener("click", (e) => {
+  const btn = e.currentTarget;
+  const next = btn.getAttribute("aria-checked") !== "true";
+  btn.setAttribute("aria-checked", String(next));
+  document.documentElement.classList.toggle("is-reduced", next);
+});
+
+$("replay-entrance").addEventListener("click", () => {
+  const win = $("ask-win");
+  state.windowHidden = false;
+  state.sent = false;
+  win.classList.remove("is-entered");
+  void win.offsetWidth;
+  win.classList.add("is-entered");
+  render();
+});
+
+// Real Ask window keyboard ergonomics (1-9 pick, ArrowLeft/Right page question, Enter send, Escape hide)
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input, textarea")) {
+    if (e.key === "Escape" && !state.windowHidden) {
+      state.windowHidden = true;
+      render();
+    }
+    return;
+  }
+  if (e.key === "Escape" && !state.windowHidden) {
+    state.windowHidden = true;
+    render();
+    return;
+  }
+  if (state.windowHidden || state.activeCard !== 0) return;
+  if (e.key === "ArrowLeft") {
+    if (state.qIndex > 0) { state.qIndex -= 1; render(); }
+  } else if (e.key === "ArrowRight") {
+    if (state.qIndex < QUESTIONS.length - 1) { state.qIndex += 1; render(); }
+  } else if (/^[1-9]$/.test(e.key)) {
+    const q = QUESTIONS[state.qIndex];
+    const choice = q.choices[Number(e.key) - 1];
+    if (choice) toggleChoice(choice.id);
+  } else if (e.key === "Enter" && !e.target.closest("button, a")) {
+    submitBatch();
+  }
+});
+
+function fitDesk() {
+  const wrap = $("stage-wrap");
+  const desk = $("desk");
+  const scale = Math.min(1, wrap.clientWidth / 918);
+  desk.style.transform = `scale(${scale})`;
+  wrap.style.height = `${Math.round(620 * scale)}px`;
+}
+window.addEventListener("resize", fitDesk);
+
+initStaticControls();
+loadFrame(0);
+fitDesk();
+</script>
+</body>
+</html>

@@ -77,7 +77,10 @@ it("fades each scroll box's edges as it scrolls and on each tick after the page 
 
 const ASK: AskFrame = {
   type: "ask",
-  ask: { ask_id: "a1", prompt: "Save where?", choices: [], text: true },
+  ask: {
+    ask_id: "a1",
+    questions: [{ id: "q1", prompt: "Save where?", choices: [], text: true }],
+  },
   expires_at: 300_000,
 };
 

@@ -7,7 +7,9 @@ The head holds her face (32px) and the card title, then the pager and 나중에 
 
 A press on the head drags the window, and the spot it is dragged to holds until the window closes; the next open places it beside her again.
 
-Each card keeps its own draft, ticks and typed keys while the user pages. When the shown card leaves, the next one shows, else the one before. 나중에, Escape and the native close hide the window and answer nothing. The window enters at scale 0.94 and fades in over `--yui-dur`; under reduced motion it only fades.
+Each card keeps its own draft, ticks and typed keys while the user pages. A single-question Ask puts its prompt in the head. A multi-question Ask (2–4 questions) puts its `title` in the head and renders a question bar (dots, `Question 1/N`, `‹ ›`) over each question, keeping per-question drafts across flips until one Send submits all answers together.
+
+On a multi-question Ask the arrow keys step its questions; the pager buttons page cards. When the shown card leaves, the next one shows, else the one before. 나중에, Escape and the native close hide the window and answer nothing. The window enters at scale 0.94 and fades in over `--yui-dur`; under reduced motion it only fades.
 
 The transparent webview is created as she starts to point at an Allow card. At 1.1 s the pet sends the cards through the ready handshake, and the entrance starts once the page reports its height. She starts her line when the window shows.
 

@@ -5,10 +5,11 @@
 export type {
   // Pending read or write on a terminal — the Allow / Deny card
   AccessRequest,
-  // A push Ask, its choices, and its Answer
+  // A push Ask, its questions, choices, and its Answer
   Ask,
   AskAnswer,
   AskChoice,
+  AskQuestion,
   // A Thread attached to the main character's chat input
   AttachedThread,
   // Current posture reported each turn
@@ -39,6 +40,7 @@ export type {
   Posture,
   // Last turn with backend speech, as the client remembers it
   PreviousTurn,
+  QuestionAnswer,
   // Client-only geometry (window-sit perch)
   ScreenRect,
   // Input context
