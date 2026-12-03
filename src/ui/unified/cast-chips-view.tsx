@@ -123,7 +123,6 @@ export function CastChipsView({ store }: CastChipsViewProps) {
           />
         ))}
         <EveryoneChip
-          key={EVERYONE}
           checked={checked === EVERYONE}
           disabled={!enabled(EVERYONE)}
           tabIndex={stop === EVERYONE ? 0 : -1}
