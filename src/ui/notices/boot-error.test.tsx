@@ -53,7 +53,6 @@ describe("showBootError — dismissible DOM notice", () => {
 
   beforeEach(() => {
     setLocale("en");
-    document.body.innerHTML = "";
     mount = document.createElement("div");
     document.body.appendChild(mount);
   });
@@ -62,6 +61,7 @@ describe("showBootError — dismissible DOM notice", () => {
     act(() => {
       for (const dispose of teardowns.splice(0)) dispose();
     });
+    document.body.innerHTML = "";
   });
 
   it("mounts a role=alert notice carrying title, guidance and detail", () => {
@@ -86,5 +86,14 @@ describe("showBootError — dismissible DOM notice", () => {
     expect(dismiss?.getAttribute("aria-label")).toBe(t("boot.error_dismiss"));
     if (dismiss) fireEvent.click(dismiss);
     expect(mount.contains(el)).toBe(false);
+  });
+
+  it("leaves with its window when the registered disposer runs, twice without throwing", () => {
+    const el = show(new Error("boom"));
+    const dispose = teardowns[0]!;
+
+    act(() => dispose());
+    expect(mount.contains(el)).toBe(false);
+    expect(() => dispose()).not.toThrow();
   });
 });
