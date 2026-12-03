@@ -74,7 +74,7 @@ const CATALOG: CatalogEntry[] = [
 ];
 
 const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-const pages: { unmount(): void }[] = [];
+const pages: (PluginsPage & { unmount(): void })[] = [];
 
 function mountPage(snapshot: PluginHostSnapshot | null = SNAPSHOT) {
   const fake = fakePlugins(snapshot);
@@ -98,7 +98,10 @@ describe("createPluginsPage", () => {
   beforeEach(() => setLocale("en"));
   afterEach(() => {
     act(() => {
-      for (const page of pages.splice(0)) page.unmount();
+      for (const page of pages.splice(0)) {
+        page.unmount();
+        page.dispose();
+      }
     });
     document.body.innerHTML = "";
     localStorage.clear();
