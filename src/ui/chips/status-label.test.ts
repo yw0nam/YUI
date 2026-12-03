@@ -494,6 +494,29 @@ describe("status label — failed-turn notice", () => {
   });
 });
 
+describe("status label — screen recording blocked", () => {
+  it("shows the blocked notice with its action once a tool segment clears", () => {
+    const p = setup();
+    const openPane = vi.fn();
+
+    p.statusLabel.showTool("look");
+    p.notice.set({
+      message: t("capture.blocked"),
+      action: { label: t("capture.action_screen_settings"), onClick: openPane },
+    });
+    flushFrames();
+    expect(p.label().textContent).toBe("Looking…");
+
+    p.statusLabel.hideTool();
+    flushFrames();
+
+    expect(p.label().textContent).toBe("Screen recording blocked");
+    expect(p.action()?.textContent).toBe("Open screen settings");
+    p.action()!.click();
+    expect(openPane).toHaveBeenCalledOnce();
+  });
+});
+
 describe("status label — tool running", () => {
   it("shows the pulsing ash dot and the tool label", () => {
     const p = setup();
