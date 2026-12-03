@@ -2,7 +2,8 @@
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { extname, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import react from "@vitejs/plugin-react";
+import babel from "@rolldown/plugin-babel";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { backendProxy } from "./scripts/dev-backend-proxy.mjs";
 import { resolveVitePort } from "./scripts/dev-port.mjs";
@@ -72,6 +73,10 @@ export default defineConfig(() => ({
   },
   plugins: [
     react(),
+    // Spike #2272 only: YUI_REACT_COMPILER=1 turns the compiler on, so one branch builds both ways.
+    ...(process.env.YUI_REACT_COMPILER === "1"
+      ? [babel({ presets: [reactCompilerPreset()] })]
+      : []),
     backendProxy(),
     serveDir("/vrms", "resources/vrms"),
     serveDir("/configs", "configs"),
