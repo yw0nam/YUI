@@ -314,6 +314,24 @@ describe("createMotionPlayback — a motion started mid-crossfade", () => {
       0.5,
     );
   });
+
+  it("a motion that has not drawn a frame yet still fades out when the next one starts", async () => {
+    const { motion, head, step } = await start();
+    expect(motion.current()?.id).toBe("idle");
+    step(30);
+    motion.playMotion({ id: "think" });
+    await flush();
+    expect(motion.current()?.id).toBe("think");
+    motion.step({ dt: 0 });
+    motion.playMotion({ id: "idle" });
+    await flush();
+    expect(motion.current()?.id).toBe("idle");
+    step(60);
+
+    expect(THREE.MathUtils.radToDeg(head.quaternion.angleTo(rotationOf(IDLE_DEG)))).toBeLessThan(
+      0.5,
+    );
+  });
 });
 
 describe("groundedWeight", () => {
