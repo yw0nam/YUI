@@ -5,7 +5,7 @@ import { ErrorBoundary } from "react-error-boundary";
 import { createLogger } from "../../logger";
 import { describe, RootFallback } from "./root-fallback";
 
-const log = createLogger("mount-react-root");
+const log = createLogger("render-boundary");
 
 interface RenderBoundaryProps {
   /** Names the boundary's render_failed line. */

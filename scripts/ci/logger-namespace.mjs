@@ -30,8 +30,6 @@ const KNOWN = new Set([
   "src/io/window/pet/gesture/window-drag.ts:drag",
   "src/io/window/pet/window-resize-source.ts:window-resize",
   "src/renderer/index.ts:renderer",
-  // The shared render boundary behind every React root keeps the namespace its log lines use.
-  "src/ui/react-root/render-boundary.tsx:mount-react-root",
   "src/windows/devtools-main.ts:devtools-bootstrap",
   "src/windows/main.ts:bootstrap",
   "src/windows/message-main.ts:message-bootstrap",
