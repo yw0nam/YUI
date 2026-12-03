@@ -32,6 +32,7 @@ import { createTextInput, type TextInput } from "../input/text-input";
 import { type BacklogSource, createBacklog } from "../message/backlog";
 import { createMessagePlate, type MessagePlate } from "../message/message-plate";
 import { withPlateState } from "../message/plate-state";
+import { createQuoteSlot } from "../message/quote-slot";
 import { createReasoningDisclosure, type ReasoningSource } from "../message/reasoning-disclosure";
 import { createSignalSourceLines } from "../message/signal-source-lines";
 import { createSpeechBubble } from "../message/speech-bubble";
@@ -179,9 +180,10 @@ export function createSurfaces({
   const think = reasoning
     ? createReasoningDisclosure({ before: bubble.text, source: reasoning, bubble })
     : null;
-  const quote = createUserQuote({ el: bubble.quote, bubble, lead: quoteLead });
-  const sources = createSignalSourceLines({ el: bubble.quote, bubble });
-  const trigger = createTriggerLine({ el: bubble.quote, bubble });
+  const quoteSlot = createQuoteSlot(bubble.quote);
+  const quote = createUserQuote({ slot: quoteSlot, bubble, lead: quoteLead });
+  const sources = createSignalSourceLines({ slot: quoteSlot, bubble });
+  const trigger = createTriggerLine({ slot: quoteSlot, bubble });
   const input = createTextInput(
     { mount: el, images: true, pop: true },
     liftWithInputSlots(el, bubble),
@@ -207,6 +209,7 @@ export function createSurfaces({
     backlog?.dispose();
     cloud.dispose();
     quote.dispose();
+    quoteSlot.dispose();
     disposeAskChipClearance();
     bubble.dispose();
     commandInput.dispose();

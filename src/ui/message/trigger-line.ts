@@ -4,28 +4,22 @@
  * Pure renderer — firing ≠ judgment: it draws the line the dispatcher handed over and holds the
  * bubble open for the turn. The reply that follows is the backend's.
  */
+import type { QuoteSlot } from "./quote-slot";
 import type { SpeechBubble } from "./speech-bubble";
 
 export function createTriggerLine({
-  el,
+  slot,
   bubble,
 }: {
-  el: HTMLElement;
+  slot: QuoteSlot;
   bubble: Pick<SpeechBubble, "holdForTurn" | "measure">;
 }): { show(text: string): void } {
   return {
     show(text) {
       // Hold first: the speech that just started owns the reveal, and the hold keeps the slot through it.
       bubble.holdForTurn(true);
-      el.classList.add("is-sources");
-      const row = document.createElement("span");
-      row.className = "yui-signal-line";
-      const line = document.createElement("span");
-      line.className = "yui-signal-line__text";
-      line.textContent = text;
-      row.append(line);
-      el.replaceChildren(row);
-      el.hidden = false;
+      slot.set({ kind: "trigger", text });
+      slot.el.hidden = false;
       bubble.measure();
     },
   };
