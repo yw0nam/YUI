@@ -503,6 +503,39 @@ describe("createPercher", () => {
     ]);
   });
 
+  type SeatedCueCase = [string, () => Harness, string[]];
+
+  const seatedCueCases: SeatedCueCase[] = [
+    [
+      "the host",
+      () => makeHarness(),
+      ["sit:1", "resume:420", "avatar.walk_end", "avatar.window_sit"],
+    ],
+    [
+      "a surface across the seam",
+      () =>
+        makeHarness({
+          windows: async () => [HOST, LEDGE],
+          walkMovesTo: { y: 480 },
+          rng: seqRng(0, 1, 1, 1),
+        }),
+      ["sit:1", "abandon", "avatar.walk_end", "avatar.window_sit", "adopt:7:1500,900:500:commit"],
+    ],
+  ];
+
+  it.each(
+    seatedCueCases,
+  )("ends the walk cue only once she has sat back down on %s", async (_case, make, seated) => {
+    const h = make();
+    h.percher.start();
+
+    await h.frame();
+    await h.frame(1.1);
+
+    // The cue holds the walking posture until the seat is back, never standing on the ledge.
+    expect(h.calls.slice(h.calls.indexOf("sit:1"))).toEqual(seated);
+  });
+
   it("stands up before the walk and sits down before the seat is put back", async () => {
     const h = makeHarness({ sitDropPx: 120 });
     h.percher.start();
