@@ -103,6 +103,8 @@ export interface DispatcherDeps {
   isPresent?: () => boolean;
   /** Takes the deliverable batched signal groups out of their buffer. */
   drainSignals?: () => SignalGroup[];
+  /** Takes the deliverable urgent signal groups out of their buffer for a Focus end turn. */
+  drainUrgentSignals?: () => SignalGroup[];
   /** Returns an envelope's signal groups to their buffers. */
   restoreSignals?: (env: BusEnvelope) => void;
   /** A turn ended ok, reported with its trigger envelope. */
@@ -234,9 +236,11 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   let inFlight: {
     trigger: BusEnvelope;
     members: WaitingEntry[];
+    focus?: BusEnvelope;
     started_at: number;
     abort: AbortController;
   } | null = null;
+  const focusQueue: BusEnvelope[] = [];
   const list = createWaitingList();
   // Whether a lone signals.catchup could go out at the last release; groups alone leave only on its rising edge.
   let catchupFree = false;
@@ -387,6 +391,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     if (inFlight) {
       log.info("abort", { event_name: inFlight.trigger.event_name, reason: "superseded_by_user" });
       inFlight.abort.abort();
+      if (inFlight.focus && !deps.turnLog.didSpeakText()) focusQueue.unshift(inFlight.focus);
       list.putBack(inFlight.members);
       restoreGroups(groupsOf(inFlight.trigger));
       setInFlight(null);
@@ -398,6 +403,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       if (target === "tier1") tier1Leftover.push(env);
       else if (target !== "backend_caller") continue;
       else if (userTurnSourceOf(env)) recordDrop(env, "superseded_by_user");
+      else if (env.source === "focus_source") focusQueue.push(env);
       else if (isSignalsEvent(env)) deps.restoreSignals?.(env);
       else enterList(env);
     }
@@ -405,12 +411,12 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   }
 
   /** Start a tier2 backend call (occupies in-flight). On completion, release the waiting list into the slot. */
-  function startBackendCall(env: BusEnvelope, members: WaitingEntry[]): void {
+  function startBackendCall(env: BusEnvelope, members: WaitingEntry[], focus?: BusEnvelope): void {
     log.info("fire", { seq_id: env.seq_id, event_name: env.event_name, tier: 2 });
     deps.pacer?.noteTurnStart();
     const abort = new AbortController();
     const started_at = Date.now();
-    setInFlight({ trigger: env, members, started_at, abort });
+    setInFlight({ trigger: env, members, focus, started_at, abort });
     log.debug("backend_call", { trigger: env.event_name, seq_id: env.seq_id, started_at });
     closeTurn();
     const turn = deps.turnLog.begin(env);
@@ -433,7 +439,14 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         if (abort.signal.aborted) return "superseded_by_user";
         gateHeld = true;
         // Do-not-disturb turned on while the turn waited for the lock.
-        if (admission.heldByDndAny(env, members)) return "dnd";
+        if (
+          admission.heldByDndAny(env, members) ||
+          (Boolean(focus) &&
+            deps.isDndOn?.() === true &&
+            (members.some((m) => admission.heldByDnd(m.env)) || groupsOf(env).length > 0))
+        ) {
+          return "dnd";
+        }
         guardrails.spend(env);
         deps.addressedChain.count(addressedIn(env, members));
         stampExchangeUsed(env, deps.addressedChain.taken());
@@ -450,6 +463,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         }
         if (outcome === "superseded_by_user") return;
         if (outcome === "dnd") {
+          if (focus) focusQueue.unshift(focus);
           list.putBack(members);
           restoreGroups(groupsOf(env));
           return;
@@ -495,29 +509,42 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   function release(replacing = false): boolean {
     const now = Date.now();
     for (const e of list.expire(now)) recordDrop(e.env, "waiting_expired");
+    const dndOn = deps.isDndOn?.() === true;
+    if (
+      focusQueue.length === 0 &&
+      bus.snapshot().some((e) => e.source === "focus_source") &&
+      !bus.snapshot().some(userTurnSourceOf)
+    ) {
+      let env: BusEnvelope | null;
+      while ((env = bus.pop()) !== null) handle(env);
+    }
     const free = slotFree(replacing);
     const wasFree = catchupFree;
     catchupFree = free && admission.admissible(catchupOf([], now));
     if (!free) return false;
+    const nextFocus = focusQueue[0];
     const plan = planRelease({
       list,
+      focus: nextFocus,
       admissible: admission.admissible,
       canAdmit: deps.addressedChain.canAdmit,
       exchangeMax: deps.addressedChain.max,
-      groupsJoin: deps.isDndOn?.() !== true,
+      groupsJoin: !dndOn,
       catchupEdge: catchupFree && !wasFree,
       drain: () => deps.drainSignals?.() ?? [],
+      drainUrgent: deps.drainUrgentSignals,
       now,
     });
     for (const e of plan.overCap) recordDrop(e.env, "addressed_cap");
     if (!plan.trigger) return false;
+    if (nextFocus) focusQueue.shift();
     log.info("waiting_release", {
       ids: plan.members.map((m) => m.id),
       signals: plan.groups.length,
     });
     // The next call asks for the lock again, behind any window already waiting for it.
     if (replacing) releaseGate();
-    startBackendCall(plan.trigger, plan.members);
+    startBackendCall(plan.trigger, plan.members, nextFocus);
     return true;
   }
 
@@ -555,9 +582,16 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         // A user turn carries every waiting entry and the buffered batched groups.
         const riders = list.take(() => true);
         startBackendCall(withWaited(env, riders, deps.drainSignals?.() ?? []), riders);
+      } else if (env.source === "focus_source") {
+        focusQueue.push(env);
       } else if (!isSignalsEvent(env)) enterList(env);
-      else if (slotFree() && admission.admissible(env)) startBackendCall(env, []);
-      else deps.restoreSignals?.(env);
+      else if (
+        (focusQueue.length === 0 || env.dnd_override === true) &&
+        slotFree() &&
+        admission.admissible(env)
+      ) {
+        startBackendCall(env, []);
+      } else deps.restoreSignals?.(env);
       return;
     }
     // target === "drop": unhandled event (no-op — bus already filters unknown event_name).
@@ -613,7 +647,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
       setState("stopped");
     },
     queue() {
-      return [...list.snapshot().map((e) => e.env), ...bus.snapshot()];
+      return [...focusQueue, ...list.snapshot().map((e) => e.env), ...bus.snapshot()];
     },
     waiting() {
       return list.snapshot().map(({ id, env, cls }) => ({ id, env, cls }));

@@ -769,6 +769,41 @@ describe("buildClientContext — relation forwarding", () => {
   });
 });
 
+describe("buildClientContext — focus forwarding", () => {
+  const CTX: InputContext = { env: { timestamp: "2026-09-11T08:12:00+09:00", timezone: "UTC" } };
+
+  function focusEnv(payload: Record<string, unknown>): BusEnvelope {
+    return {
+      source: "focus_source",
+      event_name: "focus.ended",
+      ts: 1_717_000_000_000,
+      payload,
+    };
+  }
+
+  it.each([
+    [{ planned_min: 25, elapsed_min: 18, ended_early: true }],
+    [{ planned_min: 50, elapsed_min: 50, ended_early: false }],
+  ])("maps focus.ended to kind 'focus' and forwards %o", (payload) => {
+    const client = buildClientContext(CTX, focusEnv(payload));
+
+    expect(client.trigger.kind).toBe("focus");
+    expect(client.trigger.focus).toEqual(payload);
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["missing ended_early", { planned_min: 25, elapsed_min: 25 }],
+    ["non-numeric planned_min", { planned_min: "25", elapsed_min: 25, ended_early: false }],
+    ["unsupported planned_min", { planned_min: 12, elapsed_min: 12, ended_early: false }],
+    ["negative elapsed_min", { planned_min: 25, elapsed_min: -1, ended_early: true }],
+  ])("keeps kind 'focus' without focus field on %s", (_label, payload) => {
+    const client = buildClientContext(CTX, focusEnv(payload));
+
+    expect(client.trigger.kind).toBe("focus");
+    expect("focus" in client.trigger).toBe(false);
+  });
+});
+
 describe("context builder — previous turn", () => {
   it("carries a previous turn that ended interrupted", async () => {
     const previous = {

@@ -248,4 +248,34 @@ describe("triggerLineOf", () => {
   ])("shows no trigger line for %s", (_title, env) => {
     expect(triggerLineOf(env, t)).toBeNull();
   });
+
+  it.each([
+    ["finished", { planned_min: 25, elapsed_min: 25, ended_early: false }, "Focus · 25 min"],
+    ["ended early", { planned_min: 25, elapsed_min: 18, ended_early: true }, "Focus · 18 / 25 min"],
+    [
+      "bundled with signals",
+      {
+        planned_min: 50,
+        elapsed_min: 50,
+        ended_early: false,
+        waited: [],
+        signals: [
+          { envelope: {}, items: [] },
+          { envelope: {}, items: [] },
+        ],
+      },
+      "Focus · 50 min +2",
+    ],
+  ])("names a %s focus turn", (_label, payload, expected) => {
+    expect(
+      triggerLineOf(
+        envOf({
+          source: "focus_source",
+          event_name: "focus.ended",
+          payload,
+        }),
+        t,
+      ),
+    ).toBe(expected);
+  });
 });

@@ -47,6 +47,10 @@ describe("redesign foundation tokens", () => {
     }
   });
 
+  it("declares --yui-radius-composer at 20px", () => {
+    expect(tokensCss).toContain("--yui-radius-composer: 20px;");
+  });
+
   it("leaves no literal colour outside the theme tokens", () => {
     const offenders = cssFilesUnder(join("src", "ui"))
       .filter((path) => path !== join("src", "ui", "tokens.css"))

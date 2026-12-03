@@ -448,3 +448,35 @@ describe("bubble, composer and plate — no text shadow", () => {
     });
   }
 });
+
+// Composer shares the speech bubble's cloud-family material and border, stepping to full accent on focus.
+describe("composer — cloud-family styling", () => {
+  it("styles .yui-input as a 20px cloud-plate composer with a 1.5px cloud-line border and accent focus ring", () => {
+    const css = read("surfaces.css");
+    const block = extractBlock(css, ".yui-input");
+    expect(block).toMatch(/border-radius:\s*var\(--yui-radius-composer\)/);
+    expect(block).toMatch(/background:\s*var\(--yui-cloud-plate\)/);
+    expect(block).toMatch(/border:\s*1\.5px solid var\(--yui-cloud-line\)/);
+
+    const focused = extractBlock(css, ".yui-input:focus-within,\n.yui-input.is-dragover");
+    expect(focused).toMatch(/border-color:\s*var\(--yui-accent\)/);
+    expect(focused).toMatch(/0 0 0 1px var\(--yui-accent-soft\)/);
+  });
+
+  it("uses accent-ink caret and accent-faint selection on .yui-input__field", () => {
+    const css = read("surfaces.css");
+    const field = extractBlock(css, ".yui-input__field");
+    expect(field).toMatch(/caret-color:\s*var\(--yui-accent-ink\)/);
+    expect(css).toMatch(/^\.yui-input__field::selection\s*\{/m);
+    const selection = extractBlock(css, ".yui-input__field::selection");
+    expect(selection).toMatch(/background:\s*var\(--yui-accent-faint\)/);
+  });
+
+  it("anchors @keyframes yui-input-ember at var(--yui-cloud-line)", () => {
+    const css = read("../message/message-window.css");
+    const start = css.indexOf("@keyframes yui-input-ember");
+    expect(start).toBeGreaterThan(-1);
+    const keyframe = css.slice(start, css.indexOf("\n}", start));
+    expect(keyframe).toMatch(/0%,\s*100%\s*\{[^}]*border-color:\s*var\(--yui-cloud-line\)/);
+  });
+});

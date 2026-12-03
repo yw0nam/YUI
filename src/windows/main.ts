@@ -19,6 +19,7 @@ import { applyTextScale } from "../ui/theme/apply-text-scale";
 import { applyTheme } from "../ui/theme/apply-theme";
 import "../styles.css";
 import { createWindowActiveHours } from "../app/active-hours/window-active-hours";
+import { wireFocusEnded } from "../app/active-hours/wire-focus-ended";
 import { createConfiguredBootstrap } from "../app/bootstrap-configured";
 import { wireDevtoolsRequest } from "../app/controls/wire-devtools-request";
 import { wireHelpGuide } from "../app/controls/wire-help-guide";
@@ -266,6 +267,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     },
   });
   const userInput = createUserInputSource(bus);
+  if (!bound) register(wireFocusEnded({ activeHours, bus }));
   const help = wireHelpGuide({ userInput, bridge: windowBridge, register });
   const sessionReset = createSessionResetAnnouncer(
     windowBridge.emitSessionReset,

@@ -27,8 +27,14 @@ import { createStoredKeyCheck, isRefused } from "./stored-key-check";
 export interface QuickStartDeps {
   endpointsSettings: Pick<ReturnType<typeof createEndpointsSettings>, "get" | "set" | "subscribe">;
   chatKeySettings: Pick<ChatKeySettingsStore, "get" | "setApiKey" | "subscribe">;
-  proactiveSettings: Pick<ReturnType<typeof createProactiveSettings>, "setEnabled">;
-  scheduleSettings: Pick<ReturnType<typeof createScheduleSettings>, "setEnabled">;
+  proactiveSettings: Pick<
+    ReturnType<typeof createProactiveSettings>,
+    "get" | "setEnabled" | "subscribe"
+  >;
+  scheduleSettings: Pick<
+    ReturnType<typeof createScheduleSettings>,
+    "get" | "setEnabled" | "subscribe"
+  >;
   /** The bundled config's endpoints, the fallback for an unset chat URL. */
   getEndpointDefaults?: () => EndpointOverrides | undefined;
   getFetch: () => Promise<typeof globalThis.fetch | undefined>;

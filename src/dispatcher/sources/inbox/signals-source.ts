@@ -48,6 +48,7 @@ export interface SignalsSource {
   start(): Promise<void>;
   stop(): void;
   drain(): SignalGroup[];
+  drainUrgent(): SignalGroup[];
   /** The groups in both buffers, urgent first; removes nothing. */
   peek(): SignalGroup[];
   restore(env: BusEnvelope): void;
@@ -127,6 +128,8 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     buffer.some((entry) => sameGroup(entry.group, group));
   const deliverable = (): SignalGroup[] =>
     batchBuffer.filter(batchMayLeave).map(({ group }) => group);
+  const urgentDeliverable = (): SignalGroup[] =>
+    urgentBuffer.filter(urgentMayLeave).map(({ group }) => group);
   const carriedBy = (firing: InboxFiring): SignalGroup[] => firing.payload.signals as SignalGroup[];
 
   function clearBatchTimer(): void {
@@ -263,6 +266,12 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     return groups;
   }
 
+  function drainUrgent(): SignalGroup[] {
+    const groups = urgentDeliverable();
+    removeGroups(urgentBuffer, groups);
+    return groups;
+  }
+
   function peek(): SignalGroup[] {
     return [...urgentBuffer, ...batchBuffer].map(({ group }) => group);
   }
@@ -342,7 +351,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
       // appendCapped appends in arrival order — the buffer needs no sort.
       build: () => ({
         event_name: "signals.urgent_catchup",
-        payload: { signals: urgentBuffer.filter(urgentMayLeave).map(({ group }) => group) },
+        payload: { signals: urgentDeliverable() },
       }),
     },
   });
@@ -377,6 +386,7 @@ export function createSignalsSource(deps: SignalsSourceDeps): SignalsSource {
     start,
     stop,
     drain,
+    drainUrgent,
     peek,
     restore,
     offer,

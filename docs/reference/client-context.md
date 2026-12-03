@@ -472,7 +472,7 @@ The `ClientContext` field is `threads_attached?: { id: string; source: string; t
 
 Exactly one headline `trigger: …` line describes what fired the turn. The client chooses it by what the turn actually carries: a screen transition, a cue, a milestone, a relation shift, or a bare kind fallback. Zero or more follow-up lines add detail.
 
-`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, or `relation`.
+`trigger.kind` is one of `user`, `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, or `focus`.
 
 | `kind` | What fired | User content |
 |---|---|---|
@@ -483,10 +483,11 @@ Exactly one headline `trigger: …` line describes what fired the turn. The clie
 | `milestone` | A once-per-day client clock fact fired on the first present tick of the local day | Background marker |
 | `addressed` | Another open character's reply called `address_character` naming this character, and its playback ended | Background marker |
 | `relation` | Her Relation toward the user crossed into another Attitude, and the backend's `rate_relation` caused it | Background marker |
+| `focus` | A Focus choice the user started ended by timer or `End now` | Background marker |
 
 ### Speech and silence
 
-For `schedule`, `proactive`, `signals`, `milestone`, `addressed`, and `relation` turns, there is no user utterance. The agent reads the trigger lines to decide whether and what to say.
+For `schedule`, `proactive`, `signals`, `milestone`, `addressed`, `relation`, and `focus` turns, there is no user utterance. The agent reads the trigger lines to decide whether and what to say.
 
 Firing a turn does not guarantee speech. The client renders whatever text the agent returns. Silence means the agent returns empty or no speech text. Once a character has the turn, no client-side gate decides whether it speaks (firing ≠ judgment).
 
@@ -691,6 +692,23 @@ The `ClientContext` field is `trigger.relation?: { from, to, direction }`. `from
 The candidate is `relation.shift` from `relation_source`, in the waiting list's `now` class. Do-not-disturb holds it, it waits for the user to be present, and it counts toward the per-character caps. It expires 30 minutes after the shift. It rides a user turn like any other waiting candidate.
 
 The bubble's quote slot shows no trigger line for it. Her window's staging is what the user sees at the shift; the words are the backend's.
+
+### Focus ended
+
+```text
+trigger: focus ended (planned 25min, finished after 25min)
+trigger: focus ended (planned 25min, ended early after 18min)
+```
+
+A Focus choice (`25` or `50` minutes) ends either when its timer reaches its end or when the user chooses **End now**. The `main` pet window queues one `focus.ended` turn to the backend, bypassing the proactive pacer, hourly caps, and user presence checks.
+
+The `ClientContext` field is `trigger.focus?: { planned_min, elapsed_min, ended_early }`. `planned_min` is `25` or `50`, `elapsed_min` is the rounded elapsed minutes (`planned_min` on a timer finish, capped below `planned_min` on an early end), and `ended_early` is `true` when stopped before the planned end.
+
+When do-not-disturb ends with Focus, `main`'s admissible waiting candidates and deliverable batched and urgent signal groups ride on this turn instead of firing separate catch-up turns. Held Thread and gated groups stay buffered, and a user turn running first still takes waiting candidates and batched groups.
+
+If an Active hours `off` span still holds turns in `main`, `focus.ended` fires alone while waiting candidates and signals stay held until the `off` span ends. Bound pet windows emit no `focus.ended` turn and deliver preset-local signal catch-up. Direct Rest replacement or a restart past expiry fires nothing.
+
+On Chat Completions and Responses, `focus.ended` uses the default background marker `(something just caught your attention)`. The bubble's quote slot shows `"Focus · 25 min"` when finished or `"Focus · 18 / 25 min"` when ended early (plus `+N` when waited candidates or signal groups ride along).
 
 ## Background markers
 

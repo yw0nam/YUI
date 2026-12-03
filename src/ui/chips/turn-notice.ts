@@ -8,6 +8,7 @@ export interface TurnNoticeAction {
 export interface TurnNotice {
   message: string;
   action?: TurnNoticeAction;
+  wrap?: boolean;
 }
 
 export interface TurnNoticeStore {
