@@ -16,7 +16,7 @@ A feature lives in the shared consumer; a transport's wiring only turns that tra
 
 ## Development work
 
-Any code change — feature · bugfix · refactor · UI · schema · or any chore beyond a trivial single-file edit — follows [`CONTRIBUTING.md`](CONTRIBUTING.md). It carries the mandatory work rules (worktree → PR, tests, English tracker) and the client-side anti-patterns.
+Any code change — feature · bugfix · refactor · UI · schema · or any chore beyond a trivial single-file edit — follows [`CONTRIBUTING.md`](CONTRIBUTING.md): what a PR needs (one purpose, a conventional English title, a test for changed behaviour, green CI) and the client anti-patterns.
 
 ## Tracker & commit conventions
 
@@ -53,7 +53,7 @@ Code is the source of truth for client behavior, TS contract shapes, and config 
 Read these when the trigger applies; they are not loaded by default.
 
 - **Code location / orientation** → `docs/agent-guide/project-structure.md`
-- **How data moves between modules, and where a new feature goes** → `docs/agent-guide/architecture/map.js` (viewer: `index.html` beside it; procedure: `CONTRIBUTING.md` § Architecture map)
+- **How data moves between modules, and where a new feature goes** → `docs/agent-guide/architecture/map.js` (viewer: `index.html` beside it)
 - **Plugins (`plugins/`)** → `docs/agent-guide/plugins.md` — one Rust crate (the `plugins-rust` CI job) per plugin under `plugins/`
 - **Building a plugin for yourself, or contributing one** → `coding-agents/yui-dev/skills/yui-plugin/SKILL.md`
 - **Agent desire system (Hermes-side)** → `integrations/hermes/desire/README.md`
