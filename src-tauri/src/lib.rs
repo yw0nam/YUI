@@ -84,7 +84,8 @@ mod setup;
 mod commands;
 
 pub fn run() {
-    plugins::register(tauri::Builder::default())
+    #[allow(unused_mut)]
+    let mut app = plugins::register(tauri::Builder::default())
         .setup(setup::run)
         .invoke_handler(commands::handler())
         .on_window_event(|_window, _event| {
@@ -96,11 +97,14 @@ pub fn run() {
             window_dock::on_window_event(_window, _event);
         })
         .build(tauri::generate_context!())
-        .expect("error while building tauri application")
-        .run(|_app, _event| {
-            #[cfg(desktop)]
-            mcp_host::on_run_event(_app, &_event);
-            #[cfg(desktop)]
-            terminal::on_run_event(_app, &_event);
-        });
+        .expect("error while building tauri application");
+    // A verify bundle never takes the owner's focus: launched as Prohibited, it cannot be activated.
+    #[cfg(all(feature = "verify", target_os = "macos"))]
+    app.set_activation_policy(tauri::ActivationPolicy::Prohibited);
+    app.run(|_app, _event| {
+        #[cfg(desktop)]
+        mcp_host::on_run_event(_app, &_event);
+        #[cfg(desktop)]
+        terminal::on_run_event(_app, &_event);
+    });
 }
