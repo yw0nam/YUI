@@ -1,8 +1,9 @@
-/** The status label as drawn: the capture, voice, tool, Rest and turn-notice tells in one pill. */
+/** The status label as drawn: the screen-watch, capture, voice, tool, Rest and turn-notice tells in one pill. */
 
 import { clsx } from "clsx";
 import { useSyncExternalStore } from "react";
 import type { VoiceInputState } from "../../io/voice/stt-vad";
+import type { SettingsPage } from "../../settings/panels/settings-pages";
 import { Glyph } from "../glyph/glyph";
 import { ICON_ATTRS } from "../glyph/glyph-markup";
 import type { DrawStore } from "../react-root/draw-store";
@@ -10,6 +11,8 @@ import type { DrawStore } from "../react-root/draw-store";
 export type ToolMark = "running" | "done" | "failed";
 
 export interface StatusLabelDraw {
+  /** Null when the label carries no screen-watch segment. */
+  screen: { shown: boolean; label?: string } | null;
   /** Null when the label carries no capture segment. */
   capture: { shown: boolean; label?: string } | null;
   voice: {
@@ -29,6 +32,8 @@ export interface StatusLabelDraw {
   dndSeparator: boolean;
 }
 
+const SCREEN_PATHS =
+  '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/>';
 const CAPTURE_PATHS =
   '<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><circle cx="12" cy="12" r="2.4"/>';
 const VOICE_PATHS =
@@ -41,7 +46,7 @@ const DND_PATHS = '<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9
 
 interface StatusLabelViewProps {
   store: DrawStore<StatusLabelDraw>;
-  onOpenSettings?: () => void;
+  onOpenSettings?: (page?: SettingsPage) => void;
   onAction: () => void;
   onToggleVoice?: () => void;
 }
@@ -52,10 +57,21 @@ export function StatusLabelView({
   onAction,
   onToggleVoice,
 }: StatusLabelViewProps) {
-  const { capture, voice, turn, separator, dot, label, action, dnd, dndSeparator } =
+  const { screen, capture, voice, turn, separator, dot, label, action, dnd, dndSeparator } =
     useSyncExternalStore(store.subscribe, store.get);
   return (
     <>
+      {screen && (
+        <button
+          className="yui-status__screen"
+          type="button"
+          hidden={!screen.shown}
+          aria-label={screen.label}
+          onClick={() => onOpenSettings?.("react")}
+        >
+          <Glyph attrs={{ className: "yui-status__icon", ...ICON_ATTRS }} paths={SCREEN_PATHS} />
+        </button>
+      )}
       {capture && (
         <button
           className="yui-status__capture"

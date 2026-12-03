@@ -9,7 +9,7 @@
  *   io: streamChat(SSE) → express + text stream → renderer / surfaces / tts-pipeline.
  *
  *   - .yui-stage: transparent character stage (drag region). renderer fills with canvas.
- *   - .yui-status: status label — capture, voice, and tool state (invisible-by-default).
+ *   - .yui-status: status label — screen watch, capture, voice, and tool state (invisible-by-default).
  *   - .yui-ui:    overlay — speech bubble, text input (invisible-by-default).
  */
 
@@ -153,9 +153,10 @@ async function bootstrap(): Promise<BootstrapHandle> {
   const statusLabel = createStatusLabel({
     mount: root,
     settings: settingsStores.screenshotSettings,
+    screenSettings: settingsStores.screenSettings,
     voice: voiceInputStatus,
     rest: activeHours,
-    onOpenSettings: () => openSettings(),
+    onOpenSettings: (page) => openSettings(page),
     onOpenMicSettings: micSettingsOpener({ tauri: isTauri(), mac: isMacOS() }),
     notice: turnNotice,
   });

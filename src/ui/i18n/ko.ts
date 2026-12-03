@@ -122,7 +122,8 @@ const ko: Record<string, string> = {
     "VRM 모델을 찾을 수 없습니다. resources/vrms/에 .vrm 파일을 넣고 다시 시작하세요.",
   "boot.error_dismiss": "닫기",
 
-  // status label (capture)
+  // status label (screen & capture)
+  "screen.watching": "화면 변화 감지 중",
   "capture.watching": "화면 보는 중",
   "capture.blocked": "화면 기록 차단됨",
   "capture.action_screen_settings": "화면 기록 설정 열기",
