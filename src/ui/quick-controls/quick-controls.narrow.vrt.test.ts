@@ -26,3 +26,43 @@ it("drops the rail to icons at the 507px panel of the minimum settings window", 
   expect(document.querySelector<HTMLElement>(".yui-rail")!.getBoundingClientRect().width).toBe(48);
   expect(getComputedStyle(document.querySelector(".yui-search__input")!).display).toBe("none");
 });
+
+it("keeps No agent yet and Option C post-connect within the 507px narrow panel without horizontal overflow", async () => {
+  await page.viewport(507, 680);
+  qc = createQuickControls({
+    ...defaultQcArgs(document.querySelector<HTMLElement>("#app")!),
+    getFetch: async () => async () =>
+      new Response(JSON.stringify({ data: [{ id: "m" }] }), { status: 200 }),
+  });
+  qc.open({ page: "conn" });
+  await document.fonts.ready;
+
+  const panel = qc.el.querySelector<HTMLElement>("#yui-panel-conn")!;
+  const radios = [...qc.el.querySelectorAll<HTMLElement>('[role="radio"]')];
+  radios.find((r) => r.textContent === "No agent yet")!.click();
+  await new Promise((r) => setTimeout(r, 0));
+
+  expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+  expect(qc.el.scrollWidth).toBeLessThanOrEqual(qc.el.clientWidth);
+
+  const openFreeBtn = [...qc.el.querySelectorAll<HTMLButtonElement>("button.yui-link-btn")].find(
+    (b) => b.textContent === "If you don't want an agent, start with a free Gemini key",
+  )!;
+  openFreeBtn.click();
+  await new Promise((r) => setTimeout(r, 0));
+
+  const keyInput = qc.el.querySelector<HTMLInputElement>("#yui-start-key")!;
+  keyInput.value = "AIza-narrow-vrt";
+  const connectBtn = [...qc.el.querySelectorAll<HTMLButtonElement>("button")].find(
+    (b) => b.textContent === "Connect",
+  )!;
+  connectBtn.click();
+
+  await expect
+    .poll(() => qc?.el.textContent?.includes("She starts conversations on her own"))
+    .toBe(true);
+  await new Promise(requestAnimationFrame);
+
+  expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+  expect(qc.el.scrollWidth).toBeLessThanOrEqual(qc.el.clientWidth);
+});
