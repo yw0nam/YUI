@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./status-label.css", () => ({}));
 
 import { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
+import { createFlagSettings } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";
 import { setLocale, t } from "../i18n";
 import { screenBlockedNotice } from "../notices/screen-blocked";
@@ -70,6 +71,7 @@ function fakeRest(initial: RestState | null) {
 function setup(
   opts: {
     capture?: boolean;
+    screen?: boolean;
     withCaptureSetting?: boolean;
     withToggle?: boolean;
     withMicSettings?: boolean;
@@ -84,12 +86,14 @@ function setup(
   document.body.appendChild(mount);
   const settings = createScreenshotSettings();
   settings.setEnabled(opts.capture ?? false);
+  const screenSettings = createFlagSettings(opts.screen ?? false);
   const voice = createVoiceInputStatus();
   const onOpenSettings = vi.fn();
   const onToggleVoice = vi.fn();
   const onOpenMicSettings = vi.fn();
   const statusLabel = createStatusLabel({
     ...(opts.withCaptureSetting === false ? {} : { settings }),
+    screenSettings,
     mount,
     voice,
     onOpenSettings,
@@ -104,6 +108,7 @@ function setup(
   return {
     mount,
     settings,
+    screenSettings,
     voice,
     statusLabel,
     onOpenSettings,
@@ -112,9 +117,11 @@ function setup(
     notice,
     action: () => mount.querySelector<HTMLButtonElement>(".yui-status__action"),
     root: () => q<HTMLElement>(".yui-status"),
+    screen: () => mount.querySelector<HTMLButtonElement>(".yui-status__screen"),
     capture: () => q<HTMLButtonElement>(".yui-status__capture"),
     mic: () => q<HTMLButtonElement>(".yui-status__voice"),
     sep: () => q<HTMLElement>(".yui-status__sep"),
+    dndSep: () => q<HTMLElement>(".yui-status__sep[data-dnd]"),
     dot: () => q<HTMLElement>(".yui-status__dot"),
     label: () => q<HTMLElement>(".yui-status__label"),
     matchAny: (): Element | null => {
@@ -244,6 +251,105 @@ describe("status label — capture only", () => {
 
     p.settings.setEnabled(true);
     expect(p.root().hidden).toBe(false);
+  });
+});
+
+describe("status label — screen watch", () => {
+  it("shows the screen-watch eye button when enabled while keeping capture hidden", () => {
+    const p = setup();
+    p.screenSettings.setEnabled(true);
+    flushFrames();
+
+    expect(p.root().hidden).toBe(false);
+    expect(p.root().classList.contains("is-visible")).toBe(true);
+    const screenBtn = p.screen();
+    expect(screenBtn).not.toBeNull();
+    expect(screenBtn!.hidden).toBe(false);
+    expect(screenBtn!.getAttribute("aria-label")).toBe("Watching screen changes");
+    expect(p.capture().hidden).toBe(true);
+    expectSegmentHidden(p);
+  });
+
+  it("opens Proactive settings from the screen button and default settings from capture", () => {
+    const p = setup({ screen: true, capture: true });
+    const screenBtn = p.screen();
+    expect(screenBtn).not.toBeNull();
+
+    screenBtn!.click();
+    expect(p.onOpenSettings).toHaveBeenCalledTimes(1);
+    expect(p.onOpenSettings).toHaveBeenCalledWith("react");
+
+    p.capture().click();
+    expect(p.onOpenSettings).toHaveBeenCalledTimes(2);
+    expect(p.onOpenSettings.mock.calls[1]).toEqual([]);
+  });
+
+  it("hides the screen button while another tell stays, and leaves the status label once off alone", () => {
+    const p = setup({ screen: true, capture: true });
+    const screenBtn = p.screen();
+    expect(screenBtn).not.toBeNull();
+    expect(screenBtn!.hidden).toBe(false);
+
+    p.screenSettings.setEnabled(false);
+    expect(screenBtn!.hidden).toBe(true);
+    expect(p.root().classList.contains("is-visible")).toBe(true);
+
+    p.screenSettings.setEnabled(true);
+    p.settings.setEnabled(false);
+    expect(screenBtn!.hidden).toBe(false);
+
+    p.screenSettings.setEnabled(false);
+    expect(p.root().classList.contains("is-visible")).toBe(false);
+    opacityTransitionEnd(p.root());
+    expect(p.root().hidden).toBe(true);
+  });
+
+  it("shows separators before voice/tool and before Rest while screen watch is on", () => {
+    const rest = fakeRest({
+      kind: "focus",
+      choice: "focus_25",
+      startedAt: Date.now(),
+      endsAt: Date.now() + 1_500_000,
+    });
+    const p = setup({ screen: true, rest });
+
+    expect(p.dndSep().hidden).toBe(false);
+
+    p.statusLabel.showTool("web_search");
+    expect(p.sep().hidden).toBe(false);
+
+    p.statusLabel.hideTool();
+    p.voice.set("listening");
+    expect(p.sep().hidden).toBe(false);
+  });
+
+  it.each([
+    ["en", "Watching screen changes"],
+    ["ko", "화면 변화 감지 중"],
+    ["ja", "画面の変化を見守り中"],
+  ] as const)("updates the screen-watch aria-label for %s without a remount", (locale, expected) => {
+    const p = setup({ screen: true });
+    setLocale(locale);
+
+    const screenBtn = p.screen();
+    expect(screenBtn).not.toBeNull();
+    expect(screenBtn!.getAttribute("aria-label")).toBe(expected);
+  });
+
+  it("takes OS clicks on the screen button only while visible and outside relation-shift staging", () => {
+    const p = setup({ screen: true });
+    const screenBtn = p.screen();
+    expect(screenBtn).not.toBeNull();
+    expect(p.matchAny()).toBe(screenBtn);
+
+    p.mount.dataset.relationShift = "pop";
+    expect(p.matchAny()).toBeNull();
+
+    delete p.mount.dataset.relationShift;
+    expect(p.matchAny()).toBe(screenBtn);
+
+    p.screenSettings.setEnabled(false);
+    expect(p.matchAny()).toBeNull();
   });
 });
 
@@ -492,6 +598,53 @@ describe("status label — failed-turn notice", () => {
 
     p.notice.set(null);
     expect(p.label().textContent).toBe("Listening…");
+  });
+
+  it.each([
+    ["action click", (p: StatusLabelHarness) => p.action()!.click()],
+    ["notice.clear()", (p: StatusLabelHarness) => p.notice.clear()],
+  ])("sets data-wrap on a wrapped notice and preserves it through fade-out after %s", (_name, dismiss) => {
+    const p = setup();
+
+    p.notice.set({
+      message: "Usage limit reached · try again later",
+      action: { label: "Stop starting conversations", onClick: vi.fn() },
+      wrap: true,
+    });
+    flushFrames();
+    expect(p.root().dataset.wrap).toBe("true");
+
+    dismiss(p);
+    expect(p.root().classList.contains("is-visible")).toBe(false);
+    expect(p.root().dataset.wrap).toBe("true");
+  });
+
+  it("clears data-wrap when replaced by a non-wrap notice or overridden by showTool", () => {
+    const p = setup();
+
+    p.notice.set({
+      message: "Usage limit reached · try again later",
+      action: { label: "Stop starting conversations", onClick: vi.fn() },
+      wrap: true,
+    });
+    flushFrames();
+    expect(p.root().dataset.wrap).toBe("true");
+
+    p.notice.set({ message: "Auth failed · check API key" });
+    expect(p.root().dataset.wrap).toBeUndefined();
+
+    p.notice.set({
+      message: "Usage limit reached · try again later",
+      action: { label: "Stop starting conversations", onClick: vi.fn() },
+      wrap: true,
+    });
+    expect(p.root().dataset.wrap).toBe("true");
+
+    p.statusLabel.showTool("web_search");
+    expect(p.root().dataset.wrap).toBeUndefined();
+
+    p.statusLabel.hideTool();
+    expect(p.root().dataset.wrap).toBe("true");
   });
 });
 

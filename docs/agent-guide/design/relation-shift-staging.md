@@ -40,7 +40,7 @@ The pet stages from the message's `from` to its `to`. Equal endpoints and change
 The attitude the Character menu line shows changes when the latest staging ends (`relation-shift.ts:62-65`); a cut staging settles nothing.
 
 ## The status label
-While a staging plays, the pet root carries `data-relation-shift` with the staging's name, and the whole status label steps aside, the capture cue included: it fades out over 140 ms (`status-label.css:248-254`) and the hit test drops its capture button and its action (`interactive-overlay.ts:29-30`), so a click there passes through. It comes back on its own transition when the staging ends or is cut.
+While a staging plays, the pet root carries `data-relation-shift` with the staging's name, and the whole status label steps aside, the screen-watch and capture cues included: it fades out over 140 ms (`status-label.css:253-259`) and the hit test drops its screen-watch button, capture button and action (`interactive-overlay.ts:32-34`), so a click there passes through. It comes back on its own transition when the staging ends or is cut.
 
 ## Reduced motion
 Each staging holds its clearest frame, the two layers fade in over 0.3 s, and the staging is gone at 2.4 s (`staging.ts:106-126`). A jump shows only the destination. There is no shake, no flash and no glow on her. The status label hides and comes back at once.

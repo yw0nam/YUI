@@ -15,7 +15,7 @@ import type { OverheardBlock } from "../../io/chat/conversation/overheard/overhe
 import { isGuideKey } from "../../io/guide/guide-docs";
 import type { RestState } from "../../settings/rest/rest-choices";
 import { clockOf } from "../../settings/rest/rest-end";
-import { ADDRESSED_EVENT, mentionOf } from "../core/classify";
+import { ADDRESSED_EVENT, focusPayloadOf, mentionOf } from "../core/classify";
 import type { BusEnvelope } from "../core/event-bus";
 
 export interface ContextProviders {
@@ -231,6 +231,7 @@ function triggerKind(eventName: string): TriggerMeta["kind"] {
   if (eventName.startsWith("time_milestone.")) return "milestone";
   if (eventName.startsWith("addressed.")) return "addressed";
   if (eventName.startsWith("relation.")) return "relation";
+  if (eventName.startsWith("focus.")) return "focus";
   return "user";
 }
 
@@ -290,6 +291,7 @@ export function buildClientContext(
   const screen = screenOf(env);
   const addressed = addressedOf(env);
   const relation = relationOf(env);
+  const focus = focusPayloadOf(env);
   const waited = waitedOf(env);
   const guide = guideKeyOf(env);
   const mention = env.event_name === "user.text_submitted" ? mentionOf(env) : undefined;
@@ -323,6 +325,7 @@ export function buildClientContext(
       ...(screen ? { screen } : {}),
       ...(addressed ? { addressed } : {}),
       ...(relation ? { relation } : {}),
+      ...(focus ? { focus } : {}),
       ...(waited ? { at: env.ts, waited } : {}),
     },
   };

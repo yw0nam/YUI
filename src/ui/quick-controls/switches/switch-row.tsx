@@ -48,7 +48,7 @@ export function SwitchRow({
   disabled?: boolean;
   reason?: ReactNode;
   logKey?: string;
-  log: Logger;
+  log?: Logger;
 }) {
   const enabled = useSyncExternalStore(store.subscribe, () => store.get().enabled);
   const locked = useSyncExternalStore(lock?.subscribe ?? subscribeNever, lock?.get ?? never);
@@ -74,7 +74,7 @@ export function SwitchRow({
           if (isDisabled) return;
           const next = !store.get().enabled;
           store.setEnabled(next);
-          if (logKey) log.info(logKey, { enabled: next });
+          if (logKey) log?.info(logKey, { enabled: next });
         }}
       />
     </div>

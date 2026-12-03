@@ -3,7 +3,7 @@
  * quick-start.test.tsx — the no-agent path through the Connection page: the recommendation with the
  * agents' install guides, and the free Gemini key, confirmed by a model-list read and checked again once stored.
  */
-import { act } from "@testing-library/react";
+import { act, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EndpointOverrides } from "../../../../settings/backend/endpoints-settings";
 import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
@@ -48,7 +48,7 @@ function setup(
   /** Picks No agent yet and opens the free-key rows. */
   const openFree = () => {
     s.pick("No agent yet");
-    s.click("Or start now with a free key");
+    s.click("If you don't want an agent, start with a free Gemini key");
   };
   const connect = async (key: string) => {
     act(() => {
@@ -81,8 +81,11 @@ describe("the no-agent path", () => {
 
     expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
       "Which agent?",
-      "Install an agent first",
+      "We strongly recommend using an agent",
     ]);
+    expect(s.text(".yui-row__sub")).toContain(
+      "YUI works best with an agent: she keeps its memory and tools, and speaks first on her own. Install OpenClaw or Hermes Agent, then pick it above.",
+    );
     const guides = s.shown(".yui-start__guides a") as HTMLAnchorElement[];
     expect(guides.map((a) => [a.textContent, a.href])).toEqual([
       ["OpenClaw guide", "https://docs.openclaw.ai/install"],
@@ -91,8 +94,11 @@ describe("the no-agent path", () => {
         "https://hermes-agent.nousresearch.com/docs/getting-started/installation",
       ],
     ]);
-    expect(s.text("button.yui-link-btn")).toContain("Or start now with a free key");
+    expect(s.text("button.yui-link-btn")).toContain(
+      "If you don't want an agent, start with a free Gemini key",
+    );
     expect(s.el.querySelector("#yui-start-key")).toBeNull();
+    expect(s.el.querySelector('[role="switch"]')).toBeNull();
   });
 
   it("the free-key link opens what is sent, the key page, the paste row and the daily limit, in that order", () => {
@@ -102,13 +108,16 @@ describe("the no-agent path", () => {
 
     expect(s.text(".yui-row__label, .yui-input-row__label")).toEqual([
       "Which agent?",
-      "Install an agent first",
+      "We strongly recommend using an agent",
       "What gets sent",
       "Make a key",
       "Paste the key",
       "Daily limit",
     ]);
-    expect(s.text("button.yui-link-btn")).not.toContain("Or start now with a free key");
+    expect(s.text("button.yui-link-btn")).not.toContain(
+      "If you don't want an agent, start with a free Gemini key",
+    );
+    expect(s.el.querySelector('[role="switch"]')).toBeNull();
     const key = s.shown("a").find((a) => a.textContent === "Open key page") as HTMLAnchorElement;
     expect(key.href).toBe("https://aistudio.google.com/apikey");
     expect(key.target).toBe("_blank");
@@ -160,6 +169,72 @@ describe("the free key", () => {
     expect(s.text('[role="status"]')).toEqual([DONE]);
   });
 
+  it("first free-key connect shows She starts conversations on her own off and toggles proactive and schedule together", async () => {
+    const s = setup();
+    s.openFree();
+
+    await s.connect("AIza-good");
+
+    const toggle = within(s.el).getByRole("switch", {
+      name: "She starts conversations on her own",
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(s.text(".yui-row__sub")).toContain(
+      "On the free tier this is off, so the free daily limit lasts longer. Turning it on also turns on scheduled greetings.",
+    );
+
+    act(() => toggle.click());
+
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(s.proactiveSettings.get().enabled).toBe(true);
+    expect(s.scheduleSettings.get().enabled).toBe(true);
+    expect(s.text(".yui-row__sub")).toContain(
+      "The free daily limit runs out sooner. You can change it on the Proactive page.",
+    );
+
+    act(() => toggle.click());
+
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(s.proactiveSettings.get().enabled).toBe(false);
+    expect(s.scheduleSettings.get().enabled).toBe(false);
+    expect(s.text(".yui-row__sub")).toContain(
+      "On the free tier this is off, so the free daily limit lasts longer. Turning it on also turns on scheduled greetings.",
+    );
+  });
+
+  it("hides She starts conversations on her own on later visits", async () => {
+    const s = setup();
+    s.openFree();
+    await s.connect("AIza-good");
+    expect(
+      within(s.el).getByRole("switch", { name: "She starts conversations on her own" }),
+    ).not.toBeNull();
+
+    s.entered();
+    await s.settle();
+
+    expect(
+      within(s.el).queryByRole("switch", { name: "She starts conversations on her own" }),
+    ).toBeNull();
+  });
+
+  it("hides She starts conversations on her own after a key replacement", async () => {
+    const s = setup();
+    s.openFree();
+    await s.connect("AIza-good");
+    expect(
+      within(s.el).getByRole("switch", { name: "She starts conversations on her own" }),
+    ).not.toBeNull();
+
+    s.click("Change");
+    await s.connect("AIza-new");
+
+    expect(s.text('[role="status"]')).toEqual(["Key replaced"]);
+    expect(
+      within(s.el).queryByRole("switch", { name: "She starts conversations on her own" }),
+    ).toBeNull();
+  });
+
   it.each([
     ["refused 401", 401],
     ["refused 403", 403],
@@ -174,6 +249,7 @@ describe("the free key", () => {
     const link = s.shown('[role="alert"] a')[0] as HTMLAnchorElement;
     expect(link.href).toBe("https://aistudio.google.com/apikey");
     expect(link.textContent).toBe("Open key page again");
+    expect(s.el.querySelector('[role="switch"]')).toBeNull();
     s.expectNothingWritten();
   });
 
@@ -194,6 +270,7 @@ describe("the free key", () => {
 
     expect(s.text('[role="alert"] span')).toEqual([FAILED]);
     expect(s.text('[role="alert"] a')).toEqual([]);
+    expect(s.el.querySelector('[role="switch"]')).toBeNull();
     s.expectNothingWritten();
   });
 

@@ -1,7 +1,7 @@
 /**
- * Status label — the capture, voice, tool and Rest tells in one label at the top of the character window.
+ * Status label — the screen-watch, capture, voice, tool and Rest tells in one label at the top of the character window.
  *
- * Pure renderer — firing ≠ judgment: it draws what the screenshot setting, the voice status, a
+ * Pure renderer — firing ≠ judgment: it draws what the screen-watch and screenshot settings, the voice status, a
  * failed turn's notice and the backend's tool calls report. No brain, persona, or mode branching lives here.
  */
 
@@ -9,6 +9,8 @@ import "./status-label.css";
 import { createElement } from "react";
 import { isMicErrorCode } from "../../io/voice/mic-error";
 import type { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
+import type { SettingsPage } from "../../settings/panels/settings-pages";
+import type { FlagSettingsStore } from "../../settings/persisted-store";
 import type { RestState } from "../../settings/rest/rest-choices";
 import { clockOf, minutesLeft } from "../../settings/rest/rest-end";
 import { subscribe as subscribeLocale, t } from "../i18n";
@@ -38,9 +40,11 @@ interface StatusLabelOptions {
   mount: HTMLElement;
   /** The screenshot setting behind the capture segment; without it the segment is absent. */
   settings?: Pick<ReturnType<typeof createScreenshotSettings>, "get" | "subscribe">;
+  /** The screen-watch setting behind the eye segment; without it the segment is absent. */
+  screenSettings?: Pick<FlagSettingsStore, "get" | "subscribe">;
   voice: VoiceInputStatus;
-  /** Opens the settings panel from the capture button. */
-  onOpenSettings?: () => void;
+  /** Opens the settings panel (or a specific page when named). */
+  onOpenSettings?: (page?: SettingsPage) => void;
   /** Opens the system's microphone privacy pane beside a blocked mic; without it the label offers none. */
   onOpenMicSettings?: () => void;
   /** A failed turn's notice and its action; without it the label carries none. */
@@ -73,6 +77,7 @@ function voiceLabelOf(snapshot: VoiceInputStatusSnapshot): string {
 export function createStatusLabel({
   mount,
   settings,
+  screenSettings,
   voice,
   onOpenSettings,
   onOpenMicSettings,
@@ -94,6 +99,7 @@ export function createStatusLabel({
   let action: (() => void) | null = null;
 
   const draw = createDrawStore<StatusLabelDraw>({
+    screen: screenSettings ? { shown: false } : null,
     capture: settings ? { shown: false } : null,
     voice: { shown: false, tabIndex: -1, toggle: false },
     turn: false,
@@ -117,12 +123,14 @@ export function createStatusLabel({
   mount.appendChild(el);
 
   function render(): void {
+    const screenOn = screenSettings ? screenSettings.get().enabled : false;
     const captureOn = settings ? settings.get().enabled : false;
     const snapshot = voice.get();
     const restState = rest?.rest() ?? null;
     const dndOn = restState !== null;
     const turnNotice = notice?.get() ?? null;
-    const shown = captureOn || snapshot.visible || tool !== null || dndOn || turnNotice !== null;
+    const shown =
+      screenOn || captureOn || snapshot.visible || tool !== null || dndOn || turnNotice !== null;
     // A leaving status label keeps its last content through the fade, but no longer offers its action.
     if (!shown) {
       action = null;
@@ -175,6 +183,7 @@ export function createStatusLabel({
     const toggleOffered = onToggleVoice !== undefined && snapshot.visible;
 
     draw.set({
+      screen: screenSettings ? { shown: screenOn, label: t("screen.watching") } : null,
       capture: settings ? { shown: captureOn, label: t("capture.watching") } : null,
       voice: {
         shown: snapshot.visible,
@@ -184,7 +193,7 @@ export function createStatusLabel({
         toggle: toggleOffered,
       },
       turn: turnMark,
-      separator: segment && (captureOn || snapshot.visible || turnMark),
+      separator: segment && (screenOn || captureOn || snapshot.visible || turnMark),
       dot: { shown: segment, ...mark },
       label: { text: label, shown: segment },
       action: {
@@ -195,7 +204,7 @@ export function createStatusLabel({
       },
       // A still segment: no dot, no pulse; it follows the other tells after its own separator.
       dnd: { shown: dndOn, text: restState ? restTextOf(restState) : draw.get().dnd.text },
-      dndSeparator: dndOn && (captureOn || snapshot.visible || segment),
+      dndSeparator: dndOn && (screenOn || captureOn || snapshot.visible || segment),
     });
 
     // A server message or a notice widens the label to the window's width less its gutters.
@@ -203,6 +212,8 @@ export function createStatusLabel({
       !tool && (turnNotice !== null || (snapshot.state === "error" && Boolean(snapshot.message)));
     if (messaged) el.dataset.message = "true";
     else delete el.dataset.message;
+    if (!tool && turnNotice?.wrap) el.dataset.wrap = "true";
+    else delete el.dataset.wrap;
 
     setShown(true);
   }
@@ -272,6 +283,7 @@ export function createStatusLabel({
   }
 
   render();
+  const unsubscribeScreenSettings = screenSettings?.subscribe(render) ?? ((): void => {});
   const unsubscribeSettings = settings?.subscribe(render) ?? ((): void => {});
   const unsubscribeVoice = voice.subscribe(render);
   const unsubscribeDnd = rest?.subscribeRest(render) ?? ((): void => {});
@@ -284,6 +296,7 @@ export function createStatusLabel({
     clearShowFrame();
     cancelFade?.();
     cancelFade = null;
+    unsubscribeScreenSettings();
     unsubscribeSettings();
     unsubscribeVoice();
     unsubscribeDnd();

@@ -9,6 +9,7 @@ import type { SignalGroup } from "../contract";
 import type { BackendCaller } from "./backend/backend-caller";
 import { type BusEnvelope, createEventBus, type EventBus } from "./core/event-bus";
 import { createGuardrails, type GuardrailsConfig } from "./core/guardrails";
+import { createProactivePacer } from "./core/proactive-pacer";
 import { createDispatcher, type Dispatcher, type DispatcherDeps } from "./dispatcher";
 import {
   createDefaultAddressedChain,
@@ -86,10 +87,15 @@ let dndOn: boolean;
 let present: boolean;
 let speaking: boolean;
 let buffered: SignalGroup[];
+let urgentBuffered: SignalGroup[];
 let drainSignals: Mock<() => SignalGroup[]>;
+let drainUrgentSignals: Mock<() => SignalGroup[]>;
 let onTurnSpoken: Mock<(env: BusEnvelope) => void>;
 
-function make(guardrails: GuardrailsConfig = permissiveGuardrailsConfig()): Dispatcher {
+function make(
+  guardrails: GuardrailsConfig = permissiveGuardrailsConfig(),
+  extra: Partial<DispatcherDeps> = {},
+): Dispatcher {
   dispatcher = createDispatcher({
     bus,
     renderer: {
@@ -110,9 +116,15 @@ function make(guardrails: GuardrailsConfig = permissiveGuardrailsConfig()): Disp
     isDndOn: () => dndOn,
     isPresent: () => present,
     drainSignals,
+    drainUrgentSignals,
     // The buffer takes restored groups back.
-    restoreSignals: (env) => buffered.push(...((env.payload?.signals as SignalGroup[]) ?? [])),
+    restoreSignals: (env) => {
+      for (const g of (env.payload?.signals as SignalGroup[]) ?? []) {
+        (g.envelope.delivery === "urgent" ? urgentBuffered : buffered).push(g);
+      }
+    },
     onTurnSpoken,
+    ...extra,
   } as DispatcherDeps);
   dispatcher.start();
   return dispatcher;
@@ -133,7 +145,9 @@ beforeEach(() => {
   present = true;
   speaking = false;
   buffered = [];
+  urgentBuffered = [];
   drainSignals = vi.fn(() => buffered.splice(0));
+  drainUrgentSignals = vi.fn(() => urgentBuffered.splice(0));
   onTurnSpoken = vi.fn();
 });
 afterEach(() => {
@@ -436,5 +450,183 @@ describe("dispatcher — relation shift", () => {
     dndOn = false;
     await vi.advanceTimersByTimeAsync(20);
     expect(backendCaller.call).not.toHaveBeenCalled();
+  });
+});
+
+describe("dispatcher — focus.ended", () => {
+  const focusEnded = (ts = NOW, over: Record<string, unknown> = {}): BusEnvelope => ({
+    source: "focus_source",
+    event_name: "focus.ended",
+    ts,
+    dnd_override: true,
+    payload: { planned_min: 25, elapsed_min: 25, ended_early: false, ...over },
+  });
+  const urgentGroup: SignalGroup = {
+    envelope: { ...SIGNAL_ENVELOPE, delivery: "urgent", event_id: "urgent-1" },
+    items: [{ urgent: true }],
+  };
+
+  it("fires focus.ended as headline behind an older now-class candidate, carrying riders and urgent + batched signals in one turn", async () => {
+    dndOn = true;
+    make();
+    buffered = [group];
+    urgentBuffered = [urgentGroup];
+    bus.push(firstMeeting());
+    bus.push(scheduleCue());
+    await vi.advanceTimersByTimeAsync(20);
+
+    dndOn = false;
+    bus.push(focusEnded(NOW + 10));
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    const trigger = triggerOf(0);
+    expect(trigger.event_name).toBe("focus.ended");
+    expect(waitedOf(trigger)).toEqual(["time_milestone.first_activity", "schedule.lunch"]);
+    expect(trigger.payload?.signals).toEqual([urgentGroup, group]);
+  });
+
+  it("keeps focus.ended separate from an immediate user turn and fires two queued completions as two turns", async () => {
+    make();
+    bus.push(gestureCue());
+    await vi.advanceTimersByTimeAsync(20);
+
+    bus.push(focusEnded(NOW + 1));
+    bus.push(focusEnded(NOW + 2, { planned_min: 50, elapsed_min: 10, ended_early: true }));
+    bus.push({ ...userEnv("hello"), ts: NOW + 3 });
+    await vi.advanceTimersByTimeAsync(20);
+
+    callDeferred[1]!.resolve("ok");
+    await vi.advanceTimersByTimeAsync(20);
+    callDeferred[2]!.resolve("ok");
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(
+      vi.mocked(backendCaller.call).mock.calls.map(([turn]) => ({
+        event: turn.trigger.event_name,
+        waited: waitedOf(turn.trigger),
+        planned: turn.trigger.payload?.planned_min,
+      })),
+    ).toEqual([
+      { event: "proactive.touch_chest", waited: [], planned: undefined },
+      { event: "user.text_submitted", waited: [], planned: undefined },
+      { event: "focus.ended", waited: [], planned: 25 },
+      { event: "focus.ended", waited: [], planned: 50 },
+    ]);
+  });
+
+  it("re-queues an unstarted focus.ended blocked on turnGate when superseded by a user turn", async () => {
+    let held = true;
+    let releaseGate!: () => void;
+    make(permissiveGuardrailsConfig(), {
+      turnGate: {
+        acquire: () => {
+          if (!held) return Promise.resolve();
+          held = false;
+          return new Promise<void>((resolve) => {
+            releaseGate = resolve;
+          });
+        },
+        release: vi.fn(),
+      },
+    });
+    bus.push(focusEnded(NOW + 1));
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).not.toHaveBeenCalled();
+
+    bus.push({ ...userEnv("hi"), ts: NOW + 2 });
+    await vi.advanceTimersByTimeAsync(20);
+    releaseGate();
+    await vi.advanceTimersByTimeAsync(20);
+    callDeferred[0]!.resolve("ok");
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(
+      vi.mocked(backendCaller.call).mock.calls.map(([turn]) => turn.trigger.event_name),
+    ).toEqual(["user.text_submitted", "focus.ended"]);
+  });
+
+  it("restores competing signals.batch and signals.urgent_catchup while focus.ended is queued", async () => {
+    make();
+    bus.push({
+      source: "urgent_signal_source",
+      event_name: "signals.urgent_catchup",
+      ts: NOW + 2,
+      payload: { signals: [urgentGroup] },
+    });
+    bus.push({
+      source: "timer_scheduler",
+      event_name: "signals.batch",
+      ts: NOW + 3,
+      payload: { signals: [group] },
+    });
+    bus.push(focusEnded(NOW + 1));
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    const trigger = triggerOf(0);
+    expect(trigger.event_name).toBe("focus.ended");
+    expect(trigger.payload?.signals).toEqual([urgentGroup, group]);
+  });
+
+  it("returns newly held riders and signal groups when DND turns on during turnGate wait and sends focus.ended alone", async () => {
+    let held = true;
+    let releaseGate!: () => void;
+    make(permissiveGuardrailsConfig(), {
+      turnGate: {
+        acquire: () => {
+          if (!held) return Promise.resolve();
+          held = false;
+          return new Promise<void>((resolve) => {
+            releaseGate = resolve;
+          });
+        },
+        release: vi.fn(),
+      },
+    });
+    buffered = [group];
+    urgentBuffered = [urgentGroup];
+    bus.push(scheduleCue());
+    bus.push(focusEnded(NOW + 5));
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).not.toHaveBeenCalled();
+
+    dndOn = true;
+    releaseGate();
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    const trigger = triggerOf(0);
+    expect(trigger.event_name).toBe("focus.ended");
+    expect(waitedOf(trigger)).toEqual([]);
+    expect(trigger.payload?.signals).toBeUndefined();
+    expect(buffered).toEqual([group]);
+    expect(urgentBuffered).toEqual([urgentGroup]);
+  });
+
+  it("bypasses pacer, hourly cap, and absence, and fires focus.ended alone while DND is on", async () => {
+    const cfg = permissiveGuardrailsConfig();
+    cfg.rate_limit = { ...cfg.rate_limit, tier2_max: 0, window_ms: 60_000 };
+    const pacer = createProactivePacer({ getIntervalMs: () => 60_000 });
+    pacer.noteTurnStart();
+    present = false;
+    dndOn = true;
+    buffered = [group];
+    urgentBuffered = [urgentGroup];
+    make(cfg, { pacer });
+
+    bus.push(scheduleCue());
+    bus.push(addressedLine(NOW));
+    bus.push(focusEnded(NOW + 1));
+    await vi.advanceTimersByTimeAsync(20);
+    pacer.stop();
+
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+    const trigger = triggerOf(0);
+    expect(trigger.event_name).toBe("focus.ended");
+    expect(waitedOf(trigger)).toEqual([]);
+    expect(trigger.payload?.signals).toBeUndefined();
+    expect(buffered).toEqual([group]);
+    expect(urgentBuffered).toEqual([urgentGroup]);
   });
 });

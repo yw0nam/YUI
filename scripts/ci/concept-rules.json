@@ -202,11 +202,6 @@
       { "file": "src/app/turn/wire-dispatcher.test.ts", "text": "vi.mock(\".", "count": 4 },
       { "file": "src/app/turn/wire-sources.same-tick.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/app/turn/wire-sources.test.ts", "text": "vi.mock(\".", "count": 7 },
-      {
-        "file": "src/dispatcher/backend/backend-caller.push.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
       { "file": "src/io/chat/push/tool-calls.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/io/voice/voices/fish-voices.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/io/voice/voices/reference-clip.test.ts", "text": "vi.mock(\".", "count": 1 },

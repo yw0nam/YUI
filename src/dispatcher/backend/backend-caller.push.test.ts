@@ -13,7 +13,7 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { EndpointsConfig, InputContext } from "../../contract";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
-import { fitTurnImages } from "../../io/chat/push/fit-turn-images";
+import type { fitTurnImages } from "../../io/chat/push/fit-turn-images";
 import type { PushTurnFrame } from "../../io/chat/push/push-frames";
 import { buildScreenshotBlock } from "../../io/window/capture/screenshot-context";
 import type { Logger } from "../../logger";
@@ -34,9 +34,7 @@ import { createTurnFeed } from "../turn/turn-feed";
 import type { TurnErrorDetail, TurnOutcome } from "./backend-caller";
 import { PRE_SPEECH_TIMEOUT_MS } from "./idle-watchdog";
 
-vi.mock("../../io/chat/push/fit-turn-images", () => ({ fitTurnImages: vi.fn() }));
-
-const fitImages = vi.mocked(fitTurnImages);
+const fitImages = vi.fn<typeof fitTurnImages>();
 
 function scheduleEnv(): BusEnvelope {
   return {
@@ -146,6 +144,7 @@ function callerWith(
     },
     ...(pushImageRoom ? { pushImageRoom } : {}),
     ...(pushTurnSize ? { pushTurnSize } : {}),
+    fitTurnImages: fitImages,
     pushTurn: (frame) => {
       sent.push(frame);
       onTurnSent?.();
@@ -226,6 +225,41 @@ describe("backend_caller — push transport", () => {
     expect(sent[0]!.client_context.split("\n")).toContain(
       "do not disturb: the character is in a focus session the user started (for 7min)",
     );
+  });
+
+  it("carries focus.ended and its bundled signals in the push turn frame", async () => {
+    const env: BusEnvelope = {
+      seq_id: 8,
+      source: "focus_source",
+      event_name: "focus.ended",
+      ts: 1_717_000_000_000,
+      payload: {
+        planned_min: 50,
+        elapsed_min: 50,
+        ended_early: false,
+        waited: [],
+        signals: [
+          {
+            envelope: {
+              source: "n8n",
+              event_type: "workflow_done",
+              delivery: "urgent",
+              event_id: "run-9",
+              occurred_at: 1_717_000_000_000,
+            },
+            items: [{ ok: true }],
+          },
+        ],
+      },
+    };
+
+    await callerWith(true).call(turnOf(env, 9));
+
+    expect(sent[0]!.text).toBe("");
+    expect(sent[0]!.client_context).toContain(
+      "trigger: focus ended (planned 50min, finished after 50min)",
+    );
+    expect(sent[0]!.client_context).toContain('"ok":true');
   });
 
   it("speaks nothing now — the reply arrives later as its own render frame", async () => {

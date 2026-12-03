@@ -1,5 +1,5 @@
-/* YUI status label — the capture, voice and tool tells in one label at the top of the character
-   window. Its dot is the only thing that pulses in that window. Tokens live in ../tokens.css. */
+/* YUI status label — the screen-watch, capture, voice and tool tells in one label at the top of the
+   character window. Its dot is the only thing that pulses in that window. Tokens live in ../tokens.css. */
 
 .yui-status {
   position: absolute;
@@ -10,6 +10,7 @@
   align-items: center;
   gap: 0.45rem;
   box-sizing: border-box;
+  max-width: calc(100% - 1.5rem);
   height: 1.75rem;
   padding: 0 0.7rem;
   border: 1px solid var(--yui-edge);
@@ -42,6 +43,7 @@
   transform: translate(-50%, 0);
 }
 
+.yui-status__screen,
 .yui-status__capture,
 .yui-status__voice {
   position: relative;
@@ -61,17 +63,21 @@
   height: 0.9rem;
 }
 
-/* Capture is the label's one standing action: it opens the settings panel. */
+/* Screen watch and capture are the label's standing actions: each opens its settings page. */
+.yui-status__screen,
 .yui-status__capture {
   pointer-events: auto;
   cursor: pointer;
 }
 
+.yui-status__screen:hover,
+.yui-status__screen:focus-visible,
 .yui-status__capture:hover,
 .yui-status__capture:focus-visible {
   color: var(--yui-text);
 }
 
+.yui-status__screen:focus-visible,
 .yui-status__capture:focus-visible,
 .yui-status__voice:focus-visible {
   outline: 2px solid var(--yui-accent-soft);
@@ -124,7 +130,6 @@
    does not fit ends in an ellipsis. */
 .yui-status[data-message] {
   width: max-content;
-  max-width: calc(100% - 1.5rem);
 }
 
 .yui-status__label {
@@ -240,7 +245,7 @@
   border-color: var(--yui-accent-soft);
 }
 
-/* While a relation shift's staging plays, the whole label steps aside; the hit test drops its capture button and action. */
+/* While a relation shift's staging plays, the whole label steps aside; the hit test drops its screen, capture and action buttons. */
 .yui-root[data-relation-shift] .yui-status {
   visibility: hidden;
 }
@@ -265,10 +270,32 @@
     animation: none !important;
   }
 
+  .yui-status__screen,
   .yui-status__capture,
   .yui-status__voice,
   .yui-status__action,
   .yui-status__action-glyph {
     transition: none;
   }
+}
+
+/* Wrapped notice (free-tier rate limit): lets the condition text stay whole and wraps the action
+   onto a second right-aligned line inside a 400 px window. */
+.yui-status[data-wrap] {
+  height: auto;
+  min-height: 1.75rem;
+  padding: 0.3rem 0.7rem;
+  white-space: normal;
+  flex-wrap: wrap;
+  row-gap: 0.1rem;
+}
+
+.yui-status[data-wrap] .yui-status__label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.yui-status[data-wrap] .yui-status__action {
+  margin-left: auto;
 }

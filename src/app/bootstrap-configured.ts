@@ -300,7 +300,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       getConfig: () => config.get(),
     });
     // The sources start after the turn core, so the dispatcher reaches them late-bound.
-    let signals: Pick<SignalsSource, "restore" | "drain"> | null = null;
+    let signals: Pick<SignalsSource, "restore" | "drain" | "drainUrgent"> | null = null;
     let schedule: Pick<ScheduleSource, "markSpoken"> | null = null;
     const restoreSignals = (env: BusEnvelope): void => signals?.restore(env);
     const userTurnDone = createUserTurnDone({
@@ -312,6 +312,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     const core = await wireTurnCore(cfg, phase1, {
       onTurnDropped: userTurnDone.onTurnDropped,
       drainSignals: () => signals?.drain() ?? [],
+      drainUrgentSignals: () => signals?.drainUrgent() ?? [],
       restoreSignals,
       onTurnSpoken: (env) => schedule?.markSpoken(env),
       getCardText: card.getCardText,

@@ -513,6 +513,35 @@ describe("backend_caller — signals trigger forwarding", () => {
     );
   });
 
+  it("carries focus.ended with bundled signals in Responses input", async () => {
+    script.events = [completedEvent({ speech_text: "" })];
+    const env: BusEnvelope = {
+      seq_id: 47,
+      source: "focus_source",
+      event_name: "focus.ended",
+      ts: NOW_MS,
+      payload: {
+        planned_min: 25,
+        elapsed_min: 18,
+        ended_early: true,
+        waited: [],
+        signals: [{ envelope: SIGNAL_ENVELOPE, items: [{ kind: "reminder" }] }],
+      },
+    };
+    await caller.call(turnOf(env));
+    const [, request] = script.spy.mock.calls[0];
+    const items = request.input as Array<{ role: string; content: string }>;
+    expect(
+      items[0]!.content.endsWith("</client_context>\n\n(something just caught your attention)"),
+    ).toBe(true);
+    expect(clientContextOf(request.input).split("\n")).toEqual(
+      expect.arrayContaining([
+        "trigger: focus ended (planned 25min, ended early after 18min)",
+        `signal [n8n/workflow_done ${SIGNAL_STAMP}, id run-8812]: {"kind":"reminder"}`,
+      ]),
+    );
+  });
+
   it("(b) signals.catchup → 'trigger: signals (N signals)' headline + 'signal:' lines (flattened, unmodified)", async () => {
     script.events = [completedEvent({ speech_text: "" })];
     const env: BusEnvelope = {
@@ -706,6 +735,45 @@ describe("backend_caller — Chat Completions (CC) mode request shape", () => {
       "screenshot source: monitor 0 (Built-in Retina Display) (not attached: the macOS Screen Recording permission is off)",
     );
     expect(JSON.stringify(request)).not.toContain("input_image");
+  });
+
+  it("carries focus.ended with bundled signals in Chat Completions messages", async () => {
+    script.events = [completedEvent({ speech_text: "" }, "")];
+    caller = createBackendCaller({
+      config: CC_CONFIG,
+      renderer: { applyDirective } as never,
+      getApiKey: async () => "k",
+      getFetch: async () => undefined,
+      stream: script.stream,
+      turnOutput,
+    });
+    const env: BusEnvelope = {
+      seq_id: 48,
+      source: "focus_source",
+      event_name: "focus.ended",
+      ts: NOW_MS,
+      payload: {
+        planned_min: 25,
+        elapsed_min: 25,
+        ended_early: false,
+        waited: [],
+        signals: [{ envelope: SIGNAL_ENVELOPE, items: [{ kind: "reminder" }] }],
+      },
+    };
+    await caller.call(turnOf(env));
+    const [, request] = script.spy.mock.calls[0];
+    const msgs = messagesOf(request);
+    const system = msgs.find((m) => m.role === "system")!;
+    expect(clientContextTextOf(system.content as string).split("\n")).toEqual(
+      expect.arrayContaining([
+        "trigger: focus ended (planned 25min, finished after 25min)",
+        `signal [n8n/workflow_done ${SIGNAL_STAMP}, id run-8812]: {"kind":"reminder"}`,
+      ]),
+    );
+    expect(msgs[msgs.length - 1]).toEqual({
+      role: "user",
+      content: "(something just caught your attention)",
+    });
   });
 
   it("replays only the entries after the latest session boundary", async () => {

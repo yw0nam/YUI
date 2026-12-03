@@ -23,13 +23,14 @@ export interface BusEnvelope {
     | "screen_watcher"
     | "urgent_signal_source"
     | "addressed_source"
-    | "relation_source";
+    | "relation_source"
+    | "focus_source";
   /** event_name. ex: "time_milestone.morning". */
   event_name: string;
   /** client epoch ms. */
   ts: number;
   payload?: Record<string, unknown>;
-  /** True only for user-initiated (DND/debounce bypass). */
+  /** True for user-initiated and Focus-end turns (DND/debounce bypass). */
   dnd_override?: boolean;
 }
 
@@ -60,6 +61,7 @@ export interface EventBus {
  */
 const KNOWN_PREFIXES: ReadonlyArray<{ prefix: string; priority: number }> = [
   { prefix: "user.", priority: 0 },
+  { prefix: "focus.", priority: 1 },
   { prefix: "time_milestone.", priority: 2 },
   { prefix: "proactive.", priority: 2 },
   { prefix: "schedule.", priority: 2 },
@@ -84,6 +86,7 @@ const VALID_SOURCES = new Set<BusEnvelope["source"]>([
   "urgent_signal_source",
   "addressed_source",
   "relation_source",
+  "focus_source",
 ]);
 
 interface QueueItem {

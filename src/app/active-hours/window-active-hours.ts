@@ -6,11 +6,17 @@ import type { BasePaceSettingsStore } from "../../settings/active-hours/base-pac
 import { spansInUse } from "../../settings/active-hours/card-active-hours";
 import { PACE_FACTOR, type Pace, paceAt, type Span } from "../../settings/active-hours/spans";
 import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../settings/persisted-store";
-import type { RestState } from "../../settings/rest/rest-choices";
+import { isFocusChoice, type RestState } from "../../settings/rest/rest-choices";
 import type { RestSettingsStore } from "../../settings/rest/rest-settings";
 import { restAt, restDrawnKey, restWakeAt } from "../../settings/rest/rest-state";
 import type { SettingsStores } from "../../settings/settings-stores";
 import { getLocale } from "../../ui/i18n";
+
+export interface FocusEnded {
+  plannedMinutes: 25 | 50;
+  elapsedMinutes: number;
+  endedEarly: boolean;
+}
 
 export interface WindowActiveHours {
   /** The pacer gap now: the gap store × the pace factor (base × span; an off span scales nothing). */
@@ -25,6 +31,8 @@ export interface WindowActiveHours {
   rest(now?: number): RestState | null;
   /** Called when rest()'s kind, choice or end changes, on each Focus minute, and at 00:00 and 08:00. */
   subscribeRest(cb: () => void): () => void;
+  /** Called when a running Focus ends by timer or End now, before dnd flips. */
+  subscribeFocusEnded(cb: (event: FocusEnded) => void): () => void;
   /** The bundled persona config, once it has loaded; until then the default card is unknown. */
   setPersona(persona: PersonaConfig): void;
   dispose(): void;
@@ -43,6 +51,9 @@ export function createWindowActiveHours(deps: {
   const gapListeners = new Set<() => void>();
   const dndListeners = new Set<(s: { enabled: boolean }) => void>();
   const restListeners = new Set<() => void>();
+  const focusEndedListeners = new Set<(event: FocusEnded) => void>();
+  let runningFocus: { choice: "focus_25" | "focus_50"; startedAt: number; endsAt: number } | null =
+    null;
 
   const spansNow = (): Span[] => {
     const card = deps.agentSettings.get().card ?? persona?.cards[getLocale()];
@@ -68,7 +79,30 @@ export function createWindowActiveHours(deps: {
       gap = nextGap;
       for (const cb of gapListeners) cb();
     }
-    const state = rest(now);
+    const isInitial = shownKey === undefined;
+    const raw = deps.restSettings.get(now);
+    const nextFocus =
+      raw && isFocusChoice(raw.choice) && raw.endsAt !== undefined
+        ? {
+            choice: raw.choice as "focus_25" | "focus_50",
+            startedAt: raw.startedAt ?? now,
+            endsAt: raw.endsAt,
+          }
+        : null;
+    if (!isInitial && raw === null && runningFocus !== null) {
+      const prev = runningFocus;
+      runningFocus = null;
+      const plannedMinutes = prev.choice === "focus_25" ? 25 : 50;
+      const endedEarly = now < prev.endsAt;
+      const elapsedMinutes = endedEarly
+        ? Math.min(plannedMinutes - 1, Math.max(0, Math.round((now - prev.startedAt) / 60_000)))
+        : plannedMinutes;
+      const event: FocusEnded = { plannedMinutes, elapsedMinutes, endedEarly };
+      for (const cb of focusEndedListeners) cb(event);
+    } else {
+      runningFocus = nextFocus;
+    }
+    const state = restAt(raw, spansNow(), now);
     const nextEnabled = state !== null;
     if (nextEnabled !== enabled) {
       enabled = nextEnabled;
@@ -76,9 +110,8 @@ export function createWindowActiveHours(deps: {
     }
     const key = restDrawnKey(state, now);
     if (key !== shownKey) {
-      const first = shownKey === undefined;
       shownKey = key;
-      if (!first) for (const cb of restListeners) cb();
+      if (!isInitial) for (const cb of restListeners) cb();
     }
   };
   recompute();
@@ -113,7 +146,11 @@ export function createWindowActiveHours(deps: {
       return () => gapListeners.delete(cb);
     },
     dnd: {
-      get: () => ({ enabled: rest() !== null }),
+      get: () => {
+        const now = Date.now();
+        if (runningFocus !== null && now >= runningFocus.endsAt) recompute();
+        return { enabled: rest(now) !== null };
+      },
       subscribe(cb) {
         dndListeners.add(cb);
         return () => dndListeners.delete(cb);
@@ -123,6 +160,10 @@ export function createWindowActiveHours(deps: {
     subscribeRest(cb) {
       restListeners.add(cb);
       return () => restListeners.delete(cb);
+    },
+    subscribeFocusEnded(cb) {
+      focusEndedListeners.add(cb);
+      return () => focusEndedListeners.delete(cb);
     },
     setPersona(next) {
       persona = next;
@@ -134,6 +175,7 @@ export function createWindowActiveHours(deps: {
       gapListeners.clear();
       dndListeners.clear();
       restListeners.clear();
+      focusEndedListeners.clear();
     },
   };
 }

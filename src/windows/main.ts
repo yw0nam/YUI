@@ -9,7 +9,7 @@
  *   io: streamChat(SSE) → express + text stream → renderer / surfaces / tts-pipeline.
  *
  *   - .yui-stage: transparent character stage (drag region). renderer fills with canvas.
- *   - .yui-status: status label — capture, voice, and tool state (invisible-by-default).
+ *   - .yui-status: status label — screen watch, capture, voice, and tool state (invisible-by-default).
  *   - .yui-ui:    overlay — speech bubble, text input (invisible-by-default).
  */
 
@@ -19,6 +19,7 @@ import { applyTextScale } from "../ui/theme/apply-text-scale";
 import { applyTheme } from "../ui/theme/apply-theme";
 import "../styles.css";
 import { createWindowActiveHours } from "../app/active-hours/window-active-hours";
+import { wireFocusEnded } from "../app/active-hours/wire-focus-ended";
 import { createConfiguredBootstrap } from "../app/bootstrap-configured";
 import { wireDevtoolsRequest } from "../app/controls/wire-devtools-request";
 import { wireHelpGuide } from "../app/controls/wire-help-guide";
@@ -152,9 +153,10 @@ async function bootstrap(): Promise<BootstrapHandle> {
   const statusLabel = createStatusLabel({
     mount: root,
     settings: settingsStores.screenshotSettings,
+    screenSettings: settingsStores.screenSettings,
     voice: voiceInputStatus,
     rest: activeHours,
-    onOpenSettings: () => openSettings(),
+    onOpenSettings: (page) => openSettings(page),
     onOpenMicSettings: micSettingsOpener({ tauri: isTauri(), mac: isMacOS() }),
     notice: turnNotice,
   });
@@ -265,6 +267,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     },
   });
   const userInput = createUserInputSource(bus);
+  if (!bound) register(wireFocusEnded({ activeHours, bus }));
   const help = wireHelpGuide({ userInput, bridge: windowBridge, register });
   const sessionReset = createSessionResetAnnouncer(
     windowBridge.emitSessionReset,
