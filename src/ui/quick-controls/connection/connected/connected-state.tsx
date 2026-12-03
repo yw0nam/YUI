@@ -4,10 +4,13 @@
  */
 
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
+import type { createProactiveSettings } from "../../../../settings/cues/proactive-settings";
+import type { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
 import { t } from "../../../i18n";
 import { DONE_GLYPH, WARN_GLYPH } from "../../glyphs";
 import { hostOf } from "../../sections/server-line/host";
 import { pushStatusView, StatusLine } from "../../sections/status-line/status-line";
+import { FreeConversationsRow } from "../quick-start/free-conversations-row";
 import { GeminiRows } from "../quick-start/gemini-rows";
 import type { QuickStart } from "../quick-start/quick-start";
 import type { ChatReading } from "../setup/chat-reading";
@@ -19,6 +22,8 @@ export function ConnectedState({
   pushState,
   reconnectPush,
   onChange,
+  proactiveSettings,
+  scheduleSettings,
 }: {
   chat: ChatReading;
   /** The done line's text key, right after a connect; null hides it. */
@@ -28,6 +33,14 @@ export function ConnectedState({
   reconnectPush: () => void;
   /** Change on a connection other than the free key's. */
   onChange: () => void;
+  proactiveSettings: Pick<
+    ReturnType<typeof createProactiveSettings>,
+    "get" | "setEnabled" | "subscribe"
+  >;
+  scheduleSettings: Pick<
+    ReturnType<typeof createScheduleSettings>,
+    "get" | "setEnabled" | "subscribe"
+  >;
 }) {
   const free = chat.server === "free";
   const push = chat.api === "push";
@@ -49,6 +62,14 @@ export function ConnectedState({
           {DONE_GLYPH}
           <span>{t(done)}</span>
         </p>
+      ) : null}
+      {free && done === "start.done" && !rejected ? (
+        <div className="yui-group">
+          <FreeConversationsRow
+            proactiveSettings={proactiveSettings}
+            scheduleSettings={scheduleSettings}
+          />
+        </div>
       ) : null}
       <div className="yui-group yui-start__connected">
         {free ? (

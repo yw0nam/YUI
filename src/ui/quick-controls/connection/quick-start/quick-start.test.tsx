@@ -84,7 +84,7 @@ describe("the no-agent path", () => {
       "We strongly recommend using an agent",
     ]);
     expect(s.text(".yui-row__sub")).toContain(
-      "YUI works best with an agent — she keeps its memory and tools, and speaks first on her own. Install OpenClaw or Hermes Agent, then pick it above.",
+      "YUI works best with an agent: she keeps its memory and tools, and speaks first on her own. Install OpenClaw or Hermes Agent, then pick it above.",
     );
     const guides = s.shown(".yui-start__guides a") as HTMLAnchorElement[];
     expect(guides.map((a) => [a.textContent, a.href])).toEqual([

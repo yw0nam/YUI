@@ -96,6 +96,7 @@ const en: Record<string, string> = {
   "input.action_change_key": "Change key",
   "input.action_check_connection": "Check connection",
   "input.action_retry": "Retry",
+  "input.action_stop_starting": "Stop starting conversations",
   "input.attach_too_many": "Too many images · up to {max} per turn",
   "input.attach_too_large": "Image too large · up to {max}MB each",
   "input.attach_not_ready": "Can't attach yet · loading limits",
@@ -817,11 +818,16 @@ const en: Record<string, string> = {
   "start.try_again": "Try again",
   "start.agent_key_refused": "{name} refused this key.",
   "start.agent_opens_later": "She connects to {name} once her window is open.",
-  "start.install_title": "Install an agent first",
+  "start.install_title": "We strongly recommend using an agent",
   "start.install_note":
-    "With an agent she keeps its memory and tools, and speaks first on her own. Once it runs, come back and pick it above.",
+    "YUI works best with an agent: she keeps its memory and tools, and speaks first on her own. Install OpenClaw or Hermes Agent, then pick it above.",
   "start.install_guide": "{name} guide",
-  "start.free_open": "Or start now with a free key",
+  "start.free_open": "If you don't want an agent, start with a free Gemini key",
+  "start.conversations_label": "She starts conversations on her own",
+  "start.conversations_off_sub":
+    "On the free tier this is off, so the free daily limit lasts longer. Turning it on also turns on scheduled greetings.",
+  "start.conversations_on_sub":
+    "The free daily limit runs out sooner. You can change it on the Proactive page.",
   "start.agent_filled": "{model} at {host}",
   "start.next_title": "Next",
   "start.give_voice": "Give her a voice",

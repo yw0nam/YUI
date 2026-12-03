@@ -144,6 +144,8 @@ export function GuidedSetup({
         quick={quick}
         pushState={pushState}
         reconnectPush={() => deps.pushSocket?.reconnectNow()}
+        proactiveSettings={deps.proactiveSettings}
+        scheduleSettings={deps.scheduleSettings}
         onChange={
           !agent
             ? openHand
