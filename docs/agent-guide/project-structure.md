@@ -62,7 +62,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       threads-chip/                  # Main's ways into the Threads window: the chip, the tray's Terminal item and a bound Character menu's requests
       pet-windows/                   # Windows bound to one preset: the shared open list, their lifecycle, and the windows each one opens
       message/                       # The message window's wiring, and the character's name both windows' plates and backlogs show
-      unified/                       # The unified chat window's wiring
+      unified/                       # The unified chat window's wiring and open-cast character resolution
       character-menu/               # The Character menu: its pet-window side and the Character menu window's side
       threads-window/                # The Threads window's wiring
       settings-window/               # The settings window's wiring
@@ -126,7 +126,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       agent-access/                  # The settings a backend agent may read and change through yui_run, and the tier each row takes
       avatar/                        # Camera, motion, and lip-sync
       voice/                         # Filler speech and voice activity detection
-      preset/                        # Presets: which keys belong to one, the active one, the registry, and the windows bound to one
+      preset/                        # Presets: keys, active preset, registry, card rename sync, and bound windows
       relations/                     # Each preset's relation toward the user and the other presets
       unified/                       # The unified chat window's switch and position
       identity/                      # Who the user is to the character

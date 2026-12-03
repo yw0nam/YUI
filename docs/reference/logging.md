@@ -143,6 +143,7 @@ These modules log at `info` unless a row says otherwise:
 - `app/unified/wire-unified-close.ts` (namespace `wire-unified-close`)
 - `ui/unified/sequence.ts` (namespace `sequence`)
 - `io/window/openers/unified-window.ts` (namespace `unified-window`)
+- `app/unified/open-cast.ts` via `windows/unified-main.ts` (namespace `unified-main`)
 - The Together page's switch row and Characters list (namespace `quick-controls`, in the settings window)
 - The Character menu's Unified chat item (namespace `character-menu-ports`, in the pet window)
 
@@ -169,6 +170,7 @@ Field notes for `route`:
 | `unified-window` | `unified_window_create_error` | `error` | The window could not be created (`error` level). |
 | `unified-window` | `unified_window_open_failed` | `error` | Showing or creating the window threw (`warn` level). |
 | `unified-window` | `unified_window_close_failed` | `error` | Destroying the window threw (`warn` level). |
+| `unified-main` | `unified_persona_load_failed` | `error` | Loading the bundled persona config failed (`warn` level), so unnamed default keeps its raw fallback until named. |
 
 ### Switches and characters
 
