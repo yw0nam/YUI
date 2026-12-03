@@ -966,6 +966,24 @@ describe("createSettingsVisit", () => {
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }]]);
   });
 
+  it("keeps her staying when a start fails after a user drag took her over", async () => {
+    const storage = fakeStorage();
+    const h = harness({ storage });
+    const done = h.settingsVisit.onStage(stageSpot);
+    await vi.waitFor(() => expect(h.ticks.size).toBe(1));
+    h.travels[0]!.end.mockRejectedValueOnce(new Error("frame gone"));
+
+    await h.abort("drag");
+    await expect(done).rejects.toThrow("frame gone");
+
+    expect(storage.getItem("yui.settings-visit.settings")).toBe('{"stays":true}');
+    const again = h.settingsVisit.onStage({ ...stageSpot, y: 130 });
+    await flush();
+    expect(h.travels).toHaveLength(1);
+    expect(h.ticks.size).toBe(0);
+    await again;
+  });
+
   it("does not idle a motion that replaced her pickup when an agent move takes her", async () => {
     const h = harness();
     const done = h.settingsVisit.onStage(stageSpot);

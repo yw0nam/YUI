@@ -450,7 +450,7 @@ export function createPercher(deps: PercherDeps): Percher {
     // A leg that ran squares her up on its way out, but one that never started or never
     // arrived does not, and she would sit down still side-on.
     deps.renderer.setBodyYaw(0, WALK_YAW_EASE_MS);
-    // The walk ends before the sit lands, so the posture settles on sitting, not standing.
+    // The cue closes before the seat event, so the posture settles on sitting, not standing.
     endWalkCue();
     deps.onSit(surface, edgeLocalYpx);
     deps.dropSource.adoptSit(
@@ -753,7 +753,6 @@ export function createPercher(deps: PercherDeps): Percher {
         // her up before she sits back down on the host.
         deps.renderer.setBodyYaw(0, WALK_YAW_EASE_MS);
       }
-      endWalkCue();
       if (!accepted) log.debug("stroll_skipped", { reason: "not_accepted" });
       // Which of the ledge's windows the leg left her over decides the seat: the host she
       // started on, a surface across a seam, or nothing at all.
@@ -792,6 +791,7 @@ export function createPercher(deps: PercherDeps): Percher {
       const edgeLocalYpx = host.y - seated.y / scale;
       suspendedAt = null;
       deps.dropSource.resumeSit(edgeLocalYpx);
+      endWalkCue();
       log.info("resit", {
         windowNumber: host.windowNumber,
         x: Math.round(appliedX),
@@ -801,9 +801,12 @@ export function createPercher(deps: PercherDeps): Percher {
       deps.onSit(host, edgeLocalYpx);
       rearmDwell();
     } finally {
-      if (alive(startedAt) && stroll) {
-        stroll = null;
-        deps.walker.cancel();
+      if (alive(startedAt)) {
+        if (stroll) {
+          stroll = null;
+          deps.walker.cancel();
+        }
+        // Every exit from the attempt owes the cue its close; a completed seat closed it already.
         endWalkCue();
       }
       // Anything but a completed re-sit leaves the seat unrecoverable — drop it silently
