@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { expect, it, vi } from "vitest";
-import { type CastState, createCastChips } from "./cast-chips";
+import { act, fireEvent, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { type CastChips, type CastState, createCastChips } from "./cast-chips";
 
-vi.mock("./avatar.css", () => ({}));
+// React's act() only flushes in a test environment that says so.
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const CAST = [
   { id: "perlica", name: "Perlica" },
@@ -10,26 +12,33 @@ const CAST = [
   { id: "yui", name: "Yui" },
 ];
 
-function setup(onPick: (id: string) => void = () => {}) {
+const disposers: Array<() => void> = [];
+
+afterEach(() => {
+  for (const dispose of disposers.splice(0)) dispose();
   document.body.innerHTML = "";
+});
+
+function setup(onPick: (id: string) => void = () => {}) {
   const mount = document.createElement("div");
   document.body.append(mount);
   const onClose = vi.fn();
   const startDragging = vi.fn();
   const focusField = vi.fn();
-  const chips = createCastChips({ mount, onClose, startDragging, onPick, focusField });
-  const radios = () => [...mount.querySelectorAll<HTMLElement>("[role=radio]")];
-  return { mount, chips, onClose, startDragging, focusField, radios };
+  let chips!: CastChips;
+  act(() => {
+    chips = createCastChips({ mount, onClose, startDragging, onPick, focusField });
+  });
+  disposers.push(() => act(() => chips.dispose()));
+  const radios = () => within(mount).queryAllByRole("radio");
+  const render = (...args: Parameters<CastChips["render"]>) => act(() => chips.render(...args));
+  return { mount, chips, render, onClose, startDragging, focusField, radios };
 }
 
 it("shows each open character with the state of its line, then everyone", () => {
-  const { chips, mount } = setup();
+  const { render, mount } = setup();
 
-  chips.render(
-    CAST,
-    (id) => (id === "perlica" ? "talk" : id === "natsume" ? "think" : "idle"),
-    "yui",
-  );
+  render(CAST, (id) => (id === "perlica" ? "talk" : id === "natsume" ? "think" : "idle"), "yui");
 
   expect(
     [...mount.querySelectorAll<HTMLElement>(".yui-uc__chip")].map((c) => [
@@ -46,10 +55,10 @@ it("shows each open character with the state of its line, then everyone", () => 
 
 it("is a radio group whose checked chip holds the tab stop, and a click picks and moves to the field", () => {
   const picked: string[] = [];
-  const { chips, mount, radios, focusField } = setup((id) => picked.push(id));
+  const { render, mount, radios, focusField } = setup((id) => picked.push(id));
 
-  chips.render(CAST, () => "idle", "natsume");
-  radios()[3]!.click();
+  render(CAST, () => "idle", "natsume");
+  fireEvent.click(radios()[3]!);
 
   expect(mount.querySelector("[role=radiogroup]")?.getAttribute("aria-label")).toBe("Send to");
   expect(radios().map((r) => [r.dataset.id, r.getAttribute("aria-checked"), r.tabIndex])).toEqual([
@@ -64,30 +73,29 @@ it("is a radio group whose checked chip holds the tab stop, and a click picks an
 
 it("picks on a click whose press came before a state repaint", () => {
   const picked: string[] = [];
-  const { chips, radios } = setup((id) => picked.push(id));
-  chips.render(CAST, () => "idle", "perlica");
+  const { render, radios } = setup((id) => picked.push(id));
+  render(CAST, () => "idle", "perlica");
   const chip = radios()[1]!;
 
-  chip.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
-  chips.render(CAST, (id) => (id === "natsume" ? "talk" : "idle"), "perlica");
-  chip.click();
+  fireEvent.pointerDown(chip, { bubbles: true, button: 0 });
+  render(CAST, (id) => (id === "natsume" ? "talk" : "idle"), "perlica");
+  fireEvent.click(chip);
 
   expect(picked).toEqual(["natsume"]);
 });
 
 it("closes on its ×, and drags the window from its grip and the row's empty space only", () => {
-  const { chips, mount, onClose, startDragging, radios } = setup();
-  chips.render(CAST, () => "idle", "perlica");
-  const down = () => new PointerEvent("pointerdown", { bubbles: true, button: 0 });
+  const { render, mount, onClose, startDragging, radios } = setup();
+  render(CAST, () => "idle", "perlica");
 
-  const close = mount.querySelector<HTMLButtonElement>(".yui-uc__close")!;
-  close.dispatchEvent(down());
-  close.click();
-  radios()[0]!.dispatchEvent(down());
+  const close = within(mount).getByRole("button", { name: "Close unified chat" });
+  fireEvent.pointerDown(close, { button: 0 });
+  fireEvent.click(close);
+  fireEvent.pointerDown(radios()[0]!, { button: 0 });
   expect(startDragging).not.toHaveBeenCalled();
 
-  mount.querySelector(".yui-uc__cast")!.dispatchEvent(down());
-  mount.querySelector(".yui-uc__grip")?.dispatchEvent(down());
+  fireEvent.pointerDown(mount.querySelector(".yui-uc__cast")!, { button: 0 });
+  fireEvent.pointerDown(mount.querySelector(".yui-uc__grip")!, { button: 0 });
 
   expect(onClose).toHaveBeenCalledOnce();
   expect(startDragging).toHaveBeenCalledTimes(2);
@@ -102,38 +110,38 @@ it.each([
   { key: "End", from: "perlica", to: "everyone" },
 ])("$key from $from picks and focuses $to", ({ key, from, to }) => {
   const picked: string[] = [];
-  const { chips, radios } = setup((id) => {
+  const { render, chips, radios } = setup((id) => {
     picked.push(id);
     chips.render(CAST, () => "idle", id);
   });
-  chips.render(CAST, () => "idle", from);
+  render(CAST, () => "idle", from);
   const chip = radios().find((r) => r.dataset.id === from)!;
   chip.focus();
 
-  chip.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  fireEvent.keyDown(chip, { key, bubbles: true });
 
   expect(picked).toEqual([to]);
   expect((document.activeElement as HTMLElement).dataset.id).toBe(to);
 });
 
 it("keeps a focused chip focused when the states repaint", () => {
-  const { chips, radios } = setup();
-  chips.render(CAST, () => "idle", "perlica");
+  const { render, radios } = setup();
+  render(CAST, () => "idle", "perlica");
   radios()[1]!.focus();
 
   const talk: (id: string) => CastState = (id) => (id === "natsume" ? "talk" : "idle");
-  chips.render(CAST, talk, "perlica");
+  render(CAST, talk, "perlica");
 
   expect((document.activeElement as HTMLElement).dataset.id).toBe("natsume");
 });
 
 it("keeps a tab stop with nothing checked, and focus when the focused chip's preset leaves", () => {
-  const { chips, radios } = setup();
-  chips.render(CAST, () => "idle", undefined);
+  const { render, radios } = setup();
+  render(CAST, () => "idle", undefined);
   expect(radios().map((r) => r.tabIndex)).toEqual([0, -1, -1, -1]);
 
   radios()[1]!.focus();
-  chips.render([CAST[0]!, CAST[2]!], () => "idle", "yui");
+  render([CAST[0]!, CAST[2]!], () => "idle", "yui");
 
   expect((document.activeElement as HTMLElement).dataset.id).toBe("yui");
 });
