@@ -6,12 +6,16 @@
  */
 
 import "./status-label.css";
+import { createElement } from "react";
 import { isMicErrorCode } from "../../io/voice/mic-error";
 import type { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import type { RestState } from "../../settings/rest/rest-choices";
 import { clockOf, minutesLeft } from "../../settings/rest/rest-end";
 import { subscribe as subscribeLocale, t } from "../i18n";
 import { afterFadeOut } from "../notices/fade-out";
+import { createDrawStore } from "../react-root/draw-store";
+import { mountReactRoot } from "../react-root/mount-react-root";
+import { type StatusLabelDraw, StatusLabelView, type ToolMark } from "./status-label-view";
 import { getToolLabel } from "./tool-labels";
 import type { TurnNoticeStore } from "./turn-notice";
 import type { VoiceInputStatus, VoiceInputStatusSnapshot } from "./voice-input-status";
@@ -81,63 +85,36 @@ export function createStatusLabel({
   el.setAttribute("role", "status");
   el.setAttribute("aria-live", "polite");
   el.hidden = true;
-  el.innerHTML = `
-    ${
-      settings
-        ? `
-    <button class="yui-status__capture" type="button" hidden>
-      <svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-        <path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5" />
-        <circle cx="12" cy="12" r="2.4" />
-      </svg>
-      <span class="yui-status__capture-dot" aria-hidden="true"></span>
-    </button>`
-        : ""
-    }
-    <button class="yui-status__voice" type="button" hidden tabindex="-1">
-      <svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="9" y="3" width="6" height="11" rx="3" />
-        <path d="M6 11a6 6 0 0 0 12 0M12 17v4" />
-      </svg>
-    </button>
-    <span class="yui-status__turn" hidden aria-hidden="true">
-      <svg class="yui-status__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16h-1A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5Z" />
-      </svg>
-    </span>
-    <span class="yui-status__sep" hidden aria-hidden="true"></span>
-    <span class="yui-status__dot" hidden aria-hidden="true"></span>
-    <span class="yui-status__label" hidden></span>
-    <button class="yui-status__action" type="button" hidden><span class="yui-status__action-label"></span><svg class="yui-status__action-glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="8" cy="8" r="2.2" /><path d="M8 1.3v1.9M8 12.8v1.9M14.7 8h-1.9M3.2 8H1.3M12.74 3.26l-1.34 1.34M4.6 11.4l-1.34 1.34M12.74 12.74l-1.34-1.34M4.6 4.6L3.26 3.26" /></svg></button>
-    <span class="yui-status__sep" data-dnd hidden aria-hidden="true"></span>
-    <span class="yui-status__dnd" hidden><svg class="yui-status__icon" viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-      stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"
-      /></svg><span class="yui-status__dnd-label"></span></span>
-  `;
-  const captureBtn = el.querySelector<HTMLButtonElement>(".yui-status__capture");
-  const voiceBtn = el.querySelector<HTMLButtonElement>(".yui-status__voice")!;
-  const turnEl = el.querySelector<HTMLElement>(".yui-status__turn")!;
-  const sepEl = el.querySelector<HTMLElement>(".yui-status__sep")!;
-  const dotEl = el.querySelector<HTMLElement>(".yui-status__dot")!;
-  const labelEl = el.querySelector<HTMLElement>(".yui-status__label")!;
-  const actionEl = el.querySelector<HTMLButtonElement>(".yui-status__action")!;
-  const actionLabelEl = el.querySelector<HTMLElement>(".yui-status__action-label")!;
-  const actionGlyphEl = el.querySelector<SVGElement>(".yui-status__action-glyph")!;
-  const dndSepEl = el.querySelector<HTMLElement>(".yui-status__sep[data-dnd]")!;
-  const dndEl = el.querySelector<HTMLElement>(".yui-status__dnd")!;
-  const dndLabelEl = el.querySelector<HTMLElement>(".yui-status__dnd-label")!;
-  mount.appendChild(el);
 
-  let tool: { state: "running" | "done" | "failed"; label: string } | null = null;
+  let tool: { state: ToolMark; label: string } | null = null;
   let toolHoldTimer: ReturnType<typeof setTimeout> | null = null;
   let showFrame: number | null = null;
   let cancelFade: (() => void) | null = null;
   let disposed = false;
   let action: (() => void) | null = null;
+
+  const draw = createDrawStore<StatusLabelDraw>({
+    capture: settings ? { shown: false } : null,
+    voice: { shown: false, tabIndex: -1, toggle: false },
+    turn: false,
+    separator: false,
+    dot: { shown: false },
+    label: { text: "", shown: false },
+    action: { shown: false, tabIndex: -1, label: "", glyph: false },
+    dnd: { shown: false, text: "" },
+    dndSeparator: false,
+  });
+  const view = mountReactRoot(
+    el,
+    createElement(StatusLabelView, {
+      store: draw,
+      onOpenSettings,
+      onAction: () => action?.(),
+      onToggleVoice,
+    }),
+    { name: "status-label" },
+  );
+  mount.appendChild(el);
 
   function render(): void {
     const captureOn = settings ? settings.get().enabled : false;
@@ -149,47 +126,32 @@ export function createStatusLabel({
     // A leaving status label keeps its last content through the fade, but no longer offers its action.
     if (!shown) {
       action = null;
-      actionEl.tabIndex = -1;
-      voiceBtn.tabIndex = -1;
+      draw.set({
+        action: { ...draw.get().action, tabIndex: -1 },
+        voice: { ...draw.get().voice, tabIndex: -1 },
+      });
       setShown(false);
       return;
     }
     const voiceLabel = voiceLabelOf(snapshot);
 
-    if (captureBtn) {
-      captureBtn.hidden = !captureOn;
-      captureBtn.setAttribute("aria-label", t("capture.watching"));
-    }
-
-    voiceBtn.hidden = !snapshot.visible;
-    voiceBtn.dataset.voice = snapshot.state;
-    voiceBtn.setAttribute("aria-label", t("aria.voice_input", { label: voiceLabel }));
-
-    delete dotEl.dataset.tool;
-    delete dotEl.dataset.voice;
-    let label = "";
-    if (tool) {
-      dotEl.dataset.tool = tool.state;
-      label = tool.label;
-    } else if (turnNotice) {
-      dotEl.dataset.voice = "error";
-      label = turnNotice.message;
-    } else if (snapshot.visible) {
-      dotEl.dataset.voice = snapshot.state;
-      label = voiceLabel;
-    }
+    const mark: Pick<StatusLabelDraw["dot"], "tool" | "voice"> = tool
+      ? { tool: tool.state }
+      : turnNotice
+        ? { voice: "error" }
+        : snapshot.visible
+          ? { voice: snapshot.state }
+          : {};
+    const label = tool
+      ? tool.label
+      : turnNotice
+        ? turnNotice.message
+        : snapshot.visible
+          ? voiceLabel
+          : "";
     const segment = label !== "";
     // A typed turn has no mic to lead its notice, so the notice brings its own mark.
     const turnMark = turnNotice !== null && !tool && !snapshot.visible;
-    turnEl.hidden = !turnMark;
-    labelEl.textContent = label;
-    labelEl.hidden = !segment;
-    dotEl.hidden = !segment;
-    sepEl.hidden = !segment || !(captureOn || snapshot.visible || turnMark);
-    // A still segment: no dot, no pulse; it follows the other tells after its own separator.
-    dndEl.hidden = !dndOn;
-    if (restState) dndLabelEl.textContent = restTextOf(restState);
-    dndSepEl.hidden = !dndOn || !(captureOn || snapshot.visible || segment);
 
     // The notice's action, or beside a blocked mic the privacy pane, whichever owns the label.
     const openMic =
@@ -210,19 +172,37 @@ export function createStatusLabel({
             offered.onClick();
           }
         : (offered?.onClick ?? null);
-    actionEl.hidden = !offered;
-    actionEl.tabIndex = offered ? 0 : -1;
-    actionGlyphEl.toggleAttribute("hidden", !micBlocked);
-    if (offered) actionLabelEl.textContent = offered.label;
+    const toggleOffered = onToggleVoice !== undefined && snapshot.visible;
+
+    draw.set({
+      capture: settings ? { shown: captureOn, label: t("capture.watching") } : null,
+      voice: {
+        shown: snapshot.visible,
+        state: snapshot.state,
+        label: t("aria.voice_input", { label: voiceLabel }),
+        tabIndex: toggleOffered ? 0 : -1,
+        toggle: toggleOffered,
+      },
+      turn: turnMark,
+      separator: segment && (captureOn || snapshot.visible || turnMark),
+      dot: { shown: segment, ...mark },
+      label: { text: label, shown: segment },
+      action: {
+        shown: offered !== undefined,
+        tabIndex: offered ? 0 : -1,
+        label: offered ? offered.label : draw.get().action.label,
+        glyph: micBlocked,
+      },
+      // A still segment: no dot, no pulse; it follows the other tells after its own separator.
+      dnd: { shown: dndOn, text: restState ? restTextOf(restState) : draw.get().dnd.text },
+      dndSeparator: dndOn && (captureOn || snapshot.visible || segment),
+    });
 
     // A server message or a notice widens the label to the window's width less its gutters.
     const messaged =
       !tool && (turnNotice !== null || (snapshot.state === "error" && Boolean(snapshot.message)));
     if (messaged) el.dataset.message = "true";
     else delete el.dataset.message;
-    const toggleOffered = onToggleVoice !== undefined && snapshot.visible;
-    voiceBtn.classList.toggle("is-toggle", toggleOffered);
-    voiceBtn.tabIndex = toggleOffered ? 0 : -1;
 
     setShown(true);
   }
@@ -291,25 +271,12 @@ export function createStatusLabel({
     render();
   }
 
-  function handleClick(e: MouseEvent): void {
-    if (captureBtn?.contains(e.target as Node)) {
-      onOpenSettings?.();
-      return;
-    }
-    if (actionEl.contains(e.target as Node)) {
-      action?.();
-      return;
-    }
-    if (onToggleVoice && voiceBtn.contains(e.target as Node)) onToggleVoice();
-  }
-
   render();
   const unsubscribeSettings = settings?.subscribe(render) ?? ((): void => {});
   const unsubscribeVoice = voice.subscribe(render);
   const unsubscribeDnd = rest?.subscribeRest(render) ?? ((): void => {});
   const unsubscribeNotice = notice?.subscribe(render) ?? ((): void => {});
   const unsubscribeLocale = subscribeLocale(render);
-  el.addEventListener("click", handleClick);
 
   function dispose(): void {
     disposed = true;
@@ -322,7 +289,7 @@ export function createStatusLabel({
     unsubscribeDnd();
     unsubscribeNotice();
     unsubscribeLocale();
-    el.removeEventListener("click", handleClick);
+    view.unmount();
     el.remove();
   }
 
