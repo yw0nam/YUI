@@ -60,7 +60,7 @@ it("is a radio group whose checked chip holds the tab stop, and a click picks an
   render(CAST, () => "idle", "natsume");
   fireEvent.click(radios()[3]!);
 
-  expect(within(mount).getByRole("radiogroup", { name: "Send to" })).toBeTruthy();
+  within(mount).getByRole("radiogroup", { name: "Send to" });
   expect(radios().map((r) => [r.dataset.id, r.getAttribute("aria-checked"), r.tabIndex])).toEqual([
     ["perlica", "false", -1],
     ["natsume", "true", 0],

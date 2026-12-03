@@ -130,7 +130,7 @@ describe("createPluginsPage", () => {
       fireEvent.click(weatherScope.getByRole("button", { name: "Update to v0.5.0" }));
     });
     expect(manage.install).toHaveBeenCalledWith("weather");
-    expect(within(page.el).getByRole("button", { name: "Install calendar-ics" })).toBeTruthy();
+    within(page.el).getByRole("button", { name: "Install calendar-ics" });
     expect(within(page.el).queryByRole("button", { name: "Install weather" })).toBeNull();
   });
 
@@ -461,7 +461,7 @@ describe("createPluginsPage", () => {
     act(() => {
       page.entered();
     });
-    expect(within(page.el).getByRole("button", { name: "Check for updates" })).toBeTruthy();
+    within(page.el).getByRole("button", { name: "Check for updates" });
 
     act(() => {
       fireEvent.click(within(page.el).getByRole("button", { name: "Check for updates" }));

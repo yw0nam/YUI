@@ -71,6 +71,6 @@ describe("downscaleToJpeg — rejects instead of falling back", () => {
       return realCreate(tag);
     });
 
-    await expect(downscaleToJpeg(pngFile())).rejects.toThrow();
+    await expect(downscaleToJpeg(pngFile())).rejects.toThrow("no jpeg data");
   });
 });

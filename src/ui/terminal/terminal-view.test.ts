@@ -209,7 +209,7 @@ it("shows the oldest request, Show terminal only for another terminal, and answe
   );
 
   expect($(".yui-terminal-request h3")!.textContent).toBe("Wants to read the output");
-  expect(button("Show terminal")).toBeDefined();
+  expect(button("Show terminal")?.textContent).toBe("Show terminal");
   expect($(".yui-terminal-request__more")!.textContent).toBe("1 more");
   button("Allow")!.click();
   expect(client.answer).toHaveBeenCalledWith("r1", true);

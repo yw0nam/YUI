@@ -99,9 +99,8 @@ describe("createQuickControls — history tab", () => {
     const histTab = tabs[4];
     expect(histTab.id).toBe("yui-tab-hist");
     expect(histTab.getAttribute("aria-label")).toBe("History");
-    expect(histTab.getAttribute("aria-label")).toBeTruthy();
     keyboardFocus(histTab);
-    expect(shownTip()).toBeTruthy();
+    expect(shownTip()).toBe("History");
     expect(histTab.hasAttribute("title")).toBe(false);
     const panel = qc.el.querySelector<HTMLElement>(`#${histTab.getAttribute("aria-controls")}`)!;
     expect(panel.getAttribute("aria-labelledby")).toBe(histTab.id);
@@ -405,14 +404,16 @@ describe("createQuickControls — start fresh action in the History tab", () => 
     const action = panel.querySelector<HTMLElement>(".yui-hist__action")!;
     expect(action).not.toBeNull();
     expect(action.querySelector(".yui-session__action-label")!.textContent).toBe("Start fresh");
-    expect(action.querySelector(".yui-session__action-sub")!.textContent).toBeTruthy();
+    expect(action.querySelector(".yui-session__action-sub")!.textContent).toBe(
+      "Start a new conversation. Everything so far stays in the list above.",
+    );
     expect(action.querySelector(".yui-session__reset")).not.toBeNull();
     expect(action.querySelector<HTMLElement>(".yui-confirm")!.hidden).toBe(true);
     // it sits after the session list, not before it
     expect(
       panel.querySelector(".yui-hist")!.compareDocumentPosition(action) &
         Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("omits the action when the reset stores are absent", () => {

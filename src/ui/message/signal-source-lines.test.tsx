@@ -43,7 +43,7 @@ describe("createSignalSourceLines", () => {
     expect(el.hidden).toBe(false);
     expect(el.classList.contains("is-sources")).toBe(true);
     expect(el.querySelectorAll(".yui-signal-line")).toHaveLength(2);
-    expect(within(el).getByText("+2 more")).toBeTruthy();
+    within(el).getByText("+2 more");
     expect(bubble.holdForTurn).toHaveBeenCalledWith(true);
     expect(bubble.measure).toHaveBeenCalledTimes(1);
     expect(bubble.reveal).not.toHaveBeenCalled();
