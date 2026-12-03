@@ -1,5 +1,5 @@
-/* YUI status label — the capture, voice and tool tells in one label at the top of the character
-   window. Its dot is the only thing that pulses in that window. Tokens live in ../tokens.css. */
+/* YUI status label — the screen-watch, capture, voice and tool tells in one label at the top of the
+   character window. Its dot is the only thing that pulses in that window. Tokens live in ../tokens.css. */
 
 .yui-status {
   position: absolute;
