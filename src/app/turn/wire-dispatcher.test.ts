@@ -133,6 +133,8 @@ describe("wireDispatcher", () => {
       } as never,
       activeHours,
       oneVoiceSettings: { get: () => ({ enabled: false }) } as never,
+      proactiveSettings: { get: () => ({ enabled: false, entries: [] }), setEnabled: vi.fn() },
+      scheduleSettings: { get: () => ({ enabled: false, entries: [] }), setEnabled: vi.fn() },
       screenshotSettings: {} as never,
       screenCapturer: {} as never,
       contextProviders: { getFrontmost: () => undefined },

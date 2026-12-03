@@ -49,18 +49,25 @@ export function turnErrorMessage(
   }
 }
 
-export type FailureAction = "connect" | "change_key" | "check_connection" | "retry";
+export type FailureAction =
+  | "connect"
+  | "change_key"
+  | "check_connection"
+  | "stop_starting"
+  | "retry";
 
 const ACTION_LABEL_KEY: Record<Exclude<FailureAction, "retry">, string> = {
   connect: "hint.setup_action",
   change_key: "input.action_change_key",
   check_connection: "input.action_check_connection",
+  stop_starting: "input.action_stop_starting",
 };
 
-/** The next step a failed turn offers: open the key entry, check the connection, or resend. */
+/** The next step a failed turn offers: open the key entry, check the connection, stop starting, or resend. */
 export function failureAction(
   reason: TurnFailure,
   detail?: TurnErrorDetail,
+  opts?: { canStopStarting?: boolean },
 ): FailureAction | undefined {
   switch (reason) {
     case "not_configured":
@@ -69,8 +76,9 @@ export function failureAction(
       return "change_key";
     case "network_drop": {
       const status = detail?.status;
+      if (status === 429) return opts?.canStopStarting ? "stop_starting" : undefined;
       if (status === undefined || (status >= 500 && status < 600)) return "retry";
-      return status >= 400 && status < 500 && status !== 429 ? "check_connection" : undefined;
+      return status >= 400 && status < 500 ? "check_connection" : undefined;
     }
     case "network_stall":
       return "retry";
@@ -79,11 +87,17 @@ export function failureAction(
   }
 }
 
-/** The button of a keyed action, which opens the key entry; retry is the composer's own, so it has none. */
+/** The button of a keyed action, which opens the key entry or stops self-started turns; retry is the composer's own, so it has none. */
 export function fixAction(
   action: FailureAction | undefined,
   openSettings?: (tab: SettingsPage, focus?: SettingsFocus) => void,
+  onStopStarting?: () => void,
 ): InputErrorAction | undefined {
+  if (action === "stop_starting") {
+    return onStopStarting
+      ? { label: t(ACTION_LABEL_KEY.stop_starting), onClick: onStopStarting }
+      : undefined;
+  }
   if (!openSettings || !action || action === "retry") return undefined;
   return {
     label: t(ACTION_LABEL_KEY[action]),

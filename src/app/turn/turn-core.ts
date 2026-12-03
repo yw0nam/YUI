@@ -275,6 +275,8 @@ export async function wireTurnCore(
     guardrailsSettings: settings.guardrailsSettings,
     activeHours: phase1.activeHours,
     oneVoiceSettings: settings.oneVoiceSettings,
+    proactiveSettings: settings.proactiveSettings,
+    scheduleSettings: settings.scheduleSettings,
     screenshotSettings: settings.screenshotSettings,
     screenCapturer: deps.screenCapturer,
     contextProviders: deps.contextProviders,

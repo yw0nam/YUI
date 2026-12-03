@@ -12,7 +12,6 @@ function makeEndpoints(chatBaseUrl: string): EndpointsConfig {
     stt_base_url: "",
     tts_base_url: "",
     chat_api: "chat_completions",
-    broker_base_url: "",
   };
 }
 
