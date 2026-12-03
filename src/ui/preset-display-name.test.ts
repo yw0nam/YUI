@@ -3,11 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { personaFixture } from "../config/load-test-helpers";
 import { EMPTY_CARD } from "../config/validators/persona/types";
 import { setLocale } from "./i18n";
-import {
-  editablePresetName,
-  presetDisplayName,
-  rawCharacterName,
-} from "./preset-display-name";
+import { editablePresetName, presetDisplayName, rawCharacterName } from "./preset-display-name";
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,7 +33,9 @@ describe("preset-display-name", () => {
     );
     expect(presetDisplayName(unnamed, { persona })).toBe("StoredYui");
     expect(presetDisplayName(unnamed, { card: null, persona })).toBe("Yui");
-    expect(presetDisplayName(unnamed, { card: { name: "   " }, persona })).toBe("Unnamed character");
+    expect(presetDisplayName(unnamed, { card: { name: "   " }, persona })).toBe(
+      "Unnamed character",
+    );
   });
 
   it("uses preset entry name for renamed default and other presets, falling back to character.unnamed when blank", () => {
