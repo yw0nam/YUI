@@ -1256,6 +1256,22 @@ describe("renderClientContext — exhaustiveness", () => {
       { kind: "relation", relation: { from: "neutral", to: "warm", direction: "rose" } },
       ["trigger: relation toward the user went from neutral to warm (rose)"],
     ],
+    [
+      "focus-finished",
+      {
+        kind: "focus",
+        focus: { planned_min: 25, elapsed_min: 25, ended_early: false },
+      } as ClientContext["trigger"],
+      ["trigger: focus ended (planned 25min, finished after 25min)"],
+    ],
+    [
+      "focus-early",
+      {
+        kind: "focus",
+        focus: { planned_min: 25, elapsed_min: 18, ended_early: true },
+      } as ClientContext["trigger"],
+      ["trigger: focus ended (planned 25min, ended early after 18min)"],
+    ],
   ];
 
   it("renders the exchange line right after an addressed headline, and omits it without the field", () => {

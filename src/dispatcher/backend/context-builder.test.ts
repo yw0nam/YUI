@@ -769,6 +769,46 @@ describe("buildClientContext — relation forwarding", () => {
   });
 });
 
+describe("buildClientContext — focus forwarding", () => {
+  const CTX: InputContext = { env: { timestamp: "2026-09-11T08:12:00+09:00", timezone: "UTC" } };
+
+  function focusEnv(payload: Record<string, unknown>): BusEnvelope {
+    return {
+      source: "focus_source" as BusEnvelope["source"],
+      event_name: "focus.ended",
+      ts: 1_717_000_000_000,
+      payload,
+    };
+  }
+
+  it("maps focus.ended to kind 'focus' and forwards planned_min, elapsed_min, and ended_early", () => {
+    const client = buildClientContext(
+      CTX,
+      focusEnv({ planned_min: 25, elapsed_min: 18, ended_early: true }),
+    );
+
+    expect(client.trigger.kind).toBe("focus");
+    expect(client.trigger).toMatchObject({
+      focus: { planned_min: 25, elapsed_min: 18, ended_early: true },
+    });
+  });
+
+  it("keeps kind 'focus' but omits the focus field when payload fields are missing or invalid", () => {
+    const malformed: Array<Record<string, unknown>> = [
+      { planned_min: 25, elapsed_min: 25 },
+      { planned_min: "25", elapsed_min: 25, ended_early: false },
+      { planned_min: -1, elapsed_min: 0, ended_early: true },
+    ];
+
+    for (const payload of malformed) {
+      const client = buildClientContext(CTX, focusEnv(payload));
+
+      expect(client.trigger.kind).toBe("focus");
+      expect("focus" in client.trigger).toBe(false);
+    }
+  });
+});
+
 describe("context builder — previous turn", () => {
   it("carries a previous turn that ended interrupted", async () => {
     const previous = {

@@ -228,6 +228,41 @@ describe("backend_caller — push transport", () => {
     );
   });
 
+  it("carries focus.ended and its bundled signals in the push turn frame", async () => {
+    const env: BusEnvelope = {
+      seq_id: 8,
+      source: "focus_source" as BusEnvelope["source"],
+      event_name: "focus.ended",
+      ts: 1_717_000_000_000,
+      payload: {
+        planned_min: 50,
+        elapsed_min: 50,
+        ended_early: false,
+        waited: [],
+        signals: [
+          {
+            envelope: {
+              source: "n8n",
+              event_type: "workflow_done",
+              delivery: "urgent",
+              event_id: "run-9",
+              occurred_at: 1_717_000_000_000,
+            },
+            items: [{ ok: true }],
+          },
+        ],
+      },
+    };
+
+    await callerWith(true).call(turnOf(env, 9));
+
+    expect(sent[0]!.text).toBe("");
+    expect(sent[0]!.client_context).toContain(
+      "trigger: focus ended (planned 50min, finished after 50min)",
+    );
+    expect(sent[0]!.client_context).toContain('"ok":true');
+  });
+
   it("speaks nothing now — the reply arrives later as its own render frame", async () => {
     await callerWith(true).call(turnOf(userEnv(), 1));
 
