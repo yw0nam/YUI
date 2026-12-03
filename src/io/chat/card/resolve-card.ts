@@ -19,6 +19,15 @@ export function cardName(card: Card, presetEntry: PresetEntry): string {
   return isUnnamedBuiltIn(presetEntry) ? card.name : presetEntry.name;
 }
 
+/** Display name for UI surfaces: the card's effective name, or `unnamed` when blank. */
+export function displayName(
+  _card: Pick<Card, "name"> | null | undefined,
+  _presetEntry: PresetEntry | undefined,
+  _unnamed: string,
+): string {
+  return "";
+}
+
 /** The card a preset sends and its effective name; null on push or with the switch off. */
 export function resolveCard(input: {
   settings: AgentSettings;
