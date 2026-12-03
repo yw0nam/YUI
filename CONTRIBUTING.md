@@ -37,37 +37,40 @@ repo; the backend agent, TTS and STT are separate and optional: see
 
 To claim an issue, comment `/take` on it: the `Take` workflow assigns it to
 you (on a `ready-for-agent` issue it also removes that label). Open the PR
-within 14 days; after that a maintainer unassigns it and anyone can take it.
+within 14 days; after that a maintainer may unassign it so anyone can take it.
 
 ## What a PR needs
 
 - **One purpose.** A fix and a refactor are two PRs.
 - **A conventional English title**: `feat:`, `fix:`, `docs:`, `style:`,
   `refactor:`, `perf:`, `test:`, `build:`, `ci:`, `chore:` or `revert:`. The
-  title becomes the squash-merge subject, and the `pr-title` CI job checks it.
+  title becomes the squash-merge subject, and the `pr-title` CI job checks it,
+  along with a body free of AI attribution lines (`Co-Authored-By`,
+  `Generated with`).
   Issues, comments and PR bodies are in English too; chat in any language.
 - **A test for changed behaviour.** The `test-guard` CI job asks for one when a
   PR adds more than 20 source lines. [`docs/agent-guide/testing.md`](docs/agent-guide/testing.md)
   says what a good test looks like here.
 - **A screenshot for a UI change**, in the PR body.
 - **Green CI.** Locally, `pnpm test`, `pnpm lint` and `pnpm typecheck:test`
-  catch most failures; `pnpm gates` runs every check CI runs. A Python project
-  under `plugins/` or `integrations/` that the PR touches adds its own
+  catch most failures; `pnpm gates` runs every app check CI runs. A Python
+  project under `integrations/` that the PR touches adds its own
   `uv run pytest`.
 - **"Allow edits by maintainers"** left on.
 
 ## What maintainers finish
 
-Some CI checks need a maintainer: a label (`skip-tests`, `refactor-later`,
-`breaking`), the architecture map (`pnpm map:check`), refreshed screenshot
+Some CI checks need a maintainer: a label (`skip-tests`, `refactor-later`
+with its `Refactor later:` line in the body, `rule-change`, `breaking`), the architecture map (`pnpm map:check`), refreshed screenshot
 references (`vrt`), and runtime evidence from the running app. When your PR
 trips one of them, say so in the PR and leave it: a maintainer pushes the rest
 to your branch before the merge.
 
 ## Code rules
 
-- **Comments:** one line, present tense, only what the code cannot say. A
-  numeric constant's comment may name the measurement it came from.
+- **Comments:** one line, present tense, only what the code cannot say, with
+  no issue numbers or decision history. A numeric constant's comment may name
+  the measurement it came from.
 - **One way per concept:** the rules live in `scripts/ci/concept-rules.json`,
   checked by `pnpm rules:check`.
 - **Docs describe what the system is**, matching the code, with no change

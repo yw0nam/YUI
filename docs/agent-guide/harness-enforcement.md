@@ -32,6 +32,6 @@ Claude Code hooks under `.claude/` are gitignored, so they gate only a checkout 
 | Every page the docs site builds holds at most 60 words in a paragraph, list item, or table cell and at most 250 words of prose between headings | `web` CI job (`pnpm docs:check`, `scripts/ci/docs-readability.mjs`) |
 | Restricted `.env.local` reads | local hooks deny the Read tool on `.env.local` (`.claude/hooks/pretool-read-guard.sh`) and the shell-read command patterns `.claude/hooks/pretool-bash-guard.sh` recognises; both fail open |
 | Purchased motions are read-only for the agent | local hooks `.claude/hooks/pretool-write-guard.sh` and `.claude/hooks/pretool-bash-guard.sh`; `YUI_ALLOW_MOTIONS=1` bypasses for human-approved curation; rules in `public/purchased_motions/AGENTS.md` |
-| Runtime verification of UI/DOM/runtime change | PR template Runtime-evidence section |
+| Runtime verification of UI/DOM/runtime change | a screenshot in the PR body (`CONTRIBUTING.md` § What a PR needs); a maintainer adds runtime evidence from the running app |
 | Worktree runtime assets and dependencies | local hook `.claude/hooks/worktree-create.sh` runs `scripts/worktree-setup.sh` for worktrees Claude Code creates; a worktree made by hand runs the script by hand. The script links the assets, copies `.env.local`, and runs `pnpm install --frozen-lockfile --prefer-offline` when the worktree has no `node_modules` |
 | TDD ordering, UI mock approval, flat-folder rule (judgment), chore-size rule | Working style (no machine gate) |
