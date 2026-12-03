@@ -87,6 +87,20 @@ pub fn screen_recording_permission() -> &'static str {
     permission_of(screen_capture_preflight())
 }
 
+/// The IPC token the webview matches exactly when a capture is refused.
+const SCREEN_RECORDING_DENIED: &str = "screen_recording_denied";
+
+/// Refuses a capture when macOS reports the Screen Recording permission is off.
+fn capture_gate(preflight: Option<bool>) -> Result<(), String> {
+    match preflight {
+        Some(false) => {
+            log::warn!("screen_capture_blocked permission=denied");
+            Err(SCREEN_RECORDING_DENIED.to_string())
+        }
+        Some(true) | None => Ok(()),
+    }
+}
+
 // ─── Tauri commands ───────────────────────────────────────────────────────────
 
 /// Logs a finished capture with the monitor id xcap reports and the captured size.
@@ -128,6 +142,7 @@ pub fn list_screen_sources() -> Result<Vec<ScreenSourceDto>, String> {
 #[command]
 pub async fn capture_screen(index: u32, max_edge: u32) -> Result<CaptureDto, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        capture_gate(screen_capture_preflight())?;
         let monitors = xcap::Monitor::all().map_err(|e| {
             log::error!("monitor_enumeration_failed error={e}");
             e.to_string()
@@ -156,6 +171,7 @@ pub async fn capture_screen(index: u32, max_edge: u32) -> Result<CaptureDto, Str
 #[command]
 pub async fn capture_screen_at(x: i32, y: i32, max_edge: u32) -> Result<CaptureDto, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        capture_gate(screen_capture_preflight())?;
         let monitor = xcap::Monitor::from_point(x, y).map_err(|e| {
             log::error!("monitor_lookup_failed x={x} y={y} error={e}");
             e.to_string()
