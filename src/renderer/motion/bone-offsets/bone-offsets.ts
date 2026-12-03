@@ -10,8 +10,15 @@ export interface BoneOffsets {
 }
 
 export function createBoneOffsets(): BoneOffsets {
+  const poses = new Map<Object3D, Quaternion>();
   return {
-    add() {},
-    restore() {},
+    add(bone, delta) {
+      if (!poses.has(bone)) poses.set(bone, bone.quaternion.clone());
+      bone.quaternion.multiply(delta);
+    },
+    restore() {
+      for (const [bone, pose] of poses) bone.quaternion.copy(pose);
+      poses.clear();
+    },
   };
 }

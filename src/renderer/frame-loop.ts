@@ -44,7 +44,18 @@ export interface FrameLoop {
 }
 
 export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
-  const { participants, motion, rig, rootYaw, tickHooks, getVrm, render, log } = deps;
+  const {
+    participants,
+    motion,
+    rig,
+    rootYaw,
+    tickHooks,
+    offsetHooks,
+    boneOffsets,
+    getVrm,
+    render,
+    log,
+  } = deps;
 
   const clock = new THREE.Clock();
   let elapsed = 0;
@@ -79,28 +90,40 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
     // even between loads. Cheap when already settled (no re-fit).
     rig.step();
     const currentVrm = getVrm();
-    if (currentVrm) {
-      elapsed += dt;
-      const ctx: TickContext = { vrm: currentVrm, dt, elapsed };
-      // Hooks first — bone/expression changes must be reflected in this frame's vrm.update(spring/expression apply).
-      if (tickHooks.size > 0) {
-        for (const fn of tickHooks) {
-          try {
-            fn(ctx);
-          } catch (err) {
-            log.error("tick_hook_error", { error: String(err) });
+    try {
+      if (currentVrm) {
+        elapsed += dt;
+        const ctx: TickContext = { vrm: currentVrm, dt, elapsed };
+        // Tick hooks run before the mixer — expression changes and anything the mixer must see go here.
+        if (tickHooks.size > 0) {
+          for (const fn of tickHooks) {
+            try {
+              fn(ctx);
+            } catch (err) {
+              log.error("tick_hook_error", { error: String(err) });
+            }
           }
         }
+        // Mixer first — it overwrites bone rotations, so a turn on top of the pose waits for it.
+        motion.step(ctx);
+        rootYaw.step(ctx);
+        for (const fn of offsetHooks) {
+          try {
+            fn(ctx, boneOffsets.add);
+          } catch (err) {
+            log.error("offset_hook_error", { error: String(err) });
+          }
+        }
+        // pins/gaze (bones) then emotion/mouth (expression weights) — all before
+        // vrm.update so expressionManager.update()/spring bones see this frame's writes.
+        stepParticipants(participants, ctx);
+        currentVrm.update(dt);
       }
-      // Mixer first — after bone update, vrm.update applies spring/expression.
-      motion.step(ctx);
-      rootYaw.step(ctx);
-      // pins/gaze (bones) then emotion/mouth (expression weights) — all before
-      // vrm.update so expressionManager.update()/spring bones see this frame's writes.
-      stepParticipants(participants, ctx);
-      currentVrm.update(dt);
+      render();
+    } finally {
+      // The mixer skips a bone whose clip value is unchanged, so the pose must be back before the next frame.
+      boneOffsets.restore();
     }
-    render();
   }
 
   // Pause the rAF loop entirely while the document is hidden/minimized; resume the

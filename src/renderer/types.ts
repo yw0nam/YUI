@@ -30,7 +30,7 @@ export interface RendererOptions {
   hitTestThreshold?: number;
 }
 
-/** Context passed every rAF frame, **before vrm.update(dt)**. */
+/** Context passed every rAF frame, **before the mixer step and vrm.update(dt)**. */
 export interface TickContext {
   /** Currently loaded VRM (hook is invoked only when vrm exists). */
   readonly vrm: VRM;
@@ -40,7 +40,7 @@ export interface TickContext {
   readonly elapsed: number;
 }
 
-/** Frame hook. Bone/expression changes must be made here (before vrm.update) to reflect in spring bone. */
+/** Frame hook before the mixer. Expression changes and anything the mixer must see go here; a bone rotation on top of the motion goes through `onBoneOffsets`. */
 export type TickFn = (ctx: TickContext) => void;
 
 /** Frame hook that adds bone rotations on top of the motion's pose through `add`. */
@@ -55,8 +55,9 @@ export interface Renderer {
   /** Load or hotswap VRM. If an existing model exists, prepare new model, dispose old, then replace. Returns meta name. */
   loadVRM(url: string): Promise<VrmLoadResult>;
   /**
-   * Register frame hook. Called **before vrm.update(dt)**;
-   * fires only when currentVrm exists. Returns unregister function.
+   * Register frame hook. Called **before the mixer step and vrm.update(dt)**;
+   * fires only when currentVrm exists. The mixer overwrites a bone rotation written here;
+   * use `onBoneOffsets` for one. Returns unregister function.
    */
   onTick(fn: TickFn): () => void;
   /** Adds rotations on top of the motion's pose each frame, after the mixer and before cursor gaze. */
