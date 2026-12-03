@@ -1,6 +1,7 @@
 /** ask-performance — her side of a card that takes an answer, once none did: the filler pauses, she points to her Ask window as it opens and says one ask line once it shows; once no card takes an answer she lets go and the filler resumes. */
 
 import type { FillerPool } from "../../config/validators/filler";
+import type { Posture } from "../../contract";
 import type { DropSettle } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { FillerLoop } from "../../io/voice/filler/filler-loop";
@@ -20,6 +21,8 @@ export interface AskPerformanceDeps {
   /** Her name, the window's label. */
   name(): string;
   renderer: Pick<Renderer, "playMotion" | "setMotionMirror" | "releaseKeptMotion">;
+  /** Ends an ambient stroll at once, its own turn back to the camera included. */
+  cancelStroll(): void;
   filler: Pick<FillerLoop, "pause" | "resume">;
   /** Gives the body back to the thinking loop while her turn is still thinking. */
   resumeThinking(): void;
@@ -34,6 +37,10 @@ export interface AskPerformanceDeps {
   onDropSettled(cb: (outcome: DropSettle) => void): () => void;
   isPerched(): boolean;
   isPeeking(): boolean;
+  /** Her posture as the dispatcher last set it. */
+  posture(): Posture["state"];
+  /** An ambient stroll is under way; a percher's or climber's directed walk is not one. */
+  isStrolling(): boolean;
 }
 
 export interface AskPerformance {
@@ -96,16 +103,23 @@ export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
     const allow = card.type !== "ask";
     const side = await deps.window.resolveSide().catch(() => deps.window.side());
     if (token !== run) return;
-    const seated = rested ? rested !== "floor" : deps.isPerched() || deps.isPeeking();
+    const noPoint = rested
+      ? rested !== "floor"
+      : !(
+          deps.isStrolling() ||
+          (deps.posture() === "standing" && !deps.isPerched() && !deps.isPeeking())
+        );
     pendingLine = allow ? "allow" : "choose";
-    if (!allow || seated) {
+    if (!allow || noPoint) {
       opening = false;
       if (!deps.window.isOpen()) send();
       sayWhenShown();
       return;
     }
-    // The unmirrored guide points to screen right; its clip reads the mirror as it starts, so the mirror covers it alone.
-    deps.renderer.setMotionMirror(side === "left");
+    // The stroll stops before she points.
+    deps.cancelStroll();
+    // The unmirrored guide points to screen left; its clip reads the mirror as it starts, so the mirror covers it alone.
+    deps.renderer.setMotionMirror(side === "right");
     deps.renderer.playMotion({ id: "guide", keep: true });
     deps.renderer.setMotionMirror(false);
     pointing = true;

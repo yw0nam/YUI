@@ -1,6 +1,7 @@
 /** ask-performance.test.ts — her side of a card that takes an answer, once none did: the filler pauses, she points to her Ask window, it opens, she says an ask line; she lets go once no card takes an answer. */
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Posture } from "../../contract";
 import type { DropSettle } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { AskFrame } from "../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../io/chat/tools/plugins/plugin-request-frame";
@@ -42,8 +43,17 @@ function setup(
     unsettled = false,
     perched = false,
     peeking = false,
+    posture = "standing",
+    strolling = false,
     drag,
-  }: { unsettled?: boolean; perched?: boolean; peeking?: boolean; drag?: DragState } = {},
+  }: {
+    unsettled?: boolean;
+    perched?: boolean;
+    peeking?: boolean;
+    posture?: Posture["state"];
+    strolling?: boolean;
+    drag?: DragState;
+  } = {},
 ) {
   const ops: string[] = [];
   const settles = new Set<(outcome: DropSettle) => void>();
@@ -80,6 +90,7 @@ function setup(
       setMotionMirror: (on) => ops.push(`mirror ${on}`),
       releaseKeptMotion: () => ops.push("let go of the kept motion"),
     },
+    cancelStroll: () => ops.push("end the stroll"),
     filler: {
       pause: () => ops.push("filler pause"),
       resume: () => ops.push("filler resume"),
@@ -98,6 +109,8 @@ function setup(
         },
     isPerched: () => perched,
     isPeeking: () => peeking,
+    posture: () => posture,
+    isStrolling: () => strolling,
   };
   const settle = (outcome: DropSettle) => {
     state.unsettled = false;
@@ -124,8 +137,17 @@ const unordered = (ops: string[]) => [...ops].sort();
 /** The members of `run` among the ops, in the order they happened. */
 const inOrder = (ops: string[], run: string[]) => ops.filter((op) => run.includes(op));
 
-it("creates the window as she starts to point, sends cards at 1 100 ms, and speaks after the window shows", async () => {
-  const { ops, shown, performance } = setup("left");
+it.each([
+  ["right", "standing", {}, ["end the stroll", "mirror true", GUIDE, "mirror false"]],
+  ["left", "standing", {}, ["end the stroll", "mirror false", GUIDE, "mirror false"]],
+  [
+    "right",
+    "strolling",
+    { posture: "walking", strolling: true },
+    ["end the stroll", "mirror true", GUIDE, "mirror false"],
+  ],
+] as const)("with the window on her %s while %s, ends a stroll, points toward the window, creates it, sends cards at 1 100 ms, and speaks after it shows", async (side, _, at, point) => {
+  const { ops, shown, performance } = setup(side, at);
   performance.cardsChanged([SETTINGS]);
   await vi.advanceTimersByTimeAsync(0);
   const atPoint = [...ops];
@@ -141,16 +163,12 @@ it("creates the window as she starts to point, sends cards at 1 100 ms, and spea
     atSend,
     afterShow: unordered(ops.slice(beforeSend.length + atSend.length)),
   }).toEqual({
-    atPoint: unordered(["filler pause", "mirror true", GUIDE, "mirror false", "prepare"]),
-    beforeSend: unordered(["filler pause", "mirror true", GUIDE, "mirror false", "prepare"]),
+    atPoint: unordered(["filler pause", ...point, "prepare"]),
+    beforeSend: unordered(["filler pause", ...point, "prepare"]),
     atSend: ["send 1 for Rin"],
-    afterShow: unordered(["tail left", "say Can you allow this?"]),
+    afterShow: unordered([`tail ${side}`, "say Can you allow this?"]),
   });
-  expect(inOrder(atPoint, ["mirror true", GUIDE, "mirror false"])).toEqual([
-    "mirror true",
-    GUIDE,
-    "mirror false",
-  ]);
+  expect(inOrder(atPoint, [...point])).toEqual(point);
   performance.dispose();
 });
 
@@ -158,16 +176,25 @@ it.each([
   ["an Ask", ASK, {}, "Which one?"],
   ["a request while she sits on a window", SETTINGS, { perched: true }, "Can you allow this?"],
   ["a request while she peeks", SETTINGS, { peeking: true }, "Can you allow this?"],
-] as const)("opens the window at once with no gesture for %s, and says its line", async (_, card, at, line) => {
+  ["a request while she climbs", SETTINGS, { posture: "climbing" }, "Can you allow this?"],
+  ["a request during a directed walk", SETTINGS, { posture: "walking" }, "Can you allow this?"],
+] as const)("opens the window at once with no gesture for %s, says its line, and lets go once the cards empty", async (_, card, at, line) => {
   const { ops, shown, performance } = setup("right", at);
   performance.cardsChanged([card]);
   await vi.advanceTimersByTimeAsync(0);
   const beforeShow = [...ops];
   shown(true);
+  const beforeEnd = ops.length;
+  performance.cardsChanged([]);
 
-  expect([unordered(beforeShow), unordered(ops.slice(beforeShow.length))]).toEqual([
+  expect([
+    unordered(beforeShow),
+    unordered(ops.slice(beforeShow.length, beforeEnd)),
+    unordered(ops.slice(beforeEnd)),
+  ]).toEqual([
     unordered(["filler pause", "send 1 for Rin"]),
     unordered(["tail right", `say ${line}`]),
+    unordered(["filler resume", "close"]),
   ]);
   performance.dispose();
 });
@@ -186,24 +213,26 @@ it("starts again when an answerable card joins an open window that held none, se
   expect(unordered(started)).toEqual(
     unordered([
       "filler pause",
-      "mirror true",
+      "end the stroll",
+      "mirror false",
       GUIDE,
       "mirror false",
       "send 2 for Rin",
       "say Can you allow this?",
     ]),
   );
-  expect(inOrder(started, ["mirror true", GUIDE, "mirror false"])).toEqual([
-    "mirror true",
-    GUIDE,
-    "mirror false",
-  ]);
+  expect(inOrder(started, ["end the stroll", GUIDE])).toEqual(["end the stroll", GUIDE]);
   performance.dispose();
 });
 
 // The reads before the drop settles are stale, so each row reads the opposite of where she settles.
 it.each([
-  ["on the floor", "floor", { perched: true }, ["mirror false", GUIDE, "mirror false", "prepare"]],
+  [
+    "on the floor",
+    "floor",
+    { perched: true },
+    ["end the stroll", "mirror true", GUIDE, "mirror false", "prepare"],
+  ],
   ["on a window's top", "sat", {}, ["send 1 for Rin"]],
   ["peeking", "peeked", {}, ["send 1 for Rin"]],
 ] as const)("waits for a drop to settle %s, then follows where she settled", async (_, outcome, at, after) => {
@@ -250,7 +279,7 @@ it("cancels the delayed open and the line when Stop empties the cards before the
   const stopped = ops.slice(pointing);
 
   expect([unordered(beforeStop), unordered(stopped)]).toEqual([
-    unordered(["filler pause", "mirror true", GUIDE, "mirror false", "prepare"]),
+    unordered(["filler pause", "end the stroll", "mirror false", GUIDE, "mirror false", "prepare"]),
     unordered(["let go of the kept motion", "resume thinking", "filler resume", "close"]),
   ]);
   expect(inOrder(stopped, ["let go of the kept motion", "resume thinking"])).toEqual([

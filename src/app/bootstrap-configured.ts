@@ -497,6 +497,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       settings,
       config,
       drag: locomotion.drag,
+      walker: locomotion.walker,
+      getPosture: dispatcher.getPosture,
       isPeeking: () => peekState?.active() ?? false,
     });
     register(askPerformance.dispose);

@@ -47,7 +47,7 @@ A motion id is named for the emotion or state it expresses, with a few patterns:
 | `happy` | oneshot | no | — | PET_MISC/PET_HAPPY | — |
 | `laugh` | oneshot | no | — | PET_MISC/PET_LAUGHING | — |
 | `embarrassed` | oneshot | no | — | PET_MISC/PET_SHY_POINT | — |
-| `guide` | oneshot | no | She points with an open palm. A caller that asks for it to keep its last frame holds the point until it lets go, as her Ask window's opening does; it plays mirrored when that window sits on her screen left. `broker_publish: false`. | Bandai Namco Research `guide` (normal), trimmed | 1.4s |
+| `guide` | oneshot | no | She points with an open palm. A caller that asks for it to keep its last frame holds the point until it lets go, as her Ask window's opening does; it plays mirrored when that window sits on her screen right. `broker_publish: false`. | Bandai Namco Research `guide` (normal), trimmed | 1.4s |
 | `body_tap` | oneshot | no | The chest and hips tap clip: `embarrassed.vrma` at closeness `neutral`. `broker_publish: false`. | PET_MISC/PET_SHY_POINT | — |
 | `body_tap_closer` | oneshot | no | The chest and hips tap clip at closeness `closer`: `shy_02.vrma`. `broker_publish: false`. | necocoya `14_tere2` | 6.5s |
 | `body_tap_distant` | oneshot | no | The chest and hips tap clip at closeness `distant`: `suneru.vrma`. `broker_publish: false`. | necocoya `06_suneru` | 4.2s |
@@ -298,6 +298,8 @@ Distribution names the product, the circle and the Booth link, as the source man
 ### Bandai Namco Research
 
 [Bandai-Namco-Research-Motiondataset-1](https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset) by Bandai Namco Research Inc. supplies `guide_normal.vrma`, its `guide` content in the `normal` style (`dataset-1_guide_normal_001`), under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The BVH is converted to `.vrma`, then trimmed to its first 1.40 s so the clip ends on the point; the full clip lowers the hand again by 2.83 s.
+
+The clip's hips and legs are held at the first frame, so she stands on both feet while she points. Its spine and chest turn 35° toward the point side as the arm rises, the neck turning back part of it so she faces the user.
 
 ### もいらんど
 
