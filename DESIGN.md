@@ -454,10 +454,10 @@ The pill above a pet window's input while any card waits: 28px tall on Plate wit
 
 ### Relation icon and relation line
 
-How a character stands toward the user and toward each other preset, under the preset row of the settings panel (`quick-controls/preset/preset.css`). The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.
+How a character stands toward the user and toward each other character, on the Body › Relations page (`quick-controls/body/relations`) and the Character menu's name plate. The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.
 
 - **Spec:** [`docs/agent-guide/design/relation-icon-and-relation-line.md`](docs/agent-guide/design/relation-icon-and-relation-line.md)
-- **Surface:** `src/ui/quick-controls/preset/relations`
+- **Surface:** `src/ui/quick-controls/body/relations`
 
 ### Relation shift staging
 

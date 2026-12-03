@@ -377,15 +377,15 @@ A numeric or enum knob the client reads at boot (peek distances, jump gravity, g
 _Avoid_: default constant, fallback value, code-side default
 
 **Preset**:
-A named bundle of per-character client state: the backend connection and chat id, the card, the TTS voice, the conversation history, the VRM selection, the camera zoom and orbit, and the filler phrases. One preset is active at a time; the built-in default preset keeps the unprefixed storage keys. Everything else is device-wide and shared by every preset.
+A named bundle of per-character client state: the backend connection and chat id, the card, the TTS voice, the conversation history, the VRM selection, the camera zoom and orbit, and the filler phrases. One preset is active at a time; the built-in default preset keeps the unprefixed storage keys. In the user-facing UI, settings copy, and labels, YUI calls a preset a **character** (displaying an unnamed built-in `default` preset by its card name, or "Unnamed character" when blank); everything else is device-wide and shared by every preset.
 _Avoid_: profile, character (for this bundle)
 
 **Preset file**:
-A `.yui` zip that carries one preset to another machine: a manifest, the card, and, when present, the thumbnail with its crop, the VRM (a bundled one by id, a user one unless its license forbids redistribution), and the voice's reference clip. Import always creates a new preset. Keys, connection settings, history and relations never go in.
+A `.yui` zip that carries one preset to another machine: a manifest, the card, and, when present, the thumbnail with its crop, the VRM (a bundled one by id, a user one unless its license forbids redistribution), and the voice's reference clip. Import always creates a new preset. Keys, connection settings, history and relations never go in. User-facing UI calls it a **character file (`.yui`)**.
 _Avoid_: character bundle, character file, bundle
 
 **Card**:
-The persona text of a preset in Tavern Card V2 shape. Sent as the first system message on Chat Completions and as `instructions` on Responses. Never sent on push.
+The persona text of a preset in Tavern Card V2 shape. Sent as the first system message on Chat Completions and as `instructions` on Responses. Never sent on push. In settings UI, renaming a character or saving its card name keeps `card.name` and the preset name synced so each character has one visible name.
 _Avoid_: character card (as a YUI term), profile, persona file
 
 **Pronunciation list**:
@@ -420,7 +420,7 @@ An ego lite tab workspace the `browser` plugin works in, named `yui-<presetId>`:
 _Avoid_: tab group, browser session
 
 **Pet window**:
-The transparent always-on-top window the character stands in, with her speech bubble and text input beneath her while docked; the owner calls it the character window (캐릭터 창). `main` is the first one; each Bound pet window is another. The message window is its popped-out bubble and input, and the unified chat window replaces its chat while shown.
+The transparent always-on-top window the character stands in, with her speech bubble and text input beneath her while docked; user-facing UI calls it the **character window**, and calls `main`'s window the **main window** or **main character window**. `main` is the first one; each Bound pet window is another. The message window is its popped-out bubble and input, and the unified chat window replaces its chat while shown.
 _Avoid_: character window (in code and docs), avatar window, main window (for a bound one)
 
 **Bound pet window**:

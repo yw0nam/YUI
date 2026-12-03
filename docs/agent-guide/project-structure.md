@@ -53,6 +53,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       dev/                           # DEV-only console handles
       cross-window/                  # State the windows share
       dnd/                           # Do-not-disturb wiring: the root marker that holds the urgent chip's pulse, and the tray's Do Not Disturb check
+      tray/                          # System tray menu label sync with the active UI language
       controls/                      # The pet window's summonable control surface
       settings/                      # Selections and conversation state applied to the running app
       signal-chips/                  # The signal chips beside the avatar
@@ -159,7 +160,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         tts/                           # Speech synthesis, in-order playback, and the spoken-text filters
         voices/                        # The speaker catalogue: selection, the voices API, and voice import
       stage/                           # What every stage surface shares for pointer gestures
-      window/                          # The window and OS seams: capture, geometry, openers, the pet window's gestures, and the shared window helpers
+      window/                          # The window and OS seams: capture, geometry, openers, tray label updates, the pet window's gestures, and the shared window helpers
         capture/                       # Screen enumeration and screenshot capture
         file-drop/                     # A file drag over this window, from the native drag-drop events
         geometry/                      # Monitor and floor math the window movers share
@@ -236,7 +237,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
         delegations/                 # The delegated list's sync, which lives with the panel and not with a page
         preset/                      # Preset header above the rail, rendered with React
           photo-dialog/              # The photo dialog
-          relations/                 # The relation line under the preset row, and the reasons card
         general/                     # The General page, rendered with React
           help/                      # The General page's help section: one Ask button per bundled guide
           user-name/                 # The General page's user-name row: the device-wide user name field
