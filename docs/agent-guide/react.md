@@ -74,7 +74,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 10. Imperative islands
 
 - Hot paths stay imperative behind refs. Per-frame or per-token updates would re-render React too often. These islands exist today:
-  - streaming bubble text and the typewriter, written into the bubble's scroll element, which React renders empty: `src/ui/message/typewriter.ts`, `src/ui/message/speech-bubble-view.tsx`
+  - streaming bubble text and the typewriter, written into the bubble's scroll element, which React renders empty: `src/ui/message/typewriter.ts`, `src/ui/message/speech-bubble-view.tsx`. The bubble's float and frame also host foreign nodes whose React child lists stay static: the backlog's panel before the frame and toggle inside it (`src/ui/message/backlog.ts:57-58`), and the message plate prepended into the frame (`src/ui/message/message-plate.ts:62`).
   - input-slot anchoring: `src/app/stage/wire-pet-stage.ts:63`
   - the hit-test sampler and its selector contract: `src/io/window/pet/hit-test.ts`, `src/ui/surfaces/interactive-overlay.ts:20`
   - the three.js stage: `src/renderer/frame-loop.ts`

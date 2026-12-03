@@ -65,7 +65,7 @@ interface SpeechBubbleElements {
 
 /** The bubble's inner elements the other writers fill or wire; read-only. */
 export interface SpeechBubbleParts {
-  /** The box's frame: the backlog and the name plate mount here. */
+  /** The box's frame; the backlog and the plate mount into it, so its React child list stays static. */
   readonly frame: HTMLElement;
   /** The quoted lines' slot, the scroller's first child; hidden unless a writer fills it. */
   readonly quote: HTMLElement;
