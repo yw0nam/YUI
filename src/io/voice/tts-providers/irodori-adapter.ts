@@ -11,6 +11,8 @@ import {
 } from "../voices/tts-voices";
 import {
   type SpeechRequest,
+  type TtsParamsSpec,
+  type TtsParamValues,
   TtsProviderAdapter,
   type TtsSynthCallOptions,
 } from "./tts-provider-adapter";
@@ -19,13 +21,24 @@ export class IrodoriAdapter extends TtsProviderAdapter {
   readonly displayName = "Irodori";
   readonly defaultUrl = "http://localhost:8088";
   readonly defaultModel = "irodori-tts";
+  readonly paramsSpec: TtsParamsSpec = {
+    type: "object",
+    properties: {
+      speed: { type: "number", minimum: 0.5, maximum: 2, default: 1 },
+      num_steps: { type: "integer", minimum: 1, default: 40 },
+    },
+  };
   readonly keepsVoiceId = true;
 
   protected buildRequest(
     input: string,
     call: TtsSynthCallOptions | undefined,
-    parts: { model?: string; voice?: string },
+    parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
+    const irodori = {
+      ...("num_steps" in parts.params ? { num_steps: parts.params.num_steps } : {}),
+      ...(call?.caption ? { caption: call.caption } : {}),
+    };
     return {
       path: "/v1/audio/speech",
       body: {
@@ -33,7 +46,8 @@ export class IrodoriAdapter extends TtsProviderAdapter {
         response_format: "wav",
         ...(parts.model !== undefined ? { model: parts.model } : {}),
         ...(parts.voice !== undefined ? { voice: parts.voice } : {}),
-        ...(call?.caption ? { irodori: { caption: call.caption } } : {}),
+        ...("speed" in parts.params ? { speed: parts.params.speed } : {}),
+        ...(Object.keys(irodori).length > 0 ? { irodori } : {}),
       },
     };
   }

@@ -1,11 +1,13 @@
 /**
  * tts-provider-adapter.test.ts — the shared synthesis HTTP path and each provider's request shape.
  *
- * TTS_ADAPTERS.<provider>.synthesize({ baseUrl, fetch?, model?, voice?, getApiKey? }, input, signal?, opts?) → ArrayBuffer.
+ * TTS_ADAPTERS.<provider>.synthesize({ baseUrl, fetch?, model?, voice?, params?, getApiKey? }, input, signal?, opts?) → ArrayBuffer.
  * The provider shapes the request. Irodori and OpenAI POST {tts_base_url}/v1/audio/speech with
- * { input, response_format:"wav", model?, voice? }: Irodori prefixes the emoji onto `input` and sends
- * `irodori.caption`; OpenAI joins both into `instructions`. Fish POSTs {tts_base_url}/v1/tts with
- * the model as a header and { text, reference_id?, format:"wav" }, each cue in brackets ahead of `text`.
+ * { input, response_format:"wav", model?, voice?, speed? }: Irodori prefixes the emoji onto `input` and
+ * sends `irodori.num_steps` and `irodori.caption`; OpenAI joins both cues into `instructions`. Fish
+ * POSTs {tts_base_url}/v1/tts with the model as a header and
+ * { text, reference_id?, format:"wav", prosody?, temperature?, top_p? }, each cue in brackets ahead of
+ * `text`. A parameter key is written only when the caller passes it.
  * On non-2xx, throws an Error including status + (when JSON) error.message. On success, response.arrayBuffer().
  */
 

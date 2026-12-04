@@ -4,6 +4,8 @@ import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/mo
 import type { VoiceEntry } from "../voices/tts-voices";
 import {
   type SpeechRequest,
+  type TtsParamsSpec,
+  type TtsParamValues,
   TtsProviderAdapter,
   type TtsSynthCallOptions,
 } from "./tts-provider-adapter";
@@ -29,11 +31,17 @@ export class OpenAiAdapter extends TtsProviderAdapter {
   readonly displayName = "OpenAI";
   readonly defaultUrl = "https://api.openai.com";
   readonly defaultModel = "gpt-4o-mini-tts";
+  readonly paramsSpec: TtsParamsSpec = {
+    type: "object",
+    properties: {
+      speed: { type: "number", minimum: 0.5, maximum: 2, default: 1 },
+    },
+  };
 
   protected buildRequest(
     input: string,
     call: TtsSynthCallOptions | undefined,
-    parts: { model?: string; voice?: string },
+    parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
     const instructions = [call?.emotion_text, call?.caption].filter(Boolean).join(" ");
     return {
@@ -43,6 +51,7 @@ export class OpenAiAdapter extends TtsProviderAdapter {
         response_format: "wav",
         ...(parts.model !== undefined ? { model: parts.model } : {}),
         ...(parts.voice !== undefined ? { voice: parts.voice } : {}),
+        ...("speed" in parts.params ? { speed: parts.params.speed } : {}),
         ...(instructions ? { instructions } : {}),
       },
     };
