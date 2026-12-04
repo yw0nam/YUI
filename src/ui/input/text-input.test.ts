@@ -711,6 +711,9 @@ describe("showInputError — inline fix affordance", () => {
   function errorEl(): HTMLElement {
     return mount.querySelector(".yui-input__error") as HTMLElement;
   }
+  function field(): HTMLTextAreaElement {
+    return mount.querySelector(".yui-input__field") as HTMLTextAreaElement;
+  }
 
   it("keeps the error through a busy that was already on, and clears it when a new turn starts", () => {
     s.setBusy(true);
@@ -731,7 +734,7 @@ describe("showInputError — inline fix affordance", () => {
     expect(errorEl().querySelector(".yui-input__error-action")).toBeNull();
   });
 
-  it("renders an action button that runs its handler on click", () => {
+  it("renders an action button that runs its handler, clears the error and returns focus to the field", () => {
     const onClick = vi.fn();
     s.showInputError("boom", { label: "Open settings", onClick });
 
@@ -744,6 +747,9 @@ describe("showInputError — inline fix affordance", () => {
 
     button.click();
     expect(onClick).toHaveBeenCalledTimes(1);
+    expect(errorEl().textContent).toBe("");
+    expect(errorEl().querySelector(".yui-input__error-action")).toBeNull();
+    expect(document.activeElement).toBe(field());
   });
 
   it("drops the action button when the next error carries none", () => {
