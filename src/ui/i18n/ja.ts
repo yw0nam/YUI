@@ -253,7 +253,8 @@ const ja: Record<string, string> = {
   "devtools.advanced.wording_field_dnd_focus": "休憩中: 集中",
   "devtools.advanced.wording_field_dnd_off_span": "休憩中: 静か",
   "devtools.advanced.wording_field_screenshot_blocked": "スクリーンショット無効時の注記",
-  "devtools.advanced.wording_field_waited_intro": "待機リスト冒頭",
+  "devtools.advanced.wording_field_waited_intro_one": "待機リスト冒頭（1件）",
+  "devtools.advanced.wording_field_waited_intro": "待機リスト冒頭（複数）",
 
   // render-failure fallback
   "root_fallback.settings_title": "設定を読み込めませんでした",

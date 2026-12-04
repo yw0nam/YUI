@@ -104,7 +104,7 @@ describe("Advanced Settings", () => {
     expect(endpoints.get().chat_model_context_window).toBe("64000");
   });
 
-  it("renders all 12 context-wording fields grouped under Triggers and Status & waiting with locked prefixes and default placeholders", async () => {
+  it("renders all 13 context-wording fields grouped under Triggers and Status & waiting with locked prefixes and default placeholders", async () => {
     await openAdvanced();
 
     expect(screen.queryByRole("heading", { name: "Client context wording" })).not.toBeNull();
@@ -121,10 +121,18 @@ describe("Advanced Settings", () => {
     expect(screen.queryByRole("textbox", { name: "Long session trigger headline" })).not.toBeNull();
     expect(screen.queryByRole("textbox", { name: "Cue note wording" })).not.toBeNull();
 
-    expect(screen.getAllByText("Locked prefix:")).toHaveLength(12);
+    expect(screen.getAllByText("Locked prefix:")).toHaveLength(13);
     expect(screen.getByText("trigger: screen app_switched;")).not.toBeNull();
     expect(screen.getByText("cue note")).not.toBeNull();
     expect(screen.getByText("screenshot source: <source>")).not.toBeNull();
+
+    const waitedOne = screen.queryByRole<HTMLTextAreaElement>("textbox", {
+      name: "Waiting list intro (one)",
+    });
+    expect(waitedOne).not.toBeNull();
+    expect(waitedOne!.placeholder).toBe(
+      "1 candidate is still open; the character has not spoken to it yet and may take it up or not",
+    );
   });
 
   it("preserves trailing space and newline in the raw draft while persisting trimmed overrides, with live Edited and Reset to default", async () => {
@@ -193,7 +201,9 @@ describe("Advanced Settings", () => {
     await openAdvanced(createEndpointsSettings(), wording);
 
     const cue = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Cue note wording" });
-    const waited = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Waiting list intro" });
+    const waited = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Waiting list intro (several)",
+    });
     fireEvent.change(cue, { target: { value: "custom cue " } });
     fireEvent.change(waited, { target: { value: "{{count}} open" } });
 

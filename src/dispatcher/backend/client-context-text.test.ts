@@ -1596,11 +1596,14 @@ describe("renderClientContext — wording overrides", () => {
       {
         trigger: {
           kind: "user",
-          waited: [{ kind: "schedule", at: SINCE, cue: { label: "Lunch" } }],
+          waited: [
+            { kind: "schedule", at: SINCE, cue: { label: "Lunch" } },
+            { kind: "schedule", at: SINCE, cue: { label: "Walk" } },
+          ],
         },
       },
       { waited_intro: "{{count}} pending items" },
-      "waited: 1 pending items",
+      "waited: 2 pending items",
     ],
   ] as const)("applies %s override while keeping locked prefix", (_name, patch, wording, expectedLine) => {
     const cc: ClientContext = {
@@ -1671,6 +1674,23 @@ describe("renderClientContext — wording overrides", () => {
     expect(renderClientContext(two, NOW, {}).split("\n")).toContain(
       "waited: 2 candidates are still open; the character has not spoken to any of them yet and may take up any of them or none",
     );
+  });
+
+  it("renders each waited intro from its own override when set", () => {
+    const one = baseContext({
+      kind: "user",
+      waited: [{ kind: "schedule", at: SINCE, cue: { label: "Lunch" } }],
+    });
+    const two = baseContext({
+      kind: "user",
+      waited: [
+        { kind: "schedule", at: SINCE, cue: { label: "Lunch" } },
+        { kind: "schedule", at: SINCE, cue: { label: "Walk" } },
+      ],
+    });
+    const wording = { waited_intro_one: "one thing waits", waited_intro: "{{count}} things wait" };
+    expect(renderClientContext(one, NOW, wording).split("\n")).toContain("waited: one thing waits");
+    expect(renderClientContext(two, NOW, wording).split("\n")).toContain("waited: 2 things wait");
   });
 
   it("leaves waited screen/milestone/addressed/relation lines untouched when fresh overrides are set", () => {

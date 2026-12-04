@@ -252,7 +252,8 @@ const en: Record<string, string> = {
   "devtools.advanced.wording_field_dnd_focus": "Do-not-disturb: Focus",
   "devtools.advanced.wording_field_dnd_off_span": "Do-not-disturb: Active hours off",
   "devtools.advanced.wording_field_screenshot_blocked": "Screenshot blocked note",
-  "devtools.advanced.wording_field_waited_intro": "Waiting list intro",
+  "devtools.advanced.wording_field_waited_intro_one": "Waiting list intro (one)",
+  "devtools.advanced.wording_field_waited_intro": "Waiting list intro (several)",
 
   // render-failure fallback
   "root_fallback.settings_title": "Could not load settings",
