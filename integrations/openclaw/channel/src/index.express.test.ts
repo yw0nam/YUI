@@ -141,7 +141,7 @@ describe("generate_express cues on the YUI socket", () => {
       result: {
         ok: true,
         applied: { emotion_id: "happy" },
-        warnings: ["voice.tags[0] is not an allowed value"],
+        warnings: ["voice.tags[0] is not an allowed value (dropped)"],
         voice_schema: VOICE_SCHEMA,
       },
     },
@@ -151,13 +151,51 @@ describe("generate_express cues on the YUI socket", () => {
     expect(JSON.parse(answer.content[0].text)).toEqual({ ok: true, cues: [result] });
   });
 
-  it("offers no voice when the published schema is malformed", async () => {
-    await chatWith({
-      emotion_ids: ["happy"],
-      motion_ids: [],
-      voice_schema: { type: "object", properties: { tone: { type: "number", description: "not of the subset" } }, required: [], additionalProperties: false },
-      voice_spec_id: "spec-1",
-    });
+  it.each([
+    {
+      label: "a property type outside the subset",
+      schema: { type: "object", properties: { tone: { type: "number", description: "not of the subset" } }, required: [], additionalProperties: false },
+    },
+    {
+      label: "a non-number maxLength",
+      schema: {
+        type: "object",
+        properties: { instructions: { type: "string", description: "how to speak", maxLength: "200" } },
+        required: [],
+        additionalProperties: false,
+      },
+    },
+    {
+      label: "a non-number maxItems",
+      schema: {
+        type: "object",
+        properties: {
+          tags: { type: "array", description: "tags", items: { type: "string", enum: ["😆"] }, maxItems: "4" },
+        },
+        required: [],
+        additionalProperties: false,
+      },
+    },
+    {
+      label: "a non-string enum",
+      schema: {
+        type: "object",
+        properties: { style: { type: "string", description: "the style", enum: [1] } },
+        required: [],
+        additionalProperties: false,
+      },
+    },
+    {
+      label: "a non-string items.enum",
+      schema: {
+        type: "object",
+        properties: { tags: { type: "array", description: "tags", items: { type: "string", enum: [1] } } },
+        required: [],
+        additionalProperties: false,
+      },
+    },
+  ])("offers no voice when the published schema has $label", async ({ schema }) => {
+    await chatWith({ emotion_ids: ["happy"], motion_ids: [], voice_schema: schema, voice_spec_id: "spec-1" });
     const tool = toolNamed("generate_express");
     expect(cueProperties()).toEqual({
       emotion_id: { type: "string", description: "facial expression", enum: ["happy"] },
