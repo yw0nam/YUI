@@ -477,6 +477,28 @@ fn the_viewer_feed_streams_a_published_frame_to_a_subscriber() {
 }
 
 #[test]
+fn a_fifth_viewer_stream_is_refused_while_four_are_open() {
+    let server = Server::start();
+    let mut streams = Vec::new();
+    for _ in 0..4 {
+        let mut stream = server.connect();
+        stream
+            .write_all(b"GET /viewer/feed HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            .unwrap();
+        let head = read_until(&mut stream, b"\r\n\r\n");
+        assert!(head.starts_with("HTTP/1.1 200"), "{head}");
+        streams.push(stream);
+    }
+    let mut fifth = server.connect();
+    fifth
+        .write_all(b"GET /viewer/feed HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+        .unwrap();
+    let result = read_until(&mut fifth, b"\r\n\r\n");
+    assert!(result.starts_with("HTTP/1.1 503"), "{result}");
+    drop(streams);
+}
+
+#[test]
 fn viewer_feed_publish_refuses_a_foreign_window_and_bad_frames() {
     let feed = ViewerFeed::default();
     assert_eq!(
