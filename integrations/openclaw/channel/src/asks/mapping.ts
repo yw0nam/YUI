@@ -7,7 +7,10 @@ export function recordToAsk(record: QuestionRecord): Frame | null {
   if (!record || typeof record !== "object" || record.status !== "pending" || !record.questions?.length) return null;
   if (record.questions.some((question) => question.isSecret === true)) return null;
   const questions = record.questions.map((question, index) => {
-    const described = question.options.filter((option) => typeof option.description === "string" && option.description);
+    const options = Array.isArray(question.options) ? question.options : [];
+    if (options.length > 6) return null;
+    if (!options.length && question.isOther !== true) return null;
+    const described = options.filter((option) => typeof option.description === "string" && option.description);
     const prompt = [
       question.header ? `**${question.header}**` : "",
       question.question,
@@ -16,15 +19,17 @@ export function recordToAsk(record: QuestionRecord): Frame | null {
     ]
       .filter(Boolean)
       .join("\n\n");
+    if (!prompt) return null;
     return {
       id: `q${index + 1}`,
       prompt,
-      choices: question.options.map((option, choice) => ({ id: `c${choice + 1}`, label: option.label })),
+      choices: options.map((option, choice) => ({ id: `c${choice + 1}`, label: option.label })),
       ...(question.multiSelect === true ? { multiple: true } : {}),
       text: question.isOther === true,
     };
   });
-  return { type: "ask", ask: { ask_id: record.id, questions }, expires_at: record.expiresAtMs };
+  if (questions.some((question) => question === null)) return null;
+  return { type: "ask", ask: { ask_id: record.id, questions: questions as NonNullable<(typeof questions)[number]>[] }, expires_at: record.expiresAtMs };
 }
 
 function bullet(option: QuestionOption): string {
