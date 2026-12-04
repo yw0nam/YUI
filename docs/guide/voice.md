@@ -23,7 +23,7 @@ The **Voice server** section works before a chat server is connected. Until a vo
 
 ### Voice tuning
 
-The **Voice tuning** section under the speaker list has one row for each setting of the active provider: **Speed**, **Temperature**, **Top P**, and **Steps**. Speed sets how fast she speaks, Temperature how varied she sounds, Top P how predictable, and Steps how clean the voice is and how soon she starts.
+Once a voice server is set, the **Voice tuning** section under the speaker list has one row for each setting of the active provider: **Speed**, **Temperature**, **Top P**, and **Steps**. Speed sets how fast she speaks, Temperature how varied she sounds, Top P how predictable, and Steps how clean the voice is and how soon she starts.
 
 The line under the title names the provider, and the rows are that provider's: Fish Audio has Speed, Temperature and Top P; Irodori has Speed and Steps; OpenAI has Speed alone.
 

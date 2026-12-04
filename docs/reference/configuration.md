@@ -126,7 +126,7 @@ The Voice page's Voice server section reads `tts_default_voices` through `getDef
 
 Each provider has its own endpoint shape. Each one decides how the cue's `emotion_text` and `caption` ride in the request, and where the voice list comes from.
 
-The Voice page's **Voice tuning** section, under the speaker list, has one row for each synthesis parameter of the active provider, showing the character's stored value or the provider's default. Every speech request carries every parameter of the active provider: the stored value or the default.
+Once `tts_base_url` is set, the Voice page's **Voice tuning** section, under the speaker list, has one row for each synthesis parameter of the active provider, showing the character's stored value or the provider's default. Every speech request carries every parameter of the active provider: the stored value or the default.
 
 The values are per character in `yui.tts-params`, copied when a character is made from another, and never in a card. A character made by importing a card or a preset file is made from the character of the window that imports, so it starts with that character's values, as it does with the provider and the voice.
 
