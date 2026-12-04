@@ -76,27 +76,52 @@ interface ConnectViewerFeedDeps {
   log: Pick<Logger, "warn" | "debug">;
 }
 
+/** Chromium's default reconnect delay; the feed sends no retry: field. */
+const RECONNECT_MS = 3000;
+
 export function connectViewerFeed(deps: ConnectViewerFeedDeps): { close(): void } {
-  const source = new deps.EventSourceCtor(deps.url);
+  let source: EventSource | null = null;
+  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let badFrameLogged = false;
 
-  source.addEventListener("message", (event) => {
-    let frame: FeedFrame | null = null;
-    try {
-      frame = parseFeedFrame(JSON.parse(event.data));
-    } catch {
-      frame = null;
-    }
-    if (!frame) {
-      if (!badFrameLogged) {
-        badFrameLogged = true;
-        deps.log.warn("viewer_feed_bad_frame");
-      }
-      return;
-    }
-    deliver(frame, deps.sink);
-  });
-  source.addEventListener("error", () => deps.log.debug("viewer_feed_error"));
+  function open(): void {
+    const opened = new deps.EventSourceCtor(deps.url);
+    source = opened;
 
-  return { close: () => source.close() };
+    opened.addEventListener("message", (event) => {
+      let frame: FeedFrame | null = null;
+      try {
+        frame = parseFeedFrame(JSON.parse(event.data));
+      } catch {
+        frame = null;
+      }
+      if (!frame) {
+        if (!badFrameLogged) {
+          badFrameLogged = true;
+          deps.log.warn("viewer_feed_bad_frame");
+        }
+        return;
+      }
+      deliver(frame, deps.sink);
+    });
+    opened.addEventListener("error", () => {
+      deps.log.debug("viewer_feed_error");
+      // A source the browser closed (non-200, wrong content type, CORS) never retries; one left CONNECTING retries itself.
+      if (opened.readyState !== 2) return;
+      deps.log.debug("viewer_feed_reconnect");
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        open();
+      }, RECONNECT_MS);
+    });
+  }
+
+  open();
+
+  return {
+    close: () => {
+      source?.close();
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+    },
+  };
 }
