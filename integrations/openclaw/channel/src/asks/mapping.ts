@@ -65,6 +65,8 @@ function entryAnswers(entry: unknown, question: AskUserQuestion): string[] | nul
   const free = textAnswer(text, question);
   if (question.multiSelect === true) {
     if (choice !== undefined) return null;
+    // A text-only answer omits both pick fields, as the contract lets it.
+    if (choices === undefined) return free ? [free] : null;
     const picks = choicePicks(choices, question);
     if (!picks) return null;
     if (text === undefined) return picks;
