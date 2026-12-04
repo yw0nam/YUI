@@ -10,7 +10,7 @@ Coding-agent plugins (yui-notify, yui-dev) live in `coding-agents/` and install 
 
 To add a Rust plugin crate `<id>`:
 
-1. `plugins/<id>/` — the layout of `docs/agent-guide/build-run.md` § Plugin releases: `Cargo.toml` with the package and binary named `<id>`, a committed `Cargo.lock`, `.claude-plugin/plugin.json`, and `.mcp.json` whose server `command` is `${CLAUDE_PLUGIN_ROOT}/bin/<id>`.
+1. `plugins/<id>/` — the layout of `docs/agent-guide/build-run.md` § Plugin releases: `Cargo.toml` with the package and binary named `<id>`, the folder in the root `Cargo.toml`'s `members`, `.claude-plugin/plugin.json`, and `.mcp.json` whose server `command` is `${CLAUDE_PLUGIN_ROOT}/bin/<id>`.
 2. `plugins/<id>/src/` with its tests (failing test first; what a test must prove: `docs/agent-guide/testing.md` § What a test is for).
 3. `plugins/<id>/README.md` and the folder in the `plugins/` tree in `docs/agent-guide/project-structure.md`.
 
@@ -26,6 +26,6 @@ Verify locally before the PR: `cd plugins/<id> && cargo fmt --check && cargo cli
 
 `python (uv + pytest)` and `python-lint (ruff)` run on every PR over every tracked `pyproject.toml` folder — the Coding-agent plugins under `coding-agents/` and the Python projects under `integrations/`. They are not required checks in the repository rulesets.
 
-`plugins-rust (cargo fmt + clippy + test)` runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, and `cargo test --locked` over every tracked `plugins/*/Cargo.toml`; on a pull request it runs them only when a crate's `Cargo.toml`, `Cargo.lock`, or `src/`, or `.github/workflows/ci.yml` changes. It is not a required check.
+`plugins-rust (cargo fmt + clippy + test)` runs `cargo fmt --check`, `cargo clippy --all-targets --locked -- -D warnings`, and `cargo test --locked` over every tracked `plugins/*/Cargo.toml`; on a pull request it runs them only when a crate's `Cargo.toml` or `src/`, the root `Cargo.toml` or `Cargo.lock`, or `.github/workflows/ci.yml` changes. It is not a required check.
 
 Ruff is the only Python linter (`format --check` + `check`, `line-length = 110`) for the Python projects covered by that job.

@@ -114,8 +114,6 @@ jobs:
         with:
           targets: ${{ matrix.rust_targets }}
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
 
       # The Tauri CLI reads the Apple credentials from the process environment and

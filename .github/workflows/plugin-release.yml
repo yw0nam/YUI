@@ -40,8 +40,15 @@ jobs:
             fi
           done
           cargo_metadata="$(cargo metadata --no-deps --format-version 1 --manifest-path "$dir/Cargo.toml")"
-          cargo_name="$(jq -r '.packages[0].name' <<<"$cargo_metadata")"
-          cargo_version="$(jq -r '.packages[0].version' <<<"$cargo_metadata")"
+          # The root manifest is a workspace, so .packages holds every member; take the
+          # package whose manifest is this plugin's own Cargo.toml.
+          pkg='first(.packages[] | select(.manifest_path | endswith("/" + $dir + "/Cargo.toml")))'
+          cargo_name="$(jq -r --arg dir "$dir" "$pkg | .name // empty" <<<"$cargo_metadata")"
+          cargo_version="$(jq -r --arg dir "$dir" "$pkg | .version // empty" <<<"$cargo_metadata")"
+          if [ -z "$cargo_name" ]; then
+            echo "::error::no Cargo package found at ${dir}/Cargo.toml"
+            exit 1
+          fi
           manifest_name="$(jq -r '.name' "$dir/.claude-plugin/plugin.json")"
           manifest_version="$(jq -r '.version' "$dir/.claude-plugin/plugin.json")"
           echo "tag=$id@$version Cargo.toml=$cargo_version plugin.json=$manifest_name@$manifest_version"
@@ -80,8 +87,6 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: plugins/${{ needs.meta.outputs.id }}
 
       - name: Build the plugin binary
         shell: bash
@@ -106,7 +111,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
-          binary="plugins/${ID}/target/${TARGET}/release/${ID}"
+          binary="target/${TARGET}/release/${ID}"
           signed=false
           if [ -n "${APPLE_CERTIFICATE:-}" ] && [ -n "${APPLE_CERTIFICATE_PASSWORD:-}" ]; then
             keychain="$RUNNER_TEMP/plugin-signing.keychain-db"
@@ -144,7 +149,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: bin-${{ matrix.platform }}
-          path: plugins/${{ needs.meta.outputs.id }}/target/${{ matrix.target }}/release/${{ needs.meta.outputs.id }}${{ matrix.exe }}
+          path: target/${{ matrix.target }}/release/${{ needs.meta.outputs.id }}${{ matrix.exe }}
           if-no-files-found: error
 
   publish:

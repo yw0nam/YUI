@@ -195,6 +195,9 @@ jobs:
           filters: |
             rust:
               - 'src-tauri/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'plugins/*/Cargo.toml'
               - '.github/workflows/ci.yml'
       # 28 s of this job on main (run 38855786059); no apt cache.
       # Tauri v2 Linux build dependencies (official prerequisites, Ubuntu 24.04).
@@ -213,8 +216,6 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         if: github.event_name != 'pull_request' || steps.chg.outputs.rust == 'true'
-        with:
-          workspaces: src-tauri
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
         if: github.event_name != 'pull_request' || steps.chg.outputs.rust == 'true'
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings
@@ -237,13 +238,14 @@ jobs:
           filters: |
             rust:
               - 'src-tauri/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'plugins/*/Cargo.toml'
               - '.github/workflows/ci.yml'
       - uses: dtolnay/rust-toolchain@stable
         if: github.event_name != 'pull_request' || steps.chg.outputs.rust == 'true'
       - uses: Swatinem/rust-cache@v2
         if: github.event_name != 'pull_request' || steps.chg.outputs.rust == 'true'
-        with:
-          workspaces: src-tauri
       - run: cargo check --manifest-path src-tauri/Cargo.toml --all-targets --locked
         if: github.event_name != 'pull_request' || steps.chg.outputs.rust == 'true'
 
@@ -259,8 +261,9 @@ jobs:
           filters: |
             rust:
               - 'plugins/*/Cargo.toml'
-              - 'plugins/*/Cargo.lock'
               - 'plugins/*/src/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
               - '.github/workflows/ci.yml'
       - uses: dtolnay/rust-toolchain@stable
         if: github.event_name != 'pull_request' || steps.chg.outputs.rust == 'true'
