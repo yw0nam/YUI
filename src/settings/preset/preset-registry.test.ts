@@ -47,6 +47,7 @@ describe("createPresetRegistry", () => {
       "speaker",
       "vrm",
       "filler",
+      "tts-params",
       "camera",
       "message-window",
       "chat-id",
@@ -73,6 +74,7 @@ describe("createPresetRegistry", () => {
       "yui.bbbb0002.speaker",
       "yui.bbbb0002.tts",
       "yui.bbbb0002.tts-key",
+      "yui.bbbb0002.tts-params",
       "yui.bbbb0002.vrm",
     ]);
     expect(map.get("yui.bbbb0002.endpoints")).toBe("endpoints-value");

@@ -83,6 +83,7 @@ import {
 import { createUnifiedChatSwitch } from "./unified/unified-chat-switch";
 import { createFillerSettings, localStorageFillerStorage } from "./voice/filler-settings";
 import { createReadingsSettings, localStorageReadingsStorage } from "./voice/readings-settings";
+import { createTtsParamsSettings } from "./voice/tts-params/tts-params-settings";
 import { createVadSettings, localStorageVadStorage } from "./voice/vad-settings";
 
 export const createPresenceStore = (
@@ -246,6 +247,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const contextWordingSettings = createContextWordingSettings({
     storage: localStorageContextWordingStorage(),
   });
+  const ttsParamsSettings = createTtsParamsSettings();
 
   return {
     screenshotSettings,
@@ -294,6 +296,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     unifiedChatSwitch,
     lastTogetherSettings,
     contextWordingSettings,
+    ttsParamsSettings,
   };
 }
 

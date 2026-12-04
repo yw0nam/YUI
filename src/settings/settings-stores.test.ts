@@ -44,6 +44,7 @@ describe("createSettingsStores", () => {
       "threadReactionThresholdsSettings",
       "textSizeSettings",
       "fillerSettings",
+      "ttsParamsSettings",
       "activeHoursSettings",
       "basePaceSettings",
       "readingsSettings",
@@ -210,6 +211,19 @@ describe("createSettingsStores", () => {
     expect(broadcastSyncStores(otherWindow)).toContain(otherWindow.sttServerSettings);
     expect(settingsWindow.sttServerSettings.get().stt_base_url).toBe("https://stt.test/v1");
     expect(seen).toHaveBeenCalledTimes(1);
+    localStorage.clear();
+  });
+
+  it("broadcasts each character's TTS parameters so another window's write reaches an open settings window", () => {
+    localStorage.clear();
+    const settingsWindow = createSettingsStores();
+    const otherWindow = createSettingsStores();
+
+    otherWindow.ttsParamsSettings.setParam("fish", "speed", 1.2);
+    for (const store of reloadSyncStores(settingsWindow)) store.reloadFromStorage();
+
+    expect(broadcastSyncStores(otherWindow)).toContain(otherWindow.ttsParamsSettings);
+    expect(settingsWindow.ttsParamsSettings.get()).toEqual({ fish: { speed: 1.2 } });
     localStorage.clear();
   });
 
