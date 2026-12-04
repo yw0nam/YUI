@@ -145,7 +145,7 @@ globalThis.YUI_MAP =
     {"id":"gateway-target","from":"gateway","to":"channel/target","carries":"messaging.targetResolver.looksLikeId(yui:<chat_id>)","kind":"callback","transport":"push","wiring":"integrations/openclaw/channel/src/channel/plugin.ts"},
     {"id":"start-socket","from":"gateway/start-account","to":"transport/server","carries":"serveSockets({host, port, key, chats, onFrame, log})","kind":"call","transport":"push"},
     {"id":"start-chats","from":"gateway/start-account","to":"transport/chats","carries":"new Chats(log, the gone callback of the tool calls, the ready callback of the Asks)","kind":"call","transport":"push"},
-    {"id":"start-turns","from":"gateway/start-account","to":"turns/turns","carries":"new Turns({runtime, cfg, accountId, replies, cues, onReset, log})","kind":"call","transport":"push"},
+    {"id":"start-turns","from":"gateway/start-account","to":"turns/turns","carries":"new Turns({runtime, cfg, accountId, replies, cues, present, onReset, log})","kind":"call","transport":"push"},
     {"id":"start-replies","from":"gateway/start-account","to":"replies/replies","carries":"new Replies(chats)","kind":"call","transport":"push"},
     {"id":"start-running","from":"gateway/start-account","to":"gateway/running","carries":"track(accountId, {turns, asks, tools})","kind":"call","transport":"push"},
     {"id":"start-attach","from":"gateway/start-account","to":"activity/hub","carries":"attachActivity(accountId, {find, send, delegations})","kind":"call","transport":"push"},
