@@ -43,7 +43,6 @@ async function bootstrap(): Promise<void> {
         log,
       }),
     rng,
-    log,
   });
 
   if (import.meta.env.DEV) {

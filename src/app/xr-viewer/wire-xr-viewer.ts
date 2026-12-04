@@ -15,7 +15,7 @@ import {
   stepXrStroll,
 } from "../../ambient/xr-stroll/stroll";
 import type { FeedSink } from "../../io/xr-feed/feed-client";
-import type { Logger } from "../../logger";
+import { createLogger } from "../../logger";
 import type { RenderMotionSignal } from "../../renderer/motion/playback/motion-controller";
 import { readPlanes } from "../../renderer/xr/read-planes";
 import type { XrStage } from "../../renderer/xr/xr-stage";
@@ -27,13 +27,14 @@ const MAX_STEP_MS = 100;
 /** The clip loads asynchronously and crossfades in. */
 const SIT_CONTACT_MS = 1000;
 
+const log = createLogger("wire-xr-viewer");
+
 export function wireXrViewer(deps: {
   stage: XrStage;
   connect: (sink: FeedSink) => { close(): void };
   rng: () => number;
-  log: Logger;
 }): () => void {
-  const { stage, rng, log } = deps;
+  const { stage, rng } = deps;
 
   let state: StrollState | null = null;
   let space: Space | null = null;
