@@ -9,6 +9,7 @@
 //! Binds loopback only; no auth (single-user desktop).
 
 pub(crate) use payload::{validate_signals, SignalsPayload, SignalsRequest, SIGNALS_INBOX_CHANNEL};
+pub use viewer_feed::{viewer_feed_publish, ViewerFeed};
 use response::{status, HttpResponse};
 use route::{Dispatch, RouteKind};
 use std::collections::HashSet;
@@ -22,6 +23,7 @@ mod response;
 mod route;
 mod server;
 mod threads;
+mod viewer_feed;
 
 /// Preset ids main publishes for distinguishing closed windows from unknown presets.
 #[derive(Default)]
@@ -107,6 +109,7 @@ async fn handle_request(
             emit_signals_event(app, &label, payload);
             status(200)
         }
+        RouteKind::ViewerFeed => app.state::<ViewerFeed>().subscribe(),
     }
 }
 

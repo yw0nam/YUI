@@ -4,6 +4,7 @@ use crate::agent_ingress::{
     response::{self, status},
     route::RouteKind,
     server, threads,
+    ViewerFeed,
 };
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -17,6 +18,7 @@ pub(in crate::agent_ingress) struct Server {
     stop: Option<oneshot::Sender<()>>,
     worker: Option<thread::JoinHandle<()>>,
     connections: Arc<Semaphore>,
+    feed: Arc<ViewerFeed>,
 }
 
 impl Server {
@@ -36,6 +38,8 @@ impl Server {
             Box::new(|_| Ok(())),
             |_| {},
         ));
+        let feed = Arc::new(ViewerFeed::default());
+        let serving_feed = feed.clone();
         let worker = thread::spawn(move || {
             tokio::runtime::Builder::new_current_thread()
                 .enable_all()
@@ -56,6 +60,7 @@ impl Server {
                     };
                     let serving = server::serve(accept, capacity, move |request| {
                         let threads = threads.clone();
+                        let feed = serving_feed.clone();
                         async move {
                             let refused_host = request
                                 .headers()
@@ -91,6 +96,10 @@ impl Server {
                                 }) => {
                                     response::respond_json(Ok(serde_json::json!({"state":"ready"})))
                                 }
+                                Ok(Dispatch {
+                                    kind: RouteKind::ViewerFeed,
+                                    ..
+                                }) => feed.subscribe(),
                                 Ok(_) => status(200),
                                 Err(code) => status(code),
                             }
@@ -104,7 +113,12 @@ impl Server {
             stop: Some(stop),
             worker: Some(worker),
             connections,
+            feed,
         }
+    }
+
+    pub(in crate::agent_ingress) fn feed(&self) -> Arc<ViewerFeed> {
+        self.feed.clone()
     }
 
     pub(in crate::agent_ingress) fn connect(&self) -> TcpStream {
@@ -139,6 +153,24 @@ impl Drop for Server {
 fn response(stream: &mut TcpStream) -> String {
     let mut bytes = Vec::new();
     stream.read_to_end(&mut bytes).unwrap();
+    String::from_utf8(bytes).unwrap()
+}
+
+/// Reads until `marker` completes the accumulated bytes within 2 s; returns the text so far.
+fn read_until(stream: &mut TcpStream, marker: &[u8]) -> String {
+    let mut bytes = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !bytes.windows(marker.len()).any(|window| window == marker) {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        assert!(!remaining.is_zero(), "no {marker:?} within 2 s: read {bytes:?}");
+        stream.set_read_timeout(Some(remaining)).unwrap();
+        let mut buf = [0; 512];
+        match stream.read(&mut buf) {
+            Ok(0) => panic!("the stream closed before {marker:?}: read {bytes:?}"),
+            Ok(n) => bytes.extend_from_slice(&buf[..n]),
+            Err(e) => panic!("read failed before {marker:?}: {e}"),
+        }
+    }
     String::from_utf8(bytes).unwrap()
 }
 
@@ -413,4 +445,52 @@ async fn claim_and_bind_keeps_the_claim_after_a_bind() {
     assert!(claim_and_bind(&claim, port, 1, Duration::ZERO)
         .await
         .is_none());
+}
+
+#[test]
+fn the_viewer_feed_streams_a_published_frame_to_a_subscriber() {
+    let server = Server::start();
+    let mut stream = server.connect();
+    stream
+        .write_all(b"GET /viewer/feed HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+        .unwrap();
+    let head = read_until(&mut stream, b"\r\n\r\n");
+    assert!(head.starts_with("HTTP/1.1 200"), "{head}");
+    assert!(
+        head.to_ascii_lowercase()
+            .contains("content-type: text/event-stream"),
+        "{head}"
+    );
+    // Published after the headers, so the subscriber holds the broadcast receiver already.
+    server
+        .feed()
+        .push("main", r#"{"kind": "mouth", "value": 0.5}"#)
+        .unwrap();
+    let event = read_until(&mut stream, b"\n\n");
+    assert_eq!(
+        event,
+        "data: {\"kind\":\"mouth\",\"value\":0.5}\n\n",
+        "the published frame arrives compacted as the stream's first event"
+    );
+}
+
+#[test]
+fn the_viewer_feed_refuses_a_foreign_host_and_unpublishable_frames() {
+    let server = Server::start();
+    let mut stream = server.connect();
+    stream
+        .write_all(b"GET /viewer/feed HTTP/1.1\r\nHost: 192.168.0.2\r\n\r\n")
+        .unwrap();
+    let result = read_until(&mut stream, b"\r\n\r\n");
+    assert!(result.starts_with("HTTP/1.1 421"), "{result}");
+
+    let feed = ViewerFeed::default();
+    assert!(
+        feed.push("main", "\"just a string\"").is_err(),
+        "a non-object frame is refused"
+    );
+    assert!(
+        feed.push("main", &"x".repeat(8193)).is_err(),
+        "a frame of 8193 bytes is refused"
+    );
 }
