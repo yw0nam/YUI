@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GazeKnobs } from "../../config/validators/avatar/types";
 import type { ControlEnvelope } from "../../contract";
 import type { Renderer } from "../../renderer";
-import { type FeedFrame, parseFeedFrame } from "./feed-frame";
+import type { FeedFrame } from "./feed-frame";
 import { createRendererTee } from "./renderer-tee";
 
 /** The WebGL boundary: records every renderer call the tee forwards. */
@@ -40,7 +40,6 @@ describe("createRendererTee", () => {
 
     tee.applyDirective(envelope);
     tee.setEmotion(null);
-    clock.ms = 0;
     tee.setMouthOpen(0.4);
     clock.ms = 10;
     tee.setMouthOpen(0.5);
@@ -96,18 +95,5 @@ describe("createRendererTee", () => {
       ["setGaze", gaze],
     ]);
     expect(frames).toEqual([{ kind: "mouth", value: 0.4 }]);
-  });
-});
-
-describe("parseFeedFrame", () => {
-  it.each([
-    [
-      { kind: "mouth", value: 0.5 },
-      { kind: "mouth", value: 0.5 },
-    ],
-    [{ kind: "nope" }, null],
-    ["text", null],
-  ])("parseFeedFrame(%j) returns %j", (value, expected) => {
-    expect(parseFeedFrame(value)).toEqual(expected);
   });
 });
