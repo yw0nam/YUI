@@ -119,6 +119,8 @@ export class Asks {
     const chat = this.entries.get(chatId);
     if (!chat) return;
     for (const [questionId, entry] of chat) {
+      // The client already answered this one; a re-sent card would sit unanswered with no ask_end coming.
+      if (entry.resolving) continue;
       if (entry.record.expiresAtMs <= Date.now()) {
         chat.delete(questionId);
         continue;
