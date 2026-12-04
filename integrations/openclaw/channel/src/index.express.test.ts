@@ -19,13 +19,35 @@ afterEach(async () => {
   yui = undefined;
 });
 
+/** The fixture hello's voice schema, pinned. */
+const VOICE_SCHEMA = {
+  type: "object",
+  properties: {
+    tags: { type: "array", description: expect.any(String), items: { type: "string", enum: ["😆", "👂"] }, maxItems: 4 },
+    caption: { type: "string", description: expect.any(String), maxLength: 200 },
+  },
+  required: [],
+  additionalProperties: false,
+};
+
+/** A connected chat whose hello declared `vocabulary`. */
+async function chatWith(vocabulary: unknown, dispatch?: (params: DispatchParams) => unknown) {
+  yui = await startYui({ key: fixtures.client.hello.key, dispatch });
+  return yui.ready({ ...fixtures.client.hello, vocabulary });
+}
+
 /** A connected chat whose fixture hello declared the vocabulary `happy`, `sad`, and the tags 😆 and 👂. */
 async function chat(dispatch?: (params: DispatchParams) => unknown) {
-  yui = await startYui({ key: fixtures.client.hello.key, dispatch });
-  return yui.ready(fixtures.client.hello);
+  return chatWith(fixtures.client.hello.vocabulary, dispatch);
 }
 
 const express = (cues: unknown[]) => toolNamed("generate_express")?.execute("call-1", { cues });
+
+/** The generate_express cue object's declared properties. */
+function cueProperties(tool = toolNamed("generate_express")) {
+  const parameters = tool?.parameters as { properties: { cues: { items: { properties: Record<string, unknown> } } } };
+  return parameters.properties.cues.items.properties;
+}
 
 describe("generate_express cues on the YUI socket", () => {
   it.each([
@@ -114,13 +136,13 @@ describe("generate_express cues on the YUI socket", () => {
       result: { ok: true, applied: { motion_id: "happy" }, warnings: ["emotion_id 'angry' not in live vocabulary (dropped)"] },
     },
     {
-      value: "an emotion_text tag outside the table",
-      cue: { emotion_text: "😆🙃" },
+      value: "a voice outside the chat's schema",
+      cue: { emotion_id: "happy", voice: { tags: ["🙂"] } },
       result: {
         ok: true,
-        applied: { emotion_text: "😆" },
-        warnings: ['emotion_text contains tokens not in live table (dropped): "🙃"'],
-        emotion_text_table: { "😆": "joyfully", "👂": "whisper" },
+        applied: { emotion_id: "happy" },
+        warnings: ["voice.tags[0] is not an allowed value"],
+        voice_schema: VOICE_SCHEMA,
       },
     },
   ])("drops $value from a cue and tells the model why", async ({ cue, result }) => {
@@ -128,4 +150,66 @@ describe("generate_express cues on the YUI socket", () => {
     const answer = (await express([cue])) as { content: { text: string }[] };
     expect(JSON.parse(answer.content[0].text)).toEqual({ ok: true, cues: [result] });
   });
+
+  it("offers no voice when the published schema is malformed", async () => {
+    await chatWith({
+      emotion_ids: ["happy"],
+      motion_ids: [],
+      voice_schema: { type: "object", properties: { tone: { type: "number", description: "not of the subset" } }, required: [], additionalProperties: false },
+      voice_spec_id: "spec-1",
+    });
+    const tool = toolNamed("generate_express");
+    expect(cueProperties()).toEqual({
+      emotion_id: { type: "string", description: "facial expression", enum: ["happy"] },
+      sentence: { type: "string", description: "the opening words of the sentence this cue is placed before, copied from your reply" },
+    });
+    expect(tool?.description).not.toContain("voice");
+    const answer = (await express([{ emotion_id: "happy", voice: { tags: ["😆"] } }])) as { content: { text: string }[] };
+    expect(JSON.parse(answer.content[0].text)).toEqual({
+      ok: true,
+      cues: [{ ok: true, applied: { emotion_id: "happy" }, warnings: ["voice is not offered by the live vocabulary (dropped)"] }],
+    });
+  });
+
+  it("keeps a valid voice and its voice_spec_id on the speech and render frames", async () => {
+    const client = await chat(async ({ replyOptions, delivery }: DispatchParams) => {
+      await express([
+        { emotion_id: "happy", sentence: "All green", voice: { tags: ["👂"] } },
+        { emotion_id: "sad", sentence: "Two failed", voice: { caption: "softly" } },
+      ]);
+      replyOptions.onPartialReply({ text: "All green. Two" });
+      await delivery.deliver({ text: "All green. Two failed." }, { kind: "final" });
+      replyOptions.onAgentRunTerminalOutcome("completed");
+    });
+    await client.send(turn("1"));
+    expect(await client.take(3)).toEqual([
+      {
+        type: "speech",
+        turn_id: "1",
+        segments: [
+          { cues: [{ emotion_id: "happy", voice: { tags: ["👂"] }, voice_spec_id: "3fa9c1" }], speech: "All green." },
+        ],
+      },
+      {
+        ...render("1", []),
+        segments: [
+          { cues: [{ emotion_id: "sad", voice: { caption: "softly" }, voice_spec_id: "3fa9c1" }], speech: "Two failed." },
+        ],
+      },
+      turnEnd("1"),
+    ]);
+  });
+
+  it.each(fixtures.voice_examples.map((example, index) => ({ index, ...example })))(
+    "keeps every accepted voice and drops every rejected one for schema %#",
+    async ({ index, schema, accept, reject }) => {
+      const voiceSpecId = `spec-${index}`;
+      await chatWith({ emotion_ids: ["happy"], motion_ids: [], voice_schema: schema, voice_spec_id: voiceSpecId });
+      const answer = (await express([...accept, ...reject].map((voice) => ({ voice })))) as { content: { text: string }[] };
+      const { cues } = JSON.parse(answer.content[0].text) as { cues: unknown[] };
+      const kept = accept.map((voice) => ({ ok: true, applied: { voice, voice_spec_id: voiceSpecId }, warnings: [] }));
+      const dropped = reject.map(() => ({ ok: true, applied: {}, warnings: [expect.any(String)], voice_schema: schema }));
+      expect(cues).toEqual([...kept, ...dropped]);
+    },
+  );
 });
