@@ -277,6 +277,9 @@ it.each([
   ["drops", { ask_id: "a", answers: { q1: { choices: ["x", 2] } } }, []],
   ["drops", { ask_id: "a", answers: { q1: { text: ["yes"] } } }, []],
   ["drops", { ask_id: "a", answers: { "": { text: "yes" } } }, []],
+  ["drops", { ask_id: "a", answers: { q1: "once" } }, []],
+  ["drops", { ask_id: "a", answers: { q1: null } }, []],
+  ["drops", { ask_id: "a", answers: { q1: [] } }, []],
 ])("%s an Answer %j from the Ask window", (_, answer, sent) => {
   const w = overBridge();
   w.send(answer);
