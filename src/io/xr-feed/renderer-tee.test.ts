@@ -36,7 +36,10 @@ describe("createRendererTee", () => {
       (frame) => frames.push(frame),
       () => clock.ms,
     );
-    const envelope: ControlEnvelope = { speech_text: "hello", emotion: { id: "happy" } };
+    const envelope: ControlEnvelope = {
+      speech_text: "x".repeat(9000),
+      emotion: { id: "happy" },
+    };
 
     tee.applyDirective(envelope);
     tee.setEmotion(null);
@@ -54,7 +57,7 @@ describe("createRendererTee", () => {
     tee.playMotion(null);
 
     expect(frames).toEqual([
-      { kind: "directive", envelope },
+      { kind: "directive", envelope: { speech_text: "", emotion: { id: "happy" } } },
       { kind: "emotion", signal: null },
       { kind: "mouth", value: 0.4 },
       { kind: "mouth", value: 0.6 },
