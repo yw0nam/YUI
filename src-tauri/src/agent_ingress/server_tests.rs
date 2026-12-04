@@ -3,8 +3,7 @@ use super::*;
 use crate::agent_ingress::{
     response::{self, status},
     route::RouteKind,
-    server, threads,
-    ViewerFeed,
+    server, threads, ViewerFeed,
 };
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -162,7 +161,10 @@ fn read_until(stream: &mut TcpStream, marker: &[u8]) -> String {
     let deadline = Instant::now() + Duration::from_secs(2);
     while !bytes.windows(marker.len()).any(|window| window == marker) {
         let remaining = deadline.saturating_duration_since(Instant::now());
-        assert!(!remaining.is_zero(), "no {marker:?} within 2 s: read {bytes:?}");
+        assert!(
+            !remaining.is_zero(),
+            "no {marker:?} within 2 s: read {bytes:?}"
+        );
         stream.set_read_timeout(Some(remaining)).unwrap();
         let mut buf = [0; 512];
         match stream.read(&mut buf) {
@@ -467,10 +469,10 @@ fn the_viewer_feed_streams_a_published_frame_to_a_subscriber() {
         .push("main", r#"{"kind": "mouth", "value": 0.5}"#)
         .unwrap();
     let event = read_until(&mut stream, b"\n\n");
-    assert_eq!(
-        event,
-        "data: {\"kind\":\"mouth\",\"value\":0.5}\n\n",
-        "the published frame arrives compacted as the stream's first event"
+    // The raw socket sees hyper's chunked framing around the event; the exact frame text follows it.
+    assert!(
+        event.contains("data: {\"kind\":\"mouth\",\"value\":0.5}\n\n"),
+        "the published frame arrives compacted as the stream's first event: {event}"
     );
 }
 

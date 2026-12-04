@@ -74,6 +74,8 @@ mod window_dock;
 // App log sink, timezone and line format.
 mod app_log;
 
+use tauri::Manager;
+
 // Plugin registration.
 mod plugins;
 
@@ -98,6 +100,8 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
+    // The viewer feed broadcaster the ingress serves at `/viewer/feed`.
+    app.manage(crate::agent_ingress::ViewerFeed::default());
     // A verify bundle never takes the owner's focus: launched as Prohibited, it cannot be activated.
     #[cfg(all(feature = "verify", target_os = "macos"))]
     app.set_activation_policy(tauri::ActivationPolicy::Prohibited);

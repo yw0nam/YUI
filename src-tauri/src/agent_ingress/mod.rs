@@ -9,12 +9,15 @@
 //! Binds loopback only; no auth (single-user desktop).
 
 pub(crate) use payload::{validate_signals, SignalsPayload, SignalsRequest, SIGNALS_INBOX_CHANNEL};
-pub use viewer_feed::{viewer_feed_publish, ViewerFeed};
 use response::{status, HttpResponse};
 use route::{Dispatch, RouteKind};
 use std::collections::HashSet;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
+pub use viewer_feed::viewer_feed_publish;
+pub use viewer_feed::ViewerFeed;
+pub use viewer_feed::__cmd__viewer_feed_publish;
+pub use viewer_feed::__tauri_command_name_viewer_feed_publish;
 
 pub(crate) mod avatar_rpc;
 mod guard;
