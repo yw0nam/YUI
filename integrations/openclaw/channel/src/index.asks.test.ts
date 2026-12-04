@@ -529,7 +529,7 @@ describe("a question record the mapping cannot show", () => {
   it.each([
     ["more than six options", record("rec-wide", { questionId: "wide", header: "", question: "Pick one?", options: labels(7) })],
     ["no option and no free text", record("rec-bare", { questionId: "bare", header: "", question: "Pick something?", isOther: false })],
-    ["an empty prompt", record("rec-empty", { questionId: "empty", header: "", question: "" })],
+    ["an empty prompt", record("rec-empty", { questionId: "empty", header: "", question: "", options: [{ label: "A" }] })],
     [
       "a multi-select question with no options",
       record("rec-multi", { questionId: "multi", header: "", question: "Pick?", options: [], multiSelect: true, isOther: true }),
