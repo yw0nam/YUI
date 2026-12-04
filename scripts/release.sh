@@ -71,7 +71,7 @@ sys.exit(0 if all(v == new for v in versions) else 1)
 fi
 cargo update --workspace --manifest-path src-tauri/Cargo.toml
 
-git add src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json package.json \
+git add src-tauri/Cargo.toml Cargo.lock src-tauri/tauri.conf.json package.json \
   integrations/openclaw/channel/package.json integrations/openclaw/channel/package-lock.json
 git commit -m "chore: release v$new"
 git tag -a "v$new" -m "v$new"

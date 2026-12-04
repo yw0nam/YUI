@@ -17,7 +17,7 @@ While the plugin is on, a script runs with your rights and can read your files, 
 
 ## She watches your coding agents
 
-Install [herdr](https://herdr.dev) and start it once. Build the plugin with `cargo build --release` in `plugins/herdr`, copy `target/release/herdr` to `plugins/herdr/bin/herdr`, add the `plugins/herdr` folder with **Add from folder…** on the [Plugins page](../docs/guide/plugins.md), and turn it on. Then she hears when an agent finishes or waits on a question, here and on every enabled herdr machine, and can read and answer it.
+Install [herdr](https://herdr.dev) and start it once. Build the plugin with `cargo build --release` in `plugins/herdr`, copy the repository root's `target/release/herdr` to `plugins/herdr/bin/herdr`, add the `plugins/herdr` folder with **Add from folder…** on the [Plugins page](../docs/guide/plugins.md), and turn it on. Then she hears when an agent finishes or waits on a question, here and on every enabled herdr machine, and can read and answer it.
 
 While the plugin is on, the backend can type into your coding-agent sessions on every watched machine with your rights: submit prompts and send key presses.
 

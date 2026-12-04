@@ -49,8 +49,8 @@ witness/
 
 map.base.js
 
-# Cargo build output of a Rust plugin
-plugins/*/target/
+# Cargo build output of the workspace
+/target/
 
 # Git worktrees for parallel branches; biome reads this file and skips them
 .worktrees/

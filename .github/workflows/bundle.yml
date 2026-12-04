@@ -28,7 +28,5 @@ jobs:
           cache: pnpm
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tauri build

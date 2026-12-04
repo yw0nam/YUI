@@ -1,0 +1,13 @@
+[workspace]
+members = ["src-tauri", "plugins/browser", "plugins/herdr"]
+default-members = ["src-tauri"]
+# A virtual manifest has no edition to default from; the members are edition 2021, whose resolver is 2.
+resolver = "2"
+
+# Release builds use Cargo's default profile; LTO and strip are unmeasured for this app, so nothing is tuned.
+# The screenshot resize and JPEG encode run in these two crates.
+[profile.dev.package.app]
+opt-level = 1
+
+[profile.dev.package.image]
+opt-level = 3

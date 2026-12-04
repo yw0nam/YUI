@@ -17,7 +17,6 @@
       "plugins/catalog.json",
       "!**/public/vad",
       "!**/dist",
-      "!**/src-tauri/target",
       "!docs/landing/cc.json"
     ]
   },
