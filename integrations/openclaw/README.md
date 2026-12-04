@@ -22,6 +22,11 @@ After the gateway restarts, run `openclaw config get channels.yui.key` in your o
   turn's own delivery — the plugin sends it as one `ask` frame, resolves the record with the first
   valid `answer` frame, and sends `ask_end` when the question ends without this client's answer
   (`channel/src/asks/`). A chat whose `hello` does not accept `ask` gets the question as text.
+  Measured on the Codex runtime (2026-12-04, `gpt-6.1-terra`, OpenClaw 2026.11.12): the question
+  arrived as one `ask` frame through the turn's own delivery, and as an outbound payload on a turn
+  the agent had queued behind a running one; an `answer` naming a choice resolved it and the reply
+  named the pick; Stop during the open Ask sent `turn_end` then `ask_end`; a chat that did not
+  accept `ask` got the question as a `render`.
 
 ## What does not work
 
