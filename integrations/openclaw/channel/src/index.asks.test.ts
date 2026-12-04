@@ -307,3 +307,40 @@ describe("the end of a question record", () => {
     ]);
   });
 });
+
+describe("reset of a chat's Asks", () => {
+  it.each([
+    ["a chat that accepts ask_end", ["error", "ask", "ask_end"], [{ type: "ask_end", ask_id: singleSelect.id }]],
+    ["a chat that does not accept ask_end", ["error", "ask"], []],
+  ])("cancels the open question on reset for %s and closes the Ask", async (_name, accepts, expected) => {
+    questionGateway.records.set(singleSelect.id, singleSelect);
+    yui = await startYui({ gateway: {} });
+    const client = await yui.ready({ type: "hello", chat_id: CHAT, accepts });
+    await yui.sendPayload(questionPayload(singleSelect.id));
+    await client.take(1);
+    await client.send({ type: "reset" });
+    await until(() => questionGateway.calls.some((call) => call.method === "question.resolve"));
+    expect(questionGateway.calls.filter((call) => call.method === "question.resolve")).toEqual([
+      { method: "question.resolve", params: { id: singleSelect.id, cancel: true } },
+    ]);
+    expect(await client.take(expected.length, expected.length ? 1500 : 100)).toEqual(expected);
+  });
+
+  it("cancels a question whose record is still being read, and never shows it", async () => {
+    questionGateway.records.set(singleSelect.id, singleSelect);
+    yui = await startYui({ gateway: {} });
+    const client = await yui.ready(HELLO_ASK);
+    const release = gate();
+    questionGateway.holdGet = release.promise;
+    const pending = yui.sendPayload(questionPayload(singleSelect.id));
+    await until(() => questionGateway.calls.length === 1);
+    await client.send({ type: "reset" });
+    release.open();
+    expect(await pending).toEqual({ channel: "yui", messageId: singleSelect.id });
+    await untilSettled();
+    expect(await client.take(1, 100)).toEqual([]);
+    expect(questionGateway.calls.filter((call) => call.method === "question.resolve")).toEqual([
+      { method: "question.resolve", params: { id: singleSelect.id, cancel: true } },
+    ]);
+  });
+});
