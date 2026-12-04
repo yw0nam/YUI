@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voice tuning · #2360</title>
+<!-- Real tokens and the real settings, speaker, status, stage, cloud and bubble stylesheets; the markup uses their
+     class names. Mock-only staging (the page, the demo bar, the window edges, the desktop stand-in) lives in the style
+     block. The cloud outline's geometry is copied from src/ui/cloud/cloud-frame.ts + cloud-path.ts so the real
+     .yui-cloud* styles have their frame, as the app's mountCloudFrame draws it. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/quick-controls.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/controls.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/settings-window.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/preset/preset.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/search/settings-search.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/asset-list/asset-list.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/voice/speaker/speaker-list.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/voice/server/voice-server-section.css">
+<link rel="stylesheet" href="../../src/ui/quick-controls/sections/status-line/chat-status.css">
+<link rel="stylesheet" href="../../src/ui/controls/segment/segment.css">
+<link rel="stylesheet" href="../../src/ui/message/cue-list.css">
+<link rel="stylesheet" href="../../src/ui/settings-stage/settings-stage.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/unified/avatar.css">
+<style>
+@font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
+
+/* ── Staging: the page around the frames ── */
+* { box-sizing: border-box; }
+/* The pet window's stylesheet locks its own window to 100vw × 100vh; the mock page scrolls. */
+html, body { overflow: auto; }
+html { background: var(--yui-panel-bg); }
+body { margin: 0; background: var(--yui-panel-bg); color: var(--yui-text); font-family: var(--yui-font); font-size: var(--yui-fs-body); line-height: 1.5; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 64px; display: grid; gap: 16px; min-width: 0; }
+header { display: grid; gap: 8px; }
+h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.lede { margin: 0; color: var(--yui-text-dim); max-width: 82ch; }
+.mute { color: var(--yui-text-mute); font-size: var(--yui-fs-sub); }
+
+/* The demo bar: the same segment look as the template mocks. */
+.bar { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; padding: 12px; border: 1px solid var(--yui-edge); border-radius: var(--yui-radius-group); background: var(--yui-group-bg); }
+.bar__group { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.bar__lbl { font-size: var(--yui-fs-sub); font-weight: 600; color: var(--yui-text-mute); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-control); overflow: hidden; width: fit-content; }
+.seg button { font: inherit; font-size: var(--yui-fs-sub); padding: 4px 10px; border: 0; background: transparent; color: var(--yui-text-dim); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--yui-edge); }
+.seg button[aria-pressed="true"] { background: var(--yui-selected); color: var(--yui-text); font-weight: 600; }
+.seg button:disabled { color: var(--yui-text-mute); opacity: 0.55; cursor: default; }
+.seg button:focus-visible { outline: 2px solid var(--yui-accent-soft); outline-offset: 2px; }
+.mock-step { font: inherit; font-size: var(--yui-fs-sub); height: 30px; padding: 0 12px; border: 1px solid var(--yui-edge-strong); border-radius: var(--yui-radius-control); background: transparent; color: var(--yui-text); cursor: pointer; }
+.mock-step:disabled { color: var(--yui-text-mute); cursor: default; opacity: 0.55; }
+.mock-step:focus-visible { outline: 2px solid var(--yui-accent-soft); outline-offset: 2px; }
+.mock-count { min-width: 74px; text-align: center; font-size: var(--yui-fs-sub); color: var(--yui-text-dim); font-variant-numeric: tabular-nums; }
+.bar__frames { margin-left: auto; }
+
+.frame-cap { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.frame-cap b { font-size: var(--yui-fs-head); font-weight: 600; }
+.frame-cap .mute { font-variant-numeric: tabular-nums; }
+.note { margin: 0; max-width: 96ch; color: var(--yui-text-dim); font-size: var(--yui-fs-sub); line-height: 1.55; }
+.note b { color: var(--yui-text); font-weight: 600; }
+#frame { display: flex; min-width: 0; }
+
+/* The settings window: 1160 × 680 content (880 × 640 minimum) inside a 1px mock edge. */
+.win { display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--yui-edge-strong); box-shadow: var(--yui-float); background: var(--yui-panel-bg); }
+/* Her stage column: the placeholder render in the spot, then the foot that names the window's own character. */
+.mock-stage { position: relative; }
+.mock-stage__spot { position: absolute; top: 0; left: 0; right: 0; height: var(--yui-stage-spot-h); display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.mock-stage__her { height: 94%; width: auto; max-width: none; user-select: none; -webkit-user-drag: none; }
+
+/* The character window at 400 × 600 over a desktop stand-in. */
+.mock-desk { --mock-desk-a: oklch(0.86 0.01 250); --mock-desk-b: oklch(0.42 0.05 240); --mock-win-edge: oklch(0.25 0.01 250 / 0.5); }
+:root[data-theme="hearth"] .mock-desk { --mock-desk-a: oklch(0.3 0.006 250); --mock-desk-b: oklch(0.6 0.05 230); --mock-win-edge: oklch(0.95 0.01 250 / 0.45); }
+.mock-pet { position: relative; width: 400px; height: 600px; overflow: hidden; border-radius: 12px; border: 1px solid var(--mock-win-edge); box-shadow: var(--yui-float); background: linear-gradient(90deg, var(--mock-desk-a) 56%, var(--mock-desk-b) 56%); }
+.mock-pet::after { content: ""; position: absolute; inset: 0; outline: 1px dashed var(--mock-win-edge); outline-offset: -1px; pointer-events: none; }
+.mock-pet__her { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 96%; width: auto; max-width: none; user-select: none; -webkit-user-drag: none; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <span class="mute">mocks/settings · #2360</span>
+    <h1>Voice tuning rows on the Voice page</h1>
+    <p class="lede">Settings › Voice: one row per parameter of the character's TTS provider, filled with its value from the start. The rows sit under the speaker list as an open section (A) or a closed fold (B), and Reset to default appears once a value is edited.</p>
+  </header>
+
+  <div class="bar" role="group" aria-label="Mock controls">
+    <div class="bar__group"><span class="bar__lbl">Placement</span>
+      <div class="seg" id="segPlacement">
+        <button type="button" data-v="A" aria-pressed="true">A · open section</button>
+        <button type="button" data-v="B" aria-pressed="false">B · folded</button>
+      </div>
+    </div>
+    <div class="bar__group"><span class="bar__lbl">Theme</span>
+      <div class="seg" id="segTheme">
+        <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-v="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+    <div class="bar__group"><span class="bar__lbl">Text size</span>
+      <div class="seg" id="segScale">
+        <button type="button" data-v="1" aria-pressed="true">100%</button>
+        <button type="button" data-v="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+    <div class="bar__group"><span class="bar__lbl">Window</span>
+      <div class="seg" id="segSize">
+        <button type="button" data-v="default" data-size-pick aria-pressed="true">1160 × 680</button>
+        <button type="button" data-v="min" data-size-pick aria-pressed="false">880 × 640</button>
+      </div>
+    </div>
+    <div class="bar__group bar__frames">
+      <button class="mock-step" type="button" id="prev">Previous</button>
+      <span class="mock-count" id="count" aria-live="polite">1a / 11</span>
+      <button class="mock-step" type="button" id="next">Next</button>
+    </div>
+  </div>
+
+  <p class="frame-cap" id="frameCap"></p>
+  <div id="frame"></div>
+  <p class="note" id="frameNote"></p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => [...(root || document).querySelectorAll(sel)];
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+  // ── Glyphs, copied from src/ui (quick-start.tsx, glyphs.tsx, voice-page-view.tsx, speaker-row.tsx, surfaces.ts). ──
+  const CHEV = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const TTS_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M9 10l2.5 2.5L15 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h2M18 9h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const REFRESH = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0-1.6 4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M20 5v5h-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  const POP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg>';
+  const XX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  // The rail's paths carry no stroke attributes; the shared wrapper gives them the icon line.
+  const icon = (paths) => `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${paths.replace(/<path /g, '<path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" ')}</svg>`;
+  const TABS = {
+    conn: '<path d="M9 7.5V4M15 7.5V4M12 16.5V20"/><path d="M7 7.5h10v4a5 5 0 0 1-10 0v-4Z"/>',
+    voice: '<path d="M4.5 9.5h3l4.5-3.5v12l-4.5-3.5h-3v-5Z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
+    persona: '<path d="M4 6.8A2.3 2.3 0 0 1 6.3 4.5h11.4A2.3 2.3 0 0 1 20 6.8v6.4a2.3 2.3 0 0 1-2.3 2.3H10l-4.3 3.3v-3.3H6.3A2.3 2.3 0 0 1 4 13.2V6.8Z"/>',
+    body: '<path d="M12 5.2a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z"/><path d="M5.2 19c1.15-3.4 3.9-5 6.8-5s5.65 1.6 6.8 5"/>',
+    hist: '<path d="M12 8v4l2.5 2.5"/><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 17v-4h4"/>',
+    together: '<path d="M9 5.7a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z"/><path d="M3.5 18.5c.9-2.9 3-4.3 5.5-4.3s4.6 1.4 5.5 4.3"/><path d="M15.5 6.2a2.8 2.8 0 0 1 0 5.4M17.2 14.4c1.6.6 2.7 1.9 3.3 4.1"/>',
+    listening: '<path d="M12 4.5v7"/><path d="M8 9.5v1.8a4 4 0 0 0 8 0V9.5"/><path d="M12 15.5v3"/><path d="M9.5 18.5h5"/>',
+    perms: '<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="m9.3 12 1.9 1.9 3.6-3.7"/>',
+    plugins: '<path d="M5 8.5h3.2a.8.8 0 0 0 .7-1.2 2.1 2.1 0 1 1 3.6 0 .8.8 0 0 0 .7 1.2H16v3.2a.8.8 0 0 0 1.2.7 2.1 2.1 0 1 1 0 3.6.8.8 0 0 0-1.2.7V19.5H5v-11Z"/>',
+    react: '<path d="M13 3 5.5 13h4.7l-1 8L18 11h-4.7l1-8Z"/>',
+    motion: '<path d="M13.5 3.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6Z"/><path d="m8 20 2.6-5 2.9 2.2V21M10.6 15l1.4-6 3.5 2.6 2.5-.8M12 9l-3.2 1.4L7.5 13"/>',
+    general: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  };
+  const RAIL = [
+    { kind: "group" }, { id: "conn", name: "Connection" }, { id: "voice", name: "Voice" }, { id: "persona", name: "Persona" },
+    { id: "body", name: "Body" }, { id: "hist", name: "History" },
+    { kind: "group", text: "Every character" }, { id: "together", name: "Together" }, { id: "listening", name: "Listening and bubble" },
+    { id: "perms", name: "Permissions" }, { id: "plugins", name: "Plugins" }, { id: "react", name: "Proactive" },
+    { id: "motion", name: "Motion and desktop" }, { id: "general", name: "General" },
+  ];
+
+  // ── Providers and their parameters (#2360's table). ──
+  const PROVIDERS = {
+    fish: {
+      label: "Fish Audio", host: "api.fish.audio",
+      defaults: { speed: 1.0, temperature: 0.7, top_p: 0.7 },
+      params: [
+        { key: "speed", label: "Speed", sub: "How fast she speaks", type: "slider", min: 0.5, max: 2.0, step: 0.05, def: 1.0 },
+        { key: "temperature", label: "Temperature", sub: "Higher varies her delivery more", type: "slider", min: 0, max: 1, step: 0.05, def: 0.7 },
+        { key: "top_p", label: "Top P", sub: "Lower keeps to the likeliest sounds", type: "slider", min: 0, max: 1, step: 0.05, def: 0.7 },
+      ],
+    },
+    irodori: {
+      label: "Irodori", host: "localhost:8088",
+      defaults: { speed: 1.0, steps: 40 },
+      params: [
+        { key: "speed", label: "Speed", sub: "How fast she speaks", type: "slider", min: 0.25, max: 4.0, step: 0.05, def: 1.0 },
+        { key: "steps", label: "Steps", sub: "More steps sound cleaner and take longer to start", type: "number", min: 1, def: 40 },
+      ],
+    },
+    openai: {
+      label: "OpenAI", host: "api.openai.com",
+      defaults: { speed: 1.0 },
+      params: [
+        { key: "speed", label: "Speed", sub: "How fast she speaks", type: "slider", min: 0.25, max: 4.0, step: 0.05, def: 1.0 },
+      ],
+    },
+  };
+
+  // Strings that exist in src/ui/i18n/en.ts, quoted.
+  const T = {
+    voiceServer: "Voice server",
+    change: "Change",
+    connected: "Connected · {host}",
+    voiceOut: "Voice output",
+    voiceOutSub: "Read replies aloud with TTS; off shows text only",
+    speaker: "Speaker",
+    addVoice: "Add from file…",
+    inUse: "In use",
+    preview: "Preview",
+    refresh: "Refresh reference voice",
+    filler: "Thinking interjections",
+    fillerSub: "Say short lines while waiting for a reply",
+    fillerLang: "Language",
+    fillerLangSub: "Language to speak interjections in",
+    fillerFirst: "First line",
+    fillerFirstSub: "Plays once immediately when a user message arrives",
+    fillerRepeat: "Repeat lines",
+    fillerRepeatSub: "After the first line, replays a few times with growing pauses, then falls back to the long wait line",
+    fillerHint: "Leave a list empty to use its default phrases. One per line.",
+    fillerMore: "More phrases",
+    fillerLong: "Long wait line",
+    fillerLongSub: "Plays once if the repeats run out and a reply still hasn't arrived",
+    fillerTimeout: "Timeout line",
+    fillerTimeoutSub: "Plays when a reply takes too long and YUI gives up waiting",
+    fillerUnreachable: "Connection lost line",
+    fillerUnreachableSub: "Plays when the backend can't be reached",
+    fillerThreadsOpen: "Open Threads line",
+    fillerThreadsOpenSub: "Plays before the Threads window opens for a changed Thread",
+    fillerThreadsRaise: "Raise Threads line",
+    fillerThreadsRaiseSub: "Plays before a covered Threads window comes to the front",
+    fillerAskAllow: "Ask-for-permission line",
+    fillerAskAllowSub: "Plays before a question asks you to allow something",
+    fillerAskChoose: "Ask-to-choose line",
+    fillerAskChooseSub: "Plays before a question asks you to choose",
+    fillerTool: "Tool lines",
+    fillerToolSub: "One per line. \"terminal = Running that...\" targets a tool by id; a plain line is the shared fallback",
+    msgWindow: "Separate message window",
+    msgWindowSub: "Speech and typing live in a window you can drag anywhere",
+    scopeOnly: "Applies to {name} only",
+    search: "Search settings",
+    synthFailed: "Can't speak with this voice · Choose another",
+  };
+  const GREETING = "Hi. I'm right here if you need me."; // configs/persona.json, first_mes
+
+  // ── State ──
+  const state = {
+    placement: "A",
+    theme: "dawn",
+    scale: 1,
+    size: "default",
+    index: 0,
+    screen: "settings",
+    provider: "fish",
+    char: "Yui",
+    values: {},
+    lastSteps: 40,
+    draft: null,
+    foldOpen: true,
+  };
+
+  // ── The storyboard of #2360. Each step sets its own state, so stepping back is deterministic. ──
+  const STEPS = [
+    {
+      n: 1, title: "Fish Audio at its defaults", provider: "fish", values: {}, foldOpen: false,
+      note: "The Voice page. Fish Audio is the character's provider, so the tuning rows are Speed 1.0, Temperature 0.7 and Top P 0.7, read from its defaults; no row is ever empty. Reset to default is hidden because every value equals its default.",
+    },
+    {
+      n: 1, sub: "b", onlyB: true, title: "Voice tuning, fold open", provider: "fish", values: {}, foldOpen: true,
+      note: "Option B: the same rows inside the fold under the speaker list, closed at rest and open here. Reset to default sits inside the fold after the rows.",
+    },
+    {
+      n: 2, title: "Speed dragged to 1.2", provider: "fish", values: { speed: 1.2 }, foldOpen: true,
+      note: "The user dragged the Speed slider. Its value text reads 1.2 and Reset to default has appeared at the right of the section title (inside the fold for B).",
+    },
+    {
+      n: 3, screen: "pet", title: "Her next line, at the new speed",
+      note: "Mock note: this line is spoken at Speed 1.2, the value dragged in frame 2. Nothing new is drawn in the character window; the tuning values only reach the speech the server synthesizes.",
+    },
+    {
+      n: 4, title: "Irodori: Steps typed to 20", provider: "irodori", values: { speed: 1.0, steps: 20 }, foldOpen: true,
+      note: "The provider is Irodori, so the Voice server row names Irodori and the tuning rows are Speed 1.0 and Steps 40. The user typed 20 into Steps; the field shows 20 and Reset to default is showing.",
+    },
+    {
+      n: 5, title: "Back to Fish Audio", provider: "fish", values: { speed: 1.2 }, foldOpen: true,
+      note: "The provider is Fish Audio again. Speed still reads 1.2: each provider keeps its own values while another is selected. Irodori's typed 20 waits on its own page.",
+    },
+    {
+      n: 6, title: "Reset to default", provider: "fish", values: {}, foldOpen: true,
+      note: "Reset to default was pressed. Every Fish Audio row is back at its default and the control is gone. Irodori's Steps value is untouched: the control follows the active provider only.",
+    },
+    {
+      n: 7, title: "A new character from this one", provider: "fish", values: {}, char: "Mio", foldOpen: true,
+      note: "Mio was made from Yui, so the copy carries her provider and values: the same Fish Audio rows at their defaults. The rail's character group and the scope line name Mio; the stage foot still names the window's own character, Yui.",
+    },
+    {
+      n: 8, screen: "pet", fail: true, title: "The voice server refused a value",
+      note: "Mock note: the voice server refused Temperature 0.9. The bubble keeps her reply and shows the existing synth-failure action, voice.synth_failed_action. The character window draws nothing new.",
+    },
+    {
+      n: 9, title: "Reset after the refusal", provider: "fish", values: { speed: 1.2, temperature: 0.9 }, foldOpen: true,
+      note: "The Voice page with Speed 1.2 and Temperature 0.9, the value the server refused. Reset to default is pressed here: pressing it restores 1.0 and 0.7 and hides the control.",
+    },
+    {
+      n: 10, sub: "a", title: "Steps: 0 while typing", provider: "irodori", values: { speed: 1.0, steps: 20 }, draft: "0", focusSteps: true, foldOpen: true,
+      note: "Irodori selected, Steps 20 committed. The user typed 0: the field shows 0 while typing and nothing is committed yet.",
+    },
+    {
+      n: 10, sub: "b", title: "Steps: after blur", provider: "irodori", values: { speed: 1.0, steps: 20 }, foldOpen: true,
+      note: "On blur the field returned to its last valid value, 20. An empty field returns the same way.",
+    },
+    {
+      n: 11, title: "A stored value outside the range", provider: "fish", values: { speed: 5.0 }, foldOpen: true,
+      note: "Mock note: Speed is stored as 5.0, outside 0.5–2.0. The row shows the default 1.0, so no row is ever out of range on screen, and Reset stays hidden.",
+    },
+  ];
+
+  // ── Which steps this placement has, and the current one. ──
+  function stepsFor(placement) {
+    return STEPS.filter((s) => placement === "B" || !s.onlyB);
+  }
+  const currentStep = () => stepsFor(state.placement)[state.index];
+
+  function applyStep(step) {
+    state.screen = step.screen || "settings";
+    state.provider = step.provider || "fish";
+    state.char = step.char || "Yui";
+    state.foldOpen = step.foldOpen !== undefined ? step.foldOpen : true;
+    state.draft = step.draft !== undefined ? step.draft : null;
+    state.values = {};
+    for (const id of Object.keys(PROVIDERS)) state.values[id] = { ...PROVIDERS[id].defaults };
+    Object.assign(state.values[state.provider], step.values || {});
+    state.lastSteps = state.values.irodori.steps >= 1 ? state.values.irodori.steps : PROVIDERS.irodori.defaults.steps;
+  }
+
+  // ── Formatting and effective values ──
+  function fmt(v) {
+    const s = (Math.round(v * 100) / 100).toFixed(2);
+    return s.endsWith("0") ? s.slice(0, -1) : s;
+  }
+  function paramOf(provider, key) {
+    return PROVIDERS[provider].params.find((p) => p.key === key);
+  }
+  function effective(provider, param) {
+    const v = state.values[provider][param.key];
+    if (typeof v !== "number" || !Number.isFinite(v) || v < param.min || (param.max !== undefined && v > param.max)) return param.def;
+    return v;
+  }
+  function editedNow() {
+    return PROVIDERS[state.provider].params.some((p) => Math.abs(effective(state.provider, p) - p.def) > 1e-9);
+  }
+  function syncReset() {
+    const show = editedNow();
+    for (const b of $$(".js-reset")) b.hidden = !show;
+    for (const row of $$(".js-reset-row")) row.hidden = !show;
+  }
+
+  // ── The tuning rows ──
+  function sliderRow(param) {
+    const v = effective(state.provider, param);
+    const fill = (v - param.min) / (param.max - param.min);
+    return `<div class="yui-gain" data-param="${param.key}">
+      <div class="yui-gain__head"><span class="yui-gain__label">${esc(param.label)}</span><span class="yui-gain__value js-value">${fmt(v)}</span></div>
+      <span class="yui-gain__sub">${esc(param.sub)}</span>
+      <input class="yui-gain__slider js-slider" type="range" min="${param.min}" max="${param.max}" step="${param.step}" value="${v}" style="--fill:${fill}" aria-label="${esc(param.label)}" aria-valuetext="${fmt(v)}" />
+    </div>`;
+  }
+  function numberRow(param) {
+    const v = effective(state.provider, param);
+    const shown = state.draft !== null ? state.draft : String(v);
+    return `<div class="yui-row" data-param="${param.key}">
+      <div class="yui-row__main"><label class="yui-input-row__label" for="yui-tuning-${param.key}">${esc(param.label)}</label><span class="yui-input-row__sub">${esc(param.sub)}</span></div>
+      <div class="yui-num"><input class="yui-num-input js-steps" id="yui-tuning-${param.key}" type="number" min="${param.min}" step="1" inputmode="numeric" data-digits="3" value="${esc(shown)}" aria-label="${esc(param.label)}" /></div>
+    </div>`;
+  }
+  function tuningRows() {
+    return PROVIDERS[state.provider].params.map((p) => (p.type === "slider" ? sliderRow(p) : numberRow(p))).join("");
+  }
+  function resetButton() {
+    return `<button class="yui-reset js-reset" type="button" hidden>Reset to default</button>`;
+  }
+  function tuningSection() {
+    if (state.placement === "A") {
+      return `<div class="yui-sec">
+        <div class="yui-sec__head"><h2 class="yui-sec__title">Voice tuning</h2>${resetButton()}</div>
+        <div class="yui-group">${tuningRows()}</div>
+      </div>`;
+    }
+    return `<details class="yui-more js-tuning"${state.foldOpen ? " open" : ""}>
+      <summary>${CHEV}Voice tuning</summary>
+      <div class="yui-group">${tuningRows()}</div>
+      <div class="yui-row yui-row--action js-reset-row" hidden>${resetButton()}</div>
+    </details>`;
+  }
+
+  // ── The Voice page, in the real order (voice/voice-page-view.tsx). ──
+  function voiceServer() {
+    const p = PROVIDERS[state.provider];
+    return `<div class="yui-sec yui-voice-server">
+      <div class="yui-sec__head"><h2 class="yui-sec__title">${T.voiceServer}</h2></div>
+      <div class="yui-voice-server__set">
+        <div class="yui-group">
+          <div class="yui-row">
+            <div class="yui-row__main"><span class="yui-row__label">${p.label}</span></div>
+            <button class="yui-link-btn yui-help-btn yui-voice-server__change" type="button">${T.change}</button>
+          </div>
+          <p class="yui-chat-status is-ready"><span class="yui-chat-status__dot" aria-hidden="true"></span><span class="yui-chat-status__text" role="status">${T.connected.replace("{host}", p.host)}</span></p>
+        </div>
+      </div>
+    </div>`;
+  }
+  function speakerRow() {
+    return `<div role="radio" class="yui-spk" data-spk-id="shinobu" aria-checked="true" tabindex="0">
+      <span class="yui-spk__tick" aria-hidden="true"></span>
+      <span class="yui-spk__body"><span class="yui-spk__name">Shinobu</span></span>
+      <button class="yui-spk__refresh" type="button" aria-label="${T.refresh}" disabled>${REFRESH}</button>
+      <button class="yui-spk__preview" type="button" aria-label="${T.preview}" disabled>${PLAY}</button>
+      <span class="yui-spk__badge">${T.inUse}</span>
+    </div>`;
+  }
+  function voiceOutputAndSpeakers() {
+    return `<div class="yui-sec">
+      <div class="yui-group">
+        <div class="yui-row">
+          <div class="yui-row__main"><span class="yui-row__label">${TTS_ICON}${T.voiceOut}</span><span class="yui-row__sub">${T.voiceOutSub}</span></div>
+          <button class="yui-switch yui-tts-switch" type="button" role="switch" aria-checked="true" aria-label="${T.voiceOut}"></button>
+        </div>
+      </div>
+      <div class="yui-group">
+        <div class="yui-spk-scroll"><div class="yui-spks" role="radiogroup" aria-label="${T.speaker}">${speakerRow()}</div></div>
+        <div class="yui-spk-foot">
+          <button class="yui-spk yui-spk--add is-ready" type="button"><span class="yui-spk__tick" aria-hidden="true"></span><span class="yui-spk__body"><span class="yui-spk__name">${T.addVoice}</span></span></button>
+        </div>
+      </div>
+      ${state.placement === "B" ? tuningSection() : ""}
+    </div>`;
+  }
+  function fillerField(label, sub, cls) {
+    return `<div class="yui-stack"><span class="yui-row__label">${label}</span><span class="yui-row__sub">${sub}</span><textarea class="yui-textarea yui-textarea--short yui-filler-${cls}-textarea" spellcheck="false" rows="3"></textarea></div>`;
+  }
+  function fillerSection() {
+    const langs = [["日本語", "ja"], ["English", "en"], ["한국어", "ko"]];
+    return `<div class="yui-sec yui-filler">
+      <div class="yui-sec__head"><h2 class="yui-sec__title">${T.filler}</h2><button class="yui-switch yui-filler-switch" type="button" role="switch" aria-checked="true" aria-label="${T.fillerSub}"></button></div>
+      <p class="yui-sec__note">${T.fillerSub}</p>
+      <div class="yui-group">
+        <div class="yui-row">
+          <div class="yui-row__main"><span class="yui-row__label">${T.fillerLang}</span><span class="yui-row__sub">${T.fillerLangSub}</span></div>
+          <div role="radiogroup" aria-label="Interjection language" class="yui-seg yui-filler-lang-seg">${langs.map(([name, id]) => `<button type="button" class="yui-seg__btn" role="radio" aria-checked="${id === "en"}" tabindex="${id === "en" ? 0 : -1}">${name}</button>`).join("")}</div>
+        </div>
+        ${fillerField(T.fillerFirst, T.fillerFirstSub, "first")}
+        ${fillerField(T.fillerRepeat, T.fillerRepeatSub, "repeat")}
+      </div>
+      <p class="yui-sec__foot">${T.fillerHint}</p>
+      <details class="yui-more"><summary>${CHEV}${T.fillerMore}</summary>
+        <div class="yui-group">
+          ${fillerField(T.fillerLong, T.fillerLongSub, "long-wait")}
+          ${fillerField(T.fillerTimeout, T.fillerTimeoutSub, "timeout")}
+          ${fillerField(T.fillerUnreachable, T.fillerUnreachableSub, "unreachable")}
+          ${fillerField(T.fillerThreadsOpen, T.fillerThreadsOpenSub, "threads-open")}
+          ${fillerField(T.fillerThreadsRaise, T.fillerThreadsRaiseSub, "threads-raise")}
+          ${fillerField(T.fillerAskAllow, T.fillerAskAllowSub, "ask-allow")}
+          ${fillerField(T.fillerAskChoose, T.fillerAskChooseSub, "ask-choose")}
+          ${fillerField(T.fillerTool, T.fillerToolSub, "tool")}
+        </div>
+      </details>
+    </div>`;
+  }
+  function messageWindowSection() {
+    return `<div class="yui-sec"><div class="yui-group">
+      <div class="yui-row">
+        <div class="yui-row__main"><span class="yui-row__label">${T.msgWindow}</span><span class="yui-row__sub">${T.msgWindowSub}</span></div>
+        <button class="yui-switch yui-message-window-switch" type="button" role="switch" aria-checked="false" aria-label="${T.msgWindow}"></button>
+      </div>
+    </div></div>`;
+  }
+  function rail() {
+    const tabs = RAIL.map((r) => {
+      if (r.kind === "group") return `<p class="yui-tabs__group" role="presentation">${r.text || state.char}</p>`;
+      return `<button type="button" role="tab" class="yui-tab"${r.id === "general" ? ' id="yui-tab-general"' : ""} aria-label="${esc(r.name)}" aria-selected="${r.id === "voice"}">${icon(TABS[r.id])}<span class="yui-tab__label">${esc(r.name)}</span></button>`;
+    }).join("");
+    return `<div class="yui-rail"><input class="yui-search__input" type="search" placeholder="${T.search}" aria-label="${T.search}" autocomplete="off" spellcheck="false"><div class="yui-tabs" role="tablist" aria-orientation="vertical">${tabs}</div></div>`;
+  }
+  function settingsHTML() {
+    const g = state.size === "min" ? { w: 880, h: 640 } : { w: 1160, h: 680 };
+    const fits = Math.min(g.h - 80, (g.w - 480) * 1.5);
+    const spotH = Math.round(Math.min(900, Math.max(560, fits)));
+    const spotW = Math.round((spotH * 2) / 3);
+    return `<div class="win" style="width:${g.w + 2}px;height:${g.h + 2}px">
+      <div class="mock-app" style="display:flex;height:100%">
+        <div class="yui-settings-stage mock-stage" style="--yui-stage-spot-w:${spotW}px;--yui-stage-spot-h:${spotH}px">
+          <div class="mock-stage__spot"><img class="mock-stage__her" src="../../docs/public/shots/pet.png" alt=""></div>
+          <div class="yui-settings-stage__foot"><span class="yui-settings-stage__name">Yui</span><span class="yui-settings-stage__meta">Main window</span></div>
+        </div>
+        <div class="yui-settings-panel">
+          <div class="yui-quick" role="dialog" aria-label="Settings">
+            <div class="yui-quick__cols">
+              ${rail()}
+              <div class="yui-quick__body">
+                <div class="yui-tabpanel" role="tabpanel" aria-label="Voice">
+                  <p class="yui-tabpanel__scope">${T.scopeOnly.replace("{name}", esc(state.char))}</p>
+                  <h1 class="yui-tabpanel__title">Voice</h1>
+                  <div class="yui-tab-stack">
+                    ${voiceServer()}
+                    ${voiceOutputAndSpeakers()}
+                    ${state.placement === "A" ? tuningSection() : ""}
+                    ${fillerSection()}
+                    ${messageWindowSection()}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ── The character window, 400 × 600. ──
+  function petHTML(step) {
+    const action = step.fail ? `<span class="yui-bubble__speech-action"><button type="button">${T.synthFailed}</button></span>` : "";
+    return `<div class="mock-desk"><div class="mock-pet">
+      <img class="mock-pet__her" src="../../docs/public/shots/pet.png" alt="">
+      <div class="yui-ui" style="--yui-bubble-max-h:204px">
+        <div class="yui-bubble is-visible">
+          <div class="yui-bubble__float">
+            <div class="yui-bubble__tools">
+              <button class="yui-bubble__pop" type="button" aria-label="Move speech to the message window">${POP}</button>
+              <button class="yui-bubble__close" type="button" aria-label="Dismiss speech bubble">${XX}</button>
+            </div>
+            <div class="yui-bubble__frame">
+              <div class="yui-bubble__box">
+                <div class="yui-bubble__scroll"><span class="yui-bubble__text">${GREETING}</span></div>
+                ${action}
+              </div>
+              <span class="yui-bubble__next" aria-hidden="true">▼</span>
+              <div class="yui-plate"><span class="yui-plate__face"><span class="yui-uc__dot" style="--yui-uc-size:20px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40)"></span></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>`;
+  }
+
+  // ── The cloud outline, copied from src/ui/cloud (cloud-frame.ts + cloud-path.ts). ──
+  const CLOUD_MARGIN = 24;
+  const CLOUD_DEFAULTS = { spacing: 34, lift: 1.08, corner: 46, jitter: 0.3, seed: 7 };
+  const RADIUS_JITTER = 0.12;
+  const RADIUS_CHANNEL = 0x5bd1e995;
+  const round1 = (n) => Math.round(n * 10) / 10;
+  function jitterFor(seed, index, spread) {
+    let st = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    st = (Math.imul(st, 1664525) + 1013904223) >>> 0;
+    return ((st / 4294967296) * 2 - 1) * spread;
+  }
+  function roundedOutline(x, y, width, height, radius) {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    const pts = [];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let i = 0; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+    };
+    const arc = (cx, cy, from) => {
+      const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+      for (let i = 0; i < n; i++) {
+        const a = from + ((Math.PI / 2) * i) / n;
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    line(x + r, y, x + width - r, y);
+    arc(x + width - r, y + r, -Math.PI / 2);
+    line(x + width, y + r, x + width, y + height - r);
+    arc(x + width - r, y + height - r, 0);
+    line(x + width - r, y + height, x + r, y + height);
+    arc(x + r, y + height - r, Math.PI / 2);
+    line(x, y + height - r, x, y + r);
+    arc(x + r, y + r, Math.PI);
+    return pts;
+  }
+  function walker(points) {
+    const cumulative = [0];
+    for (let i = 1; i <= points.length; i++) {
+      const a = points[i % points.length];
+      const b = points[i - 1];
+      cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+    const length = cumulative[cumulative.length - 1];
+    const at = (distance) => {
+      const s = ((distance % length) + length) % length;
+      let i = 1;
+      while (cumulative[i] < s) i++;
+      const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+      const a = points[i - 1];
+      const b = points[i % points.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
+    return { length, at };
+  }
+  function cloudPath(width, height, options) {
+    const o = { ...CLOUD_DEFAULTS, ...(options || {}) };
+    const x = o.x || 0;
+    const y = o.y || 0;
+    const half = o.spacing / 2;
+    const radius = half * o.lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+    if (!(inset > 0)) return "";
+    const { length, at } = walker(roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, o.corner));
+    const chords = [];
+    let total = 0;
+    while (total < length - o.spacing * 0.5) {
+      const chord = o.spacing * (1 + jitterFor(o.seed, chords.length, o.jitter));
+      chords.push(chord);
+      total += chord;
+    }
+    if (chords.length === 0) return "";
+    let walked = 0;
+    const pts = chords.map((chord) => {
+      const point = at(walked);
+      walked += chord;
+      return point;
+    });
+    let d = `M${round1(pts[0][0])} ${round1(pts[0][1])}`;
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(chord / 2 + 0.01, (chord / 2) * o.lift * (1 + jitterFor(o.seed ^ RADIUS_CHANNEL, i, RADIUS_JITTER)));
+      d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+    });
+    return `${d}Z`;
+  }
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const cloudPathEl = (cls) => {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("class", cls);
+    return path;
+  };
+  // The tail: two puffs at +4/+16, rising 14/32px off the top edge, radii 7/4.5.
+  const CLOUD_TAIL = [{ dx: 4, dy: -14, r: 7 }, { dx: 16, dy: -32, r: 4.5 }];
+  const CLOUD_TAIL_AT = 0.7;
+  function mountCloudFrame(host) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.classList.add("yui-cloud");
+    svg.setAttribute("aria-hidden", "true");
+    const shape = cloudPathEl("yui-cloud__shape");
+    const glow = document.createElementNS(SVG_NS, "svg");
+    glow.classList.add("yui-cloud-glow");
+    glow.setAttribute("aria-hidden", "true");
+    const line = cloudPathEl("yui-cloud__line");
+    glow.append(line);
+    const tail = document.createElementNS(SVG_NS, "g");
+    tail.classList.add("yui-cloud__tail");
+    const puffs = CLOUD_TAIL.map(() => cloudPathEl("yui-cloud__puff"));
+    tail.append(...puffs);
+    svg.append(shape, tail);
+    host.prepend(svg, glow);
+    CLOUD_TAIL.forEach(({ dx, dy, r }, i) => {
+      puffs[i].setAttribute("d", cloudPath(r * 2, r * 2, { x: dx - r, y: dy - r, spacing: Math.max(5, r * 0.9), lift: 1.05, corner: r, jitter: 0.2, seed: Math.round(r * 13) }));
+    });
+    function draw() {
+      const width = host.offsetWidth;
+      const height = host.offsetHeight;
+      if (!width || !height) return;
+      const boxWidth = width + CLOUD_MARGIN * 2;
+      const boxHeight = height + CLOUD_MARGIN * 2;
+      for (const layer of [svg, glow]) {
+        layer.setAttribute("viewBox", `0 0 ${boxWidth} ${boxHeight}`);
+        layer.style.left = `${-CLOUD_MARGIN}px`;
+        layer.style.top = `${-CLOUD_MARGIN}px`;
+        layer.style.width = `${boxWidth}px`;
+        layer.style.height = `${boxHeight}px`;
+      }
+      const d = cloudPath(width, height, { x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+      shape.setAttribute("d", d);
+      line.setAttribute("d", d);
+      tail.setAttribute("transform", `translate(${CLOUD_MARGIN + width * CLOUD_TAIL_AT} ${CLOUD_MARGIN})`);
+    }
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(draw) : null;
+    if (observer) observer.observe(host);
+    draw();
+  }
+
+  // ── Rendering ──
+  const frame = $("#frame");
+  function readScroll() {
+    const body = $(".yui-quick__body");
+    return body ? body.scrollTop : 0;
+  }
+  // Mock-only: scroll just enough that the tuning rows end above the body's bottom edge.
+  function revealTuning() {
+    const body = $(".yui-quick__body");
+    if (!body) return;
+    const section = [...$$(".yui-sec")].find((s) => s.querySelector(".js-tuning") || [...s.querySelectorAll("h2")].some((h) => h.textContent === "Voice tuning"));
+    if (!section) return;
+    const start = body.scrollTop;
+    const bodyTop = body.getBoundingClientRect().top;
+    const title = $(".yui-tabpanel__title");
+    // The page title's own offset in scroll coordinates; a frame that only just overflows can stop there.
+    const titleOffset = title ? title.getBoundingClientRect().top - bodyTop + start : Infinity;
+    const need = section.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+    let target = start;
+    if (need > 0) target += need + 8;
+    // A partly visible scope line reads as a clipped line; carry it just past the edge so the title meets the top.
+    const scope = $(".yui-tabpanel__scope");
+    if (scope) {
+      const sr = scope.getBoundingClientRect();
+      const br = body.getBoundingClientRect();
+      if (sr.top < br.top + 4 && sr.bottom > br.top + 4) target += sr.bottom - br.top;
+    }
+    // When the tuning rows fit with the title still at the top, keep the title rather than scroll past it.
+    if (need <= titleOffset && target > start) target = Math.min(target, titleOffset);
+    body.scrollTop = Math.max(0, Math.min(target, body.scrollHeight - body.clientHeight));
+    // A short line left half over the top edge reads as a clipped line: carry it past the edge too.
+    const small = $$(".yui-tabpanel__scope, .yui-tabpanel__title, .yui-sec__head, .yui-row, .yui-gain, .yui-chat-status, .yui-stack, .yui-more > summary", body);
+    for (let guard = 0; guard < 4; guard++) {
+      const br = body.getBoundingClientRect();
+      const hit = small
+        .map((n) => ({ n, r: n.getBoundingClientRect() }))
+        .filter(({ r }) => r.height <= 64 && r.top < br.top - 4 && r.bottom > br.top + 4)
+        .sort((a, b) => a.r.height - b.r.height)[0];
+      if (!hit) break;
+      body.scrollTop += hit.r.bottom - br.top + 2;
+    }
+  }
+  function paint(opts) {
+    const step = currentStep();
+    const keep = opts && opts.keepScroll ? readScroll() : null;
+    frame.innerHTML = step.screen === "pet" ? petHTML(step) : settingsHTML();
+    if (step.screen === "pet") {
+      const host = $(".yui-bubble__frame");
+      if (host) mountCloudFrame(host);
+    }
+    if (state.screen === "settings") {
+      if (keep !== null) {
+        const body = $(".yui-quick__body");
+        if (body) body.scrollTop = keep;
+      } else {
+        revealTuning();
+        requestAnimationFrame(revealTuning);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(revealTuning));
+      }
+      if (step.focusSteps) {
+        const el = $(".js-steps");
+        if (el) {
+          el.focus({ preventScroll: true });
+          el.select();
+        }
+      }
+    }
+    bind();
+    syncReset();
+    $$("[data-size-pick]").forEach((b) => {
+      b.disabled = step.screen === "pet";
+      b.setAttribute("aria-pressed", String(b.dataset.v === state.size));
+    });
+  }
+
+  // ── Live controls ──
+  function onSlider(e) {
+    const input = e.currentTarget;
+    const key = input.closest("[data-param]").dataset.param;
+    const param = paramOf(state.provider, key);
+    const v = Math.round(Number(input.value) * 100) / 100;
+    state.values[state.provider][key] = v;
+    state.draft = null;
+    const row = input.closest("[data-param]");
+    row.querySelector(".js-value").textContent = fmt(v);
+    input.style.setProperty("--fill", String((v - param.min) / (param.max - param.min)));
+    input.setAttribute("aria-valuetext", fmt(v));
+    syncReset();
+  }
+  function onStepsBlur(input) {
+    const raw = input.value.trim();
+    const n = Number(raw);
+    if (raw === "" || !Number.isFinite(n) || n < 1 || !Number.isInteger(n)) {
+      input.value = String(state.lastSteps);
+      state.values[state.provider].steps = state.lastSteps;
+    } else {
+      input.value = String(n);
+      state.values[state.provider].steps = n;
+      state.lastSteps = n;
+    }
+    state.draft = null;
+    syncReset();
+  }
+  function onReset() {
+    state.values[state.provider] = { ...PROVIDERS[state.provider].defaults };
+    state.draft = null;
+    state.lastSteps = state.values.irodori.steps >= 1 ? state.values.irodori.steps : PROVIDERS.irodori.defaults.steps;
+    paint({ keepScroll: true });
+  }
+  function bind() {
+    for (const input of $$(".js-slider")) input.addEventListener("input", onSlider);
+    const steps = $(".js-steps");
+    if (steps) {
+      steps.addEventListener("input", () => { state.draft = steps.value; });
+      steps.addEventListener("blur", () => onStepsBlur(steps));
+      steps.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        steps.blur();
+      });
+    }
+    for (const b of $$(".js-reset")) b.addEventListener("click", onReset);
+    const fold = $(".js-tuning");
+    if (fold) fold.addEventListener("toggle", () => { state.foldOpen = fold.open; });
+  }
+
+  // ── The demo bar ──
+  function setSeg(id, v) {
+    for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === String(v)));
+  }
+  function setTheme(v) {
+    state.theme = v;
+    setSeg("#segTheme", v);
+    if (v === "hearth") document.documentElement.setAttribute("data-theme", "hearth");
+    else document.documentElement.removeAttribute("data-theme");
+    paint({ keepScroll: true });
+  }
+  function setScale(v) {
+    state.scale = Number(v);
+    setSeg("#segScale", v);
+    document.documentElement.style.setProperty("--yui-text-scale", String(v));
+    paint();
+  }
+  function setSize(v) {
+    state.size = v;
+    setSeg("#segSize", v);
+    paint();
+    updateCaption();
+  }
+  function setPlacement(v) {
+    const before = currentStep();
+    state.placement = v;
+    setSeg("#segPlacement", v);
+    const steps = stepsFor(v);
+    let i = steps.findIndex((s) => s.n === before.n && (s.sub || "") === (before.sub || ""));
+    if (i < 0) i = steps.findIndex((s) => s.n === before.n);
+    state.index = i < 0 ? Math.min(state.index, steps.length - 1) : i;
+    applyStep(currentStep());
+    paint();
+    updateCaption();
+  }
+  function go(delta) {
+    const steps = stepsFor(state.placement);
+    state.index = Math.max(0, Math.min(steps.length - 1, state.index + delta));
+    applyStep(currentStep());
+    paint();
+    updateCaption();
+  }
+  function updateCaption() {
+    const step = currentStep();
+    const steps = stepsFor(state.placement);
+    const sub = step.sub || "";
+    $("#count").textContent = `${step.n}${sub} / 11`;
+    $("#prev").disabled = state.index === 0;
+    $("#next").disabled = state.index === steps.length - 1;
+    $("#frameCap").innerHTML = `<b>Frame ${step.n}${sub}</b><span class="mute">Option ${state.placement} · ${step.screen === "pet" ? "Character window 400 × 600" : "Settings window " + (state.size === "min" ? "880 × 640" : "1160 × 680")}</span><span>${esc(step.title)}</span>`;
+    $("#frameNote").innerHTML = step.note;
+  }
+
+  $("#segPlacement").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setPlacement(b.dataset.v); });
+  $("#segTheme").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setTheme(b.dataset.v); });
+  $("#segScale").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setScale(b.dataset.v); });
+  $("#segSize").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) setSize(b.dataset.v); });
+  $("#prev").addEventListener("click", () => go(-1));
+  $("#next").addEventListener("click", () => go(1));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.target.closest("input, textarea, select")) return;
+    e.preventDefault();
+    go(e.key === "ArrowRight" ? 1 : -1);
+  });
+
+  // ?theme=hearth&placement=B&scale=1.4&size=min&frame=1 open the mock in that state (headless screenshots).
+  const q = new URLSearchParams(location.search);
+  if (q.get("placement") === "B") state.placement = q.get("placement");
+  if (q.get("scale") === "1.4") state.scale = 1.4;
+  if (q.get("size") === "min") state.size = "min";
+  if (q.get("theme") === "hearth") state.theme = "hearth";
+  setSeg("#segPlacement", state.placement);
+  setSeg("#segScale", String(state.scale));
+  setSeg("#segSize", state.size);
+  setSeg("#segTheme", state.theme);
+  if (state.theme === "hearth") document.documentElement.setAttribute("data-theme", "hearth");
+  document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
+  const steps = stepsFor(state.placement);
+  const wanted = Number(q.get("frame") || "1");
+  const at = steps.findIndex((s) => s.n === wanted);
+  state.index = at < 0 ? 0 : at;
+  applyStep(currentStep());
+  paint();
+  updateCaption();
+  })();
+</script>
+</body>
+</html>
