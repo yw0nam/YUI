@@ -89,7 +89,7 @@ export function wireXrViewer(deps: {
 
   const sink: FeedSink = {
     directive(envelope) {
-      stage.setEmotion(envelope.emotion ?? null);
+      if ("emotion" in envelope) stage.setEmotion(envelope.emotion ?? null);
       applyFeed(envelope.motion ? { kind: "cue", signal: envelope.motion } : { kind: "reset" });
     },
     emotion(signal) {
