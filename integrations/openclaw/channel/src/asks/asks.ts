@@ -31,13 +31,14 @@ export class Asks {
     if (this.entries.get(chatId)?.has(questionId)) return true;
     const generation = this.resets.get(chatId) ?? 0;
     let record: QuestionRecord;
+    let frame: Frame | null;
     try {
       record = await this.questions.get(questionId);
+      frame = recordToAsk(record);
     } catch (error) {
       this.log?.warn?.(`yui: question ${questionId} stays text: ${message(error)}`);
       return false;
     }
-    const frame = recordToAsk(record);
     // An ask frame that cannot go out whole would drop the question silently; the text path carries it instead.
     if (!frame || fitFrame(frame) === null) return false;
     if ((this.resets.get(chatId) ?? 0) !== generation) {

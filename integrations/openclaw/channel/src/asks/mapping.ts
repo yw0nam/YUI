@@ -10,6 +10,7 @@ export function recordToAsk(record: QuestionRecord): Frame | null {
     const options = Array.isArray(question.options) ? question.options : [];
     if (options.length > 6) return null;
     if (!options.length && question.isOther !== true) return null;
+    if (question.multiSelect === true && !options.length) return null;
     const described = options.filter((option) => typeof option.description === "string" && option.description);
     const prompt = [
       question.header ? `**${question.header}**` : "",
