@@ -360,7 +360,7 @@ describe("wireVoicePipeline", () => {
     expect((second.headers as Record<string, string>).Authorization).toBe("Bearer tts-key-2");
   });
 
-  // The wrappers between the playback synth and createTtsSynth each take (input, signal), and TS
+  // The wrappers between the playback synth and the adapter's `synthesize` each take (input, signal), and TS
   // accepts a narrower function where a wider one is expected — so a dropped third argument
   // typechecks and only shows up as a missing body key. The cached filler path also strips the
   // caption: its cache key carries none, so a caption-conditioned render would be replayed for

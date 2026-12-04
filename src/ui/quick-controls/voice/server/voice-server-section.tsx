@@ -5,9 +5,11 @@
  */
 
 import { type Ref, useImperativeHandle, useRef, useState } from "react";
+import { TTS_PROVIDERS } from "../../../../config/tts-provider";
 import type { EndpointsConfig } from "../../../../contract";
 import { isChatConfigured } from "../../../../dispatcher/backend/backend-caller";
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
+import { TTS_ADAPTERS } from "../../../../io/voice/tts-providers/tts-adapters";
 import type { createSpeakerSelection } from "../../../../io/voice/voices/speaker-selection";
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
@@ -19,7 +21,6 @@ import {
 import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import { Disclosure } from "../../../controls/disclosure";
 import { t } from "../../../i18n";
-import { FISH_PRESET, TTS_PROVIDER_PRESETS } from "../../constants";
 import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
 import type { KeyRowCommit } from "../../sections/key-row/key-row";
 import { hostOf } from "../../sections/server-line/host";
@@ -94,9 +95,10 @@ export function VoiceServerSection({
   const stored = endpointsSettings.current();
   const url = stored.tts_base_url || defaults?.tts_base_url || "";
   const set = url !== "";
-  if (turnedOn !== null && url !== FISH_PRESET.url) setTurnedOn(null);
+  if (turnedOn !== null && url !== TTS_ADAPTERS.fish.defaultUrl) setTurnedOn(null);
   const provider = stored.tts_provider || defaults?.tts_provider;
-  const name = TTS_PROVIDER_PRESETS.find((p) => p.id === provider)?.name ?? hostOf(url);
+  const known = TTS_PROVIDERS.find((p) => p === provider);
+  const name = known ? TTS_ADAPTERS[known].displayName : hostOf(url);
   const endpoints = getEndpoints?.();
   const noBrain = endpoints != null && !isChatConfigured(endpoints);
 

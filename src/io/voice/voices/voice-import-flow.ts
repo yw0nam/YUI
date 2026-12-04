@@ -13,8 +13,9 @@ import type { Logger } from "../../../logger";
 import { voiceIdFromName } from "../../assets/safe-id";
 import { removeOrphanImport } from "../../assets/user-asset-import";
 import { selectFetch } from "../../chat/stream/chat-client";
+import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
+import type { TtsProviderAdapter } from "../tts-providers/tts-provider-adapter";
 import { nextRevision, type SpeakerOption, type UserSpeakerOption } from "./speaker-selection";
-import { VOICE_APIS, type VoiceApi } from "./voice-apis";
 import {
   pickVoiceFile,
   removeUserVoice as removeUserVoiceFile,
@@ -87,7 +88,7 @@ export function createVoiceImportFlow(deps: {
     copied: UserSpeakerOption,
     label: string,
     chooseId: (
-      api: VoiceApi,
+      adapter: TtsProviderAdapter,
       provider: TtsProviderName,
       server: { baseUrl: string; fetch: typeof fetch | undefined },
     ) => string | undefined | Promise<string | undefined>,
@@ -109,15 +110,15 @@ export function createVoiceImportFlow(deps: {
       if (!eps?.tts_base_url) throw new Error("voice import requires tts_base_url");
       const baseUrl = eps.tts_base_url;
       const provider = ttsProviderOf(eps);
-      const api = VOICE_APIS[provider];
-      const upsert = api?.upsert;
+      const adapter = TTS_ADAPTERS[provider];
+      const upsert = adapter.upsertVoice;
       if (!upsert) throw new Error(`TTS provider "${provider}" takes no imported voices`);
       const superseded = (): boolean => {
         const live = getEndpoints();
         return !live || ttsProviderOf(live) !== provider || live.tts_base_url !== baseUrl;
       };
       const f = await selectFetch();
-      const finalId = await chooseId(api, provider, { baseUrl, fetch: f });
+      const finalId = await chooseId(adapter, provider, { baseUrl, fetch: f });
 
       // A same-name re-import keeps the id but replaces the clip — bump the persisted revision so
       // the existing cross-window settings sync carries the change into other windows' filler cache key.
@@ -147,7 +148,7 @@ export function createVoiceImportFlow(deps: {
       if (superseded()) {
         const uploaded = serverVoice ?? finalId ?? copied.id;
         const removeUploaded = async (): Promise<void> => {
-          await api.remove?.({ baseUrl, id: uploaded, fetch: f, getApiKey, logger: log });
+          await adapter.removeVoice?.({ baseUrl, id: uploaded, fetch: f, getApiKey, logger: log });
         };
         return { kind: "superseded", folder, option, provider, serverVoice, removeUploaded };
       }
@@ -165,8 +166,8 @@ export function createVoiceImportFlow(deps: {
     if (!copied) throw new Error("no staged voice");
     staged.delete(stagedId);
     const label = name.trim() || copied.id;
-    const out = await uploadStaged(copied, label, (api, provider) => {
-      if (!api.keepsId) return undefined;
+    const out = await uploadStaged(copied, label, (adapter, provider) => {
+      if (!adapter.keepsVoiceId) return undefined;
       if (!name.trim()) throw new Error("voice name required");
       const id = voiceIdFromName(name);
       if (speakerSelection.listUser().some((o) => o.id === id && o.provider !== provider)) {
@@ -198,10 +199,10 @@ export function createVoiceImportFlow(deps: {
   // re-pointing a stored voice.
   const registerCopiedVoice = async (copied: UserSpeakerOption, label: string): Promise<string> => {
     const shown = label.trim() || copied.id;
-    const out = await uploadStaged(copied, shown, async (api, _provider, server) => {
-      if (!api.keepsId) return undefined;
+    const out = await uploadStaged(copied, shown, async (adapter, _provider, server) => {
+      if (!adapter.keepsVoiceId) return undefined;
       if (!shown) throw new Error("voice name required");
-      const listed = await api.list({ ...server, getApiKey, logger: log });
+      const listed = await adapter.listVoices({ ...server, getApiKey, logger: log });
       if (listed.kind !== "ok") throw new Error(`voice list failed: ${listed.kind}`);
       const taken = new Set([
         ...listed.voices.map((v) => v.id),

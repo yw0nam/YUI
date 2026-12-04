@@ -1,20 +1,21 @@
 /**
  * The voice step: a Fish Audio key page link, the pasted key, and the turn-on pill.
  * One key check confirms the pasted key, and only a confirmed key writes anything — the Fish
- * preset, the key, TTS on, and the app language's default voice as the active speaker.
+ * defaults, the key, TTS on, and the app language's default voice as the active speaker.
  */
 
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { EndpointsConfig } from "../../../../contract";
 import type { ServerCheck } from "../../../../io/chat/models/server-check";
+import { TTS_ADAPTERS } from "../../../../io/voice/tts-providers/tts-adapters";
 import { checkFishKey } from "../../../../io/voice/voices/fish-key-check";
 import type { createSpeakerSelection } from "../../../../io/voice/voices/speaker-selection";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import type { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import { t } from "../../../i18n";
-import { FISH_KEY_URL, FISH_PRESET } from "../../constants";
+import { FISH_KEY_URL } from "../../constants";
 import { KeyLink } from "../../sections/key-entry/key-link";
 import { PasteKeyRow, usePasteKey } from "../../sections/key-entry/paste-key-row";
 import { turnOnVoice } from "./voice-turn-on";
@@ -66,7 +67,7 @@ export function VoiceStep(deps: VoiceStepDeps) {
     try {
       const fetchImpl = await deps.getFetch();
       if (disposed.current || mySeq !== seq.current) return;
-      result = await checkFishKey({ baseUrl: FISH_PRESET.url, key, fetch: fetchImpl });
+      result = await checkFishKey({ baseUrl: TTS_ADAPTERS.fish.defaultUrl, key, fetch: fetchImpl });
     } catch {
       result = { kind: "unreachable" };
     }

@@ -11,8 +11,8 @@ import type { TtsProviderName } from "../../../contract";
 import type { Logger } from "../../../logger";
 import type { ServerCheck } from "../../chat/models/server-check";
 import { selectFetch } from "../../chat/stream/chat-client";
+import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
 import type { SpeakerOption } from "./speaker-selection";
-import { VOICE_APIS } from "./voice-apis";
 
 /** The endpoints fields this needs, or null when config is not loaded yet. */
 type VoiceListEndpoints = {
@@ -53,8 +53,7 @@ export function createVoiceListRefresh(deps: {
       const eps = getEndpoints();
       if (!eps?.tts_base_url) return { kind: "skipped" };
       const provider = ttsProviderOf(eps);
-      const api = VOICE_APIS[provider];
-      if (!api) return { kind: "skipped" };
+      const adapter = TTS_ADAPTERS[provider];
       // User voices belong to the provider that made them; only the live provider's are listed.
       speakerSelection.setOwner(provider);
       if (listedProvider !== undefined && provider !== listedProvider) {
@@ -63,7 +62,7 @@ export function createVoiceListRefresh(deps: {
       }
       const mine = ++generation;
       const f = await selectFetch();
-      const listed = await api.list({
+      const listed = await adapter.listVoices({
         baseUrl: eps.tts_base_url,
         fetch: f,
         getApiKey,
@@ -95,7 +94,7 @@ export function createVoiceListRefresh(deps: {
       // source of truth, so push it back up instead of leaving the selection silently broken.
       // Only the provider's own clips, and only where an upload keeps the id — anywhere else it
       // would create a new voice each time.
-      if (reuploadUserVoice && api.keepsId) {
+      if (reuploadUserVoice && adapter.keepsVoiceId) {
         const lost = own.filter((o) => o.ref_url.length > 0 && !listedIds.includes(o.id));
         for (const option of lost) {
           if (mine !== generation) break; // a later refresh owns the store now
