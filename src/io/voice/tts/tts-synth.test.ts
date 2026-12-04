@@ -59,16 +59,24 @@ describe("createTtsProvider", () => {
       selectFetch: async () => undefined,
     });
 
-    expect(provider.paramsKey()).toBe("irodori::http://localhost:8092::irodori-tts::ナツメ");
+    expect(provider.paramsKey()).toBe(
+      'irodori::http://localhost:8092::irodori-tts::ナツメ::{"speed":1,"num_steps":40}',
+    );
 
     speakerId = "ムラサメ";
-    expect(provider.paramsKey()).toBe("irodori::http://localhost:8092::irodori-tts::ムラサメ");
+    expect(provider.paramsKey()).toBe(
+      'irodori::http://localhost:8092::irodori-tts::ムラサメ::{"speed":1,"num_steps":40}',
+    );
 
     eps = endpoints({ tts_model: "other" });
-    expect(provider.paramsKey()).toBe("irodori::http://localhost:8092::other::ムラサメ");
+    expect(provider.paramsKey()).toBe(
+      'irodori::http://localhost:8092::other::ムラサメ::{"speed":1,"num_steps":40}',
+    );
 
     eps = endpoints({ tts_model: "other", tts_provider: "openai" });
-    expect(provider.paramsKey()).toBe("openai::http://localhost:8092::other::ムラサメ");
+    expect(provider.paramsKey()).toBe(
+      'openai::http://localhost:8092::other::ムラサメ::{"speed":1}',
+    );
   });
 
   it("synth speaks the provider the live endpoints select", async () => {
@@ -85,7 +93,7 @@ describe("createTtsProvider", () => {
     await provider.synth("hi", undefined, { caption: "囁くように。" });
 
     const [irodori, openai] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body as string));
-    expect(irodori.irodori).toEqual({ caption: "囁くように。" });
+    expect(irodori.irodori).toEqual({ num_steps: 40, caption: "囁くように。" });
     expect(openai).toMatchObject({ model: "gpt-4o-mini-tts", instructions: "囁くように。" });
     expect("irodori" in openai).toBe(false);
   });
@@ -112,6 +120,29 @@ describe("createTtsProvider", () => {
     expect(headers.Authorization).toBe("Bearer sk-live");
   });
 
+  it("synth sends the values stored when it was called, not those stored when fetch resolves", async () => {
+    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
+    let stored = { irodori: { speed: 1.2 } };
+    let releaseFetch: (impl: typeof fetch) => void = () => {};
+    const provider = createTtsProvider({
+      getEndpoints: () => endpoints(),
+      getActiveSpeaker: () => ({ id: "ナツメ", ref_url: "" }),
+      getTtsParams: () => stored,
+      selectFetch: () =>
+        new Promise<typeof fetch | undefined>((resolve) => {
+          releaseFetch = (impl) => resolve(impl);
+        }),
+    });
+
+    const pending = provider.synth("hi");
+    stored = { irodori: { speed: 1.5 } };
+    releaseFetch(fetchMock as unknown as typeof fetch);
+    await pending;
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.speed).toBe(1.2);
+  });
+
   it("threads a per-call caption through to the request body", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
     const provider = createTtsProvider({
@@ -123,7 +154,7 @@ describe("createTtsProvider", () => {
     await provider.synth("hi", undefined, { caption: "囁くような小さな声で。" });
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-    expect(body.irodori).toEqual({ caption: "囁くような小さな声で。" });
+    expect(body.irodori).toEqual({ num_steps: 40, caption: "囁くような小さな声で。" });
     expect(body.input).toBe("hi");
   });
 

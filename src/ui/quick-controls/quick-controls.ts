@@ -82,6 +82,7 @@ import type { RelationsStore } from "../../settings/relations/relations-store";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import type { createFillerSettings } from "../../settings/voice/filler-settings";
 import type { createReadingsSettings } from "../../settings/voice/readings-settings";
+import type { TtsParamsSettingsStore } from "../../settings/voice/tts-params/tts-params-settings";
 import type { createVadSettings } from "../../settings/voice/vad-settings";
 import type { VoiceInputStatus } from "../chips/voice-input-status";
 import type { TabsHandle } from "../controls/tabs";
@@ -245,6 +246,8 @@ interface QuickControlsOptions {
   signalHistory?: Pick<SignalHistoryStore, "current" | "subscribe">;
   /** Thinking filler settings store. Gates the filler section and the card export's filler pools. */
   fillerSettings: FillerSettingsStore;
+  /** Each character's TTS parameter values, edited in the Voice tuning section. */
+  ttsParamsSettings: TtsParamsSettingsStore;
   /** Per-character active hours store. With it, the Persona page renders the Active hours editor. */
   activeHoursSettings?: ActiveHoursSettingsStore;
   /** Device-wide base pace store. With it, the Proactive page renders How often she speaks up. */
@@ -403,6 +406,7 @@ export function createQuickControls({
   transcript,
   signalHistory,
   fillerSettings,
+  ttsParamsSettings,
   activeHoursSettings,
   basePaceSettings,
   readingsSettings,
@@ -604,6 +608,7 @@ export function createQuickControls({
       openConnection: () => tabs.current?.select("conn"),
     },
     fillerSettings,
+    ttsParamsSettings,
     messageWindowSettings,
     unifiedShown,
     speakerSelection,

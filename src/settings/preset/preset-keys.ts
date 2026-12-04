@@ -15,6 +15,7 @@ export const PRESET_COPIED_KEYS: readonly string[] = [
   "yui.vrm",
   "yui.camera",
   "yui.filler",
+  "yui.tts-params",
 ];
 
 /** Every key a preset owns: its settings, its chat id, and its conversation. */

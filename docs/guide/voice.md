@@ -29,9 +29,17 @@ The **Voice server** section works before a chat server is connected. Until a vo
 
 If your preset already uses a custom OpenAI server, its current voice carries over to the saved list for that URL.
 
+### Voice tuning
+
+Once a voice server is set, the **Voice tuning** section under the speaker list has one row for each setting of the active provider: **Speed**, **Temperature**, **Top P**, and **Steps**. Speed sets how fast she speaks, Temperature how varied she sounds, Top P how predictable, and Steps how clean the voice is and how soon she starts.
+
+The line under the title names the provider, and the rows are that provider's: Fish Audio has Speed, Temperature and Top P; Irodori has Speed and Steps; OpenAI has Speed alone.
+
+A row shows the character's stored value or the provider's default. **Reset to default** appears beside the title once a value differs from its default, and returns every row of the active provider to its default. Each provider keeps its own values, and each character keeps its own. A change applies from her next sentence.
+
 ### When a line cannot be spoken
 
-If part of her reply cannot be spoken (a deleted voice, an expired key, or a quota limit), the speech bubble shows **Can't speak with this voice · Choose another** under that reply once it ends.
+If part of her reply cannot be spoken (a deleted voice, an expired key, a quota limit, or a setting the server refuses), the speech bubble shows **Couldn't speak this reply · Open voice settings** under that reply once it ends.
 
 It appears once per pet window run, and its action opens the **Voice** page.
 
@@ -43,7 +51,7 @@ When the voice server does not answer at all, the bubble shows **Voice server no
 
 **Reconnect** checks the server again without replaying the reply. The next reply also checks it by itself.
 
-**Can't speak with this voice** stays for a server that answered with an error.
+**Couldn't speak this reply** stays for a server that answered with an error.
 
 ## Listen
 

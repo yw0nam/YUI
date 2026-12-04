@@ -44,10 +44,23 @@ const ja: Record<string, string> = {
   "voice.error.no_mic": "マイクなし",
   "voice.error.mic_unavailable": "マイク使用不可",
   "voice.action_mic_settings": "マイク設定を開く",
-  // the bubble action after a real synth failure — the voice itself is what to change
-  "voice.synth_failed_action": "この声で話せません · ほかの声を選ぶ",
+  // the bubble action after a real synth failure
+  "voice.synth_failed_action": "この返事を話せませんでした · 音声設定を開く",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "音声サーバーにつながっていません · 再接続",
+
+  // voice tuning rows on the Voice page, one provider at a time
+  "voice_tuning.title": "声の調整",
+  "voice_tuning.note": "{provider} の設定です。プロバイダーごとに別々に保存されます。",
+  "voice_tuning.speed.label": "速度",
+  "voice_tuning.speed.sub": "話す速さです。1.0 が標準です。",
+  "voice_tuning.temperature.label": "Temperature",
+  "voice_tuning.temperature.sub": "高いほど変化が出て、低いほど安定します。",
+  "voice_tuning.top_p.label": "Top P",
+  "voice_tuning.top_p.sub": "低いほど予測しやすく、高いほど意外な音が出ます。",
+  "voice_tuning.num_steps.label": "ステップ数",
+  "voice_tuning.num_steps.sub":
+    "ステップが多いほどきれいに聞こえますが、話し始めが遅くなります。1 以上の整数です。",
 
   // aria labels (parameterized)
   "aria.refresh_speaker": "{name} の参照音声を更新",

@@ -14,6 +14,7 @@ import type { EndpointsConfig } from "../../../../contract";
 import { createTtsProvider } from "../../../../io/voice/tts/tts-synth";
 import { createSpeakerSelection } from "../../../../io/voice/voices/speaker-selection";
 import { createFillerSettings } from "../../../../settings/voice/filler-settings";
+import { createTtsParamsSettings } from "../../../../settings/voice/tts-params/tts-params-settings";
 import { setLocale } from "../../../i18n";
 import "../../test-helpers";
 import { renderPage, voiceServerDeps } from "../../test-helpers";
@@ -46,6 +47,7 @@ function buildPage(
     createVoicePage({
       server: voiceServerDeps(),
       fillerSettings,
+      ttsParamsSettings: createTtsParamsSettings(),
       speakerSelection,
       swapSpeaker: vi.fn(async () => {}),
       refreshSpeaker: vi.fn(async () => {}),
@@ -151,21 +153,42 @@ it("keeps pasted OpenAI voice IDs and the selected voice per server", async () =
     expect(restarted.ids()).toEqual(["reference", "ono_anna"]);
     expect(restarted.row("ono_anna")?.getAttribute("aria-checked")).toBe("true");
 
+    let speed = 1.25;
     const synth = createTtsProvider({
       getEndpoints: () => endpoints,
       getActiveSpeaker: restarted.speakerSelection.getActive,
-      // The next settings change must not mix an old request URL with a new voice.
+      getTtsParams: () => ({ openai: { speed } }),
+      // The current request keeps its settings while the transport is being selected.
       selectFetch: async () => {
+        speed = 1.75;
         await open(restarted, otherUrl);
         return fetch;
       },
     });
     await synth.synth("Hello");
+    await synth.synth("Again");
     expect(requests).toEqual([
       {
         method: "POST",
         url: "/v1/audio/speech",
-        body: { input: "Hello", response_format: "wav", model: "qwen3-tts", voice: "ono_anna" },
+        body: {
+          input: "Hello",
+          response_format: "wav",
+          model: "qwen3-tts",
+          voice: "ono_anna",
+          speed: 1.25,
+        },
+      },
+      {
+        method: "POST",
+        url: "/other/v1/audio/speech",
+        body: {
+          input: "Again",
+          response_format: "wav",
+          model: "qwen3-tts",
+          voice: "remote:voice/2",
+          speed: 1.75,
+        },
       },
     ]);
     restarted.speakerSelection.dispose();

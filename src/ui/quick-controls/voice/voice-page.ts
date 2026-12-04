@@ -49,11 +49,20 @@ export function createVoicePage(
       unifiedShown?: UnifiedShown;
     },
 ): VoicePage {
-  const { fillerSettings, messageWindowSettings, unifiedShown, log, server, ...speaker } = deps;
+  const {
+    fillerSettings,
+    ttsParamsSettings,
+    messageWindowSettings,
+    unifiedShown,
+    log,
+    server,
+    ...speaker
+  } = deps;
   const audition = createAudition();
   const handle = createRef<VoiceServerHandle>();
   const props = {
     fillerSettings,
+    ttsParamsSettings,
     messageWindow: messageWindowRow(messageWindowSettings, unifiedShown),
     log,
     speaker: { ...speaker, log, audition },

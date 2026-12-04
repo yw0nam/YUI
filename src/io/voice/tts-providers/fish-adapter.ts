@@ -5,6 +5,8 @@ import { deleteFishVoice, listFishVoices, upsertFishVoice } from "../voices/fish
 import type { UpsertVoiceOptions, VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import {
   type SpeechRequest,
+  type TtsParamsSpec,
+  type TtsParamValues,
   TtsProviderAdapter,
   type TtsSynthCallOptions,
 } from "./tts-provider-adapter";
@@ -13,12 +15,20 @@ export class FishAdapter extends TtsProviderAdapter {
   readonly displayName = "Fish Audio";
   readonly defaultUrl = "https://api.fish.audio";
   readonly defaultModel = "s2.1-pro-free";
+  readonly paramsSpec: TtsParamsSpec = {
+    type: "object",
+    properties: {
+      speed: { type: "number", minimum: 0.5, maximum: 2, default: 1 },
+      temperature: { type: "number", minimum: 0, maximum: 1, default: 0.7 },
+      top_p: { type: "number", minimum: 0, maximum: 1, default: 0.7 },
+    },
+  };
   readonly takesAnyVoiceId = true;
 
   protected buildRequest(
     input: string,
     call: TtsSynthCallOptions | undefined,
-    parts: { model?: string; voice?: string },
+    parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
     // S2 inline direction: each cue rides in its own bracket pair ahead of the sentence.
     const cues = [
@@ -32,6 +42,9 @@ export class FishAdapter extends TtsProviderAdapter {
         text: cues.length > 0 ? `${cues.join(" ")} ${input}` : input,
         ...(parts.voice ? { reference_id: parts.voice } : {}),
         format: "wav",
+        ...("speed" in parts.params ? { prosody: { speed: parts.params.speed } } : {}),
+        ...("temperature" in parts.params ? { temperature: parts.params.temperature } : {}),
+        ...("top_p" in parts.params ? { top_p: parts.params.top_p } : {}),
       },
     };
   }

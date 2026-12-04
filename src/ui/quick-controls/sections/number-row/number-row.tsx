@@ -1,6 +1,6 @@
 /** A number row: label, sub and hint beside a NumberField and its unit slot. */
 
-import { NumberField } from "../../controls/number-field";
+import { NumberField } from "../../../controls/number-field";
 
 export function NumberRow({
   id,
@@ -18,7 +18,8 @@ export function NumberRow({
   sub?: string;
   hint?: string;
   min: number;
-  max: number;
+  /** No upper bound when left out. */
+  max?: number;
   unit?: string;
   /** The field's value; null shows it empty. */
   value: number | null;

@@ -19,8 +19,29 @@ export interface SpeechRequest {
   body: Record<string, unknown>;
 }
 
-/** `VoicesRequestOptions` plus the model and voice of one synthesis. */
-export type TtsSynthesisTarget = VoicesRequestOptions & { model?: string; voice?: string };
+/** One tunable synthesis parameter. */
+export interface TtsParamSchema {
+  type: "number" | "integer";
+  minimum: number;
+  /** Absent: no upper bound. */
+  maximum?: number;
+  default: number;
+}
+
+/** A provider's tunable parameters, a flat JSON Schema object. */
+export interface TtsParamsSpec {
+  type: "object";
+  properties: Record<string, TtsParamSchema>;
+}
+
+export type TtsParamValues = Record<string, number>;
+
+/** `VoicesRequestOptions` plus the model, voice and parameters of one synthesis. */
+export type TtsSynthesisTarget = VoicesRequestOptions & {
+  model?: string;
+  voice?: string;
+  params?: TtsParamValues;
+};
 
 export interface ManualVoiceScope {
   url: string;
@@ -38,10 +59,23 @@ export class TtsUnreachableError extends Error {
 // 30 s: synths queued behind other windows' requests on a shared TTS server answer within it.
 export const TTS_SYNTH_TIMEOUT_MS = 30_000;
 
+/** A stored value the parameter's spec admits. */
+function isParamValue(value: unknown, schema: TtsParamSchema): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= schema.minimum &&
+    (schema.maximum === undefined || value <= schema.maximum) &&
+    (schema.type !== "integer" || Number.isInteger(value))
+  );
+}
+
 export abstract class TtsProviderAdapter {
   abstract readonly displayName: string;
   abstract readonly defaultUrl: string;
   abstract readonly defaultModel: string;
+  /** The parameters this provider's speech request takes. */
+  readonly paramsSpec: TtsParamsSpec = { type: "object", properties: {} };
   /** true: an upload keeps the caller's voice id. */
   readonly keepsVoiceId: boolean = false;
   /** true: the provider speaks any voice id, not just listed ones. */
@@ -50,8 +84,22 @@ export abstract class TtsProviderAdapter {
   protected abstract buildRequest(
     input: string,
     call: TtsSynthCallOptions | undefined,
-    parts: { model?: string; voice?: string },
+    parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest;
+
+  /** The stored values a request carries: each one the spec admits, or the parameter's default. */
+  effectiveParams(stored: unknown): TtsParamValues {
+    const saved =
+      typeof stored === "object" && stored !== null && !Array.isArray(stored)
+        ? (stored as Record<string, unknown>)
+        : {};
+    const values: TtsParamValues = {};
+    for (const [name, schema] of Object.entries(this.paramsSpec.properties)) {
+      const value = saved[name];
+      values[name] = isParamValue(value, schema) ? value : schema.default;
+    }
+    return values;
+  }
 
   async synthesize(
     target: TtsSynthesisTarget,
@@ -60,7 +108,11 @@ export abstract class TtsProviderAdapter {
     call?: TtsSynthCallOptions,
   ): Promise<ArrayBuffer> {
     const fetchImpl = target.fetch ?? globalThis.fetch;
-    const request = this.buildRequest(input, call, { model: target.model, voice: target.voice });
+    const request = this.buildRequest(input, call, {
+      model: target.model,
+      voice: target.voice,
+      params: target.params ?? {},
+    });
     const url = `${target.baseUrl.replace(/\/+$/, "")}${request.path}`;
     const key = (await target.getApiKey?.())?.trim() || undefined;
     const deadline = createDeadlineSignal(TTS_SYNTH_TIMEOUT_MS, "TTS request timed out");

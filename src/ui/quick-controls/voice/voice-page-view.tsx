@@ -1,8 +1,9 @@
-/** The Voice page: the Voice server, the TTS switch and the speaker list, the thinking filler, then the message-window row. */
+/** The Voice page: the Voice server, the TTS switch and the speaker list, the tuning rows, the thinking filler, then the message-window row. */
 
-import type { RefObject } from "react";
+import type { Ref } from "react";
 import type { Logger } from "../../../logger";
 import type { createFillerSettings } from "../../../settings/voice/filler-settings";
+import type { TtsParamsSettingsStore } from "../../../settings/voice/tts-params/tts-params-settings";
 import { SwitchRow, type SwitchRowLock, type SwitchRowStore } from "../switches/switch-row";
 import { FillerSection } from "./filler/filler-section";
 import {
@@ -11,6 +12,7 @@ import {
   VoiceServerSection,
 } from "./server/voice-server-section";
 import { SpeakerSection, type SpeakerSectionProps } from "./speaker/speaker-section";
+import { TuningSection } from "./tuning/tuning-section";
 
 const TTS_ICON = (
   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -28,10 +30,12 @@ const TTS_ICON = (
 
 export interface VoicePageViewProps {
   fillerSettings: ReturnType<typeof createFillerSettings>;
+  /** Each character's TTS parameter values, edited in the Voice tuning section. */
+  ttsParamsSettings: TtsParamsSettingsStore;
   /** The message-window row; absent where there is no second window to pop into. */
   messageWindow?: { store: SwitchRowStore; lock?: SwitchRowLock };
   speaker: Omit<SpeakerSectionProps, "revision">;
-  server: VoiceServerDeps & { handle: RefObject<VoiceServerHandle | null> };
+  server: VoiceServerDeps & { handle: Ref<VoiceServerHandle> };
   log: Logger;
   /** Moves on each open; every source is read again. */
   revision: number;
@@ -39,6 +43,7 @@ export interface VoicePageViewProps {
 
 export function VoicePageView({
   fillerSettings,
+  ttsParamsSettings,
   messageWindow,
   speaker,
   server,
@@ -65,6 +70,12 @@ export function VoicePageView({
         ) : null}
         <SpeakerSection {...speaker} revision={revision} />
       </div>
+      <TuningSection
+        store={ttsParamsSettings}
+        endpointsSettings={server.endpointsSettings}
+        getEndpoints={server.getEndpoints}
+        log={log}
+      />
       <FillerSection settings={fillerSettings} revision={revision} />
       {messageWindow ? (
         <div className="yui-sec">
