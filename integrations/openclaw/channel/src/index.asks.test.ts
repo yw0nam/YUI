@@ -345,3 +345,21 @@ describe("reset of a chat's Asks", () => {
     ]);
   });
 });
+
+describe("the replay of open Asks", () => {
+  it("sends an open Ask again after ready and drops the expired one", async () => {
+    const expired = { ...singleSelect, id: "rec-expired", expiresAtMs: 1 };
+    questionGateway.records.set(singleSelect.id, singleSelect);
+    questionGateway.records.set(expired.id, expired);
+    yui = await startYui({ gateway: {} });
+    const first = await yui.ready(HELLO_ASK);
+    await yui.sendPayload(questionPayload(singleSelect.id));
+    await first.take(1);
+    await yui.sendPayload(questionPayload(expired.id));
+    await first.take(1);
+    first.close();
+    const second = await yui.connect(HELLO_ASK);
+    expect(await second.take(2)).toEqual([{ type: "ready", chat_id: CHAT }, singleSelectFrame]);
+    expect(await second.take(1, 100)).toEqual([]);
+  });
+});
