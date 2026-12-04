@@ -551,6 +551,7 @@ describe("the account's question client", () => {
     await yui.close();
     yui = undefined;
     expect(questionGateway.clients[0]?.stopped).toBe(true);
+    questionGateway.calls.length = 0;
     await deliver?.(questionPayload(singleSelect.id), { kind: "tool" });
     await untilSettled();
     expect(questionGateway.clients.length).toBe(1);
