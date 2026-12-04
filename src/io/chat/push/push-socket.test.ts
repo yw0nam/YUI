@@ -6,6 +6,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { VoiceSchema } from "../../../contract";
 import type { Logger } from "../../../logger";
 import type { ClientToolDefinition } from "../tools/client-tools";
 import { createRateRelationTool } from "../tools/relation";
@@ -92,11 +93,34 @@ class FakeSocket {
   }
 }
 
+const VOICE_SCHEMA: VoiceSchema = {
+  type: "object",
+  properties: {
+    tags: {
+      type: "array",
+      description: "voice tags",
+      items: { type: "string", enum: ["😆", "👂"] },
+      maxItems: 4,
+    },
+  },
+  required: [],
+  additionalProperties: false,
+};
+
+const OTHER_VOICE_SCHEMA: VoiceSchema = {
+  type: "object",
+  properties: {
+    instructions: { type: "string", description: "how to speak", maxLength: 200 },
+  },
+  required: ["instructions"],
+  additionalProperties: false,
+};
+
 const VOCAB: PushVocabulary = {
   emotion_ids: ["neutral", "happy"],
   motion_ids: ["idle"],
-  emotion_text_mode: "enum",
-  emotion_text_map: { "😆": "joyfully" },
+  voice_schema: VOICE_SCHEMA,
+  voice_spec_id: "3fa9c1",
 };
 
 let logger: Logger;
@@ -177,6 +201,63 @@ describe("createPushSocket — handshake", () => {
         vocabulary: VOCAB,
       },
     ]);
+  });
+
+  it("carries the voice schema and id on hello, one changed frame, and a cue's voice to subscribers unchanged", async () => {
+    vocabulary = pushVocabularyOf({
+      emotionIds: ["neutral", "happy"],
+      motionIds: ["idle"],
+      voice: { schema: VOICE_SCHEMA, id: "3fa9c1" },
+    });
+    socket = build();
+    socket.connect();
+    await vi.advanceTimersByTimeAsync(0);
+    FakeSocket.last().accept();
+
+    expect(FakeSocket.last().frames()[0]).toEqual({
+      type: "hello",
+      key: "secret-key",
+      chat_id: "yui-3f9a2c1d",
+      accepts: ["error", "ask", "ask_end", "command_reply"],
+      vocabulary: VOCAB,
+    });
+    FakeSocket.last().push({ type: "ready", chat_id: "yui-3f9a2c1d" });
+
+    vocabulary = pushVocabularyOf({
+      emotionIds: ["neutral", "happy"],
+      motionIds: ["idle"],
+      voice: { schema: OTHER_VOICE_SCHEMA, id: "b0c1d2" },
+    });
+    socket.sendVocabulary();
+    socket.sendVocabulary();
+
+    expect(FakeSocket.last().frames().at(-1)).toEqual({
+      type: "vocabulary",
+      vocabulary: { ...VOCAB, voice_schema: OTHER_VOICE_SCHEMA, voice_spec_id: "b0c1d2" },
+    });
+    expect(FakeSocket.last().frames().map((f) => f.type)).toEqual(["hello", "vocabulary"]);
+
+    const cue = { emotion_id: "happy", voice: { tags: ["👂"] }, voice_spec_id: "3fa9c1" };
+    const render = {
+      type: "render",
+      turn_id: "7",
+      source: "hermes",
+      segments: [{ cues: [cue], speech: "All green." }],
+    };
+    const speech = {
+      type: "speech",
+      turn_id: "7",
+      segments: [{ cues: [cue], speech: "All green." }],
+    };
+    const renders: unknown[] = [];
+    const speeches: unknown[] = [];
+    socket.onRender((frame) => renders.push(frame));
+    socket.onSpeech((frame) => speeches.push(frame));
+    FakeSocket.last().push(render);
+    FakeSocket.last().push(speech);
+
+    expect(renders).toEqual([render]);
+    expect(speeches).toEqual([speech]);
   });
 
   it("reports ready once the backend answers, and logs ws_open and ws_ready", async () => {
@@ -1412,28 +1493,29 @@ describe("pushVocabularyOf", () => {
       pushVocabularyOf({
         emotionIds: ["neutral", "happy"],
         motionIds: ["idle"],
-        emotionText: { mode: "enum", table: { "\u{1F606}": "joyfully" } },
+        voice: { schema: VOICE_SCHEMA, id: "3fa9c1" },
       }),
     ).toEqual(VOCAB);
   });
 
-  it("renders nothing when no vocabulary has been published yet", () => {
+  it("renders both voice keys null when no vocabulary has been published yet", () => {
     expect(pushVocabularyOf(undefined)).toEqual({
       emotion_ids: [],
       motion_ids: [],
-      emotion_text_mode: "free",
-      emotion_text_map: {},
+      voice_schema: null,
+      voice_spec_id: null,
     });
   });
 
-  it("treats an absent emotion_text table as an empty one", () => {
+  it("renders both voice keys null when the provider publishes no voice schema", () => {
     expect(
-      pushVocabularyOf({
-        emotionIds: [],
-        motionIds: [],
-        emotionText: { mode: "free", table: null },
-      }).emotion_text_map,
-    ).toEqual({});
+      pushVocabularyOf({ emotionIds: [], motionIds: [], voice: null }),
+    ).toEqual({
+      emotion_ids: [],
+      motion_ids: [],
+      voice_schema: null,
+      voice_spec_id: null,
+    });
   });
 });
 

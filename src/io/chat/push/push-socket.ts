@@ -141,8 +141,8 @@ export function pushVocabularyOf(published: ExpressVocabulary | undefined): Push
   return {
     emotion_ids: published?.emotionIds ?? [],
     motion_ids: published?.motionIds ?? [],
-    emotion_text_mode: published?.emotionText.mode ?? "free",
-    emotion_text_map: published?.emotionText.table ?? {},
+    emotion_text_mode: published?.emotionText?.mode ?? "free",
+    emotion_text_map: published?.emotionText?.table ?? {},
   };
 }
 
