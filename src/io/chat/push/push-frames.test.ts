@@ -78,6 +78,23 @@ it.each([[undefined], [[]]])("refuses multiple without offered choices %j", (cho
 });
 
 it.each([
+  [undefined],
+  [[]],
+])("refuses an Ask question with no choices and text false %j", (choices) => {
+  expect(
+    askFrameFault({
+      ask: {
+        ask_id: "a",
+        questions: [
+          { id: "q1", prompt: "A", text: true },
+          { id: "q2", prompt: "B", text: false, choices },
+        ],
+      },
+    }),
+  ).toBe("questions");
+});
+
+it.each([
   [{ multiple: true, choices: [{ id: "a", label: "A" }] }, null],
   [{ multiple: null }, null],
 ])("accepts an Ask question with multiple rules %j", (fields, expected) => {
