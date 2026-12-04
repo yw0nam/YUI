@@ -89,8 +89,8 @@ impl ViewerFeed {
 }
 
 /// Publishes one feed frame from the main window's renderer to every viewer feed subscriber.
-#[tauri::command(async)]
-pub fn viewer_feed_publish(
+#[tauri::command]
+pub async fn viewer_feed_publish(
     window: tauri::Window,
     state: State<'_, ViewerFeed>,
     frame: String,
