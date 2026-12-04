@@ -246,6 +246,8 @@ describe("an answer that breaks a rule of the answer contract", () => {
     ["sends text where the question takes none", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q1: { text: "no" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["carries a non-object answers value", "rec-triple", { type: "answer", ask_id: triple.id, answers: "yes" }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["carries empty choices", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q2: { choices: [] } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["keys a question by a non-canonical id", "rec-triple", { type: "answer", ask_id: triple.id, answers: { q01: { choice: "c1" }, q2: { choices: ["c1"] }, q3: { text: "note" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["names a choice by a non-canonical id", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q1: { choice: "c01" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["repeats a pick", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q2: { choices: ["c1", "c1"] } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["arrives after expires_at", "rec-expired", { type: "answer", ask_id: expired.id, answers: { q1: { choice: "c1" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED, triple.id],
   ])("keeps the Ask open when the answer %s, and a later valid answer resolves", async (_name, openId, refused, validId, validAnswers, validResolved, alsoOpen) => {
