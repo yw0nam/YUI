@@ -60,6 +60,9 @@ export function gateCue(
       if (fault) {
         warnings.push(fault);
         voiceSchema = vocabulary.voiceSchema;
+      } else {
+        cue.voice = args.voice as Record<string, unknown>;
+        if (vocabulary.voiceSpecId !== null) cue.voice_spec_id = vocabulary.voiceSpecId;
       }
     }
   }

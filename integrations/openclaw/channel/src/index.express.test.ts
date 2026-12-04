@@ -175,7 +175,7 @@ describe("generate_express cues on the YUI socket", () => {
     const client = await chat(async ({ replyOptions, delivery }: DispatchParams) => {
       await express([
         { emotion_id: "happy", sentence: "All green", voice: { tags: ["👂"] } },
-        { emotion_id: "curious", sentence: "Two failed", voice: { caption: "softly" } },
+        { emotion_id: "sad", sentence: "Two failed", voice: { caption: "softly" } },
       ]);
       replyOptions.onPartialReply({ text: "All green. Two" });
       await delivery.deliver({ text: "All green. Two failed." }, { kind: "final" });
@@ -193,7 +193,7 @@ describe("generate_express cues on the YUI socket", () => {
       {
         ...render("1", []),
         segments: [
-          { cues: [{ emotion_id: "curious", voice: { caption: "softly" }, voice_spec_id: "3fa9c1" }], speech: "Two failed." },
+          { cues: [{ emotion_id: "sad", voice: { caption: "softly" }, voice_spec_id: "3fa9c1" }], speech: "Two failed." },
         ],
       },
       turnEnd("1"),
