@@ -8,9 +8,8 @@ import { fitFrame, type Frame } from "../transport/frames.js";
 type Entry = {
   record: QuestionRecord;
   frame: Frame;
-  /** The client's answer is being resolved; a second answer waits for nothing and a finalize holds ask_end. */
   resolving: boolean;
-  /** The record ended while the answer was in flight; its resolve failing then closes the Ask toward the client. */
+  /** The resolve failing after this end sends the ask_end. */
   finalized: boolean;
 };
 

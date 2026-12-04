@@ -169,7 +169,7 @@ describe("a core question delivered to a YUI chat", () => {
     ["the requiredAction form", requiredAction, requiredActionFrame],
   ])("presents %s as one ask frame", async (_name, record, frame) => {
     questionGateway.records.set(record.id, record);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     const client = await yui.ready(HELLO_ASK);
     const result = await yui.sendPayload(questionPayload(record.id));
     expect(result).toEqual({ channel: "yui", messageId: record.id });
@@ -185,7 +185,7 @@ describe("an answer to an open Ask", () => {
 
   beforeEach(async () => {
     questionGateway.records.set(triple.id, triple);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     client = await yui.ready(HELLO_ASK);
     await yui.sendPayload(questionPayload(triple.id));
     await client.take(1);
@@ -213,7 +213,7 @@ describe("a question that cannot be an Ask reaches the chat as text", () => {
     ["a question record that cannot be read", HELLO_ASK, questionPayload("rec-missing")],
     ["a payload that names no question", HELLO_ASK, { text: "Pick one" }],
   ])("%s takes the text path", async (_name, hello, payload) => {
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     const client = await yui.ready(hello);
     const result = await yui.sendPayload(payload);
     expect(result).toEqual({ channel: "yui", messageId: MINTED });
@@ -231,7 +231,7 @@ describe("an answer that breaks a rule of the answer contract", () => {
   beforeEach(async () => {
     questionGateway.records.set(triple.id, triple);
     questionGateway.records.set(expired.id, expired);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     client = await yui.ready(HELLO_ASK);
   });
 
@@ -272,7 +272,7 @@ describe("the end of a question record", () => {
 
   beforeEach(async () => {
     questionGateway.records.set(singleSelect.id, singleSelect);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     client = await yui.ready(HELLO_ASK);
     await yui.sendPayload(questionPayload(singleSelect.id));
     await client.take(1);
@@ -318,7 +318,7 @@ describe("reset of a chat's Asks", () => {
     ["a chat that does not accept ask_end", ["error", "ask"], []],
   ])("cancels the open question on reset for %s and closes the Ask", async (_name, accepts, expected) => {
     questionGateway.records.set(singleSelect.id, singleSelect);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     const client = await yui.ready({ type: "hello", chat_id: CHAT, accepts });
     await yui.sendPayload(questionPayload(singleSelect.id));
     await client.take(1);
@@ -332,7 +332,7 @@ describe("reset of a chat's Asks", () => {
 
   it("cancels a question whose record is still being read, and never shows it", async () => {
     questionGateway.records.set(singleSelect.id, singleSelect);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     const client = await yui.ready(HELLO_ASK);
     const release = gate();
     questionGateway.holdGet = release.promise;
@@ -355,7 +355,7 @@ describe("the replay of open Asks", () => {
     const expired = { ...singleSelect, id: "rec-expired", expiresAtMs: 1 };
     questionGateway.records.set(singleSelect.id, singleSelect);
     questionGateway.records.set(expired.id, expired);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     const first = await yui.ready(HELLO_ASK);
     await yui.sendPayload(questionPayload(singleSelect.id));
     await first.take(1);
@@ -374,7 +374,7 @@ describe("a question that cannot be shown whole reaches the chat as text", () =>
     ["a record whose ask frame exceeds the frame size cap", { ...singleSelect, id: "rec-big", questions: [{ ...singleSelect.questions[0], question: "x".repeat(300_000) }] }],
   ])("%s takes the text path", async (_name, record) => {
     questionGateway.records.set(record.id, record);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     const client = await yui.ready(HELLO_ASK);
     const result = await yui.sendPayload(questionPayload(record.id));
     expect(result).toEqual({ channel: "yui", messageId: MINTED });
@@ -390,7 +390,6 @@ describe("a question the turn's own delivery carries", () => {
     toolPayload = undefined;
     questionGateway.records.set(singleSelect.id, singleSelect);
     yui = await startYui({
-      gateway: {},
       dispatch: async ({ delivery, replyOptions }: DispatchParams) => {
         if (toolPayload) await delivery.deliver(toolPayload as never, { kind: "tool" });
         replyOptions.onAgentRunTerminalOutcome("completed");
@@ -415,7 +414,7 @@ describe("an already-ended question record", () => {
   it("sends the ask frame before it registers the record's end", async () => {
     questionGateway.finalizeOnRegister = true;
     questionGateway.records.set(singleSelect.id, singleSelect);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     const client = await yui.ready(HELLO_ASK);
     await yui.sendPayload(questionPayload(singleSelect.id));
     expect(await client.take(2)).toEqual([singleSelectFrame, { type: "ask_end", ask_id: singleSelect.id }]);
@@ -428,7 +427,6 @@ describe("the same question delivered twice", () => {
     const release = gate();
     questionGateway.records.set(singleSelect.id, singleSelect);
     yui = await startYui({
-      gateway: {},
       dispatch: async ({ delivery, replyOptions }: DispatchParams) => {
         deliver = delivery.deliver as never;
         await release.promise;
@@ -452,7 +450,7 @@ describe("the replay of an Ask whose answer is in flight", () => {
     const release = gate();
     questionGateway.onResolve = () => release.promise;
     questionGateway.records.set(singleSelect.id, singleSelect);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     const first = await yui.ready(HELLO_ASK);
     await yui.sendPayload(questionPayload(singleSelect.id));
     await first.take(1);
@@ -469,7 +467,7 @@ describe("the replay of an Ask whose answer is in flight", () => {
 describe("a resolve that fails", () => {
   beforeEach(async () => {
     questionGateway.records.set(singleSelect.id, singleSelect);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
   });
 
   it("keeps the Ask open with no ask_end, and a second answer resolves it", async () => {
@@ -524,7 +522,7 @@ describe("a question record the mapping cannot show", () => {
       questions: [{ questionId: "bare", header: "", question: "Pick something?", isOther: false }],
     };
     questionGateway.records.set(malformed.id, malformed);
-    yui = await startYui({ gateway: {} });
+    yui = await startYui();
     const client = await yui.ready(HELLO_ASK);
     await expect(yui.sendPayload(questionPayload(malformed.id))).resolves.toEqual({ channel: "yui", messageId: MINTED });
     expect(await client.take(2)).toEqual([render(MINTED, ["Pick one"]), turnEnd(MINTED)]);
@@ -537,7 +535,6 @@ describe("the account's question client", () => {
     let deliver: ((payload: Record<string, unknown>, info: { kind: string }) => Promise<unknown>) | undefined;
     questionGateway.records.set(singleSelect.id, singleSelect);
     yui = await startYui({
-      gateway: {},
       dispatch: async ({ delivery }: DispatchParams) => {
         deliver = delivery.deliver as never;
         return { admission: { kind: "dispatch" }, dispatched: true, dispatchResult: {} };

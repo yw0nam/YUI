@@ -36,22 +36,21 @@ function bullet(option: QuestionOption): string {
   return `- **${option.label}**: ${option.description}`;
 }
 
-/** The option value a choice id names, `value ?? label` as core's validation takes it. */
-function pickOf(question: AskUserQuestion, choice: string): string | undefined {
+/** The option a canonical choice id names. */
+function optionOf(question: AskUserQuestion, choice: string): QuestionOption | undefined {
   const index = /^c([1-9]\d*)$/.exec(choice);
-  const option = index ? question.options[Number(index[1]) - 1] : undefined;
-  return option ? (option.value ?? option.label) : undefined;
+  return index ? question.options[Number(index[1]) - 1] : undefined;
 }
 
 /** The client's Answer as the record's answer map, keyed by each question's questionId, or null when the Answer breaks the answer contract. */
 export function answerToRecord(answers: unknown, record: QuestionRecord): Record<string, string[]> | null {
   if (!answers || typeof answers !== "object" || Array.isArray(answers)) return null;
-  const questions = new Map(record.questions.map((question, index) => [`q${index + 1}`, question]));
-  const entries = Object.entries(answers as Record<string, unknown>);
-  if (entries.length !== questions.size || entries.some(([id]) => !questions.has(id))) return null;
+  const entries = new Map(Object.entries(answers as Record<string, unknown>));
+  if (entries.size !== record.questions.length) return null;
   const out: Record<string, string[]> = {};
-  for (const [id, entry] of entries) {
-    const question = questions.get(id) as AskUserQuestion;
+  for (const [index, question] of record.questions.entries()) {
+    const entry = entries.get(`q${index + 1}`);
+    if (entry === undefined) return null;
     const value = entryAnswers(entry, question);
     if (!value) return null;
     out[question.questionId] = value;
@@ -73,14 +72,11 @@ function entryAnswers(entry: unknown, question: AskUserQuestion): string[] | nul
     return [...picks, free];
   }
   if (choices !== undefined) return null;
-  if (choice !== undefined) {
-    const pick = typeof choice === "string" ? pickOf(question, choice) : undefined;
-    if (!pick) return null;
-    if (text === undefined) return [pick];
-    // Core takes one entry there, and it is free text because `text` is true only when the question is an isOther one.
-    return free ? [`${optionLabel(question, choice as string)}: ${free}`] : null;
-  }
-  return free ? [free] : null;
+  const option = typeof choice === "string" ? optionOf(question, choice) : undefined;
+  if (option === undefined) return free ? [free] : null;
+  if (text === undefined) return [option.value ?? option.label];
+  // Core takes one entry there, and it is free text because `text` is true only when the question is an isOther one.
+  return free ? [`${option.label}: ${free}`] : null;
 }
 
 /** Every offered choice id, distinct and known, as the picks in the question's option order. */
@@ -101,7 +97,3 @@ function textAnswer(text: unknown, question: AskUserQuestion): string | null {
   return text.trim();
 }
 
-function optionLabel(question: AskUserQuestion, choice: string): string {
-  const index = /^c(\d+)$/.exec(choice);
-  return (index ? question.options[Number(index[1]) - 1] : undefined)?.label ?? choice;
-}

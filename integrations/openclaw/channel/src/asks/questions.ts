@@ -59,7 +59,7 @@ export class QuestionClient {
     await client?.stopAndWait().catch(() => client?.stop());
   }
 
-  /** The client once its first hello answered; later calls go straight to it and a failed request tells the truth. */
+  /** Awaited once per connection; the SDK's own reconnect and a failed request answer the rest. */
   private session(): Promise<GatewayClient> {
     if (this.closed) return Promise.reject(new Error("question client closed"));
     if (!this.client) this.connect();

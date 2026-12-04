@@ -140,25 +140,13 @@ async function freePort(): Promise<number> {
 
 export type Yui = Awaited<ReturnType<typeof startYui>>;
 
-export async function startYui(options: {
-  key?: string;
-  dispatch?: Dispatch;
-  accountId?: string;
-  /** The loopback gateway the plugin's question client targets: a port and a token in the handed config. */
-  gateway?: { port?: number; token?: string };
-} = {}) {
+export async function startYui(options: { key?: string; dispatch?: Dispatch; accountId?: string } = {}) {
   const accountId = options.accountId ?? "default";
   const port = await freePort();
+  // The loopback gateway the plugin's question client reads from the handed config.
   const cfg = {
     channels: { yui: { port, ...(options.key ? { key: options.key } : {}) } },
-    ...(options.gateway
-      ? {
-          gateway: {
-            port: options.gateway.port ?? 18799,
-            auth: { mode: "token", token: options.gateway.token ?? "test-token" },
-          },
-        }
-      : {}),
+    gateway: { port: 18799, auth: { mode: "token", token: "test-token" } },
   };
   const plugin = entry.channelPlugin as any;
   const dispatched: DispatchParams[] = [];
