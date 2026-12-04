@@ -58,6 +58,8 @@ export type TurnsDeps = {
   accountId: string;
   replies: Replies;
   cues: Cues;
+  /** Opens the Ask a reply payload names: the questionId, false when its text must go out, undefined when it names none. */
+  present: (chatId: string, payload: { channelData?: Record<string, unknown> }) => Promise<string | false | undefined>;
   /** Called when a chat's conversation is reset. */
   onReset: (chatId: string) => void;
   log?: { warn?: (message: string) => void };
@@ -169,6 +171,9 @@ export class Turns {
         delivery: {
           deliver: async (payload, info) => {
             if (info.kind === "final") this.deliver(chatId, chat, run, payload);
+            else if (info.kind === "tool" && (await this.deps.present(chatId, payload)) === false) {
+              this.deliver(chatId, chat, run, payload);
+            }
           },
           onError: (error) => {
             run.failure ??= errorText(error);

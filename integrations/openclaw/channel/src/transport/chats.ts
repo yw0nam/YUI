@@ -27,6 +27,8 @@ export class Chats {
     private readonly log?: { warn?: (message: string) => void },
     /** The chat's socket closed or another socket took the chat. */
     private readonly onGone?: (chatId: string) => void,
+    /** The chat is ready and its held frames went out. */
+    private readonly onReady?: (chatId: string) => void,
   ) {}
 
   private chat(chatId: string): Chat {
@@ -52,6 +54,7 @@ export class Chats {
       this.onGone?.(chatId);
     }
     for (const frame of chat.held.splice(0)) this.send(chatId, frame);
+    this.onReady?.(chatId);
   }
 
   /** A `vocabulary` or `tools` frame replaces what the chat declared. */
@@ -73,6 +76,11 @@ export class Chats {
   declared(chatId: string): { vocabulary?: unknown; tools?: unknown } {
     const chat = this.chats.get(chatId);
     return { vocabulary: chat?.vocabulary, tools: chat?.tools };
+  }
+
+  /** Whether the chat's latest hello accepts the frame type. */
+  accepts(chatId: string, name: string): boolean {
+    return this.chats.get(chatId)?.accepts.has(name) ?? false;
   }
 
   /** Sends the frame now, or holds it for the chat's next `ready` while the chat has no open socket. */

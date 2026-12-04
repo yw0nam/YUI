@@ -18,6 +18,15 @@ After the gateway restarts, run `openclaw config get channels.yui.key` in your o
 - Client tools on a YUI chat's run: `generate_express`, `rate_relation`, `address_character`, `yui_run` and `body_action`. Runs in other channels do not see them (`clientTools` in `registerClientTools`, `channel/src/tools/register.ts`).
 - Replies the agent starts on its own reach the chat as backend-started speech. A cron announcement sent to a `yui:<chat_id>` target and a sub-agent completion were both measured on the Codex runtime (2026-12-01, `gpt-6.1-terra`): each arrived as a `render` under an `openclaw-<ms>-<n>` turn id, and the sub-agent completion carried the child's result.
 - `delegations` and `tool_status` frames for a turn that starts a sub-agent or calls a tool.
+- Asks: however an agent's `ask_user` question reaches the channel — as an outbound payload or the
+  turn's own delivery — the plugin sends it as one `ask` frame, resolves the record with the first
+  valid `answer` frame, and sends `ask_end` when the question ends without this client's answer
+  (`channel/src/asks/`). A chat whose `hello` does not accept `ask` gets the question as text.
+  Measured on the Codex runtime (2026-12-04, `gpt-6.1-terra`, OpenClaw 2026.11.12): the question
+  arrived as one `ask` frame through the turn's own delivery, and as an outbound payload on a turn
+  the agent had queued behind a running one; an `answer` naming a choice resolved it and the reply
+  named the pick; Stop during the open Ask sent `turn_end` then `ask_end`; a chat that did not
+  accept `ask` got the question as a `render`.
 
 ## What does not work
 

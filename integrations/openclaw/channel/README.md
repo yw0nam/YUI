@@ -34,6 +34,21 @@ A reply the agent starts on its own, such as a cron announcement or a sub-agent 
 under a turn id the OpenClaw channel plugin mints, `openclaw-<gateway start ms>-<n>`, with `<n>` counted
 from 1 each time the gateway starts, so an id never repeats across restarts.
 
+## Questions
+
+An agent's `ask_user` call on a YUI chat becomes an Ask. However the question reaches the channel —
+as an outbound payload to `sendPayload` or as the turn's own tool-kind delivery — the plugin reads the
+question record over a loopback gateway client, sends one `ask` frame, resolves the record with the
+first valid `answer` frame, and sends `ask_end` when the question ends without this client's answer.
+Open, unexpired Asks are sent again after `ready` on the chat's next connection, and a chat reset
+cancels its open questions. `ask_user` reaches the model only when the agent's tool policy offers it:
+OpenClaw's `coding` and `messaging` tool profiles include it, `minimal` does not, and `tools.alsoAllow`
+adds it.
+
+An Ask reaches only a chat whose `hello` `accepts` lists `ask`. The question goes out as text instead
+when the chat does not accept `ask`, when a question is secret, when the record cannot be read or
+shown, or when the frame cannot go out whole.
+
 ## Layout
 
 | Path | Holds |
@@ -41,6 +56,7 @@ from 1 each time the gateway starts, so an id never repeats across restarts.
 | `src/index.ts` | The OpenClaw channel plugin entry |
 | `src/channel/` | The channel plugin object, account config, and the `yui:<chat_id>` target |
 | `src/gateway/` | The account's lifecycle, and the outbound sends that reach a running account |
+| `src/asks/` | Each chat's open Asks: the question record as one `ask` frame, its answers, ends, reset and replay, and the loopback question client |
 | `src/transport/` | The socket server and handshake, each chat's client and held frames, the frame size cap |
 | `src/turns/` | Each chat's turns: dispatch into OpenClaw, completion, `stop` and `reset` |
 | `src/replies/` | Reply text as `speech` and `render` frames, and the sentence cutting |
@@ -58,5 +74,5 @@ npm run lint
 ```
 
 The tests drive the OpenClaw channel plugin's socket with a real WebSocket client against a hand-written fake of
-the OpenClaw runtime, and check every frame against the push-frame fixtures in
+the OpenClaw runtime and of its question gateway, and check every frame against the push-frame fixtures in
 [`src/contract/push-frames.json`](https://github.com/yw0nam/YUI/blob/main/src/contract/push-frames.json).

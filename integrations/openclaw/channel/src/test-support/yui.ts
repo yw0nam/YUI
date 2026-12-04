@@ -143,7 +143,11 @@ export type Yui = Awaited<ReturnType<typeof startYui>>;
 export async function startYui(options: { key?: string; dispatch?: Dispatch; accountId?: string } = {}) {
   const accountId = options.accountId ?? "default";
   const port = await freePort();
-  const cfg = { channels: { yui: { port, ...(options.key ? { key: options.key } : {}) } } };
+  // The loopback gateway the plugin's question client reads from the handed config.
+  const cfg = {
+    channels: { yui: { port, ...(options.key ? { key: options.key } : {}) } },
+    gateway: { port: 18799, auth: { mode: "token", token: "test-token" } },
+  };
   const plugin = entry.channelPlugin as any;
   const dispatched: DispatchParams[] = [];
   const channelRuntime = {
@@ -183,6 +187,20 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
     },
     sendText: (text: string, sessionKey?: string) =>
       plugin.outbound.sendText({ cfg, to: `yui:${CHAT}`, text, accountId, sessionKey }),
+    sendPayload: (payload: Record<string, unknown>, sessionKey?: string) => {
+      const adapter = (plugin.outbound as { sendPayload?: unknown }).sendPayload;
+      expect(adapter, "the plugin declares outbound.sendPayload").toBeTypeOf("function");
+      return (
+        adapter as (ctx: unknown) => Promise<{ channel: string; messageId: string }>
+      )({
+        cfg,
+        to: `yui:${CHAT}`,
+        text: typeof payload.text === "string" ? payload.text : "",
+        payload,
+        accountId,
+        sessionKey,
+      });
+    },
     close: async () => {
       stop.abort();
       await running;
