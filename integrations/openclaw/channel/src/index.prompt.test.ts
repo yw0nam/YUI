@@ -8,4 +8,8 @@ describe("the speaking rules OpenClaw adds to turns delivered to a YUI chat", ()
       rules: expect.arrayContaining([expect.stringContaining("When generate_express is available, call it once per reply")]),
     });
   });
+
+  it("declares button question input so core offers ask_user on this channel", () => {
+    expect(entry.channelPlugin.agentPrompt?.questionInputMode).toBe("buttons");
+  });
 });
