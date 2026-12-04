@@ -103,8 +103,7 @@ export interface SpeechPlayback {
   silentCue(cue: ExpressArgs): void;
   /**
    * While held (true), null-cue applyCue suppresses playMotion(null) so an externally
-   * started looping motion (e.g. thinking) is not reset by cue-less filler sentences; a
-   * voiceless sentence leaves the motion alone the same way.
+   * started looping motion (e.g. thinking) is not reset by cue-less filler sentences.
    * easeEmotionToNeutral still fires — only the motion reset is suppressed.
    * Returns whether the release (false) applied a motion of its own, which the caller must keep
    * instead of returning the body to idle.

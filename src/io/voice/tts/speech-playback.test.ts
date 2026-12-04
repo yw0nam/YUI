@@ -573,7 +573,7 @@ describe("createSpeechPlayback — cues", () => {
     const h = setup();
     h.sp.setCue({ motion_id: "wave" });
     h.sp.onSpeech("First.", ID);
-    if (secondCue) h.sp.setCue(secondCue);
+    h.sp.setCue(secondCue);
     h.sp.onSpeech("Second.", ID);
 
     await h.startClip(true);
