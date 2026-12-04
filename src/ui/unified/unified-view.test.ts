@@ -683,7 +683,7 @@ describe("unified view — the backlog", () => {
     ).toBe("Yui");
   });
 
-  it("displays Unnamed character on chip and placeholder while routing raw preset id in send text", () => {
+  it("routes a chip pick of the blank-card default by its display name", () => {
     cast = [
       { id: "default", name: "default" },
       { id: "natsume", name: "Natsume" },
@@ -699,7 +699,35 @@ describe("unified view — the backlog", () => {
     press("Enter");
 
     expect(routed).toEqual([
-      { sendId: "send-1", to: "default", text: "@default hi", mention: "character" },
+      { sendId: "send-1", to: "default", text: "@Unnamed character hi", mention: "character" },
+    ]);
+
+    document.querySelector<HTMLButtonElement>(".yui-bubble__backlog-toggle")!.click();
+
+    expect(
+      [...document.querySelectorAll(".yui-bubble__backlog-list li")].map((li) => [
+        li.querySelector(".yui-bubble__backlog-who")?.textContent,
+        li.querySelector(".yui-bubble__backlog-text")?.textContent,
+      ]),
+    ).toEqual([["You → Unnamed character", "hi"]]);
+  });
+
+  it("routes a typed @name of the blank-card default by its display name", () => {
+    cast = [
+      { id: "default", name: "default" },
+      { id: "natsume", name: "Natsume" },
+    ];
+    transcripts = {
+      default: [],
+      natsume: [{ role: "assistant", text: "Yes.", ts: T - 50_000, turn_id: "3" }],
+    };
+    mount();
+
+    type("@Unnamed character hi");
+    press("Enter");
+
+    expect(routed).toEqual([
+      { sendId: "send-1", to: "default", text: "@Unnamed character hi", mention: "character" },
     ]);
   });
 });
