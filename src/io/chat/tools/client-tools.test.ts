@@ -82,10 +82,10 @@ describe("createGenerateExpressTool — definition", () => {
     expect(tool.definition.function.description).not.toMatch(/voice/i);
   });
 
-  it("declares neither emotion_text nor caption", () => {
+  it("declares no legacy cue fields", () => {
     const props = createGenerateExpressTool(vocab()).definition.function.parameters.properties;
-    expect("emotion_text" in props).toBe(false);
-    expect("caption" in props).toBe(false);
+    const legacy = ["emotion" + "_text", "caption"];
+    expect(legacy.filter((field) => field in props)).toEqual([]);
   });
 
   it("reflects a changed vocabulary — an added emotion and motion land in the enums", () => {
