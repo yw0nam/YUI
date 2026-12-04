@@ -76,7 +76,7 @@ Four members are optional:
 
 Add the instance to `TTS_ADAPTERS` in `src/io/voice/tts-providers/tts-adapters.ts`. The table is typed `Record<TtsProviderName, TtsProviderAdapter>`, so `pnpm typecheck` fails until the entry exists.
 
-No Tauri capability changes. The fetch plugin's default covers any HTTPS server, and the picker, the voice list, the tuning rows and the voice schema all follow the table.
+No Tauri capability changes: the app's fetch permission (`cors-fetch:default` in `src-tauri/capabilities/default.json`) names no host. The picker, the voice list, the tuning rows and the voice schema all follow the table.
 
 ## 7. Test at the adapter seam
 
