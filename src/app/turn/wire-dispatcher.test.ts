@@ -147,7 +147,7 @@ describe("wireDispatcher", () => {
       getVocabulary: () => ({
         emotionIds: [],
         motionIds: [],
-        emotionText: { mode: "free", table: null },
+        voice: null,
       }),
       windowTools,
       openSettings,

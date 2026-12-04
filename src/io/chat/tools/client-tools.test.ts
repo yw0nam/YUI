@@ -34,7 +34,6 @@ const vocab = (over: Partial<ExpressVocabulary> = {}): ExpressVocabulary => ({
   emotionIds: ["neutral", "happy", "sad"],
   motionIds: ["dance", "calm"],
   voice: { schema: OPENAI_SCHEMA, id: "3fa9c1" },
-  emotionText: { mode: "free", table: null },
   ...over,
 });
 
