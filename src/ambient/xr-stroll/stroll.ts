@@ -5,6 +5,7 @@ import { isWalkable, type Seat, type Space } from "./space";
 export interface StrollPose {
   x: number;
   z: number;
+  /** Rotation about +Y; yaw 0 faces +Z. */
   yaw: number;
 }
 
@@ -26,8 +27,11 @@ export interface StrollState {
 
 export interface StrollInput {
   space: Space | null;
+  /** The headset position on the floor. */
   user: { x: number; z: number } | null;
+  /** A fed directive or motion arrived; it stays set until a step runs with both space and user. */
   approach: boolean;
+  /** A fed motion is still playing. */
   held: boolean;
 }
 

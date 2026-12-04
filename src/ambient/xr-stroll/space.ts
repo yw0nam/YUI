@@ -2,8 +2,11 @@
 
 export interface PlaneInput {
   orientation: "horizontal" | "vertical";
+  /** XRPlane.semanticLabel, lower case, or null. */
   label: string | null;
+  /** World height of a horizontal plane. */
   y: number;
+  /** World x/z outline. */
   polygon: readonly { x: number; z: number }[];
 }
 
