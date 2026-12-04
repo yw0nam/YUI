@@ -209,6 +209,14 @@ describe("generate_express cues on the YUI socket", () => {
     });
   });
 
+  it("describes the tool with no channel list when the vocabulary is empty", async () => {
+    await chatWith({ emotion_ids: [], motion_ids: [], voice_schema: null, voice_spec_id: null });
+    expect(toolNamed("generate_express")?.description).toBe(
+      "Place expression cues on the words you are about to speak. Call this once per reply, listing every cue in speaking order, " +
+        "and name for each one the sentence it belongs before. Spoken words never go in the arguments, and cues never go in the speech.",
+    );
+  });
+
   it("keeps a valid voice and its voice_spec_id on the speech and render frames", async () => {
     const client = await chat(async ({ replyOptions, delivery }: DispatchParams) => {
       await express([
