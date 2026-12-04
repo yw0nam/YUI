@@ -24,6 +24,8 @@ import type { XrStage } from "../../renderer/xr/xr-stage";
 const PLANE_SCAN_EVERY = 30;
 /** A stalled tab or session start yields one huge step that teleports her across the floor. */
 const MAX_STEP_MS = 100;
+/** The clip loads asynchronously and crossfades in. */
+const SIT_CONTACT_MS = 1000;
 
 function spawnPose(space: Space, user: { x: number; z: number } | null): StrollPose {
   const count = space.floor.length;
@@ -59,7 +61,8 @@ export function wireXrViewer(deps: {
   let floorY = 0;
   let frameCount = 0;
   let cues = IDLE_CUES;
-  let sitContactSeatY: number | null = null;
+  let sitElapsedMs = 0;
+  let sitContactLogged = false;
 
   function applyFeed(event: CueEvent): void {
     const result = feedCue(cues, event, state?.phase.kind ?? null);
@@ -76,7 +79,8 @@ export function wireXrViewer(deps: {
       case "sit":
         stage.playMotion({ id: "xr_sit", loop: true });
         stage.sitOn(phase.seat.y);
-        sitContactSeatY = phase.seat.y;
+        sitElapsedMs = 0;
+        sitContactLogged = false;
         return;
       case "dwell":
         stage.playMotion(null);
@@ -116,14 +120,21 @@ export function wireXrViewer(deps: {
   stage.setVisible(false);
 
   const stopFrames = stage.onFrame((frame, refSpace, dtMs) => {
-    if (sitContactSeatY !== null) {
-      if (state?.phase.kind === "sit") {
+    const dt = Math.min(dtMs, MAX_STEP_MS);
+    const sitPhase = state?.phase;
+    if (sitPhase?.kind === "sit") {
+      sitElapsedMs += dt;
+      if (
+        !sitContactLogged &&
+        sitElapsedMs >= SIT_CONTACT_MS &&
+        stage.currentMotionId() === "xr_sit"
+      ) {
         log.info("xr_sit_contact", {
-          seat_y: sitContactSeatY,
+          seat_y: sitPhase.seat.y,
           hips_y: stage.hipsWorldY(),
         });
+        sitContactLogged = true;
       }
-      sitContactSeatY = null;
     }
 
     if (frame && refSpace) {
@@ -149,12 +160,7 @@ export function wireXrViewer(deps: {
     const user = stage.headFloorPosition();
     const held = isHeld(cues, stage.currentMotionId());
     const previousKind = state.phase.kind;
-    const next = stepXrStroll(
-      state,
-      Math.min(dtMs, MAX_STEP_MS),
-      { space, user, approach: cues.approach, held },
-      rng,
-    );
+    const next = stepXrStroll(state, dt, { space, user, approach: cues.approach, held }, rng);
     const stepped = afterStrollStep(cues, {
       from: previousKind,
       to: next.phase.kind,
@@ -170,7 +176,11 @@ export function wireXrViewer(deps: {
         to: phase.kind,
         ...(phase.kind === "sit" ? { seat_y: phase.seat.y } : {}),
       });
-      if (previousKind === "sit" && phase.kind !== "sit") stage.sitOn(null);
+      if (previousKind === "sit" && phase.kind !== "sit") {
+        stage.sitOn(null);
+        sitElapsedMs = 0;
+        sitContactLogged = false;
+      }
       enterPhase(phase, stepped.play);
     }
     stage.setPose(state.pose, floorY);
