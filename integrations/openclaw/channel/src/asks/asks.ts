@@ -84,7 +84,11 @@ export class Asks {
       (error: unknown) => {
         this.log?.warn?.(`yui: question ${questionId} stays open: ${message(error)}`);
         if (entry.finalized) this.endAsk(chatId, questionId, entry);
-        else if (chat.get(questionId) === entry) entry.resolving = false;
+        else if (chat.get(questionId) === entry) {
+          entry.resolving = false;
+          // The client dropped its card when it answered; the stored frame replaces it in place.
+          this.chats.trySend(chatId, entry.frame);
+        }
       },
     );
   }
