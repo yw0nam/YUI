@@ -76,7 +76,7 @@ interface ConnectViewerFeedDeps {
   log: Pick<Logger, "warn" | "debug">;
 }
 
-/** The pause Chromium waits before it retries a dropped stream. */
+/** Chromium's default reconnect delay; the feed sends no retry: field. */
 const RECONNECT_MS = 3000;
 
 export function connectViewerFeed(deps: ConnectViewerFeedDeps): { close(): void } {
@@ -106,7 +106,7 @@ export function connectViewerFeed(deps: ConnectViewerFeedDeps): { close(): void 
     });
     opened.addEventListener("error", () => {
       deps.log.debug("viewer_feed_error");
-      // Chromium retries only a stream that dropped after it opened; a closed source never retries.
+      // A source the browser closed (non-200, wrong content type, CORS) never retries; one left CONNECTING retries itself.
       if (opened.readyState !== 2) return;
       deps.log.debug("viewer_feed_reconnect");
       reconnectTimer = setTimeout(() => {
