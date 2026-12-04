@@ -71,8 +71,13 @@ function mergeCues(cues: readonly ExpressArgs[]): ExpressArgs {
   for (const cue of cues) {
     if (cue.emotion_id) merged.emotion_id = cue.emotion_id;
     if (cue.motion_id) merged.motion_id = cue.motion_id;
-    if (cue.emotion_text) merged.emotion_text = cue.emotion_text;
-    if (cue.caption) merged.caption = cue.caption;
+    // The voice is whole: only a cue that names the schema it was validated against replaces it.
+    const isVoice =
+      typeof cue.voice === "object" && cue.voice !== null && !Array.isArray(cue.voice);
+    if (isVoice && typeof cue.voice_spec_id === "string") {
+      merged.voice = cue.voice;
+      merged.voice_spec_id = cue.voice_spec_id;
+    }
   }
   return merged;
 }
