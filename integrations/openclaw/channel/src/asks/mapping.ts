@@ -31,12 +31,6 @@ function bullet(option: QuestionOption): string {
   return `- **${option.label}**: ${option.description}`;
 }
 
-/** The positional question of a record: `q1`, `q2`, `q3` by position. */
-function questionOf(record: QuestionRecord, id: string): AskUserQuestion | undefined {
-  const index = /^q(\d+)$/.exec(id);
-  return index ? record.questions[Number(index[1]) - 1] : undefined;
-}
-
 /** The option value a choice id names, `value ?? label` as core's validation takes it. */
 function pickOf(question: AskUserQuestion, choice: string): string | undefined {
   const index = /^c(\d+)$/.exec(choice);
@@ -44,16 +38,18 @@ function pickOf(question: AskUserQuestion, choice: string): string | undefined {
   return option ? (option.value ?? option.label) : undefined;
 }
 
-/** The client's Answer as the record's answer map, or null when the Answer breaks the answer contract. */
+/** The client's Answer as the record's answer map, keyed by each question's questionId, or null when the Answer breaks the answer contract. */
 export function answerToRecord(answers: unknown, record: QuestionRecord): Record<string, string[]> | null {
   if (!answers || typeof answers !== "object" || Array.isArray(answers)) return null;
+  const questions = new Map(record.questions.map((question, index) => [`q${index + 1}`, question]));
   const entries = Object.entries(answers as Record<string, unknown>);
-  if (entries.length !== record.questions.length || entries.some(([id]) => !questionOf(record, id))) return null;
+  if (entries.length !== questions.size || entries.some(([id]) => !questions.has(id))) return null;
   const out: Record<string, string[]> = {};
   for (const [id, entry] of entries) {
-    const value = entryAnswers(entry, questionOf(record, id) as AskUserQuestion);
+    const question = questions.get(id) as AskUserQuestion;
+    const value = entryAnswers(entry, question);
     if (!value) return null;
-    out[id] = value;
+    out[question.questionId] = value;
   }
   return out;
 }
