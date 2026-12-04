@@ -61,8 +61,8 @@ export function voiceFault(schema: VoiceSchema, value: unknown): string | null {
       if (property.maxItems !== undefined && given.length > property.maxItems)
         return `voice.${name} has more than ${property.maxItems} items`;
       for (let index = 0; index < given.length; index += 1) {
-        if (typeof given[index] !== "string" || !property.items.enum.includes(given[index]))
-          return `voice.${name}[${index}] is not an allowed value`;
+        if (typeof given[index] !== "string") return `voice.${name}[${index}] is not a string`;
+        if (!property.items.enum.includes(given[index])) return `voice.${name}[${index}] is not an allowed value`;
       }
     }
   }

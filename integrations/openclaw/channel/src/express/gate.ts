@@ -58,7 +58,7 @@ export function gateCue(
     } else {
       const fault = voiceFault(vocabulary.voiceSchema, args.voice);
       if (fault) {
-        warnings.push(fault);
+        warnings.push(`${fault} (dropped)`);
         voiceSchema = vocabulary.voiceSchema;
       } else {
         cue.voice = args.voice as Record<string, unknown>;
