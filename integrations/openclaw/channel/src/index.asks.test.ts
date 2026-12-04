@@ -1,7 +1,7 @@
 // Cases: a core `ask_user` question presented as an Ask, and the sends that fall back to text.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionGateway } from "./test-support/gateway.js";
-import { CHAT, MINTED, gate, render, startYui, turnEnd, until, type Frame, type Yui } from "./test-support/yui.js";
+import { CHAT, MINTED, gate, render, startYui, turn, turnEnd, until, type DispatchParams, type Frame, type Yui } from "./test-support/yui.js";
 
 vi.mock("openclaw/plugin-sdk/gateway-runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("openclaw/plugin-sdk/gateway-runtime")>();
@@ -376,5 +376,33 @@ describe("a question that cannot be shown whole reaches the chat as text", () =>
     expect(result).toEqual({ channel: "yui", messageId: MINTED });
     expect(await client.take(2)).toEqual([render(MINTED, ["Pick one"]), turnEnd(MINTED)]);
     expect(await client.take(1, 100)).toEqual([]);
+  });
+});
+
+describe("a question the turn's own delivery carries", () => {
+  let toolPayload: Record<string, unknown> | undefined;
+
+  beforeEach(async () => {
+    toolPayload = undefined;
+    questionGateway.records.set(singleSelect.id, singleSelect);
+    yui = await startYui({
+      gateway: {},
+      dispatch: async ({ delivery, replyOptions }: DispatchParams) => {
+        if (toolPayload) await delivery.deliver(toolPayload as never, { kind: "tool" });
+        replyOptions.onAgentRunTerminalOutcome("completed");
+        return { admission: { kind: "dispatch" }, dispatched: true, dispatchResult: {} };
+      },
+    });
+  });
+
+  it.each([
+    ["a chat that accepts ask presents the question and sends no text", HELLO_ASK, questionPayload(singleSelect.id), [singleSelectFrame, turnEnd("1")]],
+    ["a chat that does not accept ask gets the text in its turn", { type: "hello", chat_id: CHAT, accepts: ["error"] }, questionPayload(singleSelect.id), [render("1", ["Pick one"]), turnEnd("1")]],
+    ["a tool delivery that names no question sends nothing", HELLO_ASK, { text: "Working" }, [turnEnd("1")]],
+  ])("%s", async (_name, hello, payload, expected) => {
+    toolPayload = payload;
+    const client = (await yui?.ready(hello)) as Awaited<ReturnType<Yui["ready"]>>;
+    await client.send(turn("1"));
+    expect(await client.take(expected.length)).toEqual(expected);
   });
 });
