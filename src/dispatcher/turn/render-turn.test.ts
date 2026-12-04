@@ -151,15 +151,40 @@ describe("render_turn — speaking segments", () => {
       frame([
         {
           cues: [
-            { emotion_id: "happy", emotion_text: "😆" },
-            { emotion_id: "", emotion_text: "" },
+            { emotion_id: "happy", motion_id: "wave" },
+            { emotion_id: "", motion_id: "" },
           ],
           speech: "Hi.",
         },
       ]),
     );
 
-    expect(pipeline.spoken[0]!.cue).toEqual({ emotion_id: "happy", emotion_text: "😆" });
+    expect(pipeline.spoken[0]!.cue).toEqual({ emotion_id: "happy", motion_id: "wave" });
+  });
+
+  it("keeps the later cue's voice whole with its id, and drops a voice without one", () => {
+    const renderTurn = turn();
+    renderTurn.render(
+      frame([
+        {
+          cues: [
+            { voice: { tags: ["😆"] }, voice_spec_id: "id-a" },
+            { emotion_id: "happy", voice: { caption: "warm" }, voice_spec_id: "id-b" },
+          ],
+          speech: "Hi.",
+        },
+      ]),
+    );
+    renderTurn.render(
+      frame([{ cues: [{ emotion_id: "happy", voice: { tags: ["😆"] } }], speech: "Hi." }]),
+    );
+
+    expect(pipeline.spoken[0]!.cue).toEqual({
+      emotion_id: "happy",
+      voice: { caption: "warm" },
+      voice_spec_id: "id-b",
+    });
+    expect(pipeline.spoken[1]!.cue).toEqual({ emotion_id: "happy" });
   });
 
   it("sends no cue for a segment that carries none", () => {
