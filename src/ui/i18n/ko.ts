@@ -44,7 +44,7 @@ const ko: Record<string, string> = {
   "voice.error.no_mic": "마이크 없음",
   "voice.error.mic_unavailable": "마이크 사용 불가",
   "voice.action_mic_settings": "마이크 설정 열기",
-  // the bubble action after a real synth failure — the voice itself is what to change
+  // the bubble action after a real synth failure
   "voice.synth_failed_action": "이 답변을 말하지 못했어요 · 음성 설정 열기",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "음성 서버에 연결되지 않았어요 · 다시 연결",

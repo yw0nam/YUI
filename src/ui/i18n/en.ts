@@ -45,7 +45,7 @@ const en: Record<string, string> = {
   "voice.error.no_mic": "No mic",
   "voice.error.mic_unavailable": "Mic unavailable",
   "voice.action_mic_settings": "Open mic settings",
-  // the bubble action after a real synth failure — the voice itself is what to change
+  // the bubble action after a real synth failure
   "voice.synth_failed_action": "Couldn't speak this reply · Open voice settings",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "Voice server not connected · Reconnect",

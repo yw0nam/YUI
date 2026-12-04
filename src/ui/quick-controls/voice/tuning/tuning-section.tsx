@@ -12,7 +12,7 @@ import { Slider } from "../../../controls/slider";
 import { t } from "../../../i18n";
 import { NumberRow } from "../../sections/number-row/number-row";
 
-export interface TuningSectionProps {
+interface TuningSectionProps {
   store: Pick<TtsParamsSettingsStore, "current" | "subscribe" | "setParam" | "resetProvider">;
   endpointsSettings: Pick<ReturnType<typeof createEndpointsSettings>, "subscribe">;
   getEndpoints?: () => EndpointsConfig | null;
@@ -25,21 +25,16 @@ function formatValue(value: number): string {
   return text.endsWith("0") ? text.slice(0, -1) : text;
 }
 
-function TuningRow({
-  provider,
-  name,
-  schema,
-  value,
-  store,
-  log,
-}: {
+interface TuningRowProps {
   provider: string;
   name: string;
   schema: TtsParamSchema;
   value: number;
   store: TuningSectionProps["store"];
   log: Logger;
-}) {
+}
+
+function TuningRow({ provider, name, schema, value, store, log }: TuningRowProps) {
   const label = t(`voice_tuning.${name}.label`);
   const sub = t(`voice_tuning.${name}.sub`);
   if (schema.maximum !== undefined) {
@@ -73,7 +68,7 @@ function TuningRow({
       min={schema.minimum}
       value={value}
       commit={(next) => {
-        if (next === null || !Number.isFinite(next) || next < schema.minimum) return;
+        if (next === null || next < schema.minimum) return;
         const stored = schema.type === "integer" ? Math.round(next) : next;
         store.setParam(provider, name, stored);
         log.info("tts_param_change", { provider, param: name, value: stored });

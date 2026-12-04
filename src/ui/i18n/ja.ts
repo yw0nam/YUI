@@ -44,7 +44,7 @@ const ja: Record<string, string> = {
   "voice.error.no_mic": "マイクなし",
   "voice.error.mic_unavailable": "マイク使用不可",
   "voice.action_mic_settings": "マイク設定を開く",
-  // the bubble action after a real synth failure — the voice itself is what to change
+  // the bubble action after a real synth failure
   "voice.synth_failed_action": "この返事を話せませんでした · 音声設定を開く",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "音声サーバーにつながっていません · 再接続",
