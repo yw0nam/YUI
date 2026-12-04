@@ -162,8 +162,16 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
   "vocabulary": {
     "emotion_ids": ["neutral", "happy", "sad"],
     "motion_ids": ["idle", "happy"],
-    "emotion_text_mode": "enum",
-    "emotion_text_map": { "😆": "joyfully", "👂": "whisper" }
+    "voice_schema": {
+      "type": "object",
+      "properties": {
+        "tags": { "type": "array", "items": { "type": "string", "enum": ["😆", "👂"] }, "maxItems": 4, "description": "😆 = joyfully; 👂 = whisper. A repeat intensifies." },
+        "caption": { "type": "string", "maxLength": 200, "description": "How the voice sounds. The words to speak never go here." }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "voice_spec_id": "3fa9c1"
   },
   "tools": [
     {
@@ -194,7 +202,7 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
 | `key` | The chat API key. It travels in this frame because the browser WebSocket API carries only the URL |
 | `chat_id` | The conversation the backend keeps state under. Generated once per installation, stored in settings, and reused on every connection |
 | `accepts` | The frame types the client reads beyond the base set ([what it covers](#what-accepts-covers)) |
-| `vocabulary` | What the client renders currently. `emotion_text_mode` is `"free"` or `"enum"`; `emotion_text_map` is the tag table used in `enum` mode |
+| `vocabulary` | What the client renders currently: `emotion_ids`, `motion_ids`, `voice_schema` and `voice_spec_id`. Both voice keys are always present; both are `null` when the provider or model takes no voice direction |
 | `tools` | The function schemas the client declares on this connection, in the OpenAI function-tool shape. The list below gives the details |
 
 For `tools`:
@@ -237,11 +245,19 @@ The backend closes the socket with code `4401` on a wrong key and sends nothing.
 
 ### `vocabulary` (client → backend)
 
-The `vocabulary` object from `hello`, sent again whenever the renderable set changes while connected.
+The `vocabulary` object from `hello`, sent again whenever the serialized vocabulary changes while connected. A model change that leaves the voice schema the same sends nothing.
 
 ```json
-{ "type": "vocabulary", "vocabulary": { "emotion_ids": ["neutral"], "motion_ids": [], "emotion_text_mode": "free", "emotion_text_map": {} } }
+{ "type": "vocabulary", "vocabulary": { "emotion_ids": ["neutral"], "motion_ids": [], "voice_schema": null, "voice_spec_id": null } }
 ```
+
+`voice_schema` is the voice schema of the active TTS provider and model: an object with `properties`, `required` and `additionalProperties: false`. Each property is a string with an optional `maxLength` and `enum`, or an array of enum strings with an optional `maxItems`, and each carries a `description`. The schema declares the shape of a cue's voice direction ([client-context.md](client-context.md#voice-schema)).
+
+A backend reads a published `voice_schema` only when it is of that subset: an object whose `properties` is an object, whose `required` is a list of strings, and whose every property is `type: "string"` or `type: "array"` with an `items.enum` list.
+
+Anything else, or a `voice_spec_id` that is not a string, leaves the chat with no voice schema: the tool offers no `voice` and every `voice` is dropped.
+
+`voice_spec_id` is a short hash of the provider's display name and the schema. Only the client computes it; a backend stores and echoes it as an opaque string.
 
 ### `tools` (client → backend)
 
@@ -374,7 +390,7 @@ On an interruption, the `previous turn:` line names the cut utterance and carrie
   "source": "hermes",
   "segments": [
     { "cues": [{ "emotion_id": "happy" }], "speech": "All green." },
-    { "cues": [{ "emotion_id": "curious", "emotion_text": "👂" }], "speech": "Want the slow ones listed?" }
+    { "cues": [{ "emotion_id": "curious", "voice": { "tags": ["👂"] }, "voice_spec_id": "3fa9c1" }], "speech": "Want the slow ones listed?" }
   ]
 }
 ```
@@ -393,7 +409,9 @@ For `reasoning`:
 
 #### Cues and silence
 
-A cue is a `generate_express` argument object as defined in [client-context.md](client-context.md): `emotion_id`, `motion_id`, `emotion_text` and `caption`, all optional.
+An Express cue in a `render` or `speech` segment is `{ emotion_id?, motion_id?, voice?, voice_spec_id? }`: the `generate_express` argument object as defined in [client-context.md](client-context.md).
+
+A backend that sends `voice` sends with it the `voice_spec_id` of the vocabulary it validated against. The client ignores a Push `voice` that carries no string `voice_spec_id` at the merge; otherwise the id travels with the `voice` to synthesis ([client-context.md](client-context.md#what-happens-to-a-voice)).
 
 Cues render through the same path as a streamed cue.
 
@@ -425,7 +443,7 @@ The `render`, `speech` and `tool_status` frames still to come for a turn stopped
 One finished sentence of a reply the backend is still writing.
 
 ```json
-{ "type": "speech", "turn_id": "1789365854947", "segments": [ { "cues": [{ "emotion_id": "happy" }], "speech": "All green." } ] }
+{ "type": "speech", "turn_id": "1789365854947", "segments": [ { "cues": [{ "emotion_id": "happy", "voice": { "tags": ["😆"] }, "voice_spec_id": "3fa9c1" }], "speech": "All green." } ] }
 ```
 
 | Field | Value |

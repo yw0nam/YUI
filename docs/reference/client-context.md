@@ -783,7 +783,7 @@ This marker is the one place where a payload field reaches the user role as bare
 
 ## Purpose
 
-Use `generate_express` to place expression cues between streamed assistant text segments. The assistant reply is still normal streamed text. The backend calls `generate_express` at the point where the face, motion, or voice tone should change.
+Use `generate_express` to place Express cues between streamed assistant text segments. The assistant reply is still normal streamed text. The backend calls `generate_express` at the point where the face, motion, or voice direction should change.
 
 ## Tool arguments
 
@@ -791,8 +791,7 @@ Use `generate_express` to place expression cues between streamed assistant text 
 generate_express({
   emotion_id?: string;
   motion_id?: string;
-  emotion_text?: string;
-  caption?: string;
+  voice?: Record<string, unknown>;
 })
 ```
 
@@ -800,8 +799,7 @@ generate_express({
 {
   "emotion_id": "happy",
   "motion_id": "dance",
-  "emotion_text": "🤭",
-  "caption": "明るく弾んだ声で、少し早口に。"
+  "voice": { "tags": ["😆", "👂"] }
 }
 ```
 
@@ -809,20 +807,57 @@ generate_express({
 |---|---|
 | `emotion_id` | facial expression |
 | `motion_id` | body motion |
-| `emotion_text` | voice tone tag |
-| `caption` | voice direction in natural language |
+| `voice` | voice direction, in the shape the active TTS provider declares |
 
-While `body:` is `sitting` or `peeking`, the client drops `motion_id` and keeps the pose. `emotion_id`, `emotion_text`, and `caption` still apply.
+While `body:` is `sitting` or `peeking`, the client drops `motion_id` and keeps the pose. `emotion_id` and `voice` still apply.
 
 All fields are optional. Include only the fields that should change.
 
-`emotion_text` and `caption` are two separate voice channels. They combine freely.
+The tool declares `voice` only when the active TTS provider and model take a voice direction. Its properties are that provider's voice schema, plus a description that says the field directs how the speech around the call is spoken and that the words to speak never go in it.
 
-`emotion_text` is a voice tone tag. In enum mode, it is one or more tags from the published set, in a row. In free mode, it is a few words naming the tone.
+The tool description names voice only when the property is present. Without a voice schema the tool has no `voice` property, and the client drops every `voice` a call carries.
 
-`caption` is a free sentence that describes how the voice should sound.
+The voice direction travels beside the spoken text to the TTS provider, which renders it in its own way. It is never spoken aloud or shown in the speech bubble.
 
-Both travel beside the spoken text to the TTS provider, which renders them in its own way. Neither is ever spoken aloud or shown in the speech bubble.
+### Voice schema
+
+A voice schema is one object with `properties`, `required` and `additionalProperties: false`. A property is a string, with an optional `maxLength` and `enum`, or an array of enum strings, with an optional `maxItems`. Every property carries a `description`.
+
+A `voice` is valid when all of these hold. Otherwise the client drops the whole `voice`:
+
+1. It is a JSON object, not `null` and not an array.
+2. Every own key of it is an own key of `properties`. `constructor` and `__proto__` are unknown keys.
+3. Every name in `required` is an own key of it.
+4. A string property's value is a string. With `maxLength`, its length in Unicode code points is at most `maxLength`. With `enum`, it is one of the listed strings.
+5. An array property's value is an array. With `maxItems`, it has at most that many items, and every item is a string listed in `items.enum`.
+
+Nothing is trimmed, truncated or repaired. An empty object is valid only where `required` is empty, and it directs nothing.
+
+### Provider shapes
+
+| Provider | `voice` shape | What the client sends |
+|---|---|---|
+| Irodori | `tags`: array of the adapter's 39 emoji, `maxItems: 4`, repeats allowed. `caption`: string, `maxLength: 200`. `required: []` | `input` is the joined `tags`, one space, then the text, when `tags` is non-empty. `caption`, when its trim is non-empty, as `irodori.caption` |
+| OpenAI | `instructions`: string, `maxLength: 200`, required | `instructions`, when its trim is non-empty |
+| Fish Audio | `direction`: string, `maxLength: 200`, required | `[` + the direction with every `[` and `]` removed, trimmed + `] ` ahead of the text, when the direction is non-empty |
+
+Each description says what the field does in the provider's own terms and that the words to speak never go in it. The Irodori `tags` description lists `emoji = meaning` pairs and says a repeat intensifies. OpenAI declares no voice schema for a `tts-1` model.
+
+### What happens to a voice
+
+The client checks a `voice` at one gate, for every transport, in `TtsProviderAdapter.synthesize`, against the voice schema of the provider and model that request runs with. The `voice` is dropped whole, and nothing is trimmed or repaired, when any of these holds:
+
+1. The provider or model declares no voice schema.
+2. The call carries a `voice_spec_id` that differs from the schema's id.
+3. The `voice` fails the schema.
+
+The sentence, `emotion_id` and `motion_id` still play. A call from a request transport carries no `voice_spec_id` and passes step 2; its tool definition was built from the live vocabulary of that request.
+
+The `voice` applies to the one sentence it is placed on.
+
+On Push, where a segment's cues merge, the merged cue keeps the whole `voice` of the last cue that holds both a `voice` object and a string `voice_spec_id`, with that id. There is no per-field merge and no schema check at the merge. A Push `voice` without a string `voice_spec_id` is ignored here.
+
+A sentence that carries any `voice` object never reads or fills the filler cache.
 
 ## Basic pattern
 
@@ -839,17 +874,17 @@ Example:
 
 ```text
 "Hello User!"
-generate_express({ emotion_id: "happy", motion_id: "dance", emotion_text: "🤭" })
+generate_express({ emotion_id: "happy", motion_id: "dance", voice: { "tags": ["😆"] } })
 " How was your day?"
-generate_express({ emotion_id: "curious", motion_id: "calm", emotion_text: "😏", caption: "穏やかに問いかけるように。" })
+generate_express({ emotion_id: "curious", motion_id: "calm", voice: { "tags": ["👂"] } })
 ```
 
 This means:
 
 - say `"Hello User!"`;
-- place a happy/dance/🤭 cue on that greeting;
+- place a happy/dance cue with a 😆 tag on that greeting;
 - say `" How was your day?"`;
-- place a curious/calm/😏 cue on the question, with the voice directed to sound like a gentle inquiry.
+- place a curious/calm cue with a 👂 whisper tag on the question.
 
 ## Streaming shape
 
@@ -858,19 +893,19 @@ event: response.output_text.delta
 data: {"type":"response.output_text.delta","item_id":"msg_1","delta":"Hello User!","sequence_number":2}
 
 event: response.output_item.added
-data: {"type":"response.output_item.added","output_index":1,"item":{"id":"fc_1","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"happy\",\"motion_id\":\"dance\",\"emotion_text\":\"🤭\"}"},"sequence_number":3}
+data: {"type":"response.output_item.added","output_index":1,"item":{"id":"fc_1","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"happy\",\"motion_id\":\"dance\",\"voice\":{\"tags\":[\"😆\"]}}"},"sequence_number":3}
 
 event: response.output_item.done
-data: {"type":"response.output_item.done","output_index":1,"item":{"id":"fc_1","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"happy\",\"motion_id\":\"dance\",\"emotion_text\":\"🤭\"}"},"sequence_number":4}
+data: {"type":"response.output_item.done","output_index":1,"item":{"id":"fc_1","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"happy\",\"motion_id\":\"dance\",\"voice\":{\"tags\":[\"😆\"]}}"},"sequence_number":4}
 
 event: response.output_text.delta
 data: {"type":"response.output_text.delta","item_id":"msg_1","delta":" How was your day?","sequence_number":5}
 
 event: response.output_item.added
-data: {"type":"response.output_item.added","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"calm\",\"emotion_text\":\"😏\"}"},"sequence_number":6}
+data: {"type":"response.output_item.added","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"calm\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":6}
 
 event: response.output_item.done
-data: {"type":"response.output_item.done","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"calm\",\"emotion_text\":\"😏\"}"},"sequence_number":7}
+data: {"type":"response.output_item.done","output_index":2,"item":{"id":"fc_2","type":"function_call","name":"generate_express","arguments":"{\"emotion_id\":\"curious\",\"motion_id\":\"calm\",\"voice\":{\"tags\":[\"👂\"]}}"},"sequence_number":7}
 
 event: response.output_text.done
 data: {"type":"response.output_text.done","item_id":"msg_1","text":"Hello User! How was your day?","sequence_number":8}
@@ -897,7 +932,7 @@ A tool round interleaved after speech gets the long budget again for its own dur
 ## Rules
 
 - Put spoken words only in streamed assistant text.
-- Put expression, motion, and voice tone only in `generate_express` arguments.
+- Put expression, motion, and voice direction only in `generate_express` arguments.
 - Call `generate_express` multiple times when one reply has multiple expressive beats.
 - Do not encode expression cues as inline text such as `[happy]`.
 - Do not put the spoken sentence inside `generate_express`.
@@ -910,7 +945,7 @@ A tool round interleaved after speech gets the long budget again for its own dur
 
 ```text
 generate_express({
-  emotion_text: "Hello User!"
+  voice: { tags: ["Hello User!"] }
 })
 ```
 
@@ -929,7 +964,7 @@ No. Call `generate_express` for every sentence that should have an expression cu
 
 ### What happens when text is streamed without `generate_express`?
 
-The sentence is spoken normally, with a neutral voice tone and idle or neutral presentation.
+The sentence is spoken normally, with no voice direction and idle or neutral presentation.
 
 When that sentence plays no voice (TTS off or a failed synth) and carries no motion cue, motion is left as it is. A reply that speaks nothing and carries no cue leaves expression and motion as they are. Use no `generate_express` call when the sentence should stay neutral.
 
@@ -937,17 +972,17 @@ When that sentence plays no voice (TTS off or a failed synth) and carries no mot
 
 Call it per sentence or per meaningful expressive beat.
 
-Use it when the sentence needs a face, body motion, or voice tone cue. If the next sentence should use the same cue, call it again for that sentence.
+Use it when the sentence needs a face, body motion, or voice direction cue. If the next sentence should use the same cue, call it again for that sentence.
 
 ### What values are valid?
 
 Take the values from the tool's declared schema, whose `enum`s list the valid ids.
 
-- Check valid `emotion_id`, `motion_id`, and `emotion_text` values against the schema.
+- Check valid `emotion_id`, `motion_id`, and `voice` values against the schema.
 - Do not rely on memorized value lists.
 - The valid set can change.
-- `caption` is free text. It has no id list to check.
-- Only `generate_express` changes facial expression, body motion, or voice tone.
+- `voice` follows the provider's voice schema, so its properties, bounds and allowed values are all in the schema.
+- Only `generate_express` changes facial expression, body motion, or voice direction.
 
 ### What does `generate_express({})` mean?
 
