@@ -9,6 +9,7 @@ import type { ChannelRuntime } from "../turns/dispatch.js";
 import { Replies } from "../replies/replies.js";
 import { ToolCalls } from "../tools/calls.js";
 import { QuestionClient } from "./questions.js";
+import { presentQuestion } from "./outbound.js";
 import { Chats } from "../transport/chats.js";
 import type { Frame } from "../transport/frames.js";
 import { serveSockets } from "../transport/server.js";
@@ -40,6 +41,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
     accountId,
     replies: new Replies(chats),
     cues,
+    present: (chatId, payload) => presentQuestion(accountId, chatId, payload),
     onReset: (chatId) => {
       delegations.clear(chatId);
       asks.reset(chatId);
