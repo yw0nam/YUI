@@ -174,9 +174,7 @@ describe("backend_caller — one turn input across the chat transports", () => {
       ].join("\n"),
     );
 
-    expect(userItemOf(responses)).toBe(
-      `${framed}\n\n(it's the time of day you check in on me)`,
-    );
+    expect(userItemOf(responses)).toBe(`${framed}\n\n(it's the time of day you check in on me)`);
 
     expect(chat).toEqual([
       { role: "user", content: "earlier question" },

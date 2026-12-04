@@ -84,7 +84,7 @@ Items before the `user` item:
 - On a chain that continues from `previous_response_id`, the stored response's pending tool outputs.
 - On a fresh chain, the current session's greetings as `assistant` items.
 
-When a screenshot is attached, the input is a content-part array: `[{ type: "input_text", text }, { type: "input_image", image_url }]`, where `text` is the block above. Otherwise it is plain text.
+When a screenshot or attachments are present, the input is a content-part array: one `input_image` part per image, in the order screenshot then attachments, and the `input_text` part last, whose `text` is the block above. Otherwise it is plain text.
 
 ## Card
 

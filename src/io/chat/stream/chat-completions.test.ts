@@ -29,7 +29,7 @@ function framedBlock(body: string): string {
 describe("buildCCMessages", () => {
   it("omits the instructions system message when instructions is empty/undefined", () => {
     const msgs = buildCCMessages({
-      clientContextText: "time: 2026-08-18T10:00:00+09:00 (Asia/Seoul)",
+      framedClientContext: framedBlock("time: 2026-08-18T10:00:00+09:00 (Asia/Seoul)"),
       transcript: [],
       userText: "hi",
     });
@@ -45,7 +45,7 @@ describe("buildCCMessages", () => {
   it("includes the instructions system message first when non-empty", () => {
     const msgs = buildCCMessages({
       instructions: "be terse",
-      clientContextText: "trigger: user message",
+      framedClientContext: framedBlock("trigger: user message"),
       transcript: [],
       userText: "hi",
     });
@@ -60,7 +60,7 @@ describe("buildCCMessages", () => {
     ];
     const msgs = buildCCMessages({
       instructions: "be terse",
-      clientContextText: "trigger: user message",
+      framedClientContext: framedBlock("trigger: user message"),
       transcript,
       userText: "new turn",
     });
@@ -77,7 +77,7 @@ describe("buildCCMessages", () => {
     const msgs = buildCCMessages({
       instructions: "card",
       postHistoryInstructions: "stay brief",
-      clientContextText: "trigger: user message",
+      framedClientContext: framedBlock("trigger: user message"),
       transcript: [{ role: "assistant", text: "Hi.", ts: 1 }],
       userText: "new turn",
     });
@@ -94,7 +94,7 @@ describe("buildCCMessages", () => {
     const guideText =
       'guide:\nThe user pressed the in-app help button for the controls guide. Read it with yui_run (return await yui.guide.read("controls")) and answer from it: start with the few most-used items, keep it short, and offer to go on; do not include links.';
     const msgs = buildCCMessages({
-      clientContextText: "trigger: user message",
+      framedClientContext: framedBlock("trigger: user message"),
       transcript: [{ role: "user", text: "how do I use this", ts: 1, guide: "controls" }],
       userText: "hi",
     });
@@ -113,13 +113,13 @@ describe("buildCCMessages", () => {
     ];
     const turnN = buildCCMessages({
       instructions: "be terse",
-      clientContextText: "time: 10:00",
+      framedClientContext: framedBlock("time: 10:00"),
       transcript,
       userText: "c",
     });
     const turnNext = buildCCMessages({
       instructions: "be terse",
-      clientContextText: "time: 10:05",
+      framedClientContext: framedBlock("time: 10:05"),
       transcript: [
         ...transcript,
         { role: "user", text: "c", ts: 3 },
@@ -133,7 +133,7 @@ describe("buildCCMessages", () => {
 
   it("final user message is plain content when no images", () => {
     const msgs = buildCCMessages({
-      clientContextText: "trigger: user message",
+      framedClientContext: framedBlock("trigger: user message"),
       transcript: [],
       userText: "no images here",
     });
@@ -142,7 +142,7 @@ describe("buildCCMessages", () => {
 
   it("final user message is a content-parts array with images first, text last", () => {
     const msgs = buildCCMessages({
-      clientContextText: "trigger: user message",
+      framedClientContext: framedBlock("trigger: user message"),
       transcript: [],
       userText: "look at this",
       imageDataUrls: ["data:image/png;base64,AAA", "data:image/png;base64,BBB"],
@@ -159,7 +159,7 @@ describe("buildCCMessages", () => {
 
   it("empty imageDataUrls array behaves like no images", () => {
     const msgs = buildCCMessages({
-      clientContextText: "trigger: user message",
+      framedClientContext: framedBlock("trigger: user message"),
       transcript: [],
       userText: "hi",
       imageDataUrls: [],

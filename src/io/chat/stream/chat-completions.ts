@@ -36,7 +36,8 @@ interface BuildCCMessagesOpts {
   instructions?: string;
   /** One system message after the transcript, before client_context; omitted when empty. */
   postHistoryInstructions?: string;
-  clientContextText: string;
+  /** This turn's client_context block, already framed. */
+  framedClientContext: string;
   transcript: ChatHistoryEntry[];
   userText: string;
   imageDataUrls?: string[];
@@ -61,7 +62,7 @@ export function buildCCMessages(opts: BuildCCMessagesOpts): CCMessage[] {
     messages.push({ role: "system", content: opts.postHistoryInstructions });
   }
   // After the transcript: it changes every turn, and provider prompt caches reuse only the unchanged prefix.
-  messages.push({ role: "system", content: frameClientContext(opts.clientContextText) });
+  messages.push({ role: "system", content: opts.framedClientContext });
 
   const images = opts.imageDataUrls ?? [];
   const userContent: string | CCContentPart[] =
