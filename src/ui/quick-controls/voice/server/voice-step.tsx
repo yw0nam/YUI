@@ -1,7 +1,7 @@
 /**
  * The voice step: a Fish Audio key page link, the pasted key, and the turn-on pill.
  * One key check confirms the pasted key, and only a confirmed key writes anything — the Fish
- * preset, the key, TTS on, and the app language's default voice as the active speaker.
+ * defaults, the key, TTS on, and the app language's default voice as the active speaker.
  */
 
 import { useEffect, useRef, useState } from "react";

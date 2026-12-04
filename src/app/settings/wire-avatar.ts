@@ -14,7 +14,7 @@ import {
 } from "../../io/assets/vrm-selection";
 import type { ServerCheck } from "../../io/chat/models/server-check";
 import { selectFetch } from "../../io/chat/stream/chat-client";
-import { TTS_ADAPTERS } from "../../io/voice/tts-providers/tts-adapters";
+import { TTS_ADAPTERS, ttsAdapterOf } from "../../io/voice/tts-providers/tts-adapters";
 import type { TtsProviderAdapter } from "../../io/voice/tts-providers/tts-provider-adapter";
 import {
   createSpeakerSelection,
@@ -193,7 +193,7 @@ export function wireSpeakerSelection(deps: {
   };
   const liveAdapter = (): TtsProviderAdapter | undefined => {
     const eps = getEndpoints();
-    return eps ? TTS_ADAPTERS[ttsProviderOf(eps)] : undefined;
+    return eps ? ttsAdapterOf(eps) : undefined;
   };
   const canManageVoices = (): boolean => Boolean(liveAdapter()?.upsertVoice);
   const canReuploadVoices = (): boolean => Boolean(liveAdapter()?.keepsVoiceId);

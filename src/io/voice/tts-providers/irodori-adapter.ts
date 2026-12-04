@@ -45,6 +45,7 @@ export class IrodoriAdapter extends TtsProviderAdapter {
     return result.kind === "ok" ? { kind: "ok", voices: result.ids.map((id) => ({ id })) } : result;
   }
 
+  // Arrow fields: a caller passes these on as values, so they stay bound.
   upsertVoice = (opts: UpsertVoiceOptions) => upsertVoice(opts);
   removeVoice = (opts: VoicesRequestOptions & { id: string }) => deleteVoice(opts);
 }

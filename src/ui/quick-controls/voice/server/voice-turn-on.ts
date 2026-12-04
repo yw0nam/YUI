@@ -1,4 +1,4 @@
-/** The voice step's write once Fish confirms a key: the Fish preset, the key, TTS on, and the app language's default voice active. */
+/** The voice step's write once Fish confirms a key: the Fish defaults, the key, TTS on, and the app language's default voice active. */
 
 import type { EndpointsConfig } from "../../../../contract";
 import { TTS_ADAPTERS } from "../../../../io/voice/tts-providers/tts-adapters";

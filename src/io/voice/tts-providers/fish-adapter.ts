@@ -42,6 +42,7 @@ export class FishAdapter extends TtsProviderAdapter {
     return listFishVoices(conn);
   }
 
+  // Arrow fields: a caller passes these on as values, so they stay bound.
   upsertVoice = (opts: UpsertVoiceOptions) => upsertFishVoice(opts);
   removeVoice = (opts: VoicesRequestOptions & { id: string }) => deleteFishVoice(opts);
 }
