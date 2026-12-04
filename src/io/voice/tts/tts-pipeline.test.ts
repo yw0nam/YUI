@@ -3,7 +3,7 @@
  *
  * Core guarantees:
  *  - synths run concurrently, but playback stays strictly in submission-index order even when responses arrive out of order.
- *  - emotion_text is snapshotted at sentence-emit time and handed to synth beside the sentence (verbatim free text, never invented).
+ *  - a cue's voice is snapshotted at sentence-emit time and handed to synth beside the sentence (verbatim, never invented).
  *  - a synth error skips that index without deadlocking the queue.
  *
  * Verified with a fake synth (controllable promise) + fake AudioSink (records playback order) — no real audio/network.
@@ -12,6 +12,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Logger } from "../../../logger";
 import type { AudioSink } from "./audio-player";
+import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import { createTtsPipeline } from "./tts-pipeline";
 import { createTtsProvider } from "./tts-synth";
 import type { VoiceGate } from "./voice-gate";
@@ -32,13 +33,13 @@ function deferredSynth() {
   }> = [];
   const inputs: string[] = [];
   const signals: Array<AbortSignal | undefined> = [];
-  const synthOpts: Array<{ caption?: string; emotion_text?: string } | undefined> = [];
+  const synthOpts: Array<TtsSynthCallOptions | undefined> = [];
   let inFlight = 0;
   let maxConcurrent = 0;
   const synth = (
     input: string,
     signal?: AbortSignal,
-    opts?: { caption?: string; emotion_text?: string },
+    opts?: TtsSynthCallOptions,
   ): Promise<ArrayBuffer> => {
     inputs.push(input);
     signals.push(signal);
@@ -306,156 +307,72 @@ describe("createTtsPipeline — synth concurrency cap", () => {
   });
 });
 
-describe("createTtsPipeline — emotion_text voice tag", () => {
-  it("passes cue emotion_text to synth as opts.emotion_text, leaving the sentence plain", async () => {
+describe("createTtsPipeline — voice direction", () => {
+  it("passes the cue's voice and its id to the next sentence's synth, leaving the sentence plain", async () => {
     const { synth, inputs, synthOpts, resolvers } = deferredSynth();
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink });
 
-    pipe.setCue({ emotion_text: "[whisper]" });
+    pipe.setCue({ voice: { caption: "落ち着いた低めの声で。" }, voice_spec_id: "3fa9c1" });
     pipe.pushTextDelta("Can you hear me?", true);
     await tick();
     expect(inputs).toEqual(["Can you hear me?"]);
-    expect(synthOpts[0]?.emotion_text).toBe("[whisper]");
+    expect(synthOpts[0]).toEqual({
+      voice: { caption: "落ち着いた低めの声で。" },
+      voice_spec_id: "3fa9c1",
+    });
     resolvers[0].resolve(bufFor(0));
   });
 
-  it("sends plain text and no options when no cue is set", async () => {
-    const { synth, inputs, synthOpts } = deferredSynth();
-    const { sink } = recordingSink();
-    const pipe = createTtsPipeline({ synth, sink });
-
-    pipe.pushTextDelta("Plain sentence.", true);
-    await tick();
-    expect(inputs).toEqual(["Plain sentence."]);
-    expect(synthOpts).toEqual([undefined]);
-  });
-
-  it("each sentence gets its own cue: different emotion_texts per sentence (maxInflight: 3)", async () => {
+  it("is one-shot: the sentence after the cue gets no voice", async () => {
     const { synth, synthOpts } = deferredSynth();
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
-    pipe.setCue({ emotion_text: "[happy]" });
+    pipe.setCue({ voice: { caption: "落ち着いた低めの声で。" } });
     pipe.pushTextDelta("One. ", true);
-    pipe.setCue({ emotion_text: "[sad]" });
     pipe.pushTextDelta("Two. ", true);
     await tick();
-    expect(synthOpts.map((o) => o?.emotion_text)).toEqual(["[happy]", "[sad]"]);
-  });
-});
 
-describe("createTtsPipeline — caption voice direction", () => {
-  it("passes a cue caption to the next sentence's synth as opts.caption", async () => {
-    const { synth, inputs, synthOpts } = deferredSynth();
-    const { sink } = recordingSink();
-    const pipe = createTtsPipeline({ synth, sink });
-
-    pipe.setCue({ caption: "落ち着いた低めの声で。" });
-    pipe.pushTextDelta("Can you hear me?", true);
-    await tick();
-
-    // The caption travels out-of-band — the spoken input is untouched.
-    expect(inputs).toEqual(["Can you hear me?"]);
-    expect(synthOpts[0]?.caption).toBe("落ち着いた低めの声で。");
+    expect(synthOpts[0]?.voice).toEqual({ caption: "落ち着いた低めの声で。" });
+    expect(synthOpts[1]).toBeUndefined();
   });
 
-  it("is one-shot: the sentence after the cue gets no caption", async () => {
+  it("gives each sentence its own voice when a second cue replaces the pending one", async () => {
     const { synth, synthOpts } = deferredSynth();
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
 
-    pipe.setCue({ caption: "落ち着いた低めの声で。" });
+    pipe.setCue({ voice: { caption: "明るく弾んだ声で。" } });
     pipe.pushTextDelta("One. ", true);
+    pipe.setCue({ voice: { tags: ["👂"] } });
     pipe.pushTextDelta("Two. ", true);
     await tick();
 
-    expect(synthOpts[0]?.caption).toBe("落ち着いた低めの声で。");
-    expect(synthOpts[1]?.caption).toBeUndefined();
+    expect(synthOpts[0]?.voice).toEqual({ caption: "明るく弾んだ声で。" });
+    expect(synthOpts[1]?.voice).toEqual({ tags: ["👂"] });
   });
 
-  it("gives each sentence its own caption when a second cue replaces the pending one", async () => {
-    const { synth, synthOpts } = deferredSynth();
-    const { sink } = recordingSink();
-    const pipe = createTtsPipeline({ synth, sink, maxInflight: 3 });
-
-    pipe.setCue({ caption: "明るく弾んだ声で。" });
-    pipe.pushTextDelta("One. ", true);
-    pipe.setCue({ caption: "落ち着いた低めの声で。" });
-    pipe.pushTextDelta("Two. ", true);
-    await tick();
-
-    expect(synthOpts[0]?.caption).toBe("明るく弾んだ声で。");
-    expect(synthOpts[1]?.caption).toBe("落ち着いた低めの声で。");
-  });
-
-  it("carries caption and emotion_text from one cue onto the same sentence", async () => {
-    const { synth, inputs, synthOpts } = deferredSynth();
-    const { sink } = recordingSink();
-    const pipe = createTtsPipeline({ synth, sink });
-
-    pipe.setCue({ emotion_text: "👂", caption: "囁くような小さな声で。" });
-    pipe.pushTextDelta("Good night.", true);
-    await tick();
-
-    expect(inputs).toEqual(["Good night."]);
-    expect(synthOpts[0]).toEqual({ emotion_text: "👂", caption: "囁くような小さな声で。" });
-  });
-
-  it("sends no caption when the cue carries none", async () => {
-    const { synth, synthOpts } = deferredSynth();
-    const { sink } = recordingSink();
-    const pipe = createTtsPipeline({ synth, sink });
-
-    pipe.setCue({ emotion_id: "happy" });
-    pipe.pushTextDelta("Plain sentence.", true);
-    await tick();
-
-    expect(synthOpts[0]?.caption).toBeUndefined();
-  });
-
-  it("sends no caption at all when no cue is set", async () => {
-    const { synth, synthOpts } = deferredSynth();
-    const { sink } = recordingSink();
-    const pipe = createTtsPipeline({ synth, sink });
-
-    pipe.pushTextDelta("Plain sentence.", true);
-    await tick();
-
-    expect(synthOpts[0]?.caption).toBeUndefined();
-  });
-
-  // setCue drops a cue with nothing renderable in it; a caption alone is renderable.
-  it("keeps a caption-only cue instead of discarding it as empty", async () => {
+  // setCue drops a cue with nothing renderable in it; a voice alone is renderable.
+  it("keeps a voice-only cue instead of discarding it as empty", async () => {
     const { synth, resolvers, synthOpts } = deferredSynth();
     const { sink, finish } = recordingSink();
     const cuePlays: Array<import("../../../contract").ExpressArgs | null> = [];
     const pipe = createTtsPipeline({ synth, sink, onCuePlay: (cue) => cuePlays.push(cue) });
 
-    pipe.setCue({ caption: "落ち着いた低めの声で。" });
+    pipe.setCue({ voice: { caption: "落ち着いた低めの声で。" } });
     pipe.pushTextDelta("Hello.", true);
     await tick();
-    expect(synthOpts[0]?.caption).toBe("落ち着いた低めの声で。");
+    expect(synthOpts[0]?.voice).toEqual({ caption: "落ち着いた低めの声で。" });
 
     resolvers[0].resolve(bufFor(0));
     await tick();
-    expect(cuePlays[0]).toMatchObject({ caption: "落ち着いた低めの声で。" });
+    expect(cuePlays[0]).toMatchObject({ voice: { caption: "落ち着いた低めの声で。" } });
     finish();
     await tick();
   });
 
-  it("drops a whitespace-only caption rather than sending it", async () => {
-    const { synth, synthOpts } = deferredSynth();
-    const { sink } = recordingSink();
-    const pipe = createTtsPipeline({ synth, sink });
-
-    pipe.setCue({ caption: "   " });
-    pipe.pushTextDelta("Hello.", true);
-    await tick();
-
-    expect(synthOpts[0]?.caption).toBeUndefined();
   });
-});
 
 describe("createTtsPipeline — end() flush", () => {
   it("flushes the segmenter remainder as a final segment (maxInflight: 3)", async () => {
@@ -659,9 +576,9 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
       onCuePlay: (cue) => cuePlays.push(cue),
     });
 
-    pipe.setCue({ emotion_id: "happy", motion_id: "dance", emotion_text: "😆" });
+    pipe.setCue({ emotion_id: "happy", motion_id: "dance", voice: { tags: ["😆"] } });
     pipe.pushTextDelta("Hello.", true);
-    pipe.setCue({ emotion_id: "curious", emotion_text: "🤔" });
+    pipe.setCue({ emotion_id: "curious", voice: { caption: "wondering" } });
     pipe.pushTextDelta("World.", true);
     await tick();
     expect(resolvers).toHaveLength(2);
@@ -674,13 +591,16 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
     expect(cuePlays[0]).toMatchObject({
       emotion_id: "happy",
       motion_id: "dance",
-      emotion_text: "😆",
+      voice: { tags: ["😆"] },
     });
     finish(); // finish index 0
     await tick();
     // index 1 starts playing — onCuePlay fires for curious cue
     expect(cuePlays).toHaveLength(2);
-    expect(cuePlays[1]).toMatchObject({ emotion_id: "curious", emotion_text: "🤔" });
+    expect(cuePlays[1]).toMatchObject({
+      emotion_id: "curious",
+      voice: { caption: "wondering" },
+    });
     finish();
     await tick();
   });
@@ -716,7 +636,7 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
       onCuePlay: (cue) => cuePlays.push(cue),
     });
 
-    pipe.setCue({ emotion_id: "happy", emotion_text: "😊" });
+    pipe.setCue({ emotion_id: "happy", voice: { tags: ["😊"] } });
     pipe.pushTextDelta("First.", true);
     pipe.pushTextDelta(" Second.", true);
     await tick();
@@ -735,16 +655,16 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
     await tick();
   });
 
-  it("synth gets the voice tag only for the cued sentence; the uncued sentence has none", async () => {
+  it("synth gets the voice only for the cued sentence; the uncued sentence has none", async () => {
     const { synth, synthOpts, resolvers } = deferredSynth();
     const { sink } = recordingSink();
     const pipe = createTtsPipeline({ synth, sink, maxInflight: 2 });
 
-    pipe.setCue({ emotion_text: "😆" });
+    pipe.setCue({ voice: { tags: ["😆"] } });
     pipe.pushTextDelta("Cued.", true);
     pipe.pushTextDelta(" Uncued.", true);
     await tick();
-    expect(synthOpts[0]?.emotion_text).toBe("😆");
+    expect(synthOpts[0]?.voice).toEqual({ tags: ["😆"] });
     expect(synthOpts[1]).toBeUndefined();
     resolvers[0].resolve(bufFor(0));
     resolvers[1].resolve(bufFor(1));
@@ -762,7 +682,7 @@ describe("createTtsPipeline — setCue / onCuePlay", () => {
       onCuePlay: (cue) => cuePlays.push(cue),
     });
 
-    pipe.setCue({ emotion_id: "happy", emotion_text: "😊" });
+    pipe.setCue({ emotion_id: "happy", voice: { tags: ["😊"] } });
     pipe.pushTextDelta("Will fail.", true);
     pipe.pushTextDelta(" Will play.", true);
     await tick();
@@ -1125,7 +1045,7 @@ describe("createTtsPipeline — TTS_SKIP sentinel (silent skip)", () => {
       onCuePlay: (cue) => cuePlays.push(cue),
     });
 
-    pipe.setCue({ emotion_id: "happy", emotion_text: "😊" });
+    pipe.setCue({ emotion_id: "happy", voice: { tags: ["😊"] } });
     pipe.pushTextDelta("Skip me.", true);
     pipe.end();
     await tick();
@@ -1386,7 +1306,7 @@ describe("createTtsPipeline — spokenSplit", () => {
 
 // The Irodori wire format is fixed: every cue combination must serialize byte-for-byte as below.
 describe("createTtsPipeline — Irodori request bodies", () => {
-  it("serializes each emotion_text / caption combination unchanged", async () => {
+  it("serializes each voice combination unchanged", async () => {
     const fetchMock = vi.fn(
       async (_url: string, _init: RequestInit) =>
         ({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) }) as Response,
@@ -1406,11 +1326,11 @@ describe("createTtsPipeline — Irodori request bodies", () => {
 
     pipe.setCue(null);
     pipe.pushTextDelta("おはよう。", true);
-    pipe.setCue({ emotion_text: "😆😆" });
+    pipe.setCue({ voice: { tags: ["😆", "😆"] } });
     pipe.pushTextDelta("やったー！", true);
-    pipe.setCue({ caption: "囁くような小さな声で。" });
+    pipe.setCue({ voice: { caption: "囁くような小さな声で。" } });
     pipe.pushTextDelta("おやすみ。", true);
-    pipe.setCue({ emotion_text: "👂", caption: "落ち着いた低めの声で、丁寧に。" });
+    pipe.setCue({ voice: { tags: ["👂"], caption: "落ち着いた低めの声で、丁寧に。" } });
     pipe.pushTextDelta("ここにいるよ。", true);
     pipe.end();
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));

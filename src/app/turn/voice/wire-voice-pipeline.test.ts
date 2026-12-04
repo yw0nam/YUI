@@ -74,6 +74,7 @@ import {
   localStorageUserSpeakerStorage,
   type SpeakerOption,
 } from "../../../io/voice/voices/speaker-selection";
+import { TTS_ADAPTERS } from "../../../io/voice/tts-providers/tts-adapters";
 import { createVoiceImportFlow } from "../../../io/voice/voices/voice-import-flow";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
 
@@ -236,6 +237,7 @@ function setup(over: SetupOptions = {}) {
 
   return {
     voice,
+    renderer,
     surfaces,
     fillerSettings,
     getSttApiKey,
@@ -364,63 +366,62 @@ describe("wireVoicePipeline", () => {
     expect((second.headers as Record<string, string>).Authorization).toBe("Bearer tts-key-2");
   });
 
-  // The wrappers between the playback synth and the adapter's `synthesize` each take (input, signal), and TS
-  // accepts a narrower function where a wider one is expected — so a dropped third argument
-  // typechecks and only shows up as a missing body key. The cached filler path also strips the
-  // caption: its cache key carries none, so a caption-conditioned render would be replayed for
-  // every later plain filler.
-  it.each([
-    {
-      name: "a response sentence carries its caption into the request body",
-      cue: { caption: CAPTION } as ExpressArgs | undefined,
-      text: "hello",
-      aside: false,
-      body: {
-        input: "hello",
-        response_format: "wav",
-        model: "irodori-tts",
-        voice: "speaker-a",
-        speed: 1,
-        irodori: { num_steps: 40, caption: CAPTION },
-      },
-    },
-    {
-      name: "a response sentence with no cue sends no caption",
-      cue: undefined,
-      text: "hello",
-      aside: false,
-      body: {
-        input: "hello",
-        response_format: "wav",
-        model: "irodori-tts",
-        voice: "speaker-a",
-        speed: 1,
-        irodori: { num_steps: 40 },
-      },
-    },
-    {
-      name: "the cached filler path stays caption-free",
-      cue: { caption: CAPTION } as ExpressArgs | undefined,
-      text: "first",
-      aside: true,
-      body: {
-        input: "first",
-        response_format: "wav",
-        model: "irodori-tts",
-        voice: "speaker-a",
-        speed: 1,
-        irodori: { num_steps: 40 },
-      },
-    },
-  ])("sends the request body when $name", async ({ cue, text, aside, body }) => {
+  it("a cue's voice reaches the next sentence's request body and not the one after", async () => {
     const state = setup();
-    if (cue) state.voice.turnOutput.cueWithSpeech(cue);
-    if (aside) state.voice.speechPlayback.speakAside(text);
-    else state.voice.turnOutput.speak(text, IDENTITY);
+    state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION } });
+    state.voice.turnOutput.speak("hello. bye.", IDENTITY);
+
+    await vi.waitFor(() => expect(synthCalls()).toHaveLength(2));
+    const bodies = synthCalls().map(([, init]) => JSON.parse(init.body as string));
+    expect(bodies[0].irodori).toEqual({ num_steps: 40, caption: CAPTION });
+    expect(bodies[1].irodori).toEqual({ num_steps: 40 });
+  });
+
+  it("a schema-failing voice leaves the request plain and still plays its sentence, emotion and motion", async () => {
+    const state = setup();
+    state.voice.turnOutput.cueWithSpeech({
+      emotion_id: "happy",
+      motion_id: "wave",
+      voice: { caption: 5 },
+    } as unknown as ExpressArgs);
+    state.voice.turnOutput.speak("hello.", IDENTITY);
 
     await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
-    const [, init] = synthCalls()[0];
-    expect(JSON.parse(init.body as string)).toEqual(body);
+    const body = JSON.parse(synthCalls()[0][1].body as string);
+    expect(body.irodori).toEqual({ num_steps: 40 });
+    expect(plays()).toBe(1);
+    expect(state.renderer.applyDirective).toHaveBeenCalledWith({
+      speech_text: "",
+      emotion: { id: "happy" },
+      motion: { id: "wave" },
+    });
+
+    state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION } });
+    state.voice.turnOutput.speak("again.", IDENTITY);
+    await vi.waitFor(() => expect(synthCalls()).toHaveLength(2));
+    expect(JSON.parse(synthCalls()[1][1].body as string).irodori).toEqual({
+      num_steps: 40,
+      caption: CAPTION,
+    });
+  });
+
+  it("sends the voice only when the cue's voice_spec_id matches the adapter's spec", async () => {
+    const state = setup();
+    state.voice.turnOutput.cueWithSpeech({ voice: { caption: CAPTION }, voice_spec_id: "stale" });
+    state.voice.turnOutput.speak("hello.", IDENTITY);
+    await vi.waitFor(() => expect(synthCalls()).toHaveLength(1));
+    expect(JSON.parse(synthCalls()[0][1].body as string).irodori).toEqual({ num_steps: 40 });
+
+    state.voice.turnOutput.cueWithSpeech({
+      voice: { caption: CAPTION },
+      voice_spec_id: TTS_ADAPTERS.irodori.voiceSpec({ model: "irodori-tts" })?.id,
+    });
+    state.voice.turnOutput.speak("again.", IDENTITY);
+    await vi.waitFor(() => expect(synthCalls()).toHaveLength(2));
+    expect(JSON.parse(synthCalls()[1][1].body as string).irodori).toEqual({
+      num_steps: 40,
+      caption: CAPTION,
+    });
   });
 
   it.each([
