@@ -1,4 +1,4 @@
-/** Open-character cast resolver for the unified window: keeps blank unnamed default raw for routing. */
+/** Open-character cast resolver for the unified window: names from the registry and the default's card, which the view maps to display names. */
 
 import { createConfigStore } from "../../config/store";
 import type { PersonaConfig } from "../../config/validators/persona/types";
