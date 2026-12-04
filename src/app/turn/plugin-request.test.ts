@@ -110,7 +110,7 @@ it("turns expired in its own place, so no published queue lacks the card", () =>
     type: "ask",
     ask: {
       ask_id: "p1",
-      questions: [{ id: "q1", prompt: "Run p1?", choices: [], text: false }],
+      questions: [{ id: "q1", prompt: "Run p1?", choices: [], text: true }],
     },
   });
   vi.advanceTimersByTime(60_000);
@@ -130,7 +130,7 @@ it.each([
         type: "ask",
         ask: {
           ask_id: "p1",
-          questions: [{ id: "q1", prompt: "Run p1?", choices: [], text: false }],
+          questions: [{ id: "q1", prompt: "Run p1?", choices: [], text: true }],
         },
       }),
   ],
