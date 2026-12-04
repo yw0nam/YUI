@@ -33,7 +33,7 @@ function bullet(option: QuestionOption): string {
 
 /** The option value a choice id names, `value ?? label` as core's validation takes it. */
 function pickOf(question: AskUserQuestion, choice: string): string | undefined {
-  const index = /^c(\d+)$/.exec(choice);
+  const index = /^c([1-9]\d*)$/.exec(choice);
   const option = index ? question.options[Number(index[1]) - 1] : undefined;
   return option ? (option.value ?? option.label) : undefined;
 }
