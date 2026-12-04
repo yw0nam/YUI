@@ -25,7 +25,7 @@ export const yuiPlugin: ChannelPlugin<YuiAccount> = {
   messaging: {
     targetResolver: { looksLikeId: looksLikeTarget, hint: "yui:<chat_id>" },
   },
-  agentPrompt: { inboundFormattingHints: speakingRules },
+  agentPrompt: { inboundFormattingHints: speakingRules, questionInputMode: "buttons" },
   outbound: { deliveryMode: "direct", sendText, sendPayload },
   gateway: { startAccount },
 };
