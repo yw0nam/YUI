@@ -21,6 +21,13 @@ function providerOf(value: string): EndpointsConfig["tts_provider"] {
   return value === "irodori" || value === "openai" || value === "fish" ? value : undefined;
 }
 
+/** Types into a number field and leaves it, the way the user commits a typed value. */
+function typeAndBlur(input: HTMLInputElement, value: string): void {
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value } });
+  act(() => input.blur());
+}
+
 describe("createQuickControls — the Voice tuning section", () => {
   let mount: HTMLElement;
 
@@ -44,7 +51,8 @@ describe("createQuickControls — the Voice tuning section", () => {
     args.endpointsSettings.set({ tts_provider: provider });
     const ttsParamsSettings = createTtsParamsSettings();
     for (const [name, values] of Object.entries(stored ?? {})) {
-      for (const [param, value] of Object.entries(values)) ttsParamsSettings.setParam(name, param, value);
+      for (const [param, value] of Object.entries(values))
+        ttsParamsSettings.setParam(name, param, value);
     }
     const getEndpoints = (): EndpointsConfig => ({
       chat_base_url: "",
@@ -70,25 +78,34 @@ describe("createQuickControls — the Voice tuning section", () => {
   }
 
   it.each([
-    ["fish", "Fish Audio's settings. Each provider keeps its own.", ["Speed", "Temperature", "Top P"], ["1.0", "0.7", "0.7"], null],
-    ["irodori", "Irodori's settings. Each provider keeps its own.", ["Speed", "Steps"], ["1.0"], "40"],
+    [
+      "fish",
+      "Fish Audio's settings. Each provider keeps its own.",
+      ["Speed", "Temperature", "Top P"],
+      ["1.0", "0.7", "0.7"],
+      null,
+    ],
+    [
+      "irodori",
+      "Irodori's settings. Each provider keeps its own.",
+      ["Speed", "Steps"],
+      ["1.0"],
+      "40",
+    ],
     ["openai", "OpenAI's settings. Each provider keeps its own.", ["Speed"], ["1.0"], null],
-  ] as const)(
-    "%s shows its own rows with the defaults",
-    (provider, note, labels, values, steps) => {
-      const s = build(provider);
-      const tuning = s.tuning;
+  ] as const)("%s shows its own rows with the defaults", (provider, note, labels, values, steps) => {
+    const s = build(provider);
+    const tuning = s.tuning;
 
-      expect(tuning?.querySelector(".yui-sec__title")?.textContent).toBe("Voice tuning");
-      expect(tuning?.querySelector(".yui-sec__note")?.textContent).toBe(note);
-      expect(rows(tuning!)).toEqual({ labels, values });
-      if (steps === null) expect(within(tuning!).queryByLabelText("Steps")).toBeNull();
-      else expect(within(tuning!).getByLabelText<HTMLInputElement>("Steps").value).toBe(steps);
-      expect(within(tuning!).queryByRole("button", { name: "Reset to default" })).toBeNull();
+    expect(tuning?.querySelector(".yui-sec__title")?.textContent).toBe("Voice tuning");
+    expect(tuning?.querySelector(".yui-sec__note")?.textContent).toBe(note);
+    expect(rows(tuning!)).toEqual({ labels, values });
+    if (steps === null) expect(within(tuning!).queryByLabelText("Steps")).toBeNull();
+    else expect(within(tuning!).getByLabelText<HTMLInputElement>("Steps").value).toBe(steps);
+    expect(within(tuning!).queryByRole("button", { name: "Reset to default" })).toBeNull();
 
-      s.qc.dispose();
-    },
-  );
+    s.qc.dispose();
+  });
 
   it("one ArrowRight on the Speed slider stores 1.05 and shows Reset", () => {
     const s = build("fish");
@@ -126,23 +143,14 @@ describe("createQuickControls — the Voice tuning section", () => {
     const steps = within(s.tuning!).getByLabelText<HTMLInputElement>("Steps");
     expect(steps.value).toBe("40");
 
-    act(() => {
-      fireEvent.change(steps, { target: { value: "20" } });
-      steps.blur();
-    });
+    typeAndBlur(steps, "20");
     expect(s.ttsParamsSettings.get()).toEqual({ irodori: { num_steps: 20 } });
 
-    act(() => {
-      fireEvent.change(steps, { target: { value: "0" } });
-      steps.blur();
-    });
+    typeAndBlur(steps, "0");
     expect(s.ttsParamsSettings.get()).toEqual({ irodori: { num_steps: 20 } });
     expect(steps.value).toBe("20");
 
-    act(() => {
-      fireEvent.change(steps, { target: { value: "" } });
-      steps.blur();
-    });
+    typeAndBlur(steps, "");
     expect(s.ttsParamsSettings.get()).toEqual({ irodori: { num_steps: 20 } });
     expect(steps.value).toBe("20");
     s.qc.dispose();

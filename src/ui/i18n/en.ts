@@ -46,9 +46,22 @@ const en: Record<string, string> = {
   "voice.error.mic_unavailable": "Mic unavailable",
   "voice.action_mic_settings": "Open mic settings",
   // the bubble action after a real synth failure — the voice itself is what to change
-  "voice.synth_failed_action": "Can't speak with this voice · Choose another",
+  "voice.synth_failed_action": "Couldn't speak this reply · Open voice settings",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "Voice server not connected · Reconnect",
+
+  // voice tuning rows on the Voice page, one provider at a time
+  "voice_tuning.title": "Voice tuning",
+  "voice_tuning.note": "{provider}'s settings. Each provider keeps its own.",
+  "voice_tuning.speed.label": "Speed",
+  "voice_tuning.speed.sub": "How fast she speaks. 1.0 is normal.",
+  "voice_tuning.temperature.label": "Temperature",
+  "voice_tuning.temperature.sub": "Higher sounds more varied, lower sounds more even.",
+  "voice_tuning.top_p.label": "Top P",
+  "voice_tuning.top_p.sub": "Lower sounds more predictable, higher allows more surprises.",
+  "voice_tuning.num_steps.label": "Steps",
+  "voice_tuning.num_steps.sub":
+    "More steps sound cleaner, but she starts later. A whole number, 1 or more.",
 
   // aria labels (parameterized)
   "aria.refresh_speaker": "Refresh {name} reference voice",

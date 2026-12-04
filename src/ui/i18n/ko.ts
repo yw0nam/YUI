@@ -45,9 +45,22 @@ const ko: Record<string, string> = {
   "voice.error.mic_unavailable": "마이크 사용 불가",
   "voice.action_mic_settings": "마이크 설정 열기",
   // the bubble action after a real synth failure — the voice itself is what to change
-  "voice.synth_failed_action": "이 목소리로 말할 수 없어요 · 다른 목소리 고르기",
+  "voice.synth_failed_action": "이 답변을 말하지 못했어요 · 음성 설정 열기",
   // the bubble action after a reply the voice server did not answer — Reconnect checks it again
   "voice.unreachable_action": "음성 서버에 연결되지 않았어요 · 다시 연결",
+
+  // voice tuning rows on the Voice page, one provider at a time
+  "voice_tuning.title": "목소리 조정",
+  "voice_tuning.note": "{provider} 설정이에요. 제공자마다 따로 저장돼요.",
+  "voice_tuning.speed.label": "속도",
+  "voice_tuning.speed.sub": "말하는 빠르기예요. 1.0이 보통이에요.",
+  "voice_tuning.temperature.label": "Temperature",
+  "voice_tuning.temperature.sub": "높을수록 변화가 많고, 낮을수록 고르게 들려요.",
+  "voice_tuning.top_p.label": "Top P",
+  "voice_tuning.top_p.sub": "낮을수록 예측하기 쉽고, 높을수록 의외의 소리가 나와요.",
+  "voice_tuning.num_steps.label": "스텝 수",
+  "voice_tuning.num_steps.sub":
+    "스텝이 많을수록 깨끗하게 들리지만 말을 늦게 시작해요. 1 이상의 정수예요.",
 
   // aria labels (parameterized)
   "aria.refresh_speaker": "{name} 참조 음성 갱신",

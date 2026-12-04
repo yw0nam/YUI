@@ -10,7 +10,7 @@ import type { ClampedIntSettingsStore } from "../../../../settings/persisted-sto
 import { Disclosure } from "../../../controls/disclosure";
 import { t } from "../../../i18n";
 import { PACER_GAP_UNIT, PROACTIVE_CAP_FIELDS } from "../../constants";
-import { NumberRow } from "../number-row";
+import { NumberRow } from "../../sections/number-row/number-row";
 
 function GapRow({ store }: { store: ClampedIntSettingsStore }) {
   const ms = useSyncExternalStore(store.subscribe, () => store.get().value);

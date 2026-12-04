@@ -217,6 +217,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       quick-controls/                # Settings panel shell parts and sections
         asset-list/                  # The state and rules the VRM and speaker radiogroups share
         voice/                       # The Voice page, rendered with React
+          tuning/                    # The Voice tuning section: the active provider's parameters
           speaker/                   # The speaker list
           filler/                    # The thinking filler
           server/                    # The Voice server section, on top of the Voice page
@@ -274,6 +275,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           key-entry/                 # The pasted-key row and the key page link
           help/                      # The bundled guides
           key-row/                   # One secret API key row
+          number-row/                # One number row beside its field and unit slot
           push-reason/               # Controls the push transport cannot use
         switches/                    # The React switch rows the Voice, Together, Motion and Proactive pages share
       controls/                      # Shared React controls; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI

@@ -1,6 +1,6 @@
 /**
  * wireSynthFailureNotice — once per pet-window run, a reply whose speech failed to synthesize
- * offers a "choose another voice" action under its bubble when that reply ends, opening the
+ * offers an "open voice settings" action under its bubble when that reply ends, opening the
  * Voice settings page. Shown actions hold the bubble open, so the action stays until the user
  * acts or the next speech begins. A failure of the greeting, or of a reply while the unified chat
  * window is shown (its bubble is hidden), leaves the notice armed for a later reply's failure.
