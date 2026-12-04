@@ -1,16 +1,15 @@
 /** Push transport path of a turn: send the frame on the socket and hold the call open until that turn ends. */
-import type { InputContext } from "../../contract";
 import { fitTurnImages } from "../../io/chat/push/fit-turn-images";
 import type { PushTurnFrame } from "../../io/chat/push/push-frames";
-import { frameClientContext } from "../../io/chat/stream/client-context-frame";
 import type { Logger } from "../../logger";
 import { sendIdOf } from "../core/classify";
 import type { BusEnvelope } from "../core/event-bus";
 import type { PushTurns } from "../turn/push-turn";
 import type { Turn } from "../turn/turn";
 import type { TurnOutput } from "../turn/turn-output";
-import { type buildContext, imageDataUrlsOf } from "./context-builder";
+import type { buildContext } from "./context-builder";
 import { PRE_SPEECH_TIMEOUT_MS } from "./idle-watchdog";
+import type { TurnInput } from "./request-input";
 import { refuseOversizedSkill } from "./skill-size";
 import type { TurnErrorDetail, TurnOutcome } from "./turn-outcome";
 import { recordSentTurn, type TurnRecordingDeps } from "./turn-recording";
@@ -38,9 +37,8 @@ export interface PushCallDeps extends TurnRecordingDeps {
 export interface PushCallArgs {
   turn: Turn;
   env: BusEnvelope;
-  ctx: InputContext;
   clientContext: Awaited<ReturnType<typeof buildContext>>["clientContext"];
-  clientContextText: string;
+  turnInput: TurnInput;
   startSessionToken: string | undefined;
   endThinking: () => void;
   externalSignal?: AbortSignal;
@@ -162,21 +160,19 @@ export function createPushCall(deps: PushCallDeps, log: Logger): PushCall {
   async function send({
     turn,
     env,
-    ctx,
     clientContext,
-    clientContextText,
+    turnInput,
     startSessionToken,
     endThinking,
     externalSignal,
     onErrorDetail,
   }: PushCallArgs): Promise<TurnOutcome> {
     if (externalSignal?.aborted) return "superseded_by_user";
-    // The screenshot first, then the attachments — the order the backend reads them in.
-    const images = imageDataUrlsOf(ctx);
+    const images = turnInput.images;
     const frame: PushTurnFrame = {
       turn_id: String(turn.id),
-      client_context: frameClientContext(clientContextText),
-      text: ctx.user_text ?? "",
+      client_context: turnInput.framedClientContext,
+      text: turnInput.userText ?? "",
     };
     const size = clientContext.skill ? deps.pushTurnSize?.(frame) : undefined;
     const refused = size && refuseOversizedSkill(size, log, onErrorDetail);
@@ -199,7 +195,7 @@ export function createPushCall(deps: PushCallDeps, log: Logger): PushCall {
     // The reply arrives on its own later and is appended there; this half is the user's.
     recordSentTurn(deps, log, {
       eventName: env.event_name,
-      userText: ctx.user_text,
+      userText: turnInput.userText,
       turnId: String(turn.id),
       clientContext,
       startSessionToken,

@@ -40,16 +40,10 @@ import { createLogger } from "../../logger";
 import type { ContextWordingOverrides } from "../../settings/backend/context-wording-settings";
 import { sendIdOf } from "../core/classify";
 import type { Turn } from "../turn/turn";
-import { backgroundMarker } from "./background-marker";
 import { renderClientContext } from "./client-context-text";
-import {
-  buildContext,
-  type ContextProviders,
-  imageDataUrlsOf,
-  userTextOf,
-} from "./context-builder";
+import { buildContext, type ContextProviders, userTextOf } from "./context-builder";
 import { createPushCall, type PushCallDeps } from "./push-call";
-import { composeResponsesInput, encodeInput } from "./request-input";
+import { buildTurnInput, composeResponsesInput, encodeInput } from "./request-input";
 import { createReplySettler, type SettleDeps } from "./settle-reply";
 import { refuseOversizedSkill, requestTurnSize } from "./skill-size";
 import { type AttemptResult, createStreamAttempt, type StreamAttemptDeps } from "./stream-attempt";
@@ -218,6 +212,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
         nowMs,
         deps.getContextWording?.(),
       );
+      const turnInput = buildTurnInput(ctx, env, clientContext, clientContextText);
       // The overheard lines are heard only once the turn that carried them ended ok.
       const done = (outcome: TurnOutcome): TurnOutcome => {
         if (outcome === "ok") deps.commitOverheard?.(overheard);
@@ -230,9 +225,8 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
             onErrorDetail,
             turn,
             env,
-            ctx,
             clientContext,
-            clientContextText,
+            turnInput,
             startSessionToken,
             endThinking,
             externalSignal,
@@ -242,22 +236,11 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
 
       const isCC = deps.config.chat_api === "chat_completions";
       const cardText = deps.getCardText?.() ?? null;
-      const input = encodeInput(
-        ctx,
-        env,
-        clientContext,
-        clientContextText,
-        isCC ? "" : cardText?.postHistory,
-      );
+      const postHistory = isCC ? "" : cardText?.postHistory;
+      const input = encodeInput(turnInput, postHistory);
       if (clientContext.skill) {
         // Measured without its images, as push measures its frame before they are added.
-        const items = encodeInput(
-          { ...ctx, screenshot: undefined, user_images: undefined },
-          env,
-          clientContext,
-          clientContextText,
-          isCC ? "" : cardText?.postHistory,
-        );
+        const items = encodeInput({ ...turnInput, images: [] }, postHistory);
         const refused = refuseOversizedSkill(requestTurnSize(items), log, onErrorDetail);
         if (refused) return refused;
       }
@@ -310,14 +293,13 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
           deps.transcript?.entriesAfterLastBoundary() ?? [],
           deps.config.chat_model_context_window,
         );
-        const imageDataUrls = imageDataUrlsOf(ctx);
         request.messages = buildCCMessages({
           ...(effectiveInstructions ? { instructions: effectiveInstructions } : {}),
-          clientContextText,
+          framedClientContext: turnInput.framedClientContext,
           transcript: ccTranscript,
           postHistoryInstructions: cardText?.postHistory,
-          userText: ctx.user_text ?? backgroundMarker(env.event_name, clientContext.trigger),
-          ...(imageDataUrls.length ? { imageDataUrls } : {}),
+          userText: turnInput.requestText,
+          ...(turnInput.images.length ? { imageDataUrls: turnInput.images } : {}),
         });
       } else {
         startPreviousResponseId = deps.getPreviousResponseId?.();
@@ -406,7 +388,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
       // Recorded in both modes only (successful turn passing all post-stream guards).
       recordSentTurn(deps, log, {
         eventName: env.event_name,
-        userText: ctx.user_text,
+        userText: turnInput.userText,
         turnId: String(turn.id),
         clientContext,
         startSessionToken,
