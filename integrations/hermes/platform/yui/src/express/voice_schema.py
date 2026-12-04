@@ -17,11 +17,23 @@ def readable_schema(payload: object) -> dict | None:
         if not isinstance(prop, dict):
             return None
         if prop.get("type") == "string":
+            limit = prop.get("maxLength")
+            if "maxLength" in prop and (not isinstance(limit, int) or isinstance(limit, bool)):
+                return None
+            allowed = prop.get("enum")
+            if "enum" in prop and (
+                not isinstance(allowed, list) or not all(isinstance(entry, str) for entry in allowed)
+            ):
+                return None
             continue
         items = prop.get("items")
         if prop.get("type") != "array" or not isinstance(items, dict):
             return None
-        if not isinstance(items.get("enum"), list):
+        allowed = items.get("enum")
+        if not isinstance(allowed, list) or not all(isinstance(entry, str) for entry in allowed):
+            return None
+        limit = prop.get("maxItems")
+        if "maxItems" in prop and (not isinstance(limit, int) or isinstance(limit, bool)):
             return None
     return payload
 

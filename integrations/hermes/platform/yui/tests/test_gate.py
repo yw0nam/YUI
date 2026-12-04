@@ -68,8 +68,8 @@ def test_a_chat_with_no_voice_schema_drops_the_voice():
     result = validate_cue({"emotion_id": "happy", "voice": {"tags": ["👂"]}}, vocab())
     assert result["applied"]["emotion_id"] == "happy"
     assert result["applied"].get("voice") is None
-    assert result["warnings"] == ["voice dropped: the client published no voice schema"]
-    assert result.get("voice_schema") is None
+    assert result["warnings"] == ["voice is not offered by the live vocabulary (dropped)"]
+    assert "voice_schema" not in result
 
 
 def test_an_unreadable_voice_schema_is_dropped_at_intake():
@@ -87,6 +87,30 @@ def test_an_unreadable_voice_schema_is_dropped_at_intake():
         },
         {
             "voice_schema": {"properties": {"tags": {"type": "array"}}, "required": []},
+            "voice_spec_id": "spec-1",
+        },
+        {
+            "voice_schema": {"properties": {"tags": {"type": "string", "maxLength": "200"}}, "required": []},
+            "voice_spec_id": "spec-1",
+        },
+        {
+            "voice_schema": {
+                "properties": {
+                    "tags": {"type": "array", "items": {"type": "string", "enum": ["a"]}, "maxItems": "4"}
+                },
+                "required": [],
+            },
+            "voice_spec_id": "spec-1",
+        },
+        {
+            "voice_schema": {"properties": {"tags": {"type": "string", "enum": [1]}}, "required": []},
+            "voice_spec_id": "spec-1",
+        },
+        {
+            "voice_schema": {
+                "properties": {"tags": {"type": "array", "items": {"type": "string", "enum": [1]}}},
+                "required": [],
+            },
             "voice_spec_id": "spec-1",
         },
         {"voice_schema": schema, "voice_spec_id": 5},

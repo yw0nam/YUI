@@ -425,7 +425,7 @@ OPENAI_VOICE = {
 }
 
 
-async def test_each_chat_gates_voice_against_its_own_published_schema(client, adapter):
+async def test_each_chat_gates_voice_against_its_own_published_schema(client, adapter, monkeypatch):
     """The declared tool schema is one per process; the gate still reads the chat's own."""
     ws_a = await ready(
         client,
@@ -459,7 +459,7 @@ async def test_each_chat_gates_voice_against_its_own_published_schema(client, ad
     }
     results = {}
     for chat, listed in cues.items():
-        STUB_ENV["HERMES_SESSION_CHAT_ID"] = chat
+        monkeypatch.setitem(STUB_ENV, "HERMES_SESSION_CHAT_ID", chat)
         results[chat] = json.loads(tools.handler({"cues": listed}))["cues"]
     assert results[CHAT][1]["warnings"] == ["voice.instructions is not a known field (dropped)"]
     assert results[CHAT][1]["voice_schema"] == IRODORI_VOICE
@@ -486,7 +486,6 @@ async def test_each_chat_gates_voice_against_its_own_published_schema(client, ad
             "speech": "All green.",
         }
     ]
-    STUB_ENV.pop("HERMES_SESSION_CHAT_ID", None)
 
 
 async def test_a_tools_frame_replaces_the_declared_tools_the_next_turn_start_registers(

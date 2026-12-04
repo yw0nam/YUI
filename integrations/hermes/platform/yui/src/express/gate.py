@@ -59,7 +59,7 @@ def validate_cue(args: dict, vocab: Vocabulary) -> dict:
     voice_warning: str | None = None
     if "voice" in args:
         if vocab.voice_schema is None:
-            voice_warning = "voice dropped: the client published no voice schema"
+            voice_warning = "voice is not offered by the live vocabulary (dropped)"
         else:
             fault = voice_fault(vocab.voice_schema, args["voice"])
             if fault is not None:
@@ -80,7 +80,7 @@ def validate_cue(args: dict, vocab: Vocabulary) -> dict:
         },
         "warnings": warnings,
     }
-    if voice_warning is not None:
+    if voice_warning is not None and vocab.voice_schema is not None:
         result["voice_schema"] = vocab.voice_schema
     return result
 
