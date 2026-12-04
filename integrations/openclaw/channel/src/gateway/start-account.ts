@@ -1,5 +1,6 @@
 // Runs one YUI account until OpenClaw stops it: its socket, its turns and tool calls, and their place for outbound sends and client tools.
 import type { ChannelGatewayContextV2 } from "openclaw/plugin-sdk/core";
+import { Asks } from "../asks/asks.js";
 import { Delegations } from "../activity/delegations.js";
 import { attachActivity } from "../activity/hub.js";
 import { refusal, type YuiAccount } from "../channel/account.js";
@@ -7,6 +8,7 @@ import { Cues } from "../express/cues.js";
 import type { ChannelRuntime } from "../turns/dispatch.js";
 import { Replies } from "../replies/replies.js";
 import { ToolCalls } from "../tools/calls.js";
+import { QuestionClient } from "./questions.js";
 import { Chats } from "../transport/chats.js";
 import type { Frame } from "../transport/frames.js";
 import { serveSockets } from "../transport/server.js";
@@ -25,7 +27,9 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   if (refused) throw refuse(refused);
   const runtime = ctx.channelRuntime as ChannelRuntime | undefined;
   if (!runtime) throw refuse("yui: the host gave no channel runtime");
+  const questions = new QuestionClient(ctx.cfg);
   const chats: Chats = new Chats(ctx.log, (chatId) => calls.gone(chatId));
+  const asks = new Asks(questions, chats, ctx.log);
   const calls = new ToolCalls(chats);
   const cues = new Cues();
   const send = (chatId: string, frame: Frame) => chats.send(chatId, frame);
@@ -54,6 +58,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   });
   const untrack = track(accountId, {
     turns,
+    asks,
     tools: {
       declared: (chatId) => chats.declared(chatId),
       runningTurn: (chatId) => turns.runningTurn(chatId),
@@ -72,5 +77,6 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   untrack();
   detach();
   await sockets.close();
+  await questions.close();
   ctx.setStatus({ ...ctx.getStatus(), accountId, running: false });
 }

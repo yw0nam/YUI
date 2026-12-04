@@ -199,7 +199,7 @@ export async function startYui(options: {
     },
     sendText: (text: string, sessionKey?: string) =>
       plugin.outbound.sendText({ cfg, to: `yui:${CHAT}`, text, accountId, sessionKey }),
-    sendPayload: (payload: Frame, sessionKey?: string) => {
+    sendPayload: (payload: Record<string, unknown>, sessionKey?: string) => {
       const adapter = (plugin.outbound as { sendPayload?: unknown }).sendPayload;
       expect(adapter, "the plugin declares outbound.sendPayload").toBeTypeOf("function");
       return (

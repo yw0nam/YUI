@@ -1,7 +1,7 @@
 // Cases: a core `ask_user` question presented as an Ask, and the sends that fall back to text.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionGateway } from "./test-support/gateway.js";
-import { CHAT, MINTED, render, startYui, type Frame, type Yui } from "./test-support/yui.js";
+import { CHAT, MINTED, render, startYui, turnEnd, type Frame, type Yui } from "./test-support/yui.js";
 
 vi.mock("openclaw/plugin-sdk/gateway-runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("openclaw/plugin-sdk/gateway-runtime")>();
@@ -149,7 +149,7 @@ const requiredActionFrame: Frame = {
   expires_at: EXPIRES,
 };
 
-const questionPayload = (questionId: string): Frame => ({
+const questionPayload = (questionId: string): Record<string, unknown> => ({
   text: "Pick one",
   channelData: { askUser: { questionId } },
 });
@@ -172,7 +172,7 @@ describe("a core question delivered to a YUI chat", () => {
 
 describe("a question that cannot be an Ask reaches the chat as text", () => {
   it.each([
-    ["a hello without ask in accepts", { type: "hello", chat_id: CHAT, accepts: ["error"] }, questionPayload("rec-single")],
+    ["a hello without ask in accepts", { type: "hello", chat_id: CHAT, accepts: ["error"] } as Frame, questionPayload("rec-single")],
     ["a question record that cannot be read", HELLO_ASK, questionPayload("rec-missing")],
     ["a payload that names no question", HELLO_ASK, { text: "Pick one" }],
   ])("%s takes the text path", async (_name, hello, payload) => {
@@ -180,7 +180,7 @@ describe("a question that cannot be an Ask reaches the chat as text", () => {
     const client = await yui.ready(hello);
     const result = await yui.sendPayload(payload);
     expect(result).toEqual({ channel: "yui", messageId: MINTED });
-    expect(await client.take(1)).toEqual([render(MINTED, ["Pick one"])]);
+    expect(await client.take(2)).toEqual([render(MINTED, ["Pick one"]), turnEnd(MINTED)]);
     expect(await client.take(1, 100)).toEqual([]);
   });
 });

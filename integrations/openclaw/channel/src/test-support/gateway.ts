@@ -30,7 +30,9 @@ export const questionGateway = {
 
 export class FakeGatewayClient {
   constructor(public readonly options: Record<string, unknown>) {}
-  start(): void {}
+  start(): void {
+    (this.options.onHelloOk as ((hello: FakeGatewayClient) => void) | undefined)?.(this);
+  }
   stop(): void {}
   async stopAndWait(): Promise<void> {}
   get connected(): boolean {

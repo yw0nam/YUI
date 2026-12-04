@@ -75,6 +75,11 @@ export class Chats {
     return { vocabulary: chat?.vocabulary, tools: chat?.tools };
   }
 
+  /** Whether the chat's latest hello accepts the frame type. */
+  accepts(chatId: string, name: string): boolean {
+    return this.chats.get(chatId)?.accepts.has(name) ?? false;
+  }
+
   /** Sends the frame now, or holds it for the chat's next `ready` while the chat has no open socket. */
   send(chatId: string, frame: Frame): void {
     const chat = this.chat(chatId);

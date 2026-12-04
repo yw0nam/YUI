@@ -1,9 +1,10 @@
-// The accounts that are running: their turns for outbound sends, and the port a run's client tools reach them through.
+// The accounts that are running: their turns and Asks for outbound sends, and the port a run's client tools reach them through.
+import type { Asks } from "../asks/asks.js";
 import { DEFAULT_ACCOUNT_ID } from "../channel/account.js";
 import type { ClientToolPort } from "../tools/register.js";
 import type { Turns } from "../turns/turns.js";
 
-export type RunningAccount = { turns: Turns; tools: ClientToolPort };
+export type RunningAccount = { turns: Turns; asks: Asks; tools: ClientToolPort };
 
 const running = new Map<string, RunningAccount>();
 
