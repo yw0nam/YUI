@@ -1,8 +1,9 @@
 /** The voice schema subset: a value that fits a provider's schema, or undefined. */
 
+import { isObject } from "../../../config/validators/shared";
 import type { VoiceSchema, VoiceSchemaProperty } from "../../../contract";
 
-/** Rules 4 and 5: the property's own shape. */
+/** Whether a value fits one property. */
 function fitsProperty(property: VoiceSchemaProperty, value: unknown): boolean {
   if (property.type === "string") {
     if (typeof value !== "string") return false;
@@ -19,8 +20,8 @@ export function validVoice(
   schema: VoiceSchema,
   value: unknown,
 ): Record<string, unknown> | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
-  const voice = value as Record<string, unknown>;
+  if (!isObject(value)) return undefined;
+  const voice = value;
   const keys = Object.keys(voice);
   if (!keys.every((key) => Object.hasOwn(schema.properties, key))) return undefined;
   if (!schema.required.every((name) => Object.hasOwn(voice, name))) return undefined;

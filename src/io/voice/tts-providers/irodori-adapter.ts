@@ -17,7 +17,7 @@ import {
   TtsProviderAdapter,
 } from "./tts-provider-adapter";
 
-/** Irodori's 39 voice tags and what each does to the line, in the server's order. */
+/** Irodori's voice tags and what each does to the line, in the server's order. */
 const IRODORI_TAGS: Record<string, string> = {
   "👂": "Whisper, sounds close to the ear",
   "😮‍💨": "Breath, sigh, sleeping breath",

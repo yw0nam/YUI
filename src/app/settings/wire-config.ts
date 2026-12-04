@@ -111,7 +111,7 @@ export function wireConfigReload(deps: {
       deps.surfaces.setAttachmentLimits(cfg.guardrails.attachments);
     }
     if (changed.has("hotkeys")) void deps.configured.summonHotkey.apply(cfg.hotkeys.summon_global);
-    deps.configured.vocabulary.onConfigChange(cfg, changed);
+    deps.configured.vocabulary.onConfigChange();
     if (!changed.has("avatar")) return;
     deps.renderer.setFraming(cfg.avatar.framing);
     deps.renderer.setGaze(cfg.avatar.gaze);

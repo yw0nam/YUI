@@ -1,5 +1,5 @@
 /** The derived vocabulary every consumer declares, and its change announcements. */
-import type { AppConfig, ConfigSection } from "../../../config/load";
+import type { AppConfig } from "../../../config/load";
 import type { EndpointsConfig } from "../../../contract";
 import {
   deriveExpressVocabulary,
@@ -12,8 +12,7 @@ export interface VocabularyWiring {
   /** The renderable vocabulary from the live config, the motion selection and the adapter's voice spec. */
   vocabulary: () => ExpressVocabulary;
   /** Called whenever the vocabulary may have moved; the socket diffs before it sends. */
-  onConfigChange: (cfg: AppConfig, changed: ReadonlySet<ConfigSection>) => void;
-  /** Called whenever the vocabulary may have moved. */
+  onConfigChange: () => void;
   subscribe: (cb: () => void) => () => void;
   dispose: () => void;
 }
@@ -50,7 +49,7 @@ export function wireVocabulary(deps: {
 
   return {
     vocabulary,
-    onConfigChange: (_cfg, _changed) => announce(),
+    onConfigChange: announce,
     subscribe: (cb) => {
       listeners.add(cb);
       return () => listeners.delete(cb);

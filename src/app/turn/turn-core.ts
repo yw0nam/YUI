@@ -51,7 +51,6 @@ import { wireDispatcher } from "./wire-dispatcher";
 const log = createLogger("bootstrap");
 
 type DispatcherDeps = Parameters<typeof wireDispatcher>[0];
-type Vocabulary = VocabularyWiring;
 
 /** The handles a window that hosts the chat turn built before its config loaded. */
 export interface TurnCorePhase1 {
@@ -113,7 +112,7 @@ export interface TurnCore {
   /** Loads the vocabulary, routes the push socket, and wires the stop button and the submit path. */
   connect(hooks: {
     onSubmit: () => void;
-  }): Promise<{ vocabulary: Vocabulary; stopTurn: () => string[] }>;
+  }): Promise<{ vocabulary: VocabularyWiring; stopTurn: () => string[] }>;
 }
 
 /**
@@ -190,7 +189,7 @@ export async function wireTurnCore(
   const { vrmSelection, loadVrmSerialized } = vrm;
   const { speakerSelection, refreshVoiceList, migrateVoiceIds } = speaker;
   // Published by connect(); a turn reads it when it builds its client tools.
-  let vocabulary: Vocabulary | undefined;
+  let vocabulary: VocabularyWiring | undefined;
 
   const attached = phase1.threadsAttach
     ? wireThreadsAttach({

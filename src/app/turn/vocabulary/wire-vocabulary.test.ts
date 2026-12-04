@@ -110,7 +110,7 @@ describe("wireVocabulary", () => {
     const heard = vi.fn();
     handle.subscribe(heard);
 
-    handle.onConfigChange(CFG, new Set(["motions"]));
+    handle.onConfigChange();
 
     expect(heard).toHaveBeenCalledTimes(1);
   });
