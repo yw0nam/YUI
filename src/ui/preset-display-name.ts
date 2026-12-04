@@ -1,4 +1,4 @@
-/** Resolves a preset's display, editable, and raw routing names from its card or registry entry. */
+/** Resolves a preset's display, editable, and raw names from its card or registry entry. */
 
 import type { Card, PersonaConfig } from "../config/validators/persona/types";
 import { displayName, isUnnamedBuiltIn } from "../io/chat/card/resolve-card";
@@ -33,7 +33,7 @@ export function presetDisplayName(
   return displayName(resolveCardName(entry, opts), entry, t("character.unnamed"));
 }
 
-/** Raw routing name of `entry`: resolves unnamed default's card name when non-blank, else keeps raw `entry.name`. */
+/** Raw name of `entry`: resolves unnamed default's card name when non-blank, else keeps raw `entry.name`. */
 export function rawCharacterName(
   entry: Pick<PresetEntry, "id" | "name">,
   opts?: DisplayNameOptions,

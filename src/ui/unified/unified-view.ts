@@ -203,7 +203,7 @@ export function createUnifiedView(deps: {
     const send = buildSend({
       text,
       mention: via ? explicit : composer.getMention(),
-      cast: deps.cast().filter((e) => allowed(e.id)),
+      cast: displayCast().filter((e) => allowed(e.id)),
       lastSpeaker: lastSpeakerOf(rows()),
       mainId: deps.mainId(),
       shuffle: shuffled,
