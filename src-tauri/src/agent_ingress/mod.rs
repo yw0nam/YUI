@@ -14,10 +14,7 @@ use route::{Dispatch, RouteKind};
 use std::collections::HashSet;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
-pub use viewer_feed::viewer_feed_publish;
 pub use viewer_feed::ViewerFeed;
-pub use viewer_feed::__cmd__viewer_feed_publish;
-pub use viewer_feed::__tauri_command_name_viewer_feed_publish;
 
 pub(crate) mod avatar_rpc;
 mod guard;
@@ -26,7 +23,7 @@ mod response;
 mod route;
 mod server;
 mod threads;
-mod viewer_feed;
+pub(crate) mod viewer_feed;
 
 /// Preset ids main publishes for distinguishing closed windows from unknown presets.
 #[derive(Default)]

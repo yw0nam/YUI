@@ -18,7 +18,7 @@ pub struct ViewerFeed {
 
 impl Default for ViewerFeed {
     fn default() -> Self {
-        // why: one second of 30 Hz mouth frames plus bursts, so a slow reader lags instead of blocking the publisher
+        // 256 frames is about 8.5 s at 30 Hz: how far a slow subscriber may fall behind before it lags and skips frames.
         Self {
             tx: Sender::new(256),
         }
@@ -31,7 +31,7 @@ impl ViewerFeed {
         let mut rx = self.tx.subscribe();
         let (mut body, stream) = Channel::<Bytes>::new(16);
         tokio::spawn(async move {
-            // why: send_data notices a closed client only on a send, so an idle stream must send something to end its task
+            // send_data notices a closed client only on a send, so an idle stream must send something to end its task
             let mut keep_alive = tokio::time::interval_at(
                 tokio::time::Instant::now() + Duration::from_secs(15),
                 Duration::from_secs(15),
@@ -60,7 +60,7 @@ impl ViewerFeed {
             return Err("only main may publish feed frames".into());
         }
         if frame.len() > FRAME_CEILING_BYTES {
-            log::warn!(
+            log::debug!(
                 "viewer_feed_publish_refused reason=frame_too_long bytes={}",
                 frame.len()
             );
@@ -69,7 +69,7 @@ impl ViewerFeed {
         let parsed: serde_json::Map<String, serde_json::Value> = match serde_json::from_str(frame) {
             Ok(parsed) => parsed,
             Err(_) => {
-                log::warn!("viewer_feed_publish_refused reason=frame_not_object");
+                log::debug!("viewer_feed_publish_refused reason=frame_not_object");
                 return Err("feed frame must be a JSON object".into());
             }
         };
@@ -82,7 +82,7 @@ impl ViewerFeed {
 }
 
 /// Publishes one feed frame from the main window's renderer to every viewer feed subscriber.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn viewer_feed_publish(
     window: tauri::Window,
     state: State<'_, ViewerFeed>,
