@@ -1,0 +1,112 @@
+# Add a TTS provider
+
+A TTS provider is one adapter class. YUI ships Irodori, OpenAI and Fish Audio, and each one is a subclass of `TtsProviderAdapter` in `src/io/voice/tts-providers/`. A new provider follows the same steps and touches the same files.
+
+Open the issue first, from the [feature task template](https://github.com/yw0nam/YUI/blob/main/.github/ISSUE_TEMPLATE/feature_task.md), so a maintainer can agree that YUI ships this provider. Provider issues carry the `help wanted` label. To claim one, comment `/take`.
+
+## 1. Name the provider
+
+Add the id to the `TtsProviderName` union in [`src/contract/types.ts`](https://github.com/yw0nam/YUI/blob/main/src/contract/types.ts). Then add it to `TTS_PROVIDERS` in [`src/config/tts-provider.ts`](https://github.com/yw0nam/YUI/blob/main/src/config/tts-provider.ts).
+
+`TTS_PROVIDERS` is the one list every consumer reads. The validator in `src/config/validators/endpoints.ts` accepts the new value through it, the `tts_provider` enum in `src/settings/backend/endpoints-settings.ts` stores it, and the Voice page's provider select builds its options from it.
+
+## 2. Declare the adapter
+
+Create `src/io/voice/tts-providers/<provider>-adapter.ts` with one class that extends `TtsProviderAdapter`. It holds four things:
+
+- `displayName`, the label on the picker and in the tuning note;
+- `defaultUrl`, the server root without `/v1`;
+- `defaultModel`, the model the picker fills in;
+- `buildRequest(input, voice, parts)`, which returns the provider's `SpeechRequest`: a `path` under the base URL, optional `headers`, and a JSON `body`.
+
+The base class makes the HTTP call. It adds the `Content-Type` and `Authorization` headers, applies the 30 second deadline in `TTS_SYNTH_TIMEOUT_MS`, reads the audio, and gates the voice. `buildRequest` receives the sentence, the accepted voice or `undefined`, and `{ model, voice, params }`.
+
+```ts
+/** Vox: the /v1/speech endpoint and its built-in voices. */
+export class VoxAdapter extends TtsProviderAdapter {
+  readonly displayName = "Vox";
+  readonly defaultUrl = "https://api.vox.example";
+  readonly defaultModel = "vox-1";
+
+  protected buildRequest(
+    input: string,
+    voice: Record<string, unknown> | undefined,
+    parts: { model?: string; voice?: string; params: TtsParamValues },
+  ): SpeechRequest {
+    const speed = parts.params.speed;
+    return { path: "/v1/speech", body: { input, ...(speed !== undefined ? { speed } : {}) } };
+  }
+
+  async listVoices() {
+    return { kind: "ok" as const, voices: [] };
+  }
+}
+```
+
+Follow [`openai-adapter.ts`](https://github.com/yw0nam/YUI/blob/main/src/io/voice/tts-providers/openai-adapter.ts) for a hosted provider with a built-in voice list, and `fish-adapter.ts` for one that keeps the model in a header.
+
+## 3. Carry its parameters
+
+`paramsSpec` declares the synthesis parameters: a `TtsParamsSpec` with one property per parameter, each `{ type: "number" | "integer", minimum, maximum?, default }`. The base class keeps only stored values the spec admits, through `effectiveParams`.
+
+The Voice page's **Voice tuning** section (`src/ui/quick-controls/voice/tuning/tuning-section.tsx`) draws a slider when a parameter has a `maximum`, and a number field when it does not. Each parameter needs two strings in `src/ui/i18n/en.ts`, `ja.ts` and `ko.ts`: `voice_tuning.<name>.label` and `voice_tuning.<name>.sub`.
+
+## 4. Declare the voice schema
+
+`voiceSchema({ model })` returns the `VoiceSchema` the provider and model accept. It returns `null` when they take no per-sentence direction, which is also the default. A provider with no direction leaves this method out.
+
+A schema is one object with `properties`, `required` and `additionalProperties: false`. A property is a string with an optional `maxLength` and `enum`, or an array of enum strings with an optional `maxItems`. Each property carries a `description`.
+
+The rules of the subset are in [`client-context.md` § Voice schema](../reference/client-context.md#voice-schema). The base `voiceSpec()` adds the `voice_spec_id`, so the adapter never computes it. The `generate_express` tool definition carries the schema, and the push `hello` and `vocabulary` frames carry `voice_schema` and `voice_spec_id`.
+
+## 5. List and change voices
+
+`listVoices` is required. It returns `{ kind: "ok", voices: VoiceEntry[] }`, or a `ServerFailure` from `src/io/chat/models/server-check.ts`. `VoiceEntry`, `VoicesRequestOptions` and `UpsertVoiceOptions` are in `src/io/voice/voices/tts-voices.ts`, beside the vendor HTTP modules the adapters call.
+
+Four members are optional:
+
+- `upsertVoice` uploads a clip and returns its id. Allow it only when the provider keeps the caller's voice id, and set `keepsVoiceId = true` as `irodori-adapter.ts` does.
+- `removeVoice` deletes a voice.
+- `takesAnyVoiceId = true` lets the user paste an id the list does not carry, as `fish-adapter.ts` does.
+- `checkHealth` answers through `checkServer` in `src/io/chat/models/server-check.ts`. `src/io/voice/voices/tts-server-check.ts` calls it; without it, the voice list refresh is the check.
+
+`src/app/settings/wire-avatar.ts` reads `keepsVoiceId` and `takesAnyVoiceId` to show or hide import, paste and re-upload.
+
+## 6. Enter the adapter
+
+Add the instance to `TTS_ADAPTERS` in `src/io/voice/tts-providers/tts-adapters.ts`. The table is typed `Record<TtsProviderName, TtsProviderAdapter>`, so `pnpm typecheck` fails until the entry exists.
+
+No Tauri capability changes. The fetch plugin's default covers any HTTPS server, and the picker, the voice list, the tuning rows and the voice schema all follow the table.
+
+## 7. Test at the adapter seam
+
+The tests live in `src/io/voice/tts-providers/tts-provider-adapter.test.ts`. Add a `describe` block for the provider and call `TTS_ADAPTERS.<id>.synthesize` over a fake `fetch`. Assert the URL, the headers and the parsed JSON body, as the Irodori and Fish blocks do.
+
+Add one row to the `voiceSpec` table: the provider, its snapshot, and the schema as a literal object with `expect.any(String)` for each `description`. The row checks the id's hex shape. A provider that declares no schema gets its own case, as OpenAI's `tts-1` does.
+
+`tts-adapters.test.ts` covers `listVoices` and `checkHealth` over a fake `fetch`. Run these gates before you open the PR:
+
+```bash
+pnpm vitest run --project unit src/io/voice/tts-providers
+pnpm typecheck:test
+pnpm exec biome check src/io/voice/tts-providers src/config src/contract
+```
+
+## 8. Write the docs
+
+- `docs/guide/tts-emotion/index.md` holds the provider table; add a row.
+- `docs/guide/tts-emotion/` holds one page per provider beside `irodori.md`, linked from that table.
+- `docs/guide/voice.md` lists the providers and what each needs.
+- `docs/reference/configuration.md` has a section per provider: setup, the voice fields it takes, and its synthesis parameters.
+
+The Irodori page keeps its `## Emoji table` heading and first column. `tts-provider-adapter.test.ts` compares that column with the adapter's tags.
+
+## What the PR needs
+
+- **One purpose.** The adapter, its entry, its tests and its docs are one PR.
+- **A conventional English title**, `feat:` for a new provider.
+- **A test for the changed behaviour.** The adapter tests above satisfy the `test-guard` job.
+- **Green CI.** Run `pnpm test`, `pnpm lint` and `pnpm typecheck:test`, or `pnpm gates` for every app check.
+- **"Allow edits by maintainers"** left on.
+
+The adapter is a file inside the `io/voice/tts-providers` part, so `pnpm map:check` needs no map edit. A maintainer finishes the label and the runtime evidence from a running app.

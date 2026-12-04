@@ -105,8 +105,15 @@ Metadata about a schedule/proactive firing source (label, user-authored context,
 _Avoid_: bare "cue"
 
 **Express cue**:
-The one-way `generate_express` instruction, brain→client: emotion, motion, a TTS voice-tag (`emotion_text`), and a free-text voice direction (`caption`) carried out-of-band, streamed per beat and applied when the sentence it belongs to starts playing. Never inline markup inside speech text.
+The one-way `generate_express` instruction, brain→client: emotion, motion, and a voice direction, carried out-of-band, streamed per beat and applied when the sentence it belongs to starts playing. Never inline markup inside speech text.
 _Avoid_: bare "cue", expression command, tag, control token
+
+**Voice direction**:
+The cue's `voice` object, per-sentence direction for the TTS voice, in the shape the active TTS provider declares.
+_Avoid_: voice tag, caption, emotion text
+
+**Voice schema**:
+The JSON Schema subset in which a TTS provider adapter declares its voice direction; published as `voice_schema` with its `voice_spec_id`.
 
 **Instant reply**:
 Her spoken reaction the moment the user touches or moves her (head pat, drag-held, window-sit, peek, drop, touch): she answers at once, with no thinking filler first.

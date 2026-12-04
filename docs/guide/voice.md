@@ -73,4 +73,4 @@ The STT address, model, and language are one setting for every character.
 ## Go deeper
 
 - [Configuration](../reference/configuration.md): every voice key, and what each provider sends.
-- [TTS Emotion](tts-emotion/): the `emotion_text` vocabulary.
+- [Voice direction](tts-emotion/): the `voice` object each provider takes, and the Irodori emoji tags.

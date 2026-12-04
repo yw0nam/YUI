@@ -49,10 +49,11 @@ const EXTEND: DocGroup = {
   items: [
     { text: 'Write a plugin', link: '/guide/write-a-plugin' },
     { text: 'Contribute a plugin', link: '/guide/contribute-a-plugin' },
+    { text: 'Add a TTS provider', link: '/guide/add-a-tts-provider' },
     { text: 'Send signals from a producer', link: '/guide/signals-producer' },
     { text: 'Motions', link: '/guide/motions' },
     {
-      text: 'TTS Emotion',
+      text: 'Voice direction',
       link: '/guide/tts-emotion/',
       items: [{ text: 'Irodori', link: '/guide/tts-emotion/irodori' }],
     },
