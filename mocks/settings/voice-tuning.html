@@ -62,6 +62,10 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
 .frame-cap .mute { font-variant-numeric: tabular-nums; }
 .note { margin: 0; max-width: 96ch; color: var(--yui-text-dim); font-size: var(--yui-fs-sub); line-height: 1.55; }
 .note b { color: var(--yui-text); font-weight: 600; }
+/* Mock-only state box, set apart from the caption so a data condition can be named beside the frame. */
+.mock-notebox { margin: 0; padding: 10px 12px; border: 1px dashed var(--yui-edge-strong); border-radius: var(--yui-radius-control); background: var(--yui-group-bg); font-size: var(--yui-fs-sub); line-height: 1.55; color: var(--yui-text-dim); }
+.mock-notebox[hidden] { display: none; }
+.mock-notebox b { color: var(--yui-text); font-weight: 600; }
 #frame { display: flex; min-width: 0; }
 
 /* The settings window: 1160 × 680 content (880 × 640 minimum) inside a 1px mock edge. */
@@ -84,16 +88,10 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
   <header>
     <span class="mute">mocks/settings · #2360</span>
     <h1>Voice tuning rows on the Voice page</h1>
-    <p class="lede">Settings › Voice: one row per parameter of the character's TTS provider, filled with its value from the start. The rows sit under the speaker list as an open section (A) or a closed fold (B), and Reset to default appears once a value is edited.</p>
+    <p class="lede">Settings › Voice: one row per parameter of the character's TTS provider, filled with its value from the start. The rows sit in an open section under the speaker list, with a line naming the provider, and Reset to default appears once a value is edited.</p>
   </header>
 
   <div class="bar" role="group" aria-label="Mock controls">
-    <div class="bar__group"><span class="bar__lbl">Placement</span>
-      <div class="seg" id="segPlacement">
-        <button type="button" data-v="A" aria-pressed="true">A · open section</button>
-        <button type="button" data-v="B" aria-pressed="false">B · folded</button>
-      </div>
-    </div>
     <div class="bar__group"><span class="bar__lbl">Theme</span>
       <div class="seg" id="segTheme">
         <button type="button" data-v="dawn" aria-pressed="true">Dawn</button>
@@ -114,13 +112,14 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     </div>
     <div class="bar__group bar__frames">
       <button class="mock-step" type="button" id="prev">Previous</button>
-      <span class="mock-count" id="count" aria-live="polite">1a / 11</span>
+      <span class="mock-count" id="count" aria-live="polite">1 / 11</span>
       <button class="mock-step" type="button" id="next">Next</button>
     </div>
   </div>
 
   <p class="frame-cap" id="frameCap"></p>
   <div id="frame"></div>
+  <div class="mock-notebox" id="frameExtra" hidden></div>
   <p class="note" id="frameNote"></p>
 </main>
 
@@ -169,24 +168,24 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
       label: "Fish Audio", host: "api.fish.audio",
       defaults: { speed: 1.0, temperature: 0.7, top_p: 0.7 },
       params: [
-        { key: "speed", label: "Speed", sub: "How fast she speaks", type: "slider", min: 0.5, max: 2.0, step: 0.05, def: 1.0 },
-        { key: "temperature", label: "Temperature", sub: "Higher varies her delivery more", type: "slider", min: 0, max: 1, step: 0.05, def: 0.7 },
-        { key: "top_p", label: "Top P", sub: "Lower keeps to the likeliest sounds", type: "slider", min: 0, max: 1, step: 0.05, def: 0.7 },
+        { key: "speed", label: "Speed", sub: "How fast she speaks. 1.0 is normal.", type: "slider", min: 0.5, max: 2.0, step: 0.05, def: 1.0 },
+        { key: "temperature", label: "Temperature", sub: "Higher sounds more varied, lower sounds more even.", type: "slider", min: 0, max: 1, step: 0.05, def: 0.7 },
+        { key: "top_p", label: "Top P", sub: "Lower sounds more predictable, higher allows more surprises.", type: "slider", min: 0, max: 1, step: 0.05, def: 0.7 },
       ],
     },
     irodori: {
       label: "Irodori", host: "localhost:8088",
       defaults: { speed: 1.0, steps: 40 },
       params: [
-        { key: "speed", label: "Speed", sub: "How fast she speaks", type: "slider", min: 0.25, max: 4.0, step: 0.05, def: 1.0 },
-        { key: "steps", label: "Steps", sub: "More steps sound cleaner and take longer to start", type: "number", min: 1, def: 40 },
+        { key: "speed", label: "Speed", sub: "How fast she speaks. 1.0 is normal.", type: "slider", min: 0.5, max: 2.0, step: 0.05, def: 1.0 },
+        { key: "steps", label: "Steps", sub: "More steps sound cleaner, but she starts later. A whole number, 1 or more.", type: "number", min: 1, def: 40 },
       ],
     },
     openai: {
       label: "OpenAI", host: "api.openai.com",
       defaults: { speed: 1.0 },
       params: [
-        { key: "speed", label: "Speed", sub: "How fast she speaks", type: "slider", min: 0.25, max: 4.0, step: 0.05, def: 1.0 },
+        { key: "speed", label: "Speed", sub: "How fast she speaks. 1.0 is normal.", type: "slider", min: 0.5, max: 2.0, step: 0.05, def: 1.0 },
       ],
     },
   };
@@ -201,8 +200,6 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     speaker: "Speaker",
     addVoice: "Add from file…",
     inUse: "In use",
-    preview: "Preview",
-    refresh: "Refresh reference voice",
     filler: "Thinking interjections",
     fillerSub: "Say short lines while waiting for a reply",
     fillerLang: "Language",
@@ -233,13 +230,14 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     msgWindowSub: "Speech and typing live in a window you can drag anywhere",
     scopeOnly: "Applies to {name} only",
     search: "Search settings",
-    synthFailed: "Can't speak with this voice · Choose another",
+    synthFailed: "Couldn't speak this reply · Open voice settings",
   };
   const GREETING = "Hi. I'm right here if you need me."; // configs/persona.json, first_mes
+  // An ordinary reply, not a greeting: the app never shows the synth-failure action on a greeting.
+  const REPLY = "I've put the notes in the shared folder.";
 
   // ── State ──
   const state = {
-    placement: "A",
     theme: "dawn",
     scale: 1,
     size: "default",
@@ -250,76 +248,67 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     values: {},
     lastSteps: 40,
     draft: null,
-    foldOpen: true,
   };
 
   // ── The storyboard of #2360. Each step sets its own state, so stepping back is deterministic. ──
   const STEPS = [
     {
-      n: 1, title: "Fish Audio at its defaults", provider: "fish", values: {}, foldOpen: false,
+      n: 1, title: "Fish Audio at its defaults", provider: "fish", values: {},
       note: "The Voice page. Fish Audio is the character's provider, so the tuning rows are Speed 1.0, Temperature 0.7 and Top P 0.7, read from its defaults; no row is ever empty. Reset to default is hidden because every value equals its default.",
     },
     {
-      n: 1, sub: "b", onlyB: true, title: "Voice tuning, fold open", provider: "fish", values: {}, foldOpen: true,
-      note: "Option B: the same rows inside the fold under the speaker list, closed at rest and open here. Reset to default sits inside the fold after the rows.",
-    },
-    {
-      n: 2, title: "Speed dragged to 1.2", provider: "fish", values: { speed: 1.2 }, foldOpen: true,
-      note: "The user dragged the Speed slider. Its value text reads 1.2 and Reset to default has appeared at the right of the section title (inside the fold for B).",
+      n: 2, title: "Speed dragged to 1.2", provider: "fish", values: { speed: 1.2 },
+      note: "The user dragged the Speed slider. Its value text reads 1.2 and Reset to default has appeared at the right of the section title.",
     },
     {
       n: 3, screen: "pet", title: "Her next line, at the new speed",
       note: "Mock note: this line is spoken at Speed 1.2, the value dragged in frame 2. Nothing new is drawn in the character window; the tuning values only reach the speech the server synthesizes.",
     },
     {
-      n: 4, title: "Irodori: Steps typed to 20", provider: "irodori", values: { speed: 1.0, steps: 20 }, foldOpen: true,
-      note: "The provider is Irodori, so the Voice server row names Irodori and the tuning rows are Speed 1.0 and Steps 40. The user typed 20 into Steps; the field shows 20 and Reset to default is showing.",
+      n: 4, title: "Irodori: Steps typed to 20", provider: "irodori", values: { speed: 1.0, steps: 20 },
+      note: "The provider is Irodori, so the note line under the section title names it, and the tuning rows are Speed 1.0 and Steps 40. The user typed 20 into Steps; the field shows 20 and Reset to default is showing.",
     },
     {
-      n: 5, title: "Back to Fish Audio", provider: "fish", values: { speed: 1.2 }, foldOpen: true,
+      n: 5, title: "Back to Fish Audio", provider: "fish", values: { speed: 1.2 },
       note: "The provider is Fish Audio again. Speed still reads 1.2: each provider keeps its own values while another is selected. Irodori's typed 20 waits on its own page.",
     },
     {
-      n: 6, title: "Reset to default", provider: "fish", values: {}, foldOpen: true,
-      note: "Reset to default was pressed. Every Fish Audio row is back at its default and the control is gone. Irodori's Steps value is untouched: the control follows the active provider only.",
+      n: 6, title: "A new character from this one", provider: "fish", values: { speed: 1.2 }, char: "Mio",
+      note: "Mio was made from Yui while Yui's Speed was 1.2, so the copy opens with Speed 1.2 and the same Fish Audio provider. The rail's character group names Mio; the stage foot still names the window's own character, Yui.",
     },
     {
-      n: 7, title: "A new character from this one", provider: "fish", values: {}, char: "Mio", foldOpen: true,
-      note: "Mio was made from Yui, so the copy carries her provider and values: the same Fish Audio rows at their defaults. The rail's character group and the scope line name Mio; the stage foot still names the window's own character, Yui.",
+      n: 7, title: "Reset to default", provider: "fish", values: {}, char: "Mio",
+      note: "Reset to default was pressed on Mio's copy. Her Fish Audio rows are back at 1.0, 0.7 and 0.7 and the control is gone; Yui's page keeps Speed 1.2, because each character keeps its own values.",
     },
     {
-      n: 8, screen: "pet", fail: true, title: "The voice server refused a value",
-      note: "Mock note: the voice server refused Temperature 0.9. The bubble keeps her reply and shows the existing synth-failure action, voice.synth_failed_action. The character window draws nothing new.",
+      n: 8, screen: "pet", fail: true, text: REPLY, title: "The voice server refused a value",
+      note: "Back on Yui's window, she set Temperature 0.9 and the voice server refused it. The reply is an ordinary line, not the greeting; the app never shows this action on a greeting. The bubble shows the proposed action, \"Couldn't speak this reply · Open voice settings\", which will replace the string voice.synth_failed_action. The character window draws nothing else.",
     },
     {
-      n: 9, title: "Reset after the refusal", provider: "fish", values: { speed: 1.2, temperature: 0.9 }, foldOpen: true,
-      note: "The Voice page with Speed 1.2 and Temperature 0.9, the value the server refused. Reset to default is pressed here: pressing it restores 1.0 and 0.7 and hides the control.",
+      n: 9, title: "About to reset after the refusal", provider: "fish", values: { speed: 1.2, temperature: 0.9 },
+      note: "Yui's page with Speed 1.2 and Temperature 0.9, the value the server refused. The user is about to press Reset to default; the button is live, and pressing it restores 1.0 and 0.7 and hides it.",
     },
     {
-      n: 10, sub: "a", title: "Steps: 0 while typing", provider: "irodori", values: { speed: 1.0, steps: 20 }, draft: "0", focusSteps: true, foldOpen: true,
+      n: 10, sub: "a", title: "Steps: 0 while typing", provider: "irodori", values: { speed: 1.0, steps: 20 }, draft: "0", focusSteps: true,
       note: "Irodori selected, Steps 20 committed. The user typed 0: the field shows 0 while typing and nothing is committed yet.",
     },
     {
-      n: 10, sub: "b", title: "Steps: after blur", provider: "irodori", values: { speed: 1.0, steps: 20 }, foldOpen: true,
+      n: 10, sub: "b", title: "Steps: after blur", provider: "irodori", values: { speed: 1.0, steps: 20 },
       note: "On blur the field returned to its last valid value, 20. An empty field returns the same way.",
     },
     {
-      n: 11, title: "A stored value outside the range", provider: "fish", values: { speed: 5.0 }, foldOpen: true,
-      note: "Mock note: Speed is stored as 5.0, outside 0.5–2.0. The row shows the default 1.0, so no row is ever out of range on screen, and Reset stays hidden.",
+      n: 11, title: "A stored value outside the range", provider: "fish", values: { speed: 5.0 },
+      note: "A stored Speed of 5.0 is outside 0.5–2.0. It is dropped when read: the row shows the default 1.0, and 1.0 is what the request carries. Reset stays hidden.",
+      extra: "Mock-only state: <b>Speed is stored as 5.0</b> for Fish Audio.",
     },
   ];
 
-  // ── Which steps this placement has, and the current one. ──
-  function stepsFor(placement) {
-    return STEPS.filter((s) => placement === "B" || !s.onlyB);
-  }
-  const currentStep = () => stepsFor(state.placement)[state.index];
+  const currentStep = () => STEPS[state.index];
 
   function applyStep(step) {
     state.screen = step.screen || "settings";
     state.provider = step.provider || "fish";
     state.char = step.char || "Yui";
-    state.foldOpen = step.foldOpen !== undefined ? step.foldOpen : true;
     state.draft = step.draft !== undefined ? step.draft : null;
     state.values = {};
     for (const id of Object.keys(PROVIDERS)) state.values[id] = { ...PROVIDERS[id].defaults };
@@ -346,7 +335,6 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
   function syncReset() {
     const show = editedNow();
     for (const b of $$(".js-reset")) b.hidden = !show;
-    for (const row of $$(".js-reset-row")) row.hidden = !show;
   }
 
   // ── The tuning rows ──
@@ -374,17 +362,11 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     return `<button class="yui-reset js-reset" type="button" hidden>Reset to default</button>`;
   }
   function tuningSection() {
-    if (state.placement === "A") {
-      return `<div class="yui-sec">
-        <div class="yui-sec__head"><h2 class="yui-sec__title">Voice tuning</h2>${resetButton()}</div>
-        <div class="yui-group">${tuningRows()}</div>
-      </div>`;
-    }
-    return `<details class="yui-more js-tuning"${state.foldOpen ? " open" : ""}>
-      <summary>${CHEV}Voice tuning</summary>
+    return `<div class="yui-sec">
+      <div class="yui-sec__head"><h2 class="yui-sec__title">Voice tuning</h2>${resetButton()}</div>
+      <p class="yui-sec__note">${esc(PROVIDERS[state.provider].label)}'s settings. Each provider keeps its own.</p>
       <div class="yui-group">${tuningRows()}</div>
-      <div class="yui-row yui-row--action js-reset-row" hidden>${resetButton()}</div>
-    </details>`;
+    </div>`;
   }
 
   // ── The Voice page, in the real order (voice/voice-page-view.tsx). ──
@@ -407,8 +389,8 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     return `<div role="radio" class="yui-spk" data-spk-id="shinobu" aria-checked="true" tabindex="0">
       <span class="yui-spk__tick" aria-hidden="true"></span>
       <span class="yui-spk__body"><span class="yui-spk__name">Shinobu</span></span>
-      <button class="yui-spk__refresh" type="button" aria-label="${T.refresh}" disabled>${REFRESH}</button>
-      <button class="yui-spk__preview" type="button" aria-label="${T.preview}" disabled>${PLAY}</button>
+      <button class="yui-spk__refresh" type="button" aria-label="Refresh Shinobu reference voice">${REFRESH}</button>
+      <button class="yui-spk__preview" type="button" aria-label="Preview Shinobu">${PLAY}</button>
       <span class="yui-spk__badge">${T.inUse}</span>
     </div>`;
   }
@@ -426,7 +408,6 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
           <button class="yui-spk yui-spk--add is-ready" type="button"><span class="yui-spk__tick" aria-hidden="true"></span><span class="yui-spk__body"><span class="yui-spk__name">${T.addVoice}</span></span></button>
         </div>
       </div>
-      ${state.placement === "B" ? tuningSection() : ""}
     </div>`;
   }
   function fillerField(label, sub, cls) {
@@ -497,7 +478,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
                   <div class="yui-tab-stack">
                     ${voiceServer()}
                     ${voiceOutputAndSpeakers()}
-                    ${state.placement === "A" ? tuningSection() : ""}
+                    ${tuningSection()}
                     ${fillerSection()}
                     ${messageWindowSection()}
                   </div>
@@ -513,6 +494,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
   // ── The character window, 400 × 600. ──
   function petHTML(step) {
     const action = step.fail ? `<span class="yui-bubble__speech-action"><button type="button">${T.synthFailed}</button></span>` : "";
+    const text = step.text || GREETING;
     return `<div class="mock-desk"><div class="mock-pet">
       <img class="mock-pet__her" src="../../docs/public/shots/pet.png" alt="">
       <div class="yui-ui" style="--yui-bubble-max-h:204px">
@@ -524,11 +506,11 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
             </div>
             <div class="yui-bubble__frame">
               <div class="yui-bubble__box">
-                <div class="yui-bubble__scroll"><span class="yui-bubble__text">${GREETING}</span></div>
+                <div class="yui-bubble__scroll"><span class="yui-bubble__text">${esc(text)}</span></div>
                 ${action}
               </div>
               <span class="yui-bubble__next" aria-hidden="true">▼</span>
-              <div class="yui-plate"><span class="yui-plate__face"><span class="yui-uc__dot" style="--yui-uc-size:20px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40)"></span></span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state"></span></div>
+              <div class="yui-plate"><span class="yui-plate__face"><span class="yui-uc__dot" style="--yui-uc-size:20px;background:oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40)"></span></span><span class="yui-plate__name">${esc(state.char)}</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state"></span></div>
             </div>
           </div>
         </div>
@@ -679,41 +661,32 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     const body = $(".yui-quick__body");
     return body ? body.scrollTop : 0;
   }
-  // Mock-only: scroll just enough that the tuning rows end above the body's bottom edge.
+  // Mock-only: one rest scroll. The page title stays where the tuning section fits beside it;
+  // where it cannot (the minimum window or 140% text), the tuning section is what stays in view.
   function revealTuning() {
     const body = $(".yui-quick__body");
     if (!body) return;
-    const section = [...$$(".yui-sec")].find((s) => s.querySelector(".js-tuning") || [...s.querySelectorAll("h2")].some((h) => h.textContent === "Voice tuning"));
+    const section = [...$$(".yui-sec")].find((s) => [...s.querySelectorAll("h2")].some((h) => h.textContent === "Voice tuning"));
     if (!section) return;
-    const start = body.scrollTop;
-    const bodyTop = body.getBoundingClientRect().top;
+    body.scrollTop = 0;
+    const br = body.getBoundingClientRect();
+    const over = section.getBoundingClientRect().bottom - br.bottom;
     const title = $(".yui-tabpanel__title");
-    // The page title's own offset in scroll coordinates; a frame that only just overflows can stop there.
-    const titleOffset = title ? title.getBoundingClientRect().top - bodyTop + start : Infinity;
-    const need = section.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
-    let target = start;
-    if (need > 0) target += need + 8;
-    // A partly visible scope line reads as a clipped line; carry it just past the edge so the title meets the top.
-    const scope = $(".yui-tabpanel__scope");
-    if (scope) {
-      const sr = scope.getBoundingClientRect();
-      const br = body.getBoundingClientRect();
-      if (sr.top < br.top + 4 && sr.bottom > br.top + 4) target += sr.bottom - br.top;
+    const titleOffset = title ? title.getBoundingClientRect().top - br.top : Infinity;
+    let target = 0;
+    if (over > 0) {
+      // Rows first: 8px of air under them, then let the title stay if it can. A few pixels of
+      // tolerance keeps the title when only the group's bottom edge would sit under the fold.
+      target = over + 8;
+      if (target > titleOffset && over <= titleOffset + 8) target = titleOffset;
+      // A partly visible scope line reads as a clipped line, so carry it past the edge too when the title still fits.
+      const scope = $(".yui-tabpanel__scope");
+      if (scope) {
+        const scopeBottom = scope.getBoundingClientRect().bottom - br.top;
+        if (scopeBottom > 0 && scopeBottom <= titleOffset) target = Math.max(target, scopeBottom);
+      }
     }
-    // When the tuning rows fit with the title still at the top, keep the title rather than scroll past it.
-    if (need <= titleOffset && target > start) target = Math.min(target, titleOffset);
     body.scrollTop = Math.max(0, Math.min(target, body.scrollHeight - body.clientHeight));
-    // A short line left half over the top edge reads as a clipped line: carry it past the edge too.
-    const small = $$(".yui-tabpanel__scope, .yui-tabpanel__title, .yui-sec__head, .yui-row, .yui-gain, .yui-chat-status, .yui-stack, .yui-more > summary", body);
-    for (let guard = 0; guard < 4; guard++) {
-      const br = body.getBoundingClientRect();
-      const hit = small
-        .map((n) => ({ n, r: n.getBoundingClientRect() }))
-        .filter(({ r }) => r.height <= 64 && r.top < br.top - 4 && r.bottom > br.top + 4)
-        .sort((a, b) => a.r.height - b.r.height)[0];
-      if (!hit) break;
-      body.scrollTop += hit.r.bottom - br.top + 2;
-    }
   }
   function paint(opts) {
     const step = currentStep();
@@ -729,8 +702,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
         if (body) body.scrollTop = keep;
       } else {
         revealTuning();
-        requestAnimationFrame(revealTuning);
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(revealTuning));
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(revealTuning);
       }
       if (step.focusSteps) {
         const el = $(".js-steps");
@@ -795,8 +767,6 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
       });
     }
     for (const b of $$(".js-reset")) b.addEventListener("click", onReset);
-    const fold = $(".js-tuning");
-    if (fold) fold.addEventListener("toggle", () => { state.foldOpen = fold.open; });
   }
 
   // ── The demo bar ──
@@ -822,37 +792,25 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     paint();
     updateCaption();
   }
-  function setPlacement(v) {
-    const before = currentStep();
-    state.placement = v;
-    setSeg("#segPlacement", v);
-    const steps = stepsFor(v);
-    let i = steps.findIndex((s) => s.n === before.n && (s.sub || "") === (before.sub || ""));
-    if (i < 0) i = steps.findIndex((s) => s.n === before.n);
-    state.index = i < 0 ? Math.min(state.index, steps.length - 1) : i;
-    applyStep(currentStep());
-    paint();
-    updateCaption();
-  }
   function go(delta) {
-    const steps = stepsFor(state.placement);
-    state.index = Math.max(0, Math.min(steps.length - 1, state.index + delta));
+    state.index = Math.max(0, Math.min(STEPS.length - 1, state.index + delta));
     applyStep(currentStep());
     paint();
     updateCaption();
   }
   function updateCaption() {
     const step = currentStep();
-    const steps = stepsFor(state.placement);
     const sub = step.sub || "";
     $("#count").textContent = `${step.n}${sub} / 11`;
     $("#prev").disabled = state.index === 0;
-    $("#next").disabled = state.index === steps.length - 1;
-    $("#frameCap").innerHTML = `<b>Frame ${step.n}${sub}</b><span class="mute">Option ${state.placement} · ${step.screen === "pet" ? "Character window 400 × 600" : "Settings window " + (state.size === "min" ? "880 × 640" : "1160 × 680")}</span><span>${esc(step.title)}</span>`;
+    $("#next").disabled = state.index === STEPS.length - 1;
+    $("#frameCap").innerHTML = `<b>Frame ${step.n}${sub}</b><span class="mute">${step.screen === "pet" ? "Character window 400 × 600" : "Settings window " + (state.size === "min" ? "880 × 640" : "1160 × 680")}</span><span>${esc(step.title)}</span>`;
     $("#frameNote").innerHTML = step.note;
+    const extra = $("#frameExtra");
+    extra.innerHTML = step.extra || "";
+    extra.hidden = !step.extra;
   }
 
-  $("#segPlacement").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setPlacement(b.dataset.v); });
   $("#segTheme").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setTheme(b.dataset.v); });
   $("#segScale").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setScale(b.dataset.v); });
   $("#segSize").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) setSize(b.dataset.v); });
@@ -865,21 +823,25 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     go(e.key === "ArrowRight" ? 1 : -1);
   });
 
-  // ?theme=hearth&placement=B&scale=1.4&size=min&frame=1 open the mock in that state (headless screenshots).
+  // ?theme=hearth&scale=1.4&size=min&frame=10b open the mock in that state (headless screenshots).
   const q = new URLSearchParams(location.search);
-  if (q.get("placement") === "B") state.placement = q.get("placement");
   if (q.get("scale") === "1.4") state.scale = 1.4;
   if (q.get("size") === "min") state.size = "min";
   if (q.get("theme") === "hearth") state.theme = "hearth";
-  setSeg("#segPlacement", state.placement);
   setSeg("#segScale", String(state.scale));
   setSeg("#segSize", state.size);
   setSeg("#segTheme", state.theme);
   if (state.theme === "hearth") document.documentElement.setAttribute("data-theme", "hearth");
   document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
-  const steps = stepsFor(state.placement);
-  const wanted = Number(q.get("frame") || "1");
-  const at = steps.findIndex((s) => s.n === wanted);
+  // A frame names its number and, for a sub-step, its letter: ?frame=10b opens Steps after blur.
+  const wanted = /^(\d+)([a-z])?$/.exec(q.get("frame") || "1");
+  let at = -1;
+  if (wanted) {
+    const n = Number(wanted[1]);
+    const sub = wanted[2] || "";
+    at = STEPS.findIndex((s) => s.n === n && (s.sub || "") === sub);
+    if (at < 0 && !sub) at = STEPS.findIndex((s) => s.n === n);
+  }
   state.index = at < 0 ? 0 : at;
   applyStep(currentStep());
   paint();
