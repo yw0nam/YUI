@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 
 import pytest
 from gateway_stub import STUB_ENV
@@ -12,7 +11,24 @@ from yui.src.express.gate import Vocabulary
 from yui.src.express.segments import Placement
 from yui.src.turns import state
 
-ENUM_TABLE = {"😆": "joyfully", "👂": "whisper"}
+IRODORI_VOICE = {
+    "type": "object",
+    "properties": {
+        "tags": {
+            "type": "array",
+            "description": "😆 = joyfully; 👂 = whisper. A repeat intensifies.",
+            "items": {"type": "string", "enum": ["😆", "👂"]},
+            "maxItems": 4,
+        },
+        "caption": {
+            "type": "string",
+            "description": "One short sentence on how the voice should sound, never the words to say.",
+            "maxLength": 200,
+        },
+    },
+    "required": [],
+    "additionalProperties": False,
+}
 
 
 @pytest.fixture(autouse=True)
@@ -47,11 +63,6 @@ def test_a_cue_names_the_sentence_it_is_placed_before():
     assert "opening words" in fields["properties"]["sentence"]["description"]
 
 
-def test_the_caption_description_names_no_language():
-    caption = cues_property(Vocabulary())["items"]["properties"]["caption"]
-    assert "japanese" not in caption["description"].lower()
-
-
 def test_the_description_asks_for_one_call_per_reply():
     description = tools.build_schema(Vocabulary())["description"]
     assert "once per reply" in description
@@ -73,26 +84,26 @@ def test_an_empty_motion_vocabulary_drops_motion_from_the_schema_and_the_descrip
     assert "body motion" not in schema["description"]
 
 
-def test_enum_mode_takes_a_sequence_of_table_tags():
-    fields = cues_property(Vocabulary(emotion_text_mode="enum", emotion_text_map=ENUM_TABLE))["items"]
-    emotion_text = fields["properties"]["emotion_text"]
-    pattern = re.compile(emotion_text["pattern"])
-    for value in ["😆", "😆😆", "👂😆"]:
-        assert pattern.search(value)
-    for value in ["", "joyfully", "😆 loudly"]:
-        assert not pattern.search(value)
-    assert "😆 = joyfully" in emotion_text["description"]
+def test_the_tool_declares_the_chats_voice_schema_and_names_voice_in_its_description():
+    vocab = Vocabulary.from_payload({"voice_schema": IRODORI_VOICE, "voice_spec_id": "irodori-1"})
+    voice = cues_property(vocab)["items"]["properties"].get("voice")
+    assert voice == {
+        **IRODORI_VOICE,
+        "description": "how the speech around this call is spoken; omit it for a plain reading",
+    }
+    assert "voice" in tools.build_schema(vocab)["description"]
 
 
-def test_free_mode_leaves_the_tag_open():
-    fields = cues_property(Vocabulary())["items"]
-    assert "pattern" not in fields["properties"]["emotion_text"]
-
-
-def test_free_mode_asks_for_a_few_plain_words_not_emoji():
-    description = cues_property(Vocabulary())["items"]["properties"]["emotion_text"]["description"]
-    assert "words" in description
-    assert "no emoji" in description
+def test_a_chat_with_no_readable_voice_schema_gets_no_voice_and_no_voice_channel():
+    malformed = {
+        "type": "object",
+        "properties": {"tags": {"type": "integer", "description": "A tag."}},
+        "required": [],
+        "additionalProperties": False,
+    }
+    vocab = Vocabulary.from_payload({"voice_schema": malformed, "voice_spec_id": "spec-1"})
+    assert "voice" not in cues_property(vocab)["items"]["properties"]
+    assert "voice" not in tools.build_schema(vocab)["description"]
 
 
 def test_the_handler_buffers_every_gated_cue_with_its_sentence():

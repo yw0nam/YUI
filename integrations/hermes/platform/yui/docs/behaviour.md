@@ -19,8 +19,12 @@
   and are dropped with a warning. Playback notices use no held-report queue;
   they arrive over the connected socket.
 - Registers `generate_express`, whose enums are the emotion ids and motion ids the client
-  published, and whose voice tone takes one or more of the client's published tags in a row. The model calls it once per reply, listing every cue in speaking order
-  and naming the sentence each one belongs before. Hermes defers the tool behind its tool search:
+  published, and whose `voice`, when the chat published a voice schema, takes that schema's shape.
+  The model calls it once per reply, listing every cue in speaking order
+  and naming the sentence each one belongs before. An id outside the vocabulary is dropped, and so
+  is a `voice` that fails the chat's schema or arrives where the chat published none: the cue keeps
+  its other fields, its result warns with the first violation and carries the chat's schema, and a
+  published schema outside the subset leaves the tool with no `voice`. Hermes defers the tool behind its tool search:
   with `tools.tool_search.enabled` at its default `auto`, a tool that is neither a core Hermes tool
   nor in a direct-surface toolset leaves the model's tool list, and the `tool_search`,
   `tool_describe` and `tool_call` bridge tools take its place with a listing of names and
@@ -128,8 +132,9 @@
 - Declares the `generate_express` schema when a turn opens, from the vocabulary that turn's chat
   published. The gateway holds one schema per process, and a turn reads it when its agent is built
   and again when it compacts its context, so a turn that reaches either point after another chat's
-  turn opened runs with the other chat's ids. Each switch between chats whose vocabularies differ
-  rebuilds the gateway's cached agents.
+  turn opened runs with the other chat's ids and voice schema. A cue's `voice` is gated against the
+  schema the chat's own vocabulary carries, whichever tool schema the model saw. Each switch between
+  chats whose vocabularies differ rebuilds the gateway's cached agents.
 - Registers the tools the client declares in its `hello.tools` frame and replaces them with each
   later `tools` frame, under the `yui` toolset: `rate_relation` and `address_character` from every
   pet window, `yui_run` from every Tauri pet window, and `body_action` from `main` alone.

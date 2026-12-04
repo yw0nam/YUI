@@ -2,20 +2,99 @@
 
 from __future__ import annotations
 
-from yui.src.express.gate import Vocabulary, cue_of, tokenize_emotion_text, validate_cue
-
-ENUM_TABLE = {"😆": "joyfully", "👂": "whisper", "😮‍💨": "sigh"}
+import pytest
+from push_frames import FIXTURES
+from yui.src.express.gate import Vocabulary, cue_of, validate_cue
 
 
 def vocab(**overrides) -> Vocabulary:
     base = {
         "emotion_ids": ["happy", "sad"],
         "motion_ids": ["dance"],
-        "emotion_text_mode": "free",
-        "emotion_text_map": {},
     }
     base.update(overrides)
     return Vocabulary(**base)
+
+
+def voice_cases():
+    """Every shared accept and reject value, run through the gate's public entry."""
+    cases = []
+    for index, example in enumerate(FIXTURES["voice_examples"]):
+        for kept, name in ((True, "accept"), (False, "reject")):
+            for position, value in enumerate(example[name]):
+                cases.append(
+                    pytest.param(example["schema"], value, kept, id=f"example{index}-{name}{position}")
+                )
+    return cases
+
+
+@pytest.mark.parametrize("schema, value, kept", voice_cases())
+def test_a_cue_voice_is_checked_against_the_chat_schema(schema, value, kept):
+    result = validate_cue(
+        {"emotion_id": "happy", "voice": value},
+        Vocabulary(emotion_ids=["happy"], voice_schema=schema, voice_spec_id="spec-1"),
+    )
+    assert result["applied"]["emotion_id"] == "happy"
+    if kept:
+        assert result["applied"].get("voice") == value
+        assert result["applied"].get("voice_spec_id") == "spec-1"
+        assert result["warnings"] == []
+    else:
+        assert result["applied"].get("voice") is None
+        assert result["applied"].get("voice_spec_id") is None
+        assert len(result["warnings"]) == 1
+        assert result["warnings"][0].startswith("voice")
+        assert result["warnings"][0].endswith("(dropped)")
+        assert result.get("voice_schema") == schema
+
+
+def test_an_invalid_voice_warns_with_its_first_violation_and_the_chats_schema():
+    schema = FIXTURES["voice_examples"][0]["schema"]
+    result = validate_cue(
+        {"emotion_id": "happy", "voice": {"tags": ["😆", "🙂"]}},
+        Vocabulary(emotion_ids=["happy"], voice_schema=schema, voice_spec_id="spec-1"),
+    )
+    assert result["applied"] == {
+        "emotion_id": "happy",
+        "motion_id": None,
+        "voice": None,
+        "voice_spec_id": None,
+    }
+    assert result["warnings"] == ["voice.tags[1] is not an allowed value (dropped)"]
+    assert result["voice_schema"] == schema
+
+
+def test_a_chat_with_no_voice_schema_drops_the_voice():
+    result = validate_cue({"emotion_id": "happy", "voice": {"tags": ["👂"]}}, vocab())
+    assert result["applied"]["emotion_id"] == "happy"
+    assert result["applied"].get("voice") is None
+    assert result["warnings"] == ["voice dropped: the client published no voice schema"]
+    assert result.get("voice_schema") is None
+
+
+def test_an_unreadable_voice_schema_is_dropped_at_intake():
+    schema = FIXTURES["voice_examples"][0]["schema"]
+    readable = Vocabulary.from_payload({"voice_schema": schema, "voice_spec_id": "spec-1"})
+    assert readable.voice_schema == schema
+    assert readable.voice_spec_id == "spec-1"
+    malformed = [
+        {"voice_schema": None, "voice_spec_id": "spec-1"},
+        {"voice_schema": {"properties": "tags", "required": []}, "voice_spec_id": "spec-1"},
+        {"voice_schema": {"properties": {}, "required": "tags"}, "voice_spec_id": "spec-1"},
+        {
+            "voice_schema": {"properties": {"tags": {"type": "integer"}}, "required": []},
+            "voice_spec_id": "spec-1",
+        },
+        {
+            "voice_schema": {"properties": {"tags": {"type": "array"}}, "required": []},
+            "voice_spec_id": "spec-1",
+        },
+        {"voice_schema": schema, "voice_spec_id": 5},
+    ]
+    for payload in malformed:
+        unreadable = Vocabulary.from_payload(payload)
+        assert unreadable.voice_schema is None
+        assert unreadable.voice_spec_id is None
 
 
 def test_known_ids_pass_through():
@@ -39,44 +118,6 @@ def test_unknown_motion_id_is_dropped_with_a_warning():
     assert result["warnings"] == ["motion_id 'moonwalk' not in live vocabulary (dropped)"]
 
 
-def test_free_mode_passes_emotion_text_untouched():
-    result = validate_cue({"emotion_text": "[whisper]"}, vocab())
-    assert result["applied"]["emotion_text"] == "[whisper]"
-    assert result["warnings"] == []
-
-
-def test_enum_mode_keeps_known_tokens_and_echoes_the_table():
-    v = vocab(emotion_text_mode="enum", emotion_text_map=ENUM_TABLE)
-    result = validate_cue({"emotion_text": "😆x👂"}, v)
-    assert result["applied"]["emotion_text"] == "😆👂"
-    assert "dropped" in result["warnings"][0]
-    assert result["emotion_text_table"] == ENUM_TABLE
-
-
-def test_enum_mode_with_no_known_token_yields_none():
-    v = vocab(emotion_text_mode="enum", emotion_text_map=ENUM_TABLE)
-    result = validate_cue({"emotion_text": "zzz"}, v)
-    assert result["applied"]["emotion_text"] is None
-
-
-def test_tokenizer_matches_the_longest_key_first():
-    known, unknown = tokenize_emotion_text("😮‍💨 😆!", ENUM_TABLE)
-    assert known == ["😮‍💨", "😆"]
-    assert unknown == "!"
-
-
-def test_caption_is_stripped_and_truncated():
-    result = validate_cue({"caption": "  " + "あ" * 250 + "  "}, vocab())
-    assert len(result["applied"]["caption"]) == 200
-    assert "truncated" in result["warnings"][0]
-
-
-def test_blank_caption_becomes_absent():
-    result = validate_cue({"caption": "   "}, vocab())
-    assert result["applied"]["caption"] is None
-    assert result["warnings"] == []
-
-
 def test_cue_of_omits_absent_fields():
     result = validate_cue({"emotion_id": "happy"}, vocab())
     assert cue_of(result["applied"]) == {"emotion_id": "happy"}
@@ -97,7 +138,6 @@ def test_an_empty_published_list_stays_empty():
     v = Vocabulary.from_payload({"emotion_ids": [], "motion_ids": None})
     assert v.emotion_ids == []
     assert v.motion_ids == []
-    assert v.emotion_text_mode == "free"
 
 
 def test_blank_and_non_string_ids_are_dropped():
@@ -107,15 +147,6 @@ def test_blank_and_non_string_ids_are_dropped():
 
 
 def test_vocabulary_from_payload_takes_the_published_ids():
-    v = Vocabulary.from_payload(
-        {
-            "emotion_ids": ["happy"],
-            "motion_ids": ["dance"],
-            "emotion_text_mode": "enum",
-            "emotion_text_map": ENUM_TABLE,
-        }
-    )
+    v = Vocabulary.from_payload({"emotion_ids": ["happy"], "motion_ids": ["dance"]})
     assert v.emotion_ids == ["happy"]
     assert v.motion_ids == ["dance"]
-    assert v.emotion_text_mode == "enum"
-    assert v.emotion_text_map == ENUM_TABLE

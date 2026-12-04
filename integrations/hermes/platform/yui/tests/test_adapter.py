@@ -40,8 +40,8 @@ KEY = "test-key"
 VOCABULARY = {
     "emotion_ids": ["neutral", "happy", "curious"],
     "motion_ids": ["idle"],
-    "emotion_text_mode": "free",
-    "emotion_text_map": {},
+    "voice_schema": None,
+    "voice_spec_id": None,
 }
 
 
@@ -396,6 +396,97 @@ async def test_a_vocabulary_frame_replaces_what_the_cues_are_checked_against(cli
     ws = await ready(client)
     await ws.send_json({"type": "vocabulary", "vocabulary": {"emotion_ids": ["smug"], "motion_ids": []}})
     await wait_for(lambda: state.vocabulary(CHAT).emotion_ids == ["smug"])
+
+
+IRODORI_VOICE = {
+    "type": "object",
+    "properties": {
+        "tags": {
+            "type": "array",
+            "description": "😆 = joyfully; 👂 = whisper. A repeat intensifies.",
+            "items": {"type": "string", "enum": ["😆", "👂"]},
+            "maxItems": 4,
+        }
+    },
+    "required": [],
+    "additionalProperties": False,
+}
+OPENAI_VOICE = {
+    "type": "object",
+    "properties": {
+        "instructions": {
+            "type": "string",
+            "description": "How to speak the sentence, never the words to say.",
+            "maxLength": 200,
+        }
+    },
+    "required": ["instructions"],
+    "additionalProperties": False,
+}
+
+
+async def test_each_chat_gates_voice_against_its_own_published_schema(client, adapter):
+    """The declared tool schema is one per process; the gate still reads the chat's own."""
+    ws_a = await ready(
+        client,
+        chat_id=CHAT,
+        vocabulary={
+            "emotion_ids": ["happy", "curious"],
+            "motion_ids": [],
+            "voice_schema": IRODORI_VOICE,
+            "voice_spec_id": "irodori-1",
+        },
+    )
+    ws_b = await ready(
+        client,
+        chat_id="other",
+        vocabulary={
+            "emotion_ids": ["happy", "curious"],
+            "motion_ids": [],
+            "voice_schema": OPENAI_VOICE,
+            "voice_spec_id": "openai-9",
+        },
+    )
+    cues = {
+        CHAT: [
+            {"emotion_id": "happy", "voice": {"tags": ["👂"]}},
+            {"emotion_id": "curious", "voice": {"instructions": "warm"}},
+        ],
+        "other": [
+            {"emotion_id": "happy", "voice": {"instructions": "warm"}},
+            {"emotion_id": "curious", "voice": {"tags": ["👂"]}},
+        ],
+    }
+    results = {}
+    for chat, listed in cues.items():
+        STUB_ENV["HERMES_SESSION_CHAT_ID"] = chat
+        results[chat] = json.loads(tools.handler({"cues": listed}))["cues"]
+    assert results[CHAT][1]["warnings"] == ["voice.instructions is not a known field (dropped)"]
+    assert results[CHAT][1]["voice_schema"] == IRODORI_VOICE
+    assert results["other"][1]["warnings"] == ["voice.tags is not a known field (dropped)"]
+    assert results["other"][1]["voice_schema"] == OPENAI_VOICE
+
+    await adapter.send(CHAT, "All green.", metadata={"notify": True})
+    assert (await recv(ws_a))["segments"] == [
+        {
+            "cues": [
+                {"emotion_id": "happy", "voice": {"tags": ["👂"]}, "voice_spec_id": "irodori-1"},
+                {"emotion_id": "curious"},
+            ],
+            "speech": "All green.",
+        }
+    ]
+    await adapter.send("other", "All green.", metadata={"notify": True})
+    assert (await recv(ws_b))["segments"] == [
+        {
+            "cues": [
+                {"emotion_id": "happy", "voice": {"instructions": "warm"}, "voice_spec_id": "openai-9"},
+                {"emotion_id": "curious"},
+            ],
+            "speech": "All green.",
+        }
+    ]
+    STUB_ENV.pop("HERMES_SESSION_CHAT_ID", None)
 
 
 async def test_a_tools_frame_replaces_the_declared_tools_the_next_turn_start_registers(
