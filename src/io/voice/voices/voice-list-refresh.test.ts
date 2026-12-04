@@ -1,28 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpeakerOption } from "./speaker-selection";
-
-const { listVoices, listFishVoices, selectFetch } = vi.hoisted(() => ({
-  listVoices: vi.fn<typeof import("./tts-voices").listVoices>(async () => ({
-    kind: "ok",
-    ids: [],
-  })),
-  listFishVoices: vi.fn<typeof import("./fish-voices").listFishVoices>(async () => ({
-    kind: "ok",
-    voices: [],
-  })),
-  selectFetch: vi.fn(async () => undefined),
-}));
-vi.mock("./tts-voices", () => ({ listVoices, upsertVoice: vi.fn(), deleteVoice: vi.fn() }));
-vi.mock("./fish-voices", () => ({
-  listFishVoices,
-  upsertFishVoice: vi.fn(),
-  deleteFishVoice: vi.fn(),
-}));
-vi.mock("../../chat/stream/chat-client", () => ({ selectFetch }));
-
 import { createVoiceListRefresh, wireVoiceListAutoRefresh } from "./voice-list-refresh";
 
 const noopLog = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+const fetchVoices = vi.fn<typeof fetch>();
+const voiceList = (...ids: string[]) => Response.json({ data: ids.map((id) => ({ id })) });
+
+beforeEach(() => {
+  fetchVoices.mockReset().mockImplementation(async () => voiceList());
+  vi.stubGlobal("fetch", fetchVoices);
+  noopLog.warn.mockClear();
+});
+afterEach(() => vi.unstubAllGlobals());
 
 /** Minimal stand-in for the speaker store — only the methods the refresher touches. */
 function fakeStore(userOptions: SpeakerOption[] = []) {
@@ -36,13 +25,7 @@ function fakeStore(userOptions: SpeakerOption[] = []) {
 }
 
 describe("createVoiceListRefresh", () => {
-  beforeEach(() => {
-    listVoices.mockReset().mockResolvedValue({ kind: "ok", ids: [] });
-    selectFetch.mockClear();
-    noopLog.warn.mockClear();
-  });
-
-  it("does not call listVoices when tts_base_url is unset", async () => {
+  it("does not request voices when tts_base_url is unset", async () => {
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({}),
@@ -52,15 +35,15 @@ describe("createVoiceListRefresh", () => {
 
     await refresh();
 
-    expect(listVoices).not.toHaveBeenCalled();
+    expect(fetchVoices).not.toHaveBeenCalled();
     expect(store.setManifest).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["a listed", { kind: "ok", ids: ["ナツメ"] }, { kind: "ok" }, 1],
-    ["a failed", { kind: "timeout" }, { kind: "timeout" }, 0],
+    ["a successful", voiceList("ナツメ"), { kind: "ok" }, 1],
+    ["a failed", new Response(null, { status: 503 }), { kind: "http", status: 503 }, 0],
   ] as const)("returns the outcome of %s list", async (_l, listed, outcome, manifests) => {
-    listVoices.mockResolvedValue(listed as Awaited<ReturnType<typeof listVoices>>);
+    fetchVoices.mockResolvedValue(listed);
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
@@ -73,7 +56,7 @@ describe("createVoiceListRefresh", () => {
   });
 
   it("maps the server ids into the manifest as id/label/empty ref_url", async () => {
-    listVoices.mockResolvedValue({ kind: "ok", ids: ["ナツメ", "あやせ"] });
+    fetchVoices.mockResolvedValue(voiceList("ナツメ", "あやせ"));
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({
@@ -86,8 +69,9 @@ describe("createVoiceListRefresh", () => {
 
     await refresh();
 
-    expect(listVoices).toHaveBeenCalledWith(
-      expect.objectContaining({ baseUrl: "http://localhost:8091" }),
+    expect(fetchVoices).toHaveBeenCalledWith(
+      "http://localhost:8091/v1/audio/voices",
+      expect.anything(),
     );
     expect(store._manifest()).toEqual({
       available: [
@@ -98,7 +82,7 @@ describe("createVoiceListRefresh", () => {
     });
   });
 
-  it("hands listVoices the TTS key resolver so a gated server still answers", async () => {
+  it("sends the configured TTS key in the voice list request", async () => {
     const getApiKey = vi.fn().mockResolvedValue("sk-tts");
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
@@ -110,11 +94,14 @@ describe("createVoiceListRefresh", () => {
 
     await refresh();
 
-    expect(listVoices).toHaveBeenCalledWith(expect.objectContaining({ getApiKey }));
+    expect(fetchVoices).toHaveBeenCalledWith(
+      "http://localhost:8091/v1/audio/voices",
+      expect.objectContaining({ headers: { Authorization: "Bearer sk-tts" } }),
+    );
   });
 
   it("does not conjure a configured speaker the server does not list", async () => {
-    listVoices.mockResolvedValue({ kind: "ok", ids: ["あやせ"] });
+    fetchVoices.mockResolvedValue(voiceList("あやせ"));
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({
@@ -131,7 +118,7 @@ describe("createVoiceListRefresh", () => {
   });
 
   it("excludes ids already owned by a user option so the richer user record stays authoritative", async () => {
-    listVoices.mockResolvedValue({ kind: "ok", ids: ["ナツメ", "myvoice"] });
+    fetchVoices.mockResolvedValue(voiceList("ナツメ", "myvoice"));
     const store = fakeStore([
       {
         id: "myvoice",
@@ -154,9 +141,9 @@ describe("createVoiceListRefresh", () => {
 
   it("discards a stale (out-of-order) resolution instead of clobbering a newer manifest", async () => {
     let resolveSlow: (ids: string[]) => void = () => {};
-    listVoices.mockReturnValueOnce(
+    fetchVoices.mockReturnValueOnce(
       new Promise((res) => {
-        resolveSlow = (ids) => res({ kind: "ok", ids });
+        resolveSlow = (ids) => res(voiceList(...ids));
       }),
     );
     const store = fakeStore();
@@ -167,7 +154,7 @@ describe("createVoiceListRefresh", () => {
     });
 
     const first = refresh();
-    listVoices.mockResolvedValueOnce({ kind: "ok", ids: ["fresh"] });
+    fetchVoices.mockResolvedValueOnce(voiceList("fresh"));
     await refresh();
     expect(store._manifest().available).toEqual([{ id: "fresh", label: "fresh", ref_url: "" }]);
 
@@ -196,7 +183,6 @@ describe("createVoiceListRefresh", () => {
 
 describe("createVoiceListRefresh — openai", () => {
   it("lists the built-in voices without a request and re-uploads no local clip", async () => {
-    listVoices.mockClear();
     const reuploadUserVoice = vi.fn();
     const store = fakeStore([
       {
@@ -216,7 +202,7 @@ describe("createVoiceListRefresh — openai", () => {
 
     await refresh();
 
-    expect(listVoices).not.toHaveBeenCalled();
+    expect(fetchVoices).not.toHaveBeenCalled();
     expect(store._manifest().available.map((o: SpeakerOption) => o.id)).toEqual([
       "alloy",
       "ash",
@@ -247,9 +233,9 @@ describe("createVoiceListRefresh — provider-owned user voices", () => {
 
   it("scopes the store to the live provider before the list request", async () => {
     let release: (ids: string[]) => void = () => {};
-    listVoices.mockReturnValueOnce(
+    fetchVoices.mockReturnValueOnce(
       new Promise((resolve) => {
-        release = (ids) => resolve({ kind: "ok", ids });
+        release = (ids) => resolve(voiceList(...ids));
       }),
     );
     const store = fakeStore();
@@ -260,14 +246,13 @@ describe("createVoiceListRefresh — provider-owned user voices", () => {
     });
 
     const pending = refresh();
-    await vi.waitFor(() => expect(listVoices).toHaveBeenCalled());
+    await vi.waitFor(() => expect(fetchVoices).toHaveBeenCalled());
     expect(store.setOwner).toHaveBeenCalledWith("irodori", undefined);
     release([]);
     await pending;
   });
 
   it("re-uploads only the live provider's own lost clips", async () => {
-    listVoices.mockResolvedValue({ kind: "ok", ids: [] });
     const reuploadUserVoice = vi.fn().mockResolvedValue(undefined);
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({ tts_base_url: "http://a", tts_provider: "irodori" }),
@@ -282,7 +267,7 @@ describe("createVoiceListRefresh — provider-owned user voices", () => {
   });
 
   it("never re-uploads under a provider whose upload names a new voice", async () => {
-    listFishVoices.mockResolvedValue({ kind: "ok", voices: [] });
+    fetchVoices.mockResolvedValue(Response.json({ items: [] }));
     const reuploadUserVoice = vi.fn().mockResolvedValue(undefined);
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({ tts_base_url: "https://api.fish.audio", tts_provider: "fish" }),
@@ -297,7 +282,7 @@ describe("createVoiceListRefresh — provider-owned user voices", () => {
   });
 
   it("keeps a server voice listed when only another provider's user voice shares its id", async () => {
-    listVoices.mockResolvedValue({ kind: "ok", ids: ["shared"] });
+    fetchVoices.mockResolvedValue(voiceList("shared"));
     const store = fakeStore([clip("shared", "fish")]);
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({ tts_base_url: "http://a", tts_provider: "irodori" }),
@@ -326,7 +311,7 @@ describe("createVoiceListRefresh — provider switch", () => {
     await refresh();
 
     provider = "irodori";
-    listVoices.mockResolvedValue({ kind: "unreachable" });
+    fetchVoices.mockRejectedValue(new Error("server unreachable"));
     await refresh();
 
     expect(store._manifest()).toEqual({ available: [], defaultValue: "" });
@@ -334,11 +319,6 @@ describe("createVoiceListRefresh — provider switch", () => {
 });
 
 describe("createVoiceListRefresh — re-uploading user voices the server lost", () => {
-  beforeEach(() => {
-    listVoices.mockReset().mockResolvedValue({ kind: "ok", ids: [] });
-    noopLog.warn.mockClear();
-  });
-
   const userOpt: SpeakerOption = {
     id: "myvoice",
     label: "My Voice",
@@ -347,8 +327,8 @@ describe("createVoiceListRefresh — re-uploading user voices the server lost", 
     provider: "irodori",
   };
 
-  it("a failed list (null) leaves the manifest untouched and re-uploads nothing", async () => {
-    listVoices.mockResolvedValue({ kind: "unreachable" });
+  it("a failed list leaves the manifest untouched and re-uploads nothing", async () => {
+    fetchVoices.mockRejectedValue(new Error("server unreachable"));
     const reuploadUserVoice = vi.fn();
     const store = fakeStore([userOpt]);
     const refresh = createVoiceListRefresh({
@@ -366,7 +346,6 @@ describe("createVoiceListRefresh — re-uploading user voices the server lost", 
   });
 
   it("a successful empty list keeps today's behaviour: empty manifest + re-upload of the lost clip", async () => {
-    listVoices.mockResolvedValue({ kind: "ok", ids: [] });
     const reuploadUserVoice = vi.fn().mockResolvedValue(undefined);
     const store = fakeStore([userOpt]);
     const refresh = createVoiceListRefresh({
@@ -383,7 +362,7 @@ describe("createVoiceListRefresh — re-uploading user voices the server lost", 
   });
 
   it("re-uploads a user option missing from the server list", async () => {
-    listVoices.mockResolvedValue({ kind: "ok", ids: ["ナツメ"] });
+    fetchVoices.mockResolvedValue(voiceList("ナツメ"));
     const reuploadUserVoice = vi.fn().mockResolvedValue(undefined);
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
@@ -398,7 +377,7 @@ describe("createVoiceListRefresh — re-uploading user voices the server lost", 
   });
 
   it("leaves a user option alone when the server still lists it", async () => {
-    listVoices.mockResolvedValue({ kind: "ok", ids: ["myvoice"] });
+    fetchVoices.mockResolvedValue(voiceList("myvoice"));
     const reuploadUserVoice = vi.fn();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
@@ -413,7 +392,6 @@ describe("createVoiceListRefresh — re-uploading user voices the server lost", 
   });
 
   it("skips a user option with no local clip to re-upload from", async () => {
-    listVoices.mockResolvedValue({ kind: "ok", ids: [] });
     const reuploadUserVoice = vi.fn();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
@@ -428,7 +406,6 @@ describe("createVoiceListRefresh — re-uploading user voices the server lost", 
   });
 
   it("warns and still completes when a re-upload rejects", async () => {
-    listVoices.mockResolvedValue({ kind: "ok", ids: [] });
     const reuploadUserVoice = vi.fn().mockRejectedValue(new Error("server sad"));
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({ tts_base_url: "http://localhost:8091" }),
@@ -447,13 +424,15 @@ describe("createVoiceListRefresh — re-uploading user voices the server lost", 
 
 describe("createVoiceListRefresh — fish", () => {
   it("maps the model list's _id/title entries into the manifest", async () => {
-    listFishVoices.mockResolvedValue({
-      kind: "ok",
-      voices: [
-        { id: "m1", label: "ナツメ" },
-        { id: "m2", label: "ムラサメ" },
-      ],
-    });
+    fetchVoices.mockResolvedValue(
+      Response.json({
+        items: [
+          { _id: "m1", title: "ナツメ" },
+          { _id: "m2", title: "ムラサメ" },
+        ],
+        has_more: false,
+      }),
+    );
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({ tts_base_url: "https://api.fish.audio", tts_provider: "fish" }),
@@ -463,8 +442,9 @@ describe("createVoiceListRefresh — fish", () => {
 
     await refresh();
 
-    expect(listFishVoices).toHaveBeenCalledWith(
-      expect.objectContaining({ baseUrl: "https://api.fish.audio" }),
+    expect(fetchVoices).toHaveBeenCalledWith(
+      "https://api.fish.audio/model?self=true&page_size=100&page_number=1",
+      expect.anything(),
     );
     expect(store._manifest().available).toEqual([
       { id: "m1", label: "ナツメ", ref_url: "" },
@@ -473,7 +453,6 @@ describe("createVoiceListRefresh — fish", () => {
   });
 
   it("offers no manifest while the provider has no voice API", async () => {
-    listFishVoices.mockClear();
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
       getEndpoints: () => ({ tts_base_url: "https://x", tts_provider: "not-a-provider" as never }),
@@ -483,6 +462,7 @@ describe("createVoiceListRefresh — fish", () => {
 
     await refresh();
 
+    expect(fetchVoices).not.toHaveBeenCalled();
     expect(store.setManifest).not.toHaveBeenCalled();
   });
 });
