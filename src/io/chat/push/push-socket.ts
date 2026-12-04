@@ -6,6 +6,7 @@
  * The socket renders no judgment: it validates shape and hands every frame to its subscribers.
  */
 
+import type { VoiceSchema } from "../../../contract";
 import { createLogger, type Logger } from "../../../logger";
 import type { ClientToolDefinition } from "../tools/client-tools";
 import type { ExpressVocabulary } from "../vocabulary/express-vocabulary";
@@ -57,8 +58,10 @@ const OPEN_FAILED_CODE = 0;
 export interface PushVocabulary {
   emotion_ids: string[];
   motion_ids: string[];
-  emotion_text_mode: "free" | "enum";
-  emotion_text_map: Record<string, string>;
+  /** The active provider and model's voice schema; null when they take no direction. */
+  voice_schema: VoiceSchema | null;
+  /** The schema's id, echoed back with a cue's voice; null with the schema. */
+  voice_spec_id: string | null;
 }
 
 export type PushSocketState =
@@ -141,8 +144,8 @@ export function pushVocabularyOf(published: ExpressVocabulary | undefined): Push
   return {
     emotion_ids: published?.emotionIds ?? [],
     motion_ids: published?.motionIds ?? [],
-    emotion_text_mode: published?.emotionText?.mode ?? "free",
-    emotion_text_map: published?.emotionText?.table ?? {},
+    voice_schema: published?.voice?.schema ?? null,
+    voice_spec_id: published?.voice?.id ?? null,
   };
 }
 

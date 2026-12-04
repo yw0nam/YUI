@@ -235,7 +235,11 @@ describe("createPushSocket — handshake", () => {
       type: "vocabulary",
       vocabulary: { ...VOCAB, voice_schema: OTHER_VOICE_SCHEMA, voice_spec_id: "b0c1d2" },
     });
-    expect(FakeSocket.last().frames().map((f) => f.type)).toEqual(["hello", "vocabulary"]);
+    expect(
+      FakeSocket.last()
+        .frames()
+        .map((f) => f.type),
+    ).toEqual(["hello", "vocabulary"]);
 
     const cue = { emotion_id: "happy", voice: { tags: ["👂"] }, voice_spec_id: "3fa9c1" };
     const render = {
@@ -1508,9 +1512,7 @@ describe("pushVocabularyOf", () => {
   });
 
   it("renders both voice keys null when the provider publishes no voice schema", () => {
-    expect(
-      pushVocabularyOf({ emotionIds: [], motionIds: [], voice: null }),
-    ).toEqual({
+    expect(pushVocabularyOf({ emotionIds: [], motionIds: [], voice: null })).toEqual({
       emotion_ids: [],
       motion_ids: [],
       voice_schema: null,
