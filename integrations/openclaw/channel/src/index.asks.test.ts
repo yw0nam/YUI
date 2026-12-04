@@ -242,6 +242,8 @@ describe("an answer that breaks a rule of the answer contract", () => {
     ["omits a question", "rec-triple", { type: "answer", ask_id: triple.id, answers: { q1: { choice: "c1" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["adds an unknown key", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q9: { choice: "c1" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["names a choice the question did not offer", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q1: { choice: "c9" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["names a choice the question did not offer and carries text", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q3: { choice: "c9", text: "x" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["carries a non-string choice and text", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q3: { choice: 7, text: "y" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["sends choices to a single-select question", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q1: { choices: ["c1"] } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["sends text where the question takes none", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q1: { text: "no" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["carries a non-object answers value", "rec-triple", { type: "answer", ask_id: triple.id, answers: "yes" }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
