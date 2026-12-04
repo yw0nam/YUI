@@ -40,15 +40,10 @@ jobs:
             fi
           done
           cargo_metadata="$(cargo metadata --no-deps --format-version 1 --manifest-path "$dir/Cargo.toml")"
-          # The root manifest is a workspace, so .packages holds every member; take the
-          # package whose manifest is this plugin's own Cargo.toml.
-          pkg='first(.packages[] | select(.manifest_path | endswith("/" + $dir + "/Cargo.toml")))'
-          cargo_name="$(jq -r --arg dir "$dir" "$pkg | .name // empty" <<<"$cargo_metadata")"
-          cargo_version="$(jq -r --arg dir "$dir" "$pkg | .version // empty" <<<"$cargo_metadata")"
-          if [ -z "$cargo_name" ]; then
-            echo "::error::no Cargo package found at ${dir}/Cargo.toml"
-            exit 1
-          fi
+          # The metadata lists every workspace member; the plugin's package is the one at its own manifest.
+          pkg='.packages[] | select(.manifest_path | endswith("/" + $dir + "/Cargo.toml"))'
+          cargo_name="$(jq -r --arg dir "$dir" "$pkg | .name" <<<"$cargo_metadata")"
+          cargo_version="$(jq -r --arg dir "$dir" "$pkg | .version" <<<"$cargo_metadata")"
           manifest_name="$(jq -r '.name' "$dir/.claude-plugin/plugin.json")"
           manifest_version="$(jq -r '.version' "$dir/.claude-plugin/plugin.json")"
           echo "tag=$id@$version Cargo.toml=$cargo_version plugin.json=$manifest_name@$manifest_version"

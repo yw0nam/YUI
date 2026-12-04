@@ -87,5 +87,3 @@ objc2-app-kit = { version = "0.3", features = ["NSWindow", "NSResponder", "NSScr
 objc2-foundation = { version = "0.3", features = ["NSGeometry", "NSNotification", "NSString", "NSOperation", "block2"] }
 block2 = "0.6"
 core-graphics = "0.25.0" # ScreenCaptureAccess::preflight — core-graphics-0.25.0 src/access.rs:15-16
-
-# The dev profile overrides live in the workspace root Cargo.toml.

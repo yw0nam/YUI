@@ -262,6 +262,7 @@ jobs:
             rust:
               - 'plugins/*/Cargo.toml'
               - 'plugins/*/src/**'
+              - 'src-tauri/Cargo.toml'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - '.github/workflows/ci.yml'

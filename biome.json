@@ -17,7 +17,6 @@
       "plugins/catalog.json",
       "!**/public/vad",
       "!**/dist",
-      "!**/target",
       "!docs/landing/cc.json"
     ]
   },

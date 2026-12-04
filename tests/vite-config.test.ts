@@ -10,8 +10,6 @@ describe("Vite development configuration", () => {
 
     const ignored = config.server?.watch?.ignored;
 
-    expect(ignored).toEqual(
-      expect.arrayContaining(["**/target/**", "**/src-tauri/gen/**"]),
-    );
+    expect(ignored).toEqual(expect.arrayContaining(["**/target/**", "**/src-tauri/gen/**"]));
   });
 });
