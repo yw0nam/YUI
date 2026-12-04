@@ -2,13 +2,14 @@
  * client-tools.test.ts — the client-side tool registry and the generate_express tool.
  *
  * The registry is the general engine's data: any tool with {name, definition, execute} plugs in.
- * generate_express is the first registration, and its schema is derived from the loaded emotion /
- * motion vocabulary — never a hardcoded enum.
+ * generate_express is the first registration, and its schema is derived from the published emotion /
+ * motion / voice vocabulary — never a hardcoded enum.
  */
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import type { VoiceSchema } from "../../../contract";
 import type { ExpressVocabulary } from "../vocabulary/express-vocabulary";
 import { createAddressCharacterTool } from "./address-character";
 import { createAvatarTools } from "./avatar";
@@ -18,10 +19,21 @@ import { createRateRelationTool } from "./relation";
 import { stubYuiRunPorts } from "./run/yui-run-test-ports";
 import { createYuiRunTool } from "./run/yui-run-tool";
 
+/** An OpenAI-shaped voice schema, as the adapter publishes it. */
+const OPENAI_SCHEMA: VoiceSchema = {
+  type: "object",
+  properties: {
+    instructions: { type: "string", description: "How to speak.", maxLength: 200 },
+  },
+  required: ["instructions"],
+  additionalProperties: false,
+};
+
 /** The published vocabulary (deriveExpressVocabulary) is the schema's only source. */
 const vocab = (over: Partial<ExpressVocabulary> = {}): ExpressVocabulary => ({
   emotionIds: ["neutral", "happy", "sad"],
   motionIds: ["dance", "calm"],
+  voice: { schema: OPENAI_SCHEMA, id: "3fa9c1" },
   emotionText: { mode: "free", table: null },
   ...over,
 });
@@ -52,59 +64,29 @@ describe("createGenerateExpressTool — definition", () => {
     expect("required" in params).toBe(false);
   });
 
-  // With no tag set, the provider reads emotion_text as prose, so the schema asks for words.
-  it("free-mode emotion_text asks for a few plain words, not emoji", () => {
+  it("declares the published voice schema with the direction description", () => {
     const props = createGenerateExpressTool(vocab()).definition.function.parameters.properties;
-    const emotionText = props.emotion_text as Record<string, unknown>;
-    expect(emotionText).toMatchObject({ type: "string" });
-    expect(emotionText.pattern).toBeUndefined();
-    expect(String(emotionText.description)).toMatch(/words/);
-    expect(String(emotionText.description)).toMatch(/no emoji/);
+    expect(props.voice).toEqual({
+      type: "object",
+      properties: {
+        instructions: { type: "string", description: "How to speak.", maxLength: 200 },
+      },
+      required: ["instructions"],
+      additionalProperties: false,
+      description: "how the speech around this call is spoken; omit it for a plain reading",
+    });
   });
 
-  it("enum-mode emotion_text takes a sequence of the provider's tags and carries their meanings", () => {
-    const tool = createGenerateExpressTool(
-      vocab({ emotionText: { mode: "enum", table: { "👂": "Whisper", "😮‍💨": "Sigh" } } }),
-    );
-    const emotionText = tool.definition.function.parameters.properties.emotion_text as Record<
-      string,
-      unknown
-    >;
-    const pattern = new RegExp(String(emotionText.pattern), "u");
-    for (const value of ["👂", "👂👂", "😮‍💨👂"]) expect(value).toMatch(pattern);
-    for (const value of ["", "whisper", "👂 softly", "😮"]) expect(value).not.toMatch(pattern);
-    expect(emotionText.description).toContain("👂 = Whisper");
-    expect(emotionText.description).toContain("😮‍💨 = Sigh");
+  it("omits voice and never names it when the provider has no voice schema", () => {
+    const tool = createGenerateExpressTool(vocab({ voice: null }));
+    expect("voice" in tool.definition.function.parameters.properties).toBe(false);
+    expect(tool.definition.function.description).not.toMatch(/voice/i);
   });
 
-  it("declares caption as free text, with no enum and no vocabulary tie", () => {
-    const props = createGenerateExpressTool(
-      vocab({ emotionText: { mode: "enum", table: { "👂": "Whisper" } } }),
-    ).definition.function.parameters.properties;
-    const caption = props.caption as Record<string, unknown>;
-    expect(caption).toMatchObject({ type: "string" });
-    expect(caption.enum).toBeUndefined();
-  });
-
-  it("caption's description says it is a voice direction that may be omitted", () => {
-    const caption = createGenerateExpressTool(vocab()).definition.function.parameters.properties
-      .caption as Record<string, unknown>;
-    const description = String(caption.description);
-    expect(description).toMatch(/voice direction/i);
-    expect(description).toMatch(/omit/i);
-  });
-
-  // Every TTS provider reads the caption, so it names no provider's preferred language.
-  it("caption's description names no language", () => {
-    const caption = createGenerateExpressTool(vocab()).definition.function.parameters.properties
-      .caption as Record<string, unknown>;
-    expect(String(caption.description)).not.toMatch(/japanese/i);
-  });
-
-  it("enum mode with no table falls back to free text", () => {
-    const tool = createGenerateExpressTool(vocab({ emotionText: { mode: "enum", table: null } }));
-    const props = tool.definition.function.parameters.properties;
-    expect((props.emotion_text as Record<string, unknown>).pattern).toBeUndefined();
+  it("declares neither emotion_text nor caption", () => {
+    const props = createGenerateExpressTool(vocab()).definition.function.parameters.properties;
+    expect("emotion_text" in props).toBe(false);
+    expect("caption" in props).toBe(false);
   });
 
   it("reflects a changed vocabulary — an added emotion and motion land in the enums", () => {
@@ -121,7 +103,7 @@ describe("createGenerateExpressTool — definition", () => {
     const params = createGenerateExpressTool(vocab({ motionIds: [] })).definition.function
       .parameters;
     expect("motion_id" in params.properties).toBe(false);
-    expect(Object.keys(params.properties)).toEqual(["emotion_id", "emotion_text", "caption"]);
+    expect(Object.keys(params.properties)).toEqual(["emotion_id", "voice"]);
   });
 
   it("drops body motion from the description when motion_id is omitted", () => {
@@ -130,7 +112,7 @@ describe("createGenerateExpressTool — definition", () => {
       .description;
     expect(withMotion).toContain("body motion");
     expect(without).not.toContain("body motion");
-    expect(without).toContain("voice tone");
+    expect(without).toContain("voice");
   });
 
   it("resolves execute to ok and is one-way — its result tells the model nothing", async () => {
