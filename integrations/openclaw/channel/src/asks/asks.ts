@@ -18,6 +18,8 @@ type Entry = {
 
 export class Asks {
   private readonly entries = new Map<string, Map<string, Entry>>();
+  /** Bumped per reset; an open whose record read started before it dies without reaching the client. */
+  private readonly resets = new Map<string, number>();
 
   constructor(
     private readonly questions: QuestionClient,
@@ -28,6 +30,7 @@ export class Asks {
   /** Presents the question record as one Ask; false leaves the question to the text path. */
   async open(chatId: string, questionId: string): Promise<boolean> {
     if (!this.chats.accepts(chatId, "ask")) return false;
+    const generation = this.resets.get(chatId) ?? 0;
     let record: QuestionRecord;
     try {
       record = await this.questions.get(questionId);
@@ -37,6 +40,13 @@ export class Asks {
     }
     const frame = recordToAsk(record);
     if (!frame) return false;
+    if ((this.resets.get(chatId) ?? 0) !== generation) {
+      // A reset raced the read: the question dies without reaching the client.
+      this.questions.cancel(questionId).catch((error: unknown) => {
+        this.log?.warn?.(`yui: could not cancel question ${questionId}: ${message(error)}`);
+      });
+      return true;
+    }
     const chat = this.entries.get(chatId) ?? new Map();
     this.entries.set(chatId, chat);
     chat.set(questionId, { record, frame, resolving: false, finalized: false });
@@ -97,5 +107,19 @@ export class Asks {
     const chat = this.entries.get(chatId);
     if (chat?.get(questionId) === entry) chat.delete(questionId);
     if (this.chats.accepts(chatId, "ask_end")) this.chats.trySend(chatId, { type: "ask_end", ask_id: questionId });
+  }
+
+  /** Cancels every open Ask of the chat; an open still reading its record cancels once the read lands. */
+  reset(chatId: string): void {
+    this.resets.set(chatId, (this.resets.get(chatId) ?? 0) + 1);
+    const chat = this.entries.get(chatId);
+    if (!chat) return;
+    this.entries.set(chatId, new Map());
+    for (const [questionId, entry] of chat) {
+      this.questions.cancel(questionId).catch((error: unknown) => {
+        this.log?.warn?.(`yui: could not cancel question ${questionId}: ${message(error)}`);
+      });
+      this.endAsk(chatId, questionId, entry);
+    }
   }
 }

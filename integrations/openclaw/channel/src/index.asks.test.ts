@@ -335,6 +335,7 @@ describe("reset of a chat's Asks", () => {
     const pending = yui.sendPayload(questionPayload(singleSelect.id));
     await until(() => questionGateway.calls.length === 1);
     await client.send({ type: "reset" });
+    await until(() => yui?.dispatched.length === 1);
     release.open();
     expect(await pending).toEqual({ channel: "yui", messageId: singleSelect.id });
     await untilSettled();

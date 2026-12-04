@@ -40,7 +40,10 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
     accountId,
     replies: new Replies(chats),
     cues,
-    onReset: (chatId) => delegations.clear(chatId),
+    onReset: (chatId) => {
+      delegations.clear(chatId);
+      asks.reset(chatId);
+    },
     log: ctx.log,
   });
   const sockets = await serveSockets({
