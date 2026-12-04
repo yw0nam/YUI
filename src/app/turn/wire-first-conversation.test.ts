@@ -27,6 +27,7 @@ function setup(over: { seen?: boolean; endsInsideSpeak?: boolean; busy?: boolean
       stopMouth: vi.fn(),
       easeEmotionToNeutral: vi.fn(),
       applyDirective: vi.fn(),
+      setEmotion: vi.fn(),
       playMotion: vi.fn(),
     },
     surfaces: {

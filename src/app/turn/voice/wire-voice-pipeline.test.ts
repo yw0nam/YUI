@@ -188,6 +188,7 @@ function setup(over: SetupOptions = {}) {
     stopMouth: vi.fn(),
     easeEmotionToNeutral: vi.fn(),
     applyDirective: vi.fn(),
+    setEmotion: vi.fn(),
     playMotion: vi.fn(),
   };
   const surfaces = {

@@ -71,6 +71,7 @@ function recordingRenderer() {
       directives.push(envelope);
       if (envelope.motion) motions.push({ id: envelope.motion.id });
     },
+    setEmotion: () => {},
     playMotion: (motion: { id: string } | null) => {
       motions.push(motion ? { id: motion.id } : null);
     },

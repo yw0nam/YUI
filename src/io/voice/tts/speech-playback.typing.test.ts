@@ -19,6 +19,7 @@ it("types a voiced line at 40 ms per character before synthesis completes", () =
       stopMouth() {},
       easeEmotionToNeutral() {},
       applyDirective() {},
+      setEmotion() {},
       playMotion() {},
     },
     pipeline: { synth },

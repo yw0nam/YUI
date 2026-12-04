@@ -78,6 +78,7 @@ function setup(
       stopMouth: vi.fn(),
       easeEmotionToNeutral: vi.fn(),
       applyDirective: vi.fn(),
+      setEmotion: vi.fn(),
       playMotion: vi.fn(),
     },
     surfaces,
