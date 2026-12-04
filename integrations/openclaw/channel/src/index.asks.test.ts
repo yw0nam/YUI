@@ -28,7 +28,7 @@ afterEach(async () => {
 });
 beforeEach(() => questionGateway.reset());
 
-const EXPIRES = 1793690000000;
+const EXPIRES = 1893456000000;
 const HELLO_ASK = { type: "hello", chat_id: CHAT, accepts: ["error", "ask", "ask_end"] };
 
 const singleSelect = {
@@ -80,6 +80,7 @@ const triple = {
       header: "Targets",
       question: "Which targets?",
       multiSelect: true,
+      isOther: true,
       options: [{ label: "API", value: "api" }, { label: "Web" }],
     },
     { questionId: "note", header: "Note", question: "Add a note?", isOther: true, options: [{ label: "Skip" }] },
@@ -107,7 +108,7 @@ const tripleFrame: Frame = {
           { id: "c2", label: "Web" },
         ],
         multiple: true,
-        text: false,
+        text: true,
       },
       { id: "q3", prompt: "**Note**\n\nAdd a note?", choices: [{ id: "c1", label: "Skip" }], text: true },
     ],
@@ -181,6 +182,7 @@ describe("an answer to an open Ask", () => {
     client = await yui.ready(HELLO_ASK);
     await yui.sendPayload(questionPayload(triple.id));
     await client.take(1);
+    questionGateway.calls.length = 0;
   });
 
   it.each([
@@ -193,7 +195,7 @@ describe("an answer to an open Ask", () => {
     await client.send({ type: "answer", ask_id: triple.id, answers });
     await until(() => questionGateway.calls.length === 1);
     expect(questionGateway.calls).toEqual([
-      { method: "question.resolve", params: { id: triple.id, answers: expected, resolvedBy: `yui:${CHAT}` } },
+      { method: "question.resolve", params: { id: triple.id, answers: { answers: expected }, resolvedBy: `yui:${CHAT}` } },
     ]);
   });
 });
@@ -226,7 +228,9 @@ describe("an answer that breaks a rule of the answer contract", () => {
     client = await yui.ready(HELLO_ASK);
   });
 
-  it.each([
+  type RefusedRow = [string, string, Frame, string, Record<string, unknown>, Record<string, string[]>, string?];
+
+  it.each<RefusedRow>([
     ["names an unknown Ask", "rec-triple", { type: "answer", ask_id: "rec-other", answers: TRIPLE_ANSWERS }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["omits a question", "rec-triple", { type: "answer", ask_id: triple.id, answers: { q1: { choice: "c1" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["adds an unknown key", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q9: { choice: "c1" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
@@ -236,17 +240,20 @@ describe("an answer that breaks a rule of the answer contract", () => {
     ["carries a non-object answers value", "rec-triple", { type: "answer", ask_id: triple.id, answers: "yes" }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["carries empty choices", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q2: { choices: [] } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
     ["repeats a pick", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q2: { choices: ["c1", "c1"] } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
-    ["arrives after expires_at", "rec-expired", { type: "answer", ask_id: expired.id, answers: { q1: { choice: "c1" } } }, expired.id, { q1: { choice: "c1" } }, { q1: ["ship"] }],
-  ])("keeps the Ask open when the answer %s, and a later valid answer resolves", async (_name, openId, refused, validId, validAnswers, validResolved) => {
-    await yui.sendPayload(questionPayload(openId));
-    await client.take(1);
+    ["arrives after expires_at", "rec-expired", { type: "answer", ask_id: expired.id, answers: { q1: { choice: "c1" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED, triple.id],
+  ])("keeps the Ask open when the answer %s, and a later valid answer resolves", async (_name, openId, refused, validId, validAnswers, validResolved, alsoOpen) => {
+    for (const id of [openId, ...(alsoOpen ? [alsoOpen] : [])]) {
+      await yui?.sendPayload(questionPayload(id));
+      await client.take(1);
+    }
+    questionGateway.calls.length = 0;
     await client.send(refused);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(questionGateway.calls).toEqual([]);
     await client.send({ type: "answer", ask_id: validId, answers: validAnswers });
     await until(() => questionGateway.calls.length === 1);
     expect(questionGateway.calls).toEqual([
-      { method: "question.resolve", params: { id: validId, answers: validResolved, resolvedBy: `yui:${CHAT}` } },
+      { method: "question.resolve", params: { id: validId, answers: { answers: validResolved }, resolvedBy: `yui:${CHAT}` } },
     ]);
   });
 });

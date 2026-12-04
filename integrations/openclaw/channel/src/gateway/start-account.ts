@@ -51,6 +51,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
     onFrame: (chatId, frame) => {
       calls.handle(chatId, frame);
       turns.handle(chatId, frame);
+      asks.handle(chatId, frame);
     },
     log: ctx.log,
   }).catch((error: Error) => {
