@@ -178,7 +178,7 @@ describe("a core question delivered to a YUI chat", () => {
 
 describe("an answer to an open Ask", () => {
   const TRIPLE_ANSWERS = { q1: { choice: "c1" }, q2: { choices: ["c1"] }, q3: { text: "note" } };
-  const TRIPLE_RESOLVED = { q1: ["Stage"], q2: ["api"], q3: ["note"] };
+  const TRIPLE_RESOLVED = { env: ["Stage"], targets: ["api"], note: ["note"] };
   let client: Awaited<ReturnType<Yui["ready"]>>;
 
   beforeEach(async () => {
@@ -192,10 +192,10 @@ describe("an answer to an open Ask", () => {
 
   it.each([
     ["one choice pick", { ...TRIPLE_ANSWERS, q2: { choices: ["c1"] } }, TRIPLE_RESOLVED],
-    ["multi picks in the question's option order", { ...TRIPLE_ANSWERS, q2: { choices: ["c2", "c1"] } }, { ...TRIPLE_RESOLVED, q2: ["api", "Web"] }],
-    ["multi picks with free text", { q1: { choice: "c2" }, q2: { choices: ["c1"], text: "Both" }, q3: { choice: "c1" } }, { q1: ["Prod"], q2: ["api", "Both"], q3: ["Skip"] }],
-    ["free text alone on a question that takes it", { ...TRIPLE_ANSWERS, q3: { text: "Ship it anyway" } }, { ...TRIPLE_RESOLVED, q3: ["Ship it anyway"] }],
-    ["a choice with free text on a question that takes both", { ...TRIPLE_ANSWERS, q3: { choice: "c1", text: "Skip it" } }, { ...TRIPLE_RESOLVED, q3: ["Skip: Skip it"] }],
+    ["multi picks in the question's option order", { ...TRIPLE_ANSWERS, q2: { choices: ["c2", "c1"] } }, { ...TRIPLE_RESOLVED, targets: ["api", "Web"] }],
+    ["multi picks with free text", { q1: { choice: "c2" }, q2: { choices: ["c1"], text: "Both" }, q3: { choice: "c1" } }, { env: ["Prod"], targets: ["api", "Both"], note: ["Skip"] }],
+    ["free text alone on a question that takes it", { ...TRIPLE_ANSWERS, q3: { text: "Ship it anyway" } }, { ...TRIPLE_RESOLVED, note: ["Ship it anyway"] }],
+    ["a choice with free text on a question that takes both", { ...TRIPLE_ANSWERS, q3: { choice: "c1", text: "Skip it" } }, { ...TRIPLE_RESOLVED, note: ["Skip: Skip it"] }],
   ])("resolves %s with one question.resolve call", async (_name, answers, expected) => {
     await client.send({ type: "answer", ask_id: triple.id, answers });
     await until(() => questionGateway.calls.length === 1);
@@ -222,7 +222,7 @@ describe("a question that cannot be an Ask reaches the chat as text", () => {
 
 describe("an answer that breaks a rule of the answer contract", () => {
   const TRIPLE_ANSWERS = { q1: { choice: "c1" }, q2: { choices: ["c1"] }, q3: { text: "note" } };
-  const TRIPLE_RESOLVED = { q1: ["Stage"], q2: ["api"], q3: ["note"] };
+  const TRIPLE_RESOLVED = { env: ["Stage"], targets: ["api"], note: ["note"] };
   const expired = { ...singleSelect, id: "rec-expired", expiresAtMs: 1 };
   let client: Awaited<ReturnType<Yui["ready"]>>;
 
@@ -303,7 +303,7 @@ describe("the end of a question record", () => {
     await until(() => questionGateway.calls.some((call) => call.method === "question.resolve"));
     await untilSettled();
     expect(questionGateway.calls.filter((call) => call.method === "question.resolve")).toEqual([
-      { method: "question.resolve", params: { id: singleSelect.id, answers: { answers: { q1: ["ship"] } }, resolvedBy: `yui:${CHAT}` } },
+      { method: "question.resolve", params: { id: singleSelect.id, answers: { answers: { deploy: ["ship"] } }, resolvedBy: `yui:${CHAT}` } },
     ]);
   });
 });

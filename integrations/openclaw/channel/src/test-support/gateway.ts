@@ -5,6 +5,40 @@ export type QuestionDelivery = {
   deliveryId: string;
   finalize: (statusLine: string) => void | Promise<void>;
 };
+type FakeQuestion = {
+  questionId: string;
+  options?: { label: string; value?: string }[];
+  multiSelect?: boolean;
+  isOther?: boolean;
+  allowEmpty?: boolean;
+};
+type FakeRecord = { id: string; questions: FakeQuestion[] };
+
+/** Core's validateAnswers against the record table: the conditions of node_modules/openclaw/dist/question-manager-CBRMNu1H.mjs. */
+function refuseResolve(params: Record<string, unknown>): string | undefined {
+  const record = questionGateway.records.get(String(params.id)) as FakeRecord | undefined;
+  if (!record || typeof record !== "object") return `question ${String(params.id)} was not found`;
+  const byQuestionId = new Map(record.questions.map((question) => [question.questionId, question]));
+  const answers = (params.answers as { answers?: Record<string, string[]> } | undefined)?.answers ?? {};
+  const first = Object.keys(answers).find((key) => !byQuestionId.has(key));
+  if (first !== undefined) return `question '${first}' is not part of this request`;
+  for (const question of record.questions) {
+    const entry = Object.hasOwn(answers, question.questionId) ? answers[question.questionId] : undefined;
+    if (!entry || entry.length === 0) {
+      if (question.allowEmpty) continue;
+      return `question '${question.questionId}' requires an answer`;
+    }
+    if (entry.some((value) => !value.trim())) return `question '${question.questionId}' contains an empty answer`;
+    if (!question.multiSelect && entry.length > 1) {
+      return `question '${question.questionId}' does not allow multiple answers`;
+    }
+    const known = (question.options ?? []).map((option) => option.value ?? option.label);
+    if (known.length > 0 && !question.isOther && entry.some((value) => !known.includes(value))) {
+      return `question '${question.questionId}' contains an unknown option`;
+    }
+  }
+  return undefined;
+}
 
 export const questionGateway = {
   records: new Map<string, unknown>(),
@@ -14,12 +48,16 @@ export const questionGateway = {
   onResolve: undefined as undefined | ((params: Record<string, unknown>) => unknown),
   /** When set, `question.get` waits for it before answering. */
   holdGet: undefined as undefined | Promise<unknown>,
+  /** When set, registering a delivery finalizes the record at once, as the SDK does for a terminal one. */
+  finalizeOnRegister: false,
+  refuseResolve,
   reset(): void {
     this.records.clear();
     this.calls.length = 0;
     this.deliveries.length = 0;
     this.onResolve = undefined;
     this.holdGet = undefined;
+    this.finalizeOnRegister = false;
   },
   /** Ends a question record, as the SDK does for a registered channel delivery. */
   deliver(questionId: string, statusLine: string): void {
@@ -35,9 +73,6 @@ export class FakeGatewayClient {
   }
   stop(): void {}
   async stopAndWait(): Promise<void> {}
-  get connected(): boolean {
-    return true;
-  }
   async request(method: string, params: Record<string, unknown>): Promise<unknown> {
     questionGateway.calls.push({ method, params });
     if (method === "question.get") {
@@ -48,6 +83,8 @@ export class FakeGatewayClient {
       return { question: record };
     }
     if (method === "question.resolve") {
+      const refusal = questionGateway.refuseResolve(params);
+      if (refusal) throw new Error(refusal);
       if (questionGateway.onResolve) await questionGateway.onResolve(params);
       return true;
     }
