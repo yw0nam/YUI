@@ -571,3 +571,25 @@ describe("the account's question client", () => {
     expect(questionGateway.calls.some((call) => call.method === "question.get")).toBe(false);
   });
 });
+
+describe("the question client after the account has stopped", () => {
+  it("answers the late cancel of a raced record read with no client and no call", async () => {
+    questionGateway.records.set(singleSelect.id, singleSelect);
+    yui = await startYui();
+    const client = await yui.ready(HELLO_ASK);
+    const release = gate();
+    questionGateway.holdGet = release.promise;
+    const pending = yui.sendPayload(questionPayload(singleSelect.id));
+    await until(() => questionGateway.calls.length === 1);
+    await client.send({ type: "reset" });
+    await until(() => yui?.dispatched.length === 1);
+    await yui.close();
+    yui = undefined;
+    release.open();
+    await expect(pending).resolves.toEqual({ channel: "yui", messageId: singleSelect.id });
+    await untilSettled();
+    expect(questionGateway.clients.length).toBe(1);
+    expect(questionGateway.clients[0]?.stopped).toBe(true);
+    expect(questionGateway.calls.some((call) => call.method === "question.resolve")).toBe(false);
+  });
+});
