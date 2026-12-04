@@ -51,8 +51,8 @@ the frame cannot go out whole.
 |---|---|
 | `src/index.ts` | The OpenClaw channel plugin entry |
 | `src/channel/` | The channel plugin object, account config, and the `yui:<chat_id>` target |
-| `src/gateway/` | The account's lifecycle, the outbound sends that reach a running account, and its loopback question client |
-| `src/asks/` | Each chat's open Asks: the question record as one `ask` frame, its answers, ends, reset and replay |
+| `src/gateway/` | The account's lifecycle, and the outbound sends that reach a running account |
+| `src/asks/` | Each chat's open Asks: the question record as one `ask` frame, its answers, ends, reset and replay, and the loopback question client |
 | `src/transport/` | The socket server and handshake, each chat's client and held frames, the frame size cap |
 | `src/turns/` | Each chat's turns: dispatch into OpenClaw, completion, `stop` and `reset` |
 | `src/replies/` | Reply text as `speech` and `render` frames, and the sentence cutting |

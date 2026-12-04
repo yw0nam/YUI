@@ -1,5 +1,5 @@
 // The mapping between a core question record and the push-transport Ask frames: record to `ask`, Answer to record answers.
-import type { AskUserQuestion, QuestionOption, QuestionRecord } from "../gateway/questions.js";
+import type { AskUserQuestion, QuestionOption, QuestionRecord } from "./questions.js";
 import type { Frame } from "../transport/frames.js";
 
 /** The record as one `ask` frame, or null when it cannot be shown to the client. */

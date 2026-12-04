@@ -54,7 +54,7 @@ globalThis.YUI_MAP =
     {"from":"lifecycle","to":"activity","label":"attachActivity"},
     {"from":"fakes","to":"entry","label":"imports the entry"},
     {"from":"lifecycle","to":"asks","label":"new Asks, onFrame, onReset, the greet replay"},
-    {"from":"lifecycle","to":"question-gateway","label":"question.get, question.resolve over the loopback client"}
+    {"from":"asks","to":"question-gateway","label":"question.get, question.resolve over the loopback client"}
   ],
   "nodes": [
     {"id":"client","module":"client","label":"YUI client","external":true,"paths":[],"role":"The desktop app on the push transport: one WebSocket per chat_id, frames in both directions."},
@@ -90,7 +90,7 @@ globalThis.YUI_MAP =
     {"id":"test-support/yui","module":"fakes","label":"test fakes","paths":["integrations/openclaw/channel/src/test-support/yui.ts","integrations/openclaw/channel/src/test-support/gateway.ts"],"role":"Starts the entry with a fake OpenClaw runtime and a fake question gateway, and drives its socket with a real WebSocket client, for the tests only."},
     {"id":"asks/asks","module":"asks","label":"Asks","paths":["integrations/openclaw/channel/src/asks/asks.ts"],"role":"Each chat’s open Asks: the record read, ask and ask_end frames, one answer per Ask, reset and replay."},
     {"id":"asks/mapping","module":"asks","label":"mapping","paths":["integrations/openclaw/channel/src/asks/mapping.ts"],"role":"Pure mapping between a question record and the wire: the record as one ask frame, an Answer as the record’s answer map."},
-    {"id":"gateway/questions","module":"lifecycle","label":"question client","paths":["integrations/openclaw/channel/src/gateway/questions.ts"],"role":"The account’s loopback GatewayClient: question.get and question.resolve as an operator scoped to operator.questions, connected on first use."},
+    {"id":"asks/questions","module":"asks","label":"question client","paths":["integrations/openclaw/channel/src/gateway/questions.ts"],"role":"The account’s loopback GatewayClient: question.get and question.resolve as an operator scoped to operator.questions, connected on first use."},
     {"id":"question-gateway","module":"question-gateway","label":"OpenClaw gateway","external":true,"paths":[],"role":"The same gateway process as the gateway node: it stores the question records its agents’ ask_user calls create and serves question.get and question.resolve to an operator client."}
   ],
   "edges": [
@@ -159,9 +159,9 @@ globalThis.YUI_MAP =
     {"id":"onframe-asks","from":"transport/server","to":"asks/asks","carries":"onFrame: answer frames","kind":"callback","transport":"push","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
     {"id":"greet-replay","from":"transport/chats","to":"asks/asks","carries":"onReady(chatId) replays the chat’s unexpired Asks","kind":"callback","transport":"push","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
     {"id":"asks-fit","from":"asks/asks","to":"transport/frames","carries":"fitFrame(ask frame) → body or none","kind":"call","transport":"push"},
-    {"id":"asks-questions","from":"asks/asks","to":"gateway/questions","carries":"get(questionId), resolve(id, answers, resolvedBy), cancel(id)","kind":"call","transport":"push"},
+    {"id":"asks-questions","from":"asks/asks","to":"asks/questions","carries":"get(questionId), resolve(id, answers, resolvedBy), cancel(id)","kind":"call","transport":"push"},
     {"id":"questions-delivery","from":"asks/asks","to":"gateway","carries":"registerChannelDelivery(questionId, deliveryId, finalize)","kind":"callback","transport":"push"},
-    {"id":"questions-gateway","from":"gateway/questions","to":"question-gateway","carries":"question.get, question.resolve over a loopback GatewayClient (role operator, scopes operator.questions)","kind":"websocket","transport":"push"},
+    {"id":"questions-gateway","from":"asks/questions","to":"question-gateway","carries":"question.get, question.resolve over a loopback GatewayClient (role operator, scopes operator.questions)","kind":"websocket","transport":"push"},
     {"id":"gateway-payload","from":"gateway","to":"gateway/outbound","carries":"sendPayload(payload): the reply payload of a chat’s session, a question or text","kind":"callback","transport":"push"},
     {"id":"outbound-asks","from":"gateway/outbound","to":"asks/asks","carries":"asks.open(chatId, questionId) for the question a payload names","kind":"call","transport":"push"},
     {"id":"reset-asks","from":"turns/turns","to":"asks/asks","carries":"onReset(chatId) cancels the chat’s Asks","kind":"callback","transport":"push","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"}

@@ -8,7 +8,7 @@ import { Cues } from "../express/cues.js";
 import type { ChannelRuntime } from "../turns/dispatch.js";
 import { Replies } from "../replies/replies.js";
 import { ToolCalls } from "../tools/calls.js";
-import { QuestionClient } from "./questions.js";
+import { QuestionClient } from "../asks/questions.js";
 import { presentQuestion } from "./outbound.js";
 import { Chats } from "../transport/chats.js";
 import type { Frame } from "../transport/frames.js";

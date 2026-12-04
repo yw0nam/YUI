@@ -20,7 +20,7 @@ export type QuestionRecord = {
   status: string;
 };
 
-const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+export const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 export class QuestionClient {
   private client?: GatewayClient;

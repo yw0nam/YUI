@@ -1,11 +1,9 @@
 // The open Asks of each chat: core question records mapped to ask frames, their answers, ends and replays.
 import { questionGatewayRuntime } from "openclaw/plugin-sdk/question-gateway-runtime";
-import type { QuestionClient, QuestionRecord } from "../gateway/questions.js";
+import { message, type QuestionClient, type QuestionRecord } from "./questions.js";
 import { answerToRecord, recordToAsk } from "./mapping.js";
 import type { Chats } from "../transport/chats.js";
 import { fitFrame, type Frame } from "../transport/frames.js";
-
-const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 type Entry = {
   record: QuestionRecord;
