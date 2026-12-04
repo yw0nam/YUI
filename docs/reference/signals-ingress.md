@@ -81,6 +81,7 @@ One listener on one port serves every window, and the path chooses the recipient
 | `/avatar/state`, `/avatar/perch-targets`, `/avatar/command`, `/relations` | `main` |
 | `/presets/<id>/signals` | `pet-<id>`: the pet window bound to preset `<id>`, and no other window |
 | `/presets/<id>/avatar/state`, `/presets/<id>/avatar/perch-targets`, `/presets/<id>/avatar/command`, `/presets/<id>/relations` | `pet-<id>`; that window answers the request |
+| `/viewer/feed` | A Server-Sent Events stream of the main window's feed frames; see [Viewer feed](#viewer-feed) |
 | any other path under `/presets/`, including a route name outside the routes above | none: HTTP 404 |
 | an unknown path under `/avatar/` | none: HTTP 404 |
 | any other unknown bare path | none: HTTP 400 |
@@ -252,6 +253,12 @@ The bare routes belong to `main`: a group that arrives on `/signals` after the u
 A route under `/presets/<id>/` belongs to that preset's window: its group becomes a turn of that preset's backend, which stays bound to `<id>` across a switch of the active preset.
 
 Each pet window holds its own buffers, so a switch, which reloads `main`, drops every group still buffered there and leaves a bound window's buffers untouched.
+
+## Viewer feed
+
+`GET /viewer/feed` streams the main window's feed frames to a WebXR viewer as Server-Sent Events: one JSON feed frame per `data:` line, and no replay of past frames. The main window's renderer publishes each frame through the `viewer_feed_publish` command; a call from any other window is refused. A wrong method receives 405, and a preset-prefixed path receives 404.
+
+The stream is loopback-only under the same Host and Origin rules, sends a `: keep-alive` comment every 15 seconds, and runs only while the ingress runs. At most 4 streams are served: a 5th receives 503, and each open stream uses one of the ingress connection slots.
 
 ## Validation
 

@@ -17,7 +17,7 @@ globalThis.YUI_MAP =
     {"id":"input","label":"Input","kind":"module","col":1,"row":1,"desc":"Composer text and images, voice capture and STT","zone":"io"},
     {"id":"dispatcher","label":"Dispatcher","kind":"module","col":2,"row":1,"desc":"Event bus, tier classification, guardrails, pacer, turn gate, tier-1 reactions, and the waiting list","zone":"logic"},
     {"id":"backend-call","label":"Backend call","kind":"module","col":3,"row":1,"desc":"Client context, the call on the selected transport, reply settling, turn record","zone":"logic"},
-    {"id":"transport","label":"Transport","kind":"module","col":4,"row":1,"desc":"Request streaming loops and the push WebSocket","zone":"outside"},
+    {"id":"transport","label":"Transport","kind":"module","col":4,"row":1,"desc":"Request streaming loops, the push WebSocket and the viewer feed SSE","zone":"outside"},
     {"id":"backend","label":"Backend agent","kind":"external","col":5,"row":1,"desc":"Judges whether and what to speak"},
     {"id":"display","label":"Display","kind":"module","col":1,"row":2,"desc":"Speech bubble, status label, delegation chip, notices","zone":"io"},
     {"id":"speech","label":"Speech output","kind":"module","col":1,"row":3,"desc":"Sentence TTS, in-order playback, filler, speaker catalogue","zone":"io"},
@@ -60,7 +60,9 @@ globalThis.YUI_MAP =
     {"from":"tools","to":"sources","label":"signal events"},
     {"from":"tools","to":"shell","label":"plugin host calls, plugin snapshot"},
     {"from":"settings","to":"tools","label":"plugin page commands, plugin snapshot"},
-    {"from":"shell","to":"window","label":"os_event every 5 s, drop release, tray","arc":true}
+    {"from":"shell","to":"window","label":"os_event every 5 s, drop release, tray","arc":true},
+    {"from":"transport","to":"shell","label":"feed frames from main"},
+    {"from":"shell","to":"transport","label":"viewer feed SSE"}
   ],
   "nodes": [
     {"id":"user","module":"user","label":"user","role":"The person at the desktop.","paths":[],"external":true},
@@ -76,7 +78,7 @@ globalThis.YUI_MAP =
     {"id":"verifier","module":"senders","label":"verification driver","role":"A WebdriverIO session that drives a bundle built with the `verify` feature over `127.0.0.1:4445`.","paths":[],"external":true},
     {"id":"shell/core","module":"shell","label":"shell core","role":"Builds the Tauri app: plugins, startup work, and the IPC command table.","paths":["src-tauri/src/main.rs","src-tauri/src/lib.rs","src-tauri/src/plugins.rs","src-tauri/src/setup.rs","src-tauri/src/commands.rs","src-tauri/src/process_state.rs"]},
     {"id":"shell/os-event-watcher","module":"shell","label":"os_event_watcher","role":"Polls OS idle time and the frontmost window, lists windows (YUI's Threads window among them, flagged, and YUI's other windows left out), probes the drag release, and writes the witness log.","paths":["src-tauri/src/os_event_watcher"]},
-    {"id":"shell/agent-ingress","module":"shell","label":"agent_ingress","role":"Loopback HTTP listener for signals and the avatar RPC round trip; routes `/presets/<id>/…` to the window bound to that preset and refuses a signals request holding an item over 16 KiB.","paths":["src-tauri/src/agent_ingress"]},
+    {"id":"shell/agent-ingress","module":"shell","label":"agent_ingress","role":"Loopback HTTP listener for signals, the avatar RPC and the viewer feed (`GET /viewer/feed` SSE, at most 4 streams; `viewer_feed_publish` from main); `/presets/<id>/…` routes to the bound window.","paths":["src-tauri/src/agent_ingress"]},
     {"id":"shell/screenshot","module":"shell","label":"screenshot","role":"Enumerates screen sources, refuses a capture without the macOS Screen Recording permission, and captures a display off the main thread.","paths":["src-tauri/src/screenshot.rs"]},
     {"id":"shell/image","module":"shell","label":"image encode","role":"Resizes an image to a long-edge limit and encodes it as a JPEG data URL.","paths":["src-tauri/src/image_encode.rs"]},
     {"id":"shell/mcp-host","module":"shell","label":"mcp_host","role":"Installs, updates and removes plugins, writes the ones an agent adds, serves the built-in add-plugin skill, runs their MCP servers, keeps consent, redacts secrets in logs, and publishes the snapshot.","paths":["src-tauri/src/mcp_host"]},
@@ -93,6 +95,7 @@ globalThis.YUI_MAP =
     {"id":"renderer/expression","module":"renderer","label":"expression","role":"Emotion crossfade, amplitude lip sync, and cursor gaze on the face.","paths":["src/renderer/expression"]},
     {"id":"renderer/motion","module":"renderer","label":"motion","role":"Clip cache, motion scheduling and playback, holds, root yaw, sole grounding, and bone offsets layered on what the motion wrote for a frame.","paths":["src/renderer/motion"]},
     {"id":"renderer/geometry","module":"renderer","label":"geometry","role":"Silhouette hit-testing, tap regions, and read-only screen probes of the model.","paths":["src/renderer/geometry"]},
+    {"id":"renderer/xr","module":"renderer","label":"xr stage","role":"The XR stage: a WebXR passthrough session over a floor-anchored world group, with the shared VRM loading, motion, expression, lipsync and grounding; and the detected-plane reader.","paths":["src/renderer/xr"]},
     {"id":"settings","module":"settings","label":"settings","role":"Persisted settings, one localStorage store per setting: per-preset keys (yui.agent, yui.active-hours) and device-wide keys (yui.theme, yui.dnd, yui.context-wording).","paths":["src/settings"]},
     {"id":"io/chat/stream","module":"transport","label":"chat stream","role":"Request-transport streaming loops that turn a Responses or Chat Completions stream into chat stream events, with the client tool round trips.","paths":["src/io/chat/stream"]},
     {"id":"io/chat/push","module":"transport","label":"push socket","role":"The push transport's WebSocket, its frame shapes, and the queue that answers tool_call frames.","paths":["src/io/chat/push"]},
@@ -110,6 +113,7 @@ globalThis.YUI_MAP =
     {"id":"io/chat/models","module":"transport","label":"model list","role":"Reads the model list of a chat endpoint and checks whether a server answers at all.","paths":["src/io/chat/models"]},
     {"id":"io/chat/secrets","module":"transport","label":"secret provider","role":"Resolves each secret from its runtime store, then the build-time fallback.","paths":["src/io/chat/secret-provider.ts"]},
     {"id":"io/chat/card","module":"backend-call","label":"card","role":"Resolves a preset's card and its effective name, assembles the first system message and the post-history text with the {{char}}, {{user}}, {{original}} macros, and picks a greeting.","paths":["src/io/chat/card"]},
+    {"id":"io/xr-feed","module":"transport","label":"viewer feed","role":"The feed frame and its parser, the main window's feed tee and publisher, and the XR viewer's EventSource client, which drops the desktop-window motions the viewer walks itself.","paths":["src/io/xr-feed"]},
     {"id":"io/voice/stt","module":"input","label":"voice input","role":"Microphone capture, VAD segmentation, the STT upload of each segment, and the Listening page's STT server check.","paths":["src/io/voice"]},
     {"id":"io/voice/tts","module":"speech","label":"speech output","role":"Sentence segmentation, synthesis, in-order playback held to one voice across pet windows, the pronunciation list applied to the TTS text, and the glue to the mouth and the bubble.","paths":["src/io/voice/tts"]},
     {"id":"io/voice/filler","module":"speech","label":"filler","role":"Filler phrases spoken while a turn is thinking: the failure lines, the Thread reaction lines, the Ask lines (ask_allow, ask_choose); an Ask performance pauses and resumes them.","paths":["src/io/voice/filler"]},
@@ -152,6 +156,7 @@ globalThis.YUI_MAP =
     {"id":"ambient/locomotion","module":"ambient","label":"locomotion","role":"Movement loops over the real window: stroll, perch, climb, jump, fall, and sit transitions; the drag of her window, grabbed until let go and unsettled until its drop rests.","paths":["src/ambient/locomotion"]},
     {"id":"ambient/threads-reaction","module":"ambient","label":"thread reactions","role":"Starts and runs one pending Thread reaction from a chip tap, a count edge or a waiting Thread, and holds buffered Thread turns while the switch is on.","paths":["src/ambient/threads-reaction"]},
     {"id":"ambient/relation-shift","module":"ambient","label":"relation shift","role":"Detects a crossing of her Relation toward the user into another Attitude, from stored, previewed and replaced values; a backend crossing pushes a turn, and the shown attitude waits for the staging.","paths":["src/ambient/relation-shift"]},
+    {"id":"ambient/xr-stroll","module":"ambient","label":"xr stroll","role":"The Space a scan describes (floor, outline, seats), the XR stroll planner, the spawn pose, and the pending-cue rules that play a cue on entering attend.","paths":["src/ambient/xr-stroll"]},
     {"id":"ambient/ask-performance","module":"ambient","label":"ask performance","role":"Pauses filler, prepares the Ask window as she starts to point, sends cards at 1.1 s, and speaks once shown. An Ask, or any start but standing or a stroll, opens at once.","paths":["src/ambient/ask-performance"]},
     {"id":"ui/surfaces","module":"display","label":"surfaces","role":"The speech bubble and text input, and the router between the pet window, message window and speech stream, with the chip column that fits the window and folds rows into a \"+N\" button.","paths":["src/ui/surfaces"]},
     {"id":"ui/cloud","module":"display","label":"cloud frame","role":"The SVG outline behind a floating surface's content: the puffed cloud path, its Plate fill, its Amber line, and the tail puffs that rise off its top edge.","paths":["src/ui/cloud"]},
@@ -208,8 +213,9 @@ globalThis.YUI_MAP =
     {"id":"app/unified","module":"wiring","label":"unified-window wiring","role":"Main opens the unified chat window while shown and destroys it otherwise, closes turn off the switch, and open-cast resolves open characters for routing.","paths":["src/app/unified"]},
     {"id":"app/ask-window","module":"wiring","label":"ask window wiring","role":"The pet side of the Ask window: the queue's cards to the Ask chip and her Ask performance, the window's controller and placement, and the page's wiring.","paths":["src/app/ask-window"]},
     {"id":"app/settings-window","module":"wiring","label":"settings-window wiring","role":"Composes the settings window over the stores of the preset it edits (?edit=, else its own): the stage, then the panel, and the page routing.","paths":["src/app/settings-window"]},
+    {"id":"app/xr-viewer","module":"wiring","label":"xr viewer wiring","role":"Wires the XR stage, the stroll planner, the cue rules and the viewer feed client; installs the dev-only IWER emulator and seeds the stroll's randomness.","paths":["src/app/xr-viewer"]},
     {"id":"app/dev","module":"wiring","label":"dev globals","role":"DEV-only console handles.","paths":["src/app/dev"]},
-    {"id":"windows","module":"wiring","label":"window entries","role":"One entry file per window, loaded by the matching HTML file.","paths":["src/windows"]},
+    {"id":"windows","module":"wiring","label":"window entries","role":"One entry file per window or page, loaded by the matching HTML file.","paths":["src/windows"]},
     {"id":"shell/threads","module":"shell","label":"threads","role":"Keeps Threads and their read marks, appends each change to a dated JSONL file kept 14 days, and publishes a revisioned snapshot to every window.","paths":["src-tauri/src/threads"]},
     {"id":"shell/terminal","module":"shell","label":"terminal","role":"Runs each Terminal's login shell in a PTY, keeps its screen, gates preset reads and writes behind Allow, and publishes the terminal snapshot.","paths":["src-tauri/src/terminal"]},
     {"id":"ui/commands","module":"display","label":"backend commands","role":"The slash list of Skill and backend commands, with wrapping descriptions and captured drag scrolling, and the Markdown Command reply with drag scrolling and a resize handle above the input.","paths":["src/ui/commands"]},
@@ -764,7 +770,13 @@ globalThis.YUI_MAP =
     {"id":"plugins-switch","from":"ui/quick-controls","to":"ui/controls","carries":"Switch: checked state, label and the flipped value on click","kind":"call","transport":"shared","wiring":"src/ui/quick-controls/plugins/plugin-group.tsx"},
     {"id":"waiting-rows","from":"app/turn/waiting","to":"dispatcher","kind":"call","transport":"shared","wiring":"src/app/turn/wire-waiting.ts","carries":"waiting(): each entry's id and envelope, read into the yui.waiting rows"},
     {"id":"waiting-peek","from":"app/turn/waiting","to":"dispatcher/sources/inbox","kind":"call","transport":"shared","wiring":"src/app/turn/wire-waiting.ts","carries":"peek(): the buffered signal groups, read without a drain, as the yui.waiting signal rows"},
-    {"id":"waiting-yui-run","from":"app/turn/waiting","to":"io/chat/tools","kind":"callback","transport":"shared","wiring":"src/app/bootstrap-configured.ts","carries":"waitingRows holder → list() one row per entry and signal group; read(id) one item in full"}
+    {"id":"waiting-yui-run","from":"app/turn/waiting","to":"io/chat/tools","kind":"callback","transport":"shared","wiring":"src/app/bootstrap-configured.ts","carries":"waitingRows holder → list() one row per entry and signal group; read(id) one item in full"},
+    {"id":"stage-viewer-tee","from":"app/stage","to":"io/xr-feed","carries":"teeMainRenderer(renderer, boundId): the main window's renderer wrapped in the feed tee, which publishes each speech, expression and motion call; every other window keeps the plain renderer.","kind":"call","transport":"shared","wiring":"src/app/stage/stage-renderer.ts"},
+    {"id":"viewer-feed-publish","from":"io/xr-feed","to":"shell/agent-ingress","carries":"viewer_feed_publish {frame}: one JSON-stringified feed frame; main only, a JSON object, and at most 8192 bytes, else refused.","kind":"tauri-command","transport":"shared"},
+    {"id":"viewer-feed-sse","from":"shell/agent-ingress","to":"io/xr-feed","carries":"GET /viewer/feed: one compact feed frame per `data:` line, a keep-alive comment every 15 s, and 503 while 4 streams are open.","kind":"http","transport":"push"},
+    {"id":"viewer-feed-sink","from":"io/xr-feed","to":"app/xr-viewer","carries":"FeedSink: directive, emotion, easeNeutral, motion, releaseKept, mouth, mouthStop; a desktop-window motion is dropped from a directive or a motion, and the directive's emotion still lands.","kind":"callback","transport":"shared","wiring":"src/windows/xr-main.ts"},
+    {"id":"xr-stroll-call","from":"app/xr-viewer","to":"ambient/xr-stroll","carries":"classifySpace, spawnPose, stepXrStroll, feedCue, afterStrollStep, isHeld","kind":"call","transport":"shared"},
+    {"id":"xr-stage-call","from":"app/xr-viewer","to":"renderer/xr","carries":"readPlanes(frame, refSpace), and the stage's setPose, sitOn, playMotion, setEmotion, easeEmotionToNeutral, mouth calls, releaseKeptMotion, setVisible, onFrame, onSessionEnd, headFloorPosition.","kind":"call","transport":"shared"}
   ],
   "flows": [
     {

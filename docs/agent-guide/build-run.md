@@ -23,6 +23,16 @@ In `pnpm dev` (browser only), chat in Responses mode goes through the dev server
 
 The `verify` Cargo feature (`pnpm tauri build --debug --features verify`, or `cargo check --features verify` in `src-tauri/`) compiles in `tauri-plugin-wdio-webdriver`, the embedded WebDriver server that WebdriverIO's `@wdio/tauri-service` attaches to with `driverProvider: "embedded"`. The feature is off by default: `pnpm tauri dev`, `pnpm tauri build`, and the release workflow leave the plugin out. A desktop bundle built with it logs `verify_webdriver_enabled port=<port>` at warn level and listens on `127.0.0.1:4445`, or on the port in `TAURI_WEBDRIVER_PORT`, for a WebDriver session that evaluates JavaScript in the app's webviews without authentication, so such a bundle serves local verification only. The plugin exposes no Tauri commands, so no capability names it. On macOS it launches with the `Prohibited` activation policy (`src-tauri/src/lib.rs`), so it never becomes the active app and never takes the owner's focus; its windows still draw at full frame rate.
 
+## XR viewer (spike)
+
+The XR viewer is a browser page, not a Tauri window: `xr.html` loads `src/windows/xr-main.ts`, which renders the VRM in a WebXR passthrough session driven by the viewer feed.
+
+Emulator on the Mac: run `pnpm tauri:dev` with External signals on at port 8770. The Vite dev server proxies `/viewer` to `http://127.0.0.1:8770` (`vite.config.ts:73`), and the ingress reads its on/off and port only at startup (`src/app/stage/wire-window-sources.ts:135-141`), so restart the app after changing either. Open `http://127.0.0.1:<vite port>/xr.html?iwer=bedroom` in desktop Chrome and press the AR button. `?seed=<n>` makes the stroll reproducible (`src/windows/xr-main.ts:39-44`). `?iwer` and `?seed` work only on the dev server (`src/windows/xr-main.ts:21-27,39-44`).
+
+The dev page logs a "Multiple instances of Three.js" warning: `@iwer/sem` brings its own three.js, and neither it nor the emulator install is in the build (`src/windows/xr-main.ts:21-27`).
+
+Quest 3: `adb reverse tcp:<vite port> tcp:<vite port>`, then open `http://localhost:<vite port>/xr.html` in the Quest Browser; loopback is a secure context, so WebXR is allowed.
+
 ## Release
 
 `bundle.targets` in `src-tauri/tauri.conf.json` is `["dmg", "msi", "nsis"]` — the installers that get shipped. The Tauri bundler intersects that list with what the host platform can build, so macOS produces the `.dmg` and Windows produces `.msi` + NSIS `-setup.exe`.

@@ -26,6 +26,7 @@ const COMMANDS: &[&str] = &[
     "set_tray_labels",
     "start_agent_ingress",
     "sync_preset_ids",
+    "viewer_feed_publish",
     "avatar_rpc_response",
     "threads_snapshot",
     "thread_read",

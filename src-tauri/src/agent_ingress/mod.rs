@@ -14,6 +14,7 @@ use route::{Dispatch, RouteKind};
 use std::collections::HashSet;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
+pub use viewer_feed::ViewerFeed;
 
 pub(crate) mod avatar_rpc;
 mod guard;
@@ -22,6 +23,7 @@ mod response;
 mod route;
 mod server;
 mod threads;
+pub(crate) mod viewer_feed;
 
 /// Preset ids main publishes for distinguishing closed windows from unknown presets.
 #[derive(Default)]
@@ -107,6 +109,7 @@ async fn handle_request(
             emit_signals_event(app, &label, payload);
             status(200)
         }
+        RouteKind::ViewerFeed => app.state::<ViewerFeed>().subscribe(),
     }
 }
 

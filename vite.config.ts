@@ -69,6 +69,8 @@ export default defineConfig(() => ({
       // Rust rebuilds replace locked DLLs under target/ on Windows; Tauri writes schemas under gen/; worktrees live in .worktrees/.
       ignored: ["**/target/**", "**/src-tauri/gen/**", "**/.worktrees/**"],
     },
+    // Same origin for the viewer's EventSource, so the loopback ingress needs no CORS.
+    proxy: { "/viewer": "http://127.0.0.1:8770" },
   },
   plugins: [
     react(),
@@ -88,6 +90,7 @@ export default defineConfig(() => ({
         devtools: resolve(__dirname, "devtools.html"),
         threads: resolve(__dirname, "threads.html"),
         "character-menu": resolve(__dirname, "character-menu.html"),
+        xr: resolve(__dirname, "xr.html"),
       },
     },
   },

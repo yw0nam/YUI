@@ -39,6 +39,7 @@
     "allow-set-tray-labels",
     "allow-start-agent-ingress",
     "allow-sync-preset-ids",
+    "allow-viewer-feed-publish",
     "allow-avatar-rpc-response",
     "allow-append-turn-record",
     "allow-set-frame-logical",

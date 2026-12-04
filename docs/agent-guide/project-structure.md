@@ -25,6 +25,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
   unified.html                       # Unified-chat-window Vite entry
   threads.html                       # Threads-window Vite entry
   character-menu.html                # Character-menu-window Vite entry
+  xr.html                            # XR-viewer page Vite entry, src/windows/xr-main.ts
   biome.json                         # Format and lint config (curated rule set)
   scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, dev-backend-proxy.mjs, release.sh, worktree-setup.sh, rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (test-guard.sh, gates.sh, architecture-map.mjs, command-paths.mjs, css-selectors.mjs, logger-namespace.mjs)
   configs/                           # Runtime-loaded config (no hardcoding)
@@ -67,7 +68,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
       threads-window/                # The Threads window's wiring
       settings-window/               # The settings window's wiring
       ask-window/                    # The pet side of the Ask window: the cards' queue to the chip and performance, the window and its placement
-    windows/                         # One entry file per window, loaded by the matching HTML file
+      xr-viewer/                     # Wires the XR stage, the stroll planner, the cue rules and the viewer feed client, with the dev-only IWER emulator
+    windows/                         # One entry file per window or page, loaded by the matching HTML file
     contract/                        # TS contract types — the wire schema source of truth
       builtin-client-tools.json      # Built-in client tool names; the MCP host's name conflict rule reads them and a Vitest test checks them against the tool registry
       push-frames.json               # One canonical example of each push frame the backend plugins exchange; the OpenClaw channel plugin's and the Hermes plugin's tests read it
@@ -88,6 +90,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         bone-offsets/                # Bone offsets: rotations layered on what the motion wrote for one frame, then taken off again
       expression/                    # Emotion, mouth, and gaze apply layers over the face
         gaze/                        # Cursor-gaze math and its three.js apply layer
+      xr/                            # The XR stage over a WebXR passthrough session, and the detected-plane reader
     dispatcher/                      # Event bus + classify, guardrail, route
       core/                          # The dispatcher's shared machinery: the event bus, classification, admission, guardrails, the proactive pacer, the turn gate, and the waiting list
       tier1/                         # Tier 1: the local control directives and their rendering, with no backend involved
@@ -115,6 +118,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       threads-reaction/              # Thread reactions: the count-edge and long-wait thresholds, and the reaction when she is free
       relation-shift/                # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
       ask-performance/               # Her side of a card that waits: the filler pauses, she points at an Allow card while standing or strolling, says one line, and lets go
+      xr-stroll/                     # The scanned Space (floor, outline, seats), the XR stroll planner, the spawn pose, and the pending-cue rules
     settings/                        # Persisted user settings, one store per setting, grouped by the part of the app they configure
       appearance/                    # The window theme
       backend/                       # What the backend connection uses
@@ -182,6 +186,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       image/                           # The bitmap → JPEG data URL encode the image paths share
       locks/                           # The exclusive Web Lock a window holds across windows
       snapshot-feed/                   # The webview side of a Rust store's snapshots: the highest revision across its event and command
+      xr-feed/                         # The feed frame and its parser, the main window's feed tee and publisher, and the XR viewer's SSE client
     ui/                              # Floating surfaces, panels, and indicators
       surfaces/                      # Speech-bubble and text-input host surface
       input/                         # Text entry and its supporting transforms; the input box renders with React

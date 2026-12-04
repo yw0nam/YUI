@@ -34,6 +34,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.16",
+    "@iwer/sem": "2.9.2",
     "@tauri-apps/cli": "^2.11.2",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
@@ -43,6 +44,7 @@
     "@types/three": "~0.180.0",
     "@vitejs/plugin-react": "6.3.0",
     "@vitest/browser-playwright": "4.1.11",
+    "iwer": "2.9.2",
     "jsdom": "^29.1.1",
     "mermaid": "11.17.2",
     "playwright": "^1.65.1",
