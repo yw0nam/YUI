@@ -2,10 +2,47 @@
 import type { Renderer } from "../../renderer";
 import type { FeedFrame } from "./feed-frame";
 
+// 33 ms: one frame at 30 Hz, the mouth feed's cap.
+const MOUTH_FRAME_MS = 33;
+
 export function createRendererTee(
   renderer: Renderer,
-  _publish: (frame: FeedFrame) => void,
-  _now: () => number = () => performance.now(),
+  publish: (frame: FeedFrame) => void,
+  now: () => number = () => performance.now(),
 ): Renderer {
-  return renderer;
+  let lastMouthAt: number | null = null;
+  return {
+    ...renderer,
+    applyDirective(envelope) {
+      renderer.applyDirective(envelope);
+      publish({ kind: "directive", envelope });
+    },
+    setEmotion(signal) {
+      renderer.setEmotion(signal);
+      publish({ kind: "emotion", signal });
+    },
+    easeEmotionToNeutral(durationMs) {
+      renderer.easeEmotionToNeutral(durationMs);
+      publish({ kind: "ease_neutral", duration_ms: durationMs ?? null });
+    },
+    playMotion(signal) {
+      renderer.playMotion(signal);
+      publish({ kind: "motion", signal });
+    },
+    releaseKeptMotion() {
+      renderer.releaseKeptMotion();
+      publish({ kind: "release_kept" });
+    },
+    setMouthOpen(value) {
+      renderer.setMouthOpen(value);
+      const at = now();
+      if (lastMouthAt !== null && at - lastMouthAt < MOUTH_FRAME_MS) return;
+      lastMouthAt = at;
+      publish({ kind: "mouth", value });
+    },
+    stopMouth() {
+      renderer.stopMouth();
+      publish({ kind: "mouth_stop" });
+    },
+  };
 }

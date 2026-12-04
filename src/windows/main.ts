@@ -142,6 +142,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
   const { renderer, ambient, lockWheelZoom } = createStageRenderer({
     stage,
     settings: settingsStores,
+    boundId,
     register,
   });
 
