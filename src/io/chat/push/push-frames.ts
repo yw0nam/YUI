@@ -206,6 +206,7 @@ function questionReadable(question: unknown): boolean {
     return false;
   }
   if (typeof text !== "boolean") return false;
+  if (text === false && (!Array.isArray(choices) || choices.length === 0)) return false;
   if (
     placeholder !== undefined &&
     (typeof placeholder !== "string" || [...placeholder].length > 200)
