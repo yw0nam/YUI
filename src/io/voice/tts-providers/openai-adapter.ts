@@ -8,7 +8,6 @@ import {
   type TtsParamsSpec,
   type TtsParamValues,
   TtsProviderAdapter,
-  type TtsSynthCallOptions,
 } from "./tts-provider-adapter";
 
 /** OpenAI's built-in voices; `tts-1` models speak only some of them. */
@@ -58,10 +57,10 @@ export class OpenAiAdapter extends TtsProviderAdapter {
 
   protected buildRequest(
     input: string,
-    call: TtsSynthCallOptions | undefined,
+    voice: Record<string, unknown> | undefined,
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
-    const instructions = [call?.emotion_text, call?.caption].filter(Boolean).join(" ");
+    const instructions = typeof voice?.instructions === "string" ? voice.instructions : undefined;
     return {
       path: "/v1/audio/speech",
       body: {
@@ -70,7 +69,7 @@ export class OpenAiAdapter extends TtsProviderAdapter {
         ...(parts.model !== undefined ? { model: parts.model } : {}),
         ...(parts.voice !== undefined ? { voice: parts.voice } : {}),
         ...("speed" in parts.params ? { speed: parts.params.speed } : {}),
-        ...(instructions ? { instructions } : {}),
+        ...(instructions?.trim() ? { instructions } : {}),
       },
     };
   }

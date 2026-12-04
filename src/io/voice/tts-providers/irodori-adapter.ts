@@ -15,7 +15,6 @@ import {
   type TtsParamsSpec,
   type TtsParamValues,
   TtsProviderAdapter,
-  type TtsSynthCallOptions,
 } from "./tts-provider-adapter";
 
 /** Irodori's 39 voice tags and what each does to the line, in the server's order. */
@@ -106,17 +105,19 @@ export class IrodoriAdapter extends TtsProviderAdapter {
 
   protected buildRequest(
     input: string,
-    call: TtsSynthCallOptions | undefined,
+    voice: Record<string, unknown> | undefined,
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
+    const tags = Array.isArray(voice?.tags) ? (voice.tags as string[]) : [];
+    const caption = typeof voice?.caption === "string" ? voice.caption : undefined;
     const irodori = {
       ...("num_steps" in parts.params ? { num_steps: parts.params.num_steps } : {}),
-      ...(call?.caption ? { caption: call.caption } : {}),
+      ...(caption?.trim() ? { caption } : {}),
     };
     return {
       path: "/v1/audio/speech",
       body: {
-        input: call?.emotion_text ? `${call.emotion_text} ${input}` : input,
+        input: tags.length > 0 ? `${tags.join("")} ${input}` : input,
         response_format: "wav",
         ...(parts.model !== undefined ? { model: parts.model } : {}),
         ...(parts.voice !== undefined ? { voice: parts.voice } : {}),

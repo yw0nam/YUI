@@ -19,9 +19,9 @@ import { TTS_ADAPTERS } from "./tts-adapters";
 import {
   type SpeechRequest,
   TTS_SYNTH_TIMEOUT_MS,
+  TtsProviderAdapter,
   type TtsSynthCallOptions,
   type TtsSynthesisTarget,
-  TtsProviderAdapter,
   TtsUnreachableError,
 } from "./tts-provider-adapter";
 
@@ -102,8 +102,8 @@ describe("TtsProviderAdapter.synthesize", () => {
     await synth("Hi.");
     await synth("Hi.", undefined, { voice: { tags: ["😆"] } });
 
-    const [withCaption, ...plain] = fetchMock.mock.calls.map(
-      (call) => JSON.parse(call[1].body as string),
+    const [withCaption, ...plain] = fetchMock.mock.calls.map((call) =>
+      JSON.parse(call[1].body as string),
     );
     expect(withCaption.irodori).toEqual({ caption: "落ち着いた低めの声で。" });
     for (const body of plain) expect("irodori" in body).toBe(false);
@@ -758,10 +758,7 @@ class ExampleAdapter extends TtsProviderAdapter {
     return this.schema;
   }
 
-  protected buildRequest(
-    input: string,
-    voice: Record<string, unknown> | undefined,
-  ): SpeechRequest {
+  protected buildRequest(input: string, voice: Record<string, unknown> | undefined): SpeechRequest {
     return { path: "/say", body: { input, ...(voice !== undefined ? { voice } : {}) } };
   }
 
@@ -780,7 +777,9 @@ const VOICE_EXAMPLES = (
 describe("TtsProviderAdapter.synthesize — voice schema examples", () => {
   const exampleRows = VOICE_EXAMPLES.map((example, index) => [index, example] as const);
 
-  it.each(exampleRows)("example %i sends every accepted voice unchanged", async (_index, example) => {
+  it.each(
+    exampleRows,
+  )("example %i sends every accepted voice unchanged", async (_index, example) => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
     const adapter = new ExampleAdapter(example.schema);
     for (const voice of example.accept) {

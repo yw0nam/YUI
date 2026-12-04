@@ -9,7 +9,6 @@ import {
   type TtsParamsSpec,
   type TtsParamValues,
   TtsProviderAdapter,
-  type TtsSynthCallOptions,
 } from "./tts-provider-adapter";
 
 export class FishAdapter extends TtsProviderAdapter {
@@ -44,19 +43,17 @@ export class FishAdapter extends TtsProviderAdapter {
 
   protected buildRequest(
     input: string,
-    call: TtsSynthCallOptions | undefined,
+    voice: Record<string, unknown> | undefined,
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
-    // S2 inline direction: each cue rides in its own bracket pair ahead of the sentence.
-    const cues = [
-      call?.emotion_text ? `[${call.emotion_text}]` : "",
-      call?.caption ? `[${call.caption}]` : "",
-    ].filter(Boolean);
+    // S2 inline direction: the voice rides in one bracket pair ahead of the sentence.
+    const direction =
+      typeof voice?.direction === "string" ? voice.direction.replace(/[[\]]/g, "").trim() : "";
     return {
       path: "/v1/tts",
       headers: parts.model !== undefined ? { model: parts.model } : undefined,
       body: {
-        text: cues.length > 0 ? `${cues.join(" ")} ${input}` : input,
+        text: direction !== "" ? `[${direction}] ${input}` : input,
         ...(parts.voice ? { reference_id: parts.voice } : {}),
         format: "wav",
         ...("speed" in parts.params ? { prosody: { speed: parts.params.speed } } : {}),
