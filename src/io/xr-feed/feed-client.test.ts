@@ -27,8 +27,8 @@ class FakeEventSource {
     }
   }
 
-  fail(): void {
-    this.readyState = 2;
+  fail(readyState: number): void {
+    this.readyState = readyState;
     for (const listener of this.listeners.get("error") ?? []) {
       listener({} as MessageEvent);
     }
@@ -99,7 +99,7 @@ describe("connectViewerFeed", () => {
         log,
       });
 
-      sources[0]?.fail();
+      sources[0]?.fail(2);
       vi.advanceTimersByTime(2999);
       expect(sources).toHaveLength(1);
 
@@ -110,10 +110,31 @@ describe("connectViewerFeed", () => {
       sources[1]?.emitMessage(JSON.stringify({ kind: "mouth", value: 0.25 }));
       expect(calls).toEqual([["mouth", 0.25]]);
 
-      sources[1]?.fail();
+      sources[1]?.fail(2);
       feed.close();
       vi.advanceTimersByTime(3000);
       expect(sources).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves a browser retry alone", () => {
+    vi.useFakeTimers();
+    try {
+      sources.length = 0;
+      const { sink } = recordingSink();
+      const log = { warn: () => {}, debug: () => {} };
+      connectViewerFeed({
+        url: "/viewer/feed",
+        EventSourceCtor: FakeEventSource as unknown as typeof EventSource,
+        sink,
+        log,
+      });
+
+      sources[0]?.fail(0);
+      vi.advanceTimersByTime(10000);
+      expect(sources).toHaveLength(1);
     } finally {
       vi.useRealTimers();
     }
