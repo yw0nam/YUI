@@ -12,12 +12,15 @@ type FakeQuestion = {
   isOther?: boolean;
   allowEmpty?: boolean;
 };
-type FakeRecord = { id: string; questions: FakeQuestion[] };
+type FakeRecord = { id: string; questions: FakeQuestion[]; status: string };
 
-/** Core's validateAnswers against the record table: the conditions of node_modules/openclaw/dist/question-manager-CBRMNu1H.mjs. */
+/** Core's requirePendingEntry and validateAnswers against the record table: the conditions of node_modules/openclaw/dist/question-manager-CBRMNu1H.mjs. */
 function refuseResolve(params: Record<string, unknown>): string | undefined {
-  const record = questionGateway.records.get(String(params.id)) as FakeRecord | undefined;
-  if (!record || typeof record !== "object") return `question ${String(params.id)} was not found`;
+  const id = String(params.id);
+  const record = questionGateway.records.get(id) as FakeRecord | undefined;
+  if (!record || typeof record !== "object") return `question '${id}' was not found`;
+  if (record.status !== "pending") return `question '${id}' is already ${record.status}`;
+  if ("cancel" in params) return undefined;
   const byQuestionId = new Map(record.questions.map((question) => [question.questionId, question]));
   const answers = (params.answers as { answers?: Record<string, string[]> } | undefined)?.answers ?? {};
   const first = Object.keys(answers).find((key) => !byQuestionId.has(key));
