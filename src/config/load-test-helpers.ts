@@ -194,7 +194,7 @@ export function goodFixture(): Record<string, unknown> {
       chat_base_url: "http://localhost:8642",
       stt_base_url: "http://localhost:5517",
       tts_base_url: "http://localhost:8092",
-      chat_instructions: "Use the generate_express tool with emotion_id, motion_id, emotion_text.",
+      chat_instructions: "Use the generate_express tool with emotion_id, motion_id, voice.",
     },
     "avatar.json": avatarFixture(),
     "emotion_registry.json": {

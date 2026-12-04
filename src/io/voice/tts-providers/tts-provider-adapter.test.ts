@@ -12,6 +12,8 @@
  * On non-2xx, throws an Error including status + (when JSON) error.message. On success, response.arrayBuffer().
  */
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TtsProviderName, VoiceSchema } from "../../../contract";
 import framesRaw from "../../../contract/push-frames.json?raw";
@@ -739,6 +741,25 @@ describe("TtsProviderAdapter.voiceSpec", () => {
 
   it.each(["tts-1", "tts-1-hd"])("OpenAI declares no voice schema for %s", (model) => {
     expect(TTS_ADAPTERS.openai.voiceSpec({ model })).toBeNull();
+  });
+
+  // docs/guide/tts-emotion/irodori.md is the human page for the same tags the adapter declares.
+  it("keeps the Irodori docs emoji table equal to the adapter's tags", () => {
+    const md = readFileSync(resolve(process.cwd(), "docs/guide/tts-emotion/irodori.md"), "utf8");
+    const lines = md.split("\n");
+    const start = lines.findIndex((line) => line.startsWith("## Emoji table"));
+    const emoji: string[] = [];
+    for (let i = start + 1; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.startsWith("## ")) break;
+      if (!line.startsWith("|") || line.startsWith("|---") || line.startsWith("| Emoji")) continue;
+      const first = line.split("|")[1]?.trim();
+      if (first) emoji.push(first);
+    }
+
+    const tags = TTS_ADAPTERS.irodori.voiceSpec({})?.schema.properties.tags;
+    if (tags?.type !== "array") throw new Error("narrow");
+    expect([...emoji].sort()).toEqual([...tags.items.enum].sort());
   });
 });
 
