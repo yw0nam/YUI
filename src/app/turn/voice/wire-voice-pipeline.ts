@@ -63,8 +63,8 @@ interface VoicePipelineDeps {
     get(): ReadingsSettings;
     subscribe?(cb: (s: ReadingsSettings) => void): () => void;
   };
-  /** Each character's TTS parameter values; omitted, every provider default. */
-  ttsParamsSettings?: { get(): TtsParamsSettings };
+  /** Each character's TTS parameter values, read for each synthesis. */
+  ttsParamsSettings: { get(): TtsParamsSettings };
   vadSettings: { get(): { silenceMs: number; bargeIn: boolean } };
   speakerSelection: { getActive(): SpeakerOption };
   refreshVoiceList: () => Promise<VoiceListOutcome>;
@@ -118,7 +118,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const provider = createTtsProvider({
     getEndpoints: deps.getEndpoints,
     getActiveSpeaker: () => deps.speakerSelection.getActive(),
-    getTtsParams: () => deps.ttsParamsSettings?.get() ?? {},
+    getTtsParams: () => deps.ttsParamsSettings.get(),
     getApiKey: deps.getTtsApiKey,
     selectFetch,
   });

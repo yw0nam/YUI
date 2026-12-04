@@ -5,6 +5,7 @@ const { wireVoicePipeline } = vi.hoisted(() => ({ wireVoicePipeline: vi.fn() }))
 
 vi.mock("./wire-voice-pipeline", () => ({ wireVoicePipeline }));
 
+import { createTtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
 import { createVoiceInputStatus } from "../../../ui/chips/voice-input-status";
 import { wireTurnVoice, wireVoiceInput } from "./wire-voice";
 
@@ -193,6 +194,7 @@ describe("wireTurnVoice", () => {
       lipsyncSettings: { get: () => ({ gain: 1 }) } as never,
       fillerSettings: { get: () => ({}) } as never,
       readingsSettings: { get: () => ({ text: "" }) } as never,
+      ttsParamsSettings: createTtsParamsSettings(),
       vadSettings: { get: () => ({ silenceMs: 500, bargeIn: true }) } as never,
       speakerSelection: { getActive: () => ({ id: "voice" }) } as never,
       refreshVoiceList: async () => ({ kind: "skipped" }),
@@ -221,6 +223,7 @@ describe("wireTurnVoice", () => {
         lipsyncSettings: { get: () => ({ gain: 1 }) } as never,
         fillerSettings: { get: () => ({}) } as never,
         readingsSettings: { get: () => ({ text: "" }) } as never,
+        ttsParamsSettings: createTtsParamsSettings(),
         vadSettings: { get: () => ({ silenceMs: 500, bargeIn: true }) } as never,
         speakerSelection: { getActive: () => ({ id: "voice" }) } as never,
         refreshVoiceList: async () => ({ kind: "skipped" }),

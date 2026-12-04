@@ -97,6 +97,7 @@ function setup(): VoicePipeline {
       }),
     },
     readingsSettings: { get: () => ({ text: "" }) },
+    ttsParamsSettings: { get: () => ({}) },
     vadSettings: { get: () => ({ silenceMs: 1_500, bargeIn: false }) },
     speakerSelection: { getActive: () => ({ id: "speaker-a", ref_url: "/speaker-a.wav" }) },
     refreshVoiceList: async () => ({ kind: "skipped" }),
