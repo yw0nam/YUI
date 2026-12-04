@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { ttsProviderOf } from "../../../../config/tts-provider";
-import type { EndpointsConfig } from "../../../../contract";
+import type { EndpointsConfig, TtsProviderName } from "../../../../contract";
 import { TTS_ADAPTERS } from "../../../../io/voice/tts-providers/tts-adapters";
 import type { TtsParamSchema } from "../../../../io/voice/tts-providers/tts-provider-adapter";
 import type { Logger } from "../../../../logger";
@@ -84,12 +84,15 @@ function TuningRow({
 
 export function TuningSection({ store, endpointsSettings, getEndpoints, log }: TuningSectionProps) {
   const stored = useSyncExternalStore(store.subscribe, store.current);
-  const provider = useSyncExternalStore(endpointsSettings.subscribe, () =>
-    ttsProviderOf(getEndpoints?.() ?? {}),
-  );
+  // One primitive snapshot: the provider and the server URL decide together what the section shows.
+  const source = useSyncExternalStore(endpointsSettings.subscribe, () => {
+    const endpoints = getEndpoints?.();
+    return `${ttsProviderOf(endpoints ?? {})}\u0000${endpoints?.tts_base_url ?? ""}`;
+  });
+  const [provider, baseUrl] = source.split("\u0000") as [TtsProviderName, string];
   const adapter = TTS_ADAPTERS[provider];
   const properties = adapter.paramsSpec.properties;
-  if (Object.keys(properties).length === 0) return null;
+  if (Object.keys(properties).length === 0 || baseUrl === "") return null;
 
   const values = adapter.effectiveParams(stored[provider]);
   const edited = Object.entries(properties).some(
