@@ -652,6 +652,112 @@ describe("TtsProviderAdapter.synthesize — tts_params", () => {
   });
 });
 
+describe("TtsProviderAdapter.voiceSpec", () => {
+  it.each([
+    [
+      "irodori",
+      {},
+      {
+        type: "object",
+        properties: {
+          tags: {
+            type: "array",
+            description: expect.any(String),
+            items: {
+              type: "string",
+              enum: [
+                "👂",
+                "😮‍💨",
+                "⏸️",
+                "🤭",
+                "🥵",
+                "📢",
+                "😏",
+                "🥺",
+                "🌬️",
+                "😮",
+                "👅",
+                "💋",
+                "🫶",
+                "😭",
+                "😱",
+                "😪",
+                "⏩",
+                "📞",
+                "🐢",
+                "🥤",
+                "🤧",
+                "😒",
+                "😰",
+                "😆",
+                "😠",
+                "😲",
+                "🥱",
+                "😖",
+                "😟",
+                "🫣",
+                "🙄",
+                "😊",
+                "👌",
+                "🙏",
+                "🥴",
+                "🎵",
+                "🤐",
+                "😌",
+                "🤔",
+              ],
+            },
+            maxItems: 4,
+          },
+          caption: { type: "string", description: expect.any(String), maxLength: 200 },
+        },
+        required: [],
+        additionalProperties: false,
+      },
+    ],
+    [
+      "openai",
+      { model: "gpt-4o-mini-tts" },
+      {
+        type: "object",
+        properties: {
+          instructions: { type: "string", description: expect.any(String), maxLength: 200 },
+        },
+        required: ["instructions"],
+        additionalProperties: false,
+      },
+    ],
+    [
+      "fish",
+      {},
+      {
+        type: "object",
+        properties: {
+          direction: { type: "string", description: expect.any(String), maxLength: 200 },
+        },
+        required: ["direction"],
+        additionalProperties: false,
+      },
+    ],
+  ] as const)("%s declares its voice schema under a hex id", (provider, snapshot, schema) => {
+    const spec = TTS_ADAPTERS[provider].voiceSpec(snapshot);
+
+    expect(spec?.schema).toEqual(schema);
+    expect(spec?.id).toMatch(/^[0-9a-f]+$/);
+  });
+
+  it("gives the same id on every call", () => {
+    const first = TTS_ADAPTERS.irodori.voiceSpec({});
+    const second = TTS_ADAPTERS.irodori.voiceSpec({});
+
+    expect(first?.id).toBe(second?.id);
+  });
+
+  it.each(["tts-1", "tts-1-hd"])("OpenAI declares no voice schema for %s", (model) => {
+    expect(TTS_ADAPTERS.openai.voiceSpec({ model })).toBeNull();
+  });
+});
+
 describe("TtsProviderAdapter.effectiveParams", () => {
   it.each([
     ["irodori", undefined, { speed: 1, num_steps: 40 }],

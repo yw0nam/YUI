@@ -82,6 +82,14 @@ export abstract class TtsProviderAdapter {
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest;
 
+  /** The published voice schema and its id; absent when this provider and model take no direction. */
+  voiceSpec(_snapshot: { model?: string }): { schema: Record<string, unknown>; id: string } | null {
+    return {
+      schema: { type: "object", properties: {}, required: [], additionalProperties: false },
+      id: crypto.randomUUID(),
+    };
+  }
+
   /** The stored values a request carries: each one the spec admits, or the parameter's default. */
   effectiveParams(stored: unknown): TtsParamValues {
     const saved =
