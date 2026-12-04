@@ -423,11 +423,13 @@ describe("an already-ended question record", () => {
 describe("the same question delivered twice", () => {
   it("opens one Ask for both routes", async () => {
     let deliver: ((payload: Record<string, unknown>, info: { kind: string }) => Promise<unknown>) | undefined;
+    const release = gate();
     questionGateway.records.set(singleSelect.id, singleSelect);
     yui = await startYui({
       gateway: {},
       dispatch: async ({ delivery, replyOptions }: DispatchParams) => {
         deliver = delivery.deliver as never;
+        await release.promise;
         replyOptions.onAgentRunTerminalOutcome("completed");
         return { admission: { kind: "dispatch" }, dispatched: true, dispatchResult: {} };
       },
@@ -437,6 +439,7 @@ describe("the same question delivered twice", () => {
     await until(() => deliver !== undefined);
     await yui.sendPayload(questionPayload(singleSelect.id));
     await deliver?.(questionPayload(singleSelect.id), { kind: "tool" });
+    release.open();
     expect(await client.take(2)).toEqual([singleSelectFrame, turnEnd("1")]);
     expect(await client.take(1, 100)).toEqual([]);
   });
