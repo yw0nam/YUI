@@ -517,18 +517,30 @@ describe("a resolve that fails", () => {
 });
 
 describe("a question record the mapping cannot show", () => {
-  it("takes the text path and leaves open unrejected", async () => {
-    const malformed = {
-      id: "rec-malformed",
-      status: "pending",
-      createdAtMs: 1,
-      expiresAtMs: EXPIRES,
-      questions: [{ questionId: "bare", header: "", question: "Pick something?", isOther: false }],
-    };
-    questionGateway.records.set(malformed.id, malformed);
+  const record = (id: string, question: unknown): Record<string, unknown> => ({
+    id,
+    status: "pending",
+    createdAtMs: 1,
+    expiresAtMs: EXPIRES,
+    questions: [question],
+  });
+  const labels = (count: number) => Array.from({ length: count }, (_v, i) => ({ label: `Option ${i + 1}` }));
+
+  it.each([
+    ["more than six options", record("rec-wide", { questionId: "wide", header: "", question: "Pick one?", options: labels(7) })],
+    ["no option and no free text", record("rec-bare", { questionId: "bare", header: "", question: "Pick something?", isOther: false })],
+    ["an empty prompt", record("rec-empty", { questionId: "empty", header: "", question: "" })],
+    [
+      "a multi-select question with no options",
+      record("rec-multi", { questionId: "multi", header: "", question: "Pick?", options: [], multiSelect: true, isOther: true }),
+    ],
+    ["a null option", record("rec-null-option", { questionId: "nullopt", header: "", question: "Pick?", options: [null] })],
+    ["a null question", record("rec-null-question", null)],
+  ])("%s takes the text path and leaves open unrejected", async (_name, malformed) => {
+    questionGateway.records.set(malformed.id as string, malformed);
     yui = await startYui();
     const client = await yui.ready(HELLO_ASK);
-    await expect(yui.sendPayload(questionPayload(malformed.id))).resolves.toEqual({ channel: "yui", messageId: MINTED });
+    await expect(yui.sendPayload(questionPayload(malformed.id as string))).resolves.toEqual({ channel: "yui", messageId: MINTED });
     expect(await client.take(2)).toEqual([render(MINTED, ["Pick one"]), turnEnd(MINTED)]);
     expect(await client.take(1, 100)).toEqual([]);
   });
