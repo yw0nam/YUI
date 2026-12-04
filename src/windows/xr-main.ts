@@ -1,14 +1,15 @@
 /** xr.html entry: the XR viewer page. */
 import "../styles.css";
-import { installIwer, seededRng } from "../app/xr-viewer/iwer-dev";
 import { wireXrViewer } from "../app/xr-viewer/wire-xr-viewer";
 import { resolveAssetUrl } from "../config/asset-url";
 import { loadConfig } from "../config/load";
 import { connectViewerFeed } from "../io/xr-feed/feed-client";
 import { createLogger, initLogger } from "../logger";
-import { createXrStage } from "../renderer/xr/xr-stage";
+import { createXrStage, type XrStage } from "../renderer/xr/xr-stage";
 
 const log = createLogger("xr-main");
+
+let stage: XrStage | null = null;
 
 async function bootstrap(): Promise<void> {
   await initLogger();
@@ -19,22 +20,30 @@ async function bootstrap(): Promise<void> {
   const config = await loadConfig();
   if (import.meta.env.DEV) {
     const room = params.get("iwer");
-    if (room) await installIwer(room);
+    if (room) {
+      const { installIwer } = await import("../app/xr-viewer/iwer-dev");
+      await installIwer(room);
+    }
   }
 
-  const stage = createXrStage({
+  stage = createXrStage({
     mount: app,
     motionRegistry: config.motions,
     emotionRegistry: config.emotionRegistry,
     log,
   });
-  await stage.loadVRM(await resolveAssetUrl(config.avatar.vrm_url));
-  app.appendChild(stage.enterButton());
+  const created = stage;
+  await created.loadVRM(await resolveAssetUrl(config.avatar.vrm_url));
+  app.appendChild(created.enterButton());
 
   const seed = params.get("seed");
-  const rng = import.meta.env.DEV && seed !== null ? seededRng(Number(seed)) : Math.random;
+  let rng: () => number = Math.random;
+  if (import.meta.env.DEV && seed !== null) {
+    const { seededRng } = await import("../app/xr-viewer/iwer-dev");
+    rng = seededRng(Number(seed));
+  }
   const dispose = wireXrViewer({
-    stage,
+    stage: created,
     connect: (sink) =>
       connectViewerFeed({
         url: "/viewer/feed",
@@ -48,11 +57,12 @@ async function bootstrap(): Promise<void> {
   if (import.meta.env.DEV) {
     import.meta.hot?.dispose(() => {
       dispose();
-      stage.dispose();
+      created.dispose();
     });
   }
 }
 
 void bootstrap().catch((error) => {
   log.error("boot_failed", { error: String(error) });
+  stage?.dispose();
 });
