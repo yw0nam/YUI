@@ -377,7 +377,7 @@ A numeric or enum knob the client reads at boot (peek distances, jump gravity, g
 _Avoid_: default constant, fallback value, code-side default
 
 **Preset**:
-A named bundle of per-character client state: the backend connection and chat id, the card, the TTS voice, the conversation history, the VRM selection, the camera zoom and orbit, and the filler phrases. One preset is active at a time; the built-in default preset keeps the unprefixed storage keys. In the user-facing UI, settings copy, and labels, YUI calls a preset a **character** (displaying an unnamed built-in `default` preset by its card name, or "Unnamed character" when blank); everything else is device-wide and shared by every preset.
+A named bundle of per-character client state: the backend connection and chat id, the card, the TTS voice, the TTS parameter values, the conversation history, the VRM selection, the camera zoom and orbit, and the filler phrases. One preset is active at a time; the built-in default preset keeps the unprefixed storage keys. In the user-facing UI, settings copy, and labels, YUI calls a preset a **character** (displaying an unnamed built-in `default` preset by its card name, or "Unnamed character" when blank); everything else is device-wide and shared by every preset.
 _Avoid_: profile, character (in code and architecture docs — user-facing UI calls a preset a character)
 
 **Preset file**:

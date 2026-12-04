@@ -282,7 +282,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     },
     {
       n: 8, screen: "pet", fail: true, text: REPLY, title: "The voice server refused a value",
-      note: "Back on Yui's window, she set Temperature 0.9 and the voice server refused it. The reply is an ordinary line, not the greeting; the app never shows this action on a greeting. The bubble shows the proposed action, \"Couldn't speak this reply · Open voice settings\", which will replace the string voice.synth_failed_action. The character window draws nothing else.",
+      note: "Back on Yui's window, she set Temperature 0.9 and the voice server refused it. The reply is an ordinary line, not the greeting; the app never shows this action on a greeting. The bubble shows the action, \"Couldn't speak this reply · Open voice settings\". The character window draws nothing else.",
     },
     {
       n: 9, title: "About to reset after the refusal", provider: "fish", values: { speed: 1.2, temperature: 0.9 },
@@ -386,10 +386,14 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     </div>`;
   }
   function speakerRow() {
+    // Only Irodori keeps the caller's voice id, so only it offers a re-upload of the reference clip.
+    const refresh = state.provider === "irodori"
+      ? `<button class="yui-spk__refresh" type="button" aria-label="Refresh Shinobu reference voice">${REFRESH}</button>`
+      : "";
     return `<div role="radio" class="yui-spk" data-spk-id="shinobu" aria-checked="true" tabindex="0">
       <span class="yui-spk__tick" aria-hidden="true"></span>
       <span class="yui-spk__body"><span class="yui-spk__name">Shinobu</span></span>
-      <button class="yui-spk__refresh" type="button" aria-label="Refresh Shinobu reference voice">${REFRESH}</button>
+      ${refresh}
       <button class="yui-spk__preview" type="button" aria-label="Preview Shinobu">${PLAY}</button>
       <span class="yui-spk__badge">${T.inUse}</span>
     </div>`;

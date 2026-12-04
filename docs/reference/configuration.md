@@ -126,11 +126,24 @@ The Voice page's Voice server section reads `tts_default_voices` through `getDef
 
 Each provider has its own endpoint shape. Each one decides how the cue's `emotion_text` and `caption` ride in the request, and where the voice list comes from.
 
+The Voice page's **Voice tuning** section, under the speaker list, has one row for each synthesis parameter of the active provider, showing the character's stored value or the provider's default. Every speech request carries every parameter of the active provider: the stored value or the default.
+
+The values are per character in `yui.tts-params`, copied when a character is made from another, and never in a card. A character made by importing a card or a preset file is made from the character of the window that imports, so it starts with that character's values, as it does with the provider and the voice.
+
+| Provider | Parameter | Sent as | Type | Range | Default |
+| --- | --- | --- | --- | --- | --- |
+| Irodori | `speed` | `speed` | number | 0.5–2.0 | 1.0 |
+| Irodori | `num_steps` | `irodori.num_steps` | integer | 1 or more | 40 |
+| Fish Audio | `speed` | `prosody.speed` | number | 0.5–2.0 | 1.0 |
+| Fish Audio | `temperature` | `temperature` | number | 0–1 | 0.7 |
+| Fish Audio | `top_p` | `top_p` | number | 0–1 | 0.7 |
+| OpenAI | `speed` | `speed` | number | 0.5–2.0 | 1.0 |
+
 ### Irodori
 
 [Irodori TTS Server](https://github.com/Aratako/Irodori-TTS-Server) is the reference deployment. Follow that repo's README to run it (default port 8088).
 
-YUI prepends the emoji `emotion_text` tag to the spoken text and sends `caption` as `irodori.caption`. Irodori serves Japanese only, so instruct your backend agent to respond in Japanese.
+YUI prepends the emoji `emotion_text` tag to the spoken text and sends `caption` as `irodori.caption`. Its synthesis parameters are `speed` (0.5–2.0, default 1.0) and `irodori.num_steps` (a whole number, 1 or more, default 40). Irodori serves Japanese only, so instruct your backend agent to respond in Japanese.
 
 ```json
 "tts_provider": "irodori",
@@ -155,7 +168,7 @@ When the server lists no voice that a local clip was imported under, the voice l
 
 The voice section lists OpenAI's 13 built-in voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`, `verse`, `marin`, `cedar`.
 
-Importing, deleting and re-uploading voices is off for this provider. YUI sends the spoken text as `input` and joins `emotion_text` and `caption` into `instructions`.
+Importing, deleting and re-uploading voices is off for this provider. YUI sends the spoken text as `input` and joins `emotion_text` and `caption` into `instructions`. Its synthesis parameter is `speed` (0.5–2.0, default 1.0).
 
 The `tts-1` and `tts-1-hd` models ignore `instructions` and speak only `alloy`, `ash`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, and `shimmer`.
 
@@ -177,7 +190,7 @@ A voice from Fish's public library that is not in your list can still be used. P
 
 Imported and pasted voices belong to the provider they were added under, so they are listed only while that provider is selected.
 
-YUI sends the spoken text as `text` to `POST <tts_base_url>/v1/tts` and the model as a `model` HTTP header. `emotion_text` and `caption` each ride as their own `[...]` bracket ahead of the sentence (S2 inline direction).
+YUI sends the spoken text as `text` to `POST <tts_base_url>/v1/tts` and the model as a `model` HTTP header. `emotion_text` and `caption` each ride as their own `[...]` bracket ahead of the sentence (S2 inline direction). Its parameters are `prosody.speed` (0.5–2.0, default 1.0), `temperature` (0–1, default 0.7), and `top_p` (0–1, default 0.7).
 
 ### STT
 
