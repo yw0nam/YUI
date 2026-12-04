@@ -83,7 +83,10 @@ import {
 import { createUnifiedChatSwitch } from "./unified/unified-chat-switch";
 import { createFillerSettings, localStorageFillerStorage } from "./voice/filler-settings";
 import { createReadingsSettings, localStorageReadingsStorage } from "./voice/readings-settings";
-import { createTtsParamsSettings } from "./voice/tts-params/tts-params-settings";
+import {
+  createTtsParamsSettings,
+  localStorageTtsParamsStorage,
+} from "./voice/tts-params/tts-params-settings";
 import { createVadSettings, localStorageVadStorage } from "./voice/vad-settings";
 
 export const createPresenceStore = (
@@ -179,6 +182,10 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     storage: localStorageFillerStorage(),
     locale: opts?.locale,
   });
+  // Per-character TTS parameters (Voice tuning). Each provider keeps its own; both windows sync via wireStorageSync.
+  const ttsParamsSettings = createTtsParamsSettings({
+    storage: localStorageTtsParamsStorage(),
+  });
   // Per-character active hours: edited spans or null (the card's spans then apply). Both windows sync via wireStorageSync.
   const activeHoursSettings = createActiveHoursSettings({
     storage: localStorageActiveHoursStorage(),
@@ -247,7 +254,6 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   const contextWordingSettings = createContextWordingSettings({
     storage: localStorageContextWordingStorage(),
   });
-  const ttsParamsSettings = createTtsParamsSettings();
 
   return {
     screenshotSettings,
@@ -274,6 +280,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     threadReactionThresholdsSettings,
     textSizeSettings,
     fillerSettings,
+    ttsParamsSettings,
     activeHoursSettings,
     basePaceSettings,
     readingsSettings,
@@ -296,7 +303,6 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     unifiedChatSwitch,
     lastTogetherSettings,
     contextWordingSettings,
-    ttsParamsSettings,
   };
 }
 
@@ -337,6 +343,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   threadReactionThresholdsSettings: "broadcast",
   textSizeSettings: "broadcast",
   fillerSettings: "broadcast",
+  ttsParamsSettings: "broadcast",
   activeHoursSettings: "broadcast",
   basePaceSettings: "broadcast",
   readingsSettings: "broadcast",

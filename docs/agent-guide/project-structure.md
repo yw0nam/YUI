@@ -126,6 +126,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       agent-access/                  # The settings a backend agent may read and change through yui_run, and the tier each row takes
       avatar/                        # Camera, motion, and lip-sync
       voice/                         # Filler speech and voice activity detection
+        tts-params/                  # Each character's TTS parameter values, by provider
       preset/                        # Presets: keys, active preset, registry, card rename sync, and bound windows
       relations/                     # Each preset's relation toward the user and the other presets
       unified/                       # The unified chat window's switch and position
