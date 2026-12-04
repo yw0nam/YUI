@@ -56,6 +56,7 @@ function setup() {
         directives.push(env);
         order.push(`cue:${env.emotion?.id ?? env.motion?.id ?? ""}`);
       },
+      setEmotion: () => {},
       playMotion: () => {},
     },
     surfaces: {

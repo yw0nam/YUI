@@ -87,6 +87,7 @@ async function boot(opts: { filler?: boolean; maxInflight?: number } = {}) {
       stopMouth: vi.fn(),
       easeEmotionToNeutral: vi.fn(),
       applyDirective: vi.fn(),
+      setEmotion: vi.fn(),
       playMotion: vi.fn(),
     },
     surfaces,

@@ -929,7 +929,9 @@ No. Call `generate_express` for every sentence that should have an expression cu
 
 ### What happens when text is streamed without `generate_express`?
 
-The sentence is spoken normally, with a neutral voice tone and idle or neutral presentation. A reply that speaks nothing and carries no cue leaves expression and motion as they are. Use no `generate_express` call when the sentence should stay neutral.
+The sentence is spoken normally, with a neutral voice tone and idle or neutral presentation.
+
+When that sentence plays no voice (TTS off or a failed synth) and carries no motion cue, motion is left as it is. A reply that speaks nothing and carries no cue leaves expression and motion as they are. Use no `generate_express` call when the sentence should stay neutral.
 
 ### When should `generate_express` be called?
 

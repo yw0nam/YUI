@@ -20,7 +20,8 @@ export interface TtsPipelineOptions {
   // Fires once after end() when the last chunk finishes playing (or when there are no chunks to play).
   onPlaybackEnd?: () => void;
   // Fires once when each sentence starts playing (or on synth-failure skip). null = no cue for this sentence.
-  onCuePlay?: (cue: ExpressArgs | null) => void;
+  // `voiced` is true once the sentence reaches its sink playback attempt, false when its synth failed or was skipped.
+  onCuePlay?: (cue: ExpressArgs | null, voiced: boolean) => void;
   // Fires when a sentence's synth rejects for real (TTS_SKIP does not count) — the synth request failed.
   // `tracked` is the sentence's pushTextDelta flag: backend speech, not a client-side phrase.
   onSynthFailure?: (tracked: boolean, error: unknown) => void;
@@ -112,7 +113,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         if (failed.has(nextToPlay)) {
           const idx = nextToPlay;
           failed.delete(idx);
-          options.onCuePlay?.(cues.get(idx) ?? null);
+          options.onCuePlay?.(cues.get(idx) ?? null, false);
           cues.delete(idx);
           nextToPlay++;
           continue;
@@ -129,7 +130,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
         nextToPlay++;
         const entry = entries.get(idx);
         if (entry) entry.played = true;
-        options.onCuePlay?.(cues.get(idx) ?? null);
+        options.onCuePlay?.(cues.get(idx) ?? null, true);
         cues.delete(idx);
         try {
           log.debug("playback", { index: idx, state: "start" });

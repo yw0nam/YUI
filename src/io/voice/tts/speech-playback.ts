@@ -14,6 +14,7 @@
  */
 
 import type { ControlEnvelope, EmotionId, ExpressArgs, UtteranceIdentity } from "../../../contract";
+import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
 import { createEmojiStripper } from "./strip-emoji";
 import { createLinkStripper } from "./strip-links";
 import {
@@ -49,6 +50,7 @@ interface PlaybackRenderer {
   /** Slowly eases the previous emotion to neutral (so the expression isn't trapped forever at turn end). */
   easeEmotionToNeutral(durationMs?: number): void;
   applyDirective(env: ControlEnvelope): void;
+  setEmotion(signal: RenderEmotionSignal | null): void;
   playMotion(motion: { id: string } | null): void;
 }
 
@@ -150,12 +152,14 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
   }
 
   // fires when a sentence begins playback or its synth fails — audio-timed expression seam.
-  function applyCue(cue: ExpressArgs | null): void {
-    if (cue?.emotion_id || cue?.motion_id) {
+  function applyCue(cue: ExpressArgs | null, voiced: boolean): void {
+    if (cue?.motion_id || (voiced && cue?.emotion_id)) {
       renderer.applyDirective(directiveOf(cue));
+    } else if (cue?.emotion_id) {
+      renderer.setEmotion({ id: cue.emotion_id as EmotionId });
     } else {
       renderer.easeEmotionToNeutral(EMOTION_REVERT_MS);
-      if (!motionHeld && !options.isStrolling()) renderer.playMotion(null);
+      if (voiced && !motionHeld && !options.isStrolling()) renderer.playMotion(null);
     }
   }
 
@@ -167,7 +171,7 @@ export function createSpeechPlayback(options: SpeechPlaybackOptions): SpeechPlay
         heardAudio = true;
         renderer.setMouthOpen(rms);
       },
-      onCuePlay: (cue) => applyCue(cue),
+      onCuePlay: applyCue,
       onPlaybackEnd: () => {
         renderer.stopMouth();
         surfaces.finishSpeech();
