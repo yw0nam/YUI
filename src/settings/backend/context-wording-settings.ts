@@ -22,6 +22,7 @@ export type ContextWordingKey =
   | "dnd_focus"
   | "dnd_off_span"
   | "screenshot_blocked"
+  | "waited_intro_one"
   | "waited_intro";
 
 export type ContextWordingOverrides = Partial<Record<ContextWordingKey, string>>;
@@ -113,6 +114,14 @@ export const CONTEXT_WORDING_FIELDS: readonly ContextWordingField[] = [
     group: "status",
     lockedPrefix: "screenshot source: <source> ",
     defaultTemplate: "(not attached: the macOS Screen Recording permission is off)",
+    variables: [],
+  },
+  {
+    key: "waited_intro_one",
+    group: "status",
+    lockedPrefix: "waited: ",
+    defaultTemplate:
+      "1 candidate is still open; the character has not spoken to it yet and may take it up or not",
     variables: [],
   },
   {

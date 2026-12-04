@@ -252,7 +252,8 @@ const ko: Record<string, string> = {
   "devtools.advanced.wording_field_dnd_focus": "방해 금지: 집중",
   "devtools.advanced.wording_field_dnd_off_span": "방해 금지: 조용히",
   "devtools.advanced.wording_field_screenshot_blocked": "화면 캡처 차단 안내",
-  "devtools.advanced.wording_field_waited_intro": "대기 목록 안내",
+  "devtools.advanced.wording_field_waited_intro_one": "대기 목록 안내 (1개)",
+  "devtools.advanced.wording_field_waited_intro": "대기 목록 안내 (여러 개)",
 
   // render-failure fallback
   "root_fallback.settings_title": "설정을 불러오지 못했어요",

@@ -125,7 +125,7 @@ The `skill:` block is outside points 3 to 5 too. It carries a skill the user pic
 
 ### Wording overrides
 
-Users can override the descriptive English span of 12 lines in Developer Tools › Advanced Settings. Overrides live device-wide in `localStorage` under `yui.context-wording` as a sparse JSON object.
+Users can override the descriptive English span of 13 lines in Developer Tools › Advanced Settings. Overrides live device-wide in `localStorage` under `yui.context-wording` as a sparse JSON object.
 
 Each field keeps its locked parser prefix fixed so backend integrations and `trigger: user message` never break. Unset, blank, or default-equal entries are omitted from storage.
 
@@ -148,7 +148,8 @@ Clause variables include their leading separator when present, and expand to emp
 | `dnd_focus` | `do not disturb: ` | `age`, `ends`, `ends_local` | `do_not_disturb.kind === "focus"` |
 | `dnd_off_span` | `do not disturb: ` | `ends`, `ends_local` | `do_not_disturb.kind === "off_span"` |
 | `screenshot_blocked` | `screenshot source: <source> ` | (none) | All 3 sources when permission is off |
-| `waited_intro` | `waited: ` | `count` | Waited bundle intro (unset keeps singular/plural prose) |
+| `waited_intro_one` | `waited: ` | (none) | Waited bundle intro for one candidate |
+| `waited_intro` | `waited: ` | `count` | Waited bundle intro for two or more candidates |
 
 ## Rendered lines
 

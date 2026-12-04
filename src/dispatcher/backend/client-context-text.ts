@@ -322,12 +322,9 @@ function idleClauseOf(baseMin: number | undefined, atMs: number, nowMs: number):
 }
 
 function introOf(count: number, wording: ContextWordingOverrides | undefined): string {
-  if (wordingOverride(wording, "waited_intro")) {
-    return renderWordingLine("waited: ", "waited_intro", { count: String(count) }, wording);
-  }
   return count === 1
-    ? "waited: 1 candidate is still open; the character has not spoken to it yet and may take it up or not"
-    : `waited: ${count} candidates are still open; the character has not spoken to any of them yet and may take up any of them or none`;
+    ? renderWordingLine("waited: ", "waited_intro_one", {}, wording)
+    : renderWordingLine("waited: ", "waited_intro", { count: String(count) }, wording);
 }
 
 function waitedLines(

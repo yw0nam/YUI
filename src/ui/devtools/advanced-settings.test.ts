@@ -201,7 +201,9 @@ describe("Advanced Settings", () => {
     await openAdvanced(createEndpointsSettings(), wording);
 
     const cue = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Cue note wording" });
-    const waited = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Waiting list intro" });
+    const waited = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Waiting list intro (several)",
+    });
     fireEvent.change(cue, { target: { value: "custom cue " } });
     fireEvent.change(waited, { target: { value: "{{count}} open" } });
 
