@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import type { ControlEnvelope, ExpressArgs, UtteranceIdentity } from "../../../contract";
 import type { Logger } from "../../../logger";
+import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
 import type { AudioSink } from "./audio-player";
 import { createSpeechPlayback, type SpeechPlayback } from "./speech-playback";
 import { TTS_SKIP } from "./tts-pipeline";
@@ -86,6 +87,7 @@ function fakeRenderer() {
     motion: null as string | null,
     eases: [] as Array<number | undefined>,
     directives: [] as ControlEnvelope[],
+    emotions: [] as string[],
   };
   return {
     state,
@@ -99,6 +101,9 @@ function fakeRenderer() {
       easeEmotionToNeutral: (durationMs?: number) => {
         state.emotion = "neutral";
         state.eases.push(durationMs);
+      },
+      setEmotion: (signal: RenderEmotionSignal | null) => {
+        if (signal) state.emotions.push(signal.id);
       },
       // Routed like routeDirective: an absent emotion holds, an absent motion returns to idle.
       applyDirective: (env: ControlEnvelope) => {
@@ -536,6 +541,48 @@ describe("createSpeechPlayback — cues", () => {
       emotion: h.renderer.emotion,
       motion: h.renderer.motion,
       eases: h.renderer.eases,
+    }).toEqual(expected);
+  });
+
+  it.each<
+    [
+      string,
+      ExpressArgs | null,
+      { directives: ControlEnvelope[]; motion: string | null; emotions: string[] },
+    ]
+  >([
+    [
+      "no cue",
+      null,
+      {
+        directives: [{ speech_text: "", motion: { id: "wave" } }],
+        motion: "wave",
+        emotions: [],
+      },
+    ],
+    [
+      "an emotion-only cue",
+      { emotion_id: "happy" },
+      {
+        directives: [{ speech_text: "", motion: { id: "wave" } }],
+        motion: "wave",
+        emotions: ["happy"],
+      },
+    ],
+  ])("a voiceless sentence without its own motion keeps the motion an earlier sentence started (%s)", async (_label, secondCue, expected) => {
+    const h = setup();
+    h.sp.setCue({ motion_id: "wave" });
+    h.sp.onSpeech("First.", ID);
+    if (secondCue) h.sp.setCue(secondCue);
+    h.sp.onSpeech("Second.", ID);
+
+    await h.startClip(true);
+    await h.startClip(true);
+
+    expect({
+      directives: h.renderer.directives,
+      motion: h.renderer.motion,
+      emotions: h.renderer.emotions,
     }).toEqual(expected);
   });
 });
