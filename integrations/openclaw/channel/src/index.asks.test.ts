@@ -198,6 +198,7 @@ describe("an answer to an open Ask", () => {
     ["multi picks with free text", { q1: { choice: "c2" }, q2: { choices: ["c1"], text: "Both" }, q3: { choice: "c1" } }, { env: ["Prod"], targets: ["api", "Both"], note: ["Skip"] }],
     ["free text alone on a question that takes it", { ...TRIPLE_ANSWERS, q3: { text: "Ship it anyway" } }, { ...TRIPLE_RESOLVED, note: ["Ship it anyway"] }],
     ["a choice with free text on a question that takes both", { ...TRIPLE_ANSWERS, q3: { choice: "c1", text: "Skip it" } }, { ...TRIPLE_RESOLVED, note: ["Skip: Skip it"] }],
+    ["free text alone on the multi-select question", { q1: { choice: "c1" }, q2: { text: "only text" }, q3: { choice: "c1" } }, { env: ["Stage"], targets: ["only text"], note: ["Skip"] }],
   ])("resolves %s with one question.resolve call", async (_name, answers, expected) => {
     await client.send({ type: "answer", ask_id: triple.id, answers });
     await until(() => questionGateway.calls.length === 1);
