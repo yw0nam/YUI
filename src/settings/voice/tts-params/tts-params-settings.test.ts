@@ -1,6 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+// @vitest-environment jsdom
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PersistedStorage } from "../../persisted-store";
-import { createTtsParamsSettings, type TtsParamsSettings } from "./tts-params-settings";
+import {
+  createTtsParamsSettings,
+  localStorageTtsParamsStorage,
+  type TtsParamsSettings,
+} from "./tts-params-settings";
 
 function memoryStorage(stored: unknown) {
   let value: unknown = stored;
@@ -14,6 +20,14 @@ function memoryStorage(stored: unknown) {
 }
 
 describe("createTtsParamsSettings", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
   it("stores a parameter under its provider", () => {
     const storage = memoryStorage(null);
     const store = createTtsParamsSettings({ storage });
@@ -22,6 +36,25 @@ describe("createTtsParamsSettings", () => {
 
     expect(store.get()).toEqual({ fish: { speed: 1.2 } });
     expect(storage.stored()).toEqual({ fish: { speed: 1.2 } });
+  });
+
+  it("keeps a provider's other values when one is set", () => {
+    const store = createTtsParamsSettings({ storage: memoryStorage(null) });
+
+    store.setParam("fish", "speed", 1.2);
+    store.setParam("fish", "top_p", 0.5);
+
+    expect(store.get()).toEqual({ fish: { speed: 1.2, top_p: 0.5 } });
+  });
+
+  it("stores under yui.tts-params", () => {
+    const store = createTtsParamsSettings({ storage: localStorageTtsParamsStorage() });
+
+    store.setParam("fish", "speed", 1.2);
+
+    expect(JSON.parse(localStorage.getItem("yui.tts-params")!)).toEqual({
+      fish: { speed: 1.2 },
+    });
   });
 
   it("resets one provider and leaves the others stored", () => {

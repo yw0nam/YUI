@@ -669,6 +669,11 @@ describe("TtsProviderAdapter.effectiveParams", () => {
     ["fish", { speed: Number.NaN }, { speed: 1, temperature: 0.7, top_p: 0.7 }],
     ["fish", { speed: 1.1, volume: 2 }, { speed: 1.1, temperature: 0.7, top_p: 0.7 }],
     ["fish", "1.2", { speed: 1, temperature: 0.7, top_p: 0.7 }],
+    ["fish", { speed: 2.05 }, { speed: 1, temperature: 0.7, top_p: 0.7 }],
+    ["fish", { top_p: 1.1 }, { speed: 1, temperature: 0.7, top_p: 0.7 }],
+    ["fish", { temperature: -0.1 }, { speed: 1, temperature: 0.7, top_p: 0.7 }],
+    ["openai", { speed: 0.45 }, { speed: 1 }],
+    ["openai", { speed: 2.05 }, { speed: 1 }],
   ] as const)("%s effectiveParams(%j) → %j", (provider, stored, expected) => {
     expect(TTS_ADAPTERS[provider].effectiveParams(stored)).toEqual(expected);
   });

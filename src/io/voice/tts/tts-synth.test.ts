@@ -120,6 +120,29 @@ describe("createTtsProvider", () => {
     expect(headers.Authorization).toBe("Bearer sk-live");
   });
 
+  it("synth sends the values stored when it was called, not those stored when fetch resolves", async () => {
+    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
+    let stored = { irodori: { speed: 1.2 } };
+    let releaseFetch: (impl: typeof fetch) => void = () => {};
+    const provider = createTtsProvider({
+      getEndpoints: () => endpoints(),
+      getActiveSpeaker: () => ({ id: "ナツメ", ref_url: "" }),
+      getTtsParams: () => stored,
+      selectFetch: () =>
+        new Promise<typeof fetch | undefined>((resolve) => {
+          releaseFetch = (impl) => resolve(impl);
+        }),
+    });
+
+    const pending = provider.synth("hi");
+    stored = { irodori: { speed: 1.5 } };
+    releaseFetch(fetchMock as unknown as typeof fetch);
+    await pending;
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.speed).toBe(1.2);
+  });
+
   it("threads a per-call caption through to the request body", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
     const provider = createTtsProvider({
