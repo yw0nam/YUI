@@ -47,8 +47,9 @@ vi.mock("./voice/wire-voice", async (importOriginal) => {
   };
 });
 vi.mock("./vocabulary/wire-vocabulary", () => ({
-  wireVocabulary: async () => ({
+  wireVocabulary: () => ({
     vocabulary: () => ({}),
+    onConfigChange: () => {},
     subscribe: () => () => {},
     dispose: () => {},
   }),

@@ -38,7 +38,7 @@ import { wireAskSession } from "./push/ask-session";
 import { wirePlayback } from "./push/playback";
 import { wireBackendCommands } from "./push/wire-backend-commands";
 import { wirePushTransport, wireStopButton } from "./push/wire-push";
-import { wireVocabulary } from "./vocabulary/wire-vocabulary";
+import { type VocabularyWiring, wireVocabulary } from "./vocabulary/wire-vocabulary";
 import { createUnifiedVoice } from "./voice/unified-voice";
 import {
   type TurnVoice,
@@ -51,7 +51,7 @@ import { wireDispatcher } from "./wire-dispatcher";
 const log = createLogger("bootstrap");
 
 type DispatcherDeps = Parameters<typeof wireDispatcher>[0];
-type Vocabulary = Awaited<ReturnType<typeof wireVocabulary>>;
+type Vocabulary = VocabularyWiring;
 
 /** The handles a window that hosts the chat turn built before its config loaded. */
 export interface TurnCorePhase1 {
@@ -332,11 +332,11 @@ export async function wireTurnCore(
     setStrolling: turnVoice.setStrolling,
     start: () => dispatcher.start(),
     async connect(hooks) {
-      const published = await wireVocabulary({
+      const published = wireVocabulary({
         getConfig: config.get,
         getEndpoints,
+        endpointsSettings: settings.endpointsSettings,
         expressMotionSettings: settings.expressMotionSettings,
-        log,
       });
       vocabulary = published;
       register(published.dispose);
