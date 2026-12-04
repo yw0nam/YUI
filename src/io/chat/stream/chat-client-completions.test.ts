@@ -97,8 +97,7 @@ const toolCallArgs = (index: number, args: string): any => ({
   ],
 });
 
-const GEN_EXPRESS_ARGS =
-  '{"emotion_id":"happy","motion_id":"embarrassed","voice":{"tags":["👂"]}}';
+const GEN_EXPRESS_ARGS = '{"emotion_id":"happy","motion_id":"embarrassed","voice":{"tags":["👂"]}}';
 
 // ── client tool registry fixtures ────────────────────────────────────────────
 

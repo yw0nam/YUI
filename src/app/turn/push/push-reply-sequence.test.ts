@@ -278,9 +278,7 @@ describe("a reply that lands while the turn's thinking bridge is still up", () =
       source: "hermes",
       segments: [
         {
-          cues: [
-            { emotion_id: "happy", voice: { tags: ["\u{1F606}"] }, voice_spec_id: "3fa9c1" },
-          ],
+          cues: [{ emotion_id: "happy", voice: { tags: ["\u{1F606}"] }, voice_spec_id: "3fa9c1" }],
           speech: "All green.",
         },
         {
@@ -293,10 +291,7 @@ describe("a reply that lands while the turn's thinking bridge is still up", () =
     });
 
     expect(seq.synth.inputs).toEqual(["All green.", "Want the list?"]);
-    expect(seq.synth.voices).toEqual([
-      { tags: ["\u{1F606}"] },
-      { tags: ["\u{1F442}"] },
-    ]);
+    expect(seq.synth.voices).toEqual([{ tags: ["\u{1F606}"] }, { tags: ["\u{1F442}"] }]);
 
     seq.synth.deliver(0);
     await vi.waitFor(() => expect(seq.played).toEqual(["play:0"]));
@@ -334,9 +329,7 @@ describe("a reply that lands while a filler line is playing", () => {
       source: "hermes",
       segments: [
         {
-          cues: [
-            { emotion_id: "happy", voice: { tags: ["\u{1F606}"] }, voice_spec_id: "3fa9c1" },
-          ],
+          cues: [{ emotion_id: "happy", voice: { tags: ["\u{1F606}"] }, voice_spec_id: "3fa9c1" }],
           speech: "All green.",
         },
         {
@@ -349,11 +342,7 @@ describe("a reply that lands while a filler line is playing", () => {
     });
 
     expect(seq.synth.inputs).toEqual(["Let me check.", "All green.", "Want the list?"]);
-    expect(seq.synth.voices).toEqual([
-      undefined,
-      { tags: ["\u{1F606}"] },
-      { tags: ["\u{1F442}"] },
-    ]);
+    expect(seq.synth.voices).toEqual([undefined, { tags: ["\u{1F606}"] }, { tags: ["\u{1F442}"] }]);
     expect(seq.played).toEqual(["play:0"]);
 
     seq.synth.deliver(1);
@@ -395,10 +384,7 @@ describe("a reply for another turn, arriving while a bridge is up", () => {
     seq.renderTurn.render({ type: "render", turn_id: turnId, source: "hermes", segments: REPLY });
 
     expect(seq.synth.inputs).toEqual(["All green.", "Want the list?"]);
-    expect(seq.synth.voices).toEqual([
-      { tags: ["\u{1F606}"] },
-      { tags: ["\u{1F442}"] },
-    ]);
+    expect(seq.synth.voices).toEqual([{ tags: ["\u{1F606}"] }, { tags: ["\u{1F442}"] }]);
 
     seq.synth.deliver(0);
     await vi.waitFor(() => expect(seq.played).toEqual(["play:0"]));

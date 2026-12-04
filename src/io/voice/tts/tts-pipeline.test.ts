@@ -11,8 +11,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { Logger } from "../../../logger";
-import type { AudioSink } from "./audio-player";
 import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
+import type { AudioSink } from "./audio-player";
 import { createTtsPipeline } from "./tts-pipeline";
 import { createTtsProvider } from "./tts-synth";
 import type { VoiceGate } from "./voice-gate";
@@ -371,8 +371,7 @@ describe("createTtsPipeline — voice direction", () => {
     finish();
     await tick();
   });
-
-  });
+});
 
 describe("createTtsPipeline — end() flush", () => {
   it("flushes the segmenter remainder as a final segment (maxInflight: 3)", async () => {

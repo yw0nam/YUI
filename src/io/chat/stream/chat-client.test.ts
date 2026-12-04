@@ -167,8 +167,7 @@ const reasoningPartAdded = (summary_index: number): any => ({
 });
 
 /** generate_express FLAT args: emotion_id / motion_id / voice. */
-const GEN_EXPRESS_FLAT =
-  '{"emotion_id":"happy","motion_id":"embarrassed","voice":{"tags":["👂"]}}';
+const GEN_EXPRESS_FLAT = '{"emotion_id":"happy","motion_id":"embarrassed","voice":{"tags":["👂"]}}';
 
 // ── tests ──────────────────────────────────────────────────────────────────────
 

@@ -121,11 +121,15 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
         speechPlayback.abort();
       },
       cue: (args) => {
-        order.push(`cue:${args.voice ? JSON.stringify(args.voice) : (args.emotion_id ?? args.motion_id ?? "")}`);
+        order.push(
+          `cue:${args.voice ? JSON.stringify(args.voice) : (args.emotion_id ?? args.motion_id ?? "")}`,
+        );
         speechPlayback.setCue(args);
       },
       cueWithSpeech: (args) => {
-        order.push(`cue:${args.voice ? JSON.stringify(args.voice) : (args.emotion_id ?? args.motion_id ?? "")}`);
+        order.push(
+          `cue:${args.voice ? JSON.stringify(args.voice) : (args.emotion_id ?? args.motion_id ?? "")}`,
+        );
         speechPlayback.setCue(args, { withSpeech: true });
       },
       silentCue: (args) => {

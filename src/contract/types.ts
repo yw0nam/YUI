@@ -2,8 +2,8 @@
  * YUI ↔ backend contract — TypeScript types. These types are the wire schema source of truth.
  *
  * Transmission protocol summary:
- *  - Control signals (emotion_id/motion_id/emotion_text) arrive as arguments to the server-side
- *    `generate_express` tool-call (flat string arguments).
+ *  - Control signals (emotion_id/motion_id/voice) arrive as arguments to the server-side
+ *    `generate_express` tool-call (flat arguments).
  *  - Speech text is not a tool-call but a separate assistant text stream (response.output_text.delta).
  *  - Both generate_express and emotion are optional — turns without them remain idle and retain the prior expression.
  */
@@ -146,10 +146,6 @@ export interface ExpressArgs {
   voice?: Record<string, unknown>;
   /** The voice schema id the backend validated this voice against. */
   voice_spec_id?: string;
-  /** TTS voice tag (example: "[whisper in small voice]") — free text. Normalized via emotion_text channel. */
-  emotion_text?: string;
-  /** Natural-language voice direction for the TTS voice — travels out-of-band beside the audio request, never spoken and never shown. */
-  caption?: string;
 }
 
 /** Usage from Responses `response.completed` event — input for tracking current session token consumption. */
@@ -177,10 +173,6 @@ export interface ControlEnvelope {
   motion?: MotionSignal | null;
   /** generate_express.voice — provider-shaped voice direction. Backend-caller routes via onCue; tts-pipeline sends it beside the sentence, not in it. */
   voice?: Record<string, unknown> | null;
-  /** generate_express.emotion_text — free text for TTS voice tag. Backend-caller routes via onCue; tts-pipeline prefixes to sentence synthesis. */
-  emotion_text?: string | null;
-  /** generate_express.caption — natural-language voice direction. Backend-caller routes via onCue; tts-pipeline sends it beside the sentence, not in it. */
-  caption?: string | null;
 
   // --- Assembled from text stream (not a tool field) ---
   /** Accumulated response.output_text.delta. Empty string if no utterance. */
@@ -604,7 +596,7 @@ export interface EndpointsConfig {
   chat_base_url: string;
   /**
    * System nudge to send in the Responses API `instructions` field (config-driven, not hard-coded).
-   * Encourages use of the generate_express tool (emotion_id/motion_id/emotion_text). Omitted if not set.
+   * Encourages use of the generate_express tool (emotion_id/motion_id/voice). Omitted if not set.
    */
   chat_instructions?: string;
   /**

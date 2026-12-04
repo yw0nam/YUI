@@ -68,13 +68,13 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke }));
 import type { FillerConfig, FillerPool } from "../../../config/validators/filler";
 import type { EndpointsConfig, ExpressArgs, UtteranceIdentity } from "../../../contract";
 import { createTurnLog } from "../../../dispatcher/turn/turn";
+import { TTS_ADAPTERS } from "../../../io/voice/tts-providers/tts-adapters";
 import {
   createSpeakerSelection,
   localStorageSpeakerStorage,
   localStorageUserSpeakerStorage,
   type SpeakerOption,
 } from "../../../io/voice/voices/speaker-selection";
-import { TTS_ADAPTERS } from "../../../io/voice/tts-providers/tts-adapters";
 import { createVoiceImportFlow } from "../../../io/voice/voices/voice-import-flow";
 import { type VoicePipeline, wireVoicePipeline } from "./wire-voice-pipeline";
 
