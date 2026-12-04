@@ -1,7 +1,7 @@
 // Cases: a core `ask_user` question presented as an Ask, and the sends that fall back to text.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionGateway } from "./test-support/gateway.js";
-import { CHAT, MINTED, render, startYui, turnEnd, until, type Frame, type Yui } from "./test-support/yui.js";
+import { CHAT, MINTED, gate, render, startYui, turnEnd, until, type Frame, type Yui } from "./test-support/yui.js";
 
 vi.mock("openclaw/plugin-sdk/gateway-runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("openclaw/plugin-sdk/gateway-runtime")>();
@@ -27,6 +27,11 @@ afterEach(async () => {
   yui = undefined;
 });
 beforeEach(() => questionGateway.reset());
+
+/** Lets an in-flight resolve settle before the calls are read. */
+async function untilSettled(): Promise<void> {
+  for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+}
 
 const EXPIRES = 1893456000000;
 const HELLO_ASK = { type: "hello", chat_id: CHAT, accepts: ["error", "ask", "ask_end"] };
@@ -254,6 +259,51 @@ describe("an answer that breaks a rule of the answer contract", () => {
     await until(() => questionGateway.calls.length === 1);
     expect(questionGateway.calls).toEqual([
       { method: "question.resolve", params: { id: validId, answers: { answers: validResolved }, resolvedBy: `yui:${CHAT}` } },
+    ]);
+  });
+});
+
+describe("the end of a question record", () => {
+  let client: Awaited<ReturnType<Yui["ready"]>>;
+
+  beforeEach(async () => {
+    questionGateway.records.set(singleSelect.id, singleSelect);
+    yui = await startYui({ gateway: {} });
+    client = await yui.ready(HELLO_ASK);
+    await yui.sendPayload(questionPayload(singleSelect.id));
+    await client.take(1);
+  });
+
+  it("sends ask_end when the record ends without this client's answer, and stays quiet after its own", async () => {
+    questionGateway.deliver(singleSelect.id, "Expired");
+    expect(await client.take(1)).toEqual([{ type: "ask_end", ask_id: singleSelect.id }]);
+
+    questionGateway.records.set(triple.id, triple);
+    await yui?.sendPayload(questionPayload(triple.id));
+    await client.take(1);
+    await client.send({ type: "answer", ask_id: triple.id, answers: { q1: { choice: "c1" }, q2: { choices: ["c1"] }, q3: { text: "note" } } });
+    await until(() => questionGateway.calls.some((call) => call.method === "question.resolve"));
+    questionGateway.deliver(triple.id, "Answered: Stage");
+    expect(await client.take(1, 100)).toEqual([]);
+  });
+
+  it("sends no ask_end when the record ends inside this client's own resolve call", async () => {
+    questionGateway.onResolve = (params) => questionGateway.deliver(String(params.id), "Answered: Ship it");
+    await client.send({ type: "answer", ask_id: singleSelect.id, answers: { q1: { choice: "c1" } } });
+    await until(() => questionGateway.calls.some((call) => call.method === "question.resolve"));
+    expect(await client.take(1, 100)).toEqual([]);
+  });
+
+  it("resolves an Ask once when two answers arrive in a row", async () => {
+    const release = gate();
+    questionGateway.onResolve = () => release.promise;
+    await client.send({ type: "answer", ask_id: singleSelect.id, answers: { q1: { choice: "c1" } } });
+    await client.send({ type: "answer", ask_id: singleSelect.id, answers: { q1: { choice: "c1" } } });
+    release.open();
+    await until(() => questionGateway.calls.some((call) => call.method === "question.resolve"));
+    await untilSettled();
+    expect(questionGateway.calls.filter((call) => call.method === "question.resolve")).toEqual([
+      { method: "question.resolve", params: { id: singleSelect.id, answers: { answers: { q1: ["ship"] } }, resolvedBy: `yui:${CHAT}` } },
     ]);
   });
 });
