@@ -227,7 +227,11 @@ export function createTextInput(
         retryButton = button;
       } else {
         button.textContent = action.label;
-        button.addEventListener("click", action.onClick);
+        button.addEventListener("click", () => {
+          clearInputError();
+          field.focus();
+          action.onClick();
+        });
       }
       // Space first — the alert announces message and label as one string otherwise.
       errorEl.append(" ", button);
