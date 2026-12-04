@@ -253,7 +253,7 @@ The `vocabulary` object from `hello`, sent again whenever the serialized vocabul
 
 `voice_schema` is the voice schema of the active TTS provider and model: an object with `properties`, `required` and `additionalProperties: false`. Each property is a string with an optional `maxLength` and `enum`, or an array of enum strings with an optional `maxItems`, and each carries a `description`. The schema declares the shape of a cue's voice direction ([client-context.md](client-context.md#voice-schema)).
 
-A backend reads a published `voice_schema` only when it is of that subset: an object whose `properties` is an object, whose `required` is a list of strings, and whose every property is `type: "string"` or `type: "array"` with an `items.enum` list.
+A backend reads a published `voice_schema` only when it is of that subset: an object whose `properties` is an object, whose `required` is a list of strings, and whose every property is `type: "string"` or `type: "array"` with an `items.enum` list, and whose optional `maxLength` and `maxItems` are whole numbers and whose `enum` lists hold only strings.
 
 Anything else, or a `voice_spec_id` that is not a string, leaves the chat with no voice schema: the tool offers no `voice` and every `voice` is dropped.
 

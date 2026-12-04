@@ -823,6 +823,8 @@ The voice direction travels beside the spoken text to the TTS provider, which re
 
 A voice schema is one object with `properties`, `required` and `additionalProperties: false`. A property is a string, with an optional `maxLength` and `enum`, or an array of enum strings, with an optional `maxItems`. Every property carries a `description`.
 
+A backend reads a published `voice_schema` only when it is of that subset: an object whose `properties` is an object, whose `required` is a list of strings, and whose every property is `type: "string"` or `type: "array"` with an `items.enum` list, and whose optional `maxLength` and `maxItems` are whole numbers and whose `enum` lists hold only strings.
+
 A `voice` is valid when all of these hold. Otherwise the client drops the whole `voice`:
 
 1. It is a JSON object, not `null` and not an array.
@@ -841,7 +843,7 @@ Nothing is trimmed, truncated or repaired. An empty object is valid only where `
 | OpenAI | `instructions`: string, `maxLength: 200`, required | `instructions`, when its trim is non-empty |
 | Fish Audio | `direction`: string, `maxLength: 200`, required | `[` + the direction with every `[` and `]` removed, trimmed + `] ` ahead of the text, when the direction is non-empty |
 
-Each description says what the field does in the provider's own terms and that the words to speak never go in it. The Irodori `tags` description lists `emoji = meaning` pairs and says a repeat intensifies. OpenAI declares no voice schema for a `tts-1` model.
+Each description says what the field does in the provider's own terms and that the words to speak never go in it. The Irodori `tags` description lists `emoji = meaning` pairs and says a repeat intensifies. OpenAI declares no voice schema for `tts-1`, `tts-1-hd` or any model id that starts with `tts-1-`.
 
 ### What happens to a voice
 
