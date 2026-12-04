@@ -1,7 +1,7 @@
 // Cases: a core `ask_user` question presented as an Ask, and the sends that fall back to text.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionGateway } from "./test-support/gateway.js";
-import { CHAT, MINTED, render, startYui, turnEnd, type Frame, type Yui } from "./test-support/yui.js";
+import { CHAT, MINTED, render, startYui, turnEnd, until, type Frame, type Yui } from "./test-support/yui.js";
 
 vi.mock("openclaw/plugin-sdk/gateway-runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("openclaw/plugin-sdk/gateway-runtime")>();
@@ -170,6 +170,34 @@ describe("a core question delivered to a YUI chat", () => {
   });
 });
 
+describe("an answer to an open Ask", () => {
+  const TRIPLE_ANSWERS = { q1: { choice: "c1" }, q2: { choices: ["c1"] }, q3: { text: "note" } };
+  const TRIPLE_RESOLVED = { q1: ["Stage"], q2: ["api"], q3: ["note"] };
+  let client: Awaited<ReturnType<Yui["ready"]>>;
+
+  beforeEach(async () => {
+    questionGateway.records.set(triple.id, triple);
+    yui = await startYui({ gateway: {} });
+    client = await yui.ready(HELLO_ASK);
+    await yui.sendPayload(questionPayload(triple.id));
+    await client.take(1);
+  });
+
+  it.each([
+    ["one choice pick", { ...TRIPLE_ANSWERS, q2: { choices: ["c1"] } }, TRIPLE_RESOLVED],
+    ["multi picks in the question's option order", { ...TRIPLE_ANSWERS, q2: { choices: ["c2", "c1"] } }, { ...TRIPLE_RESOLVED, q2: ["api", "Web"] }],
+    ["multi picks with free text", { q1: { choice: "c2" }, q2: { choices: ["c1"], text: "Both" }, q3: { choice: "c1" } }, { q1: ["Prod"], q2: ["api", "Both"], q3: ["Skip"] }],
+    ["free text alone on a question that takes it", { ...TRIPLE_ANSWERS, q3: { text: "Ship it anyway" } }, { ...TRIPLE_RESOLVED, q3: ["Ship it anyway"] }],
+    ["a choice with free text on a question that takes both", { ...TRIPLE_ANSWERS, q3: { choice: "c1", text: "Skip it" } }, { ...TRIPLE_RESOLVED, q3: ["Skip: Skip it"] }],
+  ])("resolves %s with one question.resolve call", async (_name, answers, expected) => {
+    await client.send({ type: "answer", ask_id: triple.id, answers });
+    await until(() => questionGateway.calls.length === 1);
+    expect(questionGateway.calls).toEqual([
+      { method: "question.resolve", params: { id: triple.id, answers: expected, resolvedBy: `yui:${CHAT}` } },
+    ]);
+  });
+});
+
 describe("a question that cannot be an Ask reaches the chat as text", () => {
   it.each([
     ["a hello without ask in accepts", { type: "hello", chat_id: CHAT, accepts: ["error"] } as Frame, questionPayload("rec-single")],
@@ -182,5 +210,43 @@ describe("a question that cannot be an Ask reaches the chat as text", () => {
     expect(result).toEqual({ channel: "yui", messageId: MINTED });
     expect(await client.take(2)).toEqual([render(MINTED, ["Pick one"]), turnEnd(MINTED)]);
     expect(await client.take(1, 100)).toEqual([]);
+  });
+});
+
+describe("an answer that breaks a rule of the answer contract", () => {
+  const TRIPLE_ANSWERS = { q1: { choice: "c1" }, q2: { choices: ["c1"] }, q3: { text: "note" } };
+  const TRIPLE_RESOLVED = { q1: ["Stage"], q2: ["api"], q3: ["note"] };
+  const expired = { ...singleSelect, id: "rec-expired", expiresAtMs: 1 };
+  let client: Awaited<ReturnType<Yui["ready"]>>;
+
+  beforeEach(async () => {
+    questionGateway.records.set(triple.id, triple);
+    questionGateway.records.set(expired.id, expired);
+    yui = await startYui({ gateway: {} });
+    client = await yui.ready(HELLO_ASK);
+  });
+
+  it.each([
+    ["names an unknown Ask", "rec-triple", { type: "answer", ask_id: "rec-other", answers: TRIPLE_ANSWERS }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["omits a question", "rec-triple", { type: "answer", ask_id: triple.id, answers: { q1: { choice: "c1" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["adds an unknown key", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q9: { choice: "c1" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["names a choice the question did not offer", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q1: { choice: "c9" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["sends choices to a single-select question", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q1: { choices: ["c1"] } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["sends text where the question takes none", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q1: { text: "no" } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["carries a non-object answers value", "rec-triple", { type: "answer", ask_id: triple.id, answers: "yes" }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["carries empty choices", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q2: { choices: [] } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["repeats a pick", "rec-triple", { type: "answer", ask_id: triple.id, answers: { ...TRIPLE_ANSWERS, q2: { choices: ["c1", "c1"] } } }, triple.id, TRIPLE_ANSWERS, TRIPLE_RESOLVED],
+    ["arrives after expires_at", "rec-expired", { type: "answer", ask_id: expired.id, answers: { q1: { choice: "c1" } } }, expired.id, { q1: { choice: "c1" } }, { q1: ["ship"] }],
+  ])("keeps the Ask open when the answer %s, and a later valid answer resolves", async (_name, openId, refused, validId, validAnswers, validResolved) => {
+    await yui.sendPayload(questionPayload(openId));
+    await client.take(1);
+    await client.send(refused);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(questionGateway.calls).toEqual([]);
+    await client.send({ type: "answer", ask_id: validId, answers: validAnswers });
+    await until(() => questionGateway.calls.length === 1);
+    expect(questionGateway.calls).toEqual([
+      { method: "question.resolve", params: { id: validId, answers: validResolved, resolvedBy: `yui:${CHAT}` } },
+    ]);
   });
 });
