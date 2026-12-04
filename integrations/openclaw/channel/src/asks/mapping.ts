@@ -73,6 +73,8 @@ function entryAnswers(entry: unknown, question: AskUserQuestion): string[] | nul
   }
   if (choices !== undefined) return null;
   const option = typeof choice === "string" ? optionOf(question, choice) : undefined;
+  // A choice the question did not offer refuses the whole entry, text or not.
+  if (choice !== undefined && option === undefined) return null;
   if (option === undefined) return free ? [free] : null;
   if (text === undefined) return [option.value ?? option.label];
   // Core takes one entry there, and it is free text because `text` is true only when the question is an isOther one.
