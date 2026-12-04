@@ -515,6 +515,23 @@ describe("dispatcher — focus.ended", () => {
     ]);
   });
 
+  it("cancel() drops a queued focus.ended so no turn follows the stop", async () => {
+    make();
+    bus.push({ ...userEnv("hello"), ts: NOW + 1 });
+    await vi.advanceTimersByTimeAsync(20);
+    bus.push(focusEnded(NOW + 2));
+    await vi.advanceTimersByTimeAsync(20);
+    expect(backendCaller.call).toHaveBeenCalledOnce();
+
+    dispatcher.cancel();
+    callDeferred[0]!.resolve("superseded_by_user");
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(
+      vi.mocked(backendCaller.call).mock.calls.map(([turn]) => turn.trigger.event_name),
+    ).toEqual(["user.text_submitted"]);
+  });
+
   it("re-queues an unstarted focus.ended blocked on turnGate when superseded by a user turn", async () => {
     let held = true;
     let releaseGate!: () => void;
