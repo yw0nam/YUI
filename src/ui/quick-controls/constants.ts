@@ -1,5 +1,4 @@
 /** Quick-controls display constants shared by the entry panel + its sub-modules. */
-import type { TtsProviderName } from "../../contract";
 import type { ReasoningEffort } from "../../settings/backend/agent-settings";
 import {
   ENDPOINT_FIELD_SPECS,
@@ -263,28 +262,6 @@ export function chatPresetOf(api: string, url: string): ChatProviderPreset | und
         : p.url === url,
   );
 }
-
-// TTS provider presets (Connection tab, TTS section) — selecting one sets tts_provider and autofills
-// tts_base_url and tts_model. Brand names are display-as-is, never localized. Only providers with a
-// synth are listed.
-interface TtsProviderPreset {
-  id: TtsProviderName;
-  name: string;
-  url: string;
-  model: string;
-}
-/** The TTS provider preset the Voice page's voice step turns on. */
-export const FISH_PRESET = {
-  id: "fish",
-  name: "Fish Audio",
-  url: "https://api.fish.audio",
-  model: "s2.1-pro-free",
-} satisfies TtsProviderPreset;
-export const TTS_PROVIDER_PRESETS: readonly TtsProviderPreset[] = [
-  { id: "irodori", name: "Irodori", url: "http://localhost:8088", model: "irodori-tts" },
-  { id: "openai", name: "OpenAI", url: "https://api.openai.com", model: "gpt-4o-mini-tts" },
-  FISH_PRESET,
-];
 
 // STT language suggestions; "auto" omits `language` from the request, and any other ISO-639-1 code can be typed.
 export const STT_LANGUAGE_SUGGESTIONS = [

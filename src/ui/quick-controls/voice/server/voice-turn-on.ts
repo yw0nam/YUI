@@ -1,12 +1,12 @@
 /** The voice step's write once Fish confirms a key: the Fish preset, the key, TTS on, and the app language's default voice active. */
 
 import type { EndpointsConfig } from "../../../../contract";
+import { TTS_ADAPTERS } from "../../../../io/voice/tts-providers/tts-adapters";
 import type { createSpeakerSelection } from "../../../../io/voice/voices/speaker-selection";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import type { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import type { FlagSettingsStore } from "../../../../settings/persisted-store";
 import { getLocale } from "../../../i18n";
-import { FISH_PRESET } from "../../constants";
 
 /** Returns the default voice's name, or null without the bundled default voices. */
 export function turnOnVoice(
@@ -27,8 +27,8 @@ export function turnOnVoice(
   // The owner switch to fish rides this set: the wired voice-list refresh reads it synchronously.
   deps.endpointsSettings.set({
     tts_provider: "fish",
-    tts_base_url: FISH_PRESET.url,
-    tts_model: FISH_PRESET.model,
+    tts_base_url: TTS_ADAPTERS.fish.defaultUrl,
+    tts_model: TTS_ADAPTERS.fish.defaultModel,
   });
   deps.ttsKeySettings.setApiKey(key);
   deps.ttsSettings.setEnabled(true);

@@ -1,6 +1,8 @@
 /** The TTS section: the provider select, the URL and model fields, the key, and its reset. */
 
 import type { Ref } from "react";
+import { TTS_PROVIDERS } from "../../../../config/tts-provider";
+import { TTS_ADAPTERS } from "../../../../io/voice/tts-providers/tts-adapters";
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import type {
@@ -9,7 +11,6 @@ import type {
 } from "../../../../settings/backend/endpoints-settings";
 import { Select } from "../../../controls/select";
 import { t } from "../../../i18n";
-import { TTS_PROVIDER_PRESETS } from "../../constants";
 import type { EndpointForm } from "../../sections/endpoint-fields/endpoint-form";
 import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
@@ -33,21 +34,20 @@ export function TtsSection({
 }) {
   // The override, else the bundled default.
   const provider =
-    endpointsSettings.current().tts_provider ||
-    defaults?.tts_provider ||
-    TTS_PROVIDER_PRESETS[0].id;
+    endpointsSettings.current().tts_provider || defaults?.tts_provider || TTS_PROVIDERS[0];
 
   function pickProvider(id: string): void {
-    const preset = TTS_PROVIDER_PRESETS.find((p) => p.id === id);
-    if (!preset) return;
+    const known = TTS_PROVIDERS.find((p) => p === id);
+    if (!known) return;
+    const adapter = TTS_ADAPTERS[known];
     // One store write, so the voice list and vocabulary reload once for the switch.
     endpointsSettings.set({
-      tts_provider: preset.id,
-      tts_base_url: preset.url,
-      tts_model: preset.model,
+      tts_provider: known,
+      tts_base_url: adapter.defaultUrl,
+      tts_model: adapter.defaultModel,
     });
     form.drop(["tts_base_url", "tts_model"]);
-    log.info("tts_provider_select", { provider: preset.id });
+    log.info("tts_provider_select", { provider: known });
   }
 
   return (
@@ -63,7 +63,7 @@ export function TtsSection({
             className="yui-tts-provider"
             aria-label={t("svc.tts_preset_aria")}
             value={provider}
-            items={TTS_PROVIDER_PRESETS.map((p) => ({ value: p.id, label: p.name }))}
+            items={TTS_PROVIDERS.map((id) => ({ value: id, label: TTS_ADAPTERS[id].displayName }))}
             onValueChange={pickProvider}
           />
         </SelectRow>
