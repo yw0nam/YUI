@@ -38,6 +38,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::tray::set_tray_labels,
         crate::agent_ingress::start_agent_ingress,
         crate::agent_ingress::sync_preset_ids,
+        crate::agent_ingress::viewer_feed::viewer_feed_publish,
         crate::agent_ingress::avatar_rpc::avatar_rpc_response,
         crate::threads::commands::threads_snapshot,
         crate::threads::commands::thread_read,

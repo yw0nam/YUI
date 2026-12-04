@@ -21,6 +21,7 @@ pub(super) enum RouteKind {
     Signals(SignalsPayload),
     Avatar(AvatarRoute),
     Thread(ThreadRoute),
+    ViewerFeed,
 }
 /// A parsed target and its validated payload.
 #[derive(Debug)]
@@ -55,6 +56,15 @@ pub(super) fn parse_route(method: &str, url: &str, body: &str) -> Result<Route, 
             RouteKind::Thread(thread_routes::parse(method, path, body)?)
         }
         "/signals" => RouteKind::Signals(parse_signals_request(method, &path, body)?),
+        "/viewer/feed" => {
+            if matches!(target, Target::Preset(_)) {
+                return Err(404);
+            }
+            if method != "GET" {
+                return Err(405);
+            }
+            RouteKind::ViewerFeed
+        }
         "/avatar/state" | "/avatar/perch-targets" | "/avatar/command" | "/relations" => {
             RouteKind::Avatar(parse_avatar_request(method, &path, body)?)
         }
@@ -138,6 +148,8 @@ mod tests {
             ("PUT", "/threads/a/b", 404),
             ("PUT", "/presets/x/threads/a", 404),
             ("POST", "/threads/a", 405),
+            ("POST", "/viewer/feed", 405),
+            ("GET", "/presets/x/viewer/feed", 404),
         ] {
             assert_eq!(
                 parse_route(method, path, "{}").unwrap_err(),
