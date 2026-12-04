@@ -99,6 +99,30 @@ const SMALL_FLOOR: PlaneInput = {
   ],
 };
 
+const UNLABELLED_FLOOR: PlaneInput = {
+  orientation: "horizontal",
+  label: null,
+  y: 0,
+  polygon: [
+    { x: -2, z: -2 },
+    { x: 2, z: -2 },
+    { x: 2, z: 2 },
+    { x: -2, z: 2 },
+  ],
+};
+
+const LOWER_RUG: PlaneInput = {
+  orientation: "horizontal",
+  label: null,
+  y: -0.01,
+  polygon: [
+    { x: -1, z: -1 },
+    { x: 0, z: -1 },
+    { x: 0, z: -0.5 },
+    { x: -1, z: -0.5 },
+  ],
+};
+
 it("reads the labelled floor, the seat-sized plane on it and the bed, and ignores the desk, rug and 'other'", () => {
   expect(classifySpace([FLOOR, SEAT_BY_SIZE, DESK, BED, RUG, OTHER])).toEqual({
     floorY: 0,
@@ -116,6 +140,15 @@ it.each([
   ["a floor with no point 0.3 m from every edge", [SMALL_FLOOR]],
 ] as const)("leaves no space for %s", (_, planes) => {
   expect(classifySpace(planes)).toBeNull();
+});
+
+it("takes the lowest unlabelled plane of at least 1 m² as the floor, not a rug below it", () => {
+  expect(classifySpace([LOWER_RUG, UNLABELLED_FLOOR])).toEqual({
+    floorY: 0,
+    floor: UNLABELLED_FLOOR.polygon,
+    bounds: { minX: -2, maxX: 2, minZ: -2, maxZ: 2 },
+    seats: [],
+  });
 });
 
 const L_FLOOR: Space = {

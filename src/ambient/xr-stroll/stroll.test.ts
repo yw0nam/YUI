@@ -85,6 +85,25 @@ it("retargets a walk to 0.8 m from the user toward her when an approach arrives"
   });
 });
 
+it("attends facing the user when the point 0.8 m from her is not walkable", () => {
+  const state: StrollState = {
+    pose: { x: 4.95, z: 0, yaw: 0 },
+    phase: { kind: "dwell", leftMs: 3000 },
+  };
+
+  expect(
+    stepXrStroll(
+      state,
+      100,
+      { space: SPACE, user: { x: 4.6, z: 0 }, approach: true, held: false },
+      rng,
+    ),
+  ).toEqual({
+    pose: { x: 4.95, z: 0, yaw: -Math.PI / 2 },
+    phase: { kind: "attend", leftMs: 20000 },
+  });
+});
+
 it("holds the attend countdown while a fed motion is still playing", () => {
   const state: StrollState = {
     pose: { x: 0, z: 0, yaw: Math.PI },
