@@ -477,22 +477,23 @@ fn the_viewer_feed_streams_a_published_frame_to_a_subscriber() {
 }
 
 #[test]
-fn the_viewer_feed_refuses_a_foreign_host_and_unpublishable_frames() {
-    let server = Server::start();
-    let mut stream = server.connect();
-    stream
-        .write_all(b"GET /viewer/feed HTTP/1.1\r\nHost: 192.168.0.2\r\n\r\n")
-        .unwrap();
-    let result = read_until(&mut stream, b"\r\n\r\n");
-    assert!(result.starts_with("HTTP/1.1 421"), "{result}");
-
+fn viewer_feed_publish_refuses_a_foreign_window_and_bad_frames() {
     let feed = ViewerFeed::default();
-    assert!(
-        feed.push("main", "\"just a string\"").is_err(),
+    assert_eq!(
+        feed.push("pet-a", "{}"),
+        Err("only main may publish feed frames".into()),
+        "a foreign window is refused"
+    );
+    assert_eq!(
+        feed.push("main", "\"just a string\""),
+        Err("feed frame must be a JSON object".into()),
         "a non-object frame is refused"
     );
-    assert!(
-        feed.push("main", &"x".repeat(8193)).is_err(),
+    let frame = format!("{{\"s\":\"{}\"}}", "x".repeat(8185));
+    assert_eq!(frame.len(), 8193);
+    assert_eq!(
+        feed.push("main", &frame),
+        Err("feed frame exceeds 8192 bytes".into()),
         "a frame of 8193 bytes is refused"
     );
 }

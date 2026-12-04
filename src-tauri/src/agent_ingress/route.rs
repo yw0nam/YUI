@@ -148,6 +148,8 @@ mod tests {
             ("PUT", "/threads/a/b", 404),
             ("PUT", "/presets/x/threads/a", 404),
             ("POST", "/threads/a", 405),
+            ("POST", "/viewer/feed", 405),
+            ("GET", "/presets/x/viewer/feed", 404),
         ] {
             assert_eq!(
                 parse_route(method, path, "{}").unwrap_err(),
