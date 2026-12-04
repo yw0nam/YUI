@@ -15,6 +15,8 @@ class Vocabulary:
     motion_ids: list[str] = field(default_factory=list)
     emotion_text_mode: str = "free"
     emotion_text_map: dict[str, str] = field(default_factory=dict)
+    voice_schema: dict | None = None
+    voice_spec_id: str | None = None
 
     @classmethod
     def from_payload(cls, payload: object) -> Vocabulary:
