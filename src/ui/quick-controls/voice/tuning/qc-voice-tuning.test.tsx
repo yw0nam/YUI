@@ -46,9 +46,13 @@ describe("createQuickControls — the Voice tuning section", () => {
     vi.restoreAllMocks();
   });
 
-  function build(provider: "irodori" | "openai" | "fish", stored?: TtsParamsSettings) {
+  function build(
+    provider: "irodori" | "openai" | "fish",
+    stored?: TtsParamsSettings,
+    ttsBaseUrl = "https://tts.test",
+  ) {
     const args = defaultQcArgs(mount);
-    args.endpointsSettings.set({ tts_provider: provider });
+    args.endpointsSettings.set({ tts_provider: provider, tts_base_url: ttsBaseUrl });
     const ttsParamsSettings = createTtsParamsSettings();
     for (const [name, values] of Object.entries(stored ?? {})) {
       for (const [param, value] of Object.entries(values))
@@ -182,6 +186,18 @@ describe("createQuickControls — the Voice tuning section", () => {
 
     expect(s.tuning!.querySelector(".yui-gain__value")?.textContent).toBe("1.0");
     expect(within(s.tuning!).queryByRole("button", { name: "Reset to default" })).toBeNull();
+    s.qc.dispose();
+  });
+
+  it("no voice server set: the page has no Voice tuning section", () => {
+    const s = build("irodori", undefined, "");
+    const voice = s.qc.el.querySelector<HTMLElement>("#yui-panel-voice")!;
+
+    expect(within(voice).queryByRole("heading", { name: "Voice tuning" })).toBeNull();
+
+    act(() => s.args.endpointsSettings.set({ tts_base_url: "https://tts.test" }));
+
+    expect(within(voice).getByRole("heading", { name: "Voice tuning" })).not.toBeNull();
     s.qc.dispose();
   });
 });
