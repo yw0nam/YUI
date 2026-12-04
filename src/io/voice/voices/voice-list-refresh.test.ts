@@ -261,7 +261,7 @@ describe("createVoiceListRefresh — provider-owned user voices", () => {
 
     const pending = refresh();
     await vi.waitFor(() => expect(listVoices).toHaveBeenCalled());
-    expect(store.setOwner).toHaveBeenCalledWith("irodori");
+    expect(store.setOwner).toHaveBeenCalledWith("irodori", undefined);
     release([]);
     await pending;
   });
@@ -316,7 +316,10 @@ describe("createVoiceListRefresh — provider switch", () => {
     let provider: "irodori" | "openai" = "openai";
     const store = fakeStore();
     const refresh = createVoiceListRefresh({
-      getEndpoints: () => ({ tts_base_url: "http://a", tts_provider: provider }),
+      getEndpoints: () => ({
+        tts_base_url: provider === "openai" ? "https://api.openai.com" : "http://a",
+        tts_provider: provider,
+      }),
       speakerSelection: store,
       log: noopLog,
     });

@@ -21,6 +21,12 @@ The **Voice server** section works before a chat server is connected. Until a vo
 - Once a voice server is set, the section names it, with **Change**, and shows the server's line: Connected · host, or the refused and unreachable states.
 - **Set it by hand** holds the TTS fields for any provider.
 
+### Use an OpenAI-compatible TTS server
+
+1. On **Voice**, open **Voice server → Set it by hand** (or **Change** if a server is already set) and pick **OpenAI**.
+2. Set the TTS server URL, for example `http://127.0.0.1:12393`, without `/v1`. Set the model your server expects, such as `qwen3-tts`.
+3. Under the voice list, paste a voice ID such as `ono_anna` and press **Enter** to save and select it. YUI remembers the list and selection for each URL.
+
 ### When a line cannot be spoken
 
 If part of her reply cannot be spoken (a deleted voice, an expired key, or a quota limit), the speech bubble shows **Can't speak with this voice · Choose another** under that reply once it ends.
@@ -59,7 +65,7 @@ The STT address, model, and language are one setting for every character.
 ## Tips
 
 - Irodori serves Japanese only, so ask your backend to answer in Japanese.
-- OpenAI lists its 13 built-in voices. Import and delete are off for that provider.
+- At `https://api.openai.com`, OpenAI lists its 13 built-in voices. Import and delete are off for the OpenAI provider.
 - A voice from Fish Audio's public library works when you paste its voice id or page URL under the list.
 
 ## Go deeper

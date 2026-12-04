@@ -5,9 +5,13 @@
  * doesn't carry it. Also the store subscription's open and mid-swap guards.
  */
 
+import { createServer } from "node:http";
 import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { wireSpeakerSelection } from "../../../../app/settings/wire-avatar";
+import type { EndpointsConfig } from "../../../../contract";
+import { createTtsProvider } from "../../../../io/voice/tts/tts-synth";
 import { createSpeakerSelection } from "../../../../io/voice/voices/speaker-selection";
 import { createFillerSettings } from "../../../../settings/voice/filler-settings";
 import { setLocale } from "../../../i18n";
@@ -64,6 +68,112 @@ const pressEnter = (input: HTMLInputElement) =>
   act(() => {
     fireEvent.keyDown(input, { key: "Enter" });
   });
+
+it("keeps pasted OpenAI voice IDs and the selected voice per server", async () => {
+  const requests: { method?: string; url?: string; body: unknown }[] = [];
+  const server = createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req.setEncoding("utf8")) body += chunk;
+    requests.push({ method: req.method, url: req.url, body: JSON.parse(body) });
+    res.end("speech");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Missing test server address");
+
+  const cloudUrl = "https://api.openai.com";
+  const serverUrl = `http://127.0.0.1:${address.port}`;
+  let endpoints: EndpointsConfig = {
+    chat_base_url: "",
+    stt_base_url: "",
+    tts_base_url: cloudUrl,
+    tts_provider: "openai",
+    tts_model: "qwen3-tts",
+  };
+  const mountVoice = () => {
+    const wired = wireSpeakerSelection({
+      getEndpoints: () => endpoints,
+      log: noopLog,
+      broadcastSettings: () => {},
+    });
+    const { el } = buildPage(wired.canPasteVoiceId, wired);
+    const field = el.querySelector<HTMLDivElement>(".yui-spk-manual")!;
+    const input = field.querySelector<HTMLInputElement>("input")!;
+    return {
+      ...wired,
+      field,
+      paste: (id: string) => {
+        input.value = id;
+        pressEnter(input);
+      },
+      row: (id: string) => el.querySelector(`[data-spk-id="${id}"]`),
+      ids: () =>
+        Array.from(el.querySelectorAll<HTMLElement>("[data-spk-id]"), (row) => row.dataset.spkId),
+    };
+  };
+  const open = async (voice: ReturnType<typeof mountVoice>, url: string) => {
+    endpoints = { ...endpoints, tts_base_url: url };
+    await act(async () => void (await voice.refreshVoiceList()));
+  };
+
+  localStorage.clear();
+  try {
+    const voice = mountVoice();
+    await open(voice, cloudUrl);
+    expect(voice.field.hidden).toBe(true);
+    expect(voice.ids()).toHaveLength(13);
+    await act(async () => fireEvent.click(voice.row("nova")!));
+
+    await open(voice, serverUrl);
+    expect(voice.field.hidden).toBe(false);
+    expect(voice.ids()).toEqual([]);
+    voice.paste("reference");
+    voice.paste("  ono_anna  ");
+    expect(voice.ids()).toEqual(["reference", "ono_anna"]);
+    expect(voice.row("ono_anna")?.getAttribute("aria-checked")).toBe("true");
+
+    const otherUrl = `${serverUrl}/other`;
+    await open(voice, otherUrl);
+    expect(voice.ids()).toEqual([]);
+    voice.paste("remote:voice/2");
+    expect(voice.ids()).toEqual(["remote:voice/2"]);
+
+    await open(voice, cloudUrl);
+    expect(voice.field.hidden).toBe(true);
+    expect(voice.ids()).toHaveLength(13);
+    expect(voice.row("nova")?.getAttribute("aria-checked")).toBe("true");
+    voice.speakerSelection.dispose();
+
+    const restarted = mountVoice();
+    await open(restarted, otherUrl);
+    expect(restarted.ids()).toEqual(["remote:voice/2"]);
+    await open(restarted, `${serverUrl}/`);
+    expect(restarted.ids()).toEqual(["reference", "ono_anna"]);
+    expect(restarted.row("ono_anna")?.getAttribute("aria-checked")).toBe("true");
+
+    const synth = createTtsProvider({
+      getEndpoints: () => endpoints,
+      getActiveSpeaker: restarted.speakerSelection.getActive,
+      // The next settings change must not mix an old request URL with a new voice.
+      selectFetch: async () => {
+        await open(restarted, otherUrl);
+        return fetch;
+      },
+    });
+    await synth.synth("Hello");
+    expect(requests).toEqual([
+      {
+        method: "POST",
+        url: "/v1/audio/speech",
+        body: { input: "Hello", response_format: "wav", model: "qwen3-tts", voice: "ono_anna" },
+      },
+    ]);
+    restarted.speakerSelection.dispose();
+  } finally {
+    localStorage.clear();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
 
 describe("speaker list — paste-a-voice-id field", () => {
   it("shows the field only when the provider accepts a pasted id", () => {

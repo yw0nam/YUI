@@ -153,7 +153,9 @@ When the server lists no voice that a local clip was imported under, the voice l
 2. On the Voice page, open **Set it by hand** in the Voice server section and pick **OpenAI** as the provider. The server URL becomes `https://api.openai.com` and the model `gpt-4o-mini-tts`.
 3. Paste the key into the **TTS API key** field.
 
-The voice section lists OpenAI's 13 built-in voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`, `verse`, `marin`, `cedar`.
+At `https://api.openai.com`, the voice section lists OpenAI's 13 built-in voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`, `verse`, `marin`, `cedar`.
+
+For a custom OpenAI-compatible URL, [enter the server's voice IDs on the Voice page](../guide/voice.md#use-an-openai-compatible-tts-server). YUI sends the selected ID as a string in `voice` and remembers it for that URL.
 
 Importing, deleting and re-uploading voices is off for this provider. YUI sends the spoken text as `input` and joins `emotion_text` and `caption` into `instructions`.
 

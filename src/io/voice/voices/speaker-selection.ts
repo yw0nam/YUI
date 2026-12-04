@@ -7,6 +7,7 @@
 
 import { TTS_PROVIDERS, ttsProviderOf } from "../../../config/tts-provider";
 import type { TtsProviderName } from "../../../contract";
+import { localStorageStore } from "../../../settings/persisted-store";
 import { isSafeSanitizedId } from "../../assets/safe-id";
 import {
   createSelectionStore,
@@ -68,24 +69,110 @@ function coerceUserSpeaker(v: unknown): SpeakerOption | null {
   return { id: o.id, label, ref_url: refUrl, source: "user", revision, provider };
 }
 
+function coerceManualSpeaker(v: unknown): SpeakerOption | null {
+  if (typeof v !== "object" || v === null) return null;
+  const { id, label } = v as Record<string, unknown>;
+  if (typeof id !== "string" || !id.trim()) return null;
+  return {
+    id,
+    label: typeof label === "string" && label.length > 0 ? label : id,
+    ref_url: "",
+    source: "user",
+    provider: "openai",
+  };
+}
+
 export function createSpeakerSelection(opts: {
   available?: SpeakerOption[];
   defaultValue: string;
   storage?: SpeakerSelectionStorage;
   userStorage?: UserSpeakerStorage;
 }) {
-  return createSelectionStore<SpeakerOption>({
+  const common = {
+    synthesize: synthesizeOption,
+    isDefault: (o: SpeakerOption, id: string) => o.id === id,
+    ownerKey: "provider",
+  } as const;
+  // Provider lists and clip imports stay in the shared store across URL changes.
+  const shared = createSelectionStore<SpeakerOption>({
+    ...common,
     available: opts.available,
     defaultValue: opts.defaultValue,
     storage: opts.storage,
     userStorage: opts.userStorage,
-    synthesize: synthesizeOption,
     coerceUser: coerceUserSpeaker,
-    isDefault: (o, id) => o.id === id,
-    ownerKey: "provider",
     // The live provider takes over once the voice list refresh reads the endpoints.
     owner: ttsProviderOf({}),
   });
+  const manualSelections = localStorageStore<Record<string, string | null>>("yui.speaker.openai");
+  let manualScope: string | undefined;
+  let active = shared;
+  const subscribers = new Set<(option: SpeakerOption) => void>();
+  const notify = (option: SpeakerOption): void => {
+    for (const cb of subscribers) cb(option);
+  };
+  let unsubscribe = active.subscribe(notify);
+
+  return {
+    list: () => active.list(),
+    listUser: shared.listUser,
+    getActive: () => active.getActive(),
+    getActiveId: () => active.getActiveId(),
+    select: (id: string) => active.select(id),
+    pin: (id: string) => active.pin(id),
+    addUserOption: shared.addUserOption,
+    removeUserOption: shared.removeUserOption,
+    removeBundledOption: shared.removeBundledOption,
+    renameUserOption: (id: string, label: string) => active.renameUserOption(id, label),
+    setManifest: shared.setManifest,
+    reloadFromStorage(): void {
+      shared.reloadFromStorage();
+      if (active !== shared) active.reloadFromStorage();
+    },
+    subscribe(cb: (option: SpeakerOption) => void): () => void {
+      subscribers.add(cb);
+      return () => subscribers.delete(cb);
+    },
+    dispose(): void {
+      unsubscribe();
+      subscribers.clear();
+    },
+    setOwner(provider: TtsProviderName, scope?: string): void {
+      if (scope === manualScope) {
+        active.setOwner(provider);
+        return;
+      }
+      manualScope = scope;
+      unsubscribe();
+      active = scope
+        ? createSelectionStore<SpeakerOption>({
+            ...common,
+            defaultValue: "",
+            owner: provider,
+            coerceUser: coerceManualSpeaker,
+            storage: {
+              load: () => manualSelections.load()?.[scope] ?? null,
+              save: (id) => manualSelections.save({ ...manualSelections.load(), [scope]: id }),
+            },
+            userStorage: localStorageUserOptionStorage(
+              `yui.speaker.user.openai:${scope}`,
+              coerceManualSpeaker,
+            ),
+          })
+        : shared;
+      active.setOwner(provider);
+      unsubscribe = active.subscribe(notify);
+      notify(active.getActive());
+    },
+    addManualVoiceId(id: string): boolean {
+      if (!manualScope || !id) return false;
+      if (!active.list().some((option) => option.id === id)) {
+        active.addUserOption({ id, label: id, ref_url: "", source: "user" });
+      }
+      active.pin(id);
+      return true;
+    },
+  };
 }
 
 /** localStorage-backed SpeakerSelectionStorage adapter. Gracefully ignored where localStorage is unavailable. */

@@ -56,7 +56,7 @@ export abstract class TtsProviderAdapter {
   ): Promise<ArrayBuffer> {
     const fetchImpl = target.fetch ?? globalThis.fetch;
     const request = this.buildRequest(input, call, { model: target.model, voice: target.voice });
-    const url = `${target.baseUrl}${request.path}`;
+    const url = `${target.baseUrl.replace(/\/+$/, "")}${request.path}`;
     const key = (await target.getApiKey?.())?.trim() || undefined;
     const deadline = createDeadlineSignal(TTS_SYNTH_TIMEOUT_MS, "TTS request timed out");
     const requestSignal = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal;
@@ -101,6 +101,8 @@ export abstract class TtsProviderAdapter {
   abstract listVoices(
     conn: VoicesRequestOptions,
   ): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure>;
+  /** A catalog of manually entered voice IDs is stored under this key for the endpoint. */
+  manualVoiceScope?(baseUrl: string | undefined): string | undefined;
   /** Absent: the provider takes no uploaded voices. */
   upsertVoice?(opts: UpsertVoiceOptions): Promise<string | undefined>;
   removeVoice?(opts: VoicesRequestOptions & { id: string }): Promise<void>;

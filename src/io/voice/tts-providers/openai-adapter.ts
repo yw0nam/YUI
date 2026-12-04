@@ -1,7 +1,7 @@
 /** OpenAI: the hosted /v1/audio speech endpoint and its built-in voices. */
 
 import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/models/server-check";
-import type { VoiceEntry } from "../voices/tts-voices";
+import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import {
   type SpeechRequest,
   TtsProviderAdapter,
@@ -30,6 +30,17 @@ export class OpenAiAdapter extends TtsProviderAdapter {
   readonly defaultUrl = "https://api.openai.com";
   readonly defaultModel = "gpt-4o-mini-tts";
 
+  manualVoiceScope(baseUrl: string | undefined): string | undefined {
+    if (!baseUrl) return undefined;
+    try {
+      const url = new URL(baseUrl);
+      if (url.origin === this.defaultUrl) return undefined;
+      return url.href.replace(/\/+$/, "");
+    } catch {
+      return undefined;
+    }
+  }
+
   protected buildRequest(
     input: string,
     call: TtsSynthCallOptions | undefined,
@@ -48,8 +59,11 @@ export class OpenAiAdapter extends TtsProviderAdapter {
     };
   }
 
-  async listVoices(): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure> {
-    return { kind: "ok", voices: OPENAI_VOICES.map((id) => ({ id })) };
+  async listVoices({
+    baseUrl,
+  }: VoicesRequestOptions): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure> {
+    const voices = this.manualVoiceScope(baseUrl) ? [] : OPENAI_VOICES.map((id) => ({ id }));
+    return { kind: "ok", voices };
   }
 
   checkHealth(server: {

@@ -1,7 +1,7 @@
 /**
  * Refetches the TTS server's voice list into a speaker store's manifest.
  *
- * The TTS server is the source of truth for the speaker list — YUI carries no bundled catalog.
+ * The provider supplies the catalog, or uses a local list of manual IDs scoped to the endpoint.
  * Both windows need this (the pet window on boot / endpoints hot-reload / panel open, the
  * settings window on boot / panel open), so it lives here rather than being written twice.
  */
@@ -27,7 +27,7 @@ export type VoiceListOutcome = ServerCheck | { kind: "skipped" };
 /** The slice of the speaker store the refresher touches. */
 interface SpeakerManifestTarget {
   listUser: () => SpeakerOption[];
-  setOwner: (provider: TtsProviderName) => void;
+  setOwner: (provider: TtsProviderName, manualScope?: string) => void;
   setManifest: (manifest: { available: SpeakerOption[]; defaultValue: string }) => void;
 }
 
@@ -49,18 +49,20 @@ export function createVoiceListRefresh(deps: {
   let listedProvider: TtsProviderName | undefined;
 
   return async function refreshVoiceList(): Promise<VoiceListOutcome> {
+    const mine = ++generation;
     try {
       const eps = getEndpoints();
-      if (!eps?.tts_base_url) return { kind: "skipped" };
+      if (!eps) return { kind: "skipped" };
       const provider = ttsProviderOf(eps);
       const adapter = TTS_ADAPTERS[provider];
-      // User voices belong to the provider that made them; only the live provider's are listed.
-      speakerSelection.setOwner(provider);
+      const manualScope = adapter.manualVoiceScope?.(eps.tts_base_url);
+      // The manual catalog comes from local storage and switches with the live URL.
+      speakerSelection.setOwner(provider, manualScope);
+      if (!eps.tts_base_url || manualScope) return { kind: "skipped" };
       if (listedProvider !== undefined && provider !== listedProvider) {
         speakerSelection.setManifest({ available: [], defaultValue: "" });
         listedProvider = provider;
       }
-      const mine = ++generation;
       const f = await selectFetch();
       const listed = await adapter.listVoices({
         baseUrl: eps.tts_base_url,

@@ -34,13 +34,14 @@ export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
   return {
     synth: async (input, signal, call) => {
       const eps = deps.getEndpoints();
+      const voice = deps.getActiveSpeaker().id;
       const fetchImpl = await deps.selectFetch();
       return ttsAdapterOf(eps).synthesize(
         {
           baseUrl: eps.tts_base_url,
           fetch: fetchImpl,
           model: eps.tts_model,
-          voice: deps.getActiveSpeaker().id,
+          voice,
           getApiKey: deps.getApiKey,
         },
         input,
