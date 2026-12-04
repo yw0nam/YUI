@@ -82,7 +82,10 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   });
   untrack();
   detach();
-  await sockets.close();
-  await questions.close();
+  try {
+    await sockets.close();
+  } finally {
+    await questions.close();
+  }
   ctx.setStatus({ ...ctx.getStatus(), accountId, running: false });
 }

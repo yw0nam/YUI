@@ -26,6 +26,7 @@ export class QuestionClient {
   private client?: GatewayClient;
   private handshake?: Promise<GatewayClient>;
   private failHandshake?: (error: Error) => void;
+  private closed = false;
 
   constructor(private readonly cfg: OpenClawConfig) {}
 
@@ -50,6 +51,7 @@ export class QuestionClient {
   }
 
   async close(): Promise<void> {
+    this.closed = true;
     const client = this.client;
     this.client = undefined;
     this.handshake = undefined;
@@ -59,6 +61,7 @@ export class QuestionClient {
 
   /** The client once its first hello answered; later calls go straight to it and a failed request tells the truth. */
   private session(): Promise<GatewayClient> {
+    if (this.closed) return Promise.reject(new Error("question client closed"));
     if (!this.client) this.connect();
     const handshake = this.handshake;
     if (handshake) return handshake;
