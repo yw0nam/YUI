@@ -294,20 +294,20 @@ describe("backend_caller — B5 cue forwarding + tool_status callbacks", () => {
       name: "each streamed express cue passes with its full args",
       events: [
         deltaEvent("hi "),
-        expressEvent({ emotion_id: "happy", motion_id: "wave", emotion_text: "(whisper)" }),
-        completedEvent({ speech_text: "hi", emotion_text: "(whisper)" }),
+        expressEvent({ emotion_id: "happy", motion_id: "wave", voice: { tags: ["😆"] } }),
+        completedEvent({ speech_text: "hi", voice: { tags: ["😆"] } }),
       ],
-      cues: [{ emotion_id: "happy", motion_id: "wave", emotion_text: "(whisper)" }],
+      cues: [{ emotion_id: "happy", motion_id: "wave", voice: { tags: ["😆"] } }],
       activity: [7],
     },
     {
-      name: "a streamed caption passes untouched",
+      name: "a streamed voice passes untouched",
       events: [
         deltaEvent("hi "),
-        expressEvent({ emotion_text: "👂", caption: "囁くような小さな声で。" }),
-        completedEvent({ speech_text: "hi", emotion_text: "👂" }),
+        expressEvent({ voice: { tags: ["👂"] } }),
+        completedEvent({ speech_text: "hi", voice: { tags: ["👂"] } }),
       ],
-      cues: [{ emotion_text: "👂", caption: "囁くような小さな声で。" }],
+      cues: [{ voice: { tags: ["👂"] } }],
       activity: [7],
     },
     {
@@ -396,9 +396,9 @@ describe("backend_caller — streaming speech deltas (incremental TTS)", () => {
   it("an express cue lands mid-stream, strictly before the end signal", async () => {
     script.events = [
       deltaEvent("hi "),
-      expressEvent({ emotion_text: "(whisper)" }),
+      expressEvent({ voice: { tags: ["👂"] } }),
       deltaEvent("there"),
-      completedEvent({ speech_text: "hi there", emotion_text: "(whisper)" }),
+      completedEvent({ speech_text: "hi there", voice: { tags: ["👂"] } }),
     ];
     await caller.call(turnOf(userEnv()));
     expect(kindsOf(turnOutput.output)).toEqual([
@@ -410,7 +410,7 @@ describe("backend_caller — streaming speech deltas (incremental TTS)", () => {
       "end",
     ]);
     expect(turnOutput.output.filter((e) => e.kind === "cue").map((e) => e.args)).toEqual([
-      { emotion_text: "(whisper)" },
+      { voice: { tags: ["👂"] } },
     ]);
   });
 
@@ -591,15 +591,15 @@ describe("backend_caller — per-beat cue application (pipeline ownership)", () 
 
   it.each([
     {
-      name: "an emotion_text envelope cues before it speaks, without emotion_id/motion_id",
+      name: "a voice envelope cues before it speaks, without emotion_id/motion_id",
       envelope: {
         speech_text: "안녕",
         emotion: { id: "happy" },
-        emotion_text: "(whisper)",
+        voice: { tags: ["👂"] },
       } as ControlEnvelope,
       output: [
         { kind: "interrupt" },
-        { kind: "cue", args: { emotion_text: "(whisper)" } },
+        { kind: "cue", args: { voice: { tags: ["👂"] } } },
         {
           kind: "speak",
           text: "안녕",
@@ -608,29 +608,14 @@ describe("backend_caller — per-beat cue application (pipeline ownership)", () 
       ],
     },
     {
-      name: "an envelope caption joins the same cue channel",
+      name: "a voice-only envelope still cues",
       envelope: {
         speech_text: "안녕",
-        emotion: { id: "happy" },
-        emotion_text: "👂",
-        caption: "囁くような小さな声で。",
+        voice: { caption: "落ち着いた低めの声で。" },
       } as ControlEnvelope,
       output: [
         { kind: "interrupt" },
-        { kind: "cue", args: { emotion_text: "👂", caption: "囁くような小さな声で。" } },
-        {
-          kind: "speak",
-          text: "안녕",
-          identity: { turn_id: "1", event_name: "user.text_submitted" },
-        },
-      ],
-    },
-    {
-      name: "a caption-only envelope still cues",
-      envelope: { speech_text: "안녕", caption: "落ち着いた低めの声で。" } as ControlEnvelope,
-      output: [
-        { kind: "interrupt" },
-        { kind: "cue", args: { caption: "落ち着いた低めの声で。" } },
+        { kind: "cue", args: { voice: { caption: "落ち着いた低めの声で。" } } },
         {
           kind: "speak",
           text: "안녕",
@@ -640,8 +625,8 @@ describe("backend_caller — per-beat cue application (pipeline ownership)", () 
     },
     {
       name: "a true silent turn still cues but never speaks",
-      envelope: { speech_text: "", emotion_text: "(whisper)" } as ControlEnvelope,
-      output: [{ kind: "interrupt" }, { kind: "cue", args: { emotion_text: "(whisper)" } }],
+      envelope: { speech_text: "", voice: { tags: ["👂"] } } as ControlEnvelope,
+      output: [{ kind: "interrupt" }, { kind: "cue", args: { voice: { tags: ["👂"] } } }],
     },
   ])("$name", async ({ envelope, output }) => {
     script.events = [completedEvent(envelope)];
