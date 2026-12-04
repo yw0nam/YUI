@@ -203,7 +203,7 @@ describe("createPushSocket — handshake", () => {
     ]);
   });
 
-  it("carries the voice schema and id on hello, one changed frame, and a cue's voice to subscribers unchanged", async () => {
+  it("carries the voice schema and id on hello and one changed vocabulary frame", async () => {
     vocabulary = pushVocabularyOf({
       emotionIds: ["neutral", "happy"],
       motionIds: ["idle"],
@@ -240,7 +240,10 @@ describe("createPushSocket — handshake", () => {
         .frames()
         .map((f) => f.type),
     ).toEqual(["hello", "vocabulary"]);
+  });
 
+  it("hands a render and a speech cue's voice and voice_spec_id to subscribers unchanged", async () => {
+    await connected();
     const cue = { emotion_id: "happy", voice: { tags: ["👂"] }, voice_spec_id: "3fa9c1" };
     const render = {
       type: "render",

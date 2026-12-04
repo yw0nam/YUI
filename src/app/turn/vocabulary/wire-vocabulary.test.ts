@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../../config/load";
 import type { EndpointsConfig } from "../../../contract";
-import { TTS_ADAPTERS } from "../../../io/voice/tts-providers/tts-adapters";
 import { wireVocabulary } from "./wire-vocabulary";
 
 const CFG = {
@@ -35,6 +34,7 @@ const IRODORI: EndpointsConfig = {
 /** The endpoints store and the motion selection a window passes down, both observable. */
 function harness(initial: EndpointsConfig) {
   let endpoints = initial;
+  let disabled: string[] = [];
   const endpointListeners = new Set<() => void>();
   const motionListeners = new Set<() => void>();
   const handle = wireVocabulary({
@@ -47,7 +47,7 @@ function harness(initial: EndpointsConfig) {
       },
     },
     expressMotionSettings: {
-      get: () => ({ disabled: [] }),
+      get: () => ({ disabled }),
       subscribe(cb) {
         motionListeners.add(cb);
         return () => motionListeners.delete(cb);
@@ -60,6 +60,10 @@ function harness(initial: EndpointsConfig) {
       endpoints = { ...endpoints, ...next };
       for (const cb of endpointListeners) cb();
     },
+    setDisabled(next: string[]) {
+      disabled = next;
+      for (const cb of motionListeners) cb();
+    },
     changeExpressMotions() {
       for (const cb of motionListeners) cb();
     },
@@ -69,12 +73,11 @@ function harness(initial: EndpointsConfig) {
 }
 
 describe("wireVocabulary", () => {
-  it("publishes the adapter's voice spec for the live provider and model", () => {
+  it("publishes the adapter's voice schema for the live provider and model", () => {
     const { handle } = harness(IRODORI);
 
-    expect(handle.vocabulary().voice).toEqual(
-      TTS_ADAPTERS.irodori.voiceSpec({ model: "irodori-tts" }),
-    );
+    const voice = handle.vocabulary().voice;
+    expect(Object.keys(voice?.schema.properties ?? {})).toEqual(["tags", "caption"]);
   });
 
   it("follows a provider and model change from the endpoints store, announcing each", () => {
@@ -84,13 +87,22 @@ describe("wireVocabulary", () => {
 
     setEndpoints({ tts_provider: "openai", tts_model: "gpt-4o-mini-tts" });
     expect(heard).toHaveBeenCalledTimes(1);
-    expect(handle.vocabulary().voice).toEqual(
-      TTS_ADAPTERS.openai.voiceSpec({ model: "gpt-4o-mini-tts" }),
-    );
+    expect(Object.keys(handle.vocabulary().voice?.schema.properties ?? {})).toEqual([
+      "instructions",
+    ]);
 
     setEndpoints({ tts_model: "tts-1" });
     expect(heard).toHaveBeenCalledTimes(2);
     expect(handle.vocabulary().voice).toBeNull();
+  });
+
+  it("derives the motion vocabulary against the live expression-motion selection", () => {
+    const { handle, setDisabled } = harness(IRODORI);
+    expect(handle.vocabulary().motionIds).toContain("wave");
+
+    setDisabled(["wave"]);
+
+    expect(handle.vocabulary().motionIds).not.toContain("wave");
   });
 
   it("announces on a config change", () => {
