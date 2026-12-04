@@ -30,6 +30,8 @@ export class Asks {
   /** Presents the question record as one Ask; false leaves the question to the text path. */
   async open(chatId: string, questionId: string): Promise<boolean> {
     if (!this.chats.accepts(chatId, "ask")) return false;
+    // The second delivery of a question this chat already holds leaves the Ask exactly as it is.
+    if (this.entries.get(chatId)?.has(questionId)) return true;
     const generation = this.resets.get(chatId) ?? 0;
     let record: QuestionRecord;
     try {
