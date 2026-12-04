@@ -591,3 +591,83 @@ describe("TtsProviderAdapter.synthesize — fish", () => {
     expect("model" in headers).toBe(false);
   });
 });
+
+describe("TtsProviderAdapter.synthesize — tts_params", () => {
+  it.each([
+    [
+      "irodori",
+      { baseUrl: "http://localhost:8092", model: "irodori-tts", voice: "ナツメ" },
+      { speed: 1.2, num_steps: 20 },
+      { caption: "落ち着いた低めの声で。" },
+      {
+        input: "Hi.",
+        response_format: "wav",
+        model: "irodori-tts",
+        voice: "ナツメ",
+        speed: 1.2,
+        irodori: { num_steps: 20, caption: "落ち着いた低めの声で。" },
+      },
+    ],
+    [
+      "fish",
+      { baseUrl: "https://api.fish.audio", model: "s2.1-pro-free", voice: "abc123" },
+      { speed: 0.8, temperature: 0.7, top_p: 0.5 },
+      undefined,
+      {
+        text: "Hi.",
+        reference_id: "abc123",
+        format: "wav",
+        prosody: { speed: 0.8 },
+        temperature: 0.7,
+        top_p: 0.5,
+      },
+    ],
+    [
+      "openai",
+      { baseUrl: "https://api.openai.com", model: "gpt-4o-mini-tts", voice: "coral" },
+      { speed: 1.3 },
+      undefined,
+      {
+        input: "Hi.",
+        response_format: "wav",
+        model: "gpt-4o-mini-tts",
+        voice: "coral",
+        speed: 1.3,
+      },
+    ],
+  ] as const)("%s sends every parameter in its vendor fields", async (provider, target, params, call, body) => {
+    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
+    const synth = synthFor({
+      provider,
+      fetch: fetchMock as unknown as typeof fetch,
+      ...target,
+      params,
+    });
+
+    await synth("Hi.", undefined, call);
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual(body);
+  });
+});
+
+describe("TtsProviderAdapter.effectiveParams", () => {
+  it.each([
+    ["irodori", undefined, { speed: 1, num_steps: 40 }],
+    ["fish", undefined, { speed: 1, temperature: 0.7, top_p: 0.7 }],
+    ["openai", undefined, { speed: 1 }],
+    ["irodori", { speed: 0.5 }, { speed: 0.5, num_steps: 40 }],
+    ["irodori", { speed: 2 }, { speed: 2, num_steps: 40 }],
+    ["fish", { temperature: 0, top_p: 1 }, { speed: 1, temperature: 0, top_p: 1 }],
+    ["irodori", { speed: 0.45 }, { speed: 1, num_steps: 40 }],
+    ["irodori", { speed: 2.05 }, { speed: 1, num_steps: 40 }],
+    ["fish", { temperature: 1.2 }, { speed: 1, temperature: 0.7, top_p: 0.7 }],
+    ["irodori", { num_steps: 0 }, { speed: 1, num_steps: 40 }],
+    ["irodori", { num_steps: 20.5 }, { speed: 1, num_steps: 40 }],
+    ["irodori", { speed: "1.2" }, { speed: 1, num_steps: 40 }],
+    ["fish", { speed: Number.NaN }, { speed: 1, temperature: 0.7, top_p: 0.7 }],
+    ["fish", { speed: 1.1, volume: 2 }, { speed: 1.1, temperature: 0.7, top_p: 0.7 }],
+    ["fish", "1.2", { speed: 1, temperature: 0.7, top_p: 0.7 }],
+  ] as const)("%s effectiveParams(%j) → %j", (provider, stored, expected) => {
+    expect(TTS_ADAPTERS[provider].effectiveParams(stored)).toEqual(expected);
+  });
+});

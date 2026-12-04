@@ -19,8 +19,14 @@ export interface SpeechRequest {
   body: Record<string, unknown>;
 }
 
-/** `VoicesRequestOptions` plus the model and voice of one synthesis. */
-export type TtsSynthesisTarget = VoicesRequestOptions & { model?: string; voice?: string };
+export type TtsParamValues = Record<string, number>;
+
+/** `VoicesRequestOptions` plus the model, voice and parameters of one synthesis. */
+export type TtsSynthesisTarget = VoicesRequestOptions & {
+  model?: string;
+  voice?: string;
+  params?: TtsParamValues;
+};
 
 /** The TTS request got no answer: the fetch rejected, or the deadline fired before a response. */
 export class TtsUnreachableError extends Error {
@@ -47,6 +53,10 @@ export abstract class TtsProviderAdapter {
     call: TtsSynthCallOptions | undefined,
     parts: { model?: string; voice?: string },
   ): SpeechRequest;
+
+  effectiveParams(_stored: unknown): TtsParamValues {
+    return {};
+  }
 
   async synthesize(
     target: TtsSynthesisTarget,
