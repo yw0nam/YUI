@@ -15,8 +15,10 @@ vi.mock("openclaw/plugin-sdk/question-gateway-runtime", async (importOriginal) =
     ...actual,
     questionGatewayRuntime: {
       ...actual.questionGatewayRuntime,
-      registerChannelDelivery: (delivery: { questionId: string; deliveryId: string; finalize: (statusLine: string) => void }) =>
-        questionGateway.deliveries.push(delivery),
+      registerChannelDelivery: (delivery: { questionId: string; deliveryId: string; finalize: (statusLine: string) => void }) => {
+        questionGateway.deliveries.push(delivery);
+        if (questionGateway.finalizeOnRegister) delivery.finalize("Expired");
+      },
     },
   };
 });
@@ -404,5 +406,16 @@ describe("a question the turn's own delivery carries", () => {
     const client = (await yui?.ready(hello)) as Awaited<ReturnType<Yui["ready"]>>;
     await client.send(turn("1"));
     expect(await client.take(expected.length)).toEqual(expected);
+  });
+});
+
+describe("an already-ended question record", () => {
+  it("sends the ask frame before it registers the record's end", async () => {
+    questionGateway.finalizeOnRegister = true;
+    questionGateway.records.set(singleSelect.id, singleSelect);
+    yui = await startYui({ gateway: {} });
+    const client = await yui.ready(HELLO_ASK);
+    await yui.sendPayload(questionPayload(singleSelect.id));
+    expect(await client.take(2)).toEqual([singleSelectFrame, { type: "ask_end", ask_id: singleSelect.id }]);
   });
 });
