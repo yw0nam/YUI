@@ -3,7 +3,7 @@ import { questionGatewayRuntime } from "openclaw/plugin-sdk/question-gateway-run
 import type { QuestionClient, QuestionRecord } from "../gateway/questions.js";
 import { answerToRecord, recordToAsk } from "./mapping.js";
 import type { Chats } from "../transport/chats.js";
-import type { Frame } from "../transport/frames.js";
+import { fitFrame, type Frame } from "../transport/frames.js";
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -39,7 +39,8 @@ export class Asks {
       return false;
     }
     const frame = recordToAsk(record);
-    if (!frame) return false;
+    // An ask frame that cannot go out whole would drop the question silently; the text path carries it instead.
+    if (!frame || fitFrame(frame) === null) return false;
     if ((this.resets.get(chatId) ?? 0) !== generation) {
       // A reset raced the read: the question dies without reaching the client.
       this.questions.cancel(questionId).catch((error: unknown) => {
