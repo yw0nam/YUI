@@ -4,9 +4,10 @@
  */
 import { describe, expect, it } from "vitest";
 import type { EndpointsConfig } from "../../../contract";
+import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
+import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import type { AudioSink } from "./audio-player";
 import { createTtsPipeline } from "./tts-pipeline";
-import { createTtsSynth } from "./tts-synth";
 
 const LIVE = process.env.YUI_LIVE === "1";
 
@@ -21,12 +22,9 @@ const endpoints: EndpointsConfig = {
 const VOICE = "ナツメ";
 
 function liveSynth() {
-  return createTtsSynth({
-    provider: "irodori",
-    baseUrl: endpoints.tts_base_url,
-    model: endpoints.tts_model,
-    voice: VOICE,
-  });
+  const target = { baseUrl: endpoints.tts_base_url, model: endpoints.tts_model, voice: VOICE };
+  return (input: string, signal?: AbortSignal, call?: TtsSynthCallOptions) =>
+    TTS_ADAPTERS.irodori.synthesize(target, input, signal, call);
 }
 
 /** Check the RIFF....WAVE header (first 4 bytes "RIFF", bytes 8-11 "WAVE"). */

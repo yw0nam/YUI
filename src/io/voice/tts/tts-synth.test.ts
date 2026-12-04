@@ -1,7 +1,7 @@
 /**
  * tts-synth.test.ts — the single TTS path: per-sentence HTTP call + the provider adapter.
  *
- * createTtsSynth({ provider, baseUrl, fetch?, model?, voice?, getApiKey? }) → (input, signal?, opts?) => ArrayBuffer.
+ * TTS_ADAPTERS.<provider>.synthesize({ baseUrl, fetch?, model?, voice?, getApiKey? }, input, signal?, opts?) → ArrayBuffer.
  * The provider shapes the request. Irodori and OpenAI POST {tts_base_url}/v1/audio/speech with
  * { input, response_format:"wav", model?, voice? }: Irodori prefixes the emoji onto `input` and sends
  * `irodori.caption`; OpenAI joins both into `instructions`. Fish POSTs {tts_base_url}/v1/tts with
@@ -12,13 +12,20 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { EndpointsConfig } from "../../../contract";
+import type { EndpointsConfig, TtsProviderName } from "../../../contract";
+import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
 import {
-  createTtsProvider,
-  createTtsSynth,
   TTS_SYNTH_TIMEOUT_MS,
+  type TtsSynthCallOptions,
+  type TtsSynthesisTarget,
   TtsUnreachableError,
-} from "./tts-synth";
+} from "../tts-providers/tts-provider-adapter";
+import { createTtsProvider } from "./tts-synth";
+
+function synthFor({ provider, ...target }: TtsSynthesisTarget & { provider: TtsProviderName }) {
+  return (input: string, signal?: AbortSignal, call?: TtsSynthCallOptions) =>
+    TTS_ADAPTERS[provider].synthesize(target, input, signal, call);
+}
 
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -36,7 +43,7 @@ describe("createTtsSynth", () => {
   it("POSTs to {tts_base_url}/v1/audio/speech with input + response_format:wav", async () => {
     const buf = new ArrayBuffer(8);
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(buf));
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
@@ -55,7 +62,7 @@ describe("createTtsSynth", () => {
 
   it("includes model/voice when configured, omits them otherwise", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
@@ -70,7 +77,7 @@ describe("createTtsSynth", () => {
 
   it("omits model/voice keys entirely when not configured", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
@@ -83,7 +90,7 @@ describe("createTtsSynth", () => {
 
   it("adds irodori.caption to the body when a caption is passed per call", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
@@ -95,7 +102,7 @@ describe("createTtsSynth", () => {
 
   it("omits the irodori key entirely when no caption is passed", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
@@ -109,7 +116,7 @@ describe("createTtsSynth", () => {
 
   it("prefixes the emotion_text tag onto the Irodori input", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
@@ -122,7 +129,7 @@ describe("createTtsSynth", () => {
   // The emoji voice tag rides inline in the spoken text — nothing may strip or relocate it.
   it("passes an emoji-prefixed input through to `input` untouched", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
@@ -141,7 +148,7 @@ describe("createTtsSynth", () => {
           json: async () => ({ error: { message: "Unknown model 'bogus'" } }),
         }) as unknown as Response,
     );
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
@@ -162,7 +169,7 @@ describe("createTtsSynth", () => {
           },
         }) as unknown as Response,
     );
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
@@ -194,7 +201,7 @@ describe("createTtsSynth", () => {
       false,
     ],
   ])("a TTS request ending in %s throws TtsUnreachableError: %s", async (_l, unreachable, impl, aborted) => {
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: vi.fn<FetchFn>(impl) as unknown as typeof fetch,
@@ -217,7 +224,7 @@ describe("createTtsSynth", () => {
           else init.signal?.addEventListener("abort", abortWith);
         }),
     );
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
@@ -245,7 +252,7 @@ describe("createTtsSynth", () => {
             );
           }),
       );
-      const synth = createTtsSynth({
+      const synth = synthFor({
         provider: "irodori",
         baseUrl: BASE_URL,
         fetch: fetchMock as unknown as typeof fetch,
@@ -269,7 +276,7 @@ describe("createTtsSynth", () => {
             );
           }),
       );
-      const synth = createTtsSynth({
+      const synth = synthFor({
         provider: "irodori",
         baseUrl: BASE_URL,
         fetch: fetchMock as unknown as typeof fetch,
@@ -283,7 +290,7 @@ describe("createTtsSynth", () => {
     it("does not fire the deadline when the request settles first", async () => {
       vi.useFakeTimers();
       const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-      const synth = createTtsSynth({
+      const synth = synthFor({
         provider: "irodori",
         baseUrl: BASE_URL,
         fetch: fetchMock as unknown as typeof fetch,
@@ -304,7 +311,7 @@ describe("createTtsSynth", () => {
             else init.signal?.addEventListener("abort", () => reject("User cancelled the request"));
           }),
       );
-      const synth = createTtsSynth({
+      const synth = synthFor({
         provider: "irodori",
         baseUrl: BASE_URL,
         fetch: fetchMock as unknown as typeof fetch,
@@ -328,7 +335,7 @@ describe("createTtsSynth", () => {
             else init.signal?.addEventListener("abort", () => reject("User cancelled the request"));
           }),
       );
-      const synth = createTtsSynth({
+      const synth = synthFor({
         provider: "irodori",
         baseUrl: BASE_URL,
         fetch: fetchMock as unknown as typeof fetch,
@@ -354,7 +361,7 @@ describe("createTtsSynth", () => {
             }),
         } as unknown as Response;
       });
-      const synth = createTtsSynth({
+      const synth = synthFor({
         provider: "irodori",
         baseUrl: BASE_URL,
         fetch: fetchMock as unknown as typeof fetch,
@@ -379,7 +386,7 @@ describe("createTtsSynth", () => {
             }),
         } as unknown as Response;
       });
-      const synth = createTtsSynth({
+      const synth = synthFor({
         provider: "irodori",
         baseUrl: BASE_URL,
         fetch: fetchMock as unknown as typeof fetch,
@@ -404,7 +411,7 @@ describe("createTtsSynth", () => {
           arrayBuffer: () => new Promise<ArrayBuffer>(() => {}),
         } as unknown as Response;
       });
-      const synth = createTtsSynth({
+      const synth = synthFor({
         provider: "irodori",
         baseUrl: BASE_URL,
         fetch: fetchMock as unknown as typeof fetch,
@@ -429,7 +436,7 @@ describe("createTtsSynth", () => {
           json: () => new Promise(() => {}),
         } as unknown as Response;
       });
-      const synth = createTtsSynth({
+      const synth = synthFor({
         provider: "irodori",
         baseUrl: BASE_URL,
         fetch: fetchMock as unknown as typeof fetch,
@@ -444,7 +451,7 @@ describe("createTtsSynth", () => {
 
   it("adds Authorization: Bearer when getApiKey resolves a key, keeping Content-Type", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(2)));
-    const synth = createTtsSynth({
+    const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
@@ -459,7 +466,7 @@ describe("createTtsSynth", () => {
   it("omits Authorization when getApiKey is absent, empty, or whitespace", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(2)));
     for (const getApiKey of [undefined, async () => "", async () => "   "]) {
-      const synth = createTtsSynth({
+      const synth = synthFor({
         provider: "irodori",
         baseUrl: BASE_URL,
         fetch: fetchMock as unknown as typeof fetch,
@@ -475,7 +482,7 @@ describe("createTtsSynth", () => {
 
 describe("createTtsSynth — openai", () => {
   const openaiSynth = (fetchMock: ReturnType<typeof vi.fn<FetchFn>>) =>
-    createTtsSynth({
+    synthFor({
       provider: "openai",
       baseUrl: "https://api.openai.com",
       fetch: fetchMock as unknown as typeof fetch,
@@ -527,9 +534,9 @@ describe("createTtsSynth — openai", () => {
 describe("createTtsSynth — fish", () => {
   const fishSynth = (
     fetchMock: ReturnType<typeof vi.fn<FetchFn>>,
-    overrides: Partial<Parameters<typeof createTtsSynth>[0]> = {},
+    overrides: Partial<TtsSynthesisTarget> = {},
   ) =>
-    createTtsSynth({
+    synthFor({
       provider: "fish",
       baseUrl: "https://api.fish.audio",
       fetch: fetchMock as unknown as typeof fetch,

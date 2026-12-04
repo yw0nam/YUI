@@ -5,9 +5,10 @@
 
 import type { ExpressArgs } from "../../../contract";
 import { createLogger, type Logger } from "../../../logger";
+import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import { type AudioSink, createWebAudioSink } from "./audio-player";
 import { createSentenceSegmenter } from "./sentence-segmenter";
-import type { TtsSynth, TtsSynthCallOptions } from "./tts-synth";
+import type { TtsSynth } from "./tts-synth";
 import type { VoiceGate } from "./voice-gate";
 
 /** When synth rejects with this value it's a silent skip — takes the failed-skip path with no error log. */

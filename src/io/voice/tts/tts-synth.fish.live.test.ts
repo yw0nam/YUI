@@ -4,8 +4,8 @@
  *   set -a; . ./.env.local; set +a; YUI_LIVE=1 pnpm exec vitest run src/io/voice/tts/tts-synth.fish.live.test.ts
  */
 import { describe, expect, it } from "vitest";
+import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
 import { listFishVoices } from "../voices/fish-voices";
-import { createTtsSynth } from "./tts-synth";
 
 const LIVE = process.env.YUI_LIVE === "1" && Boolean(process.env.FISH_SPEECH_API_KEY);
 
@@ -27,13 +27,10 @@ describe.skipIf(!LIVE)("tts-synth — LIVE Fish Audio", () => {
     const referenceId = voices.kind === "ok" ? voices.voices[0]?.id : undefined;
     if (!referenceId) skip("the account has no voice models");
 
-    const wav = await createTtsSynth({
-      provider: "fish",
-      baseUrl: BASE_URL,
-      model: MODEL,
-      voice: referenceId,
-      getApiKey,
-    })("Hello, can you hear me?");
+    const wav = await TTS_ADAPTERS.fish.synthesize(
+      { baseUrl: BASE_URL, model: MODEL, voice: referenceId, getApiKey },
+      "Hello, can you hear me?",
+    );
 
     expect(wav.byteLength).toBeGreaterThan(1000);
     expect(isWav(wav), "RIFF/WAVE header expected").toBe(true);

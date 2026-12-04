@@ -1,0 +1,18 @@
+/** One adapter per TTS provider, looked up by the endpoint's provider name. */
+
+import { ttsProviderOf } from "../../../config/tts-provider";
+import type { EndpointsConfig, TtsProviderName } from "../../../contract";
+import { FishAdapter } from "./fish-adapter";
+import { IrodoriAdapter } from "./irodori-adapter";
+import { OpenAiAdapter } from "./openai-adapter";
+import type { TtsProviderAdapter } from "./tts-provider-adapter";
+
+export const TTS_ADAPTERS: Record<TtsProviderName, TtsProviderAdapter> = {
+  irodori: new IrodoriAdapter(),
+  openai: new OpenAiAdapter(),
+  fish: new FishAdapter(),
+};
+
+export function ttsAdapterOf(eps: Pick<EndpointsConfig, "tts_provider">): TtsProviderAdapter {
+  return TTS_ADAPTERS[ttsProviderOf(eps)];
+}

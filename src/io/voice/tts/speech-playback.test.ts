@@ -10,10 +10,11 @@ import { describe, expect, it } from "vitest";
 import type { ControlEnvelope, ExpressArgs, UtteranceIdentity } from "../../../contract";
 import type { Logger } from "../../../logger";
 import type { RenderEmotionSignal } from "../../../renderer/expression/emotion-resolver";
+import type { TtsSynthCallOptions } from "../tts-providers/tts-provider-adapter";
 import type { AudioSink } from "./audio-player";
 import { createSpeechPlayback, type SpeechPlayback } from "./speech-playback";
 import { TTS_SKIP } from "./tts-pipeline";
-import type { TtsSynth, TtsSynthCallOptions } from "./tts-synth";
+import type { TtsSynth } from "./tts-synth";
 
 const ID: UtteranceIdentity = { turn_id: "7", event_name: "user.text_submitted" };
 const CALM: ExpressArgs = { emotion_id: "relaxed", motion_id: "calm" };
