@@ -28,7 +28,7 @@ export async function startAccount(ctx: Omit<ChannelGatewayContextV2<YuiAccount>
   const runtime = ctx.channelRuntime as ChannelRuntime | undefined;
   if (!runtime) throw refuse("yui: the host gave no channel runtime");
   const questions = new QuestionClient(ctx.cfg);
-  const chats: Chats = new Chats(ctx.log, (chatId) => calls.gone(chatId));
+  const chats: Chats = new Chats(ctx.log, (chatId) => calls.gone(chatId), (chatId) => asks.replay(chatId));
   const asks = new Asks(questions, chats, ctx.log);
   const calls = new ToolCalls(chats);
   const cues = new Cues();

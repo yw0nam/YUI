@@ -109,6 +109,20 @@ export class Asks {
     if (this.chats.accepts(chatId, "ask_end")) this.chats.trySend(chatId, { type: "ask_end", ask_id: questionId });
   }
 
+  /** Sends the chat's unexpired Asks again on a fresh connection, dropping the expired ones. */
+  replay(chatId: string): void {
+    if (!this.chats.accepts(chatId, "ask")) return;
+    const chat = this.entries.get(chatId);
+    if (!chat) return;
+    for (const [questionId, entry] of chat) {
+      if (entry.record.expiresAtMs <= Date.now()) {
+        chat.delete(questionId);
+        continue;
+      }
+      this.chats.trySend(chatId, entry.frame);
+    }
+  }
+
   /** Cancels every open Ask of the chat; an open still reading its record cancels once the read lands. */
   reset(chatId: string): void {
     this.resets.set(chatId, (this.resets.get(chatId) ?? 0) + 1);
