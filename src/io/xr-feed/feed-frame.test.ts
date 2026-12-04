@@ -9,6 +9,13 @@ describe("parseFeedFrame", () => {
     ],
     [{ kind: "nope" }, null],
     ["text", null],
+    [{ kind: "motion", signal: { id: 5 } }, null],
+    [{ kind: "mouth", value: 1e400 }, null],
+    [{ kind: "directive", envelope: { speech_text: "", emotion: { id: 3 } } }, null],
+    [
+      { kind: "directive", envelope: { speech_text: "", emotion: { id: "happy" } } },
+      { kind: "directive", envelope: { speech_text: "", emotion: { id: "happy" } } },
+    ],
   ])("parseFeedFrame(%j) returns %j", (value, expected) => {
     expect(parseFeedFrame(value)).toEqual(expected);
   });
