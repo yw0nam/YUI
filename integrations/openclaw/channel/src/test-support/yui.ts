@@ -13,6 +13,7 @@ export const fixtures: {
   client: Record<string, Frame>;
   backend: Record<string, Frame>;
   optional: string[];
+  voice_examples: { schema: Record<string, unknown>; accept: Record<string, unknown>[]; reject: unknown[] }[];
 } = JSON.parse(readFileSync(new URL("../../../../../src/contract/push-frames.json", import.meta.url), "utf8"));
 
 export const CHAT = "yui-3f9a2c1d";

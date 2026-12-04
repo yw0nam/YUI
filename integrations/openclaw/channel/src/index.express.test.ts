@@ -170,4 +170,46 @@ describe("generate_express cues on the YUI socket", () => {
       cues: [{ ok: true, applied: { emotion_id: "happy" }, warnings: ["voice is not offered by the live vocabulary (dropped)"] }],
     });
   });
+
+  it("keeps a valid voice and its voice_spec_id on the speech and render frames", async () => {
+    const client = await chat(async ({ replyOptions, delivery }: DispatchParams) => {
+      await express([
+        { emotion_id: "happy", sentence: "All green", voice: { tags: ["👂"] } },
+        { emotion_id: "curious", sentence: "Two failed", voice: { caption: "softly" } },
+      ]);
+      replyOptions.onPartialReply({ text: "All green. Two" });
+      await delivery.deliver({ text: "All green. Two failed." }, { kind: "final" });
+      replyOptions.onAgentRunTerminalOutcome("completed");
+    });
+    await client.send(turn("1"));
+    expect(await client.take(3)).toEqual([
+      {
+        type: "speech",
+        turn_id: "1",
+        segments: [
+          { cues: [{ emotion_id: "happy", voice: { tags: ["👂"] }, voice_spec_id: "3fa9c1" }], speech: "All green." },
+        ],
+      },
+      {
+        ...render("1", []),
+        segments: [
+          { cues: [{ emotion_id: "curious", voice: { caption: "softly" }, voice_spec_id: "3fa9c1" }], speech: "Two failed." },
+        ],
+      },
+      turnEnd("1"),
+    ]);
+  });
+
+  it.each(fixtures.voice_examples.map((example, index) => ({ index, ...example })))(
+    "keeps every accepted voice and drops every rejected one for schema %#",
+    async ({ index, schema, accept, reject }) => {
+      const voiceSpecId = `spec-${index}`;
+      await chatWith({ emotion_ids: ["happy"], motion_ids: [], voice_schema: schema, voice_spec_id: voiceSpecId });
+      const answer = (await express([...accept, ...reject].map((voice) => ({ voice })))) as { content: { text: string }[] };
+      const { cues } = JSON.parse(answer.content[0].text) as { cues: unknown[] };
+      const kept = accept.map((voice) => ({ ok: true, applied: { voice, voice_spec_id: voiceSpecId }, warnings: [] }));
+      const dropped = reject.map(() => ({ ok: true, applied: {}, warnings: [expect.any(String)], voice_schema: schema }));
+      expect(cues).toEqual([...kept, ...dropped]);
+    },
+  );
 });
