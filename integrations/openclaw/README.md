@@ -18,6 +18,9 @@ After the gateway restarts, run `openclaw config get channels.yui.key` in your o
 - Client tools on a YUI chat's run: `generate_express`, `rate_relation`, `address_character`, `yui_run` and `body_action`. Runs in other channels do not see them (`clientTools` in `registerClientTools`, `channel/src/tools/register.ts`).
 - Replies the agent starts on its own reach the chat as backend-started speech. A cron announcement sent to a `yui:<chat_id>` target and a sub-agent completion were both measured on the Codex runtime (2026-12-01, `gpt-6.1-terra`): each arrived as a `render` under an `openclaw-<ms>-<n>` turn id, and the sub-agent completion carried the child's result.
 - `delegations` and `tool_status` frames for a turn that starts a sub-agent or calls a tool.
+- Asks: an agent's `ask_user` call on a YUI chat reaches the app as one `ask` frame, an `answer`
+  frame resolves the question, and `ask_end` closes it when the question ends without this client's
+  answer (`channel/src/asks/`). A chat whose `hello` does not accept `ask` gets the question as text.
 
 ## What does not work
 

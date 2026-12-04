@@ -4,11 +4,13 @@ globalThis.YUI_MAP =
   "zones": [
     {"id":"socket","title":"Client socket","note":"frames in and out, held frames, the hello handshake"},
     {"id":"turn","title":"Turn work","note":"a turn's OpenClaw run, its reply sentences, its cues, client tools and activity"},
-    {"id":"shared","title":"Account and wiring","note":"the channel object, the account, the entry; read by the modules above"}
+    {"id":"shared","title":"Account and wiring","note":"the channel object, the account, the entry; read by the modules above"},
+    {"id":"asks","title":"Asks","note":"each chat’s open Asks: the record read, the answer, the end, the replay"}
   ],
   "modules": [
     {"id":"client","label":"YUI client","kind":"external","col":0,"row":1,"desc":"Opens one WebSocket on /ws per chat, sends turns, renders the frames that come back"},
     {"id":"socket","label":"Socket","kind":"module","col":1,"row":1,"zone":"socket","desc":"WebSocket server, the hello handshake, each chat's client and its held frames"},
+    {"id":"asks","label":"Asks","kind":"module","col":1,"row":0,"zone":"asks","desc":"Each chat’s open Asks: question records as ask frames, one answer each, their ends, reset and replay"},
     {"id":"turns","label":"Turn state","kind":"module","col":2,"row":1,"zone":"turn","desc":"Each chat's turns: the route into its OpenClaw session, stop, reset"},
     {"id":"replies","label":"Replies","kind":"module","col":2,"row":0,"zone":"turn","desc":"Reply text as speech and render frames, sentence cutting, turn ends"},
     {"id":"express","label":"Expression cues","kind":"module","col":3,"row":0,"zone":"turn","desc":"generate_express from the chat's vocabulary, the cue gate, cue placement on sentences"},
@@ -18,11 +20,13 @@ globalThis.YUI_MAP =
     {"id":"entry","label":"Entry","kind":"shell","col":0,"row":3,"zone":"shared","desc":"The plugin entry: hands the channel object, the client tools and the hooks to OpenClaw"},
     {"id":"channel","label":"Channel","kind":"module","col":1,"row":3,"zone":"shared","desc":"The channel object, the account config read from channels.yui, the yui:<chat_id> target"},
     {"id":"lifecycle","label":"Account lifecycle","kind":"module","col":2,"row":2,"zone":"shared","desc":"Starts and stops one account, the running-account registry, the outbound sends"},
-    {"id":"fakes","label":"Test fakes","kind":"module","col":4,"row":3,"zone":"shared","desc":"Starts the entry against a hand-written OpenClaw runtime for the tests"}
+    {"id":"fakes","label":"Test fakes","kind":"module","col":4,"row":3,"zone":"shared","desc":"Starts the entry against a hand-written OpenClaw runtime for the tests"},
+    {"id":"question-gateway","label":"Question gateway","kind":"external","col":4,"row":0,"desc":"This OpenClaw gateway’s question records, reached over the loopback with the operator.questions scope"}
   ],
   "links": [
     {"from":"client","to":"socket","label":"hello, turn, stop, reset, tool_result, vocabulary, tools"},
     {"from":"socket","to":"client","label":"ready, speech, render, turn_end, error, tool_call, tool_status, delegations, close"},
+    {"from":"asks","to":"socket","label":"ask and ask_end frames; answer frames back"},
     {"from":"socket","to":"turns","label":"turn, stop, reset frames"},
     {"from":"socket","to":"tools","label":"tool_result, stop, reset frames"},
     {"from":"turns","to":"gateway","label":"route, ingress, context, dispatch"},
@@ -38,7 +42,7 @@ globalThis.YUI_MAP =
     {"from":"activity","to":"socket","label":"delegations, tool_status frames"},
     {"from":"activity","to":"turns","label":"the running turn of a session"},
     {"from":"turns","to":"activity","label":"clear the delegation list on reset"},
-    {"from":"gateway","to":"lifecycle","label":"sendText to a yui target, startAccount"},
+    {"from":"gateway","to":"lifecycle","label":"sendText and sendPayload to a yui target, startAccount"},
     {"from":"gateway","to":"channel","label":"config, target resolver"},
     {"from":"entry","to":"channel","label":"the channel object"},
     {"from":"entry","to":"tools","label":"client tools"},
@@ -48,7 +52,9 @@ globalThis.YUI_MAP =
     {"from":"lifecycle","to":"turns","label":"new Turns"},
     {"from":"lifecycle","to":"channel","label":"refusal of an account without a key"},
     {"from":"lifecycle","to":"activity","label":"attachActivity"},
-    {"from":"fakes","to":"entry","label":"imports the entry"}
+    {"from":"fakes","to":"entry","label":"imports the entry"},
+    {"from":"lifecycle","to":"asks","label":"new Asks, onFrame, onReset, the greet replay"},
+    {"from":"lifecycle","to":"question-gateway","label":"question.get, question.resolve over the loopback client"}
   ],
   "nodes": [
     {"id":"client","module":"client","label":"YUI client","external":true,"paths":[],"role":"The desktop app on the push transport: one WebSocket per chat_id, frames in both directions."},
@@ -81,13 +87,17 @@ globalThis.YUI_MAP =
     {"id":"activity/delegations","module":"activity","label":"delegations","paths":["integrations/openclaw/channel/src/activity/delegations.ts"],"role":"Each chat's list of sub-agents, sent as a full delegations frame whenever it changes."},
     {"id":"activity/spawn-tasks","module":"activity","label":"spawn tasks","paths":["integrations/openclaw/channel/src/activity/spawn-tasks.ts"],"role":"The task a YUI chat handed to sessions_spawn, kept until its sub-agent is announced, so the delegation is titled with the task's first line."},
     {"id":"activity/tool-status","module":"activity","label":"tool status","paths":["integrations/openclaw/channel/src/activity/tool-status.ts"],"role":"Sends a tool_status frame for a YUI chat's running turn when a tool starts, ends or fails."},
-    {"id":"test-support/yui","module":"fakes","label":"test harness","paths":["integrations/openclaw/channel/src/test-support/yui.ts"],"role":"Starts the entry with a fake runtime and drives its socket with a real WebSocket client, for the tests only."}
+    {"id":"test-support/yui","module":"fakes","label":"test fakes","paths":["integrations/openclaw/channel/src/test-support/yui.ts","integrations/openclaw/channel/src/test-support/gateway.ts"],"role":"Starts the entry with a fake OpenClaw runtime and a fake question gateway, and drives its socket with a real WebSocket client, for the tests only."},
+    {"id":"asks/asks","module":"asks","label":"Asks","paths":["integrations/openclaw/channel/src/asks/asks.ts"],"role":"Each chat’s open Asks: the record read, ask and ask_end frames, one answer per Ask, reset and replay."},
+    {"id":"asks/mapping","module":"asks","label":"mapping","paths":["integrations/openclaw/channel/src/asks/mapping.ts"],"role":"Pure mapping between a question record and the wire: the record as one ask frame, an Answer as the record’s answer map."},
+    {"id":"gateway/questions","module":"lifecycle","label":"question client","paths":["integrations/openclaw/channel/src/gateway/questions.ts"],"role":"The account’s loopback GatewayClient: question.get and question.resolve as an operator scoped to operator.questions, connected on first use."},
+    {"id":"question-gateway","module":"question-gateway","label":"OpenClaw gateway","external":true,"paths":[],"role":"The same gateway process as the gateway node: it stores the question records its agents’ ask_user calls create and serves question.get and question.resolve to an operator client."}
   ],
   "edges": [
     {"id":"frame-hello","from":"client","to":"transport/server","carries":"hello {key, chat_id, accepts, vocabulary, tools}","kind":"websocket","transport":"push"},
     {"id":"frame-in","from":"client","to":"transport/server","carries":"turn, stop, reset, tool_result, vocabulary, tools","kind":"websocket","transport":"push"},
     {"id":"frame-ready","from":"transport/chats","to":"client","carries":"ready {chat_id}, then the frames held for the chat","kind":"websocket","transport":"push"},
-    {"id":"frame-out","from":"transport/chats","to":"client","carries":"speech, render, turn_end, error, tool_call, tool_status, delegations","kind":"websocket","transport":"push"},
+    {"id":"frame-out","from":"transport/chats","to":"client","carries":"speech, render, turn_end, error, tool_call, tool_status, delegations, and the frames a chat’s other modules hold","kind":"websocket","transport":"push"},
     {"id":"frame-close","from":"transport/server","to":"client","carries":"close 4401 for a wrong key, 1008 for a first frame that is not hello; 4409 to the socket a second hello replaces","kind":"websocket","transport":"push"},
     {"id":"greet","from":"transport/server","to":"transport/chats","carries":"greet(chatId, socket, hello), declare(chatId, frame), leave(chatId, socket)","kind":"call","transport":"push"},
     {"id":"onframe-turns","from":"transport/server","to":"turns/turns","carries":"onFrame: turn, stop and reset frames","kind":"callback","transport":"push","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
@@ -143,7 +153,18 @@ globalThis.YUI_MAP =
     {"id":"outbound-running","from":"gateway/outbound","to":"gateway/running","carries":"runningAccount(accountId)?.turns","kind":"call","transport":"push"},
     {"id":"outbound-turns","from":"gateway/outbound","to":"turns/turns","carries":"turns.outbound(chatId, text, sessionKey)","kind":"call","transport":"push"},
     {"id":"outbound-target","from":"gateway/outbound","to":"channel/target","carries":"chatOf(target)","kind":"call","transport":"push"},
-    {"id":"fakes-entry","from":"test-support/yui","to":"entry","carries":"imports the default entry and drives it through a fake runtime","kind":"call","transport":"push"}
+    {"id":"fakes-entry","from":"test-support/yui","to":"entry","carries":"imports the default entry and drives it through a fake runtime","kind":"call","transport":"push"},
+    {"id":"frame-answer","from":"client","to":"transport/server","carries":"answer {ask_id, answers}","kind":"websocket","transport":"push"},
+    {"id":"asks-frames","from":"asks/asks","to":"transport/chats","carries":"trySend(chatId, ask, ask_end)","kind":"call","transport":"push"},
+    {"id":"onframe-asks","from":"transport/server","to":"asks/asks","carries":"onFrame: answer frames","kind":"callback","transport":"push","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
+    {"id":"greet-replay","from":"transport/chats","to":"asks/asks","carries":"onReady(chatId) replays the chat’s unexpired Asks","kind":"callback","transport":"push","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
+    {"id":"asks-fit","from":"asks/asks","to":"transport/frames","carries":"fitFrame(ask frame) → body or none","kind":"call","transport":"push"},
+    {"id":"asks-questions","from":"asks/asks","to":"gateway/questions","carries":"get(questionId), resolve(id, answers, resolvedBy), cancel(id)","kind":"call","transport":"push"},
+    {"id":"questions-delivery","from":"asks/asks","to":"gateway","carries":"registerChannelDelivery(questionId, deliveryId, finalize)","kind":"callback","transport":"push"},
+    {"id":"questions-gateway","from":"gateway/questions","to":"question-gateway","carries":"question.get, question.resolve over a loopback GatewayClient (role operator, scopes operator.questions)","kind":"websocket","transport":"push"},
+    {"id":"gateway-payload","from":"gateway","to":"gateway/outbound","carries":"sendPayload(payload): the reply payload of a chat’s session, a question or text","kind":"callback","transport":"push"},
+    {"id":"outbound-asks","from":"gateway/outbound","to":"asks/asks","carries":"asks.open(chatId, questionId) for the question a payload names","kind":"call","transport":"push"},
+    {"id":"reset-asks","from":"turns/turns","to":"asks/asks","carries":"onReset(chatId) cancels the chat’s Asks","kind":"callback","transport":"push","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"}
   ],
   "flows": [
     {
