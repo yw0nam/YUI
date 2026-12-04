@@ -39,7 +39,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     persona.json                     # Default card per UI language (en/ja/ko), the framing sentence, and the {{user}} fallback word
     emotion_text/                    # Emoji voice-tag vocabulary, loaded only when tts_provider is irodori (emotion_text/irodori.json)
   public/motions/                    # VRMA motion assets
-  src/                               # The client source, in import order: contract, config, renderer, settings, io, dispatcher, ambient, ui, app, and windows
+  src/                               # The client source, in import order: contract, tauri-env, logger, config, renderer, settings, io, dispatcher, ambient, ui, app, and windows
     app/                             # Composes the pet window from the layers below
       active-hours/                  # One pet window's active hours: the proactive gap and idle cue scale, and what holds her turns: Rest and quiet spans
       card-io/                       # The card's file steps bound to a preset registry
