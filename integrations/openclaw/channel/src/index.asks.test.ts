@@ -444,3 +444,22 @@ describe("the same question delivered twice", () => {
     expect(await client.take(1, 100)).toEqual([]);
   });
 });
+
+describe("the replay of an Ask whose answer is in flight", () => {
+  it("sends no second ask while the resolve is held", async () => {
+    const release = gate();
+    questionGateway.onResolve = () => release.promise;
+    questionGateway.records.set(singleSelect.id, singleSelect);
+    yui = await startYui({ gateway: {} });
+    const first = await yui.ready(HELLO_ASK);
+    await yui.sendPayload(questionPayload(singleSelect.id));
+    await first.take(1);
+    await first.send({ type: "answer", ask_id: singleSelect.id, answers: { q1: { choice: "c1" } } });
+    await until(() => questionGateway.calls.some((call) => call.method === "question.resolve"));
+    first.close();
+    const second = await yui.connect(HELLO_ASK);
+    expect(await second.take(1)).toEqual([{ type: "ready", chat_id: CHAT }]);
+    expect(await second.take(1, 100)).toEqual([]);
+    release.open();
+  });
+});
