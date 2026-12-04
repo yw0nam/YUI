@@ -733,7 +733,9 @@ The `ClientContext` field is `trigger.focus?: { planned_min, elapsed_min, ended_
 
 When do-not-disturb ends with Focus, `main`'s admissible waiting candidates and deliverable batched and urgent signal groups ride on this turn instead of firing separate catch-up turns. Held Thread and gated groups stay buffered, and a user turn running first still takes waiting candidates and batched groups.
 
-If an Active hours `off` span still holds turns in `main`, `focus.ended` fires alone while waiting candidates and signals stay held until the `off` span ends. Bound pet windows emit no `focus.ended` turn and deliver preset-local signal catch-up. Direct Rest replacement or a restart past expiry fires nothing. A user Stop drops a `focus.ended` the dispatcher has already queued behind the stopped turn.
+If an Active hours `off` span still holds turns in `main`, `focus.ended` fires alone while waiting candidates and signals stay held until the `off` span ends. Bound pet windows emit no `focus.ended` turn and deliver preset-local signal catch-up. Direct Rest replacement or a restart past expiry fires nothing.
+
+A user Stop drops a `focus.ended` the dispatcher has already queued behind the stopped turn.
 
 On Chat Completions and Responses, `focus.ended` uses the default background marker `(something just caught your attention)`. The bubble's quote slot shows `"Focus · 25 min"` when finished or `"Focus · 18 / 25 min"` when ended early (plus `+N` when waited candidates or signal groups ride along).
 
