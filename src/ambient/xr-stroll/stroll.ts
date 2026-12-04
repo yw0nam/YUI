@@ -187,3 +187,24 @@ export function stepXrStroll(
     }
   }
 }
+
+export function spawnPose(space: Space, user: { x: number; z: number } | null): StrollPose {
+  const count = space.floor.length;
+  const average = space.floor.reduce(
+    (sum, point) => ({ x: sum.x + point.x / count, z: sum.z + point.z / count }),
+    { x: 0, z: 0 },
+  );
+  let x = average.x;
+  let z = average.z;
+  if (!isWalkable(space, x, z)) {
+    if (user) {
+      x = user.x;
+      z = user.z;
+    } else if (space.floor[0]) {
+      x = space.floor[0].x;
+      z = space.floor[0].z;
+    }
+  }
+  const yaw = user ? Math.atan2(user.x - x, user.z - z) : 0;
+  return { x, z, yaw };
+}
