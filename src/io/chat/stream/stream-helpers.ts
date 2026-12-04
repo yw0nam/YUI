@@ -37,6 +37,11 @@ export function errorEventOf(err: unknown): {
   };
 }
 
+/** True for a voice value the contract carries: an object, not null and not an array. */
+function isVoiceObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /** FLAT express args → renderer seam shape. Only present fields are normalized (no invention). */
 export function normalizeExpressIntoEnvelope(
   envelope: ControlEnvelope,
@@ -45,8 +50,7 @@ export function normalizeExpressIntoEnvelope(
   if (!express) return;
   if (express.emotion_id !== undefined) envelope.emotion = { id: express.emotion_id as EmotionId };
   if (express.motion_id !== undefined) envelope.motion = { id: express.motion_id };
-  if (express.emotion_text !== undefined) envelope.emotion_text = express.emotion_text;
-  if (express.caption !== undefined) envelope.caption = express.caption;
+  if (isVoiceObject(express.voice)) envelope.voice = express.voice;
 }
 
 /**
