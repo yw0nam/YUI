@@ -463,3 +463,51 @@ describe("the replay of an Ask whose answer is in flight", () => {
     release.open();
   });
 });
+
+describe("a resolve that fails", () => {
+  beforeEach(async () => {
+    questionGateway.records.set(singleSelect.id, singleSelect);
+    yui = await startYui({ gateway: {} });
+  });
+
+  it("keeps the Ask open with no ask_end, and a second answer resolves it", async () => {
+    const client = (await yui?.ready(HELLO_ASK)) as Awaited<ReturnType<Yui["ready"]>>;
+    await yui?.sendPayload(questionPayload(singleSelect.id));
+    await client.take(1);
+    questionGateway.onResolve = () => {
+      throw new Error("gateway went away");
+    };
+    await client.send({ type: "answer", ask_id: singleSelect.id, answers: { q1: { choice: "c1" } } });
+    await until(() => questionGateway.calls.some((call) => call.method === "question.resolve"));
+    await untilSettled();
+    expect(await client.take(1, 100)).toEqual([]);
+    questionGateway.onResolve = undefined;
+    questionGateway.calls.length = 0;
+    await client.send({ type: "answer", ask_id: singleSelect.id, answers: { q1: { choice: "c1" } } });
+    await until(() => questionGateway.calls.some((call) => call.method === "question.resolve"));
+    expect(questionGateway.calls).toEqual([
+      {
+        method: "question.resolve",
+        params: { id: singleSelect.id, answers: { answers: { deploy: ["ship"] } }, resolvedBy: `yui:${CHAT}` },
+      },
+    ]);
+  });
+
+  it("sends ask_end when the record ended in flight and the resolve then fails", async () => {
+    const client = (await yui?.ready(HELLO_ASK)) as Awaited<ReturnType<Yui["ready"]>>;
+    await yui?.sendPayload(questionPayload(singleSelect.id));
+    await client.take(1);
+    const release = gate();
+    questionGateway.onResolve = () => {
+      questionGateway.deliver(singleSelect.id, "Answered: Ship it");
+      return release.promise.then(() => {
+        throw new Error("gateway went away");
+      });
+    };
+    await client.send({ type: "answer", ask_id: singleSelect.id, answers: { q1: { choice: "c1" } } });
+    await until(() => questionGateway.calls.some((call) => call.method === "question.resolve"));
+    release.open();
+    await untilSettled();
+    expect(await client.take(1)).toEqual([{ type: "ask_end", ask_id: singleSelect.id }]);
+  });
+});
