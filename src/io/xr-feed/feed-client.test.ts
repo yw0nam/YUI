@@ -6,7 +6,6 @@ const sources: FakeEventSource[] = [];
 class FakeEventSource {
   readonly listeners = new Map<string, ((event: MessageEvent) => void)[]>();
   readonly url: string;
-  closed = false;
 
   constructor(url: string) {
     this.url = url;
@@ -19,9 +18,7 @@ class FakeEventSource {
     this.listeners.set(type, list);
   }
 
-  close(): void {
-    this.closed = true;
-  }
+  close(): void {}
 
   emitMessage(data: string): void {
     for (const listener of this.listeners.get("message") ?? []) {
