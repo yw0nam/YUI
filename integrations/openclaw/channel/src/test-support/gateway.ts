@@ -50,6 +50,7 @@ export const questionGateway = {
   holdGet: undefined as undefined | Promise<unknown>,
   /** When set, registering a delivery finalizes the record at once, as the SDK does for a terminal one. */
   finalizeOnRegister: false,
+  clients: [] as FakeGatewayClient[],
   refuseResolve,
   reset(): void {
     this.records.clear();
@@ -58,6 +59,7 @@ export const questionGateway = {
     this.onResolve = undefined;
     this.holdGet = undefined;
     this.finalizeOnRegister = false;
+    this.clients.length = 0;
   },
   /** Ends a question record, as the SDK does for a registered channel delivery. */
   deliver(questionId: string, statusLine: string): void {
@@ -67,12 +69,17 @@ export const questionGateway = {
 };
 
 export class FakeGatewayClient {
-  constructor(public readonly options: Record<string, unknown>) {}
+  stopped = false;
+  constructor(public readonly options: Record<string, unknown>) {
+    questionGateway.clients.push(this);
+  }
   start(): void {
     (this.options.onHelloOk as ((hello: FakeGatewayClient) => void) | undefined)?.(this);
   }
   stop(): void {}
-  async stopAndWait(): Promise<void> {}
+  async stopAndWait(): Promise<void> {
+    this.stopped = true;
+  }
   async request(method: string, params: Record<string, unknown>): Promise<unknown> {
     questionGateway.calls.push({ method, params });
     if (method === "question.get") {

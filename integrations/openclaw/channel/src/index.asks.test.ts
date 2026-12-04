@@ -531,3 +531,29 @@ describe("a question record the mapping cannot show", () => {
     expect(await client.take(1, 100)).toEqual([]);
   });
 });
+
+describe("the account's question client", () => {
+  it("stops with the account and answers no late call", async () => {
+    let deliver: ((payload: Record<string, unknown>, info: { kind: string }) => Promise<unknown>) | undefined;
+    questionGateway.records.set(singleSelect.id, singleSelect);
+    yui = await startYui({
+      gateway: {},
+      dispatch: async ({ delivery }: DispatchParams) => {
+        deliver = delivery.deliver as never;
+        return { admission: { kind: "dispatch" }, dispatched: true, dispatchResult: {} };
+      },
+    });
+    const client = await yui.ready(HELLO_ASK);
+    await client.send(turn("1"));
+    await until(() => deliver !== undefined);
+    await yui.sendPayload(questionPayload(singleSelect.id));
+    await until(() => questionGateway.clients.length === 1);
+    await yui.close();
+    yui = undefined;
+    expect(questionGateway.clients[0]?.stopped).toBe(true);
+    await deliver?.(questionPayload(singleSelect.id), { kind: "tool" });
+    await untilSettled();
+    expect(questionGateway.clients.length).toBe(1);
+    expect(questionGateway.calls.some((call) => call.method === "question.get")).toBe(false);
+  });
+});
