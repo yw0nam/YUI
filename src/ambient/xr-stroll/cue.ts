@@ -17,19 +17,39 @@ export type CueEvent =
 
 export function feedCue(
   state: CueState,
-  _event: CueEvent,
-  _phase: StrollPhase["kind"] | null,
+  event: CueEvent,
+  phase: StrollPhase["kind"] | null,
 ): { state: CueState; play?: RenderMotionSignal | null; releaseKept?: true } {
-  return { state };
+  switch (event.kind) {
+    case "cue":
+      return { state: { ...state, pending: event.signal, approach: true } };
+    case "reset": {
+      const next = { ...state, active: null };
+      return phase === "walk" || phase === "sit" ? { state: next } : { state: next, play: null };
+    }
+    case "release": {
+      if (state.pending) {
+        return { state: { ...state, pending: { ...state.pending, keep: false } } };
+      }
+      return { state, releaseKept: true };
+    }
+  }
 }
 
 export function afterStrollStep(
   state: CueState,
-  _step: { from: StrollPhase["kind"]; to: StrollPhase["kind"]; consumed: boolean },
+  step: { from: StrollPhase["kind"]; to: StrollPhase["kind"]; consumed: boolean },
 ): { state: CueState; entered: boolean; play?: RenderMotionSignal } {
-  return { state, entered: false };
+  const approached = step.consumed && state.approach;
+  const entered = step.to !== step.from || (approached && step.to === "attend");
+  const next = approached ? { ...state, approach: false } : state;
+  if (entered && step.to === "attend" && next.pending) {
+    const play = next.pending;
+    return { state: { ...next, pending: null, active: play }, entered, play };
+  }
+  return { state: next, entered };
 }
 
-export function isHeld(_state: CueState, _currentMotionId: string | null): boolean {
-  return false;
+export function isHeld(state: CueState, currentMotionId: string | null): boolean {
+  return state.active !== null && currentMotionId === state.active.id;
 }

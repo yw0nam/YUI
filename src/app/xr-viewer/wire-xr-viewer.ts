@@ -1,4 +1,11 @@
 /** Drives the XR stage from the stroll planner and the desktop's viewer feed. */
+import {
+  afterStrollStep,
+  type CueEvent,
+  feedCue,
+  IDLE_CUES,
+  isHeld,
+} from "../../ambient/xr-stroll/cue";
 import { classifySpace, isWalkable, type Space } from "../../ambient/xr-stroll/space";
 import {
   initialStroll,
@@ -51,18 +58,17 @@ export function wireXrViewer(deps: {
   let space: Space | null = null;
   let floorY = 0;
   let frameCount = 0;
-  let approach = false;
-  let pending: RenderMotionSignal | null = null;
-  let activeCue: RenderMotionSignal | null = null;
+  let cues = IDLE_CUES;
   let sitContactSeatY: number | null = null;
 
-  function resetPlayback(): void {
-    activeCue = null;
-    if (state?.phase.kind === "walk" || state?.phase.kind === "sit") return;
-    stage.playMotion(null);
+  function applyFeed(event: CueEvent): void {
+    const result = feedCue(cues, event, state?.phase.kind ?? null);
+    cues = result.state;
+    if ("play" in result) stage.playMotion(result.play ?? null);
+    if (result.releaseKept) stage.releaseKeptMotion();
   }
 
-  function enterPhase(phase: StrollPhase): void {
+  function enterPhase(phase: StrollPhase, play?: RenderMotionSignal): void {
     switch (phase.kind) {
       case "walk":
         stage.playMotion({ id: "walk", loop: true });
@@ -75,27 +81,16 @@ export function wireXrViewer(deps: {
       case "dwell":
         stage.playMotion(null);
         return;
-      case "attend": {
-        const cue = pending;
-        pending = null;
-        if (cue) {
-          activeCue = cue;
-          stage.playMotion(cue);
-        }
+      case "attend":
+        if (play) stage.playMotion(play);
         return;
-      }
     }
   }
 
   const sink: FeedSink = {
     directive(envelope) {
       stage.setEmotion(envelope.emotion ?? null);
-      if (envelope.motion) {
-        pending = envelope.motion;
-        approach = true;
-      } else {
-        resetPlayback();
-      }
+      applyFeed(envelope.motion ? { kind: "cue", signal: envelope.motion } : { kind: "reset" });
     },
     emotion(signal) {
       stage.setEmotion(signal);
@@ -104,16 +99,10 @@ export function wireXrViewer(deps: {
       stage.easeEmotionToNeutral(durationMs ?? undefined);
     },
     motion(signal) {
-      if (signal) {
-        pending = signal;
-        approach = true;
-      } else {
-        resetPlayback();
-      }
+      applyFeed(signal ? { kind: "cue", signal } : { kind: "reset" });
     },
     releaseKept() {
-      if (pending) pending.keep = false;
-      else stage.releaseKeptMotion();
+      applyFeed({ kind: "release" });
     },
     mouth(value) {
       stage.setMouthOpen(value);
@@ -158,26 +147,31 @@ export function wireXrViewer(deps: {
     }
 
     const user = stage.headFloorPosition();
-    const held = activeCue !== null && stage.currentMotionId() === activeCue.id;
+    const held = isHeld(cues, stage.currentMotionId());
     const previousKind = state.phase.kind;
     const next = stepXrStroll(
       state,
       Math.min(dtMs, MAX_STEP_MS),
-      { space, user, approach, held },
+      { space, user, approach: cues.approach, held },
       rng,
     );
-    if (approach && space && user) approach = false;
+    const stepped = afterStrollStep(cues, {
+      from: previousKind,
+      to: next.phase.kind,
+      consumed: cues.approach && space !== null && user !== null,
+    });
+    cues = stepped.state;
     state = next;
 
     const phase = state.phase;
-    if (phase.kind !== previousKind) {
+    if (stepped.entered) {
       log.info("xr_stroll_phase", {
         from: previousKind,
         to: phase.kind,
         ...(phase.kind === "sit" ? { seat_y: phase.seat.y } : {}),
       });
       if (previousKind === "sit" && phase.kind !== "sit") stage.sitOn(null);
-      enterPhase(phase);
+      enterPhase(phase, stepped.play);
     }
     stage.setPose(state.pose, floorY);
   });
