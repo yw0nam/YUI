@@ -166,6 +166,15 @@ describe("generate_express cues on the YUI socket", () => {
       },
     },
     {
+      label: "a fractional maxLength",
+      schema: {
+        type: "object",
+        properties: { instructions: { type: "string", description: "how to speak", maxLength: 5.5 } },
+        required: [],
+        additionalProperties: false,
+      },
+    },
+    {
       label: "a non-number maxItems",
       schema: {
         type: "object",
