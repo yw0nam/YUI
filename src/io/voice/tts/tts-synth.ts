@@ -24,6 +24,8 @@ interface TtsProviderDeps {
   getEndpoints: () => EndpointsConfig;
   /** The speaker picked in the panel — its id is the server-side voice id. */
   getActiveSpeaker: () => { id: string };
+  /** The character's stored values by provider; omitted, every default. */
+  getTtsParams?: () => Record<string, Record<string, number>>;
   /** Resolves the TTS server key (Bearer) per request. Omitted/empty → no auth header. */
   getApiKey?: () => Promise<string | undefined>;
   /** Environment fetch override (Tauri CORS-bypass) — resolved fresh per call. */
@@ -34,13 +36,16 @@ export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
   return {
     synth: async (input, signal, call) => {
       const eps = deps.getEndpoints();
+      const adapter = ttsAdapterOf(eps);
+      const params = adapter.effectiveParams(deps.getTtsParams?.()[ttsProviderOf(eps)]);
       const fetchImpl = await deps.selectFetch();
-      return ttsAdapterOf(eps).synthesize(
+      return adapter.synthesize(
         {
           baseUrl: eps.tts_base_url,
           fetch: fetchImpl,
           model: eps.tts_model,
           voice: deps.getActiveSpeaker().id,
+          params,
           getApiKey: deps.getApiKey,
         },
         input,
@@ -50,9 +55,15 @@ export function createTtsProvider(deps: TtsProviderDeps): TtsProvider {
     },
     paramsKey: () => {
       const eps = deps.getEndpoints();
-      return [ttsProviderOf(eps), eps.tts_base_url, eps.tts_model, deps.getActiveSpeaker().id].join(
-        "::",
-      );
+      const provider = ttsProviderOf(eps);
+      const params = ttsAdapterOf(eps).effectiveParams(deps.getTtsParams?.()[provider]);
+      return [
+        provider,
+        eps.tts_base_url,
+        eps.tts_model,
+        deps.getActiveSpeaker().id,
+        JSON.stringify(params),
+      ].join("::");
     },
     isReady: () => {
       const eps = deps.getEndpoints();

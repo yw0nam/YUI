@@ -65,6 +65,7 @@ export function wireTurnVoice(deps: {
   lipsyncSettings: { get(): { gain: number } };
   fillerSettings: SettingsStores["fillerSettings"];
   readingsSettings: SettingsStores["readingsSettings"];
+  ttsParamsSettings?: SettingsStores["ttsParamsSettings"];
   vadSettings: { get(): { silenceMs: number; bargeIn: boolean } };
   speakerSelection: { getActive(): SpeakerOption };
   refreshVoiceList: () => Promise<VoiceListOutcome>;
@@ -149,6 +150,7 @@ export function wireTurnVoice(deps: {
     lipsyncSettings,
     fillerSettings,
     readingsSettings,
+    ttsParamsSettings: deps.ttsParamsSettings,
     vadSettings,
     speakerSelection,
     refreshVoiceList: deps.refreshVoiceList,

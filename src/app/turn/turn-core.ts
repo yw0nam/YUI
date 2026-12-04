@@ -224,6 +224,7 @@ export async function wireTurnCore(
     lipsyncSettings: settings.lipsyncSettings,
     fillerSettings: settings.fillerSettings,
     readingsSettings: settings.readingsSettings,
+    ttsParamsSettings: settings.ttsParamsSettings,
     vadSettings: settings.vadSettings,
     speakerSelection,
     refreshVoiceList,

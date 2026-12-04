@@ -118,6 +118,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const provider = createTtsProvider({
     getEndpoints: deps.getEndpoints,
     getActiveSpeaker: () => deps.speakerSelection.getActive(),
+    getTtsParams: () => deps.ttsParamsSettings?.get() ?? {},
     getApiKey: deps.getTtsApiKey,
     selectFetch,
   });
