@@ -1416,10 +1416,10 @@ describe("createTtsPipeline — Irodori request bodies", () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
 
     expect(fetchMock.mock.calls.map(([, init]) => init.body)).toEqual([
-      '{"input":"おはよう。","response_format":"wav","model":"irodori-tts","voice":"ナツメ"}',
-      '{"input":"😆😆 やったー！","response_format":"wav","model":"irodori-tts","voice":"ナツメ"}',
-      '{"input":"おやすみ。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","irodori":{"caption":"囁くような小さな声で。"}}',
-      '{"input":"👂 ここにいるよ。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","irodori":{"caption":"落ち着いた低めの声で、丁寧に。"}}',
+      '{"input":"おはよう。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40}}',
+      '{"input":"😆😆 やったー！","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40}}',
+      '{"input":"おやすみ。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"caption":"囁くような小さな声で。"}}',
+      '{"input":"👂 ここにいるよ。","response_format":"wav","model":"irodori-tts","voice":"ナツメ","speed":1,"irodori":{"num_steps":40,"caption":"落ち着いた低めの声で、丁寧に。"}}',
     ]);
   });
 });
