@@ -513,3 +513,21 @@ describe("a resolve that fails", () => {
     expect(await client.take(1)).toEqual([{ type: "ask_end", ask_id: singleSelect.id }]);
   });
 });
+
+describe("a question record the mapping cannot show", () => {
+  it("takes the text path and leaves open unrejected", async () => {
+    const malformed = {
+      id: "rec-malformed",
+      status: "pending",
+      createdAtMs: 1,
+      expiresAtMs: EXPIRES,
+      questions: [{ questionId: "bare", header: "", question: "Pick something?", isOther: false }],
+    };
+    questionGateway.records.set(malformed.id, malformed);
+    yui = await startYui({ gateway: {} });
+    const client = await yui.ready(HELLO_ASK);
+    await expect(yui.sendPayload(questionPayload(malformed.id))).resolves.toEqual({ channel: "yui", messageId: MINTED });
+    expect(await client.take(2)).toEqual([render(MINTED, ["Pick one"]), turnEnd(MINTED)]);
+    expect(await client.take(1, 100)).toEqual([]);
+  });
+});
