@@ -42,6 +42,7 @@ import { createUserNameSettings } from "../../settings/identity/user-name-settin
 import { createFlagSettings } from "../../settings/persisted-store";
 import { createFillerSettings } from "../../settings/voice/filler-settings";
 import { createReadingsSettings } from "../../settings/voice/readings-settings";
+import { createTtsParamsSettings } from "../../settings/voice/tts-params/tts-params-settings";
 import { createVadSettings } from "../../settings/voice/vad-settings";
 import { createConnectionPage } from "./connection/connection-page";
 import type { PushSocketPanelPort } from "./connection/push-socket-port";
@@ -234,6 +235,7 @@ export function defaultQcArgs(mount: HTMLElement) {
     inspectPresetVrm: vi.fn(async () => ({ license: "allowed" as const, bytes: 0 })),
     removeCardThumbnail: vi.fn(async () => {}),
     fillerSettings: createFillerSettings(),
+    ttsParamsSettings: createTtsParamsSettings(),
   };
 }
 

@@ -10,6 +10,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSpeakerSelection } from "../../../../io/voice/voices/speaker-selection";
 import { createFillerSettings } from "../../../../settings/voice/filler-settings";
+import { createTtsParamsSettings } from "../../../../settings/voice/tts-params/tts-params-settings";
 import { setLocale } from "../../../i18n";
 import "../../test-helpers";
 import { renderPage, voiceServerDeps } from "../../test-helpers";
@@ -42,6 +43,7 @@ function buildPage(
     createVoicePage({
       server: voiceServerDeps(),
       fillerSettings,
+      ttsParamsSettings: createTtsParamsSettings(),
       speakerSelection,
       swapSpeaker: vi.fn(async () => {}),
       refreshSpeaker: vi.fn(async () => {}),

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMessageWindowSettings } from "../../../settings/panels/message-window-settings";
 import { createFlagSettings } from "../../../settings/persisted-store";
 import { createFillerSettings } from "../../../settings/voice/filler-settings";
+import { createTtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
 import { makeSpeakerSelection, renderPage, voiceServerDeps } from "../test-helpers";
 import { createVoicePage } from "../voice/voice-page";
 
@@ -50,6 +51,7 @@ function build({
         },
       },
       fillerSettings,
+      ttsParamsSettings: createTtsParamsSettings(),
       speakerSelection: makeSpeakerSelection(),
       swapSpeaker: vi.fn(async () => {}),
       refreshSpeaker: vi.fn(async () => {}),
