@@ -19,13 +19,13 @@ const isStrings = (value: unknown): value is string[] =>
 function readableProperty(value: unknown): boolean {
   if (!isRecord(value)) return false;
   if (value.type === "string") {
-    if (value.maxLength !== undefined && typeof value.maxLength !== "number") return false;
+    if (value.maxLength !== undefined && !Number.isInteger(value.maxLength)) return false;
     if (value.enum !== undefined && !isStrings(value.enum)) return false;
     return true;
   }
   if (value.type === "array") {
     if (!isRecord(value.items) || !isStrings(value.items.enum)) return false;
-    if (value.maxItems !== undefined && typeof value.maxItems !== "number") return false;
+    if (value.maxItems !== undefined && !Number.isInteger(value.maxItems)) return false;
     return true;
   }
   return false;
@@ -61,8 +61,8 @@ export function voiceFault(schema: VoiceSchema, value: unknown): string | null {
       if (property.maxItems !== undefined && given.length > property.maxItems)
         return `voice.${name} has more than ${property.maxItems} items`;
       for (let index = 0; index < given.length; index += 1) {
-        if (typeof given[index] !== "string" || !property.items.enum.includes(given[index]))
-          return `voice.${name}[${index}] is not an allowed value`;
+        if (typeof given[index] !== "string") return `voice.${name}[${index}] is not a string`;
+        if (!property.items.enum.includes(given[index])) return `voice.${name}[${index}] is not an allowed value`;
       }
     }
   }
