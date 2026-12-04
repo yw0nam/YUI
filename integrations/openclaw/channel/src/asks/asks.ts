@@ -51,12 +51,13 @@ export class Asks {
     const chat = this.entries.get(chatId) ?? new Map();
     this.entries.set(chatId, chat);
     chat.set(questionId, { record, frame, resolving: false, finalized: false });
+    // The SDK finalizes an already-terminal record inside the registration, so the frame goes first.
+    this.chats.trySend(chatId, frame);
     questionGatewayRuntime.registerChannelDelivery({
       questionId,
       deliveryId: `yui:${questionId}`,
       finalize: (statusLine) => this.finalize(chatId, questionId, statusLine),
     });
-    this.chats.trySend(chatId, frame);
     return true;
   }
 
