@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from typing import Any
 
 from ..turns import session, state
@@ -34,28 +33,18 @@ def _description(vocab: Vocabulary) -> str:
         for ids, name in ((vocab.emotion_ids, "facial expression"), (vocab.motion_ids, "body motion"))
         if ids
     ]
-    channels = ", ".join([*named, "voice tone"])
-    return (
-        f"Place expression cues on the words you are about to speak: {channels}. Call this once "
-        "per reply, listing every cue in speaking order, and name for each one the sentence it "
-        "belongs before. Spoken words never go in the arguments, and cues never go in the speech."
+    channels = [*named]
+    if vocab.voice_schema is not None:
+        channels.append("voice")
+    lead = (
+        f"Place expression cues on the words you are about to speak: {', '.join(channels)}. "
+        if channels
+        else "Place expression cues on the words you are about to speak. "
     )
-
-
-def _emotion_text_schema(vocab: Vocabulary) -> dict:
-    if vocab.emotion_text_mode != "enum" or not vocab.emotion_text_map:
-        return {
-            "type": "string",
-            "description": 'voice tone in a few plain words (e.g. "warm, teasing"), no emoji or symbols',
-        }
-    meanings = "; ".join(f"{tag} = {meaning}" for tag, meaning in vocab.emotion_text_map.items())
-    # One or more table tags in a row; a repeat intensifies. Escapes only what ECMAScript allows.
-    tags = "|".join(re.sub(r"[\\^$.*+?()\[\]{}|]", r"\\\g<0>", tag) for tag in vocab.emotion_text_map)
-    return {
-        "type": "string",
-        "description": f"one or more voice tone tags in a row — {meanings}",
-        "pattern": f"^(?:{tags})+$",
-    }
+    return (
+        lead + "Call this once per reply, listing every cue in speaking order, and name for each one "
+        "the sentence it belongs before. Spoken words never go in the arguments, and cues never go in the speech."
+    )
 
 
 def _cue_schema(vocab: Vocabulary) -> dict:
@@ -72,14 +61,11 @@ def _cue_schema(vocab: Vocabulary) -> dict:
             "description": "body motion",
             "enum": list(vocab.motion_ids),
         }
-    properties["emotion_text"] = _emotion_text_schema(vocab)
-    properties["caption"] = {
-        "type": "string",
-        "description": (
-            "voice direction in natural language, applied to the sentence "
-            "this cue sits on — independent of emotion_text, and omitted when the default voice fits"
-        ),
-    }
+    if vocab.voice_schema is not None:
+        properties["voice"] = {
+            **vocab.voice_schema,
+            "description": "how the speech around this call is spoken; omit it for a plain reading",
+        }
     properties["sentence"] = {
         "type": "string",
         "description": (
@@ -138,9 +124,9 @@ def declare(vocab: Vocabulary, chat_id: str = "") -> None:
     _ctx.register_tool(name=TOOL_NAME, toolset=TOOLSET, schema=schema, handler=handler)
     _declared = fingerprint
     logger.info(
-        "yui: generate_express schema declared chat=%s emotions=%d motions=%d emotion_text=%s",
+        "yui: generate_express schema declared chat=%s emotions=%d motions=%d voice=%s",
         chat_id,
         len(vocab.emotion_ids),
         len(vocab.motion_ids),
-        vocab.emotion_text_mode,
+        vocab.voice_schema is not None,
     )

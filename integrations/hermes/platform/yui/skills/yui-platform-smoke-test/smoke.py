@@ -50,12 +50,26 @@ def client_tools(chat: str) -> list[dict]:
     ]
 
 
+VOICE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "caption": {
+            "type": "string",
+            "description": "One short sentence on how the voice should sound, never the words to say.",
+            "maxLength": 200,
+        }
+    },
+    "required": [],
+    "additionalProperties": False,
+}
+
+
 def vocabulary(motions: list[str]) -> dict:
     return {
         "emotion_ids": ["neutral", "happy"],
         "motion_ids": motions,
-        "emotion_text_mode": "free",
-        "emotion_text_map": {},
+        "voice_schema": VOICE_SCHEMA,
+        "voice_spec_id": "smoke-1",
     }
 
 

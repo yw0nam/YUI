@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-CAPTION_MAX_LEN = 200
+from .voice_schema import readable_schema, voice_fault
 
 
 @dataclass
@@ -13,48 +13,25 @@ class Vocabulary:
 
     emotion_ids: list[str] = field(default_factory=list)
     motion_ids: list[str] = field(default_factory=list)
-    emotion_text_mode: str = "free"
-    emotion_text_map: dict[str, str] = field(default_factory=dict)
     voice_schema: dict | None = None
     voice_spec_id: str | None = None
 
     @classmethod
     def from_payload(cls, payload: object) -> Vocabulary:
         data = payload if isinstance(payload, dict) else {}
-        mode = data.get("emotion_text_mode")
-        table = data.get("emotion_text_map")
 
         def ids(key: str) -> list[str]:
             raw = data.get(key)
             return [i for i in raw or [] if isinstance(i, str) and i.strip()]
 
+        spec_id = data.get("voice_spec_id")
+        schema = readable_schema(data.get("voice_schema")) if isinstance(spec_id, str) else None
         return cls(
             emotion_ids=ids("emotion_ids"),
             motion_ids=ids("motion_ids"),
-            emotion_text_mode="enum" if mode == "enum" else "free",
-            emotion_text_map=dict(table) if isinstance(table, dict) else {},
+            voice_schema=schema,
+            voice_spec_id=spec_id if schema is not None else None,
         )
-
-
-def tokenize_emotion_text(text: str, table: dict[str, str]) -> tuple[list[str], str]:
-    """Split ``text`` into known table tokens and unknown leftover, longest key first."""
-    keys = sorted(table, key=len, reverse=True)
-    known: list[str] = []
-    unknown: list[str] = []
-    i = 0
-    while i < len(text):
-        if text[i].isspace():
-            i += 1
-            continue
-        for key in keys:
-            if key and text.startswith(key, i):
-                known.append(key)
-                i += len(key)
-                break
-        else:
-            unknown.append(text[i])
-            i += 1
-    return known, "".join(unknown)
 
 
 def validate_cue(args: dict, vocab: Vocabulary) -> dict:
@@ -77,36 +54,34 @@ def validate_cue(args: dict, vocab: Vocabulary) -> dict:
         warnings.append(f"motion_id '{motion_id}' not in live vocabulary (dropped)")
         applied_motion = None
 
-    emotion_text = text_arg("emotion_text")
-    applied_text = emotion_text
-    dropped_table: dict[str, str] | None = None
-    if emotion_text is not None and vocab.emotion_text_mode == "enum":
-        known, unknown = tokenize_emotion_text(emotion_text, vocab.emotion_text_map)
-        applied_text = "".join(known) or None
-        if unknown:
-            warnings.append(f"emotion_text contains tokens not in live table (dropped): {unknown!r}")
-            dropped_table = dict(vocab.emotion_text_map)
-
-    caption = text_arg("caption")
-    applied_caption = caption.strip() if caption is not None else None
-    if applied_caption == "":
-        applied_caption = None
-    elif applied_caption is not None and len(applied_caption) > CAPTION_MAX_LEN:
-        warnings.append(f"caption longer than {CAPTION_MAX_LEN} chars (truncated)")
-        applied_caption = applied_caption[:CAPTION_MAX_LEN]
+    applied_voice: dict | None = None
+    applied_voice_id: str | None = None
+    voice_warning: str | None = None
+    if "voice" in args:
+        if vocab.voice_schema is None:
+            voice_warning = "voice dropped: the client published no voice schema"
+        else:
+            fault = voice_fault(vocab.voice_schema, args["voice"])
+            if fault is not None:
+                voice_warning = f"{fault} (dropped)"
+        if voice_warning is None:
+            applied_voice = args["voice"]
+            applied_voice_id = vocab.voice_spec_id
+        else:
+            warnings.append(voice_warning)
 
     result = {
         "ok": True,
         "applied": {
             "emotion_id": applied_emotion,
             "motion_id": applied_motion,
-            "emotion_text": applied_text,
-            "caption": applied_caption,
+            "voice": applied_voice,
+            "voice_spec_id": applied_voice_id,
         },
         "warnings": warnings,
     }
-    if dropped_table is not None:
-        result["emotion_text_table"] = dropped_table
+    if voice_warning is not None:
+        result["voice_schema"] = vocab.voice_schema
     return result
 
 
