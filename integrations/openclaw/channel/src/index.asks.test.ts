@@ -363,3 +363,18 @@ describe("the replay of open Asks", () => {
     expect(await second.take(1, 100)).toEqual([]);
   });
 });
+
+describe("a question that cannot be shown whole reaches the chat as text", () => {
+  it.each([
+    ["a secret question", { ...singleSelect, id: "rec-secret", questions: [{ ...singleSelect.questions[0], isSecret: true }] }],
+    ["a record whose ask frame exceeds the frame size cap", { ...singleSelect, id: "rec-big", questions: [{ ...singleSelect.questions[0], question: "x".repeat(300_000) }] }],
+  ])("%s takes the text path", async (_name, record) => {
+    questionGateway.records.set(record.id, record);
+    yui = await startYui({ gateway: {} });
+    const client = await yui.ready(HELLO_ASK);
+    const result = await yui.sendPayload(questionPayload(record.id));
+    expect(result).toEqual({ channel: "yui", messageId: MINTED });
+    expect(await client.take(2)).toEqual([render(MINTED, ["Pick one"]), turnEnd(MINTED)]);
+    expect(await client.take(1, 100)).toEqual([]);
+  });
+});
