@@ -1,5 +1,6 @@
 /** Irodori: a local server's /v1/audio speech endpoint and its reference voices. */
 
+import type { VoiceSchema } from "../../../contract";
 import type { ServerFailure } from "../../chat/models/server-check";
 import {
   deleteVoice,
@@ -17,6 +18,75 @@ import {
   type TtsSynthCallOptions,
 } from "./tts-provider-adapter";
 
+/** Irodori's 39 voice tags and what each does to the line, in the server's order. */
+const IRODORI_TAGS: Record<string, string> = {
+  "👂": "Whisper, sounds close to the ear",
+  "😮‍💨": "Breath, sigh, sleeping breath",
+  "⏸️": "Pause, silence",
+  "🤭": "Chuckle, giggle, suppressed laugh",
+  "🥵": "Panting, moan, groan",
+  "📢": "Echo, reverb",
+  "😏": "Teasing, playfully sweet / coaxing",
+  "🥺": "Trembling voice, timidly / uncertainly",
+  "🌬️": "Shortness of breath, heavy breathing",
+  "😮": "Gasp",
+  "👅": "Licking sound, chewing sound, wet sound",
+  "💋": "Lip smack / lip noise",
+  "🫶": "Gently, tenderly",
+  "😭": "Sobbing, crying, sorrowfully / sadly",
+  "😱": "Scream, shout, shriek",
+  "😪": "Sleepily, sluggishly / languidly",
+  "⏩": "Fast-speaking, rapid-fire, hurriedly",
+  "📞": "Over the phone, through a speaker",
+  "🐢": "Slowly",
+  "🥤": "Gulp, swallowing sound",
+  "🤧": "Coughing, sniffling, sneeze, clearing throat",
+  "😒": "Tutting, clicking tongue",
+  "😰": "Panicked, agitated, nervous, stuttering",
+  "😆": "Joyfully, happily",
+  "😠": "Angry, displeased, sulking",
+  "😲": "Surprise, awe / exclamation",
+  "🥱": "Yawn",
+  "😖": "Painfully, agonizingly",
+  "😟": "Anxiously, worriedly",
+  "🫣": "Shyly, bashfully",
+  "🙄": "Exasperatedly, rolling eyes",
+  "😊": "Cheerfully, gladly",
+  "👌": "Backchanneling, sound of agreement",
+  "🙏": "Pleadingly, begging",
+  "🥴": "Drunkenly",
+  "🎵": "Humming",
+  "🤐": "Muffled (mouth covered)",
+  "😌": "Relieved, contentedly",
+  "🤔": "Questioning voice, wondering",
+};
+
+const TAG_MEANINGS = Object.entries(IRODORI_TAGS)
+  .map(([emoji, meaning]) => `${emoji} = ${meaning}`)
+  .join("; ");
+
+const TAGS_DESCRIPTION = `Emoji voice tags joined ahead of the text: ${TAG_MEANINGS}. A repeat intensifies. The words to speak never go here.`;
+
+const IRODORI_VOICE_SCHEMA: VoiceSchema = {
+  type: "object",
+  properties: {
+    tags: {
+      type: "array",
+      description: TAGS_DESCRIPTION,
+      items: { type: "string", enum: Object.keys(IRODORI_TAGS) },
+      maxItems: 4,
+    },
+    caption: {
+      type: "string",
+      description:
+        "How the line is spoken, sent as irodori.caption. The words to speak never go here.",
+      maxLength: 200,
+    },
+  },
+  required: [],
+  additionalProperties: false,
+};
+
 export class IrodoriAdapter extends TtsProviderAdapter {
   readonly displayName = "Irodori";
   readonly defaultUrl = "http://localhost:8088";
@@ -29,6 +99,10 @@ export class IrodoriAdapter extends TtsProviderAdapter {
     },
   };
   readonly keepsVoiceId = true;
+
+  protected voiceSchema(): VoiceSchema {
+    return IRODORI_VOICE_SCHEMA;
+  }
 
   protected buildRequest(
     input: string,

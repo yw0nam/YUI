@@ -106,6 +106,28 @@ export interface MotionRegistryEntry {
 export type MotionRegistry = Record<string, MotionRegistryEntry>;
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Voice Schema
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** One property of a voice schema: a bounded string, or an array of one enum's values. */
+export type VoiceSchemaProperty =
+  | { type: "string"; description: string; maxLength?: number; enum?: string[] }
+  | {
+      type: "array";
+      description: string;
+      items: { type: "string"; enum: string[] };
+      maxItems?: number;
+    };
+
+/** The closed JSON Schema subset in which a TTS provider declares its voice direction. */
+export interface VoiceSchema {
+  type: "object";
+  properties: Record<string, VoiceSchemaProperty>;
+  required: string[];
+  additionalProperties: false;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Control Signal Envelope
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -120,6 +142,10 @@ export interface ExpressArgs {
   emotion_id?: string;
   /** Motion registry key. If absent, client derives from emotion. Normalized to MotionSignal{id}. */
   motion_id?: string;
+  /** Voice direction in the active provider's schema — sent beside the audio request, never spoken. */
+  voice?: Record<string, unknown>;
+  /** The voice schema id the backend validated this voice against. */
+  voice_spec_id?: string;
   /** TTS voice tag (example: "[whisper in small voice]") — free text. Normalized via emotion_text channel. */
   emotion_text?: string;
   /** Natural-language voice direction for the TTS voice — travels out-of-band beside the audio request, never spoken and never shown. */
@@ -149,6 +175,8 @@ export interface ControlEnvelope {
   // Silence is represented by speech_text being an empty string.
   emotion?: EmotionSignal | null;
   motion?: MotionSignal | null;
+  /** generate_express.voice — provider-shaped voice direction. Backend-caller routes via onCue; tts-pipeline sends it beside the sentence, not in it. */
+  voice?: Record<string, unknown> | null;
   /** generate_express.emotion_text — free text for TTS voice tag. Backend-caller routes via onCue; tts-pipeline prefixes to sentence synthesis. */
   emotion_text?: string | null;
   /** generate_express.caption — natural-language voice direction. Backend-caller routes via onCue; tts-pipeline sends it beside the sentence, not in it. */

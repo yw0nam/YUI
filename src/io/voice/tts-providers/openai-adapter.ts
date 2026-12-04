@@ -1,5 +1,6 @@
 /** OpenAI: the hosted /v1/audio speech endpoint and its built-in voices. */
 
+import type { VoiceSchema } from "../../../contract";
 import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/models/server-check";
 import type { VoiceEntry } from "../voices/tts-voices";
 import {
@@ -37,6 +38,23 @@ export class OpenAiAdapter extends TtsProviderAdapter {
       speed: { type: "number", minimum: 0.5, maximum: 2, default: 1 },
     },
   };
+
+  protected voiceSchema({ model }: { model?: string }): VoiceSchema | null {
+    if (model !== undefined && /^tts-1(-|$)/.test(model)) return null;
+    return {
+      type: "object",
+      properties: {
+        instructions: {
+          type: "string",
+          description:
+            "How the line is spoken, sent as the speech request's instructions. The words to speak never go here.",
+          maxLength: 200,
+        },
+      },
+      required: ["instructions"],
+      additionalProperties: false,
+    };
+  }
 
   protected buildRequest(
     input: string,

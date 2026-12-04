@@ -1,5 +1,6 @@
 /** Fish Audio: the /model voice API and the /v1/tts speech endpoint. */
 
+import type { VoiceSchema } from "../../../contract";
 import type { ServerFailure } from "../../chat/models/server-check";
 import { deleteFishVoice, listFishVoices, upsertFishVoice } from "../voices/fish-voices";
 import type { UpsertVoiceOptions, VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
@@ -24,6 +25,22 @@ export class FishAdapter extends TtsProviderAdapter {
     },
   };
   readonly takesAnyVoiceId = true;
+
+  protected voiceSchema(): VoiceSchema {
+    return {
+      type: "object",
+      properties: {
+        direction: {
+          type: "string",
+          description:
+            "Inline direction wrapped in brackets ahead of the text. The words to speak never go here.",
+          maxLength: 200,
+        },
+      },
+      required: ["direction"],
+      additionalProperties: false,
+    };
+  }
 
   protected buildRequest(
     input: string,

@@ -1,5 +1,7 @@
 /** One TTS provider: the shared synth HTTP call, plus the provider's own request, voices and health. */
 
+import type { VoiceSchema } from "../../../contract";
+import { shortHash } from "../../assets/safe-id";
 import type { ServerCheck, ServerFailure } from "../../chat/models/server-check";
 import { createDeadlineSignal, untilAborted } from "../deadline";
 import type { UpsertVoiceOptions, VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
@@ -82,12 +84,16 @@ export abstract class TtsProviderAdapter {
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest;
 
-  /** The published voice schema and its id; absent when this provider and model take no direction. */
-  voiceSpec(_snapshot: { model?: string }): { schema: Record<string, unknown>; id: string } | null {
-    return {
-      schema: { type: "object", properties: {}, required: [], additionalProperties: false },
-      id: crypto.randomUUID(),
-    };
+  /** The voice direction this provider and model declare; absent when they take none. */
+  protected voiceSchema(_snapshot: { model?: string }): VoiceSchema | null {
+    return null;
+  }
+
+  /** The published voice schema plus the id a backend echoes back with a voice. */
+  voiceSpec(snapshot: { model?: string }): { schema: VoiceSchema; id: string } | null {
+    const schema = this.voiceSchema(snapshot);
+    if (schema === null) return null;
+    return { schema, id: shortHash(`${this.displayName}\n${JSON.stringify(schema)}`) };
   }
 
   /** The stored values a request carries: each one the spec admits, or the parameter's default. */
