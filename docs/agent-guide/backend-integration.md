@@ -19,6 +19,7 @@ On Hermes, expression cues arrive on the push transport only; Chat Completions a
 ## What differs by wire
 
 - **History holder.** The client keeps the conversation history on `chat_completions` and resends it, the server keeps it on `responses` through `previous_response_id`, and the backend keeps it on `push` ([push-transport.md](../reference/push-transport.md)).
-- **A turn no user spoke.** The request transports send the background marker where the utterance would be, while push sends `text: ""`; push also sends a turn's images only when the backend states image room, fitted to that room, and leaves them out otherwise ([push-transport.md](../reference/push-transport.md)).
+- **A turn no user spoke.** The request transports send the background marker where the utterance would be, while push sends `text: ""` ([push-transport.md](../reference/push-transport.md)).
+- **Images.** The request transports send every image of a turn, while push sends them only when the backend states image room, fitted to that room, and leaves them out otherwise ([push-transport.md](../reference/push-transport.md)).
 - **Where `client_context` rides.** It is inside the user item on `responses`, a system message after the transcript on `chat_completions`, and the `client_context` field on `push` ([client-context.md](../reference/client-context.md)).
-- **Tool status timing.** On `chat_completions`, a tool call the client did not register shows `done` only when the held call is released by a `finish_reason` or the stream end ([client-tools.md](../reference/client-tools.md)).
+- **Tool status timing.** A tool call the client did not register shows `running` then `done` on `responses`, and `done` alone on `chat_completions`, when the held call is released by a `finish_reason` or the stream end ([client-tools.md](../reference/client-tools.md)).

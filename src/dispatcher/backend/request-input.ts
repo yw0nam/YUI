@@ -7,14 +7,14 @@ import { backgroundMarker } from "./background-marker";
 import type { buildContext } from "./context-builder";
 import { imageDataUrlsOf } from "./context-builder";
 
-/** What one turn sends: its framed client_context block, the user's text, the marker that stands in for it, and the images. */
+/** What one turn sends: its framed client_context block, the user's text, the text a request transport sends, and the images. */
 export interface TurnInput {
   /** This turn's client_context block, framed once for every transport. */
   framedClientContext: string;
   /** What the user typed or spoke; undefined on a turn no user spoke. */
   userText: string | undefined;
-  /** The background marker a request transport sends where the user's text is absent. */
-  backgroundMarker: string;
+  /** The user's text, or the background marker a request transport sends in its place. */
+  requestText: string;
   /** The screenshot, then the user's attached images. */
   images: string[];
 }
@@ -29,19 +29,12 @@ export function buildTurnInput(
   return {
     framedClientContext: frameClientContext(clientContextText),
     userText: ctx.user_text,
-    backgroundMarker: backgroundMarker(env.event_name, clientContext.trigger),
+    requestText: ctx.user_text ?? backgroundMarker(env.event_name, clientContext.trigger),
     images: imageDataUrlsOf(ctx),
   };
 }
 
-/**
- * TurnInput → OpenAI Responses input — one user item carrying the tagged post-history block when
- * the card has one, then the tagged client_context block, then the user's text or the background
- * marker, with the images first when present. The `input` array has no contractual system slot:
- * its last item becomes the turn's user message and earlier items land in plain history, so
- * context rides inside the turn. Context leads and the utterance trails it — recall on the
- * trailing query holds as the block grows.
- */
+/** One Responses user item: the input array has no system slot, so the context blocks ride inside the turn ahead of the utterance. */
 export function encodeInput(turnInput: TurnInput, postHistory = ""): ChatRequest["input"] {
   const text = [
     ...(postHistory
@@ -49,7 +42,7 @@ export function encodeInput(turnInput: TurnInput, postHistory = ""): ChatRequest
       : []),
     turnInput.framedClientContext,
     "",
-    turnInput.userText ?? turnInput.backgroundMarker,
+    turnInput.requestText,
   ].join("\n");
   const userContent = turnInput.images.length
     ? [

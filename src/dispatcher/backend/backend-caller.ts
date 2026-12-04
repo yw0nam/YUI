@@ -298,7 +298,7 @@ export function createBackendCaller(deps: BackendCallerDeps): BackendCaller {
           framedClientContext: turnInput.framedClientContext,
           transcript: ccTranscript,
           postHistoryInstructions: cardText?.postHistory,
-          userText: turnInput.userText ?? turnInput.backgroundMarker,
+          userText: turnInput.requestText,
           ...(turnInput.images.length ? { imageDataUrls: turnInput.images } : {}),
         });
       } else {
