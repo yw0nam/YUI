@@ -1,23 +1,27 @@
 /**
  * tts-provider-adapter.test.ts — the shared synthesis HTTP path and each provider's request shape.
  *
- * TTS_ADAPTERS.<provider>.synthesize({ baseUrl, fetch?, model?, voice?, params?, getApiKey? }, input, signal?, opts?) → ArrayBuffer.
- * The provider shapes the request. Irodori and OpenAI POST {tts_base_url}/v1/audio/speech with
- * { input, response_format:"wav", model?, voice?, speed? }: Irodori prefixes the emoji onto `input` and
- * sends `irodori.num_steps` and `irodori.caption`; OpenAI joins both cues into `instructions`. Fish
+ * TTS_ADAPTERS.<provider>.synthesize({ baseUrl, fetch?, model?, voice?, params?, getApiKey? }, input, signal?, call?) → ArrayBuffer.
+ * The call's voice is gated against the adapter's own schema, then the provider shapes the request.
+ * Irodori and OpenAI POST {tts_base_url}/v1/audio/speech with
+ * { input, response_format:"wav", model?, voice?, speed? }: Irodori prefixes the voice's tags onto
+ * `input` and sends `irodori.caption`; OpenAI sends the voice's `instructions`. Fish
  * POSTs {tts_base_url}/v1/tts with the model as a header and
- * { text, reference_id?, format:"wav", prosody?, temperature?, top_p? }, each cue in brackets ahead of
- * `text`. A parameter key is written only when the caller passes it.
+ * { text, reference_id?, format:"wav", prosody?, temperature?, top_p? }, the voice's direction in
+ * brackets ahead of `text`. A parameter key is written only when the caller passes it.
  * On non-2xx, throws an Error including status + (when JSON) error.message. On success, response.arrayBuffer().
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TtsProviderName } from "../../../contract";
+import type { TtsProviderName, VoiceSchema } from "../../../contract";
+import framesRaw from "../../../contract/push-frames.json?raw";
 import { TTS_ADAPTERS } from "./tts-adapters";
 import {
+  type SpeechRequest,
   TTS_SYNTH_TIMEOUT_MS,
   type TtsSynthCallOptions,
   type TtsSynthesisTarget,
+  TtsProviderAdapter,
   TtsUnreachableError,
 } from "./tts-provider-adapter";
 
@@ -87,40 +91,32 @@ describe("TtsProviderAdapter.synthesize", () => {
     expect("voice" in body).toBe(false);
   });
 
-  it("adds irodori.caption to the body when a caption is passed per call", async () => {
+  it("adds irodori.caption only when the voice carries a caption", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
     const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
     });
-    await synth("Hi.", undefined, { caption: "落ち着いた低めの声で。" });
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-    expect(body.irodori).toEqual({ caption: "落ち着いた低めの声で。" });
-  });
-
-  it("omits the irodori key entirely when no caption is passed", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-    const synth = synthFor({
-      provider: "irodori",
-      baseUrl: BASE_URL,
-      fetch: fetchMock as unknown as typeof fetch,
-    });
+    await synth("Hi.", undefined, { voice: { caption: "落ち着いた低めの声で。" } });
     await synth("Hi.");
-    await synth("Hi.", undefined, {});
-    for (const call of fetchMock.mock.calls) {
-      expect("irodori" in JSON.parse(call[1].body as string)).toBe(false);
-    }
+    await synth("Hi.", undefined, { voice: { tags: ["😆"] } });
+
+    const [withCaption, ...plain] = fetchMock.mock.calls.map(
+      (call) => JSON.parse(call[1].body as string),
+    );
+    expect(withCaption.irodori).toEqual({ caption: "落ち着いた低めの声で。" });
+    for (const body of plain) expect("irodori" in body).toBe(false);
   });
 
-  it("prefixes the emotion_text tag onto the Irodori input", async () => {
+  it("prefixes the voice's tags onto the Irodori input", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
     const synth = synthFor({
       provider: "irodori",
       baseUrl: BASE_URL,
       fetch: fetchMock as unknown as typeof fetch,
     });
-    await synth("やったー！", undefined, { emotion_text: "😆😆" });
+    await synth("やったー！", undefined, { voice: { tags: ["😆", "😆"] } });
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.input).toBe("😆😆 やったー！");
   });
@@ -490,11 +486,10 @@ describe("TtsProviderAdapter.synthesize — openai", () => {
       getApiKey: async () => "sk-openai",
     });
 
-  it("sends the plain input with emotion_text and caption joined into instructions", async () => {
+  it("sends the voice's instructions with the plain input", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
     await openaiSynth(fetchMock)("やったー！", undefined, {
-      emotion_text: "😆😆",
-      caption: "明るく弾んだ声で。",
+      voice: { instructions: "明るく弾んだ声で。" },
     });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.openai.com/v1/audio/speech");
@@ -503,18 +498,9 @@ describe("TtsProviderAdapter.synthesize — openai", () => {
       response_format: "wav",
       model: "gpt-4o-mini-tts",
       voice: "coral",
-      instructions: "😆😆 明るく弾んだ声で。",
+      instructions: "明るく弾んだ声で。",
     });
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer sk-openai");
-  });
-
-  it("sends whichever direction is present on its own", async () => {
-    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
-    const synth = openaiSynth(fetchMock);
-    await synth("a", undefined, { emotion_text: "👂" });
-    await synth("b", undefined, { caption: "落ち着いた低めの声で。" });
-    const bodies = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body as string));
-    expect(bodies.map((b) => b.instructions)).toEqual(["👂", "落ち着いた低めの声で。"]);
   });
 
   it("omits instructions when the sentence carries no direction", async () => {
@@ -548,8 +534,7 @@ describe("TtsProviderAdapter.synthesize — fish", () => {
   it("POSTs {baseUrl}/v1/tts with the model header and the text/reference_id/format body", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
     await fishSynth(fetchMock)("やったー！", undefined, {
-      emotion_text: "😆😆",
-      caption: "明るく弾んだ声で。",
+      voice: { direction: "明るく弾んだ声で。" },
     });
 
     expect(fetchMock).toHaveBeenCalledOnce();
@@ -561,22 +546,21 @@ describe("TtsProviderAdapter.synthesize — fish", () => {
     expect(headers["Content-Type"]).toBe("application/json");
     expect(headers.Authorization).toBe("Bearer fish-key");
     expect(JSON.parse(init.body as string)).toEqual({
-      text: "[😆😆] [明るく弾んだ声で。] やったー！",
+      text: "[明るく弾んだ声で。] やったー！",
       reference_id: "abc123",
       format: "wav",
     });
   });
 
-  it("wraps only whichever cue is present into the text", async () => {
+  it("wraps the voice's direction into the text and leaves a plain call alone", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
     const synth = fishSynth(fetchMock);
-    await synth("a", undefined, { emotion_text: "👂" });
-    await synth("b", undefined, { caption: "落ち着いた低めの声で。" });
-    await synth("c");
-    await synth("d", undefined, {});
+    await synth("a", undefined, { voice: { direction: "👂" } });
+    await synth("b");
+    await synth("c", undefined, { voice: {} });
 
     const texts = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body as string).text);
-    expect(texts).toEqual(["[👂] a", "[落ち着いた低めの声で。] b", "c", "d"]);
+    expect(texts).toEqual(["[👂] a", "b", "c"]);
   });
 
   it("omits reference_id when no voice is set", async () => {
@@ -600,7 +584,7 @@ describe("TtsProviderAdapter.synthesize — tts_params", () => {
       "irodori",
       { baseUrl: "http://localhost:8092", model: "irodori-tts", voice: "ナツメ" },
       { speed: 1.2, num_steps: 20 },
-      { caption: "落ち着いた低めの声で。" },
+      { voice: { caption: "落ち着いた低めの声で。" } },
       {
         input: "Hi.",
         response_format: "wav",
@@ -755,6 +739,131 @@ describe("TtsProviderAdapter.voiceSpec", () => {
 
   it.each(["tts-1", "tts-1-hd"])("OpenAI declares no voice schema for %s", (model) => {
     expect(TTS_ADAPTERS.openai.voiceSpec({ model })).toBeNull();
+  });
+});
+
+/** A provider-shaped adapter over one schema: it puts the voice it is handed into the body. */
+class ExampleAdapter extends TtsProviderAdapter {
+  readonly displayName = "Example";
+  readonly defaultUrl = BASE_URL;
+  readonly defaultModel = "example";
+  private readonly schema: VoiceSchema;
+
+  constructor(schema: VoiceSchema) {
+    super();
+    this.schema = schema;
+  }
+
+  protected voiceSchema(): VoiceSchema {
+    return this.schema;
+  }
+
+  protected buildRequest(
+    input: string,
+    voice: Record<string, unknown> | undefined,
+  ): SpeechRequest {
+    return { path: "/say", body: { input, ...(voice !== undefined ? { voice } : {}) } };
+  }
+
+  async listVoices() {
+    return { kind: "ok" as const, voices: [] };
+  }
+}
+
+// Parsed from the file so a `__proto__` key stays an own key, as a backend reads it.
+const VOICE_EXAMPLES = (
+  JSON.parse(framesRaw) as {
+    voice_examples: { schema: VoiceSchema; accept: unknown[]; reject: unknown[] }[];
+  }
+).voice_examples;
+
+describe("TtsProviderAdapter.synthesize — voice schema examples", () => {
+  const exampleRows = VOICE_EXAMPLES.map((example, index) => [index, example] as const);
+
+  it.each(exampleRows)("example %i sends every accepted voice unchanged", async (_index, example) => {
+    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
+    const adapter = new ExampleAdapter(example.schema);
+    for (const voice of example.accept) {
+      fetchMock.mockClear();
+      await adapter.synthesize(
+        { baseUrl: BASE_URL, fetch: fetchMock as unknown as typeof fetch },
+        "Hi.",
+        undefined,
+        { voice: voice as Record<string, unknown> },
+      );
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body as string).voice).toEqual(voice);
+    }
+  });
+
+  it.each(exampleRows)("example %i drops every rejected voice", async (_index, example) => {
+    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
+    const adapter = new ExampleAdapter(example.schema);
+    for (const voice of example.reject) {
+      fetchMock.mockClear();
+      await adapter.synthesize(
+        { baseUrl: BASE_URL, fetch: fetchMock as unknown as typeof fetch },
+        "Hi.",
+        undefined,
+        { voice: voice as Record<string, unknown> },
+      );
+      expect("voice" in JSON.parse(fetchMock.mock.calls[0][1].body as string)).toBe(false);
+    }
+  });
+});
+
+describe("TtsProviderAdapter.synthesize — voice gate", () => {
+  it.each([
+    [
+      "irodori",
+      { baseUrl: "http://localhost:8092", model: "irodori-tts", voice: "ナツメ" },
+      { tags: ["😆", "👂"], caption: "落ち着いた低めの声で。" },
+      {
+        input: "😆👂 Hi.",
+        response_format: "wav",
+        model: "irodori-tts",
+        voice: "ナツメ",
+        irodori: { caption: "落ち着いた低めの声で。" },
+      },
+    ],
+    [
+      "openai",
+      { baseUrl: "https://api.openai.com", model: "gpt-4o-mini-tts", voice: "coral" },
+      { instructions: "Speak warmly." },
+      {
+        input: "Hi.",
+        response_format: "wav",
+        model: "gpt-4o-mini-tts",
+        voice: "coral",
+        instructions: "Speak warmly.",
+      },
+    ],
+    [
+      "fish",
+      { baseUrl: "https://api.fish.audio", model: "s2.1-pro-free", voice: "abc123" },
+      { direction: "Speak [softly] and slow" },
+      { text: "[Speak softly and slow] Hi.", reference_id: "abc123", format: "wav" },
+    ],
+  ] as const)("%s sends a valid voice in its own field", async (provider, target, voice, body) => {
+    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
+    const synth = synthFor({ provider, fetch: fetchMock as unknown as typeof fetch, ...target });
+    await synth("Hi.", undefined, { voice: voice as Record<string, unknown> });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual(body);
+  });
+
+  it("sends the voice only when the call's voice_spec_id matches the adapter's spec", async () => {
+    const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
+    const synth = synthFor({
+      provider: "irodori",
+      baseUrl: BASE_URL,
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const id = TTS_ADAPTERS.irodori.voiceSpec({})?.id;
+
+    await synth("Hi.", undefined, { voice: { tags: ["😆"] }, voice_spec_id: "stale" });
+    await synth("Hi.", undefined, { voice: { tags: ["😆"] }, voice_spec_id: id });
+
+    const inputs = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body as string).input);
+    expect(inputs).toEqual(["Hi.", "😆 Hi."]);
   });
 });
 

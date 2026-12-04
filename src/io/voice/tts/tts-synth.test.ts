@@ -88,9 +88,9 @@ describe("createTtsProvider", () => {
       selectFetch: async () => fetchMock as unknown as typeof fetch,
     });
 
-    await provider.synth("hi", undefined, { caption: "囁くように。" });
+    await provider.synth("hi", undefined, { voice: { caption: "囁くように。" } });
     eps = endpoints({ tts_provider: "openai", tts_model: "gpt-4o-mini-tts" });
-    await provider.synth("hi", undefined, { caption: "囁くように。" });
+    await provider.synth("hi", undefined, { voice: { instructions: "囁くように。" } });
 
     const [irodori, openai] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body as string));
     expect(irodori.irodori).toEqual({ num_steps: 40, caption: "囁くように。" });
@@ -143,7 +143,7 @@ describe("createTtsProvider", () => {
     expect(body.speed).toBe(1.2);
   });
 
-  it("threads a per-call caption through to the request body", async () => {
+  it("threads a per-call voice caption through to the request body", async () => {
     const fetchMock = vi.fn<FetchFn>(async () => okResponse(new ArrayBuffer(4)));
     const provider = createTtsProvider({
       getEndpoints: () => endpoints(),
@@ -151,7 +151,7 @@ describe("createTtsProvider", () => {
       selectFetch: async () => fetchMock as unknown as typeof fetch,
     });
 
-    await provider.synth("hi", undefined, { caption: "囁くような小さな声で。" });
+    await provider.synth("hi", undefined, { voice: { caption: "囁くような小さな声で。" } });
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.irodori).toEqual({ num_steps: 40, caption: "囁くような小さな声で。" });
