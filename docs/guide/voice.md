@@ -27,6 +27,8 @@ The **Voice server** section works before a chat server is connected. Until a vo
 2. Set the TTS server URL, for example `http://127.0.0.1:12393`, without `/v1`. Set the model your server expects, such as `qwen3-tts`.
 3. Under the voice list, paste a voice ID such as `ono_anna` and press **Enter** to save and select it. YUI remembers the list and selection for each URL.
 
+If your preset already uses a custom OpenAI server, its current voice carries over to the saved list for that URL.
+
 ### When a line cannot be spoken
 
 If part of her reply cannot be spoken (a deleted voice, an expired key, or a quota limit), the speech bubble shows **Can't speak with this voice · Choose another** under that reply once it ends.

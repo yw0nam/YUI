@@ -175,6 +175,94 @@ it("keeps pasted OpenAI voice IDs and the selected voice per server", async () =
   }
 });
 
+const legacyUrl = "http://legacy-tts.test";
+
+it.each([
+  { previous: "nova", configured: "coral", expected: "nova" },
+  { previous: null, configured: "coral", expected: "coral" },
+  { previous: "unlisted-voice", configured: "unknown", expected: "alloy" },
+])("keeps $expected for an OpenAI-compatible server already configured at startup", async ({
+  previous,
+  configured,
+  expected,
+}) => {
+  localStorage.clear();
+  if (previous !== null) localStorage.setItem("yui.speaker", previous);
+  let url = legacyUrl;
+  const start = () =>
+    wireSpeakerSelection({
+      getEndpoints: () => ({ tts_provider: "openai", tts_base_url: url, tts_speaker: configured }),
+      log: noopLog,
+      broadcastSettings: () => {},
+    });
+  const voice = start();
+  try {
+    await voice.refreshVoiceList();
+    expect(voice.speakerSelection.list().map((option) => option.id)).toEqual([expected]);
+    expect(voice.speakerSelection.getActiveId()).toBe(expected);
+
+    url = "http://different-tts.test";
+    await voice.refreshVoiceList();
+    expect(voice.speakerSelection.list()).toEqual([]);
+    const restarted = start();
+    try {
+      await restarted.refreshVoiceList();
+      expect(restarted.speakerSelection.list()).toEqual([]);
+      url = legacyUrl;
+      await restarted.refreshVoiceList();
+      expect(restarted.speakerSelection.getActiveId()).toBe(expected);
+    } finally {
+      restarted.speakerSelection.dispose();
+    }
+  } finally {
+    voice.speakerSelection.dispose();
+    localStorage.clear();
+  }
+});
+
+it("keeps unsynced voice additions from both presets and redraws an open list", async () => {
+  const url = "http://shared-tts.test";
+  const createWindow = (preset: string) => {
+    const original = location.href;
+    history.replaceState(null, "", `?preset=${preset}`);
+    try {
+      return wireSpeakerSelection({
+        getEndpoints: () => ({ tts_provider: "openai", tts_base_url: url }),
+        log: noopLog,
+        broadcastSettings: () => {},
+      });
+    } finally {
+      history.replaceState(null, "", original);
+    }
+  };
+  localStorage.clear();
+  const first = createWindow("default");
+  const second = createWindow("peer");
+  const { el } = buildPage(second.canPasteVoiceId, second);
+  try {
+    await act(async () => {
+      await first.refreshVoiceList();
+      await second.refreshVoiceList();
+      first.speakerSelection.addManualVoiceId("first");
+      second.speakerSelection.addManualVoiceId("second");
+    });
+    const restarted = createWindow("default");
+    await restarted.refreshVoiceList();
+    const savedIds = restarted.speakerSelection.list().map((option) => option.id);
+    expect.soft(savedIds.sort()).toEqual(["alloy", "first", "second"]);
+    expect.soft(restarted.speakerSelection.getActiveId()).toBe("first");
+    restarted.speakerSelection.dispose();
+
+    act(() => second.speakerSelection.reloadFromStorage());
+    expect(el.querySelector('[data-spk-id="first"] .yui-spk__name')?.textContent).toBe("first");
+    expect(el.querySelector('[data-spk-id="second"]')?.getAttribute("aria-checked")).toBe("true");
+  } finally {
+    first.speakerSelection.dispose();
+    second.speakerSelection.dispose();
+    localStorage.clear();
+  }
+});
+
 describe("speaker list — paste-a-voice-id field", () => {
   it("shows the field only when the provider accepts a pasted id", () => {
     const without = buildPage(() => false);

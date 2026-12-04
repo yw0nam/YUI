@@ -3,6 +3,7 @@
 import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/models/server-check";
 import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import {
+  type ManualVoiceScope,
   type SpeechRequest,
   TtsProviderAdapter,
   type TtsSynthCallOptions,
@@ -30,12 +31,18 @@ export class OpenAiAdapter extends TtsProviderAdapter {
   readonly defaultUrl = "https://api.openai.com";
   readonly defaultModel = "gpt-4o-mini-tts";
 
-  manualVoiceScope(baseUrl: string | undefined): string | undefined {
+  manualVoiceScope(baseUrl: string | undefined): ManualVoiceScope | undefined {
     if (!baseUrl) return undefined;
     try {
       const url = new URL(baseUrl);
       if (url.origin === this.defaultUrl) return undefined;
-      return url.href.replace(/\/+$/, "");
+      return {
+        url: url.href.replace(/\/+$/, ""),
+        legacyVoiceId: (stored, configured) =>
+          OPENAI_VOICES.find((id) => id === stored) ??
+          OPENAI_VOICES.find((id) => id === configured) ??
+          OPENAI_VOICES[0],
+      };
     } catch {
       return undefined;
     }

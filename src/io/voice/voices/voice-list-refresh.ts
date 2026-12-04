@@ -12,6 +12,7 @@ import type { Logger } from "../../../logger";
 import type { ServerCheck } from "../../chat/models/server-check";
 import { selectFetch } from "../../chat/stream/chat-client";
 import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
+import type { ManualVoiceScope } from "../tts-providers/tts-provider-adapter";
 import type { SpeakerOption } from "./speaker-selection";
 
 /** The endpoints fields this needs, or null when config is not loaded yet. */
@@ -27,7 +28,7 @@ export type VoiceListOutcome = ServerCheck | { kind: "skipped" };
 /** The slice of the speaker store the refresher touches. */
 interface SpeakerManifestTarget {
   listUser: () => SpeakerOption[];
-  setOwner: (provider: TtsProviderName, manualScope?: string) => void;
+  setOwner: (provider: TtsProviderName, scope?: ManualVoiceScope, configuredVoice?: string) => void;
   setManifest: (manifest: { available: SpeakerOption[]; defaultValue: string }) => void;
 }
 
@@ -57,8 +58,12 @@ export function createVoiceListRefresh(deps: {
       const adapter = TTS_ADAPTERS[provider];
       const manualScope = adapter.manualVoiceScope?.(eps.tts_base_url);
       // The manual catalog comes from local storage and switches with the live URL.
-      speakerSelection.setOwner(provider, manualScope);
-      if (!eps.tts_base_url || manualScope) return { kind: "skipped" };
+      if (manualScope) {
+        speakerSelection.setOwner(provider, manualScope, eps.tts_speaker);
+        return { kind: "skipped" };
+      }
+      speakerSelection.setOwner(provider, undefined);
+      if (!eps.tts_base_url) return { kind: "skipped" };
       if (listedProvider !== undefined && provider !== listedProvider) {
         speakerSelection.setManifest({ available: [], defaultValue: "" });
         listedProvider = provider;

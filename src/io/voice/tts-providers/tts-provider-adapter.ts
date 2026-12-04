@@ -22,6 +22,11 @@ export interface SpeechRequest {
 /** `VoicesRequestOptions` plus the model and voice of one synthesis. */
 export type TtsSynthesisTarget = VoicesRequestOptions & { model?: string; voice?: string };
 
+export interface ManualVoiceScope {
+  url: string;
+  legacyVoiceId: (stored: string | null, configured?: string) => string;
+}
+
 /** The TTS request got no answer: the fetch rejected, or the deadline fired before a response. */
 export class TtsUnreachableError extends Error {
   constructor(message: string) {
@@ -102,7 +107,7 @@ export abstract class TtsProviderAdapter {
     conn: VoicesRequestOptions,
   ): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure>;
   /** A catalog of manually entered voice IDs is stored under this key for the endpoint. */
-  manualVoiceScope?(baseUrl: string | undefined): string | undefined;
+  manualVoiceScope?(baseUrl: string | undefined): ManualVoiceScope | undefined;
   /** Absent: the provider takes no uploaded voices. */
   upsertVoice?(opts: UpsertVoiceOptions): Promise<string | undefined>;
   removeVoice?(opts: VoicesRequestOptions & { id: string }): Promise<void>;

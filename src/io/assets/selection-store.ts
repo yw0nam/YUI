@@ -18,6 +18,13 @@ export interface UserOptionStorage<T> {
   save(list: T[]): void;
 }
 
+/** Persists each option independently so writes to different IDs can share a catalog. */
+export interface UserOptionEntryStorage<T> {
+  load(): T[];
+  saveOption(option: T): void;
+  removeOption(id: string): void;
+}
+
 /** Minimal shape a domain's option type must satisfy. */
 interface SelectionOption {
   id: string;
@@ -34,7 +41,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
   available?: T[];
   defaultValue: string;
   storage?: SelectionOverrideStorage;
-  userStorage?: UserOptionStorage<T>;
+  userStorage?: UserOptionStorage<T> | UserOptionEntryStorage<T>;
   /** Synthesizes a single-entry manifest from defaultValue, used when `available` is empty. */
   synthesize: (defaultValue: string) => T;
   /** Coerces a single imported option into a safe source:"user" T (null if incomplete). */
@@ -47,6 +54,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
   owner?: string;
 }) {
   const { storage, userStorage, synthesize, coerceUser, isDefault, ownerKey } = opts;
+  const entryStorage = userStorage && "saveOption" in userStorage ? userStorage : undefined;
   let owner = opts.owner;
 
   // The manifest (options + defaultValue) is mutable since setManifest can update it.
@@ -72,8 +80,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     return ownerKey === undefined || option[ownerKey] === owner;
   }
 
-  // Union-merge userStorage list into in-memory userOptions — discard bundled id collisions,
-  // dedupe by id (reloaded entries win). Prevents lost updates from other windows.
+  // Entry-backed catalogs reload from storage; snapshot-backed catalogs merge by ID.
   function mergeUserOptions(): void {
     if (!userStorage) return;
     let persisted: T[];
@@ -82,6 +89,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     } catch {
       return; // Preserve existing user options on storage error
     }
+    if (entryStorage) userOptions = [];
     for (const raw of persisted) {
       const opt = coerceUser(raw);
       if (!opt || (isListedUser(opt) && isBundledId(opt.id))) continue;
@@ -140,8 +148,13 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     for (const cb of subscribers) cb(copy);
   }
 
-  function persistUser(): void {
-    userStorage?.save(userOptions.map((o) => ({ ...o })));
+  function persistUser(change: T | string): void {
+    if (entryStorage) {
+      if (typeof change === "string") entryStorage.removeOption(change);
+      else entryStorage.saveOption({ ...change });
+    } else if (userStorage && "save" in userStorage) {
+      userStorage.save(userOptions.map((o) => ({ ...o })));
+    }
   }
 
   return {
@@ -166,10 +179,10 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       const idx = userOptions.findIndex((o) => o.id === next.id);
       if (idx >= 0) userOptions[idx] = next;
       else userOptions.push(next);
-      persistUser();
+      persistUser(next);
       // Content behind the active id can change without the id itself changing (e.g. a re-import
       // over the currently-selected name) — select()'s id-unchanged no-op would otherwise swallow it.
-      if (resolve().id === next.id) notify();
+      if (entryStorage || resolve().id === next.id) notify();
     },
 
     /** Remove user option. If currently selected, fall back to default resolution + notify. */
@@ -178,11 +191,12 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       if (idx < 0) return;
       const wasActive = resolve().id === id;
       userOptions.splice(idx, 1);
-      persistUser();
-      if (!wasActive) return;
-      override = null;
-      storage?.save(null);
-      notify();
+      persistUser(id);
+      if (wasActive) {
+        override = null;
+        storage?.save(null);
+      }
+      if (entryStorage || wasActive) notify();
     },
 
     /** Remove bundled option (e.g. a server-side voice just deleted). If active, fall back to default resolution + notify. Unknown/user id is no-op. */
@@ -204,8 +218,8 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       const opt = userOptions.find((o) => o.id === id);
       if (!opt || opt.label === trimmed) return;
       opt.label = trimmed;
-      persistUser();
-      if (resolve().id === id) notify();
+      persistUser(opt);
+      if (entryStorage || resolve().id === id) notify();
     },
 
     getActive(): T {
@@ -257,6 +271,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     // Re-reads what another window stored; an unlisted override waits until a manifest lists it.
     reloadFromStorage(): void {
       const before = resolve().id;
+      const oldOptions = entryStorage ? JSON.stringify(options()) : undefined;
       mergeUserOptions();
       if (storage) {
         try {
@@ -265,8 +280,9 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
           // Keep the current override on storage error.
         }
       }
-      if (resolve().id === before) return;
-      notify();
+      if (resolve().id !== before || (entryStorage && JSON.stringify(options()) !== oldOptions)) {
+        notify();
+      }
     },
 
     subscribe(cb: (active: T) => void): () => void {

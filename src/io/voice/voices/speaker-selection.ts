@@ -14,8 +14,10 @@ import {
   localStorageOverrideStorage,
   localStorageUserOptionStorage,
   type SelectionOverrideStorage,
+  type UserOptionEntryStorage,
   type UserOptionStorage,
 } from "../../assets/selection-store";
+import type { ManualVoiceScope } from "../tts-providers/tts-provider-adapter";
 
 /** A speaker entry — id/ref_url as returned by the TTS server's voice list or a user import. */
 export interface SpeakerOption {
@@ -82,6 +84,39 @@ function coerceManualSpeaker(v: unknown): SpeakerOption | null {
   };
 }
 
+function manualVoiceStorage(url: string): UserOptionEntryStorage<SpeakerOption> {
+  const prefix = `yui.speaker.user.openai:${JSON.stringify(url)}:`;
+  return {
+    load() {
+      const kv = globalThis.localStorage;
+      const options: SpeakerOption[] = [];
+      for (let i = 0; kv && i < kv.length; i++) {
+        const key = kv.key(i);
+        if (!key?.startsWith(prefix)) continue;
+        const label = kv.getItem(key);
+        if (label === null) continue;
+        const option = coerceManualSpeaker({ id: key.slice(prefix.length), label });
+        if (option) options.push(option);
+      }
+      return options;
+    },
+    saveOption(option) {
+      try {
+        globalThis.localStorage?.setItem(prefix + option.id, option.label ?? option.id);
+      } catch {
+        // No-op when localStorage is unavailable.
+      }
+    },
+    removeOption(id) {
+      try {
+        globalThis.localStorage?.removeItem(prefix + id);
+      } catch {
+        // No-op when localStorage is unavailable.
+      }
+    },
+  };
+}
+
 export function createSpeakerSelection(opts: {
   available?: SpeakerOption[];
   defaultValue: string;
@@ -105,13 +140,23 @@ export function createSpeakerSelection(opts: {
     owner: ttsProviderOf({}),
   });
   const manualSelections = localStorageStore<Record<string, string | null>>("yui.speaker.openai");
-  let manualScope: string | undefined;
+  let manualUrl: string | undefined;
+  let initialized = false;
   let active = shared;
   const subscribers = new Set<(option: SpeakerOption) => void>();
   const notify = (option: SpeakerOption): void => {
     for (const cb of subscribers) cb(option);
   };
   let unsubscribe = active.subscribe(notify);
+
+  function addManualVoiceId(id: string): boolean {
+    if (!manualUrl || !id) return false;
+    if (!active.list().some((option) => option.id === id)) {
+      active.addUserOption({ id, label: id, ref_url: "", source: "user" });
+    }
+    active.pin(id);
+    return true;
+  }
 
   return {
     list: () => active.list(),
@@ -137,41 +182,39 @@ export function createSpeakerSelection(opts: {
       unsubscribe();
       subscribers.clear();
     },
-    setOwner(provider: TtsProviderName, scope?: string): void {
-      if (scope === manualScope) {
+    setOwner(provider: TtsProviderName, scope?: ManualVoiceScope, configuredVoice?: string): void {
+      const initialize = !initialized && manualSelections.load() === null;
+      initialized = true;
+      const url = scope?.url;
+      if (url === manualUrl) {
+        if (initialize) manualSelections.save({});
         active.setOwner(provider);
         return;
       }
-      manualScope = scope;
+      manualUrl = url;
       unsubscribe();
-      active = scope
+      active = url
         ? createSelectionStore<SpeakerOption>({
             ...common,
             defaultValue: "",
             owner: provider,
             coerceUser: coerceManualSpeaker,
             storage: {
-              load: () => manualSelections.load()?.[scope] ?? null,
-              save: (id) => manualSelections.save({ ...manualSelections.load(), [scope]: id }),
+              load: () => manualSelections.load()?.[url] ?? null,
+              save: (id) => manualSelections.save({ ...manualSelections.load(), [url]: id }),
             },
-            userStorage: localStorageUserOptionStorage(
-              `yui.speaker.user.openai:${scope}`,
-              coerceManualSpeaker,
-            ),
+            userStorage: manualVoiceStorage(url),
           })
         : shared;
       active.setOwner(provider);
+      // Only the endpoint configured when the preset first opens can inherit its old voice.
+      if (initialize && scope) {
+        addManualVoiceId(scope.legacyVoiceId(opts.storage?.load() ?? null, configuredVoice));
+      }
       unsubscribe = active.subscribe(notify);
       notify(active.getActive());
     },
-    addManualVoiceId(id: string): boolean {
-      if (!manualScope || !id) return false;
-      if (!active.list().some((option) => option.id === id)) {
-        active.addUserOption({ id, label: id, ref_url: "", source: "user" });
-      }
-      active.pin(id);
-      return true;
-    },
+    addManualVoiceId,
   };
 }
 
