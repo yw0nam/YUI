@@ -89,6 +89,30 @@ def test_an_unreadable_voice_schema_is_dropped_at_intake():
             "voice_schema": {"properties": {"tags": {"type": "array"}}, "required": []},
             "voice_spec_id": "spec-1",
         },
+        {
+            "voice_schema": {"properties": {"tags": {"type": "string", "maxLength": "200"}}, "required": []},
+            "voice_spec_id": "spec-1",
+        },
+        {
+            "voice_schema": {
+                "properties": {
+                    "tags": {"type": "array", "items": {"type": "string", "enum": ["a"]}, "maxItems": "4"}
+                },
+                "required": [],
+            },
+            "voice_spec_id": "spec-1",
+        },
+        {
+            "voice_schema": {"properties": {"tags": {"type": "string", "enum": [1]}}, "required": []},
+            "voice_spec_id": "spec-1",
+        },
+        {
+            "voice_schema": {
+                "properties": {"tags": {"type": "array", "items": {"type": "string", "enum": [1]}}},
+                "required": [],
+            },
+            "voice_spec_id": "spec-1",
+        },
         {"voice_schema": schema, "voice_spec_id": 5},
     ]
     for payload in malformed:
