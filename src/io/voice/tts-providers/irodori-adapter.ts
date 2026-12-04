@@ -1,7 +1,14 @@
 /** Irodori: a local server's /v1/audio speech endpoint and its reference voices. */
 
 import type { ServerFailure } from "../../chat/models/server-check";
-import { listVoices, type VoiceEntry, type VoicesRequestOptions } from "../voices/tts-voices";
+import {
+  deleteVoice,
+  listVoices,
+  type UpsertVoiceOptions,
+  upsertVoice,
+  type VoiceEntry,
+  type VoicesRequestOptions,
+} from "../voices/tts-voices";
 import {
   type SpeechRequest,
   TtsProviderAdapter,
@@ -37,4 +44,7 @@ export class IrodoriAdapter extends TtsProviderAdapter {
     const result = await listVoices(conn);
     return result.kind === "ok" ? { kind: "ok", voices: result.ids.map((id) => ({ id })) } : result;
   }
+
+  upsertVoice = (opts: UpsertVoiceOptions) => upsertVoice(opts);
+  removeVoice = (opts: VoicesRequestOptions & { id: string }) => deleteVoice(opts);
 }

@@ -1,8 +1,8 @@
 /** Fish Audio: the /model voice API and the /v1/tts speech endpoint. */
 
 import type { ServerFailure } from "../../chat/models/server-check";
-import { listFishVoices } from "../voices/fish-voices";
-import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
+import { deleteFishVoice, listFishVoices, upsertFishVoice } from "../voices/fish-voices";
+import type { UpsertVoiceOptions, VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import {
   type SpeechRequest,
   TtsProviderAdapter,
@@ -41,4 +41,7 @@ export class FishAdapter extends TtsProviderAdapter {
   ): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure> {
     return listFishVoices(conn);
   }
+
+  upsertVoice = (opts: UpsertVoiceOptions) => upsertFishVoice(opts);
+  removeVoice = (opts: VoicesRequestOptions & { id: string }) => deleteFishVoice(opts);
 }

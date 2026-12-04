@@ -1,6 +1,6 @@
 /** OpenAI: the hosted /v1/audio speech endpoint and its built-in voices. */
 
-import type { ServerFailure } from "../../chat/models/server-check";
+import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/models/server-check";
 import type { VoiceEntry } from "../voices/tts-voices";
 import {
   type SpeechRequest,
@@ -50,5 +50,18 @@ export class OpenAiAdapter extends TtsProviderAdapter {
 
   async listVoices(): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure> {
     return { kind: "ok", voices: OPENAI_VOICES.map((id) => ({ id })) };
+  }
+
+  checkHealth(server: {
+    baseUrl: string;
+    apiKey: string | undefined;
+    fetch: typeof fetch;
+  }): Promise<ServerCheck> {
+    // The TTS URL carries no /v1; the speech path adds it.
+    return checkServer({
+      baseUrl: `${server.baseUrl.replace(/\/+$/, "")}/v1`,
+      apiKey: server.apiKey,
+      fetch: server.fetch,
+    });
   }
 }

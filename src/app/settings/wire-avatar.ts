@@ -14,6 +14,8 @@ import {
 } from "../../io/assets/vrm-selection";
 import type { ServerCheck } from "../../io/chat/models/server-check";
 import { selectFetch } from "../../io/chat/stream/chat-client";
+import { TTS_ADAPTERS } from "../../io/voice/tts-providers/tts-adapters";
+import type { TtsProviderAdapter } from "../../io/voice/tts-providers/tts-provider-adapter";
 import {
   createSpeakerSelection,
   localStorageSpeakerStorage,
@@ -23,7 +25,6 @@ import {
   type UserSpeakerOption,
 } from "../../io/voice/voices/speaker-selection";
 import { createTtsServerCheck } from "../../io/voice/voices/tts-server-check";
-import { VOICE_APIS, type VoiceApi } from "../../io/voice/voices/voice-apis";
 import { migrateUserVoiceIds } from "../../io/voice/voices/voice-id-migration";
 import {
   removeUserVoice as removeUserVoiceFile,
@@ -159,7 +160,7 @@ export function wireSpeakerSelection(deps: {
   canManageVoices: () => boolean;
   /** Whether the current TTS provider can take a clip again under the voice's own id. */
   canReuploadVoices: () => boolean;
-  /** Whether the current provider's VoiceApi sets manualId — the panel shows a paste-id field. */
+  /** Whether the current provider takes any voice id — the panel shows a paste-id field. */
   canPasteVoiceId: () => boolean;
   /** Moves imported voices whose id the TTS server rejects to an ASCII id. */
   migrateVoiceIds: () => Promise<void>;
@@ -178,29 +179,32 @@ export function wireSpeakerSelection(deps: {
     speakerSelection.select(option.id);
   };
   // The live server and its provider's voice operations, or a throw naming what is missing.
-  const voiceServer = <Op>(action: string, pick: (api: VoiceApi) => Op | undefined) => {
+  const voiceServer = <Op>(
+    action: string,
+    pick: (adapter: TtsProviderAdapter) => Op | undefined,
+  ) => {
     const eps = getEndpoints();
     if (!eps?.tts_base_url) throw new Error(`voice ${action} requires tts_base_url`);
     const provider = ttsProviderOf(eps);
-    const api = VOICE_APIS[provider];
-    const op = api && pick(api);
+    const adapter = TTS_ADAPTERS[provider];
+    const op = pick(adapter);
     if (!op) throw new Error(`TTS provider "${provider}" has no voice ${action}`);
     return { baseUrl: eps.tts_base_url, provider, op };
   };
-  const liveApi = (): VoiceApi | undefined => {
+  const liveAdapter = (): TtsProviderAdapter | undefined => {
     const eps = getEndpoints();
-    return eps ? VOICE_APIS[ttsProviderOf(eps)] : undefined;
+    return eps ? TTS_ADAPTERS[ttsProviderOf(eps)] : undefined;
   };
-  const canManageVoices = (): boolean => Boolean(liveApi()?.upsert);
-  const canReuploadVoices = (): boolean => Boolean(liveApi()?.keepsId);
-  const canPasteVoiceId = (): boolean => Boolean(liveApi()?.manualId);
+  const canManageVoices = (): boolean => Boolean(liveAdapter()?.upsertVoice);
+  const canReuploadVoices = (): boolean => Boolean(liveAdapter()?.keepsVoiceId);
+  const canPasteVoiceId = (): boolean => Boolean(liveAdapter()?.takesAnyVoiceId);
   // Re-upload the reference clip — server-side force-refresh only, does not change the selection.
   const refreshSpeaker = async (option: SpeakerOption): Promise<void> => {
     const {
       baseUrl,
       provider,
       op: upsert,
-    } = voiceServer("refresh", (a) => (a.keepsId ? a.upsert : undefined));
+    } = voiceServer("refresh", (a) => (a.keepsVoiceId ? a.upsertVoice : undefined));
     const f = await selectFetch();
     await upsert({
       baseUrl,
@@ -234,7 +238,7 @@ export function wireSpeakerSelection(deps: {
   const removeVoice = async (id: string): Promise<void> => {
     const option = speakerSelection.list().find((o) => o.id === id);
     if (option?.source === "user" && option.ref_url === "") return;
-    const { baseUrl, op: remove } = voiceServer("delete", (a) => a.remove);
+    const { baseUrl, op: remove } = voiceServer("delete", (a) => a.removeVoice);
     const f = await selectFetch();
     await remove({ baseUrl, id, fetch: f, getApiKey, logger: log });
     if (option?.source === "user") await removeUserVoiceFile(id);
