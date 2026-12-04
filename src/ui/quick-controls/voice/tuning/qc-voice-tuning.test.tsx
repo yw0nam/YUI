@@ -30,6 +30,7 @@ function typeAndBlur(input: HTMLInputElement, value: string): void {
 
 describe("createQuickControls — the Voice tuning section", () => {
   let mount: HTMLElement;
+  const qcs: ReturnType<typeof createQuickControls>[] = [];
 
   beforeEach(() => {
     try {
@@ -42,6 +43,9 @@ describe("createQuickControls — the Voice tuning section", () => {
   });
 
   afterEach(() => {
+    act(() => {
+      for (const qc of qcs.splice(0)) qc.dispose();
+    });
     document.body.innerHTML = "";
     vi.restoreAllMocks();
   });
@@ -65,6 +69,7 @@ describe("createQuickControls — the Voice tuning section", () => {
       tts_provider: providerOf(args.endpointsSettings.get().tts_provider),
     });
     const qc = createQuickControls({ ...args, ttsParamsSettings, getEndpoints });
+    qcs.push(qc);
     qc.open({ page: "voice" });
     const tuning = qc.el.querySelector<HTMLElement>("#yui-panel-voice .yui-tuning");
     return { qc, args, ttsParamsSettings, tuning };
@@ -107,8 +112,6 @@ describe("createQuickControls — the Voice tuning section", () => {
     if (steps === null) expect(within(tuning!).queryByLabelText("Steps")).toBeNull();
     else expect(within(tuning!).getByLabelText<HTMLInputElement>("Steps").value).toBe(steps);
     expect(within(tuning!).queryByRole("button", { name: "Reset to default" })).toBeNull();
-
-    s.qc.dispose();
   });
 
   it("one ArrowRight on the Speed slider stores 1.05 and shows Reset", () => {
@@ -124,7 +127,6 @@ describe("createQuickControls — the Voice tuning section", () => {
     expect(s.ttsParamsSettings.get()).toEqual({ fish: { speed: 1.05 } });
     expect(s.tuning!.querySelector(".yui-gain__value")?.textContent).toBe("1.05");
     expect(within(s.tuning!).getByRole("button", { name: "Reset to default" })).not.toBeNull();
-    s.qc.dispose();
   });
 
   it("Reset clears the active provider's values and leaves the others", () => {
@@ -138,7 +140,6 @@ describe("createQuickControls — the Voice tuning section", () => {
     expect(s.ttsParamsSettings.get()).toEqual({ irodori: { num_steps: 20 } });
     expect(s.tuning!.querySelector(".yui-gain__value")?.textContent).toBe("1.0");
     expect(within(s.tuning!).queryByRole("button", { name: "Reset to default" })).toBeNull();
-    s.qc.dispose();
   });
 
   it("a Steps commit stores a whole number, and 0 or an empty field changes nothing", () => {
@@ -157,7 +158,10 @@ describe("createQuickControls — the Voice tuning section", () => {
     typeAndBlur(steps, "");
     expect(s.ttsParamsSettings.get()).toEqual({ irodori: { num_steps: 20 } });
     expect(steps.value).toBe("20");
-    s.qc.dispose();
+
+    typeAndBlur(steps, "20.6");
+    expect(s.ttsParamsSettings.get()).toEqual({ irodori: { num_steps: 21 } });
+    expect(steps.value).toBe("21");
   });
 
   it("the endpoint store's provider picks the rows, and each provider reads its own values", () => {
@@ -177,7 +181,6 @@ describe("createQuickControls — the Voice tuning section", () => {
       values: ["1.2", "0.7", "0.7"],
     });
     expect(within(s.tuning!).queryByLabelText("Steps")).toBeNull();
-    s.qc.dispose();
   });
 
   it("a stored value above the range shows the default and hides Reset", () => {
@@ -186,7 +189,6 @@ describe("createQuickControls — the Voice tuning section", () => {
 
     expect(s.tuning!.querySelector(".yui-gain__value")?.textContent).toBe("1.0");
     expect(within(s.tuning!).queryByRole("button", { name: "Reset to default" })).toBeNull();
-    s.qc.dispose();
   });
 
   it("no voice server set: the page has no Voice tuning section", () => {
@@ -198,6 +200,5 @@ describe("createQuickControls — the Voice tuning section", () => {
     act(() => s.args.endpointsSettings.set({ tts_base_url: "https://tts.test" }));
 
     expect(within(voice).getByRole("heading", { name: "Voice tuning" })).not.toBeNull();
-    s.qc.dispose();
   });
 });

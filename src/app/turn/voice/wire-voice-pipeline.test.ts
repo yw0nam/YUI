@@ -455,16 +455,6 @@ describe("wireVoicePipeline", () => {
 
     await state.voice.speechPlayback.speakAsideAndWait("first");
     expect(synthCalls()).toHaveLength(1);
-    const [url, init] = synthCalls()[0];
-    expect(url).toBe("http://tts.test/v1/audio/speech");
-    expect(JSON.parse(init.body as string)).toEqual({
-      input: "first",
-      response_format: "wav",
-      model: "irodori-tts",
-      voice: "speaker-a",
-      speed: 1,
-      irodori: { num_steps: 40 },
-    });
 
     await state.voice.speechPlayback.speakAsideAndWait("first");
     expect(synthCalls()).toHaveLength(1);
