@@ -1,4 +1,5 @@
 /** Wraps a Renderer so its speech and expression calls also publish viewer feed frames. */
+import type { ControlEnvelope } from "../../contract";
 import type { Renderer } from "../../renderer";
 import type { FeedFrame } from "./feed-frame";
 
@@ -15,7 +16,11 @@ export function createRendererTee(
     ...renderer,
     applyDirective(envelope) {
       renderer.applyDirective(envelope);
-      publish({ kind: "directive", envelope });
+      // The viewer drives only emotion and motion; the reply's speech text stays on the Mac.
+      const forwarded: ControlEnvelope = { speech_text: "" };
+      if (envelope.emotion !== undefined) forwarded.emotion = envelope.emotion;
+      if (envelope.motion !== undefined) forwarded.motion = envelope.motion;
+      publish({ kind: "directive", envelope: forwarded });
     },
     setEmotion(signal) {
       renderer.setEmotion(signal);
