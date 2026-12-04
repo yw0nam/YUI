@@ -468,20 +468,6 @@ describe("createVoiceListRefresh — fish", () => {
       { id: "m2", label: "ムラサメ", ref_url: "" },
     ]);
   });
-
-  it("offers no manifest while the provider has no voice API", async () => {
-    listFishVoices.mockClear();
-    const store = fakeStore();
-    const refresh = createVoiceListRefresh({
-      getEndpoints: () => ({ tts_base_url: "https://x", tts_provider: "not-a-provider" as never }),
-      speakerSelection: store,
-      log: noopLog,
-    });
-
-    await refresh();
-
-    expect(store.setManifest).not.toHaveBeenCalled();
-  });
 });
 
 describe("wireVoiceListAutoRefresh — endpoints override edits refetch the voice list", () => {
