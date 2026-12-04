@@ -191,6 +191,13 @@ A `character_desktop_toggle` turn-on that the open-preset cap refused logs nothi
 | `quick-controls` | `photo_crop_saved` | `preset` | The photo dialog's Use photo stored the preset's crop. |
 | `quick-controls` | `photo_default_framed` | `preset` | A picked photo's default framing is stored once its size is measured. |
 
+### Voice tuning
+
+| Namespace | Event | Fields | When |
+|---|---|---|---|
+| `quick-controls` | `tts_param_change` | `provider`, `param`, `value` | A Voice tuning row's value was committed: a slider released, or the Steps field committed. |
+| `quick-controls` | `tts_params_reset` | `provider` | Reset to default cleared the active provider's stored tuning values. |
+
 ## Companion column windows
 
 `io/window/geometry/companion-column.ts` (namespace `companion-column`) logs at `warn`. `window` is `message` or `unified`.

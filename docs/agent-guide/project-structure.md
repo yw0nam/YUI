@@ -159,7 +159,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       voice/                           # The voice I/O: STT through VAD, TTS synthesis and playback, fillers, the speaker catalogue, and the mic's status seams
         filler/                        # TTFT filler phrases spoken while a turn is thinking
         tts/                           # Speech synthesis, in-order playback, and the spoken-text filters
-        tts-providers/                 # One adapter per TTS provider: speech request, voices, health, name and defaults
+        tts-providers/                 # One adapter per TTS provider: speech request, parameters, voices, health, name and defaults
         voices/                        # The speaker catalogue: selection, the voices API, and voice import
       stage/                           # What every stage surface shares for pointer gestures
       window/                          # The window and OS seams: capture, geometry, openers, tray label updates, the pet window's gestures, and the shared window helpers
