@@ -473,7 +473,7 @@ describe("a resolve that fails", () => {
     yui = await startYui();
   });
 
-  it("keeps the Ask open with no ask_end, and a second answer resolves it", async () => {
+  it("presents the Ask again with no ask_end when the resolve fails, and a second answer resolves it", async () => {
     const client = (await yui?.ready(HELLO_ASK)) as Awaited<ReturnType<Yui["ready"]>>;
     await yui?.sendPayload(questionPayload(singleSelect.id));
     await client.take(1);
@@ -483,6 +483,7 @@ describe("a resolve that fails", () => {
     await client.send({ type: "answer", ask_id: singleSelect.id, answers: { q1: { choice: "c1" } } });
     await until(() => questionGateway.calls.some((call) => call.method === "question.resolve"));
     await untilSettled();
+    expect(await client.take(1)).toEqual([singleSelectFrame]);
     expect(await client.take(1, 100)).toEqual([]);
     questionGateway.onResolve = undefined;
     questionGateway.calls.length = 0;
