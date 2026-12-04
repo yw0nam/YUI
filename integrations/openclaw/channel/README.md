@@ -36,14 +36,18 @@ from 1 each time the gateway starts, so an id never repeats across restarts.
 
 ## Questions
 
-An agent's `ask_user` call on a YUI chat becomes an Ask. The channel reads the question record over a
-loopback gateway client, sends one `ask` frame, resolves the record with each `answer` frame, and sends
-`ask_end` when the question ends without this client's answer. Open, unexpired Asks are sent again after
-`ready` on the chat's next connection, and a chat reset cancels its open questions.
+An agent's `ask_user` call on a YUI chat becomes an Ask. However the question reaches the channel —
+as an outbound payload to `sendPayload` or as the turn's own tool-kind delivery — the plugin reads the
+question record over a loopback gateway client, sends one `ask` frame, resolves the record with the
+first valid `answer` frame, and sends `ask_end` when the question ends without this client's answer.
+Open, unexpired Asks are sent again after `ready` on the chat's next connection, and a chat reset
+cancels its open questions. `ask_user` reaches the model only when the agent's tool policy offers it:
+OpenClaw's `coding` and `messaging` tool profiles include it, `minimal` does not, and `tools.alsoAllow`
+adds it.
 
 An Ask reaches only a chat whose `hello` `accepts` lists `ask`. The question goes out as text instead
-when the chat does not accept `ask`, when a question is secret, or when the record cannot be read or
-the frame cannot go out whole.
+when the chat does not accept `ask`, when a question is secret, when the record cannot be read or
+shown, or when the frame cannot go out whole.
 
 ## Layout
 
