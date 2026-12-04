@@ -25,6 +25,17 @@ pub(super) fn respond_json(outcome: Result<serde_json::Value, u16>) -> HttpRespo
     }
 }
 
+/// Answers a refusal: `code` with a JSON error body, the body shape `respond_json` uses.
+pub(super) fn refuse_json(code: u16, error: &str) -> HttpResponse {
+    Response::builder()
+        .status(code)
+        .header(hyper::header::CONTENT_TYPE, "application/json")
+        .body(Either::Left(Full::new(Bytes::from(
+            serde_json::json!({ "error": error }).to_string(),
+        ))))
+        .expect("valid JSON refusal")
+}
+
 /// Answers a live SSE stream: 200 with `text/event-stream` and no caching.
 pub(super) fn event_stream(body: Channel<Bytes>) -> HttpResponse {
     Response::builder()

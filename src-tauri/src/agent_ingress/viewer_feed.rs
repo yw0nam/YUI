@@ -1,6 +1,6 @@
 //! The viewer feed: the main window's renderer frames broadcast to `/viewer/feed` SSE subscribers.
 
-use super::response::{event_stream, HttpResponse};
+use super::response::{event_stream, refuse_json, HttpResponse};
 use super::INGRESS_WINDOW;
 use http_body_util::channel::Channel;
 use hyper::body::Bytes;
@@ -10,6 +10,9 @@ use tokio::sync::broadcast::{error::RecvError, Sender};
 
 /// The largest feed frame one `viewer_feed_publish` call may push to every subscriber.
 const FRAME_CEILING_BYTES: usize = 8192;
+
+/// The most concurrent viewer streams: one headset plus a few reloads, whose stale stream ends only at its next failed keep-alive, about 15 s.
+const MAX_VIEWERS: usize = 4;
 
 /// Broadcasts the main window's renderer feed frames to SSE subscribers.
 pub struct ViewerFeed {
@@ -28,6 +31,10 @@ impl Default for ViewerFeed {
 impl ViewerFeed {
     /// Answers a `GET /viewer/feed` request with a live SSE stream of published frames.
     pub(super) fn subscribe(&self) -> HttpResponse {
+        if self.tx.receiver_count() >= MAX_VIEWERS {
+            log::warn!("viewer_feed_refused reason=full");
+            return refuse_json(503, "viewer feed is full");
+        }
         let mut rx = self.tx.subscribe();
         let (mut body, stream) = Channel::<Bytes>::new(16);
         tokio::spawn(async move {

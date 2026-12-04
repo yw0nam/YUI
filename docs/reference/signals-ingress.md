@@ -258,7 +258,7 @@ Each pet window holds its own buffers, so a switch, which reloads `main`, drops 
 
 `GET /viewer/feed` streams the main window's feed frames to a WebXR viewer as Server-Sent Events: one JSON feed frame per `data:` line, and no replay of past frames. The main window's renderer publishes each frame through the `viewer_feed_publish` command; a call from any other window is refused. A wrong method receives 405, and a preset-prefixed path receives 404.
 
-The stream is loopback-only under the same Host and Origin rules, sends a `: keep-alive` comment every 15 seconds, and runs only while the ingress runs.
+The stream is loopback-only under the same Host and Origin rules, sends a `: keep-alive` comment every 15 seconds, and runs only while the ingress runs. At most 4 streams are served: a 5th receives 503, and each open stream uses one of the ingress connection slots.
 
 ## Validation
 
