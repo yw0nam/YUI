@@ -683,6 +683,10 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         inFlight.abort.abort();
         setInFlight(null);
       }
+      for (const env of focusQueue) {
+        log.info("abort", { event_name: env.event_name, reason: "superseded_by_user" });
+      }
+      focusQueue.length = 0;
       expireOnActivity();
     },
     subscribeBusy(cb) {
