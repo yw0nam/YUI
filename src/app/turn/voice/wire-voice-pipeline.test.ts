@@ -158,6 +158,7 @@ async function drainTimers(cycles: number): Promise<void> {
 type SetupOptions = {
   isStrolling?: () => boolean;
   getActive?: () => SpeakerOption;
+  ttsParams?: () => Record<string, Record<string, number>>;
 };
 
 const wired: VoicePipeline[] = [];
@@ -218,6 +219,7 @@ function setup(over: SetupOptions = {}) {
     lipsyncSettings: { get: () => ({ gain }) },
     fillerSettings: { get: () => fillerSettings },
     readingsSettings: { get: () => ({ text: "" }) },
+    ttsParamsSettings: { get: over.ttsParams ?? (() => ({})) },
     vadSettings: { get: () => ({ silenceMs, bargeIn }) },
     speakerSelection: { getActive: over.getActive ?? (() => activeSpeaker) },
     refreshVoiceList: async () => ({ kind: "skipped" }),
@@ -350,6 +352,8 @@ describe("wireVoicePipeline", () => {
       response_format: "wav",
       model: "irodori-tts",
       voice: "ナツメ",
+      speed: 1,
+      irodori: { num_steps: 40 },
     });
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tts-key");
 
@@ -376,7 +380,8 @@ describe("wireVoicePipeline", () => {
         response_format: "wav",
         model: "irodori-tts",
         voice: "speaker-a",
-        irodori: { caption: CAPTION },
+        speed: 1,
+        irodori: { num_steps: 40, caption: CAPTION },
       },
     },
     {
@@ -384,14 +389,28 @@ describe("wireVoicePipeline", () => {
       cue: undefined,
       text: "hello",
       aside: false,
-      body: { input: "hello", response_format: "wav", model: "irodori-tts", voice: "speaker-a" },
+      body: {
+        input: "hello",
+        response_format: "wav",
+        model: "irodori-tts",
+        voice: "speaker-a",
+        speed: 1,
+        irodori: { num_steps: 40 },
+      },
     },
     {
       name: "the cached filler path stays caption-free",
       cue: { caption: CAPTION } as ExpressArgs | undefined,
       text: "first",
       aside: true,
-      body: { input: "first", response_format: "wav", model: "irodori-tts", voice: "speaker-a" },
+      body: {
+        input: "first",
+        response_format: "wav",
+        model: "irodori-tts",
+        voice: "speaker-a",
+        speed: 1,
+        irodori: { num_steps: 40 },
+      },
     },
   ])("sends the request body when $name", async ({ cue, text, aside, body }) => {
     const state = setup();
@@ -428,6 +447,29 @@ describe("wireVoicePipeline", () => {
     apply(state);
     await state.voice.speechPlayback.speakAsideAndWait("first");
     expect(synthCalls()).toHaveLength(2);
+  });
+
+  it("re-synthesizes cached filler audio when the character's TTS params change", async () => {
+    let stored: Record<string, Record<string, number>> = {};
+    const state = setup({ ttsParams: () => stored });
+
+    await state.voice.speechPlayback.speakAsideAndWait("first");
+    expect(synthCalls()).toHaveLength(1);
+
+    await state.voice.speechPlayback.speakAsideAndWait("first");
+    expect(synthCalls()).toHaveLength(1);
+
+    stored = { irodori: { speed: 1.2, num_steps: 20 } };
+    await state.voice.speechPlayback.speakAsideAndWait("first");
+    expect(synthCalls()).toHaveLength(2);
+    expect(JSON.parse(synthCalls()[1][1].body as string)).toEqual({
+      input: "first",
+      response_format: "wav",
+      model: "irodori-tts",
+      voice: "speaker-a",
+      speed: 1.2,
+      irodori: { num_steps: 20 },
+    });
   });
 
   it("re-synthesizes filler after commitVoiceImport re-imports the already-active voice in another window", async () => {

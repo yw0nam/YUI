@@ -94,7 +94,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
   - props typed inline or as `props:`: `src/ui/quick-controls/sections/server-line/server-line.tsx:15`
   - hook files without the `use-` prefix: `src/ui/quick-controls/sections/endpoint-fields/endpoint-form.ts`
   - literal `oklch(...)` colours outside `tokens.css`: `src/ui/scroll-fade/scroll-fade.css`, `src/ui/surfaces/surfaces.css`, `src/ui/devtools/devtools.css`, `src/ui/devtools/motion-preview/motion-preview.css`
-  - handle props typed `RefObject<T | null>`: `src/ui/quick-controls/voice/voice-page-view.tsx:34`
+  - handle props typed `RefObject<T | null>`: `src/ui/quick-controls/connection/connection-page-view.tsx:20`
   - test files named `qc-*.test.tsx`: `src/ui/quick-controls/history/qc-history.test.tsx`
   - abbreviated class names such as `yui-plg-*`: `src/ui/quick-controls/plugins/plugin-parts.tsx:29`
   - the two `SwitchRow` components: `src/ui/quick-controls/switches/switch-row.tsx:27` and `src/ui/quick-controls/perms/perms-page-view.tsx:20`

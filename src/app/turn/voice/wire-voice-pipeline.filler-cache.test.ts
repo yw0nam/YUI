@@ -111,6 +111,7 @@ function setup(
         return () => readingListeners.delete(cb);
       },
     },
+    ttsParamsSettings: { get: () => ({}) },
     vadSettings: { get: () => ({ silenceMs: 1_500, bargeIn: false }) },
     speakerSelection: { getActive: getSpeaker },
     refreshVoiceList: async () => ({ kind: "skipped" }),

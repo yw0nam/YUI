@@ -126,6 +126,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       agent-access/                  # The settings a backend agent may read and change through yui_run, and the tier each row takes
       avatar/                        # Camera, motion, and lip-sync
       voice/                         # Filler speech and voice activity detection
+        tts-params/                  # Each character's TTS parameter values, by provider
       preset/                        # Presets: keys, active preset, registry, card rename sync, and bound windows
       relations/                     # Each preset's relation toward the user and the other presets
       unified/                       # The unified chat window's switch and position
@@ -158,7 +159,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       voice/                           # The voice I/O: STT through VAD, TTS synthesis and playback, fillers, the speaker catalogue, and the mic's status seams
         filler/                        # TTFT filler phrases spoken while a turn is thinking
         tts/                           # Speech synthesis, in-order playback, and the spoken-text filters
-        tts-providers/                 # One adapter per TTS provider: speech request, voices, health, name and defaults
+        tts-providers/                 # One adapter per TTS provider: speech request, parameters, voices, health, name and defaults
         voices/                        # The speaker catalogue: selection, the voices API, and voice import
       stage/                           # What every stage surface shares for pointer gestures
       window/                          # The window and OS seams: capture, geometry, openers, tray label updates, the pet window's gestures, and the shared window helpers
@@ -216,6 +217,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       quick-controls/                # Settings panel shell parts and sections
         asset-list/                  # The state and rules the VRM and speaker radiogroups share
         voice/                       # The Voice page, rendered with React
+          tuning/                    # The Voice tuning section: the active provider's parameters
           speaker/                   # The speaker list
           filler/                    # The thinking filler
           server/                    # The Voice server section, on top of the Voice page
@@ -273,6 +275,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           key-entry/                 # The pasted-key row and the key page link
           help/                      # The bundled guides
           key-row/                   # One secret API key row
+          number-row/                # One number row beside its field and unit slot
           push-reason/               # Controls the push transport cannot use
         switches/                    # The React switch rows the Voice, Together, Motion and Proactive pages share
       controls/                      # Shared React controls; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI

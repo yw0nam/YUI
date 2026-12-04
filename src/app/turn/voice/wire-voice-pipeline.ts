@@ -26,6 +26,7 @@ import type { VoiceListOutcome } from "../../../io/voice/voices/voice-list-refre
 import type { Renderer } from "../../../renderer";
 import type { FillerSettings } from "../../../settings/voice/filler-settings";
 import type { ReadingsSettings } from "../../../settings/voice/readings-settings";
+import type { TtsParamsSettings } from "../../../settings/voice/tts-params/tts-params-settings";
 import type { VoiceInputStatus } from "../../../ui/chips/voice-input-status";
 import type { Surfaces } from "../../../ui/surfaces/surfaces";
 import { createSpeakTurn } from "./speak-turn";
@@ -62,6 +63,8 @@ interface VoicePipelineDeps {
     get(): ReadingsSettings;
     subscribe?(cb: (s: ReadingsSettings) => void): () => void;
   };
+  /** Each character's TTS parameter values, read for each synthesis. */
+  ttsParamsSettings: { get(): TtsParamsSettings };
   vadSettings: { get(): { silenceMs: number; bargeIn: boolean } };
   speakerSelection: { getActive(): SpeakerOption };
   refreshVoiceList: () => Promise<VoiceListOutcome>;
@@ -115,6 +118,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
   const provider = createTtsProvider({
     getEndpoints: deps.getEndpoints,
     getActiveSpeaker: () => deps.speakerSelection.getActive(),
+    getTtsParams: () => deps.ttsParamsSettings.get(),
     getApiKey: deps.getTtsApiKey,
     selectFetch,
   });

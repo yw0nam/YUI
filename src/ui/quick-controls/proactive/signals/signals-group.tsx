@@ -13,7 +13,7 @@ import {
 } from "../../../../settings/threads/thread-turns-settings";
 import { Segment } from "../../../controls/segment/segment";
 import { t } from "../../../i18n";
-import { NumberRow } from "../number-row";
+import { NumberRow } from "../../sections/number-row/number-row";
 import { SourceGroup } from "../source-group";
 import { WorkflowList } from "../workflows/workflow-list";
 

@@ -20,6 +20,7 @@ describe("resolveStorageKey", () => {
     ["yui.previous-turn", "yui.ab12cd34.previous-turn"],
     ["yui.vrm", "yui.ab12cd34.vrm"],
     ["yui.filler", "yui.ab12cd34.filler"],
+    ["yui.tts-params", "yui.ab12cd34.tts-params"],
     ["yui.camera", "yui.ab12cd34.camera"],
     ["yui.relations", "yui.ab12cd34.relations"],
     ["yui.greeting-pending", "yui.ab12cd34.greeting-pending"],

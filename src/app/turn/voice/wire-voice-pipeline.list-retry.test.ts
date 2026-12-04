@@ -110,6 +110,7 @@ async function boot(opts: { filler?: boolean; maxInflight?: number } = {}) {
       get: () => ({ enabled: opts.filler ?? false, language: "ja" as const, customPools: {} }),
     },
     readingsSettings: { get: () => ({ text: "" }) },
+    ttsParamsSettings: { get: () => ({}) },
     vadSettings: { get: () => ({ silenceMs: 1_500, bargeIn: false }) },
     speakerSelection: speaker.speakerSelection,
     refreshVoiceList: speaker.refreshVoiceList,

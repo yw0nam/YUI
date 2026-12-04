@@ -1,5 +1,5 @@
 /**
- * A reply's synth failure offers another voice under that reply's bubble once it ends, once a run.
+ * A reply's synth failure offers to open voice settings under that reply's bubble once it ends, once a run.
  *
  * The notice is driven through the listener sets its `onSynthFailure` and `onUtteranceEnd` deps
  * receive, so the assertions cover what reaches the surfaces and the settings opener, skip the

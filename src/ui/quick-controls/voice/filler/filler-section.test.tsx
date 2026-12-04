@@ -11,6 +11,7 @@ import {
   createFillerSettings,
   type FillerSettings,
 } from "../../../../settings/voice/filler-settings";
+import { createTtsParamsSettings } from "../../../../settings/voice/tts-params/tts-params-settings";
 import { setLocale } from "../../../i18n";
 import { makeSpeakerSelection, renderPage, voiceServerDeps } from "../../test-helpers";
 import { createVoicePage } from "../voice-page";
@@ -46,6 +47,7 @@ function buildRoot(fillerSettings: FillerSettingsStore) {
     createVoicePage({
       server: voiceServerDeps(),
       fillerSettings,
+      ttsParamsSettings: createTtsParamsSettings(),
       speakerSelection: makeSpeakerSelection(),
       swapSpeaker: vi.fn(async () => {}),
       refreshSpeaker: vi.fn(async () => {}),

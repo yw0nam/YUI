@@ -8,8 +8,8 @@ import type {
 } from "../../../../settings/capture/screen-settings";
 import { t } from "../../../i18n";
 import { SCREEN_KNOB_FIELDS } from "../../constants";
+import { NumberRow } from "../../sections/number-row/number-row";
 import type { SwitchRowStore } from "../../switches/switch-row";
-import { NumberRow } from "../number-row";
 import { SourceGroup } from "../source-group";
 
 /** The override when set, else the bundled default, else 0. */
