@@ -30,6 +30,7 @@ export interface XrStage {
   onFrame(
     fn: (frame: XRFrame | null, refSpace: XRReferenceSpace | null, dtMs: number) => void,
   ): () => void;
+  onSessionEnd(fn: () => void): () => void;
   setPose(pose: XrPose, y: number): void;
   sitOn(seatY: number | null): void;
   setVisible(visible: boolean): void;
@@ -111,6 +112,11 @@ export function createXrStage(deps: {
   const frameHooks = new Set<
     (frame: XRFrame | null, refSpace: XRReferenceSpace | null, dtMs: number) => void
   >();
+  const sessionEndHooks = new Set<() => void>();
+  const handleSessionEnd = (): void => {
+    for (const fn of sessionEndHooks) fn();
+  };
+  renderer.xr.addEventListener("sessionend", handleSessionEnd);
 
   function resize(): void {
     const width = mount.clientWidth || 1;
@@ -198,6 +204,12 @@ export function createXrStage(deps: {
         frameHooks.delete(fn);
       };
     },
+    onSessionEnd(fn) {
+      sessionEndHooks.add(fn);
+      return () => {
+        sessionEndHooks.delete(fn);
+      };
+    },
     setPose(pose, y) {
       floorY = y;
       world.position.set(pose.x, y, pose.z);
@@ -233,6 +245,7 @@ export function createXrStage(deps: {
     },
     dispose() {
       renderer.setAnimationLoop(null);
+      renderer.xr.removeEventListener("sessionend", handleSessionEnd);
       window.removeEventListener("resize", resize);
       disposeCurrent();
       renderer.dispose();

@@ -98,6 +98,16 @@ export function wireXrViewer(deps: {
   const connection = deps.connect(sink);
   stage.setVisible(false);
 
+  const stopSession = stage.onSessionEnd(() => {
+    cues = IDLE_CUES;
+    space = null;
+    state = null;
+    sitElapsedMs = 0;
+    sitContactLogged = false;
+    stage.sitOn(null);
+    stage.setVisible(false);
+  });
+
   const stopFrames = stage.onFrame((frame, refSpace, dtMs) => {
     const dt = Math.min(dtMs, MAX_STEP_MS);
     const sitPhase = state?.phase;
@@ -166,6 +176,7 @@ export function wireXrViewer(deps: {
   });
 
   return () => {
+    stopSession();
     stopFrames();
     connection.close();
   };
