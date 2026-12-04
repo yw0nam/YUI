@@ -12,8 +12,9 @@ function description(vocabulary: Vocabulary): string {
     ...(vocabulary.motionIds.length ? ["body motion"] : []),
     ...(vocabulary.voiceSchema ? ["voice"] : []),
   ];
+  const channels = named.length ? `: ${named.join(", ")}` : "";
   return (
-    `Place expression cues on the words you are about to speak: ${named.join(", ")}. Call this once ` +
+    `Place expression cues on the words you are about to speak${channels}. Call this once ` +
     "per reply, listing every cue in speaking order, and name for each one the sentence it " +
     "belongs before. Spoken words never go in the arguments, and cues never go in the speech."
   );
