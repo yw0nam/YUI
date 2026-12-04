@@ -675,6 +675,7 @@ Each choice has a required non-empty `id` and `label`, each at most 64 code poin
 
 - `prompt` is Markdown, rendered as Thread entry text is.
 - `choices` absent reads as none.
+- A question offers at least one choice or accepts text; one with neither is malformed.
 - When `questions` has one item, the client shows its `prompt` in the window head without a question bar; `title` is unused.
 - The client closes the Ask at `expires_at`, when it has one.
 - A second `ask` with an `ask_id` the client holds replaces that Ask in place.

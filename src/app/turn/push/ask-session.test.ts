@@ -89,7 +89,7 @@ it("holds arrival order, replaces in place and removes an ended Ask", () => {
     type: "ask",
     ask: {
       ask_id: "a",
-      questions: [{ id: "q1", prompt: "Again?", choices: [], text: false }],
+      questions: [{ id: "q1", prompt: "Again?", choices: [], text: true }],
     },
   });
   expect(w.setAsks).toHaveBeenLastCalledWith([
@@ -97,7 +97,7 @@ it("holds arrival order, replaces in place and removes an ended Ask", () => {
       type: "ask",
       ask: {
         ask_id: "a",
-        questions: [{ id: "q1", prompt: "Again?", choices: [], text: false }],
+        questions: [{ id: "q1", prompt: "Again?", choices: [], text: true }],
       },
     },
     {
