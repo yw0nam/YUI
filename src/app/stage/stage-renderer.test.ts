@@ -25,6 +25,7 @@ describe("createStageRenderer", () => {
     const result = createStageRenderer({
       stage: {} as HTMLElement,
       settings: {} as never,
+      boundId: "x",
       register: (dispose) => {
         order.push("registered");
         disposers.push(dispose);

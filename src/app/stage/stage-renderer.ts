@@ -1,5 +1,6 @@
-/** The renderer on the stage with its persisted camera and idle throttle, plus Tier 1 liveliness, for the pet window. */
+/** The renderer on the stage with its persisted camera and idle throttle, Tier 1 liveliness, and the main window's feed tee. */
 import { createTier1Engine, type Tier1Engine } from "../../ambient/liveliness/tier1";
+import { teeMainRenderer } from "../../io/xr-feed/viewer-feed";
 import { createRenderer, type Renderer } from "../../renderer";
 import type { SettingsStores } from "../../settings/settings-stores";
 import { wireCamera } from "./wire-pet-stage";
@@ -8,6 +9,7 @@ import { wireCamera } from "./wire-pet-stage";
 export function createStageRenderer(deps: {
   stage: HTMLElement;
   settings: Pick<SettingsStores, "cameraSettings" | "idleThrottleSettings">;
+  boundId: string | null;
   register: (dispose: () => void) => void;
 }): {
   renderer: Renderer;
@@ -15,7 +17,7 @@ export function createStageRenderer(deps: {
   /** Ignores the plain wheel's zoom while `isLocked` holds. */
   lockWheelZoom(isLocked: () => boolean): void;
 } {
-  const renderer = createRenderer({ mount: deps.stage });
+  const renderer = teeMainRenderer(createRenderer({ mount: deps.stage }), deps.boundId);
   const camera = wireCamera({
     stage: deps.stage,
     renderer,
