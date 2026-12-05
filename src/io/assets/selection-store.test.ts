@@ -81,6 +81,19 @@ function makeMemUserStorage(): UserOptionStorage<TestOption> & { _data: TestOpti
   };
 }
 
+/** In-memory user-option storage shared by two stores, as two windows share localStorage. */
+function makeSharedUserStorage(): UserOptionStorage<TestOption> {
+  let data: TestOption[] = [];
+  return {
+    load() {
+      return data.map((o) => ({ ...o }));
+    },
+    save(list) {
+      data = list.map((o) => ({ ...o }));
+    },
+  };
+}
+
 function makeStore(
   overrides: Partial<Parameters<typeof createSelectionStore<TestOption>>[0]> = {},
 ) {
@@ -580,7 +593,7 @@ describe("createSelectionStore", () => {
     expect(cb).not.toHaveBeenCalled();
   });
 
-  it("union-merges cross-window user additions before the next save", () => {
+  it("keeps cross-window user additions when it writes", () => {
     const userStorage = makeMemUserStorage();
     const first = makeStore({ userStorage });
     const second = makeStore({ userStorage });
@@ -591,6 +604,49 @@ describe("createSelectionStore", () => {
 
     expect(userStorage._data.map((option) => option.id)).toEqual(["c", "d"]);
     expect(second.list().map((option) => option.id)).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it.each([
+    ["after B reloads", true],
+    ["before B reloads", false],
+  ] as const)("a user option deleted in window A stays deleted in window B %s", (_when, reloadAfterRemoval) => {
+    const userStorage = makeSharedUserStorage();
+    const a = makeStore({ available: [], defaultValue: "", userStorage });
+    const b = makeStore({ available: [], defaultValue: "", userStorage });
+
+    a.addUserOption({ id: "a", url: "/a.res" });
+    a.addUserOption({ id: "b", url: "/b.res" });
+    b.reloadFromStorage();
+
+    a.removeUserOption("b");
+    if (reloadAfterRemoval) {
+      b.reloadFromStorage();
+    }
+
+    b.addUserOption({ id: "c", url: "/c.res" });
+    expect(b.list().map((o) => o.id)).toEqual(["a", "c"]);
+    expect(userStorage.load().map((o) => o.id)).toEqual(["a", "c"]);
+  });
+
+  it("notifies once on a reload that drops an option another window removed, and not on a reload with no change", () => {
+    const userStorage = makeSharedUserStorage();
+    const a = makeStore({ available: [], defaultValue: "", userStorage });
+    const b = makeStore({ available: [], defaultValue: "", userStorage });
+
+    a.addUserOption({ id: "a", url: "/a.res" });
+    a.addUserOption({ id: "b", url: "/b.res" });
+    b.reloadFromStorage();
+
+    const cb = vi.fn();
+    b.subscribe(cb);
+
+    a.removeUserOption("b"); // not active in A — no notify from A
+    b.reloadFromStorage();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(b.list().map((o) => o.id)).toEqual(["a"]);
+
+    b.reloadFromStorage(); // nothing changed — no further notify
+    expect(cb).toHaveBeenCalledTimes(1);
   });
 
   it("reloadFromStorage updates existing ids without duplicates and rejects bundled collisions", () => {
@@ -624,6 +680,28 @@ describe("createSelectionStore", () => {
 
     expect(() => store.reloadFromStorage()).not.toThrow();
     expect(store.list().map((option) => option.id)).toContain("c");
+  });
+
+  it("keeps the earlier user options when the stored list becomes unreadable before a write", () => {
+    const backing = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => backing.get(k) ?? null,
+      setItem: (k: string, v: string) => backing.set(k, v),
+      removeItem: (k: string) => backing.delete(k),
+    });
+    backing.set("test.user", JSON.stringify([{ id: "seeded", url: "/seeded.res" }]));
+    const store = makeStore({
+      available: [],
+      defaultValue: "",
+      userStorage: localStorageUserOptionStorage<TestOption>("test.user", coerceUser),
+    });
+
+    backing.set("test.user", "not json");
+    store.addUserOption({ id: "added", url: "/added.res" });
+
+    const saved: Array<{ id: string }> = JSON.parse(backing.get("test.user")!);
+    expect(saved.map((o) => o.id)).toEqual(["seeded", "added"]);
+    vi.unstubAllGlobals();
   });
 
   it("setManifest replaces bundled options, drops now-colliding user options, and notifies only on change", () => {
@@ -738,12 +816,17 @@ describe("localStorageUserOptionStorage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("returns an empty list for malformed JSON, non-arrays, and unavailable storage", () => {
-    const getItem = vi.fn().mockReturnValueOnce("{bad json").mockReturnValueOnce("{}");
-    vi.stubGlobal("localStorage", { getItem, setItem: vi.fn() });
+  it("returns an empty list for a missing key or unavailable storage, and throws on an unreadable value", () => {
+    vi.stubGlobal("localStorage", { getItem: vi.fn().mockReturnValue(null), setItem: vi.fn() });
     const adapter = localStorageUserOptionStorage<TestOption>("test.user", coerceUser);
-    expect(adapter.load()).toEqual([]);
-    expect(adapter.load()).toEqual([]);
+    expect(adapter.load()).toEqual([]); // missing key
+
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn().mockReturnValueOnce("{bad json").mockReturnValueOnce("{}"),
+      setItem: vi.fn(),
+    });
+    expect(() => adapter.load()).toThrow(SyntaxError); // malformed JSON
+    expect(() => adapter.load()).toThrow(/not an array/); // parsed non-array
 
     vi.stubGlobal("localStorage", undefined);
     expect(adapter.load()).toEqual([]);

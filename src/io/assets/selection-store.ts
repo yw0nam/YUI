@@ -77,9 +77,8 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     return sameOwner(option, owner ?? {});
   }
 
-  // Union-merge userStorage list into in-memory userOptions — discard bundled id collisions,
-  // dedupe by id (reloaded entries win). Prevents lost updates from other windows.
-  function mergeUserOptions(): void {
+  // Storage is the source of truth: the coerced stored list replaces the in-memory user options.
+  function loadUserOptions(): void {
     if (!userStorage) return;
     let persisted: T[];
     try {
@@ -87,15 +86,17 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     } catch {
       return; // Preserve existing user options on storage error
     }
+    const loaded: T[] = [];
     for (const raw of persisted) {
       const opt = coerceUser(raw);
       if (!opt || (isListedUser(opt) && isBundledId(opt.id))) continue;
-      const idx = userOptions.findIndex((u) => u.id === opt.id);
-      if (idx >= 0) userOptions[idx] = opt;
-      else userOptions.push(opt);
+      const idx = loaded.findIndex((u) => u.id === opt.id);
+      if (idx >= 0) loaded[idx] = opt;
+      else loaded.push(opt);
     }
+    userOptions = loaded;
   }
-  mergeUserOptions();
+  loadUserOptions();
 
   // Full list of candidates to resolve: user entries after bundled (no duplicate ids).
   function options(): T[] {
@@ -162,6 +163,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     /** Add/update imported user option. Reject bundled id collisions; force source to "user".
      *  An option naming no owner belongs to the active one, and an id another owner holds is refused. */
     addUserOption(opt: T): void {
+      loadUserOptions();
       const next = { ...opt, source: "user" } as T;
       if (ownerKeys !== undefined) {
         if (ownerKeys.every((k) => next[k] === undefined)) {
@@ -184,6 +186,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
 
     /** Remove user option. If currently selected, fall back to default resolution + notify. */
     removeUserOption(id: string): void {
+      loadUserOptions();
       const idx = userOptions.findIndex((o) => o.id === id);
       if (idx < 0) return;
       const wasActive = resolve().id === id;
@@ -209,6 +212,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
 
     /** Update user option label + persist + notify (if active). Unknown/bundled id or empty label is no-op. */
     renameUserOption(id: string, label: string): void {
+      loadUserOptions();
       const trimmed = label.trim();
       if (trimmed.length === 0) return;
       const opt = userOptions.find((o) => o.id === id);
@@ -264,10 +268,11 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       notify();
     },
 
-    // Re-reads what another window stored; an unlisted override waits until a manifest lists it.
+    // Re-reads what another window stored; notifies when the resolved id or the listed options change.
     reloadFromStorage(): void {
       const before = resolve().id;
-      mergeUserOptions();
+      const listedBefore = userOptions.filter(isListedUser);
+      loadUserOptions();
       if (storage) {
         try {
           override = coerceOverride(storage.load());
@@ -275,7 +280,11 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
           // Keep the current override on storage error.
         }
       }
-      if (resolve().id === before) return;
+      const listedAfter = userOptions.filter(isListedUser);
+      const listedChanged =
+        listedBefore.length !== listedAfter.length ||
+        listedBefore.some((u, i) => u.id !== listedAfter[i].id || u.label !== listedAfter[i].label);
+      if (resolve().id === before && !listedChanged) return;
       notify();
     },
 
@@ -312,22 +321,19 @@ export function localStorageOverrideStorage(storageKey: string): SelectionOverri
   };
 }
 
-/** localStorage-based UserOptionStorage adapter (imported options list as JSON). Malformed/corrupted entries dropped. */
+/** localStorage-based UserOptionStorage adapter (imported options list as JSON). Malformed entries dropped; an unreadable stored value throws. */
 export function localStorageUserOptionStorage<T>(
   key: string,
   coerceUser: (v: unknown) => T | null,
 ): UserOptionStorage<T> {
   return {
     load() {
-      try {
-        const raw = globalThis.localStorage?.getItem(key);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return [];
-        return parsed.map((v) => coerceUser(v)).filter((o): o is T => o !== null);
-      } catch {
-        return [];
-      }
+      const raw = globalThis.localStorage?.getItem(key);
+      if (!raw) return [];
+      const parsed: unknown = JSON.parse(raw); // Uncaught: an unreadable stored value makes the caller keep its in-memory list.
+      if (!Array.isArray(parsed))
+        throw new Error(`Stored user option list at ${key} is not an array`);
+      return parsed.map((v) => coerceUser(v)).filter((o): o is T => o !== null);
     },
     save(list) {
       try {
