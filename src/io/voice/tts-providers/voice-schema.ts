@@ -21,10 +21,9 @@ export function validVoice(
   value: unknown,
 ): Record<string, unknown> | undefined {
   if (!isObject(value)) return undefined;
-  const voice = value;
-  const keys = Object.keys(voice);
+  const keys = Object.keys(value);
   if (!keys.every((key) => Object.hasOwn(schema.properties, key))) return undefined;
-  if (!schema.required.every((name) => Object.hasOwn(voice, name))) return undefined;
-  if (!keys.every((key) => fitsProperty(schema.properties[key], voice[key]))) return undefined;
-  return voice;
+  if (!schema.required.every((name) => Object.hasOwn(value, name))) return undefined;
+  if (!keys.every((key) => fitsProperty(schema.properties[key], value[key]))) return undefined;
+  return value;
 }

@@ -7,7 +7,7 @@
  *
  * `enabledExpressMotions` is the read path, applied where the vocabulary is derived so all
  * transports follow the same list. All-off is a valid
- * selection: the cue then carries expression and voice tone only.
+ * selection: the cue then carries expression and voice direction only.
  */
 
 import { createPersistedStore, localStorageStore, type PersistedStorage } from "../persisted-store";
