@@ -835,7 +835,7 @@ A `voice` is valid when all of these hold. Otherwise the client drops the whole 
 4. A string property's value is a string. With `maxLength`, its length in Unicode code points is at most `maxLength`. With `enum`, it is one of the listed strings.
 5. An array property's value is an array. With `maxItems`, it has at most that many items, and every item is a string listed in `items.enum`.
 
-Nothing is trimmed, truncated or repaired. An empty object is valid only where `required` is empty, and it directs nothing.
+The gate never trims, truncates or repairs a voice. An empty object is valid only where `required` is empty, and it directs nothing.
 
 ### Provider shapes
 
@@ -844,6 +844,8 @@ Nothing is trimmed, truncated or repaired. An empty object is valid only where `
 | Irodori | `tags`: array of the adapter's 39 emoji, `maxItems: 4`, repeats allowed. `caption`: string, `maxLength: 200`. `required: []` | `input` is the joined `tags`, one space, then the text, when `tags` is non-empty. `caption`, when its trim is non-empty, as `irodori.caption` |
 | OpenAI | `instructions`: string, `maxLength: 200`, required | `instructions`, when its trim is non-empty |
 | Fish Audio | `direction`: string, `maxLength: 200`, required | `[` + the direction with every `[` and `]` removed, trimmed + `] ` ahead of the text, when the direction is non-empty |
+
+An accepted voice is written into the request in the provider's wire format, as the table states. Fish reads `[` and `]` as the edges of a direction, so its adapter removes them from inside the direction and wraps the rest in one pair.
 
 Each description says what the field does in the provider's own terms and that the words to speak never go in it. The Irodori `tags` description lists `emoji = meaning` pairs and says a repeat intensifies. OpenAI declares no voice schema for `tts-1`, `tts-1-hd` or any model id that starts with `tts-1-`.
 

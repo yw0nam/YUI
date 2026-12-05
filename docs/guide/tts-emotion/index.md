@@ -24,7 +24,7 @@ The client validates a `voice` at one gate, for every transport, in `TtsProvider
 - the call carries a `voice_spec_id` that differs from the schema's id;
 - a field fails the schema.
 
-The sentence, `emotion_id` and `motion_id` still play. Nothing is trimmed, truncated or repaired.
+The sentence, `emotion_id` and `motion_id` still play. A failing voice is never trimmed, truncated or repaired.
 
 ## Provider shapes
 
@@ -32,7 +32,7 @@ The sentence, `emotion_id` and `motion_id` still play. Nothing is trimmed, trunc
 |---|---|---|
 | [Irodori](./irodori.md) | `tags`: up to four of the 39 emoji of the Irodori table, repeats allowed; `caption`: free text, at most 200 characters | the joined `tags` ahead of the input, and `caption` as `irodori.caption` |
 | OpenAI | `instructions`: free text, at most 200 characters | `instructions`; a `tts-1` model takes none, so the adapter declares no schema there |
-| Fish Audio | `direction`: free text, at most 200 characters | one `[...]` pair ahead of the text |
+| Fish Audio | `direction`: free text, at most 200 characters | one `[...]` pair ahead of the text; a `[` or `]` inside the direction is removed, because Fish reads it as the edge of a direction |
 
 The full rules of the schema subset are in [`client-context.md` § Voice schema](../../reference/client-context.md#voice-schema). To add a provider, see [Add a TTS provider](../add-a-tts-provider.md).
 

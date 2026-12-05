@@ -46,7 +46,7 @@ export class FishAdapter extends TtsProviderAdapter {
     voice: Record<string, unknown> | undefined,
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
-    // S2 inline direction: the voice rides in one bracket pair ahead of the sentence.
+    // S2 inline direction: one bracket pair ahead of the sentence; inner brackets would split it.
     const direction =
       typeof voice?.direction === "string" ? voice.direction.replace(/[[\]]/g, "").trim() : "";
     return {
