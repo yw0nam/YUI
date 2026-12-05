@@ -81,6 +81,19 @@ function makeMemUserStorage(): UserOptionStorage<TestOption> & { _data: TestOpti
   };
 }
 
+/** In-memory user-option storage shared by two stores, as two windows share localStorage. */
+function makeSharedUserStorage(): UserOptionStorage<TestOption> {
+  let data: TestOption[] = [];
+  return {
+    load() {
+      return data.map((o) => ({ ...o }));
+    },
+    save(list) {
+      data = list.map((o) => ({ ...o }));
+    },
+  };
+}
+
 function makeStore(
   overrides: Partial<Parameters<typeof createSelectionStore<TestOption>>[0]> = {},
 ) {
@@ -591,6 +604,28 @@ describe("createSelectionStore", () => {
 
     expect(userStorage._data.map((option) => option.id)).toEqual(["c", "d"]);
     expect(second.list().map((option) => option.id)).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it.each([
+    ["after B reloads", true],
+    ["before B reloads", false],
+  ] as const)("a user option deleted in window A stays deleted in window B %s", (_when, reloadAfterRemoval) => {
+    const userStorage = makeSharedUserStorage();
+    const a = makeStore({ available: [], defaultValue: "", userStorage });
+    const b = makeStore({ available: [], defaultValue: "", userStorage });
+
+    a.addUserOption({ id: "a", url: "/a.res" });
+    a.addUserOption({ id: "b", url: "/b.res" });
+    b.reloadFromStorage();
+
+    a.removeUserOption("b");
+    if (reloadAfterRemoval) {
+      b.reloadFromStorage();
+      expect(b.list().map((o) => o.id)).toEqual(["a"]);
+    }
+
+    b.addUserOption({ id: "c", url: "/c.res" });
+    expect(userStorage.load().map((o) => o.id)).toEqual(["a", "c"]);
   });
 
   it("reloadFromStorage updates existing ids without duplicates and rejects bundled collisions", () => {
