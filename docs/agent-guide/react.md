@@ -33,10 +33,10 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 ## 5. Facade and root
 
-- A React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/ui/quick-controls/quick-controls.ts:697`. A window may hold several roots, one per facade: in the pet window the input box, `/` list, Command reply, status label, signal chips, delegation chip, Ask chip, the chip column's fold button and the Threads chip each mount one, and the boot-failure card mounts its own when boot fails.
-- A part of a view that may fail on its own data renders inside `RenderBoundary` (`src/ui/react-root/render-boundary.tsx`), so its failure stays inside it: `src/ui/quick-controls/settings-panel.tsx:96`.
-- The facade keeps its signature, so the wiring in `src/app/` stays plain: `src/ui/quick-controls/quick-controls.ts:349` (`createQuickControls`).
-- The facade owns the logger and passes `log` to the view. The view does not create one: `src/ui/quick-controls/quick-controls.ts:456`, `src/ui/quick-controls/together/together-page-view.tsx:48`.
+- A React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/ui/quick-controls/quick-controls.ts` (`mountReactRoot(...)`). A window may hold several roots, one per facade: in the pet window the input box, `/` list, Command reply, status label, signal chips, delegation chip, Ask chip, the chip column's fold button and the Threads chip each mount one, and the boot-failure card mounts its own when boot fails.
+- A part of a view that may fail on its own data renders inside `RenderBoundary` (`src/ui/react-root/render-boundary.tsx`), so its failure stays inside it: `src/ui/quick-controls/settings-panel.tsx` (`RenderBoundary`).
+- The facade keeps its signature, so the wiring in `src/app/` stays plain: `src/ui/quick-controls/quick-controls.ts` (`createQuickControls`).
+- The facade owns the logger and passes `log` to the view. The view does not create one: `src/ui/quick-controls/quick-controls.ts` (`createLogger`), `src/ui/quick-controls/together/together-page-view.tsx`.
 - Views call `t()` from `src/ui/i18n.ts` directly: `src/ui/quick-controls/body/vrm/vrm-row.tsx:7`.
 - A facade may compute a label once when it is both the visible text and the element's accessible name: `src/ui/ask-chip/ask-chip.ts:92`.
 
@@ -48,7 +48,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - A facade publishes what its view draws through `createDrawStore` (`src/ui/react-root/draw-store.ts`), whose `set` renders before it returns, so a caller reads the DOM at once: `src/ui/input/text-input.ts:116`.
 - Read a store with a stable snapshot through `useSyncExternalStore` directly: `src/ui/quick-controls/sections/key-row/key-row.tsx:41`.
 - Read a source whose read returns a fresh object on every call through `useSnapshot` (`src/ui/use-snapshot/use-snapshot.ts:9`). It keeps one value until the source notifies, so React sees no change between notifies: `src/ui/quick-controls/proactive/proactive-page-view.tsx:48`.
-- `useNotify` (`src/ui/use-snapshot/use-notify.ts:11`) re-renders a component that reads the source itself: `src/ui/quick-controls/preset/preset-scope.tsx:11`.
+- `useNotify` (`src/ui/use-snapshot/use-notify.ts`) re-renders a component that reads the source itself: `src/ui/quick-controls/preset/preset-scope.tsx` (`useNotify`).
 - Do not add a global state library.
 
 ## 7. Effects
@@ -93,10 +93,10 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - Code written before these rules is fixed when its file is next touched:
   - props typed inline or as `props:`: `src/ui/quick-controls/sections/server-line/server-line.tsx:15`
   - hook files without the `use-` prefix: `src/ui/quick-controls/sections/endpoint-fields/endpoint-form.ts`
-  - literal `oklch(...)` colours outside `tokens.css`: `src/ui/scroll-fade/scroll-fade.css`, `src/ui/surfaces/surfaces.css`, `src/ui/devtools/devtools.css`, `src/ui/devtools/motion-preview/motion-preview.css`
+  - literal `oklch(...)` colours outside `tokens.css`: `src/ui/scroll-fade/scroll-fade.css`, `src/ui/surfaces/surfaces.css`
   - handle props typed `RefObject<T | null>`: `src/ui/quick-controls/connection/connection-page-view.tsx:20`
   - test files named `qc-*.test.tsx`: `src/ui/quick-controls/history/qc-history.test.tsx`
-  - abbreviated class names such as `yui-plg-*`: `src/ui/quick-controls/plugins/plugin-parts.tsx:29`
+  - abbreviated class names such as `yui-plg-*`: `src/ui/quick-controls/plugins/plugin-parts.tsx` (`yui-plg-chev`)
   - the two `SwitchRow` components: `src/ui/quick-controls/switches/switch-row.tsx:27` and `src/ui/quick-controls/perms/perms-page-view.tsx:20`
   - the two `ServerLine` components: `src/ui/quick-controls/sections/server-line/server-line.tsx:15` and `src/ui/quick-controls/plugins/plugin-lines.tsx:18`
 - The concept rules in section 13 list today's violations as their baseline, and a baseline only shrinks.

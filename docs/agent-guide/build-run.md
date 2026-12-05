@@ -4,7 +4,7 @@
 
 ```bash
 pnpm install
-pnpm dev                    # Vite dev server (fixed port 1420) — browser only
+pnpm dev                    # Browser-only Vite dev server, port 1420 by default. Override with YUI_DEV_PORT.
 pnpm tauri dev              # Tauri app (fixed port 1420, transparent pet window; both Tauri routes open http://127.0.0.1:<port>, so they share one localStorage origin)
 pnpm dev:auto               # Vite dev server, browser only — auto-picks a free port from 1420 up (or honors YUI_DEV_PORT)
 pnpm tauri:dev              # Tauri app — auto-picks a free port from 1420 up (or honors YUI_DEV_PORT); enables concurrent worktrees
@@ -30,7 +30,7 @@ The `verify` Cargo feature (`pnpm tauri build --debug --features verify`, or `ca
 Releases are cut with `./scripts/release.sh <major|minor|patch>` on a clean, synced `main`, by the operator or by an agent session the operator asks. It bumps the version in `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, and `package.json` — all three must agree, since the script computes the next version from `Cargo.toml` and the workflow guards on the other two — and in `integrations/openclaw/channel/package.json` and `package-lock.json`, which take the app version. Then it commits, tags `vX.Y.Z`, and pushes. From the tag:
 
 1. The `Release` workflow (`.github/workflows/release.yml`) rejects the tag unless `X.Y.Z` matches the version in both files, then creates a **draft** GitHub release named after the tag, builds macOS `aarch64-apple-darwin` and Windows x64 in parallel and uploads every bundle to that draft. The release body lists both platforms as supported.
-2. Review the draft on GitHub (the notes are generated from the merged PRs since the previous tag) and publish it manually. The workflow's draft job reuses an existing draft for the tag instead of creating a second one. The `openclaw-yui-npm` job runs after the draft job succeeds: it publishes `openclaw-yui` at the tag's full version, with `--tag next` for a tag containing a hyphen and the default `latest` tag otherwise (`.github/workflows/release.yml:173-240`).
+2. Review the draft on GitHub (the notes are generated from the merged PRs since the previous tag) and publish it manually. The workflow's draft job reuses an existing draft for the tag instead of creating a second one. The `openclaw-yui-npm` job runs after the draft job succeeds: it publishes `openclaw-yui` at the tag's full version, with `--tag next` for a tag containing a hyphen and the default `latest` tag otherwise (`.github/workflows/release.yml`, `openclaw-yui-npm` job).
 
 A tag containing a hyphen (`v0.3.0-rc.1`) drafts as a prerelease; the suffix lives on the tag only, so the guard compares `0.3.0` against the app version.
 

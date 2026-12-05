@@ -100,7 +100,7 @@ Internal modules, names and file layout change freely.
   which character receives each one and in what order, tells the backend what
   topic to address, and renders whatever text arrives. Whether a character
   that received a turn speaks is the backend's decision.
-- **Emotion and motion travel as `generate_express` tool-call arguments**,
+- **Emotion, motion, and supported voice direction travel as `generate_express` tool-call arguments**,
   never as tokens inside speech text.
 - **Default endpoints, VRM paths, and motion sets live in `configs/`.** Chat provider presets live in `src/ui/quick-controls/constants.ts`.
 - **Check before assuming.** Read the docs and the running behaviour first,
