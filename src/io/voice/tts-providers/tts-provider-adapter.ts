@@ -1,15 +1,18 @@
 /** One TTS provider: the shared synth HTTP call, plus the provider's own request, voices and health. */
 
+import type { VoiceSchema } from "../../../contract";
+import { shortHash } from "../../assets/safe-id";
 import type { ServerCheck, ServerFailure } from "../../chat/models/server-check";
 import { createDeadlineSignal, untilAborted } from "../deadline";
 import type { UpsertVoiceOptions, VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
+import { validVoice } from "./voice-schema";
 
 /** Per-call synthesis direction that is not part of the spoken text. */
 export interface TtsSynthCallOptions {
-  /** Voice tag from the cue (emoji for Irodori). */
-  emotion_text?: string;
-  /** Natural-language voice direction. */
-  caption?: string;
+  /** Voice direction in the provider's schema; the request carries it only when it fits. */
+  voice?: Record<string, unknown>;
+  /** The voice schema id the backend validated this voice against. */
+  voice_spec_id?: string;
 }
 
 /** The provider-shaped wire request: URL path under the base URL, extra headers, JSON body. */
@@ -83,9 +86,21 @@ export abstract class TtsProviderAdapter {
 
   protected abstract buildRequest(
     input: string,
-    call: TtsSynthCallOptions | undefined,
+    voice: Record<string, unknown> | undefined,
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest;
+
+  /** The voice direction this provider and model declare; absent when they take none. */
+  protected voiceSchema(_snapshot: { model?: string }): VoiceSchema | null {
+    return null;
+  }
+
+  /** The published voice schema plus the id a backend echoes back with a voice. */
+  voiceSpec(snapshot: { model?: string }): { schema: VoiceSchema; id: string } | null {
+    const schema = this.voiceSchema(snapshot);
+    if (schema === null) return null;
+    return { schema, id: shortHash(`${this.displayName}\n${JSON.stringify(schema)}`) };
+  }
 
   /** The stored values a request carries: each one the spec admits, or the parameter's default. */
   effectiveParams(stored: unknown): TtsParamValues {
@@ -101,6 +116,18 @@ export abstract class TtsProviderAdapter {
     return values;
   }
 
+  /** The call's voice when its id and shape fit the live spec; otherwise undefined. */
+  private acceptedVoice(
+    model: string | undefined,
+    call: TtsSynthCallOptions | undefined,
+  ): Record<string, unknown> | undefined {
+    if (call?.voice === undefined) return undefined;
+    const spec = this.voiceSpec({ model });
+    if (spec === null) return undefined;
+    if (call.voice_spec_id !== undefined && call.voice_spec_id !== spec.id) return undefined;
+    return validVoice(spec.schema, call.voice);
+  }
+
   async synthesize(
     target: TtsSynthesisTarget,
     input: string,
@@ -108,7 +135,8 @@ export abstract class TtsProviderAdapter {
     call?: TtsSynthCallOptions,
   ): Promise<ArrayBuffer> {
     const fetchImpl = target.fetch ?? globalThis.fetch;
-    const request = this.buildRequest(input, call, {
+    const voice = this.acceptedVoice(target.model, call);
+    const request = this.buildRequest(input, voice, {
       model: target.model,
       voice: target.voice,
       params: target.params ?? {},

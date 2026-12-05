@@ -40,7 +40,7 @@ describe("configs/endpoints.json", () => {
   });
 
   it("names generate_express and its three channels in the chat_instructions nudge", () => {
-    for (const name of ["generate_express", "emotion_id", "motion_id", "emotion_text"]) {
+    for (const name of ["generate_express", "emotion_id", "motion_id", "voice"]) {
       expect(ep.chat_instructions, name).toContain(name);
     }
   });

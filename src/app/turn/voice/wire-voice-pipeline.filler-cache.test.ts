@@ -167,7 +167,7 @@ describe("filler audio cache membership", () => {
     // which can land before the first speech delta and must stay held until thinking ends.
     voice.turnOutput.interrupt();
     voice.turnOutput.thinkingStart(1);
-    voice.turnOutput.cue({ emotion_id: "joy", emotion_text: "[cheerful]" });
+    voice.turnOutput.cue({ emotion_id: "joy", voice: { caption: "cheerful" } });
 
     await vi.waitFor(() => expect(mocks.sink.play.mock.calls.length).toBeGreaterThanOrEqual(1));
     expect(synthCalls()).toBe(1);
@@ -178,6 +178,17 @@ describe("filler audio cache membership", () => {
     expect(synthCalls()).toBe(1);
 
     voice.turnOutput.thinkingEnd(1);
+  });
+
+  it("re-synthesizes a cached filler phrase when the sentence carries a voice", async () => {
+    const voice = setup(fillerPool({ first: [HESITATE], repeat: [] }));
+
+    await speak(voice, HESITATE, 1);
+    expect(synthCalls()).toBe(1);
+
+    voice.turnOutput.cueWithSpeech({ voice: { caption: "softly" } });
+    await speak(voice, HESITATE, 1);
+    expect(synthCalls()).toBe(2);
   });
 
   it("still re-synthesizes a response sentence that is not in the pool", async () => {

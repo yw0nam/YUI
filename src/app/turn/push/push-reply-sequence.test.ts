@@ -24,18 +24,18 @@ import type { TtsSynth } from "../../../io/voice/tts/tts-synth";
 /** A synth the test releases one sentence at a time; the wav names its own index. */
 function controlledSynth() {
   const inputs: string[] = [];
-  // The voice tag each sentence was handed beside its input.
-  const tags: Array<string | undefined> = [];
+  // The voice each sentence was handed beside its input.
+  const voices: Array<Record<string, unknown> | undefined> = [];
   const releases: Array<() => void> = [];
   const synth: TtsSynth = (input, _signal, opts) => {
     const index = inputs.length;
     inputs.push(input);
-    tags.push(opts?.emotion_text);
+    voices.push(opts?.voice);
     return new Promise<ArrayBuffer>((resolve) => {
       releases.push(() => resolve(new Uint8Array([index]).buffer));
     });
   };
-  return { synth, inputs, tags, deliver: (index: number) => releases[index]!() };
+  return { synth, inputs, voices, deliver: (index: number) => releases[index]!() };
 }
 
 /** A sink that holds each buffer mid-playback until the pipeline is stopped, or the test lets it end. */
@@ -277,13 +277,21 @@ describe("a reply that lands while the turn's thinking bridge is still up", () =
       turn_id: "1",
       source: "hermes",
       segments: [
-        { cues: [{ emotion_id: "happy", emotion_text: "\u{1F606}" }], speech: "All green." },
-        { cues: [{ emotion_id: "curious", emotion_text: "\u{1F442}" }], speech: "Want the list?" },
+        {
+          cues: [{ emotion_id: "happy", voice: { tags: ["\u{1F606}"] }, voice_spec_id: "3fa9c1" }],
+          speech: "All green.",
+        },
+        {
+          cues: [
+            { emotion_id: "curious", voice: { tags: ["\u{1F442}"] }, voice_spec_id: "3fa9c1" },
+          ],
+          speech: "Want the list?",
+        },
       ],
     });
 
     expect(seq.synth.inputs).toEqual(["All green.", "Want the list?"]);
-    expect(seq.synth.tags).toEqual(["\u{1F606}", "\u{1F442}"]);
+    expect(seq.synth.voices).toEqual([{ tags: ["\u{1F606}"] }, { tags: ["\u{1F442}"] }]);
 
     seq.synth.deliver(0);
     await vi.waitFor(() => expect(seq.played).toEqual(["play:0"]));
@@ -320,13 +328,21 @@ describe("a reply that lands while a filler line is playing", () => {
       turn_id: "1",
       source: "hermes",
       segments: [
-        { cues: [{ emotion_id: "happy", emotion_text: "\u{1F606}" }], speech: "All green." },
-        { cues: [{ emotion_id: "curious", emotion_text: "\u{1F442}" }], speech: "Want the list?" },
+        {
+          cues: [{ emotion_id: "happy", voice: { tags: ["\u{1F606}"] }, voice_spec_id: "3fa9c1" }],
+          speech: "All green.",
+        },
+        {
+          cues: [
+            { emotion_id: "curious", voice: { tags: ["\u{1F442}"] }, voice_spec_id: "3fa9c1" },
+          ],
+          speech: "Want the list?",
+        },
       ],
     });
 
     expect(seq.synth.inputs).toEqual(["Let me check.", "All green.", "Want the list?"]);
-    expect(seq.synth.tags).toEqual([undefined, "\u{1F606}", "\u{1F442}"]);
+    expect(seq.synth.voices).toEqual([undefined, { tags: ["\u{1F606}"] }, { tags: ["\u{1F442}"] }]);
     expect(seq.played).toEqual(["play:0"]);
 
     seq.synth.deliver(1);
@@ -348,8 +364,14 @@ describe("a reply that lands while a filler line is playing", () => {
 
 describe("a reply for another turn, arriving while a bridge is up", () => {
   const REPLY = [
-    { cues: [{ emotion_id: "happy", emotion_text: "\u{1F606}" }], speech: "All green." },
-    { cues: [{ emotion_id: "curious", emotion_text: "\u{1F442}" }], speech: "Want the list?" },
+    {
+      cues: [{ emotion_id: "happy", voice: { tags: ["\u{1F606}"] }, voice_spec_id: "3fa9c1" }],
+      speech: "All green.",
+    },
+    {
+      cues: [{ emotion_id: "curious", voice: { tags: ["\u{1F442}"] }, voice_spec_id: "3fa9c1" }],
+      speech: "Want the list?",
+    },
   ];
 
   it.each([
@@ -362,7 +384,7 @@ describe("a reply for another turn, arriving while a bridge is up", () => {
     seq.renderTurn.render({ type: "render", turn_id: turnId, source: "hermes", segments: REPLY });
 
     expect(seq.synth.inputs).toEqual(["All green.", "Want the list?"]);
-    expect(seq.synth.tags).toEqual(["\u{1F606}", "\u{1F442}"]);
+    expect(seq.synth.voices).toEqual([{ tags: ["\u{1F606}"] }, { tags: ["\u{1F442}"] }]);
 
     seq.synth.deliver(0);
     await vi.waitFor(() => expect(seq.played).toEqual(["play:0"]));
@@ -404,7 +426,7 @@ describe("a reply for another turn, arriving while a bridge is up", () => {
   it("still keeps a filler line off a cue waiting for its own speech", () => {
     const seq = setup();
     seq.openTurn("A");
-    seq.cue({ emotion_id: "happy", emotion_text: "\u{1F606}" });
+    seq.cue({ emotion_id: "happy", voice: { tags: ["\u{1F606}"] } });
     seq.speakFiller("Let me check.");
 
     expect(seq.synth.inputs).toEqual(["Let me check."]);

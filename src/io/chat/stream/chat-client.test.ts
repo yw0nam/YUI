@@ -166,9 +166,8 @@ const reasoningPartAdded = (summary_index: number): any => ({
   sequence_number: 0,
 });
 
-/** generate_express FLAT args: emotion_id / motion_id / emotion_text. */
-const GEN_EXPRESS_FLAT =
-  '{"emotion_id":"happy","motion_id":"embarrassed","emotion_text":"[whisper in small voice]"}';
+/** generate_express FLAT args: emotion_id / motion_id / voice. */
+const GEN_EXPRESS_FLAT = '{"emotion_id":"happy","motion_id":"embarrassed","voice":{"tags":["👂"]}}';
 
 // ── tests ──────────────────────────────────────────────────────────────────────
 
@@ -216,10 +215,10 @@ describe("streamChat — generate_express capture (flat args)", () => {
     // FLAT shape — no nested emotion/motion objects.
     expect(express.args.emotion_id).toBe("happy");
     expect(express.args.motion_id).toBe("embarrassed");
-    expect(express.args.emotion_text).toBe("[whisper in small voice]");
+    expect(express.args.voice).toEqual({ tags: ["👂"] });
   });
 
-  it("normalizes flat args into the completed envelope: emotion_id→emotion{id}, motion_id→motion{id}, emotion_text", async () => {
+  it("normalizes flat args into the completed envelope: emotion_id→emotion{id}, motion_id→motion{id}, voice", async () => {
     createMock.mockResolvedValue(
       streamOf([
         textDelta("안녕"),
@@ -239,10 +238,10 @@ describe("streamChat — generate_express capture (flat args)", () => {
     // Normalized to the unchanged downstream renderer seam (EmotionSignal / MotionSignal).
     expect(env.emotion).toEqual({ id: "happy" });
     expect(env.motion).toEqual({ id: "embarrassed" });
-    expect(env.emotion_text).toBe("[whisper in small voice]");
+    expect(env.voice).toEqual({ tags: ["👂"] });
   });
 
-  it("carries caption into the express event and the completed envelope", async () => {
+  it("a call's voice object reaches the envelope; a string voice does not, and emotion_id does", async () => {
     createMock.mockResolvedValue(
       streamOf([
         fnAdded("generate_express", "fc_1", 0),
@@ -250,7 +249,7 @@ describe("streamChat — generate_express capture (flat args)", () => {
           "generate_express",
           "fc_1",
           0,
-          '{"emotion_text":"👂","caption":"囁くような小さな声で、ゆっくりと。"}',
+          '{"emotion_id":"happy","voice":{"tags":["👂"]},"voice_spec_id":"3fa9c1"}',
         ),
         completed(""),
       ]),
@@ -260,29 +259,27 @@ describe("streamChat — generate_express capture (flat args)", () => {
 
     const express = events.find((e) => e.type === "express");
     if (express?.type !== "express") throw new Error("narrow");
-    expect(express.args.caption).toBe("囁くような小さな声で、ゆっくりと。");
+    expect(express.args.voice).toEqual({ tags: ["👂"] });
 
     const final = events.find((e) => e.type === "completed");
     if (final?.type !== "completed") throw new Error("narrow");
-    expect(final.envelope.caption).toBe("囁くような小さな声で、ゆっくりと。");
-    expect(final.envelope.emotion_text).toBe("👂");
-  });
+    expect(final.envelope.voice).toEqual({ tags: ["👂"] });
+    expect(final.envelope.emotion).toEqual({ id: "happy" });
+    expect("voice_spec_id" in final.envelope).toBe(false);
 
-  it("a caption-only call carries the caption with no other cue field", async () => {
     createMock.mockResolvedValue(
       streamOf([
-        fnAdded("generate_express", "fc_1", 0),
-        fnArgsDone("generate_express", "fc_1", 0, '{"caption":"落ち着いた低めの声で。"}'),
+        fnAdded("generate_express", "fc_2", 0),
+        fnArgsDone("generate_express", "fc_2", 0, '{"emotion_id":"happy","voice":"👂"}'),
         completed(""),
       ]),
     );
 
-    const events = await collect(streamChat(CONFIG, req()));
-    const final = events.find((e) => e.type === "completed");
-    if (final?.type !== "completed") throw new Error("narrow");
-    expect(final.envelope.caption).toBe("落ち着いた低めの声で。");
-    expect(final.envelope.emotion).toBeUndefined();
-    expect(final.envelope.emotion_text).toBeUndefined();
+    const stringEvents = await collect(streamChat(CONFIG, req()));
+    const stringFinal = stringEvents.find((e) => e.type === "completed");
+    if (stringFinal?.type !== "completed") throw new Error("narrow");
+    expect(stringFinal.envelope.voice).toBeUndefined();
+    expect(stringFinal.envelope.emotion).toEqual({ id: "happy" });
   });
 
   it("partial flat args normalize only the present fields (emotion_id only)", async () => {
@@ -300,8 +297,7 @@ describe("streamChat — generate_express capture (flat args)", () => {
     const env = final.envelope;
     expect(env.emotion).toEqual({ id: "thinking" });
     expect(env.motion).toBeUndefined();
-    expect(env.emotion_text).toBeUndefined();
-    expect(env.caption).toBeUndefined();
+    expect(env.voice).toBeUndefined();
   });
 
   it("captures generate_express mid-stream even though it is ABSENT from response.completed.output[]", async () => {
@@ -364,7 +360,7 @@ describe("streamChat — native tool → tool_status", () => {
 });
 
 describe("streamChat — generate_express-absent turn", () => {
-  it("text-only stream → completed envelope has speech_text set, emotion/motion/emotion_text undefined (no invented defaults)", async () => {
+  it("text-only stream → completed envelope has speech_text set, emotion/motion/voice undefined (no invented defaults)", async () => {
     createMock.mockResolvedValue(
       streamOf([textDelta("그냥 텍스트"), textDone("그냥 텍스트"), completed("그냥 텍스트")]),
     );
@@ -377,16 +373,29 @@ describe("streamChat — generate_express-absent turn", () => {
     // Parser does not invent idle/prior defaults — that is the consumer's job.
     expect(env.emotion).toBeUndefined();
     expect(env.motion).toBeUndefined();
-    expect(env.emotion_text).toBeUndefined();
+    expect(env.voice).toBeUndefined();
     // Silence is represented as empty speech_text — no speak gate on client.
+
+    createMock.mockResolvedValue(
+      streamOf([
+        fnAdded("generate_express", "fc_1", 0),
+        fnArgsDone("generate_express", "fc_1", 0, '{"voice":{"tags":["👂"]}}'),
+        completed("그냥 텍스트"),
+      ]),
+    );
+
+    const withVoice = await collect(streamChat(CONFIG, req()));
+    const finalWithVoice = withVoice.find((e) => e.type === "completed");
+    if (finalWithVoice?.type !== "completed") throw new Error("narrow");
+    expect(finalWithVoice.envelope.voice).toEqual({ tags: ["👂"] });
   });
 });
 
 // ── per-beat cues: MULTIPLE generate_express per reply ───────────────────
 // Each distinct call emits one cue; added/done events for the same call share one id.
 describe("streamChat — per-beat cues (multiple generate_express)", () => {
-  const CUE_A = '{"emotion_id":"happy","motion_id":"wave","emotion_text":"[cheerful warm tone]"}';
-  const CUE_B = '{"emotion_id":"thinking","motion_id":"nod","emotion_text":"[soft pondering]"}';
+  const CUE_A = '{"emotion_id":"happy","motion_id":"wave","voice":{"tags":["😆"]}}';
+  const CUE_B = '{"emotion_id":"thinking","motion_id":"nod","voice":{"caption":"soft pondering"}}';
 
   it("two distinct generate_express calls → two express events with their respective args", async () => {
     createMock.mockResolvedValue(
@@ -409,12 +418,12 @@ describe("streamChat — per-beat cues (multiple generate_express)", () => {
     expect(express[0].args).toEqual({
       emotion_id: "happy",
       motion_id: "wave",
-      emotion_text: "[cheerful warm tone]",
+      voice: { tags: ["😆"] },
     });
     expect(express[1].args).toEqual({
       emotion_id: "thinking",
       motion_id: "nod",
-      emotion_text: "[soft pondering]",
+      voice: { caption: "soft pondering" },
     });
   });
 
@@ -438,12 +447,12 @@ describe("streamChat — per-beat cues (multiple generate_express)", () => {
     expect(express[0].args).toEqual({
       emotion_id: "happy",
       motion_id: "wave",
-      emotion_text: "[cheerful warm tone]",
+      voice: { tags: ["😆"] },
     });
     expect(express[1].args).toEqual({
       emotion_id: "thinking",
       motion_id: "nod",
-      emotion_text: "[soft pondering]",
+      voice: { caption: "soft pondering" },
     });
   });
 
@@ -478,7 +487,7 @@ describe("streamChat — per-beat cues (multiple generate_express)", () => {
     // last cue (CUE_B) wins the fallback envelope, not the first.
     expect(env.emotion).toEqual({ id: "thinking" });
     expect(env.motion).toEqual({ id: "nod" });
-    expect(env.emotion_text).toBe("[soft pondering]");
+    expect(env.voice).toEqual({ caption: "soft pondering" });
   });
 });
 

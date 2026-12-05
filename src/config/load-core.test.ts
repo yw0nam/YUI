@@ -23,7 +23,7 @@ describe("loadConfig — happy path", () => {
       chat_base_url: "http://localhost:8642",
       stt_base_url: "http://localhost:5517",
       tts_base_url: "http://localhost:8092",
-      chat_instructions: "Use the generate_express tool with emotion_id, motion_id, emotion_text.",
+      chat_instructions: "Use the generate_express tool with emotion_id, motion_id, voice.",
     });
     // Validation is shape-preserving: what the file declares is what the section holds.
     expect(cfg.avatar).toEqual(avatarFixture());

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { VoiceSchema } from "../../../contract";
 import type { ExpressVocabulary } from "../../../io/chat/vocabulary/express-vocabulary";
 
 const { createPushSocket } = vi.hoisted(() => ({ createPushSocket: vi.fn() }));
@@ -11,10 +12,18 @@ import { createAvatarTools } from "../../../io/chat/tools/avatar";
 import { createPushStores } from "./push-stores";
 
 describe("createPushStores", () => {
+  const VOICE_SCHEMA: VoiceSchema = {
+    type: "object",
+    properties: {
+      directions: { type: "string", description: "how to speak", maxLength: 200 },
+    },
+    required: ["directions"],
+    additionalProperties: false,
+  };
   const PAYLOAD: ExpressVocabulary = {
     emotionIds: ["happy"],
     motionIds: ["wave"],
-    emotionText: { mode: "enum", table: { happy: "joy" } },
+    voice: { schema: VOICE_SCHEMA, id: "3fa9c1" },
   };
 
   function createStores() {
@@ -35,16 +44,16 @@ describe("createPushStores", () => {
     expect(socketDeps.vocabulary()).toEqual({
       emotion_ids: [],
       motion_ids: [],
-      emotion_text_mode: "free",
-      emotion_text_map: {},
+      voice_schema: null,
+      voice_spec_id: null,
     });
 
     stores.bind({ vocabulary: () => PAYLOAD, stopTurn: () => {} });
     expect(socketDeps.vocabulary()).toEqual({
       emotion_ids: ["happy"],
       motion_ids: ["wave"],
-      emotion_text_mode: "enum",
-      emotion_text_map: { happy: "joy" },
+      voice_schema: VOICE_SCHEMA,
+      voice_spec_id: "3fa9c1",
     });
   });
 

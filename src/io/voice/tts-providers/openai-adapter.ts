@@ -1,5 +1,6 @@
 /** OpenAI: the hosted /v1/audio speech endpoint and its built-in voices. */
 
+import type { VoiceSchema } from "../../../contract";
 import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/models/server-check";
 import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import {
@@ -8,7 +9,6 @@ import {
   type TtsParamsSpec,
   type TtsParamValues,
   TtsProviderAdapter,
-  type TtsSynthCallOptions,
 } from "./tts-provider-adapter";
 
 /** OpenAI's built-in voices; `tts-1` models speak only some of them. */
@@ -56,12 +56,29 @@ export class OpenAiAdapter extends TtsProviderAdapter {
     }
   }
 
+  protected voiceSchema({ model }: { model?: string }): VoiceSchema | null {
+    if (model !== undefined && /^tts-1(-|$)/.test(model)) return null;
+    return {
+      type: "object",
+      properties: {
+        instructions: {
+          type: "string",
+          description:
+            "How the line is spoken, sent as the speech request's instructions. The words to speak never go here.",
+          maxLength: 200,
+        },
+      },
+      required: ["instructions"],
+      additionalProperties: false,
+    };
+  }
+
   protected buildRequest(
     input: string,
-    call: TtsSynthCallOptions | undefined,
+    voice: Record<string, unknown> | undefined,
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
-    const instructions = [call?.emotion_text, call?.caption].filter(Boolean).join(" ");
+    const instructions = typeof voice?.instructions === "string" ? voice.instructions : undefined;
     return {
       path: "/v1/audio/speech",
       body: {
@@ -70,7 +87,7 @@ export class OpenAiAdapter extends TtsProviderAdapter {
         ...(parts.model !== undefined ? { model: parts.model } : {}),
         ...(parts.voice !== undefined ? { voice: parts.voice } : {}),
         ...("speed" in parts.params ? { speed: parts.params.speed } : {}),
-        ...(instructions ? { instructions } : {}),
+        ...(instructions?.trim() ? { instructions } : {}),
       },
     };
   }

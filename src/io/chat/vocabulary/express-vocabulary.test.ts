@@ -206,16 +206,26 @@ describe("deriveExpressVocabulary", () => {
     expect(p.motionIds).not.toContain("window_sit");
   });
 
-  it("a table → enum + that table", () => {
-    const table = { "😀": "happy", "😢": "sad" };
-    const p = deriveExpressVocabulary(baseConfig(), table, NONE_DESELECTED);
-    expect(p.emotionText).toEqual({ mode: "enum", table });
+  it("carries the published voice spec unchanged", () => {
+    const voice = {
+      schema: {
+        type: "object" as const,
+        properties: {
+          instructions: { type: "string" as const, description: "How to speak.", maxLength: 200 },
+        },
+        required: ["instructions"],
+        additionalProperties: false as const,
+      },
+      id: "3fa9c1",
+    };
+    const p = deriveExpressVocabulary(baseConfig(), voice, NONE_DESELECTED);
+    expect(p.voice).toEqual(voice);
   });
 
-  // A provider without a tag table derives this on every turn, so it is not a warning.
-  it("a null table → free + null, without a warning", () => {
+  // A provider that takes no direction derives this on every turn, so it is not a warning.
+  it("a null voice spec publishes null", () => {
     const p = deriveExpressVocabulary(baseConfig(), null, NONE_DESELECTED);
-    expect(p.emotionText).toEqual({ mode: "free", table: null });
+    expect(p.voice).toBeNull();
   });
 
   // The user's expression-motion selection narrows the published vocabulary at this one derive

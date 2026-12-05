@@ -56,6 +56,8 @@ async def test_every_client_fixture_frame_is_accepted(client, adapter):
     assert (await read(ws))["type"] == "ready"
     assert await read(ws) == {"type": "delegations", "items": []}
     assert state.vocabulary(CHAT).emotion_ids == CLIENT["hello"]["vocabulary"]["emotion_ids"]
+    assert state.vocabulary(CHAT).voice_schema == CLIENT["hello"]["vocabulary"]["voice_schema"]
+    assert state.vocabulary(CHAT).voice_spec_id == CLIENT["hello"]["vocabulary"]["voice_spec_id"]
     assert state.client_tools(CHAT) == CLIENT["hello"]["tools"]
 
     await ws.send_json(CLIENT["vocabulary"])

@@ -71,7 +71,7 @@ import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { wireTrayLabels } from "./tray/wire-tray-labels";
 import { createPluginRequest } from "./turn/plugin-request";
 import { type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
-import type { wireVocabulary } from "./turn/vocabulary/wire-vocabulary";
+import type { VocabularyWiring } from "./turn/vocabulary/wire-vocabulary";
 import { wireSynthFailureNotice } from "./turn/voice/wire-synth-failure-notice";
 import { wireTtsUnreachableNotice } from "./turn/voice/wire-tts-unreachable-notice";
 import type { VoicePipeline } from "./turn/voice/wire-voice-pipeline";
@@ -138,7 +138,7 @@ export interface ConfiguredBootstrapHandles {
   dispatcher: Dispatcher;
   guardrails: Guardrails;
   summonHotkey: SummonHotkey;
-  vocabulary: Awaited<ReturnType<typeof wireVocabulary>>;
+  vocabulary: VocabularyWiring;
   /** The seat transitions — the dev perch plays its sit-down through it. */
   sitter: Pick<Sitter, "sitDown">;
   /** The avatar executor and her seat, which Thread reactions read. */

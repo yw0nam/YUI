@@ -103,7 +103,9 @@ uv run python skills/yui-platform-smoke-test/smoke.py --profile <profile> --port
 ```
 
 Client A publishes `motion_ids: [idle_lively, dance]`, client B `[idle_lively]`, both connect before
-any turn, and the turns run A, B, A. The script reads the gateway log written during the run and
+any turn, and the turns run A, B, A. Both publish the same `voice_schema`, a one-field `caption`
+schema, with `voice_spec_id` `smoke-1`; a cue may carry a `voice` of that shape. The script reads the
+gateway log written during the run and
 fails when a turn ends without a `render`, when a chat's turn does not declare its own
 `address_character` schema again (each client gives it a different enum), when the
 `generate_express schema declared` lines do not name each turn's chat with its own motion count, or

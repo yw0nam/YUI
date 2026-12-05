@@ -52,14 +52,14 @@ export function createFillerAudioCache(deps: FillerAudioCacheDeps): FillerAudioC
   return {
     synth: async (input, signal, opts) => {
       const { key, submissions } = sync();
-      // The key carries no voice tag, so a tagged sentence is never served from or stored in the cache.
-      if (!submissions.has(input) || opts?.emotion_text) return deps.synth(input, signal, opts);
+      // The key carries no voice, so a voiced sentence is never served from or stored in the cache.
+      if (!submissions.has(input) || opts?.voice) return deps.synth(input, signal, opts);
 
       const hit = audio.get(input);
       if (hit) return hit.slice(0);
 
-      // Cached filler synth is deliberately caption-less: the cache key carries no caption, so a
-      // caption-conditioned render stored here would be replayed for every later plain filler.
+      // Cached filler synth is deliberately voiceless: the cache key carries no voice, so a
+      // voiced render stored here would be replayed for every later plain filler.
       const wav = await deps.synth(input, signal);
       // The params or the pool may have moved on while this was in flight — audio for a phrase that
       // is now stale or gone no longer belongs here, and no later prune would catch it.

@@ -190,16 +190,9 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     if (!trimmed) return;
     const cue = pendingCue;
     pendingCue = null;
-    // The voice tag and caption direct the voice, not words to speak — they ride beside the input.
-    const emotionText = cue?.emotion_text?.trim() || undefined;
-    const caption = cue?.caption?.trim() || undefined;
+    // The voice directs the speech, not words to speak — it rides beside the input.
     const opts: TtsSynthCallOptions | undefined =
-      emotionText || caption
-        ? {
-            ...(emotionText ? { emotion_text: emotionText } : {}),
-            ...(caption ? { caption } : {}),
-          }
-        : undefined;
+      cue?.voice !== undefined ? { voice: cue.voice, voice_spec_id: cue.voice_spec_id } : undefined;
     const index = submitted++;
     cues.set(index, cue);
     entries.set(index, { text: trimmed, tracked, played: false });
@@ -238,16 +231,7 @@ export function createTtsPipeline(options: TtsPipelineOptions): TtsPipeline {
     },
 
     setCue(cue) {
-      if (!cue) {
-        pendingCue = null;
-        return;
-      }
-      const emotText = cue.emotion_text?.trim() ? cue.emotion_text : undefined;
-      const caption = cue.caption?.trim() ? cue.caption : undefined;
-      pendingCue =
-        (cue.emotion_id ?? cue.motion_id ?? emotText ?? caption)
-          ? { ...cue, emotion_text: emotText, caption }
-          : null;
+      pendingCue = cue && (cue.emotion_id || cue.motion_id || cue.voice) ? cue : null;
     },
 
     end() {

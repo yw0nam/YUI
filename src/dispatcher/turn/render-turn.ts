@@ -24,6 +24,7 @@
  * the barge-in mute.
  */
 
+import { isObject } from "../../config/validators/shared";
 import type { ExpressArgs } from "../../contract";
 import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
 import { recordBackendEmotion } from "../../io/chat/last-emotion/last-emotion";
@@ -71,8 +72,11 @@ function mergeCues(cues: readonly ExpressArgs[]): ExpressArgs {
   for (const cue of cues) {
     if (cue.emotion_id) merged.emotion_id = cue.emotion_id;
     if (cue.motion_id) merged.motion_id = cue.motion_id;
-    if (cue.emotion_text) merged.emotion_text = cue.emotion_text;
-    if (cue.caption) merged.caption = cue.caption;
+    // The voice is whole; the id requirement is Push's own, since a request cue skips this merge.
+    if (isObject(cue.voice) && typeof cue.voice_spec_id === "string") {
+      merged.voice = cue.voice;
+      merged.voice_spec_id = cue.voice_spec_id;
+    }
   }
   return merged;
 }

@@ -112,7 +112,7 @@ export function isSafeSanitizedId(id: string): boolean {
  * TS mirror of the native `short_hash` (import_fs.rs): FNV-1a 64-bit over the UTF-8 bytes,
  * low 24 bits rendered as bare lowercase hex — matches Rust's `{:x}` (no zero padding).
  */
-function shortHash(s: string): string {
+export function shortHash(s: string): string {
   let h = 0xcbf29ce484222325n;
   for (const b of new TextEncoder().encode(s)) {
     h ^= BigInt(b);

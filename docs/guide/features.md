@@ -34,7 +34,7 @@ The backend can pick all 10 emotions and 8 of the motions. Each emotion has a fa
 | Speech bubble | Streaming markdown at 40 ms per character, with **Backlog** |
 | Text input | Up to 6 image attachments by paste, drag, or picker |
 | Voice input | Voice detection through any OpenAI-compatible STT endpoint, with barge-in |
-| Voice output | Sentence-by-sentence TTS on Irodori, OpenAI, or Fish Audio ([vocabulary](tts-emotion/)) |
+| Voice output | Sentence-by-sentence TTS on Irodori, OpenAI, or Fish Audio ([voice direction](tts-emotion/)) |
 | Pronunciation list | `word=reading` pairs that change the voice, never the bubble |
 | Waiting filler | A thinking motion and short lines while a reply is pending, editable per language |
 | History and message window | History on the device with every Signal, and an optional message window |
@@ -47,7 +47,7 @@ The backend can pick all 10 emotions and 8 of the motions. Each emotion has a fa
 | Feature | What it does |
 | --- | --- |
 | Chat protocols | Chat Completions, Responses, or Push, set on Connection ([push transport](../reference/push-transport.md)) |
-| Expression cues | `generate_express` for emotion, motion, voice tag, and caption ([contract](../reference/client-context.md)) |
+| Expression cues | `generate_express` for emotion, motion, and voice direction ([contract](../reference/client-context.md)) |
 | Browser tool | Web pages in ego lite, in a task space per character, from the official `browser` plugin |
 | Provider presets | OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent, and a custom endpoint |
 | Per-turn context | The time, the frontmost app, a screenshot, posture, and the last outcome ([format](../reference/client-context.md)) |

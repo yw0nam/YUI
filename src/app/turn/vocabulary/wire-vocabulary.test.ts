@@ -1,125 +1,122 @@
 import { describe, expect, it, vi } from "vitest";
-
-const { deriveExpressVocabulary } = vi.hoisted(() => ({
-  deriveExpressVocabulary: vi.fn(() => ({ derived: true })),
-}));
-vi.mock("../../../io/chat/vocabulary/express-vocabulary", () => ({ deriveExpressVocabulary }));
-
-vi.mock("../../../config/emotion-text", () => ({
-  loadEmotionTextTable: vi.fn(async () => null),
-}));
-
-import { loadEmotionTextTable } from "../../../config/emotion-text";
+import type { AppConfig } from "../../../config/load";
+import type { EndpointsConfig } from "../../../contract";
 import { wireVocabulary } from "./wire-vocabulary";
 
-const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as never;
-const CFG = { emotionRegistry: {}, motions: {}, endpoints: {} } as never;
+const CFG = {
+  emotionRegistry: { neutral: {}, happy: {} },
+  motions: {
+    wave: {
+      vrma_path: "/motions/wave.vrma",
+      kind: "oneshot",
+      loop: false,
+      priority: 10,
+      interrupt_policy: "replace",
+    },
+    idle: {
+      vrma_path: "/motions/idle.vrma",
+      kind: "ambient",
+      loop: true,
+      priority: 1,
+      interrupt_policy: "ignore",
+    },
+  },
+} as unknown as AppConfig;
+
+const IRODORI: EndpointsConfig = {
+  chat_base_url: "http://chat.test/v1",
+  stt_base_url: "http://stt.test/v1",
+  tts_base_url: "http://tts.test",
+  tts_provider: "irodori",
+  tts_model: "irodori-tts",
+};
+
+/** The endpoints store and the motion selection a window passes down, both observable. */
+function harness(initial: EndpointsConfig) {
+  let endpoints = initial;
+  let disabled: string[] = [];
+  const endpointListeners = new Set<() => void>();
+  const motionListeners = new Set<() => void>();
+  const handle = wireVocabulary({
+    getConfig: () => CFG,
+    getEndpoints: () => endpoints,
+    endpointsSettings: {
+      subscribe(cb) {
+        endpointListeners.add(cb);
+        return () => endpointListeners.delete(cb);
+      },
+    },
+    expressMotionSettings: {
+      get: () => ({ disabled }),
+      subscribe(cb) {
+        motionListeners.add(cb);
+        return () => motionListeners.delete(cb);
+      },
+    },
+  });
+  return {
+    handle,
+    setEndpoints(next: Partial<EndpointsConfig>) {
+      endpoints = { ...endpoints, ...next };
+      for (const cb of endpointListeners) cb();
+    },
+    setDisabled(next: string[]) {
+      disabled = next;
+      for (const cb of motionListeners) cb();
+    },
+    changeExpressMotions() {
+      for (const cb of motionListeners) cb();
+    },
+    endpointListeners: () => endpointListeners.size,
+    motionListeners: () => motionListeners.size,
+  };
+}
 
 describe("wireVocabulary", () => {
-  const flush = async (): Promise<void> => {
-    await Promise.resolve();
-    await Promise.resolve();
-  };
+  it("publishes the adapter's voice schema for the live provider and model", () => {
+    const { handle } = harness(IRODORI);
 
-  const makeDeps = (endpoints: Record<string, unknown>) => {
-    const unsubExpress = vi.fn();
-    let notify: () => void = () => {};
-    const expressMotionSettings = {
-      get: () => ({ disabled: [] as string[] }),
-      subscribe: vi.fn((cb: () => void) => {
-        notify = cb;
-        return unsubExpress;
-      }),
-    };
-    return {
-      deps: {
-        getConfig: () => CFG,
-        getEndpoints: () => endpoints as never,
-        expressMotionSettings,
-        log: noopLog,
-      },
-      unsubExpress,
-      changeExpressMotions: () => notify(),
-    };
-  };
-
-  const derivedWith = () => deriveExpressVocabulary.mock.calls.at(-1) as unknown as unknown[];
-
-  it("loads the emoji emotion_text table for irodori, independently of consumers", async () => {
-    vi.mocked(loadEmotionTextTable).mockResolvedValueOnce({ "🤭": "Giggle" });
-    const { deps } = makeDeps({ tts_provider: "irodori" });
-    const handle = await wireVocabulary(deps);
-
-    handle.vocabulary();
-
-    expect(vi.mocked(loadEmotionTextTable)).toHaveBeenCalledWith({ provider: "irodori" });
-    expect(derivedWith()[1]).toEqual({ "🤭": "Giggle" });
+    const voice = handle.vocabulary().voice;
+    expect(Object.keys(voice?.schema.properties ?? {})).toEqual(["tags", "caption"]);
   });
 
-  it("loads no emoji table for a provider other than irodori — the vocabulary is free", async () => {
-    const { deps } = makeDeps({ tts_provider: "openai" });
-    const handle = await wireVocabulary(deps);
-
-    handle.vocabulary();
-
-    expect(vi.mocked(loadEmotionTextTable)).not.toHaveBeenCalled();
-    expect(derivedWith()[1]).toBeNull();
-  });
-
-  it("degrades to a null table when the load fails, without throwing into boot", async () => {
-    vi.mocked(loadEmotionTextTable).mockRejectedValueOnce(new Error("missing file"));
-    const { deps } = makeDeps({ tts_provider: "irodori" });
-    const handle = await wireVocabulary(deps);
-
-    handle.vocabulary();
-
-    expect(derivedWith()[1]).toBeNull();
-  });
-
-  it("derives against the live expression-motion selection", async () => {
-    const { deps } = makeDeps({});
-    const handle = await wireVocabulary(deps);
-
-    handle.vocabulary();
-
-    expect(derivedWith()[2]).toEqual({ expressMotions: { disabled: [] } });
-  });
-
-  it("announces when a config change reloads the table, only for sections that move the vocabulary", async () => {
-    const { deps } = makeDeps({ tts_provider: "irodori" });
-    const handle = await wireVocabulary(deps);
+  it("follows a provider and model change from the endpoints store, announcing each", () => {
+    const { handle, setEndpoints } = harness(IRODORI);
     const heard = vi.fn();
     handle.subscribe(heard);
 
-    handle.onConfigChange(CFG, new Set(["guardrails"]) as never);
-    await flush();
-    expect(heard).not.toHaveBeenCalled();
-
-    handle.onConfigChange(CFG, new Set(["motions"]) as never);
-    await flush();
+    setEndpoints({ tts_provider: "openai", tts_model: "gpt-4o-mini-tts" });
     expect(heard).toHaveBeenCalledTimes(1);
+    expect(Object.keys(handle.vocabulary().voice?.schema.properties ?? {})).toEqual([
+      "instructions",
+    ]);
+
+    setEndpoints({ tts_model: "tts-1" });
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(handle.vocabulary().voice).toBeNull();
   });
 
-  it("reloads the table on a disk endpoints change only when the provider moves", async () => {
-    const endpoints: Record<string, unknown> = { tts_provider: "irodori" };
-    const { deps } = makeDeps(endpoints);
-    const handle = await wireVocabulary(deps);
+  it("derives the motion vocabulary against the live expression-motion selection", () => {
+    const { handle, setDisabled } = harness(IRODORI);
+    expect(handle.vocabulary().motionIds).toContain("wave");
+
+    setDisabled(["wave"]);
+
+    expect(handle.vocabulary().motionIds).not.toContain("wave");
+  });
+
+  it("announces on a config change", () => {
+    const { handle } = harness(IRODORI);
     const heard = vi.fn();
     handle.subscribe(heard);
 
-    handle.onConfigChange(CFG, new Set(["endpoints"]) as never);
-    await flush();
-    expect(heard).not.toHaveBeenCalled();
+    handle.onConfigChange();
 
-    endpoints.tts_provider = "openai";
-    handle.onConfigChange(CFG, new Set(["endpoints"]) as never);
-    await flush();
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
-  it("announces when the expression-motion selection changes", async () => {
-    const { deps, changeExpressMotions } = makeDeps({});
-    const handle = await wireVocabulary(deps);
+  it("announces when the expression-motion selection changes", () => {
+    const { handle, changeExpressMotions } = harness(IRODORI);
     const heard = vi.fn();
     handle.subscribe(heard);
 
@@ -128,40 +125,20 @@ describe("wireVocabulary", () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
-  it("drops a table load the provider has moved past, so the vocabulary follows the live provider", async () => {
-    const endpoints: Record<string, unknown> = { tts_provider: "irodori" };
-    vi.mocked(loadEmotionTextTable).mockResolvedValueOnce({ "😆": "Laugh" });
-    const { deps } = makeDeps(endpoints);
-    const handle = await wireVocabulary(deps);
-
-    endpoints.tts_provider = "openai";
-    handle.onConfigChange(CFG, new Set(["endpoints"]));
-    await flush();
-    let release: (table: Record<string, string>) => void = () => {};
-    vi.mocked(loadEmotionTextTable).mockReturnValueOnce(
-      new Promise((resolve) => {
-        release = resolve;
-      }),
-    );
-    endpoints.tts_provider = "irodori";
-    handle.onConfigChange(CFG, new Set(["endpoints"]));
-    endpoints.tts_provider = "openai";
-    handle.onConfigChange(CFG, new Set(["endpoints"]));
-    await flush();
+  it("dispose unsubscribes the endpoints store and the selection", () => {
+    const { handle, setEndpoints, changeExpressMotions, endpointListeners, motionListeners } =
+      harness(IRODORI);
     const heard = vi.fn();
     handle.subscribe(heard);
-    release({ "😆": "Laugh" });
+    expect(endpointListeners()).toBe(1);
+    expect(motionListeners()).toBe(1);
 
-    await flush();
-    expect(heard).not.toHaveBeenCalled();
-    handle.vocabulary();
-    expect(derivedWith()[1]).toBeNull();
-  });
-
-  it("dispose unsubscribes the selection listener", async () => {
-    const { deps, unsubExpress } = makeDeps({});
-    const handle = await wireVocabulary(deps);
     handle.dispose();
-    expect(unsubExpress).toHaveBeenCalledTimes(1);
+
+    expect(endpointListeners()).toBe(0);
+    expect(motionListeners()).toBe(0);
+    setEndpoints({ tts_model: "tts-1" });
+    changeExpressMotions();
+    expect(heard).not.toHaveBeenCalled();
   });
 });

@@ -54,7 +54,7 @@ describe("builtin-client-tools.json", () => {
     const express = createGenerateExpressTool({
       emotionIds: [],
       motionIds: [],
-      emotionText: { mode: "free", table: null },
+      voice: null,
     });
 
     expect([...tools, express].map((tool) => tool.name).sort()).toEqual(builtinNames);

@@ -13,6 +13,7 @@ export const fixtures: {
   client: Record<string, Frame>;
   backend: Record<string, Frame>;
   optional: string[];
+  voice_examples: { schema: Record<string, unknown>; accept: Record<string, unknown>[]; reject: unknown[] }[];
 } = JSON.parse(readFileSync(new URL("../../../../../src/contract/push-frames.json", import.meta.url), "utf8"));
 
 export const CHAT = "yui-3f9a2c1d";
@@ -64,7 +65,7 @@ export async function until(condition: () => boolean, waitMs = 1500): Promise<vo
   while (!condition() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
 }
 
-type Tool = { name: string; parameters: unknown; catalogMode?: string; execute: (id: string, params: unknown, signal?: AbortSignal) => Promise<any> };
+type Tool = { name: string; description?: string; parameters: unknown; catalogMode?: string; execute: (id: string, params: unknown, signal?: AbortSignal) => Promise<any> };
 type ToolFactory = (ctx: Record<string, unknown>) => Tool | Tool[] | null | undefined;
 
 /** The context OpenClaw gives a run in the YUI chat's own session. */

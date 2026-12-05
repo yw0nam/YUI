@@ -121,11 +121,15 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
         speechPlayback.abort();
       },
       cue: (args) => {
-        order.push(`cue:${args.emotion_text ?? args.emotion_id ?? args.motion_id ?? ""}`);
+        order.push(
+          `cue:${args.voice ? JSON.stringify(args.voice) : (args.emotion_id ?? args.motion_id ?? "")}`,
+        );
         speechPlayback.setCue(args);
       },
       cueWithSpeech: (args) => {
-        order.push(`cue:${args.emotion_text ?? args.emotion_id ?? args.motion_id ?? ""}`);
+        order.push(
+          `cue:${args.voice ? JSON.stringify(args.voice) : (args.emotion_id ?? args.motion_id ?? "")}`,
+        );
         speechPlayback.setCue(args, { withSpeech: true });
       },
       silentCue: (args) => {
@@ -226,9 +230,9 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
   it("cue routing — a streamed express cue reaches cue() during streaming", async () => {
     script.events = [
       deltaEvent("hi "),
-      expressEvent({ emotion_id: "happy", motion_id: "wave", emotion_text: "(whisper)" }),
+      expressEvent({ emotion_id: "happy", motion_id: "wave", voice: { tags: ["👂"] } }),
       deltaEvent("there"),
-      completedEvent({ speech_text: "hi there", emotion_text: "(whisper)" }),
+      completedEvent({ speech_text: "hi there", voice: { tags: ["👂"] } }),
     ];
     const caller = createBackendCaller({
       config: CONFIG,
@@ -242,13 +246,13 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
 
     await caller.call(turnOf(userEnv()));
 
-    expect(order.filter((o) => o.startsWith("cue:"))).toEqual(["cue:(whisper)"]);
+    expect(order.filter((o) => o.startsWith("cue:"))).toEqual(['cue:{"tags":["👂"]}']);
     // routed strictly during the stream — before the end signal.
-    expect(order.indexOf("cue:(whisper)")).toBeLessThan(order.indexOf("end"));
+    expect(order.indexOf('cue:{"tags":["👂"]}')).toBeLessThan(order.indexOf("end"));
   });
 
-  it("cue routing — on the completed-only path, cue() receives emotion_text alone", async () => {
-    script.events = [completedEvent({ speech_text: "안녕", emotion_text: "(whisper)" })];
+  it("cue routing — on the completed-only path, cue() receives voice alone", async () => {
+    script.events = [completedEvent({ speech_text: "안녕", voice: { tags: ["👂"] } })];
     const caller = createBackendCaller({
       config: CONFIG,
       renderer: { applyDirective: vi.fn() },
@@ -261,6 +265,6 @@ describe("TurnOutput — backend-caller → tts-pipeline ordering", () => {
 
     await caller.call(turnOf(userEnv()));
 
-    expect(order.filter((o) => o.startsWith("cue:"))).toEqual(["cue:(whisper)"]);
+    expect(order.filter((o) => o.startsWith("cue:"))).toEqual(['cue:{"tags":["👂"]}']);
   });
 });

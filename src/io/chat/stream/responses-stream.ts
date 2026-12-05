@@ -34,7 +34,7 @@
  *      · else → tool_status running.
  *  - response.function_call_arguments.done:
  *      · isExpressTool(name) or registered → if call not yet handled, JSON.parse(arguments) as
- *        above (FLAT: emotion_id?/motion_id?/emotion_text?). parse failure → error event
+ *        above (FLAT: emotion_id?/motion_id?/voice?). parse failure → error event
  *        (does NOT throw / abort the loop, does NOT mark the call handled).
  *      · native tool → no event here (completion handled at output_item.done).
  *  - response.output_item.done (function_call):
@@ -46,7 +46,7 @@
  *  - response.completed → usage, then either the round trip (the stream is left and the follow-up
  *    sent) or the completed event with the assembled ControlEnvelope, at once. Calls that got no
  *    round trip ride on it as toolOutputs. Normalization happens HERE: emotion_id→emotion{id},
- *    motion_id→motion{id}, emotion_text→emotion_text. Silence is an empty speech_text; no
+ *    motion_id→motion{id}, voice→voice. Silence is an empty speech_text; no
  *    client-side speak gate. An error event only blocks the round trip.
  *  - error → error event.
  *  - response.failed / response.incomplete → error event (terminal, not liveness).

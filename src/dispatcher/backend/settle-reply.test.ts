@@ -31,7 +31,7 @@ describe("createReplySettler", () => {
     };
     const envelope: ControlEnvelope = {
       emotion: { id: "happy" },
-      emotion_text: "warm",
+      voice: { instructions: "warm" },
       speech_text: "hello",
     };
     const spoke = createReplySettler(deps, makeLog()).settle({
@@ -107,7 +107,7 @@ describe("createReplySettler", () => {
     const log = makeLog();
     const envelope: ControlEnvelope = {
       emotion: { id: "happy" },
-      emotion_text: "warm",
+      voice: { instructions: "warm" },
       speech_text: "",
     };
     createReplySettler(deps, log).settle({
