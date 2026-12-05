@@ -160,7 +160,7 @@ export function wireSpeakerSelection(deps: {
   canManageVoices: () => boolean;
   /** Whether the current TTS provider can take a clip again under the voice's own id. */
   canReuploadVoices: () => boolean;
-  /** Whether the current TTS endpoint accepts pasted voice IDs. */
+  /** Whether the current provider takes any voice id — the panel shows a paste-id field. */
   canPasteVoiceId: () => boolean;
   /** Moves imported voices whose id the TTS server rejects to an ASCII id. */
   migrateVoiceIds: () => Promise<void>;
@@ -197,12 +197,7 @@ export function wireSpeakerSelection(deps: {
   };
   const canManageVoices = (): boolean => Boolean(liveAdapter()?.upsertVoice);
   const canReuploadVoices = (): boolean => Boolean(liveAdapter()?.keepsVoiceId);
-  const canPasteVoiceId = (): boolean => {
-    const eps = getEndpoints();
-    if (!eps) return false;
-    const adapter = ttsAdapterOf(eps);
-    return adapter.takesAnyVoiceId || Boolean(adapter.manualVoiceScope?.(eps.tts_base_url));
-  };
+  const canPasteVoiceId = (): boolean => Boolean(liveAdapter()?.takesAnyVoiceId);
   // Re-upload the reference clip — server-side force-refresh only, does not change the selection.
   const refreshSpeaker = async (option: SpeakerOption): Promise<void> => {
     const {

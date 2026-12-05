@@ -2,9 +2,8 @@
 
 import type { VoiceSchema } from "../../../contract";
 import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/models/server-check";
-import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
+import type { VoiceEntry } from "../voices/tts-voices";
 import {
-  type ManualVoiceScope,
   type SpeechRequest,
   type TtsParamsSpec,
   type TtsParamValues,
@@ -38,23 +37,6 @@ export class OpenAiAdapter extends TtsProviderAdapter {
       speed: { type: "number", minimum: 0.5, maximum: 2, default: 1 },
     },
   };
-
-  manualVoiceScope(baseUrl: string | undefined): ManualVoiceScope | undefined {
-    if (!baseUrl) return undefined;
-    try {
-      const url = new URL(baseUrl);
-      if (url.origin === this.defaultUrl) return undefined;
-      return {
-        url: url.href.replace(/\/+$/, ""),
-        legacyVoiceId: (stored, configured) =>
-          OPENAI_VOICES.find((id) => id === stored) ??
-          OPENAI_VOICES.find((id) => id === configured) ??
-          OPENAI_VOICES[0],
-      };
-    } catch {
-      return undefined;
-    }
-  }
 
   protected voiceSchema({ model }: { model?: string }): VoiceSchema | null {
     if (model !== undefined && /^tts-1(-|$)/.test(model)) return null;
@@ -92,11 +74,8 @@ export class OpenAiAdapter extends TtsProviderAdapter {
     };
   }
 
-  async listVoices({
-    baseUrl,
-  }: VoicesRequestOptions): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure> {
-    const voices = this.manualVoiceScope(baseUrl) ? [] : OPENAI_VOICES.map((id) => ({ id }));
-    return { kind: "ok", voices };
+  async listVoices(): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure> {
+    return { kind: "ok", voices: OPENAI_VOICES.map((id) => ({ id })) };
   }
 
   checkHealth(server: {

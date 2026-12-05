@@ -1,7 +1,7 @@
 /**
  * Refetches the TTS server's voice list into a speaker store's manifest.
  *
- * The provider supplies the catalog, or uses a local list of manual IDs scoped to the endpoint.
+ * The TTS server is the source of truth for the speaker list — YUI carries no bundled catalog.
  * Both windows need this (the pet window on boot / endpoints hot-reload / panel open, the
  * settings window on boot / panel open), so it lives here rather than being written twice.
  */
@@ -12,7 +12,6 @@ import type { Logger } from "../../../logger";
 import type { ServerCheck } from "../../chat/models/server-check";
 import { selectFetch } from "../../chat/stream/chat-client";
 import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
-import type { ManualVoiceScope } from "../tts-providers/tts-provider-adapter";
 import type { SpeakerOption } from "./speaker-selection";
 
 /** The endpoints fields this needs, or null when config is not loaded yet. */
@@ -28,7 +27,7 @@ export type VoiceListOutcome = ServerCheck | { kind: "skipped" };
 /** The slice of the speaker store the refresher touches. */
 interface SpeakerManifestTarget {
   listUser: () => SpeakerOption[];
-  setOwner: (provider: TtsProviderName, scope?: ManualVoiceScope, configuredVoice?: string) => void;
+  setOwner: (provider: TtsProviderName) => void;
   setManifest: (manifest: { available: SpeakerOption[]; defaultValue: string }) => void;
 }
 
@@ -50,24 +49,18 @@ export function createVoiceListRefresh(deps: {
   let listedProvider: TtsProviderName | undefined;
 
   return async function refreshVoiceList(): Promise<VoiceListOutcome> {
-    const mine = ++generation;
     try {
       const eps = getEndpoints();
-      if (!eps) return { kind: "skipped" };
+      if (!eps?.tts_base_url) return { kind: "skipped" };
       const provider = ttsProviderOf(eps);
       const adapter = TTS_ADAPTERS[provider];
-      const manualScope = adapter.manualVoiceScope?.(eps.tts_base_url);
-      // The manual catalog comes from local storage and switches with the live URL.
-      if (manualScope) {
-        speakerSelection.setOwner(provider, manualScope, eps.tts_speaker);
-        return { kind: "skipped" };
-      }
-      speakerSelection.setOwner(provider, undefined);
-      if (!eps.tts_base_url) return { kind: "skipped" };
+      // User voices belong to the provider that made them; only the live provider's are listed.
+      speakerSelection.setOwner(provider);
       if (listedProvider !== undefined && provider !== listedProvider) {
         speakerSelection.setManifest({ available: [], defaultValue: "" });
         listedProvider = provider;
       }
+      const mine = ++generation;
       const f = await selectFetch();
       const listed = await adapter.listVoices({
         baseUrl: eps.tts_base_url,

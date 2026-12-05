@@ -247,7 +247,7 @@ describe("createVoiceListRefresh — provider-owned user voices", () => {
 
     const pending = refresh();
     await vi.waitFor(() => expect(fetchVoices).toHaveBeenCalled());
-    expect(store.setOwner).toHaveBeenCalledWith("irodori", undefined);
+    expect(store.setOwner).toHaveBeenCalledWith("irodori");
     release([]);
     await pending;
   });

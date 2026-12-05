@@ -38,13 +38,7 @@ export function ManualVoiceId({
 
   // A non-voice URL, an id the store cannot keep, or one another provider's voice holds marks it invalid.
   function commit(): void {
-    if (hidden) return;
     const field = input.current!;
-    if (speakerSelection.addManualVoiceId(field.value.trim())) {
-      setInvalid(false);
-      field.value = "";
-      return;
-    }
     const id = pastedVoiceId(field.value);
     if (id === "") return;
     if (id === undefined || !isSafeSanitizedId(id)) {

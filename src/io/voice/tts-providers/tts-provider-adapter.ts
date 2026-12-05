@@ -46,11 +46,6 @@ export type TtsSynthesisTarget = VoicesRequestOptions & {
   params?: TtsParamValues;
 };
 
-export interface ManualVoiceScope {
-  url: string;
-  legacyVoiceId: (stored: string | null, configured?: string) => string;
-}
-
 /** The TTS request got no answer: the fetch rejected, or the deadline fired before a response. */
 export class TtsUnreachableError extends Error {
   constructor(message: string) {
@@ -141,7 +136,7 @@ export abstract class TtsProviderAdapter {
       voice: target.voice,
       params: target.params ?? {},
     });
-    const url = `${target.baseUrl.replace(/\/+$/, "")}${request.path}`;
+    const url = `${target.baseUrl}${request.path}`;
     const key = (await target.getApiKey?.())?.trim() || undefined;
     const deadline = createDeadlineSignal(TTS_SYNTH_TIMEOUT_MS, "TTS request timed out");
     const requestSignal = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal;
@@ -186,8 +181,6 @@ export abstract class TtsProviderAdapter {
   abstract listVoices(
     conn: VoicesRequestOptions,
   ): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure>;
-  /** A catalog of manually entered voice IDs is stored under this key for the endpoint. */
-  manualVoiceScope?(baseUrl: string | undefined): ManualVoiceScope | undefined;
   /** Absent: the provider takes no uploaded voices. */
   upsertVoice?(opts: UpsertVoiceOptions): Promise<string | undefined>;
   removeVoice?(opts: VoicesRequestOptions & { id: string }): Promise<void>;

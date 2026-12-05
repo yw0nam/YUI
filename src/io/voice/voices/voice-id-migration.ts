@@ -31,7 +31,7 @@ export async function migrateUserVoiceIds(deps: {
   const { speakerSelection, renameUserVoice, removeUserVoice, log } = deps;
   const stale = speakerSelection
     .list()
-    .filter((o) => o.source === "user" && o.ref_url && !SERVER_VOICE_ID.test(o.id));
+    .filter((o) => o.source === "user" && !SERVER_VOICE_ID.test(o.id));
   for (const option of stale) {
     const id = voiceIdFromName(option.label ?? option.id);
     try {
