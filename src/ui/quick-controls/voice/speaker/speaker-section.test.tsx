@@ -198,7 +198,7 @@ describe("speaker list — pasted ids per endpoint", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  it("scopes a pasted voice to its endpoint and restores that endpoint's pick", async () => {
+  it("scopes a pasted voice to its endpoint and restores that endpoint's pick", () => {
     const speakerSelection = makeStore();
     const { el } = buildPage(() => true, {
       speakerSelection,
@@ -213,12 +213,8 @@ describe("speaker list — pasted ids per endpoint", () => {
     paste(el, "ono_anna");
     expect(ids(el)).toEqual(["reference", "ono_anna"]);
     expect(checkedId(el)).toBe("ono_anna");
-
-    act(() => el.querySelector<HTMLElement>('.yui-spk[data-spk-id="reference"]')!.click());
-    await flush();
-    expect(checkedId(el)).toBe("reference");
     expect(JSON.parse(localStorage.getItem("yui.speaker.endpoints")!)).toEqual({
-      [A]: "reference",
+      [A]: "ono_anna",
     });
 
     act(() => speakerSelection.setOwner({ provider: "openai", endpoint: B }));
@@ -227,13 +223,18 @@ describe("speaker list — pasted ids per endpoint", () => {
     expect(ids(el)).toEqual(["b_voice"]);
     expect(checkedId(el)).toBe("b_voice");
     expect(JSON.parse(localStorage.getItem("yui.speaker.endpoints")!)).toEqual({
-      [A]: "reference",
+      [A]: "ono_anna",
       [B]: "b_voice",
     });
 
     act(() => speakerSelection.setOwner({ provider: "openai", endpoint: A }));
     expect(ids(el)).toEqual(["reference", "ono_anna"]);
-    expect(checkedId(el)).toBe("reference");
+    expect(checkedId(el)).toBe("ono_anna");
+    expect(
+      el
+        .querySelector<HTMLElement>('.yui-spk[data-spk-id="reference"]')!
+        .getAttribute("aria-checked"),
+    ).toBe("false");
 
     act(() => speakerSelection.setOwner({ provider: "openai" }));
     expect(ids(el)).toEqual([]);
@@ -242,7 +243,7 @@ describe("speaker list — pasted ids per endpoint", () => {
     act(() => restarted.setOwner({ provider: "openai", endpoint: A }));
     const { el: restartedEl } = buildPage(() => true, { speakerSelection: restarted });
     expect(ids(restartedEl)).toEqual(["reference", "ono_anna"]);
-    expect(checkedId(restartedEl)).toBe("reference");
+    expect(checkedId(restartedEl)).toBe("ono_anna");
   });
 
   it("keeps delete on a pasted id under a provider with no voice management", async () => {

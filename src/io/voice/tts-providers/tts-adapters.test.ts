@@ -30,7 +30,7 @@ describe("TTS_ADAPTERS", () => {
     ["fish", "https://api.fish.audio", true],
     ["irodori", "http://localhost:8088", false],
   ] as const)("%s at %s takes a pasted voice id: %s", (provider, baseUrl, expected) => {
-    expect(TTS_ADAPTERS[provider].takesPastedVoiceId?.(baseUrl)).toBe(expected);
+    expect(TTS_ADAPTERS[provider].takesPastedVoiceId(baseUrl)).toBe(expected);
   });
 
   it("lists no voices for a custom OpenAI-compatible URL", async () => {
