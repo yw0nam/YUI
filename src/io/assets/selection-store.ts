@@ -258,9 +258,10 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
       notify();
     },
 
-    // Re-reads what another window stored; an unlisted override waits until a manifest lists it.
+    // Re-reads what another window stored; notifies when the resolved id or the listed options change.
     reloadFromStorage(): void {
       const before = resolve().id;
+      const listedBefore = userOptions.filter(isListedUser);
       loadUserOptions();
       if (storage) {
         try {
@@ -269,7 +270,11 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
           // Keep the current override on storage error.
         }
       }
-      if (resolve().id === before) return;
+      const listedAfter = userOptions.filter(isListedUser);
+      const listedChanged =
+        listedBefore.length !== listedAfter.length ||
+        listedBefore.some((u, i) => u.id !== listedAfter[i].id || u.label !== listedAfter[i].label);
+      if (resolve().id === before && !listedChanged) return;
       notify();
     },
 
