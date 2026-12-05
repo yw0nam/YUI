@@ -1,4 +1,5 @@
 /** Express-tool and error helpers both streaming loops use. */
+import { isObject } from "../../../config/validators/shared";
 import type { ControlEnvelope, EmotionId, ExpressArgs } from "../../../contract";
 
 export function isExpressTool(name: unknown): boolean {
@@ -45,8 +46,7 @@ export function normalizeExpressIntoEnvelope(
   if (!express) return;
   if (express.emotion_id !== undefined) envelope.emotion = { id: express.emotion_id as EmotionId };
   if (express.motion_id !== undefined) envelope.motion = { id: express.motion_id };
-  if (express.emotion_text !== undefined) envelope.emotion_text = express.emotion_text;
-  if (express.caption !== undefined) envelope.caption = express.caption;
+  if (isObject(express.voice)) envelope.voice = express.voice;
 }
 
 /**

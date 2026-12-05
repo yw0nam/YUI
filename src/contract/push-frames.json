@@ -8,8 +8,25 @@
       "vocabulary": {
         "emotion_ids": ["neutral", "happy", "sad"],
         "motion_ids": ["idle", "happy"],
-        "emotion_text_mode": "enum",
-        "emotion_text_map": { "😆": "joyfully", "👂": "whisper" }
+        "voice_schema": {
+          "type": "object",
+          "properties": {
+            "tags": {
+              "type": "array",
+              "description": "Voice tags spoken ahead of the sentence, in order: 😆 = joyfully; 👂 = whisper. A repeat intensifies.",
+              "items": { "type": "string", "enum": ["😆", "👂"] },
+              "maxItems": 4
+            },
+            "caption": {
+              "type": "string",
+              "description": "One short sentence on how the voice should sound, never the words to say.",
+              "maxLength": 200
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "voice_spec_id": "3fa9c1"
       },
       "tools": [
         {
@@ -44,8 +61,8 @@
       "vocabulary": {
         "emotion_ids": ["neutral"],
         "motion_ids": [],
-        "emotion_text_mode": "free",
-        "emotion_text_map": {}
+        "voice_schema": null,
+        "voice_spec_id": null
       }
     },
     "tools": {
@@ -98,7 +115,9 @@
       "segments": [
         { "cues": [{ "emotion_id": "happy" }], "speech": "All green." },
         {
-          "cues": [{ "emotion_id": "curious", "emotion_text": "👂" }],
+          "cues": [
+            { "emotion_id": "curious", "voice": { "tags": ["👂"] }, "voice_spec_id": "3fa9c1" }
+          ],
           "speech": "Want the slow ones listed?"
         }
       ]
@@ -106,7 +125,14 @@
     "speech": {
       "type": "speech",
       "turn_id": "1789365854947",
-      "segments": [{ "cues": [{ "emotion_id": "happy" }], "speech": "All green." }]
+      "segments": [
+        {
+          "cues": [
+            { "emotion_id": "happy", "voice": { "tags": ["😆", "😆"] }, "voice_spec_id": "3fa9c1" }
+          ],
+          "speech": "All green."
+        }
+      ]
     },
     "turn_end": {
       "type": "turn_end",
@@ -186,5 +212,92 @@
       "ask_id": "a1"
     }
   },
-  "optional": ["usage", "expires_at"]
+  "optional": ["usage", "expires_at"],
+  "voice_examples": [
+    {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tags": {
+            "type": "array",
+            "description": "Voice tags spoken ahead of the sentence, in order: 😆 = joyfully; 👂 = whisper. A repeat intensifies.",
+            "items": { "type": "string", "enum": ["😆", "👂"] },
+            "maxItems": 4
+          },
+          "caption": {
+            "type": "string",
+            "description": "One short sentence on how the voice should sound, never the words to say.",
+            "maxLength": 200
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "accept": [
+        {},
+        { "tags": [] },
+        { "tags": ["😆"] },
+        { "tags": ["😆", "😆", "👂"] },
+        { "caption": "softly, close to the microphone" },
+        { "tags": ["👂"], "caption": "slowly" },
+        {
+          "caption": "🎵aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reject": [
+        null,
+        "😆",
+        ["😆"],
+        { "tone": "warm" },
+        { "constructor": "x" },
+        { "__proto__": "x" },
+        { "tags": "😆" },
+        { "tags": ["🙂"] },
+        { "tags": ["😆", 1] },
+        { "tags": ["😆", "😆", "😆", "😆", "😆"] },
+        { "caption": 5 },
+        {
+          "caption": "🎵aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "instructions": {
+            "type": "string",
+            "description": "How to speak the sentence, never the words to say.",
+            "maxLength": 200
+          }
+        },
+        "required": ["instructions"],
+        "additionalProperties": false
+      },
+      "accept": [{ "instructions": "Speak in a warm, unhurried tone." }, { "instructions": "" }],
+      "reject": [
+        {},
+        { "instructions": null },
+        { "instructions": ["warm"] },
+        { "instructions": "warm", "speed": 1 },
+        { "caption": "warm" }
+      ]
+    },
+    {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "style": {
+            "type": "string",
+            "description": "The speaking style.",
+            "enum": ["cheerful", "sad"]
+          }
+        },
+        "required": ["style"],
+        "additionalProperties": false
+      },
+      "accept": [{ "style": "sad" }],
+      "reject": [{ "style": "angry" }, { "style": "" }, {}]
+    }
+  ]
 }

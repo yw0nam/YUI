@@ -2,8 +2,8 @@
  * YUI ↔ backend contract — TypeScript types. These types are the wire schema source of truth.
  *
  * Transmission protocol summary:
- *  - Control signals (emotion_id/motion_id/emotion_text) arrive as arguments to the server-side
- *    `generate_express` tool-call (flat string arguments).
+ *  - Control signals (emotion_id/motion_id/voice) arrive as arguments to the server-side
+ *    `generate_express` tool-call (flat arguments).
  *  - Speech text is not a tool-call but a separate assistant text stream (response.output_text.delta).
  *  - Both generate_express and emotion are optional — turns without them remain idle and retain the prior expression.
  */
@@ -106,6 +106,28 @@ export interface MotionRegistryEntry {
 export type MotionRegistry = Record<string, MotionRegistryEntry>;
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Voice Schema
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** One property of a voice schema: a bounded string, or an array of one enum's values. */
+export type VoiceSchemaProperty =
+  | { type: "string"; description: string; maxLength?: number; enum?: string[] }
+  | {
+      type: "array";
+      description: string;
+      items: { type: "string"; enum: string[] };
+      maxItems?: number;
+    };
+
+/** The closed JSON Schema subset in which a TTS provider declares its voice direction. */
+export interface VoiceSchema {
+  type: "object";
+  properties: Record<string, VoiceSchemaProperty>;
+  required: string[];
+  additionalProperties: false;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Control Signal Envelope
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -120,10 +142,10 @@ export interface ExpressArgs {
   emotion_id?: string;
   /** Motion registry key. If absent, client derives from emotion. Normalized to MotionSignal{id}. */
   motion_id?: string;
-  /** TTS voice tag (example: "[whisper in small voice]") — free text. Normalized via emotion_text channel. */
-  emotion_text?: string;
-  /** Natural-language voice direction for the TTS voice — travels out-of-band beside the audio request, never spoken and never shown. */
-  caption?: string;
+  /** Voice direction in the active provider's schema — sent beside the audio request, never spoken. */
+  voice?: Record<string, unknown>;
+  /** The voice schema id the backend validated this voice against. */
+  voice_spec_id?: string;
 }
 
 /** Usage from Responses `response.completed` event — input for tracking current session token consumption. */
@@ -149,10 +171,8 @@ export interface ControlEnvelope {
   // Silence is represented by speech_text being an empty string.
   emotion?: EmotionSignal | null;
   motion?: MotionSignal | null;
-  /** generate_express.emotion_text — free text for TTS voice tag. Backend-caller routes via onCue; tts-pipeline prefixes to sentence synthesis. */
-  emotion_text?: string | null;
-  /** generate_express.caption — natural-language voice direction. Backend-caller routes via onCue; tts-pipeline sends it beside the sentence, not in it. */
-  caption?: string | null;
+  /** generate_express.voice — provider-shaped voice direction. Backend-caller routes via onCue; tts-pipeline sends it beside the sentence, not in it. */
+  voice?: Record<string, unknown> | null;
 
   // --- Assembled from text stream (not a tool field) ---
   /** Accumulated response.output_text.delta. Empty string if no utterance. */
@@ -576,7 +596,7 @@ export interface EndpointsConfig {
   chat_base_url: string;
   /**
    * System nudge to send in the Responses API `instructions` field (config-driven, not hard-coded).
-   * Encourages use of the generate_express tool (emotion_id/motion_id/emotion_text). Omitted if not set.
+   * Encourages use of the generate_express tool (emotion_id/motion_id/voice). Omitted if not set.
    */
   chat_instructions?: string;
   /**

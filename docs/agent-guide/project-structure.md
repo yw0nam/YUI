@@ -37,7 +37,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
     hotkeys.json                     # Global summon accelerator (empty = disabled)
     screen.json                      # Frontmost-transition detector thresholds (dwell/settle/session/gap/quiet)
     persona.json                     # Default card per UI language (en/ja/ko), the framing sentence, and the {{user}} fallback word
-    emotion_text/                    # Emoji voice-tag vocabulary, loaded only when tts_provider is irodori (emotion_text/irodori.json)
   public/motions/                    # VRMA motion assets
   src/                               # The client source, in import order: contract, tauri-env, logger, config, renderer, settings, io, dispatcher, ambient, ui, app, and windows
     app/                             # Composes the pet window from the layers below
@@ -70,7 +69,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     windows/                         # One entry file per window, loaded by the matching HTML file
     contract/                        # TS contract types — the wire schema source of truth
       builtin-client-tools.json      # Built-in client tool names; the MCP host's name conflict rule reads them and a Vitest test checks them against the tool registry
-      push-frames.json               # One canonical example of each push frame the backend plugins exchange; the OpenClaw channel plugin's and the Hermes plugin's tests read it
+      push-frames.json               # One canonical example of each push frame the backend plugins exchange, and the shared voice schema examples the client and both plugins validate against; the OpenClaw channel plugin's and the Hermes plugin's tests read it
     config/                          # Config load, validate, reactive store, hot-reload, and the runtime URL resolver
       validators/                    # The bundled configs' validators: the avatar sections, the persona card, and the other config files' shapes
         avatar/                      # Validates avatar.json, one file per section
@@ -145,7 +144,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           threads/                     # yui.threads: the user's Threads as text
           run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API
           screen/                      # The screen query behind yui.look.screen
-        vocabulary/                    # The emotion, motion, and voice-tone ids the agent may cue with
+        vocabulary/                    # The emotion and motion ids, and the voice schema, the agent may cue with
         card/                          # The card a preset sends: resolution, assembly with macros, and the greeting pick
         conversation/                  # Transcript, context, and session state for conversation continuation
           overheard/                   # What this window has heard of the other open presets
@@ -159,7 +158,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       voice/                           # The voice I/O: STT through VAD, TTS synthesis and playback, fillers, the speaker catalogue, and the mic's status seams
         filler/                        # TTFT filler phrases spoken while a turn is thinking
         tts/                           # Speech synthesis, in-order playback, and the spoken-text filters
-        tts-providers/                 # One adapter per TTS provider: speech request, parameters, voices, health, name and defaults
+        tts-providers/                 # One adapter per TTS provider: speech request, parameters, voice schema, voices, health, name and defaults
         voices/                        # The speaker catalogue: selection, the voices API, and voice import
       stage/                           # What every stage surface shares for pointer gestures
       window/                          # The window and OS seams: capture, geometry, openers, tray label updates, the pet window's gestures, and the shared window helpers

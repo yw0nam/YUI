@@ -137,7 +137,7 @@ export function wireVoicePipeline(deps: VoicePipelineDeps): VoicePipeline {
       return wav;
     },
     // Filler is spoken under motion-hold, which withholds cues from the pipeline, so a filler
-    // submission never carries a voice tag and matching the plain sentences is enough; a tagged
+    // submission never carries a voice and matching the plain sentences is enough; a voiced
     // response sentence bypasses the cache.
     submissions: () => fillerSubmissions(effectiveFiller()),
     // Only what changes the rendered audio — a change here stales every entry. Editing the pool

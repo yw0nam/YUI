@@ -1,17 +1,17 @@
-# `emotion_text` rule: irodori
+# Voice direction: Irodori
 
-| | |
-|---|---|
-| vocabulary mode | `enum` |
-| table | the 39-row emoji table below |
+Irodori takes two voice fields, both optional:
+
+| Field | Type | Sent as |
+|---|---|---|
+| `tags` | up to four emoji from the table below, repeats allowed | joined ahead of the spoken text |
+| `caption` | free text, at most 200 characters | `irodori.caption` |
 
 Emoji go inline into the spoken text, prefixed onto the TTS segment.
 
 Repeat an emoji to intensify, as in `🥺` → `🥺🥺`. Combinations are allowed.
 
-The canonical machine copy is `configs/emotion_text/irodori.json`.
-
-The client-declared `generate_express` tool carries this table in its `emotion_text` schema. The schema holds the tag meanings in the description, and a `pattern` that takes one or more tags in a row.
+The table is a constant of `IrodoriAdapter`, and the `tags` description lists every `emoji = meaning` pair. A test in `src/io/voice/tts-providers/tts-provider-adapter.test.ts` keeps this page's table equal to it.
 
 ## Emoji table
 

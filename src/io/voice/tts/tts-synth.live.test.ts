@@ -42,8 +42,8 @@ describe.skipIf(!LIVE)("tts-synth — LIVE :8088", () => {
     expect(isWav(wav), "RIFF/WAVE 헤더여야 함").toBe(true);
   }, 60_000);
 
-  it("synthesizes an input that carries an emotion_text emoji too", async () => {
-    const wav = await liveSynth()("Can you hear me?", undefined, { emotion_text: "👂" });
+  it("synthesizes an input that carries a voice tag too", async () => {
+    const wav = await liveSynth()("Can you hear me?", undefined, { voice: { tags: ["👂"] } });
     expect(isWav(wav)).toBe(true);
   }, 60_000);
 

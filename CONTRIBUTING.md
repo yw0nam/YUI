@@ -119,6 +119,10 @@ To build a plugin for your own use, read [Write a plugin](docs/guide/write-a-plu
 To list a plugin for other users, or to add an official one to the repository,
 read [Contribute a plugin](docs/guide/contribute-a-plugin.md).
 
+## Voice providers
+
+To add a TTS provider, read [Add a TTS provider](docs/guide/add-a-tts-provider.md).
+
 ## Finding your way
 
 Why is the code the way it is? Start with `git blame <file>`; when blame lands

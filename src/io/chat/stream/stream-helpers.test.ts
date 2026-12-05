@@ -38,8 +38,12 @@ describe("stream-helpers", () => {
 
   it("normalizeExpressIntoEnvelope writes only present fields", () => {
     const envelope: ControlEnvelope = { speech_text: "hi" };
-    normalizeExpressIntoEnvelope(envelope, { motion_id: "wave", emotion_text: "warm" });
-    expect(envelope).toEqual({ speech_text: "hi", motion: { id: "wave" }, emotion_text: "warm" });
+    normalizeExpressIntoEnvelope(envelope, { motion_id: "wave", voice: { tags: ["👂"] } });
+    expect(envelope).toEqual({
+      speech_text: "hi",
+      motion: { id: "wave" },
+      voice: { tags: ["👂"] },
+    });
   });
 });
 

@@ -66,6 +66,9 @@ export type {
   TurnEnded,
   Usage,
   UtteranceIdentity,
+  // Voice direction schema
+  VoiceSchema,
+  VoiceSchemaProperty,
   WindowRect,
 } from "./types";
 

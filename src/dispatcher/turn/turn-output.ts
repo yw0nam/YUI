@@ -16,7 +16,7 @@ import type { ExpressArgs, ToolStatus, UtteranceIdentity } from "../../contract"
  * - `abort()` replaces `end()` when the stream died after at least one `delta`. Only the streaming
  *   chat modes abort; push closes every utterance with `end()`.
  * - `cue(args)` carries per-beat express cues while streaming; on the completed-only path it
- *   carries `emotion_text` alone, because `applyDirective` already rendered emotion/motion.
+ *   carries `voice` alone, because `applyDirective` already rendered emotion/motion.
  * - `cueWithSpeech(args)` carries a cue whose sentence is submitted in the same stretch of work,
  *   so the cue is consumed by that sentence and never waits on a thinking turn's motion hold.
  * - `silentCue(args)` carries a cue with no speech of its own: it renders as soon as nothing

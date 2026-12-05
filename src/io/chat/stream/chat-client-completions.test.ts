@@ -97,8 +97,7 @@ const toolCallArgs = (index: number, args: string): any => ({
   ],
 });
 
-const GEN_EXPRESS_ARGS =
-  '{"emotion_id":"happy","motion_id":"embarrassed","emotion_text":"[whisper]"}';
+const GEN_EXPRESS_ARGS = '{"emotion_id":"happy","motion_id":"embarrassed","voice":{"tags":["👂"]}}';
 
 // ── client tool registry fixtures ────────────────────────────────────────────
 
@@ -227,7 +226,7 @@ describe("streamChat — Chat Completions reasoning deltas", () => {
       { type: "reasoning", delta: "secret thoughts" },
       {
         type: "express",
-        args: { emotion_id: "happy", motion_id: "embarrassed", emotion_text: "[whisper]" },
+        args: { emotion_id: "happy", motion_id: "embarrassed", voice: { tags: ["👂"] } },
       },
       { type: "keepalive" },
       { type: "reasoning", delta: "\n\n" },
@@ -240,7 +239,7 @@ describe("streamChat — Chat Completions reasoning deltas", () => {
           speech_text: "warm",
           emotion: { id: "happy" },
           motion: { id: "embarrassed" },
-          emotion_text: "[whisper]",
+          voice: { tags: ["👂"] },
         },
         responseId: "",
       },
@@ -271,7 +270,7 @@ describe("streamChat — Chat Completions generate_express capture", () => {
       { type: "speech_delta", text: "Hi " },
       {
         type: "express",
-        args: { emotion_id: "happy", motion_id: "embarrassed", emotion_text: "[whisper]" },
+        args: { emotion_id: "happy", motion_id: "embarrassed", voice: { tags: ["👂"] } },
       },
       { type: "speech_delta", text: "there" },
       { type: "speech_done", text: "Hi there" },
@@ -281,7 +280,7 @@ describe("streamChat — Chat Completions generate_express capture", () => {
           speech_text: "Hi there",
           emotion: { id: "happy" },
           motion: { id: "embarrassed" },
-          emotion_text: "[whisper]",
+          voice: { tags: ["👂"] },
         },
         responseId: "",
       },
@@ -290,28 +289,43 @@ describe("streamChat — Chat Completions generate_express capture", () => {
     expect(ccCreateMock.mock.calls[0][0].tools).toBeUndefined();
   });
 
-  it("carries caption from a tool-call delta into the express event and the envelope", async () => {
-    ccCreateMock.mockResolvedValueOnce(
-      streamOf([
-        toolCallStart(
-          0,
-          "call_1",
-          "generate_express",
-          '{"emotion_text":"👂","caption":"囁くような小さな声で、ゆっくりと。"}',
-        ),
-        finishChunk("stop"),
-      ]),
-    );
+  it("a call's voice object reaches the envelope; a string voice does not, and emotion_id does", async () => {
+    ccCreateMock
+      .mockResolvedValueOnce(
+        streamOf([
+          toolCallStart(
+            0,
+            "call_1",
+            "generate_express",
+            '{"emotion_id":"happy","voice":{"tags":["👂"]},"voice_spec_id":"3fa9c1"}',
+          ),
+          finishChunk("stop"),
+        ]),
+      )
+      .mockResolvedValueOnce(
+        streamOf([
+          toolCallStart(0, "call_2", "generate_express", '{"emotion_id":"happy","voice":"👂"}'),
+          finishChunk("stop"),
+        ]),
+      );
 
     const events = await collect(streamChat(CONFIG, req()));
 
     expect(events[0]).toEqual({
       type: "express",
-      args: { emotion_text: "👂", caption: "囁くような小さな声で、ゆっくりと。" },
+      args: { emotion_id: "happy", voice: { tags: ["👂"] }, voice_spec_id: "3fa9c1" },
     });
     const final = events.find((e) => e.type === "completed");
     if (final?.type !== "completed") throw new Error("narrow");
-    expect(final.envelope.caption).toBe("囁くような小さな声で、ゆっくりと。");
+    expect(final.envelope.voice).toEqual({ tags: ["👂"] });
+    expect(final.envelope.emotion).toEqual({ id: "happy" });
+    expect("voice_spec_id" in final.envelope).toBe(false);
+
+    const stringEvents = await collect(streamChat(CONFIG, req()));
+    const stringFinal = stringEvents.find((e) => e.type === "completed");
+    if (stringFinal?.type !== "completed") throw new Error("narrow");
+    expect(stringFinal.envelope.voice).toBeUndefined();
+    expect(stringFinal.envelope.emotion).toEqual({ id: "happy" });
   });
 
   it("malformed generate_express JSON with an empty registry -> no cue, no error, one call, messages untouched", async () => {
@@ -420,14 +434,14 @@ describe("streamChat — Chat Completions tool-call round trip", () => {
     const events = await collect(streamChat(CONFIG, req(), { tools: registry }));
 
     expect(express.execute).toHaveBeenCalledWith(
-      { emotion_id: "happy", motion_id: "embarrassed", emotion_text: "[whisper]" },
+      { emotion_id: "happy", motion_id: "embarrassed", voice: { tags: ["👂"] } },
       expect.any(AbortSignal),
       { turnId: undefined },
     );
     expect(events).toEqual([
       {
         type: "express",
-        args: { emotion_id: "happy", motion_id: "embarrassed", emotion_text: "[whisper]" },
+        args: { emotion_id: "happy", motion_id: "embarrassed", voice: { tags: ["👂"] } },
       },
       // the follow-up request going out — keeps the caller's idle watchdog honest
       { type: "keepalive" },
@@ -439,7 +453,7 @@ describe("streamChat — Chat Completions tool-call round trip", () => {
           speech_text: "Hi there",
           emotion: { id: "happy" },
           motion: { id: "embarrassed" },
-          emotion_text: "[whisper]",
+          voice: { tags: ["👂"] },
         },
         responseId: "",
       },
@@ -650,7 +664,7 @@ describe("streamChat — Chat Completions tool-call round trip", () => {
         speech_text: "",
         emotion: { id: "happy" },
         motion: { id: "embarrassed" },
-        emotion_text: "[whisper]",
+        voice: { tags: ["👂"] },
       },
       responseId: "",
     });

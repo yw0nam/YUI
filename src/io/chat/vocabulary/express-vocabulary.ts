@@ -1,16 +1,16 @@
-/** Derives the express vocabulary from the loaded config and the motion selection. */
+/** Derives the express vocabulary from the loaded config, the motion selection and the voice spec. */
 import type { AppConfig } from "../../../config/load";
-import type { MotionRegistry } from "../../../contract";
+import type { MotionRegistry, VoiceSchema } from "../../../contract";
 import {
   type ExpressMotionSettings,
   enabledExpressMotions,
 } from "../../../settings/avatar/express-motion-settings";
 
-/** The emotion ids, motion ids, and voice-tone vocabulary the agent may cue with generate_express. */
+/** The emotion ids, motion ids, and published voice spec the agent may cue with generate_express. */
 export interface ExpressVocabulary {
   emotionIds: string[];
   motionIds: string[];
-  emotionText: { mode: "free" | "enum"; table: Record<string, string> | null };
+  voice: { schema: VoiceSchema; id: string } | null;
 }
 
 /**
@@ -31,12 +31,11 @@ export function agentTriggerableMotionIds(motions: MotionRegistry): string[] {
  * = agent-triggerable motion keys (see agentTriggerableMotionIds) narrowed by the user's
  * expression-motion selection — the one seam every vocabulary consumer reads, so the generate_express tool schema and the push hello always carry the same list. The selection is required, so
  * no caller can publish the unfiltered catalog by leaving it out.
- * emotion_text is the emoji enum table (docs/guide/tts-emotion); no table (a provider without
- * one, or a failed load the loader already logged) publishes free mode.
+ * `voice` is the adapter's published spec; null when the provider and model take no direction.
  */
 export function deriveExpressVocabulary(
   cfg: AppConfig,
-  emotionTextTable: Record<string, string> | null,
+  voice: ExpressVocabulary["voice"],
   opts: { expressMotions: ExpressMotionSettings },
 ): ExpressVocabulary {
   const emotionIds = Object.keys(cfg.emotionRegistry);
@@ -45,9 +44,5 @@ export function deriveExpressVocabulary(
     opts.expressMotions,
   );
 
-  const emotionText: ExpressVocabulary["emotionText"] = emotionTextTable
-    ? { mode: "enum", table: emotionTextTable }
-    : { mode: "free", table: null };
-
-  return { emotionIds, motionIds, emotionText };
+  return { emotionIds, motionIds, voice };
 }

@@ -16,8 +16,7 @@
  *  - motion ABSENT/null → *active* return to idle: call playMotion(null).
  *
  * Out of scope for this layer (other tracks own them):
- * speech_text, emotion_text (a TTS voice tag routed via the cue channel,
- * not a render channel), caption (a TTS voice direction on the same cue channel).
+ * speech_text and voice (a TTS voice direction routed via the cue channel, not a render channel).
  */
 
 import type { ControlEnvelope, EmotionSignal, MotionSignal } from "../contract";

@@ -37,8 +37,8 @@ const CUE_A: ExpressArgs = { emotion_id: "happy", motion_id: "nod" };
 const CUE_B: ExpressArgs = {
   emotion_id: "curious",
   motion_id: "tilt",
-  emotion_text: "softly",
-  caption: "leaning in",
+  voice: { tags: ["👂"] },
+  voice_spec_id: "3fa9c1",
 };
 
 type Entry =

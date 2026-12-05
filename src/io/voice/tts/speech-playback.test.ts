@@ -463,10 +463,15 @@ describe("createSpeechPlayback — speech text into the bubble and the voice", (
 
 describe("createSpeechPlayback — cues", () => {
   it.each<[string, Array<ExpressArgs | null>, TtsSynthCallOptions | undefined, string]>([
-    ["a cue", [{ emotion_id: "happy", emotion_text: "😊" }], { emotion_text: "😊" }, "happy"],
+    [
+      "a cue",
+      [{ emotion_id: "happy", voice: { tags: ["😊"] } }],
+      { voice: { tags: ["😊"] } },
+      "happy",
+    ],
     [
       "a null cue after one",
-      [{ emotion_id: "happy", emotion_text: "😊" }, null],
+      [{ emotion_id: "happy", voice: { tags: ["😊"] } }, null],
       undefined,
       "neutral",
     ],
@@ -502,7 +507,7 @@ describe("createSpeechPlayback — cues", () => {
     ],
     [
       "only a voice tag",
-      { emotion_text: "😆" },
+      { voice: { tags: ["😆"] } },
       {},
       { emotion: "neutral", motion: "idle", eases: [1000] },
     ],

@@ -131,7 +131,7 @@ onMounted(() => {
               <h3 class="h3">Any backend, embodied</h3>
               <p>
                 Chat Completions, the Responses API, or a push WebSocket.
-                Emotion, motion, voice tag and caption arrive as
+                Emotion, motion and voice direction arrive as
                 <code>generate_express</code> cues beside the reply, so she
                 reacts instead of just answering.
               </p>

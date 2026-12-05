@@ -1,42 +1,43 @@
-# `emotion_text` vocabulary
+# Voice direction
 
-> The client-declared `generate_express` tool carries the `emotion_text` table in its schema.
+> Every TTS provider declares the `voice` object its speech requests take.
 
-## What `emotion_text` is
+## What voice direction is
 
-`emotion_text` is the voice and TTS control channel of `generate_express`, separate from `emotion_id`, the VRM face blendshape. A happy face (`emotion_id`) and a whispered voice (`emotion_text`) can fire at the same time.
+Voice direction is the `voice` field of a `generate_express` cue: per-sentence direction for the TTS voice, in the shape the active TTS provider declares. It is separate from `emotion_id`, the VRM face blendshape. A happy face and a whispered line can fire at the same time.
 
-The model behind the active chat endpoint produces `emotion_text` through a `generate_express` tool call. YUI consumes whatever arrives. In Responses mode it comes from the `/v1/responses` stream. In Chat Completions mode it comes from `chat.completion.chunk` tool-call deltas, handled the same way.
+The model behind the active chat endpoint writes `voice` through a `generate_express` tool call. YUI consumes whatever arrives. In Responses mode it comes from the `/v1/responses` stream. In Chat Completions mode it comes from `chat.completion.chunk` tool-call deltas, handled the same way.
 
-YUI hands it to the TTS provider beside the segment. It never shows in the speech bubble.
-
-Each TTS provider places it differently:
-
-- Irodori prepends it to the spoken text.
-- OpenAI puts it in `instructions`.
-- Fish wraps it in `[...]` ahead of the spoken text (S2 inline direction).
+YUI hands it to the TTS provider beside the sentence. It is never spoken or shown in the speech bubble.
 
 In push mode the cue arrives in the `segments[].cues` of `render` and `speech` frames, and the client sends the vocabulary in its `hello` and `vocabulary` frames ([push transport](../../reference/push-transport.md)).
 
-`generate_express` carries a second, independent voice channel beside it. `caption` is a free-text voice direction that travels out of band in the synthesis request. Providers handle it as follows:
+## The declared voice schema
 
-- Irodori takes it as `irodori.caption`.
-- OpenAI joins it after `emotion_text` in `instructions`.
-- Fish wraps it in its own `[...]` bracket after the `emotion_text` bracket.
+Each provider adapter declares its voice schema: the fields `voice` accepts, a description for each, and the bounds. The client publishes it in the tool definition, and in the push `hello` and `vocabulary` frames as `voice_schema` with a `voice_spec_id`.
 
-It has no vocabulary and no enum gate.
+A provider that takes no per-sentence direction declares no schema. The tool then has no `voice` property, and the client drops every `voice` a call carries.
 
-The cue contract that carries both channels is in [`client-context.md`](../../reference/client-context.md). The control envelope shape lives in [`src/contract/types.ts`](https://github.com/yw0nam/YUI/blob/main/src/contract/types.ts).
+The client validates a `voice` at one gate, for every transport, in `TtsProviderAdapter.synthesize`, against the live schema. The `voice` is dropped whole when any of these holds:
 
-## Declared vocabulary
+- the provider or model declares no schema;
+- the call carries a `voice_spec_id` that differs from the schema's id;
+- a field fails the schema.
 
-With `tts_provider` `irodori`, the vocabulary is the emoji enum table in [`configs/emotion_text/irodori.json`](https://github.com/yw0nam/YUI/blob/main/configs/emotion_text/irodori.json), documented in [`irodori.md`](./irodori.md). The client declares it in the tool schema.
+The sentence, `emotion_id` and `motion_id` still play. A failing voice is never trimmed, truncated or repaired.
 
-If the table cannot be loaded, the vocabulary uses free text. Every other provider uses free text as well.
+## Provider shapes
 
-A `tts_provider` change reloads the table for the declared tool schema and push `vocabulary` frames without a restart.
+| Provider | `voice` | What the adapter sends |
+|---|---|---|
+| [Irodori](./irodori.md) | `tags`: up to four of the 39 emoji of the Irodori table, repeats allowed; `caption`: free text, at most 200 characters | the joined `tags` ahead of the input, and `caption` as `irodori.caption` |
+| OpenAI | `instructions`: free text, at most 200 characters | `instructions`; a `tts-1` model takes none, so the adapter declares no schema there |
+| Fish Audio | `direction`: free text, at most 200 characters | one `[...]` pair ahead of the text; a `[` or `]` inside the direction is removed, because Fish reads it as the edge of a direction |
+
+The full rules of the schema subset are in [`client-context.md` § Voice schema](../../reference/client-context.md#voice-schema). To add a provider, see [Add a TTS provider](../add-a-tts-provider.md).
 
 ## See also
 
-- [`client-context.md`](../../reference/client-context.md): the `generate_express` cue contract handed to the backend agent (the `emotion_id` / `motion_id` / `emotion_text` fields and streaming shape).
-- [`src/contract/types.ts`](https://github.com/yw0nam/YUI/blob/main/src/contract/types.ts): the control envelope shape (contract source of truth).
+- [`client-context.md`](../../reference/client-context.md): the `generate_express` cue contract handed to the backend agent.
+- [`configuration.md`](../../reference/configuration.md#voice): every voice key, and what each provider sends.
+- [`src/contract/types.ts`](https://github.com/yw0nam/YUI/blob/main/src/contract/types.ts): the contract shapes, `VoiceSchema` included.
