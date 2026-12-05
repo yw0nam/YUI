@@ -168,9 +168,9 @@ When the server lists no voice that a local clip was imported under, the voice l
 
 At `https://api.openai.com`, the voice section lists OpenAI's 13 built-in voices: `alloy`, `ash`, `ballad`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, `shimmer`, `verse`, `marin`, `cedar`.
 
-For a custom OpenAI-compatible URL, [enter the server's voice IDs on the Voice page](../guide/voice.md#use-an-openai-compatible-tts-server). YUI sends the selected ID as a string in `voice` and remembers it for that URL.
+For a custom OpenAI-compatible URL, [enter the server's voice IDs on the Voice page](../guide/voice.md#use-an-openai-compatible-tts-server). The list starts empty there, and YUI sends the selected ID as a string in `voice` and remembers the list and the character's pick for that URL.
 
-Importing, deleting and re-uploading voices is off for this provider. YUI sends the spoken text as `input` and sends the voice's `instructions` beside it. Its synthesis parameter is `speed` (see [Voice](#voice)).
+Importing and re-uploading voices is off for this provider; a pasted voice ID is removed from the local list only. YUI sends the spoken text as `input` and sends the voice's `instructions` beside it. Its synthesis parameter is `speed` (see [Voice](#voice)).
 
 The `tts-1` and `tts-1-hd` models ignore `instructions` and speak only `alloy`, `ash`, `coral`, `echo`, `fable`, `nova`, `onyx`, `sage`, and `shimmer`.
 
