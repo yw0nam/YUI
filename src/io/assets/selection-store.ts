@@ -306,22 +306,19 @@ export function localStorageOverrideStorage(storageKey: string): SelectionOverri
   };
 }
 
-/** localStorage-based UserOptionStorage adapter (imported options list as JSON). Malformed/corrupted entries dropped. */
+/** localStorage-based UserOptionStorage adapter (imported options list as JSON). Malformed entries dropped; an unreadable stored value throws. */
 export function localStorageUserOptionStorage<T>(
   key: string,
   coerceUser: (v: unknown) => T | null,
 ): UserOptionStorage<T> {
   return {
     load() {
-      try {
-        const raw = globalThis.localStorage?.getItem(key);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return [];
-        return parsed.map((v) => coerceUser(v)).filter((o): o is T => o !== null);
-      } catch {
-        return [];
-      }
+      const raw = globalThis.localStorage?.getItem(key);
+      if (!raw) return [];
+      const parsed: unknown = JSON.parse(raw); // Uncaught: an unreadable stored value makes the caller keep its in-memory list.
+      if (!Array.isArray(parsed))
+        throw new Error(`Stored user option list at ${key} is not an array`);
+      return parsed.map((v) => coerceUser(v)).filter((o): o is T => o !== null);
     },
     save(list) {
       try {
