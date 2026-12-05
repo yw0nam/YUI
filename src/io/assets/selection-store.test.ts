@@ -661,6 +661,28 @@ describe("createSelectionStore", () => {
     expect(store.list().map((option) => option.id)).toContain("c");
   });
 
+  it("keeps the earlier user options when the stored list becomes unreadable before a write", () => {
+    const backing = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => backing.get(k) ?? null,
+      setItem: (k: string, v: string) => backing.set(k, v),
+      removeItem: (k: string) => backing.delete(k),
+    });
+    backing.set("test.user", JSON.stringify([{ id: "seeded", url: "/seeded.res" }]));
+    const store = makeStore({
+      available: [],
+      defaultValue: "",
+      userStorage: localStorageUserOptionStorage<TestOption>("test.user", coerceUser),
+    });
+
+    backing.set("test.user", "not json");
+    store.addUserOption({ id: "added", url: "/added.res" });
+
+    const saved: Array<{ id: string }> = JSON.parse(backing.get("test.user")!);
+    expect(saved.map((o) => o.id)).toEqual(["seeded", "added"]);
+    vi.unstubAllGlobals();
+  });
+
   it("setManifest replaces bundled options, drops now-colliding user options, and notifies only on change", () => {
     const userStorage = makeMemUserStorage();
     const store = makeStore({ userStorage, defaultValue: "/a.res" });
@@ -773,12 +795,17 @@ describe("localStorageUserOptionStorage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("returns an empty list for malformed JSON, non-arrays, and unavailable storage", () => {
-    const getItem = vi.fn().mockReturnValueOnce("{bad json").mockReturnValueOnce("{}");
-    vi.stubGlobal("localStorage", { getItem, setItem: vi.fn() });
+  it("returns an empty list for a missing key or unavailable storage, and throws on an unreadable value", () => {
+    vi.stubGlobal("localStorage", { getItem: vi.fn().mockReturnValue(null), setItem: vi.fn() });
     const adapter = localStorageUserOptionStorage<TestOption>("test.user", coerceUser);
-    expect(adapter.load()).toEqual([]);
-    expect(adapter.load()).toEqual([]);
+    expect(adapter.load()).toEqual([]); // missing key
+
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn().mockReturnValueOnce("{bad json").mockReturnValueOnce("{}"),
+      setItem: vi.fn(),
+    });
+    expect(() => adapter.load()).toThrow(SyntaxError); // malformed JSON
+    expect(() => adapter.load()).toThrow(/not an array/); // parsed non-array
 
     vi.stubGlobal("localStorage", undefined);
     expect(adapter.load()).toEqual([]);
