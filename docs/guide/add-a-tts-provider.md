@@ -10,6 +10,8 @@ Add the id to the `TtsProviderName` union in [`src/contract/types.ts`](https://g
 
 `TTS_PROVIDERS` is the one list every consumer reads. The validator in `src/config/validators/endpoints.ts` accepts the new value through it, the `tts_provider` enum in `src/settings/backend/endpoints-settings.ts` stores it, and the Voice page's provider select builds its options from it.
 
+The provider id is the only contract type a new provider touches; its voice direction needs no contract change, because the adapter publishes its own schema (step 4).
+
 ## 2. Declare the adapter
 
 Create `src/io/voice/tts-providers/<provider>-adapter.ts` with one class that extends `TtsProviderAdapter`. It holds four things:
@@ -19,7 +21,7 @@ Create `src/io/voice/tts-providers/<provider>-adapter.ts` with one class that ex
 - `defaultModel`, the model the picker fills in;
 - `buildRequest(input, voice, parts)`, which returns the provider's `SpeechRequest`: a `path` under the base URL, optional `headers`, and a JSON `body`.
 
-The base class makes the HTTP call. It adds the `Content-Type` and `Authorization` headers, applies the 30 second deadline in `TTS_SYNTH_TIMEOUT_MS`, reads the audio, and gates the voice. `buildRequest` receives the sentence, the accepted voice or `undefined`, and `{ model, voice, params }`.
+The base class makes the HTTP call. It adds the `Content-Type` header, and `Authorization` only when an API key is set, applies the 30 second deadline in `TTS_SYNTH_TIMEOUT_MS`, reads the audio, and gates the voice. `buildRequest` receives the sentence, the accepted voice or `undefined`, and `{ model, voice, params }`.
 
 ```ts
 /** Vox: the /v1/speech endpoint and its built-in voices. */
@@ -30,7 +32,7 @@ export class VoxAdapter extends TtsProviderAdapter {
 
   protected buildRequest(
     input: string,
-    voice: Record<string, unknown> | undefined,
+    _voice: Record<string, unknown> | undefined,
     parts: { model?: string; voice?: string; params: TtsParamValues },
   ): SpeechRequest {
     const speed = parts.params.speed;
@@ -65,12 +67,12 @@ The rules of the subset are in [`client-context.md` § Voice schema](../referenc
 
 Four members are optional:
 
-- `upsertVoice` uploads a clip and returns its id. Allow it only when the provider keeps the caller's voice id, and set `keepsVoiceId = true` as `irodori-adapter.ts` does.
+- `upsertVoice` uploads a clip and returns its id, and its presence turns on import; set `keepsVoiceId = true` as well when the provider keeps the caller's id, which turns on re-upload (as `irodori-adapter.ts` does).
 - `removeVoice` deletes a voice.
 - `takesAnyVoiceId = true` lets the user paste an id the list does not carry, as `fish-adapter.ts` does.
 - `checkHealth` answers through `checkServer` in `src/io/chat/models/server-check.ts`. `src/io/voice/voices/tts-server-check.ts` calls it; without it, the voice list refresh is the check.
 
-`src/app/settings/wire-avatar.ts` reads `keepsVoiceId` and `takesAnyVoiceId` to show or hide import, paste and re-upload.
+`src/app/settings/wire-avatar.ts` reads `upsertVoice` to show or hide import, `takesAnyVoiceId` to show or hide paste, and `keepsVoiceId` to show or hide re-upload.
 
 ## 6. Enter the adapter
 
@@ -95,7 +97,7 @@ pnpm exec biome check src/io/voice/tts-providers src/config src/contract
 ## 8. Write the docs
 
 - `docs/guide/tts-emotion/index.md` holds the provider table; add a row.
-- `docs/guide/tts-emotion/` holds one page per provider beside `irodori.md`, linked from that table.
+- A provider gets its own page beside `irodori.md`, linked from that table, only when its direction needs more than the table row (as Irodori's emoji table does).
 - `docs/guide/voice.md` lists the providers and what each needs.
 - `docs/reference/configuration.md` has a section per provider: setup, the voice fields it takes, and its synthesis parameters.
 

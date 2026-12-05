@@ -813,7 +813,9 @@ While `body:` is `sitting` or `peeking`, the client drops `motion_id` and keeps 
 
 All fields are optional. Include only the fields that should change.
 
-The tool declares `voice` only when the active TTS provider and model take a voice direction. Its properties are that provider's voice schema, plus a description that says the field directs how the speech around the call is spoken and that the words to speak never go in it.
+The tool declares `voice` only when the active TTS provider and model take a voice direction. Its properties are that provider's voice schema, plus a description that says the field directs how the speech around the call is spoken and that a plain reading omits it.
+
+Each property's own description says the words to speak never go there, and the tool description says spoken words never go in the arguments.
 
 The tool description names voice only when the property is present. Without a voice schema the tool has no `voice` property, and the client drops every `voice` a call carries.
 
