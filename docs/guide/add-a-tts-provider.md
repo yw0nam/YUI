@@ -69,10 +69,11 @@ Four members are optional:
 
 - `upsertVoice` uploads a clip and returns its id, and its presence turns on import; set `keepsVoiceId = true` as well when the provider keeps the caller's id, which turns on re-upload (as `irodori-adapter.ts` does).
 - `removeVoice` deletes a voice.
-- `takesAnyVoiceId = true` lets the user paste an id the list does not carry, as `fish-adapter.ts` does.
+- Override `takesPastedVoiceId(baseUrl)` to let the user paste an id the list does not carry, as `fish-adapter.ts` does.
+- Override `voiceIdEndpoint(baseUrl)` for a provider whose voice IDs belong to one server, as OpenAI at a custom URL; it names the endpoint whose own pasted IDs apply.
 - `checkHealth` answers through `checkServer` in `src/io/chat/models/server-check.ts`. `src/io/voice/voices/tts-server-check.ts` calls it; without it, the voice list refresh is the check.
 
-`src/app/settings/wire-avatar.ts` reads `upsertVoice` to show or hide import, `takesAnyVoiceId` to show or hide paste, and `keepsVoiceId` to show or hide re-upload.
+`src/app/settings/wire-avatar.ts` reads `upsertVoice` to show or hide import, `takesPastedVoiceId(baseUrl)` to show or hide paste, and `keepsVoiceId` to show or hide re-upload.
 
 ## 6. Enter the adapter
 

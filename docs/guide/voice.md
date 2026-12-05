@@ -25,9 +25,8 @@ The **Voice server** section works before a chat server is connected. Until a vo
 
 1. On **Voice**, open **Voice server → Set it by hand** (or **Change** if a server is already set) and pick **OpenAI**.
 2. Set the TTS server URL, for example `http://127.0.0.1:12393`, without `/v1`. Set the model your server expects, such as `qwen3-tts`.
-3. Under the voice list, paste a voice ID such as `ono_anna` and press **Enter** to save and select it. YUI remembers the list and selection for each URL.
-
-If your preset already uses a custom OpenAI server, its current voice carries over to the saved list for that URL.
+3. Under the voice list, paste a voice ID such as `ono_anna` and press **Enter** to save and select it. A custom URL starts with an empty list, and YUI keeps each URL's list and the character's pick for it.
+4. A pasted ID's row has a delete button that removes it from the list, without sending a request. An ID that another provider's or server's list holds is refused with "A voice of another provider or server already uses this id".
 
 ### Voice tuning
 
@@ -75,7 +74,7 @@ The STT address, model, and language are one setting for every character.
 ## Tips
 
 - Irodori serves Japanese only, so ask your backend to answer in Japanese.
-- At `https://api.openai.com`, OpenAI lists its 13 built-in voices. Import and delete are off for the OpenAI provider.
+- At `https://api.openai.com`, OpenAI lists its 13 built-in voices. Import is off for the OpenAI provider; a pasted voice ID can be deleted.
 - A voice from Fish Audio's public library works when you paste its voice id or page URL under the list.
 
 ## Go deeper
