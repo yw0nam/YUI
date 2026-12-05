@@ -582,7 +582,7 @@ const ja: Record<string, string> = {
   "speaker.manual_aria": "ボイスIDを貼り付け",
   "speaker.manual_placeholder": "ボイスIDを貼り付け…",
   "speaker.manual_invalid": "使えないボイスIDです",
-  "speaker.manual_taken": "別のプロバイダーの音声がこのIDを使っています",
+  "speaker.manual_taken": "別のプロバイダーかサーバーの音声がこのIDを使っています",
   "speaker.loading": "読み込み中…",
   "speaker.swapping": "切り替え中…",
   "speaker.refreshing": "更新中…",

@@ -45,6 +45,7 @@ export function SpeakerRow({
   onToggleAudition,
 }: SpeakerRowProps) {
   const user = option.source === "user";
+  const pasted = user && option.ref_url === "";
   const label = option.label ?? option.id;
   const selected = option.id === list.activeId;
   const renaming = user && option.id === list.renamingId;
@@ -126,7 +127,7 @@ export function SpeakerRow({
             </button>
           </Tip>
         )}
-        {managed && (
+        {(managed || pasted) && (
           // Arming remounts the button, so a hint open on the old one closes; a disarm keeps the node.
           <Tip
             key={list.removeKey(option.id)}

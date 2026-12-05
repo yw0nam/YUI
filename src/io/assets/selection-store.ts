@@ -42,11 +42,11 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
   /** Whether an option matches the manifest default (resolve()'s second-priority match). */
   isDefault: (option: T, defaultValue: string) => boolean;
   /** Field naming a user option's owner; only the active owner's user options are listed. */
-  ownerKey?: keyof T & string;
+  ownerKeys?: readonly (keyof T & string)[];
   /** The active owner until setOwner moves it. */
-  owner?: string;
+  owner?: Partial<T>;
 }) {
-  const { storage, userStorage, synthesize, coerceUser, isDefault, ownerKey } = opts;
+  const { storage, userStorage, synthesize, coerceUser, isDefault, ownerKeys } = opts;
   let owner = opts.owner;
 
   // The manifest (options + defaultValue) is mutable since setManifest can update it.
@@ -67,9 +67,14 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
   }
   let userOptions: T[] = [];
 
+  // Two options share an owner when every owner key matches; no owner keys means one shared owner.
+  function sameOwner(a: Partial<T>, b: Partial<T>): boolean {
+    return ownerKeys === undefined || ownerKeys.every((k) => a[k] === b[k]);
+  }
+
   // Another owner's user options stay stored but are neither listed nor resolvable.
   function isListedUser(option: T): boolean {
-    return ownerKey === undefined || option[ownerKey] === owner;
+    return sameOwner(option, owner ?? {});
   }
 
   // Union-merge userStorage list into in-memory userOptions — discard bundled id collisions,
@@ -109,14 +114,17 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
 
   // Load stored override, treat stale/removed ids as absent.
   let override: string | null = null;
-  if (storage) {
+
+  // Re-reads the stored override; absent storage keeps the in-memory one.
+  function readOverride(): void {
+    if (!storage) return;
     try {
-      const loaded = coerceOverride(storage.load());
-      if (loaded !== null) override = loaded;
+      override = coerceOverride(storage.load());
     } catch {
-      // Fall back to no override on storage error
+      // Keep the current override on storage error.
     }
   }
+  readOverride();
 
   // Resolution priority: (1) override (present in list) > (2) default match > (3) list[0] >
   // (4) a transient synthesize(defaultValue) when options() is genuinely empty (nothing to select —
@@ -158,9 +166,14 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
      *  An option naming no owner belongs to the active one, and an id another owner holds is refused. */
     addUserOption(opt: T): void {
       const next = { ...opt, source: "user" } as T;
-      if (ownerKey !== undefined) {
-        if (next[ownerKey] === undefined) (next as Record<string, unknown>)[ownerKey] = owner;
-        if (userOptions.some((u) => u.id === next.id && u[ownerKey] !== next[ownerKey])) return;
+      if (ownerKeys !== undefined) {
+        if (ownerKeys.every((k) => next[k] === undefined)) {
+          for (const k of ownerKeys) {
+            const value = owner?.[k];
+            if (value !== undefined) (next as Record<string, unknown>)[k] = value;
+          }
+        }
+        if (userOptions.some((u) => u.id === next.id && !sameOwner(u, next))) return;
       }
       if (isListedUser(next) && isBundledId(next.id)) return; // a listed bundled id always wins
       const idx = userOptions.findIndex((o) => o.id === next.id);
@@ -234,10 +247,12 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     },
 
     /** Moves the active owner: its user options are listed and resolvable, every other owner's are
-     *  not — a list change even when the active id stays put, so it always notifies. */
-    setOwner(next: string): void {
-      if (next === owner) return;
+     *  not — a list change even when the active id stays put, so it always notifies. Re-reads the
+     *  stored override so an earlier pick for that owner comes back. */
+    setOwner(next: Partial<T>): void {
+      if (sameOwner(next, owner ?? {})) return;
       owner = next;
+      readOverride();
       notify();
     },
 
@@ -258,13 +273,7 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     reloadFromStorage(): void {
       const before = resolve().id;
       mergeUserOptions();
-      if (storage) {
-        try {
-          override = coerceOverride(storage.load());
-        } catch {
-          // Keep the current override on storage error.
-        }
-      }
+      readOverride();
       if (resolve().id === before) return;
       notify();
     },

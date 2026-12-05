@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // chat-client fake: wireSpeakerSelection's fetch selection never hits the network.
 const { selectFetch } = vi.hoisted(() => ({ selectFetch: vi.fn(async () => undefined) }));
@@ -76,6 +76,22 @@ const stagedUnder = (stagingId: string) => ({
 });
 
 const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as never;
+
+// A window's localStorage: the speaker store keeps its pick there across owner moves.
+const localStore = new Map<string, string>();
+beforeEach(() => {
+  localStore.clear();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => localStore.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      localStore.set(key, value);
+    },
+    removeItem: (key: string) => {
+      localStore.delete(key);
+    },
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
 
 describe("wireSpeakerSelection — refreshVoiceList", () => {
   beforeEach(() => {

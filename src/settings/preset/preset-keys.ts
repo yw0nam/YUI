@@ -20,6 +20,8 @@ export const PRESET_COPIED_KEYS: readonly string[] = [
 /** Every key a preset owns: its settings, its chat id, and its conversation. */
 export const PRESET_KEYS: readonly string[] = [
   ...PRESET_COPIED_KEYS,
+  // A new character starts with no endpoint picks.
+  "yui.speaker.endpoints",
   // A preset made from another does not copy it; the card carries the spans instead.
   "yui.active-hours",
   "yui.message-window",

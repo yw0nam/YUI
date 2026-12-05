@@ -10,10 +10,10 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createSpeakerSelection,
+  localStorageSpeakerEndpointStorage,
   localStorageSpeakerStorage,
   localStorageUserSpeakerStorage,
 } from "../../../../io/voice/voices/speaker-selection";
-import { localStorageStore } from "../../../../settings/persisted-store";
 import { createFillerSettings } from "../../../../settings/voice/filler-settings";
 import { createTtsParamsSettings } from "../../../../settings/voice/tts-params/tts-params-settings";
 import { setLocale } from "../../../i18n";
@@ -73,6 +73,9 @@ const pressEnter = (input: HTMLInputElement) =>
   act(() => {
     fireEvent.keyDown(input, { key: "Enter" });
   });
+
+// Lets an async row action (swap, delete) finish inside act.
+const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
 describe("speaker list — paste-a-voice-id field", () => {
   it("shows the field only when the provider accepts a pasted id", () => {
@@ -183,7 +186,7 @@ describe("speaker list — pasted ids per endpoint", () => {
       defaultValue: "",
       storage: localStorageSpeakerStorage(),
       userStorage: localStorageUserSpeakerStorage(),
-      endpointStorage: localStorageStore<Record<string, string>>("yui.speaker.endpoints"),
+      endpointStorage: localStorageSpeakerEndpointStorage(),
     });
 
   const paste = (el: HTMLElement, id: string): void => {
@@ -195,7 +198,7 @@ describe("speaker list — pasted ids per endpoint", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  it("scopes a pasted voice to its endpoint and restores that endpoint's pick", () => {
+  it("scopes a pasted voice to its endpoint and restores that endpoint's pick", async () => {
     const speakerSelection = makeStore();
     const { el } = buildPage(() => true, {
       speakerSelection,
@@ -212,6 +215,7 @@ describe("speaker list — pasted ids per endpoint", () => {
     expect(checkedId(el)).toBe("ono_anna");
 
     act(() => el.querySelector<HTMLElement>('.yui-spk[data-spk-id="reference"]')!.click());
+    await flush();
     expect(checkedId(el)).toBe("reference");
     expect(JSON.parse(localStorage.getItem("yui.speaker.endpoints")!)).toEqual({
       [A]: "reference",
@@ -268,15 +272,16 @@ describe("speaker list — pasted ids per endpoint", () => {
     const row = () => el.querySelector<HTMLElement>('.yui-spk[data-spk-id="pasted"]');
     expect(row()!.querySelector(".yui-spk__remove")).not.toBeNull();
     expect(
-      el.querySelector<HTMLElement>('.yui-spk[data-spk-id="clip"]')!.querySelector(
-        ".yui-spk__remove",
-      ),
+      el
+        .querySelector<HTMLElement>('.yui-spk[data-spk-id="clip"]')!
+        .querySelector(".yui-spk__remove"),
     ).toBeNull();
 
     act(() => row()!.querySelector<HTMLButtonElement>(".yui-spk__remove")!.click());
     act(() => row()!.querySelector<HTMLButtonElement>(".yui-spk__remove")!.click());
+    await flush();
 
-    await vi.waitFor(() => expect(removeVoice).toHaveBeenCalledWith("pasted"));
+    expect(removeVoice).toHaveBeenCalledWith("pasted");
     expect(row()).toBeNull();
   });
 });
@@ -291,32 +296,29 @@ describe("speaker list — ids another provider's voice holds", () => {
       { provider: "openai", endpoint: "http://a" },
       { provider: "openai", endpoint: "http://b" },
     ],
-  ] as const)(
-    "refuses pasting an id %s voice holds, leaving that voice intact",
-    (_label, heldOwner, owner) => {
-      const { el, speakerSelection } = buildPage(() => true);
-      const ayase = {
-        id: "ayase",
-        label: "Ayase",
-        ref_url: "asset://x/ayase.wav",
-        source: "user" as const,
-        ...heldOwner,
-      };
-      speakerSelection.addUserOption(ayase);
-      speakerSelection.setOwner(owner);
-      const input = el.querySelector<HTMLInputElement>(".yui-spk-manual input")!;
+  ] as const)("refuses pasting an id %s voice holds, leaving that voice intact", (_label, heldOwner, owner) => {
+    const { el, speakerSelection } = buildPage(() => true);
+    const ayase = {
+      id: "ayase",
+      label: "Ayase",
+      ref_url: "asset://x/ayase.wav",
+      source: "user" as const,
+      ...heldOwner,
+    };
+    speakerSelection.addUserOption(ayase);
+    speakerSelection.setOwner(owner);
+    const input = el.querySelector<HTMLInputElement>(".yui-spk-manual input")!;
 
-      input.value = "ayase";
-      pressEnter(input);
+    input.value = "ayase";
+    pressEnter(input);
 
-      expect(input.getAttribute("aria-invalid")).toBe("true");
-      expect(el.querySelector(".yui-spk-manual__error")!.textContent).toBe(
-        "A voice of another provider or server already uses this id",
-      );
-      expect(speakerSelection.listUser()).toEqual([ayase]);
-      expect(speakerSelection.getActiveId()).not.toBe("ayase");
-    },
-  );
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(el.querySelector(".yui-spk-manual__error")!.textContent).toBe(
+      "A voice of another provider or server already uses this id",
+    );
+    expect(speakerSelection.listUser()).toEqual([ayase]);
+    expect(speakerSelection.getActiveId()).not.toBe("ayase");
+  });
 
   it("an import naming row refuses a name whose id another provider's voice holds", async () => {
     const commitVoiceImport = vi.fn(async () => {});

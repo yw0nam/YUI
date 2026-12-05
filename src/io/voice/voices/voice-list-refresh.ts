@@ -12,7 +12,7 @@ import type { Logger } from "../../../logger";
 import type { ServerCheck } from "../../chat/models/server-check";
 import { selectFetch } from "../../chat/stream/chat-client";
 import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
-import type { SpeakerOption } from "./speaker-selection";
+import type { SpeakerOption, SpeakerOwner } from "./speaker-selection";
 
 /** The endpoints fields this needs, or null when config is not loaded yet. */
 type VoiceListEndpoints = {
@@ -27,7 +27,7 @@ export type VoiceListOutcome = ServerCheck | { kind: "skipped" };
 /** The slice of the speaker store the refresher touches. */
 interface SpeakerManifestTarget {
   listUser: () => SpeakerOption[];
-  setOwner: (provider: TtsProviderName) => void;
+  setOwner: (owner: SpeakerOwner) => void;
   setManifest: (manifest: { available: SpeakerOption[]; defaultValue: string }) => void;
 }
 
@@ -45,8 +45,8 @@ export function createVoiceListRefresh(deps: {
   // Discards a stale (out-of-order) resolution so it can't clobber a newer manifest — the triggers
   // (boot, endpoints hot-reload, panel open) fire with no sequencing between them.
   let generation = 0;
-  // The provider whose voices the manifest holds; its voices must not outlive a switch to another.
-  let listedProvider: TtsProviderName | undefined;
+  // The provider and endpoint whose voices the manifest holds; its voices must not outlive a switch.
+  let listedScope: string | undefined;
 
   return async function refreshVoiceList(): Promise<VoiceListOutcome> {
     try {
@@ -54,12 +54,15 @@ export function createVoiceListRefresh(deps: {
       if (!eps?.tts_base_url) return { kind: "skipped" };
       const provider = ttsProviderOf(eps);
       const adapter = TTS_ADAPTERS[provider];
-      // User voices belong to the provider that made them; only the live provider's are listed.
-      speakerSelection.setOwner(provider);
-      if (listedProvider !== undefined && provider !== listedProvider) {
+      const endpoint = adapter.voiceIdEndpoint(eps.tts_base_url);
+      const scope = `${provider}\n${endpoint ?? ""}`;
+      // Clear the previous scope's voices before the owner moves, so no subscriber sees them under it.
+      if (listedScope !== undefined && scope !== listedScope) {
         speakerSelection.setManifest({ available: [], defaultValue: "" });
-        listedProvider = provider;
+        listedScope = scope;
       }
+      // User voices belong to the provider (and endpoint) that made them; only the live scope's are listed.
+      speakerSelection.setOwner({ provider, endpoint });
       const mine = ++generation;
       const f = await selectFetch();
       const listed = await adapter.listVoices({
@@ -80,7 +83,9 @@ export function createVoiceListRefresh(deps: {
       // collide as a "bundled" entry and the store's bundled-wins rule would strip the user's
       // richer option (label + asset:// ref_url). Exclude user-owned ids from the bundled manifest
       // instead. Read after the fetch, so an import that landed mid-flight is respected.
-      const own = speakerSelection.listUser().filter((o) => o.provider === provider);
+      const own = speakerSelection
+        .listUser()
+        .filter((o) => o.provider === provider && o.endpoint === endpoint);
       const userIds = new Set(own.map((o) => o.id));
       speakerSelection.setManifest({
         available: voices
@@ -88,7 +93,7 @@ export function createVoiceListRefresh(deps: {
           .map((v) => ({ id: v.id, label: v.label ?? v.id, ref_url: "" })),
         defaultValue: defaultId,
       });
-      listedProvider = provider;
+      listedScope = scope;
       // Self-heal: a user-imported voice lives on the server as a reference clip, and a server
       // restart or swap loses it — every synth then 400s ("Unknown voice"). The local clip is the
       // source of truth, so push it back up instead of leaving the selection silently broken.

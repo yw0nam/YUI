@@ -30,7 +30,7 @@ export interface SpeakerSectionProps {
   commitVoiceImport: (stagedId: string, name: string) => Promise<void>;
   /** Delete an imported voice's app-data file (idempotent), before the store drops it. */
   removeVoice: (id: string) => Promise<void>;
-  /** Whether the TTS provider takes imported voices: off hides delete and re-upload and disables import. */
+  /** Whether the TTS provider takes imported voices: off hides re-upload and disables import; a pasted voice ID keeps delete. */
   canManageVoices: () => boolean;
   /** Whether the TTS provider takes a clip again under the voice's own id: off hides re-upload. */
   canReuploadVoices: () => boolean;

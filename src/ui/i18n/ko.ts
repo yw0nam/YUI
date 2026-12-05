@@ -577,7 +577,7 @@ const ko: Record<string, string> = {
   "speaker.manual_aria": "음성 ID 붙여넣기",
   "speaker.manual_placeholder": "음성 ID 붙여넣기…",
   "speaker.manual_invalid": "쓸 수 없는 음성 ID예요",
-  "speaker.manual_taken": "다른 제공자의 음성이 이미 이 ID를 쓰고 있어요",
+  "speaker.manual_taken": "다른 제공자나 서버의 음성이 이미 이 ID를 쓰고 있어요",
   "speaker.loading": "불러오는 중…",
   "speaker.swapping": "바꾸는 중…",
   "speaker.refreshing": "갱신 중…",

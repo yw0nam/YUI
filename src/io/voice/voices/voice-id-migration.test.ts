@@ -106,9 +106,7 @@ describe("migrateUserVoiceIds", () => {
   });
 
   it("leaves a pasted voice id with no clip alone", async () => {
-    const users: SpeakerOption[] = [
-      { id: "ナツメ", label: "ナツメ", ref_url: "", source: "user" },
-    ];
+    const users: SpeakerOption[] = [{ id: "ナツメ", label: "ナツメ", ref_url: "", source: "user" }];
     const { store, persisted } = makeStore(users, null);
     const { deps, calls } = fakeVoiceDeps();
 
