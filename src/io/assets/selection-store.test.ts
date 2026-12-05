@@ -628,6 +628,27 @@ describe("createSelectionStore", () => {
     expect(userStorage.load().map((o) => o.id)).toEqual(["a", "c"]);
   });
 
+  it("notifies once on a reload that drops an option another window removed, and not on a reload with no change", () => {
+    const userStorage = makeSharedUserStorage();
+    const a = makeStore({ available: [], defaultValue: "", userStorage });
+    const b = makeStore({ available: [], defaultValue: "", userStorage });
+
+    a.addUserOption({ id: "a", url: "/a.res" });
+    a.addUserOption({ id: "b", url: "/b.res" });
+    b.reloadFromStorage();
+
+    const cb = vi.fn();
+    b.subscribe(cb);
+
+    a.removeUserOption("b"); // not active in A — no notify from A
+    b.reloadFromStorage();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(b.list().map((o) => o.id)).toEqual(["a"]);
+
+    b.reloadFromStorage(); // nothing changed — no further notify
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+
   it("reloadFromStorage updates existing ids without duplicates and rejects bundled collisions", () => {
     const userStorage = makeMemUserStorage();
     const store = makeStore({ userStorage });
