@@ -76,8 +76,14 @@ export abstract class TtsProviderAdapter {
   readonly paramsSpec: TtsParamsSpec = { type: "object", properties: {} };
   /** true: an upload keeps the caller's voice id. */
   readonly keepsVoiceId: boolean = false;
-  /** true: the provider speaks any voice id, not just listed ones. */
-  readonly takesAnyVoiceId: boolean = false;
+  /** The endpoint whose own pasted voice IDs and pick apply at this URL; undefined when every URL shares them. */
+  voiceIdEndpoint(_baseUrl: string | undefined): string | undefined {
+    return undefined;
+  }
+  /** Whether the Voice page offers the paste-a-voice-id field at this URL. */
+  takesPastedVoiceId(baseUrl: string | undefined): boolean {
+    return this.voiceIdEndpoint(baseUrl) !== undefined;
+  }
 
   protected abstract buildRequest(
     input: string,

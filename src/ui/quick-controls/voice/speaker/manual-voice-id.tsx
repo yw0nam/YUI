@@ -53,7 +53,7 @@ export function ManualVoiceId({
     if (!speakerSelection.list().some((o) => o.id === id)) {
       speakerSelection.addUserOption({ id, label: id, ref_url: "", source: "user" });
     }
-    speakerSelection.select(id);
+    speakerSelection.pin(id);
     field.value = "";
   }
 

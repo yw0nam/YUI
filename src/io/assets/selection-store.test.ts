@@ -199,8 +199,8 @@ describe("createSelectionStore", () => {
       synthesize,
       coerceUser,
       isDefault,
-      ownerKey: "owner",
-      owner: "b",
+      ownerKeys: ["owner"],
+      owner: { owner: "b" },
     });
     store.setManifest({
       available: [{ id: "alloy", label: "alloy", url: "", source: "bundled" }],
@@ -227,17 +227,17 @@ describe("createSelectionStore", () => {
       synthesize,
       coerceUser,
       isDefault,
-      ownerKey: "owner",
-      owner: "x",
+      ownerKeys: ["owner"],
+      owner: { owner: "x" },
     });
     const cb = vi.fn();
     store.subscribe(cb);
 
-    store.setOwner("y");
+    store.setOwner({ owner: "y" });
     expect(store.getActiveId()).toBe("a");
     expect(cb).toHaveBeenCalledOnce();
 
-    store.setOwner("y");
+    store.setOwner({ owner: "y" });
     expect(cb).toHaveBeenCalledOnce();
   });
 
@@ -248,8 +248,8 @@ describe("createSelectionStore", () => {
       synthesize,
       coerceUser,
       isDefault,
-      ownerKey: "owner",
-      owner: "x",
+      ownerKeys: ["owner"],
+      owner: { owner: "x" },
     });
     store.addUserOption({ id: "mine", url: "asset://mine.res" });
     store.select("mine");
@@ -257,13 +257,13 @@ describe("createSelectionStore", () => {
       { id: "mine", url: "asset://mine.res", source: "user", owner: "x" },
     ]);
 
-    store.setOwner("y");
+    store.setOwner({ owner: "y" });
     expect(store.list().map((o) => o.id)).toEqual(["a", "b"]);
     expect(store.getActiveId()).toBe("a");
     store.select("mine");
     expect(store.getActiveId()).toBe("a");
 
-    store.setOwner("x");
+    store.setOwner({ owner: "x" });
     expect(store.getActiveId()).toBe("mine");
   });
 
@@ -273,11 +273,11 @@ describe("createSelectionStore", () => {
       synthesize,
       coerceUser,
       isDefault,
-      ownerKey: "owner",
-      owner: "x",
+      ownerKeys: ["owner"],
+      owner: { owner: "x" },
     });
     store.addUserOption({ id: "mine", url: "asset://mine.res" });
-    store.setOwner("y");
+    store.setOwner({ owner: "y" });
 
     store.addUserOption({ id: "mine", url: "asset://other.res" });
 

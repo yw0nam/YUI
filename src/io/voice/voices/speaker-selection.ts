@@ -7,6 +7,11 @@
 
 import { TTS_PROVIDERS, ttsProviderOf } from "../../../config/tts-provider";
 import type { TtsProviderName } from "../../../contract";
+import {
+  isPlainObject,
+  localStorageStore,
+  type PersistedStorage,
+} from "../../../settings/persisted-store";
 import { isSafeSanitizedId } from "../../assets/safe-id";
 import {
   createSelectionStore,
@@ -27,7 +32,12 @@ export interface SpeakerOption {
   revision?: number;
   /** The TTS provider a user voice belongs to; only the active provider's user voices are listed. */
   provider?: TtsProviderName;
+  /** The endpoint a pasted voice ID belongs to, at a URL whose voice IDs are its own (a custom OpenAI-compatible URL). */
+  endpoint?: string;
 }
+
+/** The owner whose user voices are listed: a provider, plus the endpoint when the URL keeps its own. */
+export type SpeakerOwner = { provider: TtsProviderName; endpoint?: string };
 
 /** A voice the user imported: a clip copied into app data, never a server's own voice. */
 export type UserSpeakerOption = SpeakerOption & { source: "user" };
@@ -65,7 +75,16 @@ function coerceUserSpeaker(v: unknown): SpeakerOption | null {
   const provider = (TTS_PROVIDERS as readonly unknown[]).includes(o.provider)
     ? (o.provider as TtsProviderName)
     : ttsProviderOf({});
-  return { id: o.id, label, ref_url: refUrl, source: "user", revision, provider };
+  const option: SpeakerOption = {
+    id: o.id,
+    label,
+    ref_url: refUrl,
+    source: "user",
+    revision,
+    provider,
+  };
+  if (typeof o.endpoint === "string" && o.endpoint.length > 0) option.endpoint = o.endpoint;
+  return option;
 }
 
 export function createSpeakerSelection(opts: {
@@ -73,19 +92,58 @@ export function createSpeakerSelection(opts: {
   defaultValue: string;
   storage?: SpeakerSelectionStorage;
   userStorage?: UserSpeakerStorage;
+  endpointStorage?: PersistedStorage<Record<string, string>>;
 }) {
-  return createSelectionStore<SpeakerOption>({
+  const { storage, endpointStorage } = opts;
+  let endpoint: string | undefined;
+
+  const readEndpoints = (): Record<string, string> | null => {
+    const loaded = endpointStorage?.load();
+    return isPlainObject(loaded) ? (loaded as Record<string, string>) : null;
+  };
+  // The pick comes from the endpoint map while the URL keeps its own, else from the provider-wide key.
+  const readStored = (): string | null => {
+    if (endpoint && endpointStorage) {
+      const id = readEndpoints()?.[endpoint];
+      return typeof id === "string" ? id : null;
+    }
+    return storage?.load() ?? null;
+  };
+  const writeStored = (id: string | null): void => {
+    if (endpoint && endpointStorage) {
+      const map = { ...(readEndpoints() ?? {}) };
+      if (id === null) delete map[endpoint];
+      else map[endpoint] = id;
+      endpointStorage.save(map);
+      return;
+    }
+    storage?.save(id);
+  };
+
+  const store = createSelectionStore<SpeakerOption>({
     available: opts.available,
     defaultValue: opts.defaultValue,
-    storage: opts.storage,
+    storage: storage ? { load: readStored, save: writeStored } : undefined,
     userStorage: opts.userStorage,
     synthesize: synthesizeOption,
     coerceUser: coerceUserSpeaker,
     isDefault: (o, id) => o.id === id,
-    ownerKey: "provider",
+    ownerKeys: ["provider", "endpoint"],
     // The live provider takes over once the voice list refresh reads the endpoints.
-    owner: ttsProviderOf({}),
+    owner: { provider: ttsProviderOf({}) },
   });
+
+  return {
+    ...store,
+    setOwner(next: SpeakerOwner) {
+      if (next.endpoint !== endpoint) {
+        endpoint = next.endpoint;
+        // Enter a stored pick's endpoint from its own key; an endpoint with none keeps the live pick.
+        if (readStored() !== null) store.reloadFromStorage();
+      }
+      store.setOwner(next);
+    },
+  };
 }
 
 /** localStorage-backed SpeakerSelectionStorage adapter. Gracefully ignored where localStorage is unavailable. */
@@ -96,4 +154,11 @@ export function localStorageSpeakerStorage(key = "yui.speaker"): SpeakerSelectio
 /** localStorage-backed UserSpeakerStorage adapter (imported-option list JSON). Incomplete/corrupt entries are dropped. */
 export function localStorageUserSpeakerStorage(key = "yui.speaker.user"): UserSpeakerStorage {
   return localStorageUserOptionStorage(key, coerceUserSpeaker);
+}
+
+/** localStorage-backed storage of each endpoint's pick, per character. */
+export function localStorageSpeakerEndpointStorage(
+  key = "yui.speaker.endpoints",
+): PersistedStorage<Record<string, string>> {
+  return localStorageStore<Record<string, string>>(key);
 }

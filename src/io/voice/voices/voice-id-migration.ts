@@ -1,6 +1,7 @@
 /**
- * Moves each imported voice persisted under an id outside the TTS server's `[A-Za-z0-9_-]`
- * charset to the id an import of its label gets today, so the voice-list self-heal can upload it.
+ * Moves each imported voice with a local clip, persisted under an id outside the TTS server's
+ * `[A-Za-z0-9_-]` charset, to the id an import of its label gets today, so the voice-list self-heal
+ * can upload it. A pasted voice ID has no clip, so it is never renamed.
  * The label, selection and clip carry over; when a re-import of the same name already holds that
  * id, the old voice is dropped for it. An entry whose rename fails stays as it is.
  */
@@ -31,7 +32,7 @@ export async function migrateUserVoiceIds(deps: {
   const { speakerSelection, renameUserVoice, removeUserVoice, log } = deps;
   const stale = speakerSelection
     .list()
-    .filter((o) => o.source === "user" && !SERVER_VOICE_ID.test(o.id));
+    .filter((o) => o.source === "user" && o.ref_url.length > 0 && !SERVER_VOICE_ID.test(o.id));
   for (const option of stale) {
     const id = voiceIdFromName(option.label ?? option.id);
     try {

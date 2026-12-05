@@ -578,7 +578,7 @@ const en: Record<string, string> = {
   "speaker.manual_aria": "Paste a voice id",
   "speaker.manual_placeholder": "Paste a voice id…",
   "speaker.manual_invalid": "Not a usable voice id",
-  "speaker.manual_taken": "Another provider's voice already uses this id",
+  "speaker.manual_taken": "A voice of another provider or server already uses this id",
   "speaker.loading": "Loading…",
   "speaker.swapping": "Switching…",
   "speaker.refreshing": "Refreshing…",

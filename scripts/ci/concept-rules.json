@@ -208,11 +208,6 @@
         "count": 5
       },
       {
-        "file": "src/io/voice/voices/voice-list-refresh.test.ts",
-        "text": "vi.mock(\".",
-        "count": 3
-      },
-      {
         "file": "src/io/window/geometry/companion-column.test.ts",
         "text": "vi.mock(\".",
         "count": 1

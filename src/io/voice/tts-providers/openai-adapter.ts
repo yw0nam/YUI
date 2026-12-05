@@ -2,7 +2,7 @@
 
 import type { VoiceSchema } from "../../../contract";
 import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/models/server-check";
-import type { VoiceEntry } from "../voices/tts-voices";
+import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
 import {
   type SpeechRequest,
   type TtsParamsSpec,
@@ -74,7 +74,22 @@ export class OpenAiAdapter extends TtsProviderAdapter {
     };
   }
 
-  async listVoices(): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure> {
+  voiceIdEndpoint(baseUrl: string | undefined): string | undefined {
+    if (!baseUrl) return undefined;
+    let url: URL;
+    try {
+      url = new URL(baseUrl);
+    } catch {
+      return undefined;
+    }
+    if (url.origin === this.defaultUrl) return undefined;
+    return `${url.origin}${url.pathname}`.replace(/\/$/, "");
+  }
+
+  async listVoices(
+    conn: VoicesRequestOptions,
+  ): Promise<{ kind: "ok"; voices: VoiceEntry[] } | ServerFailure> {
+    if (this.voiceIdEndpoint(conn.baseUrl) !== undefined) return { kind: "ok", voices: [] };
     return { kind: "ok", voices: OPENAI_VOICES.map((id) => ({ id })) };
   }
 

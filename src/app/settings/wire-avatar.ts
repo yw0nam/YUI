@@ -18,6 +18,7 @@ import { TTS_ADAPTERS, ttsAdapterOf } from "../../io/voice/tts-providers/tts-ada
 import type { TtsProviderAdapter } from "../../io/voice/tts-providers/tts-provider-adapter";
 import {
   createSpeakerSelection,
+  localStorageSpeakerEndpointStorage,
   localStorageSpeakerStorage,
   localStorageUserSpeakerStorage,
   nextRevision,
@@ -160,7 +161,7 @@ export function wireSpeakerSelection(deps: {
   canManageVoices: () => boolean;
   /** Whether the current TTS provider can take a clip again under the voice's own id. */
   canReuploadVoices: () => boolean;
-  /** Whether the current provider takes any voice id — the panel shows a paste-id field. */
+  /** Whether the current provider takes a pasted voice id at this URL — the panel shows a paste-id field. */
   canPasteVoiceId: () => boolean;
   /** Moves imported voices whose id the TTS server rejects to an ASCII id. */
   migrateVoiceIds: () => Promise<void>;
@@ -173,6 +174,7 @@ export function wireSpeakerSelection(deps: {
     defaultValue: "",
     storage: localStorageSpeakerStorage(),
     userStorage: localStorageUserSpeakerStorage(),
+    endpointStorage: localStorageSpeakerEndpointStorage(),
   });
   // Voices are server-side persistent, so picking one is a store commit and nothing else.
   const swapSpeaker = async (option: SpeakerOption): Promise<void> => {
@@ -197,7 +199,10 @@ export function wireSpeakerSelection(deps: {
   };
   const canManageVoices = (): boolean => Boolean(liveAdapter()?.upsertVoice);
   const canReuploadVoices = (): boolean => Boolean(liveAdapter()?.keepsVoiceId);
-  const canPasteVoiceId = (): boolean => Boolean(liveAdapter()?.takesAnyVoiceId);
+  const canPasteVoiceId = (): boolean => {
+    const eps = getEndpoints();
+    return eps ? ttsAdapterOf(eps).takesPastedVoiceId(eps.tts_base_url) : false;
+  };
   // Re-upload the reference clip — server-side force-refresh only, does not change the selection.
   const refreshSpeaker = async (option: SpeakerOption): Promise<void> => {
     const {

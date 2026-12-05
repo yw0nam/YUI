@@ -23,7 +23,10 @@ export class FishAdapter extends TtsProviderAdapter {
       top_p: { type: "number", minimum: 0, maximum: 1, default: 0.7 },
     },
   };
-  readonly takesAnyVoiceId = true;
+  /** Any library voice id is accepted. */
+  takesPastedVoiceId(): boolean {
+    return true;
+  }
 
   protected voiceSchema(): VoiceSchema {
     return {
