@@ -26,9 +26,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
   threads.html                       # Threads-window Vite entry
   character-menu.html                # Character-menu-window Vite entry
   biome.json                         # Format and lint config (curated rule set)
-  scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, dev-backend-proxy.mjs, release.sh, worktree-setup.sh, rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (test-guard.sh, gates.sh, architecture-map.mjs, command-paths.mjs, css-selectors.mjs, logger-namespace.mjs)
+  scripts/                           # Summarised: dev launchers (dev-port.mjs, tauri-dev.mjs for tauri:dev, dev-auto.mjs) and their shared package-manager.mjs helper, dev-backend-proxy.mjs, release.sh, red-run.sh (checks a test commit for failing assertions), worktree-setup.sh, rust-lines.sh (code and test line counts of a Rust file), architecture-map-base.mjs (writes the map of origin/main beside the data file for the viewer's Compare view), and ci/ (shared CI gates, concept rules, and validation scripts)
   configs/                           # Runtime-loaded config (no hardcoding)
-    endpoints.json                   # chat/stt/tts base urls + chat_instructions, chat_api, chat_model_context_window + stt_model/stt_language/tts_provider/tts_model/tts_speaker/tts_max_inflight; the shipped configs/endpoints.json omits the url and speaker keys, and the settings panel overrides per device
+    endpoints.json                   # Chat, STT, and TTS configuration, including per-language default voices and TTS concurrency. The shipped file leaves service URLs and the speaker unset.
     emotion_registry.json            # emotion id -> vrm_expression + fallback
     motions.json                     # Motion registry
     avatar.json                      # VRM avatar config
@@ -296,6 +296,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       theme/                         # The window theme
       i18n/                          # Locale catalogs
       devtools/                      # Developer Tools window, one React root
+        context-wording/             # Edits backend context wording.
         motion-preview/              # Motion and emotion preview; its core is lazy-loaded
       terminal/                      # The Threads window's Terminal tab surfaces: the terminal list, the Hangul input, the access line, and the Allow card
   src-tauri/                         # The Rust shell: the Tauri config, the per-window capabilities, and the native source

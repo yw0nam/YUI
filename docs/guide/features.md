@@ -7,14 +7,14 @@ Everything YUI does, grouped by area. [What she can do](capabilities.md) covers 
 | Feature | What it does |
 | --- | --- |
 | Models | VRM 1.0 and 0.x with hot-swap, the bundled AvatarSample A, and imports you can rename or delete |
-| Emotions and motions | 10 emotions and 24 motions ([catalog](motions.md)) |
+| Emotions and motions | 10 emotions and 44 motions ([catalog](motions.md)) |
 | Cursor gaze | Her head and eyes follow the cursor on screen |
 | Lipsync | Mouth movement that follows speech amplitude, with a gain slider |
 | Idle liveliness | Blinking, swaying, breathing, and looking around, quieter under reduced motion |
 | Camera | Auto-framing, zoom with the wheel, orbit with Shift+drag, and a reset to the front view |
 | Relations | Her feelings toward you and the other characters, set by hand or by the backend |
 
-The backend can pick all 10 emotions and 8 of the motions. Each emotion has a fallback.
+The backend can pick all 10 emotions and from the enabled expression motions (8 shipped). Each emotion has a fallback.
 
 ## Desktop pet
 
@@ -23,7 +23,7 @@ The backend can pick all 10 emotions and 8 of the motions. Each emotion has a fa
 | Overlay | Transparent, frameless, and always on top, with clicks passing through empty pixels |
 | Drag and resize | Native dragging across monitors, and resizing with Ctrl+wheel at her feet |
 | Perch and peek | She follows a moved or resized host window. She falls when it closes, when another window covers her seat, when it shrinks past her seat, or when her seat leaves the screen. Peek still ends when its window moves |
-| Locomotion | Walking, window-top jumps, and falls that end in a landing, with climbing in development |
+| Locomotion | Walking, window-top jumps, falls that end in a landing, and climbing |
 | Touch | Taps on the head, chest, and hips, plus a head pat, one cue a minute |
 | Summon and tray | A global summon shortcut, and a tray menu with Settings, Terminal, and Quit |
 
@@ -78,8 +78,8 @@ Connecting the free Google Gemini key turns Scheduled greetings and Quiet for a 
 
 | Feature | What it does |
 | --- | --- |
-| Plugins | MCP servers and skills under `plugins/`; the host runs a server once you allow it, such as the [browser](https://github.com/yw0nam/YUI/blob/main/plugins/browser/README.md) plugin |
-| Plugins page | Installs catalog plugins such as `browser`, and runs their servers with your consent ([Plugins](plugins.md)) |
+| Plugins | MCP servers and skills from [official and community plugins](https://github.com/yw0nam/YUI/tree/main/plugins) |
+| Plugins page | Installs catalog plugins and starts their servers once you approve them ([Plugins](plugins.md)) |
 | Terminal | Shells on this device, opened from the Terminal tab or by her backend |
 | Integrations | Wiring for one backend agent under `integrations/`, such as OpenClaw and Hermes |
 

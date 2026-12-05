@@ -31,8 +31,8 @@ sequenceDiagram
   participant TTS
   You->>YUI: Send a message
   YUI->>Brain: Message with the client context
-  Brain-->>YUI: Text and a generate_express call (emotion, motion)
-  YUI->>TTS: Text
+  Brain-->>YUI: Text and an optional generate_express cue (emotion, motion, voice direction)
+  YUI->>TTS: Text and voice direction when supported
   TTS-->>YUI: Voice
   YUI-->>You: She speaks, and her face and body follow the cue
 ```

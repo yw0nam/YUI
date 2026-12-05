@@ -158,7 +158,7 @@ A turn that has not rendered when the socket leaves `ready` also ends as a netwo
   "type": "hello",
   "key": "<chat API key>",
   "chat_id": "yui-3f9a2c1d",
-  "accepts": ["error"],
+  "accepts": ["error", "ask", "ask_end", "command_reply"],
   "vocabulary": {
     "emotion_ids": ["neutral", "happy", "sad"],
     "motion_ids": ["idle", "happy"],
