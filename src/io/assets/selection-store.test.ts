@@ -593,7 +593,7 @@ describe("createSelectionStore", () => {
     expect(cb).not.toHaveBeenCalled();
   });
 
-  it("union-merges cross-window user additions before the next save", () => {
+  it("keeps cross-window user additions when it writes", () => {
     const userStorage = makeMemUserStorage();
     const first = makeStore({ userStorage });
     const second = makeStore({ userStorage });
@@ -621,10 +621,10 @@ describe("createSelectionStore", () => {
     a.removeUserOption("b");
     if (reloadAfterRemoval) {
       b.reloadFromStorage();
-      expect(b.list().map((o) => o.id)).toEqual(["a"]);
     }
 
     b.addUserOption({ id: "c", url: "/c.res" });
+    expect(b.list().map((o) => o.id)).toEqual(["a", "c"]);
     expect(userStorage.load().map((o) => o.id)).toEqual(["a", "c"]);
   });
 
