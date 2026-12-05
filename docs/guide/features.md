@@ -7,7 +7,7 @@ Everything YUI does, grouped by area. [What she can do](capabilities.md) covers 
 | Feature | What it does |
 | --- | --- |
 | Models | VRM 1.0 and 0.x with hot-swap, the bundled AvatarSample A, and imports you can rename or delete |
-| Emotions and motions | 10 emotions and 24 motions ([catalog](motions.md)) |
+| Emotions and motions | 10 emotions and 44 motions ([catalog](motions.md)) |
 | Cursor gaze | Her head and eyes follow the cursor on screen |
 | Lipsync | Mouth movement that follows speech amplitude, with a gain slider |
 | Idle liveliness | Blinking, swaying, breathing, and looking around, quieter under reduced motion |
