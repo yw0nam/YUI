@@ -114,17 +114,14 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
 
   // Load stored override, treat stale/removed ids as absent.
   let override: string | null = null;
-
-  // Re-reads the stored override; absent storage keeps the in-memory one.
-  function readOverride(): void {
-    if (!storage) return;
+  if (storage) {
     try {
-      override = coerceOverride(storage.load());
+      const loaded = coerceOverride(storage.load());
+      if (loaded !== null) override = loaded;
     } catch {
-      // Keep the current override on storage error.
+      // Fall back to no override on storage error
     }
   }
-  readOverride();
 
   // Resolution priority: (1) override (present in list) > (2) default match > (3) list[0] >
   // (4) a transient synthesize(defaultValue) when options() is genuinely empty (nothing to select —
@@ -247,12 +244,10 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     },
 
     /** Moves the active owner: its user options are listed and resolvable, every other owner's are
-     *  not — a list change even when the active id stays put, so it always notifies. Re-reads the
-     *  stored override so an earlier pick for that owner comes back. */
+     *  not — a list change even when the active id stays put, so it always notifies. */
     setOwner(next: Partial<T>): void {
       if (sameOwner(next, owner ?? {})) return;
       owner = next;
-      readOverride();
       notify();
     },
 
@@ -273,7 +268,13 @@ export function createSelectionStore<T extends SelectionOption>(opts: {
     reloadFromStorage(): void {
       const before = resolve().id;
       mergeUserOptions();
-      readOverride();
+      if (storage) {
+        try {
+          override = coerceOverride(storage.load());
+        } catch {
+          // Keep the current override on storage error.
+        }
+      }
       if (resolve().id === before) return;
       notify();
     },

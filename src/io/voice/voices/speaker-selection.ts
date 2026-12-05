@@ -136,7 +136,11 @@ export function createSpeakerSelection(opts: {
   return {
     ...store,
     setOwner(next: SpeakerOwner) {
-      endpoint = next.endpoint;
+      if (next.endpoint !== endpoint) {
+        endpoint = next.endpoint;
+        // Enter a stored pick's endpoint from its own key; an endpoint with none keeps the live pick.
+        if (readStored() !== null) store.reloadFromStorage();
+      }
       store.setOwner(next);
     },
   };
