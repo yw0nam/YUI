@@ -105,6 +105,20 @@ describe("migrateUserVoiceIds", () => {
     expect(persisted()).toBe(users);
   });
 
+  it("leaves a pasted voice id with no clip alone", async () => {
+    const users: SpeakerOption[] = [
+      { id: "ナツメ", label: "ナツメ", ref_url: "", source: "user" },
+    ];
+    const { store, persisted } = makeStore(users, null);
+    const { deps, calls } = fakeVoiceDeps();
+
+    await migrate(store, deps);
+
+    expect(calls).toEqual([]);
+    expect(persisted()).toBe(users);
+    expect(store.list().map((o) => o.id)).toContain("ナツメ");
+  });
+
   it("keeps the voice as it is and logs when the rename fails", async () => {
     const users: SpeakerOption[] = [
       { id: "希", label: "希", ref_url: "asset://nozomi", source: "user" },

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SpeakerOption } from "./speaker-selection";
+import { createSpeakerSelection, type SpeakerOption } from "./speaker-selection";
 import { createVoiceListRefresh, wireVoiceListAutoRefresh } from "./voice-list-refresh";
 
 const noopLog = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -219,6 +219,71 @@ describe("createVoiceListRefresh — openai", () => {
       "cedar",
     ]);
     expect(reuploadUserVoice).not.toHaveBeenCalled();
+  });
+
+  it("scopes a custom OpenAI-compatible URL to its own empty voice list", async () => {
+    const store = fakeStore();
+    const refresh = createVoiceListRefresh({
+      getEndpoints: () => ({
+        tts_base_url: "http://127.0.0.1:12393/",
+        tts_provider: "openai",
+      }),
+      speakerSelection: store,
+      log: noopLog,
+    });
+
+    await refresh();
+
+    expect(fetchVoices).not.toHaveBeenCalled();
+    expect(store.setOwner).toHaveBeenCalledWith({
+      provider: "openai",
+      endpoint: "http://127.0.0.1:12393",
+    });
+    expect(store._manifest()).toEqual({ available: [], defaultValue: "" });
+  });
+
+  it("keeps the official built-ins after a pasted id at a custom URL", async () => {
+    const store = createSpeakerSelection({ defaultValue: "" });
+    let endpoints = {
+      tts_base_url: "https://api.openai.com",
+      tts_provider: "openai" as const,
+    };
+    const refresh = createVoiceListRefresh({
+      getEndpoints: () => endpoints,
+      speakerSelection: store,
+      log: noopLog,
+    });
+
+    await refresh();
+    const seen: string[] = [];
+    const unsubscribe = store.subscribe((active) => seen.push(active.id));
+
+    endpoints = { tts_base_url: "http://127.0.0.1:12393", tts_provider: "openai" };
+    await refresh();
+    expect(store.getActiveId()).toBe("");
+    expect(seen).not.toContain("alloy");
+
+    store.addUserOption({ id: "alloy", label: "alloy", ref_url: "", source: "user" });
+    expect(store.list().map((o) => o.id)).toEqual(["alloy"]);
+
+    endpoints = { tts_base_url: "https://api.openai.com", tts_provider: "openai" };
+    await refresh();
+    expect(store.list().map((o) => o.id)).toEqual([
+      "alloy",
+      "ash",
+      "ballad",
+      "coral",
+      "echo",
+      "fable",
+      "nova",
+      "onyx",
+      "sage",
+      "shimmer",
+      "verse",
+      "marin",
+      "cedar",
+    ]);
+    unsubscribe();
   });
 });
 
