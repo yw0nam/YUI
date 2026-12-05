@@ -145,6 +145,16 @@ describe("generate_express cues on the YUI socket", () => {
         voice_schema: VOICE_SCHEMA,
       },
     },
+    {
+      value: "a non-string voice tag",
+      cue: { emotion_id: "happy", voice: { tags: ["😆", 1] } },
+      result: {
+        ok: true,
+        applied: { emotion_id: "happy" },
+        warnings: ["voice.tags[1] is not a string (dropped)"],
+        voice_schema: VOICE_SCHEMA,
+      },
+    },
   ])("drops $value from a cue and tells the model why", async ({ cue, result }) => {
     await chat();
     const answer = (await express([cue])) as { content: { text: string }[] };

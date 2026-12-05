@@ -64,6 +64,15 @@ def test_an_invalid_voice_warns_with_its_first_violation_and_the_chats_schema():
     assert result["voice_schema"] == schema
 
 
+def test_a_non_string_voice_tag_warns_that_it_is_not_a_string():
+    schema = FIXTURES["voice_examples"][0]["schema"]
+    result = validate_cue(
+        {"emotion_id": "happy", "voice": {"tags": ["😆", 1]}},
+        Vocabulary(emotion_ids=["happy"], voice_schema=schema, voice_spec_id="spec-1"),
+    )
+    assert result["warnings"] == ["voice.tags[1] is not a string (dropped)"]
+
+
 def test_a_chat_with_no_voice_schema_drops_the_voice():
     result = validate_cue({"emotion_id": "happy", "voice": {"tags": ["👂"]}}, vocab())
     assert result["applied"]["emotion_id"] == "happy"
