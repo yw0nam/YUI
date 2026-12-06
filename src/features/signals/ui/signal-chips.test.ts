@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./signal-chips.css", () => ({}));
 
-import type { SignalEnvelope, SignalGroup } from "../../contract";
-import type { SignalRecord } from "../../io/chat/conversation/signal-history-store";
-import { createDelegationChipSettings } from "../../settings/panels/delegation-chip-settings";
-import { setLocale } from "../i18n";
+import type { SignalEnvelope, SignalGroup } from "../../../contract";
+import type { SignalRecord } from "../../../io/chat/conversation/signal-history-store";
+import { createDelegationChipSettings } from "../../../settings/panels/delegation-chip-settings";
+import { setLocale } from "../../../ui/i18n";
 import { createSignalChips, type SignalChips } from "./signal-chips";
 import { createSignalChipsModel } from "./signal-chips-model";
 

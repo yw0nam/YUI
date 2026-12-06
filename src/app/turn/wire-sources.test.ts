@@ -29,7 +29,7 @@ vi.mock("../../features/proactive/dispatcher/schedule-source", () => ({
   createScheduleSource: vi.fn(makeSource("schedule")),
 }));
 
-vi.mock("../../dispatcher/sources/inbox/signals-source", () => ({
+vi.mock("../../features/signals/dispatcher/signals-source", () => ({
   createSignalsSource: vi.fn(makeSource("signals")),
 }));
 

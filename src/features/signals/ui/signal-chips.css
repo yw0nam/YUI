@@ -1,5 +1,5 @@
 /* YUI signal chips — one pill per signal group above the delegation chip, with a details sheet on tap.
-   Same pill family as the delegation chip. Tokens live in ../tokens.css. */
+   Same pill family as the delegation chip. Tokens live in ../../../ui/tokens.css. */
 
 .yui-sigchips {
   display: flex;

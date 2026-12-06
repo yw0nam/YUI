@@ -14,12 +14,12 @@
  */
 
 import type { SignalEnvelope, SignalGroup } from "../../../contract";
+import { signalsOf } from "../../../dispatcher/backend/context-builder";
+import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
 import type { SignalsBatch } from "../../../io/bridge/inbox/signals-inbox";
 import { onSignalsInbox } from "../../../io/bridge/inbox/signals-inbox";
 import type { OsEventListen } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
-import { signalsOf } from "../../backend/context-builder";
-import type { BusEnvelope, EventBus } from "../../core/event-bus";
 import { createBufferedInboxSource, type InboxFiring } from "./buffered-inbox-source";
 
 const log = createLogger("signals-source");

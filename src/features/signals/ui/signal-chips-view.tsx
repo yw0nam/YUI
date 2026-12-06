@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { CROSS_SVG } from "../glyph/glyph-markup";
-import { t } from "../i18n";
-import type { DrawStore } from "../react-root/draw-store";
+import { CROSS_SVG } from "../../../ui/glyph/glyph-markup";
+import { t } from "../../../ui/i18n";
+import type { DrawStore } from "../../../ui/react-root/draw-store";
 import type { SignalChipItem } from "./signal-chips-model";
 import { SignalDetails } from "./signal-details-view";
 

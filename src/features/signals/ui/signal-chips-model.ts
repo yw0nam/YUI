@@ -1,9 +1,9 @@
 /** Signal chips model — the signal groups beside the avatar, newest first, in memory only. */
 
-import type { SignalGroup } from "../../contract";
-import { DELEGATION_DONE_TTL_MS } from "../../io/bridge/delegations/delegations-store";
-import type { SignalRecord } from "../../io/chat/conversation/signal-history-store";
-import { DELEGATION_REFRESH_MS } from "./delegation-rows";
+import type { SignalGroup } from "../../../contract";
+import { DELEGATION_DONE_TTL_MS } from "../../../io/bridge/delegations/delegations-store";
+import type { SignalRecord } from "../../../io/chat/conversation/signal-history-store";
+import { DELEGATION_REFRESH_MS } from "../../../ui/chips/delegation-rows";
 
 export interface SignalChipItem {
   group: SignalGroup;

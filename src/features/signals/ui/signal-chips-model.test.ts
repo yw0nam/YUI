@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SignalEnvelope, SignalGroup } from "../../contract";
-import type { SignalRecord } from "../../io/chat/conversation/signal-history-store";
+import type { SignalEnvelope, SignalGroup } from "../../../contract";
+import type { SignalRecord } from "../../../io/chat/conversation/signal-history-store";
 import { createSignalChipsModel } from "./signal-chips-model";
 
 const MIN = 60_000;

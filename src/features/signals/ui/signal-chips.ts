@@ -10,14 +10,14 @@
 
 import "./signal-chips.css";
 import { createElement } from "react";
-import type { SignalGroup } from "../../contract";
-import type { DelegationChipSettingsStore } from "../../settings/panels/delegation-chip-settings";
-import { afterFadeOut } from "../fade-out/fade-out";
-import { subscribe as subscribeLocale, t } from "../i18n";
-import { createDrawStore } from "../react-root/draw-store";
-import { mountReactRoot } from "../react-root/mount-react-root";
-import { fitSheet } from "./fit-sheet";
-import { holdToFold } from "./hold-to-fold";
+import type { SignalGroup } from "../../../contract";
+import type { DelegationChipSettingsStore } from "../../../settings/panels/delegation-chip-settings";
+import { fitSheet } from "../../../ui/chips/fit-sheet";
+import { holdToFold } from "../../../ui/chips/hold-to-fold";
+import { afterFadeOut } from "../../../ui/fade-out/fade-out";
+import { subscribe as subscribeLocale, t } from "../../../ui/i18n";
+import { createDrawStore } from "../../../ui/react-root/draw-store";
+import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { type ChipGroup, groupChips } from "./signal-chips-groups";
 import type { SignalChipItem, SignalChipsModel } from "./signal-chips-model";
 import {

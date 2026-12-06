@@ -2,7 +2,7 @@
 
 import { waitedItemOf } from "../../dispatcher/backend/context-builder";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
-import type { SignalsSource } from "../../dispatcher/sources/inbox/signals-source";
+import type { SignalsSource } from "../../features/signals";
 import type { WaitingItem } from "../../io/chat/tools/run/waiting-api";
 
 export interface WaitingSources {

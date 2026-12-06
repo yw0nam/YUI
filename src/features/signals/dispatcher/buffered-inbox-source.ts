@@ -22,10 +22,10 @@
  * skeleton.
  */
 
+import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
 import { subscribeOsEvent } from "../../../io/window/tauri-listen";
 import type { Logger } from "../../../logger";
-import type { BusEnvelope, EventBus } from "../../core/event-bus";
 
 /** { event_name, payload } — the core fills in the shared envelope fields. */
 export interface InboxFiring {

@@ -9,10 +9,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SignalGroup } from "../../../contract";
+import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
+import { composePacedPipelineBusy } from "../../../dispatcher/core/paced-pipeline-busy";
 import type { SignalsBatch } from "../../../io/bridge/inbox/signals-inbox";
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
-import type { BusEnvelope, EventBus } from "../../core/event-bus";
-import { composePacedPipelineBusy } from "../../core/paced-pipeline-busy";
 import { createSignalsSource } from "./signals-source";
 
 const PRESENT_MAX = 10_000;

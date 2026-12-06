@@ -1,11 +1,11 @@
 // An urgent group of signal chips in the real chip column, measured with the real stylesheets in WebKit.
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
-import "../../styles.css";
-import { createDelegationChipSettings } from "../../settings/panels/delegation-chip-settings";
-import { setLocale } from "../i18n";
-import { createSurfaces } from "../surfaces/surfaces";
-import { noTool } from "../surfaces/test-helpers";
+import "../../../styles.css";
+import { createDelegationChipSettings } from "../../../settings/panels/delegation-chip-settings";
+import { setLocale } from "../../../ui/i18n";
+import { createSurfaces } from "../../../ui/surfaces/surfaces";
+import { noTool } from "../../../ui/surfaces/test-helpers";
 import { createSignalChips } from "./signal-chips";
 import { createSignalChipsModel } from "./signal-chips-model";
 

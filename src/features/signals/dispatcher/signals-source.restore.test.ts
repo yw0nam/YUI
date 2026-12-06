@@ -1,23 +1,23 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { avatarFixture } from "../../../config/load-test-helpers";
 import type { SignalGroup } from "../../../contract";
-import { createMilestoneSource, createProactiveSource } from "../../../features/proactive";
-import type { SignalsBatch } from "../../../io/bridge/inbox/signals-inbox";
-import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
-import type { BackendCaller, TurnOutcome } from "../../backend/backend-caller";
-import { type BusEnvelope, createEventBus } from "../../core/event-bus";
-import { createGuardrails } from "../../core/guardrails";
-import { composePacedPipelineBusy } from "../../core/paced-pipeline-busy";
-import { createProactivePacer } from "../../core/proactive-pacer";
-import { createDispatcher } from "../../dispatcher";
+import type { BackendCaller, TurnOutcome } from "../../../dispatcher/backend/backend-caller";
+import { type BusEnvelope, createEventBus } from "../../../dispatcher/core/event-bus";
+import { createGuardrails } from "../../../dispatcher/core/guardrails";
+import { composePacedPipelineBusy } from "../../../dispatcher/core/paced-pipeline-busy";
+import { createProactivePacer } from "../../../dispatcher/core/proactive-pacer";
+import { createDispatcher } from "../../../dispatcher/dispatcher";
 import {
   createDefaultAddressedChain,
   makeLogger,
   NOW,
   permissiveGuardrailsConfig,
   SIGNAL_ENVELOPE,
-} from "../../test-helpers";
-import { createTurnLog } from "../../turn/turn";
+} from "../../../dispatcher/test-helpers";
+import { createTurnLog } from "../../../dispatcher/turn/turn";
+import { createMilestoneSource, createProactiveSource } from "../../../features/proactive";
+import type { SignalsBatch } from "../../../io/bridge/inbox/signals-inbox";
+import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
 import { createSignalsSource, type SignalsSource } from "./signals-source";
 
 beforeEach(() => {

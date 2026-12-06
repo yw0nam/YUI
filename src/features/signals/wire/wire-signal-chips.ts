@@ -1,13 +1,13 @@
 /** The signal chips on every transport, sharing the delegation chip's fold store. */
-import type { SignalGroup } from "../../contract";
-import type { SignalRecord } from "../../io/chat/conversation/signal-history-store";
+import type { SignalGroup } from "../../../contract";
+import type { SignalRecord } from "../../../io/chat/conversation/signal-history-store";
 import {
   createDelegationChipSettings,
   type DelegationChipSettingsStore,
   localStorageDelegationChipStorage,
-} from "../../settings/panels/delegation-chip-settings";
-import { createSignalChips } from "../../ui/chips/signal-chips";
-import { createSignalChipsModel } from "../../ui/chips/signal-chips-model";
+} from "../../../settings/panels/delegation-chip-settings";
+import { createSignalChips } from "../ui/signal-chips";
+import { createSignalChipsModel } from "../ui/signal-chips-model";
 
 /**
  * The signal chips beside the avatar — on every transport. Owns the fold store the delegation
