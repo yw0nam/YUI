@@ -1,5 +1,6 @@
 /* YUI settings panel — fills the settings window.
-   Shell, tab rail, scrollable body, and the section/group/row primitives; controls in controls.css.
+   Shell, tab rail layout, scrollable body, and the section and group primitives; the rail tab, the row
+   and the controls are in ../controls (tabs/rail-tab.css, row/row.css, controls.css).
    Tokens in ../tokens.css. */
 
 /* ── panel — fills the settings window; the OS window owns the opaque background ── */

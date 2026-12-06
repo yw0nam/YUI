@@ -1,4 +1,4 @@
-/* Quick-controls panel controls — switch, segment, fields, text buttons, disclosure, slider,
+/* Shared controls (settings panel and Devtools) — switch, segment, fields, text buttons, disclosure, slider,
    and two-step confirm. Tokens in ../tokens.css. */
 
 @import "./switch/switch.css";

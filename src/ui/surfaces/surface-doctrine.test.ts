@@ -143,7 +143,7 @@ describe("controls.css — components with a display rule honour [hidden]", () =
   }
 });
 
-// The panel's controls live in controls.css; quick-controls.css keeps the shell, rail, body and rows.
+// The panel's controls live in controls.css; quick-controls.css keeps the shell, the rail layout, the body and the sections.
 describe("quick-controls.css — holds no control rules", () => {
   it("styles no switch, segment, slider or select", () => {
     const css = read("../quick-controls/quick-controls.css");
