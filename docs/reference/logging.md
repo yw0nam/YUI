@@ -126,7 +126,7 @@ Field notes for `relation_shift`:
 
 ## Routed user turns
 
-`dispatcher/sources/routed/routed-user-source.ts` (namespace `routed-user-source`) logs at `info`. The done signal logs nothing.
+`features/unified/dispatcher/routed-user-source.ts` (namespace `routed-user-source`) logs at `info`. The done signal logs nothing.
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
@@ -138,12 +138,12 @@ Field notes for `relation_shift`:
 
 These modules log at `info` unless a row says otherwise:
 
-- `ui/unified/unified-view.ts` (namespace `unified-view`)
+- `features/unified/ui/unified-view.ts` (namespace `unified-view`)
 - `app/turn/voice/unified-voice.ts` (namespace `unified-voice`)
-- `app/unified/wire-unified-close.ts` (namespace `wire-unified-close`)
-- `ui/unified/sequence.ts` (namespace `sequence`)
+- `features/unified/wire/wire-unified-close.ts` (namespace `wire-unified-close`)
+- `features/unified/ui/sequence.ts` (namespace `sequence`)
 - `io/window/openers/unified-window.ts` (namespace `unified-window`)
-- `app/unified/open-cast.ts` via `windows/unified-main.ts` (namespace `unified-main`)
+- `features/unified/wire/open-cast.ts` via `windows/unified-main.ts` (namespace `unified-main`)
 - The Together page's switch row and Characters list (namespace `quick-controls`, in the settings window)
 - The Character menu's Unified chat item (namespace `character-menu-ports`, in the pet window)
 

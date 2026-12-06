@@ -1,8 +1,8 @@
 /** The backlog's lines: the user's under "You → <recipient>" without the @name it repeats, a character's under its name. */
-import type { PresetEntry } from "../../settings/preset/active-preset";
-import { t } from "../i18n";
-import type { BacklogLine } from "../message/backlog";
-import type { SpeechOp } from "../surfaces/apply-speech-op";
+import type { PresetEntry } from "../../../settings/preset/active-preset";
+import { t } from "../../../ui/i18n";
+import type { BacklogLine } from "../../../ui/message/backlog";
+import type { SpeechOp } from "../../../ui/surfaces/apply-speech-op";
 import type { Row } from "./merge";
 import { EVERYONE, typedMention, typedMentionLength } from "./targets";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { BusEnvelope } from "../../core/event-bus";
+import type { BusEnvelope } from "../../../dispatcher/core/event-bus";
 import { createUserTurnDone } from "./user-turn-done";
 
 const env = (payload?: Record<string, unknown>): BusEnvelope => ({

@@ -7,9 +7,9 @@
  * firing ≠ judgment: this only submits the user's text; the backend decides whether/what to speak.
  */
 
+import type { SkillTurnSubmit } from "../../../dispatcher/sources/skill-turns";
 import type { UserTurnRouted } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
-import type { SkillTurnSubmit } from "../skill-turns";
 
 const log = createLogger("routed-user-source");
 

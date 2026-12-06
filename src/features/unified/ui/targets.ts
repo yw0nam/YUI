@@ -1,9 +1,9 @@
 /** Pure: who a message from the unified chat window goes to, and the send that carries it. */
 
-import type { AttachedThread } from "../../contract";
-import type { UserTurnRouted } from "../../io/bridge/settings-bridge";
-import type { PresetEntry } from "../../settings/preset/active-preset";
-import { RESERVED_NAMES } from "../../settings/preset/preset-registry";
+import type { AttachedThread } from "../../../contract";
+import type { UserTurnRouted } from "../../../io/bridge/settings-bridge";
+import type { PresetEntry } from "../../../settings/preset/active-preset";
+import { RESERVED_NAMES } from "../../../settings/preset/preset-registry";
 import type { Row } from "./merge";
 
 /** The mention that picks every open preset. */

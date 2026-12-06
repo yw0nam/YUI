@@ -11,7 +11,6 @@ import {
   createSignalsSource,
   type SignalsSource,
 } from "../../dispatcher/sources/inbox/signals-source";
-import { createRoutedUserSource } from "../../dispatcher/sources/routed/routed-user-source";
 import type { SkillTurnSubmit } from "../../dispatcher/sources/skill-turns";
 import { type AddressedSource, createAddressedSource } from "../../features/addressed";
 import {
@@ -24,6 +23,7 @@ import {
   type ScheduleSource,
   type ScreenSource,
 } from "../../features/proactive";
+import { createRoutedUserSource } from "../../features/unified";
 import type { CharacterAddressed, UserTurnRouted } from "../../io/bridge/settings-bridge";
 import { appendRecord } from "../../io/chat/record/turn-record-log";
 import type { AgentNotifySettings } from "../../settings/backend/agent-notify-settings";

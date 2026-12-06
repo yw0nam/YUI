@@ -5,10 +5,10 @@
  */
 
 import { createElement } from "react";
-import type { PresetEntry } from "../../settings/preset/active-preset";
-import { getLocale, subscribe as subscribeLocale } from "../i18n";
-import { createDrawStore } from "../react-root/draw-store";
-import { mountReactRoot } from "../react-root/mount-react-root";
+import type { PresetEntry } from "../../../settings/preset/active-preset";
+import { getLocale, subscribe as subscribeLocale } from "../../../ui/i18n";
+import { createDrawStore } from "../../../ui/react-root/draw-store";
+import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { type CastChipsDraw, CastChipsView } from "./cast-chips-view";
 import type { Mention } from "./targets";
 

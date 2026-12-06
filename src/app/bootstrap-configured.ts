@@ -7,7 +7,6 @@ import type { BusEnvelope } from "../dispatcher/core/event-bus";
 import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
 import type { SignalsSource } from "../dispatcher/sources/inbox/signals-source";
-import { createUserTurnDone } from "../dispatcher/sources/routed/user-turn-done";
 import { createAddressedProducer } from "../features/addressed";
 import {
   type AskPerformance,
@@ -23,6 +22,7 @@ import { wireRelationShift, wireShiftStaging } from "../features/relation-shift"
 import { wireRelations } from "../features/relations";
 import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId, wireThreadTurns } from "../features/threads";
+import { createUserTurnDone, wireUnifiedWindow } from "../features/unified";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
 import type {
   CharacterAddressed,
@@ -82,7 +82,6 @@ import { wireGreeting } from "./turn/wire-greeting";
 import { wireDispatcherSources } from "./turn/wire-sources";
 import { waitingItemsOf } from "./turn/wire-waiting";
 import { wireYuiRun } from "./turn/wire-yui-run";
-import { wireUnifiedWindow } from "./unified/wire-unified-window";
 
 const log = createLogger("bootstrap");
 

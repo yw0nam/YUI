@@ -1,7 +1,7 @@
 /** Pure: recorded lines and pending sends in time order. */
 
-import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
-import type { PresetEntry } from "../../settings/preset/active-preset";
+import type { ChatHistoryEntry } from "../../../io/chat/conversation/chat-history-store";
+import type { PresetEntry } from "../../../settings/preset/active-preset";
 import { SEND_TIMEOUT_MS } from "./sequence";
 import { EVERYONE } from "./targets";
 

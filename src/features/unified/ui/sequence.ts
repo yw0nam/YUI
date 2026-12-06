@@ -1,7 +1,7 @@
 /** Delivery of the unified chat window's sends: one at a time, one target at a time. */
 
-import type { UserTurnDone, UserTurnRouted } from "../../io/bridge/settings-bridge";
-import { createLogger } from "../../logger";
+import type { UserTurnDone, UserTurnRouted } from "../../../io/bridge/settings-bridge";
+import { createLogger } from "../../../logger";
 import type { Send } from "./targets";
 
 const log = createLogger("sequence");

@@ -316,7 +316,7 @@ A separate always-on-top window (`message-window.css`) holding the speech bubble
 A frameless, transparent, always-on-top window (`unified-window.css`) holding one 340px column, shown while the Unified chat switch is on and two or more presets are open. The window takes the column's height and stays where it was dragged. Top to bottom: the cast row, one dialogue box, then the composer, 8px apart.
 
 - **Spec:** [`docs/agent-guide/design/unified-chat-window.md`](docs/agent-guide/design/unified-chat-window.md)
-- **Surface:** `src/ui/unified`
+- **Surface:** `src/features/unified/ui`
 
 ### Status label
 

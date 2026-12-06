@@ -5,7 +5,7 @@
  * done, and then the lane that began next replays what it buffered.
  */
 
-import { applySpeechOp, type SpeechOp } from "../surfaces/apply-speech-op";
+import { applySpeechOp, type SpeechOp } from "../../../ui/surfaces/apply-speech-op";
 
 type Box = Parameters<typeof applySpeechOp>[1];
 

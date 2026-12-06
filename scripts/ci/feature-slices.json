@@ -79,14 +79,11 @@
   ],
   "legacy": [
     "src/dispatcher/sources/inbox",
-    "src/dispatcher/sources/routed",
     "src/ui/character-menu",
     "src/ui/chips",
     "src/ui/quick-controls",
     "src/ui/settings-stage",
-    "src/ui/unified",
     "src/app/character-menu",
-    "src/app/signal-chips",
-    "src/app/unified"
+    "src/app/signal-chips"
   ]
 }

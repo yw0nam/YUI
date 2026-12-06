@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { UserTurnRouted } from "../../io/bridge/settings-bridge";
+import type { UserTurnRouted } from "../../../io/bridge/settings-bridge";
 import { createSequence } from "./sequence";
 
 describe("createSequence", () => {

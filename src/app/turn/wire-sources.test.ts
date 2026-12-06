@@ -45,7 +45,7 @@ vi.mock("../../features/addressed/dispatcher/addressed-source", () => ({
   createAddressedSource: vi.fn(makeSource("addressed")),
 }));
 
-vi.mock("../../dispatcher/sources/routed/routed-user-source", () => ({
+vi.mock("../../features/unified/dispatcher/routed-user-source", () => ({
   createRoutedUserSource: vi.fn(makeSource("routed")),
 }));
 

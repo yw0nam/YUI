@@ -1,10 +1,10 @@
 /** The @ list as drawn: one option per matching character with its face, then @everyone. */
 
 import { useSyncExternalStore } from "react";
-import type { PresetEntry } from "../../settings/preset/active-preset";
-import { avatarEl } from "../avatar/avatar";
-import type { DrawStore } from "../react-root/draw-store";
-import { usePrepended } from "../use-prepended/use-prepended";
+import type { PresetEntry } from "../../../settings/preset/active-preset";
+import { avatarEl } from "../../../ui/avatar/avatar";
+import type { DrawStore } from "../../../ui/react-root/draw-store";
+import { usePrepended } from "../../../ui/use-prepended/use-prepended";
 
 export interface MentionOption {
   id: string;

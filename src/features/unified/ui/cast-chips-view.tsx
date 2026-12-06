@@ -1,13 +1,13 @@
 /** The head row as drawn: the recipient radio group, the drag grip and the window's close button. */
 
 import { useSyncExternalStore } from "react";
-import type { PresetEntry } from "../../settings/preset/active-preset";
-import { avatarEl } from "../avatar/avatar";
-import { Glyph } from "../glyph/glyph";
-import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../glyph/glyph-markup";
-import { type Locale, t } from "../i18n";
-import type { DrawStore } from "../react-root/draw-store";
-import { usePrepended } from "../use-prepended/use-prepended";
+import type { PresetEntry } from "../../../settings/preset/active-preset";
+import { avatarEl } from "../../../ui/avatar/avatar";
+import { Glyph } from "../../../ui/glyph/glyph";
+import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../../../ui/glyph/glyph-markup";
+import { type Locale, t } from "../../../ui/i18n";
+import type { DrawStore } from "../../../ui/react-root/draw-store";
+import { usePrepended } from "../../../ui/use-prepended/use-prepended";
 import type { CastState } from "./cast-chips";
 import { EVERYONE, type Mention } from "./targets";
 

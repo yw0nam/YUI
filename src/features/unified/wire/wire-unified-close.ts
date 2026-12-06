@@ -1,6 +1,6 @@
 /** The window closing itself turns the Unified chat switch off. */
-import { createLogger } from "../../logger";
-import type { FlagSettingsStore } from "../../settings/persisted-store";
+import { createLogger } from "../../../logger";
+import type { FlagSettingsStore } from "../../../settings/persisted-store";
 
 const log = createLogger("wire-unified-close");
 

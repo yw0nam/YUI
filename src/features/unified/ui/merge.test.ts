@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ChatHistoryEntry } from "../../io/chat/conversation/chat-history-store";
+import type { ChatHistoryEntry } from "../../../io/chat/conversation/chat-history-store";
 import { mergeTranscripts } from "./merge";
 
 const user = (

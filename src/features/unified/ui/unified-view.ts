@@ -5,18 +5,18 @@
  */
 
 import "./unified-window.css";
-import type { AttachedThread, SkillCall } from "../../contract";
+import type { AttachedThread, SkillCall } from "../../../contract";
 import type {
   SpeechStream,
   SpeechStreamControl,
   UserTurnDone,
   UserTurnRouted,
-} from "../../io/bridge/settings-bridge";
-import type { SkillCommand } from "../../io/mcp-host/skill-commands";
-import { createLogger } from "../../logger";
-import type { PresetEntry } from "../../settings/preset/active-preset";
-import { subscribe as subscribeLocale, t } from "../i18n";
-import { createSurfaces } from "../surfaces/surfaces";
+} from "../../../io/bridge/settings-bridge";
+import type { SkillCommand } from "../../../io/mcp-host/skill-commands";
+import { createLogger } from "../../../logger";
+import type { PresetEntry } from "../../../settings/preset/active-preset";
+import { subscribe as subscribeLocale, t } from "../../../ui/i18n";
+import { createSurfaces } from "../../../ui/surfaces/surfaces";
 import { backlogLines, recipientName, shownQuote, youTo } from "./backlog-lines";
 import { createCastChips } from "./cast-chips";
 import { createCastState } from "./cast-state";

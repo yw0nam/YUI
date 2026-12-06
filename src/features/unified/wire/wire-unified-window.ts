@@ -1,5 +1,5 @@
 /** Main opens the window while it shows and destroys it otherwise. */
-import type { UnifiedShown } from "../../settings/unified/unified-shown";
+import type { UnifiedShown } from "../../../settings/unified/unified-shown";
 
 /** Main opens the unified chat window while it is shown, and closes it otherwise. */
 export function wireUnifiedWindow(deps: {

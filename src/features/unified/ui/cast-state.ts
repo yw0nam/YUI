@@ -1,7 +1,7 @@
 /** Each open character's state in the unified window: its turn state and the name its window last sent, and the rule for its chip. */
 
-import type { PresetEntry } from "../../settings/preset/active-preset";
-import { presetDisplayName } from "../preset-display-name";
+import type { PresetEntry } from "../../../settings/preset/active-preset";
+import { presetDisplayName } from "../../../ui/preset-display-name";
 import type { CastState } from "./cast-chips";
 import type { LaneQueue } from "./lane-queue";
 

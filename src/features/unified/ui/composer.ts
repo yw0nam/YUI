@@ -4,14 +4,14 @@
  * into stop while a reply runs; routing stays with the view.
  */
 
-import type { AttachedThread, SkillCall } from "../../contract";
-import type { BackendCommand } from "../../io/chat/push/push-frames";
-import type { SkillCommand } from "../../io/mcp-host/skill-commands";
-import type { PresetEntry } from "../../settings/preset/active-preset";
-import { createCommandInput } from "../commands/command-input";
-import { t } from "../i18n";
-import { createTextInput } from "../input/text-input";
-import "../surfaces/surfaces.css";
+import type { AttachedThread, SkillCall } from "../../../contract";
+import type { BackendCommand } from "../../../io/chat/push/push-frames";
+import type { SkillCommand } from "../../../io/mcp-host/skill-commands";
+import type { PresetEntry } from "../../../settings/preset/active-preset";
+import { createCommandInput } from "../../../ui/commands/command-input";
+import { t } from "../../../ui/i18n";
+import { createTextInput } from "../../../ui/input/text-input";
+import "../../../ui/surfaces/surfaces.css";
 import { createMentionPicker } from "./mention-picker";
 import { countedMention, type Mention, typedMention, typedMentionLength } from "./targets";
 

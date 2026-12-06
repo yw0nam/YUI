@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { setLocale } from "../i18n";
+import { setLocale } from "../../../ui/i18n";
 import { createCastState } from "./cast-state";
 
 beforeEach(() => {

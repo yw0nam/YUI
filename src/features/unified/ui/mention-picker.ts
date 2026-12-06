@@ -6,11 +6,11 @@
  */
 
 import { createElement } from "react";
-import type { PresetEntry } from "../../settings/preset/active-preset";
-import { t } from "../i18n";
-import { createListbox } from "../listbox/listbox";
-import { createDrawStore } from "../react-root/draw-store";
-import { mountReactRoot } from "../react-root/mount-react-root";
+import type { PresetEntry } from "../../../settings/preset/active-preset";
+import { t } from "../../../ui/i18n";
+import { createListbox } from "../../../ui/listbox/listbox";
+import { createDrawStore } from "../../../ui/react-root/draw-store";
+import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { type MentionListDraw, MentionListView, type MentionOption } from "./mention-list-view";
 import { EVERYONE, type Mention } from "./targets";
 

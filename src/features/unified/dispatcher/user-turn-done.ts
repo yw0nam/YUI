@@ -5,9 +5,9 @@
  * speaks, reports done for the send id its envelope carried. A turn without one reports nothing.
  */
 
+import { sendIdOf } from "../../../dispatcher/core/classify";
+import type { DispatcherDeps } from "../../../dispatcher/dispatcher";
 import type { UserTurnDone } from "../../../io/bridge/settings-bridge";
-import { sendIdOf } from "../../core/classify";
-import type { DispatcherDeps } from "../../dispatcher";
 
 export function createUserTurnDone(deps: {
   presetId: () => string;
