@@ -9,6 +9,7 @@ import type { Dispatcher } from "../../dispatcher/dispatcher";
 import { createSkillTurns, type SkillTurnSubmit } from "../../dispatcher/sources/skill-turns";
 import type { UserInputSource } from "../../dispatcher/sources/user-input-source";
 import type { WindowActiveHours } from "../../features/active-hours";
+import { wireThreadsAttach } from "../../features/threads";
 import type { DelegationHistory } from "../../io/bridge/delegations/delegation-history";
 import type { DelegationsStore } from "../../io/bridge/delegations/delegations-store";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
@@ -32,7 +33,6 @@ import {
   type wireSpeakerSelection,
   type wireVrmSelection,
 } from "../settings/wire-avatar";
-import { wireThreadsAttach } from "../threads-attach/wire-threads-attach";
 import type { AskQueue } from "./ask-queue";
 import { wireAskSession } from "./push/ask-session";
 import { wirePlayback } from "./push/playback";

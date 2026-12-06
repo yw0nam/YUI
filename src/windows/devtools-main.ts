@@ -3,17 +3,16 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import "../styles.css";
 import "../ui/quick-controls/quick-controls.css";
 import "../ui/quick-controls/controls.css";
-import "../ui/devtools/devtools.css";
 import { wireDevtoolsSync } from "../app/cross-window/wire-cross-window";
 import { createConversationStores } from "../app/settings/conversation-stores";
 import { wirePresetSwitch } from "../app/settings/wire-preset";
 import { createConfigStore } from "../config/store";
+import { createDevtoolsShell } from "../features/devtools";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
 import { createPresetRegistry } from "../settings/preset/preset-registry";
 import { createSettingsStores } from "../settings/settings-stores";
 import { isTauri } from "../tauri-env";
-import { createDevtoolsShell } from "../ui/devtools/shell";
 import { getLocale, subscribe as subscribeLocale, t } from "../ui/i18n";
 import { applyTextScale } from "../ui/theme/apply-text-scale";
 import { applyTheme } from "../ui/theme/apply-theme";
@@ -59,10 +58,6 @@ async function bootstrap(): Promise<void> {
     endpointsSettings,
     contextWordingSettings,
     defaultContextWindow,
-    loadMotionPreview: async (view) => {
-      const { mountMotionPreview } = await import("../ui/devtools/motion-preview/motion-preview");
-      return mountMotionPreview(view);
-    },
   });
   const {
     bridge,

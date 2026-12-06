@@ -20,7 +20,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - Group files by feature, inside the layered `src/` (AGENTS.md § Engineering principles).
 - Inside a feature folder, use these files:
   - `<x>.ts`: the `create*` facade.
-  - `<x>-view.tsx`: the view. Example: `src/ui/threads/window/threads-tab.ts` with `threads-tab-view.tsx`.
+  - `<x>-view.tsx`: the view. Example: `src/features/threads/ui/window/threads-tab.ts` with `threads-tab-view.tsx`.
   - `use-<y>.ts`: a hook, in its own file.
   - `<x>.css`: the styles.
   - `<x>.test.tsx`: the test, beside its source.
@@ -79,8 +79,8 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
   - input-slot anchoring: `src/app/stage/wire-pet-stage.ts:63`
   - the hit-test sampler and its selector contract: `src/io/window/pet/hit-test.ts`, `src/ui/surfaces/interactive-overlay.ts:20`
   - the three.js stage: `src/renderer/frame-loop.ts`
-  - xterm: `src/ui/terminal/terminal-view.ts`
-- Mount a vanilla piece inside a view through `RefMount`, which takes a `mount` callback and renders its own host `div`: `src/ui/threads/window/thread-pane.tsx:74`.
+  - xterm: `src/features/threads/ui/terminal/terminal-view.ts`
+- Mount a vanilla piece inside a view through `RefMount`, which takes a `mount` callback and renders its own host `div`: `src/features/threads/ui/window/thread-pane.tsx:74`.
 - Put a vanilla element first inside an element the view already renders, with no host of its own, through `usePrepended` (`src/ui/use-prepended/use-prepended.ts`): `src/ui/character-menu/name-plate.tsx:32`.
 
 ## 11. Memoization

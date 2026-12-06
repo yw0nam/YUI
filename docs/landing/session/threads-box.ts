@@ -1,10 +1,10 @@
 import type { ScreenRect } from "../../../src/contract/index";
+import type { ResizeListener } from "../../../src/features/threads/threads-window";
 import {
   chipInWindow,
   resizeThreadsBox,
   threadsWindowRect,
 } from "../../../src/io/window/geometry/threads-position";
-import type { ResizeListener } from "../../../src/ui/threads/window/resize-handles";
 import { K, LH, LW } from "../desk";
 import { clamp } from "../shared/math";
 

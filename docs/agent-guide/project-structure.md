@@ -53,14 +53,10 @@ YUI/                                 # The repository: the app, the Rust shell, 
       controls/                      # The pet window's summonable control surface
       settings/                      # Selections and conversation state applied to the running app
       signal-chips/                  # The signal chips beside the avatar
-      threads-reaction/              # Main's Thread reactions: the Threads client, the Threads window, the chip's taps, presence, speech, the turn pipeline, the stage and the renderer
-      threads-attach/                # Main's attached Threads, wired by the chat turn in main's window only
-      threads-chip/                  # Main's ways into the Threads window: the chip, the tray's Terminal item and a bound Character menu's requests
       pet-windows/                   # Windows bound to one preset: the shared open list, their lifecycle, and the windows each one opens
       message/                       # The message window's wiring, and the character's name both windows' plates and backlogs show
       unified/                       # The unified chat window's wiring and open-cast character resolution
       character-menu/               # The Character menu: its pet-window side and the Character menu window's side
-      threads-window/                # The Threads window's wiring
       settings-window/               # The settings window's wiring
       ask-window/                    # The pet side of the Ask window: the cards' queue to the chip and performance, the window and its placement
     windows/                         # One entry file per window, loaded by the matching HTML file
@@ -94,7 +90,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
         gesture/                     # Tap, drag-hold, and window-drop firing sources
           window-drop/               # Drag-release perch settle, armed-perch poll, and placement
         routed/                      # The unified chat window's messages arriving as user turns
-        threads/                     # The Threads firing source: a snapshot diff's signal groups and the Threads that left input-required
     ambient/                         # Backend-independent local liveliness and movement
       liveliness/                    # Tier 1 idle-life engine and its cue math
       locomotion/                    # Movement loops: stroll, perch, climb, jump, fall, and sit transitions
@@ -105,7 +100,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
         travel/                      # Travel frame shared by the stroll, fall, and climb
         hold/                        # Who holds her still
         drag/                        # The user's drag of her window: grabbed until let go, unsettled until the drop rests
-      threads-reaction/              # Thread reactions: the count-edge and long-wait thresholds, and the reaction when she is free
       ask-performance/               # Her side of a card that waits: the filler pauses, she points at an Allow card while standing or strolling, says one line, and lets go
     settings/                        # Persisted user settings, one store per setting, grouped by the part of the app they configure
       appearance/                    # The window theme
@@ -133,8 +127,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
           tool-results/                # Tool results encoded for push frames
         tools/                         # Declared client tools and the yui API namespaces a window has
           plugins/                     # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
-          terminal/                    # yui.terminal: the shared terminals, through the terminal commands
-          threads/                     # yui.threads: the user's Threads as text
           run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API
         vocabulary/                    # The emotion and motion ids, and the voice schema, the agent may cue with
         card/                          # The card a preset sends: resolution, assembly with macros, and the greeting pick
@@ -185,9 +177,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
       signals/                       # The source line of a signal group, shared by the bubble, the signal details sheet and History
       chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate; all three render with React
       notices/                       # One-off and error notices
-      threads/                       # The Threads chip and the Threads window
-        chip/                        # The Threads chip: the pill counting waiting Threads the user has not picked
-        window/                      # The Threads window: its layout, the thread list and rail, the thread pane, the list splitter and resize handles, the panel's grow and hop, the relative times, and the turns menu
       ask/                           # The Ask card and its answer area: the prompt, the choices and the text field
       ask-chip/                      # The Ask chip above her pet window's input, rendered with React: its side, time and retry
       ask-window/                    # The Ask window's page: the pager, the cloud frame, and the three card renderers in one React root
@@ -287,16 +276,14 @@ YUI/                                 # The repository: the app, the Rust shell, 
       scroll-fade/                   # Marks an element whose content sits below its visible part so its bottom edge fades
       theme/                         # The window theme
       i18n/                          # Locale catalogs
-      devtools/                      # Developer Tools window, one React root
-        context-wording/             # Edits backend context wording.
-        motion-preview/              # Motion and emotion preview; its core is lazy-loaded
-      terminal/                      # The Threads window's Terminal tab surfaces: the terminal list, the Hangul input, the access line, and the Allow card
-    features/                        # Product features, one slice per feature: segments io, dispatcher, ambient, ui, wire and one index.ts
+    features/                        # Product features, one slice per feature: segments io, dispatcher, ambient, ui, wire, one index.ts and one <window>-window.ts per further window
       active-hours/                  # One pet window's active hours: the proactive gap and idle cue scale, and what holds her turns: Rest and quiet spans
         dispatcher/                  # The per-window active hours model the dispatcher reads
         wire/                        # Pushes focus.ended onto the bus when a Focus ends
       addressed/                     # The character-addressed firing source and the speaking half
         dispatcher/                  # The addressed source and its producer
+      devtools/                      # Developer Tools window, one React root
+        ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
         dispatcher/                  # The idle-gap, schedule, milestone, and screen sources
       relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring
@@ -307,6 +294,22 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # rate_relation's targets and the ingress relations RPC
       settings-visit/                # Her Settings visit onto the settings stage
         ambient/                     # Her travel onto the stage spot and back, the entry pick, and the stage pin
+      threads/                       # Threads and Terminal: the store's view, the chip, the window, the firing source, the reaction, and the wiring
+        index.ts                     # The pet window's and app's entry: the Threads client wiring, the chip, the tools, the turns
+        threads-window.ts            # The Threads window's entry: its view and Terminal tab
+        io/                          # yui.terminal and yui.threads: the shared terminals and the user's Threads as text
+        dispatcher/                  # The Threads firing source: a snapshot diff's signal groups and the Threads that left input-required
+        ambient/                     # Thread reactions: the count-edge and long-wait thresholds, and the reaction when she is free
+        ui/                          # The Threads chip and the Threads window, and the Terminal tab's surfaces
+          chip/                      # The Threads chip: the pill counting waiting Threads the user has not picked
+          window/                    # The Threads window: its layout, the thread list and rail, the thread pane, the list splitter and resize handles, the panel's grow and hop, the relative times, and the turns menu
+          terminal/                  # The Terminal tab surfaces: the terminal list, the Hangul input, the access line, and the Allow card
+        wire/                        # The slice's wiring into app
+          chip/                      # Main's ways into the Threads window: the chip, the tray's Terminal item and a bound Character menu's requests
+          attach/                    # Main's attached Threads, wired by the chat turn in main's window only
+          window/                    # The Threads window's wiring
+          reaction/                  # Main's Thread reactions: the Threads client, the window, the chip's taps, presence, speech, the turn pipeline, the stage and the renderer
+          turns/                     # The Thread turns wiring: the snapshot diff's groups offered to the signal buffers
   src-tauri/                         # The Rust shell: the Tauri config, the per-window capabilities, and the native source
     tauri.conf.json                  # Transparent always-on-top pet window
     capabilities/                    # Per-window permissions; desktop.json holds the desktop-only plugin permissions
@@ -367,7 +370,7 @@ A product feature lives in one slice, `src/features/<name>/`; [`AGENTS.md`](../.
 
 - `git mv` the folders into their segments.
 - Fix relative imports.
-- Add `index.ts` with named re-exports for what `app/`, `windows/` and `docs/landing/` import.
+- Add `index.ts`, and one `<window>-window.ts` per further window entry the feature serves, with named re-exports for what `app/`, `windows/` and `docs/landing/` import; a window's modules and stylesheets go only in its own entry.
 - Point each importer at the index.
 - Remove the moved folders from `legacy` in `scripts/ci/feature-slices.json`.
 - In `docs/agent-guide/architecture/map.js`, update `paths` and `wiring` strings (part ids stay) and claim `index.ts` in the slice's wiring part, then `pnpm map:fmt`.

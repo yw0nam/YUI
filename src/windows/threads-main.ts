@@ -2,7 +2,7 @@
 
 import "../styles.css";
 import { createDisposers } from "../app/disposers";
-import { wireThreadsWindow } from "../app/threads-window/wire-threads-window";
+import { wireThreadsWindow } from "../features/threads/threads-window";
 import { createLogger, initLogger } from "../logger";
 import { getLocale } from "../ui/i18n";
 

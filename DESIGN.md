@@ -427,17 +427,17 @@ The strip at the avatar's upper right (`surfaces/surfaces.css`) holds, top to bo
 
 ### Threads chip
 
-The main character's pill for waiting Threads (`threads/chip/threads-chip.css`), in the chip column between the signal chips and the delegation chip and in their pill family: 32px tall on Plate with a Hairline edge and one Float shadow, Text dim at the sub size (500).
+The main character's pill for waiting Threads (`features/threads/ui/chip/threads-chip.css`), in the chip column between the signal chips and the delegation chip and in their pill family: 32px tall on Plate with a Hairline edge and one Float shadow, Text dim at the sub size (500).
 
 - **Spec:** [`docs/agent-guide/design/threads-chip.md`](docs/agent-guide/design/threads-chip.md)
-- **Surface:** `src/ui/threads/chip`
+- **Surface:** `src/features/threads/ui/chip`
 
 ### Threads window
 
-A frameless window (`threads/window/`) that moves on its own and is not kept on top: other apps can cover it. Its first open places it 12px beside the main character's window on the side with more free screen, kept 12px inside the work area.
+A frameless window (`features/threads/ui/window/`) that moves on its own and is not kept on top: other apps can cover it. Its first open places it 12px beside the main character's window on the side with more free screen, kept 12px inside the work area.
 
 - **Spec:** [`docs/agent-guide/design/threads-window.md`](docs/agent-guide/design/threads-window.md)
-- **Surface:** `src/ui/threads/window`
+- **Surface:** `src/features/threads/ui/window`
 
 ### Ask window
 
