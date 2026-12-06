@@ -28,7 +28,9 @@ export function wirePetAskWindow({
   name: () => string;
   /** Her Ask performance, told the open cards after every change. */
   cardsChanged: (frames: AskWindowFrame[]) => void;
-}): AskQueue {
+}): AskQueue & {
+  setPerformance(performance: { cardsChanged(frames: AskWindowFrame[]): void }): void;
+} {
   let answer: (answer: AskWindowAnswer) => boolean = () => false;
   const chip = createAskChip({ mount: surfaces.askChipSlot, window, name });
 
@@ -64,6 +66,7 @@ export function wirePetAskWindow({
   });
   return {
     ...queue,
+    setPerformance() {},
     dispose() {
       off();
       // The empty publish hides the chip before it goes.
