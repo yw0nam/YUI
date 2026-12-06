@@ -41,7 +41,7 @@ vi.mock("../../dispatcher/sources/idle-tick/milestone-source", () => ({
   createMilestoneSource: vi.fn(makeSource("milestone")),
 }));
 
-vi.mock("../../dispatcher/sources/addressed/addressed-source", () => ({
+vi.mock("../../features/addressed/dispatcher/addressed-source", () => ({
   createAddressedSource: vi.fn(makeSource("addressed")),
 }));
 

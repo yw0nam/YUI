@@ -9,10 +9,10 @@
  * speak.
  */
 
+import { ADDRESSED_EVENT } from "../../../dispatcher/core/classify";
+import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { CharacterAddressed } from "../../../io/bridge/settings-bridge";
 import { createLogger } from "../../../logger";
-import { ADDRESSED_EVENT } from "../../core/classify";
-import type { EventBus } from "../../core/event-bus";
 
 const log = createLogger("addressed-source");
 

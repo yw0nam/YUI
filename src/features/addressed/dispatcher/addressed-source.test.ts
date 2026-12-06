@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { CharacterAddressed } from "../../../io/bridge/settings-bridge";
-import type { EventBus } from "../../core/event-bus";
 import { createAddressedSource } from "./addressed-source";
 
 const EVENT: CharacterAddressed = {

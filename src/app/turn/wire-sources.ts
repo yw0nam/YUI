@@ -8,10 +8,6 @@ import {
 } from "../../dispatcher/core/paced-pipeline-busy";
 import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
 import {
-  type AddressedSource,
-  createAddressedSource,
-} from "../../dispatcher/sources/addressed/addressed-source";
-import {
   createMilestoneSource,
   type MilestoneSource,
 } from "../../dispatcher/sources/idle-tick/milestone-source";
@@ -33,6 +29,7 @@ import {
 } from "../../dispatcher/sources/inbox/signals-source";
 import { createRoutedUserSource } from "../../dispatcher/sources/routed/routed-user-source";
 import type { SkillTurnSubmit } from "../../dispatcher/sources/skill-turns";
+import { type AddressedSource, createAddressedSource } from "../../features/addressed";
 import type { CharacterAddressed, UserTurnRouted } from "../../io/bridge/settings-bridge";
 import { appendRecord } from "../../io/chat/record/turn-record-log";
 import type { AgentNotifySettings } from "../../settings/backend/agent-notify-settings";
