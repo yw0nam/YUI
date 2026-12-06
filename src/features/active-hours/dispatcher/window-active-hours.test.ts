@@ -9,27 +9,27 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { validatePersona } from "../../config/validators/persona/persona";
-import type { PersonaConfig } from "../../config/validators/persona/types";
-import { createEventBus } from "../../dispatcher/core/event-bus";
-import { createActiveHoursSettings } from "../../settings/active-hours/active-hours-settings";
+import { validatePersona } from "../../../config/validators/persona/persona";
+import type { PersonaConfig } from "../../../config/validators/persona/types";
+import { createEventBus } from "../../../dispatcher/core/event-bus";
+import { createActiveHoursSettings } from "../../../settings/active-hours/active-hours-settings";
 import {
   type BasePace,
   createBasePaceSettings,
-} from "../../settings/active-hours/base-pace-settings";
-import type { Span } from "../../settings/active-hours/spans";
-import { createAgentSettings } from "../../settings/backend/agent-settings";
-import type { PersistedStorage } from "../../settings/persisted-store";
-import type { RestChoice } from "../../settings/rest/rest-choices";
-import { createRestSettings } from "../../settings/rest/rest-settings";
-import { createPacerGapStore } from "../../settings/settings-stores";
-import { setLocale } from "../../ui/i18n";
+} from "../../../settings/active-hours/base-pace-settings";
+import type { Span } from "../../../settings/active-hours/spans";
+import { createAgentSettings } from "../../../settings/backend/agent-settings";
+import type { PersistedStorage } from "../../../settings/persisted-store";
+import type { RestChoice } from "../../../settings/rest/rest-choices";
+import { createRestSettings } from "../../../settings/rest/rest-settings";
+import { createPacerGapStore } from "../../../settings/settings-stores";
+import { setLocale } from "../../../ui/i18n";
+import { wireFocusEnded } from "../wire/wire-focus-ended";
 import {
   createWindowActiveHours,
   type FocusEnded,
   type WindowActiveHours,
 } from "./window-active-hours";
-import { wireFocusEnded } from "./wire-focus-ended";
 
 const PERSONA: PersonaConfig = validatePersona(
   "configs/persona.json",

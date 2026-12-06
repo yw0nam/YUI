@@ -104,7 +104,6 @@
     "src/ui/terminal",
     "src/ui/threads",
     "src/ui/unified",
-    "src/app/active-hours",
     "src/app/ask-window",
     "src/app/character-menu",
     "src/app/relation-shift",
