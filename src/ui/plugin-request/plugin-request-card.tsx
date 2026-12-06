@@ -10,7 +10,7 @@ import type {
   PluginRequestDecision,
   PluginRequestFrame,
   PluginRequestPlugin,
-} from "../../io/chat/tools/plugins/plugin-request-frame";
+} from "../../io/chat/tools/run/plugin-request-frame";
 import { copyText } from "../copy-text/copy-text";
 import { useSecondsLeft } from "../countdown/use-seconds-left";
 import { Glyph } from "../glyph/glyph";

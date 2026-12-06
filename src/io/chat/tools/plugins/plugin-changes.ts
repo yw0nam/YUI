@@ -3,8 +3,8 @@
 import { createLogger } from "../../../../logger";
 import type { AgentApproval, AgentOutcome, AgentSpec, McpHost } from "../../../mcp-host/mcp-host";
 import type { YuiMethod } from "../run/namespace";
+import type { PluginDecision, PluginOutcome, RequestPlugin } from "../run/plugin-request-frame";
 import { nameOf } from "./plugin-args";
-import type { PluginDecision, PluginOutcome, RequestPlugin } from "./plugin-request-frame";
 
 /** The host's time after the Allow answer, which the put or remove call starts at. */
 const DEADLINE_MS = 45_000;
