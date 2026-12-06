@@ -31,7 +31,6 @@ import { reloadFromStorage as reloadLocale } from "../../ui/i18n";
 import { applyTextScale } from "../../ui/theme/apply-text-scale";
 import { applyTheme } from "../../ui/theme/apply-theme";
 import { createThreadsView } from "../../ui/threads/window/threads-view";
-import type { Disposers } from "../disposers";
 import { createThreadsPlacement } from "./threads-placement";
 import { createThreadsPresence } from "./threads-presence";
 import { createThreadsResize } from "./threads-resize";
@@ -42,7 +41,7 @@ const log = createLogger("wire-threads-window");
 
 export async function wireThreadsWindow(deps: {
   app: HTMLElement;
-  lifecycle: Disposers;
+  lifecycle: { register(teardown: () => void): void; dispose(): void };
 }): Promise<void> {
   const { register } = deps.lifecycle;
   const themeSettings = createThemeSettings({ storage: localStorageThemeStorage() });

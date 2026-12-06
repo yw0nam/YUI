@@ -6,11 +6,10 @@ import { readPresetEntry } from "../../settings/preset/active-preset";
 import type { ThreadsWindowSettingsStore } from "../../settings/threads/threads-window-settings";
 import { createTerminalView } from "../../ui/terminal/terminal-view";
 import type { TabBody, TabShell } from "../../ui/threads/window/tab-body";
-import type { Disposers } from "../disposers";
 
 /** The Terminal tab's body for the view to lay out; its client and subscription end with `register`'s bag. */
 export function wireTerminalTab(deps: {
-  register: Disposers["register"];
+  register: (teardown: () => void) => void;
   /** Keeps the terminals' font size across restarts. */
   settings: Pick<ThreadsWindowSettingsStore, "terminalFontSize" | "setTerminalFontSize">;
 }): (shell: TabShell) => TabBody {

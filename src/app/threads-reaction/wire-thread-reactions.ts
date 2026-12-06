@@ -1,7 +1,10 @@
 /** Main only: Thread reactions read the window's Threads client, the Threads window, the chip's taps, presence, speech, the turn pipeline and the stage, and hold or fire the snapshot Threads' buffered turns; a window without a Threads client wires nothing. */
 
 import { invoke } from "@tauri-apps/api/core";
-import { createThreadReaction } from "../../ambient/threads-reaction/thread-reaction";
+import {
+  createThreadReaction,
+  type ThreadReactionDeps,
+} from "../../ambient/threads-reaction/thread-reaction";
 import type { ConfigStore } from "../../config/store";
 import type { ScreenRect, WindowRect } from "../../contract";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
@@ -13,7 +16,6 @@ import type { ThreadsWindowController } from "../../io/window/openers/threads-wi
 import type { Renderer } from "../../renderer";
 import type { FlagSettingsStore } from "../../settings/persisted-store";
 import type { SettingsStores } from "../../settings/settings-stores";
-import type { ConfiguredBootstrapHandles } from "../bootstrap-configured";
 
 export function wireThreadReactions(deps: {
   threads: ThreadsClient | null;
@@ -24,7 +26,10 @@ export function wireThreadReactions(deps: {
   chipTaps: (cb: () => void) => () => void;
   dispatcher: Pick<Dispatcher, "isPipelineBusy">;
   speechPlayback: Pick<SpeechPlayback, "hasOutstandingSpeech" | "speakAsideAndWait">;
-  locomotion: ConfiguredBootstrapHandles["locomotion"];
+  locomotion: {
+    getAvatarExecutor: ThreadReactionDeps["getExecutor"];
+    armedSit: ThreadReactionDeps["armedSit"];
+  };
   renderer: Pick<Renderer, "setEmotion" | "easeEmotionToNeutral" | "land">;
   settings: Pick<
     SettingsStores,
@@ -36,7 +41,7 @@ export function wireThreadReactions(deps: {
   /** This pet window's do-not-disturb: the device switch, or an off span now. */
   dnd: Pick<FlagSettingsStore, "get">;
   config: Pick<ConfigStore, "get">;
-  threadTurn: ConfiguredBootstrapHandles["threadTurn"];
+  threadTurn: ThreadReactionDeps["turn"];
 }): () => void {
   const {
     threads,
