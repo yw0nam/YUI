@@ -136,7 +136,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
           terminal/                    # yui.terminal: the shared terminals, through the terminal commands
           threads/                     # yui.threads: the user's Threads as text
           run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API
-          screen/                      # The screen query behind yui.look.screen
         vocabulary/                    # The emotion and motion ids, and the voice schema, the agent may cue with
         card/                          # The card a preset sends: resolution, assembly with macros, and the greeting pick
         conversation/                  # Transcript, context, and session state for conversation continuation

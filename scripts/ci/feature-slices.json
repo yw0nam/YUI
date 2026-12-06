@@ -73,7 +73,6 @@
   ],
   "legacy": [
     "src/io/chat/tools/plugins",
-    "src/io/chat/tools/screen",
     "src/io/chat/tools/terminal",
     "src/io/chat/tools/threads",
     "src/io/bridge/ask",

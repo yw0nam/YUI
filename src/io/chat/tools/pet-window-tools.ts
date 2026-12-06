@@ -16,7 +16,7 @@ import { createPluginsApi } from "./plugins/plugins-api";
 import { createRateRelationTool } from "./relation";
 import { createWaitingApi, type WaitingItem } from "./run/waiting-api";
 import { createYuiRunTool, type YuiRunWindowPorts } from "./run/yui-run-tool";
-import type { ScreenQueryPorts } from "./screen/screen-query";
+import type { ScreenQueryPorts } from "./screen-query";
 import { createTerminalApi } from "./terminal/terminal-api";
 import { createThreadsApi } from "./threads/threads-api";
 

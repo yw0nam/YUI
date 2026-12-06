@@ -1,16 +1,13 @@
 /** Answers a screen query from the live monitors and a screenshot. */
-import {
-  physicalToLogicalScreenPoint,
-  type ScreenPoint,
-} from "../../../window/capture/screen-point";
-import type { ScreenCapturer } from "../../../window/capture/screen-source-provider";
+import { physicalToLogicalScreenPoint, type ScreenPoint } from "../../window/capture/screen-point";
+import type { ScreenCapturer } from "../../window/capture/screen-source-provider";
 import {
   monitorAt,
   monitorAtLogical,
   type PetWindow,
   type ScreenMonitor,
-} from "../../../window/geometry/screen-geometry";
-import type { ClientToolResult } from "../client-tools";
+} from "../../window/geometry/screen-geometry";
+import type { ClientToolResult } from "./client-tools";
 
 export interface ScreenQueryPorts {
   allowRequests(): boolean;
