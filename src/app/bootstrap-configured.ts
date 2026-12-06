@@ -14,6 +14,7 @@ import type { SignalsSource } from "../dispatcher/sources/inbox/signals-source";
 import { createUserTurnDone } from "../dispatcher/sources/routed/user-turn-done";
 import { threadEventId } from "../dispatcher/sources/threads/thread-turns";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
+import { wireRelations } from "../features/relations";
 import { createAskBridge } from "../io/bridge/ask/ask-bridge";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
 import type {
@@ -59,7 +60,6 @@ import {
 import { wireCharacterMenu } from "./character-menu/wire-character-menu";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
-import { wireRelations } from "./relations/wire-relations";
 import { wireSignalChips } from "./signal-chips/wire-signal-chips";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";

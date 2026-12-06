@@ -105,7 +105,6 @@
     "src/app/active-hours",
     "src/app/ask-window",
     "src/app/character-menu",
-    "src/app/relations",
     "src/app/signal-chips",
     "src/app/threads-attach",
     "src/app/threads-chip",
