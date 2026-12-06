@@ -1,11 +1,11 @@
 /** help.test.ts — help() prints the yui API, a settings type with one literal line per exposed row, and nine rules. */
 
 import { describe, expect, expectTypeOf, it } from "vitest";
+import { createPluginsApi } from "../../../../features/plugins";
 import { createTerminalApi, createThreadsApi } from "../../../../features/threads";
 import { createGuideApi } from "../../../guide/guide-docs";
 import type { McpHost } from "../../../mcp-host/mcp-host";
 import { createLookApi } from "../avatar";
-import { createPluginsApi } from "../plugins/plugins-api";
 import { helpText } from "./help";
 import type { InfoDoc } from "./info-api";
 import type { RequestPlugin } from "./plugin-request-frame";

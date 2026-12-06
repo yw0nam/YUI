@@ -1,6 +1,7 @@
 /** Builds the ports a yui_run script reaches from this window's stores, ask queue, selections and Tauri commands. */
 
 import { invoke } from "@tauri-apps/api/core";
+import { type AskQueue, createSettingsRequest } from "../../features/ask";
 import { helpText } from "../../io/chat/tools/run/help";
 import { createInfoApi } from "../../io/chat/tools/run/info-api";
 import { type SelectionPort, selectionRows } from "../../io/chat/tools/run/selection-rows";
@@ -14,8 +15,6 @@ import type { SettingsStores } from "../../settings/settings-stores";
 import { currentOs } from "../../tauri-env";
 import { t } from "../../ui/i18n";
 import type { wireSpeakerSelection, wireVrmSelection } from "../settings/wire-avatar";
-import type { AskQueue } from "./ask-queue";
-import { createSettingsRequest } from "./settings-request";
 
 /** Wraps one window selection and its swap into a yui_run row port; an unlisted id rejects. */
 export function selectionPort<T extends { id: string }>(

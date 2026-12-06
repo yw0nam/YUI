@@ -1,0 +1,317 @@
+/* The Plugin request card in the Ask window, whose cloud outline is its chrome; it shares the Settings request card's rows and buttons (../settings-request/settings-request-card.css) and adds its parts. Tokens in ../../../../ui/tokens.css. */
+
+.yui-plugin-card p {
+  margin: 0;
+}
+
+/* The risk line and the key box; the Ask window's page scrolls when the card outgrows it. */
+.yui-plugin-card__fixed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.yui-plugin-card__risk {
+  display: flex;
+  gap: 8px;
+  color: var(--yui-text);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.yui-plugin-card__risk svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--yui-text-dim);
+}
+
+/* The key fields and their help in one tinted box: the Hover tint lays one step off the cloud's fill in both themes. */
+.yui-plugin-card__keys {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--yui-radius);
+  background: var(--yui-hover);
+}
+
+.yui-plugin-card__secret {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.yui-plugin-card__key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--yui-text);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-card__key em {
+  color: var(--yui-text-dim);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-sub);
+  font-style: normal;
+  font-weight: 500;
+}
+
+/* The Settings request card's field at one line. */
+.yui-plugin-card .yui-plugin-card__field {
+  min-height: 34px;
+  padding: 4px 12px;
+  border-color: var(--yui-edge-strong);
+  font-size: var(--yui-fs-body);
+}
+
+.yui-plugin-card__key svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.yui-plugin-card__help {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-caption);
+  line-height: 1.5;
+}
+
+.yui-plugin-card__name {
+  font-size: var(--yui-fs-body);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-card__commands {
+  display: flex;
+  flex-direction: column;
+}
+
+.yui-plugin-card__label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+}
+
+.yui-plugin-card__tag {
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+}
+
+/* A command the user approves to run is set in mono, wrapping at any character. */
+.yui-plugin-card__cmd {
+  display: block;
+  margin-top: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-field);
+  color: var(--yui-text);
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.yui-plugin-card__was {
+  margin-top: 3px;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+}
+
+.yui-plugin-card__was code {
+  font-family: var(--yui-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-card__facts {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 4px 10px;
+  margin: 2px 0 0;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}
+
+.yui-plugin-card__facts dt {
+  color: var(--yui-text-mute);
+  font-weight: 500;
+}
+
+.yui-plugin-card__facts dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--yui-text);
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-card__facts dd.is-none {
+  color: var(--yui-text-mute);
+}
+
+.yui-plugin-card__facts .is-span {
+  grid-column: 1 / -1;
+}
+
+.yui-plugin-card__files {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.yui-plugin-card__files[hidden] {
+  display: none;
+}
+
+.yui-plugin-card__files li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.yui-plugin-card__files li span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yui-plugin-card__files li span:last-child {
+  flex: none;
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.yui-plugin-card__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.yui-plugin-card__toggle svg {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-plugin-card__toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.yui-plugin-card__toggle:hover {
+  color: var(--yui-text);
+}
+
+.yui-plugin-card__toggle:focus-visible {
+  border-radius: var(--yui-radius-link);
+}
+
+/* What a disabled Allow waits for, at the row's left. */
+.yui-plugin-card__need {
+  margin-right: auto;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.3;
+}
+
+.yui-plugin-card__need[hidden] {
+  display: none;
+}
+
+.yui-plugin-card__spin {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 2px solid var(--yui-edge-strong);
+  border-top-color: var(--yui-text-dim);
+  border-radius: var(--yui-radius-pill);
+  animation: yui-plugin-card-spin var(--yui-dur-spin) linear infinite;
+}
+
+@keyframes yui-plugin-card-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.yui-plugin-card__failed-title {
+  margin: 0;
+  color: var(--yui-danger);
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+}
+
+/* The host's raw reason, as it came: mono on a field. */
+.yui-plugin-card__failed {
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-field);
+  color: var(--yui-text);
+  font: var(--yui-fs-sub) / 1.5 var(--yui-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.yui-plugin-card__links {
+  display: flex;
+  gap: 14px;
+}
+
+.yui-plugin-card__links .yui-settings-card__link {
+  margin-right: 0;
+  color: var(--yui-accent-ink);
+}
+
+/* The host's work, its result, the turn's stop or the expiry: one line under the title. */
+.yui-plugin-card__result {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-body);
+}
+
+.yui-plugin-card__result svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--yui-ok);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-plugin-card__spin {
+    animation: none;
+  }
+
+  .yui-plugin-card__toggle svg {
+    transition: none;
+  }
+}

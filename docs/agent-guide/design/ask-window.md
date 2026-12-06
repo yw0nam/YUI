@@ -1,5 +1,5 @@
 # Ask window
-A frameless always-on-top window (`ask-window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide (a 350px card column inside the cloud) and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
+A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide (a 350px card column inside the cloud) and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
 
 It shows the cards waiting for the user's answer: her Asks, Settings requests and Plugin requests. Its top sits at hers, and it stays 12px inside the work area. The outline takes the Cloud line edge and the Cloud shadow, padded 30px, with no tail and no frost.
 

@@ -1,5 +1,5 @@
 # Plugin request card
-The card in the Ask window (`plugin-request/plugin-request-card.css`) on which the user allows or denies an agent adding, updating or removing a plugin. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own. The head holds the title, "{name} wants to add a plugin" (update, remove), and the time left, which takes Danger under 10 s.
+The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.css`) on which the user allows or denies an agent adding, updating or removing a plugin. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own. The head holds the title, "{name} wants to add a plugin" (update, remove), and the time left, which takes Danger under 10 s.
 
 Under the head, a part that never scrolls away holds the risk line in Text at the sub size (500), then one password field per secret the agent declared, its name in mono above it. A secret already stored shows "Saved" in Text dim beside its name and may stay empty. A help line in Text mute says the key stays on this computer, goes only to this plugin, and that what the plugin returns can reach the character. A remove has none of this part.
 

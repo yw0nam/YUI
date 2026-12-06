@@ -1,8 +1,8 @@
 /** ask.html entry: a pet window's Ask window. */
 
 import "../styles.css";
-import { wireAskPage } from "../app/ask-window/wire-ask-page";
 import { createDisposers } from "../app/disposers";
+import { wireAskPage } from "../features/ask/ask-window";
 import { createLogger, initLogger } from "../logger";
 import { getLocale } from "../ui/i18n";
 
