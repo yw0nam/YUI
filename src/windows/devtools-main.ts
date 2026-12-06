@@ -1,7 +1,8 @@
 /** Developer Tools window. */
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import "../styles.css";
-import "../ui/quick-controls/quick-controls.css";
+import "../ui/controls/tabs/rail-tab.css";
+import "../ui/controls/row/row.css";
 import "../ui/controls/controls.css";
 import { wireDevtoolsSync } from "../app/cross-window/wire-cross-window";
 import { createConversationStores } from "../app/settings/conversation-stores";

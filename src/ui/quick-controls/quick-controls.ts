@@ -11,6 +11,8 @@ import type { createTextSizeSettings } from "../../settings/appearance/text-size
 import type { createThemeSettings } from "../../settings/appearance/theme-settings";
 import type { ThreadReactionThresholdsSettingsStore } from "../../settings/threads/thread-reaction-thresholds-settings";
 import type { ThreadTurnsSettingsStore } from "../../settings/threads/thread-turns-settings";
+import "../controls/tabs/rail-tab.css";
+import "../controls/row/row.css";
 import "./quick-controls.css";
 import "../controls/controls.css";
 import type { AvatarOption } from "../../config/validators/avatar/types";

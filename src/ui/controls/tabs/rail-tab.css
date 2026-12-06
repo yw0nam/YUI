@@ -1,0 +1,64 @@
+/* ── Rail tab — the settings rail's tab button, its icon and label, and its hover, active, selected and focus states ── */
+.yui-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: none;
+  height: 2.125rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: var(--yui-radius-control);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--yui-dur-fast) var(--yui-ease),
+    color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-tab svg {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  flex: none;
+  color: var(--yui-text-mute);
+}
+
+.yui-tab__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yui-tab:hover {
+  background: var(--yui-hover);
+  color: var(--yui-text);
+}
+
+.yui-tab:active {
+  transform: scale(0.98);
+}
+
+.yui-tab[aria-selected="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+
+.yui-tab[aria-selected="true"] svg {
+  color: var(--yui-text);
+}
+
+.yui-tab:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--yui-accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-tab:active {
+    transform: none;
+  }
+}

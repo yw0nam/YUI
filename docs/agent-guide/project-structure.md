@@ -250,7 +250,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         switches/                    # The React switch rows the Voice, Together, Motion and Proactive pages share
       controls/                      # Shared React controls; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI
         tooltip/                     # The Tooltip
-        tabs/                        # The Tabs
+        tabs/                        # The Tabs and the rail tab stylesheet
         slider/                      # The Slider
         number-field/                # The NumberField
         disclosure/                  # The Disclosure
@@ -259,6 +259,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         select/                      # The Select
         segment/                     # The Segment
         check-line/                  # The checking, error and fade lines of a key or server check
+        row/                         # The settings row and its stacked variant
       ref-mount/                     # The host a React view gives a vanilla piece
       copy-text/                     # Copies text to the clipboard, and keeps the text the clipboard refused for the caller to draw
       react-root/                    # Mounts a React root inside one error boundary, one or more per window, the fallback a root with a title shows after a render error, and the draw store a facade renders its view from
