@@ -11,6 +11,11 @@ import { createAskChip } from "../../ui/chip/ask-chip";
 import { type AskQueue, createAskQueue } from "../requests/ask-queue";
 
 /** The window's Ask queue, shown on her own surfaces and in her Ask window. */
+/** Her Ask performance, told the open cards after every change. */
+interface AskPerformancePort {
+  cardsChanged(frames: AskWindowFrame[]): void;
+}
+
 export function wirePetAskWindow({
   surfaces,
   bridge,
@@ -26,10 +31,10 @@ export function wirePetAskWindow({
   >;
   name: () => string;
 }): AskQueue & {
-  setPerformance(performance: { cardsChanged(frames: AskWindowFrame[]): void }): void;
+  setPerformance(performance: AskPerformancePort): void;
 } {
   // Her Ask performance is wired after the queue, so it attaches once it exists.
-  let performance: { cardsChanged(frames: AskWindowFrame[]): void } | null = null;
+  let performance: AskPerformancePort | null = null;
   let answer: (answer: AskWindowAnswer) => boolean = () => false;
   const chip = createAskChip({ mount: surfaces.askChipSlot, window, name });
 
