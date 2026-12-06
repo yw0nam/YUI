@@ -1,11 +1,9 @@
 /** Main's Threads clients, its window controller, and the open requests they serve, opened together. */
 
 import type { SettingsBridge } from "../../../../io/bridge/settings-bridge";
-import type { TerminalClient } from "../../../../io/terminal/terminal-client";
-import { createTerminalClient } from "../../../../io/terminal/terminal-client";
+import { createTerminalClient, type TerminalClient } from "../../../../io/terminal/terminal-client";
 import { onTerminalOpen } from "../../../../io/terminal/terminal-open-event";
-import type { ThreadsClient } from "../../../../io/threads/threads-client";
-import { createThreadsClient } from "../../../../io/threads/threads-client";
+import { createThreadsClient, type ThreadsClient } from "../../../../io/threads/threads-client";
 import {
   createThreadsWindowController,
   type ThreadsWindowController,
