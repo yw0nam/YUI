@@ -6,7 +6,6 @@ import { focusCurrentWindow } from "../../io/window/current-window";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import type { MenuActions } from "../../ui/character-menu/character-menu";
-import type { wireLocomotion } from "../stage/wire-locomotion";
 import { createPetMenuOpener } from "./pet-menu-opener";
 import { readMenuPlacement } from "./read-menu-placement";
 
@@ -22,7 +21,8 @@ export function wireCharacterMenu(deps: {
   kind: MenuKind;
   name: () => string;
   renderer: Pick<Renderer, "getTapPoints" | "getSilhouetteBounds">;
-  locomotion: Pick<ReturnType<typeof wireLocomotion>, "hold" | "abortTravel" | "frame">;
+  locomotion: Parameters<typeof createPetMenuOpener>[0]["locomotion"] &
+    Parameters<typeof readMenuPlacement>[0]["locomotion"];
   hitTest: () => HitTestKnobs;
   bridge: Pick<SettingsBridge, "emitCharacterMenu" | "onCharacterMenu">;
   ports: { read(): MenuState; actions: MenuActions };

@@ -15,14 +15,13 @@ import { isTauri } from "../../tauri-env";
 import { reloadFromStorage as reloadLocale } from "../../ui/i18n";
 import { applyTextScale } from "../../ui/theme/apply-text-scale";
 import { applyTheme } from "../../ui/theme/apply-theme";
-import type { Disposers } from "../disposers";
 import { type CharacterMenuWindow, createMenuWindowSession } from "./menu-window-session";
 
 const log = createLogger("wire-character-menu-window");
 
 export async function wireCharacterMenuWindow(deps: {
   app: HTMLElement;
-  lifecycle: Disposers;
+  lifecycle: { register(teardown: () => void): void; dispose(): void };
   bridge: Pick<
     SettingsBridge,
     "emitCharacterMenu" | "onCharacterMenu" | "onSettingsChanged" | "listening" | "dispose"

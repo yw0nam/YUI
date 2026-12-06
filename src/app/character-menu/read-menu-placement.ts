@@ -1,9 +1,13 @@
 /** Where the Character menu window goes for her: her window and work area in global logical px, her head and chest in her window's px. */
 
 import type { CharacterMenu } from "../../io/bridge/settings-bridge";
-import { logicalWorkArea, monitorAtLogical } from "../../io/window/geometry/screen-geometry";
+import {
+  logicalWorkArea,
+  monitorAtLogical,
+  type PetWindow,
+  type ScreenMonitor,
+} from "../../io/window/geometry/screen-geometry";
 import type { Renderer } from "../../renderer";
-import type { wireLocomotion } from "../stage/wire-locomotion";
 
 export type MenuPlacementRead = Pick<
   Extract<CharacterMenu, { type: "open" }>,
@@ -12,7 +16,12 @@ export type MenuPlacementRead = Pick<
 
 export async function readMenuPlacement(deps: {
   renderer: Pick<Renderer, "getTapPoints" | "getSilhouetteBounds">;
-  locomotion: Pick<ReturnType<typeof wireLocomotion>, "frame">;
+  locomotion: {
+    frame: {
+      frameWindow(): Pick<PetWindow, "outerPosition" | "outerSize" | "scaleFactor">;
+      listMonitors(): Promise<ScreenMonitor[]>;
+    };
+  };
 }): Promise<MenuPlacementRead> {
   const win = deps.locomotion.frame.frameWindow();
   const [pos, size, scale, monitors] = await Promise.all([

@@ -63,6 +63,7 @@ import {
 import { wireCharacterMenu } from "./character-menu/wire-character-menu";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
+import { quickControlsConfigDefaults } from "./settings/config-defaults";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireSettingsVisit } from "./stage/wire-settings-visit";
@@ -579,7 +580,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           vrm: phase1.vrm,
           speaker: phase1.speaker,
           conversation: phase1.conversation,
-          config,
+          getDefaultChatApi: quickControlsConfigDefaults(config).getDefaultChatApi,
           pushSocket: phase1.pushSocket,
           threads: phase1.threads,
           stopTurn: () => void stopTurn(),
