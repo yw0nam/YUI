@@ -197,7 +197,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       countdown/                     # The seconds-left hook and the m:ss form of a deadline
       glyph/                         # The line glyph component and its SVG markup
       ime/                           # Whether a key event comes during IME composition
-      markdown/                      # An entry's text as Markdown nodes, with absolute https images only
+      markdown/                      # The Markdown renderer and sanitizer, and an entry's text as Markdown nodes with absolute https images only
       settings-request/              # The Settings request card
       plugin-request/                # The Plugin request card: an agent's add, update or remove, with a password field per secret
       character-menu/               # The pill menu a right-click on her opens, drawn with React in the Character menu window

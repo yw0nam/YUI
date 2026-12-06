@@ -13,18 +13,18 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite
 // CSS imports are not handled in jsdom — mock them
 vi.mock("../surfaces/surfaces.css", () => ({}));
 vi.mock("../tokens.css", () => ({}));
-vi.mock("./markdown", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./markdown")>();
+vi.mock("../markdown/markdown", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../markdown/markdown")>();
   return {
     ...actual,
     markdownBlocks: vi.fn(actual.markdownBlocks),
   };
 });
 
+import { markdownBlocks } from "../markdown/markdown";
 import { BUBBLE, INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
-import { markdownBlocks } from "./markdown";
 
 const TOOLS_SELECTOR = `${BUBBLE} .yui-bubble__tools button`;
 const BOX_SELECTOR = `${BUBBLE} .yui-bubble__box`;

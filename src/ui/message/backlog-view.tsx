@@ -2,9 +2,9 @@
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { type Locale, t } from "../i18n";
+import { renderMarkdownInline } from "../markdown/markdown";
 import type { DrawStore } from "../react-root/draw-store";
 import type { BacklogLine } from "./backlog";
-import { renderMarkdownInline } from "./markdown";
 
 export interface BacklogDraw {
   /** Whether the panel shows; a close keeps the rows and only hides the panel. */
