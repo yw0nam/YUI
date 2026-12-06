@@ -20,7 +20,12 @@ export function wireRelationShift(deps: {
   onShift?: (shift: Shift) => Promise<void> | void;
   now?: () => number;
   register: (dispose: () => void) => void;
-}): { shown(): ShownAttitude; subscribeShown(cb: (shown: ShownAttitude) => void): () => void } {
+}): {
+  shown(): ShownAttitude;
+  subscribeShown(cb: (shown: ShownAttitude) => void): () => void;
+  setWithdrawWaiting(withdraw: Dispatcher["withdrawWaiting"]): void;
+  setStaging(staging: { play(shift: Shift): Promise<void> | void }): void;
+} {
   const relationShift = createRelationShift({
     readUser: () => deps.relationsStore.current().user,
     switchOn: () => deps.relationsSwitch.get().enabled,
@@ -38,5 +43,10 @@ export function wireRelationShift(deps: {
   );
   deps.register(deps.onRelationPreview(relationShift.preview));
   deps.register(deps.relationsStore.subscribe(relationShift.storeChanged));
-  return { shown: relationShift.shown, subscribeShown: relationShift.subscribeShown };
+  return {
+    shown: relationShift.shown,
+    subscribeShown: relationShift.subscribeShown,
+    setWithdrawWaiting() {},
+    setStaging() {},
+  };
 }
