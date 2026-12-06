@@ -1,24 +1,24 @@
 /** The declared window tools and the yui API namespaces this window has. */
 
 import { invoke } from "@tauri-apps/api/core";
-import { type PresetEntry, presetIdForWindow } from "../../../settings/preset/active-preset";
-import type { RelationsStore } from "../../../settings/relations/relations-store";
-import { isTauri } from "../../../tauri-env";
-import type { AvatarExecutor } from "../../bridge/inbox/avatar-executor";
-import { createGuideApi } from "../../guide/guide-docs";
-import type { McpHost } from "../../mcp-host/mcp-host";
-import type { ThreadsClient } from "../../threads/threads-client";
-import { createAddressCharacterTool } from "./address-character";
-import { createAvatarTools, createLookApi } from "./avatar";
-import type { ClientTool } from "./client-tools";
-import { createPluginsApi } from "./plugins/plugins-api";
-import { createRateRelationTool } from "./relation";
-import type { RequestPlugin } from "./run/plugin-request-frame";
-import { createWaitingApi, type WaitingItem } from "./run/waiting-api";
-import { createYuiRunTool, type YuiRunWindowPorts } from "./run/yui-run-tool";
-import type { ScreenQueryPorts } from "./screen-query";
-import { createTerminalApi } from "./terminal/terminal-api";
-import { createThreadsApi } from "./threads/threads-api";
+import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
+import { createAddressCharacterTool } from "../../io/chat/tools/address-character";
+import { createAvatarTools, createLookApi } from "../../io/chat/tools/avatar";
+import type { ClientTool } from "../../io/chat/tools/client-tools";
+import { createPluginsApi } from "../../io/chat/tools/plugins/plugins-api";
+import { createRateRelationTool } from "../../io/chat/tools/relation";
+import type { RequestPlugin } from "../../io/chat/tools/run/plugin-request-frame";
+import { createWaitingApi, type WaitingItem } from "../../io/chat/tools/run/waiting-api";
+import { createYuiRunTool, type YuiRunWindowPorts } from "../../io/chat/tools/run/yui-run-tool";
+import type { ScreenQueryPorts } from "../../io/chat/tools/screen-query";
+import { createTerminalApi } from "../../io/chat/tools/terminal/terminal-api";
+import { createThreadsApi } from "../../io/chat/tools/threads/threads-api";
+import { createGuideApi } from "../../io/guide/guide-docs";
+import type { McpHost } from "../../io/mcp-host/mcp-host";
+import type { ThreadsClient } from "../../io/threads/threads-client";
+import { type PresetEntry, presetIdForWindow } from "../../settings/preset/active-preset";
+import type { RelationsStore } from "../../settings/relations/relations-store";
+import { isTauri } from "../../tauri-env";
 
 export function createPetWindowTools(deps: {
   bound: boolean;

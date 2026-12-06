@@ -38,7 +38,7 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 
 ### Which window declares which tools
 
-`createClientTools` in `src/io/chat/tools/client-tools.ts` lists `generate_express` first, then the tools a window hands it. `src/io/chat/tools/pet-window-tools.ts` builds that list per window.
+`createClientTools` in `src/io/chat/tools/client-tools.ts` lists `generate_express` first, then the tools a window hands it. `src/app/turn/pet-window-tools.ts` builds that list per window.
 
 | Window | Tools it hands to `createClientTools` |
 |---|---|
@@ -626,4 +626,4 @@ Its `/v1/chat/completions` surfaces no tool calls and emits a `hermes.tool.progr
 
 ③ Add its row to the catalog table at the top of this page. `src/io/chat/tools/client-tools.test.ts` fails while a tool in that list has no row.
 
-④ A read or action on YUI's settings, state, info or a namespace joins the `yui` API: a namespace module with a `create<Name>Api` factory, given to the window in `src/io/chat/tools/pet-window-tools.ts`, and listed in the help order in `src/io/chat/tools/run/yui-run-tool.ts`. It gets no tool of its own. An action that performs a reply is a declared tool, added as in ①–③.
+④ A read or action on YUI's settings, state, info or a namespace joins the `yui` API: a namespace module with a `create<Name>Api` factory, given to the window in `src/app/turn/pet-window-tools.ts`, and listed in the help order in `src/io/chat/tools/run/yui-run-tool.ts`. It gets no tool of its own. An action that performs a reply is a declared tool, added as in ①–③.
