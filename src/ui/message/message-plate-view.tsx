@@ -2,11 +2,11 @@
 
 import { useSyncExternalStore } from "react";
 import type { PresetEntry } from "../../settings/preset/active-preset";
+import { avatarEl } from "../avatar/avatar";
 import { Glyph } from "../glyph/glyph";
 import { BOLD_ICON_ATTRS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
-import { avatarEl } from "../unified/avatar";
 import { usePrepended } from "../use-prepended/use-prepended";
 
 type PlateState = "idle" | "responding" | "waiting" | "thinking";

@@ -39,6 +39,7 @@
     "src/dispatcher/sources/gesture",
     "src/ambient/liveliness",
     "src/ambient/locomotion",
+    "src/ui/avatar",
     "src/ui/cloud",
     "src/ui/controls",
     "src/ui/copy-text",

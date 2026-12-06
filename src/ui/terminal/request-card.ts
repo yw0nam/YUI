@@ -9,8 +9,8 @@ import "../ask/answer-area.css";
 import "./request-card.css";
 import type { AccessRequest, Terminal } from "../../contract";
 import { createLogger } from "../../logger";
+import { avatarEl } from "../avatar/avatar";
 import { getLocale, t } from "../i18n";
-import { avatarEl } from "../unified/avatar";
 import { type PresetLookup, titleLine } from "./terminal-meta";
 
 const log = createLogger("request-card");

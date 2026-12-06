@@ -6,10 +6,10 @@ import type { Logger } from "../../../../logger";
 import type { PresetEntry } from "../../../../settings/preset/active-preset";
 import { OPEN_PRESET_CAP, type PetWindows } from "../../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
+import { avatarEl } from "../../../avatar/avatar";
 import { Switch } from "../../../controls/switch";
 import { t } from "../../../i18n";
 import { presetDisplayName } from "../../../preset-display-name";
-import { avatarEl } from "../../../unified/avatar";
 import { useSnapshot } from "../../../use-snapshot/use-snapshot";
 import "./characters-section.css";
 

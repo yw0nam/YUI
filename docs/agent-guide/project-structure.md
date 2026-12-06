@@ -192,6 +192,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       ask/                           # The Ask card and its answer area: the prompt, the choices and the text field
       ask-chip/                      # The Ask chip above her pet window's input, rendered with React: its side, time and retry
       ask-window/                    # The Ask window's page: the pager, the cloud frame, and the three card renderers in one React root
+      avatar/                        # A preset's face: its photo on its crop, else a hued dot
       cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Amber line and tail puffs
       countdown/                     # The seconds-left hook and the m:ss form of a deadline
       glyph/                         # The line glyph component and its SVG markup

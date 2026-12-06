@@ -19,9 +19,9 @@ import type { createAgentSettings } from "../../../../settings/backend/agent-set
 import type { ProactiveSettings } from "../../../../settings/cues/proactive-settings";
 import type { ScheduleSettings } from "../../../../settings/cues/schedule-settings";
 import type { PresetEntry } from "../../../../settings/preset/active-preset";
+import { avatarEl } from "../../../avatar/avatar";
 import { getLocale, t } from "../../../i18n";
 import { presetDisplayName } from "../../../preset-display-name";
-import { avatarEl } from "../../../unified/avatar";
 import { presetEntry } from "../../persona/card/card-entry";
 import { checkinLadder, paceRuns } from "./day-geometry";
 import "./day-strip.css";

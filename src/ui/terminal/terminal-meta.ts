@@ -3,9 +3,9 @@
 import "./terminal-meta.css";
 import type { AccessRequest, Terminal } from "../../contract";
 import type { PresetEntry } from "../../settings/preset/active-preset";
+import { avatarEl } from "../avatar/avatar";
 import { t } from "../i18n";
 import { TERMINAL_GLYPH } from "../threads/glyphs";
-import { avatarEl } from "../unified/avatar";
 
 /** A preset's stored entry, or one named by its id. */
 export type PresetLookup = (id: string) => PresetEntry;
