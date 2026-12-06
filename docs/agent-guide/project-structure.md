@@ -38,7 +38,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     screen.json                      # Frontmost-transition detector thresholds (dwell/settle/session/gap/quiet)
     persona.json                     # Default card per UI language (en/ja/ko), the framing sentence, and the {{user}} fallback word
   public/motions/                    # VRMA motion assets
-  src/                               # The client source, in import order: contract, tauri-env, logger, config, renderer, settings, io, dispatcher, ambient, ui, app, and windows
+  src/                               # The client source, in import order: contract, tauri-env, logger, config, renderer, settings, io, dispatcher, ambient, ui, features, app, and windows
     app/                             # Composes the pet window from the layers below
       active-hours/                  # One pet window's active hours: the proactive gap and idle cue scale, and what holds her turns: Rest and quiet spans
       card-io/                       # The card's file steps bound to a preset registry
@@ -299,6 +299,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         context-wording/             # Edits backend context wording.
         motion-preview/              # Motion and emotion preview; its core is lazy-loaded
       terminal/                      # The Threads window's Terminal tab surfaces: the terminal list, the Hangul input, the access line, and the Allow card
+    features/                        # Product features, one slice per feature: segments io, dispatcher, ambient, ui, wire and one index.ts
   src-tauri/                         # The Rust shell: the Tauri config, the per-window capabilities, and the native source
     tauri.conf.json                  # Transparent always-on-top pet window
     capabilities/                    # Per-window permissions; desktop.json holds the desktop-only plugin permissions
@@ -350,3 +351,22 @@ YUI/                                 # The repository: the app, the Rust shell, 
       map.js                         # Modules, their parts, exchanges, and flows of src/ and src-tauri/src
       index.html                     # Viewer that draws a map data file when opened from disk
 ```
+
+## Feature slices
+
+A product feature lives in one slice, `src/features/<name>/`; [`AGENTS.md`](../../AGENTS.md) § Engineering principles holds the rule. `pnpm slices:check` (`scripts/ci/feature-slices.mjs`) checks it, and `scripts/ci/feature-slices.json` lists the older folders that stay and those still waiting to move.
+
+### Moving a feature into its slice
+
+- `git mv` the folders into their segments.
+- Fix relative imports.
+- Add `index.ts` with named re-exports for what `app/`, `windows/` and `docs/landing/` import.
+- Point each importer at the index.
+- Remove the moved folders from `legacy` in `scripts/ci/feature-slices.json`.
+- In `docs/agent-guide/architecture/map.js`, update `paths` and `wiring` strings (part ids stay) and claim `index.ts` in the slice's wiring part, then `pnpm map:fmt`.
+- Update the `- **Surface:**` path in `DESIGN.md`.
+- Update `<link href="../../src/…">` lines in `mocks/`.
+- Move a VRT test's `__screenshots__/` folder with it.
+- Edit `scripts/ci/concept-rules.json` baseline paths and `scripts/ci/logger-namespace.mjs` `KNOWN` paths of moved files; the PR then needs the `rule-change` label.
+- Update `src/…` paths in `docs/`.
+- Update this file's tree.
