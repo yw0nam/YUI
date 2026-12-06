@@ -5,10 +5,10 @@ import { type RefObject, useLayoutEffect, useRef, useSyncExternalStore } from "r
 import type { AttachedThread, Thread, ThreadEntry } from "../../../contract";
 import { isWaiting } from "../../../io/threads/threads-waiting";
 import { Glyph } from "../../glyph/glyph";
+import { CHECK_PATHS, GLYPH_ATTRS } from "../../glyph/threads-glyphs";
 import { t } from "../../i18n";
 import { entryMarkdown } from "../../markdown/entry-markdown";
 import { RefMount } from "../../ref-mount";
-import { CHECK_PATHS, GLYPH_ATTRS } from "../glyphs";
 import { threadSource } from "../thread-source";
 import { relativeTime } from "./relative-time";
 import { SourceLine, StateWord } from "./thread-meta";
