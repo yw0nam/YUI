@@ -19,6 +19,15 @@ import { type PresetEntry, presetIdForWindow } from "../../settings/preset/activ
 import type { RelationsStore } from "../../settings/relations/relations-store";
 import { isTauri } from "../../tauri-env";
 
+/** The body and screen ports the tools read once locomotion exists. */
+type Locomotion = {
+  getAvatarExecutor(): AvatarExecutor | null;
+  frame: {
+    frameWindow: ScreenQueryPorts["getWindow"];
+    listMonitors: ScreenQueryPorts["listMonitors"];
+  };
+};
+
 export function createPetWindowTools(deps: {
   bound: boolean;
   getExecutor: () => AvatarExecutor | null;
@@ -40,7 +49,11 @@ export function createPetWindowTools(deps: {
   requestPlugin: RequestPlugin;
   /** What a yui_run script reaches. */
   run: YuiRunWindowPorts;
-}): ClientTool[] {
+}): {
+  tools: ClientTool[];
+  setLocomotion(locomotion: Locomotion): void;
+  setWaiting(rows: () => WaitingItem[]): void;
+} {
   const rate = createRateRelationTool({
     store: deps.relations,
     targets: deps.targets,
@@ -50,7 +63,7 @@ export function createPetWindowTools(deps: {
     targets: deps.targets,
     record: deps.recordAddressed,
   });
-  if (!isTauri()) return [rate, address];
+  if (!isTauri()) return { tools: [rate, address], setLocomotion() {}, setWaiting() {} };
   const namespaces = {
     guide: createGuideApi(),
     terminal: createTerminalApi({ presetId: presetIdForWindow, invoke }),
@@ -63,10 +76,11 @@ export function createPetWindowTools(deps: {
     ...(deps.threads ? { threads: createThreadsApi(deps.threads) } : {}),
     ...(deps.waiting ? { waiting: createWaitingApi({ waiting: deps.waiting }) } : {}),
   };
-  return [
+  const tools = [
     rate,
     address,
     ...(deps.bound ? [] : createAvatarTools(deps.getExecutor)),
     createYuiRunTool({ ...deps.run, namespaces }),
   ];
+  return { tools, setLocomotion() {}, setWaiting() {} };
 }

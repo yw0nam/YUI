@@ -257,7 +257,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     register(asks.dispose);
     // The dispatcher and the signal buffers exist after the tools, so the waiting rows reach them late-bound.
     let waitingRows: (() => ReturnType<typeof waitingItemsOf>) | null = null;
-    const windowTools = createPetWindowTools({
+    const petTools = createPetWindowTools({
       bound: phase1.bound === true,
       getExecutor: () => locomotion?.getAvatarExecutor() ?? null,
       screen: {
@@ -317,7 +317,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       screenCapturer: phase1.screenCapturer,
       openSettings: phase1.openSettings,
       turnNotice: phase1.turnNotice,
-      windowTools,
+      windowTools: petTools.tools,
       onTurnClosed: userTurnDone.onTurnClosed,
       addressedTo: addressed.targetOf,
       asks,
@@ -625,7 +625,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       vocabulary,
       sitter: locomotion.sitter,
       locomotion,
-      windowTools,
+      windowTools: petTools.tools,
       stopTurn,
       noteInteraction: () => proactiveSource.noteInteraction(),
       greetLocal: greeting.greetLocal,
