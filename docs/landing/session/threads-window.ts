@@ -1,8 +1,6 @@
-import { createAttachedThreads } from "../../../src/app/threads-attach/attached-threads";
-import { wireTerminalTab } from "../../../src/app/threads-window/wire-terminal-tab";
+import { createAttachedThreads, createThreadsChip } from "../../../src/features/threads";
+import { createThreadsView, wireTerminalTab } from "../../../src/features/threads/threads-window";
 import { createDelegationChipSettings } from "../../../src/settings/panels/delegation-chip-settings";
-import { createThreadsChip } from "../../../src/ui/threads/chip/threads-chip";
-import { createThreadsView } from "../../../src/ui/threads/window/threads-view";
 import { readPet, surfaces } from "../character/overlays";
 import { desk, threadsWin } from "../shared/dom";
 import { store } from "./thread-store";

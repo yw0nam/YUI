@@ -248,7 +248,7 @@ The Rest list, Keep bubble and Unified chat items log `rest_set`, `bubble_persis
 
 `io/window/openers/threads-window.ts` (namespace `threads-window`, in main's pet window) creates the Threads window through `ready-window`. `io/threads/threads-client.ts` runs in both windows and reads its snapshots through `io/snapshot-feed/`, which logs as namespace `snapshot-feed`.
 
-The rest runs in the Threads window. `windows/threads-main.ts` boots it, `app/threads-window/wire-threads-window.ts` wires it, `app/threads-window/threads-presence.ts` opens and closes it, and `app/threads-window/threads-placement.ts` places and drags it and saves its frame.
+The rest runs in the Threads window. `windows/threads-main.ts` boots it, `features/threads/wire/window/wire-threads-window.ts` wires it, `features/threads/wire/window/threads-presence.ts` opens and closes it, and `features/threads/wire/window/threads-placement.ts` places and drags it and saves its frame.
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
@@ -273,7 +273,7 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `app/th
 
 ## Thread reaction events
 
-`ambient/threads-reaction/thread-reaction.ts` (namespace `thread-reaction`, in main's pet window) logs each step of a Thread reaction at `debug` and its failures at `warn`. Every step line carries `cause` — `tap`, `count` or `wait` — and `window`, which is `closed`, `covered` or `open`; a wait also carries `threadId`.
+`features/threads/ambient/thread-reaction.ts` (namespace `thread-reaction`, in main's pet window) logs each step of a Thread reaction at `debug` and its failures at `warn`. Every step line carries `cause` — `tap`, `count` or `wait` — and `window`, which is `closed`, `covered` or `open`; a wait also carries `threadId`.
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|

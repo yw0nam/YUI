@@ -1,6 +1,7 @@
 /** The declared window tools and the yui API namespaces this window has. */
 
 import { invoke } from "@tauri-apps/api/core";
+import { createTerminalApi, createThreadsApi } from "../../features/threads";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import { createAddressCharacterTool } from "../../io/chat/tools/address-character";
 import { createAvatarTools, createLookApi } from "../../io/chat/tools/avatar";
@@ -11,8 +12,6 @@ import type { RequestPlugin } from "../../io/chat/tools/run/plugin-request-frame
 import { createWaitingApi, type WaitingItem } from "../../io/chat/tools/run/waiting-api";
 import { createYuiRunTool, type YuiRunWindowPorts } from "../../io/chat/tools/run/yui-run-tool";
 import type { ScreenQueryPorts } from "../../io/chat/tools/screen-query";
-import { createTerminalApi } from "../../io/chat/tools/terminal/terminal-api";
-import { createThreadsApi } from "../../io/chat/tools/threads/threads-api";
 import { createGuideApi } from "../../io/guide/guide-docs";
 import type { McpHost } from "../../io/mcp-host/mcp-host";
 import type { ThreadsClient } from "../../io/threads/threads-client";

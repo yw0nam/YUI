@@ -36,9 +36,6 @@ import { createPetConfig, wireConfigReload, wireConfigWatch } from "../app/setti
 import { wirePresetSwitch } from "../app/settings/wire-preset";
 import { createStageRenderer } from "../app/stage/stage-renderer";
 import { wireInputAnchor } from "../app/stage/wire-pet-stage";
-import { wireThreadsChip } from "../app/threads-chip/wire-threads-chip";
-import { wireThreadsOpenRequests } from "../app/threads-chip/wire-threads-open-requests";
-import { wireThreadReactions } from "../app/threads-reaction/wire-thread-reactions";
 import {
   createDelegationChipMount,
   messageWindowSuppression,
@@ -50,6 +47,7 @@ import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
 import { type BusEnvelope, createEventBus } from "../dispatcher/core/event-bus";
 import { createUserInputSource } from "../dispatcher/sources/user-input-source";
 import { createWindowActiveHours, wireFocusEnded } from "../features/active-hours";
+import { wireThreadReactions, wireThreadsChip, wireThreadsOpenRequests } from "../features/threads";
 import { createTerminalClient } from "../io/terminal/terminal-client";
 import { onTerminalOpen } from "../io/terminal/terminal-open-event";
 import { createThreadsClient } from "../io/threads/threads-client";

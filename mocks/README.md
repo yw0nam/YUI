@@ -3,7 +3,7 @@
 Standalone HTML mocks of YUI screens, kept so the next change to a screen starts from its mock instead of a new one. Each mock is the owner-approved picture of a screen; the code in `src/` is still the source of truth for what ships.
 
 - One folder per screen, named as the owner names it: `character-window/`, `settings/`, and so on. One file per feature on that screen.
-- A mock links the real stylesheets by relative path (`../../src/ui/tokens.css`, and component CSS such as `../../src/ui/threads/chip/threads-chip.css` or `../../src/features/relation-shift/ui/staging/staging.css`) and uses their class names, so a token or component change shows in the mock too. Only mock-only staging (the desktop backdrop, demo controls, animation variants) lives in the mock's own `<style>`.
+- A mock links the real stylesheets by relative path (`../../src/ui/tokens.css`, and component CSS such as `../../src/features/threads/ui/chip/threads-chip.css` or `../../src/features/relation-shift/ui/staging/staging.css`) and uses their class names, so a token or component change shows in the mock too. Only mock-only staging (the desktop backdrop, demo controls, animation variants) lives in the mock's own `<style>`.
 - Open a mock straight from disk in a browser; it needs no server and no build.
 - The mock's header names its issue.
 - A mock is written in English; UI strings that already exist use the exact wording in `src/ui/i18n/en.ts`.
