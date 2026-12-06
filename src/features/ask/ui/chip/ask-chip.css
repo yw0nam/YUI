@@ -1,0 +1,92 @@
+/* The Ask chip above the input: a pill that says a card waits and opens the Ask window. Tokens in ../../../ui/tokens.css. */
+
+.yui-askchip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--yui-ask-chip-height);
+  max-width: 100%;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-scrim-strong);
+  box-shadow: var(--yui-float);
+  color: var(--yui-text-dim);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity var(--yui-dur) var(--yui-ease),
+    transform var(--yui-dur) var(--yui-ease);
+}
+
+.yui-askchip[hidden] {
+  display: none;
+}
+
+.yui-askchip.is-in {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.yui-askchip:hover {
+  color: var(--yui-text);
+  border-color: var(--yui-edge-strong);
+}
+
+.yui-askchip:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+
+.yui-askchip__dot {
+  order: 0;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-accent);
+  transition: background-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-askchip__text {
+  order: 2;
+}
+
+.yui-askchip__arrow {
+  order: 3;
+}
+
+.yui-askchip[data-side="left"] .yui-askchip__arrow {
+  order: 1;
+}
+
+.yui-askchip__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.yui-askchip.is-failed {
+  color: var(--yui-danger);
+}
+
+.yui-askchip.is-failed .yui-askchip__dot {
+  background: var(--yui-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-askchip,
+  .yui-askchip.is-in {
+    transform: none;
+    transition-property: opacity;
+  }
+}

@@ -1,0 +1,382 @@
+// @vitest-environment jsdom
+/** ask-window-view.test.tsx — the Ask window as the user pages, answers and leaves its cards. */
+
+import { act, fireEvent } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { AskFrame } from "../../../../io/chat/push/push-frames";
+import type { PluginRequestFrame } from "../../../../io/chat/tools/run/plugin-request-frame";
+import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
+import { setLocale } from "../../../../ui/i18n";
+import {
+  type AskWindowHarness,
+  buildAskWindow,
+  disposeAskWindows,
+} from "./ask-window-test-helpers";
+
+const PLUGIN: PluginRequestFrame = {
+  type: "plugin_request",
+  request_id: "r1",
+  name: "유이",
+  kind: "add",
+  expected_generation: null,
+  expires_at: 60_000,
+  plugin: {
+    id: "notes-files",
+    description: "메모 폴더를 읽어요",
+    servers: [{ name: "notes", command: "npx notes", was: null }],
+    files: [],
+    env: [],
+    secrets: [],
+    skills: [],
+  },
+};
+
+const ASK: AskFrame = {
+  type: "ask",
+  ask: {
+    ask_id: "a1",
+    questions: [
+      {
+        id: "q1",
+        prompt: "회의록을 어디에 저장할까요?",
+        choices: [{ id: "notes", label: "노트 폴더" }],
+        text: true,
+      },
+    ],
+  },
+  expires_at: 300_000,
+};
+
+const MULTI_ASK: AskFrame = {
+  type: "ask",
+  ask: {
+    ask_id: "m1",
+    questions: [
+      {
+        id: "q1",
+        prompt: "어디에 배포할까요?",
+        choices: [
+          { id: "staging", label: "스테이징" },
+          { id: "prod", label: "프로덕션" },
+        ],
+        text: false,
+      },
+      {
+        id: "q2",
+        prompt: "메모를 남길까요?",
+        choices: [{ id: "ok", label: "좋아요" }],
+        text: true,
+      },
+    ],
+  },
+  expires_at: 300_000,
+};
+
+const PLUGIN_TITLE = "유이이(가) 플러그인을 추가하려고 해요";
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: 0 });
+  setLocale("ko");
+});
+afterEach(() => {
+  disposeAskWindows();
+  vi.useRealTimers();
+});
+
+const build = (frames: AskWindowFrame[]) => buildAskWindow(frames, { name: "유이" });
+const time = (w: AskWindowHarness) => w.timer()?.textContent ?? null;
+const PREV = /^이전 요청/;
+const NEXT = /^다음 요청/;
+
+it("heads the shown card with its title and its time left beside 1/2, pages with the arrows and the arrow keys, and keeps a typed draft", () => {
+  const w = build([PLUGIN, ASK]);
+  expect([w.count(), w.prompt(), time(w)]).toEqual(["1/2", PLUGIN_TITLE, "1:00 남음"]);
+
+  w.click(w.button(NEXT));
+  expect([w.count(), w.prompt(), time(w)]).toEqual([
+    "2/2",
+    "회의록을 어디에 저장할까요?",
+    "5:00 남음",
+  ]);
+  w.type("바탕화면");
+
+  w.key("ArrowLeft");
+  expect(w.count()).toBe("1/2");
+  w.key("ArrowRight");
+  expect([w.count(), w.field()?.value]).toEqual(["2/2", "바탕화면"]);
+});
+
+it("drags the window from a press on the head's title, but not from 나중에 or a pager arrow", () => {
+  const w = build([PLUGIN, ASK]);
+  const press = (target: Element | null) => {
+    expect(target).not.toBeNull();
+    fireEvent.mouseDown(target!, { button: 0, bubbles: true });
+  };
+  press(w.title());
+  expect(w.startDragging).toHaveBeenCalledTimes(1);
+  press(w.button("나중에"));
+  press(w.button(NEXT));
+  expect(w.startDragging).toHaveBeenCalledTimes(1);
+});
+
+it("sends the answer of page 2, then shows the page left and hides the counter", () => {
+  const w = build([PLUGIN, ASK]);
+  w.click(w.button(NEXT));
+  w.choose("노트 폴더");
+  expect(w.answers).toHaveBeenCalledWith({ ask_id: "a1", answers: { q1: { choice: "notes" } } });
+
+  w.set([PLUGIN]);
+  expect([w.count(), w.prompt()]).toEqual([null, PLUGIN_TITLE]);
+});
+
+it("picks a choice with its number key and sends with Enter from anywhere in the window, but not from the text field", () => {
+  const w = build([ASK]);
+  w.key("1", w.field() ?? document.body);
+  expect(w.choices().map((choice) => choice.getAttribute("aria-pressed"))).toEqual(["false"]);
+  w.key("1");
+  w.key("Enter");
+  expect(w.answers).toHaveBeenCalledExactlyOnceWith({
+    ask_id: "a1",
+    answers: { q1: { choice: "notes" } },
+  });
+});
+
+it("sends the pick of a number key on an Enter pressed before the next render", () => {
+  const w = build([ASK]);
+  act(() => {
+    fireEvent.keyDown(document.body, { key: "1" });
+    fireEvent.keyDown(document.body, { key: "Enter" });
+  });
+  expect(w.answers.mock.calls).toEqual([[{ ask_id: "a1", answers: { q1: { choice: "notes" } } }]]);
+});
+
+it("takes no key from the page once disposed", () => {
+  const w = build([ASK]);
+  w.dispose();
+  w.key("Escape");
+  expect(w.later.mock.calls).toEqual([]);
+});
+
+it.each([
+  ["나중에", (w: AskWindowHarness) => w.click(w.button("나중에"))],
+  ["Escape", (w: AskWindowHarness) => w.key("Escape")],
+])("calls onLater on %s, and the page drops its entrance at once", (_, act) => {
+  const w = build([ASK]);
+  w.enter("right");
+  const entered = w.entered();
+  act(w);
+  expect([entered, w.later.mock.calls.length, w.entered()]).toEqual([true, 1, false]);
+});
+
+it.each([
+  ["닫기", (w: AskWindowHarness) => w.click(w.button("닫기"))],
+  ["Escape", (w: AskWindowHarness) => w.key("Escape")],
+])("heads a failed Plugin page's reason with its failure, and %s dismisses it", (_, act) => {
+  const w = build([
+    { ...PLUGIN, phase: "failed", reason: "spawn npx ENOENT", expires_at: undefined },
+  ]);
+  expect([
+    w.screen.queryByText("플러그인을 시작하지 못했어요") !== null,
+    w.screen.getByRole("alert").textContent,
+  ]).toEqual([true, "spawn npx ENOENT"]);
+  act(w);
+  expect(w.dismissed.mock.calls).toEqual([["r1"]]);
+});
+
+it.each([
+  ["a done", "done", "notes-files를 추가했어요"],
+  ["an expired", "expired", "시간이 지나 추가하지 않았어요"],
+] as const)("shows %s Plugin page's line in a new line after the busy one, so it fades in", (_, phase, line) => {
+  const w = build([{ ...PLUGIN, phase: "busy", expires_at: undefined }]);
+  const busy = w.screen.getByRole("status");
+  w.set([{ ...PLUGIN, phase, expires_at: undefined }]);
+  const shown = w.screen.getByRole("status");
+  expect([shown.textContent, shown === busy]).toEqual([line, false]);
+});
+
+it("puts a Danger dot and its name on the arrow toward a page under 10 s from its deadline", () => {
+  const w = build([ASK, { ...PLUGIN, expires_at: 15_000 }]);
+  const arrows = () =>
+    [w.button(PREV), w.button(NEXT)].map((a) => [
+      a?.classList.contains("is-alert"),
+      a?.getAttribute("aria-label"),
+    ]);
+  expect(arrows()).toEqual([
+    [false, "이전 요청"],
+    [false, "다음 요청"],
+  ]);
+  w.advance(5_001);
+  expect(arrows()).toEqual([
+    [false, "이전 요청"],
+    [true, "다음 요청, 시간이 얼마 안 남았어요"],
+  ]);
+});
+
+it("hands focus to the other arrow when paging disables the focused one, and announces the count", () => {
+  const w = build([PLUGIN, ASK]);
+  w.button(NEXT)?.focus();
+  w.click(w.button(NEXT));
+  expect([
+    document.activeElement === w.button(PREV),
+    w.screen.getByText("2/2").getAttribute("aria-live"),
+  ]).toEqual([true, "polite"]);
+});
+
+it("gives each paged Ask its own ids", () => {
+  const w = build([ASK, { ...ASK, ask: { ...ASK.ask, ask_id: "a2" } }]);
+  const ids = [...w.mount.querySelectorAll("[id]")].map((el) => el.id);
+  expect([ids.length > 0, ids.filter((id, i) => ids.indexOf(id) !== i)]).toEqual([true, []]);
+});
+
+it("stays hidden until its first cards, grows in from the side facing her, and shrinks out over its last card", () => {
+  const w = build([]);
+  const hiddenAtFirst = w.screen.queryByRole("dialog") === null;
+  w.set([ASK]);
+  const before = [w.screen.queryByRole("dialog") === null, w.entered()];
+  w.enter("left");
+  const entered = [w.entered(), w.root().dataset.side];
+  w.set([]);
+  expect({ hiddenAtFirst, before, entered, left: [w.entered(), w.title()?.textContent] }).toEqual({
+    hiddenAtFirst: true,
+    before: [false, false],
+    entered: [true, "left"],
+    left: [false, "회의록을 어디에 저장할까요?"],
+  });
+});
+
+it("reports the fallback's full height when the first card fails to render", async () => {
+  class InitialResizeObserver {
+    readonly report: () => void;
+
+    constructor(report: () => void) {
+      this.report = report;
+    }
+
+    observe(): void {
+      queueMicrotask(this.report);
+    }
+
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  vi.stubGlobal("ResizeObserver", InitialResizeObserver);
+  const layout = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(111);
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    let w!: AskWindowHarness;
+    await act(async () => {
+      w = build([]);
+      w.mount.style.padding = "24.25px 0";
+      Object.defineProperty(w.mount, "offsetHeight", { value: 1 });
+    });
+    const heights: number[] = [];
+    w.view.onHeight((px) => heights.push(px));
+
+    await act(async () => {
+      w.view.set(
+        [
+          {
+            ...ASK,
+            ask: {
+              ...ASK.ask,
+              questions: [
+                {
+                  ...ASK.ask.questions[0]!,
+                  get prompt(): string {
+                    throw new Error("Ask render failed");
+                  },
+                },
+              ],
+            },
+          },
+        ],
+        "유이",
+      );
+    });
+
+    expect({ fallback: w.screen.getByRole("alert").textContent, heights }).toEqual({
+      fallback: expect.stringContaining("요청 창을 불러오지 못했어요"),
+      heights: [160],
+    });
+  } finally {
+    errors.mockRestore();
+    layout.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("supports dual paging between cards and questions while keeping hidden on inactive titles", () => {
+  const w = build([MULTI_ASK, PLUGIN]);
+  const titles = () => [
+    ...w.mount.querySelectorAll<HTMLElement>(".yui-ask-window__head .yui-ask-window__title"),
+  ];
+  expect(w.count()).toBe("1/2");
+  expect(w.prompt()).toBe("질문");
+  expect(titles().map((el) => el.hidden)).toEqual([false, true]);
+  expect(w.screen.getByText("질문 1/2")).toBeTruthy();
+
+  w.click(w.button("다음 질문"));
+  expect(w.screen.getByText("질문 2/2")).toBeTruthy();
+
+  w.click(w.button(NEXT));
+  expect(w.count()).toBe("2/2");
+  expect(w.prompt()).toBe(PLUGIN_TITLE);
+  expect(titles().map((el) => el.hidden)).toEqual([true, false]);
+});
+
+it("routes digits, clamped arrows, guarded Enter and Escape on a multi-question Ask", () => {
+  const w = build([MULTI_ASK, PLUGIN]);
+
+  // ArrowLeft at Q1 clamps at Q1 and does not page to PLUGIN card
+  w.key("ArrowLeft");
+  expect([w.count(), w.screen.getByText("질문 1/2").textContent]).toEqual(["1/2", "질문 1/2"]);
+
+  // Digit 2 picks on Q1
+  w.key("2");
+  expect(w.choices().map((c) => c.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+
+  // Enter when Q2 is still unanswered does nothing
+  w.key("Enter");
+  expect(w.answers).not.toHaveBeenCalled();
+
+  // ArrowRight moves to Q2, and another ArrowRight clamps at Q2 (stays on card 1/2)
+  w.key("ArrowRight");
+  w.key("ArrowRight");
+  expect([w.count(), w.screen.getByText("질문 2/2").textContent]).toEqual(["1/2", "질문 2/2"]);
+
+  // Enter inside textarea when Q2 is empty does nothing
+  w.key("Enter", w.field()!);
+  expect(w.answers).not.toHaveBeenCalled();
+
+  // Type into Q2 and press Enter in textarea -> sends batch Answer
+  w.type("완료");
+  w.key("Enter", w.field()!);
+  expect(w.answers).toHaveBeenCalledExactlyOnceWith({
+    ask_id: "m1",
+    answers: {
+      q1: { choice: "prod" },
+      q2: { text: "완료" },
+    },
+  });
+
+  // Escape calls later
+  w.key("Escape");
+  expect(w.later).toHaveBeenCalledTimes(1);
+});
+
+it("submits one batch Answer when window-level Enter is pressed after all questions are answered", () => {
+  const w = build([MULTI_ASK]);
+
+  w.key("1");
+  w.key("ArrowRight");
+  w.key("1");
+  w.key("Enter");
+
+  expect(w.answers).toHaveBeenCalledExactlyOnceWith({
+    ask_id: "m1",
+    answers: {
+      q1: { choice: "staging" },
+      q2: { choice: "ok" },
+    },
+  });
+});

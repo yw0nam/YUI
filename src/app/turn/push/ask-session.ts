@@ -1,7 +1,7 @@
 /** The push socket's Asks fed into the window's Ask queue and their Answers sent back. */
 import type { AskAnswer } from "../../../contract";
+import type { AskOwner, AskQueue } from "../../../features/ask";
 import type { PushSocket } from "../../../io/chat/push/push-socket";
-import type { AskOwner, AskQueue } from "../ask-queue";
 
 /** Feeds the push socket's Asks into the window's ask queue and sends their Answers back. */
 export function wireAskSession({

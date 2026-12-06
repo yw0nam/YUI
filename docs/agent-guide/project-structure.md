@@ -58,7 +58,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
       unified/                       # The unified chat window's wiring and open-cast character resolution
       character-menu/               # The Character menu: its pet-window side and the Character menu window's side
       settings-window/               # The settings window's wiring
-      ask-window/                    # The pet side of the Ask window: the cards' queue to the chip and performance, the window and its placement
     windows/                         # One entry file per window, loaded by the matching HTML file
     contract/                        # TS contract types — the wire schema source of truth
       builtin-client-tools.json      # Built-in client tool names; the MCP host's name conflict rule reads them and a Vitest test checks them against the tool registry
@@ -100,7 +99,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
         travel/                      # Travel frame shared by the stroll, fall, and climb
         hold/                        # Who holds her still
         drag/                        # The user's drag of her window: grabbed until let go, unsettled until the drop rests
-      ask-performance/               # Her side of a card that waits: the filler pauses, she points at an Allow card while standing or strolling, says one line, and lets go
     settings/                        # Persisted user settings, one store per setting, grouped by the part of the app they configure
       appearance/                    # The window theme
       backend/                       # What the backend connection uses
@@ -148,13 +146,12 @@ YUI/                                 # The repository: the app, the Rust shell, 
         capture/                       # Screen enumeration and screenshot capture
         file-drop/                     # A file drag over this window, from the native drag-drop events
         geometry/                      # Monitor and floor math the window movers share
-        openers/                       # Openers and placement of the Ask, message, settings, devtools, and pet windows, the first three bound to a pet window's preset
+        openers/                       # Openers and placement of the message, settings, devtools, and pet windows, the first two bound to a pet window's preset
         pet/                           # The pet window's own gestures, hit-test, gaze cursor, and peek
           gesture/                     # The three pointer-gesture detectors the stage wires
-      bridge/                          # The cross-window bridges: settings, message, Ask, delegations, reasoning, push state, and the inbox seam
+      bridge/                          # The cross-window bridges: settings, message, delegations, reasoning, push state, and the inbox seam
         core/                          # The cross-window bus every bridge here is built on
         message/                       # The pet ↔ message window bus and its remote half
-        ask/                           # The bus between a pet window and its Ask window: the cards out, the answers and height back
         delegations/                   # The backend's background-work list, live and persisted
         reasoning/                     # The backend's reasoning text as written and as mirrored
         push/                          # Push socket state mirrored to windows that do not own it
@@ -176,17 +173,12 @@ YUI/                                 # The repository: the app, the Rust shell, 
       signals/                       # The source line of a signal group, shared by the bubble, the signal details sheet and History
       chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate; all three render with React
       notices/                       # One-off and error notices
-      ask/                           # The Ask card and its answer area: the prompt, the choices and the text field
-      ask-chip/                      # The Ask chip above her pet window's input, rendered with React: its side, time and retry
-      ask-window/                    # The Ask window's page: the pager, the cloud frame, and the three card renderers in one React root
       avatar/                        # A preset's face: its photo on its crop, else a hued dot
       cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Amber line and tail puffs
       countdown/                     # The seconds-left hook and the m:ss form of a deadline
       glyph/                         # The line glyph component, its SVG markup, and the Threads and Terminal glyph paths
       ime/                           # Whether a key event comes during IME composition
       markdown/                      # The Markdown renderer and sanitizer, and an entry's text as Markdown nodes with absolute https images only
-      settings-request/              # The Settings request card
-      plugin-request/                # The Plugin request card: an agent's add, update or remove, with a password field per secret
       character-menu/               # The pill menu a right-click on her opens, drawn with React in the Character menu window
       relation-icon/                # The heart-count icon of an Attitude, in the settings window's relation lines and the Character menu's name plate
       use-snapshot/                  # React hooks for sources that return a fresh object each read
@@ -281,6 +273,22 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # Pushes focus.ended onto the bus when a Focus ends
       addressed/                     # The character-addressed firing source and the speaking half
         dispatcher/                  # The addressed source and its producer
+      ask/                           # The Ask window and the cards it shows: her Ask performance, the chip, the page, the card, the bridge, the request adapters and the wiring
+        index.ts                     # The pet window's and app's entry: the bridge, the window controller, the performance, the request adapters and the pet-side wiring
+        ask-window.ts                # The Ask window's entry: its page wiring
+        io/                          # The Ask bridge, and the controller that creates, places and closes the window
+          bridge/                    # The bus between a pet window and its Ask window: the cards out, the answers and height back
+          window/                    # The window controller: creation, sizing, placement and teardown
+        ambient/                     # Her Ask performance: the filler pauses, she points, says one line, and lets go
+        ui/                          # The Ask card, the chip, the window page, and the two request cards
+          card/                      # The Ask card and its answer area
+          chip/                      # The Ask chip above her pet window's input, rendered with React
+          window/                    # The Ask window's page, the pager and the cloud frame
+          plugin-request/            # The Plugin request card: an agent's add, update or remove, with a password field per secret
+          settings-request/          # The Settings request card
+        wire/                        # The pet side of the Ask window and the request adapters
+          requests/                  # The Ask queue, and the Settings and Plugin request adapters
+          window/                    # The cards' queue to the chip and performance, the window controller and placement, and the page's wiring
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins

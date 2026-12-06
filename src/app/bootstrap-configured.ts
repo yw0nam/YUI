@@ -1,5 +1,4 @@
 /** Pet window's config-derived bootstrap: runs the turn core and the pet-only wirings in order and drains their teardowns. */
-import type { AskPerformance } from "../ambient/ask-performance/ask-performance";
 import type { Tier1Engine } from "../ambient/liveliness/tier1";
 import type { Sitter } from "../ambient/locomotion/sitter";
 import type { AppConfig } from "../config/load";
@@ -10,12 +9,20 @@ import type { Dispatcher } from "../dispatcher/dispatcher";
 import type { SignalsSource } from "../dispatcher/sources/inbox/signals-source";
 import { createUserTurnDone } from "../dispatcher/sources/routed/user-turn-done";
 import { createAddressedProducer } from "../features/addressed";
+import {
+  type AskPerformance,
+  askRectBesidePet,
+  createAskBridge,
+  createAskWindowController,
+  createPluginRequest,
+  wireAskPerformance,
+  wireAskWindow,
+} from "../features/ask";
 import type { ScheduleSource } from "../features/proactive";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId, wireThreadTurns } from "../features/threads";
-import { createAskBridge } from "../io/bridge/ask/ask-bridge";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
 import type {
   CharacterAddressed,
@@ -30,7 +37,6 @@ import type { ThreadsClient } from "../io/threads/threads-client";
 import { threadsWaitingProvider } from "../io/threads/threads-waiting";
 import type { ScreenCapturer } from "../io/window/capture/screen-source-provider";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
-import { createAskWindowController } from "../io/window/openers/ask-window";
 import { createUnifiedWindowController } from "../io/window/openers/unified-window";
 import { createCursorSource } from "../io/window/pet/cursor-source";
 import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
@@ -49,9 +55,6 @@ import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
-import { askRectBesidePet } from "./ask-window/ask-placement";
-import { wireAskPerformance } from "./ask-window/wire-ask-performance";
-import { wireAskWindow } from "./ask-window/wire-ask-window";
 import {
   type CharacterMenuHost,
   createCharacterMenuPorts,
@@ -68,7 +71,6 @@ import { wirePeek, wireSummonHotkey } from "./stage/wire-summon";
 import { wireWindowGeometry } from "./stage/wire-window-geometry";
 import { wireTrayLabels } from "./tray/wire-tray-labels";
 import { createPetWindowTools } from "./turn/pet-window-tools";
-import { createPluginRequest } from "./turn/plugin-request";
 import { type TurnCorePhase1, wireTurnCore } from "./turn/turn-core";
 import type { VocabularyWiring } from "./turn/vocabulary/wire-vocabulary";
 import { wireSynthFailureNotice } from "./turn/voice/wire-synth-failure-notice";

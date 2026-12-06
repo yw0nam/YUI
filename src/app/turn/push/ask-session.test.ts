@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AskAnswer } from "../../../contract";
-import { createAskBridge } from "../../../io/bridge/ask/ask-bridge";
+import { createAskBridge } from "../../../features/ask/io/bridge/ask-bridge";
+import { createAskWindowView } from "../../../features/ask/ui/window/ask-window-view";
+import { createAskQueue } from "../../../features/ask/wire/requests/ask-queue";
+import { wireAskWindow } from "../../../features/ask/wire/window/wire-ask-window";
 import type { BridgeTransport } from "../../../io/bridge/core/bridge-core";
 import type { AskFrame } from "../../../io/chat/push/push-frames";
 import type { PushSocket } from "../../../io/chat/push/push-socket";
 import type { AskWindowAnswer } from "../../../io/chat/tools/run/settings-request-frame";
-import { createAskWindowView } from "../../../ui/ask-window/ask-window-view";
 import { setLocale } from "../../../ui/i18n";
-import { wireAskWindow } from "../../ask-window/wire-ask-window";
-import { createAskQueue } from "../ask-queue";
 import { wireAskSession } from "./ask-session";
 
 const frame = (id: string, expires_at?: number): AskFrame => ({

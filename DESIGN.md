@@ -364,10 +364,10 @@ The settings panel (`quick-controls.css`, its controls in `controls.css`) is a r
 
 ### Plugin request card
 
-The card in the Ask window (`plugin-request/plugin-request-card.css`) on which the user allows or denies an agent adding, updating or removing a plugin.
+The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.css`) on which the user allows or denies an agent adding, updating or removing a plugin.
 
 - **Spec:** [`docs/agent-guide/design/plugin-request-card.md`](docs/agent-guide/design/plugin-request-card.md)
-- **Surface:** `src/ui/plugin-request`
+- **Surface:** `src/features/ask/ui/plugin-request`
 
 ### Plugins page
 
@@ -441,17 +441,17 @@ A frameless window (`features/threads/ui/window/`) that moves on its own and is 
 
 ### Ask window
 
-A frameless always-on-top window (`ask-window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide (a 350px card column inside the cloud) and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
+A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide (a 350px card column inside the cloud) and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
 
 - **Spec:** [`docs/agent-guide/design/ask-window.md`](docs/agent-guide/design/ask-window.md)
-- **Surface:** `src/ui/ask-window`
+- **Surface:** `src/features/ask/ui/window`
 
 ### Ask chip
 
 The pill above a pet window's input while any card waits: 28px tall on Plate with a Hairline edge, one Float shadow, Text dim at the sub size, and a 6px Amber dot. It opens the Ask window, shows the nearest deadline once 나중에 hides it, retries a failed open, and enters and leaves with a fade and a 4px rise over `--yui-dur`.
 
 - **Spec:** [`docs/agent-guide/design/ask-chip.md`](docs/agent-guide/design/ask-chip.md)
-- **Surface:** `src/ui/ask-chip`
+- **Surface:** `src/features/ask/ui/chip`
 
 ### Relation icon and relation line
 
