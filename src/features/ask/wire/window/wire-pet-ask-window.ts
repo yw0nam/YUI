@@ -16,7 +16,6 @@ export function wirePetAskWindow({
   bridge,
   window,
   name,
-  cardsChanged,
 }: {
   /** Her surfaces, which show that a card waits. */
   surfaces: Pick<Surfaces, "setAsks" | "askChipSlot">;
@@ -26,11 +25,11 @@ export function wirePetAskWindow({
     "send" | "show" | "hide" | "resize" | "isOpen" | "side" | "onShown"
   >;
   name: () => string;
-  /** Her Ask performance, told the open cards after every change. */
-  cardsChanged: (frames: AskWindowFrame[]) => void;
 }): AskQueue & {
   setPerformance(performance: { cardsChanged(frames: AskWindowFrame[]): void }): void;
 } {
+  // Her Ask performance is wired after the queue, so it attaches once it exists.
+  let performance: { cardsChanged(frames: AskWindowFrame[]): void } | null = null;
   let answer: (answer: AskWindowAnswer) => boolean = () => false;
   const chip = createAskChip({ mount: surfaces.askChipSlot, window, name });
 
@@ -39,7 +38,7 @@ export function wirePetAskWindow({
       setAsks(next) {
         surfaces.setAsks(next);
         chip.setFrames(next);
-        cardsChanged(next);
+        performance?.cardsChanged(next);
       },
       onAskAnswer(cb) {
         answer = cb;
@@ -66,7 +65,9 @@ export function wirePetAskWindow({
   });
   return {
     ...queue,
-    setPerformance() {},
+    setPerformance(next) {
+      performance = next;
+    },
     dispose() {
       off();
       // The empty publish hides the chip before it goes.

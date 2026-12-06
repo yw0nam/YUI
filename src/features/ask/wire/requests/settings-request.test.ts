@@ -199,7 +199,9 @@ function asked() {
       onShown: () => () => {},
     },
     name: () => "Rin",
-    // Her Ask performance's open and close, without its gesture: cards reach the page, none closes it.
+  });
+  // Her Ask performance's open and close, without its gesture: cards reach the page, none closes it.
+  asks.setPerformance({
     cardsChanged: (frames) =>
       frames.length === 0 ? close() : pet.emitFrames("ask", { frames, name: "Rin" }),
   });

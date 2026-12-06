@@ -280,7 +280,9 @@ function asked() {
       onShown: () => () => {},
     },
     name: () => "Rin",
-    // Her Ask performance's open, without its gesture: each change reaches the page.
+  });
+  // Her Ask performance's open, without its gesture: each change reaches the page.
+  asks.setPerformance({
     cardsChanged: (frames) => pet.emitFrames("ask", { frames, name: "Rin" }),
   });
   const request = createPluginRequest({ asks, name: () => "Rin" });

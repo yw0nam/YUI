@@ -224,7 +224,6 @@ function overBridge() {
       onShown: () => () => {},
     },
     name: () => "Rin",
-    cardsChanged() {},
   });
   let ask!: Parameters<PushSocket["onAsk"]>[0];
   const sendAnswer = vi.fn(() => true);

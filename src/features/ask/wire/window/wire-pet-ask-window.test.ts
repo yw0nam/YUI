@@ -30,7 +30,6 @@ it("tells the performance only once attached", () => {
       onShown: () => () => {},
     },
     name: () => "Rin",
-    cardsChanged: vi.fn(),
   });
 
   const first = card("a1");

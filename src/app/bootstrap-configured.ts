@@ -8,7 +8,6 @@ import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
 import { createAddressedProducer } from "../features/addressed";
 import {
-  type AskPerformance,
   askRectBesidePet,
   createAskBridge,
   createAskWindowController,
@@ -243,13 +242,11 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     register(askWindow.dispose);
     // Her Ask performance reads the voice pipeline and the stage, so it is wired below, once they exist.
-    let askPerformance: AskPerformance | null = null;
     const asks = wirePetAskWindow({
       surfaces,
       bridge: askBridge,
       window: askWindow,
       name: phase1.menuHost.name,
-      cardsChanged: (frames) => askPerformance?.cardsChanged(frames),
     });
     register(asks.dispose);
     const petTools = createPetWindowTools({
@@ -477,7 +474,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
     });
     ensureActive();
-    askPerformance = wireAskPerformance({
+    const askPerformance = wireAskPerformance({
       window: askWindow,
       name: phase1.menuHost.name,
       renderer,
@@ -490,6 +487,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       getPosture: dispatcher.getPosture,
       isPeeking: () => peekState?.active() ?? false,
     });
+    asks.setPerformance(askPerformance);
     register(askPerformance.dispose);
 
     const summonHotkey = wireSummonHotkey({
