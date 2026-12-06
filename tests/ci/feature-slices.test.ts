@@ -124,6 +124,19 @@ describe("scripts/ci/feature-slices.mjs", () => {
       "feature-slices: a slice imports no other slice: src/features/a/ui/x.ts:1",
     ],
     [
+      "fails when a slice re-exports another slice",
+      writes("src/features/a/ui/x.ts", 'export { y } from "../../b/ui/y";\n'),
+      "feature-slices: a slice imports no other slice: src/features/a/ui/x.ts:1",
+    ],
+    [
+      "fails when a base layer imports a slice's stylesheet with a query",
+      (files: Files): void => {
+        files["src/features/b/ui/y.css"] = "p {}\n";
+        files["src/io/x.ts"] = 'import "../features/b/ui/y.css?inline";\n';
+      },
+      "feature-slices: a base layer imports no slice: src/io/x.ts:1",
+    ],
+    [
       "passes a JSX text that spells a dynamic import",
       writes("src/features/a/ui/view.tsx", 'export const view = <p>import("../../b/ui/y")</p>;\n'),
       null,
