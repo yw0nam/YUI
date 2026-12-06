@@ -44,10 +44,10 @@ export function wireTrayDnd(deps: {
   // The click's own check state is stale once a Rest has ended unseen, so the click reads the state now.
   win
     .listen("tray-dnd", () => {
-      const end = running();
-      if (end) restSettings.end();
+      const restRunning = running();
+      if (restRunning) restSettings.end();
       else restSettings.start("until_off");
-      log.info("rest_set", { choice: end ? "end" : "until_off", via: "tray" });
+      log.info("rest_set", { choice: restRunning ? "end" : "until_off", via: "tray" });
       sync(true);
     })
     .then((off) => {

@@ -118,17 +118,17 @@ export function createWindowActiveHours(deps: {
 
   // One chain aimed at the next wake; each fire reads the local clock fresh, so DST and sleep need no special case.
   let timer: ReturnType<typeof setTimeout>;
-  const arm = (): void => {
+  const scheduleNextWake = (): void => {
     const now = Date.now();
     timer = setTimeout(
       () => {
         recompute();
-        arm();
+        scheduleNextWake();
       },
       restWakeAt(deps.restSettings.get(now), now) - now,
     );
   };
-  arm();
+  scheduleNextWake();
 
   const unsubscribes = [
     deps.activeHoursSettings.subscribe(recompute),
