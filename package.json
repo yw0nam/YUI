@@ -23,6 +23,7 @@
     "map:fmt": "node scripts/architecture-map-fmt.mjs",
     "css:check": "node scripts/ci/css-selectors.mjs",
     "rules:check": "node scripts/ci/concept-rules.mjs",
+    "slices:check": "node scripts/ci/feature-slices.mjs",
     "logger:check": "node scripts/ci/logger-namespace.mjs",
     "commands:check": "node scripts/ci/command-paths.mjs",
     "timers:check": "node scripts/ci/detached-timers.mjs",

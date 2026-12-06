@@ -8,11 +8,13 @@ import { isChatConfigured } from "../dispatcher/backend/backend-caller";
 import type { BusEnvelope } from "../dispatcher/core/event-bus";
 import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
-import { createAddressedProducer } from "../dispatcher/sources/addressed/addressed-producer";
-import type { ScheduleSource } from "../dispatcher/sources/idle-tick/schedule-source";
 import type { SignalsSource } from "../dispatcher/sources/inbox/signals-source";
 import { createUserTurnDone } from "../dispatcher/sources/routed/user-turn-done";
 import { threadEventId } from "../dispatcher/sources/threads/thread-turns";
+import { createAddressedProducer } from "../features/addressed";
+import type { ScheduleSource } from "../features/proactive";
+import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
+import { wireRelations } from "../features/relations";
 import { createAskBridge } from "../io/bridge/ask/ask-bridge";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
 import type {
@@ -58,9 +60,6 @@ import {
 import { wireCharacterMenu } from "./character-menu/wire-character-menu";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
-import { wireRelationShift } from "./relation-shift/wire-relation-shift";
-import { wireShiftStaging } from "./relation-shift/wire-shift-staging";
-import { wireRelations } from "./relations/wire-relations";
 import { wireSignalChips } from "./signal-chips/wire-signal-chips";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";

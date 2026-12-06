@@ -9,7 +9,7 @@ import {
 import type { ClampedIntSettingsStore } from "../../../../settings/persisted-store";
 import { Disclosure } from "../../../controls/disclosure";
 import { t } from "../../../i18n";
-import { PACER_GAP_UNIT, PROACTIVE_CAP_FIELDS } from "../../constants";
+import { PROACTIVE_CAP_FIELDS, PROACTIVE_GAP_UNIT } from "../../constants";
 import { NumberRow } from "../../sections/number-row/number-row";
 
 function GapRow({ store }: { store: ClampedIntSettingsStore }) {
@@ -22,9 +22,9 @@ function GapRow({ store }: { store: ClampedIntSettingsStore }) {
       hint={t("reactions.pacer_gap_hint")}
       min={0}
       max={180}
-      unit={t(PACER_GAP_UNIT.suffixKey)}
-      value={ms / PACER_GAP_UNIT.unitMs}
-      commit={(typed) => store.set(Math.round(typed ?? 0) * PACER_GAP_UNIT.unitMs)}
+      unit={t(PROACTIVE_GAP_UNIT.suffixKey)}
+      value={ms / PROACTIVE_GAP_UNIT.unitMs}
+      commit={(typed) => store.set(Math.round(typed ?? 0) * PROACTIVE_GAP_UNIT.unitMs)}
     />
   );
 }
@@ -78,12 +78,12 @@ function CapRows({
 }
 
 export function AdvancedSection({
-  pacerGapSettings,
+  proactiveGapSettings,
   presenceSettings,
   rateLimitSettings,
   rateLimitDefaults,
 }: {
-  pacerGapSettings?: ClampedIntSettingsStore;
+  proactiveGapSettings?: ClampedIntSettingsStore;
   presenceSettings?: ClampedIntSettingsStore;
   rateLimitSettings?: GuardrailsSettingsStore;
   rateLimitDefaults: RateLimitDefaults | undefined;
@@ -91,9 +91,9 @@ export function AdvancedSection({
   return (
     <div className="yui-sec">
       <Disclosure label={t("reactions.advanced")}>
-        {pacerGapSettings || presenceSettings ? (
+        {proactiveGapSettings || presenceSettings ? (
           <div className="yui-group">
-            {pacerGapSettings ? <GapRow store={pacerGapSettings} /> : null}
+            {proactiveGapSettings ? <GapRow store={proactiveGapSettings} /> : null}
             {presenceSettings ? <PresenceRow store={presenceSettings} /> : null}
           </div>
         ) : null}

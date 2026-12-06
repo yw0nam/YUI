@@ -1,12 +1,12 @@
 /** Main only: keeps the tray's Do Not Disturb check on a running Rest or Focus, and turns a click into End now or Until I turn it off; a no-op off Tauri. */
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import type { WindowActiveHours } from "../../features/active-hours";
 import { setTrayDnd } from "../../io/window/tray-dnd";
 import type { Logger } from "../../logger";
 import { isRunning } from "../../settings/rest/rest-choices";
 import type { RestSettingsStore } from "../../settings/rest/rest-settings";
 import { isTauri } from "../../tauri-env";
-import type { WindowActiveHours } from "../active-hours/window-active-hours";
 
 interface TrayWindow {
   listen(event: "tray-dnd", handler: (event: { payload: boolean }) => void): Promise<() => void>;
@@ -44,10 +44,10 @@ export function wireTrayDnd(deps: {
   // The click's own check state is stale once a Rest has ended unseen, so the click reads the state now.
   win
     .listen("tray-dnd", () => {
-      const end = running();
-      if (end) restSettings.end();
+      const restRunning = running();
+      if (restRunning) restSettings.end();
       else restSettings.start("until_off");
-      log.info("rest_set", { choice: end ? "end" : "until_off", via: "tray" });
+      log.info("rest_set", { choice: restRunning ? "end" : "until_off", via: "tray" });
       sync(true);
     })
     .then((off) => {

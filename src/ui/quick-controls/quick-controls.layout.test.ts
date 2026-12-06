@@ -31,7 +31,7 @@ import { createFlagSettings } from "../../settings/persisted-store";
 import { createPetWindows } from "../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../settings/preset/preset-registry";
 import { createRelationsStore } from "../../settings/relations/relations-store";
-import { createPacerGapStore, createPresenceStore } from "../../settings/settings-stores";
+import { createPresenceStore, createProactiveGapStore } from "../../settings/settings-stores";
 import { createThreadReactionThresholdsSettings } from "../../settings/threads/thread-reaction-thresholds-settings";
 import { createThreadTurnsSettings } from "../../settings/threads/thread-turns-settings";
 import { createFillerSettings } from "../../settings/voice/filler-settings";
@@ -58,7 +58,7 @@ const inMemoryValueStorage = () => {
 
 const inMemoryPresenceStore = () => createPresenceStore(inMemoryValueStorage());
 
-const inMemoryPacerGapStore = () => createPacerGapStore(inMemoryValueStorage());
+const inMemoryProactiveGapStore = () => createProactiveGapStore(inMemoryValueStorage());
 
 const SCREEN_DEFAULTS = {
   prev_dwell_ms: 600_000,
@@ -225,7 +225,7 @@ describe("createQuickControls — settings layout", () => {
       threadReactionThresholdsSettings: createThreadReactionThresholdsSettings(),
       basePaceSettings: createBasePaceSettings(),
       presenceSettings: inMemoryPresenceStore(),
-      pacerGapSettings: inMemoryPacerGapStore(),
+      proactiveGapSettings: inMemoryProactiveGapStore(),
       messageWindowSettings: createMessageWindowSettings(),
       bubblePersistSettings: createFlagSettings(false),
       onGuide: vi.fn(),
@@ -444,9 +444,9 @@ describe("createQuickControls — Reactions tab layout", () => {
     qc.dispose();
   });
 
-  it("renders #yui-pacer-gap inside #yui-panel-react when pacerGapSettings is provided", () => {
-    const pacerGapSettings = inMemoryPacerGapStore();
-    const qc = buildQc({ pacerGapSettings });
+  it("renders #yui-pacer-gap inside #yui-panel-react when proactiveGapSettings is provided", () => {
+    const proactiveGapSettings = inMemoryProactiveGapStore();
+    const qc = buildQc({ proactiveGapSettings });
     qc.open();
     const input = qc.el.querySelector<HTMLInputElement>("#yui-pacer-gap");
     expect(input).not.toBeNull();
@@ -468,7 +468,7 @@ describe("createQuickControls — Reactions tab layout", () => {
       threadReactionsSettings: createFlagSettings(true),
       threadReactionThresholdsSettings: createThreadReactionThresholdsSettings(),
       presenceSettings: inMemoryPresenceStore(),
-      pacerGapSettings: inMemoryPacerGapStore(),
+      proactiveGapSettings: inMemoryProactiveGapStore(),
       rateLimitSettings: createGuardrailsSettings(),
     });
     qc.open({ page: "react" });

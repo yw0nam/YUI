@@ -34,7 +34,7 @@ export interface ProactivePageDeps {
   scheduleSettings: ReturnType<typeof createScheduleSettings>;
   proactiveSettings: ReturnType<typeof createProactiveSettings>;
   openPersona(): void;
-  pacerGapSettings?: ClampedIntSettingsStore;
+  proactiveGapSettings?: ClampedIntSettingsStore;
   presenceSettings?: ClampedIntSettingsStore;
   rateLimitSettings?: GuardrailsSettingsStore;
   /** Bundled config caps a field falls back to when it carries no override (undefined if not loaded). */

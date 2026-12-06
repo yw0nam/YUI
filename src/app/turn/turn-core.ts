@@ -8,6 +8,7 @@ import type { ProactivePacer } from "../../dispatcher/core/proactive-pacer";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
 import { createSkillTurns, type SkillTurnSubmit } from "../../dispatcher/sources/skill-turns";
 import type { UserInputSource } from "../../dispatcher/sources/user-input-source";
+import type { WindowActiveHours } from "../../features/active-hours";
 import type { DelegationHistory } from "../../io/bridge/delegations/delegation-history";
 import type { DelegationsStore } from "../../io/bridge/delegations/delegations-store";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
@@ -25,7 +26,6 @@ import type { UnifiedShown } from "../../settings/unified/unified-shown";
 import type { VoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { t } from "../../ui/i18n";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
-import type { WindowActiveHours } from "../active-hours/window-active-hours";
 import type { ConversationStores } from "../settings/conversation-stores";
 import {
   applyAvatarConfig,
@@ -59,7 +59,7 @@ export interface TurnCorePhase1 {
   renderer: Renderer;
   surfaces: Surfaces;
   settings: SettingsStores;
-  /** This pet window's active hours: the pacer gap, its pace factor and the do-not-disturb hold. */
+  /** This pet window's active hours: the proactive gap, its pace factor and the do-not-disturb hold. */
   activeHours: Pick<
     WindowActiveHours,
     "gapMs" | "subscribeGap" | "paceFactor" | "dnd" | "rest" | "subscribeRest"

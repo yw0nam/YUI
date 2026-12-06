@@ -85,7 +85,7 @@ Turning Relations off leaves any shift already waiting for the cross-window turn
 
 ## Relation events
 
-`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the Body page's Relations section and the Together page's Relations switch (namespace `quick-controls`, in the settings window), and `ambient/relation-shift/relation-shift.ts` (namespace `relation-shift`, in the pet window) log at `info`.
+`io/chat/tools/relation.ts` (namespace `relation`), `io/bridge/inbox/relations-rpc.ts` (namespace `relations-rpc`), the Body page's Relations section and the Together page's Relations switch (namespace `quick-controls`, in the settings window), and `features/relation-shift/ambient/relation-shift.ts` (namespace `relation-shift`, in the pet window) log at `info`.
 
 | Event | Fields | When |
 |---|---|---|
@@ -114,7 +114,7 @@ Field notes for `relation_shift`:
 
 ## Addressed events
 
-`io/chat/tools/address-character.ts` (namespace `address-character`), `dispatcher/sources/addressed/addressed-producer.ts` (namespace `addressed-producer`), and `dispatcher/sources/addressed/addressed-source.ts` (namespace `addressed-source`) log at `info`.
+`io/chat/tools/address-character.ts` (namespace `address-character`), `features/addressed/dispatcher/addressed-producer.ts` (namespace `addressed-producer`), and `features/addressed/dispatcher/addressed-source.ts` (namespace `addressed-source`) log at `info`.
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
@@ -288,7 +288,7 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `app/th
 
 ## Settings visit
 
-`ambient/settings-visit/settings-visit.ts` (namespace `settings-visit`) and `app/stage/wire-settings-visit.ts` (namespace `wire-settings-visit`) log in each pet window. `io/window/geometry/stage-spot.ts` (namespace `stage-spot`) logs in each settings window. `src-tauri/src/window_dock.rs` logs the native link, with no namespace.
+`features/settings-visit/ambient/settings-visit.ts` (namespace `settings-visit`) and `app/stage/wire-settings-visit.ts` (namespace `wire-settings-visit`) log in each pet window. `io/window/geometry/stage-spot.ts` (namespace `stage-spot`) logs in each settings window. `src-tauri/src/window_dock.rs` logs the native link, with no namespace.
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|

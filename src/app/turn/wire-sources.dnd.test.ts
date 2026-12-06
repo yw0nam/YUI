@@ -12,6 +12,7 @@ import {
   permissiveGuardrailsConfig,
 } from "../../dispatcher/test-helpers";
 import { createTurnLog } from "../../dispatcher/turn/turn";
+import { createWindowActiveHours, wireFocusEnded } from "../../features/active-hours";
 import type { OsEventListen, OsEventPayload } from "../../io/window/tauri-listen";
 import { createActiveHoursSettings } from "../../settings/active-hours/active-hours-settings";
 import { createBasePaceSettings } from "../../settings/active-hours/base-pace-settings";
@@ -19,9 +20,7 @@ import { createAgentSettings } from "../../settings/backend/agent-settings";
 import type { ScheduleSettings } from "../../settings/cues/schedule-settings";
 import { createFlagSettings, type PersistedStorage } from "../../settings/persisted-store";
 import { createRestSettings } from "../../settings/rest/rest-settings";
-import { createPacerGapStore } from "../../settings/settings-stores";
-import { createWindowActiveHours } from "../active-hours/window-active-hours";
-import { wireFocusEnded } from "../active-hours/wire-focus-ended";
+import { createProactiveGapStore } from "../../settings/settings-stores";
 import { wireDispatcherSources } from "./wire-sources";
 
 // The fake Tauri channel every real source subscribes to.
@@ -201,7 +200,7 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
     activeHoursSettings: createActiveHoursSettings({ storage: mem() }),
     basePaceSettings: createBasePaceSettings({ storage: mem() }),
     agentSettings: createAgentSettings({ storage: mem() }),
-    pacerGapSettings: createPacerGapStore(mem()),
+    proactiveGapSettings: createProactiveGapStore(mem()),
     restSettings,
   });
 

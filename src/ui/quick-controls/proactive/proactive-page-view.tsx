@@ -23,7 +23,7 @@ export function ProactivePageView({
   scheduleSettings,
   proactiveSettings,
   openPersona,
-  pacerGapSettings,
+  proactiveGapSettings,
   presenceSettings,
   rateLimitSettings,
   rateLimitDefaults,
@@ -110,9 +110,9 @@ export function ProactivePageView({
           />
         ) : null}
       </div>
-      {pacerGapSettings || presenceSettings || rateLimitSettings ? (
+      {proactiveGapSettings || presenceSettings || rateLimitSettings ? (
         <AdvancedSection
-          pacerGapSettings={pacerGapSettings}
+          proactiveGapSettings={proactiveGapSettings}
           presenceSettings={presenceSettings}
           rateLimitSettings={rateLimitSettings}
           rateLimitDefaults={rateLimitDefaults}

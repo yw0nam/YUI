@@ -17,7 +17,7 @@ import {
 import { createProactiveSettings } from "../../../settings/cues/proactive-settings";
 import { createScheduleSettings } from "../../../settings/cues/schedule-settings";
 import { createFlagSettings } from "../../../settings/persisted-store";
-import { createPacerGapStore, createPresenceStore } from "../../../settings/settings-stores";
+import { createPresenceStore, createProactiveGapStore } from "../../../settings/settings-stores";
 import { createThreadReactionThresholdsSettings } from "../../../settings/threads/thread-reaction-thresholds-settings";
 import { createThreadTurnsSettings } from "../../../settings/threads/thread-turns-settings";
 import { setLocale } from "../../i18n";
@@ -216,7 +216,7 @@ describe("createProactivePage — Advanced", () => {
 
   function advancedDeps() {
     return {
-      pacerGapSettings: createPacerGapStore(memoryValueStorage()),
+      proactiveGapSettings: createProactiveGapStore(memoryValueStorage()),
       presenceSettings: createPresenceStore(memoryValueStorage()),
       rateLimitSettings: createGuardrailsSettings(),
       getRateLimitDefaults: () => RATE_LIMIT_DEFAULTS,
@@ -228,12 +228,12 @@ describe("createProactivePage — Advanced", () => {
     {
       name: "the wait after a conversation",
       id: "#yui-pacer-gap",
-      read: (d: AdvancedDeps) => d.pacerGapSettings.get().value,
+      read: (d: AdvancedDeps) => d.proactiveGapSettings.get().value,
       initial: 600_000,
       shown: "10",
       typed: "25",
       committed: 1_500_000,
-      external: (d: AdvancedDeps) => d.pacerGapSettings.set(1_800_000),
+      external: (d: AdvancedDeps) => d.proactiveGapSettings.set(1_800_000),
       externalShown: "30",
       outOfRange: "200",
     },
@@ -332,7 +332,7 @@ describe("createProactivePage — Advanced", () => {
     expect(input?.value).toBe("10");
     typeAndBlur(input, "0");
 
-    expect(deps.pacerGapSettings.get().value).toBe(0);
+    expect(deps.proactiveGapSettings.get().value).toBe(0);
     expect(input?.value).toBe("0");
   });
 
@@ -345,7 +345,7 @@ describe("createProactivePage — Advanced", () => {
     fireEvent.change(input, { target: { value: "500" } });
     fireEvent.keyDown(input, { key: "Enter" });
 
-    expect(deps.pacerGapSettings.get().value).toBe(600_000);
+    expect(deps.proactiveGapSettings.get().value).toBe(600_000);
     expect(input.value).toBe("10");
   });
 
@@ -388,7 +388,7 @@ describe("createProactivePage — Advanced", () => {
   });
 
   it.each([
-    ["pacerGapSettings", [false, true, true]],
+    ["proactiveGapSettings", [false, true, true]],
     ["presenceSettings", [true, false, true]],
     ["rateLimitSettings", [true, true, false]],
   ] as const)("renders no row without %s", (absent, present) => {
@@ -437,7 +437,7 @@ describe("createProactivePage — Advanced", () => {
 
   it("releases every subscription of its stores and stops committing on dispose", () => {
     const deps = advancedDeps();
-    const counts = [deps.pacerGapSettings, deps.presenceSettings, deps.rateLimitSettings].map(
+    const counts = [deps.proactiveGapSettings, deps.presenceSettings, deps.rateLimitSettings].map(
       countSubscriptions,
     );
     const page = renderPage(
@@ -463,7 +463,7 @@ describe("createProactivePage — Advanced", () => {
       [true, true],
       [true, true],
     ]);
-    expect(deps.pacerGapSettings.get().value).toBe(600_000);
+    expect(deps.proactiveGapSettings.get().value).toBe(600_000);
   });
 });
 

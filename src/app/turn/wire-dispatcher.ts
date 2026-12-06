@@ -19,6 +19,7 @@ import type { PushTurns } from "../../dispatcher/turn/push-turn";
 import type { QuotedTurn } from "../../dispatcher/turn/quoted-turn";
 import type { TurnLog } from "../../dispatcher/turn/turn";
 import { createTurnFeed, type TurnFeed } from "../../dispatcher/turn/turn-feed";
+import type { WindowActiveHours } from "../../features/active-hours";
 import type { ReasoningStore } from "../../io/bridge/reasoning/reasoning-store";
 import { readTranscriptAfterBoundary } from "../../io/chat/conversation/chat-history-store";
 import { createOverheardReader } from "../../io/chat/conversation/overheard/overheard-reader";
@@ -47,7 +48,6 @@ import type { SettingsStores } from "../../settings/settings-stores";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
 import { showChainResetNotice } from "../../ui/notices/chain-reset-notice";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
-import type { WindowActiveHours } from "../active-hours/window-active-hours";
 import { wireGuardrailsOverrides } from "../cross-window/wire-window-sync";
 import type { ConversationStores } from "../settings/conversation-stores";
 import { createFreeProactive } from "./free-proactive";
@@ -103,7 +103,7 @@ export function wireDispatcher(deps: {
   /** The assembled card for each turn; absent in a window that sends no card. */
   getCardText?: () => { system: string; postHistory: string } | null;
   guardrailsSettings: SettingsStores["guardrailsSettings"];
-  /** This pet window's active hours: the scaled pacer gap and what holds her own turns. */
+  /** This pet window's active hours: the scaled proactive gap and what holds her own turns. */
   activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "dnd" | "rest">;
   oneVoiceSettings: SettingsStores["oneVoiceSettings"];
   proactiveSettings: Pick<SettingsStores["proactiveSettings"], "get" | "setEnabled">;

@@ -52,7 +52,7 @@ describe("redesign foundation tokens", () => {
   });
 
   it("leaves no literal colour outside the theme tokens", () => {
-    const offenders = cssFilesUnder(join("src", "ui"))
+    const offenders = cssFilesUnder("src")
       .filter((path) => path !== join("src", "ui", "tokens.css"))
       .flatMap((path) =>
         readFileSync(path, "utf8")

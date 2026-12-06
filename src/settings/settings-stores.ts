@@ -98,12 +98,12 @@ export const createPresenceStore = (
   );
 
 /** Largest proactive gap the pacer accepts, in ms. */
-export const PACER_GAP_MAX = 10_800_000;
+export const PROACTIVE_GAP_MAX = 10_800_000;
 
 /** Global proactive gap held after any turn start, in ms. 0 disables the pacer; ceiling is 3 h. */
-export const createPacerGapStore = (
+export const createProactiveGapStore = (
   storage: PersistedStorage<{ value: number }> = localStorageStore("yui.proactive-pacer-gap"),
-) => createClampedIntSettings({ default: 600000, floor: 0, ceil: PACER_GAP_MAX }, { storage });
+) => createClampedIntSettings({ default: 600000, floor: 0, ceil: PROACTIVE_GAP_MAX }, { storage });
 
 // localStorage-backed settings/state stores. Pure instantiation — no wiring, no renderer,
 // no dispatcher. bootstrap() destructures the bag and owns the wiring (renderer, storage-sync).
@@ -149,7 +149,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
   // Presence window threshold — "present when idle ≤ N ms". Shared by the firing sources.
   const presenceSettings = createPresenceStore();
   // Global quiet gap every proactive source waits out after a turn start.
-  const pacerGapSettings = createPacerGapStore();
+  const proactiveGapSettings = createProactiveGapStore();
   const lipsyncSettings = createLipsyncSettings({
     storage: localStorageLipsyncStorage(),
   });
@@ -268,7 +268,7 @@ export function createSettingsStores(opts?: { locale?: CueLocale }) {
     screenKnobSettings,
     agentNotifySettings,
     presenceSettings,
-    pacerGapSettings,
+    proactiveGapSettings,
     lipsyncSettings,
     vadSettings,
     agentSettings,
@@ -331,7 +331,7 @@ export const SYNC_MODE: Record<keyof SettingsStores, SyncMode> = {
   screenKnobSettings: "broadcast",
   agentNotifySettings: "broadcast",
   presenceSettings: "broadcast",
-  pacerGapSettings: "broadcast",
+  proactiveGapSettings: "broadcast",
   lipsyncSettings: "broadcast",
   vadSettings: "broadcast",
   agentSettings: "broadcast",

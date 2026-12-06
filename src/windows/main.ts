@@ -18,8 +18,6 @@ import { isMacOS, isTauri } from "../tauri-env";
 import { applyTextScale } from "../ui/theme/apply-text-scale";
 import { applyTheme } from "../ui/theme/apply-theme";
 import "../styles.css";
-import { createWindowActiveHours } from "../app/active-hours/window-active-hours";
-import { wireFocusEnded } from "../app/active-hours/wire-focus-ended";
 import { createConfiguredBootstrap } from "../app/bootstrap-configured";
 import { wireDevtoolsRequest } from "../app/controls/wire-devtools-request";
 import { wireHelpGuide } from "../app/controls/wire-help-guide";
@@ -51,6 +49,7 @@ import { createSessionResetAnnouncer } from "../app/turn/session-reset-announcer
 import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
 import { type BusEnvelope, createEventBus } from "../dispatcher/core/event-bus";
 import { createUserInputSource } from "../dispatcher/sources/user-input-source";
+import { createWindowActiveHours, wireFocusEnded } from "../features/active-hours";
 import { createTerminalClient } from "../io/terminal/terminal-client";
 import { onTerminalOpen } from "../io/terminal/terminal-open-event";
 import { createThreadsClient } from "../io/threads/threads-client";
@@ -123,7 +122,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     activeHoursSettings: settingsStores.activeHoursSettings,
     basePaceSettings: settingsStores.basePaceSettings,
     agentSettings: settingsStores.agentSettings,
-    pacerGapSettings: settingsStores.pacerGapSettings,
+    proactiveGapSettings: settingsStores.proactiveGapSettings,
     restSettings: settingsStores.restSettings,
   });
   register(activeHours.dispose);

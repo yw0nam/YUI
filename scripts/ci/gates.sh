@@ -48,6 +48,7 @@ gates+=(
   "bash scripts/ci/test-guard.sh origin/main"
   "bash scripts/ci/rule-tests.sh origin/main"
   "node scripts/ci/concept-rules.mjs origin/main"
+  "node scripts/ci/feature-slices.mjs origin/main"
   "bash scripts/ci/readme-pair.sh origin/main"
 )
 logs="${GATES_LOG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/yui-gates.XXXXXX")}"

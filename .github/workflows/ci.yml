@@ -15,6 +15,9 @@ jobs:
   web:
     name: web (tsc + vitest)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -30,6 +33,20 @@ jobs:
       - run: pnpm css:check # one owner per bare class selector across src/**/*.css
       - run: pnpm rules:check # one-way-per-concept rules; pull requests run it in test-guard against the base
         if: github.event_name == 'push'
+      - run: pnpm slices:check # feature slices: imports, slice shape, folder lists
+        if: github.event_name == 'push'
+      - name: Keep feature slices inside their rules
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Labels are read at run time, so re-running the job picks up a label added after the PR opened.
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.ref }}"
+          change=
+          if gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" --jq '.labels[].name' | grep -qx rule-change; then
+            change=1
+          fi
+          FEATURE_SLICES_CHANGE_OK="$change" node scripts/ci/feature-slices.mjs "origin/${{ github.event.pull_request.base.ref }}"
       - run: pnpm logger:check # createLogger namespace equals the file name
       - run: pnpm commands:check # no Tauri command takes a file path from the webview
       - run: pnpm timers:check # timers are called detached, never as a method (WebKit throws)
