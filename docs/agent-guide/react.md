@@ -5,14 +5,14 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 1. Separation
 
 - A component does one thing. Split it into child components when it passes about 150 lines, so each part stays readable. This is a guide, not a CI rule.
-- Export one component per file. A small helper component used only in that file may sit beside it, so the helper needs no file of its own: `src/ui/quick-controls/body/vrm/vrm-row.tsx:14` (`Actions`).
+- Export one component per file. A small helper component used only in that file may sit beside it, so the helper needs no file of its own: `src/features/quick-controls/ui/body/vrm/vrm-row.tsx:14` (`Actions`).
 
 ## 2. Reuse
 
 - Promote code to a shared place when a second screen needs it, not before.
 - Generic controls live in `src/ui/controls/<name>/`. A control Base UI offers is built on it and keeps Base UI's standard behaviour (`src/ui/controls/tabs/tabs.tsx:7`); the Disclosure stays a native `<details>` and the Switch is still ours. Keep them controlled-first, with no store and no i18n inside, styled through `className` and data attributes.
 - An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/features/unified/ui/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback), `src/ui/signals/` (the `SourceLine` component, drawn by the bubble's quote slot, the signal details sheet and History) and `src/ui/react-root/` (the settings, Threads, Developer Tools and Character menu windows, the input box, its lists and the Command reply in the pet, message and unified windows, the unified window's cast chips, the status label, signal chips, delegation chip and Ask chip, the chip column's fold button, the Threads chip and the boot-failure card in the pet window, and the speech bubble's shell, its quote slot, reasoning disclosure and backlog, and the message plate).
-- Logic that two screens share is one hook: `src/ui/quick-controls/asset-list/use-asset-list.ts:101`.
+- Logic that two screens share is one hook: `src/features/quick-controls/ui/asset-list/use-asset-list.ts:101`.
 - A duplicate found later is merged when one of its files is next touched.
 
 ## 3. Folder layout
@@ -33,11 +33,11 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 ## 5. Facade and root
 
-- A React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/ui/quick-controls/quick-controls.ts` (`mountReactRoot(...)`). A window may hold several roots, one per facade: in the pet window the input box, `/` list, Command reply, status label, signal chips, delegation chip, Ask chip, the chip column's fold button and the Threads chip each mount one, and the boot-failure card mounts its own when boot fails.
-- A part of a view that may fail on its own data renders inside `RenderBoundary` (`src/ui/react-root/render-boundary.tsx`), so its failure stays inside it: `src/ui/quick-controls/settings-panel.tsx` (`RenderBoundary`).
-- The facade keeps its signature, so the wiring in `src/app/` stays plain: `src/ui/quick-controls/quick-controls.ts` (`createQuickControls`).
-- The facade owns the logger and passes `log` to the view. The view does not create one: `src/ui/quick-controls/quick-controls.ts` (`createLogger`), `src/ui/quick-controls/together/together-page-view.tsx`.
-- Views call `t()` from `src/ui/i18n.ts` directly: `src/ui/quick-controls/body/vrm/vrm-row.tsx:7`.
+- A React root is mounted by its `create*` facade through `mountReactRoot` (`src/ui/react-root/mount-react-root.tsx`), which renders with `flushSync` inside one error boundary, so a caller can read the DOM right after the call: `src/features/quick-controls/ui/quick-controls.ts` (`mountReactRoot(...)`). A window may hold several roots, one per facade: in the pet window the input box, `/` list, Command reply, status label, signal chips, delegation chip, Ask chip, the chip column's fold button and the Threads chip each mount one, and the boot-failure card mounts its own when boot fails.
+- A part of a view that may fail on its own data renders inside `RenderBoundary` (`src/ui/react-root/render-boundary.tsx`), so its failure stays inside it: `src/features/quick-controls/ui/settings-panel.tsx` (`RenderBoundary`).
+- The facade keeps its signature, so the wiring in `src/app/` stays plain: `src/features/quick-controls/ui/quick-controls.ts` (`createQuickControls`).
+- The facade owns the logger and passes `log` to the view. The view does not create one: `src/features/quick-controls/ui/quick-controls.ts` (`createLogger`), `src/features/quick-controls/ui/together/together-page-view.tsx`.
+- Views call `t()` from `src/ui/i18n.ts` directly: `src/features/quick-controls/ui/body/vrm/vrm-row.tsx:7`.
 - A facade may compute a label once when it is both the visible text and the element's accessible name: `src/features/ask/ui/chip/ask-chip.ts:92`.
 
 ## 6. State and stores
@@ -46,16 +46,16 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 - Give each piece of state one owner. Lift it to the closest common parent, so both readers see one value.
 - Use one `status` value in place of boolean flags, so two flags cannot contradict each other.
 - A facade publishes what its view draws through `createDrawStore` (`src/ui/react-root/draw-store.ts`), whose `set` renders before it returns, so a caller reads the DOM at once: `src/ui/input/text-input.ts:116`.
-- Read a store with a stable snapshot through `useSyncExternalStore` directly: `src/ui/quick-controls/sections/key-row/key-row.tsx:41`.
-- Read a source whose read returns a fresh object on every call through `useSnapshot` (`src/ui/use-snapshot/use-snapshot.ts:9`). It keeps one value until the source notifies, so React sees no change between notifies: `src/ui/quick-controls/proactive/proactive-page-view.tsx:48`.
-- `useNotify` (`src/ui/use-snapshot/use-notify.ts`) re-renders a component that reads the source itself: `src/ui/quick-controls/preset/preset-scope.tsx` (`useNotify`).
+- Read a store with a stable snapshot through `useSyncExternalStore` directly: `src/features/quick-controls/ui/sections/key-row/key-row.tsx:41`.
+- Read a source whose read returns a fresh object on every call through `useSnapshot` (`src/ui/use-snapshot/use-snapshot.ts:9`). It keeps one value until the source notifies, so React sees no change between notifies: `src/features/quick-controls/ui/proactive/proactive-page-view.tsx:48`.
+- `useNotify` (`src/ui/use-snapshot/use-notify.ts`) re-renders a component that reads the source itself: `src/features/quick-controls/ui/preset/preset-scope.tsx` (`useNotify`).
 - Do not add a global state library.
 
 ## 7. Effects
 
-- Put logic caused by a user action in its event handler, not in an effect: `src/ui/quick-controls/sections/key-row/key-row.tsx:66` (`handleBlur`).
-- Use `useEffect` only for subscriptions, timers and outside systems. Each one returns its cleanup: `src/ui/quick-controls/connection/chat/chat-section.tsx:139`.
-- Use `useLayoutEffect` only for work that must land before paint: a DOM measurement, a focus move, or mounting a vanilla piece. Example, a focus move: `src/ui/quick-controls/sections/key-entry/paste-key-row.tsx:33`. Example, a DOM write before paint: `src/ui/quick-controls/sections/key-row/key-row.tsx:55`.
+- Put logic caused by a user action in its event handler, not in an effect: `src/features/quick-controls/ui/sections/key-row/key-row.tsx:66` (`handleBlur`).
+- Use `useEffect` only for subscriptions, timers and outside systems. Each one returns its cleanup: `src/features/quick-controls/ui/connection/chat/chat-section.tsx:139`.
+- Use `useLayoutEffect` only for work that must land before paint: a DOM measurement, a focus move, or mounting a vanilla piece. Example, a focus move: `src/features/quick-controls/ui/sections/key-entry/paste-key-row.tsx:33`. Example, a DOM write before paint: `src/features/quick-controls/ui/sections/key-row/key-row.tsx:55`.
 - Before adding an effect, read https://react.dev/learn/you-might-not-need-an-effect.
 
 ## 8. Refs and handles
@@ -67,9 +67,9 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 9. Styling
 
 - Colours, type sizes, radii and durations come from the `--yui-*` tokens in `src/ui/tokens.css`, not a literal value, so both themes and the user's text size reach every component. The visual rules themselves live in `DESIGN.md` and `docs/agent-guide/design-context.md`.
-- Name class names in BEM, as `yui-<block>__<element>`: `src/ui/quick-controls/sections/status-line/status-line.tsx:35`.
-- Show state as an `is-*` class or a data attribute rendered from state. Example: `src/ui/quick-controls/body/vrm/vrm-row.tsx:61` (`is-remove-armed`).
-- Compose conditional classes with `clsx`: `src/ui/quick-controls/voice/speaker/speaker-row.tsx:59`.
+- Name class names in BEM, as `yui-<block>__<element>`: `src/features/quick-controls/ui/sections/status-line/status-line.tsx:35`.
+- Show state as an `is-*` class or a data attribute rendered from state. Example: `src/features/quick-controls/ui/body/vrm/vrm-row.tsx:61` (`is-remove-armed`).
+- Compose conditional classes with `clsx`: `src/features/quick-controls/ui/voice/speaker/speaker-row.tsx:59`.
 - A React component never changes its own DOM classes with `classList`. React renders the class from state, so React and the DOM cannot disagree.
 
 ## 10. Imperative islands
@@ -91,14 +91,14 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 ## 12. Existing code
 
 - Code written before these rules is fixed when its file is next touched:
-  - props typed inline or as `props:`: `src/ui/quick-controls/sections/server-line/server-line.tsx:15`
-  - hook files without the `use-` prefix: `src/ui/quick-controls/sections/endpoint-fields/endpoint-form.ts`
+  - props typed inline or as `props:`: `src/features/quick-controls/ui/sections/server-line/server-line.tsx:15`
+  - hook files without the `use-` prefix: `src/features/quick-controls/ui/sections/endpoint-fields/endpoint-form.ts`
   - literal `oklch(...)` colours outside `tokens.css`: `src/ui/scroll-fade/scroll-fade.css`, `src/ui/surfaces/surfaces.css`
-  - handle props typed `RefObject<T | null>`: `src/ui/quick-controls/connection/connection-page-view.tsx:20`
-  - test files named `qc-*.test.tsx`: `src/ui/quick-controls/history/qc-history.test.tsx`
-  - abbreviated class names such as `yui-plg-*`: `src/ui/quick-controls/plugins/plugin-parts.tsx` (`yui-plg-chev`)
-  - the two `SwitchRow` components: `src/ui/quick-controls/switches/switch-row.tsx:27` and `src/ui/quick-controls/perms/perms-page-view.tsx:20`
-  - the two `ServerLine` components: `src/ui/quick-controls/sections/server-line/server-line.tsx:15` and `src/ui/quick-controls/plugins/plugin-lines.tsx:18`
+  - handle props typed `RefObject<T | null>`: `src/features/quick-controls/ui/connection/connection-page-view.tsx:20`
+  - test files named `qc-*.test.tsx`: `src/features/quick-controls/ui/history/qc-history.test.tsx`
+  - abbreviated class names such as `yui-plg-*`: `src/features/quick-controls/ui/plugins/plugin-parts.tsx` (`yui-plg-chev`)
+  - the two `SwitchRow` components: `src/features/quick-controls/ui/switches/switch-row.tsx:27` and `src/features/quick-controls/ui/perms/perms-page-view.tsx:20`
+  - the two `ServerLine` components: `src/features/quick-controls/ui/sections/server-line/server-line.tsx:15` and `src/features/quick-controls/ui/plugins/plugin-lines.tsx:18`
 - The concept rules in section 13 list today's violations as their baseline, and a baseline only shrinks.
 
 ## 13. Enforced by CI

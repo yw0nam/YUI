@@ -1,0 +1,450 @@
+// @vitest-environment jsdom
+/**
+ * connection-page.detail.test.ts — the chat fields set by hand, through the page facade: the model list read,
+ * and the commit the teardown runs.
+ */
+import { act, fireEvent } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PushSocketState } from "../../../../io/chat/push/push-socket";
+import { createAgentSettings } from "../../../../settings/backend/agent-settings";
+import { createChatKeySettings } from "../../../../settings/backend/api-key-settings";
+import {
+  createEndpointsSettings,
+  type EndpointOverrides,
+  endpointDefaultsFromConfig,
+} from "../../../../settings/backend/endpoints-settings";
+import { createProactiveSettings } from "../../../../settings/cues/proactive-settings";
+import { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
+import { setLocale, t } from "../../../../ui/i18n";
+import { inMemoryAgentStorage, pickOption, renderPage } from "../test-helpers";
+import { createConnectionPage } from "./connection-page";
+import type { PushSocketPanelPort } from "./push-socket-port";
+
+// React's act() only flushes in a test environment that says so.
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+/** Types into a field the way a user does, then commits it with Enter as a native change would. */
+function commitTyped(input: HTMLInputElement, value: string): void {
+  fireEvent.change(input, { target: { value } });
+  fireEvent.keyDown(input, { key: "Enter" });
+}
+
+describe("createConnectionPage — Set it by hand", () => {
+  let endpointsSettings: ReturnType<typeof createEndpointsSettings>;
+  let chatKeySettings: ReturnType<typeof createChatKeySettings>;
+
+  beforeEach(() => {
+    setLocale("en");
+    try {
+      globalThis.localStorage?.clear();
+    } catch {
+      /* Ignore environments without localStorage */
+    }
+    endpointsSettings = createEndpointsSettings();
+    chatKeySettings = createChatKeySettings();
+  });
+
+  // Each page the case built; afterEach unmounts those the case left open.
+  const open: (() => void)[] = [];
+
+  afterEach(() => {
+    for (const dispose of open.splice(0)) dispose();
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
+
+  function build(extra?: {
+    pushSocket?: PushSocketPanelPort;
+    getEndpointDefaults?: () => EndpointOverrides | undefined;
+    getChatApiKey?: () => Promise<string | undefined>;
+    getFetch?: () => Promise<typeof globalThis.fetch>;
+  }) {
+    const tab = renderPage(
+      createConnectionPage({
+        guided: {
+          endpointsSettings,
+          chatKeySettings,
+          proactiveSettings: createProactiveSettings({ locale: "en" }),
+          scheduleSettings: createScheduleSettings({ locale: "en" }),
+          getFetch: async () => undefined,
+          onConnected: () => {},
+        },
+        detail: {
+          endpointsSettings,
+          chatKeySettings,
+          agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
+          isOpen: () => true,
+          ...extra,
+          log: {
+            debug: () => {},
+            info: () => {},
+            warn: () => {},
+            error: () => {},
+          },
+        },
+      }),
+    );
+    // The chat fields under test are shown, as after the user opens Set it by hand.
+    tab.el.querySelector<HTMLDetailsElement>("details.yui-conn-hand")!.open = true;
+    let disposed = false;
+    const dispose = (): void => {
+      if (disposed) return;
+      disposed = true;
+      tab.unmount();
+    };
+    open.push(dispose);
+    return {
+      ...tab,
+      entered: () => act(() => tab.entered()),
+      close: () => act(() => tab.close()),
+      dispose,
+    };
+  }
+
+  function fakeSocket(state: PushSocketState): PushSocketPanelPort {
+    return {
+      getState: () => state,
+      onState: () => () => {},
+      sendReset: () => true,
+      reconnectNow: () => {},
+    };
+  }
+
+  // ── Close contract ────────────────────────────────────────────────────────────────────────
+
+  it("close() lands dirty key and endpoint inputs, as the panel's teardown runs it first", () => {
+    const tab = build();
+
+    const url = tab.el.querySelector<HTMLInputElement>("#yui-ep-chat_base_url")!;
+    fireEvent.input(url, { target: { value: "wss://example.test/ws" } });
+    const key = tab.el.querySelector<HTMLInputElement>("#yui-chatkey-input")!;
+    fireEvent.input(key, { target: { value: "throwaway-key-7731" } });
+
+    tab.close();
+
+    expect(endpointsSettings.get().chat_base_url).toBe("wss://example.test/ws");
+    expect(chatKeySettings.get().apiKey).toBe("throwaway-key-7731");
+  });
+
+  describe("model list read", () => {
+    const tick = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
+
+    function modelReadDeps() {
+      const calls: { url: string; init: RequestInit }[] = [];
+      const resolvers: ((res: Response) => void)[] = [];
+      const fetchImpl: typeof globalThis.fetch = (url, init) => {
+        calls.push({ url: String(url), init: init ?? {} });
+        return new Promise<Response>((res) => {
+          resolvers.push(res);
+        });
+      };
+      return {
+        calls,
+        settle: () =>
+          resolvers.forEach((r) => {
+            r(
+              new Response(JSON.stringify({ data: [{ id: "m1" }, { id: "m2" }] }), { status: 200 }),
+            );
+          }),
+        getFetch: async () => fetchImpl,
+        getChatApiKey: async () => "key-1",
+      } as const;
+    }
+
+    const defaults = endpointDefaultsFromConfig({
+      chat_base_url: "https://def.test/v1",
+      chat_model: "m1",
+      stt_base_url: "",
+      tts_base_url: "",
+    });
+
+    function statusOf(tab: { el: HTMLElement }): HTMLElement {
+      return tab.el.querySelector<HTMLElement>(".yui-chat-status")!;
+    }
+
+    it("reads when the tab is entered — effective URL, chat key, status shows the result", async () => {
+      const deps = modelReadDeps();
+      const tab = build({ ...deps, getEndpointDefaults: () => defaults });
+
+      tab.entered();
+      await tick();
+      await tick();
+      deps.settle();
+      await tick();
+
+      expect(deps.calls).toHaveLength(1);
+      expect(deps.calls[0]?.url).toBe("https://def.test/v1/models");
+      expect(new Headers(deps.calls[0]?.init.headers).get("authorization")).toBe("Bearer key-1");
+      expect(statusOf(tab).textContent).toContain(t("svc.chat_models_read", { n: 2 }));
+    });
+
+    it("Enter on an unchanged chat URL starts no read", async () => {
+      const deps = modelReadDeps();
+      endpointsSettings.set({ chat_base_url: "https://stored.test/v1" });
+      const tab = build({ ...deps, getEndpointDefaults: () => defaults });
+
+      fireEvent.keyDown(tab.el.querySelector<HTMLInputElement>("#yui-ep-chat_base_url")!, {
+        key: "Enter",
+      });
+      await tick();
+      await tick();
+
+      expect(deps.calls).toEqual([]);
+    });
+
+    it("reads after the URL input commits, with the committed value", async () => {
+      const deps = modelReadDeps();
+      const tab = build({ ...deps, getEndpointDefaults: () => defaults });
+
+      const url = tab.el.querySelector<HTMLInputElement>("#yui-ep-chat_base_url")!;
+      commitTyped(url, "https://typed.test/v1");
+      await tick();
+      await tick();
+      deps.settle();
+      await tick();
+
+      expect(deps.calls.map((c) => c.url)).toEqual(["https://typed.test/v1/models"]);
+    });
+
+    it("reads after the chat key input commits on blur", async () => {
+      const deps = modelReadDeps();
+      const tab = build({
+        ...deps,
+        getEndpointDefaults: () => defaults,
+        // The key resolves the way a turn's would: from the key store the SecretProvider reads.
+        getChatApiKey: async () => chatKeySettings.get().apiKey || undefined,
+      });
+
+      const key = tab.el.querySelector<HTMLInputElement>("#yui-chatkey-input")!;
+      fireEvent.input(key, { target: { value: "typed-key" } });
+      fireEvent.blur(key);
+      await tick();
+      await tick();
+      deps.settle();
+      await tick();
+
+      expect(deps.calls).toHaveLength(1);
+      expect(new Headers(deps.calls[0]?.init.headers).get("authorization")).toBe(
+        "Bearer typed-key",
+      );
+    });
+
+    it("reads when a provider preset commits its URL", async () => {
+      const deps = modelReadDeps();
+      const tab = build({ ...deps });
+
+      await pickOption(tab.el.querySelector(".yui-chat-preset")!, "Ollama");
+      await tick();
+      await tick();
+
+      expect(deps.calls.map((c) => c.url)).toEqual(["http://localhost:11434/v1/models"]);
+    });
+
+    it("picking from the model list commits the id through the model field", async () => {
+      const deps = modelReadDeps();
+      const tab = build({ ...deps, getEndpointDefaults: () => defaults });
+      tab.entered();
+      await tick();
+      await tick();
+      deps.settle();
+      await tick();
+
+      const model = tab.el.querySelector<HTMLInputElement>("#yui-ep-chat_model")!;
+      act(() => model.focus());
+      // The first arrow opens the shut list; the second highlights its first id.
+      await act(async () => {
+        fireEvent.keyDown(model, { key: "ArrowDown" });
+      });
+      await act(async () => {
+        fireEvent.keyDown(model, { key: "ArrowDown" });
+      });
+      await act(async () => {
+        fireEvent.keyDown(model, { key: "Enter" });
+      });
+
+      expect(model.value).toBe("m1");
+      expect(endpointsSettings.get().chat_model).toBe("m1");
+    });
+
+    it("choosing the push preset aborts the read and shows the push state", async () => {
+      const deps = modelReadDeps();
+      const tab = build({
+        ...deps,
+        getEndpointDefaults: () => defaults,
+        pushSocket: fakeSocket({
+          kind: "ready",
+          chat_id: "yui-7731",
+          base_url: "http://127.0.0.1:8646",
+        }),
+      });
+      tab.entered();
+      await tick();
+
+      await pickOption(tab.el.querySelector(".yui-chat-preset")!, "Hermes Agent");
+      await tick();
+
+      expect((deps.calls[0]?.init.signal as AbortSignal).aborted).toBe(true);
+      const status = statusOf(tab);
+      expect(status.classList.contains("is-ready")).toBe(true);
+      expect(status.textContent).toContain(t("svc.chat_status_connected", { id: "yui-7731" }));
+    });
+
+    it("resetting the Chat service re-reads against the default URL", async () => {
+      const deps = modelReadDeps();
+      const tab = build({ ...deps, getEndpointDefaults: () => defaults });
+
+      const url = tab.el.querySelector<HTMLInputElement>("#yui-ep-chat_base_url")!;
+      commitTyped(url, "https://typed.test/v1");
+      await tick();
+      await tick();
+      deps.settle();
+      await tick();
+      expect(deps.calls[0]?.url).toBe("https://typed.test/v1/models");
+
+      fireEvent.click(tab.el.querySelector<HTMLButtonElement>('[data-svc-reset="chat"]')!);
+      await tick();
+      await tick();
+
+      expect(deps.calls[1]?.url).toBe("https://def.test/v1/models");
+    });
+
+    it("reads the trimmed effective URL a chat turn would use", async () => {
+      const deps = modelReadDeps();
+      const tab = build({ ...deps });
+
+      const url = tab.el.querySelector<HTMLInputElement>("#yui-ep-chat_base_url")!;
+      commitTyped(url, "https://typed.test/v1 ");
+      await tick();
+      await tick();
+
+      expect(deps.calls[0]?.url).toBe("https://typed.test/v1/models");
+    });
+
+    it("the status follows the model input while typing, without a new request", async () => {
+      const deps = modelReadDeps();
+      const tab = build({
+        ...deps,
+        getEndpointDefaults: () => ({ ...defaults, chat_model: "" }),
+      });
+      tab.entered();
+      await tick();
+      await tick();
+      deps.settle();
+      await tick();
+      expect(statusOf(tab).textContent).toContain(t("svc.chat_models_pick", { n: 2 }));
+
+      const model = tab.el.querySelector<HTMLInputElement>("#yui-ep-chat_model")!;
+      fireEvent.input(model, { target: { value: "m1" } });
+
+      const text = statusOf(tab).textContent ?? "";
+      expect(text).toContain(t("svc.chat_models_read", { n: 2 }));
+      expect(text).not.toContain(t("svc.chat_models_pick", { n: 2 }));
+      expect(deps.calls).toHaveLength(1);
+    });
+
+    it("typing two absent names keeps the status text node untouched (announced once)", async () => {
+      const deps = modelReadDeps();
+      const tab = build({
+        ...deps,
+        getEndpointDefaults: () => ({ ...defaults, chat_model: "" }),
+      });
+      tab.entered();
+      await tick();
+      await tick();
+      deps.settle();
+      await tick();
+
+      const model = tab.el.querySelector<HTMLInputElement>("#yui-ep-chat_model")!;
+      fireEvent.input(model, { target: { value: "zz" } });
+      expect(statusOf(tab).textContent).toBe(t("svc.chat_models_absent"));
+      const textNode = tab.el.querySelector<HTMLElement>(".yui-chat-status__text")!.firstChild;
+
+      fireEvent.input(model, { target: { value: "zz9" } });
+
+      expect(tab.el.querySelector<HTMLElement>(".yui-chat-status__text")!.firstChild).toBe(
+        textNode,
+      );
+    });
+
+    it("clears an invalid URL instead of reading", async () => {
+      const deps = modelReadDeps();
+      const tab = build({ ...deps, getEndpointDefaults: () => defaults });
+      tab.entered();
+      await tick();
+      await tick();
+      expect(deps.calls).toHaveLength(1);
+
+      const url = tab.el.querySelector<HTMLInputElement>("#yui-ep-chat_base_url")!;
+      commitTyped(url, "not-a-url");
+      await tick();
+      await tick();
+
+      expect(deps.calls).toHaveLength(1);
+      expect(statusOf(tab).hidden).toBe(true);
+    });
+
+    it("switching to push aborts the read and shows the push state", async () => {
+      const deps = modelReadDeps();
+      const tab = build({
+        ...deps,
+        getEndpointDefaults: () => defaults,
+        pushSocket: fakeSocket({
+          kind: "ready",
+          chat_id: "yui-7731",
+          base_url: "http://127.0.0.1:8646",
+        }),
+      });
+      tab.entered();
+      await tick();
+
+      await pickOption(tab.el.querySelector(".yui-chat-type")!, "Push · persistent connection");
+      await tick();
+
+      expect(deps.calls[0]?.init.signal).toBeInstanceOf(AbortSignal);
+      expect((deps.calls[0]?.init.signal as AbortSignal).aborted).toBe(true);
+      const status = statusOf(tab);
+      expect(status.classList.contains("is-ready")).toBe(true);
+      expect(status.textContent).toContain(t("svc.chat_status_connected", { id: "yui-7731" }));
+    });
+
+    it("aborting on panel close drops the in-flight read", async () => {
+      const deps = modelReadDeps();
+      const tab = build({ ...deps, getEndpointDefaults: () => defaults });
+      tab.entered();
+      await tick();
+
+      tab.close();
+
+      expect((deps.calls[0]?.init.signal as AbortSignal).aborted).toBe(true);
+    });
+
+    it("offers Reconnect on an unreachable read, and clicking it reads again", async () => {
+      let calls = 0;
+      const fetchImpl: typeof globalThis.fetch = () => {
+        calls += 1;
+        return Promise.reject(new TypeError("fetch failed"));
+      };
+      const tab = build({
+        getEndpointDefaults: () => defaults,
+        getChatApiKey: async () => "key-1",
+        getFetch: async () => fetchImpl,
+      });
+
+      tab.entered();
+      await tick();
+      await tick();
+
+      const status = statusOf(tab);
+      expect(status.textContent).toContain(t("svc.chat_models_unreachable", { host: "def.test" }));
+      const action = status.querySelector<HTMLButtonElement>(".yui-chat-status__action")!;
+      expect(action.hidden).toBe(false);
+      expect(action.textContent).toBe(t("svc.chat_status_reconnect"));
+
+      fireEvent.click(action);
+      await tick();
+      await tick();
+
+      expect(calls).toBe(2);
+    });
+  });
+});

@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { createQuickControls as createQuickControlsType } from "../../features/quick-controls/ui/quick-controls";
 import { createSettingsBridge } from "../../io/bridge/settings-bridge";
 import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
 import { createProactiveSettings } from "../../settings/cues/proactive-settings";
@@ -10,7 +11,6 @@ import { createFlagSettings } from "../../settings/persisted-store";
 import { createPetWindows } from "../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../settings/preset/preset-registry";
 import { setLocale } from "../../ui/i18n";
-import type { createQuickControls as createQuickControlsType } from "../../ui/quick-controls/quick-controls";
 import { createDisposers } from "../disposers";
 import { wireWindowSettings as realWireWindowSettings } from "../settings/wire-window-settings";
 import { wireSettingsWindow } from "./wire-settings-window";

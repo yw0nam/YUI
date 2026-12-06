@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createPanelShell } from "../../quick-controls/panel-shell";
+import { createPanelShell } from "../../../features/quick-controls/ui/panel-shell";
 import { keyboardFocus, shownTip } from "../tooltip/tip-test-helpers";
 import { TooltipHost } from "../tooltip/tooltip";
 import { Select, type SelectProps } from "./select";

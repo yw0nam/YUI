@@ -1,5 +1,6 @@
 /** Stores, config, cross-window sync, and the settings panel remounted on locale change, bound to the query's preset when it names one, and editing the preset `?edit=` names. */
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET } from "../../config/secrets";
+import { createQuickControls, createSettingsStage } from "../../features/quick-controls";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
 import { createDelegationHistory } from "../../io/bridge/delegations/delegation-history";
 import { createMirroredDelegations } from "../../io/bridge/delegations/delegations-bridge";
@@ -20,8 +21,6 @@ import { createUnifiedShown } from "../../settings/unified/unified-shown";
 import { isTauri } from "../../tauri-env";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { subscribe as subscribeLocale, t } from "../../ui/i18n";
-import { createQuickControls } from "../../ui/quick-controls/quick-controls";
-import { createSettingsStage } from "../../ui/settings-stage/settings-stage";
 import { createImportGate } from "../card-io/import-gate";
 import { wireCardIo } from "../card-io/wire-card-io";
 import type { Disposers } from "../disposers";

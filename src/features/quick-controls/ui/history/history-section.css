@@ -1,0 +1,143 @@
+/* History tab — session accordion + script-style turn rows, sessions as rows of one group. Tokens in ../../../../ui/tokens.css. */
+
+/* ── Session row — collapsed it doubles as the session list entry ── */
+.yui-hist__sess {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.625rem 0.875rem;
+  border: 0;
+  background: none;
+  color: var(--yui-text-dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.yui-hist__sess:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--yui-accent-soft);
+}
+
+.yui-hist__sess-chev {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--yui-text-mute);
+  transition: transform var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-hist__sess-chev.is-open {
+  transform: rotate(90deg);
+}
+
+.yui-hist__sess-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.yui-hist__sess-date {
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  color: var(--yui-text);
+}
+
+.yui-hist__sess.is-open .yui-hist__sess-date {
+  font-weight: 600;
+}
+
+.yui-hist__sess-preview {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.yui-hist__sess-count {
+  flex: 0 0 auto;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Turn rows — who / text / time ── */
+.yui-hist__log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0 0.875rem 0.75rem 2.25rem;
+}
+
+.yui-hist__turn {
+  display: grid;
+  grid-template-columns: 3rem 1fr auto;
+  gap: 0.55rem;
+  align-items: baseline;
+}
+
+.yui-hist__who {
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  color: var(--yui-text-mute);
+  text-align: right;
+}
+
+.yui-hist__turn.is-yui .yui-hist__who {
+  color: var(--yui-accent-ink);
+}
+
+.yui-hist__say {
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  color: var(--yui-text-dim);
+  overflow-wrap: anywhere;
+}
+
+.yui-hist__turn.is-yui .yui-hist__say {
+  color: var(--yui-text);
+}
+
+.yui-hist__ts {
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The source block belongs to its own row: tight under it, a step away from the row above. */
+.yui-hist__turn:has(.yui-hist__source) {
+  row-gap: 0.2rem;
+  margin-top: 0.3rem;
+}
+
+.yui-hist__turn .yui-hist__source {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.yui-hist__turn.is-yui .yui-hist__say.is-silent {
+  color: var(--yui-text-mute);
+}
+
+.yui-hist__empty {
+  margin: 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+
+/* ── Footnote — retention + local-only storage ── */
+.yui-hist__foot {
+  margin: 0.5rem 0.25rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yui-hist__sess-chev {
+    transition: none;
+  }
+}

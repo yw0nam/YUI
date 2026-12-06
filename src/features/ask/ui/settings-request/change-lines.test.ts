@@ -4,7 +4,7 @@ import { beforeEach, expect, it } from "vitest";
 import type { SettingsChange } from "../../../../settings/agent-access/document";
 import { ROWS } from "../../../../settings/agent-access/rows";
 import { setLocale } from "../../../../ui/i18n";
-import { PROACTIVE_GAP_UNIT, SCREEN_KNOB_FIELDS } from "../../../../ui/quick-controls/constants";
+import { PROACTIVE_GAP_UNIT, SCREEN_KNOB_FIELDS } from "../../../quick-controls/ui/constants";
 import { changeLine, whyLine } from "./change-lines";
 
 beforeEach(() => setLocale("en"));

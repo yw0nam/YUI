@@ -353,14 +353,14 @@ A right-click on the character opens the Character menu around her. The menu dra
 The settings window is her stage. A stage area sits on its left and holds her name and her state. The stage is a column on the window's left, on `--yui-stage-bg`, with the panel beside it.
 
 - **Spec:** [`docs/agent-guide/design/settings-stage.md`](docs/agent-guide/design/settings-stage.md)
-- **Surface:** `src/ui/settings-stage`
+- **Surface:** `src/features/quick-controls/ui/settings-stage`
 
 ### Settings row + switch
 
 The settings panel (`quick-controls.css`, its rail tabs, rows and controls in `rail-tab.css`, `row.css` and `controls.css`) is a rail beside a column of sections.
 
 - **Spec:** [`docs/agent-guide/design/settings-row-switch.md`](docs/agent-guide/design/settings-row-switch.md)
-- **Surface:** `src/ui/quick-controls`
+- **Surface:** `src/features/quick-controls/ui`
 
 ### Plugin request card
 
@@ -371,24 +371,24 @@ The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.
 
 ### Plugins page
 
-The Plugins page (`quick-controls/plugins/plugins-page.css`) is two sections, **Installed plugins** then **Available plugins**, over the host's snapshot and the catalog.
+The Plugins page (`features/quick-controls/ui/plugins/plugins-page.css`) is two sections, **Installed plugins** then **Available plugins**, over the host's snapshot and the catalog.
 
 - **Spec:** [`docs/agent-guide/design/plugins-page.md`](docs/agent-guide/design/plugins-page.md)
-- **Surface:** `src/ui/quick-controls/plugins`
+- **Surface:** `src/features/quick-controls/ui/plugins`
 
 ### Connection page
 
 The Connection page opens on its state. Not connected, it shows one lead sentence over a choice row, Which agent?, set as the panel's neutral segment control with OpenClaw, Hermes Agent and No agent yet, none checked at first, and only the checked option's path opens under it. Connected, it shows the connection, then a Next group.
 
 - **Spec:** [`docs/agent-guide/design/connection-page.md`](docs/agent-guide/design/connection-page.md)
-- **Surface:** `src/ui/quick-controls/connection`
+- **Surface:** `src/features/quick-controls/ui/connection`
 
 ### Faces and the photo dialog
 
 A preset's face is a circle: its photo, else a dot in a hue taken from its id. A photo shows the square its crop stores, with the preset's hue behind any transparent pixels; a photo with no crop shows centred.
 
 - **Spec:** [`docs/agent-guide/design/faces-and-the-photo-dialog.md`](docs/agent-guide/design/faces-and-the-photo-dialog.md)
-- **Surface:** `src/ui/quick-controls/preset/photo-dialog`
+- **Surface:** `src/features/quick-controls/ui/preset/photo-dialog`
 
 ### Type dropdown (`yui-select`)
 
@@ -399,10 +399,10 @@ The shared Select (`controls/select/`, on Base UI's Select) is the type and prov
 
 ### Session history accordion
 
-The settings panel's History page (`quick-controls/history/history-section.css`), a read-only record. The sessions are rows of one group. Each collapsed row carries its start time, the first thing you said (ellipsized) and its message count. The current session sits at the top, open by default, and older ones expand in place on click (`aria-expanded`).
+The settings panel's History page (`features/quick-controls/ui/history/history-section.css`), a read-only record. The sessions are rows of one group. Each collapsed row carries its start time, the first thing you said (ellipsized) and its message count. The current session sits at the top, open by default, and older ones expand in place on click (`aria-expanded`).
 
 - **Spec:** [`docs/agent-guide/design/session-history-accordion.md`](docs/agent-guide/design/session-history-accordion.md)
-- **Surface:** `src/ui/quick-controls/history`
+- **Surface:** `src/features/quick-controls/ui/history`
 
 ### Delegation list
 
@@ -455,10 +455,10 @@ The pill above a pet window's input while any card waits: 28px tall on Plate wit
 
 ### Relation icon and relation line
 
-How a character stands toward the user and toward each other character, on the Body › Relations page (`quick-controls/body/relations`) and the Character menu's name plate. The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.
+How a character stands toward the user and toward each other character, on the Body › Relations page (`features/quick-controls/ui/body/relations`) and the Character menu's name plate. The relation icon is the heart count, five slots read as a meter: hostile draws one cracked dark heart, cold one pale-blue heart, neutral two pink hearts, warm three pink and a half, and close five glowing pink. A target not rated yet shows five empty outlines at 60%.
 
 - **Spec:** [`docs/agent-guide/design/relation-icon-and-relation-line.md`](docs/agent-guide/design/relation-icon-and-relation-line.md)
-- **Surface:** `src/ui/quick-controls/body/relations`
+- **Surface:** `src/features/quick-controls/ui/body/relations`
 
 ### Relation shift staging
 

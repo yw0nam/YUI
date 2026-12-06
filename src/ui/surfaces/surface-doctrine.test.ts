@@ -126,7 +126,7 @@ describe("surfaces.css — input error uses doctrine tokens", () => {
 // a border on the retention note would stack a second rule right beside it.
 describe("history-section.css — a single separator above the start-fresh footer", () => {
   it(".yui-hist__foot carries no border of its own", () => {
-    const css = read("../quick-controls/history/history-section.css");
+    const css = read("../../features/quick-controls/ui/history/history-section.css");
     expect(extractBlock(css, ".yui-hist__foot")).not.toMatch(/border-top/);
   });
 });
@@ -146,7 +146,7 @@ describe("controls.css — components with a display rule honour [hidden]", () =
 // The panel's controls live in controls.css; quick-controls.css keeps the shell, the rail layout, the body and the sections.
 describe("quick-controls.css — holds no control rules", () => {
   it("styles no switch, segment, slider or select", () => {
-    const css = read("../quick-controls/quick-controls.css");
+    const css = read("../../features/quick-controls/ui/quick-controls.css");
     for (const selector of [".yui-switch", ".yui-seg", ".yui-gain__slider", ".yui-select"]) {
       expect(css).not.toContain(selector);
     }
@@ -157,8 +157,11 @@ describe("quick-controls.css — holds no control rules", () => {
 // so without its own [hidden] rule setting `hidden` on it leaves it painted in the layout.
 describe("status line and session lost line — components with a display rule honour [hidden]", () => {
   it.each([
-    ["../quick-controls/sections/status-line/chat-status.css", ".yui-chat-status"],
-    ["../quick-controls/history/session/session-section.css", ".yui-session__deleg-lost"],
+    ["../../features/quick-controls/ui/sections/status-line/chat-status.css", ".yui-chat-status"],
+    [
+      "../../features/quick-controls/ui/history/session/session-section.css",
+      ".yui-session__deleg-lost",
+    ],
   ])("%s hides %s under [hidden]", (path, selector) => {
     const css = read(path);
     expect(extractBlock(css, selector)).toMatch(/display:/);

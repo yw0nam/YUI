@@ -8,15 +8,15 @@
 <link rel="stylesheet" href="../../src/ui/tokens.css">
 <link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
 <link rel="stylesheet" href="../../src/ui/controls/row/row.css">
-<link rel="stylesheet" href="../../src/ui/quick-controls/quick-controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
 <link rel="stylesheet" href="../../src/ui/controls/controls.css">
-<link rel="stylesheet" href="../../src/ui/quick-controls/sections/endpoint-fields/endpoints-section.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/endpoint-fields/endpoints-section.css">
 <link rel="stylesheet" href="../../src/ui/controls/select/select.css">
-<link rel="stylesheet" href="../../src/ui/quick-controls/preset/preset.css">
-<link rel="stylesheet" href="../../src/ui/quick-controls/proactive/workflows/workflow-list.css">
-<link rel="stylesheet" href="../../src/ui/quick-controls/sections/push-reason/push-reason.css">
-<link rel="stylesheet" href="../../src/ui/quick-controls/plugins/plugins-page.css">
-<link rel="stylesheet" href="../../src/ui/quick-controls/proactive/cue-list/cue-list.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/workflows/workflow-list.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/push-reason/push-reason.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/plugins/plugins-page.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/cue-list/cue-list.css">
 <style>
   /* After: entry fields keep an inset Hairline at rest (the key-field rule, docs/agent-guide/design/connection-page.md). */
   .win:not([data-frame="before"]) .yui-num-input, .win:not([data-frame="before"]) .yui-time-input { box-shadow: inset 0 0 0 1px var(--yui-edge); }
@@ -172,7 +172,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
     schedSub: "Greets you first if you're at your desk at the set time",
   };
 
-  // ── Markup helpers, mirroring src/ui/quick-controls/markup.ts and switches/switch-rows.ts ──
+  // ── Markup helpers, mirroring src/features/quick-controls/ui/markup.ts and switches/switch-rows.ts ──
   const head = (title, aside = "") => `<div class="yui-sec__head"><h2 class="yui-sec__title">${title}</h2>${aside}</div>`;
   const hintDot = (text) => `<button type="button" class="yui-hint-dot" aria-label="${esc(text)}">?</button>`;
   const sw = (label, on) => `<button class="yui-switch" type="button" role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button>`;

@@ -1,0 +1,20 @@
+/* ── Per-service endpoint sections (chat · STT · TTS), rows from ../../../../../ui/controls/row/row.css ── */
+
+/* State text at a section title's right. The title keeps its width; the hint wraps in a narrow panel. */
+.yui-sec__head:has(> .yui-endpoints__hint) > .yui-sec__title {
+  flex: 1 0 auto;
+}
+
+.yui-endpoints__hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: right;
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  color: var(--yui-text-dim);
+}
+
+/* Endpoint URL field's numeric-URL variant of the shared .yui-ep-input (base in ../../../../../ui/controls/controls.css). */
+.yui-ep-input--url {
+  font-variant-numeric: tabular-nums;
+}
