@@ -47,10 +47,7 @@ import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
 import { type BusEnvelope, createEventBus } from "../dispatcher/core/event-bus";
 import { createUserInputSource } from "../dispatcher/sources/user-input-source";
 import { createWindowActiveHours, wireFocusEnded } from "../features/active-hours";
-import { wireThreadReactions, wireThreadsChip, wireThreadsOpenRequests } from "../features/threads";
-import { createTerminalClient } from "../io/terminal/terminal-client";
-import { onTerminalOpen } from "../io/terminal/terminal-open-event";
-import { createThreadsClient } from "../io/threads/threads-client";
+import { createMainThreads, wireThreadReactions, wireThreadsChip } from "../features/threads";
 import { micSettingsOpener } from "../io/voice/open-mic-settings";
 import { screenSettingsOpener } from "../io/window/capture/open-screen-settings";
 import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
@@ -58,7 +55,6 @@ import { listenCurrentWindowBlur } from "../io/window/current-window";
 import { createCharacterMenuWindow } from "../io/window/openers/character-menu-window";
 import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window";
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
-import { createThreadsWindowController } from "../io/window/openers/threads-window";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
 import { createLogger, initLogger } from "../logger";
 import { presetIdForWindow } from "../settings/preset/active-preset";
@@ -284,27 +280,16 @@ async function bootstrap(): Promise<BootstrapHandle> {
 
   register(attachSummonKey(surfaces));
 
-  // Threads belong to the main character: one client feeds the chip, the two tools and the waiting line.
-  const threads = bound ? null : createThreadsClient();
-  if (threads) register(() => threads.dispose());
-  // Access requests wait on the main chip beside the Threads.
-  const terminal = bound ? null : createTerminalClient();
-  if (terminal) register(() => terminal.dispose());
-  // The chip, the tray's Terminal item and every bound window's Character menu open one Threads window.
-  const threadsWindow = bound ? null : createThreadsWindowController({ bridge: windowBridge });
-  if (threadsWindow) register(() => threadsWindow.dispose());
+  const { threads, terminal, threadsWindow } = createMainThreads({
+    bound,
+    bridge: windowBridge,
+    register,
+  });
   // Every pet window's Character menu draws in the one menu window main creates.
   if (!bound)
     void createCharacterMenuWindow().catch((error) =>
       log.error("character_menu_window_failed", { error: String(error) }),
     );
-  register(
-    wireThreadsOpenRequests({
-      onTerminalOpen,
-      onThreadsOpenRequest: windowBridge.onThreadsOpenRequest,
-      threadsWindow,
-    }),
-  );
 
   // Config-driven load: configs/*.json → validated AppConfig. endpoints/motions etc
   // consumed during dispatcher·tts wiring. VRM displayed via avatar.vrm_url.
