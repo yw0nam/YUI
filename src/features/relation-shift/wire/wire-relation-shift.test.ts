@@ -19,7 +19,6 @@ describe("wireRelationShift", () => {
       bus: { push: vi.fn() },
       relationsStore: relations,
       relationsSwitch,
-      withdrawWaiting: vi.fn(),
       replacing: () => false,
       onRelationPreview: () => () => {},
       register: () => {},
