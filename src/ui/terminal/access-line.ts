@@ -8,8 +8,8 @@ import { prefersReducedMotion } from "../../ambient/liveliness/tier1";
 import "./access-line.css";
 import type { Terminal } from "../../contract";
 import { createLogger } from "../../logger";
+import { avatarEl } from "../avatar/avatar";
 import { getLocale, t } from "../i18n";
-import { avatarEl } from "../unified/avatar";
 import type { PresetLookup } from "./terminal-meta";
 
 const log = createLogger("access-line");

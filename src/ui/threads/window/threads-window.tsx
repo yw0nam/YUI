@@ -18,9 +18,9 @@ import type { ThreadTurnsLevel } from "../../../settings/threads/thread-turns-se
 import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../../controls/tabs";
 import { TooltipHost } from "../../controls/tooltip";
 import { Glyph } from "../../glyph/glyph";
+import { GLYPH_ATTRS } from "../../glyph/threads-glyphs";
 import { subscribe as subscribeLocale, t } from "../../i18n";
 import { RefMount } from "../../ref-mount";
-import { GLYPH_ATTRS } from "../glyphs";
 import { CloseButton } from "./close-button";
 import type { TabView } from "./tab-body";
 import { THREADS_LIST_ID } from "./thread-list";

@@ -1,5 +1,5 @@
 /** A streaming line's rendering kept block by block: a parse renders only the blocks that changed, a reveal copies only the block it cuts. */
-import { markdownBlocks } from "./markdown";
+import { markdownBlocks } from "../markdown/markdown";
 import { keepTextPrefix, visibleText } from "./text-prefix";
 
 interface Block {

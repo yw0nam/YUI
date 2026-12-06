@@ -6,7 +6,7 @@ import type {
   PluginRequestDecision,
   PluginRequestFrame,
   RequestPlugin,
-} from "../../io/chat/tools/plugins/plugin-request-frame";
+} from "../../io/chat/tools/run/plugin-request-frame";
 import type { AskOwner, AskQueue } from "./ask-queue";
 
 /** How long the card waits from its arrival. */

@@ -5,7 +5,7 @@ import type { AskFrame } from "../../io/chat/push/push-frames";
 import type {
   PluginRequestDecision,
   PluginRequestFrame,
-} from "../../io/chat/tools/plugins/plugin-request-frame";
+} from "../../io/chat/tools/run/plugin-request-frame";
 import type {
   AskWindowAnswer,
   AskWindowFrame,

@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import builtinNames from "../../../contract/builtin-client-tools.json";
-import { createRelationsStore } from "../../../settings/relations/relations-store";
-import { noopScreenCapturer } from "../../window/capture/screen-source-provider";
-import { createGenerateExpressTool } from "./express";
+import builtinNames from "../../contract/builtin-client-tools.json";
+import { createGenerateExpressTool } from "../../io/chat/tools/express";
+import { helpText } from "../../io/chat/tools/run/help";
+import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
+import { noopScreenCapturer } from "../../io/window/capture/screen-source-provider";
+import { createRelationsStore } from "../../settings/relations/relations-store";
 import { createPetWindowTools } from "./pet-window-tools";
-import { helpText } from "./run/help";
-import { stubYuiRunPorts } from "./run/yui-run-test-ports";
 
-vi.mock("../../../tauri-env", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../tauri-env")>()),
+vi.mock("../../tauri-env", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../tauri-env")>()),
   isTauri: () => true,
 }));
 

@@ -3,7 +3,7 @@
 import type { AvatarExecutor } from "../../bridge/inbox/avatar-executor";
 import type { ClientTool } from "./client-tools";
 import type { YuiNamespace } from "./run/namespace";
-import { queryScreen, type ScreenQueryPorts } from "./screen/screen-query";
+import { queryScreen, type ScreenQueryPorts } from "./screen-query";
 
 /** The moves the executor parses, in the words the model reads. */
 const BODY_ACTION_DESCRIPTION =

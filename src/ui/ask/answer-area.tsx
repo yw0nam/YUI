@@ -1,6 +1,6 @@
 /** One question's answer area: toggling numbered choices, a growing field with its Enter hint under it, and an optional send button. */
 
-import "./answer-area.css";
+import "../controls/answer-area/answer-area.css";
 import clsx from "clsx";
 import {
   type Ref,

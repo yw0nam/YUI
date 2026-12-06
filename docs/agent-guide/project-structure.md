@@ -136,7 +136,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
           terminal/                    # yui.terminal: the shared terminals, through the terminal commands
           threads/                     # yui.threads: the user's Threads as text
           run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API
-          screen/                      # The screen query behind yui.look.screen
         vocabulary/                    # The emotion and motion ids, and the voice schema, the agent may cue with
         card/                          # The card a preset sends: resolution, assembly with macros, and the greeting pick
         conversation/                  # Transcript, context, and session state for conversation continuation
@@ -192,11 +191,12 @@ YUI/                                 # The repository: the app, the Rust shell, 
       ask/                           # The Ask card and its answer area: the prompt, the choices and the text field
       ask-chip/                      # The Ask chip above her pet window's input, rendered with React: its side, time and retry
       ask-window/                    # The Ask window's page: the pager, the cloud frame, and the three card renderers in one React root
+      avatar/                        # A preset's face: its photo on its crop, else a hued dot
       cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Amber line and tail puffs
       countdown/                     # The seconds-left hook and the m:ss form of a deadline
-      glyph/                         # The line glyph component and its SVG markup
+      glyph/                         # The line glyph component, its SVG markup, and the Threads and Terminal glyph paths
       ime/                           # Whether a key event comes during IME composition
-      markdown/                      # An entry's text as Markdown nodes, with absolute https images only
+      markdown/                      # The Markdown renderer and sanitizer, and an entry's text as Markdown nodes with absolute https images only
       settings-request/              # The Settings request card
       plugin-request/                # The Plugin request card: an agent's add, update or remove, with a password field per secret
       character-menu/               # The pill menu a right-click on her opens, drawn with React in the Character menu window

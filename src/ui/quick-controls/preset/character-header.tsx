@@ -6,9 +6,9 @@
 
 import type { Card, PersonaConfig } from "../../../config/validators/persona/types";
 import type { PresetEntry } from "../../../settings/preset/active-preset";
+import { avatarEl } from "../../avatar/avatar";
 import { t } from "../../i18n";
 import { presetDisplayName } from "../../preset-display-name";
-import { avatarEl } from "../../unified/avatar";
 import { usePrepended } from "../../use-prepended/use-prepended";
 import { characterMeta } from "./character-meta";
 

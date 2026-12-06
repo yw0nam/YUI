@@ -5,7 +5,7 @@ import { oneLine } from "../../io/chat/one-line";
 import type {
   PluginRequestFrame,
   PluginRequestPlugin,
-} from "../../io/chat/tools/plugins/plugin-request-frame";
+} from "../../io/chat/tools/run/plugin-request-frame";
 import { Glyph } from "../glyph/glyph";
 import { BOLD_ICON_ATTRS, CHEVRON_PATHS } from "../glyph/glyph-markup";
 import { getLocale, t } from "../i18n";

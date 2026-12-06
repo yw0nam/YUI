@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
-import { renderMarkdownInline } from "./markdown";
+import { renderMarkdownInline } from "../markdown/markdown";
 import { stableMarkdown } from "./stable-markdown";
 import { visibleText } from "./text-prefix";
 

@@ -8,7 +8,7 @@ import type {
   PluginDecision,
   PluginOutcome,
   PluginRequest,
-} from "../../io/chat/tools/plugins/plugin-request-frame";
+} from "../../io/chat/tools/run/plugin-request-frame";
 import type {
   AskWindowAnswer,
   AskWindowFrame,

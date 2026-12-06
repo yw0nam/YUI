@@ -18,10 +18,10 @@ import { readBoundPresetId } from "../../settings/preset/bound-preset";
 import { windowLabel } from "../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../settings/preset/preset-registry";
 import { createAskWindowView } from "../../ui/ask-window/ask-window-view";
+import { avatarEl } from "../../ui/avatar/avatar";
 import { reloadFromStorage as reloadLocale } from "../../ui/i18n";
 import { applyTextScale } from "../../ui/theme/apply-text-scale";
 import { applyTheme } from "../../ui/theme/apply-theme";
-import { avatarEl } from "../../ui/unified/avatar";
 import type { Disposers } from "../disposers";
 import { linkAskPage } from "./link-ask-page";
 

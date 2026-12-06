@@ -7,7 +7,7 @@ import {
   ICON_ATTRS,
   TERMINAL_PATHS,
   THREADS_PATHS,
-} from "../threads/glyphs";
+} from "../glyph/threads-glyphs";
 
 /** One `<svg>`: its attributes as React names them, and its inner markup. */
 export interface MenuGlyph {

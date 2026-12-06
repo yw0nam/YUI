@@ -9,7 +9,7 @@ import type {
   PluginHostSnapshot,
 } from "../../../mcp-host/mcp-host";
 import { runNamespace } from "../run/namespace-test-run";
-import type { PluginDecision, PluginOutcome, RequestPlugin } from "./plugin-request-frame";
+import type { PluginDecision, PluginOutcome, RequestPlugin } from "../run/plugin-request-frame";
 import { createPluginsApi } from "./plugins-api";
 
 const SPEC = {

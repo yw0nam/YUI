@@ -1,6 +1,6 @@
 /** The Threads and Terminal glyphs, drawn in the Threads window and in the Character menu that opens it. */
 
-import { CHECK_PATHS, CHECK_SVG, GLYPH_ATTRS, glyph, ICON_ATTRS } from "../glyph/glyph-markup";
+import { CHECK_PATHS, CHECK_SVG, GLYPH_ATTRS, glyph, ICON_ATTRS } from "./glyph-markup";
 
 export { CHECK_PATHS, CHECK_SVG, GLYPH_ATTRS, ICON_ATTRS };
 

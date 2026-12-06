@@ -39,6 +39,7 @@
     "src/dispatcher/sources/gesture",
     "src/ambient/liveliness",
     "src/ambient/locomotion",
+    "src/ui/avatar",
     "src/ui/cloud",
     "src/ui/controls",
     "src/ui/copy-text",
@@ -72,7 +73,6 @@
   ],
   "legacy": [
     "src/io/chat/tools/plugins",
-    "src/io/chat/tools/screen",
     "src/io/chat/tools/terminal",
     "src/io/chat/tools/threads",
     "src/io/bridge/ask",

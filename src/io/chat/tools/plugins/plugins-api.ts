@@ -5,10 +5,10 @@ import type { McpHost } from "../../../mcp-host/mcp-host";
 import { oneLine } from "../../one-line";
 import { TURN_STOPPED } from "../client-tools";
 import type { PluginsNamespace, YuiMethod } from "../run/namespace";
+import type { RequestPlugin } from "../run/plugin-request-frame";
 import { firstViolation } from "./first-violation";
 import { nameOf } from "./plugin-args";
 import { createPluginChanges } from "./plugin-changes";
-import type { RequestPlugin } from "./plugin-request-frame";
 import { pluginToolResult } from "./plugin-result";
 
 const PLUGINS_DECLARATION = `  plugins: {

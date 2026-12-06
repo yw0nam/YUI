@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import type { PresetEntry } from "../../settings/preset/active-preset";
+import { avatarEl } from "../avatar/avatar";
 import type { DrawStore } from "../react-root/draw-store";
 import { usePrepended } from "../use-prepended/use-prepended";
-import { avatarEl } from "./avatar";
 
 export interface MentionOption {
   id: string;
