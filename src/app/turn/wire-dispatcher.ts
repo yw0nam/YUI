@@ -57,6 +57,20 @@ import type { VoicePipeline } from "./voice/wire-voice-pipeline";
 
 type CreateDeps = Parameters<typeof createDispatcher>[0];
 
+type RequiredSources = Required<
+  Pick<CreateDeps, "drainSignals" | "drainUrgentSignals" | "restoreSignals" | "onTurnSpoken">
+>;
+
+/** The signal buffers and the schedule source the dispatcher reads once they exist. */
+export type DispatcherSources = {
+  signals: {
+    drain: RequiredSources["drainSignals"];
+    drainUrgent: RequiredSources["drainUrgentSignals"];
+    restore: RequiredSources["restoreSignals"];
+  };
+  schedule: { markSpoken: RequiredSources["onTurnSpoken"] };
+};
+
 export function wireDispatcher(deps: {
   bus: EventBus;
   onTurnDropped?: CreateDeps["onTurnDropped"];
@@ -135,6 +149,7 @@ export function wireDispatcher(deps: {
   pacer: ProactivePacer;
   turnFeed: TurnFeed;
   setPeek(peek: { enter(): Promise<void>; exit(): Promise<void> }): void;
+  setSources(sources: DispatcherSources): void;
 } {
   const {
     bus,
@@ -330,5 +345,6 @@ export function wireDispatcher(deps: {
     setPeek(peek) {
       peekRef = peek;
     },
+    setSources() {},
   };
 }
