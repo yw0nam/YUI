@@ -4,9 +4,9 @@
  * Locks behavior over the shared `os_event` channel (bare `os_idle_tick`):
  *  - first present tick of the local day → one `time_milestone.first_activity` envelope.
  *  - later ticks the same day → nothing, and the signal buffers stay untouched.
- *  - persisted day latch survives a restart; a crossed midnight re-arms the milestone.
+ *  - persisted day mark survives a restart; a crossed midnight re-arms the milestone.
  *  - away / null idle / isEnabled() false → no fire and no drain.
- *  - a bus-rejected push leaves the day unlatched; a failed or empty drain still fires.
+ *  - a bus-rejected push leaves the day unmarked; a failed or empty drain still fires.
  *  - off-Tauri degrade + start idempotency.
  */
 
@@ -140,7 +140,7 @@ describe("milestone_source — first present tick of the day", () => {
   });
 });
 
-describe("milestone_source — once-per-day latch", () => {
+describe("milestone_source — once-per-day mark", () => {
   it("a second present tick the same day fires nothing and drains nothing", async () => {
     const { bus, pushed } = fakeBus();
     const { listen, emit } = fakeListen();
@@ -167,7 +167,7 @@ describe("milestone_source — once-per-day latch", () => {
     expect(drainSignals).toHaveBeenCalledTimes(1);
   });
 
-  it("a same-day restart reads the persisted latch and stays silent", async () => {
+  it("a same-day restart reads the persisted mark and stays silent", async () => {
     const { bus, pushed } = fakeBus();
     const { listen, emit } = fakeListen();
     const { storage } = fakeFiredStorage({ first_activity: "2026-5-15" });
@@ -219,7 +219,7 @@ describe("milestone_source — once-per-day latch", () => {
 });
 
 describe("milestone_source — bus rejection", () => {
-  it("leaves the day unlatched when the bus rejects the candidate, and retries next tick", async () => {
+  it("leaves the day unmarked when the bus rejects the candidate, and retries next tick", async () => {
     let accepted = false;
     const { bus, pushed } = fakeBus(() => accepted);
     const { listen, emit } = fakeListen();

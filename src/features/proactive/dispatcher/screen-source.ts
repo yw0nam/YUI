@@ -88,7 +88,7 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
 
   function fire(
     transition: ScreenTransition,
-    t: number,
+    ts: number,
     dwellMs: number,
     from: PendingSwitch | undefined,
   ): void {
@@ -97,7 +97,7 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
     const env: BusEnvelope = {
       source: "screen_watcher",
       event_name: `proactive.screen_${transition}`,
-      ts: t,
+      ts,
       payload: { transition, app: currentApp, dwell_min, ...fromFields },
     };
     bus.push(env);
@@ -119,7 +119,7 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
     if (idle == null) return;
 
     const present = idle <= present_max_idle_ms;
-    const t = now();
+    const ts = now();
     const app = payload.data.frontmost_app ?? undefined;
     const cfg = getConfig();
 
@@ -127,15 +127,15 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
     if (present && app !== undefined && app !== currentApp) {
       pending =
         currentApp !== undefined && appSince !== undefined
-          ? { app: currentApp, dwell_ms: t - appSince }
+          ? { app: currentApp, dwell_ms: ts - appSince }
           : undefined;
       log.debug("transition", { from: currentApp, to: app, from_dwell_ms: pending?.dwell_ms });
       currentApp = app;
-      appSince = t;
-      markedAt = t;
+      appSince = ts;
+      markedAt = ts;
     }
 
-    const held = appSince === undefined ? 0 : t - appSince;
+    const held = appSince === undefined ? 0 : ts - appSince;
     let transition: ScreenTransition | undefined;
     let from: PendingSwitch | undefined;
     if (pending !== undefined && held >= cfg.settle_ms) {
@@ -145,9 +145,9 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
       }
       // Consumed either way: a settled switch is decided once, never re-examined.
       pending = undefined;
-    } else if (markedAt !== undefined && t - markedAt >= cfg.long_session_ms) {
+    } else if (markedAt !== undefined && ts - markedAt >= cfg.long_session_ms) {
       transition = "long_session";
-      markedAt = t;
+      markedAt = ts;
     }
 
     if (transition !== undefined) {
@@ -155,12 +155,12 @@ export function createScreenSource(deps: ScreenSourceDeps): ScreenSource {
       if (reason) {
         log.info("fire.suppressed", { transition, reason, app: currentApp });
         try {
-          deps.appendSkipRecord?.(buildSkipRecord({ ts: t, reason, transition }));
+          deps.appendSkipRecord?.(buildSkipRecord({ ts, reason, transition }));
         } catch (err) {
           log.debug("skip_record_append_failed", { error: String(err) });
         }
       } else {
-        fire(transition, t, held, from);
+        fire(transition, ts, held, from);
       }
     }
 

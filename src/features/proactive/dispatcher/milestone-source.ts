@@ -6,7 +6,7 @@
  * the user "present" (OS idle within `present_max_idle_ms`). Every present tick records
  * the user's presence into `yui.last-together` through the store's once-a-minute
  * `record`; the day's first present tick snapshots the store, and the fired payload
- * carries that snapshot as `last_together` until the fire latches. The day key is
+ * carries that snapshot as `last_together` until the fire marks the day fired. The day key is
  * persisted across restarts; `isEnabled()` gates firing only, without stopping the
  * subscription. Buffered `/signals` groups ride the same candidate event.
  *
@@ -41,7 +41,7 @@ interface MilestoneSourceDeps {
   listen?: OsEventListen;
   /** Injectable clock; defaults to Date.now. */
   now?: () => number;
-  /** Injectable fired-latch persistence; defaults to the `yui.milestone-fired` store. */
+  /** Injectable fired-day persistence; defaults to the `yui.milestone-fired` store. */
   firedStorage?: PersistedStorage<Record<string, string>>;
   /** The window's last-presence store: read for the payload, written on present ticks. */
   lastTogether: Pick<LastTogetherStore, "get" | "record">;
@@ -72,13 +72,13 @@ export function createMilestoneSource(deps: MilestoneSourceDeps): MilestoneSourc
     : {};
   const lastTogether = deps.lastTogether;
 
-  // The day's first present tick snapshots the store; the fire carries the snapshot until latched.
+  // The day's first present tick snapshots the store; the fire carries the snapshot until the day is marked.
   let snapshotDay: string | null = null;
   let snapshotAt: number | null = null;
 
   let unlisten: (() => void) | undefined;
 
-  /** The day's first activity at `ts` while it is enabled and not yet latched. */
+  /** The day's first activity at `ts` while it is enabled and not yet marked today. */
   function owed(ts: number): FirstActivity | null {
     if (!isEnabled()) return null;
     const d = new Date(ts);
@@ -87,7 +87,7 @@ export function createMilestoneSource(deps: MilestoneSourceDeps): MilestoneSourc
     return { name: MILESTONE_NAME, local_time: localTime };
   }
 
-  function latch(ts: number): void {
+  function markFiredToday(ts: number): void {
     fired[MILESTONE_NAME] = dayKeyOf(new Date(ts));
     firedStorage.save({ ...fired });
   }
@@ -130,7 +130,7 @@ export function createMilestoneSource(deps: MilestoneSourceDeps): MilestoneSourc
       return;
     }
     log.info("fire", first);
-    latch(ts);
+    markFiredToday(ts);
   }
 
   async function start(): Promise<void> {
