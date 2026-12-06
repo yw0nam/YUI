@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { avatarFixture } from "../../config/load-test-helpers";
-import type { StageSpot } from "../../io/bridge/settings-bridge";
-import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
-import { createTravelFrame, type FrameWindow } from "../../io/window/geometry/travel-frame";
+import { avatarFixture } from "../../../config/load-test-helpers";
+import type { StageSpot } from "../../../io/bridge/settings-bridge";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import { createTravelFrame, type FrameWindow } from "../../../io/window/geometry/travel-frame";
 import { createSettingsVisit } from "./settings-visit";
 
 // The owner's displays, logical: the built-in at scale 2 under two scale-1 externals.

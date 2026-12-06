@@ -21,21 +21,21 @@
  * probability, the same opt-out as a drag at the open, else she visits and sulks on the stage.
  */
 
-import type { StageConfig } from "../../config/validators/avatar/types";
-import type { MotionKind } from "../../contract";
-import type { StageSpot } from "../../io/bridge/settings-bridge";
+import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
+import type { StageConfig } from "../../../config/validators/avatar/types";
+import type { MotionKind } from "../../../contract";
+import type { StageSpot } from "../../../io/bridge/settings-bridge";
 import {
   clampToWorkArea,
   floorPx,
   logicalWorkArea,
   monitorAtLogical,
   type ScreenMonitor,
-} from "../../io/window/geometry/screen-geometry";
-import type { FrameWindow, Travel } from "../../io/window/geometry/travel-frame";
-import { latestOnly } from "../../io/window/latest-only";
-import { createLogger } from "../../logger";
-import type { Renderer } from "../../renderer";
-import type { HoldOptions } from "../locomotion/hold/holds";
+} from "../../../io/window/geometry/screen-geometry";
+import type { FrameWindow, Travel } from "../../../io/window/geometry/travel-frame";
+import { latestOnly } from "../../../io/window/latest-only";
+import { createLogger } from "../../../logger";
+import type { Renderer } from "../../../renderer";
 import { pickEntry } from "./entry-pick";
 import {
   bottomCentred,

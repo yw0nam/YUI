@@ -1,9 +1,9 @@
 /** Wires the Settings visit: her own settings window's stage spots, close and minimise drive it over the locomotion. */
 
 import { prefersReducedMotion } from "../../ambient/liveliness/tier1";
-import { createSettingsVisit } from "../../ambient/settings-visit/settings-visit";
 import type { StageConfig } from "../../config/validators/avatar/types";
 import type { MotionKind } from "../../contract";
+import { createSettingsVisit } from "../../features/settings-visit";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import { lastBackendEmotion } from "../../io/chat/last-emotion/last-emotion";
 import type { HitTestController } from "../../io/window/pet/hit-test";

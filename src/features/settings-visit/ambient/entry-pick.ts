@@ -1,5 +1,5 @@
 /** Picks her entry clip from the Entry set of her last backend emotion. */
-import type { StageConfig } from "../../config/validators/avatar/types";
+import type { StageConfig } from "../../../config/validators/avatar/types";
 
 /**
  * Her entry for `emotion`: the set that lists it, else plain, and one of its clips drawn by

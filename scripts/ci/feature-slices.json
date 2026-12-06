@@ -83,7 +83,6 @@
     "src/dispatcher/sources/threads",
     "src/ambient/ask-performance",
     "src/ambient/relation-shift",
-    "src/ambient/settings-visit",
     "src/ambient/threads-reaction",
     "src/ui/ask",
     "src/ui/ask-chip",
