@@ -1,10 +1,10 @@
 /** Wires this window's relations: rate_relation's targets and the ingress relations RPC. */
 
-import type { onAvatarRpc, respondAvatarRpc } from "../../io/bridge/inbox/avatar-rpc";
-import { createRelationsRpc } from "../../io/bridge/inbox/relations-rpc";
-import type { PresetEntry } from "../../settings/preset/active-preset";
-import { readOpenPresetEntries } from "../../settings/preset/pet-windows";
-import type { RelationsStore } from "../../settings/relations/relations-store";
+import type { onAvatarRpc, respondAvatarRpc } from "../../../io/bridge/inbox/avatar-rpc";
+import { createRelationsRpc } from "../../../io/bridge/inbox/relations-rpc";
+import type { PresetEntry } from "../../../settings/preset/active-preset";
+import { readOpenPresetEntries } from "../../../settings/preset/pet-windows";
+import type { RelationsStore } from "../../../settings/relations/relations-store";
 
 export function wireRelations(deps: {
   relationsStore: RelationsStore;

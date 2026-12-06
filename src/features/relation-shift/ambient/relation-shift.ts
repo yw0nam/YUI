@@ -1,12 +1,12 @@
 /** Routes relation changes toward the user to staging, turns, and the shown attitude. */
-import { ATTITUDES, type Attitude, type RelationPreview } from "../../contract/types";
-import type { EventBus } from "../../dispatcher/core/event-bus";
-import { createLogger } from "../../logger";
+import { ATTITUDES, type Attitude, type RelationPreview } from "../../../contract/types";
+import type { EventBus } from "../../../dispatcher/core/event-bus";
+import { createLogger } from "../../../logger";
 import {
   attitudeOf,
   type RelationRecord,
   SET_BY_USER,
-} from "../../settings/relations/relations-store";
+} from "../../../settings/relations/relations-store";
 import { createShiftDetector, type Shift, type ShiftCause } from "./shift-detector";
 
 const log = createLogger("relation-shift");
@@ -29,7 +29,7 @@ export function createRelationShift(deps: {
   const now = deps.now ?? Date.now;
   let lastRecord = deps.readUser();
   let on = deps.switchOn();
-  let rebasePending = false;
+  let baselineRereadPending = false;
   const detector = createShiftDetector(attitudeTowardUser(lastRecord));
   let shown: ShownAttitude = on ? detector.staged() : null;
   const shownSubscribers = new Set<(shown: ShownAttitude) => void>();
@@ -45,7 +45,7 @@ export function createRelationShift(deps: {
     for (const cb of shownSubscribers) cb(next);
   }
 
-  function noteShift(shift: Shift, cause: ShiftCause | "preview"): void {
+  function logShift(shift: Shift, cause: ShiftCause | "preview"): void {
     log.info("relation_shift", {
       from: shift.from,
       to: shift.to,
@@ -72,7 +72,7 @@ export function createRelationShift(deps: {
   }
 
   function storeChanged(): void {
-    if (!on || rebasePending) return;
+    if (!on || baselineRereadPending) return;
     const record = deps.readUser();
     if (record === lastRecord || JSON.stringify(record) === JSON.stringify(lastRecord)) return;
     lastRecord = record;
@@ -84,7 +84,7 @@ export function createRelationShift(deps: {
         : "backend";
     const { stage: staged, turn } = detector.store(attitude, cause);
     if (staged) {
-      noteShift(staged, cause);
+      logShift(staged, cause);
       stage(staged);
     }
     publishShown();
@@ -99,10 +99,10 @@ export function createRelationShift(deps: {
   }
 
   function preview(crossing: RelationPreview): void {
-    if (!on || rebasePending) return;
+    if (!on || baselineRereadPending) return;
     const shift = detector.preview(crossing);
     if (shift) {
-      noteShift(shift, "preview");
+      logShift(shift, "preview");
       stage(shift);
     }
     publishShown();
@@ -117,12 +117,12 @@ export function createRelationShift(deps: {
       publishShown();
       return;
     }
-    if (rebasePending) return;
+    if (baselineRereadPending) return;
     // The switch can reload before the relation in the same cross-window update.
-    rebasePending = true;
+    baselineRereadPending = true;
     queueMicrotask(() => {
-      if (!rebasePending) return;
-      rebasePending = false;
+      if (!baselineRereadPending) return;
+      baselineRereadPending = false;
       if (!on) return;
       lastRecord = deps.readUser();
       detector.reset(attitudeTowardUser(lastRecord));
@@ -140,7 +140,7 @@ export function createRelationShift(deps: {
       return () => shownSubscribers.delete(cb);
     },
     dispose() {
-      rebasePending = false;
+      baselineRereadPending = false;
       forgetStaging();
       shownSubscribers.clear();
     },

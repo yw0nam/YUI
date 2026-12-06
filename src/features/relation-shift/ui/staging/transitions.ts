@@ -1,5 +1,5 @@
 /** The eight stagings, one per transition, placed around the top of her head and her chest. */
-import type { Attitude } from "../../../contract/types";
+import type { Attitude } from "../../../../contract/types";
 import {
   beat,
   burst,
@@ -27,7 +27,7 @@ import {
   WARM,
   wash,
   ZIG,
-} from "./effect-kit";
+} from "./staging-primitives";
 
 export interface Staging {
   from: Attitude;
@@ -36,7 +36,7 @@ export interface Staging {
   length: number;
   /** Its clearest frame (ms), held under reduced motion. */
   hero: number;
-  play(c: StagingRun): void;
+  play(run: StagingRun): void;
 }
 
 const brightness = (t: number, b: number): [number, { filter: string }] => [
@@ -52,14 +52,14 @@ const thaw: Staging = {
   to: "cold",
   length: 3400,
   hero: 2100,
-  play(c) {
-    const x = c.head.x;
-    const y = c.head.y - 26;
-    const id = c.id;
+  play(run) {
+    const x = run.head.x;
+    const y = run.head.y - 26;
+    const id = run.id;
     const crack = `M22 9.5 ${ZIG} 24 41.5`;
     beat(
-      c,
-      node(c, c.front, x, y, 78, 78, "", "is-halo"),
+      run,
+      node(run, run.front, x, y, 78, 78, "", "is-halo"),
       [
         pose(1300, 0, 0, 0, 0.7),
         pose(1850, 0.6, 0, 0, 1),
@@ -68,9 +68,9 @@ const thaw: Staging = {
       ],
       EASE_IN_OUT,
     );
-    const g = node(
-      c,
-      c.front,
+    const heart = node(
+      run,
+      run.front,
       x,
       y,
       40,
@@ -80,7 +80,7 @@ const thaw: Staging = {
       ),
       "is-shadow",
     );
-    beat(c, g, [
+    beat(run, heart, [
       pose(0, 0, 0, -10, 0.9, -9),
       pose(700, 1, 0, 0, 1, -9),
       pose(760, 1, 0, 0, 1, -9),
@@ -95,8 +95,8 @@ const thaw: Staging = {
     ]);
     for (const cls of [".sg", ".sl"]) {
       beat(
-        c,
-        g.querySelector(cls),
+        run,
+        heart.querySelector(cls),
         [
           [1000, { strokeDashoffset: 1 }],
           [2000, { strokeDashoffset: 0.48 }],
@@ -105,8 +105,8 @@ const thaw: Staging = {
       );
     }
     beat(
-      c,
-      g.querySelector(".warm"),
+      run,
+      heart.querySelector(".warm"),
       [
         [1100, { opacity: 0 }],
         [2100, { opacity: 0.75 }],
@@ -118,8 +118,8 @@ const thaw: Staging = {
       [1900, 3, 6],
     ] as const) {
       beat(
-        c,
-        node(c, c.front, x + dx, y + dy - 4, 4, 4, SHAPE.dot("light")),
+        run,
+        node(run, run.front, x + dx, y + dy - 4, 4, 4, SHAPE.dot("light")),
         [pose(t, 0), pose(t + 250, 0.9, 1, -6), pose(t + 1100, 0, dx * 2, -30, 0.5)],
         EASE_IN_OUT,
       );
@@ -133,19 +133,19 @@ const clear: Staging = {
   to: "neutral",
   length: 3000,
   hero: 1150,
-  play(c) {
-    const x = c.head.x;
-    const y = c.head.y - 30;
-    const id = c.id;
-    const shaft = node(c, c.behind, x, c.head.y + 14, 170, 220, "<i></i>", "is-shaft");
+  play(run) {
+    const x = run.head.x;
+    const y = run.head.y - 30;
+    const id = run.id;
+    const shaft = node(run, run.behind, x, run.head.y + 14, 170, 220, "<i></i>", "is-shaft");
     shaft.style.transformOrigin = "50% 0";
-    beat(c, shaft, [
+    beat(run, shaft, [
       [700, { opacity: 0, transform: "scaleY(0.25)" }],
       [1150, { opacity: 0.9, transform: "scaleY(1)" }],
       [2200, { opacity: 0.7, transform: "scaleY(1)" }],
       [3000, { opacity: 0, transform: "scaleY(1.04)" }],
     ]);
-    wash(c, x, c.head.y + 40, 190, 150, "sun", 0.6, [
+    wash(run, x, run.head.y + 40, 190, 150, "sun", 0.6, [
       [900, 0],
       [1500, 1],
       [2300, 0.6],
@@ -155,9 +155,9 @@ const clear: Staging = {
       ["l", -1],
       ["r", 1],
     ] as const) {
-      const n = node(
-        c,
-        c.front,
+      const sideCloud = node(
+        run,
+        run.front,
         x,
         y,
         120,
@@ -165,8 +165,8 @@ const clear: Staging = {
         cloudSvg(id, "cloud-hi", "cloud-lo", side),
         "is-shadow",
       );
-      n.style.transformOrigin = `${s < 0 ? 30 : 70}% 70%`;
-      beat(c, n, [
+      sideCloud.style.transformOrigin = `${s < 0 ? 30 : 70}% 70%`;
+      beat(run, sideCloud, [
         pose(0, 0, 0, -3, 0.97),
         pose(350, 1, 0, 0, 1),
         pose(500, 1, 0, 0, 1, 0, EASE_IN_OUT),
@@ -175,14 +175,18 @@ const clear: Staging = {
         pose(1350, 0.6, s * 62, -4, 0.92, s * 5),
         pose(1750, 0, s * 84, -6, 0.86, s * 8),
       ]);
-      beat(c, n.firstElementChild, [brightness(0, 1), brightness(650, 1), brightness(1400, 1.55)]);
+      beat(run, sideCloud.firstElementChild, [
+        brightness(0, 1),
+        brightness(650, 1),
+        brightness(1400, 1.55),
+      ]);
     }
-    beat(c, node(c, c.front, x, y - 4, 46, 46, "", "is-halo"), [
+    beat(run, node(run, run.front, x, y - 4, 46, 46, "", "is-halo"), [
       pose(730, 0, 0, 0, 0.5),
       pose(950, 0.9, 0, 0, 1),
       pose(1700, 0, 0, 0, 1.3),
     ]);
-    beat(c, node(c, c.front, x, y - 4, 26, 26, SHAPE.spark("sun")), [
+    beat(run, node(run, run.front, x, y - 4, 26, 26, SHAPE.spark("sun")), [
       pose(750, 0, 0, 0, 0.2, 0),
       pose(950, 1, 0, 0, 1.15, 30),
       pose(1150, 1, 0, 0, 0.9, 45),
@@ -193,15 +197,15 @@ const clear: Staging = {
       [2, 1020],
       [24, 1140],
     ] as const) {
-      beat(c, node(c, c.front, x + dx, y + 30, 7, 10, SHAPE.drop("drop")), [
+      beat(run, node(run, run.front, x + dx, y + 30, 7, 10, SHAPE.drop("drop")), [
         pose(220, 0, 0, -4, 0.8),
         pose(420, 1, 0, 0, 1),
         pose(t, 1, 0, 0, 1),
         pose(t + 260, 0, 0, -8, 0.3),
       ]);
       beat(
-        c,
-        node(c, c.front, x + dx, y + 30, 5, 5, SHAPE.dot("light")),
+        run,
+        node(run, run.front, x + dx, y + 30, 5, 5, SHAPE.dot("light")),
         [
           pose(t + 60, 0, 0, 0, 0.5),
           pose(t + 260, 1, 0, -10, 1),
@@ -219,12 +223,12 @@ const pop: Staging = {
   to: "warm",
   length: 2000,
   hero: 600,
-  play(c) {
-    const bx = c.head.x;
-    const by = c.head.y - 18;
-    const bub = node(c, c.front, bx, by, 52, 48, svg(BUBBLE, 52, 48), "is-shadow");
+  play(run) {
+    const bx = run.head.x;
+    const by = run.head.y - 18;
+    const bub = node(run, run.front, bx, by, 52, 48, svg(BUBBLE, 52, 48), "is-shadow");
     bub.style.transformOrigin = "50% 100%";
-    beat(c, bub, [
+    beat(run, bub, [
       pose(0, 0, 0, 10, 0.3),
       pose(170, 1, 0, -4, 1.16),
       pose(280, 1, 0, 0, 0.94),
@@ -244,7 +248,7 @@ const pop: Staging = {
       t,
       { transform: `scale(${x}, ${y})` },
     ];
-    beat(c, body, [
+    beat(run, body, [
       squash(0, 1, 1),
       squash(170, 0.92, 1.1),
       squash(280, 1.08, 0.92),
@@ -257,9 +261,9 @@ const pop: Staging = {
       squash(860, 1.06, 0.94),
       squash(940, 1, 1),
     ]);
-    const h = sub(c, bub, svg(glossHeart(`${c.id}h`)));
-    h.style.cssText = "left:13px;top:5px;width:26px;height:26px";
-    beat(c, h, [
+    const heart = sub(run, bub, svg(glossHeart(`${run.id}h`)));
+    heart.style.cssText = "left:13px;top:5px;width:26px;height:26px";
+    beat(run, heart, [
       pose(110, 0, 0, 4, 0.3),
       pose(300, 1, 0, 0, 1.35),
       pose(420, 1, 0, 0, 0.92),
@@ -276,22 +280,22 @@ const pop: Staging = {
       [38, -16, 14, 420, "cream"],
       [34, 12, 11, 540, "gold"],
     ] as const) {
-      twinkle(c, bx + dx, by + dy, s, t, color);
+      twinkle(run, bx + dx, by + dy, s, t, color);
     }
   },
 };
 
-/** warm → close: a heart rises from her chest, fills, swells and bursts into hearts and petals, with a pink glow, a gold ring and a light band behind her. */
+/** warm → close: a heart rises from her chest, fills, swells and bursts into hearts and petals, with a pink glow, a gold ring and a light sheen behind her. */
 const bloom: Staging = {
   from: "warm",
   to: "close",
   length: 4400,
   hero: 1500,
-  play(c) {
-    const { x: cx, y: cy } = c.chest;
-    const id = c.id;
+  play(run) {
+    const { x: cx, y: cy } = run.chest;
+    const id = run.id;
     rimGlow(
-      c,
+      run,
       [
         [0, 0],
         [420, 0.95],
@@ -300,54 +304,54 @@ const bloom: Staging = {
       ],
       "rose",
     );
-    wash(c, cx, cy + 18, 400, 440, "rose", 0.5, [
+    wash(run, cx, cy + 18, 400, 440, "rose", 0.5, [
       [0, 0],
       [500, 0.75],
       [1300, 1],
       [3000, 0.65],
       [4100, 0],
     ]);
-    const band = node(
-      c,
-      c.behind,
-      c.width / 2,
+    const sheen = node(
+      run,
+      run.behind,
+      run.width / 2,
       cy,
-      c.width,
+      run.width,
       92,
       '<div class="yui-relation-shift__sheen"></div>',
       "is-band",
     );
-    beat(c, band, [
+    beat(run, sheen, [
       [200, { clipPath: "inset(0 100% 0 0)", opacity: 1 }],
       [650, { clipPath: "inset(0 0% 0 0)", opacity: 1 }],
       [3000, { clipPath: "inset(0 0% 0 0)", opacity: 1 }],
       [3450, { clipPath: "inset(0 0% 0 100%)", opacity: 0.6 }],
     ]);
     beat(
-      c,
-      band.firstElementChild,
+      run,
+      sheen.firstElementChild,
       [
         [1380, { transform: "translateX(-90px) skewX(-20deg)", opacity: 0 }],
         [1430, { transform: "translateX(-40px) skewX(-20deg)", opacity: 0.9 }],
-        [2100, { transform: `translateX(${c.width + 40}px) skewX(-20deg)`, opacity: 0.9 }],
+        [2100, { transform: `translateX(${run.width + 40}px) skewX(-20deg)`, opacity: 0.9 }],
       ],
       EASE_IN_OUT,
     );
-    beat(c, node(c, c.behind, c.width / 2, cy + 60, c.width, 4, "", "is-line"), [
+    beat(run, node(run, run.behind, run.width / 2, cy + 60, run.width, 4, "", "is-line"), [
       [330, { clipPath: "inset(0 100% 0 0)" }],
       [780, { clipPath: "inset(0 0% 0 0)" }],
       [2950, { clipPath: "inset(0 0% 0 0)" }],
       [3400, { clipPath: "inset(0 0% 0 100%)" }],
     ]);
-    beat(c, node(c, c.front, cx, cy, 270, 270, "", "is-rays"), [
+    beat(run, node(run, run.front, cx, cy, 270, 270, "", "is-rays"), [
       [1100, { opacity: 0, transform: "rotate(0deg) scale(0.6)" }],
       [1350, { opacity: 0.8, transform: "rotate(10deg) scale(1.05)" }, "linear"],
       [2800, { opacity: 0.5, transform: "rotate(42deg) scale(1.1)" }, "linear"],
       [3300, { opacity: 0, transform: "rotate(52deg) scale(1.12)" }],
     ]);
     const badge = node(
-      c,
-      c.front,
+      run,
+      run.front,
       cx,
       cy,
       92,
@@ -358,7 +362,7 @@ const bloom: Staging = {
         92,
       ),
     );
-    beat(c, badge, [
+    beat(run, badge, [
       pose(1340, 0, 0, 0, 0.6, -30),
       pose(1520, 1, 0, 0, 1.08, 4),
       pose(1680, 1, 0, 0, 1, 0),
@@ -366,9 +370,9 @@ const bloom: Staging = {
       pose(3500, 0, 0, -30, 0.9, 16),
     ]);
     const rise = -44;
-    const h = node(
-      c,
-      c.front,
+    const heart = node(
+      run,
+      run.front,
       cx,
       cy + 44,
       62,
@@ -378,7 +382,7 @@ const bloom: Staging = {
       ),
       "is-glow",
     );
-    beat(c, h, [
+    beat(run, heart, [
       pose(0, 0, 0, 10, 0.5),
       pose(300, 1, 0, 0, 0.9),
       pose(1000, 1, 0, rise, 1),
@@ -394,8 +398,8 @@ const bloom: Staging = {
       pose(3500, 0, 0, rise - 30, 0.9),
     ]);
     beat(
-      c,
-      h.querySelector(".lvl"),
+      run,
+      heart.querySelector(".lvl"),
       [
         [300, { transform: "translateY(42px)" }],
         [1000, { transform: "translateY(-4px)" }],
@@ -403,8 +407,8 @@ const bloom: Staging = {
       EASE_IN_OUT,
     );
     loop(
-      c,
-      h.querySelector(".wav"),
+      run,
+      heart.querySelector(".wav"),
       [{ transform: "translateX(0)" }, { transform: "translateX(12px)" }],
       {
         duration: 360,
@@ -412,15 +416,15 @@ const bloom: Staging = {
         iterations: 2,
       },
     );
-    beat(c, node(c, c.front, cx, cy, 80, 80, SHAPE.dot("cream")), [
+    beat(run, node(run, run.front, cx, cy, 80, 80, SHAPE.dot("cream")), [
       pose(1290, 0, 0, 0, 0.4),
       pose(1330, 0.95, 0, 0, 1),
       pose(1520, 0, 0, 0, 1.7),
     ]);
-    ring(c, cx, cy, 210, "rose-hi", 1300, 640);
-    ring(c, cx, cy, 140, "gold", 1350, 520);
-    ring(c, cx, cy, 300, "cream", 1420, 780);
-    burst(c, cx, cy, {
+    ring(run, cx, cy, 210, "rose-hi", 1300, 640);
+    ring(run, cx, cy, 140, "gold", 1350, 520);
+    ring(run, cx, cy, 300, "cream", 1420, 780);
+    burst(run, cx, cy, {
       n: 16,
       r0: 60,
       r1: 150,
@@ -431,19 +435,19 @@ const bloom: Staging = {
     });
     const petals: Tone[] = ["rose-hi", "petal", "petal-pale"];
     for (let i = 0; i < 12; i++) {
-      const a = -Math.PI / 2 + (i / 11 - 0.5) * Math.PI * 1.6 + (c.random() - 0.5) * 0.3;
-      const d = 70 + c.random() * 80;
+      const a = -Math.PI / 2 + (i / 11 - 0.5) * Math.PI * 1.6 + (run.random() - 0.5) * 0.3;
+      const d = 70 + run.random() * 80;
       const dx = Math.cos(a) * d;
       const dy = Math.sin(a) * d * 0.85;
-      const s = 13 + Math.round(c.random() * 6);
-      const t0 = 1300 + Math.round(c.random() * 90);
+      const s = 13 + Math.round(run.random() * 6);
+      const t0 = 1300 + Math.round(run.random() * 90);
       const t1 = t0 + 280;
-      const land = 3300 + Math.round(c.random() * 900);
-      const fy = Math.min(dy + 120 + c.random() * 100, 200);
-      const sw = 10 + c.random() * 12;
-      const r0 = (c.random() - 0.5) * 160;
+      const land = 3300 + Math.round(run.random() * 900);
+      const fy = Math.min(dy + 120 + run.random() * 100, 200);
+      const sw = 10 + run.random() * 12;
+      const r0 = (run.random() - 0.5) * 160;
       const at = (f: number) => Math.round(t1 + (land - t1) * f);
-      beat(c, node(c, c.front, cx, cy, s, s, SHAPE.petal(petals[i % 3]!)), [
+      beat(run, node(run, run.front, cx, cy, s, s, SHAPE.petal(petals[i % 3]!)), [
         pose(t0, 0, 0, 0, 0.4, r0),
         pose(t1, 1, dx, dy, 1, r0 + 60, EASE_IN_OUT),
         pose(at(0.33), 1, dx - sw, dy + (fy - dy) * 0.33, 1, r0 + 140, EASE_IN_OUT),
@@ -461,20 +465,28 @@ const bloom: Staging = {
         [104, 6, 7, 1940],
       ] as const
     ).entries()) {
-      twinkle(c, cx + dx, cy + dy, s, t, i % 2 ? "cream" : "gold");
+      twinkle(run, cx + dx, cy + dy, s, t, i % 2 ? "cream" : "gold");
     }
     for (let i = 0; i < 8; i++) {
-      const x = 30 + c.random() * (c.width - 60);
-      const s = 3 + Math.round(c.random() * 3);
-      const t0 = 1500 + Math.round(c.random() * 1200);
-      const du = 900 + Math.round(c.random() * 400);
+      const x = 30 + run.random() * (run.width - 60);
+      const s = 3 + Math.round(run.random() * 3);
+      const t0 = 1500 + Math.round(run.random() * 1200);
+      const du = 900 + Math.round(run.random() * 400);
       beat(
-        c,
-        node(c, c.front, x, cy + (c.random() - 0.5) * 50, s, s, SHAPE.dot(WARM[1 + (i % 3)]!)),
+        run,
+        node(
+          run,
+          run.front,
+          x,
+          cy + (run.random() - 0.5) * 50,
+          s,
+          s,
+          SHAPE.dot(WARM[1 + (i % 3)]!),
+        ),
         [
           pose(t0, 0),
-          pose(t0 + 200, 0.9, (c.random() - 0.5) * 8, -10),
-          pose(t0 + du, 0, (c.random() - 0.5) * 16, -34 - c.random() * 16),
+          pose(t0 + 200, 0.9, (run.random() - 0.5) * 8, -10),
+          pose(t0 + du, 0, (run.random() - 0.5) * 16, -34 - run.random() * 16),
         ],
       );
     }
@@ -487,10 +499,10 @@ const wistful: Staging = {
   to: "warm",
   length: 3400,
   hero: 1300,
-  play(c) {
-    const { x, y } = c.chest;
+  play(run) {
+    const { x, y } = run.chest;
     rimGlow(
-      c,
+      run,
       [
         [0, 0],
         [250, 0.85],
@@ -499,13 +511,13 @@ const wistful: Staging = {
       ],
       "rose",
     );
-    wash(c, x, y + 18, 380, 420, "rose-hi", 0.42, [
+    wash(run, x, y + 18, 380, 420, "rose-hi", 0.42, [
       [0, 0],
       [250, 1],
       [600, 1],
       [2400, 0],
     ]);
-    drift(c, "petal", "rose-hi", x + 52, y - 24, {
+    drift(run, "petal", "rose-hi", x + 52, y - 24, {
       size: 19,
       t: 450,
       dur: 2600,
@@ -513,7 +525,7 @@ const wistful: Staging = {
       sway: 16,
       rot: 150,
     });
-    drift(c, "petal", "petal-pale", x - 44, y - 100, {
+    drift(run, "petal", "petal-pale", x - 44, y - 100, {
       size: 16,
       t: 850,
       dur: 2400,
@@ -521,7 +533,7 @@ const wistful: Staging = {
       sway: 13,
       rot: -130,
     });
-    drift(c, "petal", "petal", x - 64, y + 14, {
+    drift(run, "petal", "petal", x - 64, y + 14, {
       size: 14,
       t: 1300,
       dur: 2000,
@@ -529,7 +541,7 @@ const wistful: Staging = {
       sway: 10,
       rot: 110,
     });
-    const h = drift(c, "heart", "rose-faded", x + 40, y - 82, {
+    const heart = drift(run, "heart", "rose-faded", x + 40, y - 82, {
       size: 19,
       t: 1150,
       dur: 2200,
@@ -537,7 +549,7 @@ const wistful: Staging = {
       sway: 9,
       rot: 16,
     });
-    beat(c, h, [
+    beat(run, heart, [
       [1150, { filter: "saturate(1)" }],
       [3350, { filter: "saturate(0.3)" }],
     ]);
@@ -550,23 +562,23 @@ const sigh: Staging = {
   to: "neutral",
   length: 2800,
   hero: 950,
-  play(c) {
-    const x = c.head.x;
-    const y = c.head.y - 26;
+  play(run) {
+    const x = run.head.x;
+    const y = run.head.y - 26;
     const end = 1450;
-    const h = node(
-      c,
-      c.front,
+    const heart = node(
+      run,
+      run.front,
       x,
       y,
       42,
       42,
       svg(
-        `${fillHeart(c.id)}<path class="o1" d="${HEART}" fill="none" data-stroke="rose-hi" data-line="2.6"/><path class="o2" d="${HEART}" fill="none" data-stroke="ash-hi" data-line="2.6" opacity="0"/><g class="gl">${GLOSS}</g>`,
+        `${fillHeart(run.id)}<path class="o1" d="${HEART}" fill="none" data-stroke="rose-hi" data-line="2.6"/><path class="o2" d="${HEART}" fill="none" data-stroke="ash-hi" data-line="2.6" opacity="0"/><g class="gl">${GLOSS}</g>`,
       ),
       "is-shadow",
     );
-    beat(c, h, [
+    beat(run, heart, [
       pose(0, 0, 0, 6, 0.7),
       pose(200, 1, 0, -2, 1.08),
       pose(320, 1, 0, 0, 1),
@@ -576,16 +588,16 @@ const sigh: Staging = {
       pose(2100, 1, 0, 2, 1),
       pose(2800, 0, 0, 12, 0.94),
     ]);
-    const body = h.firstElementChild as SVGElement;
+    const body = heart.firstElementChild as SVGElement;
     body.style.transformOrigin = "50% 90%";
-    beat(c, body, [
+    beat(run, body, [
       [end, { transform: "scale(1, 1)" }],
       [end + 130, { transform: "scale(1.08, 0.86)" }],
       [end + 320, { transform: "scale(1, 1)" }],
     ]);
     beat(
-      c,
-      h.querySelector(".lvl"),
+      run,
+      heart.querySelector(".lvl"),
       [
         [450, { transform: "translateY(-6px)" }],
         [end, { transform: "translateY(42px)" }],
@@ -593,8 +605,8 @@ const sigh: Staging = {
       EASE_IN_OUT,
     );
     loop(
-      c,
-      h.querySelector(".wav"),
+      run,
+      heart.querySelector(".wav"),
       [{ transform: "translateX(0)" }, { transform: "translateX(12px)" }],
       {
         duration: 400,
@@ -604,8 +616,8 @@ const sigh: Staging = {
     );
     const fade = (sel: string, from: number, to: number, t0: number, t1: number) =>
       beat(
-        c,
-        h.querySelector(sel),
+        run,
+        heart.querySelector(sel),
         [
           [t0, { opacity: from }],
           [t1, { opacity: to }],
@@ -616,8 +628,8 @@ const sigh: Staging = {
     fade(".o1", 1, 0, 700, end);
     fade(".o2", 0, 1, 700, end);
     const puff = node(
-      c,
-      c.front,
+      run,
+      run.front,
       x - 36,
       y + 10,
       30,
@@ -629,7 +641,7 @@ const sigh: Staging = {
       ),
       "is-shadow",
     );
-    beat(c, puff, [
+    beat(run, puff, [
       pose(850, 0, 8, 2, 0.5),
       pose(1050, 0.95, -2, 0, 1),
       pose(1750, 0, -22, -6, 1.25),
@@ -643,11 +655,11 @@ const chill: Staging = {
   to: "cold",
   length: 3400,
   hero: 1350,
-  play(c) {
-    const x = c.head.x;
-    const y = c.head.y - 32;
+  play(run) {
+    const x = run.head.x;
+    const y = run.head.y - 32;
     rimGlow(
-      c,
+      run,
       [
         [450, 0],
         [1100, 0.85],
@@ -656,29 +668,38 @@ const chill: Staging = {
       ],
       "blue",
     );
-    wash(c, c.chest.x, c.chest.y + 48, 400, 480, "blue", 0.6, [
+    wash(run, run.chest.x, run.chest.y + 48, 400, 480, "blue", 0.6, [
       [400, 0],
       [1200, 1],
       [2600, 0.85],
       [3400, 0],
     ]);
-    const cl = node(c, c.front, x, y, 108, 58, cloudSvg(c.id, "chill-hi", "chill-lo"), "is-shadow");
-    beat(c, cl, [
+    const cloud = node(
+      run,
+      run.front,
+      x,
+      y,
+      108,
+      58,
+      cloudSvg(run.id, "chill-hi", "chill-lo"),
+      "is-shadow",
+    );
+    beat(run, cloud, [
       pose(0, 0, 0, -64, 1, 0, FALL),
       pose(380, 1, 0, 0, 1),
       pose(2600, 1, 0, 0, 1),
       pose(3400, 0, 0, -4, 0.97),
     ]);
-    const body = cl.firstElementChild as SVGElement;
-    beat(c, body, [brightness(0, 1), brightness(600, 1), brightness(1500, 0.78)]);
+    const body = cloud.firstElementChild as SVGElement;
+    beat(run, body, [brightness(0, 1), brightness(600, 1), brightness(1500, 0.78)]);
     body.style.transformOrigin = "50% 100%";
-    beat(c, body, [
+    beat(run, body, [
       [380, { transform: "scale(1, 1)" }],
       [440, { transform: "scale(1.1, 0.84)" }],
       [560, { transform: "scale(0.97, 1.04)" }],
       [680, { transform: "scale(1, 1)" }],
     ]);
-    rain(c, x, y + 30, {
+    rain(run, x, y + 30, {
       n: 22,
       t: 560,
       gap: 90,
@@ -697,15 +718,24 @@ const shatter: Staging = {
   to: "hostile",
   length: 3800,
   hero: 1060,
-  play(c) {
-    const id = c.id;
-    const cx = c.head.x - 4;
-    const cy = c.head.y - 23;
-    const hx = c.head.x + 78;
-    const hy = c.head.y + 44;
+  play(run) {
+    const id = run.id;
+    const cx = run.head.x - 4;
+    const cy = run.head.y - 23;
+    const hx = run.head.x + 78;
+    const hy = run.head.y + 44;
     beat(
-      c,
-      node(c, c.behind, c.chest.x, c.chest.y + 118, c.width, c.height, "", "is-vignette"),
+      run,
+      node(
+        run,
+        run.behind,
+        run.chest.x,
+        run.chest.y + 118,
+        run.width,
+        run.height,
+        "",
+        "is-vignette",
+      ),
       [
         [0, { opacity: 0 }],
         [300, { opacity: 0.75 }],
@@ -716,9 +746,9 @@ const shatter: Staging = {
       ],
       EASE_IN_OUT,
     );
-    const cl = node(
-      c,
-      c.front,
+    const cloud = node(
+      run,
+      run.front,
       cx,
       cy,
       136,
@@ -726,7 +756,7 @@ const shatter: Staging = {
       cloudSvg(id, "storm-hi", "storm"),
       "is-storm-shadow",
     );
-    beat(c, cl, [
+    beat(run, cloud, [
       pose(0, 0, -30, -36, 0.9),
       pose(300, 1, 0, 0, 1.03),
       pose(380, 1, 0, 0, 1),
@@ -734,8 +764,8 @@ const shatter: Staging = {
       pose(3600, 0, -24, -12, 0.92),
     ]);
     beat(
-      c,
-      cl.firstElementChild,
+      run,
+      cloud.firstElementChild,
       [
         brightness(0, 1),
         brightness(840, 1),
@@ -748,8 +778,8 @@ const shatter: Staging = {
       "linear",
     );
     loop(
-      c,
-      cl.firstElementChild,
+      run,
+      cloud.firstElementChild,
       [{ transform: "translateX(-1.5px)" }, { transform: "translateX(1.5px)" }],
       {
         duration: 70,
@@ -759,7 +789,7 @@ const shatter: Staging = {
       },
     );
     const tones = ["faded-hi", "faded-mid", "faded-lo"] as const;
-    const g = node(c, c.front, hx, hy, 46, 46, "", "is-shadow");
+    const heart = node(run, run.front, hx, hy, 46, 46, "", "is-shadow");
     const tremble = [pose(150, 0, 0, 8, 0.7), pose(380, 1, 0, -2, 1.06), pose(480, 1, 0, 0, 1)];
     for (let i = 0; i < 8; i++) {
       const a = 1 + i * 0.5;
@@ -767,18 +797,18 @@ const shatter: Staging = {
       tremble.push(pose(520 + i * 42, 1, s * a * 1.1, 0, 1, s * a * 2.4, "linear"));
     }
     tremble.push(pose(860, 1, 0, 0, 1.04), pose(1000, 1, 0, 0, 1));
-    beat(c, g, tremble);
-    const left = sub(c, g, halfHeart(id, "l", tones), "50% 88%");
-    const right = sub(c, g, halfHeart(id, "r", tones), "50% 88%");
+    beat(run, heart, tremble);
+    const left = sub(run, heart, halfHeart(id, "l", tones), "50% 88%");
+    const right = sub(run, heart, halfHeart(id, "r", tones), "50% 88%");
     const crack = sub(
-      c,
-      g,
+      run,
+      heart,
       svg(
         `<path d="M22 9.5 ${ZIG} 24 41.5" pathLength="1" fill="none" data-stroke="light" data-line="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1"/>`,
       ),
     );
     beat(
-      c,
+      run,
       crack.querySelector("path"),
       [
         [850, { strokeDashoffset: 1 }],
@@ -786,39 +816,39 @@ const shatter: Staging = {
       ],
       "linear",
     );
-    beat(c, crack, [
+    beat(run, crack, [
       [0, { opacity: 1 }],
       [1000, { opacity: 1 }],
       [1040, { opacity: 0 }],
     ]);
-    beat(c, left, [
+    beat(run, left, [
       pose(1000, 1),
       pose(1110, 1, -12, -8, 1, -24, FALL),
       pose(1800, 0.9, -28, 150, 1, -70, "linear"),
       pose(2150, 0, -32, 220, 1, -90),
     ]);
-    beat(c, right, [
+    beat(run, right, [
       pose(1000, 1),
       pose(1110, 1, 13, -6, 1, 26, FALL),
       pose(1840, 0.9, 30, 156, 1, 76, "linear"),
       pose(2200, 0, 34, 228, 1, 96),
     ]);
     for (let i = 0; i < 9; i++) {
-      const a = -Math.PI / 2 + (i / 8 - 0.5) * Math.PI * 1.5 + (c.random() - 0.5) * 0.3;
-      const d = 22 + c.random() * 26;
-      const s = 5 + Math.round(c.random() * 5);
+      const a = -Math.PI / 2 + (i / 8 - 0.5) * Math.PI * 1.5 + (run.random() - 0.5) * 0.3;
+      const d = 22 + run.random() * 26;
+      const s = 5 + Math.round(run.random() * 5);
       const dx = Math.cos(a) * d;
       const dy = Math.sin(a) * d;
-      const rot = (c.random() - 0.5) * 540;
-      const fall = 150 + c.random() * 90;
-      beat(c, node(c, c.front, hx, hy, s, s, SHAPE.shard(i % 3 ? "ash" : tones[1])), [
+      const rot = (run.random() - 0.5) * 540;
+      const fall = 150 + run.random() * 90;
+      beat(run, node(run, run.front, hx, hy, s, s, SHAPE.shard(i % 3 ? "ash" : tones[1])), [
         pose(1000, 0, 0, 0, 0.6),
         pose(1040, 1, dx * 0.4, dy * 0.4, 1, rot * 0.1),
         pose(1180, 1, dx, dy, 1, rot * 0.3, FALL),
-        pose(1880 + Math.round(c.random() * 300), 0, dx * 1.3, dy + fall, 0.8, rot),
+        pose(1880 + Math.round(run.random() * 300), 0, dx * 1.3, dy + fall, 0.8, rot),
       ]);
     }
-    burst(c, hx, hy, {
+    burst(run, hx, hy, {
       n: 7,
       r0: 10,
       r1: 24,
@@ -829,10 +859,10 @@ const shatter: Staging = {
       tones: ["ash", "cream"],
     });
     const bolt = node(
-      c,
-      c.front,
-      c.head.x + 54,
-      c.head.y + 10,
+      run,
+      run.front,
+      run.head.x + 54,
+      run.head.y + 10,
       44,
       52,
       svg(
@@ -843,7 +873,7 @@ const shatter: Staging = {
     );
     for (const p of bolt.querySelectorAll("path")) {
       beat(
-        c,
+        run,
         p,
         [
           [830, { strokeDashoffset: 1 }],
@@ -853,7 +883,7 @@ const shatter: Staging = {
       );
     }
     beat(
-      c,
+      run,
       bolt,
       [
         [0, { opacity: 0 }],
@@ -866,7 +896,7 @@ const shatter: Staging = {
       ],
       "linear",
     );
-    rain(c, cx, cy + 22, {
+    rain(run, cx, cy + 22, {
       n: 40,
       t: 950,
       gap: 40,
@@ -878,10 +908,10 @@ const shatter: Staging = {
       h: 22,
     });
     // The flash and the shake never play under reduced motion.
-    if (c.reduced) return;
+    if (run.reduced) return;
     beat(
-      c,
-      node(c, c.front, c.width / 2, c.height / 2, c.width, c.height, "", "is-flash"),
+      run,
+      node(run, run.front, run.width / 2, run.height / 2, run.width, run.height, "", "is-flash"),
       [
         [0, { opacity: 0 }],
         [840, { opacity: 0 }],
@@ -893,9 +923,9 @@ const shatter: Staging = {
       ],
       "linear",
     );
-    for (const el of c.shake) {
+    for (const el of run.shake) {
       beat(
-        c,
+        run,
         el,
         [
           pose(880, 1, 0, 0),
