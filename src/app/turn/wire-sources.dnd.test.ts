@@ -20,7 +20,7 @@ import { createAgentSettings } from "../../settings/backend/agent-settings";
 import type { ScheduleSettings } from "../../settings/cues/schedule-settings";
 import { createFlagSettings, type PersistedStorage } from "../../settings/persisted-store";
 import { createRestSettings } from "../../settings/rest/rest-settings";
-import { createPacerGapStore } from "../../settings/settings-stores";
+import { createProactiveGapStore } from "../../settings/settings-stores";
 import { wireDispatcherSources } from "./wire-sources";
 
 // The fake Tauri channel every real source subscribes to.
@@ -200,7 +200,7 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
     activeHoursSettings: createActiveHoursSettings({ storage: mem() }),
     basePaceSettings: createBasePaceSettings({ storage: mem() }),
     agentSettings: createAgentSettings({ storage: mem() }),
-    pacerGapSettings: createPacerGapStore(mem()),
+    proactiveGapSettings: createProactiveGapStore(mem()),
     restSettings,
   });
 

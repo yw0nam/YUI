@@ -103,7 +103,7 @@ export function wireDispatcher(deps: {
   /** The assembled card for each turn; absent in a window that sends no card. */
   getCardText?: () => { system: string; postHistory: string } | null;
   guardrailsSettings: SettingsStores["guardrailsSettings"];
-  /** This pet window's active hours: the scaled pacer gap and what holds her own turns. */
+  /** This pet window's active hours: the scaled proactive gap and what holds her own turns. */
   activeHours: Pick<WindowActiveHours, "gapMs" | "subscribeGap" | "dnd" | "rest">;
   oneVoiceSettings: SettingsStores["oneVoiceSettings"];
   proactiveSettings: Pick<SettingsStores["proactiveSettings"], "get" | "setEnabled">;

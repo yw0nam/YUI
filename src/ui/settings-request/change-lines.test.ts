@@ -4,7 +4,7 @@ import { beforeEach, expect, it } from "vitest";
 import type { SettingsChange } from "../../settings/agent-access/document";
 import { ROWS } from "../../settings/agent-access/rows";
 import { setLocale } from "../i18n";
-import { PACER_GAP_UNIT, SCREEN_KNOB_FIELDS } from "../quick-controls/constants";
+import { PROACTIVE_GAP_UNIT, SCREEN_KNOB_FIELDS } from "../quick-controls/constants";
 import { changeLine, whyLine } from "./change-lines";
 
 beforeEach(() => setLocale("en"));
@@ -83,7 +83,10 @@ it("prints each duration row in the unit its settings window row uses", () => {
   });
   expect(drift.map((field) => field.key)).toEqual([]);
   const gap = unitOf("limits.proactive_gap_ms");
-  expect([gap?.per, gap?.suffixKey]).toEqual([PACER_GAP_UNIT.unitMs, PACER_GAP_UNIT.suffixKey]);
+  expect([gap?.per, gap?.suffixKey]).toEqual([
+    PROACTIVE_GAP_UNIT.unitMs,
+    PROACTIVE_GAP_UNIT.suffixKey,
+  ]);
 });
 
 it.each([

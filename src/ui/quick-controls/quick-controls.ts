@@ -279,7 +279,7 @@ interface QuickControlsOptions {
   /** Away detection store. If absent, presence row in Reactions tab won't render. */
   presenceSettings?: ClampedIntSettingsStore;
   /** Global proactive gap store. If absent, that row in the Reactions tab won't render. */
-  pacerGapSettings?: ClampedIntSettingsStore;
+  proactiveGapSettings?: ClampedIntSettingsStore;
   /** Guardrail rate-limit overrides. If absent, the cap rows in Reactions tab won't render. */
   rateLimitSettings?: GuardrailsSettingsStore;
   /** Bundled config caps shown when a field carries no override (undefined if not loaded). */
@@ -422,7 +422,7 @@ export function createQuickControls({
   bubblePersistSettings,
   messageWindowSettings,
   presenceSettings,
-  pacerGapSettings,
+  proactiveGapSettings,
   rateLimitSettings,
   getRateLimitDefaults,
   screenSettings,
@@ -483,7 +483,7 @@ export function createQuickControls({
     proactiveSettings,
     // Runs on a click, after the tab rail exists.
     openPersona: () => tabs.current?.select("persona"),
-    pacerGapSettings,
+    proactiveGapSettings,
     presenceSettings,
     rateLimitSettings,
     getRateLimitDefaults,

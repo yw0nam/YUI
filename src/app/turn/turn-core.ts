@@ -59,7 +59,7 @@ export interface TurnCorePhase1 {
   renderer: Renderer;
   surfaces: Surfaces;
   settings: SettingsStores;
-  /** This pet window's active hours: the pacer gap, its pace factor and the do-not-disturb hold. */
+  /** This pet window's active hours: the proactive gap, its pace factor and the do-not-disturb hold. */
   activeHours: Pick<
     WindowActiveHours,
     "gapMs" | "subscribeGap" | "paceFactor" | "dnd" | "rest" | "subscribeRest"

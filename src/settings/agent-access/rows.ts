@@ -30,7 +30,11 @@ import { createRelationsSwitch } from "../relations/relations-switch";
 import { REST_CHOICES, type RestChoice } from "../rest/rest-choices";
 import { restChoicesAt } from "../rest/rest-end";
 import { createRestSettings } from "../rest/rest-settings";
-import { createPacerGapStore, PACER_GAP_MAX, type SettingsStores } from "../settings-stores";
+import {
+  createProactiveGapStore,
+  PROACTIVE_GAP_MAX,
+  type SettingsStores,
+} from "../settings-stores";
 import {
   createThreadReactionThresholdsSettings,
   REACTION_COUNTS,
@@ -560,17 +564,17 @@ export const ROWS: readonly SettingRow[] = [
   }),
   row({
     path: "limits.proactive_gap_ms",
-    store: "pacerGapSettings",
+    store: "proactiveGapSettings",
     field: ["value"],
     scope: "global",
     access: "allow",
     labelKey: "reactions.pacer_gap_label",
     min: 0,
-    max: PACER_GAP_MAX,
+    max: PROACTIVE_GAP_MAX,
     integer: true,
     zeroNote: "0 turns the wait off",
-    write: (stores, value) => stores.pacerGapSettings.set(value as number),
+    write: (stores, value) => stores.proactiveGapSettings.set(value as number),
     unit: { per: 60_000, suffixKey: "reactions.minutes_suffix" },
-    factory: (storage) => createPacerGapStore(storage),
+    factory: (storage) => createProactiveGapStore(storage),
   }),
 ];

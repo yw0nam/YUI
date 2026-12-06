@@ -1,4 +1,4 @@
-/** One pet window's active hours: the pacer gap its base and span paces scale, and what holds her own turns. */
+/** One pet window's active hours: the proactive gap its base and span paces scale, and what holds her own turns. */
 
 import type { PersonaConfig } from "../../../config/validators/persona/types";
 import type { ActiveHoursSettingsStore } from "../../../settings/active-hours/active-hours-settings";
@@ -19,7 +19,7 @@ export interface FocusEnded {
 }
 
 export interface WindowActiveHours {
-  /** The pacer gap now: the gap store × the pace factor (base × span; an off span scales nothing). */
+  /** The proactive gap now: the gap store × the pace factor (base × span; an off span scales nothing). */
   gapMs(): number;
   /** The pace factor now: base × span, the multiplier the idle cues' idle_min reads; an off span scales nothing. */
   paceFactor(): number;
@@ -44,7 +44,7 @@ export function createWindowActiveHours(deps: {
   activeHoursSettings: Pick<ActiveHoursSettingsStore, "get" | "subscribe">;
   basePaceSettings: Pick<BasePaceSettingsStore, "get" | "subscribe">;
   agentSettings: Pick<SettingsStores["agentSettings"], "get" | "subscribe">;
-  pacerGapSettings: Pick<ClampedIntSettingsStore, "get" | "subscribe">;
+  proactiveGapSettings: Pick<ClampedIntSettingsStore, "get" | "subscribe">;
   restSettings: Pick<RestSettingsStore, "get" | "subscribe">;
 }): WindowActiveHours {
   let persona: PersonaConfig | undefined;
@@ -74,7 +74,7 @@ export function createWindowActiveHours(deps: {
     pace = paceAt(spansNow(), minuteOf(new Date(now)));
     const base = deps.basePaceSettings.get().pace;
     factor = (pace === "off" ? 1 : PACE_FACTOR[pace]) * PACE_FACTOR[base];
-    const nextGap = deps.pacerGapSettings.get().value * factor;
+    const nextGap = deps.proactiveGapSettings.get().value * factor;
     if (nextGap !== gap) {
       gap = nextGap;
       for (const cb of gapListeners) cb();
@@ -134,7 +134,7 @@ export function createWindowActiveHours(deps: {
     deps.activeHoursSettings.subscribe(recompute),
     deps.basePaceSettings.subscribe(recompute),
     deps.agentSettings.subscribe(recompute),
-    deps.pacerGapSettings.subscribe(recompute),
+    deps.proactiveGapSettings.subscribe(recompute),
     deps.restSettings.subscribe(recompute),
   ];
 

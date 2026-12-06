@@ -122,7 +122,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     activeHoursSettings: settingsStores.activeHoursSettings,
     basePaceSettings: settingsStores.basePaceSettings,
     agentSettings: settingsStores.agentSettings,
-    pacerGapSettings: settingsStores.pacerGapSettings,
+    proactiveGapSettings: settingsStores.proactiveGapSettings,
     restSettings: settingsStores.restSettings,
   });
   register(activeHours.dispose);

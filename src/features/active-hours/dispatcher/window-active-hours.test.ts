@@ -22,7 +22,7 @@ import { createAgentSettings } from "../../../settings/backend/agent-settings";
 import type { PersistedStorage } from "../../../settings/persisted-store";
 import type { RestChoice } from "../../../settings/rest/rest-choices";
 import { createRestSettings } from "../../../settings/rest/rest-settings";
-import { createPacerGapStore } from "../../../settings/settings-stores";
+import { createProactiveGapStore } from "../../../settings/settings-stores";
 import { setLocale } from "../../../ui/i18n";
 import { wireFocusEnded } from "../wire/wire-focus-ended";
 import {
@@ -52,17 +52,17 @@ function build(opts: { spans?: Span[]; rest?: RestChoice; gapMs?: number; base?:
   const activeHoursSettings = createActiveHoursSettings({ storage: memoryStorage() });
   const basePaceSettings = createBasePaceSettings({ storage: memoryStorage() });
   const agentSettings = createAgentSettings({ storage: memoryStorage() });
-  const pacerGapSettings = createPacerGapStore(memoryStorage());
+  const proactiveGapSettings = createProactiveGapStore(memoryStorage());
   const restSettings = createRestSettings({ storage: memoryStorage() });
   if (opts.rest) restSettings.start(opts.rest);
-  if (opts.gapMs !== undefined) pacerGapSettings.set(opts.gapMs);
+  if (opts.gapMs !== undefined) proactiveGapSettings.set(opts.gapMs);
   if (opts.spans) activeHoursSettings.setSpans(opts.spans);
   if (opts.base) basePaceSettings.setPace(opts.base);
   const hours = createWindowActiveHours({
     activeHoursSettings,
     basePaceSettings,
     agentSettings,
-    pacerGapSettings,
+    proactiveGapSettings,
     restSettings,
   });
   hours.setPersona(PERSONA);
@@ -72,7 +72,7 @@ function build(opts: { spans?: Span[]; rest?: RestChoice; gapMs?: number; base?:
     activeHoursSettings,
     basePaceSettings,
     agentSettings,
-    pacerGapSettings,
+    proactiveGapSettings,
     restSettings,
   };
 }
@@ -202,11 +202,11 @@ describe("createWindowActiveHours", () => {
 
   it("a gap store edit fires subscribeGap with the scaled value", () => {
     vi.setSystemTime(new Date(2026, 10, 19, 9, 0, 0));
-    const { hours, pacerGapSettings } = build({ gapMs: 600_000 });
+    const { hours, proactiveGapSettings } = build({ gapMs: 600_000 });
     const cb = vi.fn();
     hours.subscribeGap(cb);
 
-    pacerGapSettings.set(1_200_000);
+    proactiveGapSettings.set(1_200_000);
 
     expect(cb).toHaveBeenCalledTimes(1);
     expect(hours.gapMs()).toBe(3_600_000);
@@ -374,7 +374,7 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
       activeHoursSettings: createActiveHoursSettings({ storage: memoryStorage() }),
       basePaceSettings: createBasePaceSettings({ storage: memoryStorage() }),
       agentSettings: createAgentSettings({ storage: memoryStorage() }),
-      pacerGapSettings: createPacerGapStore(memoryStorage()),
+      proactiveGapSettings: createProactiveGapStore(memoryStorage()),
       restSettings,
     });
     allHours.push(hours);

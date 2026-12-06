@@ -32,7 +32,7 @@ describe("createSettingsStores", () => {
       "screenKnobSettings",
       "agentNotifySettings",
       "presenceSettings",
-      "pacerGapSettings",
+      "proactiveGapSettings",
       "lipsyncSettings",
       "vadSettings",
       "agentSettings",
@@ -88,7 +88,7 @@ describe("createSettingsStores", () => {
     ["idleThrottleSettings", "yui.idle-throttle", true, false],
     ["bubblePersistSettings", "yui.bubble-persist", false, true],
     ["presenceSettings", "yui.presence", 180000, 200000],
-    ["pacerGapSettings", "yui.proactive-pacer-gap", 600000, 0],
+    ["proactiveGapSettings", "yui.proactive-pacer-gap", 600000, 0],
     ["relationsSwitch", "yui.relations-enabled", true, false],
     ["unifiedChatSwitch", "yui.unified-chat", false, true],
   ] as const)("binds %s to %s with default %s", (storeName, key, defaultValue, nextValue) => {
