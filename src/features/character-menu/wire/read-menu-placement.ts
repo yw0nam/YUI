@@ -1,13 +1,13 @@
 /** Where the Character menu window goes for her: her window and work area in global logical px, her head and chest in her window's px. */
 
-import type { CharacterMenu } from "../../io/bridge/settings-bridge";
+import type { CharacterMenu } from "../../../io/bridge/settings-bridge";
 import {
   logicalWorkArea,
   monitorAtLogical,
   type PetWindow,
   type ScreenMonitor,
-} from "../../io/window/geometry/screen-geometry";
-import type { Renderer } from "../../renderer";
+} from "../../../io/window/geometry/screen-geometry";
+import type { Renderer } from "../../../renderer";
 
 export type MenuPlacementRead = Pick<
   Extract<CharacterMenu, { type: "open" }>,

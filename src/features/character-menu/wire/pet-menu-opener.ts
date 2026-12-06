@@ -1,11 +1,11 @@
 /** A pet window's side of the Character menu: each open asked of the menu window while she is held, its picks run on her ports, its close letting her go. */
 
-import type { HoldOptions } from "../../ambient/locomotion/hold/holds";
-import type { HitTestKnobs } from "../../config/validators/avatar/types";
-import type { CharacterMenu, MenuKind, MenuState } from "../../io/bridge/settings-bridge";
-import { createLogger } from "../../logger";
-import type { MenuActions } from "../../ui/character-menu/character-menu";
-import { MENU_OPEN_ATTR } from "../../ui/surfaces/interactive-overlay";
+import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
+import type { HitTestKnobs } from "../../../config/validators/avatar/types";
+import type { CharacterMenu, MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
+import { createLogger } from "../../../logger";
+import { MENU_OPEN_ATTR } from "../../../ui/surfaces/interactive-overlay";
+import type { MenuActions } from "../ui/character-menu";
 import type { MenuPlacementRead } from "./read-menu-placement";
 
 const log = createLogger("pet-menu-opener");

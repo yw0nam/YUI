@@ -1,21 +1,21 @@
 /** The Character menu's ports over the pet window's stores: what each pill reads and what its pick writes. */
 
-import type { MenuState, ThreadsTab } from "../../io/bridge/settings-bridge";
-import { resetConversation } from "../../io/chat/conversation/reset-conversation";
-import type { PushSocket } from "../../io/chat/push/push-socket";
-import type { ThreadsClient } from "../../io/threads/threads-client";
-import { isWaiting } from "../../io/threads/threads-waiting";
-import type { SpeakerOption } from "../../io/voice/voices/speaker-selection";
-import type { ThreadsWindowController } from "../../io/window/openers/threads-window";
-import { createLogger } from "../../logger";
-import { effectiveChatApi } from "../../settings/backend/endpoints-settings";
-import type { SettingsPage } from "../../settings/panels/settings-pages";
-import type { PetWindows } from "../../settings/preset/pet-windows";
-import type { RestState } from "../../settings/rest/rest-choices";
-import type { SettingsStores } from "../../settings/settings-stores";
-import type { MenuActions } from "../../ui/character-menu/character-menu";
-import type { VoiceInputStatus } from "../../ui/chips/voice-input-status";
-import type { Surfaces } from "../../ui/surfaces/surfaces";
+import type { MenuState, ThreadsTab } from "../../../io/bridge/settings-bridge";
+import { resetConversation } from "../../../io/chat/conversation/reset-conversation";
+import type { PushSocket } from "../../../io/chat/push/push-socket";
+import type { ThreadsClient } from "../../../io/threads/threads-client";
+import { isWaiting } from "../../../io/threads/threads-waiting";
+import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
+import type { ThreadsWindowController } from "../../../io/window/openers/threads-window";
+import { createLogger } from "../../../logger";
+import { effectiveChatApi } from "../../../settings/backend/endpoints-settings";
+import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { PetWindows } from "../../../settings/preset/pet-windows";
+import type { RestState } from "../../../settings/rest/rest-choices";
+import type { SettingsStores } from "../../../settings/settings-stores";
+import type { VoiceInputStatus } from "../../../ui/chips/voice-input-status";
+import type { Surfaces } from "../../../ui/surfaces/surfaces";
+import type { MenuActions } from "../ui/character-menu";
 
 const log = createLogger("character-menu-ports");
 

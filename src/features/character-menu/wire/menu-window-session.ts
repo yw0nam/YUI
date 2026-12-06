@@ -1,16 +1,12 @@
 /** The Character menu window's open sessions: each pet window's open placed and shown in turn, its picks and its close reported back to that pet window. */
 
-import type { HitTestKnobs } from "../../config/validators/avatar/types";
-import type { ScreenRect } from "../../contract";
-import type { CharacterMenu, CharacterMenuAction } from "../../io/bridge/settings-bridge";
-import { overSelectors } from "../../io/window/pet/over-selectors";
-import { createLogger } from "../../logger";
-import {
-  createCharacterMenu,
-  MENU_PILLS,
-  type MenuActions,
-} from "../../ui/character-menu/character-menu";
-import { planMenuWindow } from "../../ui/character-menu/layout";
+import type { HitTestKnobs } from "../../../config/validators/avatar/types";
+import type { ScreenRect } from "../../../contract";
+import type { CharacterMenu, CharacterMenuAction } from "../../../io/bridge/settings-bridge";
+import { overSelectors } from "../../../io/window/pet/over-selectors";
+import { createLogger } from "../../../logger";
+import { createCharacterMenu, MENU_PILLS, type MenuActions } from "../ui/character-menu";
+import { planMenuWindow } from "../ui/layout";
 
 const log = createLogger("menu-window-session");
 

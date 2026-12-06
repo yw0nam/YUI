@@ -1,7 +1,7 @@
 import { beforeEach, expect, it } from "vitest";
-import type { MenuState } from "../../io/bridge/settings-bridge";
-import type { RestState } from "../../settings/rest/rest-choices";
-import { setLocale } from "../i18n";
+import type { MenuState } from "../../../io/bridge/settings-bridge";
+import type { RestState } from "../../../settings/rest/rest-choices";
+import { setLocale } from "../../../ui/i18n";
 import { listItems, topItems } from "./items";
 
 beforeEach(() => setLocale("en"));

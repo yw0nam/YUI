@@ -1,7 +1,7 @@
 /** What the Character menu draws: one snapshot the facade and its motion set, rendered before `set` returns. */
 
-import type { Attitude } from "../../contract/types";
-import { createDrawStore, type DrawStore } from "../react-root/draw-store";
+import type { Attitude } from "../../../contract/types";
+import { createDrawStore, type DrawStore } from "../../../ui/react-root/draw-store";
 import type { ListId, MenuItem } from "./items";
 import { columnLeft, gridWidth } from "./layout";
 

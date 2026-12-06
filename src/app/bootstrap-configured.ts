@@ -16,6 +16,11 @@ import {
   wireAskPerformance,
   wirePetAskWindow,
 } from "../features/ask";
+import {
+  type CharacterMenuHost,
+  createCharacterMenuPorts,
+  wireCharacterMenu,
+} from "../features/character-menu";
 import type { ScheduleSource } from "../features/proactive";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
@@ -56,11 +61,6 @@ import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
-import {
-  type CharacterMenuHost,
-  createCharacterMenuPorts,
-} from "./character-menu/character-menu-ports";
-import { wireCharacterMenu } from "./character-menu/wire-character-menu";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";

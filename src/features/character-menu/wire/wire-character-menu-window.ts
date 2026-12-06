@@ -1,20 +1,20 @@
 /** Wires the Character menu window: its open sessions fed from the pet windows' requests, its theme and language. */
 
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { SettingsBridge } from "../../io/bridge/settings-bridge";
-import { createLogger } from "../../logger";
+import type { SettingsBridge } from "../../../io/bridge/settings-bridge";
+import { createLogger } from "../../../logger";
 import {
   createTextSizeSettings,
   localStorageTextSizeStorage,
-} from "../../settings/appearance/text-size-settings";
+} from "../../../settings/appearance/text-size-settings";
 import {
   createThemeSettings,
   localStorageThemeStorage,
-} from "../../settings/appearance/theme-settings";
-import { isTauri } from "../../tauri-env";
-import { reloadFromStorage as reloadLocale } from "../../ui/i18n";
-import { applyTextScale } from "../../ui/theme/apply-text-scale";
-import { applyTheme } from "../../ui/theme/apply-theme";
+} from "../../../settings/appearance/theme-settings";
+import { isTauri } from "../../../tauri-env";
+import { reloadFromStorage as reloadLocale } from "../../../ui/i18n";
+import { applyTextScale } from "../../../ui/theme/apply-text-scale";
+import { applyTheme } from "../../../ui/theme/apply-theme";
 import { type CharacterMenuWindow, createMenuWindowSession } from "./menu-window-session";
 
 const log = createLogger("wire-character-menu-window");

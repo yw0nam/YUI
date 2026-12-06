@@ -2,8 +2,8 @@
 
 import "../styles.css";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { wireCharacterMenuWindow } from "../app/character-menu/wire-character-menu-window";
 import { createDisposers } from "../app/disposers";
+import { wireCharacterMenuWindow } from "../features/character-menu/character-menu-window";
 import { createSettingsBridge } from "../io/bridge/settings-bridge";
 import { listenCurrentWindowBlur } from "../io/window/current-window";
 import { tauriFrameWindow } from "../io/window/geometry/tauri-frame-window";

@@ -2,12 +2,12 @@
 
 import "./character-menu.css";
 import { createElement } from "react";
-import type { MenuKind, MenuState } from "../../io/bridge/settings-bridge";
-import { createLogger } from "../../logger";
-import type { BasePace } from "../../settings/active-hours/base-pace-settings";
-import type { RestChoice } from "../../settings/rest/rest-choices";
-import { t } from "../i18n";
-import { mountReactRoot } from "../react-root/mount-react-root";
+import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
+import { createLogger } from "../../../logger";
+import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
+import type { RestChoice } from "../../../settings/rest/rest-choices";
+import { t } from "../../../ui/i18n";
+import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { capped, type ListId, listItems, type MenuItem, restSamples, topItems } from "./items";
 import { menuKey } from "./keys";
 import type { Fold, MenuWidths } from "./layout";

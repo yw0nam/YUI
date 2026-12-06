@@ -346,7 +346,7 @@ A settings page that fails shows the fallback in its page area under the page ti
 A right-click on the character opens the Character menu around her. The menu draws in its own window, the Character menu window, beside her, and the pet window never changes size for it. It renders with React, in its own root. Left click stays the tap gesture, and there is no long-press.
 
 - **Spec:** [`docs/agent-guide/design/character-menu.md`](docs/agent-guide/design/character-menu.md)
-- **Surface:** `src/ui/character-menu`
+- **Surface:** `src/features/character-menu/ui`
 
 ### Settings stage
 

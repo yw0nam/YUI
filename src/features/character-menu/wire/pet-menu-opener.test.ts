@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { CharacterMenu } from "../../io/bridge/settings-bridge";
+import type { CharacterMenu } from "../../../io/bridge/settings-bridge";
 import { createPetMenuOpener } from "./pet-menu-opener";
 
 let overlay: HTMLElement;

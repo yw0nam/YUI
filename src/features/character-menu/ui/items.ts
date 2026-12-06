@@ -1,15 +1,15 @@
 /** The Character menu's items for a pet window: the top level in two columns, and each list. */
 
-import type { MenuKind, MenuState } from "../../io/bridge/settings-bridge";
-import type { BasePace } from "../../settings/active-hours/base-pace-settings";
+import type { MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
+import type { BasePace } from "../../../settings/active-hours/base-pace-settings";
 import {
   isFocusChoice,
   isRunning,
   type RestChoice,
   type RestState,
-} from "../../settings/rest/rest-choices";
-import { clockOf, MIN_MS, minutesLeft, restChoicesAt } from "../../settings/rest/rest-end";
-import { t } from "../i18n";
+} from "../../../settings/rest/rest-choices";
+import { clockOf, MIN_MS, minutesLeft, restChoicesAt } from "../../../settings/rest/rest-end";
+import { t } from "../../../ui/i18n";
 
 export type ListId = "body" | "voice" | "pace" | "more" | "rest";
 

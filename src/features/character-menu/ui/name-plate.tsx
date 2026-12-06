@@ -2,10 +2,10 @@
 
 import { clsx } from "clsx";
 import { useLayoutEffect } from "react";
-import type { Attitude } from "../../contract/types";
-import { t } from "../i18n";
-import { heartsEl, setHearts } from "../relation-icon/hearts";
-import { usePrepended } from "../use-prepended/use-prepended";
+import type { Attitude } from "../../../contract/types";
+import { t } from "../../../ui/i18n";
+import { heartsEl, setHearts } from "../../../ui/relation-icon/hearts";
+import { usePrepended } from "../../../ui/use-prepended/use-prepended";
 import type { MenuAttitude } from "./menu-draw";
 
 const word = (attitude: Attitude | "none"): string =>
