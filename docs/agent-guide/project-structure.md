@@ -242,7 +242,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
           endpoint-fields/           # The endpoint field rows the chat, TTS and STT sections share
           server-line/               # The STT and TTS server lines
           status-line/               # The status line the chat, server and plugin lines share: its dot, text and action
-          check-line/                # The checking, error and fade lines of a key or server check
           key-entry/                 # The pasted-key row and the key page link
           help/                      # The bundled guides
           key-row/                   # One secret API key row
@@ -259,6 +258,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         switch/                      # The Switch
         select/                      # The Select
         segment/                     # The Segment
+        check-line/                  # The checking, error and fade lines of a key or server check
       ref-mount/                     # The host a React view gives a vanilla piece
       copy-text/                     # Copies text to the clipboard, and keeps the text the clipboard refused for the caller to draw
       react-root/                    # Mounts a React root inside one error boundary, one or more per window, the fallback a root with a title shows after a render error, and the draw store a facade renders its view from
