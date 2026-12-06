@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Cue } from "../../../../settings/cues/cue-list-settings";
-import "../../../message/cue-list.css";
+import "./cue-list.css";
 import { PLUS_GLYPH } from "../../glyphs";
 import { CueRow, type CueStore, type CueTrigger } from "./cue-row";
 
