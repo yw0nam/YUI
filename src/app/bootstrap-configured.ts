@@ -207,9 +207,6 @@ const realFactories: ConfiguredBootstrapFactories = {
     const unlistenFrontmost = await subscribeOsEvent({ onTick: frontmostTracker.onTick, log });
     if (unlistenFrontmost) register(unlistenFrontmost);
 
-    // The stage is wired after the turn core, so the tools read the executor late-bound:
-    // null until wireLocomotion has run.
-    let locomotion: ReturnType<typeof wireLocomotion> | null = null;
     const relations = wireRelations({
       relationsStore: phase1.conversation.relationsStore,
       presetId: presetIdForWindow(),
@@ -255,15 +252,10 @@ const realFactories: ConfiguredBootstrapFactories = {
       cardsChanged: (frames) => askPerformance?.cardsChanged(frames),
     });
     register(asks.dispose);
-    // The dispatcher and the signal buffers exist after the tools, so the waiting rows reach them late-bound.
-    let waitingRows: (() => ReturnType<typeof waitingItemsOf>) | null = null;
     const petTools = createPetWindowTools({
       bound: phase1.bound === true,
-      getExecutor: () => locomotion?.getAvatarExecutor() ?? null,
       screen: {
         allowRequests: () => settings.screenshotSettings.get().allowRequests,
-        getWindow: () => locomotion?.frame.frameWindow() ?? null,
-        listMonitors: () => locomotion?.frame.listMonitors() ?? Promise.resolve([]),
         pointsAreLogical: !isWindows(),
         capturer: phase1.screenCapturer,
       },
@@ -273,7 +265,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       recordAddressed: addressed.record,
       mcpHost,
       threads: phase1.threads,
-      waiting: () => waitingRows?.() ?? [],
       requestPlugin: createPluginRequest({
         asks,
         name: phase1.menuHost.name,
@@ -387,7 +378,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     signals = signalsSource;
     schedule = scheduleSource;
-    waitingRows = () => waitingItemsOf({ dispatcher, signals: signalsSource });
+    petTools.setWaiting(() => waitingItemsOf({ dispatcher, signals: signalsSource }));
     core.setProactiveSource(proactiveSource);
     register(proactiveSource.stop);
     register(scheduleSource.stop);
@@ -428,7 +419,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     // The saved geometry applies before the faller places the window.
     const windowGeometry = await wireWindowGeometry({ register });
 
-    locomotion = wireLocomotion({
+    const locomotion = wireLocomotion({
       bound: phase1.bound,
       bus,
       renderer,
@@ -448,6 +439,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
       log,
     });
+    petTools.setLocomotion(locomotion);
     core.setStrolling(locomotion.walker);
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);

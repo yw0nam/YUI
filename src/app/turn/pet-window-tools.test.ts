@@ -25,11 +25,8 @@ const MONITOR: ScreenMonitor = {
 function build(capturer = noopScreenCapturer) {
   return createPetWindowTools({
     bound: false,
-    getExecutor: () => null,
     screen: {
       allowRequests: () => true,
-      getWindow: () => null,
-      listMonitors: async () => [],
       pointsAreLogical: true,
       capturer,
     },
@@ -50,7 +47,6 @@ function build(capturer = noopScreenCapturer) {
       agentRemove: vi.fn(),
     },
     threads: { threads: () => [] },
-    waiting: () => [],
     requestPlugin: vi.fn(),
     run: stubYuiRunPorts(),
   });
@@ -61,7 +57,8 @@ const toolNamed = (tools: ClientTool[], name: string): ClientTool =>
 
 async function scriptResult(tools: ClientTool[], code: string): Promise<unknown> {
   const run = await toolNamed(tools, "yui_run").execute({ code });
-  return JSON.parse(run as string).result;
+  const text = typeof run === "string" ? run : run.text;
+  return JSON.parse(text).result;
 }
 
 it("reads the body, screen and waiting rows only once attached", async () => {
@@ -105,7 +102,7 @@ it("reads the body, screen and waiting rows only once attached", async () => {
   expect(command).toHaveBeenCalledExactlyOnceWith({ action: "stand" });
   expect(await scriptResult(petTools.tools, "return await yui.look.screen()")).toEqual({
     text: "screenshot of display 0",
-    images: ["data:image/png;base64,shot"],
+    images: [{ image: 1 }],
   });
   expect(await scriptResult(petTools.tools, "return await yui.waiting.list()")).toEqual([
     'w1 schedule "Lunch" 09:00 local, 180min',
