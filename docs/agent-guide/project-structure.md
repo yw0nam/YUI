@@ -194,7 +194,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       avatar/                        # A preset's face: its photo on its crop, else a hued dot
       cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Amber line and tail puffs
       countdown/                     # The seconds-left hook and the m:ss form of a deadline
-      glyph/                         # The line glyph component and its SVG markup
+      glyph/                         # The line glyph component, its SVG markup, and the Threads and Terminal glyph paths
       ime/                           # Whether a key event comes during IME composition
       markdown/                      # The Markdown renderer and sanitizer, and an entry's text as Markdown nodes with absolute https images only
       settings-request/              # The Settings request card
