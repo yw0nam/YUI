@@ -1,13 +1,13 @@
 /** The Character menu's line glyphs, by the glyph id its items name. */
 
-import { BOLD_ICON_ATTRS } from "../glyph/glyph-markup";
+import { BOLD_ICON_ATTRS } from "../../../ui/glyph/glyph-markup";
 import {
   CHECK_PATHS,
   GLYPH_ATTRS,
   ICON_ATTRS,
   TERMINAL_PATHS,
   THREADS_PATHS,
-} from "../glyph/threads-glyphs";
+} from "../../../ui/glyph/threads-glyphs";
 
 /** One `<svg>`: its attributes as React names them, and its inner markup. */
 export interface MenuGlyph {

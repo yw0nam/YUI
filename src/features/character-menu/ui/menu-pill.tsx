@@ -1,8 +1,8 @@
 /** One row of a Character menu column: a pill, a divider, a status row, or a pick's Sure?/Cancel row. */
 
 import { clsx } from "clsx";
-import { Glyph } from "../glyph/glyph";
-import { t } from "../i18n";
+import { Glyph } from "../../../ui/glyph/glyph";
+import { t } from "../../../ui/i18n";
 import { CHECK, CHEVRON, GLYPHS } from "./glyphs";
 import type { MenuItem } from "./items";
 

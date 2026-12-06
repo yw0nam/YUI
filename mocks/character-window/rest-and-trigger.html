@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="../../src/ui/message/message-plate.css">
 <link rel="stylesheet" href="../../src/ui/signals/source-line.css">
 <link rel="stylesheet" href="../../src/ui/chips/status-label.css">
-<link rel="stylesheet" href="../../src/ui/character-menu/character-menu.css">
+<link rel="stylesheet" href="../../src/features/character-menu/ui/character-menu.css">
 <style>
 /* mock:font:start */
 @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations"); font-weight: 45 920; font-display: swap; }
@@ -171,7 +171,7 @@ body {
   </section>
 </main>
 <script>
-// ── Glyphs: copied from src/ui/character-menu/glyphs.ts and src/ui/glyph/threads-glyphs.ts; "end" and "focus" are mock-only. ──
+// ── Glyphs: copied from src/features/character-menu/ui/glyphs.ts and src/ui/glyph/threads-glyphs.ts; "end" and "focus" are mock-only. ──
 const icon = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const glyph = (p) => `<svg class="yui-threads-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const GAUGE = '<path d="M4.5 16.5a7.5 7.5 0 1 1 15 0"/>';
@@ -283,7 +283,7 @@ function rowEl(item) {
   return el;
 }
 
-// ── Layout: src/ui/character-menu/layout.ts, in her box's px (centre 200). ──
+// ── Layout: src/features/character-menu/ui/layout.ts, in her box's px (centre 200). ──
 const GUTTER = 88, MARGIN = 16, EDGE = 8, BOX_W = 400, BOX_H = 600;
 const gridWidth = (px) => Math.ceil(px / 8) * 8;
 const reach = (w) => Math.max(BOX_W / 2, GUTTER + gridWidth(w) + MARGIN);

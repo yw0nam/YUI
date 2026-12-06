@@ -1,12 +1,11 @@
 /** Wires the Character menu into the pet window: a right-click on her opens it in the Character menu window, which sends her picks back here. */
 
-import type { HitTestKnobs } from "../../config/validators/avatar/types";
-import type { MenuKind, MenuState, SettingsBridge } from "../../io/bridge/settings-bridge";
-import { focusCurrentWindow } from "../../io/window/current-window";
-import { createLogger } from "../../logger";
-import type { Renderer } from "../../renderer";
-import type { MenuActions } from "../../ui/character-menu/character-menu";
-import type { wireLocomotion } from "../stage/wire-locomotion";
+import type { HitTestKnobs } from "../../../config/validators/avatar/types";
+import type { MenuKind, MenuState, SettingsBridge } from "../../../io/bridge/settings-bridge";
+import { focusCurrentWindow } from "../../../io/window/current-window";
+import { createLogger } from "../../../logger";
+import type { Renderer } from "../../../renderer";
+import type { MenuActions } from "../ui/character-menu";
 import { createPetMenuOpener } from "./pet-menu-opener";
 import { readMenuPlacement } from "./read-menu-placement";
 
@@ -22,7 +21,8 @@ export function wireCharacterMenu(deps: {
   kind: MenuKind;
   name: () => string;
   renderer: Pick<Renderer, "getTapPoints" | "getSilhouetteBounds">;
-  locomotion: Pick<ReturnType<typeof wireLocomotion>, "hold" | "abortTravel" | "frame">;
+  locomotion: Parameters<typeof createPetMenuOpener>[0]["locomotion"] &
+    Parameters<typeof readMenuPlacement>[0]["locomotion"];
   hitTest: () => HitTestKnobs;
   bridge: Pick<SettingsBridge, "emitCharacterMenu" | "onCharacterMenu">;
   ports: { read(): MenuState; actions: MenuActions };

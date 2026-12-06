@@ -78,10 +78,5 @@
     "src/app/tray",
     "src/app/turn"
   ],
-  "legacy": [
-    "src/ui/character-menu",
-    "src/ui/quick-controls",
-    "src/ui/settings-stage",
-    "src/app/character-menu"
-  ]
+  "legacy": ["src/ui/quick-controls", "src/ui/settings-stage"]
 }

@@ -210,9 +210,9 @@ A `character_desktop_toggle` turn-on that the open-preset cap refused logs nothi
 
 ## Character menu
 
-The pet window runs `app/character-menu/character-menu-ports.ts` (namespace `character-menu-ports`), which writes the stores the menu's items act on, `app/character-menu/pet-menu-opener.ts` (namespace `pet-menu-opener`), which asks the menu window to open and holds her meanwhile, and `app/character-menu/wire-character-menu.ts` (namespace `wire-character-menu`), which opens the menu on a right-click.
+The pet window runs `features/character-menu/wire/character-menu-ports.ts` (namespace `character-menu-ports`), which writes the stores the menu's items act on, `features/character-menu/wire/pet-menu-opener.ts` (namespace `pet-menu-opener`), which asks the menu window to open and holds her meanwhile, and `features/character-menu/wire/wire-character-menu.ts` (namespace `wire-character-menu`), which opens the menu on a right-click.
 
-The Character menu window runs `app/character-menu/wire-character-menu-window.ts` (namespace `wire-character-menu-window`), `app/character-menu/menu-window-session.ts` (namespace `menu-window-session`), `ui/character-menu/character-menu.ts` (namespace `character-menu`) and its entry `windows/character-menu-main.ts` (namespace `character-menu-main`). `io/window/openers/character-menu-window.ts` (namespace `character-menu-window`) creates that window from main. All of them log at `info` unless a row says otherwise.
+The Character menu window runs `features/character-menu/wire/wire-character-menu-window.ts` (namespace `wire-character-menu-window`), `features/character-menu/wire/menu-window-session.ts` (namespace `menu-window-session`), `features/character-menu/ui/character-menu.ts` (namespace `character-menu`) and its entry `windows/character-menu-main.ts` (namespace `character-menu-main`). `io/window/openers/character-menu-window.ts` (namespace `character-menu-window`) creates that window from main. All of them log at `info` unless a row says otherwise.
 
 ### Menu actions
 

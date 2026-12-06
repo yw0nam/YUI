@@ -54,7 +54,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
       settings/                      # Selections and conversation state applied to the running app
       pet-windows/                   # Windows bound to one preset: the shared open list, their lifecycle, and the windows each one opens
       message/                       # The message window's wiring, and the character's name both windows' plates and backlogs show
-      character-menu/               # The Character menu: its pet-window side and the Character menu window's side
       settings-window/               # The settings window's wiring
     windows/                         # One entry file per window, loaded by the matching HTML file
     contract/                        # TS contract types — the wire schema source of truth
@@ -173,7 +172,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
       glyph/                         # The line glyph component, its SVG markup, and the Threads and Terminal glyph paths
       ime/                           # Whether a key event comes during IME composition
       markdown/                      # The Markdown renderer and sanitizer, and an entry's text as Markdown nodes with absolute https images only
-      character-menu/               # The pill menu a right-click on her opens, drawn with React in the Character menu window
       relation-icon/                # The heart-count icon of an Attitude, in the settings window's relation lines and the Character menu's name plate
       use-snapshot/                  # React hooks for sources that return a fresh object each read
       use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
@@ -285,6 +283,11 @@ YUI/                                 # The repository: the app, the Rust shell, 
           requests/                  # The Ask queue, and the Settings and Plugin request adapters
           page/                      # The Ask window's page wiring: her face, the view linked to its owner pet window, the watch on its owner, theme and language
           window/                    # The pet side: the cards' queue to the chip and her Ask performance, and the window's placement
+      character-menu/                # The pill menu a right-click on her opens, drawn in the Character menu window, and the pet side that opens it
+        index.ts                     # The pet window's and app's entry: the right-click's wiring and the ports for its picks
+        character-menu-window.ts     # The Character menu window's entry: its open sessions, theme and language
+        ui/                          # The pill menu's columns, the Rest list, Back, Reset chat and Turn off, its draw and React view, and how it closes
+        wire/                        # The pet side: the right-click, its ports for the picks, the hold while it is open, and the window's sessions
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins

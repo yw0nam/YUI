@@ -1,11 +1,11 @@
 /** A pet window's side of the Character menu: each open asked of the menu window while she is held, its picks run on her ports, its close letting her go. */
 
-import type { HitTestKnobs } from "../../config/validators/avatar/types";
-import type { CharacterMenu, MenuKind, MenuState } from "../../io/bridge/settings-bridge";
-import { createLogger } from "../../logger";
-import type { MenuActions } from "../../ui/character-menu/character-menu";
-import { MENU_OPEN_ATTR } from "../../ui/surfaces/interactive-overlay";
-import type { wireLocomotion } from "../stage/wire-locomotion";
+import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
+import type { HitTestKnobs } from "../../../config/validators/avatar/types";
+import type { CharacterMenu, MenuKind, MenuState } from "../../../io/bridge/settings-bridge";
+import { createLogger } from "../../../logger";
+import { MENU_OPEN_ATTR } from "../../../ui/surfaces/interactive-overlay";
+import type { MenuActions } from "../ui/character-menu";
 import type { MenuPlacementRead } from "./read-menu-placement";
 
 const log = createLogger("pet-menu-opener");
@@ -21,7 +21,10 @@ export function createPetMenuOpener(deps: {
   hitTest: () => HitTestKnobs;
   /** The pet window's UI layer, marked while her menu shows. */
   overlay: HTMLElement;
-  locomotion: Pick<ReturnType<typeof wireLocomotion>, "hold" | "abortTravel">;
+  locomotion: {
+    hold(holder: string, on: boolean, opts?: HoldOptions): void;
+    abortTravel(): Promise<void>;
+  };
   readPlacement: () => Promise<MenuPlacementRead>;
   ports: { read(): MenuState; actions: MenuActions };
   /** Rest's changes, which redraw a shown menu without a click. */

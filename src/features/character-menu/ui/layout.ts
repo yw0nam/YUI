@@ -1,7 +1,7 @@
 /** Where the Character menu's columns go beside her, and the menu window around her that holds them. */
 
-import type { ScreenRect } from "../../contract";
-import { roomierSide } from "../../io/window/geometry/roomier-side";
+import type { ScreenRect } from "../../../contract";
+import { roomierSide } from "../../../io/window/geometry/roomier-side";
 
 /** A column's inner edge from her centre: her 64px half-width plus 24px clear. */
 const GUTTER_PX = 88;

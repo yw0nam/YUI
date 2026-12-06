@@ -1,27 +1,26 @@
 /** The Character menu's ports over the pet window's stores: what each pill reads and what its pick writes. */
 
-import type { ConfigStore } from "../../config/store";
-import type { ShownAttitude } from "../../features/relation-shift";
-import type { MenuState, ThreadsTab } from "../../io/bridge/settings-bridge";
-import { resetConversation } from "../../io/chat/conversation/reset-conversation";
-import type { PushSocket } from "../../io/chat/push/push-socket";
-import type { ThreadsClient } from "../../io/threads/threads-client";
-import { isWaiting } from "../../io/threads/threads-waiting";
-import type { ThreadsWindowController } from "../../io/window/openers/threads-window";
-import { createLogger } from "../../logger";
-import { effectiveChatApi } from "../../settings/backend/endpoints-settings";
-import type { SettingsPage } from "../../settings/panels/settings-pages";
-import type { PetWindows } from "../../settings/preset/pet-windows";
-import type { RestState } from "../../settings/rest/rest-choices";
-import type { SettingsStores } from "../../settings/settings-stores";
-import type { MenuActions } from "../../ui/character-menu/character-menu";
-import type { VoiceInputStatus } from "../../ui/chips/voice-input-status";
-import type { Surfaces } from "../../ui/surfaces/surfaces";
-import { quickControlsConfigDefaults } from "../settings/config-defaults";
-import type { ConversationStores } from "../settings/conversation-stores";
-import type { wireSpeakerSelection, wireVrmSelection } from "../settings/wire-avatar";
+import type { MenuState, ThreadsTab } from "../../../io/bridge/settings-bridge";
+import { resetConversation } from "../../../io/chat/conversation/reset-conversation";
+import type { PushSocket } from "../../../io/chat/push/push-socket";
+import type { ThreadsClient } from "../../../io/threads/threads-client";
+import { isWaiting } from "../../../io/threads/threads-waiting";
+import type { SpeakerOption } from "../../../io/voice/voices/speaker-selection";
+import type { ThreadsWindowController } from "../../../io/window/openers/threads-window";
+import { createLogger } from "../../../logger";
+import { effectiveChatApi } from "../../../settings/backend/endpoints-settings";
+import type { SettingsPage } from "../../../settings/panels/settings-pages";
+import type { PetWindows } from "../../../settings/preset/pet-windows";
+import type { RestState } from "../../../settings/rest/rest-choices";
+import type { SettingsStores } from "../../../settings/settings-stores";
+import type { VoiceInputStatus } from "../../../ui/chips/voice-input-status";
+import type { Surfaces } from "../../../ui/surfaces/surfaces";
+import type { MenuActions } from "../ui/character-menu";
 
 const log = createLogger("character-menu-ports");
+
+/** What Reset chat hands `resetConversation`. */
+type ResetInput = Parameters<typeof resetConversation>[0];
 
 /** What the menu reaches outside the pet window's stores, handed over by the window's entry. */
 export interface CharacterMenuHost {
@@ -71,25 +70,32 @@ export function createCharacterMenuPorts(deps: {
   /** What holds her own turns now, read fresh. */
   rest: () => RestState | null;
   /** Her attitude toward the user; null while Relations are off. */
-  attitude: () => ShownAttitude;
+  attitude: () => MenuState["attitude"];
   surfaces: Pick<Surfaces, "isInputOpen" | "summonInput" | "dismissInput">;
   voiceInputStatus: Pick<VoiceInputStatus, "get" | "set">;
   openSettings: (page?: SettingsPage) => void;
-  vrm: Pick<ReturnType<typeof wireVrmSelection>, "vrmSelection" | "swapVrm">;
-  speaker: Pick<ReturnType<typeof wireSpeakerSelection>, "speakerSelection" | "swapSpeaker">;
-  conversation: Pick<
-    ConversationStores,
-    "sessionStore" | "sessionDiagnostics" | "chatHistoryStore"
-  >;
-  config: Pick<ConfigStore, "get">;
+  vrm: {
+    vrmSelection: Selection<{ id: string; label?: string; url: string }>;
+    swapVrm(option: { id: string; url: string }): Promise<void>;
+  };
+  speaker: {
+    speakerSelection: Selection<SpeakerOption>;
+    swapSpeaker(option: SpeakerOption): Promise<void>;
+  };
+  conversation: {
+    sessionStore: ResetInput["sessionStore"];
+    sessionDiagnostics: ResetInput["sessionDiagnostics"];
+    chatHistoryStore: ResetInput["transcript"];
+  };
+  /** The bundled chat transport, while the config has loaded. */
+  getDefaultChatApi: () => string | undefined;
   pushSocket?: Pick<PushSocket, "sendReset">;
   threads: Pick<ThreadsClient, "threads"> | null;
   stopTurn: () => void;
 }): { read(): MenuState; actions: MenuActions } {
   const { host, stores, surfaces, vrm, speaker } = deps;
-  const { getDefaultChatApi } = quickControlsConfigDefaults(deps.config);
   const isPush = () =>
-    effectiveChatApi(stores.endpointsSettings.get().chat_api, getDefaultChatApi()) === "push";
+    effectiveChatApi(stores.endpointsSettings.get().chat_api, deps.getDefaultChatApi()) === "push";
   return {
     read: () => ({
       talk: surfaces.isInputOpen(),
