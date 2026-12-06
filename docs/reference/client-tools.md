@@ -477,7 +477,7 @@ An `id` that is not a non-empty string throws.
 - `call(name, args?)` runs the tool and returns `{ text, images }`. A `null` `args` counts as absent, and `args` that is not an object throws.
 - `add(plugin)` and `remove(name)` change the plugins an agent added, after the user's answer on a Plugin request ([Adding and removing plugins](#adding-and-removing-plugins)).
 
-`call` checks `args` against the tool's input schema before it sends the call. A violation throws `yui.plugins.call: invalid arguments (<location>: <message>)`, followed by the schema (`plugins-api.ts`; `src/io/chat/tools/plugins/first-violation.ts`). A schema the check cannot read is not checked, and the call goes to the server.
+`call` checks `args` against the tool's input schema before it sends the call. A violation throws `yui.plugins.call: invalid arguments (<location>: <message>)`, followed by the schema (`plugins-api.ts`; `src/features/plugins/io/first-violation.ts`). A schema the check cannot read is not checked, and the call goes to the server.
 
 ### Adding and removing plugins
 
@@ -497,7 +497,7 @@ The card waits 60 s from its arrival; it queues behind the cards already open. A
 
 When the name is already an agent plugin, `add` asks as an update and replaces the plugin. A saved key the update still declares keeps its value unless the user types a new one on the card; a key the update no longer declares is deleted (`src-tauri/src/mcp_host/agent/spec.rs`).
 
-After a put, the `add` answer waits up to 1 s for the snapshot event that reaches its revision, then reads the snapshot itself (`src/io/chat/tools/plugins/plugin-changes.ts`). `remove` returns `removed` with no wait.
+After a put, the `add` answer waits up to 1 s for the snapshot event that reaches its revision, then reads the snapshot itself (`src/features/plugins/io/plugin-changes.ts`). `remove` returns `removed` with no wait.
 
 #### Answers
 
@@ -524,7 +524,7 @@ After a put, the `add` answer waits up to 1 s for the snapshot event that reache
 
 ### The lists in the descriptions
 
-The `yui_run` description lists the enabled plugin tools and plugin skills, and it changes with the MCP host snapshot (`src/io/chat/tools/run/yui-run-tool.ts`; `src/io/chat/tools/plugins/plugins-api.ts`).
+The `yui_run` description lists the enabled plugin tools and plugin skills, and it changes with the MCP host snapshot (`src/io/chat/tools/run/yui-run-tool.ts`; `src/features/plugins/io/plugins-api.ts`).
 
 - The tools follow `Plugin tools, run with yui.plugins.call:`, and the skills follow `Plugin skills, read with help("plugin:<name>"):`. Each entry reads `<name> — <text>`, or the name alone when the text is empty, and entries are joined with ` · `.
 - The built-in `add-plugin` skill is always the last skill entry, even with no plugin enabled (`src/io/mcp-host/enabled-plugins.ts`).
@@ -545,7 +545,7 @@ The hidden entry leaves the tools and skills lists, and `yui.plugins.describe` a
 
 ### Result of a plugin call
 
-`yui.plugins.call` answers the MCP `tools/call` result as `{ text, images }`. Text blocks are joined with one newline. An image block becomes a `data:<mimeType>;base64,<data>` URL, which the run turns into a handle, and any other block is its JSON (`src/io/chat/tools/plugins/plugin-result.ts`; `src/io/chat/tools/run/bind-namespace.ts`).
+`yui.plugins.call` answers the MCP `tools/call` result as `{ text, images }`. Text blocks are joined with one newline. An image block becomes a `data:<mimeType>;base64,<data>` URL, which the run turns into a handle, and any other block is its JSON (`src/features/plugins/io/plugin-result.ts`; `src/io/chat/tools/run/bind-namespace.ts`).
 
 `isError: true` prefixes the joined text with `error: ` unless it already starts with `error:` or `unknown:`, so a plugin's own error text keeps one prefix.
 
@@ -578,7 +578,7 @@ Each Plugin tool call carries the preset id of the calling window: the host send
 
 `help("plugin:<name>/<file>.md")` returns a file of that skill's folder (`src-tauri/src/mcp_host/skill_doc.rs`). A topic resolves in this order: an exact declared skill name, then the built-in `add-plugin` (exact, or `add-plugin/<file>.md`), then the longest declared skill name followed by `/` (`src-tauri/src/mcp_host/host.rs`).
 
-A refused topic does not throw: `help()` resolves to `error: ` and the host's text (`src/io/chat/tools/plugins/plugins-api.ts`).
+A refused topic does not throw: `help()` resolves to `error: ` and the host's text (`src/features/plugins/io/plugins-api.ts`).
 
 - `unknown plugin skill: <topic>` when no declared skill matches.
 - `invalid skill file: <name>/<path>` when the path is not one or two parts of letters, digits, `.`, `_` and `-` (never `.` or `..`) ending in `.md`. It also answers a symlinked folder or file, a file that is not regular, one over 256 KiB, or one that is not UTF-8 text.

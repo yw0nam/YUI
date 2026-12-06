@@ -1,9 +1,18 @@
 /** yui.plugins.add and remove: a Plugin request asks the user, then the MCP host puts or removes the agent plugin. */
 
-import { createLogger } from "../../../../logger";
-import type { AgentApproval, AgentOutcome, AgentSpec, McpHost } from "../../../mcp-host/mcp-host";
-import type { YuiMethod } from "../run/namespace";
-import type { PluginDecision, PluginOutcome, RequestPlugin } from "../run/plugin-request-frame";
+import type { YuiMethod } from "../../../io/chat/tools/run/namespace";
+import type {
+  PluginDecision,
+  PluginOutcome,
+  RequestPlugin,
+} from "../../../io/chat/tools/run/plugin-request-frame";
+import type {
+  AgentApproval,
+  AgentOutcome,
+  AgentSpec,
+  McpHost,
+} from "../../../io/mcp-host/mcp-host";
+import { createLogger } from "../../../logger";
 import { nameOf } from "./plugin-args";
 
 /** The host's time after the Allow answer, which the put or remove call starts at. */

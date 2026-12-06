@@ -1,8 +1,8 @@
 /** yui.plugins lists, describes and calls the enabled plugins' tools and reads their skills. */
 
 import { describe, expect, it, vi } from "vitest";
-import type { McpHost, PluginHostSnapshot } from "../../../mcp-host/mcp-host";
-import { runNamespace } from "../run/namespace-test-run";
+import { runNamespace } from "../../../io/chat/tools/run/namespace-test-run";
+import type { McpHost, PluginHostSnapshot } from "../../../io/mcp-host/mcp-host";
 import { createPluginsApi } from "./plugins-api";
 
 const SCHEMA = { type: "object", properties: { n: { type: "integer" } }, required: ["n"] };

@@ -1,12 +1,12 @@
 /** The declared window tools and the yui API namespaces this window has. */
 
 import { invoke } from "@tauri-apps/api/core";
+import { createPluginsApi } from "../../features/plugins";
 import { createTerminalApi, createThreadsApi } from "../../features/threads";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import { createAddressCharacterTool } from "../../io/chat/tools/address-character";
 import { createAvatarTools, createLookApi } from "../../io/chat/tools/avatar";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
-import { createPluginsApi } from "../../io/chat/tools/plugins/plugins-api";
 import { createRateRelationTool } from "../../io/chat/tools/relation";
 import type { RequestPlugin } from "../../io/chat/tools/run/plugin-request-frame";
 import { createWaitingApi, type WaitingItem } from "../../io/chat/tools/run/waiting-api";

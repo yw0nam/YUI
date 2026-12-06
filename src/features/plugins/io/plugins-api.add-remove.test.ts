@@ -1,15 +1,19 @@
 /** yui.plugins.add and remove wait for the user's Allow, answer the host's outcome as text, and never return a secret. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { runNamespace } from "../../../io/chat/tools/run/namespace-test-run";
+import type {
+  PluginDecision,
+  PluginOutcome,
+  RequestPlugin,
+} from "../../../io/chat/tools/run/plugin-request-frame";
 import type {
   AgentOutcome,
   AgentPreview,
   McpHost,
   PluginHostPlugin,
   PluginHostSnapshot,
-} from "../../../mcp-host/mcp-host";
-import { runNamespace } from "../run/namespace-test-run";
-import type { PluginDecision, PluginOutcome, RequestPlugin } from "../run/plugin-request-frame";
+} from "../../../io/mcp-host/mcp-host";
 import { createPluginsApi } from "./plugins-api";
 
 const SPEC = {

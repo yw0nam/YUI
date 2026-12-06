@@ -1,11 +1,11 @@
 /** yui.plugins: the enabled plugins' tools and skills. */
 
-import { findPluginTool, pluginLines } from "../../../mcp-host/enabled-plugins";
-import type { McpHost } from "../../../mcp-host/mcp-host";
-import { oneLine } from "../../one-line";
-import { TURN_STOPPED } from "../client-tools";
-import type { PluginsNamespace, YuiMethod } from "../run/namespace";
-import type { RequestPlugin } from "../run/plugin-request-frame";
+import { oneLine } from "../../../io/chat/one-line";
+import { TURN_STOPPED } from "../../../io/chat/tools/client-tools";
+import type { PluginsNamespace, YuiMethod } from "../../../io/chat/tools/run/namespace";
+import type { RequestPlugin } from "../../../io/chat/tools/run/plugin-request-frame";
+import { findPluginTool, pluginLines } from "../../../io/mcp-host/enabled-plugins";
+import type { McpHost } from "../../../io/mcp-host/mcp-host";
 import { firstViolation } from "./first-violation";
 import { nameOf } from "./plugin-args";
 import { createPluginChanges } from "./plugin-changes";

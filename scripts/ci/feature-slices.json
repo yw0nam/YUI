@@ -72,7 +72,6 @@
     "src/app/turn"
   ],
   "legacy": [
-    "src/io/chat/tools/plugins",
     "src/io/bridge/ask",
     "src/dispatcher/sources/inbox",
     "src/dispatcher/sources/routed",

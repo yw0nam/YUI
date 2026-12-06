@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { PluginToolResult } from "../../../mcp-host/mcp-host";
+import type { PluginToolResult } from "../../../io/mcp-host/mcp-host";
 import { pluginToolResult } from "./plugin-result";
 
 describe("pluginToolResult", () => {

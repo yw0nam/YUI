@@ -126,7 +126,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
         push/                          # The push transport's turn and reply WebSocket
           tool-results/                # Tool results encoded for push frames
         tools/                         # Declared client tools and the yui API namespaces a window has
-          plugins/                     # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
           run/                         # yui_run: a backend script in a QuickJS sandbox over the yui API
         vocabulary/                    # The emotion and motion ids, and the voice schema, the agent may cue with
         card/                          # The card a preset sends: resolution, assembly with macros, and the greeting pick
@@ -284,6 +283,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         dispatcher/                  # The addressed source and its producer
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
+      plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
+        io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
         dispatcher/                  # The idle-gap, schedule, milestone, and screen sources
       relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring
