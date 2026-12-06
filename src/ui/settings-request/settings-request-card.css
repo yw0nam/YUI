@@ -88,7 +88,7 @@
   display: none;
 }
 
-/* The Ask card's field (../ask/answer-area.css), growing to four lines and then scrolling. */
+/* The Ask card's field (../controls/answer-area/answer-area.css), growing to four lines and then scrolling. */
 .yui-settings-card__field {
   box-sizing: border-box;
   width: 100%;
