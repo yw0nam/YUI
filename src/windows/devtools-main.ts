@@ -3,7 +3,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import "../styles.css";
 import "../ui/quick-controls/quick-controls.css";
 import "../ui/quick-controls/controls.css";
-import "../ui/devtools/devtools.css";
 import { wireDevtoolsSync } from "../app/cross-window/wire-cross-window";
 import { createConversationStores } from "../app/settings/conversation-stores";
 import { wirePresetSwitch } from "../app/settings/wire-preset";
@@ -59,10 +58,6 @@ async function bootstrap(): Promise<void> {
     endpointsSettings,
     contextWordingSettings,
     defaultContextWindow,
-    loadMotionPreview: async (view) => {
-      const { mountMotionPreview } = await import("../ui/devtools/motion-preview/motion-preview");
-      return mountMotionPreview(view);
-    },
   });
   const {
     bridge,
