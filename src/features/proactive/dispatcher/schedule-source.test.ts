@@ -5,8 +5,8 @@
  *  - present (idle ≤ present_max) + within 2h after cue.time → fire once/day per cue.
  *  - away / null idle → ignore.
  *  - not-yet-due cue → no fire.
- *  - persisted day latch survives source restarts.
- *  - the day latch persists only once a cue is marked spoken.
+ *  - persisted day mark survives source restarts.
+ *  - the day mark persists only once a cue is marked spoken.
  *  - isEnabled()/per-cue enabled gate firing only.
  *  - off-Tauri degrade + start idempotency.
  */
@@ -213,8 +213,8 @@ describe("schedule_source — gating", () => {
   });
 });
 
-describe("schedule_source — once-per-day latch", () => {
-  it("fires one due cue per tick, so a second due cue stays unlatched for the next tick", async () => {
+describe("schedule_source — once-per-day mark", () => {
+  it("fires one due cue per tick, so a second due cue stays unmarked for the next tick", async () => {
     const { bus, pushed } = fakeBus();
     const { listen, emit } = fakeListen();
     const t = at(2026, 5, 15, 9, 30);
@@ -282,7 +282,7 @@ describe("schedule_source — once-per-day latch", () => {
     expect(pushed).toHaveLength(2);
   });
 
-  it("latch survives a restart — two source lifetimes on the same day fire once total", async () => {
+  it("the day mark survives a restart — two source lifetimes on the same day fire once total", async () => {
     const { bus, pushed } = fakeBus();
     const sourceAListen = fakeListen();
     const sourceBListen = fakeListen();
@@ -309,7 +309,7 @@ describe("schedule_source — once-per-day latch", () => {
     expect(pushed).toHaveLength(1);
   });
 
-  it("ignores a corrupt persisted latch and fires normally", async () => {
+  it("ignores a corrupt persisted day mark and fires normally", async () => {
     const { bus, pushed } = fakeBus();
     const { listen, emit } = fakeListen();
     const firedStorage = {
@@ -331,7 +331,7 @@ describe("schedule_source — once-per-day latch", () => {
     expect(pushed).toHaveLength(1);
   });
 
-  it("prunes stale latch entries when a cue fires", async () => {
+  it("prunes stale day-mark entries when a cue fires", async () => {
     const { bus, pushed } = fakeBus();
     const { listen, emit } = fakeListen();
     const firedStorage = fakeFiredStorage({ stale: "2026-4-1" });
@@ -391,7 +391,7 @@ describe("schedule_source — once-per-day latch", () => {
     expect(pushed).toHaveLength(2);
   });
 
-  it("does not let yesterday's persisted latch suppress a fresh source today", async () => {
+  it("does not let yesterday's persisted day mark suppress a fresh source today", async () => {
     const { bus, pushed } = fakeBus();
     const { listen, emit } = fakeListen();
     const firedStorage = fakeFiredStorage({ morning: "2026-5-14" });

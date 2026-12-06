@@ -51,7 +51,7 @@ interface ScheduleSourceDeps {
   listen?: OsEventListen;
   /** Injectable clock; defaults to Date.now. */
   now?: () => number;
-  /** Injectable fired-latch persistence; defaults to the `yui.schedule-fired` store. */
+  /** Injectable fired-day persistence; defaults to the `yui.schedule-fired` store. */
   firedStorage?: PersistedStorage<Record<string, string>>;
 }
 

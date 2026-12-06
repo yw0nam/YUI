@@ -98,7 +98,7 @@ export interface SettingsVisitDeps {
   dock: { attach(): Promise<boolean>; detach(): Promise<void> };
   /** Sets her window's frame in physical px, the settings window's own when it follows another scale. */
   setFramePhysical(x: number, y: number, width: number, height: number): Promise<void>;
-  /** Follows a settings window she is not linked to in its physical px (Windows), else in logical points. */
+  /** Frames her in the physical px of a settings window she is not linked to (Windows), else in logical points. */
   framesInPhysicalPx: boolean;
   /** Settles once her page is `width` × `height` and the renderer has refit to it. */
   refitTo(width: number, height: number): Promise<void>;
@@ -507,12 +507,12 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     if (!docked) return;
     const target = stageSpotFrame(spot, feetShare(spot, 1));
     pin.reaim(target.width, drawnScale(target, 1));
-    const k = inPhysicalPx ? spot.scale : 1;
+    const physicalScale = inPhysicalPx ? spot.scale : 1;
     const to = {
-      x: Math.round(target.x * k),
-      y: Math.round(target.y * k),
-      width: Math.round(target.width * k),
-      height: Math.round(target.height * k),
+      x: Math.round(target.x * physicalScale),
+      y: Math.round(target.y * physicalScale),
+      width: Math.round(target.width * physicalScale),
+      height: Math.round(target.height * physicalScale),
     };
     if (!differs(to, { ...now, ...outer })) return;
     log.info("settings_visit_placed", {

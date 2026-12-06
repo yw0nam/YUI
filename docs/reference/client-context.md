@@ -703,7 +703,7 @@ signal [calendar/reminder @21:30 local, 10min ago, id reminder-118]: {"title":"s
 
 The `last together:` line follows on `first_activity` when a presence was recorded before it. It names the local `YYYY-MM-DD HH:MM` of that presence and its age. The source stores it in `yui.last-together` on present ticks, at most once a minute.
 
-The day key is latched in `yui.milestone-fired`. So a same-day restart fires nothing. An app left running overnight fires again on the first present tick after midnight.
+The day key is marked in `yui.milestone-fired`. So a same-day restart fires nothing. An app left running overnight fires again on the first present tick after midnight.
 
 Buffered `/signals` groups drain into the same turn. They render as `signal` lines under the headline.
 
