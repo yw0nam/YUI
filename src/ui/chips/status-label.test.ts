@@ -14,7 +14,7 @@ import type { RestState } from "../../settings/rest/rest-choices";
 import { setLocale, t } from "../i18n";
 import { screenBlockedNotice } from "../notices/screen-blocked";
 import { INTERACTIVE_OVERLAY_SELECTORS } from "../surfaces/interactive-overlay";
-import { createStatusLabel, type StatusLabel } from "./status-label";
+import { applyToolStatus, createStatusLabel, type StatusLabel } from "./status-label";
 import type { TurnNotice } from "./turn-notice";
 import { createVoiceInputStatus } from "./voice-input-status";
 
@@ -704,6 +704,23 @@ describe("status label — tool running", () => {
     expect(p.mic().hidden).toBe(false);
     expect(p.mic().dataset.voice).toBe("error");
     expect(p.sep().hidden).toBe(false);
+  });
+});
+
+describe("status label — turn tool status", () => {
+  it("shows a running tool, marks it failed, and clears it on any other state", () => {
+    const p = setup({ capture: true });
+    applyToolStatus(p.statusLabel, { state: "running", tool_id: "web_search" });
+    flushFrames();
+    expect(p.dot().dataset.tool).toBe("running");
+    expect(p.label().textContent).toBe("Searching…");
+
+    applyToolStatus(p.statusLabel, { state: "failed" });
+    expect(p.dot().dataset.tool).toBe("failed");
+
+    applyToolStatus(p.statusLabel, { state: "error" });
+    flushFrames();
+    expectSegmentHidden(p);
   });
 });
 

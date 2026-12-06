@@ -7,6 +7,7 @@
 
 import "./status-label.css";
 import { createElement } from "react";
+import type { ToolStatus as TurnToolStatus } from "../../contract";
 import { isMicErrorCode } from "../../io/voice/mic-error";
 import type { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import type { SettingsPage } from "../../settings/panels/settings-pages";
@@ -29,6 +30,14 @@ export interface ToolStatus {
   finishTool(failed?: boolean): void;
   /** Clear the tool segment immediately. */
   hideTool(): void;
+}
+
+/** Puts a turn's tool status on the tool segment. */
+export function applyToolStatus(label: ToolStatus, status: TurnToolStatus): void {
+  if (status.state === "running") label.showTool(status.tool_id ?? "");
+  else if (status.state === "done" || status.state === "failed")
+    label.finishTool(status.state === "failed");
+  else label.hideTool();
 }
 
 export interface StatusLabel extends ToolStatus {
