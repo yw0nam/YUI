@@ -1,7 +1,8 @@
 /** The free key's rows under No agent yet: what is sent, the key page, the paste row, and the daily limit. */
 
+import { GEMINI_PRESET } from "../../../../settings/backend/chat-provider-presets";
 import { t } from "../../../i18n";
-import { GEMINI_KEY_URL, GEMINI_PRESET } from "../../constants";
+import { GEMINI_KEY_URL } from "../../constants";
 import { KeyLink } from "../../sections/key-entry/key-link";
 import { PasteGeminiKey } from "./paste-gemini-key";
 import type { QuickStart } from "./quick-start";

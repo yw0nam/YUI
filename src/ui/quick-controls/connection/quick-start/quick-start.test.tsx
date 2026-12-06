@@ -5,10 +5,10 @@
  */
 import { act, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GEMINI_PRESET } from "../../../../settings/backend/chat-provider-presets";
 import type { EndpointOverrides } from "../../../../settings/backend/endpoints-settings";
 import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import { setLocale } from "../../../i18n";
-import { GEMINI_PRESET } from "../../constants";
 import { buildConnectionPage } from "../../test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

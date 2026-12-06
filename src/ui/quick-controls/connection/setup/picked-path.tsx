@@ -1,7 +1,7 @@
 /** The path under row 1 for the picked option: an agent's, by how it connects, or No agent yet's. */
 
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
-import { AGENT_PRESETS } from "../../constants";
+import { AGENT_PRESETS } from "../../../../settings/backend/chat-provider-presets";
 import { hostOf } from "../../sections/server-line/host";
 import { SocketPath } from "../agent/socket/socket-path";
 import type { SocketWait } from "../agent/socket/socket-wait";

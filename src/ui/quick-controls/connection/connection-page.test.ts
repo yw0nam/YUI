@@ -6,8 +6,8 @@
 import { act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PushSocketState } from "../../../io/chat/push/push-socket";
+import { GEMINI_PRESET } from "../../../settings/backend/chat-provider-presets";
 import { setLocale } from "../../i18n";
-import { GEMINI_PRESET } from "../constants";
 import { buildConnectionPage, fakePushPort } from "../test-helpers";
 
 // React's act() only flushes in a test environment that says so.

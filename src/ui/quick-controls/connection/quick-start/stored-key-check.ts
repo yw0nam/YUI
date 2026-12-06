@@ -5,7 +5,7 @@
  */
 
 import type { ModelListResult } from "../../../../io/chat/models/reader";
-import { GEMINI_PRESET } from "../../constants";
+import { GEMINI_PRESET } from "../../../../settings/backend/chat-provider-presets";
 import { createModelRead } from "../chat/model-read";
 
 // A stored-key check answer is reused on the same key for this long.

@@ -1,9 +1,9 @@
 /** Detects active free-tier Gemini proactive/schedule state and turns both off when the user accepts the 429 action. */
 
 import type { EndpointsConfig } from "../../contract";
+import { GEMINI_PRESET } from "../../settings/backend/chat-provider-presets";
 import type { createProactiveSettings } from "../../settings/cues/proactive-settings";
 import type { createScheduleSettings } from "../../settings/cues/schedule-settings";
-import { GEMINI_PRESET } from "../../ui/quick-controls/constants";
 
 export function createFreeProactive(deps: {
   getEndpoints: () => EndpointsConfig;

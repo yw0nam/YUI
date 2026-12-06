@@ -3,12 +3,16 @@
 import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import type { ChatKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import {
+  type ChatProviderPreset,
+  chatPresetOf,
+  GEMINI_PRESET,
+} from "../../../../settings/backend/chat-provider-presets";
+import {
   type ChatTransport,
   type createEndpointsSettings,
   type EndpointOverrides,
   effectiveChatApi,
 } from "../../../../settings/backend/endpoints-settings";
-import { type ChatProviderPreset, chatPresetOf, GEMINI_PRESET } from "../../constants";
 
 export interface ChatReading {
   api: ChatTransport;

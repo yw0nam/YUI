@@ -1,7 +1,8 @@
 /** The connected free key: the row naming Google Gemini with Change, and the key field Change or a refused key opens. */
 
+import { GEMINI_PRESET } from "../../../../settings/backend/chat-provider-presets";
 import { t } from "../../../i18n";
-import { GEMINI_KEY_URL, GEMINI_PRESET } from "../../constants";
+import { GEMINI_KEY_URL } from "../../constants";
 import { KeyLink } from "../../sections/key-entry/key-link";
 import { PasteGeminiKey } from "./paste-gemini-key";
 import type { QuickStart } from "./quick-start";

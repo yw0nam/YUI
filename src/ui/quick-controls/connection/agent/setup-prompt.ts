@@ -1,6 +1,6 @@
 /** The setup skill's two addresses at this app's version, and the prompt an agent preset's template makes. */
 
-import { type AgentPreset, agentUrl } from "../../constants";
+import { type AgentPreset, agentUrl } from "../../../../settings/backend/chat-provider-presets";
 
 const REPO = "yw0nam/YUI";
 

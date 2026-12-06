@@ -1,10 +1,10 @@
 /** Quick start's write once Gemini confirms a pasted key: the key alone when already connected, else the whole connection. */
 
 import type { ChatKeySettingsStore } from "../../../../settings/backend/api-key-settings";
+import { GEMINI_PRESET } from "../../../../settings/backend/chat-provider-presets";
 import type { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import type { createProactiveSettings } from "../../../../settings/cues/proactive-settings";
 import type { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
-import { GEMINI_PRESET } from "../../constants";
 
 export function writeGeminiKey(
   deps: {

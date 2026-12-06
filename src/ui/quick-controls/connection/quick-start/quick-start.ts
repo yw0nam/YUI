@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import type { ChatKeySettingsStore } from "../../../../settings/backend/api-key-settings";
+import { GEMINI_PRESET } from "../../../../settings/backend/chat-provider-presets";
 import type {
   createEndpointsSettings,
   EndpointOverrides,
 } from "../../../../settings/backend/endpoints-settings";
 import type { createProactiveSettings } from "../../../../settings/cues/proactive-settings";
 import type { createScheduleSettings } from "../../../../settings/cues/schedule-settings";
-import { GEMINI_PRESET } from "../../constants";
 import { usePasteKey } from "../../sections/key-entry/paste-key-row";
 import { createModelRead } from "../chat/model-read";
 import { freeKeyConnected, readChat } from "../setup/chat-reading";
