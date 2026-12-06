@@ -14,9 +14,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ScreenConfig } from "../../../config/validators/screen";
 import type { InputContext } from "../../../contract";
+import { buildClientContext } from "../../../dispatcher/backend/context-builder";
+import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
-import { buildClientContext } from "../../backend/context-builder";
-import type { BusEnvelope, EventBus } from "../../core/event-bus";
 import { createScreenSource } from "./screen-source";
 
 const MIN = 60_000;

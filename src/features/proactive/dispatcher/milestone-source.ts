@@ -15,6 +15,7 @@
  */
 
 import type { SignalGroup } from "../../../contract";
+import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
 import { subscribeOsEvent } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
@@ -24,7 +25,6 @@ import {
   type PersistedStorage,
 } from "../../../settings/persisted-store";
 import type { LastTogetherStore } from "../../../settings/presence/last-together-settings";
-import type { BusEnvelope, EventBus } from "../../core/event-bus";
 
 const log = createLogger("milestone-source");
 
