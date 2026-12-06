@@ -114,7 +114,7 @@ Field notes for `relation_shift`:
 
 ## Addressed events
 
-`io/chat/tools/address-character.ts` (namespace `address-character`), `dispatcher/sources/addressed/addressed-producer.ts` (namespace `addressed-producer`), and `dispatcher/sources/addressed/addressed-source.ts` (namespace `addressed-source`) log at `info`.
+`io/chat/tools/address-character.ts` (namespace `address-character`), `features/addressed/dispatcher/addressed-producer.ts` (namespace `addressed-producer`), and `features/addressed/dispatcher/addressed-source.ts` (namespace `addressed-source`) log at `info`.
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|

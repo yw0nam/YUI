@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { avatarFixture } from "../../../config/load-test-helpers";
 import type { SignalGroup } from "../../../contract";
+import { createMilestoneSource, createProactiveSource } from "../../../features/proactive";
 import type { SignalsBatch } from "../../../io/bridge/inbox/signals-inbox";
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
 import type { BackendCaller, TurnOutcome } from "../../backend/backend-caller";
@@ -17,8 +18,6 @@ import {
   SIGNAL_ENVELOPE,
 } from "../../test-helpers";
 import { createTurnLog } from "../../turn/turn";
-import { createMilestoneSource } from "../idle-tick/milestone-source";
-import { createProactiveSource } from "../idle-tick/proactive-source";
 import { createSignalsSource, type SignalsSource } from "./signals-source";
 
 beforeEach(() => {

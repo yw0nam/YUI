@@ -9,10 +9,10 @@
  * whether/what to speak.
  */
 
+import type { TurnOutcome } from "../../../dispatcher/backend/backend-caller";
 import type { CharacterAddressed } from "../../../io/bridge/settings-bridge";
 import type { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
 import { createLogger } from "../../../logger";
-import type { TurnOutcome } from "../../backend/backend-caller";
 
 const log = createLogger("addressed-producer");
 

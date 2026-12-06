@@ -15,7 +15,6 @@ import { type BusEnvelope, createEventBus } from "../../dispatcher/core/event-bu
 import { createGuardrails } from "../../dispatcher/core/guardrails";
 import { createProactivePacer } from "../../dispatcher/core/proactive-pacer";
 import { createDispatcher } from "../../dispatcher/dispatcher";
-import type { ScheduleSource } from "../../dispatcher/sources/idle-tick/schedule-source";
 import {
   createDefaultAddressedChain,
   type DeferredCall,
@@ -24,6 +23,7 @@ import {
   permissiveGuardrailsConfig,
 } from "../../dispatcher/test-helpers";
 import { createTurnLog } from "../../dispatcher/turn/turn";
+import type { ScheduleSource } from "../../features/proactive";
 import type { OsEventListen, OsEventPayload } from "../../io/window/tauri-listen";
 import type { ProactiveSettings } from "../../settings/cues/proactive-settings";
 import type { ScheduleSettings } from "../../settings/cues/schedule-settings";
@@ -64,7 +64,7 @@ vi.mock("../../io/window/tauri-listen", async (importOriginal) => {
 });
 
 // The milestone source would put a third candidate on this tick; this test is about the two cues.
-vi.mock("../../dispatcher/sources/idle-tick/milestone-source", () => ({
+vi.mock("../../features/proactive/dispatcher/milestone-source", () => ({
   createMilestoneSource: vi.fn(() => ({ start: async () => {}, stop: () => {} })),
 }));
 

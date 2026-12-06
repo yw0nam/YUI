@@ -21,11 +21,11 @@ const { created, started, drainQueue, makeSource } = vi.hoisted(() => {
   return { created, started, drainQueue, makeSource };
 });
 
-vi.mock("../../dispatcher/sources/idle-tick/proactive-source", () => ({
+vi.mock("../../features/proactive/dispatcher/proactive-source", () => ({
   createProactiveSource: vi.fn(makeSource("proactive")),
 }));
 
-vi.mock("../../dispatcher/sources/idle-tick/schedule-source", () => ({
+vi.mock("../../features/proactive/dispatcher/schedule-source", () => ({
   createScheduleSource: vi.fn(makeSource("schedule")),
 }));
 
@@ -33,15 +33,15 @@ vi.mock("../../dispatcher/sources/inbox/signals-source", () => ({
   createSignalsSource: vi.fn(makeSource("signals")),
 }));
 
-vi.mock("../../dispatcher/sources/idle-tick/screen-source", () => ({
+vi.mock("../../features/proactive/dispatcher/screen-source", () => ({
   createScreenSource: vi.fn(makeSource("screen")),
 }));
 
-vi.mock("../../dispatcher/sources/idle-tick/milestone-source", () => ({
+vi.mock("../../features/proactive/dispatcher/milestone-source", () => ({
   createMilestoneSource: vi.fn(makeSource("milestone")),
 }));
 
-vi.mock("../../dispatcher/sources/addressed/addressed-source", () => ({
+vi.mock("../../features/addressed/dispatcher/addressed-source", () => ({
   createAddressedSource: vi.fn(makeSource("addressed")),
 }));
 

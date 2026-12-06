@@ -76,8 +76,6 @@
     "src/io/chat/tools/terminal",
     "src/io/chat/tools/threads",
     "src/io/bridge/ask",
-    "src/dispatcher/sources/addressed",
-    "src/dispatcher/sources/idle-tick",
     "src/dispatcher/sources/inbox",
     "src/dispatcher/sources/routed",
     "src/dispatcher/sources/threads",

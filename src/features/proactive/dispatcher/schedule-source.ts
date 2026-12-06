@@ -12,6 +12,7 @@
  * whether/what to speak.
  */
 
+import type { BusEnvelope, EventBus } from "../../../dispatcher/core/event-bus";
 import type { OsEventListen, OsEventPayload } from "../../../io/window/tauri-listen";
 import { subscribeOsEvent } from "../../../io/window/tauri-listen";
 import { createLogger } from "../../../logger";
@@ -21,7 +22,6 @@ import {
   localStorageStore,
   type PersistedStorage,
 } from "../../../settings/persisted-store";
-import type { BusEnvelope, EventBus } from "../../core/event-bus";
 
 const log = createLogger("schedule-source");
 
