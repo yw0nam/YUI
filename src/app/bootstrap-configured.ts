@@ -20,10 +20,8 @@ import {
   createCharacterMenuPorts,
   wireCharacterMenu,
 } from "../features/character-menu";
-import type { ScheduleSource } from "../features/proactive";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
-import type { SignalsSource } from "../features/signals";
 import { wireSignalChips } from "../features/signals";
 import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId, wireThreadTurns } from "../features/threads";
@@ -281,22 +279,13 @@ const realFactories: ConfiguredBootstrapFactories = {
       getEndpoints: phase1.getEndpoints,
       getConfig: () => config.get(),
     });
-    // The sources start after the turn core, so the dispatcher reaches them late-bound.
-    let signals: Pick<SignalsSource, "restore" | "drain" | "drainUrgent"> | null = null;
-    let schedule: Pick<ScheduleSource, "markSpoken"> | null = null;
-    const restoreSignals = (env: BusEnvelope): void => signals?.restore(env);
     const userTurnDone = createUserTurnDone({
       presetId: presetIdForWindow,
       emit: phase1.emitUserTurnDone,
       onTurnClosed: addressed.onTurnClosed,
-      onTurnDropped: restoreSignals,
     });
     const core = await wireTurnCore(cfg, phase1, {
       onTurnDropped: userTurnDone.onTurnDropped,
-      drainSignals: () => signals?.drain() ?? [],
-      drainUrgentSignals: () => signals?.drainUrgent() ?? [],
-      restoreSignals,
-      onTurnSpoken: (env) => schedule?.markSpoken(env),
       getCardText: card.getCardText,
       contextProviders: {
         getFrontmost: () => frontmostTracker.get(),
@@ -373,8 +362,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       selfPresetId: presetIdForWindow(),
       onSignalArrival: signalChips.onArrival,
     });
-    signals = signalsSource;
-    schedule = scheduleSource;
+    core.setSources({ signals: signalsSource, schedule: scheduleSource });
     petTools.setWaiting(() => waitingItemsOf({ dispatcher, signals: signalsSource }));
     core.setProactiveSource(proactiveSource);
     register(proactiveSource.stop);
@@ -607,7 +595,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     );
 
     return {
-      restoreSignals,
+      restoreSignals: signalsSource.restore,
       voice,
       dispatcher,
       guardrails,

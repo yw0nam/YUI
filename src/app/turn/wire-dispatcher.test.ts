@@ -164,9 +164,6 @@ describe("wireDispatcher", () => {
       t: (key: string) => key,
       register,
       onTurnDropped,
-      drainSignals: () => [],
-      drainUrgentSignals: () => [],
-      onTurnSpoken: () => {},
     });
 
     return {

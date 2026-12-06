@@ -12,15 +12,13 @@ const env = (payload?: Record<string, unknown>): BusEnvelope => ({
 
 function setup() {
   const emit = vi.fn();
-  const restore = vi.fn();
   const onTurnClosed = vi.fn();
   const done = createUserTurnDone({
     presetId: () => "natsume",
     emit,
     onTurnClosed,
-    onTurnDropped: restore,
   });
-  return { done, emit, restore, onTurnClosed };
+  return { done, emit, onTurnClosed };
 }
 
 describe("createUserTurnDone", () => {
@@ -34,13 +32,12 @@ describe("createUserTurnDone", () => {
     expect(onTurnClosed).toHaveBeenCalledExactlyOnceWith(turn);
   });
 
-  it("reports done for the send id of a dropped turn and still runs the wrapped drop hook", () => {
-    const { done, emit, restore } = setup();
+  it("reports done for the send id of a dropped turn", () => {
+    const { done, emit } = setup();
 
     done.onTurnDropped(env({ text: "hi", send_id: "s1" }), "not_configured");
 
     expect(emit).toHaveBeenCalledExactlyOnceWith({ sendId: "s1", preset: "natsume" });
-    expect(restore).toHaveBeenCalledExactlyOnceWith(expect.any(Object), "not_configured");
   });
 
   it("reports nothing for a turn without a send id", () => {

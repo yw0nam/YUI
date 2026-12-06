@@ -1,8 +1,8 @@
 /**
  * user-turn-done — tells the unified chat window that this preset's turn for a send id is over.
  *
- * Wraps the dispatcher's close and drop hooks: a turn that closes, or that is dropped before it
- * speaks, reports done for the send id its envelope carried. A turn without one reports nothing.
+ * The dispatcher's close and drop hooks: a turn that closes, or that is dropped before it speaks,
+ * reports done for the send id its envelope carried. A turn without one reports nothing.
  */
 
 import { sendIdOf } from "../../../dispatcher/core/classify";
@@ -13,7 +13,6 @@ export function createUserTurnDone(deps: {
   presetId: () => string;
   emit: (event: UserTurnDone) => void;
   onTurnClosed: NonNullable<DispatcherDeps["onTurnClosed"]>;
-  onTurnDropped: NonNullable<DispatcherDeps["onTurnDropped"]>;
 }): {
   onTurnClosed: NonNullable<DispatcherDeps["onTurnClosed"]>;
   onTurnDropped: NonNullable<DispatcherDeps["onTurnDropped"]>;
@@ -26,8 +25,7 @@ export function createUserTurnDone(deps: {
       deps.onTurnClosed(turn);
       report(turn.sendId);
     },
-    onTurnDropped(env, reason) {
-      deps.onTurnDropped(env, reason);
+    onTurnDropped(env) {
       report(sendIdOf(env));
     },
   };

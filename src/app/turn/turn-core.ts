@@ -46,7 +46,7 @@ import {
   type VoicePersistence,
   wireTurnVoice,
 } from "./voice/wire-voice";
-import { wireDispatcher } from "./wire-dispatcher";
+import { type DispatcherSources, wireDispatcher } from "./wire-dispatcher";
 
 const log = createLogger("bootstrap");
 
@@ -105,6 +105,7 @@ export interface TurnCore {
   guardrails: Guardrails;
   pacer: ProactivePacer;
   setPeek(peek: { enter(): Promise<void>; exit(): Promise<void> }): void;
+  setSources(sources: DispatcherSources): void;
   setProactiveSource(source: { noteInteraction(ts?: number): void }): void;
   setStrolling(walker: { isStrolling(): boolean }): void;
   /** Starts the dispatcher on the bus. */
@@ -126,10 +127,6 @@ export async function wireTurnCore(
   deps: {
     contextProviders: DispatcherDeps["contextProviders"];
     onTurnDropped?: DispatcherDeps["onTurnDropped"];
-    drainSignals?: DispatcherDeps["drainSignals"];
-    drainUrgentSignals?: DispatcherDeps["drainUrgentSignals"];
-    restoreSignals?: DispatcherDeps["restoreSignals"];
-    onTurnSpoken?: DispatcherDeps["onTurnSpoken"];
     screenCapturer: DispatcherDeps["screenCapturer"];
     openSettings?: DispatcherDeps["openSettings"];
     turnNotice: DispatcherDeps["turnNotice"];
@@ -248,10 +245,6 @@ export async function wireTurnCore(
 
   const turnWiring = wireDispatcher({
     onTurnDropped: deps.onTurnDropped,
-    drainSignals: deps.drainSignals,
-    drainUrgentSignals: deps.drainUrgentSignals,
-    restoreSignals: deps.restoreSignals,
-    onTurnSpoken: deps.onTurnSpoken,
     presenceSettings: settings.presenceSettings,
     bus,
     renderer,
@@ -327,6 +320,7 @@ export async function wireTurnCore(
     guardrails,
     pacer,
     setPeek: turnWiring.setPeek,
+    setSources: turnWiring.setSources,
     setProactiveSource: turnVoice.setProactiveSource,
     setStrolling: turnVoice.setStrolling,
     start: () => dispatcher.start(),
