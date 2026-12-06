@@ -12,7 +12,7 @@ import type { createThemeSettings } from "../../settings/appearance/theme-settin
 import type { ThreadReactionThresholdsSettingsStore } from "../../settings/threads/thread-reaction-thresholds-settings";
 import type { ThreadTurnsSettingsStore } from "../../settings/threads/thread-turns-settings";
 import "./quick-controls.css";
-import "./controls.css";
+import "../controls/controls.css";
 import type { AvatarOption } from "../../config/validators/avatar/types";
 import type { PersonaConfig } from "../../config/validators/persona/types";
 import type { EndpointsConfig, GuideKey } from "../../contract";

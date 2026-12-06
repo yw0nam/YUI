@@ -14,7 +14,7 @@
   color: var(--yui-text-dim);
 }
 
-/* Endpoint URL field's numeric-URL variant of the shared .yui-ep-input (base in ../controls.css). */
+/* Endpoint URL field's numeric-URL variant of the shared .yui-ep-input (base in ../../../controls/controls.css). */
 .yui-ep-input--url {
   font-variant-numeric: tabular-nums;
 }

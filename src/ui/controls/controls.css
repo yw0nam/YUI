@@ -1,8 +1,8 @@
 /* Quick-controls panel controls — switch, segment, fields, text buttons, disclosure, slider,
    and two-step confirm. Tokens in ../tokens.css. */
 
-@import "../controls/switch/switch.css";
-@import "../controls/segment/segment.css";
+@import "./switch/switch.css";
+@import "./segment/segment.css";
 
 /* ── Fields — field fill, transparent edge at rest, hairline on hover, amber on focus ── */
 .yui-input-wrap,

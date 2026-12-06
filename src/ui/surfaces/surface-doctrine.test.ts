@@ -136,7 +136,7 @@ describe("history-section.css — a single separator above the start-fresh foote
 describe("controls.css — components with a display rule honour [hidden]", () => {
   for (const selector of [".yui-link-btn", ".yui-confirm"]) {
     it(`${selector} sets display:none under [hidden]`, () => {
-      const css = read("../quick-controls/controls.css");
+      const css = read("../controls/controls.css");
       expect(extractBlock(css, selector)).toMatch(/display:/);
       expect(extractBlock(css, `${selector}[hidden]`)).toMatch(/display:\s*none/);
     });
