@@ -21,7 +21,6 @@ import { applyTextScale } from "../ui/theme/apply-text-scale";
 import { applyTheme } from "../ui/theme/apply-theme";
 import "../styles.css";
 import "../ui/message/message-window.css";
-import "../ui/unified/unified-window.css";
 import { createDisposers } from "../app/disposers";
 import { createOpenCast } from "../app/unified/open-cast";
 import { wireUnifiedClose } from "../app/unified/wire-unified-close";
