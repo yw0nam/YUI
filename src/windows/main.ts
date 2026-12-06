@@ -47,12 +47,12 @@ import { CHAT_API_KEY_SECRET, TTS_API_KEY_SECRET } from "../config/secrets";
 import { type BusEnvelope, createEventBus } from "../dispatcher/core/event-bus";
 import { createUserInputSource } from "../dispatcher/sources/user-input-source";
 import { createWindowActiveHours, wireFocusEnded } from "../features/active-hours";
+import { openCharacterMenuWindow } from "../features/character-menu";
 import { createMainThreads, wireThreadReactions, wireThreadsChip } from "../features/threads";
 import { micSettingsOpener } from "../io/voice/open-mic-settings";
 import { screenSettingsOpener } from "../io/window/capture/open-screen-settings";
 import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
 import { listenCurrentWindowBlur } from "../io/window/current-window";
-import { createCharacterMenuWindow } from "../io/window/openers/character-menu-window";
 import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window";
 import { createSettingsWindowOpener } from "../io/window/openers/settings-window";
 import { excludeOwnOriginFromCorsFetch } from "../io/window/own-origin-fetch";
@@ -260,7 +260,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
     },
   });
   const userInput = createUserInputSource(bus);
-  if (!bound) register(wireFocusEnded({ activeHours, bus }));
+  register(wireFocusEnded({ bound, activeHours, bus }));
   const help = wireHelpGuide({ userInput, bridge: windowBridge, register });
   const sessionReset = createSessionResetAnnouncer(
     windowBridge.emitSessionReset,
@@ -280,16 +280,15 @@ async function bootstrap(): Promise<BootstrapHandle> {
 
   register(attachSummonKey(surfaces));
 
-  const { threads, terminal, threadsWindow } = createMainThreads({
+  const { threads, terminal, threadsWindow, threadsAttach } = createMainThreads({
     bound,
     bridge: windowBridge,
     register,
   });
-  // Every pet window's Character menu draws in the one menu window main creates.
-  if (!bound)
-    void createCharacterMenuWindow().catch((error) =>
-      log.error("character_menu_window_failed", { error: String(error) }),
-    );
+  openCharacterMenuWindow({
+    bound,
+    onError: (error) => log.error("character_menu_window_failed", { error: String(error) }),
+  });
 
   // Config-driven load: configs/*.json → validated AppConfig. endpoints/motions etc
   // consumed during dispatcher·tts wiring. VRM displayed via avatar.vrm_url.
@@ -344,7 +343,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
       onStopTurns: windowBridge.onStopTurns,
       emitVoiceSegment: windowBridge.emitVoiceSegment,
       emitSpeechOnset: windowBridge.emitSpeechOnset,
-      threadsAttach: bound ? undefined : windowBridge,
+      threadsAttach,
       pushSocket: push.pushSocket,
       delegations: push.delegations,
       delegationHistory: push.delegationHistory,

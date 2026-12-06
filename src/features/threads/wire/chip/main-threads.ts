@@ -1,4 +1,4 @@
-/** Main's Threads clients, its window controller, and the open requests they serve, opened together. */
+/** Main's Threads clients, its window controller, the open requests they serve, and the attach bridge, opened together. */
 
 import type { SettingsBridge } from "../../../../io/bridge/settings-bridge";
 import { createTerminalClient, type TerminalClient } from "../../../../io/terminal/terminal-client";
@@ -10,17 +10,26 @@ import {
 } from "../../../../io/window/openers/threads-window";
 import { wireThreadsOpenRequests } from "./wire-threads-open-requests";
 
+type ThreadsAttachBridge = Pick<
+  SettingsBridge,
+  "onThreadsAttachRequest" | "emitThreadsAttached" | "onThreadsReady" | "onUserTurnRouted"
+>;
+
 export function createMainThreads(deps: {
   bound: boolean;
   bridge: Parameters<typeof createThreadsWindowController>[0]["bridge"] &
-    Pick<SettingsBridge, "onThreadsOpenRequest">;
+    Pick<SettingsBridge, "onThreadsOpenRequest"> &
+    ThreadsAttachBridge;
   register: (teardown: () => void) => void;
 }): {
   threads: ThreadsClient | null;
   terminal: TerminalClient | null;
   threadsWindow: ThreadsWindowController | null;
+  /** The bridge Threads are attached over; main's window only, since only main can read Threads. */
+  threadsAttach: ThreadsAttachBridge | undefined;
 } {
-  if (deps.bound) return { threads: null, terminal: null, threadsWindow: null };
+  if (deps.bound)
+    return { threads: null, terminal: null, threadsWindow: null, threadsAttach: undefined };
   // Threads belong to the main character: one client feeds the chip, the two tools and the waiting line.
   const threads = createThreadsClient();
   deps.register(() => threads.dispose());
@@ -37,5 +46,5 @@ export function createMainThreads(deps: {
       threadsWindow,
     }),
   );
-  return { threads, terminal, threadsWindow };
+  return { threads, terminal, threadsWindow, threadsAttach: deps.bridge };
 }

@@ -447,7 +447,7 @@ describe("subscribeFocusEnded & wireFocusEnded", () => {
     vi.setSystemTime(at(10, 0, 0));
     const { hours } = build({ rest: "focus_25", spans: [] });
     const bus = createEventBus();
-    const stop = wireFocusEnded({ activeHours: hours, bus });
+    const stop = wireFocusEnded({ bound: false, activeHours: hours, bus });
 
     vi.advanceTimersByTime(25 * 60_000);
     stop();

@@ -256,7 +256,7 @@ it("ending Focus in main bundles urgent and batched signals into one focus.ended
       restoreSignals: (env: BusEnvelope) => signalsRef?.restore(env),
     } as never);
     dispatcher.start();
-    const stopFocus = mainWindow ? wireFocusEnded({ activeHours, bus }) : () => {};
+    const stopFocus = wireFocusEnded({ bound: !mainWindow, activeHours, bus });
     const sources = wireDispatcherSources({
       bus,
       presenceSettings: { get: () => ({ value: PRESENT_MAX }) },
