@@ -4,7 +4,7 @@ import type { AskAnswer } from "../../../contract";
 import { createAskBridge } from "../../../features/ask/io/bridge/ask-bridge";
 import { createAskWindowView } from "../../../features/ask/ui/window/ask-window-view";
 import { createAskQueue } from "../../../features/ask/wire/requests/ask-queue";
-import { wireAskWindow } from "../../../features/ask/wire/window/wire-ask-window";
+import { wirePetAskWindow } from "../../../features/ask/wire/window/wire-pet-ask-window";
 import type { BridgeTransport } from "../../../io/bridge/core/bridge-core";
 import type { AskFrame } from "../../../io/chat/push/push-frames";
 import type { PushSocket } from "../../../io/chat/push/push-socket";
@@ -211,7 +211,7 @@ function overBridge() {
   };
   const pet = createAskBridge(transport, { windowKind: "pet" });
   const page = createAskBridge(transport, { windowKind: "ask", owner: "main" });
-  const asks = wireAskWindow({
+  const asks = wirePetAskWindow({
     surfaces: { setAsks() {}, askChipSlot: document.createElement("div") },
     bridge: pet,
     window: {

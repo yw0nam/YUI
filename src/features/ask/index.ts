@@ -6,4 +6,4 @@ export { createPluginRequest } from "./wire/requests/plugin-request";
 export { createSettingsRequest } from "./wire/requests/settings-request";
 export { askRectBesidePet } from "./wire/window/ask-placement";
 export { wireAskPerformance } from "./wire/window/wire-ask-performance";
-export { wireAskWindow } from "./wire/window/wire-ask-window";
+export { wirePetAskWindow } from "./wire/window/wire-pet-ask-window";

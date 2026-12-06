@@ -11,7 +11,7 @@ import { createAskChip } from "../../ui/chip/ask-chip";
 import { type AskQueue, createAskQueue } from "../requests/ask-queue";
 
 /** The window's Ask queue, shown on her own surfaces and in her Ask window. */
-export function wireAskWindow({
+export function wirePetAskWindow({
   surfaces,
   bridge,
   window,

@@ -12,7 +12,7 @@ import { setLocale } from "../../../../ui/i18n";
 import { createAskBridge } from "../../io/bridge/ask-bridge";
 import { createAskWindowView } from "../../ui/window/ask-window-view";
 import { linkAskPage } from "../window/link-ask-page";
-import { wireAskWindow } from "../window/wire-ask-window";
+import { wirePetAskWindow } from "../window/wire-pet-ask-window";
 import { buildAskCard, cardButton, SCREENSHOT, shownText } from "./ask-test-helpers";
 import { createSettingsRequest, type SettingsDecision } from "./settings-request";
 
@@ -186,7 +186,7 @@ function asked() {
   const page = createAskBridge(transport, { windowKind: "ask", owner: "main" });
   const setAsks = vi.fn((_: AskWindowFrame[]) => {});
   const close = vi.fn();
-  const asks = wireAskWindow({
+  const asks = wirePetAskWindow({
     surfaces: { setAsks, askChipSlot: document.createElement("div") },
     bridge: pet,
     window: {

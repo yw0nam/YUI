@@ -16,7 +16,7 @@ import { setLocale } from "../../../../ui/i18n";
 import { createAskBridge } from "../../io/bridge/ask-bridge";
 import { createAskWindowView } from "../../ui/window/ask-window-view";
 import { linkAskPage } from "../window/link-ask-page";
-import { wireAskWindow } from "../window/wire-ask-window";
+import { wirePetAskWindow } from "../window/wire-pet-ask-window";
 import { buildAskCard, SCREENSHOT } from "./ask-test-helpers";
 import { createPluginRequest } from "./plugin-request";
 
@@ -267,7 +267,7 @@ function asked() {
   const bus = createBus();
   const pet = createAskBridge(bus.window("main"), { windowKind: "pet" });
   const setAsks = vi.fn((_: AskWindowFrame[]) => {});
-  const asks = wireAskWindow({
+  const asks = wirePetAskWindow({
     surfaces: { setAsks, askChipSlot: document.createElement("div") },
     bridge: pet,
     window: {

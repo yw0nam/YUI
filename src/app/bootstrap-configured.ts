@@ -16,7 +16,7 @@ import {
   createAskWindowController,
   createPluginRequest,
   wireAskPerformance,
-  wireAskWindow,
+  wirePetAskWindow,
 } from "../features/ask";
 import type { ScheduleSource } from "../features/proactive";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
@@ -253,7 +253,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     register(askWindow.dispose);
     // Her Ask performance reads the voice pipeline and the stage, so it is wired below, once they exist.
     let askPerformance: AskPerformance | null = null;
-    const asks = wireAskWindow({
+    const asks = wirePetAskWindow({
       surfaces,
       bridge: askBridge,
       window: askWindow,
