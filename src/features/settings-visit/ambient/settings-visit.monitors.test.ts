@@ -119,7 +119,7 @@ function cycle(at = { x: -48, y: 860 }) {
     hitTest: { setMoving: () => {} },
     dock: { attach: async () => true, detach: async () => {} },
     setFramePhysical: async () => {},
-    followsInPhysicalPx: false,
+    framesInPhysicalPx: false,
     refitTo: async () => {},
     reducedMotion: () => false,
     stage: () => avatarFixture().stage,

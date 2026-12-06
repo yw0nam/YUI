@@ -40,10 +40,10 @@ import { pickEntry } from "./entry-pick";
 import {
   bottomCentred,
   differs,
-  dockFrame,
   easedFrame,
   type Frame,
   type Size,
+  stageSpotFrame,
 } from "./stage-frame";
 import { createStagePin } from "./stage-pin";
 
@@ -99,7 +99,7 @@ export interface SettingsVisitDeps {
   /** Sets her window's frame in physical px, the settings window's own when it follows another scale. */
   setFramePhysical(x: number, y: number, width: number, height: number): Promise<void>;
   /** Follows a settings window she is not linked to in its physical px (Windows), else in logical points. */
-  followsInPhysicalPx: boolean;
+  framesInPhysicalPx: boolean;
   /** Settles once her page is `width` × `height` and the renderer has refit to it. */
   refitTo(width: number, height: number): Promise<void>;
   reducedMotion(): boolean;
@@ -175,7 +175,10 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     }
   }
 
-  async function read(): Promise<{ at: Point; size: { width: number; height: number } }> {
+  async function readWindowFrame(): Promise<{
+    at: Point;
+    size: { width: number; height: number };
+  }> {
     const win = locomotion.frame.frameWindow();
     const [pos, size, sf] = await Promise.all([
       win.outerPosition(),
@@ -189,24 +192,24 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     };
   }
 
-  /** How far down a window of `size` her feet stand at stage framing `k`, else its bottom. */
-  const feetShare = (size: Size, k: number): number =>
-    renderer.getFrameFit(size.width, size.height, k)?.feetShare ?? 1;
+  /** How far down a window of `size` her feet stand at stage framing `framingAmount`, else its bottom. */
+  const feetShare = (size: Size, framingAmount: number): number =>
+    renderer.getFrameFit(size.width, size.height, framingAmount)?.feetShare ?? 1;
 
-  /** Sets her stage framing to `k` when it is not there already. */
-  function frameStage(k: number): void {
-    if (k === framing) return;
-    framing = k;
-    renderer.setStageFraming(k);
+  /** Sets her stage framing to `framingAmount` when it is not there already. */
+  function frameStage(framingAmount: number): void {
+    if (framingAmount === framing) return;
+    framing = framingAmount;
+    renderer.setStageFraming(framingAmount);
   }
 
   /** Sets her window's frame `f` in one call. */
   const writeFrame = (win: FrameWindow, f: Frame): Promise<void> =>
     win.setFrameLogical(f.x, f.y, f.width, f.height);
 
-  /** How much larger her window `to` at stage framing `k` draws her than she is drawn now. */
-  const drawnScale = (to: Frame, k: number): number =>
-    renderer.getFrameFit(to.width, to.height, k)?.scale ?? 1;
+  /** How much larger her window `to` at stage framing `framingAmount` draws her than she is drawn now. */
+  const drawnScale = (to: Frame, framingAmount: number): number =>
+    renderer.getFrameFit(to.width, to.height, framingAmount)?.scale ?? 1;
 
   /** Shows her canvas again when a vanish left it invisible. */
   function show(): void {
@@ -240,19 +243,19 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     if (holdMs > 0) await tickUntil((elapsedMs) => elapsedMs >= holdMs);
   }
 
-  /** Moves her window to `to` at stage framing `k`: a carry, else a vanish across monitors or a long way, else a fade. */
-  async function travel(id: number, to: Frame, k: number): Promise<void> {
+  /** Moves her window to `to` at stage framing `framingAmount`: a carry, else a vanish across monitors or a long way, else a fade. */
+  async function travel(id: number, to: Frame, framingAmount: number): Promise<void> {
     try {
       const [{ at: from, size }, monitors] = await Promise.all([
-        read(),
+        readWindowFrame(),
         locomotion.frame.listMonitors(),
       ]);
       if (id !== move) return;
       const distance = Math.hypot(to.x - from.x, to.y - from.y);
       const win = locomotion.frame.frameWindow();
       if (distance < 1) {
-        pin.arm(to.width, drawnScale(to, k));
-        frameStage(k);
+        pin.arm(to.width, drawnScale(to, framingAmount));
+        frameStage(framingAmount);
         return writeFrame(win, to);
       }
       const stage = deps.stage();
@@ -267,7 +270,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
           id,
           { ...from, ...size },
           to,
-          k,
+          framingAmount,
           stage.carry_ms + stage.carry_extra_ms * (distance / stage.carry_full_pt),
         );
       }
@@ -279,8 +282,8 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       hidden = true;
       await renderer.vanish();
       if (id !== move) return;
-      pin.arm(to.width, drawnScale(to, k));
-      frameStage(k);
+      pin.arm(to.width, drawnScale(to, framingAmount));
+      frameStage(framingAmount);
       await writeFrame(win, to);
       // Her feet are read from the renderer's fit to the new frame.
       await deps.refitTo(to.width, to.height);
@@ -303,12 +306,12 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     }
   }
 
-  /** Carries her window to `to` over the parked travel frame, size, framing `k` and feet eased with her; she arrives still in `drag`. */
+  /** Carries her window to `to` over the parked travel frame, size, framing `framingAmount` and feet eased with her; she arrives still in `drag`. */
   async function carryOver(
     id: number,
     from: Frame,
     to: Frame,
-    k: number,
+    framingAmount: number,
     durationMs: number,
   ): Promise<void> {
     const parked = await locomotion.widen(to);
@@ -325,14 +328,14 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     pin.arm(from.width, 1, durationMs);
     const fromK = framing;
     const fromFeet = from.y + feetShare(from, fromK) * from.height;
-    const toFeet = to.y + feetShare(to, k) * to.height;
+    const toFeet = to.y + feetShare(to, framingAmount) * to.height;
     const startedMs = performance.now();
     let frames = 0;
     await tickUntil((elapsedMs) => {
       frames += 1;
       const p = easeInOutCubic(Math.min(1, elapsedMs / durationMs));
       const eased = easedFrame(from, to, p);
-      const kAt = fromK + (k - fromK) * p;
+      const kAt = fromK + (framingAmount - fromK) * p;
       const feet = fromFeet + (toFeet - fromFeet) * p;
       const at = { ...eased, y: Math.round(feet - feetShare(eased, kAt) * eased.height) };
       frameStage(kAt);
@@ -399,7 +402,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     const to = await pending;
     if (!to) return;
     try {
-      const { at, size } = await read();
+      const { at, size } = await readWindowFrame();
       const frame = bottomCentred({ ...at, ...size }, to);
       if (!differs(frame, { ...at, ...size })) return;
       await writeFrame(locomotion.frame.frameWindow(), frame);
@@ -414,7 +417,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     }
   }
 
-  async function start(rect: StageSpot): Promise<void> {
+  async function start(spot: StageSpot): Promise<void> {
     const stored = load();
     if (stored && "stays" in stored) {
       session = "staying";
@@ -447,9 +450,9 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     await locomotion.abortTravel();
     locomotion.release();
     if (id !== move) return;
-    const { at, size } = await read();
+    const { at, size } = await readWindowFrame();
     if (id !== move) return;
-    const target = dockFrame(rect, feetShare(rect, 1));
+    const target = stageSpotFrame(spot, feetShare(spot, 1));
     let entry: { set: string; clip: string } | null = null;
     if (stored && "home" in stored) {
       home = stored.home;
@@ -477,7 +480,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     docked = { native };
     log.info("settings_visit_docked", {
       native,
-      stageSpot: rect,
+      stageSpot: spot,
       feet: renderer.getCharacterAnchor()?.y ?? null,
       frame: target,
     });
@@ -491,20 +494,20 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   }
 
   async function placeOnce(): Promise<void> {
-    const rect = stageSpot;
+    const spot = stageSpot;
     // A parked frame is not her window's own rect; the newest stage spot waits for the next place.
-    if (!rect || !docked || locomotion.isTravelling()) return;
+    if (!spot || !docked || locomotion.isTravelling()) return;
     const win = locomotion.frame.frameWindow();
     // Windows: the whole frame in the settings window's scale.
-    const px = !docked.native && deps.followsInPhysicalPx;
-    const { at, size } = await read();
-    const [now, outer] = px
+    const inPhysicalPx = !docked.native && deps.framesInPhysicalPx;
+    const { at, size } = await readWindowFrame();
+    const [now, outer] = inPhysicalPx
       ? await Promise.all([win.outerPosition(), win.outerSize()])
       : [at, size];
     if (!docked) return;
-    const target = dockFrame(rect, feetShare(rect, 1));
+    const target = stageSpotFrame(spot, feetShare(spot, 1));
     pin.reaim(target.width, drawnScale(target, 1));
-    const k = px ? rect.scale : 1;
+    const k = inPhysicalPx ? spot.scale : 1;
     const to = {
       x: Math.round(target.x * k),
       y: Math.round(target.y * k),
@@ -512,8 +515,14 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       height: Math.round(target.height * k),
     };
     if (!differs(to, { ...now, ...outer })) return;
-    log.info("settings_visit_placed", { stageSpot: rect, frame: to, ...(px && { px: true }) });
-    const write = px ? deps.setFramePhysical(to.x, to.y, to.width, to.height) : writeFrame(win, to);
+    log.info("settings_visit_placed", {
+      stageSpot: spot,
+      frame: to,
+      ...(inPhysicalPx && { px: true }),
+    });
+    const write = inPhysicalPx
+      ? deps.setFramePhysical(to.x, to.y, to.width, to.height)
+      : writeFrame(win, to);
     placed = write.catch(() => {});
     await write;
   }

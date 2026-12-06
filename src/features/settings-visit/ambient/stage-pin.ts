@@ -106,8 +106,8 @@ export function createStagePin(deps: {
           else stop();
           return;
         }
-        const playedS = renderer.getCurrentMotionTime();
-        if (playMs !== undefined && playedS !== null && playedS * 1000 >= playMs) {
+        const playedSeconds = renderer.getCurrentMotionTime();
+        if (playMs !== undefined && playedSeconds !== null && playedSeconds * 1000 >= playMs) {
           stop();
           renderer.playMotion(null);
           release();

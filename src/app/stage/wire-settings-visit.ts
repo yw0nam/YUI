@@ -63,7 +63,7 @@ export function wireSettingsVisit(deps: {
     hitTest: deps.hitTest,
     dock: { attach: attachDock, detach: detachDock },
     setFramePhysical: setPetFramePhysical,
-    followsInPhysicalPx: isWindows(),
+    framesInPhysicalPx: isWindows(),
     refitTo: waitRefit,
     reducedMotion: prefersReducedMotion,
     stage: deps.getStageConfig,

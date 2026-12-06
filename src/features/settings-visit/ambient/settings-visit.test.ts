@@ -211,7 +211,7 @@ function harness(
     hitTest: { setMoving: vi.fn() },
     dock,
     setFramePhysical,
-    followsInPhysicalPx: opts.physicalFollow ?? false,
+    framesInPhysicalPx: opts.physicalFollow ?? false,
     refitTo,
     reducedMotion: () => reduced,
     stage: () => ({
