@@ -1,7 +1,7 @@
 /** Main-window bridge from Focus end notifications to the event bus. */
 
-import type { EventBus } from "../../dispatcher/core/event-bus";
-import type { WindowActiveHours } from "./window-active-hours";
+import type { EventBus } from "../../../dispatcher/core/event-bus";
+import type { WindowActiveHours } from "../dispatcher/window-active-hours";
 
 export function wireFocusEnded(deps: {
   activeHours: Pick<WindowActiveHours, "subscribeFocusEnded">;

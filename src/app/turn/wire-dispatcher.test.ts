@@ -21,6 +21,7 @@ vi.mock("../../dispatcher/core/proactive-pacer", () => ({
 import type { EndpointsConfig } from "../../contract";
 import type { TurnErrorDetail, TurnFailure } from "../../dispatcher/backend/backend-caller";
 import type { Turn } from "../../dispatcher/turn/turn";
+import { createWindowActiveHours } from "../../features/active-hours";
 import { createAvatarTools } from "../../io/chat/tools/avatar";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { createActiveHoursSettings } from "../../settings/active-hours/active-hours-settings";
@@ -30,7 +31,6 @@ import type { PersistedStorage } from "../../settings/persisted-store";
 import { createRestSettings } from "../../settings/rest/rest-settings";
 import { createPacerGapStore } from "../../settings/settings-stores";
 import { setLocale } from "../../ui/i18n";
-import { createWindowActiveHours } from "../active-hours/window-active-hours";
 import { wireDispatcher } from "./wire-dispatcher";
 
 function memoryStorage<T>(): PersistedStorage<T> {

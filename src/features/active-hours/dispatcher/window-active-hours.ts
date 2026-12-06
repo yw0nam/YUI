@@ -1,16 +1,16 @@
 /** One pet window's active hours: the pacer gap its base and span paces scale, and what holds her own turns. */
 
-import type { PersonaConfig } from "../../config/validators/persona/types";
-import type { ActiveHoursSettingsStore } from "../../settings/active-hours/active-hours-settings";
-import type { BasePaceSettingsStore } from "../../settings/active-hours/base-pace-settings";
-import { spansInUse } from "../../settings/active-hours/card-active-hours";
-import { PACE_FACTOR, type Pace, paceAt, type Span } from "../../settings/active-hours/spans";
-import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../settings/persisted-store";
-import { isFocusChoice, type RestState } from "../../settings/rest/rest-choices";
-import type { RestSettingsStore } from "../../settings/rest/rest-settings";
-import { restAt, restDrawnKey, restWakeAt } from "../../settings/rest/rest-state";
-import type { SettingsStores } from "../../settings/settings-stores";
-import { getLocale } from "../../ui/i18n";
+import type { PersonaConfig } from "../../../config/validators/persona/types";
+import type { ActiveHoursSettingsStore } from "../../../settings/active-hours/active-hours-settings";
+import type { BasePaceSettingsStore } from "../../../settings/active-hours/base-pace-settings";
+import { spansInUse } from "../../../settings/active-hours/card-active-hours";
+import { PACE_FACTOR, type Pace, paceAt, type Span } from "../../../settings/active-hours/spans";
+import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../../settings/persisted-store";
+import { isFocusChoice, type RestState } from "../../../settings/rest/rest-choices";
+import type { RestSettingsStore } from "../../../settings/rest/rest-settings";
+import { restAt, restDrawnKey, restWakeAt } from "../../../settings/rest/rest-state";
+import type { SettingsStores } from "../../../settings/settings-stores";
+import { getLocale } from "../../../ui/i18n";
 
 export interface FocusEnded {
   plannedMinutes: 25 | 50;
@@ -118,17 +118,17 @@ export function createWindowActiveHours(deps: {
 
   // One chain aimed at the next wake; each fire reads the local clock fresh, so DST and sleep need no special case.
   let timer: ReturnType<typeof setTimeout>;
-  const arm = (): void => {
+  const scheduleNextWake = (): void => {
     const now = Date.now();
     timer = setTimeout(
       () => {
         recompute();
-        arm();
+        scheduleNextWake();
       },
       restWakeAt(deps.restSettings.get(now), now) - now,
     );
   };
-  arm();
+  scheduleNextWake();
 
   const unsubscribes = [
     deps.activeHoursSettings.subscribe(recompute),
