@@ -6,8 +6,8 @@
 import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { PushSocketState } from "../../../io/chat/push/push-socket";
+import { GEMINI_PRESET } from "../../../settings/backend/chat-provider-presets";
 import { setLocale } from "../../i18n";
-import { GEMINI_PRESET } from "../constants";
 import { buildConnectionPage, fakePushPort } from "../test-helpers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

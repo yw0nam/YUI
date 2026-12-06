@@ -343,7 +343,7 @@ describe("createQuickControls — thinking filler section", () => {
       .querySelector("summary")!;
     expect(summary.querySelector("svg")).not.toBeNull();
 
-    const css = readFileSync("src/ui/quick-controls/controls.css", "utf8");
+    const css = readFileSync("src/ui/controls/controls.css", "utf8");
     expect(css).not.toContain('content: "\u203A"');
     expect(css).not.toContain(".yui-more > summary::before");
   });

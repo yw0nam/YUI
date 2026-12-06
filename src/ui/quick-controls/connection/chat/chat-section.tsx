@@ -10,6 +10,12 @@ import type { PushSocketState } from "../../../../io/chat/push/push-socket";
 import type { Logger } from "../../../../logger";
 import type { ChatKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import {
+  agentUrl,
+  CHAT_PRESET_CUSTOM,
+  CHAT_PROVIDER_PRESETS,
+  chatPresetOf,
+} from "../../../../settings/backend/chat-provider-presets";
+import {
   type createEndpointsSettings,
   type EndpointOverrides,
   effectiveChatApi,
@@ -18,7 +24,6 @@ import {
 } from "../../../../settings/backend/endpoints-settings";
 import { Select } from "../../../controls/select";
 import { t } from "../../../i18n";
-import { agentUrl, CHAT_PRESET_CUSTOM, CHAT_PROVIDER_PRESETS, chatPresetOf } from "../../constants";
 import type { EndpointForm } from "../../sections/endpoint-fields/endpoint-form";
 import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";

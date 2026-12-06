@@ -1,7 +1,7 @@
 /** No agent yet: the row that recommends installing an agent, with each agent's guide, then the free key on request. */
 
+import { AGENT_PRESETS } from "../../../../settings/backend/chat-provider-presets";
 import { t } from "../../../i18n";
-import { AGENT_PRESETS } from "../../constants";
 import { KeyLink } from "../../sections/key-entry/key-link";
 import { FreeKeyRows } from "./free-key-rows";
 import type { QuickStart } from "./quick-start";

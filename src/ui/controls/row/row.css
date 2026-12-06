@@ -1,0 +1,63 @@
+/* ── Row — label + sub on the left, its control on the right; wraps when narrow ── */
+.yui-row {
+  display: flex;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 3rem;
+  padding: 0.625rem 0.875rem;
+}
+
+.yui-row[hidden] {
+  display: none;
+}
+
+.yui-row--action {
+  min-height: 2.5rem;
+}
+
+.yui-row__main {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.yui-row__label,
+.yui-input-row__label,
+.yui-gain__label,
+.yui-session__action-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.yui-row__label svg,
+.yui-gain__label svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--yui-text-mute);
+}
+
+.yui-row__sub,
+.yui-input-row__sub,
+.yui-gain__sub,
+.yui-session__action-sub {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  color: var(--yui-text-mute);
+}
+
+/* Stacked row — label and sub above a full-width control. */
+.yui-stack {
+  padding: 0.625rem 0.875rem 0.875rem;
+}
+
+.yui-stack > .yui-row__sub {
+  margin-bottom: 0.625rem;
+}

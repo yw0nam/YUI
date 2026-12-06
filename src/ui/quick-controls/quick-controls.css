@@ -1,5 +1,6 @@
 /* YUI settings panel — fills the settings window.
-   Shell, tab rail, scrollable body, and the section/group/row primitives; controls in controls.css.
+   Shell, tab rail layout, scrollable body, and the section and group primitives; the rail tab, the row
+   and the controls are in ../controls (tabs/rail-tab.css, row/row.css, controls.css).
    Tokens in ../tokens.css. */
 
 /* ── panel — fills the settings window; the OS window owns the opaque background ── */
@@ -72,27 +73,6 @@
   overflow-y: auto;
 }
 
-.yui-tab {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex: none;
-  height: 2.125rem;
-  padding: 0 0.625rem;
-  border: 0;
-  border-radius: var(--yui-radius-control);
-  background: transparent;
-  color: var(--yui-text-dim);
-  font: inherit;
-  font-size: var(--yui-fs-body);
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background var(--yui-dur-fast) var(--yui-ease),
-    color var(--yui-dur-fast) var(--yui-ease);
-}
-
 #yui-tab-general {
   margin-top: auto;
 }
@@ -114,43 +94,6 @@
 
 .yui-tabs__group:first-child {
   margin-top: 0.25rem;
-}
-
-.yui-tab svg {
-  width: 1.0625rem;
-  height: 1.0625rem;
-  flex: none;
-  color: var(--yui-text-mute);
-}
-
-.yui-tab__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.yui-tab:hover {
-  background: var(--yui-hover);
-  color: var(--yui-text);
-}
-
-.yui-tab:active {
-  transform: scale(0.98);
-}
-
-.yui-tab[aria-selected="true"] {
-  background: var(--yui-selected);
-  color: var(--yui-text);
-  font-weight: 600;
-}
-
-.yui-tab[aria-selected="true"] svg {
-  color: var(--yui-text);
-}
-
-.yui-tab:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--yui-accent-soft);
 }
 
 /* ── Scrollable body ── */
@@ -278,70 +221,6 @@
   border-top: 1px solid var(--yui-edge);
 }
 
-/* ── Row — label + sub on the left, its control on the right; wraps when narrow ── */
-.yui-row {
-  display: flex;
-  box-sizing: border-box;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  min-height: 3rem;
-  padding: 0.625rem 0.875rem;
-}
-
-.yui-row[hidden] {
-  display: none;
-}
-
-.yui-row--action {
-  min-height: 2.5rem;
-}
-
-.yui-row__main {
-  flex: 1 1 8rem;
-  min-width: 0;
-}
-
-.yui-row__label,
-.yui-input-row__label,
-.yui-gain__label,
-.yui-session__action-label {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: var(--yui-fs-body);
-  font-weight: 500;
-  line-height: 1.35;
-}
-
-.yui-row__label svg,
-.yui-gain__label svg {
-  width: 1rem;
-  height: 1rem;
-  flex: none;
-  color: var(--yui-text-mute);
-}
-
-.yui-row__sub,
-.yui-input-row__sub,
-.yui-gain__sub,
-.yui-session__action-sub {
-  display: block;
-  margin-top: 0.125rem;
-  font-size: var(--yui-fs-sub);
-  line-height: 1.45;
-  color: var(--yui-text-mute);
-}
-
-/* Stacked row — label and sub above a full-width control. */
-.yui-stack {
-  padding: 0.625rem 0.875rem 0.875rem;
-}
-
-.yui-stack > .yui-row__sub {
-  margin-bottom: 0.625rem;
-}
-
 /* ── `?` after a section title ── */
 .yui-hint-dot {
   display: inline-flex;
@@ -386,12 +265,12 @@
     padding-inline: 0.375rem;
   }
 
-  .yui-tab {
+  .yui-rail .yui-tab {
     justify-content: center;
     padding: 0;
   }
 
-  .yui-tab__label {
+  .yui-rail .yui-tab__label {
     display: none;
   }
 
@@ -412,9 +291,6 @@
 @media (prefers-reduced-motion: reduce) {
   .yui-tabpanel {
     animation: none;
-  }
-  .yui-tab:active {
-    transform: none;
   }
 }
 

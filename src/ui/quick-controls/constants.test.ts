@@ -4,7 +4,8 @@
  * exactly the text-input rows the declarative table declares.
  */
 import { describe, expect, it } from "vitest";
-import { chatPresetOf, ENDPOINT_FIELDS } from "./constants";
+import { chatPresetOf } from "../../settings/backend/chat-provider-presets";
+import { ENDPOINT_FIELDS } from "./constants";
 
 describe("ENDPOINT_FIELDS", () => {
   it("lists exactly the 7 url/string-kind fields, in table order, url-validating the 3 urls", () => {

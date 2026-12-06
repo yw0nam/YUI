@@ -6,7 +6,7 @@
 
 import { useEffect } from "react";
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
-import { type AgentPreset, agentUrl } from "../../../constants";
+import { type AgentPreset, agentUrl } from "../../../../../settings/backend/chat-provider-presets";
 import { PasteKeyRow, usePasteKey } from "../../../sections/key-entry/paste-key-row";
 import { hostOf } from "../../../sections/server-line/host";
 import type { AgentDeps } from "../agent-deps";

@@ -1,4 +1,4 @@
-/* ── Per-service endpoint sections (chat · STT · TTS), rows from quick-controls.css ── */
+/* ── Per-service endpoint sections (chat · STT · TTS), rows from ../../../controls/row/row.css ── */
 
 /* State text at a section title's right. The title keeps its width; the hint wraps in a narrow panel. */
 .yui-sec__head:has(> .yui-endpoints__hint) > .yui-sec__title {
@@ -14,7 +14,7 @@
   color: var(--yui-text-dim);
 }
 
-/* Endpoint URL field's numeric-URL variant of the shared .yui-ep-input (base in ../controls.css). */
+/* Endpoint URL field's numeric-URL variant of the shared .yui-ep-input (base in ../../../controls/controls.css). */
 .yui-ep-input--url {
   font-variant-numeric: tabular-nums;
 }

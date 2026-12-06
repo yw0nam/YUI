@@ -102,7 +102,7 @@ Internal modules, names and file layout change freely.
   that received a turn speaks is the backend's decision.
 - **Emotion, motion, and supported voice direction travel as `generate_express` tool-call arguments**,
   never as tokens inside speech text.
-- **Default endpoints, VRM paths, and motion sets live in `configs/`.** Chat provider presets live in `src/ui/quick-controls/constants.ts`.
+- **Default endpoints, VRM paths, and motion sets live in `configs/`.** Chat provider presets live in `src/settings/backend/chat-provider-presets.ts`.
 - **Check before assuming.** Read the docs and the running behaviour first,
   and record what you had to decide in the docs before implementing.
 - **A feature lives in the shared consumer.** A transport's wiring only maps

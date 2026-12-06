@@ -357,7 +357,7 @@ The settings window is her stage. A stage area sits on its left and holds her na
 
 ### Settings row + switch
 
-The settings panel (`quick-controls.css`, its controls in `controls.css`) is a rail beside a column of sections.
+The settings panel (`quick-controls.css`, its rail tabs, rows and controls in `rail-tab.css`, `row.css` and `controls.css`) is a rail beside a column of sections.
 
 - **Spec:** [`docs/agent-guide/design/settings-row-switch.md`](docs/agent-guide/design/settings-row-switch.md)
 - **Surface:** `src/ui/quick-controls`

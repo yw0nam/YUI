@@ -136,14 +136,14 @@ describe("history-section.css — a single separator above the start-fresh foote
 describe("controls.css — components with a display rule honour [hidden]", () => {
   for (const selector of [".yui-link-btn", ".yui-confirm"]) {
     it(`${selector} sets display:none under [hidden]`, () => {
-      const css = read("../quick-controls/controls.css");
+      const css = read("../controls/controls.css");
       expect(extractBlock(css, selector)).toMatch(/display:/);
       expect(extractBlock(css, `${selector}[hidden]`)).toMatch(/display:\s*none/);
     });
   }
 });
 
-// The panel's controls live in controls.css; quick-controls.css keeps the shell, rail, body and rows.
+// The panel's controls live in controls.css; quick-controls.css keeps the shell, the rail layout, the body and the sections.
 describe("quick-controls.css — holds no control rules", () => {
   it("styles no switch, segment, slider or select", () => {
     const css = read("../quick-controls/quick-controls.css");

@@ -5,8 +5,8 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GEMINI_PRESET } from "../../settings/backend/chat-provider-presets";
 import { setLocale } from "../i18n";
-import { GEMINI_PRESET } from "./constants";
 import { createQuickControls } from "./quick-controls";
 import { defaultQcArgs } from "./test-helpers";
 

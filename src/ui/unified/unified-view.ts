@@ -4,6 +4,7 @@
  * decide whether and what to say; the view renders what their windows stream.
  */
 
+import "./unified-window.css";
 import type { AttachedThread, SkillCall } from "../../contract";
 import type {
   SpeechStream,
