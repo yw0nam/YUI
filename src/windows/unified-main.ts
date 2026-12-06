@@ -22,8 +22,11 @@ import { applyTheme } from "../ui/theme/apply-theme";
 import "../styles.css";
 import "../ui/message/message-window.css";
 import { createDisposers } from "../app/disposers";
-import { createOpenCast } from "../app/unified/open-cast";
-import { wireUnifiedClose } from "../app/unified/wire-unified-close";
+import {
+  createOpenCast,
+  createUnifiedView,
+  wireUnifiedClose,
+} from "../features/unified/unified-window";
 import { createSettingsBridge } from "../io/bridge/settings-bridge";
 import { readTranscriptAfterBoundary } from "../io/chat/conversation/chat-history-store";
 import { createMcpHost } from "../io/mcp-host/mcp-host";
@@ -41,7 +44,6 @@ import { createPresetRegistry } from "../settings/preset/preset-registry";
 import { createUnifiedChatSwitch } from "../settings/unified/unified-chat-switch";
 import { createUnifiedWindowSettings } from "../settings/unified/unified-window-settings";
 import { reloadFromStorage as reloadLocale } from "../ui/i18n";
-import { createUnifiedView } from "../ui/unified/unified-view";
 
 const log = createLogger("unified-main");
 

@@ -6,8 +6,6 @@ import { isChatConfigured } from "../dispatcher/backend/backend-caller";
 import type { BusEnvelope } from "../dispatcher/core/event-bus";
 import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
-import type { SignalsSource } from "../dispatcher/sources/inbox/signals-source";
-import { createUserTurnDone } from "../dispatcher/sources/routed/user-turn-done";
 import { createAddressedProducer } from "../features/addressed";
 import {
   type AskPerformance,
@@ -21,8 +19,11 @@ import {
 import type { ScheduleSource } from "../features/proactive";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
+import type { SignalsSource } from "../features/signals";
+import { wireSignalChips } from "../features/signals";
 import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId, wireThreadTurns } from "../features/threads";
+import { createUserTurnDone, wireUnifiedWindow } from "../features/unified";
 import { onAvatarRpc, respondAvatarRpc } from "../io/bridge/inbox/avatar-rpc";
 import type {
   CharacterAddressed,
@@ -62,7 +63,6 @@ import {
 import { wireCharacterMenu } from "./character-menu/wire-character-menu";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
-import { wireSignalChips } from "./signal-chips/wire-signal-chips";
 import { wireStageGestures } from "./stage/wire-gestures";
 import { wireLocomotion } from "./stage/wire-locomotion";
 import { wireSettingsVisit } from "./stage/wire-settings-visit";
@@ -82,7 +82,6 @@ import { wireGreeting } from "./turn/wire-greeting";
 import { wireDispatcherSources } from "./turn/wire-sources";
 import { waitingItemsOf } from "./turn/wire-waiting";
 import { wireYuiRun } from "./turn/wire-yui-run";
-import { wireUnifiedWindow } from "./unified/wire-unified-window";
 
 const log = createLogger("bootstrap");
 

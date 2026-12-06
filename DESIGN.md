@@ -316,7 +316,7 @@ A separate always-on-top window (`message-window.css`) holding the speech bubble
 A frameless, transparent, always-on-top window (`unified-window.css`) holding one 340px column, shown while the Unified chat switch is on and two or more presets are open. The window takes the column's height and stays where it was dragged. Top to bottom: the cast row, one dialogue box, then the composer, 8px apart.
 
 - **Spec:** [`docs/agent-guide/design/unified-chat-window.md`](docs/agent-guide/design/unified-chat-window.md)
-- **Surface:** `src/ui/unified`
+- **Surface:** `src/features/unified/ui`
 
 ### Status label
 
@@ -413,10 +413,10 @@ The backend's delegated work as rows (`chips/delegation-rows.css`), shared by th
 
 ### Signal chips
 
-One pill per signal group in the chip column at the avatar's upper right (`chips/signal-chips.css`), above the delegation chip and in its pill family: a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Amber ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it. Urgent chips come first, one row per source in the order the source's first chip arrived; the batched chips share one row after them. A chip leaves once the character has spoken on a turn that ran with its state (the same event id and occurred time), and a state already spoken about shows no chip when it is sent again, while a silent turn keeps its chip; a batched chip also leaves 30 minutes after it arrived, and an urgent chip otherwise stays until dismissed.
+One pill per signal group in the chip column at the avatar's upper right (`features/signals/ui/signal-chips.css`), above the delegation chip and in its pill family: a dot in the delivery class's colour (a Danger dot with a pulsing halo for urgent, a steady Amber ring for batched), the source in Text, the label in Text mute, and a cross that dismisses it. Urgent chips come first, one row per source in the order the source's first chip arrived; the batched chips share one row after them. A chip leaves once the character has spoken on a turn that ran with its state (the same event id and occurred time), and a state already spoken about shows no chip when it is sent again, while a silent turn keeps its chip; a batched chip also leaves 30 minutes after it arrived, and an urgent chip otherwise stays until dismissed.
 
 - **Spec:** [`docs/agent-guide/design/signal-chips.md`](docs/agent-guide/design/signal-chips.md)
-- **Surface:** `src/ui/chips`
+- **Surface:** `src/features/signals/ui`
 
 ### Chip column
 

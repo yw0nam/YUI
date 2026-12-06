@@ -52,10 +52,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
       tray/                          # System tray menu label sync with the active UI language
       controls/                      # The pet window's summonable control surface
       settings/                      # Selections and conversation state applied to the running app
-      signal-chips/                  # The signal chips beside the avatar
       pet-windows/                   # Windows bound to one preset: the shared open list, their lifecycle, and the windows each one opens
       message/                       # The message window's wiring, and the character's name both windows' plates and backlogs show
-      unified/                       # The unified chat window's wiring and open-cast character resolution
       character-menu/               # The Character menu: its pet-window side and the Character menu window's side
       settings-window/               # The settings window's wiring
     windows/                         # One entry file per window, loaded by the matching HTML file
@@ -85,10 +83,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
       turn/                          # The turn's shared state: identity, output, the quoted trigger, push-stop, and the render of a finished turn
       backend/                       # The backend side of a turn: the caller, the stream attempt, the client context, and how the reply settles and records
       sources/                       # The firing sources: typed and spoken user input, and each surface's self-started candidates
-        inbox/                       # The inbox-push firing sources
         gesture/                     # Tap, drag-hold, and window-drop firing sources
           window-drop/               # Drag-release perch settle, armed-perch poll, and placement
-        routed/                      # The unified chat window's messages arriving as user turns
     ambient/                         # Backend-independent local liveliness and movement
       liveliness/                    # Tier 1 idle-life engine and its cue math
       locomotion/                    # Movement loops: stroll, perch, climb, jump, fall, and sit transitions
@@ -168,10 +164,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
       input/                         # Text entry and its supporting transforms; the input box renders with React
       commands/                      # The slash-command layer: the input interception, the command listbox, the reply card (both rendered with React), and its drag and resize helpers
       message/                       # The bubble and the name plate riding its box in both modes; the shell, quote, reasoning and plate render with React
-      unified/                       # The unified chat window; its cast row and `@` list render with React
-        commands/                    # The unified composer's per-preset backend commands and their reply routing
       signals/                       # The source line of a signal group, shared by the bubble, the signal details sheet and History
-      chips/                         # Status label, signal and delegation chips beside the avatar and on the message-window plate; all three render with React
+      chips/                         # Status label and delegation chip beside the avatar and on the message-window plate; both render with React
       notices/                       # One-off and error notices
       avatar/                        # A preset's face: its photo on its crop, else a hued dot
       cloud/                         # The cloud outline behind a floating surface: the puffed path, its Plate fill, Amber line and tail puffs
@@ -305,6 +299,11 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # rate_relation's targets and the ingress relations RPC
       settings-visit/                # Her Settings visit onto the settings stage
         ambient/                     # Her travel onto the stage spot and back, the entry pick, and the stage pin
+      signals/                       # The signal chips and the inbox-push firing source
+        index.ts                     # The pet window's and app's entry: the signals firing source and the signal-chip wiring
+        dispatcher/                  # The inbox-push firing sources
+        ui/                          # The signal chips, their groups and details sheet; rendered with React
+        wire/                        # The signal-chip wiring: the chips, the fold store they share with the delegation chip, and the arrival callback
       threads/                       # Threads and Terminal: the store's view, the chip, the window, the firing source, the reaction, and the wiring
         index.ts                     # The pet window's and app's entry: the Threads client wiring, the chip, the tools, the turns
         threads-window.ts            # The Threads window's entry: its view and Terminal tab
@@ -321,6 +320,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
           window/                    # The Threads window's wiring
           reaction/                  # Main's Thread reactions: the Threads client, the window, the chip's taps, presence, speech, the turn pipeline, the stage and the renderer
           turns/                     # The Thread turns wiring: the snapshot diff's groups offered to the signal buffers
+      unified/                       # The unified chat window: its cast row, composer, routing, close and open, and the routed message source
+        index.ts                     # The pet window's and app's entry: the routed message source, its done signal, and main's window wiring
+        unified-window.ts            # The unified window's entry: its view, the open-cast resolver, and the close wiring
+        dispatcher/                  # The unified chat window's messages arriving as user turns
+        ui/                          # The window's cast row, dialogue box, composer, recipient routing and per-preset commands; the cast row and `@` list render with React
+          commands/                  # The unified composer's per-preset backend commands and their reply routing
+        wire/                        # Main's wiring of the window: opening it while shown, its close, and the open-cast resolver
   src-tauri/                         # The Rust shell: the Tauri config, the per-window capabilities, and the native source
     tauri.conf.json                  # Transparent always-on-top pet window
     capabilities/                    # Per-window permissions; desktop.json holds the desktop-only plugin permissions
