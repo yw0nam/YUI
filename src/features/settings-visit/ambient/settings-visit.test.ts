@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { avatarFixture } from "../../config/load-test-helpers";
-import type { StageConfig } from "../../config/validators/avatar/types";
-import type { StageSpot } from "../../io/bridge/settings-bridge";
-import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
-import type { Renderer } from "../../renderer";
-import type { HoldOptions } from "../locomotion/hold/holds";
+import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
+import { avatarFixture } from "../../../config/load-test-helpers";
+import type { StageConfig } from "../../../config/validators/avatar/types";
+import type { StageSpot } from "../../../io/bridge/settings-bridge";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { Renderer } from "../../../renderer";
 import { createSettingsVisit, type SettingsVisitDeps } from "./settings-visit";
 
 // One 1920 × 900 pt monitor at scale 2, its work area ending at 875 pt.
@@ -211,7 +211,7 @@ function harness(
     hitTest: { setMoving: vi.fn() },
     dock,
     setFramePhysical,
-    followsInPhysicalPx: opts.physicalFollow ?? false,
+    framesInPhysicalPx: opts.physicalFollow ?? false,
     refitTo,
     reducedMotion: () => reduced,
     stage: () => ({

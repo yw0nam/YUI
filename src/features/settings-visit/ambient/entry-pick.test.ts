@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avatarFixture } from "../../config/load-test-helpers";
+import { avatarFixture } from "../../../config/load-test-helpers";
 import { pickEntry } from "./entry-pick";
 
 const sets = avatarFixture().stage.entry_sets;

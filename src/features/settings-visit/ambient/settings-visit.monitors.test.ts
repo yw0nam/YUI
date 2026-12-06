@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { avatarFixture } from "../../config/load-test-helpers";
-import type { StageSpot } from "../../io/bridge/settings-bridge";
-import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
-import { createTravelFrame, type FrameWindow } from "../../io/window/geometry/travel-frame";
+import { avatarFixture } from "../../../config/load-test-helpers";
+import type { StageSpot } from "../../../io/bridge/settings-bridge";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import { createTravelFrame, type FrameWindow } from "../../../io/window/geometry/travel-frame";
 import { createSettingsVisit } from "./settings-visit";
 
 // The owner's displays, logical: the built-in at scale 2 under two scale-1 externals.
@@ -119,7 +119,7 @@ function cycle(at = { x: -48, y: 860 }) {
     hitTest: { setMoving: () => {} },
     dock: { attach: async () => true, detach: async () => {} },
     setFramePhysical: async () => {},
-    followsInPhysicalPx: false,
+    framesInPhysicalPx: false,
     refitTo: async () => {},
     reducedMotion: () => false,
     stage: () => avatarFixture().stage,

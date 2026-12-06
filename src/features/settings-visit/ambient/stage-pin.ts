@@ -1,8 +1,8 @@
 /** The stage peek pin: arms an edge entry past the window's right edge and lets go when the clip stops or at its play_ms. */
-import type { EdgeEntry } from "../../config/validators/avatar/types";
-import type { MotionKind } from "../../contract";
-import type { Renderer } from "../../renderer";
-import { peekTargetPx } from "../../renderer/geometry/probe/perch-geometry";
+import type { EdgeEntry } from "../../../config/validators/avatar/types";
+import type { MotionKind } from "../../../contract";
+import type { Renderer } from "../../../renderer";
+import { peekTargetPx } from "../../../renderer/geometry/probe/perch-geometry";
 
 /**
  * The stage peek pin: an edge entry plays with her hips `inset` × her height beyond her window's
@@ -106,8 +106,8 @@ export function createStagePin(deps: {
           else stop();
           return;
         }
-        const playedS = renderer.getCurrentMotionTime();
-        if (playMs !== undefined && playedS !== null && playedS * 1000 >= playMs) {
+        const playedSeconds = renderer.getCurrentMotionTime();
+        if (playMs !== undefined && playedSeconds !== null && playedSeconds * 1000 >= playMs) {
           stop();
           renderer.playMotion(null);
           release();

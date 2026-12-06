@@ -12,9 +12,9 @@ const mocks = vi.hoisted(() => ({
   },
   closed: new Map<string, () => void>(),
 }));
-vi.mock("../../ambient/settings-visit/settings-visit", () => ({
+vi.mock("../../features/settings-visit/ambient/settings-visit", () => ({
   createSettingsVisit: vi.fn<
-    typeof import("../../ambient/settings-visit/settings-visit").createSettingsVisit
+    typeof import("../../features/settings-visit/ambient/settings-visit").createSettingsVisit
   >(() => mocks.settingsVisit),
 }));
 vi.mock("../../io/window/pet/window-dock", () => ({

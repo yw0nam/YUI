@@ -4,7 +4,7 @@ export type Size = { width: number; height: number };
 export type Frame = { x: number; y: number } & Size;
 
 /** Her window on `spot` at its whole-point size, her feet `feetShare` of her height down on its bottom edge. */
-export function dockFrame(spot: Frame, feetShare: number): Frame {
+export function stageSpotFrame(spot: Frame, feetShare: number): Frame {
   const height = Math.round(spot.height);
   return {
     x: Math.round(spot.x),
@@ -23,9 +23,9 @@ export function bottomCentred(frame: Frame, size: Size): Frame {
   };
 }
 
-/** The frame `p` of the way from `from` to `to`, in whole points. */
-export function easedFrame(from: Frame, to: Frame, p: number): Frame {
-  const at = (a: number, b: number): number => Math.round(a + (b - a) * p);
+/** The frame `progress` of the way from `from` to `to`, in whole points. */
+export function easedFrame(from: Frame, to: Frame, progress: number): Frame {
+  const at = (a: number, b: number): number => Math.round(a + (b - a) * progress);
   return {
     x: at(from.x, to.x),
     y: at(from.y, to.y),

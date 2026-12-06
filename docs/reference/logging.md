@@ -288,7 +288,7 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `app/th
 
 ## Settings visit
 
-`ambient/settings-visit/settings-visit.ts` (namespace `settings-visit`) and `app/stage/wire-settings-visit.ts` (namespace `wire-settings-visit`) log in each pet window. `io/window/geometry/stage-spot.ts` (namespace `stage-spot`) logs in each settings window. `src-tauri/src/window_dock.rs` logs the native link, with no namespace.
+`features/settings-visit/ambient/settings-visit.ts` (namespace `settings-visit`) and `app/stage/wire-settings-visit.ts` (namespace `wire-settings-visit`) log in each pet window. `io/window/geometry/stage-spot.ts` (namespace `stage-spot`) logs in each settings window. `src-tauri/src/window_dock.rs` logs the native link, with no namespace.
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
