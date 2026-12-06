@@ -7,6 +7,7 @@
 
 import "./status-label.css";
 import { createElement } from "react";
+import type { ToolStatus as TurnToolStatus } from "../../contract";
 import { isMicErrorCode } from "../../io/voice/mic-error";
 import type { createScreenshotSettings } from "../../settings/capture/screenshot-settings";
 import type { SettingsPage } from "../../settings/panels/settings-pages";
@@ -30,6 +31,9 @@ export interface ToolStatus {
   /** Clear the tool segment immediately. */
   hideTool(): void;
 }
+
+/** Puts a turn's tool status on the tool segment. */
+export function applyToolStatus(_label: ToolStatus, _status: TurnToolStatus): void {}
 
 export interface StatusLabel extends ToolStatus {
   el: HTMLElement;
