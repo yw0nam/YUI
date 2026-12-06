@@ -192,6 +192,20 @@ describe("scripts/ci/feature-slices.mjs", () => {
       null,
     ],
     [
+      "passes a window and the landing page importing a slice's window entry",
+      (files: Files): void => {
+        files["src/features/a/b-window.ts"] = 'export { y } from "./ui/y";\n';
+        files["src/windows/b.ts"] = 'import { y } from "../features/a/b-window";\n';
+        files["docs/landing/b.ts"] = 'import { y } from "../../src/features/a/b-window";\n';
+      },
+      null,
+    ],
+    [
+      "fails a window entry that declares a value",
+      writes("src/features/a/b-window.ts", "export const k = 1;\n"),
+      "feature-slices: src/features/a/b-window.ts:1 holds a declaration other than a named re-export",
+    ],
+    [
       "fails a slice with no index.ts",
       drops("src/features/a/index.ts"),
       "feature-slices: src/features/a has no index.ts",
