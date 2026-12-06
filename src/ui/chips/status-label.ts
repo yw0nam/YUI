@@ -33,7 +33,12 @@ export interface ToolStatus {
 }
 
 /** Puts a turn's tool status on the tool segment. */
-export function applyToolStatus(_label: ToolStatus, _status: TurnToolStatus): void {}
+export function applyToolStatus(label: ToolStatus, status: TurnToolStatus): void {
+  if (status.state === "running") label.showTool(status.tool_id ?? "");
+  else if (status.state === "done" || status.state === "failed")
+    label.finishTool(status.state === "failed");
+  else label.hideTool();
+}
 
 export interface StatusLabel extends ToolStatus {
   el: HTMLElement;

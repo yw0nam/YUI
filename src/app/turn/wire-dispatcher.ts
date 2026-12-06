@@ -1,7 +1,7 @@
 /** Wires the turn feed, the backend caller, guardrails, the pacer and the dispatcher. */
 import type { AppConfig } from "../../config/load";
 import { CHAT_API_KEY_SECRET } from "../../config/secrets";
-import type { EndpointsConfig, ToolStatus, Usage } from "../../contract";
+import type { EndpointsConfig, Usage } from "../../contract";
 import { createBackendCaller } from "../../dispatcher/backend/backend-caller";
 import type { ContextProviders } from "../../dispatcher/backend/context-builder";
 import type { PreviousTurnSlot } from "../../dispatcher/backend/previous-turn";
@@ -45,6 +45,7 @@ import { readOpenPresetEntries, readOpenPresetIds } from "../../settings/preset/
 import { readRelationLines } from "../../settings/relations/relation-lines";
 import { targetLabels } from "../../settings/relations/relation-targets";
 import type { SettingsStores } from "../../settings/settings-stores";
+import { applyToolStatus } from "../../ui/chips/status-label";
 import type { TurnNoticeStore } from "../../ui/chips/turn-notice";
 import { showChainResetNotice } from "../../ui/notices/chain-reset-notice";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
@@ -177,15 +178,12 @@ export function wireDispatcher(deps: {
     register,
   } = deps;
 
-  const applyToolStatus = (status: ToolStatus): void => {
-    if (status.state === "running") surfaces.showTool(status.tool_id ?? "");
-    else if (status.state === "done" || status.state === "failed")
-      surfaces.finishTool(status.state === "failed");
-    else surfaces.hideTool();
-  };
   // One feed for both transports, so a transport's frames never reach the chip or the
   // reasoning store without an owner naming the turn they belong to.
-  const turnFeed = createTurnFeed({ onToolStatus: applyToolStatus, reasoning });
+  const turnFeed = createTurnFeed({
+    onToolStatus: (status) => applyToolStatus(surfaces, status),
+    reasoning,
+  });
 
   // Built per turn from the published vocabulary, so a live edit reaches the next tool schema.
   const turnTools = () => createClientToolRegistry(createClientTools(getVocabulary(), windowTools));
