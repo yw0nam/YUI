@@ -44,6 +44,7 @@
     "src/ui/controls",
     "src/ui/copy-text",
     "src/ui/countdown",
+    "src/ui/fade-out",
     "src/ui/glyph",
     "src/ui/i18n",
     "src/ui/ime",

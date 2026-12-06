@@ -7,8 +7,8 @@
 
 import { createElement } from "react";
 import type { SpeechAction } from "../../io/bridge/message/message-remote";
+import { afterFadeOut } from "../fade-out/fade-out";
 import { getLocale, subscribe as subscribeLocale } from "../i18n";
-import { afterFadeOut } from "../notices/fade-out";
 import { createDrawStore } from "../react-root/draw-store";
 import { mountReactRoot } from "../react-root/mount-react-root";
 import { type SpeechBubbleDraw, SpeechBubbleView } from "./speech-bubble-view";
