@@ -291,7 +291,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         context-wording/             # Edits backend context wording.
         motion-preview/              # Motion and emotion preview; its core is lazy-loaded
       terminal/                      # The Threads window's Terminal tab surfaces: the terminal list, the Hangul input, the access line, and the Allow card
-    features/                        # Product features, one slice per feature: segments io, dispatcher, ambient, ui, wire and one index.ts
+    features/                        # Product features, one slice per feature: segments io, dispatcher, ambient, ui, wire, one index.ts and one <window>-window.ts per further window
       active-hours/                  # One pet window's active hours: the proactive gap and idle cue scale, and what holds her turns: Rest and quiet spans
         dispatcher/                  # The per-window active hours model the dispatcher reads
         wire/                        # Pushes focus.ended onto the bus when a Focus ends
@@ -367,7 +367,7 @@ A product feature lives in one slice, `src/features/<name>/`; [`AGENTS.md`](../.
 
 - `git mv` the folders into their segments.
 - Fix relative imports.
-- Add `index.ts` with named re-exports for what `app/`, `windows/` and `docs/landing/` import.
+- Add `index.ts`, and one `<window>-window.ts` per further window entry the feature serves, with named re-exports for what `app/`, `windows/` and `docs/landing/` import; a window's modules and stylesheets go only in its own entry.
 - Point each importer at the index.
 - Remove the moved folders from `legacy` in `scripts/ci/feature-slices.json`.
 - In `docs/agent-guide/architecture/map.js`, update `paths` and `wiring` strings (part ids stay) and claim `index.ts` in the slice's wiring part, then `pnpm map:fmt`.

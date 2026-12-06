@@ -169,7 +169,7 @@ describe("scripts/ci/feature-slices.mjs", () => {
     [
       "fails when app reaches inside a slice",
       writes("src/app/x.ts", 'import { y } from "../features/a/ui/y";\n'),
-      "feature-slices: import a slice only through its index.ts: src/app/x.ts:1",
+      "feature-slices: import a slice only through its root entries (index.ts, <window>-window.ts): src/app/x.ts:1",
     ],
     [
       "passes app importing a slice index with its extension",
@@ -184,7 +184,7 @@ describe("scripts/ci/feature-slices.mjs", () => {
     [
       "fails when the landing page reaches inside a slice",
       writes("docs/landing/x.ts", 'import { y } from "../../src/features/a/ui/y";\n'),
-      "feature-slices: import a slice only through its index.ts: docs/landing/x.ts:1",
+      "feature-slices: import a slice only through its root entries (index.ts, <window>-window.ts): docs/landing/x.ts:1",
     ],
     [
       "passes the landing page importing a slice index",

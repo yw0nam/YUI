@@ -6,6 +6,8 @@ import ts from "typescript";
 
 const CONFIG = "scripts/ci/feature-slices.json";
 const SEGMENTS = ["io", "dispatcher", "ambient", "ui", "wire"];
+const ROOT_ENTRY = /^(?:index|[a-z0-9-]+-window)\.ts$/;
+const isRootEntry = (name) => ROOT_ENTRY.test(name);
 const base = process.argv[2];
 const errors = [];
 const fail = (msg) => errors.push(`feature-slices: ${msg}`);
@@ -81,7 +83,7 @@ function importsOf(file) {
   visit(sf);
   return found;
 }
-function checkIndex(file) {
+function checkEntry(file) {
   const sf = ts.createSourceFile(
     file,
     readFileSync(file, "utf8"),
@@ -107,7 +109,7 @@ if (existsSync("src/features")) {
     const index = `${slice}/index.ts`;
     if (!existsSync(index)) fail(`${slice} has no index.ts`);
     for (const child of readdirSync(slice, { withFileTypes: true })) {
-      if (child.name === "index.ts") continue;
+      if (child.isFile() && isRootEntry(child.name)) continue;
       if (!child.isDirectory() || !SEGMENTS.includes(child.name))
         fail(`${slice}/${child.name} is not a segment folder (${SEGMENTS.join(", ")})`);
     }
@@ -117,7 +119,9 @@ if (existsSync("src/features")) {
       if (/^index\.tsx?$/.test(file.split("/").pop()))
         fail(`${file} is an index below the slice root`);
     }
-    if (existsSync(index)) checkIndex(index);
+    for (const child of readdirSync(slice, { withFileTypes: true })) {
+      if (child.isFile() && isRootEntry(child.name)) checkEntry(`${slice}/${child.name}`);
+    }
   }
 }
 for (const file of importers) {
@@ -145,9 +149,14 @@ for (const file of importers) {
         (file.startsWith("src/app/") ||
           file.startsWith("src/windows/") ||
           file.startsWith("docs/landing/")) &&
-        target !== `src/features/${to}/index.ts`
+        !(
+          target.startsWith(`src/features/${to}/`) &&
+          isRootEntry(target.slice(`src/features/${to}/`.length))
+        )
       )
-        fail(`import a slice only through its index.ts: ${where}`);
+        fail(
+          `import a slice only through its root entries (index.ts, <window>-window.ts): ${where}`,
+        );
     } else if (from && (target.startsWith("src/app/") || target.startsWith("src/windows/"))) {
       fail(`a slice imports neither app nor windows: ${where}`);
     }
