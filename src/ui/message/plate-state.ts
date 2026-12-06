@@ -1,9 +1,16 @@
 /** The name plate's turn state: responding from a line's begin to its end or hide, waiting while a card shows, thinking while busy. */
 
-import type { Surfaces } from "../surfaces/surfaces";
+import type { UtteranceIdentity } from "../../contract";
+import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { MessagePlate } from "./message-plate";
 
-type Driven = Pick<Surfaces, "beginSpeech" | "endSpeech" | "hideSpeech" | "setBusy" | "setAsks">;
+type Driven = {
+  beginSpeech(identity?: UtteranceIdentity, opts?: { aside?: boolean }): void;
+  endSpeech(opts?: { defer?: boolean }, identity?: UtteranceIdentity): void;
+  hideSpeech(): void;
+  setAsks(frames: AskWindowFrame[]): void;
+  setBusy(busy: boolean): void;
+};
 
 /** The same surfaces, with the plate following their speech, ask and busy state. */
 export function withPlateState<S extends Driven>(
