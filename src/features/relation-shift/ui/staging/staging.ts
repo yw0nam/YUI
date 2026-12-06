@@ -3,7 +3,7 @@ import { prefersReducedMotion } from "../../../../ambient/liveliness/tier1";
 import { ATTITUDES, type Attitude } from "../../../../contract/types";
 import type { Shift } from "../../ambient/shift-detector";
 import { type StagingReads, stagingAnchors } from "./anchors";
-import { EASE_OUT, type StagingRun, seeded } from "./effect-kit";
+import { EASE_OUT, type StagingRun, seeded } from "./staging-primitives";
 import { STAGINGS, type StagingName } from "./transitions";
 import "./staging.css";
 
@@ -26,18 +26,23 @@ const STEP = Object.fromEntries(
 
 interface Part {
   name: StagingName;
-  off: number;
-  spd: number;
+  delayMs: number;
+  speed: number;
 }
 
 /** The step into `to`, preceded by a quick run of the step before it when the shift crosses two or more attitudes. */
 function planOf(shift: Shift): Part[] {
   const dir = ATTITUDES.indexOf(shift.to) > ATTITUDES.indexOf(shift.from) ? 1 : -1;
-  const at = (k: number): Attitude => ATTITUDES[ATTITUDES.indexOf(shift.to) - k * dir]!;
-  const main: Part = { name: STEP[`${at(1)}>${shift.to}`]!, off: 0, spd: 1 };
+  const attitudeStepsBack = (k: number): Attitude =>
+    ATTITUDES[ATTITUDES.indexOf(shift.to) - k * dir]!;
+  const main: Part = { name: STEP[`${attitudeStepsBack(1)}>${shift.to}`]!, delayMs: 0, speed: 1 };
   if (shift.steps < 2) return [main];
-  const prefix: Part = { name: STEP[`${at(2)}>${at(1)}`]!, off: 0, spd: PREFIX_SPEED };
-  main.off = Math.round(STAGINGS[prefix.name].length * PREFIX_SPEED * PREFIX_HANDOFF);
+  const prefix: Part = {
+    name: STEP[`${attitudeStepsBack(2)}>${attitudeStepsBack(1)}`]!,
+    delayMs: 0,
+    speed: PREFIX_SPEED,
+  };
+  main.delayMs = Math.round(STAGINGS[prefix.name].length * PREFIX_SPEED * PREFIX_HANDOFF);
   return [prefix, main];
 }
 
@@ -59,22 +64,22 @@ export function createShiftStaging(deps: {
   let seq = 0;
 
   function cancel(): void {
-    const run = running;
-    if (!run) return;
+    const current = running;
+    if (!current) return;
     running = null;
-    clearTimeout(run.timer);
-    for (const anim of run.anims) anim.cancel();
+    clearTimeout(current.timer);
+    for (const anim of current.anims) anim.cancel();
     deps.front.replaceChildren();
     deps.behind.replaceChildren();
     deps.root.removeAttribute("data-relation-shift");
-    run.end();
+    current.end();
   }
 
   function play(shift: Shift): Promise<void> {
     cancel();
     const plan = planOf(shift);
     const reduced = prefersReducedMotion();
-    const parts = reduced ? [{ ...plan[plan.length - 1]!, off: 0, spd: 1 }] : plan;
+    const parts = reduced ? [{ ...plan[plan.length - 1]!, delayMs: 0, speed: 1 }] : plan;
     const main = parts[parts.length - 1]!;
     const width = deps.front.clientWidth;
     const height = deps.front.clientHeight;
@@ -96,12 +101,12 @@ export function createShiftStaging(deps: {
         reduced,
         id: `yui-shift-${++seq}`,
         random: seeded(part.name),
-        off: part.off,
-        spd: part.spd,
+        delayMs: part.delayMs,
+        speed: part.speed,
         anims,
       };
       staging.play(run);
-      length = Math.max(length, part.off + staging.length * part.spd);
+      length = Math.max(length, part.delayMs + staging.length * part.speed);
     }
     if (reduced) {
       // Hold the clearest frame still and only fade the two layers in and out.

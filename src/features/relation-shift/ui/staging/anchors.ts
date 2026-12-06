@@ -1,5 +1,5 @@
 /** Where a staging places itself: the top of her head and her chest, each with its own fallback. */
-import type { Point } from "./effect-kit";
+import type { Point } from "./staging-primitives";
 
 /** What the renderer reads of her, in the window's CSS px; any part may be missing. */
 export interface StagingReads {

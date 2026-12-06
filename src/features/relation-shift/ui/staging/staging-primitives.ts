@@ -1,4 +1,4 @@
-/** The staging's effect kit: nodes in the two layers, beats at absolute times, and the shapes the stagings draw. */
+/** The staging's primitives: nodes in the two layers, beats at absolute times, and the shapes the stagings draw. */
 
 export interface Point {
   x: number;
@@ -24,8 +24,8 @@ export interface StagingRun {
   id: string;
   random: () => number;
   /** Delay and speed applied to every beat, so a staging can run as a quick prefix of another. */
-  off: number;
-  spd: number;
+  delayMs: number;
+  speed: number;
   anims: Animation[];
 }
 
@@ -50,7 +50,7 @@ export function seeded(seed: string): () => number {
 }
 
 export function node(
-  c: StagingRun,
+  run: StagingRun,
   layer: HTMLElement,
   cx: number,
   cy: number,
@@ -61,7 +61,7 @@ export function node(
 ): HTMLDivElement {
   const n = document.createElement("div");
   n.className = `yui-relation-shift__node ${cls}`.trim();
-  n.dataset.staging = c.name;
+  n.dataset.staging = run.name;
   n.style.cssText = `left:${cx - w / 2}px;top:${cy - h / 2}px;width:${w}px;height:${h}px`;
   n.innerHTML = html;
   layer.append(n);
@@ -70,14 +70,14 @@ export function node(
 
 /** A node filling its parent, turning about `origin`. */
 export function sub(
-  c: StagingRun,
+  run: StagingRun,
   parent: HTMLElement,
   html: string,
   origin?: string,
 ): HTMLDivElement {
   const n = document.createElement("div");
   n.className = "yui-relation-shift__node";
-  n.dataset.staging = c.name;
+  n.dataset.staging = run.name;
   n.style.inset = "0";
   if (origin) n.style.transformOrigin = origin;
   n.innerHTML = html;
@@ -86,7 +86,7 @@ export function sub(
 }
 
 /** One animation whose keyframes sit at absolute times (ms from the staging's start). */
-export function beat(c: StagingRun, el: Element | null, keys: Beat[], ease = EASE_OUT): void {
+export function beat(run: StagingRun, el: Element | null, keys: Beat[], ease = EASE_OUT): void {
   if (!el) return;
   const t0 = keys[0]![0];
   const t1 = keys[keys.length - 1]![0];
@@ -95,34 +95,46 @@ export function beat(c: StagingRun, el: Element | null, keys: Beat[], ease = EAS
     offset: (t - t0) / (t1 - t0),
     easing: e ?? ease,
   }));
-  c.anims.push(
-    el.animate(frames, { duration: (t1 - t0) * c.spd, delay: c.off + t0 * c.spd, fill: "both" }),
-  );
-}
-
-/** A repeating helper motion (a wave, a rumble) on the staging's clock. */
-export function loop(
-  c: StagingRun,
-  el: Element | null,
-  frames: Keyframe[],
-  o: { duration: number; delay: number; iterations: number; direction?: PlaybackDirection },
-): void {
-  if (!el) return;
-  c.anims.push(
+  run.anims.push(
     el.animate(frames, {
-      ...o,
-      duration: o.duration * c.spd,
-      delay: c.off + o.delay * c.spd,
+      duration: (t1 - t0) * run.speed,
+      delay: run.delayMs + t0 * run.speed,
       fill: "both",
     }),
   );
 }
 
-/** A piece's pose at time `t`: its opacity and one transform (translate, rotate, scale), as one keyframe. */
-export const pose = (t: number, o: number, x = 0, y = 0, s = 1, r = 0, e?: string): Beat => [
-  t,
-  { opacity: o, transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})` },
-  e,
+/** A repeating helper motion (a wave, a rumble) on the staging's clock. */
+export function loop(
+  run: StagingRun,
+  el: Element | null,
+  frames: Keyframe[],
+  o: { duration: number; delay: number; iterations: number; direction?: PlaybackDirection },
+): void {
+  if (!el) return;
+  run.anims.push(
+    el.animate(frames, {
+      ...o,
+      duration: o.duration * run.speed,
+      delay: run.delayMs + o.delay * run.speed,
+      fill: "both",
+    }),
+  );
+}
+
+/** A piece's pose at time `atMs`: its opacity and one transform (translate, rotate, scale), as one keyframe. */
+export const pose = (
+  atMs: number,
+  opacity: number,
+  x = 0,
+  y = 0,
+  scale = 1,
+  rotateDeg = 0,
+  easing?: string,
+): Beat => [
+  atMs,
+  { opacity, transform: `translate(${x}px, ${y}px) rotate(${rotateDeg}deg) scale(${scale})` },
+  easing,
 ];
 
 /** A staging colour: each names a `--yui-shift-*` token that `staging.css` paints through `data-fill`, `data-stroke` and `data-stop`; `data-line` sets a line's width. */
@@ -215,7 +227,7 @@ export const WARM: readonly Tone[] = ["rose", "rose-hi", "peach", "gold"];
 
 /** Mixed shapes thrown outward on uneven angles, distances, sizes and start times. */
 export function burst(
-  c: StagingRun,
+  run: StagingRun,
   x: number,
   y: number,
   o: {
@@ -232,24 +244,24 @@ export function burst(
   const tones = o.tones ?? WARM;
   for (let i = 0; i < o.n; i++) {
     const kind = o.kinds[i % o.kinds.length]!;
-    const a = (i / o.n) * Math.PI * 2 + (c.random() - 0.5) * 0.55;
-    const d = o.r0 + c.random() * (o.r1 - o.r0);
-    const s = Math.round(o.size * (0.6 + c.random() * 0.8));
+    const a = (i / o.n) * Math.PI * 2 + (run.random() - 0.5) * 0.55;
+    const d = o.r0 + run.random() * (o.r1 - o.r0);
+    const s = Math.round(o.size * (0.6 + run.random() * 0.8));
     const p = node(
-      c,
-      c.front,
+      run,
+      run.front,
       x,
       y,
       s,
       s,
-      SHAPE[kind](tones[Math.floor(c.random() * tones.length)]!),
+      SHAPE[kind](tones[Math.floor(run.random() * tones.length)]!),
     );
     const dx = Math.cos(a) * d;
     const dy = Math.sin(a) * d + (kind === "heart" ? -12 : kind === "dot" ? 8 : 0);
-    const rot = kind === "heart" ? (c.random() - 0.5) * 50 : (c.random() - 0.5) * 220;
-    const t0 = o.t + Math.round(c.random() * 70);
-    const du = Math.round(o.dur * (0.75 + c.random() * 0.5));
-    beat(c, p, [
+    const rot = kind === "heart" ? (run.random() - 0.5) * 50 : (run.random() - 0.5) * 220;
+    const t0 = o.t + Math.round(run.random() * 70);
+    const du = Math.round(o.dur * (0.75 + run.random() * 0.5));
+    beat(run, p, [
       pose(t0, 0, 0, 0, 0.3),
       pose(t0 + du * 0.16, 1, dx * 0.55, dy * 0.5, 1, rot * 0.4),
       pose(t0 + du, 0, dx, dy, 0.2, rot),
@@ -258,14 +270,14 @@ export function burst(
 }
 
 export function twinkle(
-  c: StagingRun,
+  run: StagingRun,
   x: number,
   y: number,
   size: number,
   t: number,
   tone: Tone = "gold",
 ): void {
-  beat(c, node(c, c.front, x, y, size, size, SHAPE.spark(tone)), [
+  beat(run, node(run, run.front, x, y, size, size, SHAPE.spark(tone)), [
     pose(t, 0, 0, 0, 0.2, 0),
     pose(t + 170, 1, 0, 0, 1, 45),
     pose(t + 470, 0, 0, 0, 0.3, 90),
@@ -273,7 +285,7 @@ export function twinkle(
 }
 
 export function ring(
-  c: StagingRun,
+  run: StagingRun,
   x: number,
   y: number,
   size: number,
@@ -281,22 +293,22 @@ export function ring(
   t: number,
   dur: number,
 ): void {
-  const n = node(c, c.front, x, y, size, size, "", "is-ring");
+  const n = node(run, run.front, x, y, size, size, "", "is-ring");
   n.style.setProperty("--ring", `var(--yui-shift-${tone})`);
-  beat(c, n, [pose(t, 0, 0, 0, 0.25), pose(t + 40, 0.9, 0, 0, 0.35), pose(t + dur, 0, 0, 0, 1)]);
+  beat(run, n, [pose(t, 0, 0, 0, 0.25), pose(t + 40, 0.9, 0, 0, 0.35), pose(t + dur, 0, 0, 0, 1)]);
 }
 
 /** Her rim glow: a drop-shadow on her canvas at strength `o` of a tone. */
-export function rimGlow(c: StagingRun, keys: [number, number][], tone: Tone): void {
-  if (!c.rim) return;
-  const color = toneValue(c.rim, tone);
+export function rimGlow(run: StagingRun, keys: [number, number][], tone: Tone): void {
+  if (!run.rim) return;
+  const color = toneValue(run.rim, tone);
   const mix = (share: number) =>
     `color-mix(in oklch, ${color} ${Math.round(share * 100)}%, transparent)`;
   const filter = (o: number) =>
     `drop-shadow(0 0 6px ${mix(0.7 * o)}) drop-shadow(0 0 14px ${mix(0.45 * o)})`;
   beat(
-    c,
-    c.rim,
+    run,
+    run.rim,
     keys.map(([t, o]) => [t, { filter: filter(o) }]),
     EASE_IN_OUT,
   );
@@ -304,7 +316,7 @@ export function rimGlow(c: StagingRun, keys: [number, number][], tone: Tone): vo
 
 /** A soft radial wash behind her. */
 export function wash(
-  c: StagingRun,
+  run: StagingRun,
   x: number,
   y: number,
   w: number,
@@ -313,13 +325,13 @@ export function wash(
   strength: number,
   keys: [number, number][],
 ): void {
-  const n = node(c, c.behind, x, y, w, h, "", "is-wash");
+  const n = node(run, run.behind, x, y, w, h, "", "is-wash");
   n.style.setProperty(
     "--wash",
     `color-mix(in oklch, var(--yui-shift-${tone}) ${Math.round(strength * 100)}%, transparent)`,
   );
   beat(
-    c,
+    run,
     n,
     keys.map(([t, o]) => [t, { opacity: o }]),
     EASE_IN_OUT,
@@ -328,14 +340,14 @@ export function wash(
 
 /** A light piece drifting down on a pendulum sway. */
 export function drift(
-  c: StagingRun,
+  run: StagingRun,
   kind: ShapeKind,
   tone: Tone,
   x: number,
   y: number,
   o: { size: number; t: number; dur: number; dy: number; sway: number; rot: number },
 ): HTMLDivElement {
-  const p = node(c, c.front, x, y, o.size, o.size, SHAPE[kind](tone));
+  const p = node(run, run.front, x, y, o.size, o.size, SHAPE[kind](tone));
   const keys: Beat[] = [
     pose(o.t, 0, 0, 0, 0.7, 0),
     pose(o.t + o.dur * 0.12, 1, o.sway * 0.4, o.dy * 0.06, 1, o.rot * 0.1, EASE_IN_OUT),
@@ -354,13 +366,13 @@ export function drift(
       ),
     );
   }
-  beat(c, p, keys);
+  beat(run, p, keys);
   return p;
 }
 
 /** Thin streaks dropped from a cloud's underside at a steady beat. */
 export function rain(
-  c: StagingRun,
+  run: StagingRun,
   x: number,
   y: number,
   o: {
@@ -378,11 +390,11 @@ export function rain(
   const w = 3;
   const slant = o.slant ?? 0;
   for (let i = 0; i < o.n; i++) {
-    const dx = -o.spread / 2 + ((i * 0.618) % 1) * o.spread + (c.random() - 0.5) * 6;
-    const t0 = Math.round(o.t + i * o.gap + c.random() * o.gap * 0.6);
+    const dx = -o.spread / 2 + ((i * 0.618) % 1) * o.spread + (run.random() - 0.5) * 6;
+    const t0 = Math.round(o.t + i * o.gap + run.random() * o.gap * 0.6);
     const d = node(
-      c,
-      c.front,
+      run,
+      run.front,
       x + dx,
       y,
       w + 4,
@@ -394,8 +406,8 @@ export function rain(
       ),
     );
     const sx = -slant * (o.dist / o.h) * 0.25;
-    const dd = o.dist * (0.85 + c.random() * 0.3);
-    beat(c, d, [
+    const dd = o.dist * (0.85 + run.random() * 0.3);
+    beat(run, d, [
       pose(t0, 0),
       pose(t0 + 50, 0.95, sx * 0.1, dd * 0.1, 1, 0, FALL),
       pose(t0 + o.dur, 0, sx, dd),
