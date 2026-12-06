@@ -22,10 +22,12 @@ import { avatarEl } from "../../ui/avatar/avatar";
 import { reloadFromStorage as reloadLocale } from "../../ui/i18n";
 import { applyTextScale } from "../../ui/theme/apply-text-scale";
 import { applyTheme } from "../../ui/theme/apply-theme";
-import type { Disposers } from "../disposers";
 import { linkAskPage } from "./link-ask-page";
 
-export async function wireAskPage(deps: { app: HTMLElement; lifecycle: Disposers }): Promise<void> {
+export async function wireAskPage(deps: {
+  app: HTMLElement;
+  lifecycle: { register(teardown: () => void): void; dispose(): void };
+}): Promise<void> {
   const { register } = deps.lifecycle;
   document.documentElement.classList.add("yui-ask-page");
   const themeSettings = createThemeSettings({ storage: localStorageThemeStorage() });

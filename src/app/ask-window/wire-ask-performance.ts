@@ -12,13 +12,16 @@ import { effectiveFillerPool } from "../../io/voice/filler/filler-pool";
 import type { Renderer } from "../../renderer";
 import type { SettingsStores } from "../../settings/settings-stores";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
-import type { VoicePipeline } from "../turn/voice/wire-voice-pipeline";
 
 export function wireAskPerformance(deps: {
   window: AskPerformanceDeps["window"];
   name: () => string;
   renderer: Pick<Renderer, "playMotion" | "setMotionMirror" | "releaseKeptMotion" | "isPerched">;
-  voice: Pick<VoicePipeline, "filler" | "resumeThinking" | "speechPlayback">;
+  voice: {
+    filler: AskPerformanceDeps["filler"];
+    resumeThinking(): void;
+    speechPlayback: AskPerformanceDeps["speech"];
+  };
   surfaces: Pick<Surfaces, "leanTail">;
   settings: Pick<SettingsStores, "fillerSettings">;
   config: Pick<ConfigStore, "get">;
