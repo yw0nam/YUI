@@ -243,7 +243,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
           server-line/               # The STT and TTS server lines
           status-line/               # The status line the chat, server and plugin lines share: its dot, text and action
           key-entry/                 # The pasted-key row and the key page link
-          help/                      # The bundled guides
           key-row/                   # One secret API key row
           number-row/                # One number row beside its field and unit slot
           push-reason/               # Controls the push transport cannot use

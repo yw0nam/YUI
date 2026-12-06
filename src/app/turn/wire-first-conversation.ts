@@ -1,9 +1,9 @@
 /** After the Connection page connects, and on a replay of it: the greeting, then the input, then the controls hint with the guides. */
 import type { GuideKey, UtteranceIdentity } from "../../contract";
 import type { createChatHistoryStore } from "../../io/chat/conversation/chat-history-store";
+import { GUIDES } from "../../io/guide/guides";
 import { TYPE_MS_PER_CHAR } from "../../ui/message/typewriter";
 import { type FirstRunHintDeps, maybeShowFirstRunHint } from "../../ui/notices/first-run-hint";
-import { GUIDES } from "../../ui/quick-controls/sections/help/help-section";
 
 /** How long a greeting stays up once it typed out, before the controls hint replaces it. */
 const GREETING_READ_MS = 2500;

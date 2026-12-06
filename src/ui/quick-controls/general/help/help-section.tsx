@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 import type { GuideKey } from "../../../../contract";
+import { GUIDES } from "../../../../io/guide/guides";
 import { t } from "../../../i18n";
-import { GUIDES } from "../../sections/help/help-section";
 
 export function HelpSection({
   onGuide,
