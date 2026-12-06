@@ -1,5 +1,5 @@
 /** The relation shift detector: a shift of the attitude toward the user from stored attitudes, drag previews and resets. */
-import { ATTITUDES, type Attitude, type RelationPreview } from "../../contract/types";
+import { ATTITUDES, type Attitude, type RelationPreview } from "../../../contract/types";
 
 export type ShiftCause = "backend" | "by_hand" | "replace";
 

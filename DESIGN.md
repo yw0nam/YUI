@@ -465,7 +465,7 @@ How a character stands toward the user and toward each other character, on the B
 When her attitude toward the user crosses into another attitude, her pet window plays one effects-only staging around her, one per transition, in two click-through layers behind and in front of her drawing. A jump runs the step before quickly first, a newer shift cuts the running staging, and the status label steps aside while one plays. Under reduced motion each staging holds its clearest frame and fades.
 
 - **Spec:** [`docs/agent-guide/design/relation-shift-staging.md`](docs/agent-guide/design/relation-shift-staging.md)
-- **Surface:** `src/ui/relation-shift/staging`
+- **Surface:** `src/features/relation-shift/ui/staging`
 
 **The Relation Expression exception.** The heart icon and the shift stagings bend three rule families: the palette and its material rules (pink and pale-blue hues, the storm violet of a hostile shift, filled drawings, glows and light planes), the Two-Stroke Rule for inline icons, and the one-shot ease-out motion rule (a looping heartbeat and tremble, the in-window shake, and stagings up to about 4.4 s).
 

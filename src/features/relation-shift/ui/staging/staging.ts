@@ -1,7 +1,7 @@
 /** The staging player: plays one effects-only staging per relation shift in her pet window. */
-import { prefersReducedMotion } from "../../../ambient/liveliness/tier1";
-import type { Shift } from "../../../ambient/relation-shift/shift-detector";
-import { ATTITUDES, type Attitude } from "../../../contract/types";
+import { prefersReducedMotion } from "../../../../ambient/liveliness/tier1";
+import { ATTITUDES, type Attitude } from "../../../../contract/types";
+import type { Shift } from "../../ambient/shift-detector";
 import { type StagingReads, stagingAnchors } from "./anchors";
 import { EASE_OUT, type StagingRun, seeded } from "./effect-kit";
 import { STAGINGS, type StagingName } from "./transitions";

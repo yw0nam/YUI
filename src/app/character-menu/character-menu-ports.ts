@@ -1,7 +1,7 @@
 /** The Character menu's ports over the pet window's stores: what each pill reads and what its pick writes. */
 
-import type { ShownAttitude } from "../../ambient/relation-shift/relation-shift";
 import type { ConfigStore } from "../../config/store";
+import type { ShownAttitude } from "../../features/relation-shift";
 import type { MenuState, ThreadsTab } from "../../io/bridge/settings-bridge";
 import { resetConversation } from "../../io/chat/conversation/reset-conversation";
 import type { PushSocket } from "../../io/chat/push/push-socket";

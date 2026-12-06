@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import type { RelationPreview } from "../../contract/types";
-import type { EventBus } from "../../dispatcher/core/event-bus";
+import type { RelationPreview } from "../../../contract/types";
+import type { EventBus } from "../../../dispatcher/core/event-bus";
 import {
   createRelationsStore,
   type RelationRecord,
   type Relations,
-} from "../../settings/relations/relations-store";
+} from "../../../settings/relations/relations-store";
 import { createRelationShift } from "./relation-shift";
 import type { Shift } from "./shift-detector";
 

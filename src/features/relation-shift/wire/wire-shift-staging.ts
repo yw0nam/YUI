@@ -1,9 +1,10 @@
 /** Wires the relation shift staging into this pet window: its layers, her head and chest, and the Relations switch. */
-import type { Shift } from "../../ambient/relation-shift/shift-detector";
-import type { Renderer } from "../../renderer";
-import type { FlagSettingsStore } from "../../settings/persisted-store";
-import { mountShiftLayers } from "../../ui/relation-shift/staging/layers";
-import { createShiftStaging } from "../../ui/relation-shift/staging/staging";
+
+import type { Renderer } from "../../../renderer";
+import type { FlagSettingsStore } from "../../../settings/persisted-store";
+import type { Shift } from "../ambient/shift-detector";
+import { mountShiftLayers } from "../ui/staging/layers";
+import { createShiftStaging } from "../ui/staging/staging";
 
 export function wireShiftStaging(deps: {
   root: HTMLElement;

@@ -1,5 +1,5 @@
 /** The eight stagings, one per transition, placed around the top of her head and her chest. */
-import type { Attitude } from "../../../contract/types";
+import type { Attitude } from "../../../../contract/types";
 import {
   beat,
   burst,

@@ -1,12 +1,12 @@
 /** Routes relation changes toward the user to staging, turns, and the shown attitude. */
-import { ATTITUDES, type Attitude, type RelationPreview } from "../../contract/types";
-import type { EventBus } from "../../dispatcher/core/event-bus";
-import { createLogger } from "../../logger";
+import { ATTITUDES, type Attitude, type RelationPreview } from "../../../contract/types";
+import type { EventBus } from "../../../dispatcher/core/event-bus";
+import { createLogger } from "../../../logger";
 import {
   attitudeOf,
   type RelationRecord,
   SET_BY_USER,
-} from "../../settings/relations/relations-store";
+} from "../../../settings/relations/relations-store";
 import { createShiftDetector, type Shift, type ShiftCause } from "./shift-detector";
 
 const log = createLogger("relation-shift");

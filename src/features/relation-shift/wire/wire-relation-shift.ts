@@ -1,14 +1,12 @@
 /** Wires this pet window's relation shift to the stores, bridge and event bus. */
-import {
-  createRelationShift,
-  type ShownAttitude,
-} from "../../ambient/relation-shift/relation-shift";
-import type { Shift } from "../../ambient/relation-shift/shift-detector";
-import type { RelationPreview } from "../../contract/types";
-import type { EventBus } from "../../dispatcher/core/event-bus";
-import type { Dispatcher } from "../../dispatcher/dispatcher";
-import type { FlagSettingsStore } from "../../settings/persisted-store";
-import type { RelationsStore } from "../../settings/relations/relations-store";
+
+import type { RelationPreview } from "../../../contract/types";
+import type { EventBus } from "../../../dispatcher/core/event-bus";
+import type { Dispatcher } from "../../../dispatcher/dispatcher";
+import type { FlagSettingsStore } from "../../../settings/persisted-store";
+import type { RelationsStore } from "../../../settings/relations/relations-store";
+import { createRelationShift, type ShownAttitude } from "../ambient/relation-shift";
+import type { Shift } from "../ambient/shift-detector";
 
 export function wireRelationShift(deps: {
   bus: Pick<EventBus, "push">;
