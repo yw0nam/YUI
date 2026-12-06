@@ -40,10 +40,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
   public/motions/                    # VRMA motion assets
   src/                               # The client source, in import order: contract, tauri-env, logger, config, renderer, settings, io, dispatcher, ambient, ui, features, app, and windows
     app/                             # Composes the pet window from the layers below
-      active-hours/                  # One pet window's active hours: the proactive gap and idle cue scale, and what holds her turns: Rest and quiet spans
       card-io/                       # The card's file steps bound to a preset registry
-      relations/                     # This window's relations wiring
-      relation-shift/                # Wires this pet window's relation shift: the relation store, the Relations switch and the settings preview, and the staging on the stage
       turn/                          # The path of a turn: sources, voice, and push
         vocabulary/                  # The express vocabulary every consumer declares
         push/                        # Push socket wiring and its stores
@@ -94,14 +91,11 @@ YUI/                                 # The repository: the app, the Rust shell, 
       backend/                       # The backend side of a turn: the caller, the stream attempt, the client context, and how the reply settles and records
       sources/                       # The firing sources: typed and spoken user input, and each surface's self-started candidates
         inbox/                       # The inbox-push firing sources
-        idle-tick/                   # Idle-gap, clock-time, milestone, and screen firing sources
         gesture/                     # Tap, drag-hold, and window-drop firing sources
           window-drop/               # Drag-release perch settle, armed-perch poll, and placement
-        addressed/                   # The character-addressed firing source and the speaking half
         routed/                      # The unified chat window's messages arriving as user turns
         threads/                     # The Threads firing source: a snapshot diff's signal groups and the Threads that left input-required
     ambient/                         # Backend-independent local liveliness and movement
-      settings-visit/               # Her Settings visit onto the settings stage
       liveliness/                    # Tier 1 idle-life engine and its cue math
       locomotion/                    # Movement loops: stroll, perch, climb, jump, fall, and sit transitions
         walk/                        # Floor stroll
@@ -112,7 +106,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
         hold/                        # Who holds her still
         drag/                        # The user's drag of her window: grabbed until let go, unsettled until the drop rests
       threads-reaction/              # Thread reactions: the count-edge and long-wait thresholds, and the reaction when she is free
-      relation-shift/                # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
       ask-performance/               # Her side of a card that waits: the filler pauses, she points at an Allow card while standing or strolling, says one line, and lets go
     settings/                        # Persisted user settings, one store per setting, grouped by the part of the app they configure
       appearance/                    # The window theme
@@ -208,7 +201,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
       plugin-request/                # The Plugin request card: an agent's add, update or remove, with a password field per secret
       character-menu/               # The pill menu a right-click on her opens, drawn with React in the Character menu window
       relation-icon/                # The heart-count icon of an Attitude, in the settings window's relation lines and the Character menu's name plate
-      relation-shift/               # The staging her pet window plays for a relation shift: two click-through layers, eight transitions, and the player
       use-snapshot/                  # React hooks for sources that return a fresh object each read
       use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
       glyph/                         # A line glyph as JSX, drawn in the Threads window, the Character menu, the Ask card, the status label and the input box
@@ -300,6 +292,21 @@ YUI/                                 # The repository: the app, the Rust shell, 
         motion-preview/              # Motion and emotion preview; its core is lazy-loaded
       terminal/                      # The Threads window's Terminal tab surfaces: the terminal list, the Hangul input, the access line, and the Allow card
     features/                        # Product features, one slice per feature: segments io, dispatcher, ambient, ui, wire and one index.ts
+      active-hours/                  # One pet window's active hours: the proactive gap and idle cue scale, and what holds her turns: Rest and quiet spans
+        dispatcher/                  # The per-window active hours model the dispatcher reads
+        wire/                        # Pushes focus.ended onto the bus when a Focus ends
+      addressed/                     # The character-addressed firing source and the speaking half
+        dispatcher/                  # The addressed source and its producer
+      proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
+        dispatcher/                  # The idle-gap, schedule, milestone, and screen sources
+      relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring
+        ambient/                     # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
+        ui/staging/                  # The staging her pet window plays for a relation shift: two click-through layers, eight transitions, and the player
+        wire/                        # Wires this pet window's relation shift: the relation store, the Relations switch and the settings preview, and the staging on the stage
+      relations/                     # This window's relations wiring
+        wire/                        # rate_relation's targets and the ingress relations RPC
+      settings-visit/                # Her Settings visit onto the settings stage
+        ambient/                     # Her travel onto the stage spot and back, the entry pick, and the stage pin
   src-tauri/                         # The Rust shell: the Tauri config, the per-window capabilities, and the native source
     tauri.conf.json                  # Transparent always-on-top pet window
     capabilities/                    # Per-window permissions; desktop.json holds the desktop-only plugin permissions
@@ -354,7 +361,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
 
 ## Feature slices
 
-A product feature lives in one slice, `src/features/<name>/`; [`AGENTS.md`](../../AGENTS.md) § Engineering principles holds the rule. `pnpm slices:check` (`scripts/ci/feature-slices.mjs`) checks it, and `scripts/ci/feature-slices.json` lists the older folders that stay and those still waiting to move.
+A product feature lives in one slice, `src/features/<name>/`; [`AGENTS.md`](../../AGENTS.md) § Engineering principles holds the rule. `pnpm slices:check` (`scripts/ci/feature-slices.mjs`) checks it, and `scripts/ci/feature-slices.json` lists the folders that keep their layer (`stay`) and those that move into slices (`legacy`).
 
 ### Moving a feature into its slice
 
