@@ -288,7 +288,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
           settings-request/          # The Settings request card
         wire/                        # The pet side of the Ask window and the request adapters
           requests/                  # The Ask queue, and the Settings and Plugin request adapters
-          window/                    # The cards' queue to the chip and performance, the window controller and placement, and the page's wiring
+          page/                      # The Ask window's page wiring: her face, the view linked to its owner pet window, the watch on its owner, theme and language
+          window/                    # The pet side: the cards' queue to the chip and her Ask performance, and the window's placement
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins

@@ -11,7 +11,7 @@ import type { SettingsChange } from "../../../../settings/agent-access/document"
 import { setLocale } from "../../../../ui/i18n";
 import { createAskBridge } from "../../io/bridge/ask-bridge";
 import { createAskWindowView } from "../../ui/window/ask-window-view";
-import { linkAskPage } from "../window/link-ask-page";
+import { linkAskPage } from "../page/link-ask-page";
 import { wirePetAskWindow } from "../window/wire-pet-ask-window";
 import { buildAskCard, cardButton, SCREENSHOT, shownText } from "./ask-test-helpers";
 import { createSettingsRequest, type SettingsDecision } from "./settings-request";

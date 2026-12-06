@@ -1,4 +1,4 @@
-/* The Plugin request card in the Ask window, whose cloud outline is its chrome; it shares the Settings request card's rows and buttons (../settings-request/settings-request-card.css) and adds its parts. Tokens in ../../../ui/tokens.css. */
+/* The Plugin request card in the Ask window, whose cloud outline is its chrome; it shares the Settings request card's rows and buttons (../settings-request/settings-request-card.css) and adds its parts. Tokens in ../../../../ui/tokens.css. */
 
 .yui-plugin-card p {
   margin: 0;

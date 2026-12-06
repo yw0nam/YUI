@@ -15,7 +15,7 @@ import type {
 import { setLocale } from "../../../../ui/i18n";
 import { createAskBridge } from "../../io/bridge/ask-bridge";
 import { createAskWindowView } from "../../ui/window/ask-window-view";
-import { linkAskPage } from "../window/link-ask-page";
+import { linkAskPage } from "../page/link-ask-page";
 import { wirePetAskWindow } from "../window/wire-pet-ask-window";
 import { buildAskCard, SCREENSHOT } from "./ask-test-helpers";
 import { createPluginRequest } from "./plugin-request";

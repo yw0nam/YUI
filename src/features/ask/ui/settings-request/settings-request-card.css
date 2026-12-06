@@ -1,4 +1,4 @@
-/* The Settings request card in the Ask window; its container, entrance and hidden rules are the Ask card's (../card/ask-card.css). Tokens in ../../../ui/tokens.css. */
+/* The Settings request card in the Ask window; its container, entrance and hidden rules are the Ask card's (../card/ask-card.css). Tokens in ../../../../ui/tokens.css. */
 
 .yui-ask-card.yui-settings-card {
   gap: 10px;

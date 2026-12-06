@@ -1,1 +1,1 @@
-export { wireAskPage } from "./wire/window/wire-ask-page";
+export { wireAskPage } from "./wire/page/wire-ask-page";
