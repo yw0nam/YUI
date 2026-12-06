@@ -18,8 +18,9 @@ vi.mock("../../dispatcher/core/proactive-pacer", () => ({
   createProactivePacer: mocks.createProactivePacer,
 }));
 
-import type { EndpointsConfig } from "../../contract";
+import type { EndpointsConfig, SignalGroup } from "../../contract";
 import type { TurnErrorDetail, TurnFailure } from "../../dispatcher/backend/backend-caller";
+import type { BusEnvelope } from "../../dispatcher/core/event-bus";
 import type { Turn } from "../../dispatcher/turn/turn";
 import { createWindowActiveHours } from "../../features/active-hours";
 import { createAvatarTools } from "../../io/chat/tools/avatar";
@@ -51,6 +52,7 @@ describe("wireDispatcher", () => {
     endpoints = { chat_base_url: "" } as EndpointsConfig,
     restSettings = createRestSettings(),
     inputOpen = false,
+    onTurnDropped: (env: BusEnvelope, reason: string) => void = vi.fn(),
   ) => {
     const registered: Array<() => void> = [];
     const register = vi.fn((teardown: () => void) => {
@@ -68,6 +70,11 @@ describe("wireDispatcher", () => {
             source: "text" | "voice",
             detail?: TurnErrorDetail,
           ) => void;
+          drainSignals?: () => SignalGroup[];
+          drainUrgentSignals?: () => SignalGroup[];
+          restoreSignals?: (env: BusEnvelope) => void;
+          onTurnSpoken?: (env: BusEnvelope) => void;
+          onTurnDropped?: (env: BusEnvelope, reason: string) => void;
         }
       | undefined;
     const previousTurn = { callFailed: vi.fn() };
@@ -156,6 +163,7 @@ describe("wireDispatcher", () => {
       appendTurnRecord: vi.fn(),
       t: (key: string) => key,
       register,
+      onTurnDropped,
     });
 
     return {
@@ -176,6 +184,7 @@ describe("wireDispatcher", () => {
       openSettings,
       activeHoursSettings,
       activeHoursGapSettings,
+      onTurnDropped,
     };
   };
 
@@ -269,6 +278,52 @@ describe("wireDispatcher", () => {
     await s.dispatcherDeps.peek!.exit();
     expect(peek.enter).toHaveBeenCalledTimes(1);
     expect(peek.exit).toHaveBeenCalledTimes(1);
+  });
+
+  it("drains, restores and marks only once sources attach", () => {
+    const order: string[] = [];
+    const onTurnDropped = vi.fn(() => order.push("report"));
+    const s = setup(undefined, undefined, createRestSettings(), false, onTurnDropped);
+
+    // Before the sources attach the buffers are empty and nothing is marked.
+    expect(s.dispatcherDeps.drainSignals!()).toEqual([]);
+    expect(s.dispatcherDeps.drainUrgentSignals!()).toEqual([]);
+
+    const group = (id: string): SignalGroup => ({
+      envelope: {
+        source: "test",
+        event_type: "ping",
+        delivery: "batched",
+        event_id: id,
+        occurred_at: 1,
+      },
+      items: [{ text: "hi" }],
+    });
+    const batched = group("e1");
+    const urgent = group("e2");
+    const signals = {
+      drain: vi.fn(() => [batched]),
+      drainUrgent: vi.fn(() => [urgent]),
+      restore: vi.fn(() => order.push("restore")),
+    };
+    const schedule = { markSpoken: vi.fn() };
+    s.handle.setSources({ signals, schedule });
+
+    expect(s.dispatcherDeps.drainSignals!()).toEqual([batched]);
+    expect(s.dispatcherDeps.drainUrgentSignals!()).toEqual([urgent]);
+
+    const env: BusEnvelope = {
+      seq_id: 1,
+      source: "relation_source",
+      event_name: "relation.shift",
+      ts: 1,
+    };
+    s.dispatcherDeps.onTurnDropped!(env, "not_configured");
+    expect(order).toEqual(["restore", "report"]);
+    expect(onTurnDropped).toHaveBeenCalledExactlyOnceWith(env, "not_configured");
+
+    s.dispatcherDeps.onTurnSpoken!(env);
+    expect(schedule.markSpoken).toHaveBeenCalledExactlyOnceWith(env);
   });
 
   it("hands the admitted turn to the quoted turn and fans a failure out to both ledgers", () => {

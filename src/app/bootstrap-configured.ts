@@ -8,7 +8,6 @@ import type { Guardrails } from "../dispatcher/core/guardrails";
 import type { Dispatcher } from "../dispatcher/dispatcher";
 import { createAddressedProducer } from "../features/addressed";
 import {
-  type AskPerformance,
   askRectBesidePet,
   createAskBridge,
   createAskWindowController,
@@ -21,10 +20,8 @@ import {
   createCharacterMenuPorts,
   wireCharacterMenu,
 } from "../features/character-menu";
-import type { ScheduleSource } from "../features/proactive";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
-import type { SignalsSource } from "../features/signals";
 import { wireSignalChips } from "../features/signals";
 import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId, wireThreadTurns } from "../features/threads";
@@ -207,9 +204,6 @@ const realFactories: ConfiguredBootstrapFactories = {
     const unlistenFrontmost = await subscribeOsEvent({ onTick: frontmostTracker.onTick, log });
     if (unlistenFrontmost) register(unlistenFrontmost);
 
-    // The stage is wired after the turn core, so the tools read the executor late-bound:
-    // null until wireLocomotion has run.
-    let locomotion: ReturnType<typeof wireLocomotion> | null = null;
     const relations = wireRelations({
       relationsStore: phase1.conversation.relationsStore,
       presetId: presetIdForWindow(),
@@ -217,10 +211,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       respondAvatarRpc,
       register,
     });
-    // The staging mounts with the stage below, so the detector reads its player late-bound: null until then.
-    let shiftStaging: ReturnType<typeof wireShiftStaging> | null = null;
-    // The dispatcher is created below, so withdrawal is late-bound too: nothing can wait before it exists.
-    let withdrawWaiting: Dispatcher["withdrawWaiting"] | undefined;
     // The shift detector reads the store from here on; the attitude at start-up is its baseline and stages nothing.
     const relationShift = wireRelationShift({
       bus,
@@ -228,8 +218,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       relationsSwitch: settings.relationsSwitch,
       replacing: relations.replacing,
       onRelationPreview: phase1.onRelationPreview,
-      withdrawWaiting: (matches) => withdrawWaiting?.(matches),
-      onShift: (shift) => shiftStaging?.play(shift),
       register,
     });
     // The producer needs nothing from the turn core, so it exists before the tools that feed it.
@@ -252,24 +240,17 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     register(askWindow.dispose);
     // Her Ask performance reads the voice pipeline and the stage, so it is wired below, once they exist.
-    let askPerformance: AskPerformance | null = null;
     const asks = wirePetAskWindow({
       surfaces,
       bridge: askBridge,
       window: askWindow,
       name: phase1.menuHost.name,
-      cardsChanged: (frames) => askPerformance?.cardsChanged(frames),
     });
     register(asks.dispose);
-    // The dispatcher and the signal buffers exist after the tools, so the waiting rows reach them late-bound.
-    let waitingRows: (() => ReturnType<typeof waitingItemsOf>) | null = null;
-    const windowTools = createPetWindowTools({
+    const petTools = createPetWindowTools({
       bound: phase1.bound === true,
-      getExecutor: () => locomotion?.getAvatarExecutor() ?? null,
       screen: {
         allowRequests: () => settings.screenshotSettings.get().allowRequests,
-        getWindow: () => locomotion?.frame.frameWindow() ?? null,
-        listMonitors: () => locomotion?.frame.listMonitors() ?? Promise.resolve([]),
         pointsAreLogical: !isWindows(),
         capturer: phase1.screenCapturer,
       },
@@ -279,7 +260,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       recordAddressed: addressed.record,
       mcpHost,
       threads: phase1.threads,
-      waiting: () => waitingRows?.() ?? [],
       requestPlugin: createPluginRequest({
         asks,
         name: phase1.menuHost.name,
@@ -299,22 +279,13 @@ const realFactories: ConfiguredBootstrapFactories = {
       getEndpoints: phase1.getEndpoints,
       getConfig: () => config.get(),
     });
-    // The sources start after the turn core, so the dispatcher reaches them late-bound.
-    let signals: Pick<SignalsSource, "restore" | "drain" | "drainUrgent"> | null = null;
-    let schedule: Pick<ScheduleSource, "markSpoken"> | null = null;
-    const restoreSignals = (env: BusEnvelope): void => signals?.restore(env);
     const userTurnDone = createUserTurnDone({
       presetId: presetIdForWindow,
       emit: phase1.emitUserTurnDone,
       onTurnClosed: addressed.onTurnClosed,
-      onTurnDropped: restoreSignals,
     });
     const core = await wireTurnCore(cfg, phase1, {
       onTurnDropped: userTurnDone.onTurnDropped,
-      drainSignals: () => signals?.drain() ?? [],
-      drainUrgentSignals: () => signals?.drainUrgent() ?? [],
-      restoreSignals,
-      onTurnSpoken: (env) => schedule?.markSpoken(env),
       getCardText: card.getCardText,
       contextProviders: {
         getFrontmost: () => frontmostTracker.get(),
@@ -323,7 +294,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       screenCapturer: phase1.screenCapturer,
       openSettings: phase1.openSettings,
       turnNotice: phase1.turnNotice,
-      windowTools,
+      windowTools: petTools.tools,
       onTurnClosed: userTurnDone.onTurnClosed,
       addressedTo: addressed.targetOf,
       asks,
@@ -336,7 +307,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       ensureActive,
     });
     const { voice, dispatcher, guardrails, pacer } = core;
-    withdrawWaiting = dispatcher.withdrawWaiting;
+    relationShift.setWithdrawWaiting(dispatcher.withdrawWaiting);
     const firstRunHint = {
       seen: () => hintSettings.get().enabled,
       markSeen: () => hintSettings.setEnabled(true),
@@ -391,9 +362,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       selfPresetId: presetIdForWindow(),
       onSignalArrival: signalChips.onArrival,
     });
-    signals = signalsSource;
-    schedule = scheduleSource;
-    waitingRows = () => waitingItemsOf({ dispatcher, signals: signalsSource });
+    core.setSources({ signals: signalsSource, schedule: scheduleSource });
+    petTools.setWaiting(() => waitingItemsOf({ dispatcher, signals: signalsSource }));
     core.setProactiveSource(proactiveSource);
     register(proactiveSource.stop);
     register(scheduleSource.stop);
@@ -421,7 +391,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     register(hitTest.stop);
     wireGaze({ renderer, gazeSettings, cursor, register });
-    shiftStaging = wireShiftStaging({
+    const shiftStaging = wireShiftStaging({
       root,
       stage,
       overlay: surfaces.el,
@@ -429,11 +399,12 @@ const realFactories: ConfiguredBootstrapFactories = {
       relationsSwitch: settings.relationsSwitch,
       register,
     });
+    relationShift.setStaging(shiftStaging);
 
     // The saved geometry applies before the faller places the window.
     const windowGeometry = await wireWindowGeometry({ register });
 
-    locomotion = wireLocomotion({
+    const locomotion = wireLocomotion({
       bound: phase1.bound,
       bus,
       renderer,
@@ -453,6 +424,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
       log,
     });
+    petTools.setLocomotion(locomotion);
     core.setStrolling(locomotion.walker);
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);
@@ -490,7 +462,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       register,
     });
     ensureActive();
-    askPerformance = wireAskPerformance({
+    const askPerformance = wireAskPerformance({
       window: askWindow,
       name: phase1.menuHost.name,
       renderer,
@@ -503,6 +475,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       getPosture: dispatcher.getPosture,
       isPeeking: () => peekState?.active() ?? false,
     });
+    asks.setPerformance(askPerformance);
     register(askPerformance.dispose);
 
     const summonHotkey = wireSummonHotkey({
@@ -622,7 +595,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     );
 
     return {
-      restoreSignals,
+      restoreSignals: signalsSource.restore,
       voice,
       dispatcher,
       guardrails,
@@ -630,7 +603,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       vocabulary,
       sitter: locomotion.sitter,
       locomotion,
-      windowTools,
+      windowTools: petTools.tools,
       stopTurn,
       noteInteraction: () => proactiveSource.noteInteraction(),
       greetLocal: greeting.greetLocal,

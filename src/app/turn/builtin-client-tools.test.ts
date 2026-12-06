@@ -13,13 +13,10 @@ vi.mock("../../tauri-env", async (importOriginal) => ({
 }));
 
 function windowTools(bound = false, relationsEnabled = false) {
-  return createPetWindowTools({
+  const petTools = createPetWindowTools({
     bound,
-    getExecutor: () => null,
     screen: {
       allowRequests: () => false,
-      getWindow: () => null,
-      listMonitors: async () => [],
       pointsAreLogical: true,
       capturer: noopScreenCapturer,
     },
@@ -46,6 +43,7 @@ function windowTools(bound = false, relationsEnabled = false) {
       help: (declarations) => helpText((key) => key, [], declarations),
     },
   });
+  return petTools.tools;
 }
 
 describe("builtin-client-tools.json", () => {

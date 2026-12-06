@@ -777,7 +777,7 @@ globalThis.YUI_MAP =
     {"id":"plugins-switch","from":"ui/quick-controls","to":"ui/controls","carries":"Switch: checked state, label and the flipped value on click","kind":"call","transport":"shared","wiring":"src/features/quick-controls/ui/plugins/plugin-group.tsx"},
     {"id":"waiting-rows","from":"app/turn/waiting","to":"dispatcher","kind":"call","transport":"shared","wiring":"src/app/turn/wire-waiting.ts","carries":"waiting(): each entry's id and envelope, read into the yui.waiting rows"},
     {"id":"waiting-peek","from":"app/turn/waiting","to":"dispatcher/sources/inbox","kind":"call","transport":"shared","wiring":"src/app/turn/wire-waiting.ts","carries":"peek(): the buffered signal groups, read without a drain, as the yui.waiting signal rows"},
-    {"id":"waiting-yui-run","from":"app/turn/waiting","to":"io/chat/tools","kind":"callback","transport":"shared","wiring":"src/app/bootstrap-configured.ts","carries":"waitingRows holder → list() one row per entry and signal group; read(id) one item in full"}
+    {"id":"waiting-yui-run","from":"app/turn/waiting","to":"io/chat/tools","kind":"callback","transport":"shared","wiring":"src/app/bootstrap-configured.ts","carries":"setWaiting rows → list() one row per entry and signal group; read(id) one item in full"}
   ],
   "flows": [
     {

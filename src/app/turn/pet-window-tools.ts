@@ -19,10 +19,18 @@ import { type PresetEntry, presetIdForWindow } from "../../settings/preset/activ
 import type { RelationsStore } from "../../settings/relations/relations-store";
 import { isTauri } from "../../tauri-env";
 
+/** The body and screen ports the tools read once locomotion exists. */
+type Locomotion = {
+  getAvatarExecutor(): AvatarExecutor | null;
+  frame: {
+    frameWindow: ScreenQueryPorts["getWindow"];
+    listMonitors: ScreenQueryPorts["listMonitors"];
+  };
+};
+
 export function createPetWindowTools(deps: {
   bound: boolean;
-  getExecutor: () => AvatarExecutor | null;
-  screen: ScreenQueryPorts;
+  screen: Pick<ScreenQueryPorts, "allowRequests" | "pointsAreLogical" | "capturer">;
   relations: RelationsStore;
   /** The Relations switch, read when a call runs. */
   relationsEnabled: () => boolean;
@@ -34,13 +42,27 @@ export function createPetWindowTools(deps: {
   mcpHost: McpHost;
   /** The window's Thread store reader; null outside main's window. */
   threads: Pick<ThreadsClient, "threads"> | null;
-  /** The waiting rows this window's dispatcher and signal buffers hold, read when a call runs. */
-  waiting?: () => WaitingItem[];
   /** The Plugin request yui.plugins.add and remove ask with. */
   requestPlugin: RequestPlugin;
   /** What a yui_run script reaches. */
   run: YuiRunWindowPorts;
-}): ClientTool[] {
+}): {
+  tools: ClientTool[];
+  setLocomotion(locomotion: Locomotion): void;
+  setWaiting(rows: () => WaitingItem[]): void;
+} {
+  // The stage exists after these tools, so its executor and frame stay late-bound.
+  let locomotion: Locomotion | null = null;
+  // The waiting rows read the dispatcher and the signal buffers, which exist after these tools too.
+  let waitingRows: (() => WaitingItem[]) | null = null;
+  const getExecutor = (): AvatarExecutor | null => locomotion?.getAvatarExecutor() ?? null;
+  const screen: ScreenQueryPorts = {
+    allowRequests: deps.screen.allowRequests,
+    getWindow: () => locomotion?.frame.frameWindow() ?? null,
+    listMonitors: () => locomotion?.frame.listMonitors() ?? Promise.resolve([]),
+    pointsAreLogical: deps.screen.pointsAreLogical,
+    capturer: deps.screen.capturer,
+  };
   const rate = createRateRelationTool({
     store: deps.relations,
     targets: deps.targets,
@@ -50,7 +72,7 @@ export function createPetWindowTools(deps: {
     targets: deps.targets,
     record: deps.recordAddressed,
   });
-  if (!isTauri()) return [rate, address];
+  if (!isTauri()) return { tools: [rate, address], setLocomotion() {}, setWaiting() {} };
   const namespaces = {
     guide: createGuideApi(),
     terminal: createTerminalApi({ presetId: presetIdForWindow, invoke }),
@@ -59,14 +81,23 @@ export function createPetWindowTools(deps: {
       presetId: presetIdForWindow,
       request: deps.requestPlugin,
     }),
-    ...(deps.bound ? {} : { look: createLookApi(deps.getExecutor, deps.screen) }),
+    ...(deps.bound ? {} : { look: createLookApi(getExecutor, screen) }),
     ...(deps.threads ? { threads: createThreadsApi(deps.threads) } : {}),
-    ...(deps.waiting ? { waiting: createWaitingApi({ waiting: deps.waiting }) } : {}),
+    waiting: createWaitingApi({ waiting: () => waitingRows?.() ?? [] }),
   };
-  return [
+  const tools = [
     rate,
     address,
-    ...(deps.bound ? [] : createAvatarTools(deps.getExecutor)),
+    ...(deps.bound ? [] : createAvatarTools(getExecutor)),
     createYuiRunTool({ ...deps.run, namespaces }),
   ];
+  return {
+    tools,
+    setLocomotion(next) {
+      locomotion = next;
+    },
+    setWaiting(rows) {
+      waitingRows = rows;
+    },
+  };
 }

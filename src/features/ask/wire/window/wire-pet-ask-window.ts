@@ -11,12 +11,16 @@ import { createAskChip } from "../../ui/chip/ask-chip";
 import { type AskQueue, createAskQueue } from "../requests/ask-queue";
 
 /** The window's Ask queue, shown on her own surfaces and in her Ask window. */
+/** Her Ask performance, told the open cards after every change. */
+interface AskPerformancePort {
+  cardsChanged(frames: AskWindowFrame[]): void;
+}
+
 export function wirePetAskWindow({
   surfaces,
   bridge,
   window,
   name,
-  cardsChanged,
 }: {
   /** Her surfaces, which show that a card waits. */
   surfaces: Pick<Surfaces, "setAsks" | "askChipSlot">;
@@ -26,9 +30,11 @@ export function wirePetAskWindow({
     "send" | "show" | "hide" | "resize" | "isOpen" | "side" | "onShown"
   >;
   name: () => string;
-  /** Her Ask performance, told the open cards after every change. */
-  cardsChanged: (frames: AskWindowFrame[]) => void;
-}): AskQueue {
+}): AskQueue & {
+  setPerformance(performance: AskPerformancePort): void;
+} {
+  // Her Ask performance is wired after the queue, so it attaches once it exists.
+  let performance: AskPerformancePort | null = null;
   let answer: (answer: AskWindowAnswer) => boolean = () => false;
   const chip = createAskChip({ mount: surfaces.askChipSlot, window, name });
 
@@ -37,7 +43,7 @@ export function wirePetAskWindow({
       setAsks(next) {
         surfaces.setAsks(next);
         chip.setFrames(next);
-        cardsChanged(next);
+        performance?.cardsChanged(next);
       },
       onAskAnswer(cb) {
         answer = cb;
@@ -64,6 +70,9 @@ export function wirePetAskWindow({
   });
   return {
     ...queue,
+    setPerformance(next) {
+      performance = next;
+    },
     dispose() {
       off();
       // The empty publish hides the chip before it goes.

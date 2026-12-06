@@ -57,14 +57,23 @@ import type { VoicePipeline } from "./voice/wire-voice-pipeline";
 
 type CreateDeps = Parameters<typeof createDispatcher>[0];
 
+type RequiredSources = Required<
+  Pick<CreateDeps, "drainSignals" | "drainUrgentSignals" | "restoreSignals" | "onTurnSpoken">
+>;
+
+/** The signal buffers and the schedule source the dispatcher reads once they exist. */
+export type DispatcherSources = {
+  signals: {
+    drain: RequiredSources["drainSignals"];
+    drainUrgent: RequiredSources["drainUrgentSignals"];
+    restore: RequiredSources["restoreSignals"];
+  };
+  schedule: { markSpoken: RequiredSources["onTurnSpoken"] };
+};
+
 export function wireDispatcher(deps: {
   bus: EventBus;
   onTurnDropped?: CreateDeps["onTurnDropped"];
-  /** The batched and urgent signals buffers' drains and restore, and the schedule source's spoken mark. */
-  drainSignals?: CreateDeps["drainSignals"];
-  drainUrgentSignals?: CreateDeps["drainUrgentSignals"];
-  restoreSignals?: CreateDeps["restoreSignals"];
-  onTurnSpoken?: CreateDeps["onTurnSpoken"];
   /** The away threshold this window's presence reads. */
   presenceSettings: SettingsStores["presenceSettings"];
   /** A turn is over — the over edge, or the next begin displacing it. */
@@ -135,6 +144,7 @@ export function wireDispatcher(deps: {
   pacer: ProactivePacer;
   turnFeed: TurnFeed;
   setPeek(peek: { enter(): Promise<void>; exit(): Promise<void> }): void;
+  setSources(sources: DispatcherSources): void;
 } {
   const {
     bus,
@@ -264,6 +274,8 @@ export function wireDispatcher(deps: {
   register(wireGuardrailsOverrides({ guardrails, store: guardrailsSettings, getGuardrails }));
   // Dispatcher creation precedes peek wiring, so peek callbacks stay late-bound across that cycle.
   let peekRef: { enter(): Promise<void>; exit(): Promise<void> } | null = null;
+  // The sources start after the dispatcher, so its drains and marks stay late-bound across that cycle.
+  let sources: DispatcherSources | null = null;
   // One per pet window: release() holds every self-started class but the direct ones while she is away.
   const presence = createPresence({ threshold: () => deps.presenceSettings.get().value });
   register(presence.dispose);
@@ -297,13 +309,16 @@ export function wireDispatcher(deps: {
     pacer,
     isDndOn: () => activeHours.dnd.get().enabled,
     isPresent: presence.isPresent,
-    drainSignals: deps.drainSignals,
-    drainUrgentSignals: deps.drainUrgentSignals,
-    restoreSignals: deps.restoreSignals,
-    onTurnSpoken: deps.onTurnSpoken,
+    drainSignals: () => sources?.signals.drain() ?? [],
+    drainUrgentSignals: () => sources?.signals.drainUrgent() ?? [],
+    restoreSignals: (env) => sources?.signals.restore(env),
+    onTurnSpoken: (env) => sources?.schedule.markSpoken(env),
     appendSkipRecord: appendTurnRecord,
     onTurnAdmitted: quotedTurn.admitted,
-    onTurnDropped: deps.onTurnDropped,
+    onTurnDropped: (env, reason) => {
+      sources?.signals.restore(env);
+      deps.onTurnDropped?.(env, reason);
+    },
     onTurnClosed: deps.onTurnClosed,
     onTurnFailed: (turn, reason) => {
       previousTurn.callFailed(turn, reason);
@@ -329,6 +344,9 @@ export function wireDispatcher(deps: {
     turnFeed,
     setPeek(peek) {
       peekRef = peek;
+    },
+    setSources(next) {
+      sources = next;
     },
   };
 }
