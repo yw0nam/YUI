@@ -1,7 +1,7 @@
 /** The Playback section: loop, speed, fade and the crossfade clip, then play, stop and back to idle. */
 
-import { Checkbox } from "../../controls/checkbox";
-import { Select } from "../../controls/select";
+import { Checkbox } from "../../../../ui/controls/checkbox";
+import { Select } from "../../../../ui/controls/select";
 import { RailRow, RailSliderRow } from "./rail-row";
 
 export interface Playback {

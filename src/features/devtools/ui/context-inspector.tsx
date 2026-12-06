@@ -1,9 +1,9 @@
 /** The context inspector: the sent turns newest first beside the selected turn's client context. */
 
 import { useState } from "react";
-import type { createContextHistory } from "../../io/chat/conversation/context-history";
-import { t } from "../i18n";
-import { useSnapshot } from "../use-snapshot/use-snapshot";
+import type { createContextHistory } from "../../../io/chat/conversation/context-history";
+import { t } from "../../../ui/i18n";
+import { useSnapshot } from "../../../ui/use-snapshot/use-snapshot";
 
 function timeOf(ts: number): string {
   return new Intl.DateTimeFormat(undefined, {

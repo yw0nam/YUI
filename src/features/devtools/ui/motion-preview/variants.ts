@@ -1,5 +1,5 @@
 /** Pooled-variant expansion into playable entries. */
-import type { MotionRegistry } from "../../../contract";
+import type { MotionRegistry } from "../../../../contract";
 
 /** "/motions/idle_03.vrma" → "idle_03" */
 export function variantName(vrmaPath: string): string {

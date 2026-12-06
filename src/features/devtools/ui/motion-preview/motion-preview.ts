@@ -4,17 +4,17 @@
  * host, and runs the live status. The panel's controls drive the renderer it hands over.
  */
 
-import { resolveAssetUrl } from "../../../config/asset-url";
-import { createConfigStore } from "../../../config/store";
-import type { AvatarConfig } from "../../../config/validators/avatar/types";
-import type { EmotionId, EmotionRegistry, MotionRegistry } from "../../../contract";
+import { resolveAssetUrl } from "../../../../config/asset-url";
+import { createConfigStore } from "../../../../config/store";
+import type { AvatarConfig } from "../../../../config/validators/avatar/types";
+import type { EmotionId, EmotionRegistry, MotionRegistry } from "../../../../contract";
 import {
   createVrmSelection,
   localStorageUserVrmStorage,
   localStorageVrmStorage,
-} from "../../../io/assets/vrm-selection";
-import { createLogger } from "../../../logger";
-import { createRenderer, type Renderer } from "../../../renderer";
+} from "../../../../io/assets/vrm-selection";
+import { createLogger } from "../../../../logger";
+import { createRenderer, type Renderer } from "../../../../renderer";
 import { type Clip, createLiveStatus, type StatusRefs } from "./live-status";
 import { installPerchHook } from "./perch-hook";
 import { expandVariantEntries } from "./variants";

@@ -3,11 +3,11 @@
 import "./devtools.css";
 import { createElement, createRef } from "react";
 import { flushSync } from "react-dom";
-import type { createContextHistory } from "../../io/chat/conversation/context-history";
-import type { ContextWordingSettingsStore } from "../../settings/backend/context-wording-settings";
-import type { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
-import type { TabsHandle } from "../controls/tabs";
-import { mountReactRoot } from "../react-root/mount-react-root";
+import type { createContextHistory } from "../../../io/chat/conversation/context-history";
+import type { ContextWordingSettingsStore } from "../../../settings/backend/context-wording-settings";
+import type { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
+import type { TabsHandle } from "../../../ui/controls/tabs";
+import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
 import { type DevtoolsSection, DevtoolsWindow } from "./devtools-window";
 import { createMotionLoad, type LoadMotionPreview } from "./motion-preview/motion-load";
 

@@ -1,5 +1,5 @@
 /** Dev-only perch globals for the console. */
-import type { Renderer } from "../../../renderer";
+import type { Renderer } from "../../../../renderer";
 
 export function installPerchHook(renderer: Renderer): void {
   // dev-only perch hook: drive setPerchTarget from Playwright / console.

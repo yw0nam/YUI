@@ -1,7 +1,7 @@
 /** The Registry section: the motion rows grouped by kind, the playing one lit, and idle's variant line. */
 
 import { useState } from "react";
-import type { MotionKind, MotionRegistry } from "../../../contract";
+import type { MotionKind, MotionRegistry } from "../../../../contract";
 import type { Clip } from "./live-status";
 import { PreviewRow } from "./preview-row";
 import { variantName } from "./variants";

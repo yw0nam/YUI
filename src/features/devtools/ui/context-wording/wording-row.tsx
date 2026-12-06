@@ -1,12 +1,12 @@
 /** One editable `client_context` wording row with raw draft preservation and `{{var}}` chips. */
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { findUnknownPlaceholders } from "../../../dispatcher/backend/context-wording";
+import { findUnknownPlaceholders } from "../../../../dispatcher/backend/context-wording";
 import type {
   ContextWordingField,
   ContextWordingKey,
-} from "../../../settings/backend/context-wording-settings";
-import { t } from "../../i18n";
+} from "../../../../settings/backend/context-wording-settings";
+import { t } from "../../../../ui/i18n";
 
 interface WordingRowProps {
   field: ContextWordingField;

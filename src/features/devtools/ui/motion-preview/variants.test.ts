@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MotionRegistry } from "../../../contract";
+import type { MotionRegistry } from "../../../../contract";
 import { expandVariantEntries } from "./variants";
 
 const idle = {

@@ -2,12 +2,12 @@
 
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { avatarFixture } from "../../../config/load-test-helpers";
-import type { AvatarConfig } from "../../../config/validators/avatar/types";
-import type { EmotionRegistry, MotionRegistry } from "../../../contract";
-import { createContextHistory } from "../../../io/chat/conversation/context-history";
-import { createContextWordingSettings } from "../../../settings/backend/context-wording-settings";
-import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
+import { avatarFixture } from "../../../../config/load-test-helpers";
+import type { AvatarConfig } from "../../../../config/validators/avatar/types";
+import type { EmotionRegistry, MotionRegistry } from "../../../../contract";
+import { createContextHistory } from "../../../../io/chat/conversation/context-history";
+import { createContextWordingSettings } from "../../../../settings/backend/context-wording-settings";
+import { createEndpointsSettings } from "../../../../settings/backend/endpoints-settings";
 import { createDevtoolsShell } from "../shell";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

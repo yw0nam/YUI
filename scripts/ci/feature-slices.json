@@ -87,7 +87,6 @@
     "src/ui/character-menu",
     "src/ui/chips",
     "src/ui/commands",
-    "src/ui/devtools",
     "src/ui/message",
     "src/ui/notices",
     "src/ui/plugin-request",

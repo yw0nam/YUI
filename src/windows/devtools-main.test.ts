@@ -13,9 +13,11 @@ vi.mock("../logger", () => ({
 // WebGL: the preview reports two clips ready instead of loading a VRM.
 const { mountMotionPreview } = vi.hoisted(() => ({
   mountMotionPreview:
-    vi.fn<typeof import("../ui/devtools/motion-preview/motion-preview").mountMotionPreview>(),
+    vi.fn<
+      typeof import("../features/devtools/ui/motion-preview/motion-preview").mountMotionPreview
+    >(),
 }));
-vi.mock("../ui/devtools/motion-preview/motion-preview", () => ({ mountMotionPreview }));
+vi.mock("../features/devtools/ui/motion-preview/motion-preview", () => ({ mountMotionPreview }));
 
 type CorsFetchGlobal = { CORSFetch?: { config: (c: { exclude: RegExp[] }) => void } };
 

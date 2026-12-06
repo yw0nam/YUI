@@ -1,10 +1,10 @@
 /** The Advanced panel: the context-window limit, saved to the endpoints store when committed. */
 
 import { useSyncExternalStore } from "react";
-import type { ContextWordingSettingsStore } from "../../settings/backend/context-wording-settings";
-import type { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
-import { NumberField } from "../controls/number-field";
-import { t } from "../i18n";
+import type { ContextWordingSettingsStore } from "../../../settings/backend/context-wording-settings";
+import type { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
+import { NumberField } from "../../../ui/controls/number-field";
+import { t } from "../../../ui/i18n";
 import { ContextWordingSection } from "./context-wording/context-wording-section";
 
 const CONTEXT_WINDOW_ID = "devtools-context-window";

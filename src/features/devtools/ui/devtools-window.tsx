@@ -2,11 +2,11 @@
 
 import { Tabs } from "@base-ui/react/tabs";
 import { type Ref, useSyncExternalStore } from "react";
-import type { createContextHistory } from "../../io/chat/conversation/context-history";
-import type { ContextWordingSettingsStore } from "../../settings/backend/context-wording-settings";
-import type { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
-import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../controls/tabs";
-import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
+import type { createContextHistory } from "../../../io/chat/conversation/context-history";
+import type { ContextWordingSettingsStore } from "../../../settings/backend/context-wording-settings";
+import type { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
+import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../../../ui/controls/tabs";
+import { getLocale, subscribe as subscribeLocale, t } from "../../../ui/i18n";
 import { AdvancedSettings } from "./advanced-settings";
 import { ContextInspector } from "./context-inspector";
 import type { MotionLoad } from "./motion-preview/motion-load";

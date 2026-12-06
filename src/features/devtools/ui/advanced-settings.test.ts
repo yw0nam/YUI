@@ -2,10 +2,10 @@
 
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createContextHistory } from "../../io/chat/conversation/context-history";
-import { createContextWordingSettings } from "../../settings/backend/context-wording-settings";
-import { createEndpointsSettings } from "../../settings/backend/endpoints-settings";
-import { setLocale } from "../i18n";
+import { createContextHistory } from "../../../io/chat/conversation/context-history";
+import { createContextWordingSettings } from "../../../settings/backend/context-wording-settings";
+import { createEndpointsSettings } from "../../../settings/backend/endpoints-settings";
+import { setLocale } from "../../../ui/i18n";
 import { createDevtoolsShell } from "./shell";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

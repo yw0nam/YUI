@@ -4,9 +4,9 @@ import "./context-wording.css";
 import {
   CONTEXT_WORDING_FIELDS,
   type ContextWordingSettingsStore,
-} from "../../../settings/backend/context-wording-settings";
-import { t } from "../../i18n";
-import { useSnapshot } from "../../use-snapshot/use-snapshot";
+} from "../../../../settings/backend/context-wording-settings";
+import { t } from "../../../../ui/i18n";
+import { useSnapshot } from "../../../../ui/use-snapshot/use-snapshot";
 import { WordingRow } from "./wording-row";
 
 interface ContextWordingSectionProps {

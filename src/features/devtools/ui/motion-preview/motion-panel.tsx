@@ -5,8 +5,8 @@
 
 import "./motion-preview.css";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { EmotionId } from "../../../contract";
-import { t } from "../../i18n";
+import type { EmotionId } from "../../../../contract";
+import { t } from "../../../../ui/i18n";
 import { EmotionPanel } from "./emotion-panel";
 import type { Clip } from "./live-status";
 import type { MotionLoad } from "./motion-load";

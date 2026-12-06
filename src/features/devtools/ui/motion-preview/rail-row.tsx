@@ -1,7 +1,7 @@
 /** The rail's pieces: a section header, a row with its label beside its control, and the slider row built on it. */
 
 import type { ReactNode } from "react";
-import { Slider } from "../../controls/slider";
+import { Slider } from "../../../../ui/controls/slider";
 
 export function SectionHeader({ label }: { label: string }) {
   return (

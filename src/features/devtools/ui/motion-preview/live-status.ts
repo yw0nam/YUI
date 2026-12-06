@@ -1,5 +1,5 @@
 /** Per-frame status text, fps, and elapsed time; reports each clip change. */
-import type { EmotionId, MotionRegistry } from "../../../contract";
+import type { EmotionId, MotionRegistry } from "../../../../contract";
 import { variantName } from "./variants";
 
 /** The committed clip: its registry id and the file playing for it. */

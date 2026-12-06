@@ -287,9 +287,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
       scroll-fade/                   # Marks an element whose content sits below its visible part so its bottom edge fades
       theme/                         # The window theme
       i18n/                          # Locale catalogs
-      devtools/                      # Developer Tools window, one React root
-        context-wording/             # Edits backend context wording.
-        motion-preview/              # Motion and emotion preview; its core is lazy-loaded
       terminal/                      # The Threads window's Terminal tab surfaces: the terminal list, the Hangul input, the access line, and the Allow card
     features/                        # Product features, one slice per feature: segments io, dispatcher, ambient, ui, wire, one index.ts and one <window>-window.ts per further window
       active-hours/                  # One pet window's active hours: the proactive gap and idle cue scale, and what holds her turns: Rest and quiet spans
@@ -297,6 +294,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # Pushes focus.ended onto the bus when a Focus ends
       addressed/                     # The character-addressed firing source and the speaking half
         dispatcher/                  # The addressed source and its producer
+      devtools/                      # Developer Tools window, one React root
+        ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
         dispatcher/                  # The idle-gap, schedule, milestone, and screen sources
       relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring
