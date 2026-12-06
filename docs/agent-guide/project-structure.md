@@ -176,69 +176,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
       use-snapshot/                  # React hooks for sources that return a fresh object each read
       use-prepended/                 # The React hook that keeps a vanilla element first inside a rendered host
       glyph/                         # A line glyph as JSX, drawn in the Threads window, the Character menu, the Ask card, the status label and the input box
-      settings-stage/                # The settings window's stage on its left, its spot following the window's size
-      quick-controls/                # Settings panel shell parts and sections
-        asset-list/                  # The state and rules the VRM and speaker radiogroups share
-        voice/                       # The Voice page, rendered with React
-          tuning/                    # The Voice tuning section: the active provider's parameters
-          speaker/                   # The speaker list
-          filler/                    # The thinking filler
-          server/                    # The Voice server section, on top of the Voice page
-        body/                        # The Body page, rendered with React
-          vrm/                       # The VRM radiogroup
-          relations/                 # Relations section
-          viewpoint/                 # Camera view reset
-        motion/                      # The Motion and desktop page, rendered with React
-          gain/                      # Mouth gain
-          idle-motion/               # Ambient idle pool
-          express-motion/            # Express motion vocabulary
-        connection/                  # The Connection page, rendered with React
-          setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
-          agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the key on
-            socket/                  # The socket path
-          connected/                 # The connected state
-          quick-start/               # The no-agent path and the free Gemini key
-          detail/                    # The chat fields under Set it by hand, rendered with React
-          chat/                      # The Chat section of the Connection page, its model list, and its model status
-        delegations/                 # The delegated list's sync, which lives with the panel and not with a page
-        preset/                      # Preset header above the rail, rendered with React
-          photo-dialog/              # The photo dialog
-        general/                     # The General page, rendered with React
-          help/                      # The General page's help section: one Ask button per bundled guide
-          user-name/                 # The General page's user-name row: the device-wide user name field
-        history/                     # The History page, rendered with React
-          session/                   # The Session section: the context readout and the delegated work
-        listening/                   # The Listening page, rendered with React
-          silence/                   # The Listening page's silence threshold slider
-          readings/                  # The Listening page's pronunciation list: the textarea, its edits, and the skipped lines
-          stt-server/                # The STT server fields
-        perms/                       # The Permissions page, rendered with React
-          monitors/                  # The screen source list
-        persona/                     # The Persona page, rendered with React
-          active-hours/              # The Active hours editor
-          card/                      # The preset's card
-        plugins/                     # The Plugins page: installed plugins and the catalog, rendered with React
-        proactive/                   # The Proactive page, rendered with React
-          pace/                      # How often she speaks up: the pace segment over her day
-          advanced/                  # Advanced, folded at the foot of the page
-          screen/                    # Screen changes
-          threads/                   # Thread reactions
-          signals/                   # External signals
-          workflows/                 # Workflows in the External signals fold
-          cue-list/                  # The schedule and proactive cue lists
-        search/                      # Settings search
-        together/                    # The Together page, rendered with React
-          chain-cap/                 # The cap on characters addressing each other
-          characters/                # The page's character list
-        sections/                    # The page sections the shell mounts, the rows and lines the Connection, Voice and Listening pages and other sections share, and the list helpers
-          endpoint-fields/           # The endpoint field rows the chat, TTS and STT sections share
-          server-line/               # The STT and TTS server lines
-          status-line/               # The status line the chat, server and plugin lines share: its dot, text and action
-          key-entry/                 # The pasted-key row and the key page link
-          key-row/                   # One secret API key row
-          number-row/                # One number row beside its field and unit slot
-          push-reason/               # Controls the push transport cannot use
-        switches/                    # The React switch rows the Voice, Together, Motion and Proactive pages share
       controls/                      # Shared React controls; the slider, the checkbox, the number field, the segment, the select, the tabs and the tooltip build on Base UI
         tooltip/                     # The Tooltip
         tabs/                        # The Tabs and the rail tab stylesheet
@@ -294,6 +231,71 @@ YUI/                                 # The repository: the app, the Rust shell, 
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
         dispatcher/                  # The idle-gap, schedule, milestone, and screen sources
+      quick-controls/                # The settings window's panel and the stage beside it
+        index.ts                     # The settings window's entry: the panel, the stage, and the card's notice key and ports
+        ui/                          # The panel's shell parts and sections, and the stage column beside it
+          asset-list/                  # The state and rules the VRM and speaker radiogroups share
+          voice/                       # The Voice page, rendered with React
+            tuning/                    # The Voice tuning section: the active provider's parameters
+            speaker/                   # The speaker list
+            filler/                    # The thinking filler
+            server/                    # The Voice server section, on top of the Voice page
+          body/                        # The Body page, rendered with React
+            vrm/                       # The VRM radiogroup
+            relations/                 # Relations section
+            viewpoint/                 # Camera view reset
+          motion/                      # The Motion and desktop page, rendered with React
+            gain/                      # Mouth gain
+            idle-motion/               # Ambient idle pool
+            express-motion/            # Express motion vocabulary
+          connection/                  # The Connection page, rendered with React
+            setup/                     # The guided part: the lead sentence, the choice of agent and its path, or the connected state
+            agent/                     # The agent paths: a copied setup prompt and a socket the page waits for the key on
+              socket/                  # The socket path
+            connected/                 # The connected state
+            quick-start/               # The no-agent path and the free Gemini key
+            detail/                    # The chat fields under Set it by hand, rendered with React
+            chat/                      # The Chat section of the Connection page, its model list, and its model status
+          delegations/                 # The delegated list's sync, which lives with the panel and not with a page
+          preset/                      # Preset header above the rail, rendered with React
+            photo-dialog/              # The photo dialog
+          general/                     # The General page, rendered with React
+            help/                      # The General page's help section: one Ask button per bundled guide
+            user-name/                 # The General page's user-name row: the device-wide user name field
+          history/                     # The History page, rendered with React
+            session/                   # The Session section: the context readout and the delegated work
+          listening/                   # The Listening page, rendered with React
+            silence/                   # The Listening page's silence threshold slider
+            readings/                  # The Listening page's pronunciation list: the textarea, its edits, and the skipped lines
+            stt-server/                # The STT server fields
+          perms/                       # The Permissions page, rendered with React
+            monitors/                  # The screen source list
+          persona/                     # The Persona page, rendered with React
+            active-hours/              # The Active hours editor
+            card/                      # The preset's card
+          plugins/                     # The Plugins page: installed plugins and the catalog, rendered with React
+          proactive/                   # The Proactive page, rendered with React
+            pace/                      # How often she speaks up: the pace segment over her day
+            advanced/                  # Advanced, folded at the foot of the page
+            screen/                    # Screen changes
+            threads/                   # Thread reactions
+            signals/                   # External signals
+            workflows/                 # Workflows in the External signals fold
+            cue-list/                  # The schedule and proactive cue lists
+          search/                      # Settings search
+          together/                    # The Together page, rendered with React
+            chain-cap/                 # The cap on characters addressing each other
+            characters/                # The page's character list
+          sections/                    # The page sections the shell mounts, the rows and lines the Connection, Voice and Listening pages and other sections share, and the list helpers
+            endpoint-fields/           # The endpoint field rows the chat, TTS and STT sections share
+            server-line/               # The STT and TTS server lines
+            status-line/               # The status line the chat, server and plugin lines share: its dot, text and action
+            key-entry/                 # The pasted-key row and the key page link
+            key-row/                   # One secret API key row
+            number-row/                # One number row beside its field and unit slot
+            push-reason/               # Controls the push transport cannot use
+          switches/                    # The React switch rows the Voice, Together, Motion and Proactive pages share
+          settings-stage/              # The settings window's stage on its left, its spot following the window's size
       relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring
         ambient/                     # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
         ui/staging/                  # The staging her pet window plays for a relation shift: two click-through layers, eight transitions, and the player

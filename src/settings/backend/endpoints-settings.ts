@@ -39,11 +39,11 @@ export type ChatTransport = (typeof VALID_CHAT_APIS)[number];
 
 interface EndpointFieldBase {
   key: keyof EndpointOverrides;
-  /** Per-service reset group (the reset in ui/quick-controls/sections/endpoint-fields/endpoint-form.ts); omitted = not reset by any button. */
+  /** Per-service reset group (the reset in features/quick-controls/ui/sections/endpoint-fields/endpoint-form.ts); omitted = not reset by any button. */
   resetGroup?: string;
 }
 
-/** url/string-kind rows render as a labeled text-input row (src/ui/quick-controls/constants.ts's ENDPOINT_FIELDS). */
+/** url/string-kind rows render as a labeled text-input row (src/features/quick-controls/ui/constants.ts's ENDPOINT_FIELDS). */
 interface EndpointTextFieldSpec extends EndpointFieldBase {
   kind: "url" | "string";
   labelKey: string;
@@ -65,7 +65,7 @@ type EndpointFieldSpec = EndpointTextFieldSpec | EndpointEnumFieldSpec | Endpoin
 
 /**
  * The declarative endpoint field table — FIELDS/EMPTY/coerceFor/mergeEndpoints below, the UI's
- * ENDPOINT_FIELDS (src/ui/quick-controls/constants.ts), and endpointDefaultsFromConfig all derive
+ * ENDPOINT_FIELDS (src/features/quick-controls/ui/constants.ts), and endpointDefaultsFromConfig all derive
  * from this one list. Adding an overridable value means adding one row here.
  */
 export const ENDPOINT_FIELD_SPECS = [

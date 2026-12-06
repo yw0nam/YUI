@@ -6,10 +6,10 @@
 
 import type { AvatarOption } from "../../config/validators/avatar/types";
 import type { Card } from "../../config/validators/persona/types";
+import { CARD_IMPORT_NOTICE_KEY } from "../../features/quick-controls";
 import type { ImportedCard } from "../../io/assets/card/card-import";
 import type { UserSpeakerOption } from "../../io/voice/voices/speaker-selection";
 import { coercePhotoCrop, type PhotoCrop } from "../../settings/preset/photo-crop";
-import { CARD_IMPORT_NOTICE_KEY } from "../../ui/quick-controls/persona/card/card-io";
 
 /** The preset-creation inputs the orchestration owns; the wiring binds the registry and thumbnail steps. */
 export interface ImportPresetCreateInput {

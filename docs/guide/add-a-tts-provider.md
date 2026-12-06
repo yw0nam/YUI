@@ -51,7 +51,7 @@ Follow [`openai-adapter.ts`](https://github.com/yw0nam/YUI/blob/main/src/io/voic
 
 `paramsSpec` declares the synthesis parameters: a `TtsParamsSpec` with one property per parameter, each `{ type: "number" | "integer", minimum, maximum?, default }`. The base class keeps only stored values the spec admits, through `effectiveParams`.
 
-The Voice page's **Voice tuning** section (`src/ui/quick-controls/voice/tuning/tuning-section.tsx`) draws a slider when a parameter has a `maximum`, and a number field when it does not. Each parameter needs two strings in `src/ui/i18n/en.ts`, `ja.ts` and `ko.ts`: `voice_tuning.<name>.label` and `voice_tuning.<name>.sub`.
+The Voice page's **Voice tuning** section (`src/features/quick-controls/ui/voice/tuning/tuning-section.tsx`) draws a slider when a parameter has a `maximum`, and a number field when it does not. Each parameter needs two strings in `src/ui/i18n/en.ts`, `ja.ts` and `ko.ts`: `voice_tuning.<name>.label` and `voice_tuning.<name>.sub`.
 
 ## 4. Declare the voice schema
 
