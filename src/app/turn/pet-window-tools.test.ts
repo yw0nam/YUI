@@ -33,6 +33,7 @@ function build(capturer = noopScreenCapturer) {
   return createPetWindowTools({
     bound: false,
     footprint: async () => null,
+    floorTolerancePx: () => 24,
     screen: {
       allowRequests: () => true,
       capturer,

@@ -208,6 +208,7 @@ export function wireLocomotion(deps: {
     bus,
     renderer,
     footprint,
+    floorTolerancePx: () => getConfig().avatar.walk.floor_tolerance_px,
     peekActive: () => peekActive(),
     getPeekConfig: () => getConfig().avatar.peek,
     getGestureCues: () => getConfig().avatar.gesture_cues,

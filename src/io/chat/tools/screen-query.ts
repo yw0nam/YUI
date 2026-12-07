@@ -3,7 +3,6 @@ import type { ScreenPoint, ScreenRect } from "../../../contract";
 import type { ScreenCapturer } from "../../window/capture/screen-source-provider";
 import type { ReadFootprint } from "../../window/geometry/footprint";
 import {
-  FLOOR_LINE_TOLERANCE_PX,
   monitorAtLogical,
   monitorUnderFeet,
   type ScreenMonitor,
@@ -17,6 +16,8 @@ export interface ScreenQueryPorts {
   listMonitors(): Promise<ScreenMonitor[]>;
   capturer: Pick<ScreenCapturer, "captureAt">;
   footprint: ReadFootprint;
+  /** How far her feet may sit from a floor and still stand on it (walk.floor_tolerance_px). */
+  floorTolerancePx(): number;
 }
 
 function isDisplayNumber(value: unknown, count: number): value is number {
@@ -50,7 +51,7 @@ export async function queryScreen(
     } else {
       const footprint = await ports.footprint();
       const byFeet = footprint
-        ? monitorUnderFeet(monitors, footprint.feet, FLOOR_LINE_TOLERANCE_PX)
+        ? monitorUnderFeet(monitors, footprint.feet, ports.floorTolerancePx())
         : null;
       if (byFeet) {
         point = centre(byFeet.bounds);

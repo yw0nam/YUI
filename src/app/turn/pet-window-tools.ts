@@ -34,6 +34,8 @@ export function createPetWindowTools(deps: {
   bound: boolean;
   /** Where she is on screen, for the tools that look through her eyes and place her. */
   footprint: ReadFootprint;
+  /** How far her feet may sit from a floor and still stand on it. */
+  floorTolerancePx: () => number;
   screen: Pick<ScreenQueryPorts, "allowRequests" | "capturer">;
   relations: RelationsStore;
   /** The Relations switch, read when a call runs. */
@@ -66,6 +68,7 @@ export function createPetWindowTools(deps: {
     listMonitors: () => locomotion?.frame.listMonitors() ?? Promise.resolve([]),
     capturer: deps.screen.capturer,
     footprint: deps.footprint,
+    floorTolerancePx: deps.floorTolerancePx,
   };
   const rate = createRateRelationTool({
     store: deps.relations,

@@ -98,6 +98,7 @@ function harness(over: Partial<AvatarExecutorDeps> = {}) {
       },
       seat: { x: WINDOW_POS.x + WINDOW_SIZE.width / 2, y: WINDOW_POS.y + 100 },
     }),
+    floorTolerancePx: () => 24,
     getPosture: () => posture,
     getVrm: () => ({ id: "carlotta", label: "Carlotta" }),
     noteAvatarMoved,
@@ -161,6 +162,24 @@ describe("avatar-executor — state", () => {
       vrm: { id: "carlotta", label: "Carlotta" },
       moving: false,
     });
+  });
+
+  it("finds the monitor her feet stand on when macOS left them a point and a half below its floor", async () => {
+    // Monitor 0's floor is y 800; the window origin (-50, 520) is off every monitor (#2423).
+    const h = harness({
+      getWindow: () => ({
+        frame: async () => ({ x: -50, y: 520, width: 200, height: 300 }),
+        moveTo: vi.fn(),
+      }),
+      footprint: async () => ({
+        feet: { x: 50, y: 801.7 },
+        box: { x: 0, y: 601.7, width: 100, height: 200 },
+        seat: { x: 50, y: 700 },
+      }),
+      floorTolerancePx: () => 24,
+    });
+
+    expect(await h.call("state")).toMatchObject({ position: { x: -50, y: 520, monitor: 0 } });
   });
 
   it("reports standing when the avatar is idle", async () => {

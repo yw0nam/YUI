@@ -35,6 +35,8 @@ export function wireWindowSources(deps: {
   bus: EventBus;
   renderer: Renderer;
   footprint: ReadFootprint;
+  /** How far her feet may sit from a floor and still stand on it. */
+  floorTolerancePx: () => number;
   peekActive: () => boolean;
   getPeekConfig: () => PeekConfig;
   getGestureCues: () => GestureCuesConfig;
@@ -185,6 +187,7 @@ export function wireWindowSources(deps: {
       getWindow: () => screenWindow(),
       listMonitors: listScreenMonitors,
       footprint,
+      floorTolerancePx: deps.floorTolerancePx,
       getPosture,
       getVrm,
       noteAvatarMoved,

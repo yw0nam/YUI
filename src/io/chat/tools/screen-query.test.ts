@@ -30,6 +30,7 @@ describe("queryScreen", () => {
         box: { x: 990, y: 300, width: 120, height: 200 },
         seat: { x: 1050, y: 420 },
       }),
+      floorTolerancePx: () => 24,
     };
 
     const result = await queryScreen(ports);
@@ -63,6 +64,34 @@ describe("queryScreen", () => {
         box: { x: 990, y: 600, width: 120, height: 200 },
         seat: { x: 1050, y: 720 },
       }),
+      floorTolerancePx: () => 24,
+    };
+
+    const result = await queryScreen(ports);
+
+    expect(result).toEqual({
+      text: "screenshot of display 1",
+      images: ["data:image/jpeg;base64,YQ=="],
+    });
+    expect(captureAt).toHaveBeenCalledWith({ x: 1500, y: 400 }, 1);
+  });
+
+  it("captures the display her feet stand on when macOS left them a point and a half below its floor", async () => {
+    // Display 1's floor is y 800; the window centre (900, 400) lies on display 0 (#2423).
+    const captureAt = vi.fn(async () => ({ data_url: "data:image/jpeg;base64,YQ==" }));
+    const ports: ScreenQueryPorts = {
+      allowRequests: () => true,
+      getWindow: () => ({
+        frame: async () => ({ x: 750, y: 200, width: 300, height: 400 }),
+      }),
+      listMonitors: async () => MONITORS,
+      capturer: { captureAt },
+      footprint: async () => ({
+        feet: { x: 1050, y: 801.7 },
+        box: { x: 1000, y: 601.7, width: 100, height: 200 },
+        seat: { x: 1050, y: 700 },
+      }),
+      floorTolerancePx: () => 24,
     };
 
     const result = await queryScreen(ports);
