@@ -1,9 +1,13 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   aborted,
   CHAT,
   HELLO,
   gate,
+  READY,
   render,
   startYui,
   turn,
@@ -12,6 +16,17 @@ import {
   type DispatchParams,
   type Yui,
 } from "./test-support/yui.js";
+
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const PNG_URL = `data:image/png;base64,${PNG}`;
+const STATE_DIR = mkdtempSync(join(tmpdir(), "openclaw-yui-turns-"));
+beforeAll(() => {
+  process.env.OPENCLAW_STATE_DIR = STATE_DIR;
+});
+afterAll(() => {
+  delete process.env.OPENCLAW_STATE_DIR;
+  rmSync(STATE_DIR, { recursive: true, force: true });
+});
 
 let yui: Yui | undefined;
 afterEach(async () => {
@@ -34,6 +49,26 @@ describe("turns on the YUI socket", () => {
     await client.send({ type: "stop", turn_ids: ["1"] });
     expect(await client.take(2)).toEqual([turnEnd("1")]);
     expect(signal?.aborted).toBe(true);
+  });
+
+  it("saves an image-only turn's images into the run's media", async () => {
+    yui = await startYui();
+    const client = await yui.ready();
+    await client.send(turn("1", "", [PNG_URL]));
+    await until(() => yui?.dispatched.length === 1);
+    const media = yui.dispatched[0]?.ctxPayload.media;
+    expect(media).toEqual([{ path: expect.any(String), contentType: "image/png", kind: "image" }]);
+    expect(readFileSync(media[0].path)).toEqual(Buffer.from(PNG, "base64"));
+  });
+
+  it("keeps only the image data URLs of a turn's images", async () => {
+    yui = await startYui();
+    const client = await yui.ready();
+    await client.send(turn("1", "Look.", ["not-an-image", PNG_URL]));
+    await until(() => yui?.dispatched.length === 1);
+    expect(yui.dispatched[0]?.ctxPayload.media).toEqual([
+      { path: expect.any(String), contentType: "image/png", kind: "image" },
+    ]);
   });
 
   it("sends a run's reply under the later turn that steered into it and ends both turns", async () => {
@@ -118,11 +153,7 @@ describe("turns on the YUI socket", () => {
     release.open();
     await until(() => false, 100);
     const second = yui.connect({ type: "hello", chat_id: CHAT });
-    expect(await second.take(4)).toEqual([
-      { type: "ready", chat_id: CHAT },
-      render("1", ["Provider returned 429"]),
-      turnEnd("1"),
-    ]);
+    expect(await second.take(4)).toEqual([READY, render("1", ["Provider returned 429"]), turnEnd("1")]);
   });
 
   it("dispatches the reset trigger as an authorized command and renders nothing from it", async () => {

@@ -20,11 +20,12 @@ export const CHAT = "yui-3f9a2c1d";
 // The session OpenClaw gives a YUI chat under dmScope "per-account-channel-peer" (measured on 2026.11.12).
 export const SESSION = `agent:main:yui:default:direct:${CHAT}`;
 export const HELLO = { type: "hello", chat_id: CHAT, accepts: ["error"] };
+export const READY = { type: "ready", chat_id: CHAT, max_turn_bytes: 4_194_304 };
 /** The first id the OpenClaw channel plugin mints for a run it started on its own: `openclaw-<gateway start ms>-1`. */
 export const MINTED: unknown = expect.stringMatching(/^openclaw-\d{13}-1$/);
 
-export function turn(turnId: string, text = "Hello?"): Frame {
-  return { type: "turn", turn_id: turnId, client_context: "", text };
+export function turn(turnId: string, text = "Hello?", images?: string[]): Frame {
+  return { type: "turn", turn_id: turnId, client_context: "", text, ...(images ? { images } : {}) };
 }
 
 export function render(turnId: unknown, speech: string[]): Frame {

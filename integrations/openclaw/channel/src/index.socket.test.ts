@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import entry from "./index.js";
-import { CHAT, startYui, turn, type Yui } from "./test-support/yui.js";
+import { CHAT, READY, startYui, turn, until, type Yui } from "./test-support/yui.js";
 
 let yui: Yui | undefined;
 afterEach(async () => {
@@ -9,6 +9,21 @@ afterEach(async () => {
 });
 
 describe("the YUI socket", () => {
+  it("advertises the 4 MiB turn frame cap in ready", async () => {
+    yui = await startYui();
+    const client = yui.connect();
+    expect(await client.take(1)).toEqual([READY]);
+  });
+
+  it("accepts a turn frame over 256 KiB", async () => {
+    yui = await startYui();
+    const client = await yui.ready();
+    const text = "x".repeat(300_000);
+    await client.send(turn("1", text));
+    await until(() => yui?.dispatched.length === 1);
+    expect(yui.dispatched[0]?.ctxPayload.message.body).toBe(text);
+  });
+
   it("closes a hello with the wrong key with 4401 and sends nothing", async () => {
     yui = await startYui({ key: "right" });
     const client = yui.connect({ type: "hello", chat_id: CHAT, key: "wrong" });

@@ -113,6 +113,20 @@ describe("client tools on the YUI socket", () => {
     expect(await result).toMatchObject({ content });
   });
 
+  it("accepts a tool_result frame over 256 KiB and returns its image", async () => {
+    const client = await runningChat();
+    const result = stand();
+    const [call] = await client.take(1);
+    const data = "i".repeat(300_000);
+    await client.send({ type: "tool_result", id: call?.id, turn_id: "1", result: "ok", images: [`data:image/png;base64,${data}`] });
+    expect(await answered(result)).toMatchObject({
+      content: [
+        { type: "text", text: "ok" },
+        { type: "image", mimeType: "image/png", data },
+      ],
+    });
+  });
+
   it("sends a chat's calls one at a time", async () => {
     const client = await runningChat();
     const first = stand();

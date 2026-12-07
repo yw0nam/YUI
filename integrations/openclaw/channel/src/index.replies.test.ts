@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   gate,
   MINTED,
+  READY,
   render,
   SESSION,
   speech,
@@ -90,11 +91,7 @@ describe("replies on the YUI socket", () => {
     await first.closed;
     await yui.sendText("Build finished.", SESSION);
     const second = yui.connect();
-    expect(await second.take(4)).toEqual([
-      { type: "ready", chat_id: "yui-3f9a2c1d" },
-      render(MINTED, ["Build finished."]),
-      turnEnd(MINTED),
-    ]);
+    expect(await second.take(4)).toEqual([READY, render(MINTED, ["Build finished."]), turnEnd(MINTED)]);
   });
 
   it("renders a send from another session as backend-started speech while a turn runs", async () => {
