@@ -288,15 +288,12 @@ impl LocalAccessStore {
             .collect()
     }
 
-    pub fn take_back(&self, grant_id: &str) -> bool {
+    pub fn take_back(&self, grant_id: &str) -> Option<GrantDto> {
         let mut state = lock(&self.state);
-        let before = state.grants.len();
-        state.grants.retain(|g| g.id != grant_id);
-        let removed = state.grants.len() != before;
-        if removed {
-            self.publish(state);
-        }
-        removed
+        let idx = state.grants.iter().position(|g| g.id == grant_id)?;
+        let removed = state.grants.remove(idx).to_dto();
+        self.publish(state);
+        Some(removed)
     }
 
     pub fn take_back_all(&self) {
@@ -390,7 +387,7 @@ mod tests {
         assert!(store.check_read("p1", &std::fs::canonicalize(&file).unwrap()));
         assert!(store.check_write("p1", &std::fs::canonicalize(&file).unwrap()));
 
-        assert!(store.take_back(&parent_grant.id));
+        assert!(store.take_back(&parent_grant.id).is_some());
         assert!(store.list().is_empty());
         assert!(!store.check_read("p1", &std::fs::canonicalize(&file).unwrap()));
         assert!(!store.check_write("p1", &std::fs::canonicalize(&file).unwrap()));

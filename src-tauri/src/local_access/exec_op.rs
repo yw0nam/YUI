@@ -141,7 +141,8 @@ fn build_shell_command(command: &str, cwd: &Path) -> CommandWrap {
     #[cfg(windows)]
     {
         CommandWrap::with_new("cmd.exe", |cmd| {
-            cmd.args(["/d", "/s", "/c", command])
+            cmd.args(["/d", "/s", "/c"])
+                .raw_arg(format!("\"{command}\""))
                 .current_dir(cwd)
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())

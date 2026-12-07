@@ -123,7 +123,7 @@ export function createLocalAccessTools({
       let response = await call(preset);
       if (response.status === "needs_grant") {
         const outcome = await ask(response, preset, command, why, signal);
-        if (outcome !== "retry") return outcome;
+        if (outcome !== "retry") return signal?.aborted ? TURN_STOPPED : outcome;
         response = await call(preset);
       }
       return result(response);

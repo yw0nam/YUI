@@ -59,18 +59,13 @@ pub fn local_access_take_back(
     active: ExecsState<'_>,
     grant_id: String,
 ) -> bool {
-    let exec_preset = store
-        .list()
-        .into_iter()
-        .find(|g| g.id == grant_id && g.scope == GrantScope::Exec)
-        .map(|g| g.preset_id);
-    let removed = store.take_back(&grant_id);
-    if removed {
-        if let Some(preset_id) = exec_preset {
-            active.cancel_preset(&preset_id);
-        }
+    let Some(removed) = store.take_back(&grant_id) else {
+        return false;
+    };
+    if removed.scope == GrantScope::Exec {
+        active.cancel_preset(&removed.preset_id);
     }
-    removed
+    true
 }
 
 #[tauri::command]

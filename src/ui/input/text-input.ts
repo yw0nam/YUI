@@ -549,7 +549,7 @@ export function createTextInput(
     if (intercepted !== "accepted" && draw.get().busy) return;
     // A handler can redraw the chips; every one gets the chips this submit showed.
     const shown = threads;
-    if (fileAttachments.length > 0 && beforeSubmit) {
+    if (intercepted !== "accepted" && fileAttachments.length > 0 && beforeSubmit) {
       if (submittingFiles) return;
       submittingFiles = true;
       const pendingFiles = [...fileAttachments];
