@@ -19,12 +19,14 @@ import type { Logger } from "../../../../../logger";
 import type { createAgentSettings } from "../../../../../settings/backend/agent-settings";
 import { renameCharacter } from "../../../../../settings/preset/character-rename";
 import type { PresetRegistry } from "../../../../../settings/preset/preset-registry";
-import { avatarEl } from "../../../../../ui/avatar/avatar";
+import { Face } from "../../../../../ui/avatar/face";
 import { Disclosure } from "../../../../../ui/controls/disclosure";
+import { Row } from "../../../../../ui/controls/row/row";
 import { Tip } from "../../../../../ui/controls/tooltip";
 import { getLocale, LOCALE_DISPLAY_NAMES, t } from "../../../../../ui/i18n";
 import { CARD_GUIDE_URL } from "../../constants";
 import { PushReason } from "../../sections/push-reason/push-reason";
+import { SectionHead } from "../../sections/section-head/section-head";
 import { setValue } from "../../sections/set-value/set-value";
 import { StoreSwitchRow, type SwitchRowStore } from "../../switches/store-switch-row";
 import { cardBase, currentCard, presetEntry } from "./card-entry";
@@ -92,7 +94,6 @@ export function CardSection({
   /** Repaints the section from the stores and the edit's own card. */
   refresh(): void;
 }) {
-  const thumbRef = useRef<HTMLSpanElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const fieldRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
   const greetRefs = useRef(new Map<number, HTMLTextAreaElement>());
@@ -123,8 +124,6 @@ export function CardSection({
     for (const [field, el] of Object.entries(fieldRefs.current))
       setValue(el, card[field as TextField]);
     for (const [i, el] of greetRefs.current) setValue(el, card.alternate_greetings[i] ?? "");
-    const thumb = thumbRef.current;
-    if (thumb && hasPicture) thumb.replaceChildren(avatarEl(shown, 36));
   });
 
   function base(): Card {
@@ -196,28 +195,31 @@ export function CardSection({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the fields and greetings share one input handler
     <div className="yui-sec yui-card" onInput={onInput} onBlur={refresh}>
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">
-          {t("card.label")}
-          <Tip text={help}>
-            <a
-              className="yui-hint-dot yui-card__help"
-              href={CARD_GUIDE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={help}
-            >
-              ?
-            </a>
-          </Tip>
-        </h2>
+      <SectionHead
+        title={
+          <>
+            {t("card.label")}
+            <Tip text={help}>
+              <a
+                className="yui-hint-dot yui-card__help"
+                href={CARD_GUIDE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={help}
+              >
+                ?
+              </a>
+            </Tip>
+          </>
+        }
+      >
         <span className="yui-sec__state" hidden={!open || own}>
           {t("card.default_state", { language: LOCALE_DISPLAY_NAMES[getLocale()] })}
         </span>
         <button className="yui-reset" type="button" hidden={!open || !own} onClick={resetCard}>
           {t("card.reset")}
         </button>
-      </div>
+      </SectionHead>
       <div className="yui-group yui-group--switch">
         <StoreSwitchRow
           className="yui-card-switch"
@@ -234,15 +236,12 @@ export function CardSection({
       <div className="yui-card-body" hidden={!open}>
         <div className="yui-group">
           <div className="yui-card__namerow">
-            <span className="yui-card-thumb" ref={thumbRef} hidden={!hasPicture} />
-            <div
-              className={nameInvalid ? "yui-row yui-input-row is-invalid" : "yui-row yui-input-row"}
+            <Face entry={shown} size={36} className="yui-card-thumb" hidden={!hasPicture} />
+            <Row
+              className={nameInvalid ? "yui-input-row is-invalid" : "yui-input-row"}
+              htmlFor="yui-card-name"
+              label={t("card.name")}
             >
-              <div className="yui-row__main">
-                <label className="yui-input-row__label" htmlFor="yui-card-name">
-                  {t("card.name")}
-                </label>
-              </div>
               <div className="yui-input-wrap">
                 <input
                   ref={nameRef}
@@ -255,7 +254,7 @@ export function CardSection({
                   data-card-field="name"
                 />
               </div>
-            </div>
+            </Row>
           </div>
           {STACKS.map(({ field, label, rows, sub }) => (
             <div className="yui-stack" key={field}>

@@ -7,7 +7,9 @@ import {
   isValidWorkflowUrl,
   type WorkflowEntry,
 } from "../../../../../settings/backend/workflow-settings";
-import { CROSS_SVG } from "../../../../../ui/glyph/glyph-markup";
+import { Row } from "../../../../../ui/controls/row/row";
+import { Glyph } from "../../../../../ui/glyph/glyph";
+import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
 import "./workflow-list.css";
@@ -135,12 +137,7 @@ export function WorkflowList({
 
   return (
     <>
-      <div className="yui-row">
-        <div className="yui-row__main">
-          <span className="yui-row__label">{t("workflows.title")}</span>
-          <span className="yui-row__sub">{t("workflows.sub")}</span>
-        </div>
-      </div>
+      <Row label={t("workflows.title")} sub={t("workflows.sub")} />
       {entries.length === 0 ? (
         <p className="yui-wf-empty">{t("workflows.empty")}</p>
       ) : (
@@ -157,8 +154,7 @@ export function WorkflowList({
                 {flash[entry.id] === "ok" ? (
                   <CheckGlyph />
                 ) : flash[entry.id] === "err" ? (
-                  // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with other surfaces
-                  <span dangerouslySetInnerHTML={{ __html: CROSS_SVG }} />
+                  <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
                 ) : (
                   <PlayGlyph />
                 )}
@@ -173,9 +169,9 @@ export function WorkflowList({
                   else deleteRefs.current.delete(entry.id);
                 }}
                 onClick={() => setConfirming(entry.id)}
-                // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with other surfaces
-                dangerouslySetInnerHTML={{ __html: CROSS_SVG }}
-              />
+              >
+                <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
+              </button>
             </div>
             {confirming === entry.id ? (
               <div className="yui-confirm">
@@ -205,12 +201,7 @@ export function WorkflowList({
       )}
       {formOpen ? (
         <div className="yui-wf-form">
-          <div className="yui-row yui-input-row">
-            <div className="yui-row__main">
-              <label className="yui-input-row__label" htmlFor="yui-wf-label">
-                {t("workflows.label_label")}
-              </label>
-            </div>
+          <Row className="yui-input-row" htmlFor="yui-wf-label" label={t("workflows.label_label")}>
             <div className="yui-input-wrap">
               <input
                 ref={labelRef}
@@ -222,15 +213,12 @@ export function WorkflowList({
                 onChange={(event) => setLabel(event.target.value)}
               />
             </div>
-          </div>
-          <div
-            className={invalidUrl ? "yui-row yui-input-row is-invalid" : "yui-row yui-input-row"}
+          </Row>
+          <Row
+            className={invalidUrl ? "yui-input-row is-invalid" : "yui-input-row"}
+            htmlFor="yui-wf-url"
+            label={t("workflows.url_label")}
           >
-            <div className="yui-row__main">
-              <label className="yui-input-row__label" htmlFor="yui-wf-url">
-                {t("workflows.url_label")}
-              </label>
-            </div>
             <div className="yui-input-wrap">
               <input
                 className="yui-ep-input"
@@ -243,7 +231,7 @@ export function WorkflowList({
               />
             </div>
             <p className="yui-input-row__error">{t("workflows.url_error")}</p>
-          </div>
+          </Row>
           <div className="yui-row yui-row--action">
             <button
               type="button"
