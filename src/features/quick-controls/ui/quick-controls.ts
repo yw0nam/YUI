@@ -460,6 +460,7 @@ export function createQuickControls({
   openOnConnection = false,
   onFirstConversationConnected,
   onReplayFirstConversation,
+  localAccessSection,
 }: QuickControlsOptions): QuickControls {
   const log = createLogger("quick-controls");
 
@@ -694,8 +695,14 @@ export function createQuickControls({
     log,
   });
 
-  // ── Permissions page (attach switch · monitor list · screen requests) ──
-  const permsPage = createPermsPage({ settings, sourceProvider, log, isOpen });
+  // ── Permissions page (attach switch · monitor list · screen requests · local access grants) ──
+  const permsPage = createPermsPage({
+    settings,
+    sourceProvider,
+    log,
+    isOpen,
+    localAccessSection,
+  });
 
   // ── Plugins page (installed plugins · catalog · consent) ──
   const pluginsPage = plugins ? createPluginsPage({ ...plugins, log }) : undefined;

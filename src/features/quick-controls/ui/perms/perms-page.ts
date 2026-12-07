@@ -24,7 +24,7 @@ export function createPermsPage(deps: {
   /** Optional local files and commands grants section rendered below Screen capture. */
   localAccessSection?: () => ReactNode;
 }): PermsPage {
-  const { settings, sourceProvider, log, isOpen } = deps;
+  const { settings, sourceProvider, log, isOpen, localAccessSection } = deps;
   const monitors = createMonitorLoad({ sourceProvider, log });
 
   function refresh(): void {
@@ -36,7 +36,15 @@ export function createPermsPage(deps: {
 
   return {
     view: () =>
-      pageStack(() => createElement(PermsPageView, { settings, monitors, log, onSettingsChange })),
+      pageStack(() =>
+        createElement(PermsPageView, {
+          settings,
+          monitors,
+          log,
+          onSettingsChange,
+          localAccessSection,
+        }),
+      ),
     refresh,
   };
 }

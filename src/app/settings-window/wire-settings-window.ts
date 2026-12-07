@@ -1,5 +1,9 @@
 /** Stores, config, cross-window sync, and the settings panel remounted on locale change, bound to the query's preset when it names one, and editing the preset `?edit=` names. */
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET } from "../../config/secrets";
+import {
+  createLocalAccessClient,
+  createLocalAccessSection,
+} from "../../features/local-access/settings-window";
 import { createQuickControls, createSettingsStage } from "../../features/quick-controls";
 import { importVrmFromFile, removeUserVrm } from "../../io/assets/vrm-import";
 import { createDelegationHistory } from "../../io/bridge/delegations/delegation-history";
@@ -14,13 +18,14 @@ import { sendStageSpot } from "../../io/window/geometry/stage-spot";
 import { closeSettingsWindow, titleSettingsWindow } from "../../io/window/openers/settings-window";
 import { createLogger } from "../../logger";
 import type { PageRequest } from "../../settings/panels/settings-pages";
-import { presetIdForWindow } from "../../settings/preset/active-preset";
+import { presetIdForWindow, readPresetName } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";
 import { createUnifiedShown } from "../../settings/unified/unified-shown";
 import { isTauri } from "../../tauri-env";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { subscribe as subscribeLocale, t } from "../../ui/i18n";
+import { presetDisplayName } from "../../ui/preset-display-name";
 import { createImportGate } from "../card-io/import-gate";
 import { wireCardIo } from "../card-io/wire-card-io";
 import type { Disposers } from "../disposers";
@@ -184,6 +189,16 @@ export async function wireSettingsWindow(deps: {
 
   // Read once: a locale change rebuilds the panel, and the page stays until the window closes.
   const openOnConnection = opensOnConnection(shared.getEndpoints());
+  const configDefaults = quickControlsConfigDefaults(config);
+  const localAccessSection = createLocalAccessSection({
+    client: createLocalAccessClient(),
+    presetName: (presetId) => {
+      const entry = presetRegistry.get().list.find((p) => p.id === presetId);
+      return entry
+        ? presetDisplayName(entry, { persona: configDefaults.getPersona() })
+        : readPresetName(presetId);
+    },
+  });
 
   // The window is a row: the stage, then the panel's host.
   const stage = createSettingsStage({
@@ -192,7 +207,7 @@ export async function wireSettingsWindow(deps: {
     petWindows,
     boundId,
     agentSettings,
-    getPersona: quickControlsConfigDefaults(config).getPersona,
+    getPersona: configDefaults.getPersona,
     onSettingsChanged: bridge.onSettingsChanged,
   });
   const panelHost = app.appendChild(document.createElement("div"));
@@ -310,6 +325,7 @@ export async function wireSettingsWindow(deps: {
       onFirstConversationConnected: bridge.emitFirstConversationConnected,
       onReplayFirstConversation: bridge.emitFirstConversationReplay,
       onOpenDevtools: bridge.emitOpenDevtools,
+      localAccessSection,
     });
   };
 

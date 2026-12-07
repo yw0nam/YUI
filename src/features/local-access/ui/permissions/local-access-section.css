@@ -1,0 +1,50 @@
+/* Session grant rows inside Settings › Permissions › Local files and commands. */
+
+.yui-local-grant__label {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yui-local-grant__sub {
+  overflow-wrap: anywhere;
+}
+
+.yui-local-grant__path {
+  font-family: var(--yui-font);
+  overflow-wrap: anywhere;
+}
+
+.yui-local-grant__revoke {
+  flex: none;
+  white-space: nowrap;
+}
+
+.yui-local-access__title:focus {
+  outline: none;
+}
+
+.yui-local-access__title:focus-visible {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius-link);
+}
+
+.yui-local-empty {
+  padding: 0.75rem 0.875rem;
+}
+
+.yui-local-empty__title {
+  margin: 0;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  color: var(--yui-text-mute);
+  line-height: 1.4;
+}
+
+.yui-local-empty__sub {
+  margin: 0.2rem 0 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  line-height: 1.45;
+}
