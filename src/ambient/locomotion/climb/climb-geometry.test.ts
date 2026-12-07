@@ -322,7 +322,7 @@ describe("climbGeometrySample", () => {
     phase: "climb_up",
     topY: 900,
     win: { x: 725, y: 1080 },
-    feet: { x: 200, y: 420 },
+    feet: { x: 925, y: 1500 },
     hands: { left: { x: 260, y: 300 }, right: { x: 280, y: 260 } },
     hipsY: 320,
     clipT: 1.25,
@@ -345,7 +345,7 @@ describe("climbGeometrySample", () => {
     expect(s.phase).toBe("climb_up");
     expect(s.winX).toBe(725);
     expect(s.winY).toBe(1080);
-    // Anchors are pet-window local: 725 + 200, 1080 + 420.
+    // Feet are screen points; hands are pet-window local: 725 + 260, 1080 + 300.
     expect(s.feetX).toBe(925);
     expect(s.feetY).toBe(1500);
     expect(s.handLX).toBe(985);
@@ -360,7 +360,7 @@ describe("climbGeometrySample", () => {
       ...base,
       side: "left",
       edgeX: 1000,
-      feet: { x: 200.4, y: 420.6 },
+      feet: { x: 925.4, y: 1500.6 },
     });
     expect(s.feetX).toBe(925);
     expect(s.feetY).toBe(1501);
@@ -382,6 +382,7 @@ describe("climbGeometrySample", () => {
       side: "right",
       edgeX: 1400,
       win: { x: 1475 - 200, y: 1080 },
+      feet: { x: 1475, y: 1500 },
       hands: { left: { x: 140, y: 300 }, right: { x: 120, y: 260 } },
     });
     expect(s.handRX).toBe(1395);

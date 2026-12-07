@@ -88,7 +88,16 @@ function harness(over: Partial<AvatarExecutorDeps> = {}) {
       moveTo,
     }),
     listMonitors: async () => MONITORS,
-    getFeetOffsetPx: () => FEET_OFFSET_PX,
+    footprint: async () => ({
+      feet: { x: WINDOW_POS.x + WINDOW_SIZE.width / 2, y: WINDOW_POS.y + FEET_OFFSET_PX },
+      box: {
+        x: WINDOW_POS.x,
+        y: WINDOW_POS.y,
+        width: WINDOW_SIZE.width,
+        height: FEET_OFFSET_PX,
+      },
+      seat: { x: WINDOW_POS.x + WINDOW_SIZE.width / 2, y: WINDOW_POS.y + 100 },
+    }),
     getPosture: () => posture,
     getVrm: () => ({ id: "carlotta", label: "Carlotta" }),
     noteAvatarMoved,
@@ -297,6 +306,26 @@ describe("avatar-executor — move_to", () => {
     expect(h.moveTo).toHaveBeenCalledWith(576, 600);
   });
 
+  it("places a bottom spot by her body box rather than her wider window", async () => {
+    const moveTo = vi.fn(async () => {});
+    const h = harness({
+      getWindow: () => ({
+        frame: async () => ({ x: 0, y: 0, width: 400, height: 600 }),
+        moveTo,
+      }),
+      footprint: async () => ({
+        feet: { x: 200, y: 420 },
+        box: { x: 140, y: 200, width: 120, height: 220 },
+        seat: { x: 200, y: 350 },
+      }),
+    });
+
+    await h.call("command", { action: "move_to", spot: "bottom-right", monitor: 0 });
+
+    // Work-area right 1000 - 24 margin - (140 bodyLeft + 120 bodyWidth) = 716; floor 800 - 420 = 380.
+    expect(moveTo).toHaveBeenCalledWith(716, 380);
+  });
+
   it("clamps a bottom spot out of a cut-out stretch and into the nearest floor segment", async () => {
     // The §2 measured layout in screen points: built-in 1728×1117 at scale 2; two 1920×1080
     // displays above it, sharing its floor line at y = 0. Their combined floor segment is cut
@@ -324,7 +353,11 @@ describe("avatar-executor — move_to", () => {
         frame: async () => ({ x: 0, y: 0, width: 400, height: 600 }),
         moveTo,
       }),
-      getFeetOffsetPx: () => 420,
+      footprint: async () => ({
+        feet: { x: 200, y: 420 },
+        box: { x: 0, y: 200, width: 400, height: 220 },
+        seat: { x: 200, y: 350 },
+      }),
     });
 
     // bottom-left on the right-upper display: work-area left edge (878 + 24 = 902) sits
@@ -337,7 +370,11 @@ describe("avatar-executor — move_to", () => {
   it("grounds the feet on the target monitor's work area in screen points", async () => {
     const h = harness({
       listMonitors: async () => [{ ...MONITORS[0], scaleFactor: 2 }, MONITORS[1]],
-      getFeetOffsetPx: () => 100,
+      footprint: async () => ({
+        feet: { x: 720, y: 840 },
+        box: { x: 520, y: 640, width: 400, height: 200 },
+        seat: { x: 720, y: 740 },
+      }),
     });
 
     await h.call("command", { action: "move_to", spot: "bottom-left", monitor: 0 });
@@ -347,7 +384,13 @@ describe("avatar-executor — move_to", () => {
   });
 
   it("rounds a fractional origin to whole screen points", async () => {
-    const h = harness({ getFeetOffsetPx: () => 174.67 });
+    const h = harness({
+      footprint: async () => ({
+        feet: { x: 720, y: 914.67 },
+        box: { x: 520, y: 714.67, width: 400, height: 200 },
+        seat: { x: 720, y: 814.67 },
+      }),
+    });
 
     await h.call("command", { action: "move_to", spot: "bottom-left", monitor: 0 });
 
@@ -361,6 +404,11 @@ describe("avatar-executor — move_to", () => {
       getWindow: () => ({
         frame: async () => ({ x: 1500, y: -600, width: 400, height: 600 }),
         moveTo,
+      }),
+      footprint: async () => ({
+        feet: { x: 1700, y: -400 },
+        box: { x: 1500, y: -600, width: 400, height: 200 },
+        seat: { x: 1700, y: -500 },
       }),
     });
 
@@ -389,7 +437,7 @@ describe("avatar-executor — move_to", () => {
   });
 
   it("drops the window box on the work-area bottom when the feet are unmeasurable", async () => {
-    const h = harness({ getFeetOffsetPx: () => null });
+    const h = harness({ footprint: async () => null });
 
     await h.call("command", { action: "move_to", spot: "bottom-left", monitor: 0 });
 

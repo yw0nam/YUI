@@ -15,6 +15,7 @@
  */
 
 import { createLogger } from "../../../logger";
+import type { ReadFootprint } from "../geometry/footprint";
 import type { ScreenWindow } from "../geometry/screen-geometry";
 
 const log = createLogger("window-resize");
@@ -39,15 +40,14 @@ export function stepFactor(deltaY: number): number {
 }
 
 /**
- * Next window bounds for a scale step: clamps the factor so both dimensions
- * stay within [MIN_LOGICAL, MAX_LOGICAL] (aspect ratio preserved), and
- * re-anchors the position so the bottom-center stays fixed. Returns null
- * when the clamped step is a no-op. All values in screen points.
+ * Next window bounds for a scale step, aspect kept within [MIN_LOGICAL, MAX_LOGICAL], with `feet` (default
+ * bottom centre) held at the same screen point; null for a no-op step. A peek pin drifts her x by its offset × (1 − f).
  */
 export function nextBounds(
   pos: { x: number; y: number },
   size: { width: number; height: number },
   factor: number,
+  feet: { x: number; y: number } = { x: size.width / 2, y: size.height },
 ): Bounds | null {
   if (size.width <= 0 || size.height <= 0 || !Number.isFinite(factor)) return null;
   const fMin = Math.max(MIN_LOGICAL.width / size.width, MIN_LOGICAL.height / size.height);
@@ -58,7 +58,7 @@ export function nextBounds(
   const width = size.width * f;
   const height = size.height * f;
   return {
-    pos: { x: pos.x + (size.width - width) / 2, y: pos.y + (size.height - height) },
+    pos: { x: pos.x + feet.x * (1 - f), y: pos.y + feet.y * (1 - f) },
     size: { width, height },
   };
 }
@@ -78,6 +78,7 @@ interface WheelTarget {
 
 interface WindowResizeSourceDeps {
   renderer: { isPerched(): boolean };
+  footprint: ReadFootprint;
   /** Resolve the pet window (lazily — `getCurrentWindow()` throws off-Tauri). */
   getWindow: () => ResizeWindow;
   /** True while the resize gesture is ignored. */
@@ -116,11 +117,13 @@ export function createWindowResizeSource(deps: WindowResizeSourceDeps): WindowRe
         const factor = pendingFactor;
         pendingFactor = 1;
         const win = getWindow();
-        const frame = await win.frame();
+        const [frame, fp] = await Promise.all([win.frame(), deps.footprint()]);
+        const feet = fp ? { x: fp.feet.x - frame.x, y: fp.feet.y - frame.y } : undefined;
         const next = nextBounds(
           { x: frame.x, y: frame.y },
           { width: frame.width, height: frame.height },
           factor,
+          feet,
         );
         if (next) {
           await win.setFrame({

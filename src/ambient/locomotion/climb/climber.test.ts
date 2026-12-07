@@ -180,8 +180,8 @@ function makeHarness(
     charWpx?: number | null;
     /** Random draw for descent choices. */
     rng?: () => number;
-    /** The adapter's conversion, as wired in production. */
-    clientToScreen?: (p: { x: number; y: number }) => Promise<{ x: number; y: number }>;
+    /** Feet in screen points, for a case whose window origin does not carry them. */
+    feet?: { x: number; y: number };
   } = {},
 ) {
   let tick: TickFn | null = null;
@@ -369,16 +369,22 @@ function makeHarness(
         yaws.push({ rad, easeMs });
       },
       getPxPerMetre: () => (over.pxPerMetre === undefined ? PX_PER_METRE : over.pxPerMetre),
-      getCharacterWidthPx: () => (over.charWpx === undefined ? 160 : over.charWpx),
-      getCharacterAnchor: () => (over.anchor === undefined ? ANCHOR : over.anchor),
-      getPerchProbe: () => {
-        const charHpx = over.charHpx === undefined ? CHAR_HPX : over.charHpx;
-        return charHpx === null ? null : { seatPx: { x: 200, y: 300 }, charHpx };
-      },
       getHandAnchors: handAnchors,
       isPerched: () => perched,
     },
     getWindow: () => travelWin ?? realWindow,
+    footprint: async () => {
+      const anchor = over.anchor === undefined ? ANCHOR : over.anchor;
+      const charHpx = over.charHpx === undefined ? CHAR_HPX : over.charHpx;
+      const charWpx = over.charWpx === undefined ? 160 : over.charWpx;
+      if (!anchor || charHpx === null || charWpx === null) return null;
+      const feet = over.feet ?? { x: pos.x + anchor.x, y: pos.y + anchor.y };
+      return {
+        feet,
+        box: { x: feet.x - charWpx / 2, y: feet.y - charHpx, width: charWpx, height: charHpx },
+        seat: { x: feet.x, y: feet.y - 120 },
+      };
+    },
     travel: fakeTravel,
     listMonitors: async () => over.monitors ?? [MONITOR],
     listWindows: async () => {
@@ -416,7 +422,6 @@ function makeHarness(
     onSit: (target, edgeLocalYpx) => outcomes.push({ kind: "sit", target, edgeLocalYpx }),
     onEnd: (direction) => outcomes.push({ kind: "end", direction }),
     rng: over.rng ?? (() => 0),
-    clientToScreen: over.clientToScreen ?? (async (p) => ({ x: p.x + pos.x, y: p.y + pos.y })),
   };
 
   const climber = createClimber(deps);
@@ -548,6 +553,21 @@ describe("createClimber — up", () => {
     // Outside means to the RIGHT of a right edge: 1400 + 75 - 200.
     expect(h.at().x).toBe(1400 + WALL_OFFSET - ANCHOR.x);
     expect(h.yaws[0]).toEqual({ rad: -CLIMB_YAW_RAD, easeMs: CLIMB_YAW_EASE_MS });
+  });
+
+  it("finds the wall under her feet when her window's origin is off every monitor", async () => {
+    // The window origin (400, 1080) hangs left of a screen that starts at x 500, while her
+    // feet (600, 1500) stand on its floor.
+    const shifted: ScreenMonitor = {
+      bounds: { x: 500, y: 0, width: 2500, height: 1600 },
+      workArea: { x: 500, y: 100, width: 2500, height: 1400 },
+      scaleFactor: 1,
+    };
+    const h = makeHarness({ position: { x: 400, y: 1080 }, monitors: [shifted] });
+    h.climber.start();
+    await h.skipInterval();
+
+    expect(h.outcomes).toEqual([{ kind: "start", direction: "up", target: TARGET }]);
   });
 
   it("climbs the wall, pulls over the ledge and sits on the top edge", async () => {
@@ -833,15 +853,14 @@ describe("createClimber — up", () => {
   });
 
   it("surveys the wall under her screen feet while a travel holds the window elsewhere", async () => {
-    // Real content origin (1000, 200); the travel's virtual window sits at (1300, 200),
-    // so the anchor's canvas px (500, 520) puts her feet at screen (1500, 720) — left of
-    // the 1600 seam. The wall whose edges she can reach sits on that side, not at x 1800.
+    // Real content origin (1000, 200); the travel's virtual window sits at (1300, 200), so
+    // her feet stand at screen (1500, 720) — left of the 1600 seam. The wall whose edges she
+    // can reach sits on that side, not at x 1800.
     const h = makeHarness({
       position: { x: 1300, y: 200 },
-      anchor: { x: 500, y: 520 },
+      feet: { x: 1500, y: 720 },
       windows: [SEAM_WINDOW],
       monitors: [SEAM_LEFT, SEAM_RIGHT],
-      clientToScreen: async (p) => ({ x: p.x + 1000, y: p.y + 200 }),
     });
     h.climber.start();
     await h.skipInterval();

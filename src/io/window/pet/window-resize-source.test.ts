@@ -6,6 +6,7 @@
  */
 
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import type { ReadFootprint } from "../geometry/footprint";
 import {
   createWindowResizeSource,
   MIN_LOGICAL,
@@ -120,6 +121,7 @@ async function settle(): Promise<void> {
 
 describe("window-resize-source — wheel handler", () => {
   let renderer: { isPerched: Mock<() => boolean> };
+  const noFootprint: ReadFootprint = async () => null;
 
   beforeEach(() => {
     renderer = { isPerched: vi.fn(() => false) };
@@ -128,7 +130,12 @@ describe("window-resize-source — wheel handler", () => {
   it("ignores wheel without ctrl (no preventDefault, no resize)", async () => {
     const { win, setFrame } = makeWindow({ x: 0, y: 0 }, { width: 400, height: 600 });
     const { target, fire } = makeTarget();
-    const source = createWindowResizeSource({ renderer, getWindow: () => win, target });
+    const source = createWindowResizeSource({
+      renderer,
+      footprint: noFootprint,
+      getWindow: () => win,
+      target,
+    });
     source.start();
 
     const e = fire({ ctrlKey: false, deltaY: -100 });
@@ -142,7 +149,12 @@ describe("window-resize-source — wheel handler", () => {
     // The §2 layout's 1x display above the built-in: a point there is never divided again.
     const { win, setFrame, state } = makeWindow({ x: 1500, y: -600 }, { width: 400, height: 600 });
     const { target, fire } = makeTarget();
-    const source = createWindowResizeSource({ renderer, getWindow: () => win, target });
+    const source = createWindowResizeSource({
+      renderer,
+      footprint: noFootprint,
+      getWindow: () => win,
+      target,
+    });
     source.start();
 
     const e = fire({ ctrlKey: true, deltaY: -100 });
@@ -160,7 +172,12 @@ describe("window-resize-source — wheel handler", () => {
     renderer.isPerched.mockReturnValue(true);
     const { win, setFrame } = makeWindow({ x: 0, y: 0 }, { width: 400, height: 600 });
     const { target, fire } = makeTarget();
-    const source = createWindowResizeSource({ renderer, getWindow: () => win, target });
+    const source = createWindowResizeSource({
+      renderer,
+      footprint: noFootprint,
+      getWindow: () => win,
+      target,
+    });
     source.start();
 
     const e = fire({ ctrlKey: true, deltaY: -100 });
@@ -175,6 +192,7 @@ describe("window-resize-source — wheel handler", () => {
     const { target, fire } = makeTarget();
     const source = createWindowResizeSource({
       renderer,
+      footprint: noFootprint,
       getWindow: () => win,
       target,
       isLocked: () => true,
@@ -191,7 +209,12 @@ describe("window-resize-source — wheel handler", () => {
   it("coalesces rapid wheel events — both steps land on the final size", async () => {
     const { win, state } = makeWindow({ x: 0, y: 0 }, { width: 400, height: 600 });
     const { target, fire } = makeTarget();
-    const source = createWindowResizeSource({ renderer, getWindow: () => win, target });
+    const source = createWindowResizeSource({
+      renderer,
+      footprint: noFootprint,
+      getWindow: () => win,
+      target,
+    });
     source.start();
 
     fire({ ctrlKey: true, deltaY: -100 });
@@ -205,7 +228,12 @@ describe("window-resize-source — wheel handler", () => {
   it("stop() removes the listener and further wheels are inert", async () => {
     const { win, setFrame } = makeWindow({ x: 0, y: 0 }, { width: 400, height: 600 });
     const { target, fire } = makeTarget();
-    const source = createWindowResizeSource({ renderer, getWindow: () => win, target });
+    const source = createWindowResizeSource({
+      renderer,
+      footprint: noFootprint,
+      getWindow: () => win,
+      target,
+    });
     source.start();
     source.stop();
 
@@ -221,7 +249,13 @@ describe("window-resize-source — wheel handler", () => {
     const { target, fire } = makeTarget();
     const onApplied =
       vi.fn<(bounds: { x: number; y: number; width: number; height: number }) => void>();
-    const source = createWindowResizeSource({ renderer, getWindow: () => win, target, onApplied });
+    const source = createWindowResizeSource({
+      renderer,
+      footprint: noFootprint,
+      getWindow: () => win,
+      target,
+      onApplied,
+    });
     source.start();
 
     fire({ ctrlKey: true, deltaY: -100 });
@@ -243,6 +277,7 @@ describe("window-resize-source — wheel handler", () => {
     const order: string[] = [];
     const source = createWindowResizeSource({
       renderer,
+      footprint: noFootprint,
       getWindow: () => win,
       target,
       onApplied: () => order.push("applied"),
@@ -268,11 +303,42 @@ describe("window-resize-source — wheel handler", () => {
       setFrame: vi.fn(async () => {}),
     };
     const { target, fire } = makeTarget();
-    const source = createWindowResizeSource({ renderer, getWindow: () => win, target });
+    const source = createWindowResizeSource({
+      renderer,
+      footprint: noFootprint,
+      getWindow: () => win,
+      target,
+    });
     source.start();
 
     expect(() => fire({ ctrlKey: true, deltaY: -100 })).not.toThrow();
     await settle();
     expect(win.setFrame).not.toHaveBeenCalled();
+  });
+
+  it("keeps her feet at the same screen point across a ctrl+wheel step", async () => {
+    const { win, setFrame, state } = makeWindow({ x: 1000, y: 500 }, { width: 200, height: 300 });
+    const { target, fire } = makeTarget();
+    const footprint: ReadFootprint = async () => ({
+      feet: { x: 1100, y: 740 },
+      box: { x: 1060, y: 540, width: 80, height: 200 },
+      seat: { x: 1100, y: 650 },
+    });
+    const source = createWindowResizeSource({
+      renderer,
+      footprint,
+      getWindow: () => win,
+      target,
+    });
+    source.start();
+
+    fire({ ctrlKey: true, deltaY: -100 });
+    await settle();
+
+    expect(setFrame).toHaveBeenCalledTimes(1);
+    expect(state.x).toBeCloseTo(994, 6);
+    expect(state.y).toBeCloseTo(485.6, 6);
+    expect(state.width).toBeCloseTo(212, 6);
+    expect(state.height).toBeCloseTo(318, 6);
   });
 });

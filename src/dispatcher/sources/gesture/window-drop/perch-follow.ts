@@ -11,6 +11,7 @@
  */
 
 import type { WindowRect } from "../../../../contract";
+import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import {
   monitorAtLogical,
   type ScreenMonitor,
@@ -26,7 +27,9 @@ const FOLLOW_MS = 16;
 export interface PerchFollowDeps {
   windowBounds(windowNumber: number): Promise<WindowRect | null>;
   getWindow: () => DropWindow;
-  renderer: Pick<PerchProbeSource, "getPerchProbe" | "isPerched">;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
+  renderer: Pick<PerchProbeSource, "isPerched">;
   listMonitors(): Promise<ScreenMonitor[]>;
   /** Pause the keep-on-screen guard while the follow owns the window position. */
   setGuardPaused(paused: boolean): void;
@@ -94,11 +97,12 @@ export function createPerchFollow(deps: PerchFollowDeps): PerchFollow {
     try {
       const b = await deps.windowBounds(windowNumber);
       if (g !== gen || !b) return;
+      // The live seat is re-read with the pet frame every poll, so it follows her pose.
+      const [f, footprint] = await Promise.all([deps.getWindow().frame(), deps.footprint()]);
+      if (g !== gen) return;
       // The first read is the baseline: the arm-time rect is stale after a stroll.
       const prev = last;
       if (!prev || !pet) {
-        const f = await deps.getWindow().frame();
-        if (g !== gen) return;
         pet = { x: f.x, y: f.y };
         last = b;
         return;
@@ -108,8 +112,10 @@ export function createPerchFollow(deps: PerchFollowDeps): PerchFollow {
       const dx = resized ? 0 : b.x - prev.x;
       if (!resized && dx === 0 && dy === 0) return;
       const next = { x: pet.x + dx, y: pet.y + dy };
-      const probe = deps.renderer.getPerchProbe();
-      const seat = probe ? { x: next.x + probe.seatPx.x, y: next.y + probe.seatPx.y } : null;
+      // A null footprint skips this poll's off-screen check only.
+      const seat = footprint
+        ? { x: next.x + footprint.seat.x - f.x, y: next.y + footprint.seat.y - f.y }
+        : null;
       // Off every screen the seat is lost where she stands, so the fall starts on screen.
       if (seat) {
         const known = monitors ?? (await readMonitors(g));

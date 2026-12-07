@@ -19,11 +19,13 @@
  */
 
 import type { FallConfig } from "../../../config/validators/avatar/types";
-import type { MotionKind, ScreenPoint, WindowRect } from "../../../contract";
+import type { MotionKind, WindowRect } from "../../../contract";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import { PERCH_POLL_MS, uncoveredSpan } from "../../../io/window/geometry/perch";
 import {
   floorPx,
   monitorAtLogical,
+  monitorWithFloorAt,
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../../io/window/geometry/screen-geometry";
@@ -136,18 +138,10 @@ export function stepFall(
 }
 
 export interface FallerDeps {
-  renderer: Pick<
-    Renderer,
-    | "onTick"
-    | "playMotion"
-    | "getCurrentMotion"
-    | "getCharacterAnchor"
-    | "getPerchProbe"
-    | "getCharacterWidthPx"
-  >;
+  renderer: Pick<Renderer, "onTick" | "playMotion" | "getCurrentMotion">;
   getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
-  /** Converts a probe's client px to screen points over the real pet window's content origin. */
-  clientToScreen(p: ScreenPoint): Promise<ScreenPoint>;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
   /** Registry kind of the committed motion. null when nothing is playing. */
   currentMotionKind(): MotionKind | null;
   listMonitors(): Promise<ScreenMonitor[]>;
@@ -203,11 +197,11 @@ function pickFallMonitor(args: {
 }): ScreenMonitor | null {
   const { monitors, feetX, feetY, seamSnapPx, groundedPx } = args;
   if (seamSnapPx !== null) {
-    const above = monitors.find((m) => {
-      const wa = m.workArea;
-      const below = feetY - floorPx(m);
-      return feetX >= wa.x && feetX < wa.x + wa.width && below > 0 && below <= seamSnapPx;
-    });
+    const above = monitorWithFloorAt(
+      monitors,
+      { x: feetX, y: feetY },
+      (below) => below > 0 && below <= seamSnapPx,
+    );
     if (above) return above;
   }
   // A floor line on the screen's bottom edge lies one past the monitor's bounds.
@@ -397,32 +391,28 @@ export function createFaller(deps: FallerDeps): Faller {
   async function begin(settle: () => void, opts: DropOptions): Promise<Begun> {
     const startedAt = generation;
     const cfg = deps.getConfig();
-    // Feet in client px; the window bottom sits well below them.
-    const feet = renderer.getCharacterAnchor();
-    const probe = renderer.getPerchProbe();
-    const charWpx = renderer.getCharacterWidthPx();
+    // Her feet, body and seat in screen points; a body the renderer cannot read ends the drop.
+    const footprint = await deps.footprint();
+    if (stopped || generation !== startedAt) return "skipped";
+    if (!footprint) return "skipped";
     const win = deps.getWindow();
-    // Without a width there is no standing-room test, so nothing but the floor can catch her.
-    const roomPx = charWpx === null || opts.place ? null : cfg.land_room_frac * charWpx;
+    // A place reads no window stack, so only the floor is in play.
+    const roomPx = opts.place ? null : cfg.land_room_frac * footprint.box.width;
     const [frame, monitors, windows] = await Promise.all([
       win.frame(),
       deps.listMonitors(),
       roomPx === null ? Promise.resolve([]) : deps.listWindows(),
     ]);
     if (stopped || generation !== startedAt) return "skipped";
-    if (!feet || !probe) return "skipped";
-    // Probes speak the pet window's client CSS px; screen points need the real window's content origin.
-    const screenFeet = await deps.clientToScreen(feet);
-    if (stopped || generation !== startedAt) return "skipped";
-    const feetX = screenFeet.x;
-    const feetY = screenFeet.y;
+    const feetX = footprint.feet.x;
+    const feetY = footprint.feet.y;
     // The feet are what stands on a surface, and a window straddling a screen edge has its
     // origin off every monitor while the character is fully on one.
     const monitor = pickFallMonitor({
       monitors,
       feetX,
       feetY,
-      seamSnapPx: opts.landOnSeam ? probe.charHpx * cfg.min_drop_frac : null,
+      seamSnapPx: opts.landOnSeam ? footprint.box.height * cfg.min_drop_frac : null,
       groundedPx: deps.getFloorTolerancePx(),
     });
     if (!monitor) {
@@ -447,7 +437,7 @@ export function createFaller(deps: FallerDeps): Faller {
       windowY: frame.y,
       feetY,
       surfaceY: surface.y,
-      charHpx: probe.charHpx,
+      charHpx: footprint.box.height,
       cfg,
       tolerancePx: deps.getFloorTolerancePx(),
     });

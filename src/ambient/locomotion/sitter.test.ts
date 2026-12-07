@@ -44,9 +44,15 @@ function makeHarness(over: { probe?: null } = {}) {
         current = m ? { id: m.id, vrma_path: `/motions/${m.id}.vrma` } : null;
       },
       getCurrentMotion: () => current,
-      getCharacterAnchor: () => ANCHOR,
-      getPerchProbe: () => (over.probe === null ? null : { seatPx: SEAT, charHpx: 500 }),
     },
+    footprint: async () =>
+      over.probe === null
+        ? null
+        : {
+            feet: { x: ANCHOR.x + 1000, y: ANCHOR.y + 600 },
+            box: { x: ANCHOR.x + 1000 - 80, y: ANCHOR.y + 600 - 500, width: 160, height: 500 },
+            seat: { x: SEAT.x + 1000, y: SEAT.y + 600 },
+          },
     doc,
   };
   const sitter = createSitter(deps);

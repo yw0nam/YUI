@@ -9,6 +9,7 @@ import {
 } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import { type AvatarExecutor, createAvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import { onAvatarRpc, respondAvatarRpc } from "../../io/bridge/inbox/avatar-rpc";
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import {
   attachKeepOnScreen,
   createKeepOnScreenPause,
@@ -33,6 +34,7 @@ export function wireWindowSources(deps: {
   bound?: boolean;
   bus: EventBus;
   renderer: Renderer;
+  footprint: ReadFootprint;
   peekActive: () => boolean;
   getPeekConfig: () => PeekConfig;
   getGestureCues: () => GestureCuesConfig;
@@ -82,6 +84,7 @@ export function wireWindowSources(deps: {
   const {
     bus,
     renderer,
+    footprint,
     peekActive,
     getPeekConfig,
     getGestureCues,
@@ -144,6 +147,7 @@ export function wireWindowSources(deps: {
     windowDropSource = createWindowDropSource({
       bus,
       renderer,
+      footprint,
       invoke: (cmd) => invoke(cmd) as Promise<WindowRect[]>,
       // The whole window: the programmatic placement path moves it, so the drop source owns
       // both halves of the perch geometry.
@@ -166,6 +170,7 @@ export function wireWindowSources(deps: {
     });
     windowResizeSource = createWindowResizeSource({
       renderer,
+      footprint,
       getWindow: () => screenWindow(),
       isLocked: () => deps.isResizeLocked?.() ?? false,
       onApplied: deps.onResizeApplied,
@@ -179,7 +184,7 @@ export function wireWindowSources(deps: {
       perch: windowDropSource,
       getWindow: () => screenWindow(),
       listMonitors: listScreenMonitors,
-      getFeetOffsetPx: () => renderer.getCharacterAnchor()?.y ?? null,
+      footprint,
       getPosture,
       getVrm,
       noteAvatarMoved,
@@ -206,7 +211,10 @@ export function wireWindowSources(deps: {
         onResized: (cb) => getCurrentWindow().onResized(() => cb()),
       },
       listScreenMonitors,
-      { pause: keepOnScreenPause },
+      {
+        pause: keepOnScreenPause,
+        body: async () => (await footprint())?.box ?? null,
+      },
     );
     if (disposed) keepOnScreen.dispose();
   })().catch((err) =>

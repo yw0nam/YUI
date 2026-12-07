@@ -15,6 +15,8 @@ import {
   floorPx,
   floorSegments,
   monitorAtLogical,
+  monitorUnderFeet,
+  monitorWithFloorAt,
   type ScreenMonitor,
 } from "./screen-geometry";
 
@@ -97,6 +99,34 @@ describe("floorPx", () => {
   });
 });
 
+describe("monitorWithFloorAt", () => {
+  it("finds a dockless monitor whose floor line the feet stand on", () => {
+    // Work area = bounds: the floor is the bounds bottom, one past the half-open bounds.
+    const DOCKLESS: ScreenMonitor = {
+      bounds: { x: 0, y: -1000, width: 1920, height: 1000 },
+      workArea: { x: 0, y: -1000, width: 1920, height: 1000 },
+      scaleFactor: 2,
+    };
+
+    expect(monitorWithFloorAt([DOCKLESS], { x: 500, y: 0 }, (below) => Math.abs(below) <= 2)).toBe(
+      DOCKLESS,
+    );
+  });
+});
+
+describe("monitorUnderFeet", () => {
+  it("finds a dockless floor within tolerance and otherwise checks bounds", () => {
+    const DOCKLESS: ScreenMonitor = {
+      bounds: { x: 0, y: -1000, width: 1920, height: 1000 },
+      workArea: { x: 0, y: -1000, width: 1920, height: 1000 },
+      scaleFactor: 2,
+    };
+
+    expect(monitorUnderFeet([DOCKLESS], { x: 500, y: 0 }, 1)).toBe(DOCKLESS);
+    expect(monitorUnderFeet([DOCKLESS], { x: 500, y: -200 }, 1)).toBe(DOCKLESS);
+  });
+});
+
 describe("descentEdges", () => {
   const BUILTIN: ScreenMonitor = {
     bounds: { x: 0, y: 0, width: 1728, height: 1117 },
@@ -145,11 +175,27 @@ describe("edgeAtSegmentEnd", () => {
   const rightEdge = { side: "right" as const, edgeX: 0, topY: 0, bottomY: 1017 };
 
   it("matches a lower left edge to the segment's right window-origin end", () => {
-    expect(edgeAtSegmentEnd([rightEdge], { left: -992, right: -400 }, 400, -700)).toBe(rightEdge);
+    expect(
+      edgeAtSegmentEnd(
+        [rightEdge],
+        { left: -992, right: -400 },
+        { left: 0, width: 400 },
+        400,
+        -700,
+      ),
+    ).toBe(rightEdge);
   });
 
   it("returns null when the segment ends do not reach an edge", () => {
-    expect(edgeAtSegmentEnd([rightEdge], { left: -992, right: -500 }, 400, -700)).toBeNull();
+    expect(
+      edgeAtSegmentEnd(
+        [rightEdge],
+        { left: -992, right: -500 },
+        { left: 0, width: 400 },
+        400,
+        -700,
+      ),
+    ).toBeNull();
   });
 
   it("chooses the matching end nearer the current x", () => {
@@ -158,8 +204,26 @@ describe("edgeAtSegmentEnd", () => {
     const edges = [leftEdge, otherRightEdge];
     const segment = { left: 0, right: 100 };
 
-    expect(edgeAtSegmentEnd(edges, segment, 100, 10)).toBe(leftEdge);
-    expect(edgeAtSegmentEnd(edges, segment, 100, 90)).toBe(otherRightEdge);
+    expect(edgeAtSegmentEnd(edges, segment, { left: 0, width: 100 }, 100, 10)).toBe(leftEdge);
+    expect(edgeAtSegmentEnd(edges, segment, { left: 0, width: 100 }, 100, 90)).toBe(otherRightEdge);
+  });
+
+  it("matches a segment end cut by a scale seam to the lower monitor's edge by the window edge", () => {
+    const upper: ScreenMonitor = {
+      bounds: { x: 0, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: 0, y: -1080, width: 1920, height: 1080 },
+      scaleFactor: 1,
+    };
+    const lower: ScreenMonitor = {
+      bounds: { x: 1800, y: 0, width: 500, height: 500 },
+      workArea: { x: 1800, y: 0, width: 500, height: 500 },
+      scaleFactor: 2,
+    };
+    const body = { left: 140, width: 120 };
+    const [segment] = floorSegments([upper, lower], upper, body, 400, 180);
+    const edge = { side: "right" as const, edgeX: 1800, topY: 0, bottomY: 500 };
+
+    expect(edgeAtSegmentEnd([edge], segment, body, 400, 1300)).toBe(edge);
   });
 });
 
@@ -195,33 +259,47 @@ describe("floorSegments", () => {
   };
 
   it("starts with the monitor's own work-area x-range", () => {
-    expect(floorSegments([LEFT], LEFT, 0, 0)).toEqual([{ left: 0, right: 1920 }]);
+    expect(floorSegments([LEFT], LEFT, { left: 0, width: 0 }, 0, 0)).toEqual([
+      { left: 0, right: 1920 },
+    ]);
   });
 
   it("merges a same-floor, same-scale neighbour that touches it", () => {
-    expect(floorSegments([LEFT, NEIGHBOUR], LEFT, 0, 0)).toEqual([{ left: 0, right: 3840 }]);
+    expect(floorSegments([LEFT, NEIGHBOUR], LEFT, { left: 0, width: 0 }, 0, 0)).toEqual([
+      { left: 0, right: 3840 },
+    ]);
   });
 
   it("does not merge a monitor with a different floor line", () => {
-    expect(floorSegments([LEFT, DIFFERENT_FLOOR], LEFT, 0, 0)).toEqual([{ left: 0, right: 1920 }]);
+    expect(floorSegments([LEFT, DIFFERENT_FLOOR], LEFT, { left: 0, width: 0 }, 0, 0)).toEqual([
+      { left: 0, right: 1920 },
+    ]);
   });
 
   it("does not merge a monitor with a different scale factor", () => {
-    expect(floorSegments([LEFT, DIFFERENT_SCALE], LEFT, 0, 0)).toEqual([{ left: 0, right: 1920 }]);
+    expect(floorSegments([LEFT, DIFFERENT_SCALE], LEFT, { left: 0, width: 0 }, 0, 0)).toEqual([
+      { left: 0, right: 1920 },
+    ]);
   });
 
   it("does not merge a same-floor monitor that is not horizontally contiguous", () => {
-    expect(floorSegments([LEFT, GAPPED], LEFT, 0, 0)).toEqual([{ left: 0, right: 1920 }]);
+    expect(floorSegments([LEFT, GAPPED], LEFT, { left: 0, width: 0 }, 0, 0)).toEqual([
+      { left: 0, right: 1920 },
+    ]);
   });
 
   it("chains a merge across three monitors", () => {
     // THIRD only touches the span once NEIGHBOUR has been absorbed, so this order
     // fails after a single forward pass and needs the repeat to find it.
-    expect(floorSegments([LEFT, THIRD, NEIGHBOUR], LEFT, 0, 0)).toEqual([{ left: 0, right: 5120 }]);
+    expect(floorSegments([LEFT, THIRD, NEIGHBOUR], LEFT, { left: 0, width: 0 }, 0, 0)).toEqual([
+      { left: 0, right: 5120 },
+    ]);
   });
 
   it("shrinks the right edge by the window width", () => {
-    expect(floorSegments([LEFT], LEFT, 400, 0)).toEqual([{ left: 0, right: 1520 }]);
+    expect(floorSegments([LEFT], LEFT, { left: 0, width: 400 }, 400, 0)).toEqual([
+      { left: 0, right: 1520 },
+    ]);
   });
 
   describe("cutting for a monitor below the hang", () => {
@@ -246,29 +324,43 @@ describe("floorSegments", () => {
     const MONITORS = [BUILTIN, UPPER_LEFT, UPPER_RIGHT];
 
     it("removes the stretch where a 400-point window's hang would overlap the monitor below", () => {
-      expect(floorSegments(MONITORS, UPPER_LEFT, 400, 153)).toEqual([
+      expect(floorSegments(MONITORS, UPPER_LEFT, { left: 0, width: 400 }, 400, 153)).toEqual([
         { left: -1042, right: -400 },
         { left: 1728, right: 2398 },
       ]);
     });
 
     it("does not cut when the window casts no hang below the floor", () => {
-      expect(floorSegments(MONITORS, UPPER_LEFT, 400, 0)).toEqual([{ left: -1042, right: 2398 }]);
+      expect(floorSegments(MONITORS, UPPER_LEFT, { left: 0, width: 400 }, 400, 0)).toEqual([
+        { left: -1042, right: 2398 },
+      ]);
     });
 
     it("does not cut a monitor whose top sits below the hang band", () => {
       const FAR_BELOW: ScreenMonitor = { ...BUILTIN, bounds: { ...BUILTIN.bounds, y: 400 } };
-      expect(floorSegments([FAR_BELOW, UPPER_LEFT, UPPER_RIGHT], UPPER_LEFT, 400, 153)).toEqual([
-        { left: -1042, right: 2398 },
-      ]);
+      expect(
+        floorSegments(
+          [FAR_BELOW, UPPER_LEFT, UPPER_RIGHT],
+          UPPER_LEFT,
+          { left: 0, width: 400 },
+          400,
+          153,
+        ),
+      ).toEqual([{ left: -1042, right: 2398 }]);
     });
 
     it("does not cut a monitor whose top sits exactly at the hang band's far edge", () => {
       // Top 153 points == floor (0) + hangPx (153), excluded.
       const AT_BOUNDARY: ScreenMonitor = { ...BUILTIN, bounds: { ...BUILTIN.bounds, y: 153 } };
-      expect(floorSegments([AT_BOUNDARY, UPPER_LEFT, UPPER_RIGHT], UPPER_LEFT, 400, 153)).toEqual([
-        { left: -1042, right: 2398 },
-      ]);
+      expect(
+        floorSegments(
+          [AT_BOUNDARY, UPPER_LEFT, UPPER_RIGHT],
+          UPPER_LEFT,
+          { left: 0, width: 400 },
+          400,
+          153,
+        ),
+      ).toEqual([{ left: -1042, right: 2398 }]);
     });
 
     it("cuts around two separate lower monitors of a different scale into three segments", () => {
@@ -277,13 +369,19 @@ describe("floorSegments", () => {
         workArea: { x: 2300, y: 50, width: 50, height: 967 },
         scaleFactor: 2,
       };
-      expect(floorSegments([BUILTIN, SIDE, UPPER_LEFT, UPPER_RIGHT], UPPER_LEFT, 400, 153)).toEqual(
-        [
-          { left: -1042, right: -400 },
-          { left: 1728, right: 1900 },
-          { left: 2350, right: 2398 },
-        ],
-      );
+      expect(
+        floorSegments(
+          [BUILTIN, SIDE, UPPER_LEFT, UPPER_RIGHT],
+          UPPER_LEFT,
+          { left: 0, width: 400 },
+          400,
+          153,
+        ),
+      ).toEqual([
+        { left: -1042, right: -400 },
+        { left: 1728, right: 1900 },
+        { left: 2350, right: 2398 },
+      ]);
     });
 
     it("returns no segments when a monitor below covers the entire span", () => {
@@ -292,7 +390,15 @@ describe("floorSegments", () => {
         workArea: { x: -700, y: 50, width: 3200, height: 967 },
         scaleFactor: 2,
       };
-      expect(floorSegments([FULL_CUT, UPPER_LEFT, UPPER_RIGHT], UPPER_LEFT, 400, 153)).toEqual([]);
+      expect(
+        floorSegments(
+          [FULL_CUT, UPPER_LEFT, UPPER_RIGHT],
+          UPPER_LEFT,
+          { left: 0, width: 400 },
+          400,
+          153,
+        ),
+      ).toEqual([]);
     });
 
     it("does not cut a same-scale monitor stacked directly below — the flash is a backing-scale mismatch, not any overlap", () => {
@@ -306,7 +412,9 @@ describe("floorSegments", () => {
         workArea: { x: 0, y: 0, width: 1920, height: 1080 },
         scaleFactor: 1,
       };
-      expect(floorSegments([UPPER, LOWER], UPPER, 400, 100)).toEqual([{ left: 0, right: 1520 }]);
+      expect(floorSegments([UPPER, LOWER], UPPER, { left: 0, width: 400 }, 400, 100)).toEqual([
+        { left: 0, right: 1520 },
+      ]);
     });
   });
 });

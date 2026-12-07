@@ -32,6 +32,7 @@ afterEach(() => vi.useRealTimers());
 function build(capturer = noopScreenCapturer) {
   return createPetWindowTools({
     bound: false,
+    footprint: async () => null,
     screen: {
       allowRequests: () => true,
       capturer,

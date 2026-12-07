@@ -52,6 +52,7 @@ async function wire(
     isDndOn: opts.isDndOn ?? (() => false),
     bus: { push: (env: { event_name: string }) => pushed.push(env) } as never,
     renderer: {} as never,
+    footprint: async () => null,
     travelFrame: { getWindow: () => ({}) as never, ready: opts.ready ?? Promise.resolve() },
     getFallConfig: () => ({}) as never,
     getMotionKind: () => undefined,

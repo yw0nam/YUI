@@ -6,6 +6,7 @@
  * a transition cut short by a pickup resolves "lost".
  */
 
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import { PERCH_MOTION_ID } from "../../io/window/geometry/perch";
 import type { ScreenWindow } from "../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../logger";
@@ -22,10 +23,9 @@ const SEAT_EASE_MS = 500;
 export type SeatWindow = Pick<ScreenWindow, "frame" | "moveTo">;
 
 export interface SitterDeps {
-  renderer: Pick<
-    Renderer,
-    "onTick" | "playMotion" | "getCurrentMotion" | "getCharacterAnchor" | "getPerchProbe"
-  >;
+  renderer: Pick<Renderer, "onTick" | "playMotion" | "getCurrentMotion">;
+  /** Where she is on screen; the window sinks by its feet-to-seat drop. */
+  footprint: ReadFootprint;
   /** Defaults to the global document; injected in tests. */
   doc?: WalkerDoc;
 }
@@ -124,9 +124,9 @@ export function createSitter(deps: SitterDeps): Sitter {
       cancel();
       const startedAt = generation;
       // The seat sits this far above the feet while she stands; the window sinks by it.
-      const anchor = renderer.getCharacterAnchor();
-      const probe = renderer.getPerchProbe();
-      const dropPx = target && anchor && probe ? anchor.y - probe.seatPx.y : 0;
+      const footprint = target ? await deps.footprint() : null;
+      if (generation !== startedAt) return "lost";
+      const dropPx = target && footprint ? footprint.feet.y - footprint.seat.y : 0;
       const win = target && dropPx > 0 ? target.win : null;
       const from = win ? await win.frame() : { x: 0, y: 0 };
       if (generation !== startedAt) return "lost";

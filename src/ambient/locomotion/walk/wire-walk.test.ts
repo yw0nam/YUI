@@ -96,6 +96,7 @@ function startWalker() {
   const handle = wireWalker({
     bus: {} as never,
     renderer: {} as never,
+    footprint: async () => null,
     travelFrame,
     getWalkConfig: () => ({}) as never,
     getDescendConfig: () => ({}) as never,

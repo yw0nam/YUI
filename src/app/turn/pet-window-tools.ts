@@ -15,6 +15,7 @@ import type { ScreenQueryPorts } from "../../io/chat/tools/screen-query";
 import { createGuideApi } from "../../io/guide/guide-docs";
 import type { McpHost } from "../../io/mcp-host/mcp-host";
 import type { ThreadsClient } from "../../io/threads/threads-client";
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
 import { type PresetEntry, presetIdForWindow } from "../../settings/preset/active-preset";
 import type { RelationsStore } from "../../settings/relations/relations-store";
@@ -31,6 +32,8 @@ type Locomotion = {
 
 export function createPetWindowTools(deps: {
   bound: boolean;
+  /** Where she is on screen, for the tools that look through her eyes and place her. */
+  footprint: ReadFootprint;
   screen: Pick<ScreenQueryPorts, "allowRequests" | "capturer">;
   relations: RelationsStore;
   /** The Relations switch, read when a call runs. */
@@ -62,6 +65,7 @@ export function createPetWindowTools(deps: {
     getWindow: () => locomotion?.frame.frameWindow() ?? null,
     listMonitors: () => locomotion?.frame.listMonitors() ?? Promise.resolve([]),
     capturer: deps.screen.capturer,
+    footprint: deps.footprint,
   };
   const rate = createRateRelationTool({
     store: deps.relations,

@@ -7,11 +7,11 @@
  * exit through the bus and disarms. The poll never mutates renderer state directly,
  * except to clear the perch pin of a lost or suspended sit.
  *
- * Tauri deps (invoke / getWindow) are injected so the module is unit-testable
- * without the Tauri runtime.
+ * Tauri deps (invoke) are injected so the module is unit-testable without the Tauri runtime.
  */
 
-import type { ScreenPoint, WindowRect } from "../../../../contract";
+import type { WindowRect } from "../../../../contract";
+import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import {
   containsSeat,
   MOVE_TH,
@@ -25,9 +25,8 @@ import type { PerchFollow } from "./perch-follow";
 
 const log = createLogger("window-drop");
 
-/** Live perch probe surface the window-drop modules need from the renderer. */
+/** The renderer surface the window-drop modules need: the perch pin and its state. */
 export interface PerchProbeSource {
-  getPerchProbe(): { seatPx: { x: number; y: number }; charHpx: number } | null;
   /** Whether the renderer is currently in perch-align mode. */
   isPerched(): boolean;
   setPerchTarget(target: { edgeLocalYpx: number } | null): void;
@@ -42,20 +41,12 @@ export type DropWindow = Pick<ScreenWindow, "frame"> & {
 /** Tauri `invoke` (only `list_windows` is used here). */
 export type DropInvoke = (cmd: "list_windows") => Promise<WindowRect[]>;
 
-/** Shared seat math: probe + the window's frame origin → seat global point. Distinct predicates layer on top. */
-export function projectSeat(
-  probe: { seatPx: { x: number; y: number } },
-  origin: { x: number; y: number },
-): ScreenPoint {
-  return { x: origin.x + probe.seatPx.x, y: origin.y + probe.seatPx.y };
-}
-
 export interface PerchWatchDeps {
   bus: EventBus;
   renderer: PerchProbeSource;
   invoke: DropInvoke;
-  /** Resolve the pet window (lazily — `getCurrentWindow()` throws off-Tauri). */
-  getWindow: () => DropWindow;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
   /** Whether side-peek intent is currently active. */
   peekActive: () => boolean;
   /** An armed sit lost its host — the seat is gone and the character hangs where it was. */
@@ -110,7 +101,7 @@ export interface PerchWatch {
 }
 
 export function createPerchWatch(deps: PerchWatchDeps): PerchWatch {
-  const { bus, renderer, invoke, getWindow, peekActive } = deps;
+  const { bus, renderer, invoke, peekActive } = deps;
   const setIntervalImpl = deps.setInterval;
   const clearIntervalImpl = deps.clearInterval;
 
@@ -217,9 +208,7 @@ export function createPerchWatch(deps: PerchWatchDeps): PerchWatch {
       return;
     }
     const gen = pollGen;
-    const probe = renderer.getPerchProbe();
-    const win = getWindow();
-    const [frame, windows] = await Promise.all([win.frame(), invoke("list_windows")]);
+    const [windows, footprint] = await Promise.all([invoke("list_windows"), deps.footprint()]);
     // A fresh drop re-armed mid-await → this result is stale; discard.
     if (gen !== pollGen) return;
     if ((kind === "sit" && !renderer.isPerched()) || (kind === "peek" && !peekActive())) {
@@ -231,10 +220,10 @@ export function createPerchWatch(deps: PerchWatchDeps): PerchWatch {
     let dx = 0;
     let dy = 0;
     let covering = false;
-    const seat = probe ? projectSeat(probe, frame) : null;
+    const seat = footprint ? footprint.seat : null;
     const armedIdx = windows.findIndex((w) => w.windowNumber === armedWindowNumber);
-    if (!probe && kind === "sit") {
-      // No live probe → treat as gone (unambiguous): the seat is unknowable.
+    if (!footprint && kind === "sit") {
+      // No live footprint → treat as gone (unambiguous): the seat is unknowable.
       reason = "gone";
     } else if (armedIdx < 0) {
       reason = "gone";

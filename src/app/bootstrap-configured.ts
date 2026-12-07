@@ -40,6 +40,8 @@ import type { ThreadsClient } from "../io/threads/threads-client";
 import { threadsWaitingProvider } from "../io/threads/threads-waiting";
 import type { ScreenCapturer } from "../io/window/capture/screen-source-provider";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
+import { createFootprintReader } from "../io/window/geometry/footprint";
+import { screenWindow } from "../io/window/geometry/tauri-frame-window";
 import { createUnifiedWindowController } from "../io/window/openers/unified-window";
 import { createCursorSource } from "../io/window/pet/cursor-source";
 import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
@@ -182,6 +184,13 @@ function drain(disposers: Array<() => void>, rethrow: boolean): void {
 const realFactories: ConfiguredBootstrapFactories = {
   async create(cfg, phase1, register) {
     const { config, renderer, surfaces, settings, bus, root, stage } = phase1;
+    const footprint = createFootprintReader({
+      renderer,
+      contentOrigin: () =>
+        screenWindow()
+          .contentFrame()
+          .then(({ x, y }) => ({ x, y })),
+    });
     const ensureActive = (): void => {
       if (phase1.isDisposed()) throw new Error("bootstrap disposed during configured construction");
     };
@@ -249,6 +258,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     register(asks.dispose);
     const petTools = createPetWindowTools({
       bound: phase1.bound === true,
+      footprint,
       screen: {
         allowRequests: () => settings.screenshotSettings.get().allowRequests,
         capturer: phase1.screenCapturer,
@@ -407,6 +417,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       bound: phase1.bound,
       bus,
       renderer,
+      footprint,
       getConfig: () => config.get(),
       dispatcher,
       hitTest,

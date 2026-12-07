@@ -13,7 +13,7 @@
  * origin, y down.
  */
 
-import type { ScreenRect } from "../../../contract";
+import type { ScreenPoint, ScreenRect } from "../../../contract";
 
 /** A window as every consumer reads and moves it. Everything is in screen points. */
 export interface ScreenWindow {
@@ -62,6 +62,32 @@ export function floorPx(monitor: ScreenMonitor): number {
   return monitor.workArea.y + monitor.workArea.height;
 }
 
+/** The first monitor whose work area spans her feet's x and whose floor `accepts` her feet's offset below it, a dockless floor included. */
+export function monitorWithFloorAt(
+  monitors: ScreenMonitor[],
+  feet: ScreenPoint,
+  accepts: (belowFloor: number) => boolean,
+): ScreenMonitor | null {
+  return (
+    monitors.find((m) => {
+      const wa = m.workArea;
+      return feet.x >= wa.x && feet.x < wa.x + wa.width && accepts(feet.y - floorPx(m));
+    }) ?? null
+  );
+}
+
+/** The monitor under her feet: a floor within `tolerancePx` first, else its bounds. */
+export function monitorUnderFeet(
+  monitors: ScreenMonitor[],
+  feet: ScreenPoint,
+  tolerancePx: number,
+): ScreenMonitor | null {
+  return (
+    monitorWithFloorAt(monitors, feet, (below) => Math.abs(below) <= tolerancePx) ??
+    monitorAtLogical(monitors, feet.x, feet.y)
+  );
+}
+
 export interface DescentEdge {
   side: "left" | "right";
   /** Global x (screen points) of the lower monitor's screen edge. */
@@ -97,32 +123,36 @@ export function descentEdges(monitors: ScreenMonitor[], monitor: ScreenMonitor):
   return edges;
 }
 
-/** The descent edge at either end of `segment`, preferring the end nearest `x`. */
+/** The descent edge at either end of `segment`, preferring the end nearest `x`; a scale-seam end meets it by the window edge. */
 export function edgeAtSegmentEnd(
   edges: DescentEdge[],
   segment: { left: number; right: number },
+  body: { left: number; width: number },
   windowWidth: number,
   x: number,
 ): DescentEdge | null {
   let nearest: { edge: DescentEdge; distance: number } | null = null;
   for (const edge of edges) {
     const end = edge.side === "right" ? segment.right : segment.left;
-    const edgeAtEnd = edge.side === "right" ? segment.right + windowWidth : segment.left;
-    if (Math.abs(edgeAtEnd - edge.edgeX) > FLOOR_LINE_TOLERANCE_PX) continue;
+    const bodyEdge =
+      edge.side === "right" ? segment.right + body.left + body.width : segment.left + body.left;
+    const windowEdge = edge.side === "right" ? segment.right + windowWidth : segment.left;
+    if (
+      Math.abs(bodyEdge - edge.edgeX) > FLOOR_LINE_TOLERANCE_PX &&
+      Math.abs(windowEdge - edge.edgeX) > FLOOR_LINE_TOLERANCE_PX
+    )
+      continue;
     const distance = Math.abs(x - end);
     if (!nearest || distance < nearest.distance) nearest = { edge, distance };
   }
   return nearest?.edge ?? null;
 }
 
-/**
- * Window-origin x ranges a stroll may use on `monitor`'s floor: the same-floor span minus
- * every stretch where a window of `windowWidth` standing on the line would overlap another
- * monitor through the `hangPx` it hangs below the feet.
- */
+/** Window-origin x ranges her body box may use on `monitor`'s floor, minus the stretches a window of `windowWidth` hangs over another monitor. */
 export function floorSegments(
   monitors: ScreenMonitor[],
   monitor: ScreenMonitor,
+  body: { left: number; width: number },
   windowWidth: number,
   hangPx: number,
 ): Array<{ left: number; right: number }> {
@@ -147,7 +177,7 @@ export function floorSegments(
       grew = true;
     }
   }
-  let segments = [{ left, right: right - windowWidth }];
+  let segments = [{ left: left - body.left, right: right - body.left - body.width }];
   for (const other of monitors) {
     if (absorbed.has(other)) continue;
     // The flash this guards against is a backing-scale mismatch, not overlap on its own —

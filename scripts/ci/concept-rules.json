@@ -381,5 +381,41 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2151"
+  },
+  {
+    "id": "footprint",
+    "concept": "where she stands on screen: her feet, body box and seat in screen points",
+    "owner": "src/io/window/geometry/footprint.ts:createFootprintReader",
+    "patterns": [
+      {
+        "regex": "\\.(getCharacterAnchor|getPerchProbe|getCharacterWidthPx)\\(",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": [
+          "src/io/window/geometry/footprint.ts",
+          "src/renderer/**",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
+      }
+    ],
+    "baseline": [
+      { "file": "src/app/stage/wire-pet-stage.ts", "text": ".getCharacterAnchor(", "count": 1 },
+      {
+        "file": "src/features/devtools/ui/motion-preview/perch-hook.ts",
+        "text": ".getPerchProbe(",
+        "count": 1
+      },
+      {
+        "file": "src/features/settings-visit/ambient/settings-visit.ts",
+        "text": ".getCharacterAnchor(",
+        "count": 3
+      },
+      {
+        "file": "src/features/settings-visit/ambient/stage-pin.ts",
+        "text": ".getPerchProbe(",
+        "count": 2
+      }
+    ],
+    "reason": "https://github.com/yw0nam/YUI/issues/2399"
   }
 ]

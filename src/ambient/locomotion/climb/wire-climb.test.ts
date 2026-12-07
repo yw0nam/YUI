@@ -55,6 +55,7 @@ function startClimber() {
   const handle = wireClimber({
     bus: {} as never,
     renderer: {} as never,
+    footprint: async () => null,
     travelFrame,
     getClimbConfig: () => ({}) as never,
     getDescendConfig: () => ({}) as never,
