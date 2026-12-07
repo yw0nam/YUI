@@ -39,8 +39,7 @@ import {
   FLOOR_LINE_TOLERANCE_PX,
   floorPx,
   floorSegments,
-  monitorAtLogical,
-  monitorWithFloorAt,
+  monitorUnderFeet,
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../../io/window/geometry/screen-geometry";
@@ -340,12 +339,7 @@ export function createClimber(deps: ClimberDeps): Climber {
     const feetX = footprint.feet.x;
     const feetY = footprint.feet.y;
     // The monitor under her feet, because a window straddling a screen edge is off every monitor.
-    const monitor =
-      monitorWithFloorAt(
-        monitors,
-        footprint.feet,
-        (below) => Math.abs(below) <= walkCfg.floor_tolerance_px,
-      ) ?? monitorAtLogical(monitors, feetX, feetY);
+    const monitor = monitorUnderFeet(monitors, footprint.feet, walkCfg.floor_tolerance_px);
     if (!monitor) return null;
     return {
       win,
