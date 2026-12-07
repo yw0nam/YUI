@@ -3,10 +3,10 @@
  *
  * Two things are pinned here:
  *
- * 1. createAmplitudeEnvelope — the pure normalize/scale/smooth stage that turns a
- *    raw per-frame RMS (≈0..1, but quiet speech sits well below 1) into a 0..1
- *    mouth-open value with light smoothing. This is what feeds the renderer's
- *    setMouthOpen; it must clamp, scale quiet audio up sensibly, and ease.
+ * 1. createAmplitudeEnvelope — the pure scale/clamp stage that turns a raw
+ *    per-frame RMS (≈0..1, but quiet speech sits well below 1) into a 0..1
+ *    mouth-open value. This is what feeds the renderer's setMouthOpen; it must
+ *    clamp, scale quiet audio up sensibly, and give the same value at any frame rate.
  *
  * 2. createWebAudioSink().play(wav, onAmplitude) — the amplitude callback fires
  *    with finite 0..1 values DURING playback, and the sink stops cleanly. Driven
@@ -77,31 +77,6 @@ describe("createAmplitudeEnvelope — frame rate", () => {
     for (let i = 0; i < 12; i++) v120 = at120.push(0.3);
     expect(v60).toBeCloseTo(0.6, 9);
     expect(v120).toBeCloseTo(0.6, 9);
-  });
-});
-
-describe("createAmplitudeEnvelope — smoothing", () => {
-  it("does not jump straight to the mapped value on the first push", () => {
-    const env = createAmplitudeEnvelope();
-    const first = env.push(1); // from rest (0) toward a high target
-    expect(first).toBeGreaterThan(0);
-    expect(first).toBeLessThan(0.9); // eased, not snapped
-  });
-
-  it("converges toward the mapped value over repeated identical input", () => {
-    const env = createAmplitudeEnvelope();
-    let v = 0;
-    for (let i = 0; i < 40; i++) v = env.push(1);
-    expect(v).toBeGreaterThan(0.9);
-  });
-
-  it("reset() returns the smoothed value to 0", () => {
-    const env = createAmplitudeEnvelope();
-    for (let i = 0; i < 40; i++) env.push(1);
-    env.reset();
-    // after reset, a single quiet sample stays near 0 (no residual energy)
-    const v = env.push(0);
-    expect(v).toBeLessThan(0.1);
   });
 });
 
