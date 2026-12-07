@@ -652,6 +652,18 @@ describe("avatar-executor — stand", () => {
     expect(await h.call("command", { action: "stand" })).toEqual({ ok: true });
     expect(h.release).toHaveBeenCalledOnce();
   });
+
+  it("drops her from where she stands, so a stand that cut a climb short leaves her on a floor", async () => {
+    const h = harness();
+    const order: string[] = [];
+    h.release.mockImplementation(() => order.push("release"));
+    h.onRelocated.mockImplementation(async () => {
+      order.push("onRelocated");
+    });
+
+    expect(await h.call("command", { action: "stand" })).toEqual({ ok: true });
+    expect(order).toEqual(["release", "onRelocated"]);
+  });
 });
 
 describe("avatar-executor — concurrency and interruption", () => {

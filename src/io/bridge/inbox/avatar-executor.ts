@@ -69,7 +69,7 @@ export interface AvatarExecutorDeps {
   getVrm(): { id: string; label: string } | null;
   /** Record that the avatar just relocated on its own — a successful move_to restamps posture. */
   noteAvatarMoved(): void;
-  /** A successful move_to can leave the window mid-air — start the fall, fire-and-forget. */
+  /** A successful move_to or a stand can leave the window mid-air — start the fall, fire-and-forget. */
   onRelocated: () => Promise<void>;
   /** An agent command is about to move the avatar — ambient motion yields to it. Its
    *  return value, when a promise, resolves once a travel that motion parked has settled. */
@@ -235,6 +235,13 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     return result.ok ? { ok: true } : fail(result.reason);
   }
 
+  /** Start the fall from where she is now; the answer does not wait for it, as a drag miss does not await its drop. */
+  function dropFromHere(): void {
+    void deps
+      .onRelocated()
+      .catch((err) => log.warn("relocate_fall_failed", { error: String(err) }));
+  }
+
   async function moveTo(spot: AvatarSpot, monitor?: number): Promise<AvatarCommandResult> {
     const monitors = await listMonitors();
     if (monitors.length === 0) return fail("unsupported");
@@ -254,10 +261,7 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     await win.moveTo(Math.round(origin.x), Math.round(origin.y));
     if (aborted()) return fail("interrupted");
     noteAvatarMoved();
-    // The answer does not wait for the fall — the same way a drag miss does not await its drop.
-    void deps
-      .onRelocated()
-      .catch((err) => log.warn("relocate_fall_failed", { error: String(err) }));
+    dropFromHere();
     return { ok: true };
   }
 
@@ -274,6 +278,8 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
         return moveTo(command.spot, command.monitor);
       case "stand":
         perch.release();
+        // The agent-move cancel may have stopped a climb or a fall mid-air.
+        dropFromHere();
         return { ok: true };
     }
   }
