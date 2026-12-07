@@ -5,6 +5,7 @@ import type { Replies } from "../replies/replies.js";
 import { ReplyStream } from "../replies/stream.js";
 import type { Frame, Segment } from "../transport/frames.js";
 import { type ChannelRuntime, type ChatRoute, chatRoute, dispatchMessage, type ReplyOptions } from "./dispatch.js";
+import { imageUrls, saveTurnImages } from "./images.js";
 import { resetSession } from "./reset.js";
 
 type Outcome = { kind: "completed" } | { kind: "aborted" } | { kind: "failed"; message: string };
@@ -111,7 +112,8 @@ export class Turns {
     const turnId = typeof frame.turn_id === "string" ? frame.turn_id : "";
     if (!turnId) return;
     const text = messageText(frame);
-    if (!text) {
+    const images = imageUrls(frame.images);
+    if (!text && !images.length) {
       this.deps.replies.end(chatId, turnId);
       return;
     }
@@ -128,11 +130,11 @@ export class Turns {
     };
     chat.runs.add(run);
     chat.active ??= run;
-    void this.dispatch(chatId, chat, run, turnId, text);
+    void this.dispatch(chatId, chat, run, turnId, text, images);
   }
 
   /** Completion comes from the SDK's run callbacks; a turn queued or steered behind another outlives the dispatch call. */
-  private async dispatch(chatId: string, chat: ChatTurns, run: Run, turnId: string, text: string): Promise<void> {
+  private async dispatch(chatId: string, chat: ChatTurns, run: Run, turnId: string, text: string, images: string[]): Promise<void> {
     let terminal: Outcome = { kind: "aborted" };
     const finish = (outcome: Outcome) => this.finish(chatId, chat, run, outcome);
     const onQueued = Object.assign(
@@ -149,12 +151,14 @@ export class Turns {
       { ownsCompletion: (channel: string | undefined) => channel === "yui" },
     );
     try {
+      const media = images.length ? await saveTurnImages(images, this.deps.log) : [];
       const result = await dispatchMessage({
         ...this.deps,
         chatId,
         route: chat.route,
         messageId: turnId,
         text,
+        media,
         command: false,
         replyOptions: {
           abortSignal: run.abort.signal,

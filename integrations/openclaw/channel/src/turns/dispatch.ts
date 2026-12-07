@@ -2,6 +2,7 @@
 import type { OpenClawConfig, PluginRuntime } from "openclaw/plugin-sdk/core";
 import { resolveAgentRoute } from "openclaw/plugin-sdk/routing";
 import { toTarget } from "../channel/target.js";
+import type { TurnMedia } from "./images.js";
 
 /** The full channel runtime the gateway hands a channel at startup. */
 export type ChannelRuntime = PluginRuntime["channel"];
@@ -29,6 +30,8 @@ export type Message = {
   route: ChatRoute;
   messageId: string;
   text: string;
+  /** The turn's images, saved in the media store. */
+  media?: TurnMedia[];
   /** A command the socket's key authorizes, such as the reset trigger; other text is never read as a command. */
   command: boolean;
   replyOptions: ReplyOptions;
@@ -38,7 +41,7 @@ export type Message = {
 
 /** The dispatch result, or null when channel ingress refused the message. */
 export async function dispatchMessage(message: Message) {
-  const { runtime, cfg, accountId, chatId, route, messageId, text } = message;
+  const { runtime, cfg, accountId, chatId, route, messageId, text, media } = message;
   // The socket's key already authenticated the chat, so the chat is its own allowlist.
   const ingress = await runtime.inbound.ingress.resolveStable({
     channelId: "yui",
@@ -74,6 +77,7 @@ export async function dispatchMessage(message: Message) {
     },
     reply: { to: target, originatingTo: target, nativeChannelId: chatId },
     message: { body: text, bodyForAgent: text, rawBody: text, commandBody: text },
+    ...(media?.length ? { media } : {}),
     channelIngress: ingress,
     ...(message.command
       ? { access: { commands: { authorized: true } } }

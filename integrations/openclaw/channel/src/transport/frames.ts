@@ -1,8 +1,10 @@
-// Push frames, the text frame size cap, and the trimming that keeps an outbound frame under it.
+// Push frames, the text and turn frame size caps, and the trimming that keeps an outbound frame under the text cap.
 export type Frame = { type: string; [field: string]: unknown };
 export type Segment = { cues: unknown[]; speech: string };
 
 export const MAX_FRAME_BYTES = 262_144;
+// The cap `ready` states for `turn`; its presence also tells the client the frame takes images.
+export const MAX_TURN_BYTES = 4 * 1024 * 1024;
 const SOURCE = "openclaw";
 
 export function renderFrame(turnId: unknown, segments: Segment[]): Frame {
