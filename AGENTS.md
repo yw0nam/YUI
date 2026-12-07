@@ -56,6 +56,7 @@ Code is the source of truth for client behavior, TS contract shapes, and config 
 Read these when the trigger applies; they are not loaded by default.
 
 - **Code location / orientation** → `docs/agent-guide/project-structure.md`
+- **Screen positions** (moving or sizing a window, finding the monitor under something, placing anything on screen) → `docs/agent-guide/project-structure.md` § Screen geometry
 - **How data moves between modules, and where a new feature goes** → `docs/agent-guide/architecture/map.js` (viewer: `index.html` beside it)
 - **Plugins (`plugins/`)** → `docs/agent-guide/plugins.md` — one Rust crate (the `plugins-rust` CI job) per plugin under `plugins/`
 - **Building a plugin for yourself, or contributing one** → `coding-agents/yui-dev/skills/yui-plugin/SKILL.md`
