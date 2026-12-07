@@ -3,15 +3,14 @@ import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
 import { avatarFixture } from "../../../config/load-test-helpers";
 import type { StageConfig } from "../../../config/validators/avatar/types";
 import type { StageSpot } from "../../../io/bridge/settings-bridge";
-import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
 import type { Renderer } from "../../../renderer";
 import { createSettingsVisit, type SettingsVisitDeps } from "./settings-visit";
 
 // One 1920 × 900 pt monitor at scale 2, its work area ending at 875 pt.
 const monitor: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 3840, height: 1800 },
-  workArea: { position: { x: 0, y: 50 }, size: { width: 3840, height: 1700 } },
+  bounds: { x: 0, y: 0, width: 1920, height: 900 },
+  workArea: { x: 0, y: 25, width: 1920, height: 850 },
   scaleFactor: 2,
 };
 // The stage spot is 400 × 600 pt, so her 400 × 600 window docks at the stage spot's own origin, (100, 80).
@@ -31,8 +30,8 @@ function harness(
   opts: {
     at?: { x: number; y: number };
     native?: boolean;
-    /** Follows a settings window it is not linked to in physical px, as on Windows. */
-    physicalFollow?: boolean;
+    /** Frames her in the settings window's physical px, as on Windows. */
+    windows?: boolean;
     storage?: Storage;
     /** Her feet's y in her window at its starting size, fit by her height, by default at its bottom; null with no VRM loaded. */
     feet?: number | null;
@@ -54,7 +53,7 @@ function harness(
     zoom?: number;
   } = {},
 ) {
-  // Her window in logical points; the fakes answer in physical px at scale 2.
+  // Her window in screen points.
   const real = {
     x: opts.at?.x ?? 1300,
     y: opts.at?.y ?? 80,
@@ -91,23 +90,11 @@ function harness(
   let busy = false;
   let travelling = false;
   const frameWindow = {
-    outerPosition: async () => ({ x: real.x * scale, y: real.y * scale }),
-    outerSize: async () => ({ width: real.width * scale, height: real.height * scale }),
-    scaleFactor: async () => scale,
     frame: async () => ({ ...real }),
-    setPositionLogical: vi.fn(async (x: number, y: number) => {
-      events.push(`move ${x},${y}`);
-      real.x = x;
-      real.y = y;
-    }),
     moveTo: vi.fn(async (x: number, y: number) => {
       events.push(`move ${x},${y}`);
       real.x = x;
       real.y = y;
-    }),
-    setFrameLogical: vi.fn(async (x: number, y: number, width: number, height: number) => {
-      events.push(`frame ${x},${y},${width},${height}`);
-      Object.assign(real, { x, y, width, height });
     }),
     setFrame: vi.fn(async (rect: { x: number; y: number; width: number; height: number }) => {
       events.push(`frame ${rect.x},${rect.y},${rect.width},${rect.height}`);
@@ -128,6 +115,11 @@ function harness(
       return {
         win: {
           ...frameWindow,
+          // The travel window type declares the old accessors beside the points ones.
+          frame: async () => ({ ...virtual }),
+          outerPosition: async () => ({ x: virtual.x * scale, y: virtual.y * scale }),
+          outerSize: async () => ({ width: virtual.width * scale, height: virtual.height * scale }),
+          scaleFactor: async () => scale,
           setPositionLogical: async (x: number, y: number) => {
             Object.assign(virtual, { x, y });
             walked.push([x, y]);
@@ -136,6 +128,15 @@ function harness(
             Object.assign(virtual, { x, y, width, height });
             walked.push([x, y]);
             sized.push([width, height]);
+          },
+          moveTo: async (x: number, y: number) => {
+            Object.assign(virtual, { x, y });
+            walked.push([x, y]);
+          },
+          setFrame: async (rect: { x: number; y: number; width: number; height: number }) => {
+            Object.assign(virtual, rect);
+            walked.push([rect.x, rect.y]);
+            sized.push([rect.width, rect.height]);
           },
         },
         end,
@@ -150,9 +151,7 @@ function harness(
     attach: vi.fn(async () => opts.native ?? true),
     detach: vi.fn(async () => {}),
   };
-  const setFramePhysical = vi.fn(
-    async (_x: number, _y: number, _width: number, _height: number) => {},
-  );
+  const placeAtScale = vi.fn<NonNullable<SettingsVisitDeps["placeAtScale"]>>(async () => true);
   /** The motion the renderer plays now, and its play time (s). */
   let current = "idle";
   let motionTime: number | null = 0;
@@ -220,8 +219,7 @@ function harness(
     renderer,
     hitTest: { setMoving: vi.fn() },
     dock,
-    setFramePhysical,
-    framesInPhysicalPx: opts.physicalFollow ?? false,
+    ...(opts.windows && { placeAtScale }),
     refitTo,
     reducedMotion: () => reduced,
     stage: () => ({
@@ -286,7 +284,7 @@ function harness(
     locomotion,
     dock,
     frameWindow,
-    setFramePhysical,
+    placeAtScale,
     refitTo,
     setStageFraming,
     setBusy: (on: boolean) => {
@@ -472,7 +470,7 @@ describe("createSettingsVisit", () => {
 
   it("shows her again when her window fails to move mid-vanish", async () => {
     const h = harness({ at: { x: 1500, y: 80 } });
-    h.frameWindow.setFrameLogical.mockRejectedValueOnce(new Error("window gone"));
+    h.frameWindow.setFrame.mockRejectedValueOnce(new Error("window gone"));
 
     await expect(h.finish(h.settingsVisit.onStage(stageSpot))).rejects.toThrow("window gone");
 
@@ -483,13 +481,13 @@ describe("createSettingsVisit", () => {
     // From a spot on no monitor; her home is then the floor 195 pt below the stage spot.
     const h = harness({ at: { x: 100, y: 700 } });
     const moving = deferred<void>();
-    h.frameWindow.setFrameLogical.mockImplementationOnce(async (x, y, width, height) => {
-      Object.assign(h.real, { x, y, width, height });
+    h.frameWindow.setFrame.mockImplementationOnce(async (rect) => {
+      Object.assign(h.real, rect);
       return moving.promise;
     });
     const first = h.settingsVisit.onStage(stageSpot);
     await h.pickUp();
-    await vi.waitFor(() => expect(h.frameWindow.setFrameLogical).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(h.frameWindow.setFrame).toHaveBeenCalledOnce());
 
     const home = h.settingsVisit.onStage(null);
     await vi.waitFor(() => expect(h.locomotion.widen).toHaveBeenCalledOnce());
@@ -509,7 +507,12 @@ describe("createSettingsVisit", () => {
 
     await h.settingsVisit.onStage(stageSpot);
 
-    expect(h.frameWindow.setFrameLogical).toHaveBeenCalledExactlyOnceWith(100, y, 400, 600);
+    expect(h.frameWindow.setFrame).toHaveBeenCalledExactlyOnceWith({
+      x: 100,
+      y,
+      width: 400,
+      height: 600,
+    });
   });
 
   it("holds her, leaves her seat and lets a running travel end before she leaves", async () => {
@@ -586,46 +589,58 @@ describe("createSettingsVisit", () => {
   });
 
   it("follows each stage spot in the settings window's physical px when the shell links nothing on Windows", async () => {
-    const h = await docked({ native: false, physicalFollow: true });
+    const h = await docked({ native: false, windows: true });
+    h.placeAtScale.mockClear();
 
     await h.settingsVisit.onStage({ x: 300, y: 100, width: 400, height: 600, scale: 1.5 });
 
-    // Her window takes the 400 × 600 pt stage spot at (300, 100) pt: (450, 150) px, 600 × 900 px at scale 1.5.
-    expect(h.setFramePhysical).toHaveBeenCalledExactlyOnceWith(450, 150, 600, 900);
+    // Her window takes the 400 × 600 pt stage spot at (300, 100) pt in the settings window's 1.5 scale.
+    expect(h.placeAtScale).toHaveBeenCalledExactlyOnceWith(
+      { x: 300, y: 100, width: 400, height: 600 },
+      1.5,
+    );
   });
 
-  it("follows each stage spot in logical points when the shell links nothing on macOS", async () => {
+  it("follows each stage spot in screen points when the shell links nothing on macOS", async () => {
     const h = await docked({ native: false });
-    h.frameWindow.setFrameLogical.mockClear();
+    h.frameWindow.setFrame.mockClear();
 
     await h.settingsVisit.onStage({ x: 300, y: 100, width: 400, height: 600, scale: 1.5 });
 
-    expect(h.frameWindow.setFrameLogical).toHaveBeenCalledExactlyOnceWith(300, 100, 400, 600);
-    expect(h.setFramePhysical).not.toHaveBeenCalled();
+    expect(h.frameWindow.setFrame).toHaveBeenCalledExactlyOnceWith({
+      x: 300,
+      y: 100,
+      width: 400,
+      height: 600,
+    });
   });
 
   it("natively docked, places her only when the stage spot moved away from her", async () => {
     const h = await docked();
-    h.frameWindow.setFrameLogical.mockClear();
+    h.frameWindow.setFrame.mockClear();
 
     await h.settingsVisit.onStage(stageSpot);
     await h.settingsVisit.onStage({ ...stageSpot, y: 130 });
 
-    expect(h.frameWindow.setFrameLogical.mock.calls).toEqual([[100, 130, 400, 600]]);
+    expect(h.frameWindow.setFrame.mock.calls).toEqual([
+      [{ x: 100, y: 130, width: 400, height: 600 }],
+    ]);
   });
 
   it("holds a stage spot back while a travel parks her frame, and places her on the newest one after", async () => {
     const h = await docked();
-    h.frameWindow.setFrameLogical.mockClear();
+    h.frameWindow.setFrame.mockClear();
     h.setTravelling(true);
 
     await h.settingsVisit.onStage({ ...stageSpot, y: 130 });
     await h.settingsVisit.onStage({ ...stageSpot, y: 160 });
-    expect(h.frameWindow.setFrameLogical).not.toHaveBeenCalled();
+    expect(h.frameWindow.setFrame).not.toHaveBeenCalled();
 
     h.setTravelling(false);
     await h.settingsVisit.place();
-    expect(h.frameWindow.setFrameLogical.mock.calls).toEqual([[100, 160, 400, 600]]);
+    expect(h.frameWindow.setFrame.mock.calls).toEqual([
+      [{ x: 100, y: 160, width: 400, height: 600 }],
+    ]);
   });
 
   it("stays when a drag or an agent command runs at the open, until the window minimises", async () => {
@@ -691,7 +706,7 @@ describe("createSettingsVisit", () => {
 
     expect(h.ticks.size).toBe(0);
     expect(h.walked).toEqual([]);
-    expect(h.frameWindow.setFrameLogical).not.toHaveBeenCalled();
+    expect(h.frameWindow.setFrame).not.toHaveBeenCalled();
     expect(h.dock.attach).not.toHaveBeenCalled();
   });
 
@@ -835,14 +850,14 @@ describe("createSettingsVisit", () => {
     h.setReduced(reduced);
     const write = deferred<void>();
     // The write lands, and is recorded, only when the shell settles it.
-    h.frameWindow.setFrameLogical.mockImplementationOnce(async (x, y, width, height) => {
+    h.frameWindow.setFrame.mockImplementationOnce(async (rect) => {
       await write.promise;
-      h.events.push(`frame ${x},${y},${width},${height}`);
-      Object.assign(h.real, { x, y, width, height });
+      h.events.push(`frame ${rect.x},${rect.y},${rect.width},${rect.height}`);
+      Object.assign(h.real, rect);
     });
     h.events.length = 0;
     void h.settingsVisit.onStage({ ...stageSpot, width: 600, height: 900 });
-    await vi.waitFor(() => expect(h.frameWindow.setFrameLogical).toHaveBeenCalled());
+    await vi.waitFor(() => expect(h.frameWindow.setFrame).toHaveBeenCalled());
 
     const taken = Promise.resolve(take(h)).then(() => {
       h.events.push("taken");
@@ -1015,7 +1030,7 @@ describe("createSettingsVisit", () => {
       await h.finish(h.settingsVisit.onStage(stageSpot));
       h.playMotion.mockClear();
     }
-    h.frameWindow.setFrameLogical.mockRejectedValueOnce(new Error("window gone"));
+    h.frameWindow.setFrame.mockRejectedValueOnce(new Error("window gone"));
 
     await expect(h.finish(h.settingsVisit.onStage(home ? null : stageSpot))).rejects.toThrow(
       "window gone",
@@ -1056,7 +1071,7 @@ describe("createSettingsVisit", () => {
 
   it("snaps the pin when a start fails after arming it", async () => {
     const h = harness({ at: { x: 1500, y: 80 }, roll: 0.5 });
-    h.frameWindow.setFrameLogical.mockRejectedValueOnce(new Error("window gone"));
+    h.frameWindow.setFrame.mockRejectedValueOnce(new Error("window gone"));
 
     await expect(h.finish(h.settingsVisit.onStage(stageSpot))).rejects.toThrow("window gone");
 
@@ -1126,7 +1141,7 @@ describe("createSettingsVisit", () => {
 
     // The stage fits her by her height alone, so her feet stand on the stage spot's bottom edge.
     expect(h.walked.at(-1)).toEqual([100, 80]);
-    expect(h.frameWindow.setFrameLogical).not.toHaveBeenCalled();
+    expect(h.frameWindow.setFrame).not.toHaveBeenCalled();
   });
 
   it("lands her only once her page has refit to the stage spot's size after a vanish", async () => {
@@ -1164,15 +1179,15 @@ describe("createSettingsVisit", () => {
 
   it("re-places her with one frame write per live stage spot change, feet on the stage spot's bottom edge", async () => {
     const h = await docked({ feet: 560 });
-    h.frameWindow.setFrameLogical.mockClear();
+    h.frameWindow.setFrame.mockClear();
 
     await h.settingsVisit.onStage({ ...stageSpot, width: 600, height: 900 });
     await h.settingsVisit.onStage({ ...stageSpot, width: 373, height: 560 });
 
     // Her feet 560 pt down her 600-pt window stand 840 down a 900-pt stage spot and 523 down a 560-pt one.
-    expect(h.frameWindow.setFrameLogical.mock.calls).toEqual([
-      [100, 140, 600, 900],
-      [100, 117, 373, 560],
+    expect(h.frameWindow.setFrame.mock.calls).toEqual([
+      [{ x: 100, y: 140, width: 600, height: 900 }],
+      [{ x: 100, y: 117, width: 373, height: 560 }],
     ]);
   });
 
@@ -1273,10 +1288,10 @@ describe("createSettingsVisit", () => {
     const h = await docked({ size: { width: 300, height: 450 } });
     await h.abort("drag");
     const write = deferred<void>();
-    h.frameWindow.setFrameLogical.mockImplementationOnce(async () => write.promise);
+    h.frameWindow.setFrame.mockImplementationOnce(async () => write.promise);
 
     const restored = h.settingsVisit.restoreSize();
-    await vi.waitFor(() => expect(h.frameWindow.setFrameLogical).toHaveBeenCalled());
+    await vi.waitFor(() => expect(h.frameWindow.setFrame).toHaveBeenCalled());
     await flush();
     expect(h.setStageFraming).toHaveBeenLastCalledWith(1);
     write.resolve();
@@ -1291,7 +1306,7 @@ describe("createSettingsVisit", () => {
   it("gives her own framing back when her window cannot be read as a mover takes her off the stage", async () => {
     const h = await docked({ size: { width: 300, height: 450 } });
     await h.abort("drag");
-    h.frameWindow.outerPosition = async () => {
+    h.frameWindow.frame = async () => {
       throw new Error("window gone");
     };
 
