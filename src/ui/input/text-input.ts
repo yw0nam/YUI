@@ -186,11 +186,10 @@ export function createTextInput(
       if (e.propertyName !== "opacity") return;
       dropPendingDismiss();
       if (!formEl.classList.contains("is-open")) {
+        // The draft and its chips stay for the next summon; only a send empties them.
         formEl.hidden = true;
-        field.value = "";
         // Measuring is 0px while hidden — summon refits.
         field.style.height = "";
-        clearAttachments();
         formEl.classList.remove("is-error");
         errorEl.textContent = "";
         bubble.resetPosition();

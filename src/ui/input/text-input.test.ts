@@ -214,18 +214,23 @@ describe("image attachments — tray chips + onSubmit images", () => {
     expect(tray().children.length).toBe(0);
   });
 
-  it("clears the tray after dismissInput() completes", async () => {
+  it("keeps the typed text and the tray through an Esc close and the next summon", async () => {
     s.onSubmit(() => {});
     s.summonInput();
+    await new Promise((r) => requestAnimationFrame(r));
+    field().value = "안녕";
     await pasteImages(pngFile("a.png"));
-    expect(tray().children.length).toBe(1);
 
-    s.dismissInput();
+    field().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     const te = new Event("transitionend") as TransitionEvent & { propertyName: string };
     Object.defineProperty(te, "propertyName", { value: "opacity", configurable: true });
     form().dispatchEvent(te);
+    s.summonInput();
 
-    expect(tray().children.length).toBe(0);
+    expect({ text: field().value, chips: tray().children.length }).toEqual({
+      text: "안녕",
+      chips: 1,
+    });
   });
 
   async function summonOpen(): Promise<void> {
