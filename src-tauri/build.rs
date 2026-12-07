@@ -65,6 +65,20 @@ const COMMANDS: &[&str] = &[
     "terminal_tool_write",
     "terminal_tool_close",
     "terminal_tool_cancel",
+    "local_access_grant_dropped",
+    "local_access_inspect_dropped",
+    "local_access_grant_folder",
+    "local_access_grant_exec",
+    "local_access_list",
+    "local_access_take_back",
+    "local_access_take_back_all",
+    "local_access_clear_preset",
+    "local_read_file",
+    "local_write_file",
+    "local_edit_file",
+    "local_search_files",
+    "local_exec",
+    "local_exec_cancel",
 ];
 
 fn main() {

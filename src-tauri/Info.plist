@@ -4,5 +4,11 @@
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>YUI uses the microphone for voice input.</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>YUI accesses files in your Desktop folder only when you drop them or allow access.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>YUI accesses files in your Documents folder only when you drop them or allow access.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>YUI accesses files in your Downloads folder only when you drop them or allow access.</string>
 </dict>
 </plist>

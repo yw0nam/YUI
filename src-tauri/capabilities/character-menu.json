@@ -13,6 +13,7 @@
     "core:window:allow-set-theme",
     "allow-set-frame-logical",
     "allow-set-click-through",
+    "allow-local-access-clear-preset",
     "log:default"
   ]
 }

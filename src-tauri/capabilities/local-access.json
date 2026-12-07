@@ -1,0 +1,25 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "local-access",
+  "description": "pet windows manage session local-access grants and run gated local file and exec operations",
+  "windows": [
+    "main",
+    "pet-*"
+  ],
+  "permissions": [
+    "allow-local-access-grant-dropped",
+    "allow-local-access-inspect-dropped",
+    "allow-local-access-grant-folder",
+    "allow-local-access-grant-exec",
+    "allow-local-access-list",
+    "allow-local-access-take-back",
+    "allow-local-access-take-back-all",
+    "allow-local-access-clear-preset",
+    "allow-local-read-file",
+    "allow-local-write-file",
+    "allow-local-edit-file",
+    "allow-local-search-files",
+    "allow-local-exec",
+    "allow-local-exec-cancel"
+  ]
+}

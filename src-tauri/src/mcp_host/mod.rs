@@ -91,7 +91,7 @@ mod snapshot;
 mod store;
 #[cfg(all(test, unix))]
 mod test_support;
-mod tree;
+pub(crate) mod tree;
 
 use crate::agent_ingress::{SignalsPayload, SIGNALS_INBOX_CHANNEL};
 use host::Host;
