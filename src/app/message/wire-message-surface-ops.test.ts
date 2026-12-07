@@ -16,8 +16,7 @@ import {
 } from "../../io/bridge/message/message-remote";
 import type { MessageSurfaceOp, surfaceOps } from "../../io/bridge/message/surface-ops";
 import { focusWindow } from "../../io/window/geometry/companion-column";
-import type { TextInput } from "../../ui/input/text-input";
-import { createSurfaces, type Surfaces } from "../../ui/surfaces/surfaces";
+import { createSurfaces, type DraftSurfaces } from "../../ui/surfaces/surfaces";
 import { noTool } from "../../ui/surfaces/test-helpers";
 import { wireMessageSurfaceOps } from "./wire-message-surface-ops";
 
@@ -104,7 +103,7 @@ function setup() {
       received.push(["takeDraft", []]);
       return DRAFT;
     }),
-  } as unknown as Surfaces & Pick<TextInput, "takeDraft">;
+  } as unknown as DraftSurfaces;
   const name = { set: vi.fn(record("name.set")) };
   vi.mocked(focusWindow).mockImplementation(async (window) => {
     await Promise.resolve();
@@ -228,7 +227,7 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
     {
       send: (r) => r.handOverInput(7),
       wire: { op: "hand-over-input", id: 7 },
-      reply: { op: "input-draft", id: 7, text: DRAFT.text, images: IMAGES },
+      reply: { op: "input-draft", id: 7, draft: DRAFT },
       received: [
         ["takeDraft", []],
         ["dismissInput", []],
@@ -352,7 +351,7 @@ it.each([
     title: "the input error action",
     show: (r: RemoteSurfaces, onClick: () => void) =>
       r.showInputError("no backend", { label: "Open Advanced", onClick }),
-    clickReceived: (fake: Surfaces) =>
+    clickReceived: (fake: DraftSurfaces) =>
       (vi.mocked(fake.showInputError).mock.calls[0]![1] as InputErrorAction).onClick(),
   },
   {
@@ -362,7 +361,7 @@ it.each([
         { label: "Hear the controls", onClick: vi.fn() },
         { label: "Connecting…", onClick },
       ]),
-    clickReceived: (fake: Surfaces) =>
+    clickReceived: (fake: DraftSurfaces) =>
       vi.mocked(fake.showSpeechActions).mock.calls[0]![0][1]!.onClick(),
   },
 ])("runs the pet-side click of $title when the message window's copy is clicked", async (row) => {
@@ -407,7 +406,7 @@ it("draws main's attached Threads in its popped composer only, sends them with a
   const popped = composerOf(windowOf("main", "message"));
   const bound = composerOf(windowOf("bound", "message"));
   history.replaceState(null, "", "/");
-  const chips = (surfaces: Surfaces) =>
+  const chips = (surfaces: DraftSurfaces) =>
     [...surfaces.el.querySelectorAll(".yui-input__thread")].map((chip) => chip.textContent);
 
   pet.emitSurface({ op: "threads", threads: THREADS });

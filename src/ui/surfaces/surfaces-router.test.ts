@@ -22,10 +22,9 @@ import { createRemoteSurfaces, type RemoteSurfaces } from "../../io/bridge/messa
 import type { CommandReplyFrame } from "../../io/chat/push/push-frames";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { SkillSubmitHandler } from "../commands/command-input";
-import type { TextInput } from "../input/text-input";
 import { createMessagePlate } from "../message/message-plate";
 import { withPlateState } from "../message/plate-state";
-import { createSurfaces, type Surfaces } from "./surfaces";
+import { createSurfaces, type DraftSurfaces, type Surfaces } from "./surfaces";
 import { createSurfacesRouter } from "./surfaces-router";
 import { noTool } from "./test-helpers";
 
@@ -58,7 +57,7 @@ interface SideFake {
 const argsOf = (side: SideFake, op: string): unknown[][] =>
   side.ops.filter((entry) => entry.op === op).map((entry) => entry.args);
 
-function makeLocal(): Surfaces & SideFake & Pick<TextInput, "takeDraft"> {
+function makeLocal(): DraftSurfaces & SideFake {
   const ops: LoggedOp[] = [];
   const callbacks: SideFake["callbacks"] = {};
   const record =
@@ -178,7 +177,7 @@ function makeRemote(): RemoteSurfaces & SideFake {
 }
 
 describe("createSurfacesRouter", () => {
-  let local: Surfaces & SideFake & Pick<TextInput, "takeDraft">;
+  let local: DraftSurfaces & SideFake;
   let remote: RemoteSurfaces & SideFake;
   let stream: RemoteSurfaces & SideFake;
   let mode: MessageWindowMode;
@@ -1079,7 +1078,7 @@ it.each([
     name: { set() {} },
   });
   const card = (s: Surfaces) => s.el.querySelector<HTMLElement>(".yui-cmd-reply")!;
-  let late: (Surfaces & Pick<TextInput, "takeDraft">) | undefined;
+  let late: DraftSurfaces | undefined;
   try {
     router.showCommandReply({ kind: "settled", name: "status", text: "Ready" });
     const clicked = source === "pet" ? local : message;

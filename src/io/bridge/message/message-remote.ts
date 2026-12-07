@@ -119,7 +119,7 @@ export function createRemoteSurfaces(
   let heldSummon: { draft: InputDraft | null } | null = null;
   let pendingErrorAction: (() => void) | null = null;
   let speechActionClicks: Array<() => void> = [];
-  // The message window can report its input late, so its remote holds the last summon; the unified composer is always open.
+  // The message window may report its input late, so its remote holds the last summon.
   const holdSummon = opts?.holdSummon ?? true;
 
   const sender = createSurfaceSender((op) => bridge.emitSurface(op));
@@ -143,14 +143,9 @@ export function createRemoteSurfaces(
         inputOpen = op.open;
         if (op.open) heldSummon = null;
         break;
-      case "input-draft": {
-        const draft =
-          op.text.trim() !== "" || op.images.length > 0
-            ? { text: op.text, images: op.images }
-            : null;
-        for (const cb of inputDraftHandlers) cb({ id: op.id, draft });
+      case "input-draft":
+        for (const cb of inputDraftHandlers) cb({ id: op.id, draft: op.draft ?? null });
         break;
-      }
       case "input-error-action":
         pendingErrorAction?.();
         break;

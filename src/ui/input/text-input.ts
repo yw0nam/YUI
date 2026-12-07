@@ -181,7 +181,7 @@ export function createTextInput(
   }
 
   function summonInput(draft?: InputDraft): void {
-    if (draft && (draft.text.trim() !== "" || draft.images.length > 0)) {
+    if (draft) {
       field.value = draft.text;
       clearAttachments();
       if (draft.images.length > 0) addChips(draft.images);
@@ -205,7 +205,7 @@ export function createTextInput(
 
   function dismissInput(): void {
     open = false;
-    // The reveal never ran, so no fade can follow it: hide now, and nothing waits for a transitionend.
+    // No reveal ran, so no fade follows: hide at once.
     if (pendingReveal !== null) {
       cancelAnimationFrame(pendingReveal);
       pendingReveal = null;
@@ -236,9 +236,9 @@ export function createTextInput(
   }
 
   function takeDraft(): InputDraft | null {
-    const { attachments } = draw.get();
+    if (!hasDraft()) return null;
     const text = field.value;
-    if (text.trim() === "" && attachments.length === 0) return null;
+    const { attachments } = draw.get();
     field.value = "";
     clearAttachments();
     fitField();

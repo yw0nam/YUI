@@ -60,7 +60,7 @@ export type MessageControlOp =
     }
   | { op: "stop" }
   | { op: "input-open"; open: boolean }
-  | { op: "input-draft"; id: number; text: string; images: string[] }
+  | { op: "input-draft"; id: number; draft?: InputDraft }
   | { op: "input-error-action" }
   | { op: "speech-action"; index: number }
   | { op: "dock" }

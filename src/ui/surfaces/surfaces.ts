@@ -125,11 +125,14 @@ interface SurfacesOptions {
   quoteLead?: (quote: UserQuote) => string;
 }
 
+/** The surfaces' input half plus the draft they can hand over. */
+export type DraftSurfaces = Surfaces & Pick<TextInput, "takeDraft">;
+
 /** Surfaces asked for a name plate carry it. */
 export function createSurfaces(
   options: SurfacesOptions & { namePlate: true },
-): Surfaces & { readonly plate: MessagePlate } & Pick<TextInput, "takeDraft">;
-export function createSurfaces(options: SurfacesOptions): Surfaces & Pick<TextInput, "takeDraft">;
+): DraftSurfaces & { readonly plate: MessagePlate };
+export function createSurfaces(options: SurfacesOptions): DraftSurfaces;
 export function createSurfaces({
   mount,
   tool,
@@ -218,7 +221,7 @@ export function createSurfaces({
     el.remove();
   }
 
-  const surfaces: Surfaces & Pick<TextInput, "takeDraft"> = {
+  const surfaces: DraftSurfaces = {
     el,
     chipColumn,
     askChipSlot,
