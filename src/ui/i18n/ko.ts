@@ -33,6 +33,11 @@ const ko: Record<string, string> = {
   "tool.file": "Reading…",
   "tool.read_file": "Reading…",
   "tool.write_file": "Writing…",
+  "tool.yui_read_file": "Reading files…",
+  "tool.yui_write_file": "Writing a file…",
+  "tool.yui_edit_file": "Editing a file…",
+  "tool.yui_search_files": "Searching files…",
+  "tool.yui_exec": "Running a command…",
 
   // voice state labels
   "voice.state.idle": "대기 중",
@@ -1246,6 +1251,47 @@ const ko: Record<string, string> = {
 
   // reasoning
   "think.chip": "추론",
+
+  // local files and commands
+  "local_access.drop_cue": "놓아서 첨부 · 전송할 때 읽기 권한이 열려요",
+  "local_access.pill_file": "파일 · {name}",
+  "local_access.pill_folder": "폴더 · {name}",
+  "local_access.pills_aria": "첨부한 파일과 폴더",
+  "local_access.pill_remove": "{name} 제거",
+  "local_access.cap_error": "추가하지 못했어요: {dropped}개 놓음 (최대 {max}개).",
+  "local_access.cap_dismiss": "닫기",
+  "local_access.os_blocked": "macOS가 폴더 접근을 막았어요",
+  "local_access.os_blocked_other": "OS가 폴더 접근을 막았어요",
+  "local_access.open_privacy": "개인정보 설정 열기",
+  "local_access.timed_out": "권한 요청 시간이 지났어요",
+  "local_access.ask.title_read": "{name}이(가) 파일을 읽고 싶어 해요",
+  "local_access.ask.title_write": "{name}이(가) 파일을 편집하고 싶어 해요",
+  "local_access.ask.title_exec": "{name}이(가) 명령을 실행하고 싶어 해요",
+  "local_access.ask.aria_folder": "답변을 기다리는 폴더 접근 요청",
+  "local_access.ask.aria_exec": "답변을 기다리는 명령 실행 요청",
+  "local_access.ask.scope_read": "이번 세션 동안 이 폴더의 파일을 읽어요",
+  "local_access.ask.scope_write": "이번 세션 동안 이 폴더의 파일을 읽고 편집해요",
+  "local_access.ask.scope_exec":
+    "이번 세션 동안 {name}이(가) 비대화형 명령을 실행할 수 있어요. 내 OS 계정 전체 권한으로 실행돼요.",
+  "local_access.ask.cwd_prefix": "위치",
+  "local_access.ask.foot_folder": "설정 › 권한에서 언제든 거둘 수 있어요.",
+  "local_access.ask.foot_exec":
+    "명령은 다른 파일과 네트워크에도 접근할 수 있어요. 설정 › 권한에서 거둘 수 있어요.",
+  "local_access.perms.title": "로컬 파일과 명령",
+  "local_access.perms.take_back": "권한 거두기",
+  "local_access.perms.take_back_aria": "{name} 권한 거두기",
+  "local_access.perms.take_back_all": "모두 거두기",
+  "local_access.perms.note":
+    "이번 세션에만 공유되거나 허용돼요. YUI를 종료하면 모든 항목이 지워져요.",
+  "local_access.perms.scope_read_dropped": "읽기 (첨부됨)",
+  "local_access.perms.scope_read": "읽기",
+  "local_access.perms.scope_read_write": "읽기 및 편집",
+  "local_access.perms.scope_exec": "내 OS 권한",
+  "local_access.perms.exec_name": "명령 실행",
+  "local_access.perms.exec_path": "비대화형 명령",
+  "local_access.perms.empty_title": "이번 세션에 허용된 로컬 파일이나 명령이 없어요.",
+  "local_access.perms.empty_sub":
+    "캐릭터 창에 파일을 놓아 읽게 하거나, 요청이 오면 폴더를 허용해 주세요.",
 
   // system tray
   "tray.toggle": "캐릭터 보이기 / 숨기기",

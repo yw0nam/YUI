@@ -33,6 +33,11 @@ const ja: Record<string, string> = {
   "tool.file": "Reading…",
   "tool.read_file": "Reading…",
   "tool.write_file": "Writing…",
+  "tool.yui_read_file": "Reading files…",
+  "tool.yui_write_file": "Writing a file…",
+  "tool.yui_edit_file": "Editing a file…",
+  "tool.yui_search_files": "Searching files…",
+  "tool.yui_exec": "Running a command…",
 
   // voice state labels
   "voice.state.idle": "待機中",
@@ -1266,6 +1271,48 @@ const ja: Record<string, string> = {
 
   // reasoning
   "think.chip": "思考",
+
+  // local files and commands
+  "local_access.drop_cue": "ドロップして添付 · 送信時に読み取り権限が開きます",
+  "local_access.pill_file": "ファイル · {name}",
+  "local_access.pill_folder": "フォルダ · {name}",
+  "local_access.pills_aria": "添付されたファイルとフォルダ",
+  "local_access.pill_remove": "{name}を外す",
+  "local_access.cap_error": "追加されませんでした: {dropped}件ドロップ (上限{max}件)。",
+  "local_access.cap_dismiss": "閉じる",
+  "local_access.os_blocked": "macOSがフォルダへのアクセスを止めました",
+  "local_access.os_blocked_other": "OSがフォルダへのアクセスを止めました",
+  "local_access.open_privacy": "プライバシー設定を開く",
+  "local_access.timed_out": "アクセス要求がタイムアウトしました",
+  "local_access.ask.title_read": "{name}がファイルを読もうとしています",
+  "local_access.ask.title_write": "{name}がファイルを編集しようとしています",
+  "local_access.ask.title_exec": "{name}がコマンドを実行しようとしています",
+  "local_access.ask.aria_folder": "返答を待っているフォルダアクセス要求",
+  "local_access.ask.aria_exec": "返答を待っているコマンド実行要求",
+  "local_access.ask.scope_read": "このセッション中、このフォルダのファイルを読む",
+  "local_access.ask.scope_write": "このセッション中、このフォルダのファイルを読んで編集する",
+  "local_access.ask.scope_exec":
+    "このセッション中、{name}が非対話コマンドを実行できます。あなたのOSアカウントの全権限で動きます。",
+  "local_access.ask.cwd_prefix": "場所",
+  "local_access.ask.foot_folder": "設定 › 権限でいつでも取り消せます。",
+  "local_access.ask.foot_exec":
+    "コマンドは他のファイルやネットワークにも届きます。設定 › 権限で取り消せます。",
+  "local_access.perms.title": "ローカルファイルとコマンド",
+  "local_access.perms.take_back": "取り消す",
+  "local_access.perms.take_back_aria": "{name}を取り消す",
+  "local_access.perms.take_back_all": "すべて取り消す",
+  "local_access.perms.note":
+    "このセッション中だけ共有・許可されます。YUIを終了するとすべて消えます。",
+  "local_access.perms.scope_read_dropped": "読み取り (添付)",
+  "local_access.perms.scope_read": "読み取り",
+  "local_access.perms.scope_read_write": "読み取りと編集",
+  "local_access.perms.scope_exec": "あなたのOS権限",
+  "local_access.perms.exec_name": "コマンド",
+  "local_access.perms.exec_path": "非対話コマンド",
+  "local_access.perms.empty_title":
+    "このセッションで許可されたローカルファイルやコマンドはありません。",
+  "local_access.perms.empty_sub":
+    "ウィンドウにファイルをドロップして読ませるか、求められたときにフォルダを許可してください。",
 
   // system tray
   "tray.toggle": "キャラクターを表示 / 非表示",

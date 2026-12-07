@@ -33,6 +33,11 @@ const en: Record<string, string> = {
   "tool.file": "Reading…",
   "tool.read_file": "Reading…",
   "tool.write_file": "Writing…",
+  "tool.yui_read_file": "Reading files…",
+  "tool.yui_write_file": "Writing a file…",
+  "tool.yui_edit_file": "Editing a file…",
+  "tool.yui_search_files": "Searching files…",
+  "tool.yui_exec": "Running a command…",
 
   // voice state labels
   "voice.state.idle": "Idle",
@@ -1257,6 +1262,47 @@ const en: Record<string, string> = {
 
   // reasoning
   "think.chip": "Reasoning",
+
+  // local files and commands (character-window drop, Ask card, Settings -> Permissions)
+  "local_access.drop_cue": "Drop to attach · read access starts when sent",
+  "local_access.pill_file": "File · {name}",
+  "local_access.pill_folder": "Folder · {name}",
+  "local_access.pills_aria": "Attached files and folders",
+  "local_access.pill_remove": "Remove {name}",
+  "local_access.cap_error": "Added none: {dropped} dropped (limit {max}).",
+  "local_access.cap_dismiss": "Dismiss",
+  "local_access.os_blocked": "macOS blocked folder",
+  "local_access.os_blocked_other": "OS blocked folder",
+  "local_access.open_privacy": "Open Privacy settings",
+  "local_access.timed_out": "Access timed out",
+  "local_access.ask.title_read": "{name} wants to read files",
+  "local_access.ask.title_write": "{name} wants to edit files",
+  "local_access.ask.title_exec": "{name} wants to run commands",
+  "local_access.ask.aria_folder": "Folder access request waiting for your answer",
+  "local_access.ask.aria_exec": "Command request waiting for your answer",
+  "local_access.ask.scope_read": "Read files in this folder for this session",
+  "local_access.ask.scope_write": "Read and edit files in this folder for this session",
+  "local_access.ask.scope_exec":
+    "Allows {name} to run non-interactive commands for this session. Runs with your account's full OS access.",
+  "local_access.ask.cwd_prefix": "in",
+  "local_access.ask.foot_folder": "Take back any time in Settings › Permissions.",
+  "local_access.ask.foot_exec":
+    "Commands can reach other files and the network. Take back in Settings › Permissions.",
+  "local_access.perms.title": "Local files and commands",
+  "local_access.perms.take_back": "Take back",
+  "local_access.perms.take_back_aria": "Take back {name}",
+  "local_access.perms.take_back_all": "Take back all",
+  "local_access.perms.note":
+    "Shared or allowed for this session only. Quitting YUI clears every row.",
+  "local_access.perms.scope_read_dropped": "Read (dropped)",
+  "local_access.perms.scope_read": "Read",
+  "local_access.perms.scope_read_write": "Read & edit",
+  "local_access.perms.scope_exec": "Your OS permissions",
+  "local_access.perms.exec_name": "Commands",
+  "local_access.perms.exec_path": "Non-interactive commands",
+  "local_access.perms.empty_title": "No local files or commands allowed in this session.",
+  "local_access.perms.empty_sub":
+    "Drop a file onto her window to let her read it, or allow a folder when she asks.",
 
   // system tray
   "tray.toggle": "Show / Hide Character",
