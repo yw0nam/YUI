@@ -770,6 +770,31 @@ describe("createWalker", () => {
     expect(h.motions).toEqual([{ id: WALK_MOTION_ID }]);
   });
 
+  it("starts a stroll when the feet rest on the 1x screen's floor in a side-by-side mixed-scale layout", async () => {
+    // Physical px: the 2x screen's 3456×2234 box overlaps the 1x screen's 1920×1080 box.
+    const LEFT_2X: ScreenMonitor = {
+      position: { x: 0, y: 0 },
+      size: { width: 3456, height: 2234 },
+      workArea: { position: { x: 0, y: 0 }, size: { width: 3456, height: 2234 } },
+      scaleFactor: 2,
+    };
+    const RIGHT_1X: ScreenMonitor = {
+      position: { x: 1728, y: 0 },
+      size: { width: 1920, height: 1080 },
+      workArea: { position: { x: 1728, y: 0 }, size: { width: 1920, height: 1080 } },
+      scaleFactor: 1,
+    };
+    const h = makeHarness({
+      // At scale 1 on the 1x screen; feet 660 + 420 = 1080, that screen's floor.
+      position: { x: 2000, y: 660 },
+      monitors: [LEFT_2X, RIGHT_1X],
+    });
+    h.walker.start();
+    await h.skipInterval();
+    expect(h.starts).toHaveBeenCalledTimes(1);
+    expect(h.motions).toEqual([{ id: WALK_MOTION_ID }]);
+  });
+
   it("skips when the feet anchor is unavailable", async () => {
     const h = makeHarness({ feetY: null });
     h.walker.start();
