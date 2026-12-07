@@ -998,6 +998,29 @@ describe("createSurfacesRouter over the message bridge", () => {
     }).toEqual({ message: [false, ""], pet: [true, "abc"] });
   });
 
+  it("leaves a closed message draft in its window on a dock", async () => {
+    const { router, pet, setMode, mountMessageWindow } = setup("popped");
+    const messageWindow = mountMessageWindow();
+    router.summonInput();
+    await settle();
+    router.restoreInput("y", []);
+    router.dismissInput();
+    // The fade's end is what reports the input closed back to the pet window.
+    const end = new Event("transitionend") as TransitionEvent & { propertyName: string };
+    Object.defineProperty(end, "propertyName", { value: "opacity" });
+    messageWindow.form.dispatchEvent(end);
+
+    setMode("docked");
+    await settle();
+
+    const petForm = pet.el.querySelector(".yui-input") as HTMLFormElement;
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({
+      message: [messageWindow.form.hidden, messageWindow.field.value],
+      pet: [petForm.classList.contains("is-open"), petField.value],
+    }).toEqual({ message: [true, "y"], pet: [false, ""] });
+  });
+
   it("empties both drafts when the unified chat window shows", async () => {
     const { router, pet, setMode, setShown, mountMessageWindow } = setup("popped");
     const messageWindow = mountMessageWindow();
