@@ -1,7 +1,9 @@
 /** The connected state's Next group: give her a voice, learn the controls, and, where no agent is connected, connect one. */
 
 import type { GuideKey } from "../../../../../contract";
+import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
+import { SectionHead } from "../../sections/section-head/section-head";
 
 function NextRow({
   label,
@@ -15,15 +17,11 @@ function NextRow({
   onClick: () => void;
 }) {
   return (
-    <div className="yui-row">
-      <div className="yui-row__main">
-        <span className="yui-row__label">{label}</span>
-        <span className="yui-row__sub">{sub}</span>
-      </div>
+    <Row label={label} sub={sub}>
       <button className="yui-link-btn yui-help-btn" type="button" onClick={onClick}>
         {action}
       </button>
-    </div>
+    </Row>
   );
 }
 
@@ -38,10 +36,8 @@ export function NextGroup({
   connectAgent?: () => void;
 }) {
   return (
-    <div className="yui-sec yui-start__next">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("start.next_title")}</h2>
-      </div>
+    <div className="yui-sec yui-connected__next">
+      <SectionHead title={t("start.next_title")} />
       <div className="yui-group">
         <NextRow
           label={t("tabs.voice")}

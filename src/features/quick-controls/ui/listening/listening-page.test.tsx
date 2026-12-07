@@ -290,7 +290,7 @@ describe("createListeningPage — STT server", () => {
       ...page.el.querySelectorAll<HTMLOptionElement>(`#${lang.getAttribute("list")} option`),
     ];
     expect(options.map((o) => o.value)).toEqual(["auto", "en", "ja"]);
-    const sub = page.el.querySelector('[data-ep-field="stt_language"] .yui-input-row__sub');
+    const sub = page.el.querySelector('[data-ep-field="stt_language"] .yui-row__sub');
     expect(sub?.textContent).toBe(t("endpoints.stt_language.sub"));
   });
 

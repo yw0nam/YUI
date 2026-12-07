@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { WARN_GLYPH } from "../../glyphs";
+import "../../../../../ui/controls/check-line/check-line.css";
 
 export function AgentError({
   line,

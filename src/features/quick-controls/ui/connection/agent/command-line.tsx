@@ -5,7 +5,7 @@ import { t } from "../../../../../ui/i18n";
 
 export function CommandLine({ command }: { command: string }) {
   return (
-    <div className="yui-start__cmd">
+    <div className="yui-agent__cmd">
       <code>{command}</code>
       <button
         className="yui-link-btn yui-help-btn"

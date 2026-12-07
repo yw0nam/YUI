@@ -123,7 +123,7 @@ describe("createQuickControls — settings layout", () => {
     [
       "conn",
       [
-        '.yui-start__choice [role="radio"]',
+        '.yui-setup__choice [role="radio"]',
         ".yui-conn-hand > summary",
         '.yui-conn-hand [data-svc="chat"] [data-ep-field="chat_model"]',
         ".yui-conn-hand .yui-effort-seg",
@@ -132,7 +132,7 @@ describe("createQuickControls — settings layout", () => {
     [
       "voice",
       [
-        ".yui-voice-server #yui-start-voice-key",
+        ".yui-voice-server #yui-voice-step-key",
         '.yui-voice-server details [data-svc="tts"] .yui-tts-provider',
         ".yui-tts-switch",
         ".yui-spks",
