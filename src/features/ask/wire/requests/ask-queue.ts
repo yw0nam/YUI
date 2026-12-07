@@ -1,6 +1,10 @@
-/** The cards one pet window holds open, the push socket's Asks and the client's Settings and Plugin requests, oldest first: the user's pick on any of them goes to its owner. */
+/** The cards one pet window holds open, the push socket's Asks and the client's Settings, Local access and Plugin requests, oldest first: the user's pick on any of them goes to its owner. */
 
 import type { AskAnswer } from "../../../../contract";
+import type {
+  LocalAccessRequestDecision,
+  LocalAccessRequestFrame,
+} from "../../../../contract/local-access";
 import type { AskFrame } from "../../../../io/chat/push/push-frames";
 import type {
   PluginRequestDecision,
@@ -27,6 +31,7 @@ export interface AskQueue {
   /** Appends a frame, or replaces this owner's frame of the same id in place; once disposed, closes it unanswered. */
   put(owner: AskOwner<AskAnswer>, frame: AskFrame): void;
   put(owner: AskOwner<SettingsRequestDecision>, frame: SettingsRequestFrame): void;
+  put(owner: AskOwner<LocalAccessRequestDecision>, frame: LocalAccessRequestFrame): void;
   put(owner: AskOwner<PluginRequestDecision>, frame: PluginRequestFrame): void;
   /** Closes this owner's frame of `id`, or every frame it owns when `id` is omitted. */
   remove(owner: AskOwner, id?: string): void;

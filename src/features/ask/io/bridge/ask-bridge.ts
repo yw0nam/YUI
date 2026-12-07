@@ -92,7 +92,9 @@ function readAnswer(v: unknown): AskWindowAnswer | null {
   if (!isObject(v)) return null;
   if ("ask_id" in v) return readAskAnswer(v);
   const decision =
-    (v.type === "settings_request" || v.type === "plugin_request") &&
+    (v.type === "settings_request" ||
+      v.type === "local_access_request" ||
+      v.type === "plugin_request") &&
     typeof v.request_id === "string";
   return decision ? (v as unknown as AskWindowAnswer) : null;
 }
