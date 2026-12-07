@@ -41,6 +41,18 @@ describe("createMouthLipsync — target and smoothing", () => {
     expect(mouth.openValue()).toBe(0.4);
   });
 
+  it("eases the same elapsed time to the same weight at 60 and 120 Hz", () => {
+    const openAt = (dt: number, steps: number): number => {
+      const mouth = createMouthLipsync();
+      const em = createExpressionManager();
+      mouth.setOpen(1);
+      for (let i = 0; i < steps; i += 1) mouth.step(dt, em);
+      return mouth.openValue();
+    };
+
+    expect(openAt(1 / 60, 3)).toBeCloseTo(openAt(1 / 120, 6), 6);
+  });
+
   it("no-ops when the model lacks the aa expression", () => {
     const mouth = createMouthLipsync();
     const em = createExpressionManager(false);

@@ -205,6 +205,18 @@ describe("createCameraRig", () => {
     expect(polarOf(camera, target)).toBeCloseTo(Math.PI / 3, 9);
   });
 
+  it("eases the same elapsed time to the same polar at 60 and 120 Hz", () => {
+    const target = new THREE.Vector3(0, 0.8, 0);
+    const polarAt = (dt: number, steps: number): number => {
+      const { camera, rig } = makeFixture();
+      rig.setOrbit({ azimuth: 0, polar: Math.PI / 3 });
+      for (let i = 0; i < steps; i += 1) rig.step(dt);
+      return polarOf(camera, target);
+    };
+
+    expect(polarAt(1 / 60, 6)).toBeCloseTo(polarAt(1 / 120, 12), 4);
+  });
+
   it("setZoom scales the distance", () => {
     const { camera, rig } = makeFixture();
     rig.fit();
