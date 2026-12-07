@@ -179,6 +179,23 @@ describe("tauri-frame-window", () => {
     });
   });
 
+  it("adds a client px point to this window's content origin", async () => {
+    vi.mocked(getCurrentWindow).mockReturnValue(
+      asWindow(fakeWindow({ innerPosition: { x: 200, y: 100 }, scale: 2 })),
+    );
+    const frameWindow = await import("./tauri-frame-window");
+    // The adapter gains clientToScreen with the fix; read it off the module so the case
+    // fails on this assertion, not on a missing binding, before that.
+    const clientToScreen = (
+      frameWindow as typeof frameWindow & {
+        clientToScreen(p: { x: number; y: number }): Promise<{ x: number; y: number }>;
+      }
+    ).clientToScreen;
+    expect(typeof clientToScreen).toBe("function");
+
+    await expect(clientToScreen({ x: 10, y: 20 })).resolves.toEqual({ x: 110, y: 70 });
+  });
+
   it("moves the window to a logical position without rounding", async () => {
     const win = fakeWindow();
 

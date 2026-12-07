@@ -56,6 +56,20 @@ const FALL_CFG: FallConfig = {
   step_off_probability: 0.1,
 };
 
+/** Two monitors whose seam sits at x 1600: screen x 1500 and 1800 sit on different screens. */
+const SEAM_LEFT: ScreenMonitor = {
+  bounds: { x: 0, y: 0, width: 1600, height: 720 },
+  workArea: { x: 0, y: 0, width: 1600, height: 720 },
+  scaleFactor: 1,
+};
+const SEAM_RIGHT: ScreenMonitor = {
+  bounds: { x: 1600, y: 0, width: 1600, height: 720 },
+  workArea: { x: 1600, y: 0, width: 1600, height: 720 },
+  scaleFactor: 1,
+};
+/** A wall whose edges sit within the stroll's reach of screen x 1500, and out of 1800's. */
+const SEAM_WINDOW = win({ x: 1000, y: 520, width: 100, height: 250, windowNumber: 9 });
+
 /** Work area 100..1500 on a 1920×1600 screen ⇒ floor 1500, work top 100. */
 const MONITOR: ScreenMonitor = {
   bounds: { x: 0, y: 0, width: 1920, height: 1600 },
@@ -166,6 +180,8 @@ function makeHarness(
     charWpx?: number | null;
     /** Random draw for descent choices. */
     rng?: () => number;
+    /** The fix hands the adapter's conversion to createClimber; injecting it keeps the case compiling today. */
+    clientToScreen?: (p: { x: number; y: number }) => Promise<{ x: number; y: number }>;
   } = {},
 ) {
   let tick: TickFn | null = null;
@@ -311,7 +327,12 @@ function makeHarness(
     },
   };
 
-  const deps: ClimberDeps = {
+  /** The fix adds clientToScreen to ClimberDeps; typing the deps with it keeps the case compiling today. */
+  type DepsWithScreen = ClimberDeps & {
+    clientToScreen(p: { x: number; y: number }): Promise<{ x: number; y: number }>;
+  };
+
+  const deps: DepsWithScreen = {
     renderer: {
       onTick: (fn) => {
         tick = fn;
@@ -400,6 +421,7 @@ function makeHarness(
     onSit: (target, edgeLocalYpx) => outcomes.push({ kind: "sit", target, edgeLocalYpx }),
     onEnd: (direction) => outcomes.push({ kind: "end", direction }),
     rng: over.rng ?? (() => 0),
+    clientToScreen: over.clientToScreen ?? (async (p) => ({ x: p.x + pos.x, y: p.y + pos.y })),
   };
 
   const climber = createClimber(deps);
@@ -813,6 +835,42 @@ describe("createClimber — up", () => {
       { kind: "end", direction: "up" },
     ]);
     expect(h.motions).toEqual([]);
+  });
+
+  it("surveys the wall under her screen feet while a travel holds the window elsewhere", async () => {
+    // Real content origin (1000, 200); the travel's virtual window sits at (1300, 200),
+    // so the anchor's canvas px (500, 520) puts her feet at screen (1500, 720) — left of
+    // the 1600 seam. The wall whose edges she can reach sits on that side, not at x 1800.
+    const h = makeHarness({
+      position: { x: 1300, y: 200 },
+      anchor: { x: 500, y: 520 },
+      windows: [SEAM_WINDOW],
+      monitors: [SEAM_LEFT, SEAM_RIGHT],
+      clientToScreen: async (p) => ({ x: p.x + 1000, y: p.y + 200 }),
+    });
+    h.climber.start();
+    await h.skipInterval();
+
+    expect(h.outcomes).toEqual([
+      {
+        kind: "start",
+        direction: "up",
+        target: {
+          windowNumber: 9,
+          side: "left",
+          edgeX: 1000,
+          topY: 520,
+          bottomY: 770,
+          width: 100,
+          rect: { x: 1000, y: 520 },
+          app: "Notes",
+          title: "Meeting notes",
+          kind: "window",
+        },
+      },
+    ]);
+    // 1000 − the 75 stand-off − the 200 anchor: she walks under herself, not the view.
+    expect(h.walkTargets).toEqual([725]);
   });
 });
 
