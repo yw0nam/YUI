@@ -108,9 +108,8 @@ The spoken briefing and its board carry every item. A Thread carries only an ite
 needs a human decision: a schedule conflict, an RSVP deadline, a quote that expires.
 
 Threads need **External signals** on before the first post: Settings → Proactive → What she
-reacts to → External signals, whose loopback listener defaults to `http://127.0.0.1:8770`,
-then a restart of YUI. Step 3 of `skills/thread-producer/SKILL.md` holds the check; outside
-a checkout,
+reacts to → External signals, then a restart of YUI. Step 3 of
+`skills/thread-producer/SKILL.md` holds the listener check; outside a checkout,
 https://raw.githubusercontent.com/yw0nam/YUI/main/skills/thread-producer/SKILL.md.
 
 Post each one with `state: "input-required"`, an id of 1 to 128 ASCII letters, digits, `_`,
