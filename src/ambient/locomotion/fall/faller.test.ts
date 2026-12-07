@@ -7,7 +7,7 @@ vi.mock("../../../logger", () => ({ createLogger: () => log }));
 
 import type { FallConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
-import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
 import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
 import {
   createFaller,
@@ -191,9 +191,8 @@ describe("stepFall", () => {
 // ── runtime loop ──────────────────────────────────────────────────────────────
 
 const MONITOR: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 1920, height: 1600 },
-  workArea: { position: { x: 0, y: 0 }, size: { width: 1920, height: 1500 } },
+  bounds: { x: 0, y: 0, width: 1920, height: 1600 },
+  workArea: { x: 0, y: 0, width: 1920, height: 1500 },
   scaleFactor: 1,
 };
 
@@ -208,27 +207,47 @@ const GROUNDED_Y = 1080;
 
 /** A work area deep enough that a fall through it outlasts several poll cadences. */
 const TALL_MONITOR: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 1920, height: 6100 },
-  workArea: { position: { x: 0, y: 0 }, size: { width: 1920, height: 6000 } },
+  bounds: { x: 0, y: 0, width: 1920, height: 6100 },
+  workArea: { x: 0, y: 0, width: 1920, height: 6000 },
   scaleFactor: 1,
 };
 
 /** MONITOR without a dock, so its floor line is the seam a monitor stacked below shares. */
 const UPPER_MONITOR: ScreenMonitor = {
   ...MONITOR,
-  size: { width: 1920, height: 1500 },
+  bounds: { x: 0, y: 0, width: 1920, height: 1500 },
 };
 /** A monitor stacked directly under UPPER_MONITOR, its top edge on the upper floor line. */
 const LOWER_MONITOR: ScreenMonitor = {
-  position: { x: 0, y: 1500 },
-  size: { width: 1920, height: 1600 },
-  workArea: { position: { x: 0, y: 1500 }, size: { width: 1920, height: 1500 } },
+  bounds: { x: 0, y: 1500, width: 1920, height: 1600 },
+  workArea: { x: 0, y: 1500, width: 1920, height: 1500 },
   scaleFactor: 1,
 };
 /** Window y that puts the feet on the lower monitor's floor. */
 const LOWER_GROUNDED_Y = 2580;
 const LOWER_FLOOR = { kind: "floor", y: 3000 } as const;
+
+/** The side-by-side mixed-scale layout: the 2x screen's point bounds end at x 1728. */
+const LEFT_2X: ScreenMonitor = {
+  bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+  workArea: { x: 0, y: 0, width: 1728, height: 1117 },
+  scaleFactor: 2,
+};
+/** The 1x screen beside it, from x 1728 to 3648; her feet stand on its floor (1080). */
+const RIGHT_1X: ScreenMonitor = {
+  bounds: { x: 1728, y: 0, width: 1920, height: 1080 },
+  workArea: { x: 1728, y: 0, width: 1920, height: 1080 },
+  scaleFactor: 1,
+};
+/** Window y that puts the feet on the 1x screen's floor (1080). */
+const MIXED_FLOOR_GROUNDED_Y = 660;
+
+/** A scale-2 screen whose points floor sits at 750. */
+const SCALED_MONITOR: ScreenMonitor = {
+  bounds: { x: 0, y: 0, width: 960, height: 800 },
+  workArea: { x: 0, y: 0, width: 960, height: 750 },
+  scaleFactor: 2,
+};
 
 /** On-screen character width; the 0.5 fraction asks for 80 px of room either side. */
 const CHAR_WPX = 160;
@@ -271,7 +290,6 @@ function makeHarness(
     feetY?: number | null;
     /** null models a probe the renderer cannot take (no VRM / projection failed). */
     charHpx?: number | null;
-    scale?: number;
     reducedMotion?: boolean;
     /** Models playMotion silently dropping the falling request (dead clip). */
     motionRefused?: boolean;
@@ -285,7 +303,6 @@ function makeHarness(
   let tick: TickFn | null = null;
   const motions: Array<RenderMotionSignal | null> = [];
   const positions: Array<{ x: number; y: number }> = [];
-  const logicalCalls: Array<{ x: number; y: number }> = [];
   let currentMotion: { id: string; vrma_path: string } | null = {
     id: "idle",
     vrma_path: "/motions/calm.vrma",
@@ -297,6 +314,8 @@ function makeHarness(
   const lands = vi.fn();
   const cues = vi.fn();
   const ends = vi.fn();
+
+  const origin = over.position ?? WINDOW_POS;
 
   const deps: FallerDeps = {
     renderer: {
@@ -323,18 +342,13 @@ function makeHarness(
       getCharacterWidthPx: () => (over.charWpx === undefined ? CHAR_WPX : over.charWpx),
     },
     getWindow: () => ({
-      outerPosition: async () => over.position ?? WINDOW_POS,
-      outerSize: async () => ({ width: 400, height: 600 }),
-      scaleFactor: async () => over.scale ?? 1,
-      setPositionLogical: async (x, y) => {
-        logicalCalls.push({ x, y });
+      frame: async () => ({ x: origin.x, y: origin.y, width: 400, height: 600 }),
+      moveTo: async (x, y) => {
         positions.push({ x, y });
       },
     }),
     currentMotionKind: () => (currentMotion ? MOTION_KINDS[currentMotion.id] : null),
-    // The window's own scale factor matches the monitor it stands on.
-    listMonitors: async () =>
-      over.monitors ?? [over.monitor ?? { ...MONITOR, scaleFactor: over.scale ?? 1 }],
+    listMonitors: async () => over.monitors ?? [over.monitor ?? MONITOR],
     listWindows: async () => {
       windowReads++;
       return (await over.windows?.()) ?? [];
@@ -378,7 +392,6 @@ function makeHarness(
     faller,
     motions,
     positions,
-    logicalCalls,
     starts,
     lands,
     cues,
@@ -492,14 +505,13 @@ describe("createFaller", () => {
     expect(h.lands).not.toHaveBeenCalled();
   });
 
-  it("falls in physical-px arithmetic but reports logical px on a scaled screen", async () => {
-    // Scale 2 ⇒ floor 750 and feet 450 in logical px: a 300 px drop, 600 px of window travel.
-    const h = makeHarness({ position: { x: 500, y: 60 }, scale: 2 });
+  it("falls in points on a scaled screen", async () => {
+    // Scale 2 ⇒ floor 750 and feet 450: a 300-point drop, landing at (250, 330).
+    const h = makeHarness({ position: { x: 250, y: 30 }, monitor: SCALED_MONITOR });
     const { done } = await h.beginFall();
     expect(h.motions).toEqual([{ id: FALL_MOTION_ID }]);
 
-    // Gravity scales with the screen too: v = 4800 × 0.05 = 240 px/s ⇒ 12 physical px this
-    // frame (72 physical), reported at half that in logical points.
+    // v = 2400 × 0.05 = 120 px/s ⇒ 6 points this frame.
     await h.frame(0.05);
     expect(h.positions.at(-1)).toEqual({ x: 250, y: 36 });
 
@@ -513,23 +525,12 @@ describe("createFaller", () => {
     });
   });
 
-  it("moves through setPositionLogical, in logical points, on a scaled screen", async () => {
-    // Scale 2 ⇒ floor 750 and feet 450 in logical px: a 300 px drop, landing at x 250.
-    const h = makeHarness({ position: { x: 500, y: 60 }, scale: 2 });
-    const { done } = await h.beginFall();
-    for (let i = 0; i < 120 && h.logicalCalls.at(-1)?.y !== 330; i++) await h.frame();
-    await done;
-
-    expect(h.logicalCalls.length).toBeGreaterThan(0);
-    expect(h.logicalCalls.at(-1)).toEqual({ x: 250, y: 330 });
-  });
-
-  it("snaps to the floor through setPositionLogical on a scaled screen", async () => {
-    // Feet 60 logical px above the floor (750): past tolerance, under the 100px snap threshold.
-    const h = makeHarness({ position: { x: 500, y: 540 }, scale: 2 });
+  it("snaps to the floor in points on a scaled screen", async () => {
+    // Feet 60 points above the floor (750): past tolerance, under the 100-point snap threshold.
+    const h = makeHarness({ position: { x: 250, y: 270 }, monitor: SCALED_MONITOR });
     await h.faller.drop();
 
-    expect(h.logicalCalls).toEqual([{ x: 250, y: 330 }]);
+    expect(h.positions).toEqual([{ x: 250, y: 330 }]);
     expect(h.motions).toEqual([]);
   });
 
@@ -899,6 +900,21 @@ describe("createFaller", () => {
 
     expect(await h.faller.drop({ place: true })).toBe(true);
     expect(log.warn).not.toHaveBeenCalled();
+  });
+
+  it("lands on the floor of the screen her feet are on when a bigger-scale screen sits beside it", async () => {
+    // Feet on the 1x screen (floor 1080) past the 2x screen's right edge.
+    const h = makeHarness({ position: { x: 2000, y: 300 }, monitors: [LEFT_2X, RIGHT_1X] });
+    const { done } = await h.beginFall();
+    await h.fallTo(MIXED_FLOOR_GROUNDED_Y);
+    await done;
+
+    expect(h.positions.at(-1)).toEqual({ x: 2000, y: MIXED_FLOOR_GROUNDED_Y });
+    expect(h.lands).toHaveBeenCalledWith({
+      heightPx: 360,
+      surface: { kind: "floor", y: 1080 },
+      fell: true,
+    });
   });
 
   it("says why it skipped a drop whose feet are on no monitor at all", async () => {
