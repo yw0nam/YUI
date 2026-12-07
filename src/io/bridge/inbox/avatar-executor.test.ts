@@ -242,16 +242,18 @@ describe("avatar-executor — sit_on_window", () => {
       ok: false,
       reason: "not_found",
     });
+    expect(h.onRelocated).toHaveBeenCalledOnce();
   });
 
-  it("passes the placement's blocked through when a window covers the seat", async () => {
+  it("passes the placement's blocked through when every candidate seat is covered", async () => {
     const h = harness();
     h.placeOn.mockResolvedValue({ ok: false, reason: "blocked" });
 
-    expect(await h.call("command", { action: "sit_on_window", app: "Notes" })).toEqual({
+    expect(await h.call("command", { action: "peek", side: "left" })).toEqual({
       ok: false,
       reason: "blocked",
     });
+    expect(h.onRelocated).toHaveBeenCalledOnce();
   });
 
   it("passes the placement's unsupported through", async () => {
@@ -481,6 +483,7 @@ describe("avatar-executor — move_to", () => {
       reason: "not_found",
     });
     expect(h.moveTo).not.toHaveBeenCalled();
+    expect(h.onRelocated).toHaveBeenCalledOnce();
   });
 
   it("reports unsupported when no monitor is enumerable", async () => {
@@ -642,6 +645,7 @@ describe("avatar-executor — move_to", () => {
     expect(h.release).toHaveBeenCalled();
     expect(h.answerOf(id)).toEqual({ ok: false, reason: "interrupted" });
     expect(h.noteAvatarMoved).not.toHaveBeenCalled();
+    expect(h.onRelocated).not.toHaveBeenCalled();
   });
 });
 
@@ -703,6 +707,20 @@ describe("avatar-executor — concurrency and interruption", () => {
     await flush();
 
     expect(h.answerOf(id)).toEqual({ ok: false, reason: "interrupted" });
+  });
+
+  it("leaves her to the drag when a command fails after the user took over", async () => {
+    const gate = deferred<void>();
+    const h = harness({ noteAgentMove: vi.fn(() => gate.promise) });
+
+    const id = h.fire("command", { action: "move_to", spot: "center", monitor: 99 });
+    await flush();
+    h.executor.noteUserDrag();
+    gate.resolve();
+    await flush();
+
+    expect(h.answerOf(id)).toEqual({ ok: false, reason: "not_found" });
+    expect(h.onRelocated).not.toHaveBeenCalled();
   });
 
   it("refuses a command that arrives while the user is already dragging", async () => {
@@ -777,6 +795,7 @@ describe("avatar-executor — concurrency and interruption", () => {
       ok: false,
       reason: "unsupported",
     });
+    expect(h.onRelocated).toHaveBeenCalledTimes(1);
     expect(await h.call("command", { action: "stand" })).toEqual({ ok: true });
   });
 
