@@ -1,6 +1,10 @@
 /** A Settings request as the Ask window carries it, and the user's decision on it, beside the push Ask and its Answer. */
 
 import type { AskAnswer } from "../../../../contract";
+import type {
+  LocalAccessRequestDecision,
+  LocalAccessRequestFrame,
+} from "../../../../contract/local-access";
 import type { SettingsChange } from "../../../../settings/agent-access/document";
 import type { AskFrame } from "../../push/push-frames";
 import type { PluginRequestDecision, PluginRequestFrame } from "./plugin-request-frame";
@@ -28,7 +32,15 @@ export interface SettingsRequestDecision {
   note?: string;
 }
 
-/** What the Ask window shows: a push Ask, a Settings request or a Plugin request. */
-export type AskWindowFrame = AskFrame | SettingsRequestFrame | PluginRequestFrame;
+/** What the Ask window shows: a push Ask, a Settings request, a Local access request or a Plugin request. */
+export type AskWindowFrame =
+  | AskFrame
+  | SettingsRequestFrame
+  | LocalAccessRequestFrame
+  | PluginRequestFrame;
 /** What the Ask window answers: an Ask's Answer, matched by ask_id, or a request's decision, matched by its type and request_id. */
-export type AskWindowAnswer = AskAnswer | SettingsRequestDecision | PluginRequestDecision;
+export type AskWindowAnswer =
+  | AskAnswer
+  | SettingsRequestDecision
+  | LocalAccessRequestDecision
+  | PluginRequestDecision;

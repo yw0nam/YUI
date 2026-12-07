@@ -2,6 +2,20 @@
  * Contract barrel — single entry point for the wire contract types.
  * Other modules access them via `import { ... } from "../contract"`.
  */
+
+export type {
+  AttachedFileContext,
+  DroppedInspectItem,
+  LocalAccessGrantRow,
+  LocalAccessRequestDecision,
+  LocalAccessRequestFrame,
+  LocalAccessRequestKind,
+  LocalAccessRequestResult,
+  LocalAccessScope,
+  LocalAccessSnapshot,
+  LocalOpResponse,
+  RequestLocalAccess,
+} from "./local-access";
 export type {
   // Pending read or write on a terminal — the Allow / Deny card
   AccessRequest,
