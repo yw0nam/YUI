@@ -55,10 +55,12 @@
 //!   server stops; each sends `notifications/cancelled`. A cancel that arrives before its call
 //!   registers stops that call when it registers. A window cannot reuse the id of its call still
 //!   in flight.
-//! - **Signals.** A running server's `notifications/io.github.yw0nam.yui/signals` passes the
-//!   ingress's signals checks and goes to `main` on `signals-inbox`, stamped with the plugin's id.
-//!   A refused one is a `signals refused:` line in the plugin log; one that arrives after the
-//!   plugin is turned off, or from a server no longer live, is dropped.
+//! - **Signals.** During MCP `initialize`, the host advertises
+//!   `capabilities.extensions["io.github.yw0nam.yui/signals"] = {"version": 1}`. A running
+//!   server's `notifications/io.github.yw0nam.yui/signals` passes the ingress's signals checks
+//!   and goes to `main` on `signals-inbox`, stamped with the plugin's id. A refused one is a
+//!   `signals refused:` line in the plugin log; one that arrives after the plugin is turned off,
+//!   or from a server no longer live, is dropped.
 //! - **Stop.** Disable, retry and app exit cancel the server's calls, close its connection,
 //!   give it 1 s to exit, then kill its process tree. A server still starting has its tree
 //!   killed at once. On Windows the tree is a job object the host owns, which also ends when the
