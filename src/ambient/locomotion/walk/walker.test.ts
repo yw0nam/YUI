@@ -191,6 +191,8 @@ function makeHarness(
     position?: { x: number; y: number };
     /** Canvas-local y of the feet anchor. null models an unloaded VRM. */
     feetY?: number | null;
+    /** Width of her body box, centred in the 400-wide window. Defaults to the window width. */
+    bodyWidth?: number;
     pxPerMetre?: number | null;
     perched?: boolean;
     peeking?: boolean;
@@ -284,11 +286,19 @@ function makeHarness(
         yaws.push({ rad, easeMs });
       },
       getPxPerMetre: () => (over.pxPerMetre === undefined ? 300 : over.pxPerMetre),
-      getCharacterAnchor: () => {
-        const y = over.feetY === undefined ? FEET_Y : over.feetY;
-        return y === null ? null : { x: 200, y };
-      },
       isPerched: () => over.perched ?? false,
+    },
+    footprint: async () => {
+      const pos = over.position ?? WINDOW_POS;
+      const y = over.feetY === undefined ? FEET_Y : over.feetY;
+      if (y === null) return null;
+      const feet = { x: pos.x + 200, y: pos.y + y };
+      const width = over.bodyWidth ?? 400;
+      return {
+        feet,
+        box: { x: pos.x + (400 - width) / 2, y: feet.y - 200, width, height: 200 },
+        seat: { x: feet.x, y: feet.y - 50 },
+      };
     },
     getWindow: () => travelWin ?? realWindow,
     travel: fakeTravel,
@@ -426,6 +436,27 @@ describe("createWalker", () => {
     expect(h.positions.at(-1)!.x).toBeGreaterThan(1920);
   });
 
+  it("a stroll on the floor ends with her box at the work area's right edge when the window is wider than her", async () => {
+    // Her 120-point box sits 140 points into the 400-point window; the right edge is 1920.
+    const h = makeHarness({
+      position: { x: 1500, y: WINDOW_POS.y },
+      bodyWidth: 120,
+      rng: seqRng(0, 0.9),
+    });
+    h.walker.start();
+    await h.skipInterval();
+    for (let i = 0; i < 60; i++) await h.frame();
+    expect(h.positions.at(-1)).toEqual({ x: 1660, y: WINDOW_POS.y });
+  });
+
+  it("a window whose origin is off every monitor while her feet stand on one finds that monitor", async () => {
+    // The window's left edge is at -100; her feet at 100 sit on MONITOR's floor.
+    const h = makeHarness({ position: { x: -100, y: WINDOW_POS.y } });
+    h.walker.start();
+    await h.skipInterval();
+    expect(h.starts).toHaveBeenCalledTimes(1);
+  });
+
   describe("monitor descent planning", () => {
     const BUILTIN: ScreenMonitor = {
       bounds: { x: 0, y: 0, width: 1728, height: 1117 },
@@ -454,6 +485,37 @@ describe("createWalker", () => {
       expect(h.positions.at(-1)).toEqual({ x: -400, y: -420 });
       expect(h.descends).toHaveBeenCalledOnce();
       expect(h.descends).toHaveBeenCalledWith(edge);
+    });
+
+    it("descends where a scale seam cuts the floor short, though the window is wider than her body", async () => {
+      // Her 120-point body ends 260 points into the 400-point window, so only the
+      // window's right edge reaches the lower monitor at 1800 when the seam cuts at 1400.
+      const LOWER: ScreenMonitor = {
+        bounds: { x: 1800, y: 0, width: 500, height: 500 },
+        workArea: { x: 1800, y: 0, width: 500, height: 500 },
+        scaleFactor: 2,
+      };
+      const UPPER: ScreenMonitor = {
+        bounds: { x: 0, y: -1080, width: 1920, height: 1080 },
+        workArea: { x: 0, y: -1080, width: 1920, height: 1080 },
+        scaleFactor: 1,
+      };
+      const seamEdge = { side: "right", edgeX: 1800, topY: 0, bottomY: 500 };
+      const h = makeHarness({
+        position: { x: 1300, y: -420 },
+        bodyWidth: 120,
+        monitors: [UPPER, LOWER],
+        descendChance: 1,
+        rng: seqRng(0, 0.9, 0.9, 0.9, 0),
+      });
+      h.walker.start();
+      await h.skipInterval();
+
+      for (let i = 0; i < 60; i++) await h.frame();
+
+      expect(h.positions.at(-1)).toEqual({ x: 1400, y: -420 });
+      expect(h.descends).toHaveBeenCalledOnce();
+      expect(h.descends).toHaveBeenCalledWith(seamEdge);
     });
 
     it("keeps the ordinary stroll when the descent chance misses", async () => {

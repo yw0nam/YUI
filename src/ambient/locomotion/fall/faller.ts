@@ -24,6 +24,7 @@ import { PERCH_POLL_MS, uncoveredSpan } from "../../../io/window/geometry/perch"
 import {
   floorPx,
   monitorAtLogical,
+  monitorWithFloorAt,
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../../io/window/geometry/screen-geometry";
@@ -203,11 +204,11 @@ function pickFallMonitor(args: {
 }): ScreenMonitor | null {
   const { monitors, feetX, feetY, seamSnapPx, groundedPx } = args;
   if (seamSnapPx !== null) {
-    const above = monitors.find((m) => {
-      const wa = m.workArea;
-      const below = feetY - floorPx(m);
-      return feetX >= wa.x && feetX < wa.x + wa.width && below > 0 && below <= seamSnapPx;
-    });
+    const above = monitorWithFloorAt(
+      monitors,
+      { x: feetX, y: feetY },
+      (below) => below > 0 && below <= seamSnapPx,
+    );
     if (above) return above;
   }
   // A floor line on the screen's bottom edge lies one past the monitor's bounds.
