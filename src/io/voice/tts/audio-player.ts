@@ -6,7 +6,7 @@ const audioGlobal = globalThis as unknown as {
 };
 
 export interface AudioSink {
-  /** onAmplitude receives the normalized, smoothed mouth-open value (0..1) every frame. */
+  /** onAmplitude receives the normalized mouth-open value (0..1) every frame. */
   play(wav: ArrayBuffer, onAmplitude?: (mouthOpen: number) => void): Promise<void>;
   stop(): void;
 }
@@ -16,37 +16,22 @@ interface AmplitudeEnvelopeOptions {
   gain?: number;
 }
 
-/** Pure stage that normalizes and smooths raw per-frame RMS (≈0..1) into a 0..1 mouth-open value. */
+/** Pure stage that scales and clamps raw per-frame RMS (≈0..1) into a 0..1 mouth-open value. */
 interface AmplitudeEnvelope {
-  /** Feeds in one frame's RMS and returns the smoothed mouth-open value (0..1). */
+  /** Feeds in one frame's RMS and returns the mouth-open value (0..1). */
   push(rms: number): number;
-  /** Resets accumulated energy to 0 (on playback end/stop). */
-  reset(): void;
 }
 
-/** lerp ratio toward the mapped target on each push. */
-const SMOOTHING = 0.4;
-
 /**
- * Amplitude → mouth-open envelope (amplitude-only).
- * Scales and clamps raw RMS by gain, then eases with light smoothing.
- * Monotonic in raw (louder in → not quieter out) and always finite 0..1.
+ * Amplitude → mouth-open envelope: raw RMS times gain, clamped to 0..1. The renderer's
+ * lip-sync is the one ease on this signal, so the value is the same at any frame rate.
  */
 export function createAmplitudeEnvelope(options: AmplitudeEnvelopeOptions = {}): AmplitudeEnvelope {
   const gain = options.gain ?? 2.0;
-  let value = 0;
-
-  const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
-
   return {
     push(rms) {
       const raw = Number.isFinite(rms) ? rms : 0;
-      const targetMouth = clamp01(Math.max(0, raw) * gain);
-      value += (targetMouth - value) * SMOOTHING;
-      return clamp01(value);
-    },
-    reset() {
-      value = 0;
+      return Math.min(1, Math.max(0, raw * gain));
     },
   };
 }
@@ -127,7 +112,6 @@ export function createWebAudioSink(opts?: { getGain?: () => number }): AudioSink
             currentAnalyser = null;
             cancelRaf();
           }
-          envelope.reset();
           resolve();
         };
 
