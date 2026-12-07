@@ -10,6 +10,7 @@ import {
 } from "../../../../settings/appearance/text-size-settings";
 import { type createThemeSettings, THEMES } from "../../../../settings/appearance/theme-settings";
 import type { createUserNameSettings } from "../../../../settings/identity/user-name-settings";
+import { Row } from "../../../../ui/controls/row/row";
 import { Segment } from "../../../../ui/controls/segment";
 import {
   getLocale,
@@ -41,14 +42,9 @@ export interface GeneralPageViewProps {
 
 function SegmentRow(props: { label: string; sub: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <div className="yui-row">
-      <div className="yui-row__main">
-        <span className="yui-row__label">{props.label}</span>
-        <span className="yui-row__sub">{props.sub}</span>
-        {props.aside}
-      </div>
+    <Row label={props.label} sub={props.sub} detail={props.aside}>
       {props.children}
-    </div>
+    </Row>
   );
 }
 
@@ -122,15 +118,11 @@ function TextSizeRow({
 
 function DevtoolsRow({ onOpen }: { onOpen: () => void }) {
   return (
-    <div className="yui-row">
-      <div className="yui-row__main">
-        <span className="yui-row__label">{t("devtools.label")}</span>
-        <span className="yui-row__sub">{t("devtools.sub")}</span>
-      </div>
+    <Row label={t("devtools.label")} sub={t("devtools.sub")}>
       <button className="yui-link-btn yui-devtools-open" type="button" onClick={onOpen}>
         {t("devtools.open")}
       </button>
-    </div>
+    </Row>
   );
 }
 
@@ -140,11 +132,7 @@ export function GeneralPageView(props: GeneralPageViewProps) {
       {props.onGuide ? (
         <HelpSection onGuide={props.onGuide}>
           {props.onReplay ? (
-            <div className="yui-row">
-              <div className="yui-row__main">
-                <span className="yui-row__label">{t("help.replay.label")}</span>
-                <span className="yui-row__sub">{t("help.replay.sub")}</span>
-              </div>
+            <Row label={t("help.replay.label")} sub={t("help.replay.sub")}>
               <button
                 className="yui-link-btn yui-help-btn yui-help-replay"
                 type="button"
@@ -153,7 +141,7 @@ export function GeneralPageView(props: GeneralPageViewProps) {
               >
                 {t("help.replay.action")}
               </button>
-            </div>
+            </Row>
           ) : null}
         </HelpSection>
       ) : null}

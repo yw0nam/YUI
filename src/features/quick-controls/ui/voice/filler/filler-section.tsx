@@ -4,9 +4,11 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { FillerLang } from "../../../../../config/validators/filler";
 import type { createFillerSettings } from "../../../../../settings/voice/filler-settings";
 import { Disclosure } from "../../../../../ui/controls/disclosure";
+import { Row } from "../../../../../ui/controls/row/row";
 import { Segment } from "../../../../../ui/controls/segment";
 import { Switch } from "../../../../../ui/controls/switch";
 import { t } from "../../../../../ui/i18n";
+import { SectionHead } from "../../sections/section-head/section-head";
 import { setValue } from "../../sections/set-value/set-value";
 import { parseToolLines, serializeToolLines } from "./filler-tool-lines";
 
@@ -120,22 +122,16 @@ export function FillerSection({
         if (event.target instanceof HTMLTextAreaElement) writePool();
       }}
     >
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("filler.section")}</h2>
+      <SectionHead title={t("filler.section")} note={t("filler.enable_sub")}>
         <Switch
           className="yui-filler-switch"
           checked={state.enabled}
           label={t("filler.enable_label")}
           onCheckedChange={(next) => settings.setEnabled(next)}
         />
-      </div>
-      <p className="yui-sec__note">{t("filler.enable_sub")}</p>
+      </SectionHead>
       <div className="yui-group">
-        <div className="yui-row">
-          <div className="yui-row__main">
-            <span className="yui-row__label">{t("filler.lang_label")}</span>
-            <span className="yui-row__sub">{t("filler.lang_sub")}</span>
-          </div>
+        <Row label={t("filler.lang_label")} sub={t("filler.lang_sub")}>
           <Segment
             className="yui-filler-lang-seg"
             options={LANG_OPTIONS}
@@ -143,7 +139,7 @@ export function FillerSection({
             label={t("filler.lang_aria")}
             onValueChange={(language) => settings.setLanguage(language)}
           />
-        </div>
+        </Row>
         {fields(FIELDS.slice(0, 2))}
       </div>
       <p className="yui-sec__foot">{t("filler.hint")}</p>
