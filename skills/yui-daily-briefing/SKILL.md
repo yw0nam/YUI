@@ -1,6 +1,6 @@
 ---
 name: yui-daily-briefing
-description: "Speak the YUI daily briefing on a `trigger: milestone first_activity` turn or whenever the user asks for the briefing, answer questions about past briefings, and build the scheduled producers that write it as dated markdown files. Use this whenever the user wants a morning report, a daily digest, or a scheduled summary of anything (repositories, mail, papers, news, markets, container logs), or asks to install, change, or debug the YUI daily briefing, even when the word briefing never comes up."
+description: "Speak the YUI daily briefing on a `trigger: milestone first_activity` turn or whenever the user asks for the briefing, answer questions about past briefings, hand the day's decision items to Threads as `input-required`, and build the scheduled producers that write it as dated markdown files, including a calendar or schedule the backend agent already reaches. Use this whenever the user wants a morning report, a daily digest, or a scheduled summary of anything (agenda, repositories, mail, papers, news, markets, container logs), asks what is on their calendar or schedule today, or asks to install, change, or debug the YUI daily briefing, even when the word briefing never comes up."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
@@ -102,6 +102,20 @@ include the item's link. Stay inside what the files hold.
 
 Done when: the answer contains the item's url.
 
+### 6. Hand decision items to Threads
+
+The spoken briefing and its board carry every item. A Thread carries only an item that
+needs a human decision: a schedule conflict, an RSVP deadline, a quote that expires.
+
+Post each one as a Thread with `state: "input-required"`, an id of 1 to 128 ASCII letters,
+digits, `_`, `-`, `.`, or `:` — never `@` or `/` — and the entries that carry the choice, as
+`thread-producer` does (`skills/thread-producer/SKILL.md`). The user reviews it in the
+Threads window and can attach it to a chat turn there. Leave informational items in the
+briefing: a Thread that asks nothing sits on the chip and teaches the user to ignore it.
+
+Done when: every decision item named in the briefing has a Thread, and no other item has
+one.
+
 ## Install a producer
 
 This is an interview. Ask one question, wait for the answer, then move on: the user is
@@ -141,9 +155,12 @@ One source at a time. For each, settle four things with the user and write them 
    source with no per-item link (a log count, a market summary) still needs one `url`
    per item, so pick the page the user would open to look further.
 4. The `kind` its items carry, a short label such as `paper`, `news`, `market`, `log`,
-   `pull_request`.
+   `event`, `pull_request`.
 
 Then ask whether there is another source. Ten per producer is the cap.
+
+A calendar or schedule the agent already reaches through its own skill or MCP tool needs no
+new parser: wire it as [references/calendar.md](references/calendar.md) describes.
 
 Done when: the list holds every source the user named, each with all four answers.
 
