@@ -977,6 +977,27 @@ describe("createSurfacesRouter over the message bridge", () => {
     }).toEqual({ pet: [true, "abc"], message: [false, ""] });
   });
 
+  it("keeps the draft when the message input is summoned again while open and the window docks", async () => {
+    const { router, pet, setMode, mountMessageWindow } = setup("popped");
+    const messageWindow = mountMessageWindow();
+    router.summonInput();
+    await settle();
+    // The second summon finds the input open, so the message window reports no new open state.
+    router.summonInput();
+    await settle();
+    router.restoreInput("abc", []);
+
+    setMode("docked");
+    await settle();
+
+    const petForm = pet.el.querySelector(".yui-input") as HTMLFormElement;
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({
+      message: [messageWindow.form.classList.contains("is-open"), messageWindow.field.value],
+      pet: [petForm.classList.contains("is-open"), petField.value],
+    }).toEqual({ message: [false, ""], pet: [true, "abc"] });
+  });
+
   it("empties both drafts when the unified chat window shows", async () => {
     const { router, pet, setMode, setShown, mountMessageWindow } = setup("popped");
     const messageWindow = mountMessageWindow();
