@@ -154,6 +154,22 @@ const MONITOR: ScreenMonitor = {
   scaleFactor: 1,
 };
 
+/** A 2x screen at (0,0) beside a 1x screen at (1728,0): the two physical rects overlap. */
+const SIDE_BY_SIDE: ScreenMonitor[] = [
+  {
+    position: { x: 0, y: 0 },
+    size: { width: 3456, height: 2234 },
+    workArea: { position: { x: 0, y: 0 }, size: { width: 3456, height: 2234 } },
+    scaleFactor: 2,
+  },
+  {
+    position: { x: 1728, y: 0 },
+    size: { width: 1920, height: 1080 },
+    workArea: { position: { x: 1728, y: 0 }, size: { width: 1920, height: 1080 } },
+    scaleFactor: 1,
+  },
+];
+
 /** A window reaching across the host's top edge (y 900) at the given x span. */
 function cover(x: number, width: number, windowNumber: number): WindowRect {
   return { ...HOST, x, y: 800, width, height: 400, name: "Cover", windowNumber };
@@ -1679,6 +1695,36 @@ describe("createPercher", () => {
     await h.frame(1.1);
 
     expect(h.calls).toEqual(expected);
+  });
+
+  it("steps off along the 1x screen's work area when she perches on it beside a 2x screen", async () => {
+    // Host on the right 1x screen, pet window at scale 1, her feet near its right edge.
+    // The feet x 3400 lies inside both physical rects, so the monitor pick decides the
+    // stroll's work area: the 1x screen's is 1728..3648, the 2x screen's divided span
+    // 0..3456. Only the 1x one holds the step-off target past the host's right edge
+    // (feet 3520, window origin 3320); the divided span walks her off the left edge instead.
+    const h = makeHarness({
+      windows: async () => [{ ...HOST, x: 3240, y: 500, width: 200 }],
+      monitors: async () => SIDE_BY_SIDE,
+      initialPos: { x: 3200, y: 600 },
+      scaleFactor: 1,
+      stepOffProbability: 1,
+      rng: () => 0,
+    });
+    h.percher.start();
+
+    await h.frame();
+    await h.frame(1.1);
+
+    expect(h.calls).toEqual([
+      "suspend",
+      "stand:80",
+      "walk:3320",
+      "avatar.walk_start",
+      "abandon",
+      "avatar.walk_end",
+      "step_off",
+    ]);
   });
 
   it.each([
