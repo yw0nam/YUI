@@ -1007,4 +1007,25 @@ describe("createFaller", () => {
     await h.faller.drop();
     expect(h.starts).toHaveBeenCalledTimes(1);
   });
+
+  it("does not move or start a drop stopped while its client-to-screen read is in flight", async () => {
+    const read = deferred<{ x: number; y: number }>();
+    let readStarted = false;
+    const h = makeHarness({
+      reducedMotion: true,
+      clientToScreen: () => {
+        readStarted = true;
+        return read.promise;
+      },
+    });
+    const pending = h.faller.drop();
+    await vi.waitFor(() => expect(readStarted).toBe(true));
+
+    h.faller.stop();
+    read.resolve({ x: WINDOW_POS.x + 200, y: WINDOW_POS.y + FEET_Y });
+
+    await expect(pending).resolves.toBe(false);
+    expect(h.positions).toEqual([]);
+    expect(h.starts).not.toHaveBeenCalled();
+  });
 });
