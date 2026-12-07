@@ -3,6 +3,7 @@ import type { MessageBridge } from "../../io/bridge/message/message-bridge";
 import { receiveSurfaceOp, type SurfacePort } from "../../io/bridge/message/surface-ops";
 import { focusWindow } from "../../io/window/geometry/companion-column";
 import { createLogger } from "../../logger";
+import type { TextInput } from "../../ui/input/text-input";
 import type { MessagePlate } from "../../ui/message/message-plate";
 import type { Surfaces } from "../../ui/surfaces/surfaces";
 import type { MirroredName } from "./mirrored-name";
@@ -17,19 +18,54 @@ export function wireMessageSurfaceOps({
   name,
 }: {
   bridge: MessageBridge;
-  surfaces: Surfaces;
+  surfaces: Surfaces & Pick<TextInput, "takeDraft">;
   /** Shows that a card waits in her Ask window. */
   plate: Pick<MessagePlate, "setWaiting">;
   name: Pick<MirroredName, "set">;
 }): void {
   surfaces.onCommandReplyClose(() => bridge.emitControl({ op: "command-reply-close" }));
+  // A summon waits for OS focus; a dismiss, hand-over or clear that arrives meanwhile cancels it.
+  let summonToken = 0;
+  let pendingSummon = false;
+  const cancelSummon = (): void => {
+    summonToken++;
+    pendingSummon = false;
+  };
   const port: SurfacePort = {
     ...surfaces,
     setName: (n) => name.set(n),
     setWaiting: (waiting) => plate.setWaiting(waiting),
-    summonInput: () => {
+    summonInput: (draft) => {
+      const token = ++summonToken;
+      pendingSummon = true;
       // A document focus in an unfocused webview leaves the keystrokes with the pet window.
-      void focusWindow("message").then(() => surfaces.summonInput());
+      void focusWindow("message").then(() => {
+        if (token !== summonToken) return;
+        pendingSummon = false;
+        surfaces.summonInput(draft);
+      });
+    },
+    handOverInput: (id) => {
+      // A closed input keeps its draft in this window; only an open or opening one hands it back.
+      if (!surfaces.isInputOpen() && !pendingSummon) return;
+      cancelSummon();
+      const draft = surfaces.takeDraft();
+      surfaces.dismissInput();
+      bridge.emitControl({
+        op: "input-draft",
+        id,
+        text: draft?.text ?? "",
+        images: draft?.images ?? [],
+      });
+    },
+    dismissInput: () => {
+      cancelSummon();
+      surfaces.dismissInput();
+    },
+    clearInput: () => {
+      cancelSummon();
+      surfaces.takeDraft();
+      if (surfaces.isInputOpen()) surfaces.dismissInput();
     },
     setBusy: (busy) => {
       log.info("busy_recv", { busy });

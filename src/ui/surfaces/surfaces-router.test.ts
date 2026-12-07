@@ -22,6 +22,7 @@ import { createRemoteSurfaces, type RemoteSurfaces } from "../../io/bridge/messa
 import type { CommandReplyFrame } from "../../io/chat/push/push-frames";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { SkillSubmitHandler } from "../commands/command-input";
+import type { TextInput } from "../input/text-input";
 import { createMessagePlate } from "../message/message-plate";
 import { withPlateState } from "../message/plate-state";
 import { createSurfaces, type Surfaces } from "./surfaces";
@@ -49,6 +50,7 @@ interface SideFake {
     commandReplyClose?: () => void;
     submit?: SkillSubmitHandler;
     stop?: () => void;
+    inputDraft?: (reply: { id: number; draft: { text: string; images: string[] } | null }) => void;
   };
 }
 
@@ -56,7 +58,7 @@ interface SideFake {
 const argsOf = (side: SideFake, op: string): unknown[][] =>
   side.ops.filter((entry) => entry.op === op).map((entry) => entry.args);
 
-function makeLocal(): Surfaces & SideFake {
+function makeLocal(): Surfaces & SideFake & Pick<TextInput, "takeDraft"> {
   const ops: LoggedOp[] = [];
   const callbacks: SideFake["callbacks"] = {};
   const record =
@@ -96,6 +98,10 @@ function makeLocal(): Surfaces & SideFake {
     hideTool: record("hideTool"),
     summonInput: record("summonInput"),
     dismissInput: record("dismissInput"),
+    takeDraft() {
+      ops.push({ op: "takeDraft", args: [] });
+      return null;
+    },
     setCommands: record("setCommands"),
     setSkills: record("setSkills"),
     showCommandReply: record("showCommandReply"),
@@ -150,6 +156,12 @@ function makeRemote(): RemoteSurfaces & SideFake {
     clearQuote: record("clearQuote"),
     summonInput: record("summonInput"),
     dismissInput: record("dismissInput"),
+    handOverInput: record("handOverInput"),
+    clearInput: record("clearInput"),
+    // Registered once at creation, so it is kept rather than logged with the ops a test drives.
+    onInputDraft(cb) {
+      callbacks.inputDraft = cb;
+    },
     setBusy: record("setBusy"),
     setName: record("setName"),
     showInputError: record("showInputError"),
@@ -166,7 +178,7 @@ function makeRemote(): RemoteSurfaces & SideFake {
 }
 
 describe("createSurfacesRouter", () => {
-  let local: Surfaces & SideFake;
+  let local: Surfaces & SideFake & Pick<TextInput, "takeDraft">;
   let remote: RemoteSurfaces & SideFake;
   let stream: RemoteSurfaces & SideFake;
   let mode: MessageWindowMode;
@@ -456,10 +468,12 @@ describe("createSurfacesRouter", () => {
     expect(local.ops).toEqual([
       { op: "hideSpeech", args: [] },
       { op: "hideSpeech", args: [] },
+      { op: "takeDraft", args: [] },
     ]);
     expect(remote.ops).toEqual([
       { op: "showInputError", args: ["no response", "retry"] },
       { op: "hideSpeech", args: [] },
+      { op: "clearInput", args: [] },
     ]);
     expect(stream.ops).toEqual([{ op: "showInputError", args: ["no response", undefined] }]);
   });
@@ -507,7 +521,8 @@ describe("createSurfacesRouter", () => {
       from: "docked",
       to: "popped",
       open: true,
-      leftNames: ["hideSpeech", "dismissInput"],
+      // the draft leaves its window before the input closes
+      leftNames: ["hideSpeech", "takeDraft", "dismissInput"],
       enteredNames: ["summonInput"],
     },
     {
@@ -516,7 +531,7 @@ describe("createSurfacesRouter", () => {
       to: "docked",
       open: true,
       // the setup flip to popped already left one hideSpeech on the pet side
-      leftNames: ["hideSpeech", "dismissInput"],
+      leftNames: ["hideSpeech", "handOverInput"],
       enteredNames: ["hideSpeech", "summonInput"],
     },
     {
@@ -580,8 +595,14 @@ describe("createSurfacesRouter", () => {
         begin: [undefined, { aside: true }],
         line: "Wait.",
         actions: null,
-        local: [{ op: "hideSpeech", args: [] }],
-        remote: [{ op: "hideSpeech", args: [] }],
+        local: [
+          { op: "hideSpeech", args: [] },
+          { op: "takeDraft", args: [] },
+        ],
+        remote: [
+          { op: "hideSpeech", args: [] },
+          { op: "clearInput", args: [] },
+        ],
         stream: [
           { op: "beginSpeech", args: [undefined, { aside: true }] },
           { op: "pushSpeech", args: ["Wait."] },
@@ -595,12 +616,16 @@ describe("createSurfacesRouter", () => {
         actions: closeActions,
         local: [
           { op: "hideSpeech", args: [] },
+          { op: "takeDraft", args: [] },
           { op: "beginSpeech", args: [] },
           { op: "pushSpeech", args: ["Connect a backend first."] },
           { op: "showSpeechActions", args: [closeActions] },
           { op: "endSpeech", args: [] },
         ],
-        remote: [{ op: "hideSpeech", args: [] }],
+        remote: [
+          { op: "hideSpeech", args: [] },
+          { op: "clearInput", args: [] },
+        ],
         stream: [],
       },
     ];
@@ -636,8 +661,15 @@ describe("createSurfacesRouter", () => {
         { op: "finishSpeech", args: [] },
         { op: "hideSpeech", args: [] },
       ]);
-      expect(local.ops).toEqual([{ op: "hideSpeech", args: [] }]);
-      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      // showing the unified window leaves one hideSpeech and one discard on each pet side
+      expect(local.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "takeDraft", args: [] },
+      ]);
+      expect(remote.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "clearInput", args: [] },
+      ]);
     });
 
     it.each([
@@ -668,9 +700,15 @@ describe("createSurfacesRouter", () => {
         { op: "restoreInput", args: ["hi", []] },
       ]);
       expect(router.isInputOpen()).toBe(true);
-      // showing the unified window itself leaves one hideSpeech on each pet side and nothing else
-      expect(local.ops).toEqual([{ op: "hideSpeech", args: [] }]);
-      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      // showing the unified window itself leaves one hideSpeech and one discard on each pet side
+      expect(local.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "takeDraft", args: [] },
+      ]);
+      expect(remote.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "clearInput", args: [] },
+      ]);
     });
 
     it("hides both bubbles and closes the open input when it starts showing", () => {
@@ -678,9 +716,13 @@ describe("createSurfacesRouter", () => {
       setShown(true);
       expect(local.ops).toEqual([
         { op: "hideSpeech", args: [] },
+        { op: "takeDraft", args: [] },
         { op: "dismissInput", args: [] },
       ]);
-      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(remote.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "clearInput", args: [] },
+      ]);
       expect(stream.ops).toEqual([]);
     });
 
@@ -694,8 +736,12 @@ describe("createSurfacesRouter", () => {
         { op: "beginSpeech", args: [identity] },
         { op: "pushSpeech", args: ["hello ", identity] },
         { op: "hideSpeech", args: [] },
+        { op: "takeDraft", args: [] },
       ]);
-      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(remote.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "clearInput", args: [] },
+      ]);
       expect(stream.ops).toEqual([]);
     });
 
@@ -707,9 +753,15 @@ describe("createSurfacesRouter", () => {
       router.pushSpeech("world", identity);
       router.endSpeech({ defer: true }, identity);
       router.finishSpeech();
-      // showing the unified window leaves one hideSpeech on each pet side
-      expect(local.ops).toEqual([{ op: "hideSpeech", args: [] }]);
-      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      // showing the unified window leaves one hideSpeech and one discard on each pet side
+      expect(local.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "takeDraft", args: [] },
+      ]);
+      expect(remote.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "clearInput", args: [] },
+      ]);
       expect(stream.ops).toEqual([
         { op: "beginSpeech", args: [identity] },
         { op: "pushSpeech", args: ["hello ", identity] },
@@ -983,7 +1035,7 @@ it.each([
     name: { set() {} },
   });
   const card = (s: Surfaces) => s.el.querySelector<HTMLElement>(".yui-cmd-reply")!;
-  let late: Surfaces | undefined;
+  let late: (Surfaces & Pick<TextInput, "takeDraft">) | undefined;
   try {
     router.showCommandReply({ kind: "settled", name: "status", text: "Ready" });
     const clicked = source === "pet" ? local : message;

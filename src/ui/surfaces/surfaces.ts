@@ -40,7 +40,7 @@ import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, attachAskChipClearance, liftWithInputSlots } from "./input-slots";
 
-export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit"> {
+export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit" | "takeDraft"> {
   /** The cards waiting in her Ask window, oldest first. */
   setAsks(frames: AskWindowFrame[]): void;
   /** Register a submit callback: the TextInput's, and a Skill command's typed text with its skill. */
@@ -128,8 +128,8 @@ interface SurfacesOptions {
 /** Surfaces asked for a name plate carry it. */
 export function createSurfaces(
   options: SurfacesOptions & { namePlate: true },
-): Surfaces & { readonly plate: MessagePlate };
-export function createSurfaces(options: SurfacesOptions): Surfaces;
+): Surfaces & { readonly plate: MessagePlate } & Pick<TextInput, "takeDraft">;
+export function createSurfaces(options: SurfacesOptions): Surfaces & Pick<TextInput, "takeDraft">;
 export function createSurfaces({
   mount,
   tool,
@@ -218,7 +218,7 @@ export function createSurfaces({
     el.remove();
   }
 
-  const surfaces: Surfaces = {
+  const surfaces: Surfaces & Pick<TextInput, "takeDraft"> = {
     el,
     chipColumn,
     askChipSlot,
@@ -242,6 +242,7 @@ export function createSurfaces({
     summonInput: input.summonInput,
     dismissInput: input.dismissInput,
     isInputOpen: input.isInputOpen,
+    takeDraft: input.takeDraft,
     onSubmit: commandInput.onSubmit,
     setCommands: commandInput.setCommands,
     setSkills: commandInput.setSkills,

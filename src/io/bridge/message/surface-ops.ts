@@ -132,13 +132,23 @@ export const surfaceOps = {
   ),
   "summon-input": entry(
     "summonInput",
-    () => ({}),
-    (_, s) => s.summonInput(),
+    (draft) => (draft ? { draft } : {}),
+    (p, s) => s.summonInput(p.draft),
   ),
   "dismiss-input": entry(
     "dismissInput",
     () => ({}),
     (_, s) => s.dismissInput(),
+  ),
+  "hand-over-input": entry(
+    "handOverInput",
+    (id) => ({ id }),
+    (p, s) => s.handOverInput(p.id),
+  ),
+  "clear-input": entry(
+    "clearInput",
+    () => ({}),
+    (_, s) => s.clearInput(),
   ),
   "input-error": entry(
     "showInputError",
