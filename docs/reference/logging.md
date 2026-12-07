@@ -234,7 +234,7 @@ The Rest list, Keep bubble and Unified chat items log `rest_set`, `bubble_persis
 | `pet-menu-opener` | `focus_failed` | `error` | Taking OS focus back after a close the user made threw (`warn` level). |
 | `menu-window-session` | `open_failed` | `error` | Placing and showing the menu in its window threw; the window is hidden and reports the menu closed (`warn` level). |
 | `menu-window-session` | `menu_placed` | `id`, `frame`, `workArea`, `rect`, `actual` | The menu window was placed for an open: the pet frame and work area it planned from, the planned rect, and its frame read back after it showed. |
-| `menu-window-session` | `menu_misplaced` | `id`, `frame`, `workArea`, `rect`, `actual` | As `menu_placed`, when the frame read back is missing (`actual` null) or differs from the planned rect by more than 1 point (`warn` level). |
+| `menu-window-session` | `menu_misplaced` | `id`, `frame`, `workArea`, `rect`, `actual` | As `menu_placed`, when the frame read back is missing (`actual` null) or differs from the planned rect by more than 1 point; a close or a new open right after the show can make it read a later frame (`warn` level). |
 | `character-menu` | `restore_failed` | `error` | Hiding the menu window on close threw; the menu still closes and a closing pick still runs (`warn` level). |
 
 ### Window
