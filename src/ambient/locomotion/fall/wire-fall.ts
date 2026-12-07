@@ -2,6 +2,7 @@
 import type { FallConfig, GestureCuesConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import { clientToScreen, listScreenMonitors } from "../../../io/window/geometry/tauri-frame-window";
 import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
@@ -17,6 +18,7 @@ import { createFaller, type DropOptions, type Faller } from "./faller";
 export function wireFaller(deps: {
   bus: EventBus;
   renderer: Renderer;
+  footprint: ReadFootprint;
   travelFrame: Pick<TravelFrameHandle, "getWindow" | "ready">;
   /** The user's fall switch. Off leaves a mid-air character where she hangs. */
   isEnabled: () => boolean;

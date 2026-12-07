@@ -62,6 +62,7 @@ describe("host loss reaches the faller", () => {
     wirePercher({
       bus: { push: () => {} } as never,
       renderer: {} as never,
+      footprint: async () => null,
       getPerchWalkConfig: () => ({}) as never,
       getJumpConfig: () => ({}) as never,
       getFallConfig: () => ({}) as never,
@@ -91,6 +92,7 @@ describe("host loss reaches the faller", () => {
     wireWindowSources({
       bus: { push: () => {} } as never,
       renderer: {} as never,
+      footprint: async () => null,
       peekActive: () => false,
       getPeekConfig: () => ({}) as never,
       getGestureCues: () => ({}) as never,
@@ -132,6 +134,7 @@ describe("host loss reaches the faller", () => {
       bound,
       bus: { push: () => {} } as never,
       renderer: {} as never,
+      footprint: async () => null,
       peekActive: () => false,
       getPeekConfig: () => ({}) as never,
       getGestureCues: () => ({}) as never,
@@ -163,6 +166,7 @@ describe("host loss reaches the faller", () => {
     wireWindowSources({
       bus: { push: () => {} } as never,
       renderer: {} as never,
+      footprint: async () => null,
       peekActive: () => false,
       getPeekConfig: () => ({}) as never,
       getGestureCues: () => ({}) as never,
@@ -195,6 +199,7 @@ describe("drag start reaches the drop source", () => {
     const handle = wireWindowSources({
       bus: { push: () => {} } as never,
       renderer: {} as never,
+      footprint: async () => null,
       peekActive: () => false,
       getPeekConfig: () => ({}) as never,
       getGestureCues: () => ({}) as never,

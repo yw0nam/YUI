@@ -14,6 +14,7 @@ import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
 import type { createVrmSelection } from "../../io/assets/vrm-selection";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type {
   DescentEdge,
   ScreenMonitor,
@@ -55,6 +56,7 @@ export function wireLocomotion(deps: {
   bound?: boolean;
   bus: EventBus;
   renderer: Renderer;
+  footprint: ReadFootprint;
   getConfig: () => AppConfig;
   dispatcher: Dispatcher;
   hitTest: Pick<HitTestController, "setMoving">;
@@ -119,6 +121,7 @@ export function wireLocomotion(deps: {
   const {
     bus,
     renderer,
+    footprint,
     getConfig,
     dispatcher,
     hitTest,
@@ -159,6 +162,7 @@ export function wireLocomotion(deps: {
   const walker = wireWalker({
     bus,
     renderer,
+    footprint,
     travelFrame,
     getWalkConfig: () => getConfig().avatar.walk,
     getDescendConfig: () => getConfig().avatar.descend,
@@ -177,7 +181,7 @@ export function wireLocomotion(deps: {
   let percherRef: { cancel(): void; landOn(target: WindowRect): void } | null = null;
 
   // The seat transitions every seat entry and voluntary exit plays; one body, one sitter.
-  const sitter = createSitter({ renderer });
+  const sitter = createSitter({ renderer, footprint });
   sitter.start();
   register(sitter.stop);
 
@@ -185,6 +189,7 @@ export function wireLocomotion(deps: {
   const faller = wireFaller({
     bus,
     renderer,
+    footprint,
     travelFrame,
     isEnabled: () => fallSettings.get().enabled,
     isDndOn: () => dnd.get().enabled,
@@ -202,6 +207,7 @@ export function wireLocomotion(deps: {
     bound: deps.bound,
     bus,
     renderer,
+    footprint,
     peekActive: () => peekActive(),
     getPeekConfig: () => getConfig().avatar.peek,
     getGestureCues: () => getConfig().avatar.gesture_cues,
@@ -243,6 +249,7 @@ export function wireLocomotion(deps: {
   const percher = wirePercher({
     bus,
     renderer,
+    footprint,
     getPerchWalkConfig: () => getConfig().avatar.perch_walk,
     getJumpConfig: () => getConfig().avatar.jump,
     getFallConfig: () => fallConfigFor(getConfig().avatar.fall, fallSettings.get().enabled),
@@ -266,6 +273,7 @@ export function wireLocomotion(deps: {
   const climber = wireClimber({
     bus,
     renderer,
+    footprint,
     travelFrame,
     getClimbConfig: () => getConfig().avatar.climb,
     getDescendConfig: () =>

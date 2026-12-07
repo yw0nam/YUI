@@ -222,6 +222,7 @@ describe("wireLocomotion", () => {
     const locomotion = wireLocomotion({
       bus: { push: (event: { event_name: string }) => pushes.push(event) } as never,
       renderer: renderer as unknown as Renderer,
+      footprint: async () => null,
       getConfig: () => config,
       dispatcher: {
         getPosture: () => "standing",

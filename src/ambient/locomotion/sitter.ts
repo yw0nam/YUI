@@ -6,6 +6,7 @@
  * a transition cut short by a pickup resolves "lost".
  */
 
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import { PERCH_MOTION_ID } from "../../io/window/geometry/perch";
 import type { ScreenWindow } from "../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../logger";
@@ -26,6 +27,8 @@ export interface SitterDeps {
     Renderer,
     "onTick" | "playMotion" | "getCurrentMotion" | "getCharacterAnchor" | "getPerchProbe"
   >;
+  /** Where she is on screen; the window sinks by its feet-to-seat drop. */
+  footprint?: ReadFootprint;
   /** Defaults to the global document; injected in tests. */
   doc?: WalkerDoc;
 }

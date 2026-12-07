@@ -8,6 +8,7 @@ import type {
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import type { DescentEdge } from "../../../io/window/geometry/screen-geometry";
 import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
@@ -25,6 +26,7 @@ import { type Climber, createClimber } from "./climber";
 export function wireClimber(deps: {
   bus: EventBus;
   renderer: Renderer;
+  footprint: ReadFootprint;
   travelFrame: TravelFrameHandle;
   getClimbConfig: () => ClimbConfig;
   getDescendConfig: () => DescendConfig;

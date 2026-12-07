@@ -9,6 +9,7 @@ import {
 } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import { type AvatarExecutor, createAvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import { onAvatarRpc, respondAvatarRpc } from "../../io/bridge/inbox/avatar-rpc";
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import {
   attachKeepOnScreen,
   createKeepOnScreenPause,
@@ -33,6 +34,7 @@ export function wireWindowSources(deps: {
   bound?: boolean;
   bus: EventBus;
   renderer: Renderer;
+  footprint: ReadFootprint;
   peekActive: () => boolean;
   getPeekConfig: () => PeekConfig;
   getGestureCues: () => GestureCuesConfig;

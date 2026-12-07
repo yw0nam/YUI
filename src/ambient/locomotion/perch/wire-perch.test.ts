@@ -47,6 +47,7 @@ async function wire() {
   const handle = wirePercher({
     bus: { push: (env: { event_name: string }) => pushed.push(env) } as never,
     renderer: {} as never,
+    footprint: async () => null,
     getPerchWalkConfig: () => ({}) as never,
     getJumpConfig: () => ({}) as never,
     getFallConfig: () => ({}) as never,

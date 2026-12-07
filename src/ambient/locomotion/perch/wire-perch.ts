@@ -7,6 +7,7 @@ import type {
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import { isTauri } from "../../../tauri-env";
@@ -23,6 +24,7 @@ import { createPercher, type Percher, type PercherWindow } from "./percher";
 export function wirePercher(deps: {
   bus: EventBus;
   renderer: Renderer;
+  footprint: ReadFootprint;
   getPerchWalkConfig: () => PerchWalkConfig;
   getJumpConfig: () => JumpConfig;
   getFallConfig: () => FallConfig;

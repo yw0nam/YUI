@@ -4,6 +4,7 @@ import type { MotionKind } from "../../../contract";
 import { isInstantReplyTurn } from "../../../dispatcher/backend/backend-caller";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../../dispatcher/dispatcher";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import type { DescentEdge } from "../../../io/window/geometry/screen-geometry";
 import { listScreenMonitors } from "../../../io/window/geometry/tauri-frame-window";
 import type { Logger } from "../../../logger";
@@ -20,6 +21,7 @@ import { createWalker, type Walker } from "./walker";
 export function wireWalker(deps: {
   bus: EventBus;
   renderer: Renderer;
+  footprint: ReadFootprint;
   travelFrame: TravelFrameHandle;
   getWalkConfig: () => WalkConfig;
   getDescendConfig: () => DescendConfig;
