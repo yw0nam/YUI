@@ -33,7 +33,7 @@ describe("perch-watch — adopted sit", () => {
       bus,
       renderer,
       invoke,
-      getWindow: () => makeWindow({ x: 520, y: 740 }, 2),
+      getWindow: () => makeWindow({ x: 260, y: 370 }),
       peekActive: () => false,
       follow,
       setInterval,

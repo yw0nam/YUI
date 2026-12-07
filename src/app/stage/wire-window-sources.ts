@@ -15,6 +15,7 @@ import {
   type KeepOnScreenHandle,
 } from "../../io/window/geometry/keep-on-screen";
 import { toScreenMonitor } from "../../io/window/geometry/screen-geometry-physical";
+import { listScreenMonitors, screenWindow } from "../../io/window/geometry/tauri-frame-window";
 import { wasWindowDragging } from "../../io/window/pet/gesture/window-drag";
 import { createWindowResizeSource } from "../../io/window/pet/window-resize-source";
 import type { Logger } from "../../logger";
@@ -146,16 +147,9 @@ export function wireWindowSources(deps: {
       bus,
       renderer,
       invoke: (cmd) => invoke(cmd) as Promise<WindowRect[]>,
-      // Position setter included: the programmatic placement path moves the window
-      // itself, so the drop source owns both halves of the perch geometry.
-      getWindow: () => {
-        const win = getCurrentWindow();
-        return {
-          outerPosition: () => win.outerPosition(),
-          scaleFactor: () => win.scaleFactor(),
-          setPositionLogical: (x, y) => win.setPosition(new LogicalPosition(x, y)),
-        };
-      },
+      // The whole window: the programmatic placement path moves it, so the drop source owns
+      // both halves of the perch geometry.
+      getWindow: () => screenWindow(),
       listen: listen as never,
       peekActive,
       getPeekConfig,
@@ -169,7 +163,7 @@ export function wireWindowSources(deps: {
       sitDown: deps.sitDown,
       windowBounds: (windowNumber) =>
         invoke("window_bounds", { windowNumber }) as Promise<WindowRect | null>,
-      listMonitors: async () => (await availableMonitors()).map(toScreenMonitor),
+      listMonitors: listScreenMonitors,
       setGuardPaused: (paused) => keepOnScreenPause.setPaused("perch_follow", paused),
     });
     windowResizeSource = createWindowResizeSource({

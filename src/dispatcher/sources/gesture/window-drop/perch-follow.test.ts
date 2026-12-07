@@ -5,17 +5,28 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WindowRect } from "../../../../contract";
-import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry-physical";
+import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
 import { createPerchFollow } from "./perch-follow";
 import { makePerchSource, makeWindow, win } from "./test-helpers";
 
-/** One 3840x2160 monitor at scale 2: 1920x1080 logical points. */
-const MONITOR: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 3840, height: 2160 },
-  workArea: { position: { x: 0, y: 0 }, size: { width: 3840, height: 2160 } },
-  scaleFactor: 2,
-};
+/** The measured three-monitor layout, in screen points: the built-in 2x and two 1x externals. */
+const MONITORS: ScreenMonitor[] = [
+  {
+    bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+    workArea: { x: 0, y: 0, width: 1728, height: 1117 },
+    scaleFactor: 2,
+  },
+  {
+    bounds: { x: 878, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: 878, y: -1080, width: 1920, height: 1080 },
+    scaleFactor: 1,
+  },
+  {
+    bounds: { x: -1042, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: -1042, y: -1080, width: 1920, height: 1080 },
+    scaleFactor: 1,
+  },
+];
 
 /** One 16 ms follow step. */
 const step = async (): Promise<void> => {
@@ -31,16 +42,16 @@ afterEach(() => {
 });
 
 /**
- * The host starts at (300, 400, 520 wide), window number 7. The pet window sits at physical
- * (520, 740) at scale 2, logical (260, 370), with seat offset (40, 30), so the seat is (300, 400):
- * the host's top-left corner.
+ * The host starts at (300, 400, 520 wide), window number 7. The pet window sits at (260, 370)
+ * in screen points with seat offset (40, 30), so the seat is (300, 400): the host's top-left
+ * corner.
  */
 function follow(timers = { setInterval, clearInterval }) {
   const host = { rect: win({ windowNumber: 7 }) as WindowRect | null };
   const windowBounds = vi.fn(async () => host.rect);
   const petWindow = {
-    ...makeWindow({ x: 520, y: 740 }, 2),
-    setPositionLogical: vi.fn(async (_x: number, _y: number) => {}),
+    ...makeWindow({ x: 260, y: 370 }),
+    moveTo: vi.fn(async (_x: number, _y: number) => {}),
   };
   const perch = makePerchSource();
   const onLost = vi.fn();
@@ -49,7 +60,7 @@ function follow(timers = { setInterval, clearInterval }) {
     windowBounds,
     getWindow: () => petWindow,
     renderer: perch.renderer,
-    listMonitors: async () => [MONITOR],
+    listMonitors: async () => MONITORS,
     setGuardPaused,
     ...timers,
   });
@@ -64,7 +75,7 @@ describe("perch-follow", () => {
 
     expect(windowBounds).toHaveBeenCalledTimes(1);
     expect(windowBounds).toHaveBeenCalledWith(7);
-    expect(petWindow.setPositionLogical).not.toHaveBeenCalled();
+    expect(petWindow.moveTo).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -79,8 +90,8 @@ describe("perch-follow", () => {
     host.rect = win({ windowNumber: 7, x: 300 + dx, y: 400 + dy });
     await step();
 
-    expect(petWindow.setPositionLogical).toHaveBeenCalledTimes(1);
-    expect(petWindow.setPositionLogical).toHaveBeenCalledWith(to[0], to[1]);
+    expect(petWindow.moveTo).toHaveBeenCalledTimes(1);
+    expect(petWindow.moveTo).toHaveBeenCalledWith(to[0], to[1]);
   });
 
   it("follows only y when the width changes", async () => {
@@ -92,7 +103,7 @@ describe("perch-follow", () => {
     host.rect = win({ windowNumber: 7, x: 250, y: 450, width: 570 });
     await step();
 
-    expect(petWindow.setPositionLogical).toHaveBeenCalledWith(260, 420);
+    expect(petWindow.moveTo).toHaveBeenCalledWith(260, 420);
     expect(onLost).not.toHaveBeenCalled();
   });
 
@@ -124,12 +135,12 @@ describe("perch-follow", () => {
     subject.start(7, onLost);
     await step();
 
-    // The seat would land at (300, 1200) on a 1080-high screen.
+    // The seat would land at (300, 1200), below every monitor.
     host.rect = win({ windowNumber: 7, y: 1200 });
     await step();
     await step();
 
-    expect(petWindow.setPositionLogical).not.toHaveBeenCalled();
+    expect(petWindow.moveTo).not.toHaveBeenCalled();
     expect(onLost).toHaveBeenCalledTimes(1);
     expect(info).toHaveBeenCalledWith("[YUI][perch-follow] perch.follow_lost", {
       reason: "off_screen",
@@ -137,23 +148,6 @@ describe("perch-follow", () => {
       seat: { x: 300, y: 1200 },
       host: { x: 300, y: 1200, width: 520 },
     });
-  });
-
-  it("keeps the seat on the host when the pet window's scale changes mid-follow", async () => {
-    const { subject, host, petWindow, onLost } = follow();
-    subject.start(7, onLost);
-    await step();
-    host.rect = win({ windowNumber: 7, x: 400 });
-    await step();
-
-    // Crossing onto a scale-1 monitor: the position still reads at scale 2 while the scale reads 1.
-    petWindow.outerPosition.mockResolvedValue({ x: 720, y: 740 });
-    petWindow.scaleFactor.mockResolvedValue(1);
-    host.rect = win({ windowNumber: 7, x: 500 });
-    await step();
-
-    expect(petWindow.setPositionLogical).toHaveBeenLastCalledWith(460, 370);
-    expect(onLost).not.toHaveBeenCalled();
   });
 
   it("calls its timers detached, as WebKit's brand check requires", async () => {
@@ -187,7 +181,7 @@ describe("perch-follow", () => {
     await step();
     await step();
 
-    expect(petWindow.setPositionLogical).not.toHaveBeenCalled();
+    expect(petWindow.moveTo).not.toHaveBeenCalled();
     expect(onLost).not.toHaveBeenCalled();
   });
 
@@ -220,7 +214,7 @@ describe("perch-follow", () => {
     await step();
     await step();
 
-    expect(petWindow.setPositionLogical).not.toHaveBeenCalled();
+    expect(petWindow.moveTo).not.toHaveBeenCalled();
   });
 
   it("keeps the next follow's baseline when a step blocked on the window move straddles stop and start", async () => {
@@ -230,7 +224,7 @@ describe("perch-follow", () => {
 
     // The step's window move is still in flight when she is re-seated on window 8.
     let finishMove!: () => void;
-    petWindow.setPositionLogical.mockImplementationOnce(
+    petWindow.moveTo.mockImplementationOnce(
       () =>
         new Promise<void>((resolve) => {
           finishMove = resolve;
@@ -245,6 +239,6 @@ describe("perch-follow", () => {
     await step();
     await step();
 
-    expect(petWindow.setPositionLogical).toHaveBeenCalledTimes(1);
+    expect(petWindow.moveTo).toHaveBeenCalledTimes(1);
   });
 });

@@ -22,11 +22,10 @@ export function makeBus(): { bus: EventBus; pushed: BusEnvelope[] } {
   return { bus, pushed };
 }
 
-/** A fake Tauri window with controllable outer position + scale factor. */
-export function makeWindow(pos: { x: number; y: number }, scale: number) {
+/** A fake Tauri window whose frame sits at `origin` in screen points. */
+export function makeWindow(origin: { x: number; y: number }) {
   return {
-    outerPosition: vi.fn(async () => ({ x: pos.x, y: pos.y })),
-    scaleFactor: vi.fn(async () => scale),
+    frame: vi.fn(async () => ({ ...origin, width: 400, height: 600 })),
   };
 }
 
