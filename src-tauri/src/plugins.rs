@@ -20,5 +20,8 @@ pub fn register<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     // Unauthenticated WebDriver server on 127.0.0.1:4445 that drives the verify bundle.
     #[cfg(all(feature = "verify", desktop))]
     let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
+    // Her floating windows join every macOS Space, fullscreen apps included.
+    #[cfg(target_os = "macos")]
+    let builder = builder.plugin(crate::every_space::plugin());
     builder
 }
