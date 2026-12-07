@@ -71,7 +71,7 @@ mod tests {
             "threads",
             "devtools",
             "pet-",
-            "quick-card",
+            "settings-",
         ] {
             assert!(
                 !joins_every_space(label),
