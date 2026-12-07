@@ -131,6 +131,10 @@ The per-turn block of plain-text `key: value` lines with the environment and tri
 The client's one unit for screen positions and sizes: global logical points, top-left origin, y down. `src/io/window/geometry/tauri-frame-window.ts` is the one module that calls Tauri's window, monitor and cursor geometry; every consumer uses its `ScreenWindow` and `ScreenMonitor`.
 _Avoid_: physical px, logical px, device px
 
+**Body box**:
+Where she stands, as her rest-pose outline carried by her drawn left-right and near-far position: its bottom centre is her feet, its span at them is her width, and the head bone over them is her height. The grounding's lift and a perch's seat alignment do not move it.
+_Avoid_: live box, bounding box, model box
+
 **Posture**:
 The character's current physical state: `standing`, `sitting`, `peeking`, `dragging`, `walking`, or `climbing`. Sent to the brain as context on the `body:` line.
 _Avoid_: state, pose, stance
