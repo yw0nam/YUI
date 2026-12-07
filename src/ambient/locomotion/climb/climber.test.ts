@@ -11,13 +11,10 @@ import type {
   WalkConfig,
 } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
-import type {
-  DescentEdge,
-  ScreenMonitor,
-} from "../../../io/window/geometry/screen-geometry-physical";
+import type { DescentEdge, ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
 import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
 import { WALK_MOTION_ID } from "../walk/walker";
-import { type ClimbTarget, wallStandX } from "./climb-geometry";
+import type { ClimbTarget } from "./climb-geometry";
 import {
   CLIMB_DOWN_LANDING_MOTION_ID,
   CLIMB_DOWN_MOTION_ID,
@@ -61,9 +58,8 @@ const FALL_CFG: FallConfig = {
 
 /** Work area 100..1500 on a 1920×1600 screen ⇒ floor 1500, work top 100. */
 const MONITOR: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 1920, height: 1600 },
-  workArea: { position: { x: 0, y: 100 }, size: { width: 1920, height: 1400 } },
+  bounds: { x: 0, y: 0, width: 1920, height: 1600 },
+  workArea: { x: 0, y: 100, width: 1920, height: 1400 },
   scaleFactor: 1,
 };
 
@@ -166,8 +162,6 @@ function makeHarness(
     sitDropPx?: number;
     /** All monitors, for a monitor-wall climb. Defaults to the single MONITOR fixture. */
     monitors?: ScreenMonitor[];
-    /** The window's own scale factor. Defaults to 1. */
-    windowScale?: number;
     /** On-screen character width in logical px. */
     charWpx?: number | null;
     /** Random draw for descent choices. */
@@ -202,29 +196,13 @@ function makeHarness(
   let travelWin: ReturnType<typeof makeRealWindow> | null = null;
   function makeRealWindow(onSet?: (x: number, y: number) => void) {
     return {
-      outerPosition: async () => ({ ...pos }),
-      // Physical px: a logical 400×600 window reports outerSize scaled by its own factor.
-      outerSize: async () => {
-        const scale = over.windowScale ?? 1;
-        return { width: 400 * scale, height: 600 * scale };
-      },
-      scaleFactor: async () => over.windowScale ?? 1,
       frame: async () => ({ x: pos.x, y: pos.y, width: 400, height: 600 }),
-      setPositionLogical: async (x: number, y: number) => {
-        onSet?.(x, y);
-        logicalCalls.push({ x, y });
-        pos = { x, y: over.minY === undefined ? y : Math.max(y, over.minY) };
-        positions.push({ ...pos });
-      },
       moveTo: async (x: number, y: number) => {
         onSet?.(x, y);
         logicalCalls.push({ x, y });
         pos = { x, y: over.minY === undefined ? y : Math.max(y, over.minY) };
         positions.push({ ...pos });
       },
-      // A travel's virtual window takes a frame too; these movers never set one.
-      setFrameLogical: async (_x: number, _y: number, _width: number, _height: number) => {},
-      setFrame: async (_rect: { x: number; y: number; width: number; height: number }) => {},
     };
   }
   const realWindow = makeRealWindow();
@@ -232,7 +210,16 @@ function makeHarness(
     begin: async (end: { x: number; y: number }, via?: Array<{ x: number; y: number }>) => {
       travelBeginCalls.push(end);
       travelBeginVia.push(via);
-      const win = makeRealWindow((x, y) => travelLogicalCalls.push({ x, y }));
+      const win = {
+        ...makeRealWindow((x, y) => travelLogicalCalls.push({ x, y })),
+        // The interim FrameWindow keeps the legacy movers; the climber calls none of them.
+        outerPosition: async () => ({ ...pos }),
+        outerSize: async () => ({ width: 400, height: 600 }),
+        scaleFactor: async () => 1,
+        setPositionLogical: async () => {},
+        setFrameLogical: async () => {},
+        setFrame: async () => {},
+      };
       travelWin = win;
       return {
         win,
@@ -1338,32 +1325,21 @@ describe("createClimber — down", () => {
 
 /** Sits directly above MONITOR, sharing its floor line (y = 0) under its own left edge. */
 const UPPER: ScreenMonitor = {
-  position: { x: -500, y: -1000 },
-  size: { width: 1920, height: 1000 },
-  workArea: { position: { x: -500, y: -975 }, size: { width: 1920, height: 975 } },
+  bounds: { x: -500, y: -1000, width: 1920, height: 1000 },
+  workArea: { x: -500, y: -975, width: 1920, height: 975 },
   scaleFactor: 1,
 };
 
 const DESCENT_BUILTIN: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 3456, height: 2234 },
-  workArea: { position: { x: 0, y: 100 }, size: { width: 3456, height: 1934 } },
+  bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+  workArea: { x: 0, y: 50, width: 1728, height: 967 },
   scaleFactor: 2,
 };
 
 const DESCENT_UPPER_LEFT: ScreenMonitor = {
-  position: { x: -992, y: -1080 },
-  size: { width: 1920, height: 1080 },
-  workArea: { position: { x: -992, y: -1055 }, size: { width: 1920, height: 1055 } },
+  bounds: { x: -992, y: -1080, width: 1920, height: 1080 },
+  workArea: { x: -992, y: -1055, width: 1920, height: 1055 },
   scaleFactor: 1,
-};
-
-/** The same footprint as DESCENT_UPPER_LEFT, backed at scale 2 — logical -992..928, -1080..0. */
-const DESCENT_UPPER_LEFT_SCALE2: ScreenMonitor = {
-  position: { x: -1984, y: -2160 },
-  size: { width: 3840, height: 2160 },
-  workArea: { position: { x: -1984, y: -2110 }, size: { width: 3840, height: 2110 } },
-  scaleFactor: 2,
 };
 
 const DESCENT_EDGE: DescentEdge = {
@@ -1446,34 +1422,6 @@ describe("createClimber — monitor descent", () => {
       { kind: "start", direction: "down", target: DESCENT_MONITOR_TARGET },
       { kind: "end", direction: "down" },
     ]);
-  });
-
-  it("paces a climb down from a scale-2 upper display in that display's physical px", async () => {
-    // Feet on the seam at logical (-200, 0) is physical (-800, -840) at scale 2.
-    const startPhysicalY = (DESCENT_EDGE.topY - ANCHOR.y) * 2;
-    const h = makeHarness({
-      position: { x: -800, y: startPhysicalY },
-      windows: [],
-      monitors: [DESCENT_BUILTIN, DESCENT_UPPER_LEFT_SCALE2],
-      windowScale: 2,
-    });
-    h.climber.start();
-    const done = h.climber.descend(DESCENT_EDGE);
-    await h.runToEnd();
-    await done;
-
-    // The travel landing is logical: the descent stand-off from the edge, less the anchor.
-    expect(h.travelBeginCalls).toEqual([
-      {
-        x: wallStandX(DESCENT_EDGE.edgeX, "right", DESCENT_OFFSET) - ANCHOR.x,
-        y: DESCENT_EDGE.bottomY - ANCHOR.y,
-      },
-    ]);
-    expect(h.motions).toEqual([{ id: CLIMB_DOWN_MOTION_ID }, { id: CLIMB_DOWN_LANDING_MOTION_ID }]);
-    // The hang, descend and landing legs are paced in the surveyed scale's physical px and
-    // the shim writes each step back logical, so together they cover the drop's own height.
-    expect(h.at().y - startPhysicalY / 2).toBe(DESCENT_EDGE.bottomY - DESCENT_EDGE.topY);
-    expect(h.travelEndCalls()).toBe(1);
   });
 
   it("does nothing when the lower monitor is gone by the time the descent starts", async () => {
@@ -1663,28 +1611,25 @@ describe("createClimber — monitor wall", () => {
   });
 
   it("carries the climb through a scale boundary inside a travel, landing inside the upper floor segment", async () => {
-    // The reference layout the shim exists for: physical arithmetic on the lower
-    // monitor is twice the upper monitor's, so every leg has to cross in logical points.
-    // The lower monitor's own scale-2 footprint also cuts the upper monitor's floor
+    // The reference mixed-scale layout: a scale-2 lower monitor beside a scale-1 upper
+    // one. The legs run in screen points, so the crossing touches no scale at all.
+    // The lower monitor's scale-2 footprint still cuts the upper monitor's floor
     // segment down to [-992, -400] — the stretch a per-frame move would flicker across.
     const LOWER_SCALE2: ScreenMonitor = {
-      position: { x: 0, y: 0 },
-      size: { width: 3456, height: 2234 },
-      workArea: { position: { x: 0, y: 100 }, size: { width: 3456, height: 1934 } },
+      bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+      workArea: { x: 0, y: 50, width: 1728, height: 967 },
       scaleFactor: 2,
     };
     const UPPER_SCALE1: ScreenMonitor = {
-      position: { x: -992, y: -1080 },
-      size: { width: 1920, height: 1080 },
-      workArea: { position: { x: -992, y: -1055 }, size: { width: 1920, height: 1055 } },
+      bounds: { x: -992, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: -992, y: -1055, width: 1920, height: 1055 },
       scaleFactor: 1,
     };
-    // Floor 1017 logical; feet at logical (250, 1017) is physical (100, 1194) at scale 2.
+    // Floor 1017; the feet stand on it at (250, 1017).
     const h = makeHarness({
-      position: { x: 100, y: 1194 },
+      position: { x: 50, y: 597 },
       windows: [],
       monitors: [LOWER_SCALE2, UPPER_SCALE1],
-      windowScale: 2,
     });
     h.climber.start();
     await h.skipInterval();
@@ -1695,13 +1640,12 @@ describe("createClimber — monitor wall", () => {
       { kind: "end", direction: "up" },
     ]);
     expect(h.logicalCalls.length).toBeGreaterThan(1);
-    // The shim divides by the surveyed (lower monitor's) scale, so every logical call
-    // stays inside the climb's own logical span — a missing division would overshoot it.
-    const startLogicalY = 1194 / 2;
-    const endLogicalY = 0 - ANCHOR.y;
+    // Every write stays inside the climb's own span — a scale leak would overshoot it.
+    const startY = 597;
+    const endY = 0 - ANCHOR.y;
     for (const call of h.logicalCalls) {
-      expect(call.y).toBeLessThanOrEqual(startLogicalY + 1);
-      expect(call.y).toBeGreaterThanOrEqual(endLogicalY - 1);
+      expect(call.y).toBeLessThanOrEqual(startY + 1);
+      expect(call.y).toBeGreaterThanOrEqual(endY - 1);
     }
     // The whole sequence parks the real window once, at the landing inside the segment,
     // and every leg move draws through the travel's virtual window rather than moving it.
