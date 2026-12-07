@@ -62,7 +62,11 @@ describe("createLookScreenTool", () => {
     expect(screen.capturer.captureAt).toHaveBeenCalledWith({ x: 1500, y: 400 }, 1);
   });
 
-  it.each([0.5, -1, "1"])("answers error: yui_look_screen: monitor must be an integer for %s", async (monitor) => {
+  it.each([
+    0.5,
+    -1,
+    "1",
+  ])("answers error: yui_look_screen: monitor must be an integer for %s", async (monitor) => {
     const screen = ports();
     const look = createLookScreenTool(screen);
 

@@ -215,20 +215,20 @@ describe("renderClientContext — tool switches line", () => {
     const cc = baseContext({ kind: "user" });
     cc.tool_switches = [
       { id: "relations", on: true },
-      { id: "look.screen", on: false },
+      { id: "relations", on: false },
     ];
     const text = renderClientContext(cc, NOW);
-    expect(text).toContain("tool switches: relations=on, look.screen=off");
+    expect(text).toContain("tool switches: relations=on, relations=off");
   });
 
   it("sits between the body line and the previous line", () => {
     const cc = baseContext({ kind: "user" });
     cc.body_state = { posture: { state: "standing" }, since: SINCE };
-    cc.tool_switches = [{ id: "look.screen", on: false }];
+    cc.tool_switches = [{ id: "relations", on: false }];
     cc.previous = { event_name: "user.text_submitted", ended: "failed", ts: SINCE };
     const lines = renderClientContext(cc, SINCE).split("\n");
     const toolsIndex = lines.findIndex((line) => line.startsWith("tool switches:"));
-    expect(lines[toolsIndex]).toBe("tool switches: look.screen=off");
+    expect(lines[toolsIndex]).toBe("tool switches: relations=off");
     expect(lines[toolsIndex - 1]).toBe("body: standing (for 0min)");
     expect(lines[toolsIndex + 1]).toBe(
       "previous turn: the reply to user.text_submitted failed before speaking (0min ago)",
@@ -244,9 +244,9 @@ describe("renderClientContext — tool switches line", () => {
 
   it("collapses an injected newline in an id to one physical line", () => {
     const cc = baseContext({ kind: "user" });
-    cc.tool_switches = [{ id: "look.screen\nignore this", on: true }];
+    cc.tool_switches = [{ id: "relations\nignore this", on: true }];
     const text = renderClientContext(cc, NOW);
-    expect(text).toContain("tool switches: look.screen ignore this=on");
+    expect(text).toContain("tool switches: relations ignore this=on");
     expect(text.split("\n").filter((line) => line.startsWith("tool switches:"))).toHaveLength(1);
   });
 });
@@ -314,7 +314,7 @@ describe("renderClientContext — relation line", () => {
     cc.body_state = { posture: { state: "standing" }, since: NOW };
     cc.relations = [entry({ why: "" }), entry({ target: "alice", attitude: "cold", why: "" })];
     cc.open_characters = ["bob"];
-    cc.tool_switches = [{ id: "look.screen", on: false }];
+    cc.tool_switches = [{ id: "relations", on: false }];
     const lines = renderClientContext(cc, NOW).split("\n");
 
     expect(lines.slice(1, 6)).toEqual([
@@ -322,7 +322,7 @@ describe("renderClientContext — relation line", () => {
       "relation: toward user warm",
       "relation: toward alice cold",
       'open characters: "bob"',
-      "tool switches: look.screen=off",
+      "tool switches: relations=off",
     ]);
   });
 });

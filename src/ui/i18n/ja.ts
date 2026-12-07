@@ -27,6 +27,7 @@ const ja: Record<string, string> = {
   "tool.terminal": "Using a terminal…",
   "tool.look": "Looking…",
   "tool.threads": "Reading Threads…",
+  "tool.yui_look_screen": "画面を見ています…",
   "tool.yui_run": "Running a script…",
   "tool.code": "Running…",
   "tool.python": "Running…",

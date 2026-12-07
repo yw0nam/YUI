@@ -2,7 +2,7 @@
 
 A client tool is a tool YUI runs itself when the backend calls it, and this page is the contract for its built-in tools: arguments, results, the transports that carry each call, and the code that declares and runs it. A backend author reads it to make a call; a client author reads it to add a tool.
 
-Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character` and `rate_relation`, plus `yui_run`. `yui_run` is the one way to reach every other read or change: YUI's settings, state, info, screen, Threads, terminals, plugins (reading them and adding or removing one) and guides, through the `yui` API.
+Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character`, `rate_relation`, `yui_look_screen` and `yui_run`. `yui_run` reaches everything else through the `yui` API: YUI's settings, state, info, Threads, terminals, plugins and guides.
 
 ```mermaid
 flowchart TB
@@ -10,7 +10,7 @@ flowchart TB
   A --> C["The schema the model reads"]
   A --> D["Tool-call round trip"]
   D --> E["Results, images and unanswered calls"]
-  A --> F["Per-tool contracts: rate_relation, address_character, body_action, yui_run"]
+  A --> F["Per-tool contracts: rate_relation, address_character, body_action, yui_look_screen, yui_run"]
   A --> G["Backend capability and adding a tool"]
 ```
 
@@ -22,6 +22,7 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 | `body_action` | Moves the body: sit on a window's top edge, peek around its edge, move to a named spot, or stand up | Arguments `action` plus the field it needs: `app` for `sit_on_window`, `side` for `peek`, `spot` and an optional `monitor` for `move_to`; `stand` needs none. Result: `ok`, or one of the words `not_found`, `blocked`, `interrupted`, `busy`, `unsupported`, `timeout` after its 15 s wait, or `error: missing field <app\|side\|spot>` and `error: invalid field <app\|side\|spot>` for an absent or invalid argument | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createAvatarTools` in `src/io/chat/tools/avatar.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 | `rate_relation` | Moves this character's relation toward the user or another open character by one small step, with the reason | Arguments `toward`, `delta` and `why`. Result: the attitude word after the change, `clamped: <attitude>` when the cap or the range held the value, or a refusal such as `error: unknown target` ([details](#rate-relation)) | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createRateRelationTool` in `src/io/chat/tools/relation.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 | `address_character` | Names the character this reply is for, so that character receives a turn after the reply's playback; a reply without this call ends the characters' exchange | Arguments `to` (string: a name from the `open characters:` line) and optional boolean `handoff`, which passes the user's message to that character to answer. Result: `ok`, `ignored: already addressed <name>`, `error: unknown target` | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createAddressCharacterTool` in `src/io/chat/tools/address-character.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
+| `yui_look_screen` | Screenshots a display for the model: the one she is on, or one named by index | Argument `monitor` (integer: the display index from `yui.info.read().monitors`; omit to capture the one she is on). Result: `{ "text": "screenshot of display <n>", "images": [<data URL>] }`, or an `error:` string such as `error: screen capture is off`, `error: screen recording permission is off`, `error: invalid field monitor` or `error: yui_look_screen: monitor must be an integer` | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createLookScreenTool` in `src/io/chat/tools/look-screen.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 | `yui_run` | Runs a backend script against the `yui` API: YUI's settings, state and info, and the namespaces the window has ([The yui API](#the-yui-api)) | Argument `code` (string: an async function body). Result: a JSON object with `status`, `result` or `error`, `logs`, and the optional `note`, `writes` and `images` ([details](#yui_run)); `error: timed out after 121 s` when the wait passes | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createYuiRunTool` in `src/io/chat/tools/run/yui-run-tool.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 
 ## Declaration per transport
@@ -43,11 +44,11 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 | Window | Tools it hands to `createClientTools` |
 |---|---|
 | Every pet window | `rate_relation` and `address_character`, and under Tauri `yui_run` |
-| `main` | the tools of every pet window, plus `body_action` |
+| `main` | the tools of every pet window, plus `body_action` and `yui_look_screen` |
 | A bound pet window | `rate_relation`, `address_character`, and under Tauri `yui_run` |
 | The browser build | `rate_relation` and `address_character` |
 
-`main` alone creates the avatar executor and the Threads client, so only that window runs `body_action` and has the `yui.look` and `yui.threads` namespaces.
+`main` alone creates the avatar executor, the screen-query ports and the Threads client, so only that window runs `body_action` and `yui_look_screen` and has the `yui.look` and `yui.threads` namespaces.
 
 Under Tauri every pet window has `yui.guide`, `yui.terminal`, `yui.plugins` and `yui.waiting`: the terminals are the Rust shell's, which holds every Terminal, and the plugins are the MCP host's. `yui.waiting` reads that window's own waiting list and buffered signal groups.
 
@@ -57,7 +58,7 @@ Under Tauri every pet window has `yui.guide`, `yui.terminal`, `yui.plugins` and 
 
 Every switchable in-app tool is declared in every switch state: the declared set (`tools[]` on Chat Completions and Responses, `hello.tools` on push) is identical whether the switch is on or off, so provider prompt caches keep matching the request prefix.
 
-The switch is read when a call executes, so a tool whose switch went off after the request went out still refuses the call. `rate_relation` answers `error: relations are off` while the Relations switch is off. `yui.look.screen()` has no switch: it answers `error: screen capture is off` while `privacy.screen_requests` is off.
+The switch is read when a call executes, so a tool whose switch went off after the request went out still refuses the call. `rate_relation` answers `error: relations are off` while the Relations switch is off. `yui_look_screen` has no switch: it answers `error: screen capture is off` while `privacy.screen_requests` is off.
 
 Each turn's client context carries one `tool switches:` line stating the on/off state of every switchable tool the window declares ([client-context.md](client-context.md)).
 
@@ -85,7 +86,7 @@ Chat Completions nests the schema: `{"type":"function","function":{"name","descr
 
 ### Cost per request
 
-Each request of a turn carries the whole declared set again, round trips included. The main window declares five tool schemas: `generate_express`, `rate_relation`, `address_character`, `body_action` and `yui_run`.
+Each request of a turn carries the whole declared set again, round trips included. The main window declares six tool schemas: `generate_express`, `rate_relation`, `address_character`, `body_action`, `yui_look_screen` and `yui_run`.
 
 The schema bytes change only when the vocabulary does: the emotion registry, the motion catalog or the user's motion selection, or the TTS provider or its model. Between those changes every request repeats the same prefix, which a provider's prompt cache can match.
 
@@ -372,7 +373,7 @@ A patch that is not an object answers `{ "*": "error: patch must be an object" }
 
 ### Image handles
 
-A yui call that yields an image returns `{ "image": n }` in its place. `yui.look.screen()` and `yui.plugins.call()` do. Handles count from 1 within the run.
+A yui call that yields an image returns `{ "image": n }` in its place. `yui.plugins.call()` does. Handles count from 1 within the run.
 
 The result carries only the images whose handles appear in the returned value, in ascending handle order. The envelope names them in `"images"`, and the tool result carries those images beside its text (`src/io/chat/tools/run/yui-run-tool.ts`; `images.ts`).
 
@@ -435,15 +436,20 @@ After Allow, each allowed path answers `ok`, `ok: <note>` when the user wrote a 
 
 `yui.guide.read(name)` returns one guide as the user reads it: `"controls"` (every gesture, key and button) or `"capabilities"` (what the character can do). The text leaves out the doc's Markdown image lines, which are pictures for the docs site (`readGuide` in `src/io/guide/guide-docs.ts`). Any other name throws, and the script reads `Error: yui.guide.read: name must be "controls" or "capabilities"` (`createGuideApi` in `src/io/guide/guide-docs.ts`).
 
+### yui_look_screen
+
+`yui_look_screen` is a declared tool in `main` only: it screenshots a display and returns the image with the model's call. `monitor` picks the display by index from `yui.info.read().monitors`; omitted, it captures the display under her feet or her window's centre. The result is `{ "text": "screenshot of display <n>", "images": [<data URL>] }`.
+
+- `error: screen capture is off` while `privacy.screen_requests` is off (`screen-query.ts`; `src/settings/agent-access/rows.ts`).
+- `error: invalid field monitor` for an index past the displays, and `error: yui_look_screen: monitor must be an integer` for a monitor that is not a non-negative integer.
+- When macOS denies Screen Recording permission, a capture attempt answers `error: screen recording permission is off`.
+
 ### yui.look
 
-`yui.look` is in `main` only. It reads her body, her perch targets and a screenshot. Her moves stay with the `body_action` tool.
+`yui.look` is in `main` only. It reads her body and her perch targets. Her moves stay with the `body_action` tool, and a screenshot with the `yui_look_screen` tool.
 
 - `body()` returns her body state: her position, posture, loaded body and whether a move runs. Without an executor it answers `error: unsupported`; a failed read answers `error: <message>`.
 - `perch_targets()` returns the windows she can sit on and the sides of the frontmost window she can peek from.
-- `screen(monitor?)` returns `{ text, images }`: `text` is `screenshot of display <n>`, and `images` holds one handle ([Image handles](#image-handles)). An omitted `monitor` selects the display her window's centre is on.
-- `screen` answers `error: screen capture is off` while `privacy.screen_requests` is off (`screen-query.ts`; `src/settings/agent-access/rows.ts`), and `error: invalid field monitor` for an index past the displays. A `monitor` that is not an integer throws.
-- When macOS denies Screen Recording permission, a capture attempt answers `error: screen recording permission is off`.
 
 ### yui.threads
 
@@ -537,7 +543,7 @@ The description is read once per turn, when the turn builds its declared tools, 
 
 A plugin tool name resolves against the newest snapshot when the call runs (`plugins-api.ts`; `src/io/mcp-host/enabled-plugins.ts`).
 
-Five client-tool names and the skill name `add-plugin` are reserved. `src/contract/builtin-client-tools.json` lists `address_character`, `body_action`, `generate_express`, `rate_relation` and `yui_run`, and the MCP host hides a plugin tool that takes one of them.
+Six client-tool names and the skill name `add-plugin` are reserved. `src/contract/builtin-client-tools.json` lists `address_character`, `body_action`, `generate_express`, `rate_relation`, `yui_look_screen` and `yui_run`, and the MCP host hides a plugin tool that takes one of them.
 
 The built-in skill holds `add-plugin`, so the host hides a plugin skill of that name (`src-tauri/src/mcp_host/snapshot.rs`). Plugins resolve in enable order (`enabled_seq`), so the plugin enabled earlier keeps a name two plugins share.
 
@@ -606,7 +612,7 @@ Reads and writes have no client wait of their own, and the run's 121 s bounds th
 
 ## Backend capability
 
-A screenshot from `yui.look.screen()` needs an image-capable model and provider on the backend.
+A screenshot from `yui_look_screen` needs an image-capable model and provider on the backend.
 
 Cue delivery over a request transport needs an endpoint that serves the declared tool back as a call. A plain OpenAI-compatible server (e.g. vLLM) does this, on Chat Completions as `delta.tool_calls` fragments and on Responses as `function_call` output items.
 
@@ -614,7 +620,7 @@ On Chat Completions and Responses every declared schema rides every request, and
 
 ### Hermes api-server
 
-The Hermes api-server does not pass a request's `tools` to its model on either transport, so its backend receives `body_action`, `rate_relation`, `address_character` and `yui_run` on the push transport only. `generate_express` is not declared on push: its cues ride the `render` and `speech` segments.
+The Hermes api-server does not pass a request's `tools` to its model on either transport, so its backend receives `body_action`, `rate_relation`, `address_character`, `yui_look_screen` and `yui_run` on the push transport only. `generate_express` is not declared on push: its cues ride the `render` and `speech` segments.
 
 Its `/v1/chat/completions` surfaces no tool calls and emits a `hermes.tool.progress` telemetry event with name and status.
 

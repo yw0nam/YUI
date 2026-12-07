@@ -64,6 +64,7 @@ describe("builtin-client-tools.json", () => {
       "rate_relation",
       "address_character",
       "body_action",
+      "yui_look_screen",
       "yui_run",
     ]);
     expect(windowTools(true, enabled).map((tool) => tool.name)).toEqual([

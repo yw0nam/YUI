@@ -14,12 +14,13 @@ from .image_result import ImageResult, model_result
 logger = logging.getLogger(__name__)
 
 # The client bounds its own execution (15 s body action, 2 s rate_relation and
-# address_character, 121 s yui_run); the Hermes platform plugin waits 5 s past
-# each declared tool's bound and 4 s past yui_run's.
+# address_character, 70 s yui_look_screen, 121 s yui_run); the Hermes platform plugin
+# waits 5 s past each declared tool's bound and 4 s past yui_run's.
 WAITS_S = {
     "body_action": 20.0,
     "rate_relation": 7.0,
     "address_character": 7.0,
+    "yui_look_screen": 75.0,
     "yui_run": 125.0,
 }
 DEFAULT_WAIT_S = 20.0

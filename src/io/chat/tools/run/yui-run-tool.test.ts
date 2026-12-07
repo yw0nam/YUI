@@ -317,11 +317,16 @@ describe("createYuiRunTool", () => {
 
   it("attaches the images whose handles the result holds, in ascending handle order", async () => {
     const tool = toolWith({
-      look: ns({ screen: async () => ({ text: "s", images: ["data:a", "data:b"] }) }),
+      plugins: {
+        ...plugins(),
+        methods: {
+          call: async () => ({ text: "s", images: ["data:a", "data:b"] }),
+        },
+      },
     });
 
     const answer = await tool.execute({
-      code: "const s = await yui.look.screen(); return [s.images[1], s.images[0]]",
+      code: 'const s = await yui.plugins.call("vision"); return [s.images[1], s.images[0]]',
     });
 
     expect(typeof answer).toBe("object");
@@ -338,17 +343,22 @@ describe("createYuiRunTool", () => {
   it.each([
     [
       "only logs a handle",
-      "const s = await yui.look.screen(); console.log(s.images[0]); return 1",
+      'const s = await yui.plugins.call("vision"); console.log(s.images[0]); return 1',
       { status: "completed", result: 1, logs: ['{"image":1}'] },
     ],
     [
       "ends in an error",
-      "const s = await yui.look.screen(); throw new Error(JSON.stringify(s.images[0]))",
+      'const s = await yui.plugins.call("vision"); throw new Error(JSON.stringify(s.images[0]))',
       { status: "error", error: 'Error: {"image":1}', logs: [] },
     ],
   ])("attaches no image when the run %s", async (_case, code, envelope) => {
     const tool = toolWith({
-      look: ns({ screen: async () => ({ text: "s", images: ["data:a"] }) }),
+      plugins: {
+        ...plugins(),
+        methods: {
+          call: async () => ({ text: "s", images: ["data:a"] }),
+        },
+      },
     });
 
     const answer = await tool.execute({ code });

@@ -7,6 +7,7 @@ import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import { createAddressCharacterTool } from "../../io/chat/tools/address-character";
 import { createAvatarTools, createLookApi } from "../../io/chat/tools/avatar";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
+import { createLookScreenTool } from "../../io/chat/tools/look-screen";
 import { createRateRelationTool } from "../../io/chat/tools/relation";
 import type { RequestPlugin } from "../../io/chat/tools/run/plugin-request-frame";
 import { createWaitingApi, type WaitingItem } from "../../io/chat/tools/run/waiting-api";
@@ -88,14 +89,14 @@ export function createPetWindowTools(deps: {
       presetId: presetIdForWindow,
       request: deps.requestPlugin,
     }),
-    ...(deps.bound ? {} : { look: createLookApi(getExecutor, screen) }),
+    ...(deps.bound ? {} : { look: createLookApi(getExecutor) }),
     ...(deps.threads ? { threads: createThreadsApi(deps.threads) } : {}),
     waiting: createWaitingApi({ waiting: () => waitingRows?.() ?? [] }),
   };
   const tools = [
     rate,
     address,
-    ...(deps.bound ? [] : createAvatarTools(getExecutor)),
+    ...(deps.bound ? [] : [...createAvatarTools(getExecutor), createLookScreenTool(screen)]),
     createYuiRunTool({ ...deps.run, namespaces }),
   ];
   return {

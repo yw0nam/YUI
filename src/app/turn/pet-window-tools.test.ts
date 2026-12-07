@@ -87,7 +87,7 @@ it("reads the body, screen and waiting rows only once attached", async () => {
   expect(await toolNamed(petTools.tools, "yui_look_screen")?.execute({})).toBe(
     "error: unsupported",
   );
-  expect(await scriptResult(petTools.tools, "return typeof yui.look.screen")).toBe("undefined");
+  expect(await scriptResult(petTools.tools, "return typeof yui.look['screen']")).toBe("undefined");
   expect(await scriptResult(petTools.tools, "return await yui.waiting.list()")).toEqual([]);
 
   const command = vi.fn(async () => ({ ok: true }));
@@ -122,7 +122,7 @@ it("reads the body, screen and waiting rows only once attached", async () => {
     text: "screenshot of display 0",
     images: ["data:image/png;base64,shot"],
   });
-  expect(await scriptResult(petTools.tools, "return typeof yui.look.screen")).toBe("undefined");
+  expect(await scriptResult(petTools.tools, "return typeof yui.look['screen']")).toBe("undefined");
   expect(await scriptResult(petTools.tools, "return await yui.waiting.list()")).toEqual([
     'w1 schedule "Lunch" 09:00 local, 180min',
   ]);

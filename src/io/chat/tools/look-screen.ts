@@ -1,20 +1,44 @@
 /** yui_look_screen: a screenshot of a display, declared as its own client tool. */
 
 import type { ClientTool } from "./client-tools";
-import type { ScreenQueryPorts } from "./screen-query";
+import { queryScreen, type ScreenQueryPorts } from "./screen-query";
 
-export function createLookScreenTool(_screen: ScreenQueryPorts): ClientTool {
+const DESCRIPTION =
+  "Look at the user's screen: a screenshot of the display she is on, or of display monitor " +
+  "(yui.info.read().monitors). Needs privacy.screen_requests. Returns the screenshot's text and image.";
+
+export function createLookScreenTool(screen: ScreenQueryPorts): ClientTool {
   return {
     name: "yui_look_screen",
     definition: {
       type: "function",
       function: {
         name: "yui_look_screen",
-        description: "Look at the user's screen.",
-        parameters: { type: "object", properties: {}, additionalProperties: false },
+        description: DESCRIPTION,
+        parameters: {
+          type: "object",
+          properties: {
+            monitor: {
+              type: "integer",
+              minimum: 0,
+              description: "the display to capture; omit to capture the one she is on",
+            },
+          },
+          additionalProperties: false,
+        },
       },
     },
-    execute: async () => "error: yui_look_screen: not implemented",
-    waitMs: 0,
+    execute: async (args) => {
+      const monitor = args.monitor;
+      if (
+        monitor !== undefined &&
+        (typeof monitor !== "number" || !Number.isInteger(monitor) || monitor < 0)
+      ) {
+        return "error: yui_look_screen: monitor must be an integer";
+      }
+      return queryScreen(screen, monitor);
+    },
+    waitMs: 70_000,
+    failed: (result) => typeof result === "string" && result.startsWith("error:"),
   };
 }
