@@ -500,6 +500,27 @@ describe("summonInput — no-op while the input is already open", () => {
   });
 });
 
+describe("summonInput — a summon before the dismiss fade ends", () => {
+  it("stays open and shown when the fade's transitionend arrives after the summon", async () => {
+    const { s, mount } = makeSurfaces();
+    const form = mount.querySelector<HTMLElement>(".yui-input")!;
+    s.summonInput();
+    await new Promise((r) => requestAnimationFrame(r));
+    s.dismissInput();
+
+    // A hidden window holds the fade's transitionend until it shows again, after the next summon.
+    s.summonInput();
+    const end = new Event("transitionend") as TransitionEvent;
+    Object.defineProperty(end, "propertyName", { value: "opacity" });
+    form.dispatchEvent(end);
+    await new Promise((r) => requestAnimationFrame(r));
+
+    expect({ hidden: form.hidden, open: s.isInputOpen() }).toEqual({ hidden: false, open: true });
+    s.dispose();
+    mount.remove();
+  });
+});
+
 describe("send button — the field keeps focus", () => {
   it("mousedown on the send button keeps the field's focus", () => {
     const { s, mount } = makeSurfaces();
