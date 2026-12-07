@@ -84,6 +84,7 @@ export function wireWindowSources(deps: {
   const {
     bus,
     renderer,
+    footprint,
     peekActive,
     getPeekConfig,
     getGestureCues,
@@ -168,6 +169,7 @@ export function wireWindowSources(deps: {
     });
     windowResizeSource = createWindowResizeSource({
       renderer,
+      footprint,
       getWindow: () => screenWindow(),
       isLocked: () => deps.isResizeLocked?.() ?? false,
       onApplied: deps.onResizeApplied,
@@ -208,7 +210,10 @@ export function wireWindowSources(deps: {
         onResized: (cb) => getCurrentWindow().onResized(() => cb()),
       },
       listScreenMonitors,
-      { pause: keepOnScreenPause },
+      {
+        pause: keepOnScreenPause,
+        body: async () => (await footprint())?.box ?? null,
+      },
     );
     if (disposed) keepOnScreen.dispose();
   })().catch((err) =>

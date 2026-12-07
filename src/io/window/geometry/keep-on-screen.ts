@@ -7,6 +7,7 @@
  * into that monitor's bounds, then take the monitor whose clamp moves the center least.
  */
 
+import type { ScreenRect } from "../../../contract";
 import { createLogger } from "../../../logger";
 import { monitorAtLogical, type ScreenMonitor, type ScreenWindow } from "./screen-geometry";
 
@@ -101,7 +102,11 @@ export interface KeepOnScreenHandle {
 export async function attachKeepOnScreen(
   win: KeepOnScreenWindow,
   listMonitors: () => Promise<ScreenMonitor[]>,
-  opts: { wholeWindow?: boolean; pause?: KeepOnScreenPause } = {},
+  opts: {
+    wholeWindow?: boolean;
+    pause?: KeepOnScreenPause;
+    body?: () => Promise<ScreenRect | null>;
+  } = {},
 ): Promise<KeepOnScreenHandle> {
   const pause = opts.pause ?? createKeepOnScreenPause();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -112,26 +117,33 @@ export async function attachKeepOnScreen(
     if (disposed || running || pause.isPaused()) return;
     running = true;
     try {
-      const [monitors, frame] = await Promise.all([listMonitors(), win.frame()]);
+      const [monitors, frame, body] = await Promise.all([
+        listMonitors(),
+        win.frame(),
+        opts.body ? opts.body() : Promise.resolve(null),
+      ]);
       // Re-checked here, not just on entry: a pause can arrive while this evaluation is
       // already mid-flight, and it must not push the window a travel just parked.
       if (disposed || pause.isPaused()) return;
+      const rect = body ?? frame;
       // The size follows the column's content, so the inset is read from the current frame.
-      const inset = opts.wholeWindow ? { x: frame.width / 2, y: frame.height / 2 } : undefined;
+      const inset = opts.wholeWindow ? { x: rect.width / 2, y: rect.height / 2 } : undefined;
       const pushed = keepOnScreen(
         monitors,
-        { x: frame.x, y: frame.y },
-        { width: frame.width, height: frame.height },
+        { x: rect.x, y: rect.y },
+        { width: rect.width, height: rect.height },
         inset,
       );
       if (!pushed) return;
+      const toX = frame.x + (pushed.x - rect.x);
+      const toY = frame.y + (pushed.y - rect.y);
       log.info("keep_on_screen_push", {
         fromX: frame.x,
         fromY: frame.y,
-        toX: pushed.x,
-        toY: pushed.y,
+        toX,
+        toY,
       });
-      await win.moveTo(pushed.x, pushed.y);
+      await win.moveTo(toX, toY);
     } finally {
       running = false;
     }
