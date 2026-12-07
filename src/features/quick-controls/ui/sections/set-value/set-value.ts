@@ -1,5 +1,6 @@
 /** Writes a store value into a control unless the user is typing in it; true when it wrote or the value already matched. */
 
+// concept-owner: input-sync
 export function setValue(
   el: HTMLInputElement | HTMLTextAreaElement | null,
   value: string,

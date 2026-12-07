@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turn Recovery Mock</title>
 <!-- Real tokens and the real input, status label, message window and settings stylesheets; the markup uses their class names.
-     Mock-only staging, and the proposed classes (yui-status__action, yui-status__turn, yui-start__keyrow, yui-start__rejected), live in the style block. -->
+     Mock-only staging, and the proposed classes (yui-status__action, yui-status__turn, yui-start__keyrow), live in the style block. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
 <link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
 <link rel="stylesheet" href="../../src/ui/message/message-window.css">
@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/connection/chat/chat-type.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/key-entry/key-entry.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/key-row/key-row.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/connection/connected/connected.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/connection/quick-start/quick-start.css">
 <style>
 @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
@@ -88,10 +89,8 @@ tr:last-child td { border-bottom: 0; }
 .yui-status[data-action]:has(.yui-status__action:hover) { border-color: var(--yui-accent-soft); }
 /* Option B: a typed turn's tell, the mic's counterpart, in Danger while it carries a failure. */
 .yui-status__turn { display: inline-flex; color: var(--yui-danger); }
-/* Quick start: the key row under the done line, and the rejected line that replaces the done line. */
+/* Quick start: the key row under the done line. */
 .yui-start__keyrow .yui-row__main { min-width: 0; }
-.yui-start__rejected { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0; padding: 0.625rem 0.875rem; border-radius: var(--yui-radius-group); background: var(--yui-danger-faint); font-size: var(--yui-fs-body); font-weight: 500; line-height: 1.45; }
-.yui-start__rejected svg { flex: none; width: 1rem; height: 1rem; margin-top: 0.1rem; color: var(--yui-danger); }
 @media (prefers-reduced-motion: reduce) { .yui-status__action, .yui-status__action svg { transition: none; } }
 </style>
 </head>
@@ -232,17 +231,17 @@ tr:last-child td { border-bottom: 0; }
       <div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">First conversation</span><span class="yui-row__sub">Shows the controls hint again. On a new conversation she greets you first.</span></div><button class="yui-link-btn yui-help-btn" type="button">Replay</button></div>
     </div></div>`;
   const voiceSec = `<div class="yui-sec yui-voice-step"><p class="yui-voice-step__configured">${S.voiceConfigured}</p></div>`;
-  const makeRow = `<div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">Make a key</span><span class="yui-row__sub">Google AI Studio opens in your browser. You need a Google account.</span></div><a class="yui-chat-type__link yui-start__key-link" href="#" tabindex="0">Open key page</a></div>`;
-  const pasteRow = (hidden, id) => `<div class="yui-row yui-chatkey yui-start__paste" data-paste${hidden ? " hidden" : ""}>
+  const makeRow = `<div class="yui-row"><div class="yui-row__main"><span class="yui-row__label">Make a key</span><span class="yui-row__sub">Google AI Studio opens in your browser. You need a Google account.</span></div><a class="yui-link yui-key-entry__link" href="#" tabindex="0">Open key page</a></div>`;
+  const pasteRow = (hidden, id) => `<div class="yui-row yui-chatkey yui-key-entry__paste" data-paste${hidden ? " hidden" : ""}>
       <div class="yui-row__main"><label class="yui-input-row__label" for="${id}">Paste the key</label></div>
       <div class="yui-input-wrap yui-chatkey__wrap"><input class="yui-ep-input yui-chatkey__input" id="${id}" type="password" placeholder="Paste the key you copied" autocomplete="off" spellcheck="false" /><button class="yui-iconbtn yui-chatkey__toggle" type="button" aria-pressed="false" aria-label="Show key">${EYE}</button></div>
-      <button class="yui-pill yui-pill--ok yui-start__connect" type="button">Connect</button>
+      <button class="yui-pill yui-pill--ok yui-key-entry__action" type="button">Connect</button>
     </div>`;
   const keyRow = `<div class="yui-row yui-start__keyrow"><div class="yui-row__main"><span class="yui-row__label">${S.keyLabel}</span><span class="yui-row__sub">${S.keySub}</span></div><button class="yui-link-btn" type="button" data-replace>${S.replaceKey}</button></div>`;
   const connected = {
-    before: `<p class="yui-start__done" role="status">${DONE}<span>${S.done}</span></p>${voiceSec}${helpSec}`,
-    replace: `<div class="yui-tab-stack" style="gap:0.75rem"><p class="yui-start__done" role="status">${DONE}<span>${S.done}</span></p><div class="yui-group">${keyRow}${pasteRow(true, "k-a")}</div></div>${voiceSec}${helpSec}`,
-    rejected: `<div class="yui-tab-stack" style="gap:0.75rem"><p class="yui-start__rejected" role="alert">${WARN}<span>${S.rejected}</span></p><div class="yui-group mock-focus">${makeRow}${pasteRow(false, "k-b")}</div></div>${voiceSec}${helpSec}`,
+    before: `<p class="yui-connected__done" role="status">${DONE}<span>${S.done}</span></p>${voiceSec}${helpSec}`,
+    replace: `<div class="yui-connected__stack" style="gap:0.75rem"><p class="yui-connected__done" role="status">${DONE}<span>${S.done}</span></p><div class="yui-group">${keyRow}${pasteRow(true, "k-a")}</div></div>${voiceSec}${helpSec}`,
+    rejected: `<div class="yui-connected__stack" style="gap:0.75rem"><p class="yui-connected__rejected" role="alert">${WARN}<span>${S.rejected}</span></p><div class="yui-group mock-focus">${makeRow}${pasteRow(false, "k-b")}</div></div>${voiceSec}${helpSec}`,
   };
   const settingsWin = (body) => `<div class="win"><div class="yui-quick"><div class="yui-quick__cols">
       <div class="yui-rail"><div class="yui-tabs" role="tablist">${RAIL}</div></div>
@@ -251,7 +250,7 @@ tr:last-child td { border-bottom: 0; }
         <div class="yui-tabpanel" role="tabpanel">
           <h1 class="yui-tabpanel__title">Connection</h1>
           <div class="yui-seg yui-conn-views" role="radiogroup" aria-label="How to connect"><button class="yui-seg__btn" type="button" role="radio" aria-checked="true">Quick start</button><button class="yui-seg__btn" type="button" role="radio" aria-checked="false">Detailed settings</button></div>
-          <div class="yui-conn-view"><div class="yui-tab-stack"><div class="yui-start__connected">${body}</div></div></div>
+          <div class="yui-conn-view"><div class="yui-tab-stack"><div class="yui-connected__group">${body}</div></div></div>
         </div>
       </div>
     </div></div></div>`;

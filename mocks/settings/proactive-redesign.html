@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/pace/pace-section.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/workflows/workflow-list.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/cue-list/cue-list.css">
+<link rel="stylesheet" href="../../src/ui/controls/number-field/number-field.css">
 <style>
 @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
 
@@ -63,7 +64,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
 /* Item 4: one field width and one unit slot for every number row, so the inputs share both edges. */
 .mock-num { gap: 0.5rem; }
 .mock-num .yui-num-input { width: 5.5rem; }
-.mock-num .yui-cue__suffix { width: 3rem; }
+.mock-num .yui-num__unit { width: 3rem; }
 /* Item 3: the workflow form opens in place; its fields keep the number fields' inset Hairline at rest. */
 .mock-wf-form > * + * { border-top: 1px solid var(--yui-edge); }
 .mock-wf-form .yui-input-wrap:not(:focus-within) { box-shadow: inset 0 0 0 1px var(--yui-edge); }
@@ -246,14 +247,14 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
     `<details class="yui-fold${off ? " yui-fold--off" : ""}"${open ? " open" : ""}${key ? ` data-fold="${key}"` : ""}><summary>${CHEV}<span class="yui-fold__title">${title}</span><span class="yui-fold__aside"${off ? " hidden" : ""}>${aside}</span><span class="yui-fold__aside yui-fold__aside--off"${off ? "" : " hidden"}>${T.off}</span></summary><div class="yui-fold__body">${offLine ? `<p class="yui-fold__off"${off ? "" : " hidden"}>${T.offNote}</p>` : ""}${body}</div></details>`;
   // A number row (markup.ts numRowHtml); `fixed` is item 4's one field width and unit slot.
   const numRow = ({ label, sub = "", hints = [], value, max, unit = "" }, fixed) =>
-    `<div class="yui-row"><div class="yui-row__main"><label class="yui-input-row__label">${label}</label>${sub ? `<span class="yui-input-row__sub">${sub}</span>` : ""}${hints.map((h) => `<span class="yui-row__sub">${h}</span>`).join("")}</div><div class="yui-num${fixed ? " mock-num" : ""}"><input class="yui-num-input" type="number" min="0" max="${max}" inputmode="numeric" data-digits="${String(max).length}" value="${value}" aria-label="${esc(plain(label))}" />${unit || fixed ? `<span class="yui-cue__suffix">${unit}</span>` : ""}</div></div>`;
+    `<div class="yui-row"><div class="yui-row__main"><label class="yui-input-row__label">${label}</label>${sub ? `<span class="yui-row__sub">${sub}</span>` : ""}${hints.map((h) => `<span class="yui-row__sub">${h}</span>`).join("")}</div><div class="yui-num${fixed ? " mock-num" : ""}"><input class="yui-num-input" type="number" min="0" max="${max}" inputmode="numeric" data-digits="${String(max).length}" value="${value}" aria-label="${esc(plain(label))}" />${unit || fixed ? `<span class="yui-num__unit">${unit}</span>` : ""}</div></div>`;
   const cells = (list, checked, { disabled = false, cls = "" } = {}) => list.map((c) => `<button class="yui-seg__btn" type="button" role="radio" aria-checked="${plain(c) === checked}" tabindex="-1"${disabled ? " disabled" : ""}>${c}</button>`).join("");
   const segRow = (cls, label, sub, list, checked, { disabled = false, reason = "", segCls = "" } = {}) =>
     `<div class="yui-row ${cls}"><div class="yui-row__main"><span class="yui-row__label">${label}</span><span class="yui-row__sub">${sub}</span>${reason}</div><div class="yui-seg ${segCls}" role="radiogroup" aria-label="${esc(plain(label))}">${cells(list, checked, { disabled })}</div></div>`;
   const cueRow = (c, kind) => {
     const trig = kind === "time"
       ? `<input type="time" class="yui-time-input" aria-label="Time" value="${c.time}">`
-      : `<span class="yui-cue__minutes-label">Inactive</span><input type="number" class="yui-num-input" min="1" max="999" aria-label="Inactive minutes" value="${c.min}"><span class="yui-cue__suffix">min</span>`;
+      : `<span class="yui-cue__minutes-label">Inactive</span><input type="number" class="yui-num-input" min="1" max="999" aria-label="Inactive minutes" value="${c.min}"><span class="yui-num__unit">min</span>`;
     return `<div class="yui-cue"><div class="yui-cue__collapsed"><button type="button" class="yui-cue__label" aria-expanded="false"><span class="yui-cue__chevron" aria-hidden="true">${CUE_CHEV}</span><span class="yui-cue__name">${esc(c.label)}</span><span class="yui-cue__ctx-preview">${esc(c.ctx)}</span></button><div class="yui-cue__trigger">${trig}</div>${sw("Toggle " + c.label, true)}<button type="button" class="yui-cue__delete" aria-label="Delete">${CROSS}</button></div></div>`;
   };
   const cueRows = (list, kind) => `<div class="yui-cue-list">${list.map((c) => cueRow(c, kind)).join("")}</div>`;
