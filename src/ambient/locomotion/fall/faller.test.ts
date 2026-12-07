@@ -230,6 +230,23 @@ const LOWER_MONITOR: ScreenMonitor = {
 const LOWER_GROUNDED_Y = 2580;
 const LOWER_FLOOR = { kind: "floor", y: 3000 } as const;
 
+/** The side-by-side mixed-scale layout: the 2x screen's point bounds end at x 1728. */
+const LEFT_2X: ScreenMonitor = {
+  position: { x: 0, y: 0 },
+  size: { width: 3456, height: 2234 },
+  workArea: { position: { x: 0, y: 0 }, size: { width: 3456, height: 2234 } },
+  scaleFactor: 2,
+};
+/** The 1x screen beside it, from x 1728 to 3648; her feet stand on its floor (1080). */
+const RIGHT_1X: ScreenMonitor = {
+  position: { x: 1728, y: 0 },
+  size: { width: 1920, height: 1080 },
+  workArea: { position: { x: 1728, y: 0 }, size: { width: 1920, height: 1080 } },
+  scaleFactor: 1,
+};
+/** Window y that puts the feet on the 1x screen's floor (1080). */
+const MIXED_FLOOR_GROUNDED_Y = 660;
+
 /** On-screen character width; the 0.5 fraction asks for 80 px of room either side. */
 const CHAR_WPX = 160;
 
@@ -899,6 +916,25 @@ describe("createFaller", () => {
 
     expect(await h.faller.drop({ place: true })).toBe(true);
     expect(log.warn).not.toHaveBeenCalled();
+  });
+
+  it("lands on the floor of the screen her feet are on when a bigger-scale screen sits beside it", async () => {
+    // Feet on the 1x screen (floor 1080) past the 2x screen's right edge.
+    const h = makeHarness({
+      position: { x: 2000, y: 300 },
+      scale: 1,
+      monitors: [LEFT_2X, RIGHT_1X],
+    });
+    const { done } = await h.beginFall();
+    await h.fallTo(MIXED_FLOOR_GROUNDED_Y);
+    await done;
+
+    expect(h.positions.at(-1)).toEqual({ x: 2000, y: MIXED_FLOOR_GROUNDED_Y });
+    expect(h.lands).toHaveBeenCalledWith({
+      heightPx: 360,
+      surface: { kind: "floor", y: 1080 },
+      fell: true,
+    });
   });
 
   it("says why it skipped a drop whose feet are on no monitor at all", async () => {
