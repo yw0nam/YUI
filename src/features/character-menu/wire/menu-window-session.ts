@@ -126,17 +126,21 @@ export function createMenuWindowSession(deps: {
         throw err;
       }
       const { id, frame, workArea } = open;
-      const actual = await win.frame().catch(() => null);
-      const axes = ["x", "y", "width", "height"] as const;
-      const misplaced =
-        actual === null || axes.some((key) => Math.abs(actual[key] - plan.rect[key]) > 1);
-      const fields = { id, frame, workArea, rect: plan.rect, actual };
-      if (misplaced) log.warn("menu_misplaced", fields);
-      else log.info("menu_placed", fields);
       placed = open;
       picksTo = open;
       clickThrough.start();
       deps.emit({ type: "shown", id: open.id });
+      void win
+        .frame()
+        .catch(() => null)
+        .then((actual) => {
+          const axes = ["x", "y", "width", "height"] as const;
+          const misplaced =
+            actual === null || axes.some((key) => Math.abs(actual[key] - plan.rect[key]) > 1);
+          const fields = { id, frame, workArea, rect: plan.rect, actual };
+          if (misplaced) log.warn("menu_misplaced", fields);
+          else log.info("menu_placed", fields);
+        });
       return { fold: plan.fold, top: plan.top, chest: open.chest, head: open.nameTop };
     },
     async restore() {
