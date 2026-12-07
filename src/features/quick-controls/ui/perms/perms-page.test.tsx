@@ -6,7 +6,7 @@
 
 import { within } from "@testing-library/dom";
 import { fireEvent } from "@testing-library/react";
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MonitorInfo } from "../../../../io/window/capture/screen-source-provider";
 import type { Logger } from "../../../../logger";
@@ -30,10 +30,12 @@ function build({
   enabled = false,
   open = true,
   listMonitors = vi.fn(async (): Promise<MonitorInfo[]> => [{ index: 0, primary: true }]),
+  localAccessSection,
 }: {
   enabled?: boolean;
   open?: boolean;
   listMonitors?: () => Promise<MonitorInfo[]>;
+  localAccessSection?: () => ReactNode;
 } = {}) {
   const settings = newSettings();
   if (enabled) settings.setEnabled(true);
@@ -44,6 +46,7 @@ function build({
       sourceProvider: { listMonitors },
       log,
       isOpen: () => open,
+      localAccessSection,
     }),
   );
   pages.push(page);
@@ -124,6 +127,21 @@ describe("createPermsPage", () => {
 
     expect(listMonitors).not.toHaveBeenCalled();
     expect(document.querySelector(".yui-screenshot-switch")).toBeNull();
+  });
+
+  it("renders the injected localAccessSection directly below the Screen capture section", () => {
+    const { page } = build({
+      localAccessSection: () => (
+        <div className="yui-sec" data-test-local-access="true">
+          <h2 className="yui-sec__title">Local files and commands</h2>
+        </div>
+      ),
+    });
+
+    const sections = [...page.el.querySelectorAll<HTMLElement>(":scope > .yui-sec")];
+    expect(sections).toHaveLength(2);
+    expect(sections[0]?.querySelector(".yui-screenshot-switch")).not.toBeNull();
+    expect(sections[1]?.dataset.testLocalAccess).toBe("true");
   });
 });
 
@@ -299,5 +317,24 @@ describe("createQuickControls — monitor picker error/empty state", () => {
     expect(qc.el.querySelectorAll(".yui-mon[role=radio]")).toHaveLength(0);
 
     act(() => qc.dispose());
+  });
+
+  it("threads localAccessSection from createQuickControls into the Permissions page", async () => {
+    const qc = await openQc({
+      localAccessSection: () => (
+        <div className="yui-sec" data-test-local-access="true">
+          <h2 className="yui-sec__title">Local files and commands</h2>
+        </div>
+      ),
+    });
+    try {
+      const injected = qc.el.querySelector<HTMLElement>("[data-test-local-access='true']");
+      expect(injected).not.toBeNull();
+      expect(
+        injected?.previousElementSibling?.querySelector(".yui-screenshot-switch"),
+      ).not.toBeNull();
+    } finally {
+      act(() => qc.dispose());
+    }
   });
 });
