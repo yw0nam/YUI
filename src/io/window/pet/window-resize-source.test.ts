@@ -221,8 +221,8 @@ describe("window-resize-source — wheel handler", () => {
     fire({ ctrlKey: true, deltaY: -100 });
     await settle();
 
-    expect(state.width).toBeCloseTo(449.44, 4);
-    expect(state.height).toBeCloseTo(674.16, 4);
+    expect(state.width).toBe(450);
+    expect(state.height).toBe(674);
   });
 
   it("stop() removes the listener and further wheels are inert", async () => {
@@ -336,9 +336,45 @@ describe("window-resize-source — wheel handler", () => {
     await settle();
 
     expect(setFrame).toHaveBeenCalledTimes(1);
-    expect(state.x).toBeCloseTo(994, 6);
-    expect(state.y).toBeCloseTo(485.6, 6);
-    expect(state.width).toBeCloseTo(212, 6);
-    expect(state.height).toBeCloseTo(318, 6);
+    expect({ ...state }).toEqual({ x: 994, y: 486, width: 212, height: 318 });
+  });
+
+  it("three notches up and three down keep her feet within a point and return the window where it started", async () => {
+    // macOS lands a frame on whole points, the bottom edge and the height rounded up (#2422).
+    const { win, state } = makeWindow({ x: 1000, y: 500 }, { width: 200, height: 300 });
+    win.setFrame.mockImplementation(async (rect) => {
+      const bottom = Math.ceil(rect.y + rect.height - 1e-9);
+      const right = Math.ceil(rect.x + rect.width - 1e-9);
+      state.height = Math.ceil(rect.height - 1e-9);
+      state.width = Math.ceil(rect.width - 1e-9);
+      state.y = bottom - state.height;
+      state.x = right - state.width;
+    });
+    // Her feet stand 0.8 of the way down the window, centred.
+    const feetOf = () => ({ x: state.x + state.width / 2, y: state.y + 0.8 * state.height });
+    const footprint: ReadFootprint = async () => {
+      const feet = feetOf();
+      return {
+        feet,
+        box: { x: feet.x - 40, y: feet.y - 200, width: 80, height: 200 },
+        seat: { x: feet.x, y: feet.y - 90 },
+      };
+    };
+    const { target, fire } = makeTarget();
+    const source = createWindowResizeSource({ renderer, footprint, getWindow: () => win, target });
+    source.start();
+
+    const feetSeen: Array<{ x: number; y: number }> = [];
+    for (const deltaY of [-100, -100, -100, 100, 100, 100]) {
+      fire({ ctrlKey: true, deltaY });
+      await source.settled();
+      feetSeen.push(feetOf());
+    }
+
+    for (const feet of feetSeen) {
+      expect(Math.abs(feet.x - 1100)).toBeLessThanOrEqual(1);
+      expect(Math.abs(feet.y - 740)).toBeLessThanOrEqual(1);
+    }
+    expect({ ...state }).toEqual({ x: 1000, y: 500, width: 200, height: 300 });
   });
 });

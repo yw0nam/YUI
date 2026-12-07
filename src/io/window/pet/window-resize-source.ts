@@ -42,6 +42,7 @@ export function stepFactor(deltaY: number): number {
 /**
  * Next window bounds for a scale step, aspect kept within [MIN_LOGICAL, MAX_LOGICAL], with `feet` (default
  * bottom centre) held at the same screen point; null for a no-op step. A peek pin drifts her x by its offset × (1 − f).
+ * The bounds are whole points, because macOS rounds a fractional frame's bottom edge and height up (#2422).
  */
 export function nextBounds(
   pos: { x: number; y: number },
@@ -55,10 +56,15 @@ export function nextBounds(
   if (fMin > fMax) return null;
   const f = Math.min(Math.max(factor, fMin), fMax);
   if (Math.abs(f - 1) < NOOP_EPS) return null;
-  const width = size.width * f;
-  const height = size.height * f;
+  // An even width keeps her centred feet on a whole point, so rounding x never ties one way.
+  const width = 2 * Math.round((size.width * f) / 2);
+  const height = Math.round(size.height * f);
+  if (width === size.width && height === size.height) return null;
   return {
-    pos: { x: pos.x + feet.x * (1 - f), y: pos.y + feet.y * (1 - f) },
+    pos: {
+      x: Math.round(pos.x + feet.x * (1 - width / size.width)),
+      y: Math.round(pos.y + feet.y * (1 - height / size.height)),
+    },
     size: { width, height },
   };
 }
@@ -126,18 +132,8 @@ export function createWindowResizeSource(deps: WindowResizeSourceDeps): WindowRe
           feet,
         );
         if (next) {
-          await win.setFrame({
-            x: next.pos.x,
-            y: next.pos.y,
-            width: next.size.width,
-            height: next.size.height,
-          });
-          const applied = {
-            x: Math.round(next.pos.x),
-            y: Math.round(next.pos.y),
-            width: Math.round(next.size.width),
-            height: Math.round(next.size.height),
-          };
+          const applied = { ...next.pos, ...next.size };
+          await win.setFrame(applied);
           log.debug("resize.applied", applied);
           deps.onApplied?.(applied);
         }
