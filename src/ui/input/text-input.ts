@@ -109,6 +109,8 @@ export function createTextInput(
   let conditionText: Text | null = null;
   // Input bottom offset (px) — updated by setInputAnchor, used to lift the bubble while the input is open.
   let inputBottomPx = DEFAULT_INPUT_BOTTOM_PX;
+  // The fade-out end a dismiss waits for; a summon drops it, because a hidden window delivers it late.
+  let pendingDismissEnd: ((e: TransitionEvent) => void) | null = null;
 
   const formEl = document.createElement("form");
   formEl.className = "yui-input";
@@ -157,9 +159,15 @@ export function createTextInput(
     if (!formEl.hidden) liftBubbleAboveInput();
   }
 
+  function dropPendingDismiss(): void {
+    if (pendingDismissEnd) formEl.removeEventListener("transitionend", pendingDismissEnd);
+    pendingDismissEnd = null;
+  }
+
   function summonInput(): void {
     // Idempotent: a re-summon on an open input must not reset the error state or replay the reveal.
     if (isInputOpen()) return;
+    dropPendingDismiss();
     formEl.hidden = false;
     formEl.classList.remove("is-error");
     errorEl.textContent = "";
@@ -176,7 +184,7 @@ export function createTextInput(
     field.blur();
     const onEnd = (e: TransitionEvent): void => {
       if (e.propertyName !== "opacity") return;
-      formEl.removeEventListener("transitionend", onEnd);
+      dropPendingDismiss();
       if (!formEl.classList.contains("is-open")) {
         formEl.hidden = true;
         field.value = "";
@@ -189,7 +197,9 @@ export function createTextInput(
         onOpenChange?.(false);
       }
     };
+    dropPendingDismiss();
     formEl.addEventListener("transitionend", onEnd);
+    pendingDismissEnd = onEnd;
   }
 
   function isInputOpen(): boolean {
