@@ -484,9 +484,17 @@ export function createClimber(deps: ClimberDeps): Climber {
           picked.edgeX >= m.workArea.x &&
           picked.edgeX <= m.workArea.x + m.workArea.width,
       );
-      const segments = upperMonitor
-        ? floorSegments(w.monitors, upperMonitor, size.width, hangPx)
-        : [];
+      const charWpx = renderer.getCharacterWidthPx();
+      const segments =
+        upperMonitor && charWpx !== null
+          ? floorSegments(
+              w.monitors,
+              upperMonitor,
+              { left: w.anchorX - charWpx / 2, width: charWpx },
+              size.width,
+              hangPx,
+            )
+          : [];
       landing = {
         x: clampToFloorSegments(segments, picked.edgeX - w.anchorX),
         y: picked.topY - w.anchorY,

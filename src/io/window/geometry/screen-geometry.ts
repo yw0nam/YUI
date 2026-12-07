@@ -97,17 +97,18 @@ export function descentEdges(monitors: ScreenMonitor[], monitor: ScreenMonitor):
   return edges;
 }
 
-/** The descent edge at either end of `segment`, preferring the end nearest `x`. */
+/** The descent edge at either end of `segment`, preferring the end nearest `x`. Each end is where her body meets the edge. */
 export function edgeAtSegmentEnd(
   edges: DescentEdge[],
   segment: { left: number; right: number },
-  windowWidth: number,
+  body: { left: number; width: number },
   x: number,
 ): DescentEdge | null {
   let nearest: { edge: DescentEdge; distance: number } | null = null;
   for (const edge of edges) {
     const end = edge.side === "right" ? segment.right : segment.left;
-    const edgeAtEnd = edge.side === "right" ? segment.right + windowWidth : segment.left;
+    const edgeAtEnd =
+      edge.side === "right" ? segment.right + body.left + body.width : segment.left + body.left;
     if (Math.abs(edgeAtEnd - edge.edgeX) > FLOOR_LINE_TOLERANCE_PX) continue;
     const distance = Math.abs(x - end);
     if (!nearest || distance < nearest.distance) nearest = { edge, distance };
@@ -116,13 +117,15 @@ export function edgeAtSegmentEnd(
 }
 
 /**
- * Window-origin x ranges a stroll may use on `monitor`'s floor: the same-floor span minus
- * every stretch where a window of `windowWidth` standing on the line would overlap another
- * monitor through the `hangPx` it hangs below the feet.
+ * Window-origin x ranges a stroll may use on `monitor`'s floor: her body box (`body`, its
+ * left edge and width inside the window) stays on the same-floor span, minus every stretch
+ * where a window of `windowWidth` would overlap another monitor through the `hangPx` it
+ * hangs below the feet.
  */
 export function floorSegments(
   monitors: ScreenMonitor[],
   monitor: ScreenMonitor,
+  body: { left: number; width: number },
   windowWidth: number,
   hangPx: number,
 ): Array<{ left: number; right: number }> {
@@ -147,7 +150,7 @@ export function floorSegments(
       grew = true;
     }
   }
-  let segments = [{ left, right: right - windowWidth }];
+  let segments = [{ left: left - body.left, right: right - body.left - body.width }];
   for (const other of monitors) {
     if (absorbed.has(other)) continue;
     // The flash this guards against is a backing-scale mismatch, not overlap on its own —

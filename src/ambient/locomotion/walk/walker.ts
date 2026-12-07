@@ -22,7 +22,8 @@
  */
 
 import type { DescendConfig, WalkConfig } from "../../../config/validators/avatar/types";
-import type { MotionKind } from "../../../contract";
+import type { MotionKind, ScreenPoint } from "../../../contract";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import {
   clampToFloorSegments,
   clampToWorkArea,
@@ -155,13 +156,29 @@ function nearestSegment(
 function usableFloorSegments(
   monitors: ScreenMonitor[],
   monitor: ScreenMonitor,
-  width: number,
+  body: { left: number; width: number },
+  windowWidth: number,
   hangPx: number,
   cfg: WalkConfig,
 ): Array<{ left: number; right: number }> {
-  return floorSegments(monitors, monitor, width, hangPx).filter(
+  return floorSegments(monitors, monitor, body, windowWidth, hangPx).filter(
     (s) => s.right - s.left >= cfg.distance_min_px,
   );
+}
+
+/** The monitor whose floor line her feet stand on within `tolerancePx`, else the one whose bounds contain them. */
+function monitorUnderFeet(
+  monitors: ScreenMonitor[],
+  feet: ScreenPoint,
+  tolerancePx: number,
+): ScreenMonitor | null {
+  const onFloor = monitors.find((m) => {
+    const wa = m.workArea;
+    return (
+      feet.x >= wa.x && feet.x < wa.x + wa.width && Math.abs(feet.y - floorPx(m)) <= tolerancePx
+    );
+  });
+  return onFloor ?? monitorAtLogical(monitors, feet.x, feet.y);
 }
 
 /** Document seam for the hidden-window guard — the renderer parks its rAF while hidden. */
@@ -180,9 +197,10 @@ export interface WalkerDeps {
     | "setBodyYaw"
     | "getPxPerMetre"
     | "getMotionDuration"
-    | "getCharacterAnchor"
     | "isPerched"
   >;
+  /** Her feet, body box and seat in screen points. */
+  footprint: ReadFootprint;
   getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
   /** Parks the real window once for a stroll that starts outside every floor segment. */
   travel: {
@@ -301,17 +319,19 @@ export function createWalker(deps: WalkerDeps): Walker {
     const startedAt = generation;
     const cfg = deps.getConfig();
     const pxPerMetre = renderer.getPxPerMetre();
-    // Feet in the pet window's client CSS px; the window bottom sits well below them.
-    const feet = renderer.getCharacterAnchor();
     const win = deps.getWindow();
-    const [f, monitors] = await Promise.all([win.frame(), deps.listMonitors()]);
+    const [f, monitors, footprint] = await Promise.all([
+      win.frame(),
+      deps.listMonitors(),
+      deps.footprint(),
+    ]);
     if (stopped || generation !== startedAt) return;
-    const monitor = monitorAtLogical(monitors, f.x, f.y);
+    const monitor = footprint && monitorUnderFeet(monitors, footprint.feet, cfg.floor_tolerance_px);
     if (!monitor || pxPerMetre === null || !(pxPerMetre > 0)) return;
     const floor = floorPx(monitor);
     const bodyId = renderer.getCurrentMotion()?.id;
     const gate: WalkGateState = {
-      onFloor: feet !== null && onFloor(f.y + feet.y, floor, cfg.floor_tolerance_px),
+      onFloor: footprint !== null && onFloor(footprint.feet.y, floor, cfg.floor_tolerance_px),
       perched: renderer.isPerched(),
       peeking: deps.isPeeking(),
       dragging: deps.isDragging(),
@@ -322,29 +342,29 @@ export function createWalker(deps: WalkerDeps): Walker {
         bodyId === WALK_MOTION_ID,
       reducedMotion: reduce,
     };
-    if (!canStartStroll(gate) || !feet) return;
+    if (!canStartStroll(gate) || !footprint) return;
     const x = f.x;
-    const width = f.width;
+    const body = { left: footprint.box.x - f.x, width: footprint.box.width };
     // The window's bottom margin can overlap a lower monitor even while the feet rest
     // on this one's floor, and a stroll through that stretch flashes a stale frame every
     // time AppKit redraws the window across the scale boundary underneath it.
-    const hangPx = f.height - feet.y;
-    const usable = usableFloorSegments(monitors, monitor, width, hangPx, cfg);
+    const hangPx = f.y + f.height - footprint.feet.y;
+    const usable = usableFloorSegments(monitors, monitor, body, f.width, hangPx, cfg);
     const found = nearestSegment(usable, x);
     if (!found) return;
     const { seg, distance } = found;
     const plan = planStroll({
       x,
-      width,
+      width: f.width,
       workX: seg.left,
-      workWidth: seg.right - seg.left + width,
+      workWidth: seg.right - seg.left + f.width,
       cfg,
       rng,
     });
     if (!plan) return;
     let descend: DescentEdge | undefined;
     if (distance === 0) {
-      const edge = edgeAtSegmentEnd(descentEdges(monitors, monitor), seg, width, x);
+      const edge = edgeAtSegmentEnd(descentEdges(monitors, monitor), seg, body, x);
       if (edge && rng() < deps.getDescendConfig().chance) {
         plan.toX = edge.side === "right" ? seg.right : seg.left;
         plan.direction = edge.side === "right" ? 1 : -1;
@@ -403,9 +423,12 @@ export function createWalker(deps: WalkerDeps): Walker {
     const startedAt = generation;
     const cfg = deps.getConfig();
     const pxPerMetre = renderer.getPxPerMetre();
-    const feet = renderer.getCharacterAnchor();
     const win = deps.getWindow();
-    const [f, monitors] = await Promise.all([win.frame(), deps.listMonitors()]);
+    const [f, monitors, footprint] = await Promise.all([
+      win.frame(),
+      deps.listMonitors(),
+      deps.footprint(),
+    ]);
     if (stopped || generation !== startedAt) return "lost";
     if (pxPerMetre === null || !(pxPerMetre > 0)) return "lost";
     const x = f.x;
@@ -415,16 +438,16 @@ export function createWalker(deps: WalkerDeps): Walker {
     // a floor-standing target is confined to the segments a per-frame move would flicker
     // across.
     let target = toX;
-    const monitor = monitorAtLogical(monitors, f.x, f.y);
+    const monitor = footprint && monitorUnderFeet(monitors, footprint.feet, cfg.floor_tolerance_px);
     if (
       monitor &&
-      feet &&
+      footprint &&
       deps.travel.current() === null &&
-      onFloor(f.y + feet.y, floorPx(monitor), cfg.floor_tolerance_px)
+      onFloor(footprint.feet.y, floorPx(monitor), cfg.floor_tolerance_px)
     ) {
-      const width = f.width;
-      const hangPx = f.height - feet.y;
-      const usable = usableFloorSegments(monitors, monitor, width, hangPx, cfg);
+      const body = { left: footprint.box.x - f.x, width: footprint.box.width };
+      const hangPx = f.y + f.height - footprint.feet.y;
+      const usable = usableFloorSegments(monitors, monitor, body, f.width, hangPx, cfg);
       const clamped = clampToFloorSegments(usable, toX);
       if (clamped !== target) {
         log.info("walk_target_clamped", { toX: target, clamped });

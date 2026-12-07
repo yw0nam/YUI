@@ -67,6 +67,7 @@ export function wireWalker(deps: {
     };
     walker = createWalker({
       renderer,
+      footprint: deps.footprint,
       getWindow: deps.travelFrame.getWindow,
       travel: deps.travelFrame.travel,
       listMonitors: listScreenMonitors,

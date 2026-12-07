@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WalkConfig } from "../../../config/validators/avatar/types";
-import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
 import type { Travel } from "../../../io/window/geometry/travel-frame";
 import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
@@ -268,7 +267,7 @@ function makeHarness(
     },
   };
 
-  const deps: WalkerDeps & { footprint: ReadFootprint } = {
+  const deps: WalkerDeps = {
     renderer: {
       onTick: (fn) => {
         tick = fn;
@@ -287,10 +286,6 @@ function makeHarness(
         yaws.push({ rad, easeMs });
       },
       getPxPerMetre: () => (over.pxPerMetre === undefined ? 300 : over.pxPerMetre),
-      getCharacterAnchor: () => {
-        const y = over.feetY === undefined ? FEET_Y : over.feetY;
-        return y === null ? null : { x: 200, y };
-      },
       isPerched: () => over.perched ?? false,
     },
     footprint: async () => {

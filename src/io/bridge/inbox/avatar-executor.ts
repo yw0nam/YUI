@@ -175,7 +175,10 @@ function spotOrigin(
   const onFloor = (x: number): number => {
     if (feetOffsetPx === null) return x;
     const hangPx = size.height - feetOffsetPx;
-    return clampToFloorSegments(floorSegments(monitors, monitor, size.width, hangPx), x);
+    return clampToFloorSegments(
+      floorSegments(monitors, monitor, { left: 0, width: size.width }, size.width, hangPx),
+      x,
+    );
   };
   switch (spot) {
     case "top-left":
