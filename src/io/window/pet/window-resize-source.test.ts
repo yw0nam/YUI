@@ -6,6 +6,7 @@
  */
 
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import type { ReadFootprint } from "../geometry/footprint";
 import {
   createWindowResizeSource,
   MIN_LOGICAL,
@@ -274,5 +275,31 @@ describe("window-resize-source — wheel handler", () => {
     expect(() => fire({ ctrlKey: true, deltaY: -100 })).not.toThrow();
     await settle();
     expect(win.setFrame).not.toHaveBeenCalled();
+  });
+
+  it("keeps her feet at the same screen point across a ctrl+wheel step", async () => {
+    const { win, setFrame, state } = makeWindow({ x: 1000, y: 500 }, { width: 200, height: 300 });
+    const { target, fire } = makeTarget();
+    const footprint: ReadFootprint = async () => ({
+      feet: { x: 1100, y: 740 },
+      box: { x: 1060, y: 540, width: 80, height: 200 },
+      seat: { x: 1100, y: 650 },
+    });
+    const source = createWindowResizeSource({
+      renderer,
+      footprint,
+      getWindow: () => win,
+      target,
+    });
+    source.start();
+
+    fire({ ctrlKey: true, deltaY: -100 });
+    await settle();
+
+    expect(setFrame).toHaveBeenCalledTimes(1);
+    expect(state.x).toBeCloseTo(994, 6);
+    expect(state.y).toBeCloseTo(485.6, 6);
+    expect(state.width).toBeCloseTo(212, 6);
+    expect(state.height).toBeCloseTo(318, 6);
   });
 });

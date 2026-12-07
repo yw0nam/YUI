@@ -323,4 +323,16 @@ describe("attachKeepOnScreen", () => {
     await vi.runOnlyPendingTimersAsync();
     expect(win.moveTo).toHaveBeenCalledWith(1718, 400);
   });
+
+  it("moves the window by the delta that brings her body box on screen when the window center is already on", async () => {
+    pos = { x: 1650, y: 400 };
+    size = { width: 400, height: 600 };
+
+    await attachKeepOnScreen(win, listMonitors, {
+      body: async () => ({ x: 1950, y: 500, width: 100, height: 200 }),
+    });
+    await vi.runOnlyPendingTimersAsync();
+
+    expect(win.moveTo).toHaveBeenCalledWith(1568, 400);
+  });
 });
