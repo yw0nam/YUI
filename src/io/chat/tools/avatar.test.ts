@@ -151,6 +151,7 @@ describe("yui.look screen geometry", () => {
       getWindow: () => layout.window ?? pet(1600, -600, 300, 400),
       listMonitors: async () => layout.monitors ?? MAC_MONITORS,
       capturer: { capture: vi.fn(), captureAt: capture },
+      footprint: async () => null,
     };
     const { methods } = createLookApi(() => executor(), ports);
     return { screen: (monitor?: unknown) => methods.screen(signal, monitor), capture };
@@ -234,6 +235,7 @@ describe("yui.look", () => {
       getWindow: () => pet(1600, -600, 300, 400),
       listMonitors: async () => MAC_MONITORS,
       capturer: { captureAt: over.capture ?? shot },
+      footprint: async () => null,
     };
   }
 

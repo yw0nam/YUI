@@ -16,7 +16,7 @@ export interface ScreenQueryPorts {
   getWindow(): Pick<ScreenWindow, "frame"> | null;
   listMonitors(): Promise<ScreenMonitor[]>;
   capturer: Pick<ScreenCapturer, "captureAt">;
-  footprint?: ReadFootprint;
+  footprint: ReadFootprint;
 }
 
 function isDisplayNumber(value: unknown, count: number): value is number {
@@ -28,7 +28,7 @@ function centre(rect: ScreenRect): ScreenPoint {
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 }
 
-/** A screenshot of display `monitor`, or of the display under her feet (falling back to the pet window's centre) when absent. */
+/** A screenshot of display `monitor`, or of the display under her feet or window centre when absent. */
 export async function queryScreen(
   ports: ScreenQueryPorts,
   monitor?: unknown,
@@ -48,7 +48,7 @@ export async function queryScreen(
       point = centre(chosen.bounds);
       holder = chosen;
     } else {
-      const footprint = (await ports.footprint?.()) ?? null;
+      const footprint = await ports.footprint();
       const byFeet =
         footprint &&
         (monitorWithFloorAt(
@@ -57,8 +57,8 @@ export async function queryScreen(
           (below) => Math.abs(below) <= FLOOR_LINE_TOLERANCE_PX,
         ) ??
           monitorAtLogical(monitors, footprint.feet.x, footprint.feet.y));
-      if (footprint && byFeet) {
-        point = footprint.feet;
+      if (byFeet) {
+        point = centre(byFeet.bounds);
         holder = byFeet;
       } else {
         point = centre(await win!.frame());

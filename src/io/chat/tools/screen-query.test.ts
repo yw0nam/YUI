@@ -38,7 +38,7 @@ describe("queryScreen", () => {
       text: "screenshot of display 1",
       images: ["data:image/jpeg;base64,YQ=="],
     });
-    expect(captureAt).toHaveBeenCalledWith({ x: 1050, y: 500 }, 1);
+    expect(captureAt).toHaveBeenCalledWith({ x: 1500, y: 400 }, 1);
   });
 
   it("captures a dockless display at its centre when her feet stand on its bounds bottom", async () => {
