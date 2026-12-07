@@ -6,6 +6,8 @@
 
 The client handles **firing**: it detects a candidate event, chooses which character receives a turn for it and in what order, and names the topic or direction the backend is told to address. The client never writes the reply. **Judgment** belongs to the backend: the words a character speaks, and whether a character that received a turn speaks at all. The backend expresses silence by sending no/empty speech text or the bare `[SILENT]` token, and the client renders whatever text arrives. No brain lives in the client. A greeting is card text performed verbatim; the client writes no words.
 
+Character relationship state lives only in YUI (`Relation`), and external GitHub/PR notifications belong to `skills/thread-producer/SKILL.md`.
+
 ## Backend-agnostic
 
 The backend is whichever agent the user selects. No code path, doc, or skill outside `integrations/<agent>/` assumes a specific backend agent's behavior, configuration, or install route; each addresses any agent that speaks the contract in `docs/reference/`. Agent-specific wiring lives under `integrations/<agent>/`. Plugin-discovery files whose names an outside ecosystem fixes (`SKILL.md` frontmatter) are packaging and carry no such assumption. `README.md` recommends backends by capability and names an agent with an adapter under `integrations/` as the worked example.
@@ -57,7 +59,6 @@ Read these when the trigger applies; they are not loaded by default.
 - **How data moves between modules, and where a new feature goes** → `docs/agent-guide/architecture/map.js` (viewer: `index.html` beside it)
 - **Plugins (`plugins/`)** → `docs/agent-guide/plugins.md` — one Rust crate (the `plugins-rust` CI job) per plugin under `plugins/`
 - **Building a plugin for yourself, or contributing one** → `coding-agents/yui-dev/skills/yui-plugin/SKILL.md`
-- **Agent desire system (Hermes-side)** → `integrations/hermes/desire/README.md`
 - **Connecting Hermes Agent as the backend (Responses mode, dev proxy, auth)** → `integrations/hermes/README.md`
 - **Installing the OpenClaw channel plugin (`openclaw-yui`) as the backend, or repairing that connection** → `integrations/openclaw/skills/yui-openclaw-setup/SKILL.md`
 - **Setting up or speaking the daily briefing (any backend agent)** → `skills/yui-daily-briefing/SKILL.md`
