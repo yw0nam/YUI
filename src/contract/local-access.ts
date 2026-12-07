@@ -26,6 +26,12 @@ export interface AttachedFileContext {
   path: string;
 }
 
+/** The active session grants as the shell emits them, highest revision last. */
+export interface LocalAccessSnapshot {
+  revision: number;
+  grants: LocalAccessGrantRow[];
+}
+
 /** What an ungranted operation asks the user for: a folder read, a folder write, or commands. */
 export type LocalAccessRequestKind = "folder_read" | "folder_write" | "exec";
 

@@ -73,7 +73,11 @@ function PageTitle({ frame, id, hidden }: { frame: AskWindowFrame; id: string; h
   }
   return (
     <div className="yui-ask-window__title yui-settings-card__title" hidden={hidden}>
-      {frame.type === "settings_request" ? settingsRequestTitle(frame) : pluginRequestTitle(frame)}
+      {frame.type === "settings_request"
+        ? settingsRequestTitle(frame)
+        : frame.type === "plugin_request"
+          ? pluginRequestTitle(frame)
+          : null}
     </div>
   );
 }
@@ -199,9 +203,9 @@ export function AskWindow({
                 />
               ) : frame.type === "settings_request" ? (
                 <SettingsRequestCard frame={frame} onDecision={onAnswer} />
-              ) : (
+              ) : frame.type === "plugin_request" ? (
                 <PluginRequestCard frame={frame} onDecision={onAnswer} onDismiss={onDismiss} />
-              )}
+              ) : null}
             </div>
           );
         })}

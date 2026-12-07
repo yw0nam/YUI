@@ -3,15 +3,14 @@
  * Ask a missing grant raises, and the results the backend reads back.
  */
 
-import { describe, expect, it, vi, type Mock } from "vitest";
+import { describe, expect, it, type Mock, vi } from "vitest";
 import type {
   DroppedInspectItem,
   LocalAccessGrantRow,
-  LocalAccessRequestResult,
   LocalOpResponse,
   RequestLocalAccess,
 } from "../../../contract/local-access";
-import { TURN_STOPPED, type ClientTool } from "../../../io/chat/tools/client-tools";
+import { type ClientTool, TURN_STOPPED } from "../../../io/chat/tools/client-tools";
 import type { LocalAccessClient } from "./local-access-client";
 import { createLocalAccessTools } from "./local-tools";
 
@@ -19,7 +18,7 @@ function fakeClient(overrides: Partial<LocalAccessClient> = {}): LocalAccessClie
   const ok = async (): Promise<LocalOpResponse> => ({ status: "ok", text: "ok" });
   return {
     inspectDropped: vi.fn(async (): Promise<DroppedInspectItem[]> => []),
-    grantDropped: vi.fn(async () => {}),
+    grantDropped: vi.fn(async () => []),
     grantFolder: vi.fn(async () => {}),
     grantExec: vi.fn(async () => {}),
     list: vi.fn(async (): Promise<LocalAccessGrantRow[]> => []),
@@ -90,7 +89,12 @@ describe("createLocalAccessTools", () => {
       ["path"],
       { path: { type: "string" }, offset: { type: "integer" }, limit: { type: "integer" } },
     ],
-    ["yui_write_file", 70_000, ["path", "content"], { path: { type: "string" }, content: { type: "string" } }],
+    [
+      "yui_write_file",
+      70_000,
+      ["path", "content"],
+      { path: { type: "string" }, content: { type: "string" } },
+    ],
     [
       "yui_edit_file",
       70_000,
@@ -107,7 +111,12 @@ describe("createLocalAccessTools", () => {
       ["path", "query"],
       { path: { type: "string" }, query: { type: "string" }, regex: { type: "boolean" } },
     ],
-    ["yui_exec", 130_000, ["command", "cwd"], { command: { type: "string" }, cwd: { type: "string" }, timeout_ms: { type: "integer" } }],
+    [
+      "yui_exec",
+      130_000,
+      ["command", "cwd"],
+      { command: { type: "string" }, cwd: { type: "string" }, timeout_ms: { type: "integer" } },
+    ],
   ] as const)("%s declares its schema", (name, waitMs, required, properties) => {
     const { tool } = setup();
     const definition = tool(name).definition.function;
@@ -163,9 +172,10 @@ describe("createLocalAccessTools", () => {
     preset = "p2";
     await read.execute({ path: "/b" });
 
-    expect(
-      vi.mocked(client.readFile).mock.calls.map(([presetId]) => presetId),
-    ).toEqual(["p1", "p2"]);
+    expect(vi.mocked(client.readFile).mock.calls.map(([presetId]) => presetId)).toEqual([
+      "p1",
+      "p2",
+    ]);
   });
 
   it("asks at the folder, grants read, and retries once", async () => {
@@ -194,7 +204,12 @@ describe("createLocalAccessTools", () => {
 
   it.each([
     ["yui_write_file", "writeFile", { path: "/docs/a", content: "x" }, "read_write"],
-    ["yui_edit_file", "editFile", { path: "/docs/a", old_string: "a", new_string: "b" }, "read_write"],
+    [
+      "yui_edit_file",
+      "editFile",
+      { path: "/docs/a", old_string: "a", new_string: "b" },
+      "read_write",
+    ],
     ["yui_search_files", "searchFiles", { path: "/docs", query: "q" }, "read"],
   ] as const)("%s grants the write or read scope and retries once", async (name, method, args, scope) => {
     const client = fakeClient();
@@ -242,7 +257,10 @@ describe("createLocalAccessTools", () => {
 
     const result = await tool("yui_read_file").execute({ path: "/cat.png" });
 
-    expect(result).toEqual({ text: "a screenshot of a cat", images: ["data:image/png;base64,AAAA"] });
+    expect(result).toEqual({
+      text: "a screenshot of a cat",
+      images: ["data:image/png;base64,AAAA"],
+    });
   });
 
   it("tells the client about an OS-denied folder and reports it", async () => {
@@ -291,7 +309,9 @@ describe("createLocalAccessTools", () => {
 
     await expect(
       tool("yui_exec").execute({ command: "pnpm test", cwd: "/work", why: "check it" }),
-    ).resolves.toBe('{"exit_code":0,"timed_out":false,"stdout":"ok","stderr":"","truncated":false}');
+    ).resolves.toBe(
+      '{"exit_code":0,"timed_out":false,"stdout":"ok","stderr":"","truncated":false}',
+    );
 
     expect(requestAccess).toHaveBeenCalledExactlyOnceWith({
       kind: "exec",
@@ -299,7 +319,7 @@ describe("createLocalAccessTools", () => {
       command: "pnpm test",
       why: "check it",
     });
-    expect(client.grantExec).toHaveBeenCalledExactlyOnceWith("p1", "/work");
+    expect(client.grantExec).toHaveBeenCalledExactlyOnceWith("p1");
     expect(client.exec).toHaveBeenCalledTimes(2);
   });
 
@@ -331,7 +351,10 @@ describe("createLocalAccessTools", () => {
     const { tool } = setup({ client });
     const controller = new AbortController();
 
-    const pending = tool("yui_exec").execute({ command: "sleep 1", cwd: "/tmp" }, controller.signal);
+    const pending = tool("yui_exec").execute(
+      { command: "sleep 1", cwd: "/tmp" },
+      controller.signal,
+    );
     await Promise.resolve();
     const callId = vi.mocked(client.exec).mock.calls[0]![1];
     controller.abort();
