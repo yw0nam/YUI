@@ -62,7 +62,7 @@ export function floorPx(monitor: ScreenMonitor): number {
   return monitor.workArea.y + monitor.workArea.height;
 }
 
-/** The first monitor whose work area spans the feet' x and whose floor `accepts` the feet' offset below it, a dockless floor included. */
+/** The first monitor whose work area spans her feet's x and whose floor `accepts` her feet's offset below it, a dockless floor included. */
 export function monitorWithFloorAt(
   monitors: ScreenMonitor[],
   feet: ScreenPoint,

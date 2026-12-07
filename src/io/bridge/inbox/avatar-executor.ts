@@ -155,6 +155,18 @@ function monitorIndexAt(monitors: ScreenMonitor[], x: number, y: number): number
   return monitor === null ? null : monitors.indexOf(monitor);
 }
 
+/** Index of the monitor under her feet, else of the one holding the window's origin, or null. */
+function monitorIndexOf(
+  monitors: ScreenMonitor[],
+  frame: { x: number; y: number },
+  footprint: Footprint | null,
+): number | null {
+  const byFeet = footprint
+    ? monitorUnderFeet(monitors, footprint.feet, FLOOR_LINE_TOLERANCE_PX)
+    : null;
+  return byFeet ? monitors.indexOf(byFeet) : monitorIndexAt(monitors, frame.x, frame.y);
+}
+
 /**
  * Screen-point origin that puts `frame` at `spot` of `monitor`'s work area. With a
  * footprint, left/right inset her body box (top keeps the window edge so her hair stays
@@ -230,10 +242,7 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     const [frame, footprint] = await Promise.all([win.frame(), deps.footprint()]);
     let index: number;
     if (monitor === undefined) {
-      const byFeet = footprint
-        ? monitorUnderFeet(monitors, footprint.feet, FLOOR_LINE_TOLERANCE_PX)
-        : null;
-      index = byFeet ? monitors.indexOf(byFeet) : (monitorIndexAt(monitors, frame.x, frame.y) ?? 0);
+      index = monitorIndexOf(monitors, frame, footprint) ?? 0;
     } else {
       if (monitor < 0 || monitor >= monitors.length) return fail("not_found");
       index = monitor;
@@ -302,13 +311,7 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     try {
       const [frame, footprint] = await Promise.all([getWindow().frame(), deps.footprint()]);
       const monitors = await listMonitors().catch((): ScreenMonitor[] => []);
-      const byFeet = footprint
-        ? monitorUnderFeet(monitors, footprint.feet, FLOOR_LINE_TOLERANCE_PX)
-        : null;
-      const monitor = byFeet
-        ? monitors.indexOf(byFeet)
-        : monitorIndexAt(monitors, frame.x, frame.y);
-      return { x: frame.x, y: frame.y, monitor };
+      return { x: frame.x, y: frame.y, monitor: monitorIndexOf(monitors, frame, footprint) };
     } catch (err) {
       log.debug("position_unavailable", { degrade: true, error: String(err) });
       return null;
