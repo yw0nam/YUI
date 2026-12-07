@@ -3,7 +3,7 @@ import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
 import { avatarFixture } from "../../../config/load-test-helpers";
 import type { StageConfig } from "../../../config/validators/avatar/types";
 import type { StageSpot } from "../../../io/bridge/settings-bridge";
-import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
 import type { Renderer } from "../../../renderer";
 import { createSettingsVisit, type SettingsVisitDeps } from "./settings-visit";
 

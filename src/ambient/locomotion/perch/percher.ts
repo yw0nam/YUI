@@ -27,7 +27,10 @@ import {
   PERCH_POLL_MS,
   uncoveredSpan,
 } from "../../../io/window/geometry/perch";
-import { monitorAt, type ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import {
+  monitorAt,
+  type ScreenMonitor,
+} from "../../../io/window/geometry/screen-geometry-physical";
 import { createLogger } from "../../../logger";
 import type { TickFn } from "../../../renderer";
 import { type Rng, randRange } from "../../liveliness/cues";

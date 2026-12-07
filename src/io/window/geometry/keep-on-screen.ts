@@ -8,7 +8,7 @@
  */
 
 import { createLogger } from "../../../logger";
-import { monitorAt, type ScreenMonitor } from "./screen-geometry";
+import { monitorAt, type ScreenMonitor } from "./screen-geometry-physical";
 
 const log = createLogger("keep-on-screen");
 

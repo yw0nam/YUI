@@ -17,7 +17,7 @@ import {
   logicalWorkArea,
   overlaps,
   type ScreenMonitor,
-} from "../../../io/window/geometry/screen-geometry";
+} from "../../../io/window/geometry/screen-geometry-physical";
 import { type Rng, randRange } from "../../liveliness/cues";
 
 /** The wall a climb runs on: a foreign window's side, or a screen edge onto the monitor above. */

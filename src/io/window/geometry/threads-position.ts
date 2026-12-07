@@ -7,7 +7,7 @@
 import type { ScreenRect } from "../../../contract";
 import { THREADS_MIN_PANEL } from "../../../settings/threads/threads-window-settings";
 import { roomierSide } from "./roomier-side";
-import { clampToWorkArea, logicalWorkArea, type ScreenMonitor } from "./screen-geometry";
+import { clampToWorkArea, logicalWorkArea, type ScreenMonitor } from "./screen-geometry-physical";
 
 /** The gap from the pet window to the window's box, and the box's inset from the work area's edges. */
 const THREADS_GAP_PX = 12;

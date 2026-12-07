@@ -15,7 +15,7 @@
 
 import { createLogger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
-import { monitorAtLogical, type PetWindow, type ScreenMonitor } from "./screen-geometry";
+import { monitorAtLogical, type PetWindow, type ScreenMonitor } from "./screen-geometry-physical";
 
 const log = createLogger("travel-frame");
 

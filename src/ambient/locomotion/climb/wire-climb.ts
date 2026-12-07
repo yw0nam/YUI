@@ -8,7 +8,10 @@ import type {
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
-import { type DescentEdge, toScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import {
+  type DescentEdge,
+  toScreenMonitor,
+} from "../../../io/window/geometry/screen-geometry-physical";
 import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import { isTauri } from "../../../tauri-env";

@@ -6,7 +6,7 @@ import {
   monitorAtLogical,
   type ScreenMonitor,
   toScreenMonitor,
-} from "../../io/window/geometry/screen-geometry";
+} from "../../io/window/geometry/screen-geometry-physical";
 import { tauriFrameWindow } from "../../io/window/geometry/tauri-frame-window";
 import type { FrameWindow } from "../../io/window/geometry/travel-frame";
 import { waitRefit } from "../../io/window/pet/page-refit";

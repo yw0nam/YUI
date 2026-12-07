@@ -9,7 +9,7 @@ import { createLogger } from "../../../logger";
 import { isTauri } from "../../../tauri-env";
 import { COMPANION_COLUMN_WIDTH } from "./companion-position";
 import { attachKeepOnScreen } from "./keep-on-screen";
-import { toScreenMonitor } from "./screen-geometry";
+import { toScreenMonitor } from "./screen-geometry-physical";
 
 const log = createLogger("companion-column");
 

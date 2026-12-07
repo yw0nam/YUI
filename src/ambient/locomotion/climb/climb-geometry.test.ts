@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
 import {
   type ClimbTarget,
   climbGeometrySample,

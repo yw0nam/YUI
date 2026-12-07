@@ -4,7 +4,7 @@ import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
 import { noopScreenCapturer } from "../../io/window/capture/screen-source-provider";
-import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
+import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry-physical";
 import { createRelationsStore } from "../../settings/relations/relations-store";
 import { createPetWindowTools } from "./pet-window-tools";
 

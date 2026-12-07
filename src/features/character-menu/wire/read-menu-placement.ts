@@ -6,7 +6,7 @@ import {
   monitorAtLogical,
   type PetWindow,
   type ScreenMonitor,
-} from "../../../io/window/geometry/screen-geometry";
+} from "../../../io/window/geometry/screen-geometry-physical";
 import type { Renderer } from "../../../renderer";
 
 export type MenuPlacementRead = Pick<

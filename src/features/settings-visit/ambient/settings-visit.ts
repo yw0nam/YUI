@@ -31,7 +31,7 @@ import {
   logicalWorkArea,
   monitorAtLogical,
   type ScreenMonitor,
-} from "../../../io/window/geometry/screen-geometry";
+} from "../../../io/window/geometry/screen-geometry-physical";
 import type { FrameWindow, Travel } from "../../../io/window/geometry/travel-frame";
 import { latestOnly } from "../../../io/window/latest-only";
 import { createLogger } from "../../../logger";

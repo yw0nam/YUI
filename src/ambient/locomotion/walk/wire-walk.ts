@@ -4,7 +4,10 @@ import type { MotionKind } from "../../../contract";
 import { isInstantReplyTurn } from "../../../dispatcher/backend/backend-caller";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../../dispatcher/dispatcher";
-import { type DescentEdge, toScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import {
+  type DescentEdge,
+  toScreenMonitor,
+} from "../../../io/window/geometry/screen-geometry-physical";
 import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import { isTauri } from "../../../tauri-env";

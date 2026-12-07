@@ -14,7 +14,7 @@ import {
   createKeepOnScreenPause,
   type KeepOnScreenHandle,
 } from "../../io/window/geometry/keep-on-screen";
-import { toScreenMonitor } from "../../io/window/geometry/screen-geometry";
+import { toScreenMonitor } from "../../io/window/geometry/screen-geometry-physical";
 import { wasWindowDragging } from "../../io/window/pet/gesture/window-drag";
 import { createWindowResizeSource } from "../../io/window/pet/window-resize-source";
 import type { Logger } from "../../logger";

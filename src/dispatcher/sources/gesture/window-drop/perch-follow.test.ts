@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WindowRect } from "../../../../contract";
-import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
+import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry-physical";
 import { createPerchFollow } from "./perch-follow";
 import { makePerchSource, makeWindow, win } from "./test-helpers";
 

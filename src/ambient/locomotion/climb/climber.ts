@@ -42,7 +42,7 @@ import {
   monitorAt,
   type PetWindow,
   type ScreenMonitor,
-} from "../../../io/window/geometry/screen-geometry";
+} from "../../../io/window/geometry/screen-geometry-physical";
 import type { Travel } from "../../../io/window/geometry/travel-frame";
 import { createLogger } from "../../../logger";
 import type { Renderer } from "../../../renderer";

@@ -8,7 +8,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Renderer } from "../../../renderer";
-import type { ScreenMonitor } from "./screen-geometry";
+import type { ScreenMonitor } from "./screen-geometry-physical";
 import { createTravelFrame, type FrameWindow } from "./travel-frame";
 
 const BUILTIN: ScreenMonitor = {

@@ -39,7 +39,7 @@ import type {
   PlacementResult,
 } from "../../../../io/window/geometry/perch";
 import { containsSeat } from "../../../../io/window/geometry/perch";
-import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
+import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry-physical";
 import { THREADS_WINDOW_LABEL } from "../../../../io/window/openers/threads-window";
 import { createLogger } from "../../../../logger";
 import type { ScreenPoint } from "../../../../renderer/geometry/probe/perch-geometry";

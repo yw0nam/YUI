@@ -4,7 +4,12 @@
  * the opening window and the monitors through Tauri, dynamic-imported so vitest never loads it.
  */
 
-import { clampToWorkArea, monitorAt, type ScreenMonitor, toScreenMonitor } from "./screen-geometry";
+import {
+  clampToWorkArea,
+  monitorAt,
+  type ScreenMonitor,
+  toScreenMonitor,
+} from "./screen-geometry-physical";
 
 /** Gap (logical px) between the pet window's right edge and the companion window. */
 const COMPANION_GAP_PX = 12;

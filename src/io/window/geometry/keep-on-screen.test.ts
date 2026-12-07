@@ -9,7 +9,7 @@ import {
   type KeepOnScreenWindow,
   keepOnScreen,
 } from "./keep-on-screen";
-import type { ScreenMonitor } from "./screen-geometry";
+import type { ScreenMonitor } from "./screen-geometry-physical";
 
 /** Mirrors the module's own debounce ceiling. */
 const IDLE_MS = 300;

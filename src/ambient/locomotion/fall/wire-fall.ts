@@ -2,7 +2,7 @@
 import type { FallConfig, GestureCuesConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
-import { toScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import { toScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
 import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import { isTauri } from "../../../tauri-env";

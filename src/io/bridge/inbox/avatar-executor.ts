@@ -30,7 +30,7 @@ import {
   monitorAt,
   type PetWindow,
   type ScreenMonitor,
-} from "../../window/geometry/screen-geometry";
+} from "../../window/geometry/screen-geometry-physical";
 import type {
   AvatarCommand,
   AvatarCommandResult,

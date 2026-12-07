@@ -6,7 +6,7 @@ import {
   monitorAtLogical,
   type PetWindow,
   type ScreenMonitor,
-} from "../../window/geometry/screen-geometry";
+} from "../../window/geometry/screen-geometry-physical";
 import type { ClientToolResult } from "./client-tools";
 
 export interface ScreenQueryPorts {

@@ -11,7 +11,7 @@ import type { ScreenRect } from "../../../../contract";
 import {
   type ScreenMonitor,
   toScreenMonitor,
-} from "../../../../io/window/geometry/screen-geometry";
+} from "../../../../io/window/geometry/screen-geometry-physical";
 import {
   chipInWindow,
   nearestWorkArea,

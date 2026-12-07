@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
+import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry-physical";
 import type { FrameWindow } from "../../io/window/geometry/travel-frame";
 import {
   createWindowGeometrySettings,

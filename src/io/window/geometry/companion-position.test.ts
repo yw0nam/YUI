@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { initialCompanionPosition } from "./companion-position";
-import type { ScreenMonitor } from "./screen-geometry";
+import type { ScreenMonitor } from "./screen-geometry-physical";
 
 /** One 1440×900 logical monitor at scale 1, its work area 25px below the top. */
 const MONITOR: ScreenMonitor = {

@@ -7,7 +7,7 @@ vi.mock("../../../logger", () => ({ createLogger: () => log }));
 
 import type { FallConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
-import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
 import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
 import {
   createFaller,

@@ -11,7 +11,7 @@ import type {
   WalkConfig,
 } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
-import type { DescentEdge, ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { DescentEdge, ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
 import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
 import { WALK_MOTION_ID } from "../walk/walker";
 import { type ClimbTarget, wallStandX } from "./climb-geometry";

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WalkConfig } from "../../../config/validators/avatar/types";
-import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
 import type { Travel } from "../../../io/window/geometry/travel-frame";
 import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
 import {

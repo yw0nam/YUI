@@ -3,7 +3,7 @@ import {
   type PetWindow,
   type ScreenMonitor,
   toScreenMonitor,
-} from "../../../io/window/geometry/screen-geometry";
+} from "../../../io/window/geometry/screen-geometry-physical";
 import { tauriFrameWindow } from "../../../io/window/geometry/tauri-frame-window";
 import {
   createTravelFrame,

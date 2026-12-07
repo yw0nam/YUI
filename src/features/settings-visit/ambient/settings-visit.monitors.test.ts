@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { avatarFixture } from "../../../config/load-test-helpers";
 import type { StageSpot } from "../../../io/bridge/settings-bridge";
-import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
 import { createTravelFrame, type FrameWindow } from "../../../io/window/geometry/travel-frame";
 import { createSettingsVisit } from "./settings-visit";
 

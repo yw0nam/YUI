@@ -14,7 +14,7 @@ import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
 import type { createVrmSelection } from "../../io/assets/vrm-selection";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
-import type { DescentEdge, ScreenMonitor } from "../../io/window/geometry/screen-geometry";
+import type { DescentEdge, ScreenMonitor } from "../../io/window/geometry/screen-geometry-physical";
 import type { FrameWindow, Travel } from "../../io/window/geometry/travel-frame";
 import type { HitTestController } from "../../io/window/pet/hit-test";
 import type { Logger } from "../../logger";

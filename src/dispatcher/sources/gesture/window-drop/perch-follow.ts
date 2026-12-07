@@ -15,7 +15,7 @@ import type { WindowRect } from "../../../../contract";
 import {
   monitorAtLogical,
   type ScreenMonitor,
-} from "../../../../io/window/geometry/screen-geometry";
+} from "../../../../io/window/geometry/screen-geometry-physical";
 import { createLogger } from "../../../../logger";
 import type { DropWindow, PerchProbeSource } from "./perch-watch";
 

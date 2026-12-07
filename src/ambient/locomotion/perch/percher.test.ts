@@ -5,7 +5,7 @@ import type {
   PerchWalkConfig,
 } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
-import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
 import type { TickContext, TickFn } from "../../../renderer";
 import type { JumpOutcome } from "./jumper";
 import {

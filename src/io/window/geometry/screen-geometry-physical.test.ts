@@ -19,7 +19,7 @@ import {
   monitorAtLogical,
   type ScreenMonitor,
   toScreenMonitor,
-} from "./screen-geometry";
+} from "./screen-geometry-physical";
 
 /** Menu bar 25px tall, no dock. */
 const LEFT: ScreenMonitor = {
