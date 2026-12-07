@@ -1020,6 +1020,31 @@ describe("createSurfacesRouter over the message bridge", () => {
     }).toEqual({ message: [true, "y"], pet: [false, ""] });
   });
 
+  it("keeps the message window's draft when a pop-out carries only Thread chips", async () => {
+    const { router, pet, setMode, mountMessageWindow } = setup("popped");
+    const messageWindow = mountMessageWindow();
+    router.summonInput();
+    await settle();
+    router.restoreInput("y", []);
+    router.dismissInput();
+    const end = new Event("transitionend") as TransitionEvent & { propertyName: string };
+    Object.defineProperty(end, "propertyName", { value: "opacity" });
+    messageWindow.form.dispatchEvent(end);
+    setMode("docked");
+    router.setThreads([{ id: "t1", source: "github", title: "PR 12" }]);
+    router.summonInput();
+    await settle();
+
+    setMode("popped");
+    await settle();
+
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({
+      message: [messageWindow.form.classList.contains("is-open"), messageWindow.field.value],
+      pet: petField.value,
+    }).toEqual({ message: [true, "y"], pet: "" });
+  });
+
   it("empties both drafts when the unified chat window shows", async () => {
     const { router, pet, setMode, setShown, mountMessageWindow } = setup("popped");
     const messageWindow = mountMessageWindow();
