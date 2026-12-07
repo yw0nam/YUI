@@ -11,6 +11,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { Posture } from "../../../contract";
+import type { ReadFootprint } from "../../window/geometry/footprint";
 import type {
   PerchTargets,
   PlacementOptions,
@@ -56,7 +57,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function harness(over: Partial<AvatarExecutorDeps> = {}) {
+function harness(over: Partial<AvatarExecutorDeps & { footprint: ReadFootprint }> = {}) {
   let handler: ((req: AvatarRpcRequest) => void) | undefined;
   const unsubscribe = vi.fn();
   const responses: Array<{ id: string; result: unknown }> = [];
@@ -89,6 +90,16 @@ function harness(over: Partial<AvatarExecutorDeps> = {}) {
     }),
     listMonitors: async () => MONITORS,
     getFeetOffsetPx: () => FEET_OFFSET_PX,
+    footprint: async () => ({
+      feet: { x: WINDOW_POS.x + WINDOW_SIZE.width / 2, y: WINDOW_POS.y + FEET_OFFSET_PX },
+      box: {
+        x: WINDOW_POS.x,
+        y: WINDOW_POS.y,
+        width: WINDOW_SIZE.width,
+        height: FEET_OFFSET_PX,
+      },
+      seat: { x: WINDOW_POS.x + WINDOW_SIZE.width / 2, y: WINDOW_POS.y + 100 },
+    }),
     getPosture: () => posture,
     getVrm: () => ({ id: "carlotta", label: "Carlotta" }),
     noteAvatarMoved,
@@ -295,6 +306,27 @@ describe("avatar-executor — move_to", () => {
 
     // Work-area bottom 800 minus the 200px feet offset; the window bottom hangs below the floor.
     expect(h.moveTo).toHaveBeenCalledWith(576, 600);
+  });
+
+  it("places a bottom spot by her body box rather than her wider window", async () => {
+    const moveTo = vi.fn(async () => {});
+    const h = harness({
+      getWindow: () => ({
+        frame: async () => ({ x: 0, y: 0, width: 400, height: 600 }),
+        moveTo,
+      }),
+      getFeetOffsetPx: () => 420,
+      footprint: async () => ({
+        feet: { x: 200, y: 420 },
+        box: { x: 140, y: 200, width: 120, height: 220 },
+        seat: { x: 200, y: 350 },
+      }),
+    });
+
+    await h.call("command", { action: "move_to", spot: "bottom-right", monitor: 0 });
+
+    // Work-area right 1000 - 24 margin - (140 bodyLeft + 120 bodyWidth) = 716; floor 800 - 420 = 380.
+    expect(moveTo).toHaveBeenCalledWith(716, 380);
   });
 
   it("clamps a bottom spot out of a cut-out stretch and into the nearest floor segment", async () => {
