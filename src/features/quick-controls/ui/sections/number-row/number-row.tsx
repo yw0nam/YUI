@@ -4,6 +4,7 @@ import "../../../../../ui/controls/number-field/number-field.css";
 import { NumberField } from "../../../../../ui/controls/number-field";
 import { Row } from "../../../../../ui/controls/row/row";
 
+// concept-owner: number-row
 export function NumberRow({
   id,
   label,

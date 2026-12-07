@@ -10,6 +10,7 @@ type FaceProps = {
   size: number;
 } & Omit<ComponentProps<"span">, "children" | "ref">;
 
+// concept-owner: avatar-face
 export function Face({ entry, size, ...rest }: FaceProps) {
   const { host } = usePrepended<HTMLSpanElement>(
     () => avatarEl(entry, size),
