@@ -127,6 +127,10 @@ The per-turn block of plain-text `key: value` lines with the environment and tri
 
 ### Presence & body
 
+**Screen points**:
+The client's one unit for screen positions and sizes: global logical points, top-left origin, y down. `src/io/window/geometry/tauri-frame-window.ts` alone reads and writes Tauri's physical px; every consumer uses its `ScreenWindow` and `ScreenMonitor`.
+_Avoid_: physical px, logical px, device px
+
 **Posture**:
 The character's current physical state: `standing`, `sitting`, `peeking`, `dragging`, `walking`, or `climbing`. Sent to the brain as context on the `body:` line.
 _Avoid_: state, pose, stance
