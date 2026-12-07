@@ -551,7 +551,7 @@ describe("createQuickControls — Reactions tab layout", () => {
     ]);
     const wait = panel.querySelector("#yui-pacer-gap")!.closest(".yui-row")!;
     expect(
-      [...wait.querySelectorAll(".yui-input-row__sub, .yui-row__sub")].map((s) => s.textContent),
+      [...wait.querySelectorAll(".yui-row__sub")].map((s) => s.textContent),
     ).toEqual([
       "How long she waits after any conversation before speaking up on her own. Normal uses this; Less and More scale it.",
       "0 lets every source speak up without waiting.",
