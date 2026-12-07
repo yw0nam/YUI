@@ -42,8 +42,16 @@
         "paths": ["src/features/quick-controls/ui/**/*-page.ts"]
       },
       {
-        "regex": "\\b\\w+Page\\??\\.(?:commit|reflect|loadMonitorsIfEnabled)\\(",
-        "paths": ["src/features/quick-controls/ui/quick-controls.ts"]
+        "regex": "\\b\\w+Page\\??\\.\\s*(?:commit|reflect|loadMonitorsIfEnabled|refresh|entered|close|dispose)\\(",
+        "paths": [
+          "src/features/quick-controls/ui/**/*.ts",
+          "src/features/quick-controls/ui/**/*.tsx"
+        ],
+        "exclude": [
+          "src/features/quick-controls/ui/page-lifecycle.ts",
+          "src/features/quick-controls/ui/**/*.test.ts",
+          "src/features/quick-controls/ui/**/*.test.tsx"
+        ]
       }
     ],
     "baseline": [],
