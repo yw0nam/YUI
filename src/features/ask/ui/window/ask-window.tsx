@@ -14,6 +14,10 @@ import { RefMount } from "../../../../ui/ref-mount/ref-mount";
 import type { AskCardHandle } from "../card/ask-card";
 import { AskCard } from "../card/ask-card";
 import { AskPrompt } from "../card/ask-prompt";
+import {
+  LocalAccessRequestCard,
+  localAccessRequestTitle,
+} from "../local-access-request/local-access-request-card";
 import { PluginRequestCard, pluginRequestTitle } from "../plugin-request/plugin-request-card";
 import {
   SettingsRequestCard,
@@ -75,9 +79,9 @@ function PageTitle({ frame, id, hidden }: { frame: AskWindowFrame; id: string; h
     <div className="yui-ask-window__title yui-settings-card__title" hidden={hidden}>
       {frame.type === "settings_request"
         ? settingsRequestTitle(frame)
-        : frame.type === "plugin_request"
-          ? pluginRequestTitle(frame)
-          : null}
+        : frame.type === "local_access_request"
+          ? localAccessRequestTitle(frame)
+          : pluginRequestTitle(frame)}
     </div>
   );
 }
@@ -203,9 +207,11 @@ export function AskWindow({
                 />
               ) : frame.type === "settings_request" ? (
                 <SettingsRequestCard frame={frame} onDecision={onAnswer} />
-              ) : frame.type === "plugin_request" ? (
+              ) : frame.type === "local_access_request" ? (
+                <LocalAccessRequestCard frame={frame} onDecision={onAnswer} />
+              ) : (
                 <PluginRequestCard frame={frame} onDecision={onAnswer} onDismiss={onDismiss} />
-              ) : null}
+              )}
             </div>
           );
         })}
