@@ -11,7 +11,10 @@ import type {
   WalkConfig,
 } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
-import type { DescentEdge, ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
+import type {
+  DescentEdge,
+  ScreenMonitor,
+} from "../../../io/window/geometry/screen-geometry-physical";
 import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
 import { WALK_MOTION_ID } from "../walk/walker";
 import { type ClimbTarget, wallStandX } from "./climb-geometry";
@@ -206,7 +209,14 @@ function makeHarness(
         return { width: 400 * scale, height: 600 * scale };
       },
       scaleFactor: async () => over.windowScale ?? 1,
+      frame: async () => ({ x: pos.x, y: pos.y, width: 400, height: 600 }),
       setPositionLogical: async (x: number, y: number) => {
+        onSet?.(x, y);
+        logicalCalls.push({ x, y });
+        pos = { x, y: over.minY === undefined ? y : Math.max(y, over.minY) };
+        positions.push({ ...pos });
+      },
+      moveTo: async (x: number, y: number) => {
         onSet?.(x, y);
         logicalCalls.push({ x, y });
         pos = { x, y: over.minY === undefined ? y : Math.max(y, over.minY) };
@@ -214,6 +224,7 @@ function makeHarness(
       },
       // A travel's virtual window takes a frame too; these movers never set one.
       setFrameLogical: async (_x: number, _y: number, _width: number, _height: number) => {},
+      setFrame: async (_rect: { x: number; y: number; width: number; height: number }) => {},
     };
   }
   const realWindow = makeRealWindow();

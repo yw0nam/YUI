@@ -177,6 +177,7 @@ export async function tauriFrameWindow(): Promise<FrameWindow | null> {
   if (!isTauri()) return null;
   const win = getCurrentWindow();
   return {
+    ...screenWindow(win),
     outerPosition: () => win.outerPosition(),
     outerSize: () => win.outerSize(),
     scaleFactor: () => win.scaleFactor(),

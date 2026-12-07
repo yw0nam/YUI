@@ -54,8 +54,11 @@ describe("createTravelFrame", () => {
         height: SIZE.height * BUILTIN.scaleFactor,
       })),
       scaleFactor: vi.fn(async () => BUILTIN.scaleFactor),
+      frame: vi.fn(async () => ({ ...START, ...SIZE })),
       setPositionLogical: vi.fn(async (_x: number, _y: number) => {}),
+      moveTo: vi.fn(async (_x: number, _y: number) => {}),
       setFrameLogical,
+      setFrame: vi.fn(async (_rect: { x: number; y: number; width: number; height: number }) => {}),
     };
     renderer = { setViewWindow };
   });
@@ -103,6 +106,45 @@ describe("createTravelFrame", () => {
 
     expect(setViewWindow).toHaveBeenCalledTimes(1);
     expect(setViewWindow).toHaveBeenCalledWith({ x: 0, y: 0, width: 400, height: 600 });
+  });
+
+  it("reports the virtual frame while travelling and the real frame once ended", async () => {
+    const travel = makeTravel();
+    const t = await travel.begin(END);
+
+    await expect(t.win.frame()).resolves.toEqual({ x: 300, y: 517, width: 400, height: 600 });
+
+    vi.mocked(frame.frame).mockResolvedValue({ x: 9, y: 8, width: 700, height: 800 });
+    await t.end();
+
+    await expect(t.win.frame()).resolves.toEqual({ x: 9, y: 8, width: 700, height: 800 });
+  });
+
+  it("draws the new origin through moveTo and reports it in frame()", async () => {
+    const travel = makeTravel();
+    const t = await travel.begin(END);
+    vi.mocked(setViewWindow).mockClear();
+
+    await t.win.moveTo(END.x, END.y);
+
+    expect(setViewWindow).toHaveBeenCalledExactlyOnceWith({ x: 0, y: 0, width: 400, height: 600 });
+    await expect(t.win.frame()).resolves.toEqual({ x: -700, y: -600, width: 400, height: 600 });
+  });
+
+  it("draws the whole rect through setFrame and reports it in frame()", async () => {
+    const travel = makeTravel();
+    const t = await travel.begin(END);
+    vi.mocked(setViewWindow).mockClear();
+
+    await t.win.setFrame({ x: -500, y: -400, width: 600, height: 900 });
+
+    expect(setViewWindow).toHaveBeenCalledExactlyOnceWith({
+      x: 200,
+      y: 200,
+      width: 600,
+      height: 900,
+    });
+    await expect(t.win.frame()).resolves.toEqual({ x: -500, y: -400, width: 600, height: 900 });
   });
 
   it("ends with one more frame call at the final origin, clears the view, and resumes the guard", async () => {

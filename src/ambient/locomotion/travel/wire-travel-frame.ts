@@ -1,4 +1,5 @@
 /** Real-window travel frame wiring. */
+import type { ScreenWindow } from "../../../io/window/geometry/screen-geometry";
 import {
   type PetWindow,
   type ScreenMonitor,
@@ -26,7 +27,7 @@ import { isTauri } from "../../../tauri-env";
  * before starting, so `getWindow`/`travel.begin` are never called too early.
  */
 export interface TravelFrameHandle {
-  getWindow(): PetWindow;
+  getWindow(): PetWindow & ScreenWindow;
   /** The real window itself, whatever travel is running. */
   frameWindow(): FrameWindow;
   listMonitors(): Promise<ScreenMonitor[]>;
@@ -36,7 +37,7 @@ export interface TravelFrameHandle {
       via?: Array<{ x: number; y: number }>,
       endSize?: { width: number; height: number },
     ): Promise<Travel>;
-    current(): PetWindow | null;
+    current(): (PetWindow & ScreenWindow) | null;
   };
   /** Ends whatever travel is active or being parked right now, deterministically —
    *  resolves once fully unparked, or immediately when nothing is in flight. */
@@ -59,7 +60,7 @@ export function wireTravelFrame(deps: {
     resolveReady = resolve;
   });
   const handle = {
-    getWindow: (): PetWindow => {
+    getWindow: (): PetWindow & ScreenWindow => {
       if (!travel || !realWindow) throw new Error("wireTravelFrame: not ready");
       return travel.current() ?? realWindow;
     },
@@ -76,7 +77,7 @@ export function wireTravelFrame(deps: {
         if (!travel) throw new Error("wireTravelFrame: not ready");
         return travel.begin(...args);
       },
-      current: (): PetWindow | null => travel?.current() ?? null,
+      current: (): (PetWindow & ScreenWindow) | null => travel?.current() ?? null,
     },
     abort: (): Promise<void> => travel?.abort() ?? Promise.resolve(),
     ready,

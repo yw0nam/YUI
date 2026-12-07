@@ -15,12 +15,13 @@
 
 import { createLogger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
+import type { ScreenWindow } from "./screen-geometry";
 import { monitorAtLogical, type PetWindow, type ScreenMonitor } from "./screen-geometry-physical";
 
 const log = createLogger("travel-frame");
 
 /** The real window a travel drives — one OS call for both origin and size. */
-export interface FrameWindow extends PetWindow {
+export interface FrameWindow extends PetWindow, ScreenWindow {
   /** One OS call: global logical top-left and logical outer size. */
   setFrameLogical(x: number, y: number, width: number, height: number): Promise<void>;
 }
@@ -62,7 +63,7 @@ export function createTravelFrame(deps: {
     endSize?: { width: number; height: number },
   ): Promise<Travel>;
   /** The virtual window while a travel runs or is ending, else null. */
-  current(): PetWindow | null;
+  current(): FrameWindow | null;
   /**
    * Ends whatever is happening right now: an active travel, or — for one still being
    * parked — the travel `begin` is in the middle of, unparked the moment its own frame
@@ -117,15 +118,30 @@ export function createTravelFrame(deps: {
         if (s.ended) return deps.frame.scaleFactor();
         return scaleAt(s);
       },
+      async frame() {
+        const s = get();
+        if (s.ended) return deps.frame.frame();
+        return { ...s.origin, ...s.size };
+      },
       async setPositionLogical(x, y) {
         const s = get();
         if (s.ended) await deps.frame.setPositionLogical(x, y);
+        else draw(s, { x, y }, s.size);
+      },
+      async moveTo(x, y) {
+        const s = get();
+        if (s.ended) await deps.frame.moveTo(x, y);
         else draw(s, { x, y }, s.size);
       },
       async setFrameLogical(x, y, width, height) {
         const s = get();
         if (s.ended) await deps.frame.setFrameLogical(x, y, width, height);
         else draw(s, { x, y }, { width, height });
+      },
+      async setFrame(rect) {
+        const s = get();
+        if (s.ended) await deps.frame.setFrame(rect);
+        else draw(s, { x: rect.x, y: rect.y }, { width: rect.width, height: rect.height });
       },
     };
   }

@@ -46,11 +46,18 @@ function macWindow(frame: { x: number; y: number; width: number; height: number 
     outerPosition: async () => ({ x: frame.x * scale(), y: frame.y * scale() }),
     outerSize: async () => ({ width: frame.width * scale(), height: frame.height * scale() }),
     scaleFactor: async () => scale(),
+    frame: async () => ({ ...frame }),
     setPositionLogical: async (x, y) => {
+      Object.assign(frame, { x, y });
+    },
+    moveTo: async (x, y) => {
       Object.assign(frame, { x, y });
     },
     setFrameLogical: async (x, y, width, height) => {
       Object.assign(frame, { x, y, width, height });
+    },
+    setFrame: async (rect) => {
+      Object.assign(frame, rect);
     },
   };
   return { frame, win };

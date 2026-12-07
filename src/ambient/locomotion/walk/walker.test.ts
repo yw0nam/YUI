@@ -242,13 +242,20 @@ function makeHarness(
         return { width: 400 * scale, height: 600 * scale };
       },
       scaleFactor: async () => scaleFactor(),
+      frame: async () => ({ ...(over.position ?? WINDOW_POS), width: 400, height: 600 }),
       setPositionLogical: async (x: number, y: number) => {
+        onSet?.(x, y);
+        logicalCalls.push({ x, y });
+        positions.push({ x, y });
+      },
+      moveTo: async (x: number, y: number) => {
         onSet?.(x, y);
         logicalCalls.push({ x, y });
         positions.push({ x, y });
       },
       // A travel's virtual window takes a frame too; these movers never set one.
       setFrameLogical: async (_x: number, _y: number, _width: number, _height: number) => {},
+      setFrame: async (_rect: { x: number; y: number; width: number; height: number }) => {},
     };
   }
   const realWindow = makeRealWindow();

@@ -94,7 +94,13 @@ function harness(
     outerPosition: async () => ({ x: real.x * scale, y: real.y * scale }),
     outerSize: async () => ({ width: real.width * scale, height: real.height * scale }),
     scaleFactor: async () => scale,
+    frame: async () => ({ ...real }),
     setPositionLogical: vi.fn(async (x: number, y: number) => {
+      events.push(`move ${x},${y}`);
+      real.x = x;
+      real.y = y;
+    }),
+    moveTo: vi.fn(async (x: number, y: number) => {
       events.push(`move ${x},${y}`);
       real.x = x;
       real.y = y;
@@ -102,6 +108,10 @@ function harness(
     setFrameLogical: vi.fn(async (x: number, y: number, width: number, height: number) => {
       events.push(`frame ${x},${y},${width},${height}`);
       Object.assign(real, { x, y, width, height });
+    }),
+    setFrame: vi.fn(async (rect: { x: number; y: number; width: number; height: number }) => {
+      events.push(`frame ${rect.x},${rect.y},${rect.width},${rect.height}`);
+      Object.assign(real, rect);
     }),
   };
   const locomotion = {
