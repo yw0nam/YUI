@@ -15,6 +15,7 @@ import {
   type KeepOnScreenHandle,
 } from "../../io/window/geometry/keep-on-screen";
 import { toScreenMonitor } from "../../io/window/geometry/screen-geometry-physical";
+import { listScreenMonitors, screenWindow } from "../../io/window/geometry/tauri-frame-window";
 import { wasWindowDragging } from "../../io/window/pet/gesture/window-drag";
 import { createWindowResizeSource } from "../../io/window/pet/window-resize-source";
 import type { Logger } from "../../logger";
@@ -141,7 +142,7 @@ export function wireWindowSources(deps: {
     }
     const { availableMonitors, getCurrentWindow } = await import("@tauri-apps/api/window");
     const { listen } = await import("@tauri-apps/api/event");
-    const { LogicalPosition, LogicalSize, PhysicalPosition } = await import("@tauri-apps/api/dpi");
+    const { LogicalPosition, LogicalSize } = await import("@tauri-apps/api/dpi");
     windowDropSource = createWindowDropSource({
       bus,
       renderer,
@@ -224,15 +225,15 @@ export function wireWindowSources(deps: {
     }
     windowResizeSource.start();
     avatarExecutor?.start();
+    const guardWindow = screenWindow();
     keepOnScreen = await attachKeepOnScreen(
       {
-        outerPosition: () => getCurrentWindow().outerPosition(),
-        outerSize: () => getCurrentWindow().outerSize(),
-        setPositionPhysical: (x, y) => getCurrentWindow().setPosition(new PhysicalPosition(x, y)),
+        frame: guardWindow.frame,
+        moveTo: guardWindow.moveTo,
         onMoved: (cb) => getCurrentWindow().onMoved(() => cb()),
         onResized: (cb) => getCurrentWindow().onResized(() => cb()),
       },
-      async () => (await availableMonitors()).map(toScreenMonitor),
+      listScreenMonitors,
       { pause: keepOnScreenPause },
     );
     if (disposed) keepOnScreen.dispose();

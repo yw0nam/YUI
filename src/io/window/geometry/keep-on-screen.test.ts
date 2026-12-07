@@ -9,45 +9,40 @@ import {
   type KeepOnScreenWindow,
   keepOnScreen,
 } from "./keep-on-screen";
-import type { ScreenMonitor } from "./screen-geometry-physical";
+import type { ScreenMonitor } from "./screen-geometry";
 
 /** Mirrors the module's own debounce ceiling. */
 const IDLE_MS = 300;
 
 const LEFT: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 1920, height: 1080 },
-  workArea: { position: { x: 0, y: 0 }, size: { width: 1920, height: 1080 } },
+  bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+  workArea: { x: 0, y: 0, width: 1920, height: 1080 },
   scaleFactor: 1,
 };
 
 const RIGHT: ScreenMonitor = {
-  position: { x: 1920, y: 0 },
-  size: { width: 1280, height: 1024 },
-  workArea: { position: { x: 1920, y: 0 }, size: { width: 1280, height: 1024 } },
+  bounds: { x: 1920, y: 0, width: 1280, height: 1024 },
+  workArea: { x: 1920, y: 0, width: 1280, height: 1024 },
   scaleFactor: 1,
 };
 
 /** Vertically offset from LEFT, with a 280px horizontal gap — creates a corner gap region. */
 const GAPPED_RIGHT: ScreenMonitor = {
-  position: { x: 2200, y: 500 },
-  size: { width: 1280, height: 1024 },
-  workArea: { position: { x: 2200, y: 500 }, size: { width: 1280, height: 1024 } },
+  bounds: { x: 2200, y: 500, width: 1280, height: 1024 },
+  workArea: { x: 2200, y: 500, width: 1280, height: 1024 },
   scaleFactor: 1,
 };
 
-/** The side-by-side layout in today's physical shape: the 2x monitor's rectangle overlaps the 1x one. */
-const LEFT_2X_PHYSICAL: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 3456, height: 2234 },
-  workArea: { position: { x: 0, y: 0 }, size: { width: 3456, height: 2234 } },
+/** The side-by-side layout: a 2x screen and a 1x screen beside it in screen points. */
+const LEFT_2X: ScreenMonitor = {
+  bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+  workArea: { x: 0, y: 0, width: 1728, height: 1117 },
   scaleFactor: 2,
 };
 
-const RIGHT_1X_PHYSICAL: ScreenMonitor = {
-  position: { x: 1728, y: 0 },
-  size: { width: 1920, height: 1080 },
-  workArea: { position: { x: 1728, y: 0 }, size: { width: 1920, height: 1080 } },
+const RIGHT_1X: ScreenMonitor = {
+  bounds: { x: 1728, y: 0, width: 1920, height: 1080 },
+  workArea: { x: 1728, y: 0, width: 1920, height: 1080 },
   scaleFactor: 1,
 };
 
@@ -74,13 +69,6 @@ describe("keepOnScreen", () => {
   it("pushes a window dragged past the bottom edge", () => {
     const result = keepOnScreen([LEFT], { x: 800, y: 1000 }, { width: 300, height: 200 });
     expect(result).toEqual({ x: 800, y: 978 });
-  });
-
-  it("returns integer coordinates for an odd-sized window pushed off the edge", () => {
-    const result = keepOnScreen([LEFT], { x: 1800, y: 400 }, { width: 401, height: 301 });
-    expect(result).toEqual({ x: 1718, y: 400 });
-    expect(Number.isInteger(result?.x)).toBe(true);
-    expect(Number.isInteger(result?.y)).toBe(true);
   });
 
   it("passes a window straddling the seam of two monitors when the center sits in the second", () => {
@@ -118,9 +106,9 @@ describe("keepOnScreen", () => {
     expect(result).toEqual({ x: 1618, y: 400 });
   });
 
-  it("pushes a window on the 1x screen although the 2x monitor's physical rectangle overlaps it", () => {
+  it("pushes a window in the mixed-scale layout onto the 1x screen", () => {
     const result = keepOnScreen(
-      [LEFT_2X_PHYSICAL, RIGHT_1X_PHYSICAL],
+      [LEFT_2X, RIGHT_1X],
       { x: 2000, y: 1500 },
       { width: 400, height: 600 },
     );
@@ -131,6 +119,7 @@ describe("keepOnScreen", () => {
 describe("attachKeepOnScreen", () => {
   let win: KeepOnScreenWindow;
   let pos: { x: number; y: number };
+  let size: { width: number; height: number };
   let onMovedCb: () => void;
   let onResizedCb: () => void;
   let listMonitors: () => Promise<ScreenMonitor[]>;
@@ -138,13 +127,13 @@ describe("attachKeepOnScreen", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     pos = { x: 1800, y: 400 };
+    size = { width: 400, height: 300 };
     onMovedCb = () => {};
     onResizedCb = () => {};
     listMonitors = vi.fn(async () => [LEFT]);
     win = {
-      outerPosition: vi.fn(async () => pos),
-      outerSize: vi.fn(async () => ({ width: 400, height: 300 })),
-      setPositionPhysical: vi.fn(async (x: number, y: number) => {
+      frame: vi.fn(async () => ({ ...pos, ...size })),
+      moveTo: vi.fn(async (x: number, y: number) => {
         pos = { x, y };
       }),
       onMoved: vi.fn(async (cb: () => void) => {
@@ -166,38 +155,38 @@ describe("attachKeepOnScreen", () => {
     await attachKeepOnScreen(win, listMonitors);
     await vi.runOnlyPendingTimersAsync();
 
-    expect(win.setPositionPhysical).toHaveBeenCalledTimes(1);
-    expect(win.setPositionPhysical).toHaveBeenCalledWith(1718, 400);
+    expect(win.moveTo).toHaveBeenCalledTimes(1);
+    expect(win.moveTo).toHaveBeenCalledWith(1718, 400);
   });
 
   it("does not re-trigger once the pushed position already sits on screen", async () => {
     await attachKeepOnScreen(win, listMonitors);
     await vi.runOnlyPendingTimersAsync(); // startup pass pushes to {x:1718, y:400}
-    vi.mocked(win.setPositionPhysical).mockClear();
+    vi.mocked(win.moveTo).mockClear();
 
     onMovedCb(); // the guard's own setPosition re-fires onMoved
     await vi.advanceTimersByTimeAsync(IDLE_MS);
 
-    expect(win.setPositionPhysical).not.toHaveBeenCalled();
+    expect(win.moveTo).not.toHaveBeenCalled();
   });
 
   it("evaluates on a resize too, since resizing emits no move event", async () => {
     await attachKeepOnScreen(win, listMonitors);
     await vi.runOnlyPendingTimersAsync(); // startup pass pushes to {x:1718, y:400}
-    vi.mocked(win.setPositionPhysical).mockClear();
+    vi.mocked(win.moveTo).mockClear();
 
     pos = { x: 1800, y: 400 }; // back off-screen, as if the content grew past the edge
     onResizedCb();
     await vi.advanceTimersByTimeAsync(IDLE_MS);
 
-    expect(win.setPositionPhysical).toHaveBeenCalledWith(1718, 400);
+    expect(win.moveTo).toHaveBeenCalledWith(1718, 400);
   });
 
   it("collapses a storm of onMoved events into a single evaluation after the idle window", async () => {
     await attachKeepOnScreen(win, listMonitors);
     await vi.runOnlyPendingTimersAsync(); // drain the startup pass
-    vi.mocked(win.setPositionPhysical).mockClear();
-    vi.mocked(win.outerPosition).mockClear();
+    vi.mocked(win.moveTo).mockClear();
+    vi.mocked(win.frame).mockClear();
 
     pos = { x: 100, y: 100 }; // back on screen, so the storm itself should settle quiet
     onMovedCb();
@@ -207,67 +196,67 @@ describe("attachKeepOnScreen", () => {
     onMovedCb();
     await vi.advanceTimersByTimeAsync(300);
 
-    expect(win.outerPosition).toHaveBeenCalledTimes(1);
-    expect(win.setPositionPhysical).not.toHaveBeenCalled();
+    expect(win.frame).toHaveBeenCalledTimes(1);
+    expect(win.moveTo).not.toHaveBeenCalled();
   });
 
-  it("pushes the whole window on screen when wholeWindow reads the current outerSize", async () => {
-    win.outerSize = vi.fn(async () => ({ width: 300, height: 200 }));
+  it("pushes the whole window on screen when wholeWindow reads the current frame", async () => {
+    size = { width: 300, height: 200 };
     pos = { x: 1700, y: 400 }; // overhangs the right edge, but the center is still on screen
 
     await attachKeepOnScreen(win, listMonitors, { wholeWindow: true });
     await vi.runOnlyPendingTimersAsync();
 
-    expect(win.setPositionPhysical).toHaveBeenCalledWith(1618, 400);
+    expect(win.moveTo).toHaveBeenCalledWith(1618, 400);
   });
 
   it("stops evaluating after the returned dispose runs", async () => {
     const handle = await attachKeepOnScreen(win, listMonitors);
     await vi.runOnlyPendingTimersAsync();
-    vi.mocked(win.setPositionPhysical).mockClear();
-    vi.mocked(win.outerPosition).mockClear();
+    vi.mocked(win.moveTo).mockClear();
+    vi.mocked(win.frame).mockClear();
 
     handle.dispose();
     onMovedCb();
     await vi.advanceTimersByTimeAsync(300);
 
-    expect(win.outerPosition).not.toHaveBeenCalled();
-    expect(win.setPositionPhysical).not.toHaveBeenCalled();
+    expect(win.frame).not.toHaveBeenCalled();
+    expect(win.moveTo).not.toHaveBeenCalled();
   });
 
   it("does not push a moved event while paused", async () => {
     const pause = createKeepOnScreenPause();
     await attachKeepOnScreen(win, listMonitors, { pause });
     await vi.runOnlyPendingTimersAsync(); // startup pass pushes to {x:1718, y:400}
-    vi.mocked(win.setPositionPhysical).mockClear();
+    vi.mocked(win.moveTo).mockClear();
 
     pause.setPaused("travel", true);
     pos = { x: 1800, y: 400 }; // back off-screen
     onMovedCb();
     await vi.advanceTimersByTimeAsync(IDLE_MS);
 
-    expect(win.setPositionPhysical).not.toHaveBeenCalled();
+    expect(win.moveTo).not.toHaveBeenCalled();
   });
 
   it("clears a timer already pending when paused", async () => {
     const pause = createKeepOnScreenPause();
     await attachKeepOnScreen(win, listMonitors, { pause });
     await vi.runOnlyPendingTimersAsync(); // startup pass pushes to {x:1718, y:400}
-    vi.mocked(win.setPositionPhysical).mockClear();
+    vi.mocked(win.moveTo).mockClear();
 
     pos = { x: 1800, y: 400 }; // back off-screen
     onMovedCb(); // schedules the debounced evaluation
     pause.setPaused("travel", true);
     await vi.advanceTimersByTimeAsync(IDLE_MS);
 
-    expect(win.setPositionPhysical).not.toHaveBeenCalled();
+    expect(win.moveTo).not.toHaveBeenCalled();
   });
 
   it("does not push when paused arrives while an evaluation already in flight is awaiting monitors", async () => {
     const pause = createKeepOnScreenPause();
     await attachKeepOnScreen(win, listMonitors, { pause });
     await vi.runOnlyPendingTimersAsync(); // startup pass pushes to {x:1718, y:400}
-    vi.mocked(win.setPositionPhysical).mockClear();
+    vi.mocked(win.moveTo).mockClear();
 
     pos = { x: 1800, y: 400 }; // back off-screen
     let resolveMonitors!: (monitors: ScreenMonitor[]) => void;
@@ -284,41 +273,41 @@ describe("attachKeepOnScreen", () => {
     resolveMonitors([LEFT]);
     for (let i = 0; i < 10; i++) await Promise.resolve();
 
-    expect(win.setPositionPhysical).not.toHaveBeenCalled();
+    expect(win.moveTo).not.toHaveBeenCalled();
   });
 
   it("runs one evaluation on unpause when the window is off-screen", async () => {
     const pause = createKeepOnScreenPause();
     await attachKeepOnScreen(win, listMonitors, { pause });
     await vi.runOnlyPendingTimersAsync(); // startup pass pushes to {x:1718, y:400}
-    vi.mocked(win.setPositionPhysical).mockClear();
+    vi.mocked(win.moveTo).mockClear();
 
     pause.setPaused("travel", true);
     pos = { x: 1800, y: 400 }; // back off-screen, while paused
     pause.setPaused("travel", false);
     await vi.runOnlyPendingTimersAsync();
 
-    expect(win.setPositionPhysical).toHaveBeenCalledTimes(1);
-    expect(win.setPositionPhysical).toHaveBeenCalledWith(1718, 400);
+    expect(win.moveTo).toHaveBeenCalledTimes(1);
+    expect(win.moveTo).toHaveBeenCalledWith(1718, 400);
   });
 
   it("evaluates only when the last of two holders releases", async () => {
     const pause = createKeepOnScreenPause();
     await attachKeepOnScreen(win, listMonitors, { pause });
     await vi.runOnlyPendingTimersAsync(); // startup pass pushes to {x:1718, y:400}
-    vi.mocked(win.setPositionPhysical).mockClear();
+    vi.mocked(win.moveTo).mockClear();
 
     pause.setPaused("travel", true);
     pause.setPaused("perch_follow", true);
     pos = { x: 1800, y: 400 }; // off-screen, while paused
     pause.setPaused("travel", false);
     await vi.runOnlyPendingTimersAsync();
-    expect(win.setPositionPhysical).not.toHaveBeenCalled();
+    expect(win.moveTo).not.toHaveBeenCalled();
 
     pause.setPaused("perch_follow", false);
     await vi.runOnlyPendingTimersAsync();
-    expect(win.setPositionPhysical).toHaveBeenCalledTimes(1);
-    expect(win.setPositionPhysical).toHaveBeenCalledWith(1718, 400);
+    expect(win.moveTo).toHaveBeenCalledTimes(1);
+    expect(win.moveTo).toHaveBeenCalledWith(1718, 400);
   });
 
   it("applies a hold taken before the guard attached", async () => {
@@ -328,10 +317,10 @@ describe("attachKeepOnScreen", () => {
 
     await attachKeepOnScreen(win, listMonitors, { pause });
     await vi.runOnlyPendingTimersAsync();
-    expect(win.setPositionPhysical).not.toHaveBeenCalled();
+    expect(win.moveTo).not.toHaveBeenCalled();
 
     pause.setPaused("perch_follow", false);
     await vi.runOnlyPendingTimersAsync();
-    expect(win.setPositionPhysical).toHaveBeenCalledWith(1718, 400);
+    expect(win.moveTo).toHaveBeenCalledWith(1718, 400);
   });
 });

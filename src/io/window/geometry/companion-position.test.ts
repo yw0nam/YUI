@@ -1,127 +1,134 @@
 /**
  * companion-position.test.ts — the placement rule on its own: keep a stored position, otherwise
  * sit to the right of the pet window's top edge, and in both cases stay inside the work area of
- * the monitor holding the pet window.
+ * the monitor holding the candidate point or the pet window.
  */
 
 import { describe, expect, it } from "vitest";
 import { initialCompanionPosition } from "./companion-position";
-import type { ScreenMonitor } from "./screen-geometry-physical";
+import type { ScreenMonitor } from "./screen-geometry";
 
-/** One 1440×900 logical monitor at scale 1, its work area 25px below the top. */
+/** One 1440×900 monitor in screen points, its work area 25 points below the top. */
 const MONITOR: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 1440, height: 900 },
-  workArea: { position: { x: 0, y: 25 }, size: { width: 1440, height: 875 } },
+  bounds: { x: 0, y: 0, width: 1440, height: 900 },
+  workArea: { x: 0, y: 25, width: 1440, height: 875 },
   scaleFactor: 1,
 };
 
-/** The measured three-monitor layout in today's physical shape. */
-const BUILTIN_PHYSICAL: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 3456, height: 2234 },
-  workArea: { position: { x: 0, y: 0 }, size: { width: 3456, height: 2234 } },
+/** The measured three-monitor layout in screen points. */
+const BUILTIN: ScreenMonitor = {
+  bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+  workArea: { x: 0, y: 0, width: 1728, height: 1117 },
   scaleFactor: 2,
 };
-const UPPER_RIGHT_PHYSICAL: ScreenMonitor = {
-  position: { x: 878, y: -1080 },
-  size: { width: 1920, height: 1080 },
-  workArea: { position: { x: 878, y: -1080 }, size: { width: 1920, height: 1080 } },
+const UPPER_RIGHT: ScreenMonitor = {
+  bounds: { x: 878, y: -1080, width: 1920, height: 1080 },
+  workArea: { x: 878, y: -1080, width: 1920, height: 1080 },
   scaleFactor: 1,
 };
-const UPPER_LEFT_PHYSICAL: ScreenMonitor = {
-  position: { x: -1042, y: -1080 },
-  size: { width: 1920, height: 1080 },
-  workArea: { position: { x: -1042, y: -1080 }, size: { width: 1920, height: 1080 } },
+const UPPER_LEFT: ScreenMonitor = {
+  bounds: { x: -1042, y: -1080, width: 1920, height: 1080 },
+  workArea: { x: -1042, y: -1080, width: 1920, height: 1080 },
   scaleFactor: 1,
 };
 
-/** The column box every companion window keeps on screen, logical px. */
+/** The column box every companion window keeps on screen, screen points. */
 const SIZE = { width: 340, height: 44 };
 
 function place(overrides: {
-  stored?: { x: number | null; y: number | null };
-  pet?: { position: { x: number; y: number }; size: { width: number; height: number } };
+  stored?: { screenX: number | null; screenY: number | null };
+  pet?: { x: number; y: number; width: number; height: number };
   monitors?: ScreenMonitor[];
-  scale?: number;
   size?: { width: number; height: number };
 }) {
   return initialCompanionPosition({
-    stored: overrides.stored ?? { x: null, y: null },
-    pet: overrides.pet ?? { position: { x: 400, y: 300 }, size: { width: 300, height: 460 } },
+    stored: overrides.stored ?? { screenX: null, screenY: null },
+    pet: overrides.pet ?? { x: 400, y: 300, width: 300, height: 460 },
     monitors: overrides.monitors ?? [MONITOR],
-    scale: overrides.scale ?? 1,
     size: overrides.size ?? SIZE,
   });
 }
 
 describe("initialCompanionPosition", () => {
   it("keeps a stored position that already sits inside the work area", () => {
-    expect(place({ stored: { x: 900, y: 500 } })).toEqual({ x: 900, y: 500 });
+    expect(place({ stored: { screenX: 900, screenY: 500 } })).toEqual({ x: 900, y: 500 });
   });
 
   it("clamps a stored position that fell outside the work area", () => {
-    expect(place({ stored: { x: -200, y: 5 } })).toEqual({ x: 0, y: 25 });
-    expect(place({ stored: { x: 5000, y: 5000 } })).toEqual({
+    expect(place({ stored: { screenX: -200, screenY: 5 } })).toEqual({ x: 0, y: 25 });
+    expect(place({ stored: { screenX: 5000, screenY: 5000 } })).toEqual({
       x: 1100,
       y: 856,
     });
   });
 
   it("sits to the right of the pet window's top edge with no stored position", () => {
-    expect(
-      place({ pet: { position: { x: 400, y: 300 }, size: { width: 300, height: 460 } } }),
-    ).toEqual({ x: 712, y: 300 });
+    expect(place({ pet: { x: 400, y: 300, width: 300, height: 460 } })).toEqual({
+      x: 712,
+      y: 300,
+    });
   });
 
   it("clamps back to the right edge when the pet window sits near it", () => {
-    expect(
-      place({ pet: { position: { x: 1300, y: 300 }, size: { width: 120, height: 460 } } }),
-    ).toEqual({ x: 1100, y: 300 });
+    expect(place({ pet: { x: 1300, y: 300, width: 120, height: 460 } })).toEqual({
+      x: 1100,
+      y: 300,
+    });
   });
 
-  it("works in physical pixels on a scaled monitor", () => {
+  it("places beside the pet on a 2x monitor", () => {
     const retina: ScreenMonitor = {
-      position: { x: 0, y: 0 },
-      size: { width: 2880, height: 1800 },
-      workArea: { position: { x: 0, y: 50 }, size: { width: 2880, height: 1750 } },
+      bounds: { x: 0, y: 0, width: 1440, height: 900 },
+      workArea: { x: 0, y: 25, width: 1440, height: 875 },
       scaleFactor: 2,
     };
-    // Pet at physical (800, 600) is logical (400, 300); the gap and the window box are logical.
     expect(
       place({
-        pet: { position: { x: 800, y: 600 }, size: { width: 600, height: 920 } },
+        pet: { x: 400, y: 300, width: 300, height: 460 },
         monitors: [retina],
-        scale: 2,
       }),
-    ).toEqual({ x: 1424, y: 600 });
+    ).toEqual({ x: 712, y: 300 });
   });
 
   // A window the user parked on a second display must be clamped there.
   it("clamps a stored position against the monitor it sits on", () => {
     const second: ScreenMonitor = {
-      position: { x: 1440, y: 0 },
-      size: { width: 1000, height: 800 },
-      workArea: { position: { x: 1440, y: 0 }, size: { width: 1000, height: 800 } },
+      bounds: { x: 1440, y: 0, width: 1000, height: 800 },
+      workArea: { x: 1440, y: 0, width: 1000, height: 800 },
       scaleFactor: 1,
     };
-    expect(place({ stored: { x: 2400, y: 780 }, monitors: [MONITOR, second] })).toEqual({
-      x: 2100,
-      y: 756,
-    });
+    expect(place({ stored: { screenX: 2400, screenY: 780 }, monitors: [MONITOR, second] })).toEqual(
+      {
+        x: 2100,
+        y: 756,
+      },
+    );
   });
 
   it("keeps the raw position when no monitor holds the pet window", () => {
-    expect(place({ stored: { x: -900, y: -900 }, monitors: [] })).toEqual({ x: -900, y: -900 });
+    expect(place({ stored: { screenX: -900, screenY: -900 }, monitors: [] })).toEqual({
+      x: -900,
+      y: -900,
+    });
   });
 
-  it("clamps a stored physical origin against the 1x monitor holding it", () => {
+  it("keeps a stored point on the 1x monitor it last sat on", () => {
     expect(
       place({
-        stored: { x: 2700, y: -600 },
-        pet: { position: { x: 1200, y: 600 }, size: { width: 800, height: 1200 } },
-        monitors: [BUILTIN_PHYSICAL, UPPER_RIGHT_PHYSICAL, UPPER_LEFT_PHYSICAL],
-        scale: 2,
+        stored: { screenX: 1500, screenY: -600 },
+        pet: { x: 600, y: 300, width: 400, height: 600 },
+        monitors: [BUILTIN, UPPER_RIGHT, UPPER_LEFT],
+        size: { width: 400, height: 44 },
+      }),
+    ).toEqual({ x: 1500, y: -600 });
+  });
+
+  it("clamps a stored point against the 1x monitor holding it", () => {
+    expect(
+      place({
+        stored: { screenX: 2700, screenY: -600 },
+        pet: { x: 600, y: 300, width: 400, height: 600 },
+        monitors: [BUILTIN, UPPER_RIGHT, UPPER_LEFT],
         size: { width: 400, height: 44 },
       }),
     ).toEqual({ x: 2398, y: -600 });
