@@ -186,7 +186,11 @@ let turnFeed: TurnFeed;
 let turnLog: TurnLog;
 let onUsage: Mock<(usage: Usage) => void>;
 
-function wire(feed: TurnFeed = turnFeed, tools: readonly ClientTool[] = []) {
+function wire(
+  feed: TurnFeed = turnFeed,
+  tools: readonly ClientTool[] = [],
+  extra: { isHeld?: () => boolean } = {},
+) {
   return wirePushTransport({
     socket,
     tools: createClientToolRegistry(tools),
@@ -200,7 +204,8 @@ function wire(feed: TurnFeed = turnFeed, tools: readonly ClientTool[] = []) {
     reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
     onUsage,
     log,
-  });
+    ...extra,
+  } as Parameters<typeof wirePushTransport>[0]);
 }
 
 beforeEach(() => {
@@ -1249,5 +1254,45 @@ describe("wirePushMode", () => {
 
     port.show();
     expect(connect).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("wirePushTransport — hold gate", () => {
+  it("mutes an unsolicited turn across tool_status, reasoning, speech, and render while keeping turn_end usage and clearing at turn_end", () => {
+    let held = true;
+    wire(turnFeed, [], { isHeld: () => held });
+
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "hermes-1",
+      tool_id: "web_search",
+      state: "running",
+    });
+    held = false;
+    socket.pushReasoning({ type: "reasoning", turn_id: "hermes-1", delta: "Thinking" });
+    socket.pushSpeech({
+      type: "speech",
+      turn_id: "hermes-1",
+      segments: [{ speech: "One." }],
+    });
+    socket.pushRender({ ...RENDER, turn_id: "hermes-1" });
+
+    expect(toolStatusSink).not.toHaveBeenCalled();
+    expect(reasoning.get()).toEqual({ text: "", live: false });
+    expect(turnOutput.delta).not.toHaveBeenCalled();
+    expect(turnOutput.cueWithSpeech).not.toHaveBeenCalled();
+    expect(transcript).toEqual([]);
+    expect(records).toEqual([]);
+
+    const usage: Usage = { input_tokens: 10, output_tokens: 5, total_tokens: 15 };
+    socket.pushTurnEnd({ type: "turn_end", turn_id: "hermes-1", usage });
+    expect(onUsage).toHaveBeenCalledExactlyOnceWith(usage);
+
+    socket.pushRender({ ...RENDER, turn_id: "hermes-1" });
+    expect(turnOutput.delta).toHaveBeenCalledWith("All green.\n", {
+      turn_id: "hermes-1",
+      event_name: "backend",
+    });
+    expect(records).toHaveLength(1);
   });
 });

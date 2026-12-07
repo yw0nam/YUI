@@ -955,3 +955,36 @@ describe("render-turn — playback identity", () => {
     r.dispose();
   });
 });
+
+describe("render-turn — hold gate", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("mutes an unsolicited turn sampled while held across stream and render until forget", () => {
+    const nowMs = 15_000_000;
+    vi.useFakeTimers({ toFake: ["Date"], now: nowMs });
+    let held = true;
+    const r = turn({ isHeld: () => held } as Parameters<typeof turn>[0]);
+
+    r.stream(speech([{ cues: [{ emotion_id: "happy" }], speech: "One." }], { turn_id: "hermes-1" }));
+    held = false;
+    const played = r.render(
+      frame([{ cues: [{ emotion_id: "curious" }], speech: "Two." }], { turn_id: "hermes-1" }),
+    );
+
+    expect(played).toBe(false);
+    expect(pipeline.spoken).toEqual([]);
+    expect(turnOutput.releaseMute).not.toHaveBeenCalled();
+    expect(transcript).toEqual([]);
+    expect(records).toEqual([]);
+    expect(lastBackendEmotion(nowMs, 60_000)).toBe("neutral");
+
+    (r as unknown as { forget(turnId?: string): void }).forget("hermes-1");
+    expect(
+      r.render(frame([{ speech: "After." }], { turn_id: "hermes-1" })),
+    ).toBe(true);
+    expect(pipeline.spoken).toEqual([{ text: "After.", cue: null }]);
+    r.dispose();
+  });
+});
