@@ -12,7 +12,6 @@ import * as THREE from "three";
 import type { Logger } from "../logger";
 import type { ViewWindow } from "./camera/view-window";
 import {
-  peekOffsetIncrement,
   projectToScreen,
   SEAT_DROP_DEFAULT,
   seatAnchorWorldInto,
@@ -21,8 +20,8 @@ import {
 } from "./geometry/probe/perch-geometry";
 import { yawAt } from "./motion/yaw/body-yaw";
 
-/** Per-frame convergence rate for the seat-pin offset (proportional step). */
-const PERCH_PIN_RATE = 0.6;
+/** Exponential rate for the perch and peek pins: 0.6 of the remaining gap per 60 Hz frame. */
+const PIN_LAMBDA = 55;
 
 /** A side-peek pin: her hips' x in her window's px, an ease-in time, and whether it holds `peeking`. */
 export interface PeekTarget {
@@ -102,11 +101,11 @@ export function createPinController(deps: {
    * target edge in world-Y, and steps the perch offset toward it.
    *
    * The seat is read from the scene as last written, so the loop closes through whatever
-   * writes scene.position.y. Proportional step (PERCH_PIN_RATE) ⇒ converges in ~1-2 frames
-   * and re-pins for free across window_sit variant swaps (each new pose's seat re-aligns).
-   * No-op when unset.
+   * writes scene.position.y. Time-based step (PIN_LAMBDA) ⇒ reaches 90 % of its target in
+   * about 40 ms and re-pins for free across window_sit variant swaps (each new pose's seat
+   * re-aligns). No-op when unset.
    */
-  function stepPerch(camera: THREE.PerspectiveCamera): void {
+  function stepPerch(camera: THREE.PerspectiveCamera, dt: number): void {
     if (perchTargetYpx === null || !currentVrm || !perchHipsBone) return;
     try {
       const w = mountWidth();
@@ -124,8 +123,7 @@ export function createPinController(deps: {
       const delta = seatOffsetWorldY(seatPx.y, perchTargetYpx, wpp);
       // Sub-pixel residual ⇒ settled; lets the frame gate drop to idle fps once pinned.
       perchConverging = Math.abs(delta) > wpp;
-      // Proportional step toward the target offset (converges in a couple frames).
-      perchOffsetY += delta * PERCH_PIN_RATE;
+      perchOffsetY = THREE.MathUtils.damp(perchOffsetY, perchOffsetY + delta, PIN_LAMBDA, dt);
     } catch (err) {
       log.error("step_perch", { error: String(err) });
     }
@@ -182,7 +180,12 @@ export function createPinController(deps: {
           hipsPx.x -
           (peekOffset - peekApplied) / worldPerPixel;
         peekConverging = Math.abs(pixelDelta) > 1;
-        peekOffset += peekOffsetIncrement(pixelDelta, worldPerPixel, PERCH_PIN_RATE);
+        peekOffset = THREE.MathUtils.damp(
+          peekOffset,
+          peekOffset + pixelDelta * worldPerPixel,
+          PIN_LAMBDA,
+          dt,
+        );
         peekApplied = peekOffset * easeShare(dt);
       }
       peekCameraRight.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
@@ -257,7 +260,7 @@ export function createPinController(deps: {
       return perchConverging || peekConverging || peekEase !== null;
     },
     step(camera, dt) {
-      stepPerch(camera);
+      stepPerch(camera, dt);
       stepPeek(camera, dt);
     },
     perchOffsetY() {

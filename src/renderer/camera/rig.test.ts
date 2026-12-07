@@ -72,7 +72,7 @@ function expectPosition(camera: THREE.PerspectiveCamera, want: THREE.Vector3): v
 }
 
 function stepUntilSettled(rig: CameraRig): void {
-  for (let i = 0; i < 100 && rig.isConverging(); i++) rig.step();
+  for (let i = 0; i < 100 && rig.isConverging(); i++) rig.step(1 / 60);
 }
 
 describe("createCameraRig", () => {
@@ -193,7 +193,7 @@ describe("createCameraRig", () => {
     expect(dir.dot(target.clone().sub(camera.position).normalize())).toBeCloseTo(1, 6);
 
     // One step lands strictly between the old and the new polar.
-    rig.step();
+    rig.step(1 / 60);
     const mid = polarOf(camera, target);
     expect(mid).toBeGreaterThan(Math.PI / 3);
     expect(mid).toBeLessThan(CAMERA_POLAR_DEFAULT);
@@ -203,6 +203,18 @@ describe("createCameraRig", () => {
     expect(rig.isConverging()).toBe(false);
     expectPosition(camera, orbitPosition(target, distance, { azimuth: 0.5, polar: Math.PI / 3 }));
     expect(polarOf(camera, target)).toBeCloseTo(Math.PI / 3, 9);
+  });
+
+  it("eases the same elapsed time to the same polar at 60 and 120 Hz", () => {
+    const target = new THREE.Vector3(0, 0.8, 0);
+    const polarAt = (dt: number, steps: number): number => {
+      const { camera, rig } = makeFixture();
+      rig.setOrbit({ azimuth: 0, polar: Math.PI / 3 });
+      for (let i = 0; i < steps; i += 1) rig.step(dt);
+      return polarOf(camera, target);
+    };
+
+    expect(polarAt(1 / 60, 6)).toBeCloseTo(polarAt(1 / 120, 12), 4);
   });
 
   it("setZoom scales the distance", () => {
