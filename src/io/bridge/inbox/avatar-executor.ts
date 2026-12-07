@@ -25,7 +25,6 @@ import type {
 } from "../../window/geometry/perch";
 import {
   clampToFloorSegments,
-  FLOOR_LINE_TOLERANCE_PX,
   floorPx,
   floorSegments,
   monitorAtLogical,
@@ -64,6 +63,8 @@ export interface AvatarExecutorDeps {
   listMonitors(): Promise<ScreenMonitor[]>;
   /** Where she is on screen, or null when no VRM is loaded. */
   footprint: ReadFootprint;
+  /** How far her feet may sit from a floor and still stand on it (walk.floor_tolerance_px). */
+  floorTolerancePx(): number;
   getPosture(): Posture;
   getVrm(): { id: string; label: string } | null;
   /** Record that the avatar just relocated on its own — a successful move_to restamps posture. */
@@ -160,10 +161,9 @@ function monitorIndexOf(
   monitors: ScreenMonitor[],
   frame: { x: number; y: number },
   footprint: Footprint | null,
+  tolerancePx: number,
 ): number | null {
-  const byFeet = footprint
-    ? monitorUnderFeet(monitors, footprint.feet, FLOOR_LINE_TOLERANCE_PX)
-    : null;
+  const byFeet = footprint ? monitorUnderFeet(monitors, footprint.feet, tolerancePx) : null;
   return byFeet ? monitors.indexOf(byFeet) : monitorIndexAt(monitors, frame.x, frame.y);
 }
 
@@ -242,7 +242,7 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     const [frame, footprint] = await Promise.all([win.frame(), deps.footprint()]);
     let index: number;
     if (monitor === undefined) {
-      index = monitorIndexOf(monitors, frame, footprint) ?? 0;
+      index = monitorIndexOf(monitors, frame, footprint, deps.floorTolerancePx()) ?? 0;
     } else {
       if (monitor < 0 || monitor >= monitors.length) return fail("not_found");
       index = monitor;
@@ -311,7 +311,11 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     try {
       const [frame, footprint] = await Promise.all([getWindow().frame(), deps.footprint()]);
       const monitors = await listMonitors().catch((): ScreenMonitor[] => []);
-      return { x: frame.x, y: frame.y, monitor: monitorIndexOf(monitors, frame, footprint) };
+      return {
+        x: frame.x,
+        y: frame.y,
+        monitor: monitorIndexOf(monitors, frame, footprint, deps.floorTolerancePx()),
+      };
     } catch (err) {
       log.debug("position_unavailable", { degrade: true, error: String(err) });
       return null;

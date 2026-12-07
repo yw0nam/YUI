@@ -16,6 +16,7 @@ function windowTools(bound = false, relationsEnabled = false) {
   const petTools = createPetWindowTools({
     bound,
     footprint: async () => null,
+    floorTolerancePx: () => 24,
     screen: {
       allowRequests: () => false,
       capturer: noopScreenCapturer,

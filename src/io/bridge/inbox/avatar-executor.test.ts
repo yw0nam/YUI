@@ -98,6 +98,7 @@ function harness(over: Partial<AvatarExecutorDeps> = {}) {
       },
       seat: { x: WINDOW_POS.x + WINDOW_SIZE.width / 2, y: WINDOW_POS.y + 100 },
     }),
+    floorTolerancePx: () => 24,
     getPosture: () => posture,
     getVrm: () => ({ id: "carlotta", label: "Carlotta" }),
     noteAvatarMoved,

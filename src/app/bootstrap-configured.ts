@@ -259,6 +259,7 @@ const realFactories: ConfiguredBootstrapFactories = {
     const petTools = createPetWindowTools({
       bound: phase1.bound === true,
       footprint,
+      floorTolerancePx: () => config.get().avatar.walk.floor_tolerance_px,
       screen: {
         allowRequests: () => settings.screenshotSettings.get().allowRequests,
         capturer: phase1.screenCapturer,
