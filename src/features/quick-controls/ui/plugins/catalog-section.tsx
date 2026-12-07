@@ -2,7 +2,9 @@
 
 import type { KeyboardEvent, ReactNode } from "react";
 import type { CatalogEntry } from "../../../../io/mcp-host/mcp-host";
+import { Row } from "../../../../ui/controls/row/row";
 import { t } from "../../../../ui/i18n";
+import { SectionHead } from "../sections/section-head/section-head";
 import { Badge, ErrLine, PLUS_ICON, Spinner, Version } from "./plugin-parts";
 import type { PluginsState } from "./plugins-state";
 
@@ -25,19 +27,22 @@ function InstallRow({ entry, state }: { entry: CatalogEntry; state: PluginsState
   );
   return (
     <div>
-      <div className="yui-row">
-        <div className="yui-row__main">
-          <span className="yui-row__label">
+      <Row
+        label={
+          <>
             {entry.id} <Badge source={entry.source} /> <Version version={entry.version} />
-          </span>
-          {entry.summary ? (
-            <span className="yui-row__sub yui-plg-sum" title={entry.summary}>
+          </>
+        }
+        sub={
+          entry.summary ? (
+            <span className="yui-plg-sum" title={entry.summary}>
               {entry.summary}
             </span>
-          ) : null}
-        </div>
+          ) : null
+        }
+      >
         {side ? <div className="yui-plg-side">{side}</div> : null}
-      </div>
+      </Row>
       {entry.error ? (
         <ErrLine lead={t("plugins.manifest_error")} message={entry.error} />
       ) : ui.error ? (
@@ -109,10 +114,7 @@ export function CatalogSection({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape inside the page closes its own panels
     <section className="yui-sec" onKeyDown={onKeyDown}>
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("plugins.available_title")}</h2>
-      </div>
-      <p className="yui-sec__note">{t("plugins.catalog_note")}</p>
+      <SectionHead title={t("plugins.available_title")} note={t("plugins.catalog_note")} />
       <div className="yui-group">
         {rows}
         <div className="yui-row yui-row--action">

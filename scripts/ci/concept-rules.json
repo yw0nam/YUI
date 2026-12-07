@@ -76,26 +76,6 @@
     ],
     "baseline": [
       {
-        "file": "src/features/quick-controls/ui/motion/express-motion/express-motion-section.tsx",
-        "text": "<Switch",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/motion/idle-motion/idle-motion-section.tsx",
-        "text": "<Switch",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/perms/perms-page-view.tsx",
-        "text": "<Switch",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/plugins/plugin-group.tsx",
-        "text": "<Switch",
-        "count": 1
-      },
-      {
         "file": "src/features/quick-controls/ui/proactive/cue-list/cue-list-group.tsx",
         "text": "<Switch",
         "count": 1
