@@ -286,7 +286,7 @@ const MOTION_KINDS: Record<string, MotionKind> = {
 function makeHarness(
   over: {
     position?: { x: number; y: number };
-    /** Canvas-local logical y of the feet anchor. null models an unloaded VRM. */
+    /** Canvas-local y of the feet anchor. null models an unloaded VRM. */
     feetY?: number | null;
     /** null models a probe the renderer cannot take (no VRM / projection failed). */
     charHpx?: number | null;

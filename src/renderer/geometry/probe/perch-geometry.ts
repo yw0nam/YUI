@@ -6,7 +6,7 @@
  * they run in vitest node env (same pattern as project-anchor.ts).
  *
  * Coordinate spaces:
- *  - pet-window CSS px (canvas px) (origin top-left of canvas).
+ *  - pet-window CSS px (canvas px), origin top-left of the canvas.
  *  - global screen target rects (kCGWindowBounds) are also in points, top-left.
  *
  * Screen-Y is inverted (down = +y). Moving the character +worldY moves the

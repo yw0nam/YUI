@@ -386,7 +386,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
 
 ## Screen geometry
 
-Every screen position and size outside the adapter is in **screen points**: global logical points, top-left origin, y down. A scale factor never leaves the adapter except on `ScreenMonitor.scaleFactor`, which `floorSegments` compares, and the settings window's backing scale that the Windows dock writes with.
+Every screen position and size outside the adapter is in **screen points**: global logical points, top-left origin, y down. A scale factor never leaves the adapter except on `ScreenMonitor.scaleFactor`, which the floor math compares, the keep-on-screen guard carries, and the screen query hands to the capture point, and the settings window's backing scale that the Windows dock writes with.
 
 `src/io/window/geometry/tauri-frame-window.ts` is the one adapter to Tauri's window, monitor and cursor geometry. It gives a window's outer and content frame in points, the monitors' bounds and work areas in points, the cursor in points, the OS-native capture point, and the one frame writer (`set_frame_logical` on the current window). Consumers use `ScreenWindow { frame, moveTo, setFrame }`. The `screen-points` concept rule (`scripts/ci/concept-rules.json`, owner `screenWindow` in the adapter) forbids the raw Tauri names elsewhere, with an empty baseline.
 

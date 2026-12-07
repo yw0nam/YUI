@@ -189,7 +189,7 @@ const WINDOW_POS = { x: 500, y: 1080 };
 function makeHarness(
   over: {
     position?: { x: number; y: number };
-    /** Canvas-local logical y of the feet anchor. null models an unloaded VRM. */
+    /** Canvas-local y of the feet anchor. null models an unloaded VRM. */
     feetY?: number | null;
     pxPerMetre?: number | null;
     perched?: boolean;

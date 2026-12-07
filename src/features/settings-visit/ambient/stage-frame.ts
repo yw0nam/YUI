@@ -1,4 +1,4 @@
-/** Her window's frame on and off the settings stage, in logical points. */
+/** Her window's frame on and off the settings stage, in screen points. */
 
 export type Size = { width: number; height: number };
 export type Frame = { x: number; y: number } & Size;

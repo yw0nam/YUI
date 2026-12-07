@@ -50,7 +50,7 @@ export interface SettingsPageRequest {
   focus?: SettingsFocus;
 }
 
-/** The stage's spot where her window docks, in screen logical points, and the settings window's scale. */
+/** The stage's spot where her window docks, in screen points, and the settings window's scale. */
 export interface StageSpot extends ScreenRect {
   scale: number;
 }
