@@ -11,7 +11,6 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { Posture } from "../../../contract";
-import type { ReadFootprint } from "../../window/geometry/footprint";
 import type {
   PerchTargets,
   PlacementOptions,
@@ -57,7 +56,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function harness(over: Partial<AvatarExecutorDeps & { footprint: ReadFootprint }> = {}) {
+function harness(over: Partial<AvatarExecutorDeps> = {}) {
   let handler: ((req: AvatarRpcRequest) => void) | undefined;
   const unsubscribe = vi.fn();
   const responses: Array<{ id: string; result: unknown }> = [];
@@ -89,7 +88,6 @@ function harness(over: Partial<AvatarExecutorDeps & { footprint: ReadFootprint }
       moveTo,
     }),
     listMonitors: async () => MONITORS,
-    getFeetOffsetPx: () => FEET_OFFSET_PX,
     footprint: async () => ({
       feet: { x: WINDOW_POS.x + WINDOW_SIZE.width / 2, y: WINDOW_POS.y + FEET_OFFSET_PX },
       box: {
@@ -315,7 +313,6 @@ describe("avatar-executor — move_to", () => {
         frame: async () => ({ x: 0, y: 0, width: 400, height: 600 }),
         moveTo,
       }),
-      getFeetOffsetPx: () => 420,
       footprint: async () => ({
         feet: { x: 200, y: 420 },
         box: { x: 140, y: 200, width: 120, height: 220 },
@@ -356,7 +353,11 @@ describe("avatar-executor — move_to", () => {
         frame: async () => ({ x: 0, y: 0, width: 400, height: 600 }),
         moveTo,
       }),
-      getFeetOffsetPx: () => 420,
+      footprint: async () => ({
+        feet: { x: 200, y: 420 },
+        box: { x: 0, y: 200, width: 400, height: 220 },
+        seat: { x: 200, y: 350 },
+      }),
     });
 
     // bottom-left on the right-upper display: work-area left edge (878 + 24 = 902) sits
@@ -369,7 +370,11 @@ describe("avatar-executor — move_to", () => {
   it("grounds the feet on the target monitor's work area in screen points", async () => {
     const h = harness({
       listMonitors: async () => [{ ...MONITORS[0], scaleFactor: 2 }, MONITORS[1]],
-      getFeetOffsetPx: () => 100,
+      footprint: async () => ({
+        feet: { x: 720, y: 840 },
+        box: { x: 520, y: 640, width: 400, height: 200 },
+        seat: { x: 720, y: 740 },
+      }),
     });
 
     await h.call("command", { action: "move_to", spot: "bottom-left", monitor: 0 });
@@ -379,7 +384,13 @@ describe("avatar-executor — move_to", () => {
   });
 
   it("rounds a fractional origin to whole screen points", async () => {
-    const h = harness({ getFeetOffsetPx: () => 174.67 });
+    const h = harness({
+      footprint: async () => ({
+        feet: { x: 720, y: 914.67 },
+        box: { x: 520, y: 714.67, width: 400, height: 200 },
+        seat: { x: 720, y: 814.67 },
+      }),
+    });
 
     await h.call("command", { action: "move_to", spot: "bottom-left", monitor: 0 });
 
@@ -393,6 +404,11 @@ describe("avatar-executor — move_to", () => {
       getWindow: () => ({
         frame: async () => ({ x: 1500, y: -600, width: 400, height: 600 }),
         moveTo,
+      }),
+      footprint: async () => ({
+        feet: { x: 1700, y: -400 },
+        box: { x: 1500, y: -600, width: 400, height: 200 },
+        seat: { x: 1700, y: -500 },
       }),
     });
 
@@ -421,7 +437,7 @@ describe("avatar-executor — move_to", () => {
   });
 
   it("drops the window box on the work-area bottom when the feet are unmeasurable", async () => {
-    const h = harness({ getFeetOffsetPx: () => null });
+    const h = harness({ footprint: async () => null });
 
     await h.call("command", { action: "move_to", spot: "bottom-left", monitor: 0 });
 

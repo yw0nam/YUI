@@ -183,7 +183,7 @@ export function wireWindowSources(deps: {
       perch: windowDropSource,
       getWindow: () => screenWindow(),
       listMonitors: listScreenMonitors,
-      getFeetOffsetPx: () => renderer.getCharacterAnchor()?.y ?? null,
+      footprint,
       getPosture,
       getVrm,
       noteAvatarMoved,

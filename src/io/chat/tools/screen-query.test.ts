@@ -18,7 +18,7 @@ const MONITORS: ScreenMonitor[] = [
 describe("queryScreen", () => {
   it("captures the display under her feet when the window centre lies on another display", async () => {
     const captureAt = vi.fn(async () => ({ data_url: "data:image/jpeg;base64,YQ==" }));
-    const ports = {
+    const ports: ScreenQueryPorts = {
       allowRequests: () => true,
       getWindow: () => ({
         frame: async () => ({ x: 750, y: 200, width: 400, height: 400 }),
@@ -30,7 +30,7 @@ describe("queryScreen", () => {
         box: { x: 990, y: 300, width: 120, height: 200 },
         seat: { x: 1050, y: 420 },
       }),
-    } as ScreenQueryPorts;
+    };
 
     const result = await queryScreen(ports);
 

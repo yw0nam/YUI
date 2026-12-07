@@ -14,8 +14,9 @@
  * unit-testable without the Tauri runtime.
  */
 
-import type { Posture } from "../../../contract";
+import type { Posture, ScreenPoint } from "../../../contract";
 import { createLogger } from "../../../logger";
+import type { Footprint, ReadFootprint } from "../../window/geometry/footprint";
 import type {
   PerchTargets,
   PlacementOptions,
@@ -24,9 +25,11 @@ import type {
 } from "../../window/geometry/perch";
 import {
   clampToFloorSegments,
+  FLOOR_LINE_TOLERANCE_PX,
   floorPx,
   floorSegments,
   monitorAtLogical,
+  monitorWithFloorAt,
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../window/geometry/screen-geometry";
@@ -59,8 +62,8 @@ export interface AvatarExecutorDeps {
   };
   getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
   listMonitors(): Promise<ScreenMonitor[]>;
-  /** Canvas-local logical y of the feet anchor. null when no VRM is loaded. */
-  getFeetOffsetPx(): number | null;
+  /** Where she is on screen, or null when no VRM is loaded. */
+  footprint: ReadFootprint;
   getPosture(): Posture;
   getVrm(): { id: string; label: string } | null;
   /** Record that the avatar just relocated on its own — a successful move_to restamps posture. */
@@ -146,6 +149,14 @@ function parseCommand(params: unknown): AvatarCommand | AvatarCommandParse | nul
   }
 }
 
+/** The monitor under her feet, including a dockless floor line, or null. */
+function monitorForFeet(monitors: ScreenMonitor[], feet: ScreenPoint): ScreenMonitor | null {
+  return (
+    monitorWithFloorAt(monitors, feet, (below) => Math.abs(below) <= FLOOR_LINE_TOLERANCE_PX) ??
+    monitorAtLogical(monitors, feet.x, feet.y)
+  );
+}
+
 /** Index of the monitor whose bounds contain the point, or null. */
 function monitorIndexAt(monitors: ScreenMonitor[], x: number, y: number): number | null {
   const monitor = monitorAtLogical(monitors, x, y);
@@ -153,30 +164,31 @@ function monitorIndexAt(monitors: ScreenMonitor[], x: number, y: number): number
 }
 
 /**
- * Screen-point origin that puts a `size` window at `spot` of `monitor`'s work area. A
- * bottom spot rests the character's feet on the work-area floor, so the window box hangs
- * below it by the framing margin; without a feet anchor the box itself lands there. Its x
- * is then pulled into the nearest floor segment, the same stretch a stroll or a climb
- * avoids crossing a frame at a time.
+ * Screen-point origin that puts `frame` at `spot` of `monitor`'s work area. With a
+ * footprint, left/right inset her body box (top keeps the window edge so her hair stays
+ * below the menu bar) and bottom rests her feet on the work-area floor; without one, the
+ * window box itself lands there. Bottom x is pulled into the nearest floor segment.
  */
 function spotOrigin(
   monitors: ScreenMonitor[],
   monitor: ScreenMonitor,
-  size: { width: number; height: number },
+  frame: { x: number; y: number; width: number; height: number },
   spot: AvatarSpot,
-  feetOffsetPx: number | null,
+  footprint: Footprint | null,
 ): { x: number; y: number } {
   const wa = monitor.workArea;
-  const left = wa.x + EDGE_MARGIN_PX;
-  const right = wa.x + wa.width - size.width - EDGE_MARGIN_PX;
+  const bodyLeft = footprint ? footprint.box.x - frame.x : 0;
+  const bodyWidth = footprint ? footprint.box.width : frame.width;
+  const feetY = footprint ? footprint.feet.y - frame.y : null;
+  const left = wa.x + EDGE_MARGIN_PX - bodyLeft;
+  const right = wa.x + wa.width - EDGE_MARGIN_PX - bodyLeft - bodyWidth;
   const top = wa.y + EDGE_MARGIN_PX;
-  const bottom =
-    feetOffsetPx === null ? wa.y + wa.height - size.height : floorPx(monitor) - feetOffsetPx;
+  const bottom = feetY === null ? wa.y + wa.height - frame.height : floorPx(monitor) - feetY;
   const onFloor = (x: number): number => {
-    if (feetOffsetPx === null) return x;
-    const hangPx = size.height - feetOffsetPx;
+    if (feetY === null) return x;
+    const hangPx = frame.height - feetY;
     return clampToFloorSegments(
-      floorSegments(monitors, monitor, { left: 0, width: size.width }, size.width, hangPx),
+      floorSegments(monitors, monitor, { left: bodyLeft, width: bodyWidth }, frame.width, hangPx),
       x,
     );
   };
@@ -191,8 +203,8 @@ function spotOrigin(
       return { x: onFloor(right), y: bottom };
     default:
       return {
-        x: wa.x + (wa.width - size.width) / 2,
-        y: wa.y + (wa.height - size.height) / 2,
+        x: wa.x + (wa.width - frame.width) / 2,
+        y: wa.y + (wa.height - frame.height) / 2,
       };
   }
 }
@@ -223,10 +235,11 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     const monitors = await listMonitors();
     if (monitors.length === 0) return fail("unsupported");
     const win = getWindow();
-    const frame = await win.frame();
+    const [frame, footprint] = await Promise.all([win.frame(), deps.footprint()]);
     let index: number;
     if (monitor === undefined) {
-      index = monitorIndexAt(monitors, frame.x, frame.y) ?? 0;
+      const byFeet = footprint ? monitorForFeet(monitors, footprint.feet) : null;
+      index = byFeet ? monitors.indexOf(byFeet) : (monitorIndexAt(monitors, frame.x, frame.y) ?? 0);
     } else {
       if (monitor < 0 || monitor >= monitors.length) return fail("not_found");
       index = monitor;
@@ -234,13 +247,7 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     if (aborted()) return fail("interrupted");
     // A perch pins the character to a window edge — leave it before relocating.
     perch.release();
-    const origin = spotOrigin(
-      monitors,
-      monitors[index],
-      { width: frame.width, height: frame.height },
-      spot,
-      deps.getFeetOffsetPx(),
-    );
+    const origin = spotOrigin(monitors, monitors[index], frame, spot, footprint);
     await win.moveTo(Math.round(origin.x), Math.round(origin.y));
     if (aborted()) return fail("interrupted");
     noteAvatarMoved();
@@ -299,9 +306,13 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
 
   async function readPosition(): Promise<AvatarPosition | null> {
     try {
-      const frame = await getWindow().frame();
-      const monitors = await listMonitors().catch(() => []);
-      return { x: frame.x, y: frame.y, monitor: monitorIndexAt(monitors, frame.x, frame.y) };
+      const [frame, footprint] = await Promise.all([getWindow().frame(), deps.footprint()]);
+      const monitors = await listMonitors().catch((): ScreenMonitor[] => []);
+      const byFeet = footprint ? monitorForFeet(monitors, footprint.feet) : null;
+      const monitor = byFeet
+        ? monitors.indexOf(byFeet)
+        : monitorIndexAt(monitors, frame.x, frame.y);
+      return { x: frame.x, y: frame.y, monitor };
     } catch (err) {
       log.debug("position_unavailable", { degrade: true, error: String(err) });
       return null;

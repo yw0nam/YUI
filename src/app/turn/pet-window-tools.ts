@@ -65,6 +65,7 @@ export function createPetWindowTools(deps: {
     getWindow: () => locomotion?.frame.frameWindow() ?? null,
     listMonitors: () => locomotion?.frame.listMonitors() ?? Promise.resolve([]),
     capturer: deps.screen.capturer,
+    footprint: deps.footprint,
   };
   const rate = createRateRelationTool({
     store: deps.relations,
