@@ -138,7 +138,9 @@
   chats whose vocabularies differ rebuilds the gateway's cached agents.
 - Registers the tools the client declares in its `hello.tools` frame and replaces them with each
   later `tools` frame, under the `yui` toolset: `rate_relation` and `address_character` from every
-  pet window, `yui_run` from every Tauri pet window, and `body_action` from `main` alone.
+  pet window, `yui_run` from every Tauri pet window, the five local tools `yui_read_file`,
+  `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` from every Tauri pet
+  window, and `body_action` from `main` alone.
   Registration is once per schema fingerprint, and a name whose schema differs per chat is
   registered again at turn start with that chat's schema, because Hermes keeps one schema per
   tool name. A `tools` frame only replaces the tools stored for the chat; the next turn start
@@ -148,7 +150,8 @@
   plugins and the guides.
   Each call sends one `tool_call` frame and blocks the handler's worker thread on
   the `tool_result`: 20 s for `body_action`, 7 s for `rate_relation` and
-  `address_character`, and 125 s for `yui_run`, counted from the send; the client's own bound is
+  `address_character`, 75 s for the four file tools, 135 s for `yui_exec`, and
+  125 s for `yui_run`, counted from the send; the client's own bound is
   5 s lower for every tool but `yui_run`, which is
   4 s lower. One call runs at a time per chat;
   a second waits for

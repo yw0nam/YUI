@@ -299,7 +299,7 @@ The trigger line is the quote slot's first line on a turn she started, in the si
 
 ### Text input
 
-A slim field summoned by hotkey, sliding up from the bottom (`surfaces.css`). Cloud plate, 20px corners, and a transparent inner field set at the speech size with an Amber-ink caret, Amber-faint selection, and a Text-mute placeholder kept on one line. The field is multi-line.
+A slim field summoned by hotkey, sliding up from the bottom (`surfaces.css`). Cloud plate, 20px corners, and a transparent inner field set at the speech size with an Amber-ink caret, Amber-faint selection, and a Text-mute placeholder kept on one line. The field is multi-line. A native file or folder drop shows `.yui-drop-cue`, a dashed Cloud-line panel on Cloud plate, and adds `File ·` / `Folder ·` pills to the Thread chip row, each with its ×.
 
 - **Spec:** [`docs/agent-guide/design/text-input.md`](docs/agent-guide/design/text-input.md)
 - **Surface:** `src/ui/input`
@@ -320,7 +320,7 @@ A frameless, transparent, always-on-top window (`unified-window.css`) holding on
 
 ### Status label
 
-One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character: screen watch (a static eye outline opening Settings › Proactive), screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a still moon with its label, with no dot and no pulse.
+One label at the top edge of the character window (`chips/status-label.css`) carries the tells above the character: screen watch (a static eye outline opening Settings › Proactive), screen capture, voice input and the backend's running tool. While a Rest, a Focus or an active-hours quiet span holds her, it adds a still moon with its label, with no dot and no pulse. An OS-blocked local folder adds the notice `macOS blocked folder` (`OS blocked folder` off macOS) with one `Open Privacy settings` action.
 
 - **Spec:** [`docs/agent-guide/design/status-label.md`](docs/agent-guide/design/status-label.md)
 - **Surface:** `src/ui/chips`
@@ -369,12 +369,26 @@ The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.
 - **Spec:** [`docs/agent-guide/design/plugin-request-card.md`](docs/agent-guide/design/plugin-request-card.md)
 - **Surface:** `src/features/ask/ui/plugin-request`
 
+### Local access request card
+
+The fourth Ask card (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user allows or denies a folder read, a folder read and write, or a non-interactive command for one session. It shares the Settings request card's layout and buttons.
+
+- **Spec:** [`docs/agent-guide/design/local-access-request-card.md`](docs/agent-guide/design/local-access-request-card.md)
+- **Surface:** `src/features/ask/ui/local-access-request`
+
 ### Plugins page
 
 The Plugins page (`features/quick-controls/ui/plugins/plugins-page.css`) is two sections, **Installed plugins** then **Available plugins**, over the host's snapshot and the catalog.
 
 - **Spec:** [`docs/agent-guide/design/plugins-page.md`](docs/agent-guide/design/plugins-page.md)
 - **Surface:** `src/features/quick-controls/ui/plugins`
+
+### Permissions page
+
+The Permissions page (`features/quick-controls/ui/perms/`) holds the screen capture switches over **Local files and commands**, the session's folder and command grants. Each grant is a row with a `Take back` pill in `.yui-pill--go`; `Take back all` sits beside the section title once two exist.
+
+- **Spec:** [`docs/agent-guide/design/permissions-page.md`](docs/agent-guide/design/permissions-page.md)
+- **Surface:** `src/features/quick-controls/ui/perms`
 
 ### Connection page
 
@@ -441,7 +455,7 @@ A frameless window (`features/threads/ui/window/`) that moves on its own and is 
 
 ### Ask window
 
-A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide (a 350px card column inside the cloud) and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill.
+A frameless always-on-top window (`features/ask/ui/window/ask-window.css`) 12px beside her pet window on its roomier side, 458px wide (a 350px card column inside the cloud) and as tall as its page. Her face, a "1/2" pager with ‹ › and 나중에 ride the head over one card at a time, inside an opaque cloud outline on the Cloud puff fill. The cards are her Asks, Settings requests, Plugin requests and Local access requests.
 
 - **Spec:** [`docs/agent-guide/design/ask-window.md`](docs/agent-guide/design/ask-window.md)
 - **Surface:** `src/features/ask/ui/window`

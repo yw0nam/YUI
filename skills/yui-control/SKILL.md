@@ -78,12 +78,20 @@ user, with a push Ask or a plain confirmation, and act only on their yes. Screen
 back as image handles, and you see them only when the script returns them. A script stops at
 25 s, and the last four screenshots are kept.
 
-### Work with a local app or a terminal
+### Work with local files, a command, or a local app
 
-For a local app or document — a spreadsheet, a slide deck, an Obsidian vault, Steam, local
-media — read `help("plugin:add-plugin")` and attach an MCP server that runs on the user's
-machine, then call its tools. Do not scrape the screen for data these tools return as
-structure.
+The user's own files and a non-interactive command are builtin tools, so you do not need a plugin for them.
+
+- `yui_read_file` reads a UTF-8 text file, lists a directory, or returns a PNG/JPEG image.
+- `yui_search_files` finds text or file names under a folder, literal by default and a regex with `{ regex: true }`.
+- `yui_write_file` replaces a file's text; `yui_edit_file` replaces one exact substring.
+- `yui_exec` runs one non-interactive command and returns JSON with `exit_code`, `timed_out`, `stdout`, `stderr` and `truncated`.
+
+Paths must be absolute. Read a file before you write it, and keep an edit exact. A write, an edit or a command changes the user's machine, so do it only for something the user asked for. `yui_exec` runs with the user's own OS permissions.
+
+An ungranted folder or command raises a 60 s Local access card in the Ask window. The user can allow it, deny it, or add a note. Do not retry a denial under another path. The grant lasts for the session and one character, and the user can take it back in Settings › Permissions. `yui_exec` stops at 30 s by default and 60 s at most, and its output is capped.
+
+For a third-party app or document — a spreadsheet, a slide deck, an Obsidian vault, Steam, local media — read `help("plugin:add-plugin")` and attach an MCP server that runs on the user's machine, then call its tools. Do not scrape the screen for data these tools return as structure.
 
 ```js
 return await help("plugin:add-plugin");

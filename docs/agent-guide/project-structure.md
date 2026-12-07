@@ -210,14 +210,15 @@ YUI/                                 # The repository: the app, the Rust shell, 
           bridge/                    # The bus between a pet window and its Ask window: the cards out, the answers and height back
           window/                    # The window controller: creation, sizing, placement and teardown
         ambient/                     # Her Ask performance: the filler pauses, she points, says one line, and lets go
-        ui/                          # The Ask card, the chip, the window page, and the two request cards
+        ui/                          # The Ask card, the chip, the window page, and the Settings, Plugin and Local access request cards
           card/                      # The Ask card and its answer area
           chip/                      # The Ask chip above her pet window's input, rendered with React
           window/                    # The Ask window's page, the pager and the cloud frame
           plugin-request/            # The Plugin request card: an agent's add, update or remove, with a password field per secret
           settings-request/          # The Settings request card
+          local-access-request/      # The Local access request card: folder or command access for one session
         wire/                        # The pet side of the Ask window and the request adapters
-          requests/                  # The Ask queue, and the Settings and Plugin request adapters
+          requests/                  # The Ask queue, and the Settings, Plugin and Local access request adapters
           page/                      # The Ask window's page wiring: her face, the view linked to its owner pet window, the watch on its owner, theme and language
           window/                    # The pet side: the cards' queue to the chip and her Ask performance, and the window's placement
       character-menu/                # The pill menu a right-click on her opens, drawn in the Character menu window, and the pet side that opens it
@@ -227,6 +228,12 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # The pet side: the right-click, its ports for the picks, the hold while it is open, and the window's sessions
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
+      local-access/                  # Local files and commands: the five yui_* tools, the pet-window file drop, the Permissions section and the Ask request
+        index.ts                     # The pet window's entry: the client, the five tools and the drop
+        settings-window.ts           # The settings window's entry: the Permissions section
+        io/                          # The five tools and the webview client of the local_access_* commands
+        ui/permissions/              # Settings › Permissions › Local files and commands: the session grant rows
+        wire/                        # Pet-window native drop: the drop cue, the file and folder pills, the read grant on send
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
@@ -336,6 +343,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     tauri.conf.json                  # Transparent always-on-top pet window
     capabilities/                    # Per-window permissions; desktop.json holds the desktop-only plugin permissions
       app-commands.json              # Every app command outside the MCP host, for every window
+      local-access.json              # main and pet-*: session grants, the five local operations and exec cancel
       plugin-host-call.json          # main and pet-*: the MCP host snapshot, plugin tool calls and their cancel, and skill reads
       plugin-host-manage.json        # settings and settings-*: the MCP host snapshot, the catalog, install and update, remove, add from folder, enable, disable, retry, the log tail, and opening the log folder
     fixtures/mcp-test-plugin/        # Stdlib-only Python MCP server plugin the MCP host tests run
@@ -346,6 +354,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
         builtin_skill.rs             # The built-in skills the app ships, with their files compiled in
       agent_ingress/                 # The agent-facing HTTP server: signals, avatar RPC, and Threads routes behind the host and origin guard
         threads/                     # The ingress Threads routes: the PUT /threads/<id> parse and its upsert into the ThreadStore
+      local_access/                  # Session-scoped local files and commands: grants, the path guard, read/write/edit/search, exec and cancel, the commands and the snapshot event
       terminal/                      # The PTY terminals: the terminal_* commands, one Pty per terminal, its ordered input, and the screen reads
       threads/                       # The user's Threads: the model and store, the snapshot commands, and the dated jsonl disk
       preset_file/                   # The preset file (.yui): its manifest and validation, the VRM license inspection, and the PNG card export

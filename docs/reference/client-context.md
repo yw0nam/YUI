@@ -162,7 +162,7 @@ Everything between the header line and the closing tag is a sequence of `key: va
 5. `body`
 6. `relation`
 7. `open characters`
-8. `threads`, then the `threads attached:` block
+8. `threads`, then the `threads attached:` block, then the `files attached:` block
 9. `tool switches`
 10. `previous turn`
 11. `overheard`
@@ -497,6 +497,22 @@ The block is present only on the user-started turn whose message, typed or spoke
 The client names the Threads and nothing else. The backend reads each one by id with `yui.threads.list({ id })` and decides what to do. A Thread that expired before the turn answers `error: unknown thread: <id>`.
 
 The `ClientContext` field is `threads_attached?: { id: string; source: string; title: string }[]`. Every transport carries it in `client_context`.
+
+### `files attached`
+
+The block names the files and folders the user attached to this turn's message by dropping them on her window. It follows the `threads attached:` block. Each row is `kind | path`, where `kind` is `file` or `folder`, and the path goes through the sanitization above.
+
+```text
+files attached:
+  file | /Users/me/Documents/notes.md
+  folder | /Users/me/Documents/project
+```
+
+The block is present only on the user-started turn whose message carried a dropped file or folder. The next turn carries none.
+
+The client names them and nothing else. The backend reads a file with `yui_read_file` and searches a folder with `yui_search_files` ([client-tools.md](client-tools.md#local-files-and-commands)). Reading those paths needs the session's read grant, which the client activates on send.
+
+The `ClientContext` field is `files_attached?: AttachedFileContext[]`. Every transport carries it in `client_context`.
 
 ## Trigger lines
 

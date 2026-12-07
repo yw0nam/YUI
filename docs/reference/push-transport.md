@@ -132,6 +132,8 @@ The backend cuts `title` and `summary` to their limits, counting Unicode code po
 | `tool_call` wait, rate_relation | 2 s on the client, 7 s on the backend adapter |
 | `tool_call` wait, address_character | 2 s on the client, 7 s on the backend adapter |
 | `tool_call` wait, yui_run | 121 s on the client, 125 s on the backend |
+| `tool_call` wait, yui_read_file, yui_write_file, yui_edit_file, yui_search_files | 70 s on the client, 75 s on the backend |
+| `tool_call` wait, yui_exec | 130 s on the client, 135 s on the backend |
 
 ## Connection
 
@@ -210,7 +212,7 @@ For `tools`:
 - Absent when the client declares none. A `tools` frame replaces the list while connected.
 - The `yui_run` description lists the enabled plugin tools and skills ([client-tools.md](client-tools.md#the-lists-in-the-descriptions)), so it changes with the enabled plugins.
 - Every pet window declares `rate_relation` and `address_character`.
-- A pet window under Tauri also declares `yui_run`.
+- A pet window under Tauri also declares `yui_run` and the five local tools.
 - `main` also declares `body_action`.
 
 #### What `accepts` covers

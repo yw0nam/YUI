@@ -2,7 +2,9 @@
 
 A client tool is a tool YUI runs itself when the backend calls it, and this page is the contract for its built-in tools: arguments, results, the transports that carry each call, and the code that declares and runs it. A backend author reads it to make a call; a client author reads it to add a tool.
 
-Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character` and `rate_relation`, plus `yui_run`. `yui_run` is the one way to reach every other read or change: YUI's settings, state, info, screen, Threads, terminals, plugins (reading them and adding or removing one) and guides, through the `yui` API.
+Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character` and `rate_relation`, plus `yui_run` and the five local tools `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`.
+
+`yui_run` is the one way to reach YUI's own settings, state, info, screen, Threads, terminals, plugins (reading them and adding or removing one) and guides, through the `yui` API. The local tools reach the user's files and a non-interactive command instead.
 
 ```mermaid
 flowchart TB
@@ -23,6 +25,11 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 | `rate_relation` | Moves this character's relation toward the user or another open character by one small step, with the reason | Arguments `toward`, `delta` and `why`. Result: the attitude word after the change, `clamped: <attitude>` when the cap or the range held the value, or a refusal such as `error: unknown target` ([details](#rate-relation)) | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createRateRelationTool` in `src/io/chat/tools/relation.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 | `address_character` | Names the character this reply is for, so that character receives a turn after the reply's playback; a reply without this call ends the characters' exchange | Arguments `to` (string: a name from the `open characters:` line) and optional boolean `handoff`, which passes the user's message to that character to answer. Result: `ok`, `ignored: already addressed <name>`, `error: unknown target` | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createAddressCharacterTool` in `src/io/chat/tools/address-character.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 | `yui_run` | Runs a backend script against the `yui` API: YUI's settings, state and info, and the namespaces the window has ([The yui API](#the-yui-api)) | Argument `code` (string: an async function body). Result: a JSON object with `status`, `result` or `error`, `logs`, and the optional `note`, `writes` and `images` ([details](#yui_run)); `error: timed out after 121 s` when the wait passes | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createYuiRunTool` in `src/io/chat/tools/run/yui-run-tool.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
+| `yui_read_file` | Reads a UTF-8 text file or lists a directory, or returns a PNG/JPEG image | `path` absolute; optional 1-based `offset` and `limit`. Result: text with line numbers, or text with image data URLs ([limits](#local-files-and-commands)) | Responses, Chat Completions, and Push; every Tauri pet window | `local-tools.ts` in `src/features/local-access/io` | `local_read_file` in `src-tauri/src/local_access` |
+| `yui_write_file` | Writes UTF-8 text to a local file, replacing it | `path` absolute and `content` up to 32 KiB. Result: `wrote N bytes` | Responses, Chat Completions, and Push; every Tauri pet window | `local-tools.ts` in `src/features/local-access/io` | `local_write_file` in `src-tauri/src/local_access` |
+| `yui_edit_file` | Replaces one exact substring in a local UTF-8 file | `path`, `old_string` and `new_string`; the two strings total 32 KiB. Result: `edited <path>` | Responses, Chat Completions, and Push; every Tauri pet window | `local-tools.ts` in `src/features/local-access/io` | `local_edit_file` in `src-tauri/src/local_access` |
+| `yui_search_files` | Searches file names and UTF-8 lines under a folder | `path`, `query`, optional `regex: true`. Result: `F` and `L` rows, or `No matches.` | Responses, Chat Completions, and Push; every Tauri pet window | `local-tools.ts` in `src/features/local-access/io` | `local_search_files` in `src-tauri/src/local_access` |
+| `yui_exec` | Runs a non-interactive local command | `command`, `cwd` absolute, optional `timeout_ms`. Result: JSON `{exit_code, timed_out, stdout, stderr, truncated}` | Responses, Chat Completions, and Push; every Tauri pet window | `local-tools.ts` in `src/features/local-access/io` | `local_exec` in `src-tauri/src/local_access` |
 
 ## Declaration per transport
 
@@ -42,10 +49,13 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 
 | Window | Tools it hands to `createClientTools` |
 |---|---|
+| Every Tauri pet window (`main` and `pet-*`) | `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
 | Every pet window | `rate_relation` and `address_character`, and under Tauri `yui_run` |
 | `main` | the tools of every pet window, plus `body_action` |
 | A bound pet window | `rate_relation`, `address_character`, and under Tauri `yui_run` |
 | The browser build | `rate_relation` and `address_character` |
+
+Every Tauri pet window declares the five local tools, `main` and each bound `pet-*` alike. The browser build declares none, and the local commands answer `local access is only available in the desktop app` where no shell runs.
 
 `main` alone creates the avatar executor and the Threads client, so only that window runs `body_action` and has the `yui.look` and `yui.threads` namespaces.
 
@@ -85,7 +95,7 @@ Chat Completions nests the schema: `{"type":"function","function":{"name","descr
 
 ### Cost per request
 
-Each request of a turn carries the whole declared set again, round trips included. The main window declares five tool schemas: `generate_express`, `rate_relation`, `address_character`, `body_action` and `yui_run`.
+Each request of a turn carries the whole declared set again, round trips included. The main window declares ten tool schemas: `generate_express`, `rate_relation`, `address_character`, `body_action`, `yui_run`, and the five local tools.
 
 The schema bytes change only when the vocabulary does: the emotion registry, the motion catalog or the user's motion selection, or the TTS provider or its model. Between those changes every request repeats the same prefix, which a provider's prompt cache can match.
 
@@ -603,6 +613,47 @@ A read or write on a Terminal the calling preset has no access to asks the user 
 Allow gives that preset access until the user presses Take back, or until another preset's request is allowed, which moves the access to that preset. Take back clears the access. A write records its first line, trimmed, as the Terminal's last command, which the access line shows.
 
 Reads and writes have no client wait of their own, and the run's 121 s bounds them. A stopped turn, or a run that ends, cancels a waiting read or write through `terminal_tool_cancel`, and the call answers `error: turn stopped`.
+
+## Local files and commands
+
+All five tools are declared by every Tauri pet window (`main` and each `pet-*`). They take absolute paths only; a relative path, a `..` component or a NUL answers `error: ...`. Each schema carries an optional `why`, shown on the Ask card when the client asks for access.
+
+### Limits
+
+#### Reading
+
+- `yui_read_file` reads UTF-8 text or lists a directory. `offset` is 1-based and defaults to 1. `limit` defaults to 200 and caps at 1000; the text body caps at 32 KiB, then a truncation marker follows.
+- A directory returns one `[dir]`, `[file]` or `[link]` row per entry, 200 at most.
+- A PNG or JPEG returns a data URL when it is at most 2 MiB and 16 megapixels; `offset` and `limit` are refused. Binary files are refused, and a symlink that resolves outside the granted folder is refused as a missing grant.
+
+#### Writing and editing
+
+- `yui_write_file` writes at most 32 KiB of UTF-8 text. The parent folder must exist. A missing parent, a directory target or a read-only file is refused. The write is atomic.
+- `yui_edit_file` replaces one exact `old_string`. It must match once: none answers `error: old_string not found`, and more than one answers `error: old_string matched N times; provide more context`.
+- `old_string` and `new_string` together cap at 32 KiB, and the file at 1 MiB. The write is atomic and keeps the file's permissions.
+
+#### Search
+
+- `yui_search_files` is literal by default; `regex: true` treats `query` as a Rust regex. It walks at most 5 000 files and returns at most 100 hits in 32 KiB.
+- Search skips symlinks and the `.git`, `node_modules` and `target` folders. A file-name hit reads `F\t"<path>"`; a line hit reads `L\t"<path>"\t<line>\t<preview>`, the preview cut at 200 characters.
+
+#### Exec
+
+- `yui_exec` runs `/bin/sh -c` on unix or `cmd.exe /d /s /c` on Windows, with stdin closed. `timeout_ms` defaults to 30 000 and clamps to 1–60 000.
+- stdout and stderr cap at 16 KiB each and 32 KiB together. The result is JSON: `{exit_code, timed_out, stdout, stderr, truncated}`. A timeout kills the process tree.
+
+### Consent
+
+- Dropping a file or folder on a pet window adds pills. Sending the message grants read (`read_dropped`) for those paths and adds `files attached:` to the turn.
+- An ungranted read, write or search raises a Local access Ask for the parent folder. Allowing a read grants `read`; a write or edit grants `read_write`. `yui_exec` asks for commands and grants `exec` for the preset.
+- A Local access Ask waits 60 s and queues behind the cards already open. Deny answers `denied`, or `denied: <note>` with a note. Expiry and a stopped turn answer `no answer`.
+- An OS refusal answers `os_permission_denied` internally, and the tool returns `error: OS denied access to <path>`. On macOS the status label then offers `Open Privacy settings`.
+- A grant lasts for the session and belongs to one preset. `Settings → Permissions → Local files and commands` lists every grant, with `Take back` per row and `Take back all` once two exist.
+- A session reset (`Start fresh`) clears that preset's grants and cancels its running commands.
+
+### Waits
+
+The four file tools run for 70 s on the client and 75 s on the backend adapter; `yui_exec` runs for 130 s and 135 s. A client wait that passes answers `error: timed out after 70 s` or `...130 s`. A backend wait that passes answers `error: no reply from the client within <n> s` ([push-transport.md](push-transport.md#tool-call-waits)).
 
 ## Backend capability
 
