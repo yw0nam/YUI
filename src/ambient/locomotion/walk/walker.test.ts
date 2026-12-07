@@ -487,6 +487,37 @@ describe("createWalker", () => {
       expect(h.descends).toHaveBeenCalledWith(edge);
     });
 
+    it("descends where a scale seam cuts the floor short, though the window is wider than her body", async () => {
+      // Her 120-point body ends 260 points into the 400-point window, so only the
+      // window's right edge reaches the lower monitor at 1800 when the seam cuts at 1400.
+      const LOWER: ScreenMonitor = {
+        bounds: { x: 1800, y: 0, width: 500, height: 500 },
+        workArea: { x: 1800, y: 0, width: 500, height: 500 },
+        scaleFactor: 2,
+      };
+      const UPPER: ScreenMonitor = {
+        bounds: { x: 0, y: -1080, width: 1920, height: 1080 },
+        workArea: { x: 0, y: -1080, width: 1920, height: 1080 },
+        scaleFactor: 1,
+      };
+      const seamEdge = { side: "right", edgeX: 1800, topY: 0, bottomY: 500 };
+      const h = makeHarness({
+        position: { x: 1300, y: -420 },
+        bodyWidth: 120,
+        monitors: [UPPER, LOWER],
+        descendChance: 1,
+        rng: seqRng(0, 0.9, 0.9, 0.9, 0),
+      });
+      h.walker.start();
+      await h.skipInterval();
+
+      for (let i = 0; i < 60; i++) await h.frame();
+
+      expect(h.positions.at(-1)).toEqual({ x: 1400, y: -420 });
+      expect(h.descends).toHaveBeenCalledOnce();
+      expect(h.descends).toHaveBeenCalledWith(seamEdge);
+    });
+
     it("keeps the ordinary stroll when the descent chance misses", async () => {
       const h = makeHarness({
         position: { x: -700, y: -420 },

@@ -165,6 +165,24 @@ describe("edgeAtSegmentEnd", () => {
     expect(edgeAtSegmentEnd(edges, segment, { left: 0, width: 100 }, 10)).toBe(leftEdge);
     expect(edgeAtSegmentEnd(edges, segment, { left: 0, width: 100 }, 90)).toBe(otherRightEdge);
   });
+
+  it("matches a segment end cut by a scale seam to the lower monitor's edge by the window edge", () => {
+    const upper: ScreenMonitor = {
+      bounds: { x: 0, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: 0, y: -1080, width: 1920, height: 1080 },
+      scaleFactor: 1,
+    };
+    const lower: ScreenMonitor = {
+      bounds: { x: 1800, y: 0, width: 500, height: 500 },
+      workArea: { x: 1800, y: 0, width: 500, height: 500 },
+      scaleFactor: 2,
+    };
+    const body = { left: 140, width: 120 };
+    const [segment] = floorSegments([upper, lower], upper, body, 400, 180);
+    const edge = { side: "right" as const, edgeX: 1800, topY: 0, bottomY: 500 };
+
+    expect(edgeAtSegmentEnd([edge], segment, body, 1300)).toBe(edge);
+  });
 });
 
 describe("floorSegments", () => {
