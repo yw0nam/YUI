@@ -1,4 +1,5 @@
 /** Reads where she is on screen from the renderer's probes, in screen points. */
+// concept-owner: footprint
 import type { ScreenPoint, ScreenRect } from "../../../contract";
 import type { Renderer } from "../../../renderer/types";
 
