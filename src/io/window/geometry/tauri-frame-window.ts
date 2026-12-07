@@ -67,7 +67,7 @@ async function innerFrame(win: Window): Promise<ScreenRect> {
 }
 
 /** A Tauri monitor in screen points, each value divided by that monitor's own scale. */
-function toScreenMonitor(monitor: Monitor): ScreenMonitor {
+function screenMonitorOf(monitor: Monitor): ScreenMonitor {
   const scale = monitor.scaleFactor;
   return {
     bounds: {
@@ -118,11 +118,11 @@ export function screenWindow(win: Window = getCurrentWindow()): TauriScreenWindo
 }
 
 export function listScreenMonitors(): Promise<ScreenMonitor[]> {
-  return availableMonitors().then((monitors) => monitors.map(toScreenMonitor));
+  return availableMonitors().then((monitors) => monitors.map(screenMonitorOf));
 }
 
 export function primaryScreenMonitor(): Promise<ScreenMonitor | null> {
-  return primaryMonitor().then((monitor) => (monitor ? toScreenMonitor(monitor) : null));
+  return primaryMonitor().then((monitor) => (monitor ? screenMonitorOf(monitor) : null));
 }
 
 /** The cursor. `point(true)` reads the scale it divides by again; `point(false)` reuses the last one. */
