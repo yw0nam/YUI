@@ -61,16 +61,13 @@ export function createMotionPorts(deps: {
   climbSettings?: SwitchRowStore;
   fallSettings?: SwitchRowStore;
   idleThrottleSettings: SwitchRowStore;
-  isOpen: () => boolean;
 }): MotionPorts {
-  const { lipsync, idleMotion, expressMotion, isOpen } = deps;
+  const { lipsync, idleMotion, expressMotion } = deps;
   // A change repaints synchronously, so the DOM is current when the event that wrote the store returns.
   const whileOpen =
     (subscribe: Subscribe): Subscribe =>
     (cb) =>
-      subscribe(() => {
-        if (isOpen()) flushSync(cb);
-      });
+      subscribe(() => flushSync(cb));
   const rowStore = (store: SwitchRowStore): SwitchRowStore => ({
     ...store,
     subscribe: whileOpen(store.subscribe),

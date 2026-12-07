@@ -17,7 +17,6 @@ interface PanelShellDeps {
 
 interface PanelShell {
   open(): void;
-  isOpen(): boolean;
   dispose(): void;
 }
 
@@ -39,10 +38,6 @@ export function createPanelShell(deps: PanelShellDeps): PanelShell {
     focusFirst();
   }
 
-  function isOpen(): boolean {
-    return openState;
-  }
-
   function handleDocKeydown(e: KeyboardEvent): void {
     if (!openState || e.key !== "Escape" || !closeWindow) return;
     // An Escape that cancels an IME composition belongs to the IME (WKWebView reports keyCode 229).
@@ -60,5 +55,5 @@ export function createPanelShell(deps: PanelShellDeps): PanelShell {
     document.removeEventListener("keydown", handleDocKeydown);
   }
 
-  return { open, isOpen, dispose };
+  return { open, dispose };
 }

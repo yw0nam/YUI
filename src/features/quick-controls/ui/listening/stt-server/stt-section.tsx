@@ -30,7 +30,6 @@ export interface SttServerDeps {
   getEndpoints?: () => EndpointsConfig | null;
   /** Asks the STT server whether it answers; absent keeps the line hidden. */
   checkSttServer?: () => Promise<ServerCheck | null>;
-  isOpen: () => boolean;
   log: Logger;
 }
 
@@ -95,7 +94,6 @@ export function SttSection({ handle, ...deps }: SttServerDeps & { handle: Ref<St
             watch={() => getEndpoints()?.stt_base_url ?? ""}
             subscribe={sttServerSettings.subscribe}
             subscribeKey={deps.sttKeySettings.subscribe}
-            isOpen={deps.isOpen}
             run={line}
           />
         ) : null}

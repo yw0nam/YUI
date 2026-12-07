@@ -37,21 +37,13 @@ export interface RelationsDeps {
   preview(crossing: RelationPreview): void;
 }
 
-export function createRelationsPort(
-  deps: RelationsDeps & { isOpen: () => boolean; log: Logger },
-): RelationsPort {
-  const { store, relationsSwitch, isOpen } = deps;
-  const whileOpen =
-    (subscribe: Subscribe): Subscribe =>
-    (cb) =>
-      subscribe(() => {
-        if (isOpen()) cb();
-      });
+export function createRelationsPort(deps: RelationsDeps & { log: Logger }): RelationsPort {
+  const { store, relationsSwitch } = deps;
   return {
-    store: { current: store.current, set: store.set, subscribe: whileOpen(store.subscribe) },
+    store: { current: store.current, set: store.set, subscribe: store.subscribe },
     enabled: {
       current: () => relationsSwitch.current().enabled,
-      subscribe: whileOpen(relationsSwitch.subscribe),
+      subscribe: relationsSwitch.subscribe,
     },
     self: deps.self,
     presets: deps.presets,

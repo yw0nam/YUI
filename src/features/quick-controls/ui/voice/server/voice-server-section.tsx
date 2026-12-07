@@ -48,7 +48,6 @@ export interface VoiceServerDeps {
   /** Asks the TTS server whether it answers; absent keeps the server line hidden. */
   checkTtsServer?: () => Promise<ServerCheck | null>;
   getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
-  isOpen: () => boolean;
   /** Selects the Connection page. */
   openConnection: () => void;
   log: Logger;
@@ -148,7 +147,6 @@ export function VoiceServerSection({
               }
               subscribe={endpointsSettings.subscribe}
               subscribeKey={deps.ttsKeySettings.subscribe}
-              isOpen={deps.isOpen}
               run={line}
               refusedAction={{
                 label: t("input.action_change_key"),

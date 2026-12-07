@@ -475,8 +475,6 @@ export function createQuickControls({
   const tooltip = createRef<TooltipHostHandle>();
   const presetHeader = createRef<PresetHeaderHandle>();
   const dropHost = createRef<HTMLDivElement>();
-  // The shell exists by the time a page asks: only after the panel renders.
-  const isOpen = (): boolean => shell.isOpen();
 
   // ── Proactive page (how often she speaks up · her day · the sources · Advanced) ──
   const proactivePage = createProactivePage({
@@ -527,7 +525,6 @@ export function createQuickControls({
       getDefaultChatApi,
       pushSocket,
       agentSettings,
-      isOpen,
       getChatApiKey,
       getFetch,
       log,
@@ -549,7 +546,6 @@ export function createQuickControls({
         delegations: delegationFeed,
         agentSettings,
         getPersona,
-        isOpen,
         log,
       })
     : null;
@@ -560,7 +556,6 @@ export function createQuickControls({
     swapVrm,
     importVrm,
     removeUserVrm,
-    isOpen,
     log,
     onResetView: onResetViewpoint,
     relations:
@@ -593,7 +588,6 @@ export function createQuickControls({
       settings: expressMotionSettings,
       getVocabulary: () => getExpressMotions?.() ?? [],
     },
-    isOpen,
     log,
   });
 
@@ -626,7 +620,6 @@ export function createQuickControls({
     canReuploadVoices,
     canPasteVoiceId,
     log,
-    isOpen,
   });
 
   // ── Persona page (active hours above the card · the card fields · its file actions) ──
@@ -639,7 +632,6 @@ export function createQuickControls({
     registry: presetRegistry,
     getPersona,
     isPushMode,
-    isOpen,
     vrmSelection,
     speakerSelection,
     importPreset,
@@ -674,7 +666,6 @@ export function createQuickControls({
     getSttServerDefaults,
     getEndpoints,
     checkSttServer,
-    isOpen,
     readingsSettings,
     bubblePersistSettings,
     log,
@@ -695,7 +686,7 @@ export function createQuickControls({
   });
 
   // ── Permissions page (attach switch · monitor list · screen requests) ──
-  const permsPage = createPermsPage({ settings, sourceProvider, log, isOpen });
+  const permsPage = createPermsPage({ settings, sourceProvider, log });
 
   // ── Plugins page (installed plugins · catalog · consent) ──
   const pluginsPage = plugins ? createPluginsPage({ ...plugins, log }) : undefined;

@@ -62,7 +62,6 @@ function build({
       canReuploadVoices: () => true,
       canPasteVoiceId: () => false,
       log: { debug() {}, info() {}, warn() {}, error() {} },
-      isOpen: () => true,
     }),
   );
   pages.push(page);
