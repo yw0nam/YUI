@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
+import {
+  stubLocalAccess,
+  stubLocalAccessClient,
+} from "../../features/local-access/io/local-access-test-helpers";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
@@ -29,7 +33,7 @@ vi.mock("@tauri-apps/api/window", () => ({
 
 afterEach(() => vi.useRealTimers());
 
-function build(capturer = noopScreenCapturer) {
+function build(capturer = noopScreenCapturer, localAccess = stubLocalAccess()) {
   return createPetWindowTools({
     bound: false,
     footprint: async () => null,
@@ -57,6 +61,7 @@ function build(capturer = noopScreenCapturer) {
     threads: { threads: () => [] },
     requestPlugin: vi.fn(),
     run: stubYuiRunPorts(),
+    localAccess,
   });
 }
 
@@ -119,4 +124,17 @@ it("reads the body, screen and waiting rows only once attached", async () => {
   expect(await scriptResult(petTools.tools, "return await yui.waiting.list()")).toEqual([
     'w1 schedule "Lunch" 09:00 local, 180min',
   ]);
+});
+
+it("runs a local file read through this window's client at its preset", async () => {
+  const readFile = vi.fn(async () => ({ status: "ok" as const, text: "file body" }));
+  const petTools = build(noopScreenCapturer, {
+    ...stubLocalAccess(),
+    client: { ...stubLocalAccessClient(), readFile },
+  });
+  const read = petTools.tools.find((tool) => tool.name === "yui_read_file");
+
+  expect(read?.name).toBe("yui_read_file");
+  await expect(read!.execute({ path: "/notes.md" })).resolves.toBe("file body");
+  expect(readFile).toHaveBeenCalledExactlyOnceWith("default", "/notes.md", undefined, undefined);
 });

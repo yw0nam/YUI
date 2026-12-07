@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import builtinNames from "../../contract/builtin-client-tools.json";
+import { stubLocalAccess } from "../../features/local-access/io/local-access-test-helpers";
 import { createGenerateExpressTool } from "../../io/chat/tools/express";
 import { helpText } from "../../io/chat/tools/run/help";
 import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
@@ -39,6 +40,7 @@ function windowTools(bound = false, relationsEnabled = false) {
     },
     threads: bound ? null : { threads: () => [] },
     requestPlugin: vi.fn(),
+    localAccess: stubLocalAccess(),
     run: {
       ...stubYuiRunPorts(),
       help: (declarations) => helpText((key) => key, [], declarations),
@@ -65,11 +67,21 @@ describe("builtin-client-tools.json", () => {
       "address_character",
       "body_action",
       "yui_run",
+      "yui_read_file",
+      "yui_write_file",
+      "yui_edit_file",
+      "yui_search_files",
+      "yui_exec",
     ]);
     expect(windowTools(true, enabled).map((tool) => tool.name)).toEqual([
       "rate_relation",
       "address_character",
       "yui_run",
+      "yui_read_file",
+      "yui_write_file",
+      "yui_edit_file",
+      "yui_search_files",
+      "yui_exec",
     ]);
   });
 
