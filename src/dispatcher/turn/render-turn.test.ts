@@ -962,12 +962,14 @@ describe("render-turn — hold gate", () => {
   });
 
   it("mutes an unsolicited turn sampled while held across stream and render until forget", () => {
-    const nowMs = 15_000_000;
+    const nowMs = Date.now() + 100_000_000;
     vi.useFakeTimers({ toFake: ["Date"], now: nowMs });
     let held = true;
-    const r = turn({ isHeld: () => held } as Parameters<typeof turn>[0]);
+    const r = turn({ isHeld: () => held });
 
-    r.stream(speech([{ cues: [{ emotion_id: "happy" }], speech: "One." }], { turn_id: "hermes-1" }));
+    r.stream(
+      speech([{ cues: [{ emotion_id: "happy" }], speech: "One." }], { turn_id: "hermes-1" }),
+    );
     held = false;
     const played = r.render(
       frame([{ cues: [{ emotion_id: "curious" }], speech: "Two." }], { turn_id: "hermes-1" }),
@@ -980,11 +982,27 @@ describe("render-turn — hold gate", () => {
     expect(records).toEqual([]);
     expect(lastBackendEmotion(nowMs, 60_000)).toBe("neutral");
 
-    (r as unknown as { forget(turnId?: string): void }).forget("hermes-1");
-    expect(
-      r.render(frame([{ speech: "After." }], { turn_id: "hermes-1" })),
-    ).toBe(true);
+    r.forget("hermes-1");
+    expect(r.render(frame([{ speech: "After." }], { turn_id: "hermes-1" }))).toBe(true);
     expect(pipeline.spoken).toEqual([{ text: "After.", cue: null }]);
+    r.dispose();
+  });
+
+  it("keeps an admitted unsolicited turn playing even if a hold starts before render", () => {
+    let held = false;
+    const r = turn({ isHeld: () => held });
+
+    r.stream(speech([{ speech: "One." }], { turn_id: "hermes-2" }));
+    held = true;
+    const played = r.render(frame([{ speech: "Two." }], { turn_id: "hermes-2" }));
+
+    expect(played).toBe(true);
+    expect(pipeline.spoken).toEqual([
+      { text: "One.", cue: null },
+      { text: "Two.", cue: null },
+    ]);
+    expect(transcript.map((entry) => entry.text)).toEqual(["One. Two."]);
+    expect(records).toHaveLength(1);
     r.dispose();
   });
 });

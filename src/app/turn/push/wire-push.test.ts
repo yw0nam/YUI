@@ -205,7 +205,7 @@ function wire(
     onUsage,
     log,
     ...extra,
-  } as Parameters<typeof wirePushTransport>[0]);
+  });
 }
 
 beforeEach(() => {
@@ -1292,6 +1292,57 @@ describe("wirePushTransport — hold gate", () => {
     expect(turnOutput.delta).toHaveBeenCalledWith("All green.\n", {
       turn_id: "hermes-1",
       event_name: "backend",
+    });
+    expect(records).toHaveLength(1);
+  });
+
+  it("keeps an admitted unsolicited turn playing and settles the feed when a hold starts mid-turn", () => {
+    let held = false;
+    wire(turnFeed, [], { isHeld: () => held });
+
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "hermes-2",
+      tool_id: "web_search",
+      state: "running",
+    });
+    socket.pushReasoning({ type: "reasoning", turn_id: "hermes-2", delta: "Thinking" });
+    held = true;
+    socket.pushRender({ ...RENDER, turn_id: "hermes-2", reasoning: "Thinking" });
+    socket.pushTurnEnd({ type: "turn_end", turn_id: "hermes-2" });
+
+    expect(toolStatusSink).toHaveBeenCalledWith({ state: "running", tool_id: "web_search" });
+    expect(reasoning.get()).toEqual({ text: "Thinking", live: false });
+    expect(turnOutput.delta).toHaveBeenCalledWith("All green.\n", {
+      turn_id: "hermes-2",
+      event_name: "backend",
+    });
+    expect(records).toHaveLength(1);
+  });
+
+  it("never mutes a client-opened turn while held", () => {
+    pushTurns.opened("7", "user.text_submitted");
+    wire(turnFeed, [], { isHeld: () => true });
+
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "7",
+      tool_id: "web_search",
+      state: "running",
+    });
+    socket.pushReasoning({ type: "reasoning", turn_id: "7", delta: "Thinking" });
+    socket.pushSpeech({ type: "speech", turn_id: "7", segments: [{ speech: "One." }] });
+    socket.pushRender({ ...RENDER, turn_id: "7", reasoning: "Thinking" });
+
+    expect(toolStatusSink).toHaveBeenCalledWith({ state: "running", tool_id: "web_search" });
+    expect(reasoning.get()).toEqual({ text: "Thinking", live: false });
+    expect(turnOutput.delta).toHaveBeenNthCalledWith(1, "One.\n", {
+      turn_id: "7",
+      event_name: "user.text_submitted",
+    });
+    expect(turnOutput.delta).toHaveBeenNthCalledWith(2, "All green.\n", {
+      turn_id: "7",
+      event_name: "user.text_submitted",
     });
     expect(records).toHaveLength(1);
   });

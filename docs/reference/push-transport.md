@@ -438,6 +438,16 @@ A `render` plays after the speech already queued, in the order the frames arrive
 
 The `render`, `speech` and `tool_status` frames still to come for a turn stopped that way are dropped for the newest 200 stopped turns. Its `turn_end` is the frame on which the client forgets the turn.
 
+#### Unsolicited turns during a hold
+
+When a hold is active (Rest, Focus, or an Active hours `off` span shown as Quiet), the client mutes `render`, `speech`, `tool_status`, and `reasoning` for a `turn_id` not among the newest 200 client-opened turns.
+
+The hold is sampled on the turn's first arriving frame of those four and sticks until `turn_end`, `reset`, or the socket leaving `ready`.
+
+`turn_end` still closes the turn, passes `usage` to the readout, and clears the decision, so an unsolicited frame arriving after `turn_end` samples the hold afresh.
+
+The Push wire carries no `hold` frame and stays connected during holds; workflows that want zero-cost deferral before a model call post to [`POST /signals`](signals-ingress.md), where held signals buffer and drain on clear or on a direct user turn.
+
 ### `speech` (backend → client)
 
 One finished sentence of a reply the backend is still writing.
@@ -534,7 +544,7 @@ The backend sends `tool_status` while the turn runs, once per state change of a 
 
 The frame counts as a frame of the turn for the frame wait. It leaves the running state, the thinking motion and speech as they are. A turn may carry none.
 
-A `tool_status` for a turn the client did not send shows the status label's tool segment and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
+A `tool_status` for an unsolicited turn shows the status label's tool segment unless a hold mutes the turn, and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
 
 A `tool_status` naming a tool the client declared and runs itself, `yui_run`, leaves the status label as it is. That tool's status comes from the client's own run. The frame still counts as a frame of the turn for the frame wait.
 
@@ -814,6 +824,8 @@ A `render` writes a `push.render` record with `source`, `turn_id`, the segment c
 A `render` dropped for a stopped turn is logged as a `render` line with `dropped: "cut_turn"` and `stopped_count`, how many stopped turns are still waiting for their `turn_end`.
 
 A `speech` frame writes `push.speech` to the app log with `turn_id` and the segment count. One dropped for a stopped turn also carries `dropped: "cut_turn"` and `stopped_count`.
+
+A `render` or `speech` frame dropped for a held unsolicited turn writes `render` or `push.speech` to the app log with `dropped: "held"` and writes no `push.render` turn record.
 
 ### Waits and what they write
 

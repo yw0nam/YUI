@@ -360,6 +360,7 @@ export async function wireTurnCore(
             signalHistory: signalHistoryStore,
             reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
             onUsage,
+            isHeld: () => phase1.activeHours.dnd.get().enabled,
             log,
           }),
         );

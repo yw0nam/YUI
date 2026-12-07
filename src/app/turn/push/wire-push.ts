@@ -71,6 +71,8 @@ export function wirePushTransport(deps: {
   reportSpokeText: (turnId: number, spoke: boolean) => void;
   /** The shared usage consumer — a `turn_end` frame's usage reaches it as a request's does. */
   onUsage: (usage: Usage) => void;
+  /** Whether a hold (Rest, Focus, or Quiet) currently mutes unsolicited playback. */
+  isHeld?: () => boolean;
   log: Logger;
 }): () => void {
   const renderTurn = createRenderTurn({
@@ -85,6 +87,7 @@ export function wirePushTransport(deps: {
       const id = Number(turnId);
       if (String(id) === turnId) deps.reportSpokeText(id, spoke);
     },
+    isHeld: deps.isHeld,
   });
   const toolCalls = createPushToolCalls({
     tools: deps.tools,
@@ -108,6 +111,7 @@ export function wirePushTransport(deps: {
     deps.socket.onSpeech((frame) => renderTurn.stream(frame)),
     deps.socket.onTurnEnd((frame) => {
       renderTurn.close(frame.turn_id);
+      renderTurn.forget(frame.turn_id);
       // The frame the running state was waiting for: the turn is forgotten, whatever it held.
       deps.pushTurns.ended(frame.turn_id);
       deps.log.info("push.turn_end", { turn_id: frame.turn_id });
@@ -122,6 +126,14 @@ export function wirePushTransport(deps: {
           tool_id: frame.tool_id,
           dropped: "cut_turn",
           stopped_count: deps.pushTurns.cutCount(),
+        });
+        return;
+      }
+      if (renderTurn.isMuted(frame.turn_id)) {
+        deps.log.debug("push.tool_status", {
+          turn_id: frame.turn_id,
+          tool_id: frame.tool_id,
+          dropped: "held",
         });
         return;
       }
@@ -153,7 +165,10 @@ export function wirePushTransport(deps: {
       renderTurn.drop(turnId);
       toolCalls.abort([turnId]);
     }),
-    deps.socket.onReset(() => toolCalls.abort()),
+    deps.socket.onReset(() => {
+      renderTurn.forget();
+      toolCalls.abort();
+    }),
     deps.socket.onDelegations((items) => {
       // The history reaches storage before the live list's bridge emit tells the settings window to reload.
       deps.delegationHistory.merge(items);
@@ -171,6 +186,10 @@ export function wirePushTransport(deps: {
         });
         return;
       }
+      if (renderTurn.isMuted(frame.turn_id)) {
+        deps.log.debug("push.reasoning", { turn_id: frame.turn_id, dropped: "held" });
+        return;
+      }
       deps.turnFeed.reasoning(`push:turn:${frame.turn_id}`, frame.delta);
     }),
     deps.socket.onState((state) => {
@@ -178,6 +197,7 @@ export function wirePushTransport(deps: {
       // Whatever the socket still held — a live cycle, a running tool — dies with the connection.
       deps.turnFeed.sourceLost("push");
       renderTurn.close();
+      renderTurn.forget();
       toolCalls.abort();
     }),
   ];
