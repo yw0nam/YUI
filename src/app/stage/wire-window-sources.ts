@@ -15,6 +15,7 @@ import {
   type KeepOnScreenHandle,
 } from "../../io/window/geometry/keep-on-screen";
 import { toScreenMonitor } from "../../io/window/geometry/screen-geometry-physical";
+import { listScreenMonitors, screenWindow } from "../../io/window/geometry/tauri-frame-window";
 import { wasWindowDragging } from "../../io/window/pet/gesture/window-drag";
 import { createWindowResizeSource } from "../../io/window/pet/window-resize-source";
 import type { Logger } from "../../logger";
@@ -141,7 +142,7 @@ export function wireWindowSources(deps: {
     }
     const { availableMonitors, getCurrentWindow } = await import("@tauri-apps/api/window");
     const { listen } = await import("@tauri-apps/api/event");
-    const { LogicalPosition, LogicalSize, PhysicalPosition } = await import("@tauri-apps/api/dpi");
+    const { LogicalPosition, PhysicalPosition } = await import("@tauri-apps/api/dpi");
     windowDropSource = createWindowDropSource({
       bus,
       renderer,
@@ -174,18 +175,7 @@ export function wireWindowSources(deps: {
     });
     windowResizeSource = createWindowResizeSource({
       renderer,
-      getWindow: () => {
-        const win = getCurrentWindow();
-        return {
-          outerPosition: () => win.outerPosition(),
-          outerSize: () => win.outerSize(),
-          scaleFactor: () => win.scaleFactor(),
-          async setBoundsLogical(pos, size) {
-            await win.setSize(new LogicalSize(size.width, size.height));
-            await win.setPosition(new LogicalPosition(pos.x, pos.y));
-          },
-        };
-      },
+      getWindow: () => screenWindow(),
       isLocked: () => deps.isResizeLocked?.() ?? false,
       onApplied: deps.onResizeApplied,
     });
@@ -196,16 +186,8 @@ export function wireWindowSources(deps: {
       subscribe: (cb) => onAvatarRpc(cb),
       respond: (id, result) => void respondAvatarRpc(id, result),
       perch: windowDropSource,
-      getWindow: () => {
-        const win = getCurrentWindow();
-        return {
-          outerPosition: () => win.outerPosition(),
-          outerSize: () => win.outerSize(),
-          scaleFactor: () => win.scaleFactor(),
-          setPositionLogical: (x, y) => win.setPosition(new LogicalPosition(x, y)),
-        };
-      },
-      listMonitors: async () => (await availableMonitors()).map(toScreenMonitor),
+      getWindow: () => screenWindow(),
+      listMonitors: listScreenMonitors,
       getFeetOffsetPx: () => renderer.getCharacterAnchor()?.y ?? null,
       getPosture,
       getVrm,

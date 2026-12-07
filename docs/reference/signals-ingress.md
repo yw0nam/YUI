@@ -86,6 +86,8 @@ One listener on one port serves every window, and the path chooses the recipient
 | any other unknown bare path | none: HTTP 400 |
 | a preset id that exists while its pet window is closed | none: HTTP 503 |
 
+The `position` in an `/avatar/state` answer, bare or under `/presets/<id>/`, is that pet window's top-left in screen points: logical points, top-left origin, y down.
+
 ### Preset ids
 
 `<id>` is one path segment of ASCII letters, digits, `_` and `-`; the prefix itself, an id with no route after it, an empty id, and an id with any other byte all receive 404.
