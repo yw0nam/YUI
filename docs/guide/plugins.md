@@ -73,3 +73,13 @@ A later plugin with a taken name keeps running and hides that name. The page nam
 - Changing the files in a local plugin's folder does not ask for consent again.
 
 To write a plugin, see [Write a plugin](./write-a-plugin.md). To share one, see [Contribute a plugin](./contribute-a-plugin.md).
+
+## Share and discover
+
+A **Community** listing reaches the Catalog only through a curated pull request review of `plugins/catalog.json`, a `sha256` check of the release's `checksums.txt`, and a fresh consent when the plugin updates. No unmoderated open-upload marketplace exists.
+
+Share and discuss in GitHub Discussions:
+
+- [Plugins](https://github.com/yw0nam/YUI/discussions/categories/plugins) for plugin ideas and setups.
+- [Skills](https://github.com/yw0nam/YUI/discussions/categories/skills) for portable `SKILL.md` workflows; review each shared file as executable code before installing it.
+- [Profiles](https://github.com/yw0nam/YUI/discussions/categories/profiles) for `.yui` presets and character recipes.

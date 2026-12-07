@@ -10,6 +10,15 @@ Contribute my YUI plugin at <path>, following https://raw.githubusercontent.com/
 
 Take the community route when the plugin stays in your own GitHub repository. Take the official route when YUI should ship the plugin itself, and only after a maintainer agrees to it.
 
+## Choose the right path
+
+Pick the tier that fits:
+
+- **Official `YUI-hosted` plugin** (`plugins/<id>/`) ships in the YUI repository only when all three hold: it runs locally on the user's desktop even with a remote backend, it depends on YUI-specific contracts (`_meta["io.github.yw0nam.yui/preset"]` per-character isolation, `notifications/io.github.yw0nam.yui/signals` push, `Image handle` returns, in-app consent and install), and it serves a proven multi-user workflow.
+- **`Backend-attached` MCP** covers external SaaS and API integrations (mail, calendar, Slack, Notion) and backend-machine tools. They attach directly to the backend agent, so YUI holds no third-party OAuth tokens.
+- **Portable `Skill`** (`skills/<name>/SKILL.md`) is a backend-agnostic workflow built from existing YUI surfaces: `/threads`, `/signals`, `first_activity`, `yui_run`. See [Skills](https://github.com/yw0nam/YUI/blob/main/skills/README.md).
+- **Agent-added plugin** (`yui.plugins.add`) and **Community `Catalog`** cover personal local tools and third-party plugins distributed from the author's repository.
+
 ## List a community plugin
 
 A **Community** plugin lives in the author's public GitHub repository, and YUI installs it from:
@@ -56,3 +65,13 @@ After that agreement, the rest sits in two places:
 - Build, Run & Logs § Plugin releases above holds the tag and the release.
 
 To build the plugin itself first, see [Write a plugin](./write-a-plugin.md).
+
+## Community sharing hub
+
+GitHub Discussions holds the sharing hub for plugins, skills, and profiles. It is a place to publish and discuss, not a storefront.
+
+- **Plugins.** A Community entry reaches the Catalog only through a curated pull request review of `plugins/catalog.json`, a `sha256` check of the release's `checksums.txt`, and a fresh consent on update. There is no unmoderated open-upload marketplace. Share a plugin in [Plugins](https://github.com/yw0nam/YUI/discussions/categories/plugins).
+- **Skills.** Share portable `SKILL.md` workflows in [Skills](https://github.com/yw0nam/YUI/discussions/categories/skills). Treat every shared `SKILL.md` as executable code, and read its shell and external commands before you install it into a backend agent.
+- **Profiles.** Share `.yui` presets and character recipes in [Profiles](https://github.com/yw0nam/YUI/discussions/categories/profiles). Bundle only assets you have the right to redistribute. For a VRM or voice you cannot share, such as a BOOTH or VRoid Hub model, post a recipe that links the original creator's page.
+
+YUI has no in-app community profile catalog.
