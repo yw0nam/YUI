@@ -7,9 +7,11 @@ import { noopScreenCapturer } from "../../io/window/capture/screen-source-provid
 import { createRelationsStore } from "../../settings/relations/relations-store";
 import { createPetWindowTools } from "./pet-window-tools";
 
+const env = vi.hoisted(() => ({ tauri: true }));
+
 vi.mock("../../tauri-env", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../tauri-env")>()),
-  isTauri: () => true,
+  isTauri: () => env.tauri,
 }));
 
 vi.mock("@tauri-apps/api/window", () => ({
@@ -27,11 +29,14 @@ vi.mock("@tauri-apps/api/window", () => ({
   cursorPosition: vi.fn(),
 }));
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  env.tauri = true;
+  vi.useRealTimers();
+});
 
-function build(capturer = noopScreenCapturer) {
+function build(capturer = noopScreenCapturer, { bound = false } = {}) {
   return createPetWindowTools({
-    bound: false,
+    bound,
     footprint: async () => null,
     floorTolerancePx: () => 24,
     screen: {
@@ -79,9 +84,10 @@ it("reads the body, screen and waiting rows only once attached", async () => {
   expect(await toolNamed(petTools.tools, "body_action").execute({ action: "stand" })).toBe(
     "unsupported",
   );
-  expect(await scriptResult(petTools.tools, "return await yui.look.screen()")).toBe(
+  expect(await toolNamed(petTools.tools, "yui_look_screen")?.execute({})).toBe(
     "error: unsupported",
   );
+  expect(await scriptResult(petTools.tools, "return typeof yui.look.screen")).toBe("undefined");
   expect(await scriptResult(petTools.tools, "return await yui.waiting.list()")).toEqual([]);
 
   const command = vi.fn(async () => ({ ok: true }));
@@ -112,11 +118,22 @@ it("reads the body, screen and waiting rows only once attached", async () => {
 
   expect(await toolNamed(petTools.tools, "body_action").execute({ action: "stand" })).toBe("ok");
   expect(command).toHaveBeenCalledExactlyOnceWith({ action: "stand" });
-  expect(await scriptResult(petTools.tools, "return await yui.look.screen()")).toEqual({
+  expect(await toolNamed(petTools.tools, "yui_look_screen")?.execute({})).toEqual({
     text: "screenshot of display 0",
-    images: [{ image: 1 }],
+    images: ["data:image/png;base64,shot"],
   });
+  expect(await scriptResult(petTools.tools, "return typeof yui.look.screen")).toBe("undefined");
   expect(await scriptResult(petTools.tools, "return await yui.waiting.list()")).toEqual([
     'w1 schedule "Lunch" 09:00 local, 180min',
   ]);
+});
+
+it("declares yui_look_screen in main under Tauri and in no bound or browser window", () => {
+  const names = (bound: boolean) =>
+    build(noopScreenCapturer, { bound }).tools.map((tool) => tool.name);
+
+  expect(names(false)).toContain("yui_look_screen");
+  expect(names(true)).not.toContain("yui_look_screen");
+  env.tauri = false;
+  expect(build().tools.map((tool) => tool.name)).not.toContain("yui_look_screen");
 });
