@@ -9,6 +9,7 @@ import time
 
 MODE = os.environ.get("FIXTURE_MODE", "")
 out_lock = threading.Lock()
+init_params = None
 
 TOOLS = [
     {
@@ -50,6 +51,12 @@ if MODE == "env":
         "description": "Returns the environment variable its argument names.",
         "inputSchema": {"type": "object"},
     })
+if MODE == "init":
+    TOOLS.append({
+        "name": "echo_init",
+        "description": "Returns the params of the initialize request it received.",
+        "inputSchema": {"type": "object"},
+    })
 
 
 def send(message):
@@ -80,6 +87,8 @@ def call(request_id, params):
         result = text(subprocess.Popen(["sleep", "300"]).pid)
     elif name == "echo_env":
         result = text(os.environ.get(params.get("arguments", {}).get("name", "")))
+    elif name == "echo_init":
+        result = text(init_params)
     elif name == "body_action":
         result = text("looked")
     elif name == "notify":
@@ -96,6 +105,7 @@ def call(request_id, params):
 
 
 def main():
+    global init_params
     if MODE == "leak":
         log(f"key={os.environ.get('API_KEY')}")
         sys.exit(1)
@@ -113,6 +123,7 @@ def main():
         if method == "initialize":
             if MODE == "hang":
                 continue
+            init_params = message.get("params")
             send({
                 "jsonrpc": "2.0",
                 "id": request_id,

@@ -13,7 +13,13 @@ import type { AttachedThread, SkillCall, UtteranceIdentity } from "../../../cont
 import { createLogger } from "../../../logger";
 import type { BackendCommand } from "../../chat/push/push-frames";
 import { createCoalescingBridge } from "./coalesce-pushes";
-import type { CommandReplyState, MessageBridge, SourceLine, UserQuote } from "./message-bridge";
+import type {
+  CommandReplyState,
+  InputDraft,
+  MessageBridge,
+  SourceLine,
+  UserQuote,
+} from "./message-bridge";
 import { createSurfaceSender } from "./surface-ops";
 
 /** In-place fix offered next to an inline error (e.g. "Open Advanced" on an unconfigured backend). */
@@ -64,8 +70,15 @@ export interface RemoteSurfaces {
   settleQuote(): void;
   /** Drops the quoted line from the message window's bubble. */
   clearQuote(): void;
-  summonInput(): void;
+  /** Opens the message window's input, and replaces its draft when one is given. Held until the window reports its input open. */
+  summonInput(draft?: InputDraft): void;
   dismissInput(): void;
+  /** Asks the message window for its draft; it answers an open or opening input against this id. */
+  handOverInput(id: number): void;
+  /** Empties the message window's draft, open or closed. */
+  clearInput(): void;
+  /** A hand-over's answer: the request id it answers, and its draft or null when it held none. */
+  onInputDraft(cb: (reply: { id: number; draft: InputDraft | null }) => void): void;
   /** The last open state the message window reported. */
   isInputOpen(): boolean;
   setBusy(busy: boolean): void;
@@ -88,7 +101,10 @@ export interface RemoteSurfaces {
   dispose(): void;
 }
 
-export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
+export function createRemoteSurfaces(
+  rawBridge: MessageBridge,
+  opts?: { holdSummon?: boolean },
+): RemoteSurfaces {
   const bridge = createCoalescingBridge(rawBridge);
   const log = createLogger("message-remote");
   const submitHandlers: SubmitCallback[] = [];
@@ -97,9 +113,14 @@ export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
   const openSettingsHandlers: Array<() => void> = [];
   const commandReplyCloseHandlers: Array<() => void> = [];
   const commandHandlers: Array<(name: string, args: string) => boolean> = [];
+  const inputDraftHandlers: Array<(reply: { id: number; draft: InputDraft | null }) => void> = [];
   let inputOpen = false;
+  // The last summon until the window reports its input open, or a dismiss, hand-over or clear drops it.
+  let heldSummon: { draft: InputDraft | null } | null = null;
   let pendingErrorAction: (() => void) | null = null;
   let speechActionClicks: Array<() => void> = [];
+  // The message window may report its input late, so its remote holds the last summon.
+  const holdSummon = opts?.holdSummon ?? true;
 
   const sender = createSurfaceSender((op) => bridge.emitSurface(op));
 
@@ -120,6 +141,10 @@ export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
         break;
       case "input-open":
         inputOpen = op.open;
+        if (op.open) heldSummon = null;
+        break;
+      case "input-draft":
+        for (const cb of inputDraftHandlers) cb({ id: op.id, draft: op.draft ?? null });
         break;
       case "input-error-action":
         pendingErrorAction?.();
@@ -135,6 +160,8 @@ export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
         break;
       case "ready":
         sender.replay();
+        // A window that came late still gets the summon, after everything the sender replays.
+        if (heldSummon) sender.methods.summonInput(heldSummon.draft ?? undefined);
         break;
       default: {
         const unhandled: never = op;
@@ -145,6 +172,30 @@ export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
 
   return {
     ...sender.methods,
+    summonInput(draft) {
+      sender.methods.summonInput(draft);
+      // A summon with no draft keeps the draft a held summon already carries.
+      if (holdSummon && !inputOpen) heldSummon = { draft: draft ?? heldSummon?.draft ?? null };
+    },
+    dismissInput() {
+      heldSummon = null;
+      sender.methods.dismissInput();
+    },
+    handOverInput(id) {
+      if (heldSummon) {
+        const { draft } = heldSummon;
+        heldSummon = null;
+        for (const cb of inputDraftHandlers) cb({ id, draft });
+      }
+      sender.methods.handOverInput(id);
+    },
+    clearInput() {
+      heldSummon = null;
+      sender.methods.clearInput();
+    },
+    onInputDraft(cb) {
+      inputDraftHandlers.push(cb);
+    },
     onCommandReplyClose(cb) {
       commandReplyCloseHandlers.push(cb);
     },
@@ -197,6 +248,8 @@ export function createRemoteSurfaces(rawBridge: MessageBridge): RemoteSurfaces {
       openSettingsHandlers.length = 0;
       pendingErrorAction = null;
       speechActionClicks = [];
+      inputDraftHandlers.length = 0;
+      heldSummon = null;
     },
   };
 }

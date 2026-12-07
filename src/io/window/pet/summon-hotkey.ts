@@ -63,9 +63,7 @@ export function createSummonHotkey(deps: SummonHotkeyDeps): SummonHotkey {
   let chain: Promise<void> = deps
     .unregisterAll()
     .catch((err) => log.warn("unregister_all_failed", { error: String(err) }));
-  // Only one focus+summon cycle at a time. summonInput's is-open class lands on the next
-  // animation frame, so drop repeats (key repeat) arriving mid-cycle to prevent double summons.
-  // ponytail: the ~16ms residual window between finally and rAF is unreachable by human mashing, so leave it.
+  // Only one focus+summon cycle at a time; a repeat while it runs would ask for focus again.
   let inFlight = false;
 
   function onTrigger(event: { state: string }): void {

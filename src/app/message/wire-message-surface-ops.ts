@@ -4,7 +4,8 @@ import { receiveSurfaceOp, type SurfacePort } from "../../io/bridge/message/surf
 import { focusWindow } from "../../io/window/geometry/companion-column";
 import { createLogger } from "../../logger";
 import type { MessagePlate } from "../../ui/message/message-plate";
-import type { Surfaces } from "../../ui/surfaces/surfaces";
+import type { DraftSurfaces } from "../../ui/surfaces/surfaces";
+import { createMessageInputPort } from "./message-input-port";
 import type { MirroredName } from "./mirrored-name";
 
 const log = createLogger("message-bootstrap");
@@ -17,7 +18,7 @@ export function wireMessageSurfaceOps({
   name,
 }: {
   bridge: MessageBridge;
-  surfaces: Surfaces;
+  surfaces: DraftSurfaces;
   /** Shows that a card waits in her Ask window. */
   plate: Pick<MessagePlate, "setWaiting">;
   name: Pick<MirroredName, "set">;
@@ -25,12 +26,15 @@ export function wireMessageSurfaceOps({
   surfaces.onCommandReplyClose(() => bridge.emitControl({ op: "command-reply-close" }));
   const port: SurfacePort = {
     ...surfaces,
+    ...createMessageInputPort({
+      surfaces,
+      // A document focus in an unfocused webview leaves the keystrokes with the pet window.
+      focus: () => focusWindow("message"),
+      emitDraft: (id, draft) =>
+        bridge.emitControl({ op: "input-draft", id, ...(draft ? { draft } : {}) }),
+    }),
     setName: (n) => name.set(n),
     setWaiting: (waiting) => plate.setWaiting(waiting),
-    summonInput: () => {
-      // A document focus in an unfocused webview leaves the keystrokes with the pet window.
-      void focusWindow("message").then(() => surfaces.summonInput());
-    },
     setBusy: (busy) => {
       log.info("busy_recv", { busy });
       surfaces.setBusy(busy);

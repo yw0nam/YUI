@@ -9,10 +9,10 @@
 import type { RemoteSurfaces } from "../../io/bridge/message/message-remote";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
-import type { Surfaces } from "./surfaces";
+import type { DraftSurfaces, Surfaces } from "./surfaces";
 
 interface SurfacesRouterOptions {
-  local: Surfaces;
+  local: DraftSurfaces;
   remote: RemoteSurfaces;
   /** The speech stream to the unified chat window. */
   stream: RemoteSurfaces;
@@ -72,29 +72,46 @@ export function createSurfacesRouter({
   // Speech left behind on the side being abandoned would hang there with nothing to dismiss it,
   // and a typing session follows the user across rather than closing under them.
   // The store also carries the window position, so only a real mode change moves anything.
+  // A dock's reply moves a draft only while its id is the awaited one.
+  let nextInputDraftId = 1;
+  let awaitedInputDraftId: number | null = null;
+  remote.onInputDraft(({ id, draft }) => {
+    if (id !== awaitedInputDraftId) return;
+    awaitedInputDraftId = null;
+    local.summonInput(draft ?? undefined);
+  });
   let lastMode = getMode();
   const unsubscribeMode = subscribeMode((mode) => {
     if (mode === lastMode) return;
     lastMode = mode;
     // The unified window takes over the input, so nothing is carried across.
     if (shown.get()) return;
-    const left: Pick<Surfaces, "hideSpeech" | "isInputOpen" | "dismissInput"> =
-      mode === "popped" ? local : remote;
-    const entered: Pick<Surfaces, "summonInput"> = mode === "popped" ? remote : local;
-    left.hideSpeech();
-    if (left.isInputOpen()) {
-      left.dismissInput();
-      entered.summonInput();
+    (mode === "popped" ? local : remote).hideSpeech();
+    if (mode === "popped") {
+      // An awaited dock reply is dropped when the input heads the other way.
+      awaitedInputDraftId = null;
+      if (!local.isInputOpen()) return;
+      const draft = local.takeDraft();
+      local.dismissInput();
+      remote.summonInput(draft ?? undefined);
+      return;
     }
+    // A dock opens the pet input at once, then asks the message window to hand its draft back.
+    if (remote.isInputOpen()) local.summonInput();
+    awaitedInputDraftId = nextInputDraftId++;
+    remote.handOverInput(awaitedInputDraftId);
   });
   const unsubscribeShown = shown.subscribe((on) => {
     if (!on) return;
     // A chat line already under way on the character's bubble shows from its next line, in the unified window.
     if (lineSide === "pet" && chatLine) lineSide = "none";
-    for (const side of [local, remote]) {
-      side.hideSpeech();
-      if (side.isInputOpen()) side.dismissInput();
-    }
+    // The unified window draws its own composer: both drafts are dropped, not moved.
+    awaitedInputDraftId = null;
+    local.hideSpeech();
+    remote.hideSpeech();
+    local.takeDraft();
+    if (local.isInputOpen()) local.dismissInput();
+    remote.clearInput();
   });
 
   return {

@@ -34,4 +34,3 @@ The chat model row is disabled in this mode, with its reason under it: the plugi
 ## Pointers
 
 - Protocol-level chat/STT/TTS wiring: [docs/agent-guide/backend-integration.md](../../docs/agent-guide/backend-integration.md)
-- Hermes-side desire system: [desire/README.md](desire/README.md)

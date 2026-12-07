@@ -1,10 +1,10 @@
-//! The host's MCP client handler: a server's signals notification becomes a signals payload.
+//! The host's MCP client handler: advertises the signals capability and turns a server's signals notification into a signals payload.
 
 use super::host::Host;
 use super::server::PluginLog;
 use crate::agent_ingress::{validate_signals, SignalsPayload, SignalsRequest};
 use rmcp::handler::client::ClientHandler;
-use rmcp::model::CustomNotification;
+use rmcp::model::{ClientConfig, CustomNotification, ExtensionCapabilities, JsonObject};
 use rmcp::service::{NotificationContext, RoleClient};
 use std::future::Future;
 use std::sync::{Arc, Weak};
@@ -12,6 +12,7 @@ use std::sync::{Arc, Weak};
 pub type SignalsSink = Arc<dyn Fn(SignalsPayload) + Send + Sync>;
 
 const SIGNALS_METHOD: &str = "notifications/io.github.yw0nam.yui/signals";
+const SIGNALS_EXTENSION_ID: &str = "io.github.yw0nam.yui/signals";
 
 pub struct HostClient {
     pub(super) plugin_id: String,
@@ -48,6 +49,17 @@ impl HostClient {
 }
 
 impl ClientHandler for HostClient {
+    fn get_info(&self) -> ClientConfig {
+        let mut settings = JsonObject::new();
+        settings.insert("version".to_owned(), 1.into());
+        let mut config = ClientConfig::default();
+        config.capabilities.extensions = Some(ExtensionCapabilities::from([(
+            SIGNALS_EXTENSION_ID.to_owned(),
+            settings,
+        )]));
+        config
+    }
+
     fn on_custom_notification(
         &self,
         notification: CustomNotification,
@@ -63,14 +75,19 @@ impl ClientHandler for HostClient {
 #[cfg(all(test, unix))]
 mod tests {
     use super::super::test_support::{
-        eventually, fixture_copy, host_sinks, no_catalog, require_python, temp_dir, Signals,
+        eventually, fixture_copy, host_sinks, no_catalog, require_python, set_mode, temp_dir,
+        Signals,
     };
     use super::*;
     use serde_json::{json, Value};
 
-    async fn signalled() -> (Arc<Host>, Signals) {
+    async fn signalled(mode: Option<&str>) -> (Arc<Host>, Signals) {
         let (host, _, signals) = host_sinks(&temp_dir(), no_catalog());
-        host.add(fixture_copy("yui-test")).unwrap();
+        let dir = fixture_copy("yui-test");
+        if let Some(mode) = mode {
+            set_mode(&dir, mode);
+        }
+        host.add(dir).unwrap();
         host.enable("yui-test").await.unwrap();
         (host, signals)
     }
@@ -89,9 +106,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn initialize_advertises_the_signals_capability_extension() {
+        require_python();
+        let (host, _) = signalled(Some("init")).await;
+        let sent = host
+            .call("pet-a", "c0", "echo_init", json!({}), "preset-1")
+            .await
+            .unwrap();
+        let text = sent["content"][0]["text"].as_str().unwrap();
+        let init: Value = serde_json::from_str(text).unwrap();
+        host.shutdown().await;
+        assert_eq!(
+            init["capabilities"]["extensions"]["io.github.yw0nam.yui/signals"],
+            json!({"version": 1})
+        );
+    }
+
+    #[tokio::test]
     async fn a_signals_notification_reaches_the_sink_with_the_plugin_id() {
         require_python();
-        let (host, signals) = signalled().await;
+        let (host, signals) = signalled(None).await;
         let envelope = json!({"source": "fixture", "event_type": "ping", "delivery": "urgent",
             "event_id": "n-1", "occurred_at": 1});
         notify(
@@ -114,7 +148,7 @@ mod tests {
     #[tokio::test]
     async fn a_refused_notification_is_a_plugin_log_line_and_never_reaches_the_sink() {
         require_python();
-        let (host, signals) = signalled().await;
+        let (host, signals) = signalled(None).await;
         notify(&host, "c1", json!({"signals": [{"kind": "ping"}]})).await;
         notify(
             &host,

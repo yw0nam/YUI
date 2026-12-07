@@ -8,6 +8,7 @@
 import { createElement } from "react";
 import type { AttachmentLimits } from "../../config/validators/guardrails";
 import type { AttachedThread } from "../../contract";
+import type { InputDraft } from "../../io/bridge/message/message-bridge";
 import type { InputErrorOffer } from "../../io/bridge/message/message-remote";
 import { BOLD_ICON_ATTRS, glyph, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
 import { getLocale, subscribe as subscribeLocale, t } from "../i18n";
@@ -20,12 +21,14 @@ export type SubmitInterception = false | "accepted" | "refused";
 
 export interface TextInput {
   interceptSubmit(fn: (text: string, images: string[]) => SubmitInterception): void;
-  /** Hotkey summon — slide up + focus; a no-op while the input is already open. */
-  summonInput(): void;
-  /** Close the input. */
+  /** Hotkey summon — slide up + focus; a draft replaces the field and the tray first. A no-op while the input is already open. */
+  summonInput(draft?: InputDraft): void;
+  /** Close the input, keeping its draft for the next summon. */
   dismissInput(): void;
   /** Whether the input is open. */
   isInputOpen(): boolean;
+  /** Empties the input and returns its text and images, or null when it holds no draft. Does not close it. */
+  takeDraft(): InputDraft | null;
   /** Register a submit callback. text is trimmed (empty string when sending attachments only); images is an array of data URLs; threads are the Thread chips shown. */
   onSubmit(cb: (text: string, images: string[], threads: AttachedThread[]) => void): void;
   /** Register a stop callback. Fires only when the send button is explicitly pressed while busy. */
@@ -111,6 +114,10 @@ export function createTextInput(
   let inputBottomPx = DEFAULT_INPUT_BOTTOM_PX;
   // The fade-out end a dismiss waits for; a summon drops it, because a hidden window delivers it late.
   let pendingDismissEnd: ((e: TransitionEvent) => void) | null = null;
+  // The open state the ops read, set before the reveal's frame so summon and dismiss agree at once.
+  let open = false;
+  // The reveal a summon queued; a dismiss before it runs cancels it.
+  let pendingReveal: number | null = null;
 
   const formEl = document.createElement("form");
   formEl.className = "yui-input";
@@ -164,15 +171,32 @@ export function createTextInput(
     pendingDismissEnd = null;
   }
 
-  function summonInput(): void {
+  function hideForm(): void {
+    formEl.hidden = true;
+    // Measuring is 0px while hidden — summon refits.
+    field.style.height = "";
+    formEl.classList.remove("is-error");
+    errorEl.textContent = "";
+    bubble.resetPosition();
+  }
+
+  function summonInput(draft?: InputDraft): void {
+    if (draft) {
+      field.value = draft.text;
+      clearAttachments();
+      if (draft.images.length > 0) addChips(draft.images);
+      fitField();
+    }
     // Idempotent: a re-summon on an open input must not reset the error state or replay the reveal.
     if (isInputOpen()) return;
+    open = true;
     dropPendingDismiss();
     formEl.hidden = false;
     formEl.classList.remove("is-error");
     errorEl.textContent = "";
     fitField();
-    requestAnimationFrame(() => {
+    pendingReveal = requestAnimationFrame(() => {
+      pendingReveal = null;
       formEl.classList.add("is-open");
       field.focus();
     });
@@ -180,19 +204,25 @@ export function createTextInput(
   }
 
   function dismissInput(): void {
+    open = false;
+    // No reveal ran, so no fade follows: hide at once.
+    if (pendingReveal !== null) {
+      cancelAnimationFrame(pendingReveal);
+      pendingReveal = null;
+      dropPendingDismiss();
+      hideForm();
+      onOpenChange?.(false);
+      return;
+    }
     formEl.classList.remove("is-open");
     field.blur();
     const onEnd = (e: TransitionEvent): void => {
       if (e.propertyName !== "opacity") return;
       dropPendingDismiss();
-      if (!formEl.classList.contains("is-open")) {
+      // A summon since the dismiss keeps the input open and shown.
+      if (!open) {
         // The draft and its chips stay for the next summon; only a send empties them.
-        formEl.hidden = true;
-        // Measuring is 0px while hidden — summon refits.
-        field.style.height = "";
-        formEl.classList.remove("is-error");
-        errorEl.textContent = "";
-        bubble.resetPosition();
+        hideForm();
         onOpenChange?.(false);
       }
     };
@@ -202,7 +232,18 @@ export function createTextInput(
   }
 
   function isInputOpen(): boolean {
-    return formEl.classList.contains("is-open");
+    return open;
+  }
+
+  function takeDraft(): InputDraft | null {
+    // Thread chips are main's, replayed to every composer, so they are no part of a draft.
+    const text = field.value;
+    const { attachments } = draw.get();
+    if (text.trim() === "" && attachments.length === 0) return null;
+    field.value = "";
+    clearAttachments();
+    fitField();
+    return { text, images: attachments.map((a) => a.url) };
   }
 
   function clearInputError(): void {
@@ -471,6 +512,7 @@ export function createTextInput(
     summonInput,
     dismissInput,
     isInputOpen,
+    takeDraft,
     onSubmit,
     interceptSubmit(fn) {
       submitInterceptor = fn;
