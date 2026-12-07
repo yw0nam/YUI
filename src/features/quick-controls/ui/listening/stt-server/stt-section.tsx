@@ -17,6 +17,7 @@ import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
 import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
 import { SelectRow } from "../../sections/endpoint-fields/select-row";
+import { SectionHead } from "../../sections/section-head/section-head";
 import { hostOf } from "../../sections/server-line/host";
 import { ServerLine, type ServerLineRun } from "../../sections/server-line/server-line";
 
@@ -61,10 +62,9 @@ export function SttSection({ handle, ...deps }: SttServerDeps & { handle: Ref<St
   const defaults = deps.getSttServerDefaults?.();
   return (
     <section className="yui-sec yui-endpoints yui-svc" data-svc="stt">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("svc.stt")}</h2>
+      <SectionHead title={t("svc.stt")}>
         <span className="yui-endpoints__hint">{t("svc.stt_hint")}</span>
-      </div>
+      </SectionHead>
       <div className="yui-group">
         <SelectRow id="yui-svc-stt-type" labelKey="svc.type_label">
           {/* Disabled: the row only names the protocol. */}
