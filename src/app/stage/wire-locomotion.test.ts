@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../config/load";
 import { avatarFixture } from "../../config/load-test-helpers";
 import type { WindowRect } from "../../contract";
+import { createFootprintReader } from "../../io/window/geometry/footprint";
 import { initDrag } from "../../io/window/pet/gesture/window-drag";
 import type { Renderer } from "../../renderer";
 
@@ -158,7 +159,7 @@ describe("wireLocomotion", () => {
     const teardowns: Array<() => void> = [];
     const moved = new Set<() => void>();
     const resized = new Set<() => void>();
-    const renderer = createRenderer(opts.probe ?? null);
+    const renderer = createRenderer(opts.probe ?? { seatPx: { x: 200, y: 300 }, charHpx: 400 });
 
     let frameHold: Promise<void> | null = null;
     let onFrameWrite: (() => void) | null = null;
@@ -222,7 +223,10 @@ describe("wireLocomotion", () => {
     const locomotion = wireLocomotion({
       bus: { push: (event: { event_name: string }) => pushes.push(event) } as never,
       renderer: renderer as unknown as Renderer,
-      footprint: async () => null,
+      footprint: createFootprintReader({
+        renderer: renderer as unknown as Renderer,
+        contentOrigin: async () => ({ ...position }),
+      }),
       getConfig: () => config,
       dispatcher: {
         getPosture: () => "standing",
@@ -516,7 +520,7 @@ describe("wireLocomotion", () => {
 
     s.wheel();
     await s.locomotion.abortTravel();
-    expect(s.resizeSaves).toEqual([{ x: 788, y: 544, width: 424, height: 636 }]);
+    expect(s.resizeSaves).toEqual([{ x: 788, y: 550, width: 424, height: 636 }]);
 
     s.locomotion.hold("settings-visit", true, { keepsGeometry: true });
     s.wheel();
@@ -683,7 +687,7 @@ describe("wireLocomotion", () => {
     s.wheel();
     await s.locomotion.abortTravel();
 
-    expect(s.resizeSaves).toEqual([{ x: -12, y: -36, width: 424, height: 636 }]);
+    expect(s.resizeSaves).toEqual([{ x: -12, y: -30, width: 424, height: 636 }]);
   });
 });
 
