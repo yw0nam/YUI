@@ -15,6 +15,7 @@ import type { ScreenQueryPorts } from "../../io/chat/tools/screen-query";
 import { createGuideApi } from "../../io/guide/guide-docs";
 import type { McpHost } from "../../io/mcp-host/mcp-host";
 import type { ThreadsClient } from "../../io/threads/threads-client";
+import { listScreenMonitors } from "../../io/window/geometry/tauri-frame-window";
 import { type PresetEntry, presetIdForWindow } from "../../settings/preset/active-preset";
 import type { RelationsStore } from "../../settings/relations/relations-store";
 import { isTauri } from "../../tauri-env";
@@ -24,13 +25,12 @@ type Locomotion = {
   getAvatarExecutor(): AvatarExecutor | null;
   frame: {
     frameWindow: ScreenQueryPorts["getWindow"];
-    listMonitors: ScreenQueryPorts["listMonitors"];
   };
 };
 
 export function createPetWindowTools(deps: {
   bound: boolean;
-  screen: Pick<ScreenQueryPorts, "allowRequests" | "pointsAreLogical" | "capturer">;
+  screen: Pick<ScreenQueryPorts, "allowRequests" | "capturer">;
   relations: RelationsStore;
   /** The Relations switch, read when a call runs. */
   relationsEnabled: () => boolean;
@@ -59,8 +59,7 @@ export function createPetWindowTools(deps: {
   const screen: ScreenQueryPorts = {
     allowRequests: deps.screen.allowRequests,
     getWindow: () => locomotion?.frame.frameWindow() ?? null,
-    listMonitors: () => locomotion?.frame.listMonitors() ?? Promise.resolve([]),
-    pointsAreLogical: deps.screen.pointsAreLogical,
+    listMonitors: () => (locomotion ? listScreenMonitors() : Promise.resolve([])),
     capturer: deps.screen.capturer,
   };
   const rate = createRateRelationTool({

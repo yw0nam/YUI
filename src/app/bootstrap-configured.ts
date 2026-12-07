@@ -53,7 +53,7 @@ import { windowLabel } from "../settings/preset/pet-windows";
 import { userCloseness } from "../settings/relations/user-closeness";
 import type { UnifiedShown } from "../settings/unified/unified-shown";
 import { createUnifiedWindowSettings } from "../settings/unified/unified-window-settings";
-import { isMacOS, isTauri, isWindows } from "../tauri-env";
+import { isMacOS, isTauri } from "../tauri-env";
 import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
@@ -251,7 +251,6 @@ const realFactories: ConfiguredBootstrapFactories = {
       bound: phase1.bound === true,
       screen: {
         allowRequests: () => settings.screenshotSettings.get().allowRequests,
-        pointsAreLogical: !isWindows(),
         capturer: phase1.screenCapturer,
       },
       relationsEnabled: () => settings.relationsSwitch.get().enabled,

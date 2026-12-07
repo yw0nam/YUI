@@ -37,20 +37,18 @@ const createBodyActionTool = (getExecutor: () => AvatarExecutor | null) =>
   toolNamed("body_action", getExecutor);
 
 const bounds = (x: number, y: number, width: number, height: number, scaleFactor: number) => ({
-  position: { x, y },
-  size: { width, height },
-  workArea: { position: { x, y }, size: { width, height } },
+  bounds: { x, y, width, height },
+  workArea: { x, y, width, height },
   scaleFactor,
 });
-// The layout tao reports on macOS: a 2x built-in and a 1x external at logical x 1512, whose
-// physical rects overlap (0..3024 and 1512..3432).
-const MAC_MONITORS = [bounds(0, 0, 3024, 1964, 2), bounds(1512, 0, 1920, 1080, 1)];
-// Physical rects as Windows reports them: the 1.5x second display starts where the first ends.
-const WINDOWS_MONITORS = [bounds(0, 0, 3840, 2160, 2), bounds(3840, 0, 2880, 1620, 1.5)];
-const pet = (x: number, y: number, width: number, height: number, scale: number) => ({
-  outerPosition: async () => ({ x, y }),
-  outerSize: async () => ({ width, height }),
-  scaleFactor: async () => scale,
+// The §2 measured layout in screen points: a 2x built-in and two 1x displays above it.
+const MAC_MONITORS = [
+  bounds(0, 0, 1728, 1117, 2),
+  bounds(878, -1080, 1920, 1080, 1),
+  bounds(-1042, -1080, 1920, 1080, 1),
+];
+const pet = (x: number, y: number, width: number, height: number) => ({
+  frame: async () => ({ x, y, width, height }),
 });
 
 describe("createAvatarTools", () => {
@@ -146,75 +144,61 @@ describe("yui.look screen geometry", () => {
     layout: {
       window?: ReturnType<typeof pet>;
       monitors?: ReturnType<typeof bounds>[];
-      pointsAreLogical?: boolean;
     } = {},
   ) {
     const ports = {
       allowRequests: () => allowRequests,
-      getWindow: () => layout.window ?? pet(1600, 100, 300, 400, 1),
+      getWindow: () => layout.window ?? pet(1600, -600, 300, 400),
       listMonitors: async () => layout.monitors ?? MAC_MONITORS,
-      pointsAreLogical: layout.pointsAreLogical ?? true,
       capturer: { capture: vi.fn(), captureAt: capture },
     };
     const { methods } = createLookApi(() => executor(), ports);
     return { screen: (monitor?: unknown) => methods.screen(signal, monitor), capture };
   }
 
-  it("screen without monitor captures the centre of a window on the overlapping external display", async () => {
+  it("screen without monitor captures the centre of a window on an external display", async () => {
     const { screen, capture } = screenMethod();
     await expect(screen()).resolves.toEqual({
       text: "screenshot of display 1",
       images: ["data:image/jpeg;base64,YQ=="],
     });
-    expect(capture).toHaveBeenCalledWith({ x: 1750, y: 300 });
+    expect(capture).toHaveBeenCalledWith({ x: 1750, y: -400 }, 1);
   });
 
-  it("screen without monitor divides a built-in window centre by the window scale", async () => {
+  it("screen without monitor uses a built-in window's centre and the display's scale", async () => {
     const { screen, capture } = screenMethod(true, undefined, {
-      window: pet(1000, 200, 600, 800, 2),
+      window: pet(1000, 200, 600, 800),
     });
     await expect(screen()).resolves.toMatchObject({ text: "screenshot of display 0" });
-    expect(capture).toHaveBeenCalledWith({ x: 650, y: 300 });
+    expect(capture).toHaveBeenCalledWith({ x: 1300, y: 600 }, 2);
   });
 
   it("screen follows the window centre when the corner lies on the other display", async () => {
     const { screen, capture } = screenMethod(true, undefined, {
-      window: pet(1450, 100, 300, 400, 1),
+      window: pet(700, -600, 400, 300),
     });
     await expect(screen()).resolves.toMatchObject({ text: "screenshot of display 1" });
-    expect(capture).toHaveBeenCalledWith({ x: 1600, y: 300 });
+    expect(capture).toHaveBeenCalledWith({ x: 900, y: -450 }, 1);
   });
 
-  it("screen rounds a half-pixel centre to whole coordinates", async () => {
+  it("screen hands a fractional centre and the display scale to the capturer", async () => {
     const { screen, capture } = screenMethod(true, undefined, {
-      window: pet(1600, 100, 301, 401, 1),
+      window: pet(1600, -650, 301, 401),
     });
     await expect(screen()).resolves.toMatchObject({ text: "screenshot of display 1" });
-    expect(capture).toHaveBeenCalledWith({ x: 1751, y: 301 });
+    expect(capture).toHaveBeenCalledWith({ x: 1750.5, y: -449.5 }, 1);
   });
 
   it.each([
-    [0, { x: 756, y: 491 }],
-    [1, { x: 2472, y: 540 }],
-  ])("screen with monitor %i captures that display's logical centre and names it", async (monitor, point) => {
+    [0, { x: 864, y: 558.5 }, 2],
+    [1, { x: 1838, y: -540 }, 1],
+  ])("screen with monitor %i captures that display's centre and names it", async (monitor, point, scale) => {
     const { screen, capture } = screenMethod();
     await expect(screen(monitor)).resolves.toEqual({
       text: `screenshot of display ${monitor}`,
       images: ["data:image/jpeg;base64,YQ=="],
     });
-    expect(capture).toHaveBeenCalledWith(point);
-  });
-
-  it("screen passes physical points unchanged when points are not logical", async () => {
-    const { screen, capture } = screenMethod(true, undefined, {
-      monitors: WINDOWS_MONITORS,
-      window: pet(4000, 100, 450, 600, 1.5),
-      pointsAreLogical: false,
-    });
-    await expect(screen()).resolves.toMatchObject({ text: "screenshot of display 1" });
-    expect(capture).toHaveBeenCalledWith({ x: 4225, y: 400 });
-    await screen(1);
-    expect(capture).toHaveBeenLastCalledWith({ x: 5280, y: 810 });
+    expect(capture).toHaveBeenCalledWith(point, scale);
   });
 
   it("screen answers the denied Screen Recording permission", async () => {
@@ -247,9 +231,8 @@ describe("yui.look", () => {
   ) {
     return {
       allowRequests: () => over.allowRequests ?? true,
-      getWindow: () => pet(1600, 100, 300, 400, 1),
+      getWindow: () => pet(1600, -600, 300, 400),
       listMonitors: async () => MAC_MONITORS,
-      pointsAreLogical: true,
       capturer: { captureAt: over.capture ?? shot },
     };
   }

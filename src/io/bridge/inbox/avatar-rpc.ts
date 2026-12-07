@@ -37,7 +37,7 @@ export interface AvatarRpcRequest {
   params?: unknown;
 }
 
-/** Pet window origin in physical px, plus the monitor holding it. */
+/** Pet window origin in screen points, plus the monitor holding it. */
 export interface AvatarPosition {
   x: number;
   y: number;

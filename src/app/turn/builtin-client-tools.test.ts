@@ -17,7 +17,6 @@ function windowTools(bound = false, relationsEnabled = false) {
     bound,
     screen: {
       allowRequests: () => false,
-      pointsAreLogical: true,
       capturer: noopScreenCapturer,
     },
     relations: createRelationsStore(),
