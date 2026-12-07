@@ -5,7 +5,7 @@ import type {
   PerchWalkConfig,
 } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
-import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
 import type { TickContext, TickFn } from "../../../renderer";
 import type { JumpOutcome } from "./jumper";
 import {
@@ -148,24 +148,21 @@ const HOST: WindowRect = {
 };
 
 const MONITOR: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 3000, height: 2000 },
-  workArea: { position: { x: 0, y: 0 }, size: { width: 3000, height: 1900 } },
+  bounds: { x: 0, y: 0, width: 3000, height: 2000 },
+  workArea: { x: 0, y: 0, width: 3000, height: 1900 },
   scaleFactor: 1,
 };
 
-/** A 2x screen at (0,0) beside a 1x screen at (1728,0): the two physical rects overlap. */
+/** A 2x screen at (0,0) beside a 1x screen at (1728,0): side by side, no overlap in points. */
 const SIDE_BY_SIDE: ScreenMonitor[] = [
   {
-    position: { x: 0, y: 0 },
-    size: { width: 3456, height: 2234 },
-    workArea: { position: { x: 0, y: 0 }, size: { width: 3456, height: 2234 } },
+    bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+    workArea: { x: 0, y: 0, width: 1728, height: 1117 },
     scaleFactor: 2,
   },
   {
-    position: { x: 1728, y: 0 },
-    size: { width: 1920, height: 1080 },
-    workArea: { position: { x: 1728, y: 0 }, size: { width: 1920, height: 1080 } },
+    bounds: { x: 1728, y: 0, width: 1920, height: 1080 },
+    workArea: { x: 1728, y: 0, width: 1920, height: 1080 },
     scaleFactor: 1,
   },
 ];
@@ -275,10 +272,9 @@ function makeHarness(
     walkMovesTo?: { y: number };
     windows?: () => Promise<WindowRect[]>;
     monitors?: () => Promise<ScreenMonitor[]>;
-    scaleFactor?: number;
     initialPos?: { x: number; y: number };
     setPosition?: (x: number, y: number) => Promise<void>;
-    outerPosition?: () => Promise<{ x: number; y: number }>;
+    frame?: () => Promise<{ x: number; y: number; width: number; height: number }>;
     reducedMotion?: boolean;
     busy?: boolean;
     motion?: { id: string; kind: MotionKind | null } | null;
@@ -295,7 +291,7 @@ function makeHarness(
     /** What the injected sitter reports for the sit-down and the stand-up. */
     sitResult?: "done" | "lost";
     standResult?: "done" | "lost";
-    /** How far (physical px) the injected sit-down sinks the window it is given. */
+    /** How far the injected sit-down sinks the window it is given. */
     sitDropPx?: number;
   } = {},
 ) {
@@ -311,8 +307,7 @@ function makeHarness(
     if (over.legWalk && walks > 1) return Promise.resolve(over.legWalk);
     if (over.walkAccepted !== false && !over.arrivedInPlace) onAccepted?.();
     if (over.walkMovesTo) {
-      const scale = over.scaleFactor ?? 1;
-      pos = { x: toX * scale, y: over.walkMovesTo.y };
+      pos = { x: toX, y: over.walkMovesTo.y };
     }
     return over.walk ?? Promise.resolve(over.walkAccepted === false ? "lost" : "arrived");
   };
@@ -381,15 +376,14 @@ function makeHarness(
   const sitterCancel = () => {
     calls.push("sitter.cancel");
   };
-  const sitDown = async (target: { win: PercherWindow; scale: number } | null) => {
-    calls.push(`sit:${target?.scale ?? "none"}`);
-    if (target && over.sitDropPx)
-      await target.win.setPositionPhysical(pos.x, pos.y + over.sitDropPx);
+  const sitDown = async (target: { win: PercherWindow } | null) => {
+    calls.push("sit");
+    if (target && over.sitDropPx) await target.win.moveTo(pos.x, pos.y + over.sitDropPx);
     return over.sitResult ?? ("done" as const);
   };
   const standUp = async (w: PercherWindow, toY: number) => {
     calls.push(`stand:${toY}`);
-    await w.setPositionPhysical(pos.x, toY);
+    await w.moveTo(pos.x, toY);
     return over.standResult ?? ("done" as const);
   };
   const deps: PercherDeps = {
@@ -406,9 +400,8 @@ function makeHarness(
       setBodyYaw,
     },
     getWindow: () => ({
-      outerPosition: over.outerPosition ?? (async () => ({ ...pos })),
-      scaleFactor: async () => over.scaleFactor ?? 1,
-      setPositionPhysical: async (x, y) => {
+      frame: over.frame ?? (async () => ({ x: pos.x, y: pos.y, width: 400, height: 600 })),
+      moveTo: async (x, y) => {
         if (over.setPosition) return over.setPosition(x, y);
         pos = { x, y };
         positions.push({ ...pos });
@@ -490,7 +483,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -504,7 +497,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -512,7 +505,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:920",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -525,7 +518,7 @@ describe("createPercher", () => {
     [
       "the host",
       () => makeHarness(),
-      ["sit:1", "resume:420", "avatar.walk_end", "avatar.window_sit"],
+      ["sit", "resume:420", "avatar.walk_end", "avatar.window_sit"],
     ],
     [
       "a surface across the seam",
@@ -535,7 +528,7 @@ describe("createPercher", () => {
           walkMovesTo: { y: 480 },
           rng: seqRng(0, 1, 1, 1),
         }),
-      ["sit:1", "abandon", "avatar.walk_end", "avatar.window_sit", "adopt:7:1500,900:500:commit"],
+      ["sit", "abandon", "avatar.walk_end", "avatar.window_sit", "adopt:7:1500,900:500:commit"],
     ],
   ];
 
@@ -549,7 +542,7 @@ describe("createPercher", () => {
     await h.frame(1.1);
 
     // The cue holds the walking posture until the seat is back, never standing on the ledge.
-    expect(h.calls.slice(h.calls.indexOf("sit:1"))).toEqual(seated);
+    expect(h.calls.slice(h.calls.indexOf("sit"))).toEqual(seated);
   });
 
   it("stands up before the walk and sits down before the seat is put back", async () => {
@@ -564,7 +557,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:300",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -592,7 +585,7 @@ describe("createPercher", () => {
         "stand:480",
         "walk:1080",
         "avatar.walk_start",
-        "sit:1",
+        "sit",
         "avatar.walk_end",
         "abandon",
       ],
@@ -610,10 +603,10 @@ describe("createPercher", () => {
         let reads = 0;
         return {
           over: {
-            outerPosition: async () => {
+            frame: async () => {
               reads++;
               if (reads > 2) throw new Error("position unavailable");
-              return { x: 1000, y: 600 };
+              return { x: 1000, y: 600, width: 400, height: 600 };
             },
           },
         };
@@ -674,7 +667,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:900",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -712,7 +705,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -731,7 +724,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -770,7 +763,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:200",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -780,12 +773,7 @@ describe("createPercher", () => {
   it("keeps the sit when the standing position would be clamped above the work area", async () => {
     const h = makeHarness({
       windows: async () => [{ ...HOST, y: 450 }],
-      monitors: async () => [
-        {
-          ...MONITOR,
-          workArea: { position: { x: 0, y: 100 }, size: { width: 3000, height: 1800 } },
-        },
-      ],
+      monitors: async () => [{ ...MONITOR, workArea: { x: 0, y: 100, width: 3000, height: 1800 } }],
     });
     h.percher.start();
 
@@ -793,40 +781,6 @@ describe("createPercher", () => {
     await h.frame(1.1);
 
     expect(h.calls).toEqual([]);
-  });
-
-  it("applies scale factor conversions and resumes from the post-walk position", async () => {
-    const h = makeHarness({
-      scaleFactor: 2,
-      initialPos: { x: 1980, y: 1200 },
-      walkMovesTo: { y: 940 },
-      // Physical bounds twice the logical ones, so the scaled window is on the screen.
-      monitors: async () => [
-        {
-          position: { x: 0, y: 0 },
-          size: { width: 6000, height: 4000 },
-          workArea: { position: { x: 0, y: 0 }, size: { width: 6000, height: 3800 } },
-          scaleFactor: 1,
-        },
-      ],
-      rng: seqRng(0, 1, 0),
-    });
-    h.percher.start();
-
-    await h.frame();
-    await h.frame(1.1);
-
-    expect(h.positions).toContainEqual({ x: 1980, y: 960 });
-    expect(h.calls).toEqual([
-      "suspend",
-      "stand:960",
-      "walk:1070",
-      "avatar.walk_start",
-      "sit:2",
-      "resume:430",
-      "avatar.walk_end",
-      "avatar.window_sit",
-    ]);
   });
 
   it("quietly resumes and re-dwells when the directed walk is not accepted", async () => {
@@ -840,7 +794,7 @@ describe("createPercher", () => {
       "suspend",
       "stand:480",
       "walk:1080",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.window_sit",
     ]);
@@ -852,13 +806,13 @@ describe("createPercher", () => {
       "suspend",
       "stand:480",
       "walk:1080",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.window_sit",
       "suspend",
       "stand:480",
       "walk:920",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.window_sit",
     ]);
@@ -1075,7 +1029,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:920",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -1137,7 +1091,7 @@ describe("createPercher", () => {
       "abandon",
       "avatar.jump",
       "walk:1540",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -1156,7 +1110,7 @@ describe("createPercher", () => {
       "abandon",
       "avatar.jump",
       "walk:1540",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -1168,7 +1122,7 @@ describe("createPercher", () => {
       "abandon",
       "avatar.jump",
       "walk:1540",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -1187,7 +1141,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:920",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -1211,7 +1165,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:920",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -1296,7 +1250,7 @@ describe("createPercher", () => {
       "abandon",
       "avatar.jump",
       "walk:1540",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -1320,7 +1274,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1200",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -1335,7 +1289,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1200",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -1343,7 +1297,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1200",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -1372,7 +1326,7 @@ describe("createPercher", () => {
       "jump",
       "abandon",
       "avatar.jump",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -1404,7 +1358,7 @@ describe("createPercher", () => {
       "jump",
       "abandon",
       "avatar.jump",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -1443,7 +1397,7 @@ describe("createPercher", () => {
       "abandon",
       "avatar.jump",
       "walk:1580",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -1473,7 +1427,7 @@ describe("createPercher", () => {
       "abandon",
       "avatar.jump",
       "walk:1540",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -1486,12 +1440,7 @@ describe("createPercher", () => {
     // a neighbour whose top is a hundred px higher would be clamped.
     const h = makeHarness({
       windows: async () => [HOST, { ...NEIGHBOUR, y: 800 }],
-      monitors: async () => [
-        {
-          ...MONITOR,
-          workArea: { position: { x: 0, y: 480 }, size: { width: 3000, height: 1420 } },
-        },
-      ],
+      monitors: async () => [{ ...MONITOR, workArea: { x: 0, y: 480, width: 3000, height: 1420 } }],
       jumpProbability: 1,
       rng: () => 0,
     });
@@ -1505,7 +1454,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:920",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -1551,7 +1500,7 @@ describe("createPercher", () => {
       "abandon",
       "avatar.jump",
       "walk:1540",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -1610,7 +1559,7 @@ describe("createPercher", () => {
       "suspend",
       "stand:480",
       "walk:1200",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.window_sit",
     ]);
@@ -1698,16 +1647,16 @@ describe("createPercher", () => {
   });
 
   it("steps off along the 1x screen's work area when she perches on it beside a 2x screen", async () => {
-    // Host on the right 1x screen, pet window at scale 1, her feet near its right edge.
-    // The feet x 3400 lies inside both physical rects, so the monitor pick decides the
-    // stroll's work area: the 1x screen's is 1728..3648, the 2x screen's divided span
-    // 0..3456. Only the 1x one holds the step-off target past the host's right edge
-    // (feet 3520, window origin 3320); the divided span walks her off the left edge instead.
+    // Host on the right 1x screen of the side-by-side layout, her feet near its right
+    // edge. The feet x 3400 lies inside the 2x screen's physical footprint too, but in
+    // points only the 1x screen contains it, so the monitor pick decides the stroll's
+    // work area: 1728..3648 there, 0..1728 on the 2x screen. Only the 1x one holds the
+    // step-off target past the host's right edge (feet 3520, window origin 3320); the
+    // 2x screen walks her off the left edge instead.
     const h = makeHarness({
       windows: async () => [{ ...HOST, x: 3240, y: 500, width: 200 }],
       monitors: async () => SIDE_BY_SIDE,
       initialPos: { x: 3200, y: 600 },
-      scaleFactor: 1,
       stepOffProbability: 1,
       rng: () => 0,
     });
@@ -1740,7 +1689,7 @@ describe("createPercher", () => {
         "stand:480",
         "walk:920",
         "avatar.walk_start",
-        "sit:1",
+        "sit",
         "resume:420",
         "avatar.walk_end",
         "avatar.window_sit",
@@ -1754,7 +1703,7 @@ describe("createPercher", () => {
         "stand:480",
         "walk:920",
         "avatar.walk_start",
-        "sit:1",
+        "sit",
         "resume:420",
         "avatar.walk_end",
         "avatar.window_sit",
@@ -1781,7 +1730,7 @@ describe("createPercher", () => {
       "suspend",
       "stand:480",
       "walk:720",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.window_sit",
     ]);
@@ -1890,7 +1839,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:720",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -1972,7 +1921,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1400",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "abandon",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -1986,7 +1935,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1400",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "abandon",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -1998,7 +1947,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1400",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "abandon",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -2007,7 +1956,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1700",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "abandon",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -2031,7 +1980,7 @@ describe("createPercher", () => {
       "stand:480",
       "walk:1080",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "resume:420",
       "avatar.walk_end",
       "avatar.window_sit",
@@ -2168,7 +2117,7 @@ describe("createPercher", () => {
     expect(h.calls).toEqual([
       "walk:1580",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -2180,7 +2129,7 @@ describe("createPercher", () => {
     expect(h.calls).toEqual([
       "walk:1580",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -2189,7 +2138,7 @@ describe("createPercher", () => {
     expect(h.calls).toEqual([
       "walk:1580",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -2219,7 +2168,7 @@ describe("createPercher", () => {
     expect(h.calls).toEqual([
       "walk:1580",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -2239,7 +2188,7 @@ describe("createPercher", () => {
     h.percher.landOn(NEIGHBOUR);
     await h.frame();
 
-    expect(h.calls).toEqual(["walk:1580", "avatar.walk_start", "sit:1", "avatar.walk_end"]);
+    expect(h.calls).toEqual(["walk:1580", "avatar.walk_start", "sit", "avatar.walk_end"]);
   });
 
   it("keeps a landing whose body reads are not ready and takes it on the next tick", async () => {
@@ -2261,7 +2210,7 @@ describe("createPercher", () => {
     expect(h.calls).toEqual([
       "walk:1580",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -2280,7 +2229,7 @@ describe("createPercher", () => {
     h.percher.landOn(NEIGHBOUR);
     await h.frame();
 
-    expect(h.calls).toEqual(["sit:1", "avatar.window_sit", "adopt:7:1560,900:500:commit"]);
+    expect(h.calls).toEqual(["sit", "avatar.window_sit", "adopt:7:1560,900:500:commit"]);
   });
 
   it("waits for the touchdown clip to give the body back before taking the seat", async () => {
@@ -2303,7 +2252,7 @@ describe("createPercher", () => {
     expect(h.calls).toEqual([
       "walk:1580",
       "avatar.walk_start",
-      "sit:1",
+      "sit",
       "avatar.walk_end",
       "avatar.window_sit",
       "adopt:7:1560,900:500:commit",
@@ -2422,7 +2371,7 @@ describe("createPercher", () => {
           },
         };
       },
-      ["sit:1", "avatar.window_sit", "adopt:7:1560,900:500:commit"],
+      ["sit", "avatar.window_sit", "adopt:7:1560,900:500:commit"],
     ],
     [
       "its window is covered by the time the seat is read",
@@ -2460,7 +2409,7 @@ describe("createPercher", () => {
       [
         "walk:1580",
         "avatar.walk_start",
-        "sit:1",
+        "sit",
         "avatar.walk_end",
         "avatar.window_sit",
         "adopt:7:1565,900:500:commit",

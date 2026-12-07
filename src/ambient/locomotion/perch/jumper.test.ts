@@ -195,9 +195,9 @@ const PLAN: JumpPlan = { target: TARGET, side: "right", takeoffX: 1400, landingX
 const ANCHOR = { x: 200, y: 420 };
 /** Clip length: takeoff at 0.64 s, landing at 1.072 s. */
 const DURATION = 1.6;
-/** Window origin standing the feet on the host's edge at `takeoffX`. */
+/** Window origin (screen points) standing the feet on the host's edge at `takeoffX`. */
 const FROM = { x: 1200, y: 480 };
-/** Window origin standing them on the target's edge at `landingX`. */
+/** Window origin (screen points) standing them on the target's edge at `landingX`. */
 const TO = { x: 1460, y: 780 };
 
 function makeJumper(
@@ -241,8 +241,8 @@ function makeJumper(
             : over.duration,
     },
     getWindow: () => ({
-      outerPosition: async () => ({ ...FROM }),
-      setPositionPhysical: async (x, y) => {
+      frame: async () => ({ x: FROM.x, y: FROM.y, width: 400, height: 600 }),
+      moveTo: async (x: number, y: number) => {
         positions.push({ x, y });
       },
     }),
@@ -268,7 +268,7 @@ function makeJumper(
 
 /** Start the jump; the returned promise settles on whatever a later frame decides. */
 function flying(h: ReturnType<typeof makeJumper>) {
-  return h.jumper.jump(PLAN, { anchor: ANCHOR, charHpx: CHAR_HPX, scale: 1 }, h.onTakeoff);
+  return h.jumper.jump(PLAN, { anchor: ANCHOR, charHpx: CHAR_HPX }, h.onTakeoff);
 }
 
 describe("createJumper", () => {
@@ -334,7 +334,7 @@ describe("createJumper", () => {
   it("turns the other way for a neighbour on the left", async () => {
     const h = makeJumper();
     const left = { ...PLAN, side: "left" as const, takeoffX: 1100, landingX: 840 };
-    void h.jumper.jump(left, { anchor: ANCHOR, charHpx: CHAR_HPX, scale: 1 }, h.onTakeoff);
+    void h.jumper.jump(left, { anchor: ANCHOR, charHpx: CHAR_HPX }, h.onTakeoff);
 
     await h.frame(0.1);
 

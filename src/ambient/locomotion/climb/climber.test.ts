@@ -162,7 +162,7 @@ function makeHarness(
     /** What the injected sitter reports for the sit-down and the stand-up. */
     sitResult?: "done" | "lost";
     standResult?: "done" | "lost";
-    /** How far (physical px) the injected sit-down sinks the window it is given. */
+    /** How far the injected sit-down sinks the window it is given. */
     sitDropPx?: number;
     /** All monitors, for a monitor-wall climb. Defaults to the single MONITOR fixture. */
     monitors?: ScreenMonitor[];
@@ -285,23 +285,16 @@ function makeHarness(
     sitterCancels++;
   };
   const sitDown = async (
-    target: {
-      win: { setPositionPhysical(x: number, y: number): Promise<void> };
-      scale: number;
-    } | null,
+    target: { win: { moveTo(x: number, y: number): Promise<void> } } | null,
   ) => {
-    if (target && over.sitDropPx)
-      await target.win.setPositionPhysical(pos.x, pos.y + over.sitDropPx * target.scale);
+    if (target && over.sitDropPx) await target.win.moveTo(pos.x, pos.y + over.sitDropPx);
     return over.sitResult ?? ("done" as const);
   };
   /** Stand-ups the descent ran before walking to the wall. */
   let standUps = 0;
-  const standUp = async (
-    w: { setPositionPhysical(x: number, y: number): Promise<void> },
-    toY: number,
-  ) => {
+  const standUp = async (w: { moveTo(x: number, y: number): Promise<void> }, toY: number) => {
     standUps++;
-    await w.setPositionPhysical(pos.x, toY);
+    await w.moveTo(pos.x, toY);
     return over.standResult ?? ("done" as const);
   };
   // The seat is armed with the window, rect and height she stood at, whatever the probe reads.
@@ -566,7 +559,8 @@ describe("createClimber — up", () => {
     await h.runToEnd();
 
     expect(h.motions).toEqual([{ id: CLIMB_UP_MOTION_ID }, { id: CLIMB_UP_DONE_MOTION_ID }]);
-    expect(h.at()).toEqual(PERCHED_POS);
+    expect(h.at().x).toBe(PERCHED_POS.x);
+    expect(h.at().y).toBeCloseTo(PERCHED_POS.y, 6);
     for (const p of h.positions) {
       expect(p.x).toBeGreaterThanOrEqual(CLIMB_X);
       expect(p.x).toBeLessThanOrEqual(CORNER_X);
@@ -578,7 +572,7 @@ describe("createClimber — up", () => {
     expect(h.outcomes).toEqual([
       { kind: "start", direction: "up", target: TARGET },
       { kind: "end", direction: "up" },
-      { kind: "sit", target: TARGET, edgeLocalYpx: ANCHOR.y },
+      { kind: "sit", target: TARGET, edgeLocalYpx: expect.closeTo(ANCHOR.y, 6) },
     ]);
     expect(h.armed()).toEqual({
       windowNumber: 42,
@@ -638,11 +632,12 @@ describe("createClimber — up", () => {
     await h.runFrames(1);
     // The leg completes instead of replaying the clip that just ended.
     expect(h.motions).toEqual([{ id: CLIMB_UP_MOTION_ID }, { id: CLIMB_UP_DONE_MOTION_ID }]);
-    expect(h.at()).toEqual(PERCHED_POS);
+    expect(h.at().x).toBe(PERCHED_POS.x);
+    expect(h.at().y).toBeCloseTo(PERCHED_POS.y, 6);
     expect(h.outcomes).toEqual([
       { kind: "start", direction: "up", target: TARGET },
       { kind: "end", direction: "up" },
-      { kind: "sit", target: TARGET, edgeLocalYpx: ANCHOR.y },
+      { kind: "sit", target: TARGET, edgeLocalYpx: expect.closeTo(ANCHOR.y, 6) },
     ]);
     expect(h.armed()).toEqual({
       windowNumber: 42,
@@ -688,7 +683,8 @@ describe("createClimber — up", () => {
     const handoff = MOTION_S.climb_up_done - PULL_HANDOFF_S;
     expect(h.walkClipTimes[1]).toBeGreaterThanOrEqual(handoff - 1e-6);
     expect(h.walkClipTimes[1]).toBeLessThan(handoff + 0.1);
-    expect(h.at()).toEqual(PERCHED_POS);
+    expect(h.at().x).toBe(PERCHED_POS.x);
+    expect(h.at().y).toBeCloseTo(PERCHED_POS.y, 6);
   });
 
   it("keeps the walk clip through the ledge walk so the sit blends straight out of it", async () => {
@@ -767,7 +763,7 @@ describe("createClimber — up", () => {
     await h.runToEnd();
 
     // Feet on the ledge: window y = topY - anchor.y.
-    expect(h.at().y).toBe(tall.y - ANCHOR.y);
+    expect(h.at().y).toBeCloseTo(tall.y - ANCHOR.y, 6);
     expect(h.outcomes.map((o) => o.kind)).toEqual(["start", "end", "sit"]);
   });
 

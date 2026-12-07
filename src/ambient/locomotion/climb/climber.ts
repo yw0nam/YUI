@@ -31,6 +31,7 @@ import type {
 } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
+import type { ScreenWindow } from "../../../io/window/geometry/screen-geometry";
 import {
   clampToFloorSegments,
   type DescentEdge,
@@ -123,7 +124,7 @@ export interface ClimberDeps {
     | "getPerchProbe"
     | "isPerched"
   >;
-  getWindow(): PetWindow;
+  getWindow(): PetWindow & ScreenWindow;
   /** Parks the real window once for the monitor-wall climb; the virtual window it hands
    *  back keeps the character's on-screen size while the climb crosses the seam. */
   travel: {
@@ -306,7 +307,7 @@ export function createClimber(deps: ClimberDeps): Climber {
 
   /** Everything both sequences read at plan time, or null when the world is not ready. */
   async function survey(startedAt: number): Promise<{
-    win: PetWindow;
+    win: PetWindow & ScreenWindow;
     scale: number;
     floor: number;
     workTop: number;
@@ -373,10 +374,10 @@ export function createClimber(deps: ClimberDeps): Climber {
    * monitor mid-flight keeps one arithmetic space throughout. A no-op difference on a
    * single monitor. A superset of LegWindow so the same shim serves the sitter too.
    */
-  function logicalLegWindow(win: PetWindow, scale0: number): SeatWindow {
+  function logicalLegWindow(win: PetWindow & ScreenWindow, scale0: number): SeatWindow {
     return {
-      outerPosition: () => win.outerPosition(),
-      setPositionPhysical: (x, y) => win.setPositionLogical(x / scale0, y / scale0),
+      frame: () => win.frame(),
+      moveTo: (x, y) => win.setPositionLogical(x / scale0, y / scale0),
     };
   }
 
@@ -607,8 +608,7 @@ export function createClimber(deps: ClimberDeps): Climber {
 
     // The window sinks with the sit, and the window manager can refuse part of any move,
     // so the ledge offset has to come from where the window actually ends up.
-    if ((await deps.sitter.sitDown({ win: climbWin, scale: w.scale })) !== "done")
-      return endClimb();
+    if ((await deps.sitter.sitDown({ win: climbWin })) !== "done") return endClimb();
     if (!alive(startedAt)) return endClimb();
     const seated = await w.win.outerPosition();
     if (!alive(startedAt)) return endClimb();
@@ -622,7 +622,7 @@ export function createClimber(deps: ClimberDeps): Climber {
   /** The wall legs both descents share. `wallOffset` is logical px, `drop` physical px of `scale`. */
   async function runDescentLegs(args: {
     startedAt: number;
-    win: PetWindow;
+    win: PetWindow & ScreenWindow;
     scale: number;
     pxPerMetreLogical: number;
     target: ClimbTarget;
