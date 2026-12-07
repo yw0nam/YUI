@@ -1,13 +1,13 @@
 /**
- * Where the unified chat window last sat: its outer position in physical px, written by that
+ * Where the unified chat window last sat: its outer origin in screen points, written by that
  * window as it is dragged and null until it has been moved. Device-wide.
  */
 
 import { createPersistedStore, localStorageStore, type PersistedStorage } from "../persisted-store";
 
 export interface UnifiedWindowSettings {
-  x: number | null;
-  y: number | null;
+  screenX: number | null;
+  screenY: number | null;
 }
 
 function coord(v: unknown): number | null {
@@ -17,7 +17,7 @@ function coord(v: unknown): number | null {
 function parse(v: unknown): UnifiedWindowSettings | null {
   if (v === null || typeof v !== "object" || Array.isArray(v)) return null;
   const s = v as Record<string, unknown>;
-  return { x: coord(s.x), y: coord(s.y) };
+  return { screenX: coord(s.screenX), screenY: coord(s.screenY) };
 }
 
 export function createUnifiedWindowSettings(opts?: {
@@ -25,16 +25,16 @@ export function createUnifiedWindowSettings(opts?: {
 }) {
   const core = createPersistedStore<UnifiedWindowSettings>({
     storage: opts?.storage ?? localStorageStore("yui.unified-window"),
-    defaults: { x: null, y: null },
+    defaults: { screenX: null, screenY: null },
     parse,
-    equals: (a, b) => a.x === b.x && a.y === b.y,
+    equals: (a, b) => a.screenX === b.screenX && a.screenY === b.screenY,
   });
   return {
     get: core.get,
-    /** Record the window's outer position (physical px). Ignores a non-finite coordinate. */
+    /** Record the window's outer origin in screen points. Ignores a non-finite coordinate. */
     setPosition(x: number, y: number): void {
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      core.commit({ x, y });
+      core.commit({ screenX: x, screenY: y });
     },
     reloadFromStorage: core.reloadFromStorage,
     dispose: core.dispose,

@@ -29,7 +29,7 @@ interface MessageWindowEnv {
   /** The already-open message window, or null. */
   getExisting(): Promise<{ show(): Promise<void> } | null>;
   create(position: { x: number; y: number } | null): Promise<void>;
-  /** Where to open, in logical px — the unit the window constructor takes. */
+  /** Where to open, in screen points; the window constructor takes them as logical. */
   resolvePosition(): Promise<{ x: number; y: number } | null>;
 }
 

@@ -216,11 +216,6 @@
         "text": "vi.mock(\".",
         "count": 5
       },
-      {
-        "file": "src/io/window/geometry/companion-column.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
       { "file": "src/ui/input/text-input.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/ui/message/speech-bubble.test.ts", "text": "vi.mock(\".", "count": 1 },
       {

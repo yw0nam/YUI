@@ -17,16 +17,20 @@ function inMemoryStorage(
 
 describe("createUnifiedWindowSettings", () => {
   it.each([
-    [null, { x: null, y: null }],
+    [null, { screenX: null, screenY: null }],
     [
-      { x: 120, y: 40 },
-      { x: 120, y: 40 },
+      { screenX: 120, screenY: 40 },
+      { screenX: 120, screenY: 40 },
     ],
     [
-      { x: Number.NaN, y: "12" },
-      { x: null, y: null },
+      { screenX: Number.NaN, screenY: "12" },
+      { screenX: null, screenY: null },
     ],
-    [[], { x: null, y: null }],
+    [[], { screenX: null, screenY: null }],
+    [
+      { x: 10, y: 20 },
+      { screenX: null, screenY: null },
+    ],
   ])("reads the stored %j as %j", (stored, expected) => {
     expect(createUnifiedWindowSettings({ storage: inMemoryStorage(stored) }).get()).toEqual(
       expected,
@@ -40,7 +44,7 @@ describe("createUnifiedWindowSettings", () => {
     store.setPosition(300, 180);
     store.setPosition(Number.NaN, 10);
 
-    expect(storage.saved).toEqual({ x: 300, y: 180 });
-    expect(store.get()).toEqual({ x: 300, y: 180 });
+    expect(storage.saved).toEqual({ screenX: 300, screenY: 180 });
+    expect(store.get()).toEqual({ screenX: 300, screenY: 180 });
   });
 });

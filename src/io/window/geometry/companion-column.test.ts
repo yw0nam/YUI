@@ -2,29 +2,47 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const win = vi.hoisted(() => ({
+  label: "message",
   setFocus: vi.fn(),
   startDragging: vi.fn(),
+  setSize: vi.fn(),
+  setPosition: vi.fn(),
+  outerPosition: vi.fn(),
+  outerSize: vi.fn(),
+  scaleFactor: vi.fn(),
   onMoved: vi.fn(),
+  onResized: vi.fn(),
   unlistenMoved: vi.fn(),
 }));
 const warn = vi.hoisted(() => vi.fn());
 
 vi.mock("../../../logger", () => ({ createLogger: () => ({ warn }) }));
 
-vi.mock("../../../tauri-env", () => ({ isTauri: () => true }));
+vi.mock("../../../tauri-env", () => ({
+  isTauri: () => true,
+  isMacOS: () => true,
+  isWindows: () => false,
+}));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => win,
   availableMonitors: async () => [],
 }));
-vi.mock("@tauri-apps/api/dpi", () => ({ LogicalSize: class {}, PhysicalPosition: class {} }));
-vi.mock("./keep-on-screen", () => ({
-  attachKeepOnScreen: async () => ({ dispose: vi.fn() }),
+vi.mock("@tauri-apps/api/dpi", () => ({
+  LogicalPosition: class {},
+  LogicalSize: class {},
+  PhysicalPosition: class {},
+  PhysicalSize: class {},
 }));
 
 import { focusWindow, startDragging, wireCompanionColumn } from "./companion-column";
 
 beforeEach(() => {
-  win.onMoved.mockResolvedValue(win.unlistenMoved);
+  win.outerPosition.mockResolvedValue({ x: 10, y: 20 });
+  win.outerSize.mockResolvedValue({ width: 340, height: 44 });
+  win.scaleFactor.mockResolvedValue(1);
+  // The first listener is the window's own report; the guard registers the second one.
+  win.onMoved.mockResolvedValueOnce(win.unlistenMoved).mockResolvedValue(() => {});
+  win.onResized.mockResolvedValue(() => {});
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -57,7 +75,9 @@ it.each([
     () => disposed,
   );
 
-  win.onMoved.mock.calls[0]![0]({ payload: { x: 10, y: 20 } });
+  win.onMoved.mock.calls[0]![0]();
+  await vi.waitFor(() => expect(win.outerPosition).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 0));
   if (disposed) expect(setPosition).not.toHaveBeenCalled();
   else expect(setPosition).toHaveBeenCalledWith(10, 20);
 
