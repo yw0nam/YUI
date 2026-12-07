@@ -180,7 +180,7 @@ export function createRemoteSurfaces(
     summonInput(draft) {
       sender.methods.summonInput(draft);
       // A summon with no draft keeps the draft a held summon already carries.
-      if (holdSummon) heldSummon = { draft: draft ?? heldSummon?.draft ?? null };
+      if (holdSummon && !inputOpen) heldSummon = { draft: draft ?? heldSummon?.draft ?? null };
     },
     dismissInput() {
       heldSummon = null;
