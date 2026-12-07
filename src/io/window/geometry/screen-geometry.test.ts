@@ -146,13 +146,25 @@ describe("edgeAtSegmentEnd", () => {
 
   it("matches a lower left edge to the segment's right window-origin end", () => {
     expect(
-      edgeAtSegmentEnd([rightEdge], { left: -992, right: -400 }, { left: 0, width: 400 }, -700),
+      edgeAtSegmentEnd(
+        [rightEdge],
+        { left: -992, right: -400 },
+        { left: 0, width: 400 },
+        400,
+        -700,
+      ),
     ).toBe(rightEdge);
   });
 
   it("returns null when the segment ends do not reach an edge", () => {
     expect(
-      edgeAtSegmentEnd([rightEdge], { left: -992, right: -500 }, { left: 0, width: 400 }, -700),
+      edgeAtSegmentEnd(
+        [rightEdge],
+        { left: -992, right: -500 },
+        { left: 0, width: 400 },
+        400,
+        -700,
+      ),
     ).toBeNull();
   });
 
@@ -162,8 +174,8 @@ describe("edgeAtSegmentEnd", () => {
     const edges = [leftEdge, otherRightEdge];
     const segment = { left: 0, right: 100 };
 
-    expect(edgeAtSegmentEnd(edges, segment, { left: 0, width: 100 }, 10)).toBe(leftEdge);
-    expect(edgeAtSegmentEnd(edges, segment, { left: 0, width: 100 }, 90)).toBe(otherRightEdge);
+    expect(edgeAtSegmentEnd(edges, segment, { left: 0, width: 100 }, 100, 10)).toBe(leftEdge);
+    expect(edgeAtSegmentEnd(edges, segment, { left: 0, width: 100 }, 100, 90)).toBe(otherRightEdge);
   });
 
   it("matches a segment end cut by a scale seam to the lower monitor's edge by the window edge", () => {
@@ -181,7 +193,7 @@ describe("edgeAtSegmentEnd", () => {
     const [segment] = floorSegments([upper, lower], upper, body, 400, 180);
     const edge = { side: "right" as const, edgeX: 1800, topY: 0, bottomY: 500 };
 
-    expect(edgeAtSegmentEnd([edge], segment, body, 1300)).toBe(edge);
+    expect(edgeAtSegmentEnd([edge], segment, body, 400, 1300)).toBe(edge);
   });
 });
 

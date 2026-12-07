@@ -364,7 +364,7 @@ export function createWalker(deps: WalkerDeps): Walker {
     if (!plan) return;
     let descend: DescentEdge | undefined;
     if (distance === 0) {
-      const edge = edgeAtSegmentEnd(descentEdges(monitors, monitor), seg, body, x);
+      const edge = edgeAtSegmentEnd(descentEdges(monitors, monitor), seg, body, f.width, x);
       if (edge && rng() < deps.getDescendConfig().chance) {
         plan.toX = edge.side === "right" ? seg.right : seg.left;
         plan.direction = edge.side === "right" ? 1 : -1;
