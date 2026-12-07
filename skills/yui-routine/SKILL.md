@@ -1,6 +1,6 @@
 ---
 name: yui-routine
-description: "Run the user's everyday routines with YUI: a 25- or 50-minute co-working Focus, reminders and check-ins delivered by the backend agent's own scheduler, daily Top-3 goals and dated reflections kept in the agent's own memory, and continuity between the desk and the user's phone. Use when the user wants a focus session, a standing reminder, a hydration or stretch nudge, daily goals, an end-of-day reflection, or the same schedule on another channel."
+description: "Run the user's everyday routines with YUI: a 25- or 50-minute co-working Focus, reminders and check-ins delivered by the backend agent's own scheduler, daily Top-3 goals and dated reflections kept in the agent's own memory, and continuity between the desk and the user's phone. Use when the user wants a Focus block, a standing reminder, a hydration or stretch nudge, daily goals, an end-of-day reflection, or the same schedule on another channel."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
@@ -50,9 +50,11 @@ character's Ask window, waits up to 60 s, and applies only after the user's Allo
 `pace.rest` is device-wide: the block starts for every character, not only the one the user
 is talking to. Treat it as the user's own timer.
 
-Read the result before you speak about it: `ok` (allowed and running), `denied`,
-`no answer`, or `error: invalid pace.rest`. On anything but `ok`, say what happened in one
-line and do not send the same write again in that turn.
+Read the result before you speak about it. `ok` or `ok: <note>` means the block runs, and
+the note is the user's own words on the card; read it and treat the write as a success.
+`denied` or `denied: <note>` means the user refused. `no answer` means the card timed out.
+`error: invalid pace.rest` means the value was refused. On a refusal, say what happened in
+one line and do not send the same write again in that turn.
 
 A write of the value the row already reads changes nothing and raises no card. Read the
 running choice first when you are unsure whether a block is on:
@@ -76,11 +78,15 @@ card.
 
 ### When a block ends
 
-Both an elapsed timer and `off` fire `trigger: focus ended`. The turn carries
-`planned_min`, `elapsed_min` and `ended_early`
-(`docs/reference/client-context.md`). Greet the end in one short line, name what the user
-finished, and stop there. No next-block pitch, no minute count as a scold, no reminder to
-start another. If the user ended it early, say nothing about the shortfall unless they ask.
+Both an elapsed timer and `off` fire `trigger: focus ended`, queued by the `main` window
+only. The turn carries `planned_min`, `elapsed_min` and `ended_early`
+(`docs/reference/client-context.md`; outside a checkout,
+https://raw.githubusercontent.com/yw0nam/YUI/main/docs/reference/client-context.md).
+
+`main`'s waiting candidates and deliverable signal groups ride on that same turn, so greet
+the end in one short line, name what the user finished, and address those too. Then stop.
+No next-block pitch, no minute count as a scold, no reminder to start another. If the user
+ended it early, say nothing about the shortfall unless they ask.
 
 Done when: the block either runs after an Allow, or the user heard why it did not, and the
 end of a block drew one short line.
@@ -92,12 +98,16 @@ Never run both for the same reminder, or the user hears it twice.
 
 ### Route A: the backend agent's scheduler over the push transport
 
-A job of the backend agent's native scheduler delivers its text straight to the YUI chat
-over the push transport. It arrives as a spoken turn at the due time, Rest or Focus
-included, and nothing piles up while the user is away from the desk.
+A job of the backend agent's native scheduler runs at its due time and sends the turn over
+Push, so the backend model runs then and not when the user next returns. The turn never
+waits in YUI's hold buffer for later delivery.
+
+Whether a report that arrives while YUI is disconnected is dropped or held for reconnect
+depends on the backend integration; do not promise either.
 
 Use it for ephemeral check-ins, a water or stretch nudge, a "leave for the appointment" cue,
-and anything whose value passes with the moment.
+and anything whose value passes with the moment. A reminder that must wait through Rest,
+Focus, or Quiet and be spoken after the hold clears belongs on Route B.
 
 The job addresses the YUI chat in the way that agent's own configuration names a chat. That
 wiring is the integration's, not this skill's: each adapter under
@@ -107,19 +117,33 @@ setup. Do not build a scheduler for the agent; use the one it already runs.
 ### Route B: a zero-model producer posting to `/signals`
 
 A small script, webhook or cron job posts a JSON envelope to YUI's loopback ingress without
-calling a model first, so a reminder costs nothing while it waits. YUI buffers at most the
-five newest groups per buffer while the character is in Rest or Focus, and while an Active
-hours `off` span covers the time, shown as Quiet, then sends them together once the hold
-clears.
+calling a model first, so a reminder costs nothing while it waits. Use it for a reminder
+that should wait quietly in YUI's buffer during Rest, Focus, or Quiet without spending a
+model call until the hold clears.
 
-Use it for a must-not-miss reminder, or one that should stay quiet through a Focus.
+These are YUI's bounds, not a delivery guarantee:
 
-The envelope (`docs/reference/signals-ingress.md`) carries `source`, `event_type`,
-`delivery` (`urgent` or `batched`), a stable `event_id`, and `occurred_at` in epoch
-milliseconds. A repeat with the same `event_id` replaces the waiting group instead of
-adding one. `POST /signals` reaches the main window's character; `POST
-/presets/<id>/signals` reaches the pet window bound to that preset. `batched` waits for the
-batch interval, while `urgent` waits for the user's next present or idle edge.
+- Each buffer keeps at most the five newest groups and drops the oldest past five.
+- While **External signals** is off, the client drops every group the HTTP routes send.
+- A preset switch drops the groups still buffered in that window.
+- HTTP 200 means the ingress accepted the wire shape; it does not confirm that the user
+  heard the reminder.
+
+Turn **External signals** on before the first post: Settings → Proactive → What she reacts
+to → External signals, whose loopback listener defaults to `http://127.0.0.1:8770`. Restart
+YUI so the routes follow the switch. Step 3 of `skills/thread-producer/SKILL.md` holds the
+check; outside a checkout,
+https://raw.githubusercontent.com/yw0nam/YUI/main/skills/thread-producer/SKILL.md.
+
+The envelope (`docs/reference/signals-ingress.md`; outside a checkout,
+https://raw.githubusercontent.com/yw0nam/YUI/main/docs/reference/signals-ingress.md) carries
+`source`, `event_type`, `delivery` (`urgent` or `batched`), a stable `event_id`, and
+`occurred_at` in epoch milliseconds. A repeat with the same `event_id` replaces the waiting
+group instead of adding one. `POST /signals` reaches the main window's character; `POST
+/presets/<id>/signals` reaches the pet window bound to that preset. `urgent` fires at once
+when the user is present and the character is idle; otherwise, or while a Rest, Focus, or
+Quiet hold is active, it waits in the buffer for the next present or idle edge after the
+hold clears. `batched` waits for the five-minute batch interval.
 
 `yui.waiting.list()` shows what a window still holds, buffered groups included, and
 `yui.waiting.read(id)` opens one.
@@ -129,8 +153,8 @@ batch interval, while `urgent` waits for the user's next present or idle edge.
 - **One nudge, one reminder.** A nudge the user did not answer is not repeated on a timer.
   Send it once, and again only when the user asks or the fact changed.
 - **Respect Quiet.** An Active hours `off` span holds the same triggers as a Rest, in that
-  one pet window. A push turn is never held, so a reminder that must stay silent during a
-  Quiet span goes by Route B, as `batched`.
+  one pet window. A Push turn does not wait in YUI's hold buffer, so a reminder that must
+  stay silent until the hold clears goes by Route B.
 - **Name the reason.** The scheduled item or the signal's label is the reason she speaks;
   the words that follow it are the agent's.
 
@@ -159,9 +183,9 @@ block are each one dated entry in the agent's own store, and nothing new lives i
 
 ## 4. Away-from-desk continuity
 
-The user chats with the same backend agent from a phone or a messaging channel between desk
-sessions. Those channels share the agent's memory and scheduler, so a goal or a reminder
-captured there already exists when the user sits down again.
+The user chats with the same backend agent from a phone or a messaging channel between
+stretches at the desk. Those channels share the agent's memory and scheduler, so a goal or
+a reminder captured there already exists when the user sits down again.
 
 - **One store.** Write goals and reminders where the agent reads them on every channel, so
   the phone turn and the desk turn see the same list.

@@ -107,11 +107,20 @@ Done when: the answer contains the item's url.
 The spoken briefing and its board carry every item. A Thread carries only an item that
 needs a human decision: a schedule conflict, an RSVP deadline, a quote that expires.
 
-Post each one as a Thread with `state: "input-required"`, an id of 1 to 128 ASCII letters,
-digits, `_`, `-`, `.`, or `:` — never `@` or `/` — and the entries that carry the choice, as
-`thread-producer` does (`skills/thread-producer/SKILL.md`). The user reviews it in the
-Threads window and can attach it to a chat turn there. Leave informational items in the
-briefing: a Thread that asks nothing sits on the chip and teaches the user to ignore it.
+Threads need **External signals** on before the first post: Settings → Proactive → What she
+reacts to → External signals, whose loopback listener defaults to `http://127.0.0.1:8770`,
+then a restart of YUI. Step 3 of `skills/thread-producer/SKILL.md` holds the check; outside
+a checkout,
+https://raw.githubusercontent.com/yw0nam/YUI/main/skills/thread-producer/SKILL.md.
+
+Post each one with `state: "input-required"`, an id of 1 to 128 ASCII letters, digits, `_`,
+`-`, `.`, or `:` — never `@` or `/` — and the entries that carry the choice, as
+`thread-producer` does. The user reviews it in the Threads window and can attach it to a
+chat turn there. Leave informational items in the briefing: a Thread that asks nothing sits
+on the chip and teaches the user to ignore it.
+
+Skip any source whose producer job already posts its decision Threads. Keep one writer per
+source, or a second PUT appends duplicate entries and clears the user's read mark.
 
 Done when: every decision item named in the briefing has a Thread, and no other item has
 one.
