@@ -1,5 +1,10 @@
 /** The text field's slash-command layer: interceptSubmit takes a submitted /name args that names a known Backend command, and a sent /name args that names a known Skill command goes to the submit handlers as its args with the skill; any other text sends as chat. */
-import type { AttachedFileContext, AttachedThread, SkillCall } from "../../contract";
+import type {
+  AttachedFileContext,
+  AttachedThread,
+  DroppedInspectItem,
+  SkillCall,
+} from "../../contract";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
 import type { SubmitInterception } from "../input/text-input";
@@ -58,20 +63,35 @@ export function createCommandInput({
       text: string,
       images: string[],
       threads: AttachedThread[],
-      _files?: AttachedFileContext[],
+      files?: AttachedFileContext[],
     ): void {
-      const typed = images.length === 0 ? TYPED.exec(text) : null;
+      const typed = images.length === 0 && !files?.length ? TYPED.exec(text) : null;
       const skill = skills.find((entry) => entry.name === typed?.[1]);
       const args = typed?.[2]?.trim() ?? "";
       for (const cb of submitHandlers) {
-        if (skill) cb(args, images, threads, { ...skill.call, args });
-        else cb(text, images, threads);
+        if (files?.length) {
+          cb(
+            skill ? args : text,
+            images,
+            threads,
+            skill ? { ...skill.call, args } : undefined,
+            files,
+          );
+        } else if (skill) {
+          cb(args, images, threads, { ...skill.call, args });
+        } else {
+          cb(text, images, threads);
+        }
       }
     },
-    interceptSubmit(text: string, images: string[]): SubmitInterception {
+    interceptSubmit(
+      text: string,
+      images: string[],
+      files?: DroppedInspectItem[],
+    ): SubmitInterception {
       list.close();
       const typed = TYPED.exec(text);
-      if (images.length > 0 || !typed) return false;
+      if (images.length > 0 || (files && files.length > 0) || !typed) return false;
       const name = typed[1]!;
       // A Skill command sends as chat, so the busy rule of a chat send holds it.
       if (skills.some((entry) => entry.name === name)) return false;

@@ -1,5 +1,6 @@
 /** The input row's end control: stop while a turn runs, send otherwise. */
 
+import { clsx } from "clsx";
 import type { MouseEvent } from "react";
 import { Glyph } from "../glyph/glyph";
 import { LINE_ATTRS } from "../glyph/glyph-markup";
@@ -9,10 +10,11 @@ const STOP_ATTRS = { viewBox: "0 0 24 24" };
 
 interface SendButtonProps {
   busy: boolean;
+  ready?: boolean;
   onStop(): void;
 }
 
-export function SendButton({ busy, onStop }: SendButtonProps) {
+export function SendButton({ busy, ready = false, onStop }: SendButtonProps) {
   const mode = busy ? "stop" : "send";
 
   // Stop acts on a click; send passes through as type=submit. A mode change the action
@@ -30,7 +32,7 @@ export function SendButton({ busy, onStop }: SendButtonProps) {
 
   return (
     <button
-      className="yui-input__btn yui-input__send"
+      className={clsx("yui-input__btn yui-input__send", !busy && ready && "is-ready")}
       type={mode === "send" ? "submit" : "button"}
       data-mode={mode}
       aria-label={t(mode === "stop" ? "aria.stop" : "aria.send")}

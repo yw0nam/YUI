@@ -113,7 +113,13 @@ const DEFAULT_INPUT_BOTTOM_PX = 48;
 const BUBBLE_INPUT_GAP_PX = 12;
 
 export function createTextInput(
-  { mount, images, pop }: TextInputOptions,
+  {
+    mount,
+    images,
+    pop,
+    enableFileAttachments = false,
+    beforeSubmit: initialBeforeSubmit,
+  }: TextInputOptions,
   bubble: TextInputBubbleAnchor,
   onOpenChange?: (open: boolean) => void,
 ): TextInput & TextInputParts {
@@ -130,6 +136,10 @@ export function createTextInput(
   let submitInterceptor:
     | ((text: string, images: string[], files?: DroppedInspectItem[]) => SubmitInterception)
     | undefined;
+  let beforeSubmit: ((files: DroppedInspectItem[]) => Promise<AttachedFileContext[]>) | null =
+    initialBeforeSubmit ?? null;
+  let submittingFiles = false;
+  let disposed = false;
   // Ids the image chips are keyed by; one image may be attached twice.
   let nextAttachmentId = 0;
   // Accepted but still being read into a data URL — counts against max_count so a
@@ -159,9 +169,12 @@ export function createTextInput(
   const draw = createDrawStore<InputDraw>({
     locale: getLocale(),
     threads: [],
+    fileAttachments: [],
     attachments: [],
     busy: false,
     attachReady: false,
+    dropCueActive: false,
+    hasText: false,
   });
   const view = mountReactRoot(
     formEl,
@@ -169,12 +182,15 @@ export function createTextInput(
       store: draw,
       images,
       pop,
+      enableFileAttachments,
+      dropCueMount: mount,
       onPaste: onFieldPaste,
       onFiles: addFiles,
       onRemoveAttachment: removeAttachment,
       onRemoveThread(thread) {
         for (const cb of threadRemoveHandlers) cb(thread);
       },
+      onRemoveFileAttachment: removeFileAttachment,
       onStop() {
         for (const cb of stopHandlers) cb();
       },
@@ -213,9 +229,15 @@ export function createTextInput(
     bubble.resetPosition();
   }
 
+  function syncHasText(): void {
+    const next = field.value.trim() !== "";
+    if (draw.get().hasText !== next) draw.set({ hasText: next });
+  }
+
   function summonInput(draft?: InputDraft): void {
     if (draft) {
       field.value = draft.text;
+      syncHasText();
       clearAttachments();
       if (draft.images.length > 0) addChips(draft.images);
       fitField();
@@ -274,6 +296,7 @@ export function createTextInput(
     const { attachments } = draw.get();
     if (text.trim() === "" && attachments.length === 0) return null;
     field.value = "";
+    syncHasText();
     clearAttachments();
     fitField();
     return { text, images: attachments.map((a) => a.url) };
@@ -289,8 +312,13 @@ export function createTextInput(
   }
 
   function hasDraft(): boolean {
-    const { attachments, threads } = draw.get();
-    return field.value.trim() !== "" || attachments.length > 0 || threads.length > 0;
+    const { attachments, threads, fileAttachments } = draw.get();
+    return (
+      field.value.trim() !== "" ||
+      attachments.length > 0 ||
+      threads.length > 0 ||
+      fileAttachments.length > 0
+    );
   }
 
   function showInputError(message: string, action?: InputErrorOffer): void {
@@ -309,6 +337,7 @@ export function createTextInput(
         button.addEventListener("click", submitCurrent);
         retryButton = button;
       } else {
+        if (action.tone === "amber") button.classList.add("yui-input__error-action--amber");
         button.textContent = action.label;
         button.addEventListener("click", () => {
           clearInputError();
@@ -371,7 +400,10 @@ export function createTextInput(
       return;
     }
     for (const file of images) {
-      if (draw.get().attachments.length + inFlight >= limits.max_count) {
+      if (
+        draw.get().attachments.length + draw.get().fileAttachments.length + inFlight >=
+        limits.max_count
+      ) {
         showInputError(t("input.attach_too_many", { max: limits.max_count }));
         return;
       }
@@ -412,6 +444,66 @@ export function createTextInput(
     if (!formEl.hidden) liftBubbleAboveInput();
   }
 
+  function addFileAttachments(items: DroppedInspectItem[]): void {
+    if (!enableFileAttachments || items.length === 0) return;
+    if (!limits) {
+      showInputError(t("input.attach_not_ready"));
+      return;
+    }
+    const { attachments, fileAttachments } = draw.get();
+    const seen = new Set(fileAttachments.map((item) => item.path));
+    const uniqueNew: DroppedInspectItem[] = [];
+    for (const item of items) {
+      if (seen.has(item.path)) continue;
+      seen.add(item.path);
+      uniqueNew.push(item);
+    }
+    if (uniqueNew.length === 0) return;
+    const total = attachments.length + inFlight + fileAttachments.length + uniqueNew.length;
+    if (total > limits.max_count) {
+      showInputError(
+        t("local_access.cap_error", { dropped: items.length, max: limits.max_count }),
+        {
+          label: t("local_access.cap_dismiss"),
+          tone: "amber",
+          onClick() {},
+        },
+      );
+      return;
+    }
+    draw.set({ fileAttachments: [...fileAttachments, ...uniqueNew] });
+    if (!formEl.hidden) liftBubbleAboveInput();
+  }
+
+  function removeFileAttachment(path: string): void {
+    draw.set({
+      fileAttachments: draw.get().fileAttachments.filter((item) => item.path !== path),
+    });
+    if (!formEl.hidden) liftBubbleAboveInput();
+  }
+
+  function getFileAttachments(): DroppedInspectItem[] {
+    return [...draw.get().fileAttachments];
+  }
+
+  function clearFileAttachments(): void {
+    if (draw.get().fileAttachments.length === 0) return;
+    draw.set({ fileAttachments: [] });
+    if (!formEl.hidden) liftBubbleAboveInput();
+  }
+
+  function setDropCueActive(on: boolean): void {
+    if (!enableFileAttachments) return;
+    if (draw.get().dropCueActive === on) return;
+    draw.set({ dropCueActive: on });
+  }
+
+  function setBeforeSubmit(
+    fn: ((files: DroppedInspectItem[]) => Promise<AttachedFileContext[]>) | null,
+  ): void {
+    beforeSubmit = fn;
+  }
+
   function onStop(cb: () => void): void {
     stopHandlers.push(cb);
   }
@@ -440,21 +532,68 @@ export function createTextInput(
 
   function submitCurrent(): void {
     const text = field.value.trim();
-    const { attachments, threads } = draw.get();
-    if (text === "" && attachments.length === 0 && threads.length === 0) return;
+    const { attachments, threads, fileAttachments } = draw.get();
+    if (
+      text === "" &&
+      attachments.length === 0 &&
+      threads.length === 0 &&
+      fileAttachments.length === 0
+    )
+      return;
     const images = attachments.map((a) => a.url);
-    const intercepted = submitInterceptor?.(text, images);
+    const intercepted = submitInterceptor?.(text, images, fileAttachments);
     if (intercepted === "refused") {
       fitField();
       return;
     }
     if (intercepted !== "accepted" && draw.get().busy) return;
-    clearInputError();
     // A handler can redraw the chips; every one gets the chips this submit showed.
     const shown = threads;
-    if (intercepted !== "accepted") for (const cb of submitHandlers) cb(text, images, shown);
+    if (fileAttachments.length > 0 && beforeSubmit) {
+      if (submittingFiles) return;
+      submittingFiles = true;
+      const pendingFiles = [...fileAttachments];
+      const activate = beforeSubmit;
+      void Promise.resolve()
+        .then(() => activate(pendingFiles))
+        .then(
+          (attachedFiles) => {
+            submittingFiles = false;
+            if (disposed) return;
+            clearInputError();
+            if (intercepted !== "accepted") {
+              for (const cb of submitHandlers) cb(text, images, shown, attachedFiles);
+            }
+            clearAttachments();
+            clearFileAttachments();
+            field.value = "";
+            syncHasText();
+            fitField();
+          },
+          (err) => {
+            submittingFiles = false;
+            if (disposed) return;
+            showInputError(err instanceof Error ? err.message : String(err));
+          },
+        );
+      return;
+    }
+    clearInputError();
+    if (fileAttachments.length > 0) {
+      const attachedFiles: AttachedFileContext[] = fileAttachments.map(({ kind, path }) => ({
+        kind,
+        path,
+      }));
+      if (intercepted !== "accepted") {
+        for (const cb of submitHandlers) cb(text, images, shown, attachedFiles);
+      }
+      clearFileAttachments();
+    } else if (intercepted !== "accepted") {
+      for (const cb of submitHandlers) cb(text, images, shown);
+    }
     clearAttachments();
     field.value = "";
+    syncHasText();
     fitField();
   }
 
@@ -462,6 +601,7 @@ export function createTextInput(
     if (!isInputOpen() || field.value !== "" || draw.get().attachments.length > 0 || inFlight > 0)
       return;
     field.value = text;
+    syncHasText();
     if (images.length > 0) addChips(images);
     fitField();
   }
@@ -508,7 +648,7 @@ export function createTextInput(
   function onDragOver(e: DragEvent): void {
     // Swallowed either way — a drop the webview handles itself navigates away from the app.
     e.preventDefault();
-    if (limits) formEl.classList.add("is-dragover");
+    if (!enableFileAttachments && limits) formEl.classList.add("is-dragover");
   }
   function onDragLeave(e: DragEvent): void {
     // dragleave also fires when entering a child element, so clear only when actually leaving the form.
@@ -517,24 +657,28 @@ export function createTextInput(
   function onDrop(e: DragEvent): void {
     e.preventDefault();
     formEl.classList.remove("is-dragover");
-    if (e.dataTransfer) addFiles(e.dataTransfer.files);
+    if (!enableFileAttachments && e.dataTransfer) addFiles(e.dataTransfer.files);
   }
 
   // The field's keydown and input stay native: the lists' capture listeners on the field run first.
   formEl.addEventListener("submit", handleSubmit);
   field.addEventListener("keydown", handleFieldKey);
   field.addEventListener("input", clearErrorOnInput);
+  field.addEventListener("input", syncHasText);
   field.addEventListener("input", fitField);
   formEl.addEventListener("dragover", onDragOver);
   formEl.addEventListener("dragleave", onDragLeave);
   formEl.addEventListener("drop", onDrop);
 
   function dispose(): void {
+    disposed = true;
+    beforeSubmit = null;
     unsubscribeLocale();
     submitInterceptor = undefined;
     formEl.removeEventListener("submit", handleSubmit);
     field.removeEventListener("keydown", handleFieldKey);
     field.removeEventListener("input", clearErrorOnInput);
+    field.removeEventListener("input", syncHasText);
     field.removeEventListener("input", fitField);
     formEl.removeEventListener("dragover", onDragOver);
     formEl.removeEventListener("dragleave", onDragLeave);
@@ -567,13 +711,11 @@ export function createTextInput(
       threadRemoveHandlers.push(cb);
     },
     setInputAnchor,
-    addFileAttachments() {},
-    getFileAttachments() {
-      return [];
-    },
-    clearFileAttachments() {},
-    setDropCueActive() {},
-    setBeforeSubmit() {},
+    addFileAttachments,
+    getFileAttachments,
+    clearFileAttachments,
+    setDropCueActive,
+    setBeforeSubmit,
     dispose,
   };
 }

@@ -40,9 +40,16 @@ export interface UserInputSource {
 
 export function createUserInputSource(bus: EventBus): UserInputSource {
   return {
-    submit(text, images, routed, threads, skill, _filesAttached) {
+    submit(text, images, routed, threads, skill, filesAttached) {
       const trimmed = text.trim();
-      if (trimmed.length === 0 && !images?.length && !threads?.length && !skill) return;
+      if (
+        trimmed.length === 0 &&
+        !images?.length &&
+        !threads?.length &&
+        !skill &&
+        !filesAttached?.length
+      )
+        return;
       const env: BusEnvelope = {
         source: "user_input_source",
         event_name: "user.text_submitted",
@@ -59,6 +66,7 @@ export function createUserInputSource(bus: EventBus): UserInputSource {
             : {}),
           ...(threads?.length ? { threads_attached: threads } : {}),
           ...(skill ? { skill } : {}),
+          ...(filesAttached?.length ? { files_attached: filesAttached } : {}),
         },
         dnd_override: true,
       };

@@ -29,5 +29,14 @@ export function resetConversation(deps: {
   deps.transcript.startNewSession();
   deps.announceSessionReset?.();
   deps.push?.sendReset();
+  if (deps.clearLocalAccess) {
+    try {
+      void Promise.resolve(deps.clearLocalAccess()).catch((err) => {
+        deps.log.warn("local_access_clear_failed", { error: String(err) });
+      });
+    } catch (err) {
+      deps.log.warn("local_access_clear_failed", { error: String(err) });
+    }
+  }
   deps.log.info("session_reset");
 }

@@ -1292,10 +1292,9 @@ describe("pet-window file attachments — pills, combined cap, drop cue, submit"
 
     const threadsRow = mount.querySelector<HTMLElement>(".yui-input__threads")!;
     expect(threadsRow.hidden).toBe(false);
-    expect([...threadsRow.querySelectorAll(".yui-input__thread-label")].map((e) => e.textContent)).toEqual([
-      "File · notes.md",
-      "Folder · Q4-Report",
-    ]);
+    expect(
+      [...threadsRow.querySelectorAll(".yui-input__thread-label")].map((e) => e.textContent),
+    ).toEqual(["File · notes.md", "Folder · Q4-Report"]);
     expect(s.getFileAttachments()).toEqual([notes, folder]);
     expect(mount.querySelector(".yui-input__send")?.classList.contains("is-ready")).toBe(true);
 
@@ -1378,8 +1377,14 @@ describe("pet-window file attachments — pills, combined cap, drop cue, submit"
 
   it("styles .yui-drop-cue, ready send button at rest, and Amber-ink error action in surfaces.css", () => {
     const css = readSrc("../surfaces/surfaces.css");
-    expect(css).toMatch(/\.yui-drop-cue\s*\{[\s\S]*?border:\s*1\.5px\s+dashed\s+var\(--yui-cloud-line\);[\s\S]*?background:\s*var\(--yui-cloud-plate\);/);
-    expect(css).toMatch(/\.yui-input__send\.is-ready\s*\{[\s\S]*?background:\s*transparent;[\s\S]*?color:\s*var\(--yui-accent-ink\);/);
-    expect(css).toMatch(/\.yui-input__error-action--amber\s*\{[\s\S]*?color:\s*var\(--yui-accent-ink\);/);
+    expect(css).toMatch(
+      /\.yui-drop-cue\s*\{[\s\S]*?border:\s*1\.5px\s+dashed\s+var\(--yui-cloud-line\);[\s\S]*?background:\s*var\(--yui-cloud-plate\);/,
+    );
+    expect(css).toMatch(
+      /\.yui-input__send\.is-ready\s*\{[\s\S]*?background:\s*transparent;[\s\S]*?color:\s*var\(--yui-accent-ink\);/,
+    );
+    expect(css).toMatch(
+      /\.yui-input__error-action--amber\s*\{[\s\S]*?color:\s*var\(--yui-accent-ink\);/,
+    );
   });
 });

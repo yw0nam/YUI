@@ -142,7 +142,8 @@
     transition-property: opacity;
   }
   .yui-bubble,
-  .yui-input {
+  .yui-input,
+  .yui-drop-cue {
     transition-duration: var(--yui-dur-fast) !important;
     transition-property: opacity !important;
   }
@@ -1141,6 +1142,17 @@
 .yui-input__send {
   margin-right: 0.1rem;
 }
+/* Ready Send button stays transparent at rest (Amber ink icon, accent-faint on hover only). */
+.yui-input__send.is-ready {
+  background: transparent;
+  color: var(--yui-accent-ink);
+}
+@media (hover: hover) {
+  .yui-input__send.is-ready:hover {
+    background: var(--yui-accent-faint);
+    color: var(--yui-accent-ink);
+  }
+}
 .yui-input__send .icon-send {
   display: block;
 }
@@ -1221,6 +1233,10 @@
   outline: 2px solid var(--yui-accent-soft);
   outline-offset: 2px;
 }
+/* Amber-ink inline error action for dismissing attachment cap refusal without losing pills. */
+.yui-input__error-action--amber {
+  color: var(--yui-accent-ink);
+}
 
 /* Manual dismiss at the error row's right edge — muted until hovered, so a standing
    error still reads as text first. */
@@ -1259,4 +1275,40 @@
   .yui-input__error-dismiss {
     transition: none;
   }
+}
+
+/* Native OS drag-hover cue around the composer area (Cloud plate + dashed Cloud line). */
+.yui-drop-cue {
+  position: absolute;
+  left: 50%;
+  bottom: var(--yui-input-bottom, 24px);
+  transform: translateX(-50%);
+  width: min(42ch, 84%);
+  padding: 14px 16px;
+  border: 1.5px dashed var(--yui-cloud-line);
+  border-radius: var(--yui-radius-composer);
+  background: var(--yui-cloud-plate);
+  box-shadow: var(--yui-float);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--yui-dur-fast) var(--yui-ease);
+}
+.yui-drop-cue.is-active {
+  opacity: 1;
+}
+.yui-drop-cue[hidden] {
+  display: none;
+}
+.yui-drop-cue svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--yui-accent-ink);
 }

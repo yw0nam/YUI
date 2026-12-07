@@ -36,6 +36,8 @@ export function createHistoryPage(deps: {
   announceSessionReset?: () => void;
   /** The push transport — "Start fresh" resets the conversation on it in push mode. */
   pushSocket?: PushSocketPanelPort;
+  /** Clears this preset's local-access session grants and cancels active commands best-effort. */
+  clearLocalAccess?: () => Promise<void> | void;
   /** Whether push chat is the effective protocol. */
   isPushMode: () => boolean;
   delegations: DelegationFeed;
@@ -69,6 +71,7 @@ export function createHistoryPage(deps: {
           ...session,
           announceSessionReset: deps.announceSessionReset,
           push: deps.isPushMode() ? pushSocket : undefined,
+          clearLocalAccess: deps.clearLocalAccess,
           log: deps.log,
         })),
   };

@@ -122,9 +122,9 @@ describe("wirePetFileDrop", () => {
       'button[aria-label="Remove Q4-Report"]',
     );
     removeFolder?.click();
-    expect([...mount.querySelectorAll(".yui-input__thread-label")].map((el) => el.textContent)).toEqual([
-      "File · notes.md",
-    ]);
+    expect(
+      [...mount.querySelectorAll(".yui-input__thread-label")].map((el) => el.textContent),
+    ).toEqual(["File · notes.md"]);
     expect(grantDropped).not.toHaveBeenCalled();
     handle.dispose();
   });
