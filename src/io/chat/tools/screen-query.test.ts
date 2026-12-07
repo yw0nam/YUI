@@ -75,6 +75,7 @@ describe("queryScreen", () => {
     });
     expect(captureAt).toHaveBeenCalledWith({ x: 1500, y: 400 }, 1);
   });
+
   it("captures the display her feet stand on when macOS left them a point and a half below its floor", async () => {
     // Display 1's floor is y 800; the window centre (900, 400) lies on display 0 (#2423).
     const captureAt = vi.fn(async () => ({ data_url: "data:image/jpeg;base64,YQ==" }));
