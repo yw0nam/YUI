@@ -74,28 +74,7 @@
         ]
       }
     ],
-    "baseline": [
-      {
-        "file": "src/features/quick-controls/ui/motion/express-motion/express-motion-section.tsx",
-        "text": "<Switch",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/motion/idle-motion/idle-motion-section.tsx",
-        "text": "<Switch",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/perms/perms-page-view.tsx",
-        "text": "<Switch",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/plugins/plugin-group.tsx",
-        "text": "<Switch",
-        "count": 1
-      }
-    ],
+    "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2142 — excluded: cue-row.tsx is a list row with a trigger field and delete, characters-section.tsx a face with two sub lines, filler-section.tsx a section-head switch"
   },
   {

@@ -6,6 +6,7 @@ import type { PresetEntry } from "../../../../../settings/preset/active-preset";
 import type { Relations } from "../../../../../settings/relations/relations-store";
 import { t } from "../../../../../ui/i18n";
 import { presetDisplayName } from "../../../../../ui/preset-display-name";
+import { SectionHead } from "../../sections/section-head/section-head";
 import "./relations-edit.css";
 import { RelationRow } from "./relation-row";
 import type { RelationsPort } from "./relations-port";
@@ -44,9 +45,7 @@ export function RelationsEditSection({
   const ordered = [...rated, ...targets.filter((id) => !own[id])];
   return (
     <div className="yui-sec yui-relations">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("relations.section")}</h2>
-      </div>
+      <SectionHead title={t("relations.section")} />
       <p className="yui-sec__note yui-relations__note" hidden={!on}>
         {t("relations.note", { name: nameOf(self) })}
       </p>
