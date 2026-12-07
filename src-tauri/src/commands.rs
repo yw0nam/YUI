@@ -114,7 +114,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         #[cfg(desktop)]
         crate::local_access::commands::local_access_grant_dropped,
         #[cfg(desktop)]
-        crate::local_access::commands::local_access_inspect_dropped,
+        crate::local_access::commands::local_access_take_dropped,
         #[cfg(desktop)]
         crate::local_access::commands::local_access_grant_folder,
         #[cfg(desktop)]

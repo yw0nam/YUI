@@ -1276,7 +1276,7 @@ describe("pet-window file attachments — pills, combined cap, drop cue, submit"
   });
 
   const makeItem = (name: string, kind: "file" | "folder" = "file") => ({
-    path: `/Users/me/${name}`,
+    id: `drop-${name}`,
     name,
     kind,
     display_path: `~/${name}`,
@@ -1306,7 +1306,7 @@ describe("pet-window file attachments — pills, combined cap, drop cue, submit"
       .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
 
     expect(submitted).toHaveBeenCalledWith("", [], [], undefined, [
-      { kind: "file", path: "/Users/me/notes.md" },
+      { kind: "file", path: "~/notes.md" },
     ]);
     expect(s.getFileAttachments()).toEqual([]);
   });

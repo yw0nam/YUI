@@ -66,7 +66,7 @@ const COMMANDS: &[&str] = &[
     "terminal_tool_close",
     "terminal_tool_cancel",
     "local_access_grant_dropped",
-    "local_access_inspect_dropped",
+    "local_access_take_dropped",
     "local_access_grant_folder",
     "local_access_grant_exec",
     "local_access_list",

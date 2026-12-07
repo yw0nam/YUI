@@ -451,11 +451,11 @@ export function createTextInput(
       return;
     }
     const { attachments, fileAttachments } = draw.get();
-    const seen = new Set(fileAttachments.map((item) => item.path));
+    const seen = new Set(fileAttachments.map((item) => item.display_path));
     const uniqueNew: DroppedInspectItem[] = [];
     for (const item of items) {
-      if (seen.has(item.path)) continue;
-      seen.add(item.path);
+      if (seen.has(item.display_path)) continue;
+      seen.add(item.display_path);
       uniqueNew.push(item);
     }
     if (uniqueNew.length === 0) return;
@@ -475,9 +475,9 @@ export function createTextInput(
     if (!formEl.hidden) liftBubbleAboveInput();
   }
 
-  function removeFileAttachment(path: string): void {
+  function removeFileAttachment(id: string): void {
     draw.set({
-      fileAttachments: draw.get().fileAttachments.filter((item) => item.path !== path),
+      fileAttachments: draw.get().fileAttachments.filter((item) => item.id !== id),
     });
     if (!formEl.hidden) liftBubbleAboveInput();
   }
@@ -561,9 +561,7 @@ export function createTextInput(
             submittingFiles = false;
             if (disposed) return;
             clearInputError();
-            if (intercepted !== "accepted") {
-              for (const cb of submitHandlers) cb(text, images, shown, attachedFiles);
-            }
+            for (const cb of submitHandlers) cb(text, images, shown, attachedFiles);
             clearAttachments();
             clearFileAttachments();
             field.value = "";
@@ -580,10 +578,12 @@ export function createTextInput(
     }
     clearInputError();
     if (fileAttachments.length > 0) {
-      const attachedFiles: AttachedFileContext[] = fileAttachments.map(({ kind, path }) => ({
-        kind,
-        path,
-      }));
+      const attachedFiles: AttachedFileContext[] = fileAttachments.map(
+        ({ kind, display_path }) => ({
+          kind,
+          path: display_path,
+        }),
+      );
       if (intercepted !== "accepted") {
         for (const cb of submitHandlers) cb(text, images, shown, attachedFiles);
       }

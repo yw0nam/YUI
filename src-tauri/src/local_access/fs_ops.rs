@@ -31,6 +31,7 @@ pub enum LocalOpResponse {
         images: Option<Vec<String>>,
     },
     NeedsGrant {
+        request_token: String,
         kind: String,
         folder_path: String,
         display_path: String,
@@ -44,9 +45,21 @@ pub enum LocalOpResponse {
     },
 }
 
-fn needs_grant(kind: &str, canonical: &Path) -> LocalOpResponse {
+fn needs_grant(
+    store: &LocalAccessStore,
+    preset_id: &str,
+    kind: &str,
+    canonical: &Path,
+) -> LocalOpResponse {
     let (folder_path, disp) = parent_folder_for_grant(canonical);
+    let scope = if kind == "folder_write" {
+        super::store::GrantScope::ReadWrite
+    } else {
+        super::store::GrantScope::Read
+    };
+    let request_token = store.mint_folder_request(preset_id, PathBuf::from(&folder_path), scope);
     LocalOpResponse::NeedsGrant {
+        request_token,
         kind: kind.into(),
         folder_path,
         display_path: disp,
@@ -65,7 +78,7 @@ pub fn read_file(
         Err(resp) => return resp,
     };
     if !store.check_read(preset_id, &canonical) {
-        return needs_grant("folder_read", &canonical);
+        return needs_grant(store, preset_id, "folder_read", &canonical);
     }
 
     let meta = match std::fs::symlink_metadata(&canonical) {
@@ -349,7 +362,7 @@ pub fn write_file(
                 Err(e) => return map_io_error(&candidate_target, e),
             };
             if !store.check_write(preset_id, &canonical_target) {
-                return needs_grant("folder_write", &canonical_parent);
+                return needs_grant(store, preset_id, "folder_write", &canonical_parent);
             }
             if meta.permissions().readonly() {
                 return LocalOpResponse::Error {
@@ -361,7 +374,7 @@ pub fn write_file(
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             if !store.check_write(preset_id, &candidate_target) {
-                return needs_grant("folder_write", &canonical_parent);
+                return needs_grant(store, preset_id, "folder_write", &canonical_parent);
             }
             candidate_target
         }
@@ -426,7 +439,7 @@ pub fn edit_file(
         Err(resp) => return resp,
     };
     if !store.check_write(preset_id, &canonical) {
-        return needs_grant("folder_write", &canonical);
+        return needs_grant(store, preset_id, "folder_write", &canonical);
     }
 
     let meta = match std::fs::symlink_metadata(&canonical) {
@@ -515,7 +528,7 @@ pub fn search_files(
         Err(resp) => return resp,
     };
     if !store.check_read(preset_id, &canonical) {
-        return needs_grant("folder_read", &canonical);
+        return needs_grant(store, preset_id, "folder_read", &canonical);
     }
 
     let compiled_regex = if regex.unwrap_or(false) {
@@ -680,24 +693,36 @@ mod tests {
         let store = LocalAccessStore::new(|_| {});
 
         let r = read_file(&store, "p1", &file.to_string_lossy(), None, None);
-        assert_eq!(
-            r,
+        match r {
             LocalOpResponse::NeedsGrant {
-                kind: "folder_read".into(),
-                folder_path: canonical_dir.to_string_lossy().into_owned(),
-                display_path: canonical_dir.to_string_lossy().into_owned(),
+                kind,
+                folder_path,
+                display_path,
+                request_token,
+            } => {
+                assert_eq!(kind, "folder_read");
+                assert_eq!(folder_path, canonical_dir.to_string_lossy());
+                assert_eq!(display_path, canonical_dir.to_string_lossy());
+                assert!(request_token.starts_with("req-"));
             }
-        );
+            other => panic!("expected folder_read NeedsGrant, got {other:?}"),
+        }
 
         let w = write_file(&store, "p1", &file.to_string_lossy(), "new");
-        assert_eq!(
-            w,
+        match w {
             LocalOpResponse::NeedsGrant {
-                kind: "folder_write".into(),
-                folder_path: canonical_dir.to_string_lossy().into_owned(),
-                display_path: canonical_dir.to_string_lossy().into_owned(),
+                kind,
+                folder_path,
+                display_path,
+                request_token,
+            } => {
+                assert_eq!(kind, "folder_write");
+                assert_eq!(folder_path, canonical_dir.to_string_lossy());
+                assert_eq!(display_path, canonical_dir.to_string_lossy());
+                assert!(request_token.starts_with("req-"));
             }
-        );
+            other => panic!("expected folder_write NeedsGrant, got {other:?}"),
+        }
     }
 
     #[test]

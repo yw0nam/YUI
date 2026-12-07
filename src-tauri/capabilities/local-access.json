@@ -8,7 +8,7 @@
   ],
   "permissions": [
     "allow-local-access-grant-dropped",
-    "allow-local-access-inspect-dropped",
+    "allow-local-access-take-dropped",
     "allow-local-access-grant-folder",
     "allow-local-access-grant-exec",
     "allow-local-access-list",

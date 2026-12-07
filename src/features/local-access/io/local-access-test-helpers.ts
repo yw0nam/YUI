@@ -8,7 +8,7 @@ export function stubLocalAccessClient(
 ): LocalAccessClient {
   const ok = async (): Promise<LocalOpResponse> => ({ status: "ok", text: "ok" });
   return {
-    inspectDropped: async () => [],
+    takeDropped: async () => [],
     grantDropped: async () => [],
     grantFolder: async () => {},
     grantExec: async () => {},

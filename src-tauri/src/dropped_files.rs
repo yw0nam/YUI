@@ -29,24 +29,40 @@ impl DroppedFiles {
     }
 }
 
-/// Records a drop onto a settings window and forgets it when a new drag enters or the window closes.
+/// Records a drop onto a settings window (for card import) or a character window (for local access),
+/// and forgets it when a new drag enters or the window closes.
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
     let label = window.label();
-    if label != "settings" && !label.starts_with("settings-") {
+    if label == "settings" || label.starts_with("settings-") {
+        let Some(files) = window.try_state::<DroppedFiles>() else {
+            return;
+        };
+        match event {
+            WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+                log::debug!("card_drop_recorded count={}", paths.len());
+                files.record(label, paths.clone());
+            }
+            WindowEvent::DragDrop(DragDropEvent::Enter { .. }) | WindowEvent::Destroyed => {
+                files.clear(label)
+            }
+            _ => {}
+        }
         return;
     }
-    let Some(files) = window.try_state::<DroppedFiles>() else {
-        return;
-    };
-    match event {
-        WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
-            log::debug!("card_drop_recorded count={}", paths.len());
-            files.record(label, paths.clone());
+    #[cfg(desktop)]
+    if label == "main" || label.starts_with("pet-") {
+        let Some(store) =
+            window.try_state::<std::sync::Arc<crate::local_access::LocalAccessStore>>()
+        else {
+            return;
+        };
+        match event {
+            WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+                store.record_window_drop(label, paths);
+            }
+            WindowEvent::Destroyed => store.clear_window_drops(label),
+            _ => {}
         }
-        WindowEvent::DragDrop(DragDropEvent::Enter { .. }) | WindowEvent::Destroyed => {
-            files.clear(label)
-        }
-        _ => {}
     }
 }
 

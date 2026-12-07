@@ -53,7 +53,7 @@ interface TextInputViewProps {
   onFiles(files: FileList): void;
   onRemoveAttachment(id: number): void;
   onRemoveThread(thread: AttachedThread): void;
-  onRemoveFileAttachment(path: string): void;
+  onRemoveFileAttachment(id: string): void;
   onStop(): void;
 }
 
@@ -109,7 +109,7 @@ export function TextInputView({
           </span>
         ))}
         {fileAttachments.map((file) => (
-          <span key={file.path} className="yui-input__thread" data-file-path={file.path}>
+          <span key={file.id} className="yui-input__thread" data-file-id={file.id}>
             <span className="yui-input__thread-label">
               {t(file.kind === "folder" ? "local_access.pill_folder" : "local_access.pill_file", {
                 name: file.name,
@@ -119,7 +119,7 @@ export function TextInputView({
               type="button"
               className="yui-input__thread-remove"
               aria-label={t("local_access.pill_remove", { name: file.name })}
-              onClick={() => onRemoveFileAttachment(file.path)}
+              onClick={() => onRemoveFileAttachment(file.id)}
             >
               <RemoveGlyph />
             </button>

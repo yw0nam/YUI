@@ -17,7 +17,7 @@ import { createLocalAccessTools } from "./local-tools";
 function fakeClient(overrides: Partial<LocalAccessClient> = {}): LocalAccessClient {
   const ok = async (): Promise<LocalOpResponse> => ({ status: "ok", text: "ok" });
   return {
-    inspectDropped: vi.fn(async (): Promise<DroppedInspectItem[]> => []),
+    takeDropped: vi.fn(async (): Promise<DroppedInspectItem[]> => []),
     grantDropped: vi.fn(async () => []),
     grantFolder: vi.fn(async () => {}),
     grantExec: vi.fn(async () => {}),
@@ -67,6 +67,7 @@ const CHANGED = {
   kind: "folder_write",
   folder_path: "/docs",
   display_path: "~/docs",
+  request_token: "req-1",
 } satisfies LocalOpResponse;
 
 describe("createLocalAccessTools", () => {
@@ -186,6 +187,7 @@ describe("createLocalAccessTools", () => {
         kind: "folder_read",
         folder_path: "/docs",
         display_path: "~/docs",
+        request_token: "req-read-1",
       })
       .mockResolvedValueOnce({ status: "ok", text: "file body" });
     const { tool, requestAccess } = setup({ client });
@@ -198,7 +200,7 @@ describe("createLocalAccessTools", () => {
       folder_path: "/docs",
       why: "read the note",
     });
-    expect(client.grantFolder).toHaveBeenCalledExactlyOnceWith("p1", "/docs", "read");
+    expect(client.grantFolder).toHaveBeenCalledExactlyOnceWith("req-read-1");
     expect(client.readFile).toHaveBeenCalledTimes(2);
   });
 
@@ -221,7 +223,7 @@ describe("createLocalAccessTools", () => {
 
     await expect(tool(name).execute(args)).resolves.toBe("done");
 
-    expect(client.grantFolder).toHaveBeenCalledExactlyOnceWith("p1", "/docs", scope);
+    expect(client.grantFolder).toHaveBeenCalledExactlyOnceWith("req-1");
     expect(client[method] as unknown as Mock).toHaveBeenCalledTimes(2);
   });
 
@@ -236,6 +238,7 @@ describe("createLocalAccessTools", () => {
       kind: "folder_read",
       folder_path: "/docs",
       display_path: "~/docs",
+      request_token: "req-deny-1",
     });
     const requestAccess = vi.fn<RequestLocalAccess>(async () => decision);
     const { tool } = setup({ client, requestAccess });
@@ -300,6 +303,7 @@ describe("createLocalAccessTools", () => {
         kind: "exec",
         folder_path: "/work",
         display_path: "~/work",
+        request_token: "",
       })
       .mockResolvedValueOnce({
         status: "ok",

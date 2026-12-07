@@ -3,41 +3,35 @@
 use super::exec_op::{exec_command, ActiveExecs};
 use super::fs_ops::{edit_file, read_file, search_files, write_file, LocalOpResponse};
 use super::store::{
-    inspect_dropped, DroppedGrantItemDto, DroppedInspectDto, GrantDto, GrantScope, LocalAccessStore,
+    DroppedGrantItemDto, DroppedInspectDto, GrantDto, GrantScope, LocalAccessStore,
 };
 use std::sync::Arc;
-use tauri::State;
+use tauri::{State, Window};
 
 type StoreState<'a> = State<'a, Arc<LocalAccessStore>>;
 type ExecsState<'a> = State<'a, Arc<ActiveExecs>>;
 
 #[tauri::command]
 pub fn local_access_grant_dropped(
+    window: Window,
     store: StoreState<'_>,
     preset_id: String,
-    paths: Vec<String>,
+    ids: Vec<String>,
 ) -> Result<Vec<DroppedGrantItemDto>, String> {
-    store.grant_dropped(&preset_id, &paths)
+    store.grant_dropped_ids(window.label(), &preset_id, &ids)
 }
 
 #[tauri::command]
-pub fn local_access_inspect_dropped(paths: Vec<String>) -> Vec<DroppedInspectDto> {
-    inspect_dropped(&paths)
+pub fn local_access_take_dropped(window: Window, store: StoreState<'_>) -> Vec<DroppedInspectDto> {
+    store.take_window_dropped(window.label())
 }
 
 #[tauri::command]
 pub fn local_access_grant_folder(
     store: StoreState<'_>,
-    preset_id: String,
-    folder_path: String,
-    scope: String,
+    request_token: String,
 ) -> Result<GrantDto, String> {
-    let parsed_scope = match scope.as_str() {
-        "read" => GrantScope::Read,
-        "read_write" => GrantScope::ReadWrite,
-        _ => return Err(format!("error: invalid folder scope: {scope}")),
-    };
-    store.grant_folder(&preset_id, &folder_path, parsed_scope)
+    store.redeem_folder_request(&request_token)
 }
 
 #[tauri::command]

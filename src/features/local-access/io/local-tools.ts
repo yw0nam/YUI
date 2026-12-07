@@ -1,10 +1,6 @@
 /** The five builtin local tools: read, write, edit, search, and run a command. */
 
-import type {
-  LocalAccessRequestKind,
-  LocalOpResponse,
-  RequestLocalAccess,
-} from "../../../contract/local-access";
+import type { LocalOpResponse, RequestLocalAccess } from "../../../contract/local-access";
 import {
   type ClientTool,
   type ClientToolDefinition,
@@ -107,7 +103,7 @@ export function createLocalAccessTools({
     if (decision === "no answer") return "no answer";
     if (!decision.allow) return decision.note ? `denied: ${decision.note}` : "denied";
     if (need.kind === "exec") await client.grantExec(preset);
-    else await client.grantFolder(preset, need.folder_path, scopeFor(need.kind));
+    else await client.grantFolder(need.request_token);
     return "retry";
   }
 
@@ -279,8 +275,4 @@ export function createLocalAccessTools({
       },
     },
   ];
-}
-
-function scopeFor(kind: LocalAccessRequestKind): "read" | "read_write" {
-  return kind === "folder_write" ? "read_write" : "read";
 }

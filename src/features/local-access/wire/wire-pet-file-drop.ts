@@ -19,7 +19,7 @@ export interface PetFileDropInput {
 
 export interface WirePetFileDropDeps {
   subscribeFileDrop: SubscribeFileDrop;
-  client: Pick<LocalAccessClient, "inspectDropped" | "grantDropped">;
+  client: Pick<LocalAccessClient, "takeDropped" | "grantDropped">;
   input: PetFileDropInput;
   /** Current preset id, read on send so main follows preset switches. */
   presetId: () => string;
@@ -43,7 +43,7 @@ export function wirePetFileDrop({
   async function handleDrop(paths: string[]): Promise<void> {
     if (paths.length === 0) return;
     try {
-      const items = await client.inspectDropped(paths);
+      const items = await client.takeDropped();
       if (disposed || items.length === 0) return;
       if (!input.isInputOpen()) input.summonInput();
       input.addFileAttachments(items);
@@ -56,7 +56,7 @@ export function wirePetFileDrop({
     if (files.length === 0) return [];
     return client.grantDropped(
       presetId(),
-      files.map((item) => item.path),
+      files.map((item) => item.id),
     );
   }
 

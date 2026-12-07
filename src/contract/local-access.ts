@@ -14,7 +14,7 @@ export interface LocalAccessGrantRow {
 
 /** One file or folder the OS dropped on a character window, as the pills name it. */
 export interface DroppedInspectItem {
-  path: string;
+  id: string;
   name: string;
   kind: "file" | "folder";
   display_path: string;
@@ -81,6 +81,7 @@ export type LocalOpResponse =
       kind: LocalAccessRequestKind;
       folder_path: string;
       display_path: string;
+      request_token: string;
     }
   | { status: "os_permission_denied"; path: string; message: string }
   | { status: "error"; message: string };

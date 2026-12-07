@@ -15,15 +15,18 @@ import { wirePetFileDrop } from "./wire-pet-file-drop";
 
 const LIMITS = guardrailsFixture().attachments;
 
+const NOTES_PATH = "/Users/me/notes.md";
+const REPORT_DIR_PATH = "/Users/me/Q4-Report";
+
 const NOTES: DroppedInspectItem = {
-  path: "/Users/me/notes.md",
+  id: "drop-1",
   name: "notes.md",
   kind: "file",
   display_path: "~/notes.md",
 };
 
 const REPORT_DIR: DroppedInspectItem = {
-  path: "/Users/me/Q4-Report",
+  id: "drop-2",
   name: "Q4-Report",
   kind: "folder",
   display_path: "~/Q4-Report",
@@ -39,9 +42,9 @@ describe("wirePetFileDrop", () => {
   let emitDrop: (e: FileDropEvent) => void;
   let unlisten: ReturnType<typeof vi.fn<() => void>>;
   let subscribeFileDrop: SubscribeFileDrop;
-  let inspectDropped: ReturnType<typeof vi.fn<(paths: string[]) => Promise<DroppedInspectItem[]>>>;
+  let takeDropped: ReturnType<typeof vi.fn<() => Promise<DroppedInspectItem[]>>>;
   let grantDropped: ReturnType<
-    typeof vi.fn<(presetId: string, paths: string[]) => Promise<AttachedFileContext[]>>
+    typeof vi.fn<(presetId: string, ids: string[]) => Promise<AttachedFileContext[]>>
   >;
 
   beforeEach(() => {
@@ -57,11 +60,11 @@ describe("wirePetFileDrop", () => {
       emitDrop = handler;
       return unlisten;
     });
-    inspectDropped = vi.fn(async () => [NOTES, REPORT_DIR]);
-    grantDropped = vi.fn(async (_presetId, paths) =>
-      paths.map((path) => ({
-        kind: path === REPORT_DIR.path ? ("folder" as const) : ("file" as const),
-        path,
+    takeDropped = vi.fn(async () => [NOTES, REPORT_DIR]);
+    grantDropped = vi.fn(async (_presetId, ids) =>
+      ids.map((id) => ({
+        kind: id === REPORT_DIR.id ? ("folder" as const) : ("file" as const),
+        path: id === REPORT_DIR.id ? REPORT_DIR_PATH : NOTES_PATH,
       })),
     );
   });
@@ -75,13 +78,13 @@ describe("wirePetFileDrop", () => {
   it("shows the drop cue on enter and hides it on leave", async () => {
     const handle = wirePetFileDrop({
       subscribeFileDrop,
-      client: { inspectDropped, grantDropped },
+      client: { takeDropped, grantDropped },
       input: surfaces,
       presetId: () => "default",
     });
     await flush();
 
-    emitDrop({ type: "enter", paths: [NOTES.path] });
+    emitDrop({ type: "enter", paths: [NOTES_PATH] });
     const cue = mount.querySelector<HTMLElement>(".yui-drop-cue");
     expect(cue).not.toBeNull();
     expect(cue?.hidden).toBe(false);
@@ -97,19 +100,19 @@ describe("wirePetFileDrop", () => {
   it("inspects dropped paths, opens the composer, renders file and folder pills, and grants nothing before send", async () => {
     const handle = wirePetFileDrop({
       subscribeFileDrop,
-      client: { inspectDropped, grantDropped },
+      client: { takeDropped, grantDropped },
       input: surfaces,
       presetId: () => "default",
     });
     await flush();
 
     expect(surfaces.isInputOpen()).toBe(false);
-    emitDrop({ type: "enter", paths: [NOTES.path, REPORT_DIR.path] });
-    emitDrop({ type: "drop", paths: [NOTES.path, REPORT_DIR.path] });
+    emitDrop({ type: "enter", paths: [NOTES_PATH, REPORT_DIR_PATH] });
+    emitDrop({ type: "drop", paths: [NOTES_PATH, REPORT_DIR_PATH] });
     await flush();
 
     expect(mount.querySelector<HTMLElement>(".yui-drop-cue")?.hidden).toBe(true);
-    expect(inspectDropped).toHaveBeenCalledWith([NOTES.path, REPORT_DIR.path]);
+    expect(takeDropped).toHaveBeenCalledTimes(1);
     expect(grantDropped).not.toHaveBeenCalled();
     expect(surfaces.isInputOpen()).toBe(true);
 
@@ -133,7 +136,7 @@ describe("wirePetFileDrop", () => {
     let activePreset = "preset-a";
     const handle = wirePetFileDrop({
       subscribeFileDrop,
-      client: { inspectDropped, grantDropped },
+      client: { takeDropped, grantDropped },
       input: surfaces,
       presetId: () => activePreset,
     });
@@ -141,8 +144,8 @@ describe("wirePetFileDrop", () => {
     surfaces.onSubmit(submitted);
     await flush();
 
-    inspectDropped.mockResolvedValueOnce([NOTES]);
-    emitDrop({ type: "drop", paths: [NOTES.path] });
+    takeDropped.mockResolvedValueOnce([NOTES]);
+    emitDrop({ type: "drop", paths: [NOTES_PATH] });
     await flush();
 
     activePreset = "preset-b";
@@ -150,9 +153,9 @@ describe("wirePetFileDrop", () => {
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await flush();
 
-    expect(grantDropped).toHaveBeenCalledWith("preset-b", [NOTES.path]);
+    expect(grantDropped).toHaveBeenCalledWith("preset-b", [NOTES.id]);
     expect(submitted).toHaveBeenCalledWith("", [], [], undefined, [
-      { kind: "file", path: NOTES.path },
+      { kind: "file", path: NOTES_PATH },
     ]);
     expect(surfaces.getFileAttachments()).toEqual([]);
     handle.dispose();
@@ -161,7 +164,7 @@ describe("wirePetFileDrop", () => {
   it("activateBeforeSend skips grantDropped when given no files and disposes cleanly", async () => {
     const handle = wirePetFileDrop({
       subscribeFileDrop,
-      client: { inspectDropped, grantDropped },
+      client: { takeDropped, grantDropped },
       input: surfaces,
       presetId: () => "preset-c",
     });
@@ -171,14 +174,14 @@ describe("wirePetFileDrop", () => {
     expect(grantDropped).not.toHaveBeenCalled();
 
     expect(await handle.activateBeforeSend([NOTES, REPORT_DIR])).toEqual([
-      { kind: "file", path: NOTES.path },
-      { kind: "folder", path: REPORT_DIR.path },
+      { kind: "file", path: NOTES_PATH },
+      { kind: "folder", path: REPORT_DIR_PATH },
     ]);
-    expect(grantDropped).toHaveBeenCalledWith("preset-c", [NOTES.path, REPORT_DIR.path]);
+    expect(grantDropped).toHaveBeenCalledWith("preset-c", [NOTES.id, REPORT_DIR.id]);
 
     handle.dispose();
     expect(unlisten).toHaveBeenCalledTimes(1);
-    emitDrop({ type: "enter", paths: [NOTES.path] });
+    emitDrop({ type: "enter", paths: [NOTES_PATH] });
     expect(mount.querySelector<HTMLElement>(".yui-drop-cue")?.hidden).toBe(true);
   });
 });

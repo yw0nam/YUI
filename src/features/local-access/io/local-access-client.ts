@@ -6,7 +6,6 @@ import type {
   AttachedFileContext,
   DroppedInspectItem,
   LocalAccessGrantRow,
-  LocalAccessScope,
   LocalAccessSnapshot,
   LocalOpResponse,
 } from "../../../contract/local-access";
@@ -22,12 +21,12 @@ const NOT_RUNNING: LocalOpResponse = {
 };
 
 export interface LocalAccessClient {
-  /** Names the dropped paths, keeping only those on disk and the folder or file kind they are. */
-  inspectDropped(paths: string[]): Promise<DroppedInspectItem[]>;
-  /** Grants read for the dropped paths, and names what it attached for this turn. */
-  grantDropped(presetId: string, paths: string[]): Promise<AttachedFileContext[]>;
-  /** Grants a folder read, or read and write, for the preset's session. */
-  grantFolder(presetId: string, folderPath: string, scope: LocalAccessScope): Promise<void>;
+  /** Takes newly OS-dropped items recorded for this window, without granting access yet. */
+  takeDropped(): Promise<DroppedInspectItem[]>;
+  /** Grants read for the dropped item IDs, and names what it attached for this turn. */
+  grantDropped(presetId: string, ids: string[]): Promise<AttachedFileContext[]>;
+  /** Redeems a Rust-minted folder-grant token for the preset's session. */
+  grantFolder(requestToken: string): Promise<void>;
   /** Grants non-interactive commands for the preset's session. */
   grantExec(presetId: string): Promise<void>;
   /** Every active session grant. */
@@ -81,18 +80,17 @@ async function operation(command: string, args: Record<string, unknown>): Promis
 
 export function createLocalAccessClient(): LocalAccessClient {
   return {
-    inspectDropped: async (paths) =>
-      (await call<DroppedInspectItem[]>("local_access_inspect_dropped", { paths })) ?? [],
-    grantDropped: async (presetId, paths) => {
+    takeDropped: async () => (await call<DroppedInspectItem[]>("local_access_take_dropped")) ?? [],
+    grantDropped: async (presetId, ids) => {
       const items =
         (await call<{ kind: "file" | "folder"; path: string }[]>("local_access_grant_dropped", {
           presetId,
-          paths,
+          ids,
         })) ?? [];
       return items.map(({ kind, path }) => ({ kind, path }));
     },
-    grantFolder: async (presetId, folderPath, scope) =>
-      void (await call("local_access_grant_folder", { presetId, folderPath, scope })),
+    grantFolder: async (requestToken) =>
+      void (await call("local_access_grant_folder", { requestToken })),
     grantExec: async (presetId) => void (await call("local_access_grant_exec", { presetId })),
     list: async () => (await call<LocalAccessGrantRow[]>("local_access_list")) ?? [],
     takeBack: async (id) => void (await call("local_access_take_back", { grantId: id })),

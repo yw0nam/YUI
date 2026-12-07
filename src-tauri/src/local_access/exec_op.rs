@@ -221,6 +221,7 @@ pub async fn exec_command(
 
     if !store.check_exec(preset_id) {
         return Err(LocalOpResponse::NeedsGrant {
+            request_token: String::new(),
             kind: "exec".into(),
             folder_path: canonical_cwd.to_string_lossy().into_owned(),
             display_path: display_path(&canonical_cwd),
