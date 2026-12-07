@@ -136,7 +136,7 @@ Where she stands, as her rest-pose outline carried by her drawn left-right and n
 _Avoid_: live box, bounding box, model box
 
 **Footprint**:
-Where she stands in screen points: her feet, her body box and her seat. Code outside the renderer reads it only through the footprint reader; her body, not her window, meets a screen edge.
+Where she stands in screen points: her feet, her body box and her seat, read through the footprint reader; her body, not her window, meets a screen edge. A position inside her own window's px may still come from the renderer.
 _Avoid_: anchor, window position
 
 **Posture**:
