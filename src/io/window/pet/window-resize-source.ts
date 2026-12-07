@@ -40,13 +40,8 @@ export function stepFactor(deltaY: number): number {
 }
 
 /**
- * Next window bounds for a scale step: clamps the factor so both dimensions
- * stay within [MIN_LOGICAL, MAX_LOGICAL] (aspect ratio preserved), and
- * re-anchors the position so `feet` (default: bottom-center) stays at the
- * same screen point, because the camera fit scales with the window at a fixed
- * aspect; under a peek pin the hips re-pin to a fixed client x, so her x
- * drifts by the pin's offset × (1 − f). Returns null when the clamped step is
- * a no-op. All values in screen points.
+ * Next window bounds for a scale step, aspect kept within [MIN_LOGICAL, MAX_LOGICAL], with `feet` (default
+ * bottom centre) held at the same screen point; null for a no-op step. A peek pin drifts her x by its offset × (1 − f).
  */
 export function nextBounds(
   pos: { x: number; y: number },
