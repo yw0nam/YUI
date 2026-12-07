@@ -8,7 +8,13 @@
  * chat submit the Threads the user attached and the Skill command it ran.
  */
 
-import type { AttachedThread, GuideKey, SkillTurn, TriggerMeta } from "../../contract";
+import type {
+  AttachedFileContext,
+  AttachedThread,
+  GuideKey,
+  SkillTurn,
+  TriggerMeta,
+} from "../../contract";
 import type { UserTurnRouted } from "../../io/bridge/settings-bridge";
 import type { BusEnvelope, EventBus } from "../core/event-bus";
 
@@ -24,6 +30,7 @@ export interface UserInputSource {
     routed?: { mention?: TriggerMeta["mention"]; sendId: string; via?: UserTurnRouted["via"] },
     threads?: AttachedThread[],
     skill?: SkillTurn,
+    filesAttached?: AttachedFileContext[],
   ): void;
   /** Help-button submit: the request text plus the guide that answers it → bus push, as a text turn. */
   submitGuide(guide: GuideKey, text: string): void;
@@ -33,9 +40,16 @@ export interface UserInputSource {
 
 export function createUserInputSource(bus: EventBus): UserInputSource {
   return {
-    submit(text, images, routed, threads, skill) {
+    submit(text, images, routed, threads, skill, filesAttached) {
       const trimmed = text.trim();
-      if (trimmed.length === 0 && !images?.length && !threads?.length && !skill) return;
+      if (
+        trimmed.length === 0 &&
+        !images?.length &&
+        !threads?.length &&
+        !skill &&
+        !filesAttached?.length
+      )
+        return;
       const env: BusEnvelope = {
         source: "user_input_source",
         event_name: "user.text_submitted",
@@ -52,6 +66,7 @@ export function createUserInputSource(bus: EventBus): UserInputSource {
             : {}),
           ...(threads?.length ? { threads_attached: threads } : {}),
           ...(skill ? { skill } : {}),
+          ...(filesAttached?.length ? { files_attached: filesAttached } : {}),
         },
         dnd_override: true,
       };

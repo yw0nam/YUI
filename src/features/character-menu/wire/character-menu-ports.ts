@@ -90,6 +90,7 @@ export function createCharacterMenuPorts(deps: {
   /** The bundled chat transport, while the config has loaded. */
   getDefaultChatApi: () => string | undefined;
   pushSocket?: Pick<PushSocket, "sendReset">;
+  clearLocalAccess?: ResetInput["clearLocalAccess"];
   threads: Pick<ThreadsClient, "threads"> | null;
   stopTurn: () => void;
 }): { read(): MenuState; actions: MenuActions } {
@@ -138,6 +139,7 @@ export function createCharacterMenuPorts(deps: {
           stopTurn: deps.stopTurn,
           announceSessionReset: host.announceSessionReset,
           push: isPush() ? deps.pushSocket : undefined,
+          clearLocalAccess: deps.clearLocalAccess,
           log,
         }),
       turnOff: () => {

@@ -1,5 +1,6 @@
 /** Builds the per-turn client context, with waited items and the do-not-disturb line, and image attachments. */
 import type {
+  AttachedFileContext,
   AttachedThread,
   BodyState,
   ClientContext,
@@ -74,6 +75,12 @@ export function userImagesOf(env: BusEnvelope): string[] | undefined {
 export function threadsAttachedOf(env: BusEnvelope): AttachedThread[] | undefined {
   const threads = env.payload?.threads_attached;
   return Array.isArray(threads) && threads.length > 0 ? (threads as AttachedThread[]) : undefined;
+}
+
+/** The local files and folders the user attached to this turn's message, absent when none came with it. */
+export function filesAttachedOf(env: BusEnvelope): AttachedFileContext[] | undefined {
+  const files = env.payload?.files_attached;
+  return Array.isArray(files) && files.length > 0 ? (files as AttachedFileContext[]) : undefined;
 }
 
 /** The Skill command the user ran with this turn's message. */
@@ -364,6 +371,7 @@ export async function buildContext(
   const rest = providers.getRest?.();
   const userTurn = triggerKind(env.event_name) === "user";
   const attached = userTurn ? threadsAttachedOf(env) : undefined;
+  const filesAttached = userTurn ? filesAttachedOf(env) : undefined;
   const skill = userTurn ? skillOf(env) : undefined;
   const clientContext = {
     ...buildClientContext(
@@ -384,6 +392,7 @@ export async function buildContext(
       ? { threads_waiting: threadsWaiting }
       : {}),
     ...(attached ? { threads_attached: attached } : {}),
+    ...(filesAttached ? { files_attached: filesAttached } : {}),
     ...(skill ? { skill } : {}),
   };
 

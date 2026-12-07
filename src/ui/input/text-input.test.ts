@@ -1256,3 +1256,135 @@ it("clears an inline error when an interceptor accepts a submit", () => {
     mount.remove();
   }
 });
+
+describe("pet-window file attachments — pills, combined cap, drop cue, submit", () => {
+  let mount: HTMLElement;
+  let s: ReturnType<typeof createSurfaces>;
+
+  beforeEach(() => {
+    setLocale("en");
+    mount = document.createElement("div");
+    document.body.appendChild(mount);
+    s = createSurfaces({ tool: noTool, mount, enableFileAttachments: true });
+    s.setAttachmentLimits({ max_count: 8, max_image_bytes: 1024 * 1024 });
+  });
+
+  afterEach(() => {
+    s.dispose();
+    mount.remove();
+    setLocale("en");
+  });
+
+  const makeItem = (name: string, kind: "file" | "folder" = "file") => ({
+    path: `/Users/me/${name}`,
+    name,
+    kind,
+    display_path: `~/${name}`,
+  });
+
+  it("renders file and folder pills in .yui-input__threads, allows removing before send, and allows file-only send", () => {
+    const submitted = vi.fn();
+    s.onSubmit(submitted);
+    const notes = makeItem("notes.md", "file");
+    const folder = makeItem("Q4-Report", "folder");
+
+    s.addFileAttachments([notes, folder]);
+
+    const threadsRow = mount.querySelector<HTMLElement>(".yui-input__threads")!;
+    expect(threadsRow.hidden).toBe(false);
+    expect(
+      [...threadsRow.querySelectorAll(".yui-input__thread-label")].map((e) => e.textContent),
+    ).toEqual(["File · notes.md", "Folder · Q4-Report"]);
+    expect(s.getFileAttachments()).toEqual([notes, folder]);
+    expect(mount.querySelector(".yui-input__send")?.classList.contains("is-ready")).toBe(true);
+
+    threadsRow.querySelector<HTMLButtonElement>('button[aria-label="Remove Q4-Report"]')!.click();
+    expect(s.getFileAttachments()).toEqual([notes]);
+
+    mount
+      .querySelector<HTMLFormElement>(".yui-input")!
+      .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+
+    expect(submitted).toHaveBeenCalledWith("", [], [], undefined, [
+      { kind: "file", path: "/Users/me/notes.md" },
+    ]);
+    expect(s.getFileAttachments()).toEqual([]);
+  });
+
+  it("refuses an over-cap batch against combined image + file count without clearing existing pills and offers Amber-ink Dismiss", async () => {
+    const field = mount.querySelector<HTMLTextAreaElement>(".yui-input__field")!;
+    const tray = mount.querySelector<HTMLElement>(".yui-input__tray")!;
+    s.summonInput();
+    field.dispatchEvent(makePasteEvent([pngFile("a.png"), pngFile("b.png")]));
+    while (tray.children.length < 2) {
+      await new Promise((r) => setTimeout(r, 0));
+    }
+
+    const existing = [makeItem("report-01.md"), makeItem("Q4-Report", "folder")];
+    s.addFileAttachments(existing);
+    expect(s.getFileAttachments()).toEqual(existing);
+
+    const overflow = Array.from({ length: 5 }, (_, i) => makeItem(`extra-${i}.md`));
+    s.addFileAttachments(overflow);
+
+    expect(tray.children.length).toBe(2);
+    expect(s.getFileAttachments()).toEqual(existing);
+
+    const form = mount.querySelector<HTMLElement>(".yui-input")!;
+    expect(form.classList.contains("is-error")).toBe(true);
+    const errorEl = mount.querySelector<HTMLElement>(".yui-input__error")!;
+    expect(errorEl.textContent).toContain("Added none: 5 dropped (limit 8).");
+    const dismissAction = errorEl.querySelector<HTMLButtonElement>(
+      ".yui-input__error-action.yui-input__error-action--amber",
+    );
+    expect(dismissAction).not.toBeNull();
+    expect(dismissAction?.textContent).toBe("Dismiss");
+
+    dismissAction?.click();
+    expect(form.classList.contains("is-error")).toBe(false);
+    expect(s.getFileAttachments()).toEqual(existing);
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("suppresses HTML5 DOM drop handling when enableFileAttachments is true while keeping clipboard paste", async () => {
+    const form = mount.querySelector<HTMLFormElement>(".yui-input")!;
+    const field = mount.querySelector<HTMLTextAreaElement>(".yui-input__field")!;
+    const tray = mount.querySelector<HTMLElement>(".yui-input__tray")!;
+
+    const dragOver = new Event("dragover", { bubbles: true, cancelable: true });
+    form.dispatchEvent(dragOver);
+    expect(dragOver.defaultPrevented).toBe(true);
+    expect(form.classList.contains("is-dragover")).toBe(false);
+
+    const drop = new Event("drop", { bubbles: true, cancelable: true }) as Event & {
+      dataTransfer: unknown;
+    };
+    Object.defineProperty(drop, "dataTransfer", {
+      value: { files: [pngFile("dropped.png")] },
+      configurable: true,
+    });
+    form.dispatchEvent(drop);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(drop.defaultPrevented).toBe(true);
+    expect(tray.children.length).toBe(0);
+
+    field.dispatchEvent(makePasteEvent([pngFile("pasted.png")]));
+    while (tray.children.length < 1) {
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    expect(tray.children.length).toBe(1);
+  });
+
+  it("styles .yui-drop-cue, ready send button at rest, and Amber-ink error action in surfaces.css", () => {
+    const css = readSrc("../surfaces/surfaces.css");
+    expect(css).toMatch(
+      /\.yui-drop-cue\s*\{[\s\S]*?border:\s*1\.5px\s+dashed\s+var\(--yui-cloud-line\);[\s\S]*?background:\s*var\(--yui-cloud-plate\);/,
+    );
+    expect(css).toMatch(
+      /\.yui-input__send\.is-ready\s*\{[\s\S]*?background:\s*transparent;[\s\S]*?color:\s*var\(--yui-accent-ink\);/,
+    );
+    expect(css).toMatch(
+      /\.yui-input__error-action--amber\s*\{[\s\S]*?color:\s*var\(--yui-accent-ink\);/,
+    );
+  });
+});

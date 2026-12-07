@@ -211,6 +211,26 @@ describe("context builder — threads attached", () => {
   });
 });
 
+describe("context builder — files attached", () => {
+  it("carries the files a user turn's payload attached, and never on a turn the user did not start", async () => {
+    const attached = [
+      { kind: "file" as const, path: "/Users/me/notes.md" },
+      { kind: "folder" as const, path: "/Users/me/Q4-Report" },
+    ];
+    const user = await buildContext(
+      { ...ENV, payload: { text: "read these", files_attached: attached } },
+      {},
+    );
+    expect(user.clientContext.files_attached).toEqual(attached);
+
+    const signals = await buildContext(
+      { ...ENV, event_name: "signals.batch", payload: { files_attached: attached } },
+      {},
+    );
+    expect("files_attached" in signals.clientContext).toBe(false);
+  });
+});
+
 describe("context builder — open characters", () => {
   it("carries the names the provider returns, read again every turn", async () => {
     let open = ["alice"];

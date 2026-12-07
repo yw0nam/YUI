@@ -214,6 +214,11 @@ export function createSurfacesRouter({
     },
 
     setInputAnchor: local.setInputAnchor,
+    addFileAttachments: local.addFileAttachments,
+    getFileAttachments: local.getFileAttachments,
+    clearFileAttachments: local.clearFileAttachments,
+    setDropCueActive: local.setDropCueActive,
+    setBeforeSubmit: local.setBeforeSubmit,
 
     dispose() {
       unsubscribeMode();

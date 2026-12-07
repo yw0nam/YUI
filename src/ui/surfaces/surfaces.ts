@@ -13,7 +13,7 @@
  */
 
 import "./surfaces.css";
-import type { UtteranceIdentity } from "../../contract";
+import type { AttachedFileContext, DroppedInspectItem, UtteranceIdentity } from "../../contract";
 import type {
   CommandReplyState,
   SourceLine,
@@ -123,6 +123,10 @@ interface SurfacesOptions {
   onShown?: (shown: boolean) => void;
   /** The label that leads a quoted user line; "You" without it. */
   quoteLead?: (quote: UserQuote) => string;
+  /** Opt-in pet-window native file-drop pills and drop cue. Defaults false. */
+  enableFileAttachments?: boolean;
+  /** Optional async hook called before dispatching a submit that carries dropped files. */
+  beforeSubmit?: (files: DroppedInspectItem[]) => Promise<AttachedFileContext[]>;
 }
 
 /** The surfaces' input half plus the draft they can hand over. */
@@ -147,6 +151,8 @@ export function createSurfaces({
   onAllShown,
   onShown,
   quoteLead,
+  enableFileAttachments,
+  beforeSubmit,
 }: SurfacesOptions): Surfaces {
   const el = document.createElement("div");
   el.className = "yui-ui";
@@ -188,7 +194,7 @@ export function createSurfaces({
   const sources = createSignalSourceLines({ slot: quoteSlot, bubble });
   const trigger = createTriggerLine({ slot: quoteSlot, bubble });
   const input = createTextInput(
-    { mount: el, images: true, pop: true },
+    { mount: el, images: true, pop: true, enableFileAttachments, beforeSubmit },
     liftWithInputSlots(el, bubble),
     onInputOpenChange,
   );
@@ -260,6 +266,11 @@ export function createSurfaces({
     setThreads: input.setThreads,
     onThreadRemove: input.onThreadRemove,
     setInputAnchor: anchorWithInputSlots(el, input.setInputAnchor),
+    addFileAttachments: input.addFileAttachments,
+    getFileAttachments: input.getFileAttachments,
+    clearFileAttachments: input.clearFileAttachments,
+    setDropCueActive: input.setDropCueActive,
+    setBeforeSubmit: input.setBeforeSubmit,
     dispose,
   };
   return plate ? withPlateState(plate, { ...surfaces, plate }) : surfaces;
