@@ -1,18 +1,18 @@
 /* Row 2's two actions; the pill reads Copied in Ok and keeps its width, and the line under the title keeps two lines. */
-.yui-start__agent-actions {
+.yui-agent__actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.yui-start__agent-actions .yui-pill {
+.yui-agent__actions .yui-pill {
   min-width: 6.25rem;
   justify-content: center;
   text-align: center;
 }
 
-.yui-start__agent-actions .is-copied {
+.yui-agent__actions .is-copied {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -20,17 +20,17 @@
   border-color: var(--yui-ok-soft);
 }
 
-.yui-start__agent-actions svg {
+.yui-agent__actions svg {
   width: 0.8rem;
   height: 0.8rem;
 }
 
-.yui-start__agent-row .yui-row__sub {
+.yui-agent__row .yui-row__sub {
   min-height: 2.9em;
 }
 
 /* The prompt as text where the clipboard refused it: selectable, across the row. */
-.yui-start__copy-text {
+.yui-agent__copy-text {
   flex-basis: 100%;
   margin: 0;
   padding: 0.4rem 0.55rem;
@@ -42,7 +42,7 @@
 }
 
 /* A shell command the user runs: the mono line on the field fill with its inset Hairline, and Copy at its end. */
-.yui-start__cmd {
+.yui-agent__cmd {
   flex-basis: 100%;
   display: flex;
   align-items: center;
@@ -54,7 +54,7 @@
   box-shadow: inset 0 0 0 1px var(--yui-edge);
 }
 
-.yui-start__cmd code {
+.yui-agent__cmd code {
   flex: 1;
   min-width: 0;
   font-family: var(--yui-font-mono);
@@ -64,6 +64,43 @@
   user-select: text;
 }
 
-.yui-start__wait > .yui-help-btn:first-of-type {
+.yui-agent__wait > .yui-help-btn:first-of-type {
   margin-left: auto;
+}
+
+.yui-agent__own {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-accent-faint);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text);
+}
+
+/* As a row of its own, the note spans it. */
+.yui-row > .yui-agent__own {
+  flex: 1;
+}
+
+/* Rows that appear after a pick or open rise 6 px as they fade. */
+.yui-agent__rise {
+  animation: yui-agent-rise var(--yui-dur) var(--yui-ease) both;
+}
+
+@keyframes yui-agent-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Reduced motion fades with yui-check-fade from check-line.css. */
+@media (prefers-reduced-motion: reduce) {
+  .yui-agent__rise {
+    animation-name: yui-check-fade;
+  }
 }

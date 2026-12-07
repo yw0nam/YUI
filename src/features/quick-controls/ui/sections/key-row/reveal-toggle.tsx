@@ -1,8 +1,9 @@
 /** The eye button that shows or masks a key field; `idPrefix` names its i18n keys. */
 
 import { Tip } from "../../../../../ui/controls/tooltip";
+import { Glyph } from "../../../../../ui/glyph/glyph";
 import { t } from "../../../../../ui/i18n";
-import { CHATKEY_EYE_OFF_SVG, CHATKEY_EYE_SVG } from "../../constants";
+import { CHATKEY_EYE_GLYPH, CHATKEY_EYE_OFF_GLYPH } from "../../constants";
 import "./key-row.css";
 
 export function RevealToggle({
@@ -23,9 +24,9 @@ export function RevealToggle({
         aria-pressed={revealed}
         aria-label={label}
         onClick={onToggle}
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph the key fields share
-        dangerouslySetInnerHTML={{ __html: revealed ? CHATKEY_EYE_OFF_SVG : CHATKEY_EYE_SVG }}
-      />
+      >
+        <Glyph {...(revealed ? CHATKEY_EYE_OFF_GLYPH : CHATKEY_EYE_GLYPH)} />
+      </button>
     </Tip>
   );
 }

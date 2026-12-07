@@ -148,9 +148,9 @@ describe("createQuickControls — tab rail", () => {
     const button = (name: string) =>
       [...panel.querySelectorAll("button")].find((b) => b.textContent === name)!;
     act(() =>
-      [...panel.querySelectorAll<HTMLElement>('.yui-start__choice [role="radio"]')].at(-1)!.click(),
+      [...panel.querySelectorAll<HTMLElement>('.yui-setup__choice [role="radio"]')].at(-1)!.click(),
     );
-    act(() => panel.querySelector<HTMLButtonElement>(".yui-start__free-open")!.click());
+    act(() => button("에이전트를 원하지 않는다면, 무료 Gemini 키로 시작하기").click());
 
     panel.querySelector<HTMLInputElement>("#yui-start-key")!.value = "AIza-good";
     button("연결하기").click();

@@ -15,9 +15,12 @@ import {
 } from "react";
 import type { Logger } from "../../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
+import { Row } from "../../../../../ui/controls/row/row";
 import { Tip } from "../../../../../ui/controls/tooltip";
-import { CROSS_PATHS, glyph, ICON_ATTRS } from "../../../../../ui/glyph/glyph-markup";
+import { Glyph } from "../../../../../ui/glyph/glyph";
+import { CROSS_PATHS, ICON_ATTRS } from "../../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../../ui/i18n";
+import { setValue } from "../set-value/set-value";
 import { RevealToggle } from "./reveal-toggle";
 
 /** The row's commit-if-dirty, which the page calls on close and dispose. */
@@ -53,12 +56,7 @@ export function KeyRow({
 
   // A store change never overwrites the input while it is focused in a focused document.
   useLayoutEffect(() => {
-    const input = inputRef.current;
-    if (!input) return;
-    if (!document.hasFocus() || document.activeElement !== input) {
-      input.value = apiKey;
-      dirty.current = false;
-    }
+    if (setValue(inputRef.current, apiKey)) dirty.current = false;
   }, [apiKey]);
 
   useImperativeHandle(commit, () => commitIfDirty, [commitIfDirty]);
@@ -79,15 +77,13 @@ export function KeyRow({
   }
 
   return (
-    <div className="yui-row yui-input-row yui-chatkey" data-key-prefix={idPrefix}>
-      <div className="yui-row__main">
-        <label className="yui-input-row__label" htmlFor={`yui-${idPrefix}-input`}>
-          {t(`${idPrefix}.label`)}
-        </label>
-        <span className="yui-input-row__sub">
-          {t(apiKey ? `${idPrefix}.sub_override` : `${idPrefix}.sub_default`)}
-        </span>
-      </div>
+    <Row
+      className="yui-input-row yui-chatkey"
+      htmlFor={`yui-${idPrefix}-input`}
+      label={t(`${idPrefix}.label`)}
+      sub={t(apiKey ? `${idPrefix}.sub_override` : `${idPrefix}.sub_default`)}
+      data-key-prefix={idPrefix}
+    >
       <div className="yui-input-wrap yui-chatkey__wrap">
         <input
           className="yui-ep-input yui-chatkey__input"
@@ -114,11 +110,11 @@ export function KeyRow({
             type="button"
             aria-label={t(`${idPrefix}.clear`)}
             onClick={handleClear}
-            // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with the other key fields
-            dangerouslySetInnerHTML={{ __html: glyph(CROSS_PATHS, ICON_ATTRS) }}
-          />
+          >
+            <Glyph attrs={ICON_ATTRS} paths={CROSS_PATHS} />
+          </button>
         </Tip>
       </div>
-    </div>
+    </Row>
   );
 }
