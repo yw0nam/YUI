@@ -23,6 +23,7 @@ import type { CommandReplyFrame } from "../../io/chat/push/push-frames";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import { createMessagePlate } from "../message/message-plate";
+import { withPlateState } from "../message/plate-state";
 import { createSurfaces, type Surfaces } from "./surfaces";
 import { createSurfacesRouter } from "./surfaces-router";
 import { noTool } from "./test-helpers";
@@ -749,14 +750,23 @@ describe("createSurfacesRouter over the message bridge", () => {
     for (const dispose of disposers) dispose();
   });
 
+  /** A summon lands after focusWindow's microtask and the reveal's animation frame. */
+  const settle = async (): Promise<void> => {
+    await Promise.resolve();
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+  };
+
   function setup(initial: MessageWindowMode) {
     const transport = createFakeTransport();
     const petBridge = createMessageBridge(transport, { windowKind: "pet" });
     const messageBridge = createMessageBridge(transport, { windowKind: "message" });
     let mode = initial;
+    let shownNow = false;
     const listeners: Array<(m: MessageWindowMode) => void> = [];
+    const shownListeners: Array<(shown: boolean) => void> = [];
+    const pet = createSurfaces({ tool: noTool, mount: document.createElement("div") });
     const router = createSurfacesRouter({
-      local: makeLocal(),
+      local: pet,
       remote: createRemoteSurfaces(petBridge),
       stream: makeRemote(),
       getMode: () => mode,
@@ -764,18 +774,32 @@ describe("createSurfacesRouter over the message bridge", () => {
         listeners.push(cb);
         return () => {};
       },
-      shown: { get: () => false, subscribe: () => () => {} },
+      shown: {
+        get: () => shownNow,
+        subscribe: (cb) => {
+          shownListeners.push(cb);
+          return () => {};
+        },
+      },
     });
-    disposers.push(router.dispose, petBridge.dispose, messageBridge.dispose);
+    disposers.push(router.dispose, pet.dispose, petBridge.dispose, messageBridge.dispose);
 
     const setMode = (next: MessageWindowMode): void => {
       mode = next;
       for (const cb of listeners) cb(next);
     };
+    const setShown = (next: boolean): void => {
+      shownNow = next;
+      for (const cb of shownListeners) cb(next);
+    };
 
     /** The message window's surfaces and plate, wired to the bridge as its bootstrap does. */
     const mountMessageWindow = () => {
-      const surfaces = createSurfaces({ tool: noTool, mount: document.createElement("div") });
+      const surfaces = createSurfaces({
+        tool: noTool,
+        mount: document.createElement("div"),
+        onInputOpenChange: (open) => messageBridge.emitControl({ op: "input-open", open }),
+      });
       surfaces.onSubmit((text, images, threads) =>
         messageBridge.emitControl({ op: "submit", text, images, threads }),
       );
@@ -784,13 +808,11 @@ describe("createSurfacesRouter over the message bridge", () => {
         onDock: () => {},
         startDragging: () => {},
       });
-      messageBridge.onSurface((op) => {
-        if (op.op === "busy") {
-          plate.setBusy(op.busy);
-          surfaces.setBusy(op.busy);
-        } else if (op.op === "attachment-limits") {
-          surfaces.setAttachmentLimits(op.limits);
-        }
+      wireMessageSurfaceOps({
+        bridge: messageBridge,
+        surfaces: withPlateState(plate, surfaces),
+        plate,
+        name: { set() {} },
       });
       disposers.push(plate.dispose, surfaces.dispose);
       messageBridge.emitControl({ op: "ready" });
@@ -804,7 +826,7 @@ describe("createSurfacesRouter over the message bridge", () => {
       };
     };
 
-    return { router, setMode, mountMessageWindow, messageBridge };
+    return { router, pet, setMode, setShown, mountMessageWindow, messageBridge };
   }
 
   it("carries a line to the message window while popped", () => {
@@ -857,6 +879,71 @@ describe("createSurfacesRouter over the message bridge", () => {
     expect(messageWindow.attachBtn.disabled).toBe(false);
     expect(messageWindow.plate.el.dataset.state).toBe("thinking");
     expect(messageWindow.form.classList.contains("is-running")).toBe(true);
+  });
+
+  it("moves an open pet draft into a message window that mounts after the pop-out", async () => {
+    const { router, pet, setMode, mountMessageWindow } = setup("docked");
+    router.setAttachmentLimits(LIMITS);
+    router.summonInput();
+    await settle();
+    router.restoreInput("안녕", ["data:image/png;base64,AAA"]);
+
+    setMode("popped");
+    const messageWindow = mountMessageWindow();
+    await settle();
+
+    const petForm = pet.el.querySelector(".yui-input") as HTMLFormElement;
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({
+      message: [messageWindow.form.classList.contains("is-open"), messageWindow.field.value],
+      messageChips: messageWindow.form.querySelectorAll(".yui-input__tray .yui-chip").length,
+      pet: [petForm.classList.contains("is-open"), petField.value],
+      petChips: petForm.querySelectorAll(".yui-input__tray .yui-chip").length,
+    }).toEqual({ message: [true, "안녕"], messageChips: 1, pet: [false, ""], petChips: 0 });
+  });
+
+  it("hands an open message draft back to the pet input on a dock", async () => {
+    const { router, pet, setMode, mountMessageWindow } = setup("docked");
+    router.summonInput();
+    await settle();
+    router.restoreInput("old", []);
+    router.dismissInput();
+    setMode("popped");
+    const messageWindow = mountMessageWindow();
+    router.summonInput();
+    await settle();
+    router.restoreInput("abc", []);
+
+    setMode("docked");
+    await settle();
+
+    const petForm = pet.el.querySelector(".yui-input") as HTMLFormElement;
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({
+      pet: [petForm.classList.contains("is-open"), petField.value],
+      message: [messageWindow.form.classList.contains("is-open"), messageWindow.field.value],
+    }).toEqual({ pet: [true, "abc"], message: [false, ""] });
+  });
+
+  it("empties both drafts when the unified chat window shows", async () => {
+    const { router, pet, setMode, setShown, mountMessageWindow } = setup("popped");
+    const messageWindow = mountMessageWindow();
+    router.summonInput();
+    await settle();
+    router.restoreInput("y", []);
+    router.dismissInput();
+    setMode("docked");
+    router.summonInput();
+    await settle();
+    router.restoreInput("x", []);
+
+    setShown(true);
+
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({ pet: petField.value, message: messageWindow.field.value }).toEqual({
+      pet: "",
+      message: "",
+    });
   });
 });
 
