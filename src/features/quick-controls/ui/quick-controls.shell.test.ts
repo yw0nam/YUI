@@ -29,6 +29,7 @@ import { createQuickControls } from "./quick-controls";
 import {
   countSubscriptions,
   defaultQcArgs,
+  fakePlugins,
   inMemoryAgentStorage,
   keyboardFocus,
   makeSettings,
@@ -381,6 +382,21 @@ describe("createQuickControls — construction and disposal", () => {
       // settings releases four: the Permissions page's own subscription and its three field reads.
       // schedule and proactive release one each: the Proactive page's.
       expect(log).toHaveLength(10);
+    });
+
+    it("releases the plugin host subscription on dispose", () => {
+      const { host, manage } = fakePlugins();
+      const subs = countSubscriptions(host);
+      const qc = createQuickControls({
+        ...defaultQcArgs(mount),
+        plugins: { host, manage },
+      });
+
+      expect(subs.taken).toBeGreaterThan(0);
+
+      qc.dispose();
+
+      expect(subs.taken - subs.released).toBe(0);
     });
 
     it("releases the speaker store", () => {

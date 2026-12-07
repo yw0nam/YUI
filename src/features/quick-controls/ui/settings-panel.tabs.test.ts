@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { EndpointsConfig } from "../../../contract";
 import { createChatHistoryStore } from "../../../io/chat/conversation/chat-history-store";
 import type { SettingsPage } from "../../../settings/panels/settings-pages";
 import { createVadSettings } from "../../../settings/voice/vad-settings";
@@ -319,23 +320,48 @@ describe("createQuickControls — tab rail", () => {
     qc.dispose();
   });
 
-  it("entering the Plugins page shows its sections and loads the plugin catalog", () => {
+  it.each<{ tab: "plugins" | "listening" }>([
+    { tab: "plugins" },
+    { tab: "listening" },
+  ])("entering the $tab page runs its entry hook", async ({ tab }) => {
     const { host, manage } = fakePlugins();
-    const qc = buildQc({ plugins: { host, manage } });
+    const checkSttServer = vi.fn(async () => ({ kind: "ok" as const }));
+    const qc = buildQc({
+      plugins: { host, manage },
+      getEndpoints: () =>
+        ({
+          chat_base_url: "",
+          stt_base_url: "http://stt.test/v1",
+          tts_base_url: "",
+        }) as unknown as EndpointsConfig,
+      checkSttServer,
+    });
     qc.open();
-    expect(manage.catalog).not.toHaveBeenCalled();
+    const probe = tab === "plugins" ? manage.catalog : checkSttServer;
+    expect(probe).not.toHaveBeenCalled();
 
-    tabs(qc)
-      .find((tab) => tab.id === "yui-tab-plugins")!
-      .click();
+    await act(async () => {
+      tabs(qc)
+        .find((t) => t.id === `yui-tab-${tab}`)!
+        .click();
+      await new Promise<void>((r) => setTimeout(r, 0));
+    });
 
-    expect(manage.catalog).toHaveBeenCalledTimes(1);
-    expect(
-      Array.from(
-        qc.el.querySelectorAll("#yui-panel-plugins .yui-sec__title"),
-        (h) => h.textContent,
-      ),
-    ).toEqual(["설치된 플러그인", "설치할 수 있는 플러그인"]);
+    expect(probe).toHaveBeenCalledTimes(1);
+    if (tab === "plugins") {
+      expect(
+        Array.from(
+          qc.el.querySelectorAll("#yui-panel-plugins .yui-sec__title"),
+          (h) => h.textContent,
+        ),
+      ).toEqual(["설치된 플러그인", "설치할 수 있는 플러그인"]);
+    } else {
+      const line = qc.el.querySelector<HTMLElement>(
+        '#yui-panel-listening [data-svc="stt"] .yui-chat-status',
+      );
+      expect(line?.hidden).toBe(false);
+      expect(line?.textContent).toContain("연결됨 · stt.test");
+    }
 
     qc.dispose();
   });

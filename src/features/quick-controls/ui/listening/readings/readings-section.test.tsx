@@ -31,7 +31,6 @@ function setup(text = "") {
       vad: createVadSettings({ storage: { load: () => null, save: () => {} } }),
       sttKeySettings: createSttKeySettings({ storage: inMemoryApiKeyStorage() }),
       sttServerSettings: createSttServerSettings(),
-      isOpen: () => true,
       readingsSettings: store,
       log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } satisfies Logger,
     }),

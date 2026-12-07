@@ -62,7 +62,6 @@ function build({
       getSttServerDefaults,
       checkSttServer,
       getEndpoints,
-      isOpen: () => true,
       readingsSettings: createReadingsSettings({
         storage: { load: () => ({ text: "" }), save: () => {} },
       }),

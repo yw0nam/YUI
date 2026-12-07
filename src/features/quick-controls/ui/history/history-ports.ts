@@ -28,18 +28,11 @@ export function createHistoryPorts(deps: {
   sessionDiagnostics?: Readable<Readonly<SessionDiagnostics>>;
   pushSocket?: Pick<PushSocketPanelPort, "getState" | "onState">;
   isPushMode: () => boolean;
-  isOpen: () => boolean;
 }): HistoryPorts {
-  const { pushSocket, isPushMode, isOpen } = deps;
-  const whileOpen =
-    (subscribe: (cb: () => void) => () => void) =>
-    (cb: () => void): (() => void) =>
-      subscribe(() => {
-        if (isOpen()) cb();
-      });
+  const { pushSocket, isPushMode } = deps;
   const readable = <T>(source: Readable<T>): Readable<T> => ({
     current: () => source.current(),
-    subscribe: whileOpen((cb) => source.subscribe(cb)),
+    subscribe: (cb) => source.subscribe(cb),
   });
 
   return {
@@ -51,7 +44,7 @@ export function createHistoryPorts(deps: {
     lost: pushSocket
       ? {
           current: () => isPushMode() && pushSocket.getState().kind !== "ready",
-          subscribe: whileOpen((cb) => pushSocket.onState(cb)),
+          subscribe: (cb) => pushSocket.onState(cb),
         }
       : { current: () => false, subscribe: never },
   };

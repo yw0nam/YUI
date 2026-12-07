@@ -50,7 +50,6 @@ describe("createPanelShell", () => {
 
     expect(closeWindow).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(shell.isOpen()).toBe(true);
 
     shell.dispose();
   });

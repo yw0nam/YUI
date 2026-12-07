@@ -18,8 +18,6 @@ export interface VrmSectionProps {
   importVrm: () => Promise<void>;
   /** Delete an imported VRM's file (idempotent). */
   removeUserVrm: (id: string) => Promise<void>;
-  /** The store's repaints reach the list only while the tab is open. */
-  isOpen: () => boolean;
   log: Logger;
   /** Moves on each open; the list is read again and an armed remove drops. */
   revision: number;
@@ -30,7 +28,6 @@ export function VrmSection({
   swapVrm,
   importVrm,
   removeUserVrm,
-  isOpen,
   log,
   revision,
 }: VrmSectionProps) {
@@ -39,7 +36,6 @@ export function VrmSection({
     swap: swapVrm,
     removeFile: removeUserVrm,
     removeFromStore: (id) => vrmSelection.removeUserOption(id),
-    isOpen,
     revision,
     log,
     logPrefix: "vrm",

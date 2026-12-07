@@ -58,7 +58,6 @@ function buildRoot(fillerSettings: FillerSettingsStore) {
       canReuploadVoices: () => true,
       canPasteVoiceId: () => false,
       log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-      isOpen: () => true,
     }),
   );
   pages.push(page);
