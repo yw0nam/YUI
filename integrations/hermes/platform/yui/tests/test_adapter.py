@@ -559,6 +559,7 @@ async def test_a_turn_start_registers_the_tools_again_after_hermes_dropped_them(
     assert set(registered) == {"yui_run", "generate_express"}
     assert registered["yui_run"]["schema"]["description"] == "YUI: see the screen and body."
     assert registered["yui_run"]["toolset"] == "yui"
+    assert registered["yui_run"]["schema"]["parameters"]["properties"] == {"code": {"type": "string"}}
     assert callable(registered["yui_run"]["handler"])
     cues = registered["generate_express"]["schema"]["parameters"]["properties"]["cues"]
     assert cues["items"]["properties"]["emotion_id"]["enum"] == ["happy", "curious"]

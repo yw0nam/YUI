@@ -82,8 +82,9 @@ hermes -p <profile> plugins list
 
 To move to another release, run this step again with that release's tag. `hermes plugins update yui`
 does not move a pinned plugin: it exits 1 and prints the install command to run. On Hermes v0.23.2
-the install also asks a running gateway to reload the plugin, and the plugin then runs half loaded
-until the gateway restarts: after a replacement, go on to step 3's restart at once.
+the install also reloads the plugin inside a running gateway, while the connected YUI clients keep
+the copy the gateway loaded at its start until it restarts. After a replacement, skip step 2 when
+the profile is already configured and go on to step 3's restart at once.
 
 ## 2. Configure the platform
 
