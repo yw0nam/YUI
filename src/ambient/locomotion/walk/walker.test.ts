@@ -224,7 +224,7 @@ function makeHarness(
   // logs its own calls separately, proving a step moved through the travel and not the
   // real window directly.
   const travelBeginCalls: Array<{ x: number; y: number }> = [];
-  const travelLogicalCalls: Array<{ x: number; y: number }> = [];
+  const travelPointCalls: Array<{ x: number; y: number }> = [];
   let travelEndCalls = 0;
   let travelWin: ReturnType<typeof makeRealWindow> | null = null;
   function makeRealWindow(onSet?: (x: number, y: number) => void) {
@@ -242,7 +242,7 @@ function makeHarness(
   const fakeTravel = {
     begin: vi.fn(async (end: { x: number; y: number }) => {
       travelBeginCalls.push(end);
-      const win = makeRealWindow((x, y) => travelLogicalCalls.push({ x, y }));
+      const win = makeRealWindow((x, y) => travelPointCalls.push({ x, y }));
       travelWin = win;
       return {
         win,
@@ -334,7 +334,7 @@ function makeHarness(
     positions,
     pointCalls,
     travelBeginCalls,
-    travelLogicalCalls,
+    travelPointCalls,
     travelEndCalls: () => travelEndCalls,
     fakeTravel,
     starts,
@@ -544,8 +544,8 @@ describe("createWalker", () => {
     for (let i = 0; i < 60; i++) await h.frame();
     expect(h.positions.at(-1)!.x).toBe(-400);
     // Every step drew through the travel's virtual window, not the real one directly.
-    expect(h.travelLogicalCalls).toEqual(h.pointCalls);
-    expect(h.travelLogicalCalls.length).toBeGreaterThan(0);
+    expect(h.travelPointCalls).toEqual(h.pointCalls);
+    expect(h.travelPointCalls.length).toBeGreaterThan(0);
     expect(h.travelEndCalls()).toBe(1);
   });
 
@@ -556,7 +556,7 @@ describe("createWalker", () => {
     for (let i = 0; i < 30; i++) await h.frame();
 
     expect(h.travelBeginCalls).toEqual([]);
-    expect(h.travelLogicalCalls).toEqual([]);
+    expect(h.travelPointCalls).toEqual([]);
   });
 
   it("never begins a travel when the walk request is refused, even starting outside every segment", async () => {

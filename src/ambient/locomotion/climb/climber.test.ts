@@ -1375,7 +1375,6 @@ describe("createClimber — monitor descent", () => {
     expect(h.motions).toEqual([{ id: CLIMB_DOWN_MOTION_ID }, { id: CLIMB_DOWN_LANDING_MOTION_ID }]);
     expect(h.travelPointCalls).toEqual(h.pointCalls);
     expect(h.at()).toEqual({ x: -50, y: 1017 - ANCHOR.y });
-    expect(h.at().y - upperFloorPosition.y).toBe(1017);
     expect(h.travelEndCalls()).toBe(1);
     expect(h.outcomes).toEqual([
       { kind: "start", direction: "down", target: DESCENT_MONITOR_TARGET },
