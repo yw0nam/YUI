@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en" data-theme="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Permissions: Local Files &amp; Commands Mock (#2420)</title>
+<!-- Storyboard mock for #2420: Settings › Permissions page ("Applies to every character") showing active session grants, narrow-rail long-path wrapping, and calm empty state.
+     Links the real stylesheets from ../../src/...; mock-only staging and clearly marked proposed #2420 rules live in <style>. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/ui/controls/tabs/rail-tab.css">
+<link rel="stylesheet" href="../../src/ui/controls/row/row.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/quick-controls.css">
+<link rel="stylesheet" href="../../src/ui/controls/controls.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-window.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/search/settings-search.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/asset-list/asset-list.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/perms/monitors/monitor-list.css">
+<link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ── Mock-only staging (page chrome, demo bar, settings window shell) ── */
+* { box-sizing: border-box; }
+/* styles.css locks the pet window to 100vw x 100vh; the mock page scrolls normally. */
+html, body {
+  overflow: auto;
+  height: auto;
+  margin: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  padding-block: 24px 64px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+header {
+  display: grid;
+  gap: 6px;
+}
+.mute {
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+}
+header h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.lede {
+  margin: 0;
+  color: var(--yui-text-dim);
+  max-width: 82ch;
+}
+.lede code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+}
+
+/* Toolbar & stepper */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.bar__group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.bar__lbl {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+}
+.seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  height: 28px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  border-radius: var(--yui-radius-control);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .seg button:hover,
+  .mock-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-frame-pill:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+}
+.frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mock-frame-pill {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  cursor: pointer;
+}
+.mock-frame-pill[aria-current="step"] {
+  border-color: var(--yui-accent);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-count {
+  margin-left: auto;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Settings window wrapper at real 1160x680 or 880x640 content size */
+.stage-scroll {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.win {
+  display: block;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--yui-edge-strong);
+  box-shadow: var(--yui-float);
+  background: var(--yui-panel-bg);
+}
+.mock-app {
+  display: flex;
+  height: 100%;
+}
+.mock-stage {
+  position: relative;
+}
+.mock-stage__spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--yui-stage-spot-h);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+.mock-stage__her {
+  height: 94%;
+  width: auto;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* Mirror settings-stage.css @media (height < 680px) inside the 880x640 minimum window mock */
+.win--min .yui-settings-stage__foot {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding: 0 1rem;
+}
+.win--min .yui-settings-stage__name {
+  flex: 0 1 auto;
+  font-size: var(--yui-fs-head);
+  letter-spacing: 0;
+}
+.win--min .yui-settings-stage__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.win--min .yui-settings-stage__meta::before {
+  content: "· ";
+}
+
+/* ── Proposed for #2420 ── */
+/* Session grant rows inside Settings › Permissions › Local files and commands.
+   Uses existing .yui-sec / .yui-group / .yui-row / .yui-pill primitives; paths stay in Pretendard UI sans (DESIGN.md) with safe wrapping on unbreakable paths. */
+.yui-local-grant__label {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.yui-local-grant__sub {
+  overflow-wrap: anywhere;
+}
+.yui-local-grant__path {
+  font-family: var(--yui-font);
+  overflow-wrap: anywhere;
+}
+.yui-local-grant__revoke {
+  flex: none;
+  white-space: nowrap;
+}
+#sec-local-access-title:focus {
+  outline: none;
+}
+#sec-local-access-title:focus-visible {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius-link);
+}
+.yui-local-empty {
+  padding: 0.75rem 0.875rem;
+}
+.yui-local-empty__title {
+  margin: 0;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  color: var(--yui-text-mute);
+  line-height: 1.4;
+}
+.yui-local-empty__sub {
+  margin: 0.2rem 0 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  line-height: 1.45;
+}
+
+/* Caption & interactive status bar */
+.mock-cap {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-cap__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+.mock-cap__head b {
+  font-size: var(--yui-fs-head);
+}
+.mock-cap p {
+  margin: 0;
+  max-width: 84ch;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.55;
+}
+.mock-cap code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <span class="mute">mocks/settings · #2420</span>
+    <h1>Permissions: Local Files and Commands (#2420)</h1>
+    <p class="lede">Settings › Permissions (<code>Applies to every character</code>, under <code>Every character</code> in the rail, beside her 400 px stage). Shows active session folder &amp; command grants below the existing Screen capture group, live <b>Take back</b> / <b>Take back all</b> controls, narrow-rail wrapping at <code>880 × 640</code>, and the calm empty state.</p>
+  </header>
+
+  <section class="bar" aria-label="Mock display controls">
+    <div class="bar__group">
+      <span class="bar__lbl">Theme</span>
+      <div class="seg" role="group" aria-label="Theme">
+        <button type="button" data-theme-pick="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-theme-pick="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Text size</span>
+      <div class="seg" role="group" aria-label="Text size">
+        <button type="button" data-scale-pick="1" aria-pressed="true">100%</button>
+        <button type="button" data-scale-pick="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+    <div class="bar__group">
+      <span class="bar__lbl">Window</span>
+      <div class="seg" role="group" aria-label="Window size">
+        <button type="button" data-size-pick="default" aria-pressed="true">1160 × 680</button>
+        <button type="button" data-size-pick="min" aria-pressed="false">880 × 640</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="stepper" aria-label="Storyboard frames">
+    <button type="button" class="mock-btn" id="step-prev">‹ Prev frame</button>
+    <div class="frames" id="frame-pills"></div>
+    <button type="button" class="mock-btn" id="step-next">Next frame ›</button>
+    <span class="mock-count" id="frame-count"></span>
+  </nav>
+
+  <div class="stage-scroll">
+    <div id="win-host"></div>
+  </div>
+
+  <section class="mock-cap" aria-live="polite">
+    <div class="mock-cap__head">
+      <b id="cap-title"></b>
+      <button type="button" class="mock-btn" id="reset-rows" hidden>Restore frame rows</button>
+      <span class="mock-count" id="cap-overflow"></span>
+    </div>
+    <p id="cap-note"></p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => [...(root || document).querySelectorAll(sel)];
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+  // ── Rail icons & screen icon (copied 1:1 from src/features/quick-controls/ui) ──
+  const icon = (paths) => `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">${paths.replace(/<path /g, '<path stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" ')}</svg>`;
+  const SCREEN_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.5"/></svg>';
+
+  const TABS = {
+    conn: '<path d="M9 7.5V4M15 7.5V4M12 16.5V20"/><path d="M7 7.5h10v4a5 5 0 0 1-10 0v-4Z"/>',
+    voice: '<path d="M4.5 9.5h3l4.5-3.5v12l-4.5-3.5h-3v-5Z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',
+    persona: '<path d="M4 6.8A2.3 2.3 0 0 1 6.3 4.5h11.4A2.3 2.3 0 0 1 20 6.8v6.4a2.3 2.3 0 0 1-2.3 2.3H10l-4.3 3.3v-3.3H6.3A2.3 2.3 0 0 1 4 13.2V6.8Z"/>',
+    body: '<path d="M12 5.2a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2Z"/><path d="M5.2 19c1.15-3.4 3.9-5 6.8-5s5.65 1.6 6.8 5"/>',
+    hist: '<path d="M12 8v4l2.5 2.5"/><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 17v-4h4"/>',
+    together: '<path d="M9 5.7a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Z"/><path d="M3.5 18.5c.9-2.9 3-4.3 5.5-4.3s4.6 1.4 5.5 4.3"/><path d="M15.5 6.2a2.8 2.8 0 0 1 0 5.4M17.2 14.4c1.6.6 2.7 1.9 3.3 4.1"/>',
+    listening: '<path d="M12 4.5v7"/><path d="M8 9.5v1.8a4 4 0 0 0 8 0V9.5"/><path d="M12 15.5v3"/><path d="M9.5 18.5h5"/>',
+    perms: '<path d="M12 3.8 5.5 6.3v5.1c0 4.1 2.7 7.4 6.5 8.8 3.8-1.4 6.5-4.7 6.5-8.8V6.3L12 3.8Z"/><path d="m9.3 12 1.9 1.9 3.6-3.7"/>',
+    plugins: '<path d="M5 8.5h3.2a.8.8 0 0 0 .7-1.2 2.1 2.1 0 1 1 3.6 0 .8.8 0 0 0 .7 1.2H16v3.2a.8.8 0 0 0 1.2.7 2.1 2.1 0 1 1 0 3.6.8.8 0 0 0-1.2.7V19.5H5v-11Z"/>',
+    react: '<path d="M13 3 5.5 13h4.7l-1 8L18 11h-4.7l1-8Z"/>',
+    motion: '<path d="M13.5 3.2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6Z"/><path d="m8 20 2.6-5 2.9 2.2V21M10.6 15l1.4-6 3.5 2.6 2.5-.8M12 9l-3.2 1.4L7.5 13"/>',
+    general: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  };
+  const RAIL = [
+    { kind: "group", text: "Yui" },
+    { id: "conn", name: "Connection" },
+    { id: "voice", name: "Voice" },
+    { id: "persona", name: "Persona" },
+    { id: "body", name: "Body" },
+    { id: "hist", name: "History" },
+    { kind: "group", text: "Every character" },
+    { id: "together", name: "Together" },
+    { id: "listening", name: "Listening and bubble" },
+    { id: "perms", name: "Permissions" },
+    { id: "plugins", name: "Plugins" },
+    { id: "react", name: "Proactive" },
+    { id: "motion", name: "Motion and desktop" },
+    { id: "general", name: "General" },
+  ];
+
+  // ── Exact strings from src/ui/i18n/en.ts ──
+  const T = {
+    scopeEvery: "Applies to every character",
+    title: "Permissions",
+    search: "Search settings",
+    screenshotLabel: "Attach screenshot",
+    screenshotFootOn: "While on, this screen is attached to every message.",
+    screenshotFootOff: "Off by default. Turn on to send your screen too.",
+    sourceLabel: "Screen to send",
+    primary: "Primary",
+    requestLabel: "Allow screen requests",
+    requestFootOn: "While on, she can look at your screen when she asks to.",
+    requestFootOff: "Off by default. Turn on to let her look at your screen on request.",
+  };
+
+  // ── 3 Storyboard Frames ──
+  const FRAMES = [
+    {
+      id: "active",
+      pill: "1. Active session grants",
+      title: "Frame 1 — Active session grants (Local files and commands)",
+      defaultSize: "default",
+      screenAttach: true,
+      screenRequests: true,
+      rows: [
+        { id: "docs", name: "docs", label: "docs · Yui", path: "~/Desktop/docs", meta: "Read & edit" },
+        { id: "q4", name: "Q4-Report", label: "Q4-Report · Yui", path: "~/Desktop/Q4-Report", meta: "Read (dropped)" },
+        { id: "summary", name: "summary.csv", label: "summary.csv · Yui", path: "~/Downloads/summary.csv", meta: "Read (dropped)" },
+        { id: "exec", name: "Commands", label: "Commands · Yui", path: "Non-interactive commands", meta: "Your OS permissions" },
+      ],
+      note: "Below the existing Screen capture group, <b>Local files and commands</b> lists every session grant in consistent <code>&lt;scope&gt; · &lt;access&gt;</code> order (Pretendard sans, no monospace), including individual dropped files and one per-preset command grant (<code>Commands · Yui</code>) with honest OS-permission wording. Upgrading a parent folder (<code>~/Desktop/docs</code>) supersedes narrower single-file rows inside it. Clicking <b>Take back</b> (quiet Danger pill <code>.yui-pill--go</code>) removes a row immediately and moves focus to the next button (or the section title when empty); <b>Take back all</b> hides when fewer than two rows remain.",
+    },
+    {
+      id: "narrow",
+      pill: "2. Single row & 880 × 640",
+      title: "Frame 2 — Single row remaining & 880 × 640 narrow rail wrap check",
+      defaultSize: "min",
+      screenAttach: false,
+      screenRequests: true,
+      rows: [
+        {
+          id: "long",
+          name: "quarterly-financial-reconciliation-drafts-v4-final",
+          label: "quarterly-financial-reconciliation-drafts-v4-final · Yui",
+          path: "/Users/alex/Documents/2026-projects/quarterly-financial-reconciliation-drafts-v4-final",
+          meta: "Read & edit",
+        },
+      ],
+      note: "At <code>880 × 640</code> (3 rem icon rail) and even <code>140%</code> text size, <b>Take back all</b> stays hidden with one row left, and an unbreakable folder path wraps cleanly inside <code>.yui-row__main</code> with zero horizontal overflow.",
+    },
+    {
+      id: "empty",
+      pill: "3. Empty session state",
+      title: "Frame 3 — Empty session state (default at launch or after Take back all)",
+      defaultSize: "default",
+      screenAttach: false,
+      screenRequests: false,
+      rows: [],
+      note: "At launch or once every grant is taken back, a single calm Text-mute row inside <code>.yui-group</code> explains how files and folders enter the session without adding decorative empty-state chrome.",
+    },
+  ];
+
+  const state = {
+    frameIdx: 0,
+    theme: "dawn",
+    scale: 1,
+    size: "default",
+    screenAttach: true,
+    screenRequests: true,
+    monitorIdx: 0,
+    rows: [],
+    dirty: false,
+  };
+
+  function applyFrame(idx) {
+    state.frameIdx = Math.max(0, Math.min(FRAMES.length - 1, idx));
+    const f = FRAMES[state.frameIdx];
+    state.size = f.defaultSize;
+    state.screenAttach = f.screenAttach;
+    state.screenRequests = f.screenRequests;
+    state.rows = f.rows.map((r) => ({ ...r }));
+    state.dirty = false;
+    syncToolbar();
+    render();
+  }
+
+  function railHTML() {
+    const tabs = RAIL.map((r) => {
+      if (r.kind === "group") return `<p class="yui-tabs__group" role="presentation">${esc(r.text)}</p>`;
+      return `<button type="button" role="tab" class="yui-tab"${r.id === "general" ? ' id="yui-tab-general"' : ""} aria-label="${esc(r.name)}" title="${esc(r.name)}" aria-selected="${r.id === "perms"}">${icon(TABS[r.id])}<span class="yui-tab__label">${esc(r.name)}</span></button>`;
+    }).join("");
+    return `<div class="yui-rail">
+      <input class="yui-search__input" type="search" placeholder="${T.search}" aria-label="${T.search}" autocomplete="off" spellcheck="false">
+      <div class="yui-tabs" role="tablist" aria-orientation="vertical">${tabs}</div>
+    </div>`;
+  }
+
+  function screenSectionHTML() {
+    const monitors = [
+      { idx: 0, name: "Display 1", dims: "2560 × 1440", primary: true },
+      { idx: 1, name: "Display 2", dims: "1920 × 1080", primary: false },
+    ];
+    return `<div class="yui-sec">
+      <div class="yui-group">
+        <div class="yui-row">
+          <div class="yui-row__main">
+            <span class="yui-row__label">${SCREEN_ICON}${T.screenshotLabel}</span>
+            <span class="yui-row__sub">${state.screenAttach ? T.screenshotFootOn : T.screenshotFootOff}</span>
+          </div>
+          <button class="yui-switch yui-screenshot-switch" id="sw-attach" type="button" role="switch" aria-checked="${state.screenAttach}" aria-label="${T.screenshotLabel}"></button>
+        </div>
+        <div class="yui-stack yui-source" data-on="${state.screenAttach}">
+          <span class="yui-row__label">${T.sourceLabel}</span>
+          <div class="yui-monitors" role="radiogroup" aria-label="${T.sourceLabel}">
+            ${monitors.map((m) => `
+              <button class="yui-mon" type="button" role="radio" data-mon="${m.idx}" aria-checked="${state.monitorIdx === m.idx}">
+                <span class="yui-mon__tick" aria-hidden="true"></span>
+                <span class="yui-mon__body">
+                  <span class="yui-mon__name">${esc(m.name)}</span>
+                  <span class="yui-mon__meta">${esc(m.dims)}</span>
+                </span>
+                ${m.primary ? `<span class="yui-mon__badge">${T.primary}</span>` : ""}
+              </button>`).join("")}
+          </div>
+        </div>
+        <div class="yui-row">
+          <div class="yui-row__main">
+            <span class="yui-row__label">${SCREEN_ICON}${T.requestLabel}</span>
+            <span class="yui-row__sub">${state.screenRequests ? T.requestFootOn : T.requestFootOff}</span>
+          </div>
+          <button class="yui-switch yui-screenshot-requests-switch" id="sw-requests" type="button" role="switch" aria-checked="${state.screenRequests}" aria-label="${T.requestLabel}"></button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function localAccessSectionHTML() {
+    const showAll = state.rows.length >= 2;
+    const rowsHtml = state.rows.length
+      ? state.rows.map((r) => {
+          const subHtml = `<span class="yui-local-grant__path">${esc(r.path)}</span> · ${esc(r.meta)}`;
+          return `<div class="yui-row" data-grant-id="${esc(r.id)}">
+            <div class="yui-row__main">
+              <span class="yui-row__label"><span class="yui-local-grant__label">${esc(r.label)}</span></span>
+              <span class="yui-row__sub yui-local-grant__sub">${subHtml}</span>
+            </div>
+            <button type="button" class="yui-pill yui-pill--go yui-local-grant__revoke" data-revoke="${esc(r.id)}" aria-label="Take back ${esc(r.name)}">Take back</button>
+          </div>`;
+        }).join("")
+      : `<div class="yui-local-empty">
+          <p class="yui-local-empty__title">No local files or commands allowed in this session.</p>
+          <p class="yui-local-empty__sub">Drop a file onto her window to let her read it, or allow a folder when she asks.</p>
+        </div>`;
+
+    return `<div class="yui-sec" id="sec-local-access">
+      <div class="yui-sec__head">
+        <h2 class="yui-sec__title" id="sec-local-access-title" tabindex="-1">Local files and commands</h2>
+        <button class="yui-reset" id="btn-take-back-all" type="button" ${showAll ? "" : "hidden"}>Take back all</button>
+      </div>
+      <p class="yui-sec__note">Shared or allowed for this session only. Quitting YUI clears every row.</p>
+      <div class="yui-group">${rowsHtml}</div>
+    </div>`;
+  }
+
+  function render(opts = {}) {
+    const f = FRAMES[state.frameIdx];
+    const g = state.size === "min" ? { w: 880, h: 640 } : { w: 1160, h: 680 };
+    const fits = Math.min(g.h - 80, (g.w - 480) * 1.5);
+    const spotH = Math.round(Math.min(900, Math.max(560, fits)));
+    const spotW = Math.round((spotH * 2) / 3);
+
+    $("#win-host").innerHTML = `
+      <div class="win ${state.size === "min" ? "win--min" : ""}" style="width:${g.w + 2}px;height:${g.h + 2}px">
+        <div class="mock-app">
+          <div class="yui-settings-stage mock-stage" style="--yui-stage-spot-w:${spotW}px;--yui-stage-spot-h:${spotH}px">
+            <div class="mock-stage__spot"><img class="mock-stage__her" src="../../docs/public/shots/pet.png" alt=""></div>
+            <div class="yui-settings-stage__foot">
+              <span class="yui-settings-stage__name">Yui</span>
+              <span class="yui-settings-stage__meta">Main window</span>
+            </div>
+          </div>
+          <div class="yui-settings-panel">
+            <div class="yui-quick" role="dialog" aria-label="Settings">
+              <div class="yui-quick__cols">
+                ${railHTML()}
+                <div class="yui-quick__body" id="quick-body">
+                  <div class="yui-tabpanel" role="tabpanel" aria-label="Permissions">
+                    <p class="yui-tabpanel__scope">${T.scopeEvery}</p>
+                    <h1 class="yui-tabpanel__title">${T.title}</h1>
+                    <div class="yui-tab-stack">
+                      ${screenSectionHTML()}
+                      ${localAccessSectionHTML()}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    // Stepper & caption
+    $("#frame-count").textContent = `${state.frameIdx + 1} / ${FRAMES.length}`;
+    $("#step-prev").disabled = state.frameIdx === 0;
+    $("#step-next").disabled = state.frameIdx === FRAMES.length - 1;
+    $$(".mock-frame-pill").forEach((p, i) => p.setAttribute("aria-current", i === state.frameIdx ? "step" : "false"));
+    $("#cap-title").textContent = f.title;
+    $("#cap-note").innerHTML = f.note;
+    $("#reset-rows").hidden = !state.dirty;
+
+    // Bind interactive controls inside Settings › Permissions
+    $("#sw-attach").addEventListener("click", () => {
+      state.screenAttach = !state.screenAttach;
+      render();
+    });
+    $("#sw-requests").addEventListener("click", () => {
+      state.screenRequests = !state.screenRequests;
+      render();
+    });
+    $$("[data-mon]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.monitorIdx = Number(b.dataset.mon);
+        render();
+      });
+    });
+    $$("[data-revoke]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const id = b.dataset.revoke;
+        const idx = state.rows.findIndex((r) => r.id === id);
+        state.rows = state.rows.filter((r) => r.id !== id);
+        state.dirty = true;
+        const nextRow = state.rows[idx] || state.rows[idx - 1] || null;
+        render({ focusRevokeId: nextRow ? nextRow.id : "__heading__" });
+      });
+    });
+    const allBtn = $("#btn-take-back-all");
+    if (allBtn) {
+      allBtn.addEventListener("click", () => {
+        state.rows = [];
+        state.dirty = true;
+        render({ focusRevokeId: "__heading__" });
+      });
+    }
+
+    if (opts.focusRevokeId) {
+      const target = opts.focusRevokeId === "__heading__"
+        ? $("#sec-local-access-title")
+        : $(`[data-revoke="${opts.focusRevokeId}"]`);
+      if (target) target.focus({ preventScroll: true });
+    }
+
+    // Keep Local files and commands cleanly in view when narrow/scaled, then measure overflow
+    requestAnimationFrame(() => {
+      const body = $("#quick-body");
+      const sec = $("#sec-local-access");
+      if (!body) return;
+      if (sec) {
+        body.scrollTop = 0;
+        const br = body.getBoundingClientRect();
+        const over = sec.getBoundingClientRect().bottom - br.bottom;
+        if (over > 0) {
+          body.scrollTop = Math.min(over + 10, body.scrollHeight - body.clientHeight);
+        }
+      }
+      const overflowPx = Math.max(0, body.scrollWidth - body.clientWidth);
+      $("#cap-overflow").textContent = `${g.w} × ${g.h} · ${Math.round(state.scale * 100)}% text · Horizontal overflow: ${overflowPx} px`;
+    });
+  }
+
+  function syncToolbar() {
+    $$("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === state.theme)));
+    $$("[data-scale-pick]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.scalePick) === state.scale)));
+    $$("[data-size-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sizePick === state.size)));
+  }
+
+  // Build frame pills
+  const pillsHost = $("#frame-pills");
+  FRAMES.forEach((f, idx) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mock-frame-pill";
+    b.textContent = f.pill;
+    b.addEventListener("click", () => applyFrame(idx));
+    pillsHost.append(b);
+  });
+
+  // Wire toolbar
+  $$("[data-theme-pick]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.theme = b.dataset.themePick;
+      document.documentElement.dataset.theme = state.theme;
+      syncToolbar();
+    });
+  });
+  $$("[data-scale-pick]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.scale = Number(b.dataset.scalePick);
+      document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
+      syncToolbar();
+      render();
+    });
+  });
+  $$("[data-size-pick]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.size = b.dataset.sizePick;
+      syncToolbar();
+      render();
+    });
+  });
+  $("#step-prev").addEventListener("click", () => applyFrame(state.frameIdx - 1));
+  $("#step-next").addEventListener("click", () => applyFrame(state.frameIdx + 1));
+  $("#reset-rows").addEventListener("click", () => applyFrame(state.frameIdx));
+
+  document.addEventListener("keydown", (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === "TEXTAREA" || tag === "INPUT") return;
+    if (e.key === "ArrowLeft") applyFrame(state.frameIdx - 1);
+    else if (e.key === "ArrowRight") applyFrame(state.frameIdx + 1);
+  });
+
+  applyFrame(0);
+})();
+</script>
+</body>
+</html>
