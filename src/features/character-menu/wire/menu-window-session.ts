@@ -16,6 +16,8 @@ type Open = Extract<CharacterMenu, { type: "open" }>;
 export interface CharacterMenuWindow {
   /** Sets its frame in screen points. */
   setFrame(rect: ScreenRect): Promise<void>;
+  /** Reads its frame in screen points. */
+  frame(): Promise<ScreenRect>;
   show(): Promise<void>;
   setFocus(): Promise<void>;
   hide(): Promise<void>;
@@ -31,7 +33,10 @@ export interface CharacterMenuWindow {
 export function createMenuWindowSession(deps: {
   /** Her box in the window: the menu draws in it, and each open sets its place. */
   mount: HTMLElement;
-  win: Pick<CharacterMenuWindow, "setFrame" | "show" | "setFocus" | "hide" | "clickThrough">;
+  win: Pick<
+    CharacterMenuWindow,
+    "setFrame" | "frame" | "show" | "setFocus" | "hide" | "clickThrough"
+  >;
   emit(message: CharacterMenu): void;
 }): {
   /** Takes a pet window's open, state or close request; other messages are ignored. */
@@ -120,6 +125,14 @@ export function createMenuWindowSession(deps: {
         closed(open.id, false);
         throw err;
       }
+      const { id, frame, workArea } = open;
+      const actual = await win.frame().catch(() => null);
+      const axes = ["x", "y", "width", "height"] as const;
+      const misplaced =
+        actual === null || axes.some((key) => Math.abs(actual[key] - plan.rect[key]) > 1);
+      const fields = { id, frame, workArea, rect: plan.rect, actual };
+      if (misplaced) log.warn("menu_misplaced", fields);
+      else log.info("menu_placed", fields);
       placed = open;
       picksTo = open;
       clickThrough.start();
