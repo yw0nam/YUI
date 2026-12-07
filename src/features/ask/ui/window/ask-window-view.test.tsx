@@ -3,6 +3,7 @@
 
 import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { LocalAccessRequestFrame } from "../../../../contract/local-access";
 import type { AskFrame } from "../../../../io/chat/push/push-frames";
 import type { PluginRequestFrame } from "../../../../io/chat/tools/run/plugin-request-frame";
 import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
@@ -73,6 +74,18 @@ const MULTI_ASK: AskFrame = {
 };
 
 const PLUGIN_TITLE = "유이이(가) 플러그인을 추가하려고 해요";
+
+const LOCAL_ACCESS: LocalAccessRequestFrame = {
+  type: "local_access_request",
+  request_id: "la1",
+  name: "유이",
+  kind: "folder_write",
+  folder_path: "~/Desktop/docs",
+  why: "오타 세 곳을 고치려고 해요.",
+  expires_at: 60_000,
+};
+
+const LOCAL_ACCESS_TITLE = "유이이(가) 파일을 편집하고 싶어 해요";
 
 beforeEach(() => {
   vi.useFakeTimers({ now: 0 });
@@ -379,4 +392,30 @@ it("submits one batch Answer when window-level Enter is pressed after all questi
       q2: { choice: "ok" },
     },
   });
+});
+
+it("renders a local access card through the Ask window facade and handles Allow, Deny with note, and Later", () => {
+  const w = build([LOCAL_ACCESS]);
+  expect([w.prompt(), time(w)]).toEqual([LOCAL_ACCESS_TITLE, "1:00 남음"]);
+
+  w.click(w.button("허용"));
+  expect(w.answers).toHaveBeenLastCalledWith({
+    type: "local_access_request",
+    request_id: "la1",
+    allow: true,
+  });
+
+  w.click(w.button("메모 남기기"));
+  w.type("notes.md만 수정해 줘");
+  w.click(w.button("거부"));
+  expect(w.answers).toHaveBeenLastCalledWith({
+    type: "local_access_request",
+    request_id: "la1",
+    allow: false,
+    note: "notes.md만 수정해 줘",
+  });
+
+  w.enter("right");
+  w.click(w.button("나중에"));
+  expect([w.later.mock.calls.length, w.entered()]).toEqual([1, false]);
 });
