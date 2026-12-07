@@ -89,13 +89,14 @@ impl LoginPath {
 /// The PATH of `$SHELL` (else `/bin/zsh`) started as an interactive login shell.
 #[cfg(target_os = "macos")]
 fn login_path() -> Option<OsString> {
-    read_login_path()
+    let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/zsh".into());
+    read_login_path(&shell)
         .inspect_err(|reason| log::warn!("mcp_host_login_path_failed reason={reason}"))
         .ok()
 }
 
 #[cfg(target_os = "macos")]
-fn read_login_path() -> Result<OsString, String> {
+fn read_login_path(shell: &OsStr) -> Result<OsString, String> {
     use nix::sys::signal::{killpg, Signal};
     use nix::unistd::Pid;
     use std::os::unix::process::CommandExt;
@@ -103,8 +104,7 @@ fn read_login_path() -> Result<OsString, String> {
     use std::time::Instant;
 
     let deadline = Instant::now() + SHELL_LIMIT;
-    let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/zsh".into());
-    let mut command = Command::new(&shell);
+    let mut command = Command::new(shell);
     command
         .args([
             "-l",
@@ -320,5 +320,13 @@ mod tests {
             start(&failing, Some(&server)).await,
             (Status::Running, None, None)
         );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_login_shell_path_read_sets_the_environment_marker() {
+        let body = r#"printf '\n__YUI_PATH__\n%s\n__YUI_PATH__\n' "$YUI_RESOLVING_ENVIRONMENT""#;
+        let result = super::read_login_path(bin_dir(body).join("yui-fixture-server").as_os_str());
+        assert_eq!(result, Ok("1".into()));
     }
 }
