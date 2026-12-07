@@ -663,7 +663,10 @@ describe("createProactivePage — the source groups", () => {
           ?.closest(".yui-row")
           ?.querySelectorAll(".yui-row__sub") ?? []),
       ].map((sub) => sub.textContent),
-    ).toContain("Restart the app to apply this change");
+    ).toEqual([
+      "Port the local notification server listens on",
+      "Restart the app to apply this change",
+    ]);
   });
 
   it("summarises the effective screen knobs in the fold and follows a committed edit", () => {

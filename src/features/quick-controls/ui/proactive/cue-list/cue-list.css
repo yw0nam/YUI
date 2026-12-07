@@ -153,6 +153,7 @@
   box-shadow: 0 0 0 1px var(--yui-accent-soft);
 }
 
+.yui-cue__suffix,
 .yui-cue__minutes-label {
   flex-shrink: 0;
   font-size: var(--yui-fs-caption);

@@ -36,7 +36,7 @@ export function Row({
             {label}
           </span>
         )}
-        {sub != null && sub !== false ? <span className="yui-row__sub">{sub}</span> : null}
+        {sub ? <span className="yui-row__sub">{sub}</span> : null}
         {detail}
       </div>
       {children}

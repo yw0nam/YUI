@@ -36,7 +36,7 @@ export function NumberRow({
       detail={hint ? <span className="yui-row__sub">{hint}</span> : null}
     >
       <NumberField id={id} value={value} min={min} max={max} onCommit={commit}>
-        {unit !== undefined ? <span className="yui-num__unit">{unit}</span> : null}
+        <span className="yui-num__unit">{unit}</span>
       </NumberField>
     </Row>
   );
