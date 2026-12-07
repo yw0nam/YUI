@@ -245,11 +245,11 @@ describe("avatar-executor — sit_on_window", () => {
     expect(h.onRelocated).toHaveBeenCalledOnce();
   });
 
-  it("passes the placement's blocked through when every candidate seat is covered", async () => {
+  it("passes the placement's blocked through when a window covers the seat", async () => {
     const h = harness();
     h.placeOn.mockResolvedValue({ ok: false, reason: "blocked" });
 
-    expect(await h.call("command", { action: "peek", side: "left" })).toEqual({
+    expect(await h.call("command", { action: "sit_on_window", app: "Notes" })).toEqual({
       ok: false,
       reason: "blocked",
     });
@@ -286,6 +286,17 @@ describe("avatar-executor — peek", () => {
       ok: false,
       reason: "not_found",
     });
+  });
+
+  it("passes the placement's blocked through when the frontmost window covers her spot", async () => {
+    const h = harness();
+    h.placeOn.mockResolvedValue({ ok: false, reason: "blocked" });
+
+    expect(await h.call("command", { action: "peek", side: "left" })).toEqual({
+      ok: false,
+      reason: "blocked",
+    });
+    expect(h.onRelocated).toHaveBeenCalledOnce();
   });
 });
 
