@@ -19,6 +19,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     innerPosition: async () => ({ x: 0, y: 0 }),
+    innerSize: async () => ({ width: 0, height: 0 }),
     scaleFactor: async () => 1,
   }),
 }));

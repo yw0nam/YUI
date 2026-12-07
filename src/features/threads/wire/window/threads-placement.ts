@@ -4,14 +4,15 @@
  */
 
 import { invoke } from "@tauri-apps/api/core";
-import { LogicalPosition, LogicalSize } from "@tauri-apps/api/dpi";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { availableMonitors, getCurrentWindow, primaryMonitor } from "@tauri-apps/api/window";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { ScreenRect } from "../../../../contract";
+import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
 import {
-  type ScreenMonitor,
-  toScreenMonitor,
-} from "../../../../io/window/geometry/screen-geometry-physical";
+  listScreenMonitors,
+  primaryScreenMonitor,
+  screenWindow,
+} from "../../../../io/window/geometry/tauri-frame-window";
 import {
   chipInWindow,
   nearestWorkArea,
@@ -28,29 +29,19 @@ const log = createLogger("threads-placement");
 
 /** A move is saved this long after the window's last moved event. */
 const MOVE_SETTLE_MS = 300;
-/** The window's own moves land within a logical px of the box it set. */
+/** The window's own moves land within a screen point of the box it set. */
 const OWN_MOVE_TOLERANCE_PX = 1;
 
 async function readMonitors(): Promise<ScreenMonitor[]> {
-  const [list, primary] = await Promise.all([availableMonitors(), primaryMonitor()]);
-  return (list.length ? list : primary ? [primary] : []).map(toScreenMonitor);
+  const [list, primary] = await Promise.all([listScreenMonitors(), primaryScreenMonitor()]);
+  return list.length ? list : primary ? [primary] : [];
 }
 
 /** The box beside main's pet window, for the first open. */
 async function besidePet(panel: { width: number; height: number }): Promise<ScreenRect> {
   const owner = await WebviewWindow.getByLabel("main");
   if (!owner) throw new Error("main window not found");
-  const [position, size, scale] = await Promise.all([
-    owner.outerPosition(),
-    owner.outerSize(),
-    owner.scaleFactor(),
-  ]);
-  const pet = {
-    x: position.x / scale,
-    y: position.y / scale,
-    width: size.width / scale,
-    height: size.height / scale,
-  };
+  const pet = await screenWindow(owner).frame();
   const centre = { x: pet.x + pet.width / 2, y: pet.y + pet.height / 2 };
   const workArea = nearestWorkArea(centre, await readMonitors());
   if (!workArea) throw new Error("no monitor");
@@ -63,14 +54,12 @@ const orderFront = (): Promise<void> => invoke("threads_order_front");
 export function createThreadsPlacement(deps: {
   settings: Pick<ThreadsWindowSettingsStore, "get" | "setFrame">;
 }) {
-  // The box as last placed, applied or saved, in logical px.
+  // The box as last placed, applied or saved, in screen points.
   let box: ScreenRect | null = null;
   let settle: ReturnType<typeof setTimeout> | null = null;
 
   async function apply(next: ScreenRect): Promise<void> {
-    const win = getCurrentWindow();
-    await win.setSize(new LogicalSize(next.width, next.height));
-    await win.setPosition(new LogicalPosition(next.x, next.y));
+    await screenWindow().setFrame(next);
     box = next;
   }
 
@@ -84,21 +73,10 @@ export function createThreadsPlacement(deps: {
     });
   }
 
-  /** The window's box where it is now, read at its current scale; null before its first placement. */
+  /** The window's box where it is now; null before its first placement. */
   async function readBox(): Promise<ScreenRect | null> {
     if (!box) return null;
-    const win = getCurrentWindow();
-    const [position, size, scale] = await Promise.all([
-      win.outerPosition(),
-      win.outerSize(),
-      win.scaleFactor(),
-    ]);
-    return {
-      x: position.x / scale,
-      y: position.y / scale,
-      width: size.width / scale,
-      height: size.height / scale,
-    };
+    return screenWindow().frame();
   }
 
   async function saveMove(): Promise<void> {
