@@ -236,9 +236,10 @@ export function createTextInput(
   }
 
   function takeDraft(): InputDraft | null {
-    if (!hasDraft()) return null;
+    // Thread chips are main's, replayed to every composer, so they are no part of a draft.
     const text = field.value;
     const { attachments } = draw.get();
+    if (text.trim() === "" && attachments.length === 0) return null;
     field.value = "";
     clearAttachments();
     fitField();
