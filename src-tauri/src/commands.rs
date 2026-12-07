@@ -111,5 +111,33 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::terminal::commands::terminal_tool_close,
         #[cfg(desktop)]
         crate::terminal::commands::terminal_tool_cancel,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_grant_dropped,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_inspect_dropped,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_grant_folder,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_grant_exec,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_list,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_take_back,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_take_back_all,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_clear_preset,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_read_file,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_write_file,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_edit_file,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_search_files,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_exec,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_exec_cancel,
     ]
 }

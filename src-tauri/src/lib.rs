@@ -52,6 +52,10 @@ mod mcp_host;
 #[cfg(desktop)]
 mod terminal;
 
+// Session-scoped local file and command access for preset backends.
+#[cfg(desktop)]
+mod local_access;
+
 // Loopback HTTP ingress — receives signals, re-emits as Tauri events.
 mod agent_ingress;
 mod threads;
@@ -106,5 +110,7 @@ pub fn run() {
         mcp_host::on_run_event(_app, &_event);
         #[cfg(desktop)]
         terminal::on_run_event(_app, &_event);
+        #[cfg(desktop)]
+        local_access::on_run_event(_app, &_event);
     });
 }
