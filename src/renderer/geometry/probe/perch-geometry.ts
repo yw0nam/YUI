@@ -211,8 +211,3 @@ export function peekTargetPx(
   const inset = insetFrac * charHpx;
   return side === "left" ? edgeLocalXpx + inset : edgeLocalXpx - inset;
 }
-
-/** Convert a horizontal pixel delta into one proportional world-offset step. */
-export function peekOffsetIncrement(pixelDelta: number, worldPerPixel: number, rate = 0.6): number {
-  return pixelDelta * worldPerPixel * rate;
-}

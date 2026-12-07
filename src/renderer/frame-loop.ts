@@ -22,7 +22,7 @@ interface FrameStepper {
 interface FrameLoopDeps {
   participants: readonly VrmParticipant[];
   motion: FrameStepper & { step(ctx: TickContext): void };
-  rig: FrameStepper & { step(): void };
+  rig: FrameStepper & { step(dt: number): void };
   rootYaw: FrameStepper & { step(ctx: TickContext): void };
   tickHooks: ReadonlySet<TickFn>;
   offsetHooks: ReadonlySet<BoneOffsetFn>;
@@ -88,7 +88,7 @@ export function createFrameLoop(deps: FrameLoopDeps): FrameLoop {
     // Ease the orbit polar toward its target (free, or perched-clamped) and re-fit.
     // Independent of the VRM — rig.fit no-ops without a model — so the camera settles
     // even between loads. Cheap when already settled (no re-fit).
-    rig.step();
+    rig.step(dt);
     const currentVrm = getVrm();
     try {
       if (currentVrm) {

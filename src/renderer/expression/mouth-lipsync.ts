@@ -5,8 +5,13 @@
  * expression-describe helper. Re-exported from ./index to keep the public surface intact.
  */
 
+import * as THREE from "three";
+
 /** VRM mouth-open preset driven exclusively by lip sync (never emotion/ambient). */
 export const MOUTH_EXPRESSION_KEY = "aa" as const;
+
+/** Exponential rate for the mouth weight: 0.4 of the remaining gap per 60 Hz frame. */
+const MOUTH_LAMBDA = 31;
 
 /**
  * Inspect an expressionManager's expressionMap: list available expression keys
@@ -27,16 +32,11 @@ interface MouthExpressionManager {
   getExpression(name: string): unknown;
 }
 
-export interface MouthLipsyncOptions {
-  /** Per-step lerp factor toward the target weight (0..1; 1 = snap). */
-  smoothing?: number;
-}
-
-/** Amplitude-only mouth state machine: target in [0,1], lerped, writes only `aa`. */
+/** Amplitude-only mouth state machine: target in [0,1], eased, writes only `aa`. */
 export interface MouthLipsync {
   /** Set the desired mouth-open target, clamped to [0,1]. */
   setOpen(value: number): void;
-  /** Advance one frame: lerp current toward target, write the `aa` weight. */
+  /** Advance by `dt` seconds: ease current toward target, write the `aa` weight. */
   step(dt: number, em: MouthExpressionManager): void;
   /** Ease the mouth back to 0 (closed). */
   stop(): void;
@@ -47,10 +47,9 @@ export interface MouthLipsync {
 /**
  * Pure amplitude lip-sync mouth driver (no viseme).
  * Owns ONLY the `aa` preset; never touches blink/lookAt/emotion keys.
- * No-ops when the model lacks `aa`. Frame-rate handling is the caller's dt.
+ * No-ops when the model lacks `aa`. Eases by the caller's dt, so the rate holds at any frame rate.
  */
-export function createMouthLipsync(options: MouthLipsyncOptions = {}): MouthLipsync {
-  const smoothing = Math.min(1, Math.max(0, options.smoothing ?? 0.4));
+export function createMouthLipsync(): MouthLipsync {
   let target = 0;
   let current = 0;
 
@@ -58,9 +57,9 @@ export function createMouthLipsync(options: MouthLipsyncOptions = {}): MouthLips
     setOpen(value) {
       target = Math.min(1, Math.max(0, value));
     },
-    step(_dt, em) {
+    step(dt, em) {
       if (em.getExpression(MOUTH_EXPRESSION_KEY) == null) return;
-      current += (target - current) * smoothing;
+      current = THREE.MathUtils.damp(current, target, MOUTH_LAMBDA, dt);
       em.setValue(MOUTH_EXPRESSION_KEY, current);
     },
     stop() {
