@@ -9,6 +9,7 @@ import {
   type ReactionWait,
   type ThreadReactionThresholdsSettingsStore,
 } from "../../../../../settings/threads/thread-reaction-thresholds-settings";
+import { Row } from "../../../../../ui/controls/row/row";
 import { Segment } from "../../../../../ui/controls/segment/segment";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
@@ -64,11 +65,10 @@ function ThreadsSource({
 
   return (
     <SourceGroup row={row} title={t("threadReactions.fold")} aside={aside}>
-      <div className="yui-row">
-        <div className="yui-row__main">
-          <span className="yui-row__label">{t("threadReactionThresholds.count_label")}</span>
-          <span className="yui-row__sub">{t("threadReactionThresholds.count_sub")}</span>
-        </div>
+      <Row
+        label={t("threadReactionThresholds.count_label")}
+        sub={t("threadReactionThresholds.count_sub")}
+      >
         <Segment
           className="yui-reaction-thresholds-count-seg"
           options={REACTION_COUNTS.map((n) => ({ value: n, label: countLabel(n) }))}
@@ -76,12 +76,11 @@ function ThreadsSource({
           label={t("threadReactionThresholds.count_label")}
           onValueChange={store.setCount}
         />
-      </div>
-      <div className="yui-row">
-        <div className="yui-row__main">
-          <span className="yui-row__label">{t("threadReactionThresholds.wait_label")}</span>
-          <span className="yui-row__sub">{t("threadReactionThresholds.wait_sub")}</span>
-        </div>
+      </Row>
+      <Row
+        label={t("threadReactionThresholds.wait_label")}
+        sub={t("threadReactionThresholds.wait_sub")}
+      >
         <Segment
           className="yui-reaction-thresholds-wait-seg"
           options={REACTION_WAITS.map((n) => ({ value: n, label: waitLabel(n) }))}
@@ -89,7 +88,7 @@ function ThreadsSource({
           label={t("threadReactionThresholds.wait_label")}
           onValueChange={store.setWait}
         />
-      </div>
+      </Row>
     </SourceGroup>
   );
 }

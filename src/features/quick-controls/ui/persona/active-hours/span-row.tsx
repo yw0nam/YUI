@@ -1,5 +1,6 @@
 /** One active-hours span row: start – end (next day) · pace · remove. */
 
+import "../../../../../ui/controls/number-field/number-field.css";
 import { useLayoutEffect, useRef } from "react";
 import {
   PACES,
@@ -8,7 +9,8 @@ import {
   wrapsMidnight,
 } from "../../../../../settings/active-hours/spans";
 import { Select } from "../../../../../ui/controls/select";
-import { CROSS_SVG } from "../../../../../ui/glyph/glyph-markup";
+import { Glyph } from "../../../../../ui/glyph/glyph";
+import { BOLD_ICON_ATTRS, CROSS_PATHS } from "../../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../../ui/i18n";
 import { setValue } from "../../sections/set-value/set-value";
 
@@ -48,9 +50,7 @@ export function SpanRow({
           className="yui-time-input"
           aria-label={t("active_hours.end_aria")}
         />
-        {wrapsMidnight(span) && (
-          <span className="yui-cue__suffix">{t("active_hours.next_day")}</span>
-        )}
+        {wrapsMidnight(span) && <span className="yui-num__unit">{t("active_hours.next_day")}</span>}
       </div>
       <Select<Pace>
         className="yui-hours__pace"
@@ -64,9 +64,9 @@ export function SpanRow({
         className="yui-cue__delete"
         aria-label={t("active_hours.remove_aria")}
         onClick={() => row.current && onRemove(row.current)}
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with other surfaces
-        dangerouslySetInnerHTML={{ __html: CROSS_SVG }}
-      />
+      >
+        <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
+      </button>
     </div>
   );
 }

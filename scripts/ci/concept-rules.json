@@ -94,11 +94,6 @@
         "file": "src/features/quick-controls/ui/plugins/plugin-group.tsx",
         "text": "<Switch",
         "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/proactive/cue-list/cue-list-group.tsx",
-        "text": "<Switch",
-        "count": 1
       }
     ],
     "reason": "https://github.com/yw0nam/YUI/issues/2142 — excluded: cue-row.tsx is a list row with a trigger field and delete, characters-section.tsx a face with two sub lines, filler-section.tsx a section-head switch"
