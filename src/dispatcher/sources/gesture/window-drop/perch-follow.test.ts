@@ -59,6 +59,7 @@ function follow(timers = { setInterval, clearInterval }) {
   const subject = createPerchFollow({
     windowBounds,
     getWindow: () => petWindow,
+    footprint: perch.footprint,
     renderer: perch.renderer,
     listMonitors: async () => MONITORS,
     setGuardPaused,

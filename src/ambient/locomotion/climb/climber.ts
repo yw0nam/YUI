@@ -31,6 +31,7 @@ import type {
 } from "../../../config/validators/avatar/types";
 import type { MotionKind, ScreenPoint, WindowRect } from "../../../contract";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import {
   clampToFloorSegments,
   type DescentEdge,
@@ -123,6 +124,8 @@ export interface ClimberDeps {
     | "isPerched"
   >;
   getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
   /** Converts a probe's client px to screen points over the real pet window's content origin. */
   clientToScreen(p: ScreenPoint): Promise<ScreenPoint>;
   /** Parks the real window once for the monitor-wall climb; the virtual window it hands

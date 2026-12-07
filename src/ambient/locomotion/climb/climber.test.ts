@@ -379,6 +379,20 @@ function makeHarness(
       isPerched: () => perched,
     },
     getWindow: () => travelWin ?? realWindow,
+    footprint: async () => {
+      const anchor = over.anchor === undefined ? ANCHOR : over.anchor;
+      const charHpx = over.charHpx === undefined ? CHAR_HPX : over.charHpx;
+      const charWpx = over.charWpx === undefined ? 160 : over.charWpx;
+      if (!anchor || charHpx === null || charWpx === null) return null;
+      const toScreen =
+        over.clientToScreen ?? (async (p: { x: number; y: number }) => ({ x: p.x + pos.x, y: p.y + pos.y }));
+      const feet = await toScreen(anchor);
+      return {
+        feet,
+        box: { x: feet.x - charWpx / 2, y: feet.y - charHpx, width: charWpx, height: charHpx },
+        seat: { x: feet.x, y: feet.y - 120 },
+      };
+    },
     travel: fakeTravel,
     listMonitors: async () => over.monitors ?? [MONITOR],
     listWindows: async () => {
@@ -548,6 +562,21 @@ describe("createClimber — up", () => {
     // Outside means to the RIGHT of a right edge: 1400 + 75 - 200.
     expect(h.at().x).toBe(1400 + WALL_OFFSET - ANCHOR.x);
     expect(h.yaws[0]).toEqual({ rad: -CLIMB_YAW_RAD, easeMs: CLIMB_YAW_EASE_MS });
+  });
+
+  it("finds the wall under her feet when her window's origin is off every monitor", async () => {
+    // The window origin (400, 1080) hangs left of a screen that starts at x 500, while her
+    // feet (600, 1500) stand on its floor.
+    const shifted: ScreenMonitor = {
+      bounds: { x: 500, y: 0, width: 2500, height: 1600 },
+      workArea: { x: 500, y: 100, width: 2500, height: 1400 },
+      scaleFactor: 1,
+    };
+    const h = makeHarness({ position: { x: 400, y: 1080 }, monitors: [shifted] });
+    h.climber.start();
+    await h.skipInterval();
+
+    expect(h.outcomes).toEqual([{ kind: "start", direction: "up", target: TARGET }]);
   });
 
   it("climbs the wall, pulls over the ledge and sits on the top edge", async () => {

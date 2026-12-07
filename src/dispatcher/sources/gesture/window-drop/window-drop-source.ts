@@ -32,6 +32,7 @@ import type {
   PeekConfig,
 } from "../../../../config/validators/avatar/types";
 import type { ScreenPoint, WindowRect } from "../../../../contract";
+import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import type {
   PerchTargets,
   PlacementOptions,
@@ -76,6 +77,8 @@ export interface WindowDropSourceDeps {
   invoke: DropInvoke;
   /** Resolve the pet window (lazily — `getCurrentWindow()` throws off-Tauri). */
   getWindow: () => DropWindow;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
   listen: DropListen;
   /** Whether side-peek intent is currently active. */
   peekActive?: () => boolean;
@@ -245,6 +248,7 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
   const follow = createPerchFollow({
     windowBounds: deps.windowBounds,
     getWindow,
+    footprint: deps.footprint,
     renderer,
     listMonitors: deps.listMonitors,
     setGuardPaused: deps.setGuardPaused,
@@ -255,6 +259,7 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
     renderer,
     invoke,
     getWindow,
+    footprint: deps.footprint,
     peekActive: deps.peekActive ?? (() => false),
     onSitLost: () => deps.onSitLost?.(),
     follow,
@@ -403,6 +408,7 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
 
   const place = createPlacement({
     renderer,
+    footprint: deps.footprint,
     invoke,
     getWindow,
     getPeekConfig,

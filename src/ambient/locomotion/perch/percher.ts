@@ -20,6 +20,7 @@ import type {
 } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import {
   MOVE_TH,
   PERCH_AMBIGUOUS_LOST_TICKS,
@@ -169,6 +170,8 @@ export interface PercherDeps {
     setBodyYaw(rad: number, easeMs: number): void;
   };
   getWindow(): PercherWindow;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
   listWindows(): Promise<WindowRect[]>;
   listMonitors(): Promise<ScreenMonitor[]>;
   getConfig(): PerchWalkConfig;

@@ -147,6 +147,7 @@ export function wireWindowSources(deps: {
     windowDropSource = createWindowDropSource({
       bus,
       renderer,
+      footprint,
       invoke: (cmd) => invoke(cmd) as Promise<WindowRect[]>,
       // The whole window: the programmatic placement path moves it, so the drop source owns
       // both halves of the perch geometry.

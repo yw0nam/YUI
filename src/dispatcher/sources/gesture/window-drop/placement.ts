@@ -8,6 +8,7 @@
 
 import type { PeekConfig } from "../../../../config/validators/avatar/types";
 import type { ScreenPoint, WindowRect } from "../../../../contract";
+import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import type {
   PlacementOptions,
   PlacementRequest,
@@ -31,6 +32,8 @@ interface CommitOutcome {
 
 export interface PlacementDeps {
   renderer: Pick<PerchProbeSource, "getPerchProbe">;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
   invoke: DropInvoke;
   getWindow: () => DropWindow;
   getPeekConfig: () => PeekConfig;

@@ -12,6 +12,7 @@
  */
 
 import type { ScreenPoint, WindowRect } from "../../../../contract";
+import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import {
   containsSeat,
   MOVE_TH,
@@ -56,6 +57,8 @@ export interface PerchWatchDeps {
   invoke: DropInvoke;
   /** Resolve the pet window (lazily — `getCurrentWindow()` throws off-Tauri). */
   getWindow: () => DropWindow;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
   /** Whether side-peek intent is currently active. */
   peekActive: () => boolean;
   /** An armed sit lost its host — the seat is gone and the character hangs where it was. */

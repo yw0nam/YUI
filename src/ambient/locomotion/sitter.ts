@@ -28,7 +28,7 @@ export interface SitterDeps {
     "onTick" | "playMotion" | "getCurrentMotion" | "getCharacterAnchor" | "getPerchProbe"
   >;
   /** Where she is on screen; the window sinks by its feet-to-seat drop. */
-  footprint?: ReadFootprint;
+  footprint: ReadFootprint;
   /** Defaults to the global document; injected in tests. */
   doc?: WalkerDoc;
 }

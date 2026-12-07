@@ -2,6 +2,7 @@
 
 import { vi } from "vitest";
 import type { WindowRect } from "../../../../contract";
+import type { Footprint } from "../../../../io/window/geometry/footprint";
 import type { BusEnvelope, EventBus } from "../../../core/event-bus";
 
 /** Minimal in-memory bus capturing pushes. */
@@ -52,6 +53,35 @@ export function makePerchSource(perched = true) {
       isPerched: vi.fn(() => state.perched),
       setPerchTarget: vi.fn(),
     },
+    /** The probe's seat over the default pet origin (260, 370). */
+    footprint: async () => makeFootprint({ x: 260, y: 370 }),
+  };
+}
+
+/**
+ * Her footprint over `origin`: the seat `seatPx` from it (the probe's seat px), her feet
+ * `anchorPx` over it. A null width models a renderer that cannot measure her, which the
+ * reader reports as no footprint at all.
+ */
+export function makeFootprint(
+  origin: { x: number; y: number },
+  opts: {
+    seatPx?: { x: number; y: number };
+    charHpx?: number;
+    charWpx?: number | null;
+    anchorPx?: { x: number; y: number };
+  } = {},
+): Footprint | null {
+  const seatPx = opts.seatPx ?? { x: 40, y: 30 };
+  const charHpx = opts.charHpx ?? 200;
+  const charWpx = opts.charWpx === undefined ? 160 : opts.charWpx;
+  const anchorPx = opts.anchorPx ?? { x: 200, y: 420 };
+  if (charWpx === null) return null;
+  const feet = { x: origin.x + anchorPx.x, y: origin.y + anchorPx.y };
+  return {
+    feet,
+    box: { x: feet.x - charWpx / 2, y: feet.y - charHpx, width: charWpx, height: charHpx },
+    seat: { x: origin.x + seatPx.x, y: origin.y + seatPx.y },
   };
 }
 

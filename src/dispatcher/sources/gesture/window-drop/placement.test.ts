@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { avatarFixture } from "../../../../config/load-test-helpers";
 import type { WindowRect } from "../../../../contract";
 import { createPlacement } from "./placement";
-import { makeWindow, win } from "./test-helpers";
+import { makeFootprint, makeWindow, win } from "./test-helpers";
 
 /** Seat at global (300, 400): frame origin (260, 370) + seatPx (40, 30). */
 function makeDeps(windows: WindowRect[]) {
@@ -20,6 +20,7 @@ function makeDeps(windows: WindowRect[]) {
     moveTo,
     deps: {
       renderer: { getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })) },
+      footprint: async () => makeFootprint(origin),
       invoke: vi.fn(async () => windows),
       getWindow: () => ({
         frame: vi.fn(async () => ({ ...origin, width: 400, height: 600 })),

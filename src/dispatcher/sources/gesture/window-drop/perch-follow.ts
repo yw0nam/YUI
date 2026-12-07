@@ -11,6 +11,7 @@
  */
 
 import type { WindowRect } from "../../../../contract";
+import type { ReadFootprint } from "../../../../io/window/geometry/footprint";
 import {
   monitorAtLogical,
   type ScreenMonitor,
@@ -26,6 +27,8 @@ const FOLLOW_MS = 16;
 export interface PerchFollowDeps {
   windowBounds(windowNumber: number): Promise<WindowRect | null>;
   getWindow: () => DropWindow;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
   renderer: Pick<PerchProbeSource, "getPerchProbe" | "isPerched">;
   listMonitors(): Promise<ScreenMonitor[]>;
   /** Pause the keep-on-screen guard while the follow owns the window position. */

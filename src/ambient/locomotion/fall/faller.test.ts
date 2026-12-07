@@ -327,6 +327,8 @@ function makeHarness(
   const ends = vi.fn();
 
   const origin = over.position ?? WINDOW_POS;
+  const toScreen =
+    over.clientToScreen ?? (async (p: { x: number; y: number }) => ({ x: p.x + origin.x, y: p.y + origin.y }));
 
   const deps: FallerDeps = {
     renderer: {
@@ -359,6 +361,20 @@ function makeHarness(
         positions.push({ x, y });
       },
     }),
+    footprint: async () => {
+      const x = over.feetX === undefined ? 200 : over.feetX;
+      const y = over.feetY === undefined ? FEET_Y : over.feetY;
+      const charHpx = over.charHpx === undefined ? CHAR_HPX : over.charHpx;
+      const charWpx = over.charWpx === undefined ? CHAR_WPX : over.charWpx;
+      if (x === null || y === null || charHpx === null || charWpx === null) return null;
+      const feet = await toScreen({ x, y });
+      const seat = await toScreen({ x: 200, y: 300 });
+      return {
+        feet,
+        box: { x: feet.x - charWpx / 2, y: feet.y - charHpx, width: charWpx, height: charHpx },
+        seat,
+      };
+    },
     currentMotionKind: () => (currentMotion ? MOTION_KINDS[currentMotion.id] : null),
     listMonitors: async () => over.monitors ?? [over.monitor ?? MONITOR],
     listWindows: async () => {
@@ -373,8 +389,7 @@ function makeHarness(
     onLand: lands,
     onCue: cues,
     onEnd: ends,
-    clientToScreen:
-      over.clientToScreen ?? (async (p) => ({ x: p.x + origin.x, y: p.y + origin.y })),
+    clientToScreen: toScreen,
   };
 
   const faller = createFaller(deps);

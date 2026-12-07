@@ -61,6 +61,7 @@ export function wireFaller(deps: {
     const createdFaller = createFaller({
       renderer,
       getWindow: deps.travelFrame.getWindow,
+      footprint: deps.footprint,
       clientToScreen,
       currentMotionKind: () => {
         const current = renderer.getCurrentMotion();

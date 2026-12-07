@@ -25,7 +25,7 @@ describe("perch-watch — adopted sit", () => {
   });
 
   function adopted(origin: "commit" | "adopt" = "adopt") {
-    const { renderer } = makePerchSource();
+    const { renderer, footprint } = makePerchSource();
     const armed = win({ name: "Armed", windowNumber: 42 });
     const invoke = vi.fn(async () => [armed]);
     const follow = { start: vi.fn(), stop: vi.fn() };
@@ -34,6 +34,7 @@ describe("perch-watch — adopted sit", () => {
       renderer,
       invoke,
       getWindow: () => makeWindow({ x: 260, y: 370 }),
+      footprint,
       peekActive: () => false,
       follow,
       setInterval,

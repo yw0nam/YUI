@@ -95,6 +95,7 @@ export function wireClimber(deps: {
     climber = createClimber({
       renderer,
       getWindow: deps.travelFrame.getWindow,
+      footprint: deps.footprint,
       clientToScreen,
       travel: deps.travelFrame.travel,
       listMonitors: listScreenMonitors,

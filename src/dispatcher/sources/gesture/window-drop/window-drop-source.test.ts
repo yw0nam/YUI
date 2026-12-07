@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { avatarFixture } from "../../../../config/load-test-helpers";
 import type { WindowRect } from "../../../../contract";
 import type { BusEnvelope, EventBus } from "../../../core/event-bus";
-import { DEFAULT_POLL_MS, makeBus, makePerchSource, makeWindow, tick, win } from "./test-helpers";
+import { DEFAULT_POLL_MS, makeBus, makeFootprint, makePerchSource, makeWindow, tick, win } from "./test-helpers";
 import {
   createWindowDropSource as createWindowDropSourceImpl,
   type WindowDropSourceDeps,
@@ -29,6 +29,7 @@ function createWindowDropSource(
     | "getPeekConfig"
     | "getGestureCues"
     | "renderer"
+    | "footprint"
     | "sitDown"
     | "windowBounds"
     | "listMonitors"
@@ -39,6 +40,7 @@ function createWindowDropSource(
         WindowDropSourceDeps,
         | "getPeekConfig"
         | "getGestureCues"
+        | "footprint"
         | "sitDown"
         | "windowBounds"
         | "listMonitors"
@@ -52,6 +54,13 @@ function createWindowDropSource(
   return createWindowDropSourceImpl({
     ...deps,
     renderer: { setPerchTarget: () => {}, ...deps.renderer },
+    // The drop geometry over whatever frame the test's window reports, unless it names its own.
+    footprint:
+      deps.footprint ??
+      (async () => {
+        const frame = await deps.getWindow().frame();
+        return makeFootprint({ x: frame.x, y: frame.y });
+      }),
     getPeekConfig: deps.getPeekConfig ?? (() => avatarFixture().peek),
     getGestureCues: deps.getGestureCues ?? (() => CUES),
     // The sit-down lands at once unless a test holds it.
@@ -439,7 +448,7 @@ describe("window-drop-source — no perch", () => {
     const getWindow = () => makeWindow({ x: 0, y: 0 });
     const { listen, fire } = makeListen();
 
-    const source = createWindowDropSource({ bus, renderer, invoke, getWindow, listen });
+    const source = createWindowDropSource({ bus, renderer, footprint: async () => null, invoke, getWindow, listen });
     await source.start();
     source.adoptSit(1, { x: 0, y: 0 }, 200, "adopt");
     source.notePickup();
@@ -478,7 +487,7 @@ describe("window-drop-source — no perch", () => {
     const getWindow = () => makeWindow({ x: 0, y: 0 });
     const { listen, fire } = makeListen();
 
-    const source = createWindowDropSource({ bus, renderer, invoke, getWindow, listen });
+    const source = createWindowDropSource({ bus, renderer, footprint: async () => null, invoke, getWindow, listen });
     await source.start();
     fire("main");
     await settleRelease();
@@ -504,6 +513,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 100, y: 0 }, { seatPx: { x: seatX, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 100, y: 0 }),
       listen,
@@ -546,6 +556,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 250, y: 300 } }),
       invoke: vi.fn(async () => [target]),
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -579,6 +590,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 300, y: 300 } }),
       invoke: vi.fn(async () => [side, top]),
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -617,6 +629,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 100, y: 0 }, { seatPx: { x: 200, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 100, y: 0 }),
       listen,
@@ -653,6 +666,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 100, y: 0 }, { seatPx: { x: 200, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 100, y: 0 }),
       listen,
@@ -690,6 +704,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 100, y: 0 }, { seatPx: { x: 200, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 100, y: 0 }),
       listen,
@@ -717,6 +732,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 300, y: 300 } }),
       invoke: vi.fn(async () => [cover, behind]),
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -871,6 +887,8 @@ describe("window-drop-source — peek loss poll", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () =>
+        state.probe ? makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 300, y: 300 } }) : null,
       invoke,
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -956,6 +974,7 @@ describe("window-drop-source — peek loss poll", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 300, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -1912,6 +1931,7 @@ describe("window-drop-source — drag miss", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => null,
       invoke,
       getWindow,
       listen,
@@ -2203,6 +2223,7 @@ describe("window-drop-source — host loss fall", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 300, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -2279,6 +2300,10 @@ describe("window-drop-source — geometry save gating", () => {
           order.push("settle");
           return null;
         },
+      },
+      footprint: async () => {
+        order.push("settle");
+        return null;
       },
       invoke: vi.fn(async () => []),
       getWindow: () => makeWindow({ x: 260, y: 370 }),
