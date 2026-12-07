@@ -9,7 +9,7 @@
  * Flow on each release:
  *   1. probe = renderer.getPerchProbe(). null (no VRM / projection failed) →
  *      push user.window_sit_exit when something was held at pickup, and stop.
- *   2. seatGlobal = petPxToGlobalPoints(seatPx, frame origin).
+ *   2. seatGlobal = the seat px over the frame origin (screen points).
  *   3. windows = invoke("list_windows")  (front-to-back, topmost first).
  *   4. target = first window whose catch zone contains the seat (topmost wins).
  *   5. hit → proactive.window_sit at once, the sit crossfades in place, then
@@ -32,6 +32,7 @@ import type {
   PeekConfig,
 } from "../../../../config/validators/avatar/types";
 import type { WindowRect } from "../../../../contract";
+import type { ScreenPoint } from "../../../../io/window/capture/screen-point";
 import type {
   PerchTargets,
   PlacementOptions,
@@ -42,7 +43,6 @@ import { containsSeat } from "../../../../io/window/geometry/perch";
 import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
 import { THREADS_WINDOW_LABEL } from "../../../../io/window/openers/threads-window";
 import { createLogger } from "../../../../logger";
-import type { ScreenPoint } from "../../../../renderer/geometry/probe/perch-geometry";
 import {
   inCatchZone,
   inSideCatchZone,

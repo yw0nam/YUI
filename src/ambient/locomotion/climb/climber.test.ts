@@ -180,7 +180,7 @@ function makeHarness(
     charWpx?: number | null;
     /** Random draw for descent choices. */
     rng?: () => number;
-    /** The fix hands the adapter's conversion to createClimber; injecting it keeps the case compiling today. */
+    /** The adapter's conversion, as wired in production. */
     clientToScreen?: (p: { x: number; y: number }) => Promise<{ x: number; y: number }>;
   } = {},
 ) {
@@ -327,12 +327,7 @@ function makeHarness(
     },
   };
 
-  /** The fix adds clientToScreen to ClimberDeps; typing the deps with it keeps the case compiling today. */
-  type DepsWithScreen = ClimberDeps & {
-    clientToScreen(p: { x: number; y: number }): Promise<{ x: number; y: number }>;
-  };
-
-  const deps: DepsWithScreen = {
+  const deps: ClimberDeps = {
     renderer: {
       onTick: (fn) => {
         tick = fn;
@@ -857,8 +852,8 @@ describe("createClimber — up", () => {
         direction: "up",
         target: {
           windowNumber: 9,
-          side: "left",
-          edgeX: 1000,
+          side: "right",
+          edgeX: 1100,
           topY: 520,
           bottomY: 770,
           width: 100,
@@ -869,8 +864,8 @@ describe("createClimber — up", () => {
         },
       },
     ]);
-    // 1000 − the 75 stand-off − the 200 anchor: she walks under herself, not the view.
-    expect(h.walkTargets).toEqual([725]);
+    // 1100 + the 75 stand-off − the 200 anchor: she walks under herself, not the view.
+    expect(h.walkTargets).toEqual([975]);
   });
 });
 

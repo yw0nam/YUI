@@ -12,6 +12,7 @@
  */
 
 import type { WindowRect } from "../../../../contract";
+import type { ScreenPoint } from "../../../../io/window/capture/screen-point";
 import {
   containsSeat,
   MOVE_TH,
@@ -20,8 +21,6 @@ import {
 } from "../../../../io/window/geometry/perch";
 import type { ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../../logger";
-import type { ScreenPoint } from "../../../../renderer/geometry/probe/perch-geometry";
-import { petPxToGlobalPoints } from "../../../../renderer/geometry/probe/perch-geometry";
 import type { EventBus } from "../../../core/event-bus";
 import type { PerchFollow } from "./perch-follow";
 
@@ -49,7 +48,7 @@ export function projectSeat(
   probe: { seatPx: { x: number; y: number } },
   origin: { x: number; y: number },
 ): ScreenPoint {
-  return petPxToGlobalPoints(probe.seatPx, origin);
+  return { x: origin.x + probe.seatPx.x, y: origin.y + probe.seatPx.y };
 }
 
 export interface PerchWatchDeps {

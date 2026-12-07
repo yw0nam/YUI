@@ -307,7 +307,7 @@ function makeHarness(
     monitor?: ScreenMonitor;
     monitors?: ScreenMonitor[];
     windows?: () => Promise<WindowRect[]>;
-    /** The fix hands the adapter's conversion to createFaller; injecting it keeps the case compiling today. */
+    /** The adapter's conversion, as wired in production. */
     clientToScreen?: (p: { x: number; y: number }) => Promise<{ x: number; y: number }>;
   } = {},
 ) {
@@ -328,12 +328,7 @@ function makeHarness(
 
   const origin = over.position ?? WINDOW_POS;
 
-  /** The fix adds clientToScreen to FallerDeps; typing the deps with it keeps the case compiling today. */
-  type DepsWithScreen = FallerDeps & {
-    clientToScreen(p: { x: number; y: number }): Promise<{ x: number; y: number }>;
-  };
-
-  const deps: DepsWithScreen = {
+  const deps: FallerDeps = {
     renderer: {
       onTick: (fn) => {
         tick = fn;

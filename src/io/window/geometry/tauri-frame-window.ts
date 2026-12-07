@@ -121,6 +121,15 @@ export function listScreenMonitors(): Promise<ScreenMonitor[]> {
   return availableMonitors().then((monitors) => monitors.map(screenMonitorOf));
 }
 
+/** A point in this window's client CSS px, in screen points. */
+export async function clientToScreen(point: {
+  x: number;
+  y: number;
+}): Promise<{ x: number; y: number }> {
+  const content = await screenWindow().contentFrame();
+  return { x: content.x + point.x, y: content.y + point.y };
+}
+
 export function primaryScreenMonitor(): Promise<ScreenMonitor | null> {
   return primaryMonitor().then((monitor) => (monitor ? screenMonitorOf(monitor) : null));
 }

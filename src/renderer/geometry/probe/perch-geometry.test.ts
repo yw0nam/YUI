@@ -20,7 +20,6 @@ import {
   inSideCatchZone,
   peekOffsetIncrement,
   peekTargetPx,
-  petPxToGlobalPoints,
   projectToScreen,
   SEAT_DROP_DEFAULT,
   SIDE_IN,
@@ -311,15 +310,6 @@ describe("characterScreenHeight", () => {
     const feet = new THREE.Vector3(0, 0, 0);
     expect(characterScreenHeight(atEye, feet, cam, CANVAS_W, CANVAS_H)).toBeNull();
     expect(characterScreenHeight(feet, atEye, cam, CANVAS_W, CANVAS_H)).toBeNull();
-  });
-});
-
-describe("petPxToGlobalPoints", () => {
-  it("adds the pet px to the frame origin in screen points", () => {
-    const g = petPxToGlobalPoints({ x: 40, y: 25 }, { x: 1000, y: 500 });
-    // (1000 + 40, 500 + 25) = (1040, 525)
-    expect(g.x).toBeCloseTo(1040, 6);
-    expect(g.y).toBeCloseTo(525, 6);
   });
 });
 

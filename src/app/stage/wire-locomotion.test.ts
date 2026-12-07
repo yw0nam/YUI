@@ -172,6 +172,13 @@ describe("wireLocomotion", () => {
       async outerSize() {
         return { ...size };
       },
+      // The pet window draws edge to edge: its content area is its frame.
+      async innerPosition() {
+        return { ...position };
+      },
+      async innerSize() {
+        return { ...size };
+      },
       async scaleFactor() {
         return 1;
       },

@@ -36,25 +36,28 @@ export type ScreenProbes = Pick<
 export function createScreenProbes(deps: ScreenProbeDeps): ScreenProbes {
   const { camera, getVrm, getModelBox, mountWidth, mountHeight, hipsBone, seatDrop, cameraAt } =
     deps;
-  const liveBoxScratch = new THREE.Box3();
+  const bodyBoxScratch = new THREE.Box3();
+  const bodyOffsetScratch = new THREE.Vector3();
   const pxPerMetreScratch = new THREE.Vector3();
   const pxPerMetreForward = new THREE.Vector3();
-  const liveFeetScratch = new THREE.Vector3();
-  const liveHeadScratch = new THREE.Vector3();
+  const bodyFeetScratch = new THREE.Vector3();
+  const headScratch = new THREE.Vector3();
 
-  function liveCharacterHeight(head: THREE.Object3D, w: number, h: number): number | null {
+  /** Her rest-pose load box carried by the scene's x and z — the peek pin, not the perch pin. */
+  function bodyBox(): THREE.Box3 | null {
     const currentVrm = getVrm();
-    const liveBox = currentVrm ? liveBoxScratch.setFromObject(currentVrm.scene) : null;
-    const box = liveBox && !liveBox.isEmpty() ? liveBox : getModelBox();
+    const box = getModelBox();
+    if (!currentVrm || !box) return null;
+    const { position } = currentVrm.scene;
+    return bodyBoxScratch.copy(box).translate(bodyOffsetScratch.set(position.x, 0, position.z));
+  }
+
+  /** Her standing height in px: the head bone over the carried box's feet. */
+  function characterHeight(head: THREE.Object3D, w: number, h: number): number | null {
+    const box = bodyBox();
     if (!box) return null;
-    liveFeetScratch.set((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2);
-    return characterScreenHeight(
-      head.getWorldPosition(liveHeadScratch),
-      liveFeetScratch,
-      camera,
-      w,
-      h,
-    );
+    bodyFeetScratch.set((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2);
+    return characterScreenHeight(head.getWorldPosition(headScratch), bodyFeetScratch, camera, w, h);
   }
 
   /** Pixels per metre at her feet through `cam` on a canvas `canvasH` tall; null when not finite. */
@@ -86,16 +89,16 @@ export function createScreenProbes(deps: ScreenProbeDeps): ScreenProbes {
       return { feetShare: feet.y, scale: there / now };
     },
     getCharacterAnchor() {
-      const modelBox = getModelBox();
-      if (!modelBox) return null;
+      const box = bodyBox();
+      if (!box) return null;
       camera.updateMatrixWorld();
-      return projectFeetAnchor(modelBox, camera, mountWidth(), mountHeight());
+      return projectFeetAnchor(box, camera, mountWidth(), mountHeight());
     },
     getCharacterWidthPx() {
-      const modelBox = getModelBox();
-      if (!modelBox) return null;
+      const box = bodyBox();
+      if (!box) return null;
       camera.updateMatrixWorld();
-      return projectBoxWidthPx(modelBox, camera, mountWidth());
+      return projectBoxWidthPx(box, camera, mountWidth());
     },
     getPerchProbe() {
       const currentVrm = getVrm();
@@ -113,7 +116,7 @@ export function createScreenProbes(deps: ScreenProbeDeps): ScreenProbes {
       const seatPx = projectToScreen(seat, camera, w, h);
       if (!seatPx) return null;
 
-      const charHpx = liveCharacterHeight(head, w, h);
+      const charHpx = characterHeight(head, w, h);
       if (charHpx === null) return null;
 
       return { seatPx: { x: seatPx.x, y: seatPx.y }, charHpx };
@@ -127,7 +130,7 @@ export function createScreenProbes(deps: ScreenProbeDeps): ScreenProbes {
       const w = mountWidth();
       const h = mountHeight();
       camera.updateMatrixWorld();
-      const charHpx = liveCharacterHeight(head, w, h);
+      const charHpx = characterHeight(head, w, h);
       if (charHpx === null || !Number.isFinite(charHpx) || charHpx <= 0) return null;
       const project = (bone: THREE.Object3D | null | undefined) =>
         bone ? projectToScreen(bone.getWorldPosition(new THREE.Vector3()), camera, w, h) : null;
@@ -161,9 +164,9 @@ export function createScreenProbes(deps: ScreenProbeDeps): ScreenProbes {
       };
     },
     getPxPerMetre() {
-      const modelBox = getModelBox();
-      if (!getVrm() || !modelBox) return null;
-      return pxPerMetre(camera, modelBox, mountHeight());
+      const box = bodyBox();
+      if (!box) return null;
+      return pxPerMetre(camera, box, mountHeight());
     },
   };
 }

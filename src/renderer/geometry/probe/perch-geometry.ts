@@ -14,15 +14,8 @@
  */
 
 import * as THREE from "three";
-import type { ScreenRect } from "../../../contract";
-
-/** A point in pet-window canvas px. */
-export interface ScreenPoint {
-  /** Pixels from the left edge of the canvas. */
-  x: number;
-  /** Pixels from the top edge of the canvas. */
-  y: number;
-}
+import type { ScreenPoint, ScreenRect } from "../../../contract";
+import type { ScreenAnchor } from "./project-anchor";
 
 /** Side catch-zone band tuning, as fractions of the character's screen height. */
 interface SideCatchZoneOpts {
@@ -58,7 +51,7 @@ export function projectToScreen(
   camera: THREE.Camera,
   canvasW: number,
   canvasH: number,
-): ScreenPoint | null {
+): ScreenAnchor | null {
   scratch.copy(world).project(camera);
   const x = (scratch.x * 0.5 + 0.5) * canvasW;
   const y = (1 - (scratch.y * 0.5 + 0.5)) * canvasH;
@@ -104,11 +97,6 @@ export function characterScreenHeight(
   const feet = projectToScreen(feetWorld, camera, canvasW, canvasH);
   if (head === null || feet === null) return null;
   return Math.abs(head.y - feet.y);
-}
-
-/** Convert a pet-window pixel to a global screen point, adding it to the window's frame origin in screen points. */
-export function petPxToGlobalPoints(px: ScreenPoint, origin: ScreenPoint): ScreenPoint {
-  return { x: origin.x + px.x, y: origin.y + px.y };
 }
 
 /**
