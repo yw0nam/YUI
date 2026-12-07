@@ -336,10 +336,7 @@ describe("window-resize-source — wheel handler", () => {
     await settle();
 
     expect(setFrame).toHaveBeenCalledTimes(1);
-    expect(state.x).toBeCloseTo(994, 6);
-    expect(state.y).toBe(486);
-    expect(state.width).toBeCloseTo(212, 6);
-    expect(state.height).toBeCloseTo(318, 6);
+    expect({ ...state }).toEqual({ x: 994, y: 486, width: 212, height: 318 });
   });
 
   it("three notches up and three down keep her feet within a point and return the window where it started", async () => {

@@ -132,18 +132,8 @@ export function createWindowResizeSource(deps: WindowResizeSourceDeps): WindowRe
           feet,
         );
         if (next) {
-          await win.setFrame({
-            x: next.pos.x,
-            y: next.pos.y,
-            width: next.size.width,
-            height: next.size.height,
-          });
-          const applied = {
-            x: Math.round(next.pos.x),
-            y: Math.round(next.pos.y),
-            width: Math.round(next.size.width),
-            height: Math.round(next.size.height),
-          };
+          const applied = { ...next.pos, ...next.size };
+          await win.setFrame(applied);
           log.debug("resize.applied", applied);
           deps.onApplied?.(applied);
         }
