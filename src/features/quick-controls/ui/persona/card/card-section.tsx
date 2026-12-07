@@ -236,7 +236,11 @@ export function CardSection({
       <div className="yui-card-body" hidden={!open}>
         <div className="yui-group">
           <div className="yui-card__namerow">
-            <Face entry={shown} size={36} className="yui-card-thumb" hidden={!hasPicture} />
+            {hasPicture ? (
+              <Face entry={shown} size={36} className="yui-card-thumb" />
+            ) : (
+              <span className="yui-card-thumb" hidden />
+            )}
             <Row
               className={nameInvalid ? "yui-input-row is-invalid" : "yui-input-row"}
               htmlFor="yui-card-name"
