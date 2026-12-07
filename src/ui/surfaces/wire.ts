@@ -66,6 +66,8 @@ export function wireMessageSurfaces(deps: {
       presetId: deps.boundId ?? presetIdForWindow(),
       settingsBridge: deps.settingsBridge,
     }),
+    // The unified composer is always open, so a summon is not held for it.
+    { holdSummon: false },
   );
   const sendName = (): void => {
     remote.setName(deps.characterName.get());

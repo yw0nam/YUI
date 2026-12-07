@@ -1,5 +1,5 @@
 /** Camera rig: fit-to-bounds framing, wheel zoom, the eased orbit polar, and the travel view window. */
-import type * as THREE from "three";
+import * as THREE from "three";
 import type { FramingConfig } from "../../config/validators/avatar/types";
 import {
   CAMERA_AZIMUTH_DEFAULT,
@@ -11,12 +11,8 @@ import {
 } from "./camera-fit";
 import { applyViewWindow, type ViewWindow } from "./view-window";
 
-/**
- * Per-frame ease rate for the effective orbit polar (proportional step). Drag nudges
- * land in ~2 frames (feels direct); the larger jump when the perch clamp tightens the
- * polar into [60°,120°] eases over several frames instead of snapping.
- */
-const ORBIT_EASE_RATE = 0.35;
+/** Exponential rate for the effective orbit polar: 0.35 of the remaining gap per 60 Hz frame. */
+const ORBIT_EASE_LAMBDA = 26;
 /** Below this |Δpolar| (radians) the orbit ease is settled (≈0.06°). */
 const ORBIT_SETTLE_EPS = 1e-3;
 
@@ -31,7 +27,7 @@ export interface CameraRig {
   fit(): void;
   /** Camera half of a canvas resize: aspect (view window or canvas), projection, re-fit, view offset. */
   resize(w: number, h: number): void;
-  step(): void;
+  step(dt: number): void;
   isConverging(): boolean;
   /** Mark the polar as easing so the next frame renders uncapped (perch set/cleared). */
   startEase(): void;
@@ -118,11 +114,11 @@ export function createCameraRig(deps: CameraRigDeps): CameraRig {
   }
 
   /**
-   * Ease effectivePolar one proportional step toward {@link desiredPolar} and re-fit.
+   * Ease effectivePolar one time-based step toward {@link desiredPolar} and re-fit.
    * No-op once settled (sub-epsilon) — keeps idle frames off the re-fit path. Runs each
    * frame from the rAF loop; orbitConverging gates the frame cap while still easing.
    */
-  function stepOrbit(): void {
+  function stepOrbit(dt: number): void {
     const target = desiredPolar();
     const diff = target - effectivePolar;
     if (Math.abs(diff) <= ORBIT_SETTLE_EPS) {
@@ -133,7 +129,7 @@ export function createCameraRig(deps: CameraRigDeps): CameraRig {
       orbitConverging = false;
       return;
     }
-    effectivePolar += diff * ORBIT_EASE_RATE;
+    effectivePolar = THREE.MathUtils.damp(effectivePolar, target, ORBIT_EASE_LAMBDA, dt);
     orbitConverging = true;
     fitCamera();
   }

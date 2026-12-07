@@ -214,18 +214,23 @@ describe("image attachments — tray chips + onSubmit images", () => {
     expect(tray().children.length).toBe(0);
   });
 
-  it("clears the tray after dismissInput() completes", async () => {
+  it("keeps the typed text and the tray through an Esc close and the next summon", async () => {
     s.onSubmit(() => {});
     s.summonInput();
+    await new Promise((r) => requestAnimationFrame(r));
+    field().value = "안녕";
     await pasteImages(pngFile("a.png"));
-    expect(tray().children.length).toBe(1);
 
-    s.dismissInput();
+    field().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     const te = new Event("transitionend") as TransitionEvent & { propertyName: string };
     Object.defineProperty(te, "propertyName", { value: "opacity", configurable: true });
     form().dispatchEvent(te);
+    s.summonInput();
 
-    expect(tray().children.length).toBe(0);
+    expect({ text: field().value, chips: tray().children.length }).toEqual({
+      text: "안녕",
+      chips: 1,
+    });
   });
 
   async function summonOpen(): Promise<void> {
@@ -497,6 +502,27 @@ describe("summonInput — no-op while the input is already open", () => {
 
     expect(form().classList.contains("is-error")).toBe(true);
     expect(field().value).toBe("안녕");
+  });
+});
+
+describe("summonInput — a summon before the dismiss fade ends", () => {
+  it("stays open and shown when the fade's transitionend arrives after the summon", async () => {
+    const { s, mount } = makeSurfaces();
+    const form = mount.querySelector<HTMLElement>(".yui-input")!;
+    s.summonInput();
+    await new Promise((r) => requestAnimationFrame(r));
+    s.dismissInput();
+
+    // A hidden window holds the fade's transitionend until it shows again, after the next summon.
+    s.summonInput();
+    const end = new Event("transitionend") as TransitionEvent;
+    Object.defineProperty(end, "propertyName", { value: "opacity" });
+    form.dispatchEvent(end);
+    await new Promise((r) => requestAnimationFrame(r));
+
+    expect({ hidden: form.hidden, open: s.isInputOpen() }).toEqual({ hidden: false, open: true });
+    s.dispose();
+    mount.remove();
   });
 });
 

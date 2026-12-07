@@ -23,7 +23,8 @@ import type { CommandReplyFrame } from "../../io/chat/push/push-frames";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { SkillSubmitHandler } from "../commands/command-input";
 import { createMessagePlate } from "../message/message-plate";
-import { createSurfaces, type Surfaces } from "./surfaces";
+import { withPlateState } from "../message/plate-state";
+import { createSurfaces, type DraftSurfaces, type Surfaces } from "./surfaces";
 import { createSurfacesRouter } from "./surfaces-router";
 import { noTool } from "./test-helpers";
 
@@ -48,6 +49,7 @@ interface SideFake {
     commandReplyClose?: () => void;
     submit?: SkillSubmitHandler;
     stop?: () => void;
+    inputDraft?: (reply: { id: number; draft: { text: string; images: string[] } | null }) => void;
   };
 }
 
@@ -55,7 +57,7 @@ interface SideFake {
 const argsOf = (side: SideFake, op: string): unknown[][] =>
   side.ops.filter((entry) => entry.op === op).map((entry) => entry.args);
 
-function makeLocal(): Surfaces & SideFake {
+function makeLocal(): DraftSurfaces & SideFake {
   const ops: LoggedOp[] = [];
   const callbacks: SideFake["callbacks"] = {};
   const record =
@@ -95,6 +97,10 @@ function makeLocal(): Surfaces & SideFake {
     hideTool: record("hideTool"),
     summonInput: record("summonInput"),
     dismissInput: record("dismissInput"),
+    takeDraft() {
+      ops.push({ op: "takeDraft", args: [] });
+      return null;
+    },
     setCommands: record("setCommands"),
     setSkills: record("setSkills"),
     showCommandReply: record("showCommandReply"),
@@ -149,6 +155,12 @@ function makeRemote(): RemoteSurfaces & SideFake {
     clearQuote: record("clearQuote"),
     summonInput: record("summonInput"),
     dismissInput: record("dismissInput"),
+    handOverInput: record("handOverInput"),
+    clearInput: record("clearInput"),
+    // Registered once at creation, so it is kept rather than logged with the ops a test drives.
+    onInputDraft(cb) {
+      callbacks.inputDraft = cb;
+    },
     setBusy: record("setBusy"),
     setName: record("setName"),
     showInputError: record("showInputError"),
@@ -165,7 +177,7 @@ function makeRemote(): RemoteSurfaces & SideFake {
 }
 
 describe("createSurfacesRouter", () => {
-  let local: Surfaces & SideFake;
+  let local: DraftSurfaces & SideFake;
   let remote: RemoteSurfaces & SideFake;
   let stream: RemoteSurfaces & SideFake;
   let mode: MessageWindowMode;
@@ -455,10 +467,12 @@ describe("createSurfacesRouter", () => {
     expect(local.ops).toEqual([
       { op: "hideSpeech", args: [] },
       { op: "hideSpeech", args: [] },
+      { op: "takeDraft", args: [] },
     ]);
     expect(remote.ops).toEqual([
       { op: "showInputError", args: ["no response", "retry"] },
       { op: "hideSpeech", args: [] },
+      { op: "clearInput", args: [] },
     ]);
     expect(stream.ops).toEqual([{ op: "showInputError", args: ["no response", undefined] }]);
   });
@@ -506,7 +520,8 @@ describe("createSurfacesRouter", () => {
       from: "docked",
       to: "popped",
       open: true,
-      leftNames: ["hideSpeech", "dismissInput"],
+      // the draft leaves its window before the input closes
+      leftNames: ["hideSpeech", "takeDraft", "dismissInput"],
       enteredNames: ["summonInput"],
     },
     {
@@ -515,7 +530,7 @@ describe("createSurfacesRouter", () => {
       to: "docked",
       open: true,
       // the setup flip to popped already left one hideSpeech on the pet side
-      leftNames: ["hideSpeech", "dismissInput"],
+      leftNames: ["hideSpeech", "handOverInput"],
       enteredNames: ["hideSpeech", "summonInput"],
     },
     {
@@ -579,8 +594,14 @@ describe("createSurfacesRouter", () => {
         begin: [undefined, { aside: true }],
         line: "Wait.",
         actions: null,
-        local: [{ op: "hideSpeech", args: [] }],
-        remote: [{ op: "hideSpeech", args: [] }],
+        local: [
+          { op: "hideSpeech", args: [] },
+          { op: "takeDraft", args: [] },
+        ],
+        remote: [
+          { op: "hideSpeech", args: [] },
+          { op: "clearInput", args: [] },
+        ],
         stream: [
           { op: "beginSpeech", args: [undefined, { aside: true }] },
           { op: "pushSpeech", args: ["Wait."] },
@@ -594,12 +615,16 @@ describe("createSurfacesRouter", () => {
         actions: closeActions,
         local: [
           { op: "hideSpeech", args: [] },
+          { op: "takeDraft", args: [] },
           { op: "beginSpeech", args: [] },
           { op: "pushSpeech", args: ["Connect a backend first."] },
           { op: "showSpeechActions", args: [closeActions] },
           { op: "endSpeech", args: [] },
         ],
-        remote: [{ op: "hideSpeech", args: [] }],
+        remote: [
+          { op: "hideSpeech", args: [] },
+          { op: "clearInput", args: [] },
+        ],
         stream: [],
       },
     ];
@@ -635,8 +660,15 @@ describe("createSurfacesRouter", () => {
         { op: "finishSpeech", args: [] },
         { op: "hideSpeech", args: [] },
       ]);
-      expect(local.ops).toEqual([{ op: "hideSpeech", args: [] }]);
-      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      // showing the unified window leaves one hideSpeech and one discard on each pet side
+      expect(local.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "takeDraft", args: [] },
+      ]);
+      expect(remote.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "clearInput", args: [] },
+      ]);
     });
 
     it.each([
@@ -667,9 +699,15 @@ describe("createSurfacesRouter", () => {
         { op: "restoreInput", args: ["hi", []] },
       ]);
       expect(router.isInputOpen()).toBe(true);
-      // showing the unified window itself leaves one hideSpeech on each pet side and nothing else
-      expect(local.ops).toEqual([{ op: "hideSpeech", args: [] }]);
-      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      // showing the unified window itself leaves one hideSpeech and one discard on each pet side
+      expect(local.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "takeDraft", args: [] },
+      ]);
+      expect(remote.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "clearInput", args: [] },
+      ]);
     });
 
     it("hides both bubbles and closes the open input when it starts showing", () => {
@@ -677,9 +715,13 @@ describe("createSurfacesRouter", () => {
       setShown(true);
       expect(local.ops).toEqual([
         { op: "hideSpeech", args: [] },
+        { op: "takeDraft", args: [] },
         { op: "dismissInput", args: [] },
       ]);
-      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(remote.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "clearInput", args: [] },
+      ]);
       expect(stream.ops).toEqual([]);
     });
 
@@ -693,8 +735,12 @@ describe("createSurfacesRouter", () => {
         { op: "beginSpeech", args: [identity] },
         { op: "pushSpeech", args: ["hello ", identity] },
         { op: "hideSpeech", args: [] },
+        { op: "takeDraft", args: [] },
       ]);
-      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      expect(remote.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "clearInput", args: [] },
+      ]);
       expect(stream.ops).toEqual([]);
     });
 
@@ -706,9 +752,15 @@ describe("createSurfacesRouter", () => {
       router.pushSpeech("world", identity);
       router.endSpeech({ defer: true }, identity);
       router.finishSpeech();
-      // showing the unified window leaves one hideSpeech on each pet side
-      expect(local.ops).toEqual([{ op: "hideSpeech", args: [] }]);
-      expect(remote.ops).toEqual([{ op: "hideSpeech", args: [] }]);
+      // showing the unified window leaves one hideSpeech and one discard on each pet side
+      expect(local.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "takeDraft", args: [] },
+      ]);
+      expect(remote.ops).toEqual([
+        { op: "hideSpeech", args: [] },
+        { op: "clearInput", args: [] },
+      ]);
       expect(stream.ops).toEqual([
         { op: "beginSpeech", args: [identity] },
         { op: "pushSpeech", args: ["hello ", identity] },
@@ -749,14 +801,23 @@ describe("createSurfacesRouter over the message bridge", () => {
     for (const dispose of disposers) dispose();
   });
 
+  /** A summon lands after focusWindow's microtask and the reveal's animation frame. */
+  const settle = async (): Promise<void> => {
+    await Promise.resolve();
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+  };
+
   function setup(initial: MessageWindowMode) {
     const transport = createFakeTransport();
     const petBridge = createMessageBridge(transport, { windowKind: "pet" });
     const messageBridge = createMessageBridge(transport, { windowKind: "message" });
     let mode = initial;
+    let shownNow = false;
     const listeners: Array<(m: MessageWindowMode) => void> = [];
+    const shownListeners: Array<(shown: boolean) => void> = [];
+    const pet = createSurfaces({ tool: noTool, mount: document.createElement("div") });
     const router = createSurfacesRouter({
-      local: makeLocal(),
+      local: pet,
       remote: createRemoteSurfaces(petBridge),
       stream: makeRemote(),
       getMode: () => mode,
@@ -764,18 +825,32 @@ describe("createSurfacesRouter over the message bridge", () => {
         listeners.push(cb);
         return () => {};
       },
-      shown: { get: () => false, subscribe: () => () => {} },
+      shown: {
+        get: () => shownNow,
+        subscribe: (cb) => {
+          shownListeners.push(cb);
+          return () => {};
+        },
+      },
     });
-    disposers.push(router.dispose, petBridge.dispose, messageBridge.dispose);
+    disposers.push(router.dispose, pet.dispose, petBridge.dispose, messageBridge.dispose);
 
     const setMode = (next: MessageWindowMode): void => {
       mode = next;
       for (const cb of listeners) cb(next);
     };
+    const setShown = (next: boolean): void => {
+      shownNow = next;
+      for (const cb of shownListeners) cb(next);
+    };
 
     /** The message window's surfaces and plate, wired to the bridge as its bootstrap does. */
     const mountMessageWindow = () => {
-      const surfaces = createSurfaces({ tool: noTool, mount: document.createElement("div") });
+      const surfaces = createSurfaces({
+        tool: noTool,
+        mount: document.createElement("div"),
+        onInputOpenChange: (open) => messageBridge.emitControl({ op: "input-open", open }),
+      });
       surfaces.onSubmit((text, images, threads) =>
         messageBridge.emitControl({ op: "submit", text, images, threads }),
       );
@@ -784,13 +859,11 @@ describe("createSurfacesRouter over the message bridge", () => {
         onDock: () => {},
         startDragging: () => {},
       });
-      messageBridge.onSurface((op) => {
-        if (op.op === "busy") {
-          plate.setBusy(op.busy);
-          surfaces.setBusy(op.busy);
-        } else if (op.op === "attachment-limits") {
-          surfaces.setAttachmentLimits(op.limits);
-        }
+      wireMessageSurfaceOps({
+        bridge: messageBridge,
+        surfaces: withPlateState(plate, surfaces),
+        plate,
+        name: { set() {} },
       });
       disposers.push(plate.dispose, surfaces.dispose);
       messageBridge.emitControl({ op: "ready" });
@@ -804,7 +877,7 @@ describe("createSurfacesRouter over the message bridge", () => {
       };
     };
 
-    return { router, setMode, mountMessageWindow, messageBridge };
+    return { router, pet, setMode, setShown, mountMessageWindow, messageBridge };
   }
 
   it("carries a line to the message window while popped", () => {
@@ -858,6 +931,140 @@ describe("createSurfacesRouter over the message bridge", () => {
     expect(messageWindow.plate.el.dataset.state).toBe("thinking");
     expect(messageWindow.form.classList.contains("is-running")).toBe(true);
   });
+
+  it("moves an open pet draft into a message window that mounts after the pop-out", async () => {
+    const { router, pet, setMode, mountMessageWindow } = setup("docked");
+    router.setAttachmentLimits(LIMITS);
+    router.summonInput();
+    await settle();
+    router.restoreInput("안녕", ["data:image/png;base64,AAA"]);
+
+    setMode("popped");
+    const messageWindow = mountMessageWindow();
+    await settle();
+
+    const petForm = pet.el.querySelector(".yui-input") as HTMLFormElement;
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({
+      message: [messageWindow.form.classList.contains("is-open"), messageWindow.field.value],
+      messageChips: messageWindow.form.querySelectorAll(".yui-input__tray .yui-chip").length,
+      pet: [petForm.classList.contains("is-open"), petField.value],
+      petChips: petForm.querySelectorAll(".yui-input__tray .yui-chip").length,
+    }).toEqual({ message: [true, "안녕"], messageChips: 1, pet: [false, ""], petChips: 0 });
+  });
+
+  it("hands an open message draft back to the pet input on a dock", async () => {
+    const { router, pet, setMode, mountMessageWindow } = setup("docked");
+    router.summonInput();
+    await settle();
+    router.restoreInput("old", []);
+    router.dismissInput();
+    setMode("popped");
+    const messageWindow = mountMessageWindow();
+    router.summonInput();
+    await settle();
+    router.restoreInput("abc", []);
+
+    setMode("docked");
+    await settle();
+
+    const petForm = pet.el.querySelector(".yui-input") as HTMLFormElement;
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({
+      pet: [petForm.classList.contains("is-open"), petField.value],
+      message: [messageWindow.form.classList.contains("is-open"), messageWindow.field.value],
+    }).toEqual({ pet: [true, "abc"], message: [false, ""] });
+  });
+
+  it("keeps the draft when the message input is summoned again while open and the window docks", async () => {
+    const { router, pet, setMode, mountMessageWindow } = setup("popped");
+    const messageWindow = mountMessageWindow();
+    router.summonInput();
+    await settle();
+    // The second summon finds the input open, so the message window reports no new open state.
+    router.summonInput();
+    await settle();
+    router.restoreInput("abc", []);
+
+    setMode("docked");
+    await settle();
+
+    const petForm = pet.el.querySelector(".yui-input") as HTMLFormElement;
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({
+      message: [messageWindow.form.classList.contains("is-open"), messageWindow.field.value],
+      pet: [petForm.classList.contains("is-open"), petField.value],
+    }).toEqual({ message: [false, ""], pet: [true, "abc"] });
+  });
+
+  it("leaves a closed message draft in its window on a dock", async () => {
+    const { router, pet, setMode, mountMessageWindow } = setup("popped");
+    const messageWindow = mountMessageWindow();
+    router.summonInput();
+    await settle();
+    router.restoreInput("y", []);
+    router.dismissInput();
+    // The fade's end is what reports the input closed back to the pet window.
+    const end = new Event("transitionend") as TransitionEvent & { propertyName: string };
+    Object.defineProperty(end, "propertyName", { value: "opacity" });
+    messageWindow.form.dispatchEvent(end);
+
+    setMode("docked");
+    await settle();
+
+    const petForm = pet.el.querySelector(".yui-input") as HTMLFormElement;
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({
+      message: [messageWindow.form.hidden, messageWindow.field.value],
+      pet: [petForm.classList.contains("is-open"), petField.value],
+    }).toEqual({ message: [true, "y"], pet: [false, ""] });
+  });
+
+  it("keeps the message window's draft when a pop-out carries only Thread chips", async () => {
+    const { router, pet, setMode, mountMessageWindow } = setup("popped");
+    const messageWindow = mountMessageWindow();
+    router.summonInput();
+    await settle();
+    router.restoreInput("y", []);
+    router.dismissInput();
+    const end = new Event("transitionend") as TransitionEvent & { propertyName: string };
+    Object.defineProperty(end, "propertyName", { value: "opacity" });
+    messageWindow.form.dispatchEvent(end);
+    setMode("docked");
+    router.setThreads([{ id: "t1", source: "github", title: "PR 12" }]);
+    router.summonInput();
+    await settle();
+
+    setMode("popped");
+    await settle();
+
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({
+      message: [messageWindow.form.classList.contains("is-open"), messageWindow.field.value],
+      pet: petField.value,
+    }).toEqual({ message: [true, "y"], pet: "" });
+  });
+
+  it("empties both drafts when the unified chat window shows", async () => {
+    const { router, pet, setMode, setShown, mountMessageWindow } = setup("popped");
+    const messageWindow = mountMessageWindow();
+    router.summonInput();
+    await settle();
+    router.restoreInput("y", []);
+    router.dismissInput();
+    setMode("docked");
+    router.summonInput();
+    await settle();
+    router.restoreInput("x", []);
+
+    setShown(true);
+
+    const petField = pet.el.querySelector(".yui-input__field") as HTMLTextAreaElement;
+    expect({ pet: petField.value, message: messageWindow.field.value }).toEqual({
+      pet: "",
+      message: "",
+    });
+  });
 });
 
 it.each([
@@ -896,7 +1103,7 @@ it.each([
     name: { set() {} },
   });
   const card = (s: Surfaces) => s.el.querySelector<HTMLElement>(".yui-cmd-reply")!;
-  let late: Surfaces | undefined;
+  let late: DraftSurfaces | undefined;
   try {
     router.showCommandReply({ kind: "settled", name: "status", text: "Ready" });
     const clicked = source === "pet" ? local : message;

@@ -13,6 +13,7 @@
  *   ≥disengageDeg       disengage — targets 0, damping eases back to neutral
  */
 
+import * as THREE from "three";
 import type { GazeKnobs } from "../../../config/validators/avatar/types";
 
 interface GazeWeights {
@@ -100,12 +101,6 @@ export function gazeTargets(
   return { headYaw, headPitch, eyeYaw, eyePitch };
 }
 
-/** One exponential-damping step toward target: prev + (target-prev)·(1-exp(-smooth·dt)). */
-export function dampAngle(prev: number, target: number, smooth: number, dt: number): number {
-  const k = 1 - Math.exp(-smooth * dt);
-  return prev + (target - prev) * k;
-}
-
 /**
  * Advance the damped gaze state one frame. Enabled ⇒ damp toward the shaped targets;
  * disabled (or no camera/VRM) ⇒ targets are neutral so the state eases home. Angles
@@ -125,7 +120,7 @@ export function advanceGaze(
   let converging = false;
   let active = false;
   const step = (p: number, t: number): number => {
-    let n = dampAngle(p, t, cfg.smooth, dt);
+    let n = THREE.MathUtils.damp(p, t, cfg.smooth, dt);
     if (Math.abs(n - t) < SETTLE_EPS_DEG) n = t;
     else converging = true;
     if (Math.abs(n) >= SETTLE_EPS_DEG) active = true;

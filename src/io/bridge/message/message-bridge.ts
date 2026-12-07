@@ -40,6 +40,13 @@ export type CommandReplyState =
   | { kind: "settled"; name: string; text: string; speaker?: string }
   | { kind: "clear" };
 
+/** The text input's typed text and attached images, as one window hands a draft to the other. */
+export interface InputDraft {
+  text: string;
+  /** Data URLs, in tray order. */
+  images: string[];
+}
+
 /** Message → pet: what the user did, plus the mount handshake. */
 export type MessageControlOp =
   | { op: "command-reply-close" }
@@ -53,6 +60,7 @@ export type MessageControlOp =
     }
   | { op: "stop" }
   | { op: "input-open"; open: boolean }
+  | { op: "input-draft"; id: number; draft?: InputDraft }
   | { op: "input-error-action" }
   | { op: "speech-action"; index: number }
   | { op: "dock" }

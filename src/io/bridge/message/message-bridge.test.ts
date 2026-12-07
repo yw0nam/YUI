@@ -44,6 +44,7 @@ const CONTROL_OPS: MessageControlOp[] = [
   { op: "submit", text: "hi", images: ["data:image/jpeg;base64,x"], threads: [] },
   { op: "stop" },
   { op: "input-open", open: true },
+  { op: "input-draft", id: 3, draft: { text: "hi", images: ["data:image/jpeg;base64,x"] } },
   { op: "input-error-action" },
   { op: "speech-action", index: 1 },
   { op: "dock" },

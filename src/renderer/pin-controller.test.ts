@@ -164,6 +164,28 @@ describe("createPinController — stepping", () => {
     expect(scene.position.z).toBeCloseTo(0);
   });
 
+  it("converges the perch to the same offset after the same elapsed time at 60 and 120 Hz", () => {
+    const offsetAt = (dt: number, steps: number): number => {
+      const { camera, pins, scene } = createFixture();
+      pins.setPerchTarget({ edgeLocalYpx: 10 });
+      for (let i = 0; i < steps; i += 1) stepPins(pins, camera, scene, dt);
+      return scene.position.y;
+    };
+
+    expect(offsetAt(1 / 60, 3)).toBeCloseTo(offsetAt(1 / 120, 6), 4);
+  });
+
+  it("converges the peek to the same offset after the same elapsed time at 60 and 120 Hz", () => {
+    const offsetAt = (dt: number, steps: number): number => {
+      const { camera, pins, scene } = createFixture();
+      pins.setPeekTarget({ targetXpx: 90, holdsPosture: false });
+      for (let i = 0; i < steps; i += 1) stepPins(pins, camera, scene, dt);
+      return scene.position.x;
+    };
+
+    expect(offsetAt(1 / 60, 3)).toBeCloseTo(offsetAt(1 / 120, 6), 4);
+  });
+
   it("no-ops without an adopted VRM, hips bone, or active pin", () => {
     const { camera, log, mountHeight, mountWidth, pins, scene } = createFixture();
     expect(() => pins.step(camera, 0.016)).not.toThrow();

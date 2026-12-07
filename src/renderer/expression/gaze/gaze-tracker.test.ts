@@ -19,7 +19,6 @@ import type { GazeKnobs } from "../../../config/validators/avatar/types";
 import {
   advanceGaze,
   clampDeg,
-  dampAngle,
   type GazeState,
   gazeShape,
   gazeTargets,
@@ -132,34 +131,6 @@ describe("gazeTargets — weight + clamp + eye-after-head residual", () => {
       eyeYaw: 0,
       eyePitch: 0,
     });
-  });
-});
-
-describe("dampAngle — exponential convergence", () => {
-  it("k = 1-exp(-smooth·dt); one step moves prev toward target without overshoot", () => {
-    // smooth 10, dt 0.016 ⇒ k = 1-exp(-0.16) = 0.147856...
-    const next = dampAngle(0, 10, 10, 0.016);
-    expect(next).toBeCloseTo(1.47856, 4);
-    expect(next).toBeGreaterThan(0);
-    expect(next).toBeLessThan(10);
-  });
-
-  it("monotonically converges over many steps", () => {
-    let v = 0;
-    let prev = -1;
-    for (let i = 0; i < 200; i++) {
-      v = dampAngle(v, 10, 10, 0.016);
-      expect(v).toBeGreaterThan(prev); // strictly increasing toward target
-      expect(v).toBeLessThanOrEqual(10);
-      prev = v;
-    }
-    expect(v).toBeCloseTo(10, 5);
-  });
-
-  it("eases back to 0 when target is 0 (disengage path)", () => {
-    let v = 30;
-    for (let i = 0; i < 200; i++) v = dampAngle(v, 0, 10, 0.016);
-    expect(v).toBeCloseTo(0, 5);
   });
 });
 

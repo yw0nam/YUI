@@ -18,7 +18,6 @@ import {
   characterScreenHeight,
   inCatchZone,
   inSideCatchZone,
-  peekOffsetIncrement,
   peekTargetPx,
   projectToScreen,
   SEAT_DROP_DEFAULT,
@@ -102,14 +101,6 @@ describe("peekTargetPx", () => {
   });
 });
 
-describe("peekOffsetIncrement", () => {
-  it("preserves the pixel-delta sign and applies the perch pin rate", () => {
-    expect(peekOffsetIncrement(10, 0.02)).toBeCloseTo(0.12);
-    expect(peekOffsetIncrement(-10, 0.02)).toBeCloseTo(-0.12);
-    expect(peekOffsetIncrement(0, 0.02)).toBe(0);
-  });
-});
-
 // ─────────────────────────────────────────────────────────────────────────────
 // perch + orbit composition
 //
@@ -120,7 +111,7 @@ describe("peekOffsetIncrement", () => {
 // converges to sub-pixel — the rationale for the [60°,120°] perched polar clamp.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** PERCH_PIN_RATE mirror (src/renderer/index.ts). */
+/** Convergence factor for the pure-math pin iteration below. */
 const PIN_RATE = 0.6;
 
 /** Camera on the orbit sphere around `target`, looking at it. */

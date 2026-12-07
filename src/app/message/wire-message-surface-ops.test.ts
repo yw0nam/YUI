@@ -8,7 +8,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { guardrailsFixture } from "../../config/load-test-helpers";
 import type { BridgeTransport } from "../../io/bridge/core/bridge-core";
-import { createMessageBridge } from "../../io/bridge/message/message-bridge";
+import { createMessageBridge, type MessageControlOp } from "../../io/bridge/message/message-bridge";
 import {
   createRemoteSurfaces,
   type InputErrorAction,
@@ -16,7 +16,7 @@ import {
 } from "../../io/bridge/message/message-remote";
 import type { MessageSurfaceOp, surfaceOps } from "../../io/bridge/message/surface-ops";
 import { focusWindow } from "../../io/window/geometry/companion-column";
-import { createSurfaces, type Surfaces } from "../../ui/surfaces/surfaces";
+import { createSurfaces, type DraftSurfaces } from "../../ui/surfaces/surfaces";
 import { noTool } from "../../ui/surfaces/test-helpers";
 import { wireMessageSurfaceOps } from "./wire-message-surface-ops";
 
@@ -32,6 +32,7 @@ const REPLY = { kind: "settled" as const, name: "status", text: "OK" };
 const QUOTE = { text: "hi", via: "voice" as const, images: 1 };
 const LINES = [{ delivery: "urgent" as const, source: "gh", text: "CI failed" }];
 const IMAGES = ["data:image/jpeg;base64,x"];
+const DRAFT = { text: "안녕", images: IMAGES };
 const THREADS = [
   { id: "gmail:18c2", source: "gmail", title: "Quote reply" },
   { id: "codex:7", source: "codex", title: "Fix the flaky test" },
@@ -96,7 +97,13 @@ function setup() {
   const fake = {
     ...Object.fromEntries(RECEIVER_METHODS.map((m) => [m, vi.fn(record(m))])),
     onCommandReplyClose: vi.fn(),
-  } as unknown as Surfaces;
+    // A hand-over reads the composer's open state and takes its draft.
+    isInputOpen: vi.fn(() => true),
+    takeDraft: vi.fn(() => {
+      received.push(["takeDraft", []]);
+      return DRAFT;
+    }),
+  } as unknown as DraftSurfaces;
   const name = { set: vi.fn(record("name.set")) };
   vi.mocked(focusWindow).mockImplementation(async (window) => {
     await Promise.resolve();
@@ -118,6 +125,8 @@ interface Row {
   title?: string;
   send(remote: RemoteSurfaces): void;
   wire: MessageSurfaceOp;
+  /** The control op the message window answers with, sent after the surface op. */
+  reply?: MessageControlOp;
   received: [string, unknown[]][];
 }
 
@@ -199,11 +208,11 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
   "summon-input": [
     {
       title: "summon-input after focus",
-      send: (r) => r.summonInput(),
-      wire: { op: "summon-input" },
+      send: (r) => r.summonInput(DRAFT),
+      wire: { op: "summon-input", draft: DRAFT },
       received: [
         ["focusWindow", ["message"]],
-        ["summonInput", []],
+        ["summonInput", [DRAFT]],
       ],
     },
   ],
@@ -212,6 +221,27 @@ const ROWS: Record<keyof typeof surfaceOps, Row[]> = {
       send: (r) => r.dismissInput(),
       wire: { op: "dismiss-input" },
       received: [["dismissInput", []]],
+    },
+  ],
+  "hand-over-input": [
+    {
+      send: (r) => r.handOverInput(7),
+      wire: { op: "hand-over-input", id: 7 },
+      reply: { op: "input-draft", id: 7, draft: DRAFT },
+      received: [
+        ["takeDraft", []],
+        ["dismissInput", []],
+      ],
+    },
+  ],
+  "clear-input": [
+    {
+      send: (r) => r.clearInput(),
+      wire: { op: "clear-input" },
+      received: [
+        ["takeDraft", []],
+        ["dismissInput", []],
+      ],
     },
   ],
   "input-error": [
@@ -312,7 +342,7 @@ it.each(
   row.send(remote);
   await vi.advanceTimersByTimeAsync(40);
 
-  expect(sent).toStrictEqual([row.wire]);
+  expect(sent).toStrictEqual(row.reply ? [row.wire, row.reply] : [row.wire]);
   expect(received).toStrictEqual(row.received);
 });
 
@@ -321,7 +351,7 @@ it.each([
     title: "the input error action",
     show: (r: RemoteSurfaces, onClick: () => void) =>
       r.showInputError("no backend", { label: "Open Advanced", onClick }),
-    clickReceived: (fake: Surfaces) =>
+    clickReceived: (fake: DraftSurfaces) =>
       (vi.mocked(fake.showInputError).mock.calls[0]![1] as InputErrorAction).onClick(),
   },
   {
@@ -331,7 +361,7 @@ it.each([
         { label: "Hear the controls", onClick: vi.fn() },
         { label: "Connecting…", onClick },
       ]),
-    clickReceived: (fake: Surfaces) =>
+    clickReceived: (fake: DraftSurfaces) =>
       vi.mocked(fake.showSpeechActions).mock.calls[0]![0][1]!.onClick(),
   },
 ])("runs the pet-side click of $title when the message window's copy is clicked", async (row) => {
@@ -376,7 +406,7 @@ it("draws main's attached Threads in its popped composer only, sends them with a
   const popped = composerOf(windowOf("main", "message"));
   const bound = composerOf(windowOf("bound", "message"));
   history.replaceState(null, "", "/");
-  const chips = (surfaces: Surfaces) =>
+  const chips = (surfaces: DraftSurfaces) =>
     [...surfaces.el.querySelectorAll(".yui-input__thread")].map((chip) => chip.textContent);
 
   pet.emitSurface({ op: "threads", threads: THREADS });
