@@ -36,6 +36,21 @@ const GAPPED_RIGHT: ScreenMonitor = {
   scaleFactor: 1,
 };
 
+/** The side-by-side layout in today's physical shape: the 2x monitor's rectangle overlaps the 1x one. */
+const LEFT_2X_PHYSICAL: ScreenMonitor = {
+  position: { x: 0, y: 0 },
+  size: { width: 3456, height: 2234 },
+  workArea: { position: { x: 0, y: 0 }, size: { width: 3456, height: 2234 } },
+  scaleFactor: 2,
+};
+
+const RIGHT_1X_PHYSICAL: ScreenMonitor = {
+  position: { x: 1728, y: 0 },
+  size: { width: 1920, height: 1080 },
+  workArea: { position: { x: 1728, y: 0 }, size: { width: 1920, height: 1080 } },
+  scaleFactor: 1,
+};
+
 describe("keepOnScreen", () => {
   it("passes when the center sits inside a monitor", () => {
     expect(keepOnScreen([LEFT], { x: 800, y: 400 }, { width: 200, height: 100 })).toBeNull();
@@ -101,6 +116,15 @@ describe("keepOnScreen", () => {
     });
     // Right edge lands EDGE_INSET_PX inside the monitor's right edge: 1920 - 300 - 2 = 1618.
     expect(result).toEqual({ x: 1618, y: 400 });
+  });
+
+  it("pushes a window on the 1x screen although the 2x monitor's physical rectangle overlaps it", () => {
+    const result = keepOnScreen(
+      [LEFT_2X_PHYSICAL, RIGHT_1X_PHYSICAL],
+      { x: 2000, y: 1500 },
+      { width: 400, height: 600 },
+    );
+    expect(result).toEqual({ x: 2000, y: 778 });
   });
 });
 

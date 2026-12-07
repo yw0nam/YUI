@@ -16,6 +16,26 @@ const MONITOR: ScreenMonitor = {
   scaleFactor: 1,
 };
 
+/** The measured three-monitor layout in today's physical shape. */
+const BUILTIN_PHYSICAL: ScreenMonitor = {
+  position: { x: 0, y: 0 },
+  size: { width: 3456, height: 2234 },
+  workArea: { position: { x: 0, y: 0 }, size: { width: 3456, height: 2234 } },
+  scaleFactor: 2,
+};
+const UPPER_RIGHT_PHYSICAL: ScreenMonitor = {
+  position: { x: 878, y: -1080 },
+  size: { width: 1920, height: 1080 },
+  workArea: { position: { x: 878, y: -1080 }, size: { width: 1920, height: 1080 } },
+  scaleFactor: 1,
+};
+const UPPER_LEFT_PHYSICAL: ScreenMonitor = {
+  position: { x: -1042, y: -1080 },
+  size: { width: 1920, height: 1080 },
+  workArea: { position: { x: -1042, y: -1080 }, size: { width: 1920, height: 1080 } },
+  scaleFactor: 1,
+};
+
 /** The column box every companion window keeps on screen, logical px. */
 const SIZE = { width: 340, height: 44 };
 
@@ -24,13 +44,14 @@ function place(overrides: {
   pet?: { position: { x: number; y: number }; size: { width: number; height: number } };
   monitors?: ScreenMonitor[];
   scale?: number;
+  size?: { width: number; height: number };
 }) {
   return initialCompanionPosition({
     stored: overrides.stored ?? { x: null, y: null },
     pet: overrides.pet ?? { position: { x: 400, y: 300 }, size: { width: 300, height: 460 } },
     monitors: overrides.monitors ?? [MONITOR],
     scale: overrides.scale ?? 1,
-    size: SIZE,
+    size: overrides.size ?? SIZE,
   });
 }
 
@@ -92,5 +113,17 @@ describe("initialCompanionPosition", () => {
 
   it("keeps the raw position when no monitor holds the pet window", () => {
     expect(place({ stored: { x: -900, y: -900 }, monitors: [] })).toEqual({ x: -900, y: -900 });
+  });
+
+  it("clamps a stored physical origin against the 1x monitor holding it", () => {
+    expect(
+      place({
+        stored: { x: 2700, y: -600 },
+        pet: { position: { x: 1200, y: 600 }, size: { width: 800, height: 1200 } },
+        monitors: [BUILTIN_PHYSICAL, UPPER_RIGHT_PHYSICAL, UPPER_LEFT_PHYSICAL],
+        scale: 2,
+        size: { width: 400, height: 44 },
+      }),
+    ).toEqual({ x: 2398, y: -600 });
   });
 });
