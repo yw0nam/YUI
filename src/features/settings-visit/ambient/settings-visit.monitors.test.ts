@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { avatarFixture } from "../../../config/load-test-helpers";
 import type { StageSpot } from "../../../io/bridge/settings-bridge";
-import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry-physical";
+import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
 import { createTravelFrame, type FrameWindow } from "../../../io/window/geometry/travel-frame";
 import { createSettingsVisit } from "./settings-visit";
 
@@ -11,8 +11,26 @@ const logicalMonitors = [
   { x: 878, y: -1080, width: 1920, height: 1080, top: -1080, scale: 1 },
   { x: -1042, y: -1080, width: 1920, height: 1080, top: -1080, scale: 1 },
 ];
-// Tauri reports a macOS monitor's origin and size in its own physical px.
-const monitors: ScreenMonitor[] = logicalMonitors.map((m) => ({
+// The same layout in screen points, each work area starting below its menu bar.
+const monitors: ScreenMonitor[] = [
+  {
+    bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+    workArea: { x: 0, y: 33, width: 1728, height: 1084 },
+    scaleFactor: 2,
+  },
+  {
+    bounds: { x: 878, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: 878, y: -1080, width: 1920, height: 1080 },
+    scaleFactor: 1,
+  },
+  {
+    bounds: { x: -1042, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: -1042, y: -1080, width: 1920, height: 1080 },
+    scaleFactor: 1,
+  },
+];
+// The travel frame reads physical px, so it gets the same layout at each monitor's scale.
+const travelMonitors = logicalMonitors.map((m) => ({
   position: { x: m.x * m.scale, y: m.y * m.scale },
   size: { width: m.width * m.scale, height: m.height * m.scale },
   workArea: {
@@ -71,7 +89,7 @@ function cycle(at = { x: -48, y: 860 }) {
   const travel = createTravelFrame({
     frame: win,
     renderer: { setViewWindow: () => {} },
-    listMonitors: async () => monitors,
+    listMonitors: async () => travelMonitors,
     setKeepOnScreenPaused: () => {},
   });
   const items = new Map<string, string>();
@@ -125,8 +143,6 @@ function cycle(at = { x: -48, y: 860 }) {
     },
     hitTest: { setMoving: () => {} },
     dock: { attach: async () => true, detach: async () => {} },
-    setFramePhysical: async () => {},
-    framesInPhysicalPx: false,
     refitTo: async () => {},
     reducedMotion: () => false,
     stage: () => avatarFixture().stage,

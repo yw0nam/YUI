@@ -6,14 +6,10 @@ import type { MotionKind } from "../../contract";
 import { createSettingsVisit } from "../../features/settings-visit";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import { lastBackendEmotion } from "../../io/chat/last-emotion/last-emotion";
+import { listScreenMonitors, placeFrameAtScale } from "../../io/window/geometry/tauri-frame-window";
 import type { HitTestController } from "../../io/window/pet/hit-test";
 import { waitRefit } from "../../io/window/pet/page-refit";
-import {
-  attachDock,
-  detachDock,
-  onSettingsStageEnded,
-  setPetFramePhysical,
-} from "../../io/window/pet/window-dock";
+import { attachDock, detachDock, onSettingsStageEnded } from "../../io/window/pet/window-dock";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import { windowLabel } from "../../settings/preset/pet-windows";
@@ -58,12 +54,11 @@ export function wireSettingsVisit(deps: {
     storage: sessionStorage,
     isBusy: () => locomotion.getAvatarExecutor()?.isBusy() ?? false,
     peek: deps.peek,
-    locomotion,
+    locomotion: { ...locomotion, frame: { ...locomotion.frame, listMonitors: listScreenMonitors } },
     renderer: deps.renderer,
     hitTest: deps.hitTest,
     dock: { attach: attachDock, detach: detachDock },
-    setFramePhysical: setPetFramePhysical,
-    framesInPhysicalPx: isWindows(),
+    ...(isWindows() && { placeAtScale: placeFrameAtScale }),
     refitTo: waitRefit,
     reducedMotion: prefersReducedMotion,
     stage: deps.getStageConfig,
