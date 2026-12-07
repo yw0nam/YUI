@@ -352,7 +352,7 @@
         ]
       },
       {
-        "regex": "\\b(availableMonitors|primaryMonitor|cursorPosition)\\b",
+        "regex": "\\b(availableMonitors|primaryMonitor|currentMonitor|monitorFromPoint|cursorPosition)\\b",
         "paths": ["src/**/*.ts", "src/**/*.tsx"],
         "exclude": [
           "src/io/window/geometry/tauri-frame-window.ts",
