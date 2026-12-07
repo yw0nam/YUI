@@ -110,7 +110,7 @@ export function createScreenProbes(deps: ScreenProbeDeps): ScreenProbes {
       const h = mountHeight();
       camera.updateMatrixWorld();
 
-      // Seat: live hips (+seatDrop) → pet-window px (mirrors getCharacterAnchor's project path).
+      // Seat: live hips (+seatDrop) → the pet window's client CSS px (mirrors getCharacterAnchor's project path).
       const hipsWorld = hips.getWorldPosition(new THREE.Vector3());
       const seat = seatAnchorWorld(hipsWorld, seatDrop);
       const seatPx = projectToScreen(seat, camera, w, h);

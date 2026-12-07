@@ -11,8 +11,7 @@
  * without the Tauri runtime.
  */
 
-import type { WindowRect } from "../../../../contract";
-import type { ScreenPoint } from "../../../../io/window/capture/screen-point";
+import type { ScreenPoint, WindowRect } from "../../../../contract";
 import {
   containsSeat,
   MOVE_TH,

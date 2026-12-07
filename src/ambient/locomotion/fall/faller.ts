@@ -19,7 +19,7 @@
  */
 
 import type { FallConfig } from "../../../config/validators/avatar/types";
-import type { MotionKind, WindowRect } from "../../../contract";
+import type { MotionKind, ScreenPoint, WindowRect } from "../../../contract";
 import { PERCH_POLL_MS, uncoveredSpan } from "../../../io/window/geometry/perch";
 import {
   floorPx,
@@ -147,7 +147,7 @@ export interface FallerDeps {
   >;
   getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
   /** Converts a probe's client px to screen points over the real pet window's content origin. */
-  clientToScreen(p: { x: number; y: number }): Promise<{ x: number; y: number }>;
+  clientToScreen(p: ScreenPoint): Promise<ScreenPoint>;
   /** Registry kind of the committed motion. null when nothing is playing. */
   currentMotionKind(): MotionKind | null;
   listMonitors(): Promise<ScreenMonitor[]>;

@@ -159,7 +159,8 @@ export type JumpOutcome = "landed" | "lost" | "cancelled" | "refused";
 interface Jumper {
   /**
    * Cross to `plan.target`, the character already standing on the host's edge at
-   * `plan.takeoffX`. `anchor` is the feet offset inside the pet window (canvas px).
+   * `plan.takeoffX`. `anchor` is the feet offset inside the pet window, in the pet
+   * window's client CSS px.
    * `onTakeoff` fires on the frame her feet actually leave the host — the point of no
    * return, after which the caller's old seat is gone. A clip taken away before that
    * comes back `refused`, with her still standing where she started.

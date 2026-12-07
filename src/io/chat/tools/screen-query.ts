@@ -1,6 +1,5 @@
 /** Answers a screen query from the live monitors and a screenshot. */
-import type { ScreenRect } from "../../../contract";
-import type { ScreenPoint } from "../../window/capture/screen-point";
+import type { ScreenPoint, ScreenRect } from "../../../contract";
 import type { ScreenCapturer } from "../../window/capture/screen-source-provider";
 import {
   monitorAtLogical,

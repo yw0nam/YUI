@@ -11,7 +11,7 @@ import {
   primaryMonitor,
   type Window,
 } from "@tauri-apps/api/window";
-import type { ScreenRect } from "../../../contract";
+import type { ScreenPoint, ScreenRect } from "../../../contract";
 import { isMacOS, isWindows } from "../../../tauri-env";
 import type { ScreenMonitor, ScreenWindow } from "./screen-geometry";
 
@@ -121,11 +121,8 @@ export function listScreenMonitors(): Promise<ScreenMonitor[]> {
   return availableMonitors().then((monitors) => monitors.map(screenMonitorOf));
 }
 
-/** A point in this window's client CSS px, in screen points. */
-export async function clientToScreen(point: {
-  x: number;
-  y: number;
-}): Promise<{ x: number; y: number }> {
+/** A point in this window's client CSS px, converted to screen points over the window's content origin. */
+export async function clientToScreen(point: ScreenPoint): Promise<ScreenPoint> {
   const content = await screenWindow().contentFrame();
   return { x: content.x + point.x, y: content.y + point.y };
 }

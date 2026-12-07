@@ -29,7 +29,7 @@ import type {
   FallConfig,
   WalkConfig,
 } from "../../../config/validators/avatar/types";
-import type { MotionKind, WindowRect } from "../../../contract";
+import type { MotionKind, ScreenPoint, WindowRect } from "../../../contract";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import {
   clampToFloorSegments,
@@ -124,7 +124,7 @@ export interface ClimberDeps {
   >;
   getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
   /** Converts a probe's client px to screen points over the real pet window's content origin. */
-  clientToScreen(p: { x: number; y: number }): Promise<{ x: number; y: number }>;
+  clientToScreen(p: ScreenPoint): Promise<ScreenPoint>;
   /** Parks the real window once for the monitor-wall climb; the virtual window it hands
    *  back keeps the character's on-screen size while the climb crosses the seam. */
   travel: {

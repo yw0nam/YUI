@@ -173,10 +173,9 @@ export interface Renderer {
   setHitTestThreshold(threshold: number): void;
   /**
    * Live one-shot probe used at drop time to decide if the character is over a
-   * window. Projects the live hips bone (+SEAT_DROP) to the pet window's client CSS px
-   * (`seatPx`)
-   * and measures the current on-screen pixel height (`charHpx`). null when no VRM
-   * is loaded or bones/projection are unavailable.
+   * window. Projects the live hips bone (+SEAT_DROP) to the pet window's client CSS
+   * px (`seatPx`) and measures the current on-screen pixel height (`charHpx`). null
+   * when no VRM is loaded or bones/projection are unavailable.
    */
   getPerchProbe(): { seatPx: { x: number; y: number }; charHpx: number } | null;
   /** The landing bounce about `origin` (the pet window's client CSS px), else about the live seat, skipped without one; the caller skips it under reduced motion. */

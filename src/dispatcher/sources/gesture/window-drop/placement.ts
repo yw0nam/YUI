@@ -7,8 +7,7 @@
  */
 
 import type { PeekConfig } from "../../../../config/validators/avatar/types";
-import type { WindowRect } from "../../../../contract";
-import type { ScreenPoint } from "../../../../io/window/capture/screen-point";
+import type { ScreenPoint, WindowRect } from "../../../../contract";
 import type {
   PlacementOptions,
   PlacementRequest,
