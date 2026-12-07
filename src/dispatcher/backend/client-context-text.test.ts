@@ -215,10 +215,10 @@ describe("renderClientContext — tool switches line", () => {
     const cc = baseContext({ kind: "user" });
     cc.tool_switches = [
       { id: "relations", on: true },
-      { id: "relations", on: false },
+      { id: "screen", on: false },
     ];
     const text = renderClientContext(cc, NOW);
-    expect(text).toContain("tool switches: relations=on, relations=off");
+    expect(text).toContain("tool switches: relations=on, screen=off");
   });
 
   it("sits between the body line and the previous line", () => {

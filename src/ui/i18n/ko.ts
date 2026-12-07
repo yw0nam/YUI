@@ -27,7 +27,7 @@ const ko: Record<string, string> = {
   "tool.terminal": "Using a terminal…",
   "tool.look": "Looking…",
   "tool.threads": "Reading Threads…",
-  "tool.yui_look_screen": "화면을 보고 있어요…",
+  "tool.yui_look_screen": "Looking at your screen…",
   "tool.yui_run": "Running a script…",
   "tool.code": "Running…",
   "tool.python": "Running…",

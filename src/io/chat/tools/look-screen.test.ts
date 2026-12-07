@@ -62,6 +62,17 @@ describe("createLookScreenTool", () => {
     expect(screen.capturer.captureAt).toHaveBeenCalledWith({ x: 1500, y: 400 }, 1);
   });
 
+  it("treats monitor: null as omitted and captures the display she is on", async () => {
+    const screen = ports();
+    const look = createLookScreenTool(screen);
+
+    await expect(look.execute({ monitor: null })).resolves.toEqual({
+      text: "screenshot of display 0",
+      images: ["data:image/jpeg;base64,YQ=="],
+    });
+    expect(screen.capturer.captureAt).toHaveBeenCalledWith({ x: 950, y: 400 }, 2);
+  });
+
   it.each([
     0.5,
     -1,

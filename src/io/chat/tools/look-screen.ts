@@ -29,7 +29,7 @@ export function createLookScreenTool(screen: ScreenQueryPorts): ClientTool {
       },
     },
     execute: async (args) => {
-      const monitor = args.monitor;
+      const monitor = args.monitor ?? undefined;
       if (
         monitor !== undefined &&
         (typeof monitor !== "number" || !Number.isInteger(monitor) || monitor < 0)

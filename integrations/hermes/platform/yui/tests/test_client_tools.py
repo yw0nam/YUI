@@ -25,7 +25,7 @@ YUI_RUN_TOOL = {
     "type": "function",
     "function": {
         "name": "yui_run",
-        "description": "YUI: see the screen and body, Threads, terminals, add plugins, guides, settings.",
+        "description": "YUI: see the body, Threads, terminals, add plugins, guides, settings.",
         "parameters": {
             "type": "object",
             "properties": {"code": {"type": "string"}},
@@ -82,7 +82,7 @@ def test_registration_registers_each_client_tool_once_per_fingerprint(monkeypatc
     assert registered[0]["toolset"] == "yui"
     assert (
         registered[0]["schema"]["description"]
-        == "YUI: see the screen and body, Threads, terminals, add plugins, guides, settings."
+        == "YUI: see the body, Threads, terminals, add plugins, guides, settings."
     )
     assert registered[0]["schema"]["parameters"]["required"] == ["code"]
     assert callable(registered[0]["handler"])
