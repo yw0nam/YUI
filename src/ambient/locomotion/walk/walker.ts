@@ -32,8 +32,7 @@ import {
   edgeAtSegmentEnd,
   floorPx,
   floorSegments,
-  monitorAtLogical,
-  monitorWithFloorAt,
+  monitorUnderFeet,
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../../io/window/geometry/screen-geometry";
@@ -312,14 +311,7 @@ export function createWalker(deps: WalkerDeps): Walker {
       deps.footprint(),
     ]);
     if (stopped || generation !== startedAt) return;
-    const monitor =
-      footprint &&
-      (monitorWithFloorAt(
-        monitors,
-        footprint.feet,
-        (below) => Math.abs(below) <= cfg.floor_tolerance_px,
-      ) ??
-        monitorAtLogical(monitors, footprint.feet.x, footprint.feet.y));
+    const monitor = footprint && monitorUnderFeet(monitors, footprint.feet, cfg.floor_tolerance_px);
     if (!monitor || pxPerMetre === null || !(pxPerMetre > 0)) return;
     const floor = floorPx(monitor);
     const bodyId = renderer.getCurrentMotion()?.id;
@@ -431,14 +423,7 @@ export function createWalker(deps: WalkerDeps): Walker {
     // a floor-standing target is confined to the segments a per-frame move would flicker
     // across.
     let target = toX;
-    const monitor =
-      footprint &&
-      (monitorWithFloorAt(
-        monitors,
-        footprint.feet,
-        (below) => Math.abs(below) <= cfg.floor_tolerance_px,
-      ) ??
-        monitorAtLogical(monitors, footprint.feet.x, footprint.feet.y));
+    const monitor = footprint && monitorUnderFeet(monitors, footprint.feet, cfg.floor_tolerance_px);
     if (
       monitor &&
       footprint &&

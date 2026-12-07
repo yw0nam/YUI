@@ -76,6 +76,18 @@ export function monitorWithFloorAt(
   );
 }
 
+/** The monitor under her feet: a floor within `tolerancePx` first, else its bounds. */
+export function monitorUnderFeet(
+  monitors: ScreenMonitor[],
+  feet: ScreenPoint,
+  tolerancePx: number,
+): ScreenMonitor | null {
+  return (
+    monitorWithFloorAt(monitors, feet, (below) => Math.abs(below) <= tolerancePx) ??
+    monitorAtLogical(monitors, feet.x, feet.y)
+  );
+}
+
 export interface DescentEdge {
   side: "left" | "right";
   /** Global x (screen points) of the lower monitor's screen edge. */

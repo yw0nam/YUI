@@ -5,7 +5,7 @@ import type { ReadFootprint } from "../../window/geometry/footprint";
 import {
   FLOOR_LINE_TOLERANCE_PX,
   monitorAtLogical,
-  monitorWithFloorAt,
+  monitorUnderFeet,
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../window/geometry/screen-geometry";
@@ -49,14 +49,9 @@ export async function queryScreen(
       holder = chosen;
     } else {
       const footprint = await ports.footprint();
-      const byFeet =
-        footprint &&
-        (monitorWithFloorAt(
-          monitors,
-          footprint.feet,
-          (below) => Math.abs(below) <= FLOOR_LINE_TOLERANCE_PX,
-        ) ??
-          monitorAtLogical(monitors, footprint.feet.x, footprint.feet.y));
+      const byFeet = footprint
+        ? monitorUnderFeet(monitors, footprint.feet, FLOOR_LINE_TOLERANCE_PX)
+        : null;
       if (byFeet) {
         point = centre(byFeet.bounds);
         holder = byFeet;

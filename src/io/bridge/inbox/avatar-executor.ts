@@ -14,7 +14,7 @@
  * unit-testable without the Tauri runtime.
  */
 
-import type { Posture, ScreenPoint } from "../../../contract";
+import type { Posture } from "../../../contract";
 import { createLogger } from "../../../logger";
 import type { Footprint, ReadFootprint } from "../../window/geometry/footprint";
 import type {
@@ -29,7 +29,7 @@ import {
   floorPx,
   floorSegments,
   monitorAtLogical,
-  monitorWithFloorAt,
+  monitorUnderFeet,
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../window/geometry/screen-geometry";
@@ -149,14 +149,6 @@ function parseCommand(params: unknown): AvatarCommand | AvatarCommandParse | nul
   }
 }
 
-/** The monitor under her feet, including a dockless floor line, or null. */
-function monitorForFeet(monitors: ScreenMonitor[], feet: ScreenPoint): ScreenMonitor | null {
-  return (
-    monitorWithFloorAt(monitors, feet, (below) => Math.abs(below) <= FLOOR_LINE_TOLERANCE_PX) ??
-    monitorAtLogical(monitors, feet.x, feet.y)
-  );
-}
-
 /** Index of the monitor whose bounds contain the point, or null. */
 function monitorIndexAt(monitors: ScreenMonitor[], x: number, y: number): number | null {
   const monitor = monitorAtLogical(monitors, x, y);
@@ -238,7 +230,9 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     const [frame, footprint] = await Promise.all([win.frame(), deps.footprint()]);
     let index: number;
     if (monitor === undefined) {
-      const byFeet = footprint ? monitorForFeet(monitors, footprint.feet) : null;
+      const byFeet = footprint
+        ? monitorUnderFeet(monitors, footprint.feet, FLOOR_LINE_TOLERANCE_PX)
+        : null;
       index = byFeet ? monitors.indexOf(byFeet) : (monitorIndexAt(monitors, frame.x, frame.y) ?? 0);
     } else {
       if (monitor < 0 || monitor >= monitors.length) return fail("not_found");
@@ -308,7 +302,9 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     try {
       const [frame, footprint] = await Promise.all([getWindow().frame(), deps.footprint()]);
       const monitors = await listMonitors().catch((): ScreenMonitor[] => []);
-      const byFeet = footprint ? monitorForFeet(monitors, footprint.feet) : null;
+      const byFeet = footprint
+        ? monitorUnderFeet(monitors, footprint.feet, FLOOR_LINE_TOLERANCE_PX)
+        : null;
       const monitor = byFeet
         ? monitors.indexOf(byFeet)
         : monitorIndexAt(monitors, frame.x, frame.y);

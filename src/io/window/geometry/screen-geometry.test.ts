@@ -15,6 +15,7 @@ import {
   floorPx,
   floorSegments,
   monitorAtLogical,
+  monitorUnderFeet,
   monitorWithFloorAt,
   type ScreenMonitor,
 } from "./screen-geometry";
@@ -110,6 +111,19 @@ describe("monitorWithFloorAt", () => {
     expect(monitorWithFloorAt([DOCKLESS], { x: 500, y: 0 }, (below) => Math.abs(below) <= 2)).toBe(
       DOCKLESS,
     );
+  });
+});
+
+describe("monitorUnderFeet", () => {
+  it("finds a dockless floor within tolerance and otherwise checks bounds", () => {
+    const DOCKLESS: ScreenMonitor = {
+      bounds: { x: 0, y: -1000, width: 1920, height: 1000 },
+      workArea: { x: 0, y: -1000, width: 1920, height: 1000 },
+      scaleFactor: 2,
+    };
+
+    expect(monitorUnderFeet([DOCKLESS], { x: 500, y: 0 }, 1)).toBe(DOCKLESS);
+    expect(monitorUnderFeet([DOCKLESS], { x: 500, y: -200 }, 1)).toBe(DOCKLESS);
   });
 });
 
