@@ -315,25 +315,11 @@ describe("characterScreenHeight", () => {
 });
 
 describe("petPxToGlobalPoints", () => {
-  it("divides physical outer position by scaleFactor then adds pet px", () => {
-    const g = petPxToGlobalPoints({ x: 40, y: 25 }, { x: 2000, y: 1000 }, 2);
-    // (2000/2 + 40, 1000/2 + 25) = (1040, 525)
+  it("adds the pet px to the frame origin in screen points", () => {
+    const g = petPxToGlobalPoints({ x: 40, y: 25 }, { x: 1000, y: 500 });
+    // (1000 + 40, 500 + 25) = (1040, 525)
     expect(g.x).toBeCloseTo(1040, 6);
     expect(g.y).toBeCloseTo(525, 6);
-  });
-
-  it("scaleFactor 1 is identity on the outer position", () => {
-    const g = petPxToGlobalPoints({ x: 10, y: 20 }, { x: 300, y: 400 }, 1);
-    expect(g.x).toBeCloseTo(310, 6);
-    expect(g.y).toBeCloseTo(420, 6);
-  });
-
-  it("guards scaleFactor <= 0 by treating it as 1 (no divide-by-zero / sign flip)", () => {
-    const g0 = petPxToGlobalPoints({ x: 5, y: 5 }, { x: 200, y: 100 }, 0);
-    expect(Number.isFinite(g0.x)).toBe(true);
-    expect(Number.isFinite(g0.y)).toBe(true);
-    expect(g0.x).toBeCloseTo(205, 6);
-    expect(g0.y).toBeCloseTo(105, 6);
   });
 });
 

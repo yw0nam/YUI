@@ -9,7 +9,7 @@
  * Flow on each release:
  *   1. probe = renderer.getPerchProbe(). null (no VRM / projection failed) →
  *      push user.window_sit_exit when something was held at pickup, and stop.
- *   2. seatGlobal = petPxToGlobalPoints(seatPx, outerPosition, scaleFactor).
+ *   2. seatGlobal = petPxToGlobalPoints(seatPx, frame origin).
  *   3. windows = invoke("list_windows")  (front-to-back, topmost first).
  *   4. target = first window whose catch zone contains the seat (topmost wins).
  *   5. hit → proactive.window_sit at once, the sit crossfades in place, then
@@ -39,7 +39,7 @@ import type {
   PlacementResult,
 } from "../../../../io/window/geometry/perch";
 import { containsSeat } from "../../../../io/window/geometry/perch";
-import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry-physical";
+import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
 import { THREADS_WINDOW_LABEL } from "../../../../io/window/openers/threads-window";
 import { createLogger } from "../../../../logger";
 import type { ScreenPoint } from "../../../../renderer/geometry/probe/perch-geometry";
@@ -195,8 +195,7 @@ function logDropGeometry(
   seat: ScreenPoint,
   windows: WindowRect[],
   charHpx: number,
-  pos: { x: number; y: number },
-  scale: number,
+  origin: { x: number; y: number },
   peekConfig: PeekConfig,
 ): void {
   const r = Math.round;
@@ -204,9 +203,8 @@ function logDropGeometry(
     seatX: r(seat.x),
     seatY: r(seat.y),
     charHpx: r(charHpx),
-    winOriginX: r(pos.x / (scale > 0 ? scale : 1)),
-    winOriginY: r(pos.y / (scale > 0 ? scale : 1)),
-    scale,
+    winOriginX: r(origin.x),
+    winOriginY: r(origin.y),
     windowCount: windows.length,
   });
   for (const [i, w] of windows.slice(0, 6).entries()) {
@@ -266,15 +264,14 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
 
   /**
    * Commit a sit on `target`: cue (unless suppressed) → crossfade → local edge → tier1 drop
-   * → arm. `pos` is the pet window's physical origin the character is at when it commits;
-   * the window stays there, so the crossfade runs in place. The host can move or close
+   * → arm. `pos` is the pet window's frame origin in screen points when it commits; the
+   * window stays there, so the crossfade runs in place. The host can move or close
    * while it runs, so the edge and the arm read the stack again once it lands, and
    * a host that has gone is a miss.
    */
   async function commitSit(
     dropped: WindowRect,
     pos: { x: number; y: number },
-    scale: number,
     charHpx: number,
     suppressCue: boolean,
   ): Promise<SettleOutcome> {
@@ -302,9 +299,8 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
       perch.pushExit();
       return { kind: "none" };
     }
-    // Global top edge → pet-window-local px (winOriginPts = pos / scale).
-    const sf = scale > 0 ? scale : 1;
-    const edgeLocalYpx = target.y - pos.y / sf;
+    // Global top edge → pet-window-local px.
+    const edgeLocalYpx = target.y - pos.y;
     bus.push({
       source: "os_event_watcher",
       event_name: "user.window_sit_drop",
@@ -324,14 +320,12 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
     target: WindowRect,
     side: "left" | "right",
     pos: { x: number; y: number },
-    scale: number,
     charHpx: number,
     peekConfig: PeekConfig,
     suppressCue: boolean,
   ): SettleOutcome {
-    const sf = scale > 0 ? scale : 1;
     const edgeXpx = side === "left" ? target.x : target.x + target.width;
-    const edgeLocalXpx = edgeXpx - pos.x / sf;
+    const edgeLocalXpx = edgeXpx - pos.x;
     const targetLocalXpx = peekTargetPx(edgeLocalXpx, side, charHpx, peekConfig.inset_frac);
     if (!suppressCue) {
       const peekCue = getGestureCues().peek;
@@ -373,16 +367,13 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
     if (!probe) return miss();
 
     const win = getWindow();
-    const [pos, scale, windows] = await Promise.all([
-      win.outerPosition(),
-      win.scaleFactor(),
-      invoke("list_windows"),
-    ]);
+    const [frame, windows] = await Promise.all([win.frame(), invoke("list_windows")]);
+    const origin = { x: frame.x, y: frame.y };
 
-    const seatGlobal = projectSeat(probe, pos, scale);
+    const seatGlobal = projectSeat(probe, origin);
     const peekConfig = getPeekConfig();
     const sideOpts = { out: peekConfig.side_out_frac, in: peekConfig.side_in_frac };
-    logDropGeometry(seatGlobal, windows, probe.charHpx, pos, scale, peekConfig);
+    logDropGeometry(seatGlobal, windows, probe.charHpx, origin, peekConfig);
     // Front-to-back ⇒ first match is the topmost window. U-band catch zone here only.
     const targetIdx = windows.findIndex((w) => inCatchZone(seatGlobal, w, probe.charHpx));
     if (targetIdx < 0) {
@@ -397,7 +388,7 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
       }
       const side = inSideCatchZone(seatGlobal, sideTarget, probe.charHpx, sideOpts);
       if (side === null) return miss();
-      return commitPeek(sideTarget, side, pos, scale, probe.charHpx, peekConfig, false);
+      return commitPeek(sideTarget, side, origin, probe.charHpx, peekConfig, false);
     }
     const target = windows[targetIdx];
     // Same covered predicate as the occlusion poll, applied at drop time: a window
@@ -408,7 +399,7 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
       return miss();
     }
 
-    return commitSit(target, pos, scale, probe.charHpx, false);
+    return commitSit(target, origin, probe.charHpx, false);
   }
 
   const place = createPlacement({

@@ -18,6 +18,7 @@ import {
   PERCH_AMBIGUOUS_LOST_TICKS,
   PERCH_POLL_MS,
 } from "../../../../io/window/geometry/perch";
+import type { ScreenWindow } from "../../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../../logger";
 import type { ScreenPoint } from "../../../../renderer/geometry/probe/perch-geometry";
 import { petPxToGlobalPoints } from "../../../../renderer/geometry/probe/perch-geometry";
@@ -34,24 +35,21 @@ export interface PerchProbeSource {
   setPerchTarget(target: { edgeLocalYpx: number } | null): void;
 }
 
-/** Tauri window position/scale accessors the window-drop modules read. */
-export interface DropWindow {
-  outerPosition(): Promise<{ x: number; y: number }>;
-  scaleFactor(): Promise<number>;
-  /** Move the pet window (logical points); without it `placeOn` reports `unsupported`. */
-  setPositionLogical?(x: number, y: number): Promise<void>;
-}
+/** The pet window the window-drop modules read and move; everything is in screen points. */
+export type DropWindow = Pick<ScreenWindow, "frame"> & {
+  /** Moves the top-left corner; without it `placeOn` reports `unsupported`. */
+  moveTo?: ScreenWindow["moveTo"];
+};
 
 /** Tauri `invoke` (only `list_windows` is used here). */
 export type DropInvoke = (cmd: "list_windows") => Promise<WindowRect[]>;
 
-/** Shared seat math: probe + window pos/scale → seat global point. Distinct predicates layer on top. */
+/** Shared seat math: probe + the window's frame origin → seat global point. Distinct predicates layer on top. */
 export function projectSeat(
   probe: { seatPx: { x: number; y: number } },
-  pos: { x: number; y: number },
-  scale: number,
+  origin: { x: number; y: number },
 ): ScreenPoint {
-  return petPxToGlobalPoints(probe.seatPx, { x: pos.x, y: pos.y }, scale);
+  return petPxToGlobalPoints(probe.seatPx, origin);
 }
 
 export interface PerchWatchDeps {
@@ -223,11 +221,7 @@ export function createPerchWatch(deps: PerchWatchDeps): PerchWatch {
     const gen = pollGen;
     const probe = renderer.getPerchProbe();
     const win = getWindow();
-    const [pos, scale, windows] = await Promise.all([
-      win.outerPosition(),
-      win.scaleFactor(),
-      invoke("list_windows"),
-    ]);
+    const [frame, windows] = await Promise.all([win.frame(), invoke("list_windows")]);
     // A fresh drop re-armed mid-await → this result is stale; discard.
     if (gen !== pollGen) return;
     if ((kind === "sit" && !renderer.isPerched()) || (kind === "peek" && !peekActive())) {
@@ -239,7 +233,7 @@ export function createPerchWatch(deps: PerchWatchDeps): PerchWatch {
     let dx = 0;
     let dy = 0;
     let covering = false;
-    const seat = probe ? projectSeat(probe, pos, scale) : null;
+    const seat = probe ? projectSeat(probe, frame) : null;
     const armedIdx = windows.findIndex((w) => w.windowNumber === armedWindowNumber);
     if (!probe && kind === "sit") {
       // No live probe → treat as gone (unambiguous): the seat is unknowable.
