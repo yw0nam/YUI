@@ -358,7 +358,7 @@ A handler a host runs on one of its own events, such as yui-notify's `Stop` hook
 _Avoid_: trigger (a Trigger is a turn's cause)
 
 **Integration**:
-Wiring for one backend agent, kept under `integrations/<agent>/` (the Hermes platform plugin, Hermes desire).
+Wiring for one backend agent, kept under `integrations/<agent>/` (the Hermes platform plugin, the OpenClaw channel plugin).
 _Avoid_: adapter, connector
 
 **Client tool**:
