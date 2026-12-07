@@ -17,9 +17,9 @@ The chat model row is disabled in this mode, with its reason under it: the plugi
 - **Turns.** A user turn goes to the chat's Hermes session, and the reply comes back over `/ws`. Either side starts a turn: a cron result or a delegation report arrives with no turn behind it.
 - **Expression cues.** `generate_express` arrives inside the `speech` segments, each sentence carrying its own cues, and inside the closing `render` for text that did not stream ([what it does](platform/yui/docs/behaviour.md)).
 - **Client tools.** The plugin registers the tools each window declares, under the `yui` toolset: `rate_relation` and `address_character` from every pet window, `yui_run` from every Tauri pet window, and `body_action` from `main` alone. Each call sends one `tool_call` frame and waits on the client's `tool_result`.
-- **Scheduled jobs.** The agent keeps its native Hermes jobs (`cronjob_manage`), and a job with `deliver="yui"` reaches the connected YUI chat because the plugin registers `YUI_HOME_CHANNEL` as its cron home-channel variable. Reports that arrive while the client is away are held, up to forty, and delivered as one summary turn on `ready`.
+- **Scheduled jobs.** A Hermes cron job with `deliver: yui` reaches the platform's home channel — by default the first YUI chat that connected — because the plugin registers `YUI_HOME_CHANNEL`. Reports that arrive while the client is away are held in memory, up to forty, and delivered as one summary turn when the client connects again.
 - **Background work.** A `delegations` frame goes out whenever background work starts or finishes, from the agent's `delegate_task` tool, so the client shows a chip with what is running and each finished item's summary.
-- **Ask cards.** Hermes's `clarify` questions and `exec_approval` approvals leave as `ask` frames, and the client's `answer` resolves the offered choice. An unaccepted Ask is retired with `ask_end`.
+- **Ask cards.** Hermes's clarify questions and exec approvals leave as `ask` frames, and the client's `answer` resolves an offered choice. An invalid answer leaves the Ask open; an Ask that closes without the client's answer is retired with `ask_end` when the client accepts that frame.
 
 ## Profile setup
 

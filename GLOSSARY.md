@@ -22,11 +22,11 @@ The selected backend — judgment, memory, and the agent loop.
 _Avoid_: server, LLM (as a component name)
 
 **Backend**:
-The service a preset's chat connection talks to: an agent over the push transport, such as OpenClaw or Hermes Agent, or an OpenAI-compatible endpoint that answers requests. The brain is whichever backend the user selects.
+The service a preset's chat connection talks to: an agent, over the push transport or the Responses API, or an OpenAI-compatible endpoint that only serves a model. The brain is whichever backend the user selects.
 _Avoid_: server, LLM (for the connection's target)
 
 **Push transport**:
-The transport `chat_api: "push"` selects: one persistent `/ws` WebSocket between a pet window and a backend agent, over which either side starts a turn, the client runs its tools, and both exchange Ask cards, delegations and backend commands. Its frames are in `docs/reference/push-transport.md`.
+The transport `chat_api: "push"` selects: one persistent `/ws` WebSocket between a pet window and a backend agent, over which either side starts a turn, the client runs its tools, the backend sends Asks, delegations and its command list, and the client sends Answers and commands. Its frames are in `docs/reference/push-transport.md`.
 _Avoid_: socket mode, streaming API
 
 **Firing**:

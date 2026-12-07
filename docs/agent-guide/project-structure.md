@@ -365,7 +365,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     yui-notify/                      # Coding-agent Threads plugin installed from the `yui` marketplace: Claude Code and Codex hooks and `skills/setup`
   integrations/                      # Agent-specific adapters, independent of the YUI app runtime
     hermes/                          # The Hermes Agent adapter: setup docs and the gateway's push-transport plugin
-      README.md                      # Hermes Agent adapter setup (Responses mode, dev proxy, auth)
+      README.md                      # Hermes Agent integration (Push setup, profile, Responses mode)
       platform/                      # Hermes gateway push-transport plugin: one WebSocket carrying turns in and finished replies out (Python/uv)
         yui/src/tools/               # The client-declared tools: registration from hello.tools and tools frames, the blocking handler, and the per-chat pending calls
     openclaw/                        # The OpenClaw integration: the OpenClaw channel plugin that serves the push transport, the integration notes, and the connection setup skill

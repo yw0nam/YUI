@@ -33,7 +33,7 @@ You need a Mac with Apple Silicon or a Windows x64 PC. You do not need a termina
    - No agent yet? Choose **No agent yet**, then **If you don't want an agent, start with a free Gemini key**. Make a free Google Gemini key in Google AI Studio, paste it, and choose **Connect**. The free tier has a daily limit, and Google may use what you send to improve its products.
 4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello. With a free key she greets you first on a new conversation; with OpenClaw or Hermes Agent her persona lives in the agent, so she waits for your first words.
 
-An agent over Push is the full path: it brings persistent memory, background work, Ask cards, Threads and scheduled check-ins. The free Gemini key and a plain OpenAI-compatible server are the light starter paths: chat, and expressions when the model calls tools.
+An agent over Push is the full path: it can bring persistent memory, background work, Ask cards, backend commands and turns it starts on its own. The free Gemini key and a plain OpenAI-compatible server are the light starter paths: chat, plus expressions and YUI's tools when the model calls tools.
 
 Prefer to let a coding agent install it, or to build from source? See [Install](docs/guide/installation.md).
 

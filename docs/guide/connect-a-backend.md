@@ -2,7 +2,7 @@
 
 Connect an agent that keeps its own memory, or any OpenAI-compatible model.
 
-An agent — OpenClaw or Hermes Agent — connects over Push. It brings the memory, the background work, the Ask cards, the Threads and the scheduled check-ins. A plain OpenAI-compatible server is the light path: chat and expressions, with the client sending the history.
+An agent that speaks the push contract, such as OpenClaw or Hermes Agent, connects over Push: persistent memory, background work, Ask cards, backend commands and turns it starts on its own. A plain OpenAI-compatible endpoint is the light path: chat, plus expressions and YUI's tools when the model calls tools, with the client sending the history.
 
 ![Settings window, Connection page, Chat section with a provider and a model filled in](/shots/settings-connection.png)
 
