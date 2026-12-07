@@ -25,8 +25,8 @@ import { Tip } from "../../../../../ui/controls/tooltip";
 import { getLocale, LOCALE_DISPLAY_NAMES, t } from "../../../../../ui/i18n";
 import { CARD_GUIDE_URL } from "../../constants";
 import { PushReason } from "../../sections/push-reason/push-reason";
-import { SwitchRow, type SwitchRowStore } from "../../switches/switch-row";
-import { setValue } from "../set-value";
+import { setValue } from "../../sections/set-value/set-value";
+import { StoreSwitchRow, type SwitchRowStore } from "../../switches/store-switch-row";
 import { cardBase, currentCard, presetEntry } from "./card-entry";
 import { CardFileRow } from "./card-file-row";
 import type { CardIo, CardIoPorts } from "./card-io";
@@ -219,7 +219,7 @@ export function CardSection({
         </button>
       </div>
       <div className="yui-group yui-group--switch">
-        <SwitchRow
+        <StoreSwitchRow
           className="yui-card-switch"
           labelKey="card.send_label"
           subKey="card.send_sub"

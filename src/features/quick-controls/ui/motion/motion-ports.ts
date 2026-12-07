@@ -14,7 +14,7 @@ import type {
   createLipsyncSettings,
   LipsyncSettings,
 } from "../../../../settings/avatar/lipsync-settings";
-import type { SwitchRowStore } from "../switches/switch-row";
+import type { SwitchRowStore } from "../switches/store-switch-row";
 
 type Subscribe = (cb: () => void) => () => void;
 type LipsyncStore = ReturnType<typeof createLipsyncSettings>;

@@ -4,7 +4,7 @@ import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react
 import { Glyph } from "../../../../ui/glyph/glyph";
 import { CHEVRON_PATHS, ICON_ATTRS } from "../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../ui/i18n";
-import { SwitchRow } from "../switches/switch-row";
+import { StoreSwitchRow } from "../switches/store-switch-row";
 
 export function SourceFold({
   title,
@@ -36,7 +36,7 @@ export function SourceGroup({
   children,
 }: {
   /** The source's switch row; its store also dims the fold. */
-  row: ComponentProps<typeof SwitchRow>;
+  row: ComponentProps<typeof StoreSwitchRow>;
   title: string;
   aside: string;
   children?: ReactNode;
@@ -45,7 +45,7 @@ export function SourceGroup({
   const enabled = useSyncExternalStore(store.subscribe, () => store.get().enabled);
   return (
     <div className="yui-group">
-      <SwitchRow {...row} />
+      <StoreSwitchRow {...row} />
       {children === undefined ? null : (
         <SourceFold title={title} aside={aside} off={!enabled}>
           {children}

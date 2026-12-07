@@ -1,6 +1,8 @@
 /** A number row: label, sub and hint beside a NumberField and its unit slot. */
 
+import "../../../../../ui/controls/number-field/number-field.css";
 import { NumberField } from "../../../../../ui/controls/number-field";
+import { Row } from "../../../../../ui/controls/row/row";
 
 export function NumberRow({
   id,
@@ -27,17 +29,15 @@ export function NumberRow({
   commit(value: number | null): void;
 }) {
   return (
-    <div className="yui-row">
-      <div className="yui-row__main">
-        <label className="yui-input-row__label" htmlFor={id}>
-          {label}
-        </label>
-        {sub ? <span className="yui-input-row__sub">{sub}</span> : null}
-        {hint ? <span className="yui-row__sub">{hint}</span> : null}
-      </div>
+    <Row
+      htmlFor={id}
+      label={label}
+      sub={sub}
+      detail={hint ? <span className="yui-row__sub">{hint}</span> : null}
+    >
       <NumberField id={id} value={value} min={min} max={max} onCommit={commit}>
-        <span className="yui-cue__suffix">{unit}</span>
+        {unit !== undefined ? <span className="yui-num__unit">{unit}</span> : null}
       </NumberField>
-    </div>
+    </Row>
   );
 }

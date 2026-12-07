@@ -542,7 +542,7 @@ describe("createQuickControls — Reactions tab layout", () => {
 
     expect(advanced?.open).toBe(false);
     expect(
-      [...(advanced?.querySelectorAll(".yui-input-row__label") ?? [])].map((l) => l.textContent),
+      [...(advanced?.querySelectorAll(".yui-row__label") ?? [])].map((l) => l.textContent),
     ).toEqual([
       "Wait after a conversation",
       "Present when idle for",

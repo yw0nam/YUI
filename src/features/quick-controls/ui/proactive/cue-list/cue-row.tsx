@@ -1,5 +1,6 @@
 /** One cue row: the collapsed line (toggle, trigger, switch, ×), the delete confirm, and the editor. */
 
+import "../../../../../ui/controls/number-field/number-field.css";
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Cue, createCueListSettings } from "../../../../../settings/cues/cue-list-settings";
@@ -7,7 +8,7 @@ import { Switch } from "../../../../../ui/controls/switch";
 import { Glyph } from "../../../../../ui/glyph/glyph";
 import { BOLD_ICON_ATTRS, CHEVRON_PATHS, CROSS_SVG } from "../../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../../ui/i18n";
-import { setValue } from "../../persona/set-value";
+import { setValue } from "../../sections/set-value/set-value";
 
 export type CueTrigger<C extends Cue> = {
   kind: "time" | "minutes";

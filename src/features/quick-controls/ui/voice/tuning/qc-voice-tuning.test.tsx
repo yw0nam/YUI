@@ -78,7 +78,7 @@ describe("createQuickControls — the Voice tuning section", () => {
   /** The labels and shown values of the section's rows, in order. */
   function rows(tuning: HTMLElement) {
     const labels = [
-      ...tuning.querySelectorAll<HTMLElement>(".yui-gain__label, .yui-input-row__label"),
+      ...tuning.querySelectorAll<HTMLElement>(".yui-gain__label, .yui-row__label"),
     ].map((label) => label.textContent);
     const values = [...tuning.querySelectorAll<HTMLElement>(".yui-gain__value")].map(
       (value) => value.textContent,
