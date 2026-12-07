@@ -7,6 +7,7 @@ import { Disclosure } from "../../../../../ui/controls/disclosure";
 import { Segment } from "../../../../../ui/controls/segment";
 import { Switch } from "../../../../../ui/controls/switch";
 import { t } from "../../../../../ui/i18n";
+import { setValue } from "../../sections/set-value/set-value";
 import { parseToolLines, serializeToolLines } from "./filler-tool-lines";
 
 type FillerSettingsStore = ReturnType<typeof createFillerSettings>;
@@ -71,19 +72,24 @@ export function FillerSection({
 }) {
   const state = useSyncExternalStore(settings.subscribe, settings.current);
   const refs = useRef<Partial<Record<PoolField["key"], HTMLTextAreaElement | null>>>({});
+  const writtenLanguage = useRef<FillerLang | null>(null);
   const setRef = (key: PoolField["key"], el: HTMLTextAreaElement | null): void => {
     refs.current[key] = el;
   };
 
-  // The textareas are uncontrolled, so each change of the store writes the current language's pool into them.
+  // A language change writes every field, so a focused one cannot save the old language's text into the new pool.
   // biome-ignore lint/correctness/useExhaustiveDependencies: an open writes them again
   useLayoutEffect(() => {
     const pool = state.customPools[state.language];
+    const languageChanged = writtenLanguage.current !== state.language;
+    writtenLanguage.current = state.language;
     for (const { key } of FIELDS) {
       const el = refs.current[key];
       if (!el) continue;
-      el.value =
+      const text =
         key === "tool" ? serializeToolLines(pool?.tool ?? {}) : (pool?.[key] ?? []).join("\n");
+      if (languageChanged) el.value = text;
+      else setValue(el, text);
     }
   }, [state, revision]);
 
