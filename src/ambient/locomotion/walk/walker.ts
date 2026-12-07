@@ -31,10 +31,10 @@ import {
   edgeAtSegmentEnd,
   floorPx,
   floorSegments,
-  monitorAt,
-  type PetWindow,
+  monitorAtLogical,
   type ScreenMonitor,
-} from "../../../io/window/geometry/screen-geometry-physical";
+  type ScreenWindow,
+} from "../../../io/window/geometry/screen-geometry";
 import type { Travel } from "../../../io/window/geometry/travel-frame";
 import { createLogger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
@@ -99,7 +99,7 @@ interface StrollPlan {
 
 /**
  * One stroll: a random direction and distance, clamped to the work area.
- * All arguments and results are logical px. null when the drawn direction leaves no room.
+ * All arguments and results are screen points. null when the drawn direction leaves no room.
  */
 export function planStroll(args: {
   x: number;
@@ -183,11 +183,11 @@ export interface WalkerDeps {
     | "getCharacterAnchor"
     | "isPerched"
   >;
-  getWindow(): PetWindow;
+  getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
   /** Parks the real window once for a stroll that starts outside every floor segment. */
   travel: {
     begin(end: { x: number; y: number }): Promise<Travel>;
-    current(): PetWindow | null;
+    current(): Pick<ScreenWindow, "frame" | "moveTo"> | null;
   };
   listMonitors(): Promise<ScreenMonitor[]>;
   getConfig(): WalkConfig;
@@ -212,7 +212,7 @@ export interface Walker {
   /** Register the frame hook and arm the first interval. */
   start(): void;
   /**
-   * Walk to a window x (logical px), no interval and no floor/perch gate — the caller
+   * Walk to a window x (screen points), no interval and no floor/perch gate — the caller
    * vouches for the surface and owns the posture, so the same call walks the work-area
    * floor and a foreign window's top edge. Cancels a running stroll first.
    * onAccepted fires once the frame loop owns the walk, so a caller can hold its own
@@ -234,14 +234,14 @@ export function createWalker(deps: WalkerDeps): Walker {
   let unsub: (() => void) | null = null;
   /** Frame-clock deadline (ms) for the next attempt; negative = needs arming. */
   let nextAtMs = -1;
-  /** Live stroll, all in logical px — the window may cross onto a different-scale
+  /** Live stroll, all in screen points — the window may cross onto a different-scale
    *  monitor mid-stroll, so physical px would not stay a fixed distance underfoot. */
   let stroll: {
     x: number;
     y: number;
     toX: number;
     pxPerMetre: number;
-    win: PetWindow;
+    win: Pick<ScreenWindow, "frame" | "moveTo">;
     /** A walkTo the caller owns: it reports the outcome itself and holds the posture. */
     directed: boolean;
     /** Arrival leaves the walk clip to the caller's next clip. */
@@ -304,20 +304,14 @@ export function createWalker(deps: WalkerDeps): Walker {
     // Feet in canvas-local logical px; the window bottom sits well below them.
     const feet = renderer.getCharacterAnchor();
     const win = deps.getWindow();
-    const [pos, size, sf, monitors] = await Promise.all([
-      win.outerPosition(),
-      win.outerSize(),
-      win.scaleFactor(),
-      deps.listMonitors(),
-    ]);
+    const [f, monitors] = await Promise.all([win.frame(), deps.listMonitors()]);
     if (stopped || generation !== startedAt) return;
-    const monitor = monitorAt(monitors, pos.x, pos.y);
+    const monitor = monitorAtLogical(monitors, f.x, f.y);
     if (!monitor || pxPerMetre === null || !(pxPerMetre > 0)) return;
-    const scale = sf > 0 ? sf : 1;
     const floor = floorPx(monitor);
     const bodyId = renderer.getCurrentMotion()?.id;
     const gate: WalkGateState = {
-      onFloor: feet !== null && onFloor(pos.y / scale + feet.y, floor, cfg.floor_tolerance_px),
+      onFloor: feet !== null && onFloor(f.y + feet.y, floor, cfg.floor_tolerance_px),
       perched: renderer.isPerched(),
       peeking: deps.isPeeking(),
       dragging: deps.isDragging(),
@@ -329,12 +323,12 @@ export function createWalker(deps: WalkerDeps): Walker {
       reducedMotion: reduce,
     };
     if (!canStartStroll(gate) || !feet) return;
-    const x = pos.x / scale;
-    const width = size.width / scale;
+    const x = f.x;
+    const width = f.width;
     // The window's bottom margin can overlap a lower monitor even while the feet rest
     // on this one's floor, and a stroll through that stretch flashes a stale frame every
     // time AppKit redraws the window across the scale boundary underneath it.
-    const hangPx = size.height / scale - feet.y;
+    const hangPx = f.height - feet.y;
     const usable = usableFloorSegments(monitors, monitor, width, hangPx, cfg);
     const found = nearestSegment(usable, x);
     if (!found) return;
@@ -371,7 +365,7 @@ export function createWalker(deps: WalkerDeps): Walker {
     let started: Travel | null = null;
     if (distance > 0) {
       try {
-        started = await deps.travel.begin({ x: plan.toX, y: pos.y / scale });
+        started = await deps.travel.begin({ x: plan.toX, y: f.y });
       } catch (err) {
         // The clip was already claimed above; a rejected park must not strand it playing.
         if (renderer.getCurrentMotion()?.id === WALK_MOTION_ID) renderer.playMotion(null);
@@ -388,7 +382,7 @@ export function createWalker(deps: WalkerDeps): Walker {
     travel = started;
     stroll = {
       x,
-      y: pos.y / scale,
+      y: f.y,
       toX: plan.toX,
       pxPerMetre,
       win: strollWin,
@@ -411,31 +405,25 @@ export function createWalker(deps: WalkerDeps): Walker {
     const pxPerMetre = renderer.getPxPerMetre();
     const feet = renderer.getCharacterAnchor();
     const win = deps.getWindow();
-    const [pos, size, sf, monitors] = await Promise.all([
-      win.outerPosition(),
-      win.outerSize(),
-      win.scaleFactor(),
-      deps.listMonitors(),
-    ]);
+    const [f, monitors] = await Promise.all([win.frame(), deps.listMonitors()]);
     if (stopped || generation !== startedAt) return "lost";
     if (pxPerMetre === null || !(pxPerMetre > 0)) return "lost";
-    const scale = sf > 0 ? sf : 1;
-    const x = pos.x / scale;
+    const x = f.x;
 
     // A travel exists precisely to cross a cut-out stretch, so a walk inside one is left
     // alone; a perched ledge walk targets a foreign window's edge, not the floor, so only
     // a floor-standing target is confined to the segments a per-frame move would flicker
     // across.
     let target = toX;
-    const monitor = monitorAt(monitors, pos.x, pos.y);
+    const monitor = monitorAtLogical(monitors, f.x, f.y);
     if (
       monitor &&
       feet &&
       deps.travel.current() === null &&
-      onFloor(pos.y / scale + feet.y, floorPx(monitor), cfg.floor_tolerance_px)
+      onFloor(f.y + feet.y, floorPx(monitor), cfg.floor_tolerance_px)
     ) {
-      const width = size.width / scale;
-      const hangPx = size.height / scale - feet.y;
+      const width = f.width;
+      const hangPx = f.height - feet.y;
       const usable = usableFloorSegments(monitors, monitor, width, hangPx, cfg);
       const clamped = clampToFloorSegments(usable, toX);
       if (clamped !== target) {
@@ -449,7 +437,7 @@ export function createWalker(deps: WalkerDeps): Walker {
     if (renderer.getCurrentMotion()?.id !== WALK_MOTION_ID) return "lost";
     stroll = {
       x,
-      y: pos.y / scale,
+      y: f.y,
       toX: target,
       pxPerMetre,
       win,
@@ -483,7 +471,7 @@ export function createWalker(deps: WalkerDeps): Walker {
     const speed = walkSpeedPxPerSec(s.pxPerMetre, cycleS);
     s.x = advanceX(s.x, s.toX, speed, Math.min(dt, MAX_STEP_DT_S));
     void s.win
-      .setPositionLogical(Math.round(s.x), s.y)
+      .moveTo(Math.round(s.x), s.y)
       .catch((err) => log.warn("move_failed", { degrade: true, error: String(err) }));
     if (s.x === s.toX) endStroll("arrived");
   }
