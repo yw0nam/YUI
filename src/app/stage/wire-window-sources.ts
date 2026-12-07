@@ -14,7 +14,6 @@ import {
   createKeepOnScreenPause,
   type KeepOnScreenHandle,
 } from "../../io/window/geometry/keep-on-screen";
-import { toScreenMonitor } from "../../io/window/geometry/screen-geometry-physical";
 import { listScreenMonitors, screenWindow } from "../../io/window/geometry/tauri-frame-window";
 import { wasWindowDragging } from "../../io/window/pet/gesture/window-drag";
 import { createWindowResizeSource } from "../../io/window/pet/window-resize-source";
@@ -140,9 +139,8 @@ export function wireWindowSources(deps: {
         log.warn("start_agent_ingress_failed", { error: String(e) }),
       );
     }
-    const { availableMonitors, getCurrentWindow } = await import("@tauri-apps/api/window");
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
     const { listen } = await import("@tauri-apps/api/event");
-    const { LogicalPosition } = await import("@tauri-apps/api/dpi");
     windowDropSource = createWindowDropSource({
       bus,
       renderer,
