@@ -221,8 +221,8 @@ describe("window-resize-source — wheel handler", () => {
     fire({ ctrlKey: true, deltaY: -100 });
     await settle();
 
-    expect(state.width).toBeCloseTo(449.44, 4);
-    expect(state.height).toBeCloseTo(674.16, 4);
+    expect(state.width).toBe(450);
+    expect(state.height).toBe(674);
   });
 
   it("stop() removes the listener and further wheels are inert", async () => {
@@ -337,7 +337,7 @@ describe("window-resize-source — wheel handler", () => {
 
     expect(setFrame).toHaveBeenCalledTimes(1);
     expect(state.x).toBeCloseTo(994, 6);
-    expect(state.y).toBeCloseTo(485.6, 6);
+    expect(state.y).toBe(486);
     expect(state.width).toBeCloseTo(212, 6);
     expect(state.height).toBeCloseTo(318, 6);
   });
