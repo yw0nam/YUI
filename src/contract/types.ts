@@ -8,6 +8,8 @@
  *  - Both generate_express and emotion are optional — turns without them remain idle and retain the prior expression.
  */
 
+import type { AttachedFileContext } from "./local-access";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Emotion Vocabulary
 // ─────────────────────────────────────────────────────────────────────────────
@@ -571,6 +573,8 @@ export interface ClientContext {
   threads_waiting?: { total: number; by_source: Array<{ source: string; count: number }> };
   /** The Threads the user attached to this turn's message; main's window only, on that turn only. */
   threads_attached?: AttachedThread[];
+  /** The local files and folders the user attached to this turn's message; main's window only, on that turn only. */
+  files_attached?: AttachedFileContext[];
   /** The Skill command the user ran with this message, and the text typed after its name; user turns only. */
   skill?: SkillTurn;
   trigger: TriggerMeta;

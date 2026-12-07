@@ -73,4 +73,17 @@ export type {
   WindowRect,
 } from "./types";
 
+export type {
+  AttachedFileContext,
+  DroppedInspectItem,
+  LocalAccessGrantRow,
+  LocalAccessRequestDecision,
+  LocalAccessRequestFrame,
+  LocalAccessRequestKind,
+  LocalAccessRequestResult,
+  LocalAccessScope,
+  LocalOpResponse,
+  RequestLocalAccess,
+} from "./local-access";
+
 export { BACKEND_EVENT_NAME } from "./types";
