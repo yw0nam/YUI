@@ -3,26 +3,31 @@ import { saveMediaBuffer } from "openclaw/plugin-sdk/media-store";
 
 const IMAGE_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/is;
 
+export type TurnImage = { contentType: string; buffer: Buffer };
 export type TurnMedia = { path: string; contentType: string; kind: "image" };
 
-/** The turn's entries that are image data URLs, in order. */
-export function imageUrls(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string" && IMAGE_URL.test(entry)) : [];
+/** The turn's entries that are image data URLs with a decoded body, in order. */
+export function turnImages(value: unknown): TurnImage[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    const match = typeof entry === "string" ? IMAGE_URL.exec(entry) : null;
+    if (!match) return [];
+    const buffer = Buffer.from(match[2], "base64");
+    return buffer.length ? [{ contentType: match[1].toLowerCase(), buffer }] : [];
+  });
 }
 
-/** Each image saved into the media store; one it cannot save is dropped with a warning. */
-export async function saveTurnImages(entries: string[], log?: { warn?: (message: string) => void }): Promise<TurnMedia[]> {
+/** Each image saved into the media store; one it cannot save or does not read as an image is dropped. */
+export async function saveTurnImages(images: TurnImage[], log?: { warn?: (message: string) => void }): Promise<TurnMedia[]> {
   const media: TurnMedia[] = [];
-  for (const entry of entries) {
-    const match = IMAGE_URL.exec(entry);
-    if (!match) {
-      log?.warn?.("yui: dropped a turn image that is not an image data URL");
-      continue;
-    }
-    const contentType = match[1].toLowerCase();
+  for (const image of images) {
     try {
-      const saved = await saveMediaBuffer(Buffer.from(match[2], "base64"), contentType);
-      media.push({ path: saved.path, contentType, kind: "image" });
+      const saved = await saveMediaBuffer(image.buffer, image.contentType);
+      if (!saved.contentType?.startsWith("image/")) {
+        log?.warn?.(`yui: dropped a turn image the media store read as ${saved.contentType ?? "unknown"}`);
+        continue;
+      }
+      media.push({ path: saved.path, contentType: saved.contentType, kind: "image" });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       log?.warn?.(`yui: dropped a turn image that could not be saved — ${message}`);

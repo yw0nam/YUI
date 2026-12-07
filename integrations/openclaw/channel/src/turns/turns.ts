@@ -5,7 +5,7 @@ import type { Replies } from "../replies/replies.js";
 import { ReplyStream } from "../replies/stream.js";
 import type { Frame, Segment } from "../transport/frames.js";
 import { type ChannelRuntime, type ChatRoute, chatRoute, dispatchMessage, type ReplyOptions } from "./dispatch.js";
-import { imageUrls, saveTurnImages } from "./images.js";
+import { saveTurnImages, turnImages, type TurnImage, type TurnMedia } from "./images.js";
 import { resetSession } from "./reset.js";
 
 type Outcome = { kind: "completed" } | { kind: "aborted" } | { kind: "failed"; message: string };
@@ -30,6 +30,8 @@ type ChatTurns = {
   runs: Set<Run>;
   /** The run executing in the chat's session. */
   active?: Run;
+  /** Settles when the newest turn's media save does, so the next turn dispatches after it. */
+  pending: Promise<void>;
 };
 
 const RUN_FAILED = "Agent run failed";
@@ -102,7 +104,7 @@ export class Turns {
   private chat(chatId: string): ChatTurns {
     let chat = this.chats.get(chatId);
     if (!chat) {
-      chat = { route: chatRoute(this.deps.cfg, this.deps.accountId, chatId), open: [], runs: new Set() };
+      chat = { route: chatRoute(this.deps.cfg, this.deps.accountId, chatId), open: [], runs: new Set(), pending: Promise.resolve() };
       this.chats.set(chatId, chat);
     }
     return chat;
@@ -112,7 +114,7 @@ export class Turns {
     const turnId = typeof frame.turn_id === "string" ? frame.turn_id : "";
     if (!turnId) return;
     const text = messageText(frame);
-    const images = imageUrls(frame.images);
+    const images = turnImages(frame.images);
     if (!text && !images.length) {
       this.deps.replies.end(chatId, turnId);
       return;
@@ -130,11 +132,25 @@ export class Turns {
     };
     chat.runs.add(run);
     chat.active ??= run;
-    void this.dispatch(chatId, chat, run, turnId, text, images);
+    const previous = chat.pending;
+    let settled = () => {};
+    chat.pending = new Promise<void>((resolve) => {
+      settled = resolve;
+    });
+    void this.dispatch(chatId, chat, run, turnId, text, images, previous, settled);
   }
 
   /** Completion comes from the SDK's run callbacks; a turn queued or steered behind another outlives the dispatch call. */
-  private async dispatch(chatId: string, chat: ChatTurns, run: Run, turnId: string, text: string, images: string[]): Promise<void> {
+  private async dispatch(
+    chatId: string,
+    chat: ChatTurns,
+    run: Run,
+    turnId: string,
+    text: string,
+    images: TurnImage[],
+    previous: Promise<void>,
+    settled: () => void,
+  ): Promise<void> {
     let terminal: Outcome = { kind: "aborted" };
     const finish = (outcome: Outcome) => this.finish(chatId, chat, run, outcome);
     const onQueued = Object.assign(
@@ -150,8 +166,16 @@ export class Turns {
       },
       { ownsCompletion: (channel: string | undefined) => channel === "yui" },
     );
+    let media: TurnMedia[] = [];
     try {
-      const media = images.length ? await saveTurnImages(images, this.deps.log) : [];
+      await previous;
+      media = images.length ? await saveTurnImages(images, this.deps.log) : [];
+    } finally {
+      settled();
+    }
+    // The images are on disk, but the client stopped this turn while they were saving.
+    if (run.stopped) return;
+    try {
       const result = await dispatchMessage({
         ...this.deps,
         chatId,

@@ -111,7 +111,7 @@ globalThis.YUI_MAP =
     {"id":"hub-send","from":"activity/hub","to":"transport/chats","carries":"send(chatId, frame) for tool_status and delegations","kind":"callback","transport":"push","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
     {"id":"delegations-send","from":"activity/delegations","to":"transport/chats","carries":"send(chatId, delegations frame) whenever the list changes","kind":"callback","transport":"push","wiring":"integrations/openclaw/channel/src/gateway/start-account.ts"},
     {"id":"turns-dispatch","from":"turns/turns","to":"turns/dispatch","carries":"dispatchMessage({chatId, text, media, replyOptions, delivery})","kind":"call","transport":"push"},
-    {"id":"turns-images","from":"turns/turns","to":"turns/images","carries":"imageUrls(frame.images) → saveTurnImages(urls, log) → media facts","kind":"call","transport":"push"},
+    {"id":"turns-images","from":"turns/turns","to":"turns/images","carries":"turnImages(frame.images) → saveTurnImages(images, log) → media facts","kind":"call","transport":"push"},
     {"id":"turns-reset","from":"turns/turns","to":"turns/reset","carries":"resetSession(chat) on a reset frame","kind":"call","transport":"push"},
     {"id":"reset-dispatch","from":"turns/reset","to":"turns/dispatch","carries":"dispatchMessage with the reset trigger as a command","kind":"call","transport":"push"},
     {"id":"dispatch-runtime","from":"turns/dispatch","to":"gateway","carries":"channel.inbound: resolveAgentRoute, ingress.resolveStable, buildContext, dispatch","kind":"call","transport":"push"},
