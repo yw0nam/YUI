@@ -1258,7 +1258,7 @@ describe("wirePushMode", () => {
 });
 
 describe("wirePushTransport — hold gate", () => {
-  it("mutes an unsolicited turn across tool_status, reasoning, speech, and render while keeping turn_end usage and clearing at turn_end", () => {
+  it("drops an unsolicited turn across tool_status, reasoning, speech, and render while keeping turn_end usage and clearing at turn_end", () => {
     let held = true;
     wire(turnFeed, [], { isHeld: () => held });
 
@@ -1270,6 +1270,8 @@ describe("wirePushTransport — hold gate", () => {
     });
     held = false;
     socket.pushReasoning({ type: "reasoning", turn_id: "hermes-1", delta: "Thinking" });
+    expect(reasoning.get()).toEqual({ text: "", live: false });
+
     socket.pushSpeech({
       type: "speech",
       turn_id: "hermes-1",
@@ -1307,6 +1309,8 @@ describe("wirePushTransport — hold gate", () => {
       state: "running",
     });
     socket.pushReasoning({ type: "reasoning", turn_id: "hermes-2", delta: "Thinking" });
+    expect(reasoning.get()).toEqual({ text: "Thinking", live: true });
+
     held = true;
     socket.pushRender({ ...RENDER, turn_id: "hermes-2", reasoning: "Thinking" });
     socket.pushTurnEnd({ type: "turn_end", turn_id: "hermes-2" });
@@ -1320,7 +1324,7 @@ describe("wirePushTransport — hold gate", () => {
     expect(records).toHaveLength(1);
   });
 
-  it("never mutes a client-opened turn while held", () => {
+  it("never drops a client-opened turn while held", () => {
     pushTurns.opened("7", "user.text_submitted");
     wire(turnFeed, [], { isHeld: () => true });
 
@@ -1331,6 +1335,8 @@ describe("wirePushTransport — hold gate", () => {
       state: "running",
     });
     socket.pushReasoning({ type: "reasoning", turn_id: "7", delta: "Thinking" });
+    expect(reasoning.get()).toEqual({ text: "Thinking", live: true });
+
     socket.pushSpeech({ type: "speech", turn_id: "7", segments: [{ speech: "One." }] });
     socket.pushRender({ ...RENDER, turn_id: "7", reasoning: "Thinking" });
 
@@ -1345,5 +1351,31 @@ describe("wirePushTransport — hold gate", () => {
       event_name: "user.text_submitted",
     });
     expect(records).toHaveLength(1);
+  });
+
+  it("clears held turn decisions on reset and when the socket leaves ready", () => {
+    let held = true;
+    wire(turnFeed, [], { isHeld: () => held });
+
+    socket.pushReasoning({ type: "reasoning", turn_id: "hermes-r1", delta: "Held" });
+    held = false;
+    socket.pushReset();
+    socket.pushRender({ ...RENDER, turn_id: "hermes-r1" });
+    expect(turnOutput.delta).toHaveBeenLastCalledWith("All green.\n", {
+      turn_id: "hermes-r1",
+      event_name: "backend",
+    });
+
+    held = true;
+    socket.pushReasoning({ type: "reasoning", turn_id: "hermes-r2", delta: "Held" });
+    held = false;
+    socket.pushState({ kind: "connecting" });
+    socket.pushState({ kind: "ready", chat_id: "c-1", base_url: "ws://localhost:8646" });
+    socket.pushRender({ ...RENDER, turn_id: "hermes-r2" });
+    expect(turnOutput.delta).toHaveBeenLastCalledWith("All green.\n", {
+      turn_id: "hermes-r2",
+      event_name: "backend",
+    });
+    expect(records).toHaveLength(2);
   });
 });

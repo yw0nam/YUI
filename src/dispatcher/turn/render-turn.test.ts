@@ -961,7 +961,7 @@ describe("render-turn — hold gate", () => {
     vi.useRealTimers();
   });
 
-  it("mutes an unsolicited turn sampled while held across stream and render until forget", () => {
+  it("drops an unsolicited turn sampled while held across stream and render until forget", () => {
     const nowMs = Date.now() + 100_000_000;
     vi.useFakeTimers({ toFake: ["Date"], now: nowMs });
     let held = true;

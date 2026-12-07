@@ -71,7 +71,7 @@ export function wirePushTransport(deps: {
   reportSpokeText: (turnId: number, spoke: boolean) => void;
   /** The shared usage consumer — a `turn_end` frame's usage reaches it as a request's does. */
   onUsage: (usage: Usage) => void;
-  /** Whether a hold (Rest, Focus, or Quiet) currently mutes unsolicited playback. */
+  /** Whether a hold (Rest, Focus, or Quiet) currently drops unsolicited playback. */
   isHeld?: () => boolean;
   log: Logger;
 }): () => void {
@@ -129,7 +129,7 @@ export function wirePushTransport(deps: {
         });
         return;
       }
-      if (renderTurn.isMuted(frame.turn_id)) {
+      if (renderTurn.isHeld(frame.turn_id)) {
         deps.log.debug("push.tool_status", {
           turn_id: frame.turn_id,
           tool_id: frame.tool_id,
@@ -186,7 +186,7 @@ export function wirePushTransport(deps: {
         });
         return;
       }
-      if (renderTurn.isMuted(frame.turn_id)) {
+      if (renderTurn.isHeld(frame.turn_id)) {
         deps.log.debug("push.reasoning", { turn_id: frame.turn_id, dropped: "held" });
         return;
       }

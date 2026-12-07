@@ -440,13 +440,15 @@ The `render`, `speech` and `tool_status` frames still to come for a turn stopped
 
 #### Unsolicited turns during a hold
 
-When a hold is active (Rest, Focus, or an Active hours `off` span shown as Quiet), the client mutes `render`, `speech`, `tool_status`, and `reasoning` for a `turn_id` not among the newest 200 client-opened turns.
+When a hold is active (Rest, Focus, or an Active hours `off` span shown as Quiet), the client drops `render`, `speech`, `tool_status`, and `reasoning` for a `turn_id` not among the newest 200 client-opened turns.
 
 The hold is sampled on the turn's first arriving frame of those four and sticks until `turn_end`, `reset`, or the socket leaving `ready`.
 
 `turn_end` still closes the turn, passes `usage` to the readout, and clears the decision, so an unsolicited frame arriving after `turn_end` samples the hold afresh.
 
-The Push wire carries no `hold` frame and stays connected during holds; workflows that want zero-cost deferral before a model call post to [`POST /signals`](signals-ingress.md), where held signals buffer and drain on clear or on a direct user turn.
+The Push wire carries no `hold` frame and stays connected during holds. Internal backend scheduler jobs run the model call before outbound delivery, so local playback suppression does not prevent backend spend.
+
+Workflows that want zero-cost deferral before a model runs post to [`POST /signals`](signals-ingress.md), where held signals buffer and drain on clear or on a direct user turn.
 
 ### `speech` (backend → client)
 
@@ -506,7 +508,7 @@ The frame goes out once per turn, after its last `render`. A turn with no `rende
 - A backend that holds renders for a client that is away holds `turn_end` behind them, in the same order.
 - A turn the backend interrupts to run a later turn on the same chat gets its `turn_end` after the later turn's frames.
 - A turn whose text the backend takes into a turn already running on the same chat ends when that turn ends.
-- A turn may get its `turn_end` before any of its renders. A `render` naming a turn the client has already closed still plays.
+- A turn may get its `turn_end` before any of its renders. A `render` naming a turn the client has already closed still plays, unless an active hold drops it as an unsolicited turn.
 - A turn that fails gets its `turn_end` after its `error` frame; after the backend's failure line renders, when the client did not list `error` in `accepts`; or before the next turn's frames, when the backend has no failure text.
 - A `turn_end` for a turn the client does not hold still passes its `usage` to the readout.
 
@@ -544,7 +546,7 @@ The backend sends `tool_status` while the turn runs, once per state change of a 
 
 The frame counts as a frame of the turn for the frame wait. It leaves the running state, the thinking motion and speech as they are. A turn may carry none.
 
-A `tool_status` for an unsolicited turn shows the status label's tool segment unless a hold mutes the turn, and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
+A `tool_status` for an unsolicited turn shows the status label's tool segment unless a hold drops the turn, and speaks no tool phrase. A running tool that gets no `done` is cleared by the turn's `turn_end`, and by the socket leaving `ready`.
 
 A `tool_status` naming a tool the client declared and runs itself, `yui_run`, leaves the status label as it is. That tool's status comes from the client's own run. The frame still counts as a frame of the turn for the frame wait.
 
@@ -844,6 +846,8 @@ A turn that ends on its `turn_end` after an `error` frame writes no `network_dro
 ### Tool and frame records
 
 A `tool_status` frame writes `push.tool_status` with `turn_id`, `state` and `tool_id`. One dropped for a stopped turn carries `dropped: "cut_turn"` and `stopped_count` instead.
+
+A `tool_status` or `reasoning` frame dropped for a held unsolicited turn writes `push.tool_status` (without `state`) or `push.reasoning` to the app log at debug level with `dropped: "held"`.
 
 A frame over the size limit is never sent and is dropped unread on arrival. Either case writes `frame_oversize` with `direction`.
 
