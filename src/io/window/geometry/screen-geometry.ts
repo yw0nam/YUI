@@ -13,7 +13,7 @@
  * origin, y down.
  */
 
-import type { ScreenRect } from "../../../contract";
+import type { ScreenPoint, ScreenRect } from "../../../contract";
 
 /** A window as every consumer reads and moves it. Everything is in screen points. */
 export interface ScreenWindow {
@@ -60,6 +60,20 @@ export const FLOOR_LINE_TOLERANCE_PX = 1;
 /** The floor line — the monitor's work-area bottom in screen points. */
 export function floorPx(monitor: ScreenMonitor): number {
   return monitor.workArea.y + monitor.workArea.height;
+}
+
+/** The first monitor whose work area spans the feet' x and whose floor `accepts` the feet' offset below it, a dockless floor included. */
+export function monitorWithFloorAt(
+  monitors: ScreenMonitor[],
+  feet: ScreenPoint,
+  accepts: (belowFloor: number) => boolean,
+): ScreenMonitor | null {
+  return (
+    monitors.find((m) => {
+      const wa = m.workArea;
+      return feet.x >= wa.x && feet.x < wa.x + wa.width && accepts(feet.y - floorPx(m));
+    }) ?? null
+  );
 }
 
 export interface DescentEdge {

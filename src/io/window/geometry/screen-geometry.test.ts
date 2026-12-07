@@ -15,6 +15,7 @@ import {
   floorPx,
   floorSegments,
   monitorAtLogical,
+  monitorWithFloorAt,
   type ScreenMonitor,
 } from "./screen-geometry";
 
@@ -94,6 +95,21 @@ describe("floorPx", () => {
   it("ignores the monitor's backing scale", () => {
     const scaled: ScreenMonitor = { ...LEFT, scaleFactor: 2 };
     expect(floorPx(scaled)).toBe(1055);
+  });
+});
+
+describe("monitorWithFloorAt", () => {
+  it("finds a dockless monitor whose floor line the feet stand on", () => {
+    // Work area = bounds: the floor is the bounds bottom, one past the half-open bounds.
+    const DOCKLESS: ScreenMonitor = {
+      bounds: { x: 0, y: -1000, width: 1920, height: 1000 },
+      workArea: { x: 0, y: -1000, width: 1920, height: 1000 },
+      scaleFactor: 2,
+    };
+
+    expect(monitorWithFloorAt([DOCKLESS], { x: 500, y: 0 }, (below) => Math.abs(below) <= 2)).toBe(
+      DOCKLESS,
+    );
   });
 });
 

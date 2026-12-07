@@ -22,7 +22,7 @@
  */
 
 import type { DescendConfig, WalkConfig } from "../../../config/validators/avatar/types";
-import type { MotionKind, ScreenPoint } from "../../../contract";
+import type { MotionKind } from "../../../contract";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import {
   clampToFloorSegments,
@@ -33,6 +33,7 @@ import {
   floorPx,
   floorSegments,
   monitorAtLogical,
+  monitorWithFloorAt,
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../../io/window/geometry/screen-geometry";
@@ -164,21 +165,6 @@ function usableFloorSegments(
   return floorSegments(monitors, monitor, body, windowWidth, hangPx).filter(
     (s) => s.right - s.left >= cfg.distance_min_px,
   );
-}
-
-/** The monitor whose floor line her feet stand on within `tolerancePx`, else the one whose bounds contain them. */
-function monitorUnderFeet(
-  monitors: ScreenMonitor[],
-  feet: ScreenPoint,
-  tolerancePx: number,
-): ScreenMonitor | null {
-  const onFloor = monitors.find((m) => {
-    const wa = m.workArea;
-    return (
-      feet.x >= wa.x && feet.x < wa.x + wa.width && Math.abs(feet.y - floorPx(m)) <= tolerancePx
-    );
-  });
-  return onFloor ?? monitorAtLogical(monitors, feet.x, feet.y);
 }
 
 /** Document seam for the hidden-window guard — the renderer parks its rAF while hidden. */
@@ -326,7 +312,14 @@ export function createWalker(deps: WalkerDeps): Walker {
       deps.footprint(),
     ]);
     if (stopped || generation !== startedAt) return;
-    const monitor = footprint && monitorUnderFeet(monitors, footprint.feet, cfg.floor_tolerance_px);
+    const monitor =
+      footprint &&
+      (monitorWithFloorAt(
+        monitors,
+        footprint.feet,
+        (below) => Math.abs(below) <= cfg.floor_tolerance_px,
+      ) ??
+        monitorAtLogical(monitors, footprint.feet.x, footprint.feet.y));
     if (!monitor || pxPerMetre === null || !(pxPerMetre > 0)) return;
     const floor = floorPx(monitor);
     const bodyId = renderer.getCurrentMotion()?.id;
@@ -438,7 +431,14 @@ export function createWalker(deps: WalkerDeps): Walker {
     // a floor-standing target is confined to the segments a per-frame move would flicker
     // across.
     let target = toX;
-    const monitor = footprint && monitorUnderFeet(monitors, footprint.feet, cfg.floor_tolerance_px);
+    const monitor =
+      footprint &&
+      (monitorWithFloorAt(
+        monitors,
+        footprint.feet,
+        (below) => Math.abs(below) <= cfg.floor_tolerance_px,
+      ) ??
+        monitorAtLogical(monitors, footprint.feet.x, footprint.feet.y));
     if (
       monitor &&
       footprint &&
