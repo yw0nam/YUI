@@ -112,6 +112,7 @@ fn read_login_path(shell: &OsStr) -> Result<OsString, String> {
             "-c",
             r"printf '\n__YUI_PATH__\n'; /usr/bin/printenv PATH; printf '__YUI_PATH__\n'",
         ])
+        .env("YUI_RESOLVING_ENVIRONMENT", "1")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
