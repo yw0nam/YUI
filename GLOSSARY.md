@@ -135,6 +135,10 @@ _Avoid_: physical px, logical px, device px
 Where she stands, as her rest-pose outline carried by her drawn left-right and near-far position: its bottom centre is her feet, its span at them is her width, and the head bone over them is her height. The grounding's lift and a perch's seat alignment do not move it.
 _Avoid_: live box, bounding box, model box
 
+**Footprint**:
+Where she stands in screen points: her feet, her body box and her seat. Code outside the renderer reads it only through the footprint reader; her body, not her window, meets a screen edge.
+_Avoid_: anchor, window position
+
 **Posture**:
 The character's current physical state: `standing`, `sitting`, `peeking`, `dragging`, `walking`, or `climbing`. Sent to the brain as context on the `body:` line.
 _Avoid_: state, pose, stance
