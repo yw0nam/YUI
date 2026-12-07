@@ -144,6 +144,8 @@ A server can hand the character a signal group without a tool call. It sends one
 
 `params` is the `POST /signals` body ([Signals ingress](../reference/signals-ingress.md#from-a-plugin)): a `signals` array and an `envelope`. Each item stays within 16 KiB; the 64 KiB body limit belongs to the HTTP route only.
 
+A plugin shared across MCP hosts checks the host's signals capability extension on each connection ([Signals ingress](../reference/signals-ingress.md#from-a-plugin)).
+
 The group goes to the main window's character and becomes a turn under the usual delivery rules. The External signals switch does not gate it: turning the plugin on is the consent.
 
 - Send after the client's `notifications/initialized`. A notification sent before the handshake completes is dropped.

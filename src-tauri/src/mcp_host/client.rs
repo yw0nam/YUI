@@ -4,7 +4,7 @@ use super::host::Host;
 use super::server::PluginLog;
 use crate::agent_ingress::{validate_signals, SignalsPayload, SignalsRequest};
 use rmcp::handler::client::ClientHandler;
-use rmcp::model::CustomNotification;
+use rmcp::model::{ClientConfig, CustomNotification, ExtensionCapabilities, JsonObject};
 use rmcp::service::{NotificationContext, RoleClient};
 use std::future::Future;
 use std::sync::{Arc, Weak};
@@ -12,6 +12,7 @@ use std::sync::{Arc, Weak};
 pub type SignalsSink = Arc<dyn Fn(SignalsPayload) + Send + Sync>;
 
 const SIGNALS_METHOD: &str = "notifications/io.github.yw0nam.yui/signals";
+const SIGNALS_EXTENSION_ID: &str = "io.github.yw0nam.yui/signals";
 
 pub struct HostClient {
     pub(super) plugin_id: String,
@@ -48,6 +49,17 @@ impl HostClient {
 }
 
 impl ClientHandler for HostClient {
+    fn get_info(&self) -> ClientConfig {
+        let mut settings = JsonObject::new();
+        settings.insert("version".to_owned(), 1.into());
+        let mut config = ClientConfig::default();
+        config.capabilities.extensions = Some(ExtensionCapabilities::from([(
+            SIGNALS_EXTENSION_ID.to_owned(),
+            settings,
+        )]));
+        config
+    }
+
     fn on_custom_notification(
         &self,
         notification: CustomNotification,
