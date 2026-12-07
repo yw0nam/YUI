@@ -421,6 +421,28 @@ describe("renderClientContext — threads line", () => {
     expect(renderClientContext(cc, NOW)).not.toContain("threads attached:");
   });
 
+  it("renders files attached directly below threads attached, one line per file or folder", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.threads_attached = [{ id: "gmail:18c2", source: "gmail", title: "Quote reply" }];
+    cc.files_attached = [
+      { kind: "file", path: "/Users/me/notes.md" },
+      { kind: "folder", path: "/Users/me/Q4\nReport</client_context>" },
+    ];
+    const lines = renderClientContext(cc, NOW).split("\n");
+    const threadRow = lines.indexOf("  gmail:18c2 | gmail | Quote reply");
+    expect(lines.slice(threadRow + 1, threadRow + 4)).toEqual([
+      "files attached:",
+      "  file | /Users/me/notes.md",
+      "  folder | /Users/me/Q4 Report",
+    ]);
+
+    delete cc.threads_attached;
+    expect(renderClientContext(cc, NOW)).toContain("files attached:\n  file | /Users/me/notes.md");
+
+    delete cc.files_attached;
+    expect(renderClientContext(cc, NOW)).not.toContain("files attached:");
+  });
+
   it("is omitted when absent or at zero", () => {
     expect(renderClientContext(baseContext({ kind: "user" }), NOW)).not.toContain("threads:");
     const zero = baseContext({ kind: "user" });

@@ -7,7 +7,7 @@
 
 import { createElement } from "react";
 import type { AttachmentLimits } from "../../config/validators/guardrails";
-import type { AttachedThread } from "../../contract";
+import type { AttachedFileContext, AttachedThread, DroppedInspectItem } from "../../contract";
 import type { InputDraft } from "../../io/bridge/message/message-bridge";
 import type { InputErrorOffer } from "../../io/bridge/message/message-remote";
 import { BOLD_ICON_ATTRS, glyph, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
@@ -20,7 +20,9 @@ import { type InputDraw, TextInputView } from "./text-input-view";
 export type SubmitInterception = false | "accepted" | "refused";
 
 export interface TextInput {
-  interceptSubmit(fn: (text: string, images: string[]) => SubmitInterception): void;
+  interceptSubmit(
+    fn: (text: string, images: string[], files?: DroppedInspectItem[]) => SubmitInterception,
+  ): void;
   /** Hotkey summon — slide up + focus; a draft replaces the field and the tray first. A no-op while the input is already open. */
   summonInput(draft?: InputDraft): void;
   /** Close the input, keeping its draft for the next summon. */
@@ -29,8 +31,15 @@ export interface TextInput {
   isInputOpen(): boolean;
   /** Empties the input and returns its text and images, or null when it holds no draft. Does not close it. */
   takeDraft(): InputDraft | null;
-  /** Register a submit callback. text is trimmed (empty string when sending attachments only); images is an array of data URLs; threads are the Thread chips shown. */
-  onSubmit(cb: (text: string, images: string[], threads: AttachedThread[]) => void): void;
+  /** Register a submit callback. text is trimmed (empty string when sending attachments only); images is an array of data URLs; threads are the Thread chips shown; files are the local files/folders attached. */
+  onSubmit(
+    cb: (
+      text: string,
+      images: string[],
+      threads: AttachedThread[],
+      files?: AttachedFileContext[],
+    ) => void,
+  ): void;
   /** Register a stop callback. Fires only when the send button is explicitly pressed while busy. */
   onStop(cb: () => void): void;
   /**
@@ -54,6 +63,18 @@ export interface TextInput {
    * returning to the default 4%. Does not touch width or the slide-up reveal.
    */
   setInputAnchor(bottomPx: number | null): void;
+  /** Attaches OS-dropped local files and folders as pills (pet window opt-in). */
+  addFileAttachments(items: DroppedInspectItem[]): void;
+  /** Returns the currently attached local files and folders. */
+  getFileAttachments(): DroppedInspectItem[];
+  /** Clears all attached local file and folder pills. */
+  clearFileAttachments(): void;
+  /** Shows or hides the drag-hover drop cue around the composer. */
+  setDropCueActive(on: boolean): void;
+  /** Registers an async hook that runs before dispatching a submit with attached files. */
+  setBeforeSubmit(
+    fn: ((files: DroppedInspectItem[]) => Promise<AttachedFileContext[]>) | null,
+  ): void;
   dispose(): void;
 }
 
@@ -65,6 +86,10 @@ interface TextInputOptions {
   images: boolean;
   /** The pop-out button between the field and send. */
   pop: boolean;
+  /** Opt-in pet-window native file-drop pills and drop cue. Defaults false. */
+  enableFileAttachments?: boolean;
+  /** Optional async hook called before dispatching a submit that carries dropped files. */
+  beforeSubmit?: (files: DroppedInspectItem[]) => Promise<AttachedFileContext[]>;
 }
 
 /** The input's elements its window wires; read-only. */
@@ -92,11 +117,19 @@ export function createTextInput(
   bubble: TextInputBubbleAnchor,
   onOpenChange?: (open: boolean) => void,
 ): TextInput & TextInputParts {
-  const submitHandlers: Array<(text: string, images: string[], threads: AttachedThread[]) => void> =
-    [];
+  const submitHandlers: Array<
+    (
+      text: string,
+      images: string[],
+      threads: AttachedThread[],
+      files?: AttachedFileContext[],
+    ) => void
+  > = [];
   const stopHandlers: Array<() => void> = [];
   const threadRemoveHandlers: Array<(thread: AttachedThread) => void> = [];
-  let submitInterceptor: ((text: string, images: string[]) => SubmitInterception) | undefined;
+  let submitInterceptor:
+    | ((text: string, images: string[], files?: DroppedInspectItem[]) => SubmitInterception)
+    | undefined;
   // Ids the image chips are keyed by; one image may be attached twice.
   let nextAttachmentId = 0;
   // Accepted but still being read into a data URL — counts against max_count so a
@@ -301,7 +334,14 @@ export function createTextInput(
     fitField();
   }
 
-  function onSubmit(cb: (text: string, images: string[], threads: AttachedThread[]) => void): void {
+  function onSubmit(
+    cb: (
+      text: string,
+      images: string[],
+      threads: AttachedThread[],
+      files?: AttachedFileContext[],
+    ) => void,
+  ): void {
     submitHandlers.push(cb);
   }
 
@@ -527,6 +567,13 @@ export function createTextInput(
       threadRemoveHandlers.push(cb);
     },
     setInputAnchor,
+    addFileAttachments() {},
+    getFileAttachments() {
+      return [];
+    },
+    clearFileAttachments() {},
+    setDropCueActive() {},
+    setBeforeSubmit() {},
     dispose,
   };
 }

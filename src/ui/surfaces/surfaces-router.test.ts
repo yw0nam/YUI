@@ -115,6 +115,14 @@ function makeLocal(): DraftSurfaces & SideFake {
     setThreads: record("setThreads"),
     onThreadRemove: record("onThreadRemove"),
     setInputAnchor: record("setInputAnchor"),
+    addFileAttachments: record("addFileAttachments"),
+    getFileAttachments() {
+      ops.push({ op: "getFileAttachments", args: [] });
+      return [];
+    },
+    clearFileAttachments: record("clearFileAttachments"),
+    setDropCueActive: record("setDropCueActive"),
+    setBeforeSubmit: record("setBeforeSubmit"),
     dispose: record("dispose"),
   };
 }

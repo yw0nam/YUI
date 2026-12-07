@@ -151,6 +151,24 @@ describe("user_input_source — submit with attached Threads", () => {
   });
 });
 
+describe("user_input_source — submit with attached files", () => {
+  const FILES = [
+    { kind: "file" as const, path: "/Users/me/notes.md" },
+    { kind: "folder" as const, path: "/Users/me/Q4-Report" },
+  ];
+
+  it("carries files_attached on the payload, typed with text or alone", () => {
+    const { bus, pushed } = fakeBus();
+    const src = createUserInputSource(bus);
+    src.submit("read these", [], undefined, undefined, undefined, FILES);
+    src.submit("", [], undefined, undefined, undefined, FILES);
+    expect(pushed.map((e) => e.payload)).toEqual([
+      { text: "read these", files_attached: FILES },
+      { text: "", files_attached: FILES },
+    ]);
+  });
+});
+
 describe("user_input_source — submitVoice", () => {
   it("pushes a user.voice_segment_ready envelope with text payload", () => {
     const { bus, pushed } = fakeBus();

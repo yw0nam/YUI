@@ -19,6 +19,8 @@ export function resetConversation(deps: {
   announceSessionReset?: () => void;
   /** Given on push, which keeps the conversation on the backend: it ends only when the frame lands. */
   push?: { sendReset(): boolean };
+  /** Clears this preset's local-access session grants and cancels active commands best-effort. */
+  clearLocalAccess?: () => Promise<void> | void;
   log: Logger;
 }): void {
   deps.stopTurn?.();

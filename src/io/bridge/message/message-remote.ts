@@ -25,6 +25,8 @@ import { createSurfaceSender } from "./surface-ops";
 /** In-place fix offered next to an inline error (e.g. "Open Advanced" on an unconfigured backend). */
 export interface InputErrorAction {
   label: string;
+  /** Amber ink for immediate dismissal without losing existing attachments. */
+  tone?: "amber";
   onClick(): void;
 }
 
