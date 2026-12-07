@@ -106,19 +106,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_signals_notification_reaches_the_sink_with_the_plugin_id() {
+    async fn initialize_advertises_the_signals_capability_extension() {
         require_python();
-        let (host, signals) = signalled(Some("init")).await;
+        let (host, _) = signalled(Some("init")).await;
         let sent = host
             .call("pet-a", "c0", "echo_init", json!({}), "preset-1")
             .await
             .unwrap();
         let text = sent["content"][0]["text"].as_str().unwrap();
         let init: Value = serde_json::from_str(text).unwrap();
+        host.shutdown().await;
         assert_eq!(
             init["capabilities"]["extensions"]["io.github.yw0nam.yui/signals"],
             json!({"version": 1})
         );
+    }
+
+    #[tokio::test]
+    async fn a_signals_notification_reaches_the_sink_with_the_plugin_id() {
+        require_python();
+        let (host, signals) = signalled(None).await;
         let envelope = json!({"source": "fixture", "event_type": "ping", "delivery": "urgent",
             "event_id": "n-1", "occurred_at": 1});
         notify(
