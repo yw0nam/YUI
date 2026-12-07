@@ -4,7 +4,7 @@
  * proactive · motion · general) beside the page body.
  */
 
-import { createElement, createRef } from "react";
+import { createElement, createRef, type ReactNode } from "react";
 import type { ActiveHoursSettingsStore } from "../../../settings/active-hours/active-hours-settings";
 import type { BasePaceSettingsStore } from "../../../settings/active-hours/base-pace-settings";
 import type { createTextSizeSettings } from "../../../settings/appearance/text-size-settings";
@@ -338,6 +338,8 @@ interface QuickControlsOptions {
   onFirstConversationConnected?: () => void;
   /** General's Replay button: the pet window replays the first conversation. */
   onReplayFirstConversation?: () => void;
+  /** Optional local files and commands grants section rendered on the Permissions page. */
+  localAccessSection?: () => ReactNode;
 }
 
 interface QuickControls {
@@ -458,6 +460,7 @@ export function createQuickControls({
   openOnConnection = false,
   onFirstConversationConnected,
   onReplayFirstConversation,
+  localAccessSection,
 }: QuickControlsOptions): QuickControls {
   const log = createLogger("quick-controls");
 
@@ -692,8 +695,14 @@ export function createQuickControls({
     log,
   });
 
-  // ── Permissions page (attach switch · monitor list · screen requests) ──
-  const permsPage = createPermsPage({ settings, sourceProvider, log, isOpen });
+  // ── Permissions page (attach switch · monitor list · screen requests · local access grants) ──
+  const permsPage = createPermsPage({
+    settings,
+    sourceProvider,
+    log,
+    isOpen,
+    localAccessSection,
+  });
 
   // ── Plugins page (installed plugins · catalog · consent) ──
   const pluginsPage = plugins ? createPluginsPage({ ...plugins, log }) : undefined;
