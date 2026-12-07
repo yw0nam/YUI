@@ -33,6 +33,8 @@ You need a Mac with Apple Silicon or a Windows x64 PC. You do not need a termina
    - No agent yet? Choose **No agent yet**, then **If you don't want an agent, start with a free Gemini key**. Make a free Google Gemini key in Google AI Studio, paste it, and choose **Connect**. The free tier has a daily limit, and Google may use what you send to improve its products.
 4. Press `/` (or `Cmd/Ctrl+Shift+Y`) and say hello. With a free key she greets you first on a new conversation; with OpenClaw or Hermes Agent her persona lives in the agent, so she waits for your first words.
 
+An agent over Push is the full path: it can bring persistent memory, background work, Ask cards, backend commands and turns it starts on its own. The free Gemini key and a plain OpenAI-compatible server are the light starter paths: chat, plus expressions and YUI's tools when the model calls tools.
+
 Prefer to let a coding agent install it, or to build from source? See [Install](docs/guide/installation.md).
 
 - To use another model or server, choose **Set it by hand** on the same page (right-click her and choose **Settings**, then **Connection**).
@@ -93,7 +95,7 @@ Her settings, the screen, your Threads, terminals and plugins all go through one
 
 Memory, its own persona, chat-history search, and much more come with the agent. That is why we recommend it for your waifu.
 
-Today YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md). Another agent can join over the Responses API, or by implementing the [push contract](docs/reference/push-transport.md), as the OpenClaw channel plugin and the Hermes platform plugin do.
+Today YUI supports [OpenClaw](integrations/openclaw/README.md) and [Hermes Agent](integrations/hermes/README.md). A new agent joins by implementing the [push contract](docs/reference/push-transport.md), as the OpenClaw channel plugin and the Hermes platform plugin do, or over the Responses API when it only answers requests.
 
 ### Any OpenAI-compatible endpoint
 
@@ -107,7 +109,7 @@ Pick each provider in **Settings → Connection**.
 
 | | Providers |
 | --- | --- |
-| Chat | OpenAI · Ollama · LM Studio · Groq · Google Gemini · [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · any OpenAI-compatible endpoint |
+| Chat | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · any OpenAI-compatible endpoint (OpenAI · Ollama · LM Studio · Groq · Google Gemini) |
 | Voice (TTS) | [Irodori](https://github.com/Aratako/Irodori-TTS-Server) (Japanese) · OpenAI · [Fish Audio](https://fish.audio/) |
 | Speech recognition | Any OpenAI-compatible transcription endpoint · Groq |
 
@@ -118,13 +120,13 @@ Pick each provider in **Settings → Connection**.
 
 | Provider | Protocol (`chat_api`) | Hosting | Example model |
 | --- | --- | --- | --- |
+| [OpenClaw](integrations/openclaw/README.md) | `push` | Self-hosted | The model the agent runs |
+| [Hermes Agent](integrations/hermes/README.md) | `push`, `responses` | Self-hosted | The model the agent runs |
 | OpenAI | `chat_completions` | Hosted, API key | `gpt-5-mini` |
 | Ollama | `chat_completions` | Local | `qwen3` |
 | LM Studio | `chat_completions` | Local | Any tool-calling model |
 | Groq | `chat_completions` | Hosted, API key | `llama-3.3-70b-versatile` |
 | Google Gemini | `chat_completions` | Hosted, API key, free tier | `models/gemini-3.5-flash-lite` |
-| [OpenClaw](integrations/openclaw/README.md) | `push` | Self-hosted | The model the agent runs |
-| [Hermes Agent](integrations/hermes/README.md) | `push`, `responses` | Self-hosted | The model the agent runs |
 | Custom endpoint | `chat_completions`, `responses`, `push` | Any server that speaks the protocol | Tool-calling model on `chat_completions` |
 
 #### TTS

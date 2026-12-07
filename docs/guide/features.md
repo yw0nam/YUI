@@ -46,10 +46,10 @@ The backend can pick all 10 emotions and from the enabled expression motions (8 
 
 | Feature | What it does |
 | --- | --- |
-| Chat protocols | Chat Completions, Responses, or Push, set on Connection ([push transport](../reference/push-transport.md)) |
+| Chat protocols | Push for an agent (OpenClaw, Hermes Agent), Responses, or Chat Completions, set on Connection ([push transport](../reference/push-transport.md)) |
 | Expression cues | `generate_express` for emotion, motion, and voice direction ([contract](../reference/client-context.md)) |
 | Browser tool | Web pages in ego lite, in a task space per character, from the official `browser` plugin |
-| Provider presets | OpenAI, Ollama, LM Studio, Groq, Google Gemini, OpenClaw, Hermes Agent, and a custom endpoint |
+| Provider presets | OpenClaw, Hermes Agent, OpenAI, Ollama, LM Studio, Groq, Google Gemini, and a custom endpoint |
 | Per-turn context | The time, the frontmost app, a screenshot, posture, and the last outcome ([format](../reference/client-context.md)) |
 | Silence | An empty reply or a bare `[SILENT]` token, taken as a silent turn |
 | Delegated tasks | On push, a chip for background work, with saved history |
