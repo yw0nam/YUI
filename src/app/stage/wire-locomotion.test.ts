@@ -163,7 +163,6 @@ describe("wireLocomotion", () => {
     let frameHold: Promise<void> | null = null;
     let onFrameWrite: (() => void) | null = null;
     let onResponse: (() => void) | null = null;
-    let sizeGate: { promise: Promise<void>; release: () => void } | null = null;
 
     tauri.monitors = [MONITOR];
     tauri.window = {
@@ -180,8 +179,6 @@ describe("wireLocomotion", () => {
         moves.push({ x: pos.x, y: pos.y });
       },
       async setSize(next: { width: number; height: number }) {
-        const gate = sizeGate;
-        if (gate) await gate.promise;
         sizes.push({ width: next.width, height: next.height });
       },
       async onMoved(cb: () => void) {
@@ -341,13 +338,12 @@ describe("wireLocomotion", () => {
       },
       holdResizeWrites() {
         let release!: () => void;
-        const promise = new Promise<void>((resolve) => {
+        frameHold = new Promise<void>((resolve) => {
           release = () => {
-            sizeGate = null;
+            frameHold = null;
             resolve();
           };
         });
-        sizeGate = { promise, release };
         return release;
       },
     };
@@ -512,18 +508,18 @@ describe("wireLocomotion", () => {
 
     s.wheel();
     await s.locomotion.abortTravel();
-    expect(s.sizes).toEqual([{ width: 424, height: 636 }]);
+    expect(s.resizeSaves).toEqual([{ x: 788, y: 544, width: 424, height: 636 }]);
 
     s.locomotion.hold("settings-visit", true, { keepsGeometry: true });
     s.wheel();
     await s.locomotion.abortTravel();
-    expect(s.sizes).toHaveLength(1);
+    expect(s.resizeSaves).toHaveLength(1);
 
     s.locomotion.hold("settings-visit", false);
     await s.locomotion.widen({ x: 1000, y: 200, width: 400, height: 600 });
     s.wheel();
     await s.locomotion.abortTravel();
-    expect(s.sizes).toHaveLength(1);
+    expect(s.resizeSaves).toHaveLength(1);
   });
 
   it("ends a travel abort only once a Ctrl+wheel resize in flight has landed", async () => {

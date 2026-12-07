@@ -20,7 +20,6 @@ vi.mock("../../features/settings-visit/ambient/settings-visit", () => ({
 vi.mock("../../io/window/pet/window-dock", () => ({
   attachDock: vi.fn(),
   detachDock: vi.fn(),
-  setPetFramePhysical: vi.fn(),
   onSettingsStageEnded: vi.fn<
     typeof import("../../io/window/pet/window-dock").onSettingsStageEnded
   >(async (label, cb) => {

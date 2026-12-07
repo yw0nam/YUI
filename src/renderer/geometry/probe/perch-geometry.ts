@@ -6,9 +6,8 @@
  * they run in vitest node env (same pattern as project-anchor.ts).
  *
  * Coordinate spaces:
- *  - pet-window CSS px == logical px == "points" (origin top-left of canvas).
+ *  - pet-window CSS px (canvas px), origin top-left of the canvas.
  *  - global screen target rects (kCGWindowBounds) are also in points, top-left.
- *  - pet window outerPosition() is PHYSICAL px → /scaleFactor to get points.
  *
  * Screen-Y is inverted (down = +y). Moving the character +worldY moves the
  * seat's screen-Y up (−screenY).
@@ -17,7 +16,7 @@
 import * as THREE from "three";
 import type { ScreenRect } from "../../../contract";
 
-/** Screen point in pet-window pixels (== logical px == points). */
+/** A point in pet-window canvas px. */
 export interface ScreenPoint {
   /** Pixels from the left edge of the canvas. */
   x: number;
@@ -107,21 +106,9 @@ export function characterScreenHeight(
   return Math.abs(head.y - feet.y);
 }
 
-/**
- * Convert a pet-window pixel to a global screen point.
- * outerPos is PHYSICAL px → /scaleFactor yields points, then add the pet px.
- * scaleFactor <= 0 is treated as 1 (guards divide-by-zero / sign flip).
- */
-export function petPxToGlobalPoints(
-  px: ScreenPoint,
-  winOuterPosPhysical: ScreenPoint,
-  scaleFactor: number,
-): ScreenPoint {
-  const sf = scaleFactor > 0 ? scaleFactor : 1;
-  return {
-    x: winOuterPosPhysical.x / sf + px.x,
-    y: winOuterPosPhysical.y / sf + px.y,
-  };
+/** Convert a pet-window pixel to a global screen point, adding it to the window's frame origin in screen points. */
+export function petPxToGlobalPoints(px: ScreenPoint, origin: ScreenPoint): ScreenPoint {
+  return { x: origin.x + px.x, y: origin.y + px.y };
 }
 
 /**

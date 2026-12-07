@@ -219,26 +219,22 @@ describe("pickDescentTarget", () => {
 });
 
 describe("pickMonitorWalls", () => {
-  /** Built-in display: 1728×1117 logical at (0,0), scale 2 — top 50 logical / bottom
-   *  margin 100 logical for a dock. */
+  /** Built-in display: 1728×1117 points at (0,0), scale 2 — 50 points of menu bar. */
   const BUILTIN: ScreenMonitor = {
-    position: { x: 0, y: 0 },
-    size: { width: 3456, height: 2234 },
-    workArea: { position: { x: 0, y: 100 }, size: { width: 3456, height: 1934 } },
+    bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+    workArea: { x: 0, y: 50, width: 1728, height: 967 },
     scaleFactor: 2,
   };
-  /** 1920×1080 logical at (−992, −1080), scale 1 — floor line (no dock) at y = 0. */
+  /** 1920×1080 points at (−992, −1080), scale 1 — floor line (no dock) at y = 0. */
   const UPPER_LEFT: ScreenMonitor = {
-    position: { x: -992, y: -1080 },
-    size: { width: 1920, height: 1080 },
-    workArea: { position: { x: -992, y: -1055 }, size: { width: 1920, height: 1055 } },
+    bounds: { x: -992, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: -992, y: -1055, width: 1920, height: 1055 },
     scaleFactor: 1,
   };
-  /** 1920×1080 logical at (928, −1080), scale 1 — floor line (no dock) at y = 0. */
+  /** 1920×1080 points at (928, −1080), scale 1 — floor line (no dock) at y = 0. */
   const UPPER_RIGHT: ScreenMonitor = {
-    position: { x: 928, y: -1080 },
-    size: { width: 1920, height: 1080 },
-    workArea: { position: { x: 928, y: -1055 }, size: { width: 1920, height: 1055 } },
+    bounds: { x: 928, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: 928, y: -1055, width: 1920, height: 1055 },
     scaleFactor: 1,
   };
   const MONITORS = [BUILTIN, UPPER_LEFT, UPPER_RIGHT];
@@ -344,7 +340,7 @@ describe("climbGeometrySample", () => {
     expect(s.clipT).toBeNull();
   });
 
-  it("reports every point in global logical px, rounded", () => {
+  it("reports every point as a rounded screen point", () => {
     const s = climbGeometrySample({ ...base, side: "left", edgeX: 1000 });
     expect(s.phase).toBe("climb_up");
     expect(s.winX).toBe(725);

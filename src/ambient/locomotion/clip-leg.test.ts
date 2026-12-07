@@ -27,7 +27,7 @@ function makeHarness() {
   const motions: Array<RenderMotionSignal | null> = [];
   const positions: Array<{ x: number; y: number }> = [];
   const win = {
-    setPositionPhysical: vi.fn(async (x: number, y: number) => {
+    moveTo: vi.fn(async (x: number, y: number) => {
       positions.push({ x, y });
     }),
   };

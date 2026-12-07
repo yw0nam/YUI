@@ -7,6 +7,7 @@
 
 import type { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import type { ScreenRect } from "../../../../contract";
+import { screenWindow } from "../../../../io/window/geometry/tauri-frame-window";
 import { createReadyWindowController } from "../../../../io/window/openers/ready-window";
 import { createSerialQueue } from "../../../../io/window/serial-queue";
 import { createLogger } from "../../../../logger";
@@ -93,7 +94,7 @@ export function createAskWindowController(deps: {
   let later = false;
   let side: "left" | "right" = "right";
   let name = "";
-  // The physical spot this open's placement last put the window at, so a resize can tell the user moved it.
+  // The screen point this open's placement last put the window at, so a resize can tell the user moved it.
   let placed: { x: number; y: number } | null = null;
   let leaving: ReturnType<typeof setTimeout> | undefined;
   // A window left by this pet window's previous page, such as before a reload, goes first.
@@ -222,19 +223,20 @@ export function createAskWindowController(deps: {
       queue(async () => {
         const win = await windowOf(label);
         if (!win) return;
-        const { LogicalPosition, LogicalSize } = await import("@tauri-apps/api/dpi");
+        const sw = screenWindow(win);
         const at = await deps.rect(px);
         // Read after the rect and before the size: a drag can start while the rect is computed.
-        const position = await win.outerPosition();
+        const position = await sw.frame();
         // A window the user dragged stays where they put it; a window on our spot follows her.
         const moved =
           placed !== null &&
           (Math.abs(position.x - placed.x) > 1 || Math.abs(position.y - placed.y) > 1);
-        await win.setSize(new LogicalSize(at.width, at.height));
+        await sw.resize(at.width, at.height);
         if (!moved) {
-          await win.setPosition(new LogicalPosition(at.x, at.y));
+          await sw.moveTo(at.x, at.y);
           // The OS may nudge the window, so the next resize compares against where it really went.
-          placed = await win.outerPosition();
+          const origin = await sw.frame();
+          placed = { x: origin.x, y: origin.y };
         }
         side = at.side;
         // The first size after an open shows the cards: the page plays its entrance.

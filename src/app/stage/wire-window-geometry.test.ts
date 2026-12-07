@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
-import type { FrameWindow } from "../../io/window/geometry/travel-frame";
+import type { ScreenMonitor, ScreenWindow } from "../../io/window/geometry/screen-geometry";
 import {
   createWindowGeometrySettings,
   type StoredWindowGeometry,
@@ -21,31 +20,39 @@ function memoryStorage() {
 function fakeFrame() {
   const state = { x: 10, y: 20, width: 300, height: 400 };
   const frame = {
-    outerPosition: vi.fn(async () => ({ x: state.x, y: state.y })),
-    outerSize: vi.fn(async () => ({ width: state.width, height: state.height })),
-    scaleFactor: vi.fn(async () => 1),
-    setPositionLogical: vi.fn(async (x: number, y: number) => {
+    frame: vi.fn(async () => ({
+      x: state.x,
+      y: state.y,
+      width: state.width,
+      height: state.height,
+    })),
+    moveTo: vi.fn(async (x: number, y: number) => {
       state.x = x;
       state.y = y;
     }),
-    setFrameLogical: vi.fn(async (x: number, y: number, width: number, height: number) => {
-      state.x = x;
-      state.y = y;
-      state.width = width;
-      state.height = height;
+    setFrame: vi.fn(async (rect: { x: number; y: number; width: number; height: number }) => {
+      state.x = rect.x;
+      state.y = rect.y;
+      state.width = rect.width;
+      state.height = rect.height;
     }),
   };
-  return { state, frame: frame as unknown as FrameWindow };
+  return { state, frame: frame as unknown as ScreenWindow };
 }
 
 describe("createWindowGeometry", () => {
-  /** One wide monitor at scale 2 — logical bounds 2000×2000, work area included. */
-  const bigMonitor: ScreenMonitor = {
-    position: { x: 0, y: 0 },
-    size: { width: 4000, height: 4000 },
-    workArea: { position: { x: 0, y: 0 }, size: { width: 4000, height: 4000 } },
+  /** The §2 measured layout: the 2x built-in and the 1x display above it. */
+  const BUILTIN: ScreenMonitor = {
+    bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+    workArea: { x: 0, y: 0, width: 1728, height: 1117 },
     scaleFactor: 2,
   };
+  const UPPER_RIGHT: ScreenMonitor = {
+    bounds: { x: 878, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: 878, y: -1080, width: 1920, height: 1080 },
+    scaleFactor: 1,
+  };
+  const MONITORS = [BUILTIN, UPPER_RIGHT];
 
   beforeEach(() => {
     vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => {
@@ -54,17 +61,22 @@ describe("createWindowGeometry", () => {
     });
   });
 
-  it("boot applies a stored rect through setFrameLogical", async () => {
+  it("boot applies a stored rect through setFrame", async () => {
     const storage = memoryStorage();
     storage.save({ x: 11, y: 22, width: 500, height: 700 });
     const { frame } = fakeFrame();
     const wiring = createWindowGeometry({
       store: createWindowGeometrySettings({ storage }),
       frame,
-      listMonitors: async () => [bigMonitor],
+      listMonitors: async () => MONITORS,
     });
     await wiring.apply();
-    expect(frame.setFrameLogical).toHaveBeenCalledExactlyOnceWith(11, 22, 500, 700);
+    expect(frame.setFrame).toHaveBeenCalledExactlyOnceWith({
+      x: 11,
+      y: 22,
+      width: 500,
+      height: 700,
+    });
   });
 
   it("a drag release saves the live position", async () => {
@@ -121,21 +133,20 @@ describe("createWindowGeometry", () => {
 
   it("a stored rect whose centre is on a monitor is clamped into its work area", async () => {
     const storage = memoryStorage();
-    storage.save({ x: 880, y: 400, width: 200, height: 90 });
+    storage.save({ x: 2500, y: -400, width: 400, height: 300 });
     const { frame } = fakeFrame();
     const wiring = createWindowGeometry({
       store: createWindowGeometrySettings({ storage }),
       frame,
-      listMonitors: async () => [
-        {
-          position: { x: 0, y: 0 },
-          size: { width: 2000, height: 1000 },
-          workArea: { position: { x: 0, y: 0 }, size: { width: 2000, height: 950 } },
-          scaleFactor: 2,
-        },
-      ],
+      listMonitors: async () => MONITORS,
     });
     await wiring.apply();
-    expect(frame.setFrameLogical).toHaveBeenCalledExactlyOnceWith(800, 385, 200, 90);
+    // The 1x display's right work-area edge 2798 minus the 400-point width.
+    expect(frame.setFrame).toHaveBeenCalledExactlyOnceWith({
+      x: 2398,
+      y: -400,
+      width: 400,
+      height: 300,
+    });
   });
 });

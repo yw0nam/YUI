@@ -6,10 +6,8 @@
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const { win, owner } = vi.hoisted(() => ({
+const { win, owner, monitors } = vi.hoisted(() => ({
   win: {
-    setSize: vi.fn(async (_arg: unknown) => {}),
-    setPosition: vi.fn(async (_arg: unknown) => {}),
     show: vi.fn(async () => {}),
     hide: vi.fn(async () => {}),
     setFocus: vi.fn(async () => {}),
@@ -23,6 +21,7 @@ const { win, owner } = vi.hoisted(() => ({
     outerSize: vi.fn(async () => ({ width: 400, height: 600 })),
     scaleFactor: vi.fn(async () => 1),
   },
+  monitors: vi.fn<() => Promise<unknown[]>>(),
 }));
 const MONITOR = {
   position: { x: 0, y: 0 },
@@ -30,15 +29,36 @@ const MONITOR = {
   workArea: { position: { x: 0, y: 0 }, size: { width: 2000, height: 1000 } },
   scaleFactor: 1,
 };
+/** The measured three-monitor layout as Tauri reports it: physical px at each monitor's own scale. */
+const BUILTIN = {
+  position: { x: 0, y: 0 },
+  size: { width: 3456, height: 2234 },
+  workArea: { position: { x: 0, y: 0 }, size: { width: 3456, height: 2234 } },
+  scaleFactor: 2,
+};
+const UPPER_RIGHT = {
+  position: { x: 878, y: -1080 },
+  size: { width: 1920, height: 1080 },
+  workArea: { position: { x: 878, y: -1080 }, size: { width: 1920, height: 1080 } },
+  scaleFactor: 1,
+};
+const UPPER_LEFT = {
+  position: { x: -1042, y: -1080 },
+  size: { width: 1920, height: 1080 },
+  workArea: { position: { x: -1042, y: -1080 }, size: { width: 1920, height: 1080 } },
+  scaleFactor: 1,
+};
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => win,
-  availableMonitors: async () => [MONITOR],
+  availableMonitors: monitors,
   primaryMonitor: async () => MONITOR,
 }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: { getByLabel: async (label: string) => (label === "main" ? owner : null) },
 }));
-const { invoke } = vi.hoisted(() => ({ invoke: vi.fn(async (_cmd: string) => undefined) }));
+const { invoke } = vi.hoisted(() => ({
+  invoke: vi.fn(async (_cmd: string, _args?: unknown) => undefined),
+}));
 vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tauri-apps/api/core")>()),
   invoke,
@@ -60,8 +80,11 @@ function placement(stored: { x?: number; y?: number; width: number; height: numb
   };
 }
 
-const sizes = () => win.setSize.mock.calls.map(([arg]) => ({ ...(arg as object) }));
-const positions = () => win.setPosition.mock.calls.map(([arg]) => ({ ...(arg as object) }));
+/** The frames the placement wrote, in screen points. */
+const frames = () =>
+  invoke.mock.calls
+    .filter(([cmd]) => cmd === "set_frame_logical")
+    .map(([, args]) => ({ ...(args as object) }));
 /** The window's own moved event, as the OS reports a move. */
 const moved = () => {
   for (const [cb] of win.onMoved.mock.calls) cb();
@@ -69,8 +92,8 @@ const moved = () => {
 
 beforeEach(() => {
   vi.stubGlobal("__TAURI_INTERNALS__", {});
-  for (const fn of [win.setSize, win.setPosition, win.show, win.hide, win.setFocus, invoke])
-    fn.mockClear();
+  for (const fn of [win.show, win.hide, win.setFocus, invoke]) fn.mockClear();
+  monitors.mockResolvedValue([MONITOR]);
   win.outerPosition.mockImplementation(async () => ({ x: 912, y: 100 }));
   win.outerSize.mockImplementation(async () => ({ width: 896, height: 696 }));
   win.scaleFactor.mockImplementation(async () => 1);
@@ -85,8 +108,7 @@ it("opens 12px beside the pet window on its first open, shown and focused, grows
 
   const from = await p.open(CHIP);
 
-  expect(sizes()).toEqual([{ type: "Logical", width: 896, height: 696 }]);
-  expect(positions()).toEqual([{ type: "Logical", x: 912, y: 100 }]);
+  expect(frames()).toEqual([{ x: 912, y: 100, width: 896, height: 696 }]);
   expect(win.show).toHaveBeenCalledOnce();
   expect(win.setFocus).toHaveBeenCalledOnce();
   expect(from).toEqual({ x: 0, y: 600, width: 120, height: 32 });
@@ -98,10 +120,13 @@ it("opens without focus by placing the frame and ordering it front, never showin
 
   await p.open(CHIP, { focus: false });
 
-  expect(positions()).toEqual([{ type: "Logical", x: 100, y: 200 }]);
+  expect(frames()).toEqual([{ x: 100, y: 200, width: 656, height: 576 }]);
   expect(win.show).not.toHaveBeenCalled();
   expect(win.setFocus).not.toHaveBeenCalled();
-  expect(invoke.mock.calls).toEqual([["threads_order_front"]]);
+  expect(invoke.mock.calls).toEqual([
+    ["set_frame_logical", { x: 100, y: 200, width: 656, height: 576 }],
+    ["threads_order_front"],
+  ]);
 });
 
 it("reopens at its stored frame", async () => {
@@ -109,11 +134,10 @@ it("reopens at its stored frame", async () => {
 
   await p.open(CHIP);
 
-  expect(sizes()).toEqual([{ type: "Logical", width: 656, height: 576 }]);
-  expect(positions()).toEqual([{ type: "Logical", x: 100, y: 200 }]);
+  expect(frames()).toEqual([{ x: 100, y: 200, width: 656, height: 576 }]);
 });
 
-it("saves a move the user made once it settles, in logical px at the window's current scale, but not its own placement", async () => {
+it("saves a move the user made once it settles, but not its own placement", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const { placement: p, setFrame } = placement({ x: 920, y: 108, width: 880, height: 680 });
   await p.open(CHIP);
@@ -123,7 +147,7 @@ it("saves a move the user made once it settles, in logical px at the window's cu
   await vi.advanceTimersByTimeAsync(400);
   expect(setFrame).not.toHaveBeenCalled();
 
-  // Dragged onto a Retina monitor: 600, 400 physical px at scale 2, the same logical size.
+  // Dragged onto a scale-2 monitor: physical (600, 400) at scale 2 is screen points (300, 200).
   win.scaleFactor.mockImplementation(async () => 2);
   win.outerPosition.mockImplementation(async () => ({ x: 600, y: 400 }));
   win.outerSize.mockImplementation(async () => ({ width: 1792, height: 1392 }));
@@ -146,7 +170,8 @@ it("saves a move still settling before it hides", async () => {
   expect(win.hide).toHaveBeenCalledOnce();
 });
 
-it("reads a resize's origin from the window's live position and size at its current scale", async () => {
+it("reads the window's live frame in screen points for a resize, on the mixed-scale layout", async () => {
+  monitors.mockResolvedValue([BUILTIN, UPPER_RIGHT, UPPER_LEFT]);
   const { placement: p } = placement({ x: 920, y: 108, width: 880, height: 680 });
   await p.open(CHIP);
 
@@ -156,7 +181,7 @@ it("reads a resize's origin from the window's live position and size at its curr
 
   expect(await p.current()).toEqual({
     box: { x: 600, y: 200, width: 700, height: 500 },
-    workArea: { x: 0, y: 0, width: 2000, height: 1000 },
+    workArea: { x: 0, y: 0, width: 1728, height: 1117 },
   });
 });
 

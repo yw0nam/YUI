@@ -1,56 +1,42 @@
 import { describe, expect, it } from "vitest";
 import { avatarFixture } from "../../../config/load-test-helpers";
 import type { StageSpot } from "../../../io/bridge/settings-bridge";
-import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
-import { createTravelFrame, type FrameWindow } from "../../../io/window/geometry/travel-frame";
+import type { ScreenMonitor, ScreenWindow } from "../../../io/window/geometry/screen-geometry";
+import { createTravelFrame } from "../../../io/window/geometry/travel-frame";
 import { createSettingsVisit } from "./settings-visit";
 
-// The owner's displays, logical: the built-in at scale 2 under two scale-1 externals.
-const logicalMonitors = [
-  { x: 0, y: 0, width: 1728, height: 1117, top: 33, scale: 2 },
-  { x: 878, y: -1080, width: 1920, height: 1080, top: -1080, scale: 1 },
-  { x: -1042, y: -1080, width: 1920, height: 1080, top: -1080, scale: 1 },
-];
-// Tauri reports a macOS monitor's origin and size in its own physical px.
-const monitors: ScreenMonitor[] = logicalMonitors.map((m) => ({
-  position: { x: m.x * m.scale, y: m.y * m.scale },
-  size: { width: m.width * m.scale, height: m.height * m.scale },
-  workArea: {
-    position: { x: m.x * m.scale, y: m.top * m.scale },
-    size: { width: m.width * m.scale, height: (m.y + m.height - m.top) * m.scale },
+// The same layout in screen points, each work area starting below its menu bar.
+const monitors: ScreenMonitor[] = [
+  {
+    bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+    workArea: { x: 0, y: 33, width: 1728, height: 1084 },
+    scaleFactor: 2,
   },
-  scaleFactor: m.scale,
-}));
+  {
+    bounds: { x: 878, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: 878, y: -1080, width: 1920, height: 1080 },
+    scaleFactor: 1,
+  },
+  {
+    bounds: { x: -1042, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: -1042, y: -1080, width: 1920, height: 1080 },
+    scaleFactor: 1,
+  },
+];
 // Main's settings window on external B, outer (-662, -965), a 32 pt title bar: the stage spot's top is -933.
 const stageSpot: StageSpot = { x: -662, y: -933, width: 400, height: 600, scale: 1 };
 // Her feet 257 pt down her 200 × 300 window, 514 down the 400 × 600 stage spot.
 const FEET = 257;
 
-/** A macOS window: a logical frame whose reads are in the px of the screen it overlaps most. */
+/** A macOS window in screen points. */
 function macWindow(frame: { x: number; y: number; width: number; height: number }) {
-  const scale = (): number => {
-    let best = logicalMonitors[0]!;
-    let most = -1;
-    for (const m of logicalMonitors) {
-      const w = Math.min(frame.x + frame.width, m.x + m.width) - Math.max(frame.x, m.x);
-      const h = Math.min(frame.y + frame.height, m.y + m.height) - Math.max(frame.y, m.y);
-      const area = Math.max(0, w) * Math.max(0, h);
-      if (area > most) {
-        most = area;
-        best = m;
-      }
-    }
-    return best.scale;
-  };
-  const win: FrameWindow = {
-    outerPosition: async () => ({ x: frame.x * scale(), y: frame.y * scale() }),
-    outerSize: async () => ({ width: frame.width * scale(), height: frame.height * scale() }),
-    scaleFactor: async () => scale(),
-    setPositionLogical: async (x, y) => {
+  const win: ScreenWindow = {
+    frame: async () => ({ ...frame }),
+    moveTo: async (x, y) => {
       Object.assign(frame, { x, y });
     },
-    setFrameLogical: async (x, y, width, height) => {
-      Object.assign(frame, { x, y, width, height });
+    setFrame: async (rect) => {
+      Object.assign(frame, rect);
     },
   };
   return { frame, win };
@@ -64,7 +50,6 @@ function cycle(at = { x: -48, y: 860 }) {
   const travel = createTravelFrame({
     frame: win,
     renderer: { setViewWindow: () => {} },
-    listMonitors: async () => monitors,
     setKeepOnScreenPaused: () => {},
   });
   const items = new Map<string, string>();
@@ -118,8 +103,6 @@ function cycle(at = { x: -48, y: 860 }) {
     },
     hitTest: { setMoving: () => {} },
     dock: { attach: async () => true, detach: async () => {} },
-    setFramePhysical: async () => {},
-    framesInPhysicalPx: false,
     refitTo: async () => {},
     reducedMotion: () => false,
     stage: () => avatarFixture().stage,

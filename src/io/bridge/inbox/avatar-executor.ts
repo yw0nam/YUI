@@ -26,10 +26,9 @@ import {
   clampToFloorSegments,
   floorPx,
   floorSegments,
-  logicalWorkArea,
-  monitorAt,
-  type PetWindow,
+  monitorAtLogical,
   type ScreenMonitor,
+  type ScreenWindow,
 } from "../../window/geometry/screen-geometry";
 import type {
   AvatarCommand,
@@ -44,7 +43,7 @@ import type {
 
 const log = createLogger("avatar-executor");
 
-/** Inset from the work-area edges for the left/right/top spots (logical px). */
+/** Inset from the work-area edges for the left/right/top spots (screen points). */
 const EDGE_MARGIN_PX = 24;
 
 export interface AvatarExecutorDeps {
@@ -58,7 +57,7 @@ export interface AvatarExecutorDeps {
     perchTargets(): Promise<PerchTargets>;
     release(): void;
   };
-  getWindow(): PetWindow;
+  getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
   listMonitors(): Promise<ScreenMonitor[]>;
   /** Canvas-local logical y of the feet anchor. null when no VRM is loaded. */
   getFeetOffsetPx(): number | null;
@@ -149,19 +148,16 @@ function parseCommand(params: unknown): AvatarCommand | AvatarCommandParse | nul
 
 /** Index of the monitor whose bounds contain the point, or null. */
 function monitorIndexAt(monitors: ScreenMonitor[], x: number, y: number): number | null {
-  const monitor = monitorAt(monitors, x, y);
+  const monitor = monitorAtLogical(monitors, x, y);
   return monitor === null ? null : monitors.indexOf(monitor);
 }
 
 /**
- * Logical origin, in `monitor`'s own logical px, that puts a `size` window at `spot`
- * of `monitor`'s work area. A bottom spot rests the character's feet on the work-area
- * floor, so the window box hangs below it by the framing margin; without a feet anchor
- * the box itself lands there. Its x is then pulled into the nearest floor segment, the
- * same stretch a stroll or a climb avoids crossing a frame at a time. `size` is the
- * window's own physical outer size, brought into `monitor`'s logical space through the
- * window's own current scale factor — everything else here is a `monitor` property and
- * reads that monitor's own scale.
+ * Screen-point origin that puts a `size` window at `spot` of `monitor`'s work area. A
+ * bottom spot rests the character's feet on the work-area floor, so the window box hangs
+ * below it by the framing margin; without a feet anchor the box itself lands there. Its x
+ * is then pulled into the nearest floor segment, the same stretch a stroll or a climb
+ * avoids crossing a frame at a time.
  */
 function spotOrigin(
   monitors: ScreenMonitor[],
@@ -169,19 +165,17 @@ function spotOrigin(
   size: { width: number; height: number },
   spot: AvatarSpot,
   feetOffsetPx: number | null,
-  windowScale: number,
 ): { x: number; y: number } {
-  const wa = logicalWorkArea(monitor);
-  const sizeLogical = { width: size.width / windowScale, height: size.height / windowScale };
+  const wa = monitor.workArea;
   const left = wa.x + EDGE_MARGIN_PX;
-  const right = wa.x + wa.width - sizeLogical.width - EDGE_MARGIN_PX;
+  const right = wa.x + wa.width - size.width - EDGE_MARGIN_PX;
   const top = wa.y + EDGE_MARGIN_PX;
   const bottom =
-    feetOffsetPx === null ? wa.y + wa.height - sizeLogical.height : floorPx(monitor) - feetOffsetPx;
+    feetOffsetPx === null ? wa.y + wa.height - size.height : floorPx(monitor) - feetOffsetPx;
   const onFloor = (x: number): number => {
     if (feetOffsetPx === null) return x;
-    const hangPx = sizeLogical.height - feetOffsetPx;
-    return clampToFloorSegments(floorSegments(monitors, monitor, sizeLogical.width, hangPx), x);
+    const hangPx = size.height - feetOffsetPx;
+    return clampToFloorSegments(floorSegments(monitors, monitor, size.width, hangPx), x);
   };
   switch (spot) {
     case "top-left":
@@ -194,8 +188,8 @@ function spotOrigin(
       return { x: onFloor(right), y: bottom };
     default:
       return {
-        x: wa.x + (wa.width - sizeLogical.width) / 2,
-        y: wa.y + (wa.height - sizeLogical.height) / 2,
+        x: wa.x + (wa.width - size.width) / 2,
+        y: wa.y + (wa.height - size.height) / 2,
       };
   }
 }
@@ -226,14 +220,10 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     const monitors = await listMonitors();
     if (monitors.length === 0) return fail("unsupported");
     const win = getWindow();
-    const [pos, size, sf] = await Promise.all([
-      win.outerPosition(),
-      win.outerSize(),
-      win.scaleFactor(),
-    ]);
+    const frame = await win.frame();
     let index: number;
     if (monitor === undefined) {
-      index = monitorIndexAt(monitors, pos.x, pos.y) ?? 0;
+      index = monitorIndexAt(monitors, frame.x, frame.y) ?? 0;
     } else {
       if (monitor < 0 || monitor >= monitors.length) return fail("not_found");
       index = monitor;
@@ -244,12 +234,11 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     const origin = spotOrigin(
       monitors,
       monitors[index],
-      size,
+      { width: frame.width, height: frame.height },
       spot,
       deps.getFeetOffsetPx(),
-      sf > 0 ? sf : 1,
     );
-    await win.setPositionLogical(Math.round(origin.x), Math.round(origin.y));
+    await win.moveTo(Math.round(origin.x), Math.round(origin.y));
     if (aborted()) return fail("interrupted");
     noteAvatarMoved();
     // The answer does not wait for the fall — the same way a drag miss does not await its drop.
@@ -307,9 +296,9 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
 
   async function readPosition(): Promise<AvatarPosition | null> {
     try {
-      const pos = await getWindow().outerPosition();
+      const frame = await getWindow().frame();
       const monitors = await listMonitors().catch(() => []);
-      return { x: pos.x, y: pos.y, monitor: monitorIndexAt(monitors, pos.x, pos.y) };
+      return { x: frame.x, y: frame.y, monitor: monitorIndexAt(monitors, frame.x, frame.y) };
     } catch (err) {
       log.debug("position_unavailable", { degrade: true, error: String(err) });
       return null;

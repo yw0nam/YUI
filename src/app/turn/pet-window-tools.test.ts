@@ -4,7 +4,6 @@ import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
 import { noopScreenCapturer } from "../../io/window/capture/screen-source-provider";
-import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
 import { createRelationsStore } from "../../settings/relations/relations-store";
 import { createPetWindowTools } from "./pet-window-tools";
 
@@ -13,21 +12,28 @@ vi.mock("../../tauri-env", async (importOriginal) => ({
   isTauri: () => true,
 }));
 
-afterEach(() => vi.useRealTimers());
+vi.mock("@tauri-apps/api/window", () => ({
+  availableMonitors: vi.fn(async () => [
+    {
+      name: "",
+      scaleFactor: 1,
+      position: { x: 0, y: 0 },
+      size: { width: 1000, height: 1000 },
+      workArea: { position: { x: 0, y: 0 }, size: { width: 1000, height: 1000 } },
+    },
+  ]),
+  getCurrentWindow: vi.fn(),
+  primaryMonitor: vi.fn(),
+  cursorPosition: vi.fn(),
+}));
 
-const MONITOR: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 1000, height: 1000 },
-  workArea: { position: { x: 0, y: 0 }, size: { width: 1000, height: 1000 } },
-  scaleFactor: 1,
-};
+afterEach(() => vi.useRealTimers());
 
 function build(capturer = noopScreenCapturer) {
   return createPetWindowTools({
     bound: false,
     screen: {
       allowRequests: () => true,
-      pointsAreLogical: true,
       capturer,
     },
     relations: createRelationsStore(),
@@ -81,11 +87,15 @@ it("reads the body, screen and waiting rows only once attached", async () => {
     getAvatarExecutor: () => ({ command }) as unknown as AvatarExecutor,
     frame: {
       frameWindow: () => ({
-        outerPosition: async () => ({ x: 0, y: 0 }),
-        outerSize: async () => ({ width: 100, height: 100 }),
-        scaleFactor: async () => 1,
+        frame: async () => ({ x: 0, y: 0, width: 100, height: 100 }),
       }),
-      listMonitors: async () => [MONITOR],
+      listMonitors: async () => [
+        {
+          bounds: { x: 0, y: 0, width: 1000, height: 1000 },
+          workArea: { x: 0, y: 0, width: 1000, height: 1000 },
+          scaleFactor: 1,
+        },
+      ],
     },
   });
   petTools.setWaiting(() => [

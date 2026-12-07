@@ -34,6 +34,8 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
                 mocks.position = { x: position.x, y: position.y };
               },
               outerPosition: async () => ({ ...mocks.position }),
+              outerSize: async () => ({ width: 458, height: 1 }),
+              scaleFactor: async () => 1,
             }
           : null,
       );

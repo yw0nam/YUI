@@ -216,11 +216,6 @@
         "text": "vi.mock(\".",
         "count": 5
       },
-      {
-        "file": "src/io/window/geometry/companion-column.test.ts",
-        "text": "vi.mock(\".",
-        "count": 1
-      },
       { "file": "src/ui/input/text-input.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/ui/message/speech-bubble.test.ts", "text": "vi.mock(\".", "count": 1 },
       {
@@ -341,5 +336,50 @@
     ],
     "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2301"
+  },
+  {
+    "id": "screen-points",
+    "concept": "window, monitor and cursor geometry read from or written to Tauri",
+    "owner": "src/io/window/geometry/tauri-frame-window.ts:screenWindow",
+    "patterns": [
+      {
+        "regex": "\\.(outerPosition|outerSize|innerPosition|innerSize|scaleFactor|cursorPosition)\\(",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": [
+          "src/io/window/geometry/tauri-frame-window.ts",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
+      },
+      {
+        "regex": "\\b(availableMonitors|primaryMonitor|currentMonitor|monitorFromPoint|cursorPosition)\\b",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": [
+          "src/io/window/geometry/tauri-frame-window.ts",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
+      },
+      {
+        "regex": "\\b(Physical|Logical)(Position|Size)\\b",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": [
+          "src/io/window/geometry/tauri-frame-window.ts",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
+      },
+      {
+        "regex": "set_frame_logical",
+        "paths": ["src/**/*.ts", "src/**/*.tsx"],
+        "exclude": [
+          "src/io/window/geometry/tauri-frame-window.ts",
+          "src/**/*.test.ts",
+          "src/**/*.test.tsx"
+        ]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2151"
   }
 ]

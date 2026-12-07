@@ -22,7 +22,7 @@ export const CFG: ClimbConfig = {
 };
 
 export const CHAR_HPX = 500;
-/** Feet in canvas-local logical px. */
+/** Feet in canvas px. */
 export const ANCHOR = { x: 200, y: 420 };
 
 export function win(over: Partial<WindowRect> = {}): WindowRect {

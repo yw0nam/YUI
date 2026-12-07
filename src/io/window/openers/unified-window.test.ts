@@ -32,7 +32,7 @@ describe("createUnifiedWindowController", () => {
   it("creates the window taking the click that activates it", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
     createUnifiedWindowController({
-      get: () => ({ x: null, y: null }) as never,
+      get: () => ({ screenX: null, screenY: null }) as never,
       reloadFromStorage() {},
     }).open();
     await vi.waitFor(() =>

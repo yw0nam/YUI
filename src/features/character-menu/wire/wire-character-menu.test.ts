@@ -1,6 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+/** Her 2x monitor as Tauri reports it: physical px at its own scale. */
+const MONITOR = {
+  position: { x: 0, y: 0 },
+  size: { width: 2880, height: 1800 },
+  workArea: { position: { x: 0, y: 50 }, size: { width: 2880, height: 1750 } },
+  scaleFactor: 2,
+};
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({}),
+  availableMonitors: async () => [MONITOR],
+  primaryMonitor: async () => MONITOR,
+}));
+
 import { wireCharacterMenu } from "./wire-character-menu";
 
 type Deps = Parameters<typeof wireCharacterMenu>[0];
@@ -62,24 +75,18 @@ const OPEN = {
 function wired() {
   const state = { ...STATE };
   const emitted: unknown[] = [];
-  const setFrameLogical = vi.fn(async () => {});
-  const setPositionLogical = vi.fn(async () => {});
+  const frame = vi.fn(async () => ({ x: 300, y: 517, width: 400, height: 600 }));
+  const moveTo = vi.fn(async () => {});
+  const setFrame = vi.fn(async () => {});
   const locomotion = {
     hold: vi.fn(),
     abortTravel: vi.fn(async () => {}),
     frame: {
-      frameWindow: () => ({
-        outerPosition: async () => ({ x: 600, y: 1034 }),
-        outerSize: async () => ({ width: 800, height: 1200 }),
-        scaleFactor: async () => 2,
-        setPositionLogical,
-        setFrameLogical,
-      }),
+      frameWindow: () => ({ frame, moveTo, setFrame }),
       listMonitors: async () => [
         {
-          position: { x: 0, y: 0 },
-          size: { width: 2880, height: 1800 },
-          workArea: { position: { x: 0, y: 50 }, size: { width: 2880, height: 1750 } },
+          bounds: { x: 0, y: 0, width: 1440, height: 900 },
+          workArea: { x: 0, y: 25, width: 1440, height: 875 },
           scaleFactor: 2,
         },
       ],
@@ -136,7 +143,7 @@ function wired() {
     locomotion,
     emitted,
     rightClick,
-    writes: [setFrameLogical, setPositionLogical],
+    writes: [moveTo, setFrame],
   };
 }
 

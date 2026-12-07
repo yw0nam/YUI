@@ -93,7 +93,7 @@ struct PhysicalWindow {
 }
 
 /// Converts a physical-pixel window rect into the logical-point
-/// `WindowAtPoint` the frontend expects (matches `drag.rs` / Tauri logical =
+/// `WindowAtPoint` the frontend expects (Tauri logical =
 /// physical / scale_factor, scale_factor = monitor effective dpi / 96).
 fn physical_window_to_at_point(w: &PhysicalWindow) -> Option<WindowAtPoint> {
     if w.dpi == 0 {

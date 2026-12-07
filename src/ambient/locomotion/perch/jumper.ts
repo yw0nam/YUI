@@ -13,6 +13,7 @@
 import type { JumpConfig, PerchWalkConfig } from "../../../config/validators/avatar/types";
 import type { WindowRect } from "../../../contract";
 import { MOVE_TH, uncoveredSpan } from "../../../io/window/geometry/perch";
+import type { ScreenWindow } from "../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../logger";
 import type { TickFn } from "../../../renderer";
 import { WALK_YAW_EASE_MS, WALK_YAW_RAD } from "../walk/walker";
@@ -26,7 +27,7 @@ const JUMP_MOTION_ID = "jump";
 export interface JumpPlan {
   target: WindowRect;
   side: "left" | "right";
-  /** Global x (logical px) the feet leave the host from. */
+  /** Global x (screen points) the feet leave the host from. */
   takeoffX: number;
   /** Global x the feet come down on. */
   landingX: number;
@@ -130,10 +131,8 @@ export function jumpArc(u: number, from: number, to: number, lift: number): numb
   return (1 - u) * from + u * to - 4 * apex * u * (1 - u);
 }
 
-interface JumperWindow {
-  outerPosition(): Promise<{ x: number; y: number }>;
-  setPositionPhysical(x: number, y: number): Promise<void>;
-}
+/** The window a flight drives: reads its frame, writes its origin. */
+type JumperWindow = Pick<ScreenWindow, "frame" | "moveTo">;
 
 export interface JumperDeps {
   renderer: {
@@ -160,14 +159,14 @@ export type JumpOutcome = "landed" | "lost" | "cancelled" | "refused";
 interface Jumper {
   /**
    * Cross to `plan.target`, the character already standing on the host's edge at
-   * `plan.takeoffX`. `anchor` is the feet offset inside the pet window (logical px).
+   * `plan.takeoffX`. `anchor` is the feet offset inside the pet window (canvas px).
    * `onTakeoff` fires on the frame her feet actually leave the host — the point of no
    * return, after which the caller's old seat is gone. A clip taken away before that
    * comes back `refused`, with her still standing where she started.
    */
   jump(
     plan: JumpPlan,
-    at: { anchor: { x: number; y: number }; charHpx: number; scale: number },
+    at: { anchor: { x: number; y: number }; charHpx: number },
     onTakeoff?: () => void,
   ): Promise<JumpOutcome>;
   /** End a running flight where it hangs, silently. */
@@ -178,10 +177,10 @@ interface Flight {
   win: JumperWindow;
   plan: JumpPlan;
   cfg: JumpConfig;
-  /** Window origin (physical px) at both ends of the arc. */
+  /** Window origin (screen points) at both ends of the arc. */
   from: { x: number; y: number };
   to: { x: number; y: number };
-  /** Apex height above the higher of the two tops, physical px. */
+  /** Apex height above the higher of the two tops, screen points. */
   lift: number;
   /** Wall-clock the flight has run, against the deadline the clip could stall past. */
   elapsedS: number;
@@ -222,7 +221,7 @@ export function createJumper(deps: JumperDeps): Jumper {
 
   function move(f: Flight, x: number, y: number): void {
     void f.win
-      .setPositionPhysical(Math.round(x), Math.round(y))
+      .moveTo(x, y)
       .catch((error) => log.warn("move_failed", { degrade: true, error: String(error) }));
   }
 
@@ -299,7 +298,7 @@ export function createJumper(deps: JumperDeps): Jumper {
       }
       if (generation !== startedAt) return "cancelled";
       const win = deps.getWindow();
-      const from = await win.outerPosition();
+      const from = await win.frame();
       if (generation !== startedAt) return "cancelled";
       renderer.playMotion({ id: JUMP_MOTION_ID });
       if (renderer.getCurrentMotion()?.id !== JUMP_MOTION_ID) {
@@ -316,10 +315,10 @@ export function createJumper(deps: JumperDeps): Jumper {
           cfg,
           from,
           to: {
-            x: (plan.landingX - at.anchor.x) * at.scale,
-            y: (plan.target.y - at.anchor.y) * at.scale,
+            x: plan.landingX - at.anchor.x,
+            y: plan.target.y - at.anchor.y,
           },
-          lift: cfg.apex_lift_frac * at.charHpx * at.scale,
+          lift: cfg.apex_lift_frac * at.charHpx,
           elapsedS: 0,
           airborne: false,
           landing: false,

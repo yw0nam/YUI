@@ -14,8 +14,12 @@ import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
 import type { createVrmSelection } from "../../io/assets/vrm-selection";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
-import type { DescentEdge, ScreenMonitor } from "../../io/window/geometry/screen-geometry";
-import type { FrameWindow, Travel } from "../../io/window/geometry/travel-frame";
+import type {
+  DescentEdge,
+  ScreenMonitor,
+  ScreenWindow,
+} from "../../io/window/geometry/screen-geometry";
+import type { Travel } from "../../io/window/geometry/travel-frame";
 import type { HitTestController } from "../../io/window/pet/hit-test";
 import type { Logger } from "../../logger";
 import type { Renderer } from "../../renderer";
@@ -104,7 +108,7 @@ export function wireLocomotion(deps: {
   onMoverTakesOver(cb: () => Promise<void>): () => void;
   /** The travel frame's window geometry reads, for the tools that capture the screen. */
   frame: {
-    frameWindow(): FrameWindow;
+    frameWindow(): ScreenWindow;
     listMonitors(): Promise<ScreenMonitor[]>;
   };
   /** The avatar RPC executor once the stage created it, null until then. */

@@ -50,5 +50,5 @@ describe("createBrowserScreenSourceProvider — structure", () => {
 });
 
 it("the noop capturer resolves null for a point", async () => {
-  await expect(noopScreenCapturer.captureAt({ x: 10, y: 20 })).resolves.toBeNull();
+  await expect(noopScreenCapturer.captureAt({ x: 10, y: 20 }, 1)).resolves.toBeNull();
 });

@@ -3,7 +3,7 @@
  * message-window-settings.test.ts — the persisted message-window store.
  *
  * Pins parse/defaults/equals and the typed setters of `yui.message-window`:
- * the mode the pet window reads, and the last outer position (physical px)
+ * the mode the pet window reads, and the last outer origin in screen points
  * the message window writes back as it is dragged.
  */
 
@@ -27,28 +27,45 @@ function inMemoryStorage(initial: unknown = null): MessageWindowStorage & { save
 
 describe("createMessageWindowSettings — defaults and parse", () => {
   it("defaults to docked with no stored position", () => {
-    expect(createMessageWindowSettings().get()).toEqual({ mode: "docked", x: null, y: null });
+    expect(createMessageWindowSettings().get()).toEqual({
+      mode: "docked",
+      screenX: null,
+      screenY: null,
+    });
   });
 
   it("adopts a stored value", () => {
     const store = createMessageWindowSettings({
-      storage: inMemoryStorage({ mode: "popped", x: 120, y: 40 }),
+      storage: inMemoryStorage({ mode: "popped", screenX: 120, screenY: 40 }),
     });
-    expect(store.get()).toEqual({ mode: "popped", x: 120, y: 40 });
+    expect(store.get()).toEqual({ mode: "popped", screenX: 120, screenY: 40 });
   });
 
   it("rejects a blob whose mode is not one of the two modes", () => {
-    for (const bad of [null, 42, [], { mode: "floating", x: 1, y: 2 }, { x: 1, y: 2 }]) {
+    for (const bad of [
+      null,
+      42,
+      [],
+      { mode: "floating", screenX: 1, screenY: 2 },
+      { screenX: 1, screenY: 2 },
+    ]) {
       const store = createMessageWindowSettings({ storage: inMemoryStorage(bad) });
-      expect(store.get()).toEqual({ mode: "docked", x: null, y: null });
+      expect(store.get()).toEqual({ mode: "docked", screenX: null, screenY: null });
     }
   });
 
   it("drops a non-finite stored coordinate back to null", () => {
     const store = createMessageWindowSettings({
-      storage: inMemoryStorage({ mode: "popped", x: Number.NaN, y: "12" }),
+      storage: inMemoryStorage({ mode: "popped", screenX: Number.NaN, screenY: "12" }),
     });
-    expect(store.get()).toEqual({ mode: "popped", x: null, y: null });
+    expect(store.get()).toEqual({ mode: "popped", screenX: null, screenY: null });
+  });
+
+  it("ignores the old x and y fields", () => {
+    const store = createMessageWindowSettings({
+      storage: inMemoryStorage({ mode: "popped", x: 10, y: 20 }),
+    });
+    expect(store.get()).toEqual({ mode: "popped", screenX: null, screenY: null });
   });
 });
 
@@ -62,7 +79,7 @@ describe("createMessageWindowSettings — setters", () => {
     store.setMode("popped");
 
     expect(store.get().mode).toBe("popped");
-    expect(storage.saved).toEqual({ mode: "popped", x: null, y: null });
+    expect(storage.saved).toEqual({ mode: "popped", screenX: null, screenY: null });
     expect(cb).toHaveBeenCalledTimes(1);
   });
 
@@ -70,13 +87,13 @@ describe("createMessageWindowSettings — setters", () => {
     const store = createMessageWindowSettings({ storage: inMemoryStorage() });
     store.setMode("popped");
     store.setPosition(300, 180);
-    expect(store.get()).toEqual({ mode: "popped", x: 300, y: 180 });
+    expect(store.get()).toEqual({ mode: "popped", screenX: 300, screenY: 180 });
   });
 
   it("ignores a non-finite position", () => {
     const store = createMessageWindowSettings({ storage: inMemoryStorage() });
     store.setPosition(Number.NaN, 10);
-    expect(store.get()).toEqual({ mode: "docked", x: null, y: null });
+    expect(store.get()).toEqual({ mode: "docked", screenX: null, screenY: null });
   });
 
   // The pet window owns the mode and the message window owns the position, each over
@@ -90,7 +107,7 @@ describe("createMessageWindowSettings — setters", () => {
     messageWindow.setPosition(1200, 400);
     pet.setMode("docked");
 
-    expect(storage.saved).toEqual({ mode: "docked", x: 1200, y: 400 });
+    expect(storage.saved).toEqual({ mode: "docked", screenX: 1200, screenY: 400 });
   });
 
   it("keeps a mode written by another window when recording a position", () => {
@@ -102,7 +119,7 @@ describe("createMessageWindowSettings — setters", () => {
     pet.setMode("popped");
     messageWindow.setPosition(30, 40);
 
-    expect(storage.saved).toEqual({ mode: "popped", x: 30, y: 40 });
+    expect(storage.saved).toEqual({ mode: "popped", screenX: 30, screenY: 40 });
   });
 
   it("equals suppresses a redundant write and notify", () => {

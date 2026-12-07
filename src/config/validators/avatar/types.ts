@@ -41,7 +41,7 @@ export interface PeekConfig {
   mirror_side: "left" | "right" | "none";
 }
 
-/** Ambient floor-stroll knobs. Distances and the floor tolerance are logical px. */
+/** Ambient floor-stroll knobs. Distances and the floor tolerance are screen points. */
 export interface WalkConfig {
   /** Shortest gap between stroll attempts. */
   interval_min_ms: number;
@@ -66,7 +66,7 @@ export interface PerchWalkConfig {
   level_tolerance_px: number;
 }
 
-/** Fall dynamics and the surfaces a fall stops on. Distances and speeds are logical px. */
+/** Fall dynamics and the surfaces a fall stops on. Distances and speeds are screen points. */
 export interface FallConfig {
   /** Downward acceleration while the character falls. */
   gravity_px_s2: number;

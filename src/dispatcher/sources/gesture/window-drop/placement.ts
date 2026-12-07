@@ -40,7 +40,6 @@ export interface PlacementDeps {
   commitSit(
     dropped: WindowRect,
     pos: { x: number; y: number },
-    scale: number,
     charHpx: number,
     suppressCue: boolean,
   ): Promise<CommitOutcome>;
@@ -48,7 +47,6 @@ export interface PlacementDeps {
     target: WindowRect,
     side: "left" | "right",
     pos: { x: number; y: number },
-    scale: number,
     charHpx: number,
     peekConfig: PeekConfig,
     suppressCue: boolean,
@@ -93,14 +91,10 @@ export function createPlacement(
     const probe = renderer.getPerchProbe();
     if (!probe) return { ok: false, reason: "unsupported" };
     const win = getWindow();
-    const move = win.setPositionLogical?.bind(win);
+    const move = win.moveTo?.bind(win);
     if (!move) return { ok: false, reason: "unsupported" };
 
-    const [pos, scale, windows] = await Promise.all([
-      win.outerPosition(),
-      win.scaleFactor(),
-      invoke("list_windows"),
-    ]);
+    const [frame, windows] = await Promise.all([win.frame(), invoke("list_windows")]);
     // Front-to-back: sit considers every window the app owns, peek the frontmost
     // window outright.
     const candidates = request.kind === "sit" ? matchesByApp(windows, request.app) : [0];
@@ -132,21 +126,21 @@ export function createPlacement(
     }
     const { target, seat } = chosen;
 
-    // Invert projectSeat in points: the physical origin is read with its scale, written back logical.
-    const sf = scale > 0 ? scale : 1;
-    const current = projectSeat(probe, pos, scale);
+    // Invert projectSeat: the frame origin moves by the seat's delta.
+    const current = projectSeat(probe, frame);
     const next = {
-      x: pos.x / sf + (seat.x - current.x),
-      y: pos.y / sf + (seat.y - current.y),
+      x: frame.x + (seat.x - current.x),
+      y: frame.y + (seat.y - current.y),
     };
     stopFollow();
     await move(next.x, next.y);
-    // The move may be clamped or cross onto another scale, so position and scale are read together after it.
-    const [applied, appliedScale] = await Promise.all([win.outerPosition(), win.scaleFactor()]);
+    // The move may be clamped or cross onto another monitor, so the frame is read again after it.
+    const applied = await win.frame();
+    const at = { x: applied.x, y: applied.y };
     log.debug("placement.moved", {
       kind: request.kind,
-      x: applied.x,
-      y: applied.y,
+      x: at.x,
+      y: at.y,
       requestedXPts: next.x,
       requestedYPts: next.y,
     });
@@ -157,11 +151,11 @@ export function createPlacement(
       return { ok: false, reason: "interrupted" };
     }
     if (request.kind === "sit") {
-      const outcome = await commitSit(target, applied, appliedScale, probe.charHpx, true);
+      const outcome = await commitSit(target, at, probe.charHpx, true);
       if (outcome.kind === "interrupted") return { ok: false, reason: "interrupted" };
       if (outcome.kind === "none") return { ok: false, reason: "not_found" };
     } else {
-      commitPeek(target, request.side, applied, appliedScale, probe.charHpx, getPeekConfig(), true);
+      commitPeek(target, request.side, at, probe.charHpx, getPeekConfig(), true);
     }
     return { ok: true, kind: request.kind };
   };

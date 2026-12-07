@@ -7,6 +7,7 @@ import { invoke as tauriInvoke } from "@tauri-apps/api/core";
 import type { ScreenSource } from "../../../contract";
 import { createLogger } from "../../../logger";
 import { isTauri } from "../../../tauri-env";
+import { toCapturePoint } from "../geometry/tauri-frame-window";
 import type { ScreenPoint } from "./screen-point";
 import {
   createBrowserScreenSourceProvider,
@@ -85,8 +86,14 @@ export function createTauriScreenCapturer(
   }
 
   return {
-    captureAt(point: ScreenPoint): Promise<ScreenCapture | "blocked" | null> {
-      return captureWith("capture_screen_at", { ...point, maxEdge });
+    captureAt(point: ScreenPoint, scale: number): Promise<ScreenCapture | "blocked" | null> {
+      // The capture command takes integer coordinates; a screen point may be fractional.
+      const at = toCapturePoint(point, scale);
+      return captureWith("capture_screen_at", {
+        x: Math.round(at.x),
+        y: Math.round(at.y),
+        maxEdge,
+      });
     },
     capture(source: ScreenSource): Promise<ScreenCapture | "blocked" | null> {
       if (source.kind !== "monitor") return Promise.resolve(null);

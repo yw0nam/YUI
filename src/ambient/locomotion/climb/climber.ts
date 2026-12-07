@@ -38,10 +38,9 @@ import {
   FLOOR_LINE_TOLERANCE_PX,
   floorPx,
   floorSegments,
-  logicalWorkArea,
-  monitorAt,
-  type PetWindow,
+  monitorAtLogical,
   type ScreenMonitor,
+  type ScreenWindow,
 } from "../../../io/window/geometry/screen-geometry";
 import type { Travel } from "../../../io/window/geometry/travel-frame";
 import { createLogger } from "../../../logger";
@@ -49,7 +48,7 @@ import type { Renderer } from "../../../renderer";
 import { type Rng, randRange } from "../../liveliness/cues";
 import { prefersReducedMotion } from "../../liveliness/tier1";
 import { createLegRunner } from "../clip-leg";
-import type { SeatWindow, Sitter } from "../sitter";
+import type { Sitter } from "../sitter";
 import {
   canStartStroll,
   MAX_STEP_DT_S,
@@ -123,7 +122,7 @@ export interface ClimberDeps {
     | "getPerchProbe"
     | "isPerched"
   >;
-  getWindow(): PetWindow;
+  getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
   /** Parks the real window once for the monitor-wall climb; the virtual window it hands
    *  back keeps the character's on-screen size while the climb crosses the seam. */
   travel: {
@@ -194,7 +193,7 @@ interface ClimbRun {
   charHpx: number;
   floorY: number;
   /** The wall the sequence measures itself against. */
-  geo: { side: "left" | "right"; edgeX: number; topY: number; scale: number };
+  geo: { side: "left" | "right"; edgeX: number; topY: number };
 }
 
 export function createClimber(deps: ClimberDeps): Climber {
@@ -306,18 +305,17 @@ export function createClimber(deps: ClimberDeps): Climber {
 
   /** Everything both sequences read at plan time, or null when the world is not ready. */
   async function survey(startedAt: number): Promise<{
-    win: PetWindow;
-    scale: number;
+    win: Pick<ScreenWindow, "frame" | "moveTo">;
     floor: number;
     workTop: number;
     feetX: number;
     feetY: number;
-    /** Feet offset inside the pet window (logical px) — inverts a wall edge into a window origin. */
+    /** Feet offset inside the pet window (points) — inverts a wall edge into a window origin. */
     anchorX: number;
     anchorY: number;
     charHpx: number;
     pxPerMetre: number;
-    /** The monitor the pet window sits on, in logical px — what the pickers measure walls against. */
+    /** The monitor the pet window sits on — what the pickers measure walls against. */
     bounds: Box;
     /** The same monitor, raw — what a monitor-wall pick measures against its neighbours. */
     monitor: ScreenMonitor;
@@ -329,34 +327,26 @@ export function createClimber(deps: ClimberDeps): Climber {
     const probe = renderer.getPerchProbe();
     const pxPerMetre = renderer.getPxPerMetre();
     const win = deps.getWindow();
-    const [pos, sf, monitors, windows] = await Promise.all([
-      win.outerPosition(),
-      win.scaleFactor(),
+    const [frame, monitors, windows] = await Promise.all([
+      win.frame(),
       deps.listMonitors(),
       deps.listWindows(),
     ]);
     if (!alive(startedAt)) return null;
     if (!anchor || !probe || pxPerMetre === null || !(pxPerMetre > 0)) return null;
-    const monitor = monitorAt(monitors, pos.x, pos.y);
+    const monitor = monitorAtLogical(monitors, frame.x, frame.y);
     if (!monitor) return null;
-    const scale = sf > 0 ? sf : 1;
     return {
       win,
-      scale,
       floor: floorPx(monitor),
-      workTop: logicalWorkArea(monitor).y,
-      feetX: pos.x / scale + anchor.x,
-      feetY: pos.y / scale + anchor.y,
+      workTop: monitor.workArea.y,
+      feetX: frame.x + anchor.x,
+      feetY: frame.y + anchor.y,
       anchorX: anchor.x,
       anchorY: anchor.y,
       charHpx: probe.charHpx,
       pxPerMetre,
-      bounds: {
-        x: monitor.position.x / monitor.scaleFactor,
-        y: monitor.position.y / monitor.scaleFactor,
-        width: monitor.size.width / monitor.scaleFactor,
-        height: monitor.size.height / monitor.scaleFactor,
-      },
+      bounds: monitor.bounds,
       monitor,
       monitors,
       windows,
@@ -368,23 +358,10 @@ export function createClimber(deps: ClimberDeps): Climber {
   }
 
   /**
-   * Routes a leg's or a seat transition's physical-px arithmetic through the OS as
-   * scale-independent logical points, so one that crosses onto a different-scale
-   * monitor mid-flight keeps one arithmetic space throughout. A no-op difference on a
-   * single monitor. A superset of LegWindow so the same shim serves the sitter too.
-   */
-  function logicalLegWindow(win: PetWindow, scale0: number): SeatWindow {
-    return {
-      outerPosition: () => win.outerPosition(),
-      setPositionPhysical: (x, y) => win.setPositionLogical(x / scale0, y / scale0),
-    };
-  }
-
-  /**
    * Sample where the hands and feet actually sit against the climbed edge. Diagnostic
    * only: the stand-off distance is tuned from these numbers, nothing reads them back.
    */
-  function logGeometry(phase: string, winPhysical: { x: number; y: number }): void {
+  function logGeometry(phase: string, win: { x: number; y: number }): void {
     const g = run?.geo;
     if (!g) return;
     const feet = renderer.getCharacterAnchor();
@@ -398,7 +375,7 @@ export function createClimber(deps: ClimberDeps): Climber {
         side: g.side,
         edgeX: g.edgeX,
         topY: g.topY,
-        win: { x: winPhysical.x / g.scale, y: winPhysical.y / g.scale },
+        win,
         feet,
         hands,
         hipsY: renderer.getTapPoints()?.hips?.y ?? feet.y,
@@ -475,7 +452,7 @@ export function createClimber(deps: ClimberDeps): Climber {
       target: picked,
       charHpx: w.charHpx,
       floorY: w.floor,
-      geo: { side: picked.side, edgeX: picked.edgeX, topY: picked.topY, scale: w.scale },
+      geo: { side: picked.side, edgeX: picked.edgeX, topY: picked.topY },
     });
 
     // Stand a hand's reach outside the window's face: the feet on the edge line would
@@ -490,19 +467,19 @@ export function createClimber(deps: ClimberDeps): Climber {
     // their bounding box on its own.
     let landing: { x: number; y: number } | null = null;
     if (picked.kind === "monitor") {
-      const size = await w.win.outerSize();
+      const size = await w.win.frame();
       if (!alive(startedAt)) return endClimb();
-      const width = size.width / w.scale;
-      const height = size.height / w.scale;
-      const hangPx = height - w.anchorY;
+      const hangPx = size.height - w.anchorY;
       const upperMonitor = w.monitors.find(
         (m) =>
           m !== w.monitor &&
           Math.abs(floorPx(m) - picked.topY) <= FLOOR_LINE_TOLERANCE_PX &&
-          picked.edgeX >= logicalWorkArea(m).x &&
-          picked.edgeX <= logicalWorkArea(m).x + logicalWorkArea(m).width,
+          picked.edgeX >= m.workArea.x &&
+          picked.edgeX <= m.workArea.x + m.workArea.width,
       );
-      const segments = upperMonitor ? floorSegments(w.monitors, upperMonitor, width, hangPx) : [];
+      const segments = upperMonitor
+        ? floorSegments(w.monitors, upperMonitor, size.width, hangPx)
+        : [];
       landing = {
         x: clampToFloorSegments(segments, picked.edgeX - w.anchorX),
         y: picked.topY - w.anchorY,
@@ -526,22 +503,20 @@ export function createClimber(deps: ClimberDeps): Climber {
     // A travel's virtual window replaces `w.win` from here — `w.win` was resolved before
     // the travel began and would otherwise read the now-motionless parked real window.
     const win = travel?.win ?? w.win;
-    const at = await win.outerPosition();
+    const at = await win.frame();
     if (!alive(startedAt)) return endClimb();
-    logGeometry("approach", at);
-    const pxPerMetre = w.pxPerMetre * w.scale;
+    logGeometry("approach", { x: at.x, y: at.y });
     // The window supplies exactly the travel the loader took out of each clip.
     await renderer.preloadMotion(CLIMB_UP_MOTION_ID);
-    const pull = await measureTransition(CLIMB_UP_DONE_MOTION_ID, pxPerMetre);
+    const pull = await measureTransition(CLIMB_UP_DONE_MOTION_ID, w.pxPerMetre);
     if (!pull || !alive(startedAt)) return endClimb();
-    const rise = (w.floor - picked.topY) * w.scale;
+    const rise = w.floor - picked.topY;
     const pullPx = Math.min(rise, pull.px);
     // The wall runs a hand's reach outside the face; the corner is where the sit belongs.
-    const cornerX = at.x + (picked.edgeX - standX) * w.scale;
-    // The pull-over may carry the window onto a different-scale monitor, so every leg
-    // moves through logical points rather than this monitor's own physical ones.
-    const climbWin = logicalLegWindow(win, w.scale);
-    const base = { win: climbWin, fromX: at.x, toX: at.x, pxPerMetre };
+    const cornerX = at.x + (picked.edgeX - standX);
+    // The legs run in screen points, so the pull-over can carry the window onto a
+    // different-scale monitor without ever touching a scale factor.
+    const base = { win, fromX: at.x, toX: at.x, pxPerMetre: w.pxPerMetre };
     let y = at.y;
 
     const loop = await legs.run({
@@ -574,9 +549,9 @@ export function createClimber(deps: ClimberDeps): Climber {
 
     if (picked.kind === "monitor") {
       // The pull-over just carried the window onto the monitor above. There is no ledge
-      // to walk in along and no sit: snap the feet to the floor line in scale-independent
-      // logical points and let the walker pick the stroll back up on its own next tick.
-      await win.setPositionLogical(picked.edgeX - w.anchorX, picked.topY - w.anchorY);
+      // to walk in along and no sit: snap the feet to the floor line and let the walker
+      // pick the stroll back up on its own next tick.
+      await win.moveTo(picked.edgeX - w.anchorX, picked.topY - w.anchorY);
       if (!alive(startedAt)) return endClimb();
       log.info("monitor_climbed", { side: picked.side, edgeX: picked.edgeX, topY: picked.topY });
       // The corner may sit in a stretch the travel exists to cross rather than land in —
@@ -588,9 +563,9 @@ export function createClimber(deps: ClimberDeps): Climber {
       return endClimb();
     }
 
-    const ledgeAt = await w.win.outerPosition();
+    const ledgeAt = await w.win.frame();
     if (!alive(startedAt)) return endClimb();
-    logGeometry("ledge", ledgeAt);
+    logGeometry("ledge", { x: ledgeAt.x, y: ledgeAt.y });
 
     // The pull-over ends on the corner, and a sit pinned there hangs half of some sit
     // clips over the edge. Walk in along the top before sitting down.
@@ -601,30 +576,28 @@ export function createClimber(deps: ClimberDeps): Climber {
       return endClimb();
     }
     if (!alive(startedAt)) return endClimb();
-    const landed = await w.win.outerPosition();
+    const landed = await w.win.frame();
     if (!alive(startedAt)) return endClimb();
-    logGeometry("seat", landed);
+    logGeometry("seat", { x: landed.x, y: landed.y });
 
     // The window sinks with the sit, and the window manager can refuse part of any move,
     // so the ledge offset has to come from where the window actually ends up.
-    if ((await deps.sitter.sitDown({ win: climbWin, scale: w.scale })) !== "done")
-      return endClimb();
+    if ((await deps.sitter.sitDown({ win })) !== "done") return endClimb();
     if (!alive(startedAt)) return endClimb();
-    const seated = await w.win.outerPosition();
+    const seated = await w.win.frame();
     if (!alive(startedAt)) return endClimb();
 
     endClimb();
-    deps.onSit(picked, picked.topY - seated.y / w.scale);
+    deps.onSit(picked, picked.topY - seated.y);
     deps.dropSource.adoptSit(picked.windowNumber, picked.rect, w.charHpx, "adopt");
     dwellAtMs = -1;
   }
 
-  /** The wall legs both descents share. `wallOffset` is logical px, `drop` physical px of `scale`. */
+  /** The wall legs both descents share. `wallOffset` and `drop` are screen points. */
   async function runDescentLegs(args: {
     startedAt: number;
-    win: PetWindow;
-    scale: number;
-    pxPerMetreLogical: number;
+    win: Pick<ScreenWindow, "frame" | "moveTo">;
+    pxPerMetre: number;
     target: ClimbTarget;
     standingHpx: number;
     anchorX: number;
@@ -632,35 +605,23 @@ export function createClimber(deps: ClimberDeps): Climber {
     drop: number;
     grounded: boolean;
   }): Promise<"done" | "lost" | "airborne"> {
-    const {
-      startedAt,
-      win,
-      scale,
-      pxPerMetreLogical,
-      target,
-      standingHpx,
-      anchorX,
-      wallOffset,
-      drop,
-      grounded,
-    } = args;
+    const { startedAt, win, pxPerMetre, target, standingHpx, anchorX, wallOffset, drop, grounded } =
+      args;
     if ((await deps.walker.walkTo(target.edgeX - anchorX)) !== "arrived") return "lost";
     if (!alive(startedAt)) return "lost";
     renderer.setBodyYaw(yawToWall(target.side), CLIMB_YAW_EASE_MS);
 
-    const at = await win.outerPosition();
+    const at = await win.frame();
     if (!alive(startedAt)) return "lost";
-    const pxPerMetre = pxPerMetreLogical * scale;
     await renderer.preloadMotion(CLIMB_DOWN_MOTION_ID);
     const land = await measureTransition(CLIMB_DOWN_LANDING_MOTION_ID, pxPerMetre);
     if (!land || !alive(startedAt)) return "lost";
-    const hangPx = Math.min(drop, deps.getConfig().hang_frac * standingHpx * scale);
+    const hangPx = Math.min(drop, deps.getConfig().hang_frac * standingHpx);
     const landPx = grounded ? Math.min(drop - hangPx, land.px) : 0;
     // She walks the top to the corner, so the wall x is a hand's reach further out.
-    const wallX = at.x + (wallStandX(target.edgeX, target.side, wallOffset) - target.edgeX) * scale;
-    const descentWin = logicalLegWindow(win, scale);
+    const wallX = at.x + (wallStandX(target.edgeX, target.side, wallOffset) - target.edgeX);
     const base = {
-      win: descentWin,
+      win,
       fromX: wallX,
       toX: wallX,
       pxPerMetre,
@@ -751,7 +712,7 @@ export function createClimber(deps: ClimberDeps): Climber {
       target: picked,
       charHpx: standingHpx,
       floorY: w.floor,
-      geo: { side: picked.side, edgeX: picked.edgeX, topY: picked.topY, scale: w.scale },
+      geo: { side: picked.side, edgeX: picked.edgeX, topY: picked.topY },
     });
     deps.dropSource.release();
     deps.onStart("down", picked);
@@ -764,23 +725,17 @@ export function createClimber(deps: ClimberDeps): Climber {
       deps.dropSource.adoptSit(picked.windowNumber, picked.rect, standingHpx, "adopt");
       return endClimb();
     }
-    // A descent never starts from a monitor climb, but the shim is applied uniformly —
-    // it is a no-op difference on the single monitor a descent always runs on.
-    const descentWin = logicalLegWindow(w.win, w.scale);
     // Stand up onto the ledge: the window eases up until the feet are on the edge,
     // wherever a drop left it.
-    if ((await deps.sitter.standUp(descentWin, Math.round(standY * w.scale))) !== "done") {
-      return endClimb();
-    }
+    if ((await deps.sitter.standUp(w.win, standY)) !== "done") return endClimb();
     if (!alive(startedAt)) return endClimb();
     // A window that does not reach the floor ends the climb at its own bottom edge.
     const grounded = picked.bottomY >= w.floor - walkCfg.floor_tolerance_px;
-    const drop = ((grounded ? w.floor : picked.bottomY) - picked.topY) * w.scale;
+    const drop = (grounded ? w.floor : picked.bottomY) - picked.topY;
     const result = await runDescentLegs({
       startedAt,
       win: w.win,
-      scale: w.scale,
-      pxPerMetreLogical: w.pxPerMetre,
+      pxPerMetre: w.pxPerMetre,
       target: picked,
       standingHpx,
       anchorX: w.anchorX,
@@ -859,7 +814,7 @@ export function createClimber(deps: ClimberDeps): Climber {
       target: picked,
       charHpx: w.charHpx,
       floorY: edge.bottomY,
-      geo: { side: edge.side, edgeX: edge.edgeX, topY: edge.topY, scale: w.scale },
+      geo: { side: edge.side, edgeX: edge.edgeX, topY: edge.topY },
     });
     deps.onStart("down", picked);
 
@@ -868,13 +823,12 @@ export function createClimber(deps: ClimberDeps): Climber {
       const result = await runDescentLegs({
         startedAt,
         win,
-        scale: w.scale,
-        pxPerMetreLogical: w.pxPerMetre,
+        pxPerMetre: w.pxPerMetre,
         target: picked,
         standingHpx: w.charHpx,
         anchorX: w.anchorX,
         wallOffset,
-        drop: (edge.bottomY - edge.topY) * w.scale,
+        drop: edge.bottomY - edge.topY,
         grounded: true,
       });
       if (result !== "done") return endClimb();
@@ -890,24 +844,22 @@ export function createClimber(deps: ClimberDeps): Climber {
     if ((await deps.walker.walkTo(edge.edgeX - w.anchorX)) !== "arrived") return endClimb();
     if (!alive(startedAt)) return endClimb();
     renderer.setBodyYaw(yawToWall(edge.side), CLIMB_YAW_EASE_MS);
-    const at = await win.outerPosition();
+    const at = await win.frame();
     if (!alive(startedAt)) return endClimb();
-    const pxPerMetre = w.pxPerMetre * w.scale;
     const cycleS = renderer.getMotionDuration(WALK_MOTION_ID);
     if (cycleS === null || !(cycleS > 0)) return endClimb();
-    const distance = roomPx * w.scale;
     const walked = await legs.run({
-      win: logicalLegWindow(win, w.scale),
+      win,
       fromX: at.x,
-      toX: at.x + (edge.side === "right" ? distance : -distance),
+      toX: at.x + (edge.side === "right" ? roomPx : -roomPx),
       fromY: at.y,
       // The faller resolves its monitor from the feet, so the step off has to leave them
       // exactly on the seam — a pixel above it and the drop stays on the upper monitor.
-      toY: (edge.topY - w.anchorY) * w.scale,
+      toY: edge.topY - w.anchorY,
       motionId: WALK_MOTION_ID,
       phase: "step_off",
-      pxPerMetre,
-      linearS: distance / walkSpeedPxPerSec(pxPerMetre, cycleS),
+      pxPerMetre: w.pxPerMetre,
+      linearS: roomPx / walkSpeedPxPerSec(w.pxPerMetre, cycleS),
       curveY: false,
       oneshot: false,
       handoffS: 0,

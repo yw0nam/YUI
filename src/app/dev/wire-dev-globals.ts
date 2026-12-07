@@ -81,28 +81,25 @@ export async function wireDevGlobals(deps: {
           event_name: "user.window_sit_exit",
           ts: Date.now(),
         }),
-      // Compute edge_local_ypx from current window outerPosition/scaleFactor,
-      // drive geometry path without real OS window (Tauri: actual values, else 0,0/1 fallback).
+      // Compute edge_local_ypx from the window's origin in screen points,
+      // drive geometry path without real OS window (Tauri: actual values, else 0,0 fallback).
       drop: async (rect: WindowRect): Promise<void> => {
         let pos = { x: 0, y: 0 };
-        let scale = 1;
         if (isTauri()) {
           try {
-            const { getCurrentWindow } = await import("@tauri-apps/api/window");
-            const w = getCurrentWindow();
-            pos = await w.outerPosition();
-            scale = await w.scaleFactor();
+            const { screenWindow } = await import("../../io/window/geometry/tauri-frame-window");
+            const frame = await screenWindow().frame();
+            pos = { x: frame.x, y: frame.y };
           } catch {
-            /* fallback to 0,0 / 1 */
+            /* fallback to 0,0 */
           }
         }
-        const sf = scale > 0 ? scale : 1;
         bus.push({
           source: "os_event_watcher",
           event_name: "user.window_sit_drop",
           ts: Date.now(),
           payload: {
-            edge_local_ypx: rect.y - pos.y / sf,
+            edge_local_ypx: rect.y - pos.y,
           },
         });
       },

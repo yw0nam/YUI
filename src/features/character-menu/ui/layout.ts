@@ -81,7 +81,7 @@ export function planTop(input: {
   return { top, growUp: Math.max(0, EDGE_PX - top) };
 }
 
-/** The menu window over her window (global logical px), and her box inside it. */
+/** The menu window over her window (screen points), and her box inside it. */
 export function planMenuWindow(input: {
   frame: ScreenRect;
   workArea: ScreenRect;

@@ -8,7 +8,7 @@ import type {
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
-import { type DescentEdge, toScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { DescentEdge } from "../../../io/window/geometry/screen-geometry";
 import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import { isTauri } from "../../../tauri-env";
@@ -71,7 +71,7 @@ export function wireClimber(deps: {
   if (!isTauri()) return handle;
   void (async () => {
     const { invoke } = await import("@tauri-apps/api/core");
-    const { availableMonitors } = await import("@tauri-apps/api/window");
+    const { listScreenMonitors } = await import("../../../io/window/geometry/tauri-frame-window");
     await deps.travelFrame.ready;
     if (disposed) return;
     const push = (event_name: string, payload: Record<string, unknown>): void => {
@@ -92,7 +92,7 @@ export function wireClimber(deps: {
       renderer,
       getWindow: deps.travelFrame.getWindow,
       travel: deps.travelFrame.travel,
-      listMonitors: async () => (await availableMonitors()).map(toScreenMonitor),
+      listMonitors: listScreenMonitors,
       listWindows: () => invoke("list_windows") as Promise<WindowRect[]>,
       getConfig: deps.getClimbConfig,
       getDescendConfig: deps.getDescendConfig,

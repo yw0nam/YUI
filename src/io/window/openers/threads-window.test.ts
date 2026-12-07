@@ -3,8 +3,9 @@
 
 import { beforeEach, expect, it, type Mock, vi } from "vitest";
 
-const { WebviewWindow, getByLabel, innerPosition } = vi.hoisted(() => ({
+const { WebviewWindow, getByLabel, innerPosition, innerSize } = vi.hoisted(() => ({
   innerPosition: vi.fn(async () => ({ x: 200, y: 100 })),
+  innerSize: vi.fn(async () => ({ width: 800, height: 600 })),
   WebviewWindow: vi.fn(
     class {
       once = vi.fn();
@@ -18,6 +19,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     innerPosition,
+    innerSize,
     scaleFactor: async () => 2,
   }),
 }));

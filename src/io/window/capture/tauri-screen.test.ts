@@ -9,7 +9,7 @@
  *  - createTauriScreenCapturer: returns null when invoke rejects (does not throw)
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ScreenSource } from "../../../contract";
 import { createTauriScreenCapturer, createTauriScreenSourceProvider } from "./tauri-screen";
 
@@ -160,24 +160,44 @@ describe("createTauriScreenCapturer — Screen Recording denied", () => {
     const onBlocked = vi.fn();
     const capturer = createTauriScreenCapturer(1280, denied(), onBlocked);
 
-    await expect(capturer.captureAt({ x: 10, y: 20 })).resolves.toBe("blocked");
+    await expect(capturer.captureAt({ x: 10, y: 20 }, 1)).resolves.toBe("blocked");
     expect(onBlocked).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("Tauri point capture", () => {
-  it("passes logical desktop coordinates to capture_screen_at with the existing default edge", async () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("passes a screen point to capture_screen_at unchanged at scale 1", async () => {
     const invoke = vi.fn().mockResolvedValue({ dataUrl: "data:image/jpeg;base64,YQ==" });
     const capturer = createTauriScreenCapturer(undefined, invoke);
-    await expect(capturer.captureAt({ x: -600, y: -100 })).resolves.toEqual({
+    await expect(capturer.captureAt({ x: -600, y: -100 }, 1)).resolves.toEqual({
       data_url: "data:image/jpeg;base64,YQ==",
     });
     expect(invoke).toHaveBeenCalledWith("capture_screen_at", { x: -600, y: -100, maxEdge: 1280 });
   });
+
+  it("rounds a fractional screen point to whole capture coordinates", async () => {
+    const invoke = vi.fn().mockResolvedValue({ dataUrl: "data:image/jpeg;base64,YQ==" });
+    const capturer = createTauriScreenCapturer(undefined, invoke);
+    await capturer.captureAt({ x: 1750.5, y: -449.5 }, 1);
+    expect(invoke).toHaveBeenCalledWith("capture_screen_at", { x: 1751, y: -449, maxEdge: 1280 });
+  });
+
+  it("Windows: scales the screen point into the capture's physical px", async () => {
+    vi.stubGlobal("navigator", { platform: "Win32" });
+    const invoke = vi.fn().mockResolvedValue({ dataUrl: "data:image/jpeg;base64,YQ==" });
+    const capturer = createTauriScreenCapturer(undefined, invoke);
+    await capturer.captureAt({ x: 10, y: 20 }, 1.5);
+    expect(invoke).toHaveBeenCalledWith("capture_screen_at", { x: 15, y: 30, maxEdge: 1280 });
+  });
+
   it("point capture resolves null when invoke rejects", async () => {
     const invoke = vi.fn().mockRejectedValue(new Error("capture denied"));
     await expect(
-      createTauriScreenCapturer(1280, invoke).captureAt({ x: 10, y: 20 }),
+      createTauriScreenCapturer(1280, invoke).captureAt({ x: 10, y: 20 }, 1),
     ).resolves.toBeNull();
   });
 });

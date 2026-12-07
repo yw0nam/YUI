@@ -1,8 +1,10 @@
 /** One OS-cursor poll shared by its subscribers: window-local CSS px, or null when unavailable. */
 
-import { cursorPosition, getCurrentWindow, primaryMonitor } from "@tauri-apps/api/window";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import type { ScreenRect } from "../../../contract";
 import { createLogger } from "../../../logger";
-import { isMacOS, isTauri } from "../../../tauri-env";
+import { isTauri } from "../../../tauri-env";
+import { screenCursor, screenWindow } from "../geometry/tauri-frame-window";
 
 const log = createLogger("cursor-source");
 
@@ -14,20 +16,19 @@ export interface Vec2 {
 type Unlisten = () => void;
 type CursorListener = (pos: Vec2 | null) => void;
 
-/** Ticks between outerPosition/scaleFactor/primaryScaleFactor re-reads. */
+/** Ticks between a fresh cursor scale and frame read. */
 const STATIC_REFRESH_TICKS = 8;
 /** Poll cadence after FAILURE_THRESHOLD consecutive read failures, until one succeeds (ms). */
 const BACKOFF_MS = 1000;
 /** Consecutive read failures before reporting the cursor unavailable and backing off. */
 const FAILURE_THRESHOLD = 3;
 
-/** The window reads and events the poll needs (Tauri @tauri-apps/api/window). */
+/** The window reads and events the poll needs, in screen points. */
 interface CursorWindow {
-  cursorPosition(): Promise<Vec2>;
-  outerPosition(): Promise<Vec2>;
-  scaleFactor(): Promise<number>;
-  /** Scale factor the cursor reading is expressed in, where it differs from the window's. Falls back to scaleFactor(). */
-  primaryScaleFactor?(): Promise<number>;
+  /** The cursor; `fresh` re-reads the scale it divides by. */
+  cursorPoint(fresh: boolean): Promise<Vec2>;
+  /** The outer frame. */
+  frame(): Promise<ScreenRect>;
   onMoved(cb: () => void): Promise<Unlisten>;
   onResized(cb: () => void): Promise<Unlisten>;
   onScaleChanged(cb: () => void): Promise<Unlisten>;
@@ -64,49 +65,14 @@ interface CursorFeed {
   setMoving(moving: boolean): void;
 }
 
-/**
- * Convert a screen-global PHYSICAL cursor to window-local CSS/logical px.
- *
- * On macOS both readings describe the same screen-global point space, but each arrives scaled by
- * a different monitor's factor: the cursor by the primary monitor's, the window origin by the
- * factor of the monitor the window sits on. Dividing each by its own factor recovers the shared
- * space — `localLogical = cursorPhys / cursorScaleFactor − windowOuterPhys / scaleFactor`. Where
- * the two readings are one physical px space (Windows), or on a uniform-DPI setup, the factors
- * are equal and this reduces to the single-factor form, so cursorScaleFactor defaults to
- * scaleFactor. Either factor ≤ 0 falls back to 1 (never divide by zero).
- */
-export function physicalCursorToLocalCss(
-  cursorPhys: Vec2,
-  windowOuterPhys: Vec2,
-  scaleFactor: number,
-  cursorScaleFactor: number = scaleFactor,
-): Vec2 {
-  const sf = scaleFactor > 0 ? scaleFactor : 1;
-  const cf = cursorScaleFactor > 0 ? cursorScaleFactor : 1;
-  // Equal factors subtract first — dividing each term separately loses precision on 1.5.
-  if (cf === sf) {
-    return {
-      x: (cursorPhys.x - windowOuterPhys.x) / sf,
-      y: (cursorPhys.y - windowOuterPhys.y) / sf,
-    };
-  }
-  return {
-    x: cursorPhys.x / cf - windowOuterPhys.x / sf,
-    y: cursorPhys.y / cf - windowOuterPhys.y / sf,
-  };
-}
-
-// macOS reads the cursor in the primary monitor's scale; elsewhere the window's own scale fits both.
+// The cursor reads and the window's own frame come from the one geometry adapter.
 function createTauriCursorWindow(): CursorWindow {
   const w = getCurrentWindow();
+  const cursor = screenCursor(w);
+  const win = screenWindow(w);
   return {
-    cursorPosition: () => cursorPosition(),
-    outerPosition: () => w.outerPosition(),
-    scaleFactor: () => w.scaleFactor(),
-    ...(isMacOS() && {
-      primaryScaleFactor: async () =>
-        (await primaryMonitor())?.scaleFactor ?? (await w.scaleFactor()),
-    }),
+    cursorPoint: (fresh) => cursor.point(fresh),
+    frame: () => win.frame(),
     onMoved: (cb) => w.onMoved(() => cb()),
     onResized: (cb) => w.onResized(() => cb()),
     onScaleChanged: (cb) => w.onScaleChanged(() => cb()),
@@ -150,8 +116,6 @@ function createPollFeed(opts: CursorSourceOptions, emit: CursorListener): Cursor
   let tick = 0;
   let moving = false;
   let origin: Vec2 | null = null;
-  let scale = 1;
-  let cursorScale = 1;
   // Bumped on every invalidation: a read that saw it change mid-flight is stale.
   let staticsEpoch = 0;
   let unlistens: Promise<Unlisten>[] = [];
@@ -189,20 +153,13 @@ function createPollFeed(opts: CursorSourceOptions, emit: CursorListener): Cursor
     try {
       let cursor: Vec2;
       if (refresh) {
-        const [c, nextOrigin, sf, cursorSf] = await Promise.all([
-          w.cursorPosition(),
-          w.outerPosition(),
-          w.scaleFactor(),
-          w.primaryScaleFactor?.(),
-        ]);
+        const [c, f] = await Promise.all([w.cursorPoint(true), w.frame()]);
         cursor = c;
         if (gen === generation && epoch === staticsEpoch) {
-          origin = nextOrigin;
-          scale = sf;
-          cursorScale = cursorSf ?? sf;
+          origin = { x: f.x, y: f.y };
         }
       } else {
-        cursor = await w.cursorPosition();
+        cursor = await w.cursorPoint(false);
       }
       if (gen !== generation || isHidden()) return;
       if (backoff) log.warn("poll_recovered", {});
@@ -210,7 +167,7 @@ function createPollFeed(opts: CursorSourceOptions, emit: CursorListener): Cursor
       backoff = false;
       // An invalidation during the read leaves this sample unconvertible; the next tick refreshes.
       if (origin !== null) {
-        emit(physicalCursorToLocalCss(cursor, origin, scale, cursorScale));
+        emit({ x: cursor.x - origin.x, y: cursor.y - origin.y });
       }
     } catch (err) {
       if (gen !== generation) return;

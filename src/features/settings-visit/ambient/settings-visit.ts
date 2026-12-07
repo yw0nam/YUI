@@ -28,11 +28,11 @@ import type { StageSpot } from "../../../io/bridge/settings-bridge";
 import {
   clampToWorkArea,
   floorPx,
-  logicalWorkArea,
   monitorAtLogical,
   type ScreenMonitor,
+  type ScreenWindow,
 } from "../../../io/window/geometry/screen-geometry";
-import type { FrameWindow, Travel } from "../../../io/window/geometry/travel-frame";
+import type { Travel } from "../../../io/window/geometry/travel-frame";
 import { latestOnly } from "../../../io/window/latest-only";
 import { createLogger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
@@ -75,7 +75,7 @@ export interface SettingsVisitDeps {
     drop(opts: { landOnSeam: true }): Promise<void>;
     /** Whether a travel parks her real window, as a stroll or climb does. */
     isTravelling(): boolean;
-    frame: { frameWindow(): FrameWindow; listMonitors(): Promise<ScreenMonitor[]> };
+    frame: { frameWindow(): ScreenWindow; listMonitors(): Promise<ScreenMonitor[]> };
   };
   renderer: Pick<
     Renderer,
@@ -96,10 +96,8 @@ export interface SettingsVisitDeps {
   hitTest: { setMoving(moving: boolean): void };
   /** Links her window into the settings window; resolves whether a native link is in effect. */
   dock: { attach(): Promise<boolean>; detach(): Promise<void> };
-  /** Sets her window's frame in physical px, the settings window's own when it follows another scale. */
-  setFramePhysical(x: number, y: number, width: number, height: number): Promise<void>;
-  /** Frames her in the physical px of a settings window she is not linked to (Windows), else in logical points. */
-  framesInPhysicalPx: boolean;
+  /** Windows: frames her in the settings window's physical px; resolves false when she is already there. */
+  placeAtScale?: (frame: Frame, scale: number) => Promise<boolean>;
   /** Settles once her page is `width` × `height` and the renderer has refit to it. */
   refitTo(width: number, height: number): Promise<void>;
   reducedMotion(): boolean;
@@ -179,17 +177,8 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     at: Point;
     size: { width: number; height: number };
   }> {
-    const win = locomotion.frame.frameWindow();
-    const [pos, size, sf] = await Promise.all([
-      win.outerPosition(),
-      win.outerSize(),
-      win.scaleFactor(),
-    ]);
-    const scale = sf > 0 ? sf : 1;
-    return {
-      at: { x: pos.x / scale, y: pos.y / scale },
-      size: { width: size.width / scale, height: size.height / scale },
-    };
+    const f = await locomotion.frame.frameWindow().frame();
+    return { at: { x: f.x, y: f.y }, size: { width: f.width, height: f.height } };
   }
 
   /** How far down a window of `size` her feet stand at stage framing `framingAmount`, else its bottom. */
@@ -204,8 +193,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
   }
 
   /** Sets her window's frame `f` in one call. */
-  const writeFrame = (win: FrameWindow, f: Frame): Promise<void> =>
-    win.setFrameLogical(f.x, f.y, f.width, f.height);
+  const writeFrame = (win: ScreenWindow, f: Frame): Promise<void> => win.setFrame(f);
 
   /** How much larger her window `to` at stage framing `framingAmount` draws her than she is drawn now. */
   const drawnScale = (to: Frame, framingAmount: number): number =>
@@ -498,31 +486,26 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     // A parked frame is not her window's own rect; the newest stage spot waits for the next place.
     if (!spot || !docked || locomotion.isTravelling()) return;
     const win = locomotion.frame.frameWindow();
-    // Windows: the whole frame in the settings window's scale.
-    const inPhysicalPx = !docked.native && deps.framesInPhysicalPx;
-    const { at, size } = await readWindowFrame();
-    const [now, outer] = inPhysicalPx
-      ? await Promise.all([win.outerPosition(), win.outerSize()])
-      : [at, size];
-    if (!docked) return;
     const target = stageSpotFrame(spot, feetShare(spot, 1));
+    // Windows: the whole frame in the settings window's scale.
+    if (!docked.native && deps.placeAtScale) {
+      const write = deps.placeAtScale(target, spot.scale);
+      placed = write.then(
+        () => {},
+        () => {},
+      );
+      pin.reaim(target.width, drawnScale(target, 1));
+      if (await write) {
+        log.info("settings_visit_placed", { stageSpot: spot, frame: target, px: true });
+      }
+      return;
+    }
+    const { at, size } = await readWindowFrame();
+    if (!docked) return;
     pin.reaim(target.width, drawnScale(target, 1));
-    const physicalScale = inPhysicalPx ? spot.scale : 1;
-    const to = {
-      x: Math.round(target.x * physicalScale),
-      y: Math.round(target.y * physicalScale),
-      width: Math.round(target.width * physicalScale),
-      height: Math.round(target.height * physicalScale),
-    };
-    if (!differs(to, { ...now, ...outer })) return;
-    log.info("settings_visit_placed", {
-      stageSpot: spot,
-      frame: to,
-      ...(inPhysicalPx && { px: true }),
-    });
-    const write = inPhysicalPx
-      ? deps.setFramePhysical(to.x, to.y, to.width, to.height)
-      : writeFrame(win, to);
+    if (!differs(target, { ...at, ...size })) return;
+    log.info("settings_visit_placed", { stageSpot: spot, frame: target });
+    const write = writeFrame(win, target);
     placed = write.catch(() => {});
     await write;
   }
@@ -538,13 +521,13 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
     const centre = { x: spot.x + spot.width / 2, y: spot.y + spot.height / 2 };
     if (monitors.length === 0 || monitorAtLogical(monitors, centre.x, centre.y)) return spot;
     const gap = (m: ScreenMonitor): number => {
-      const work = logicalWorkArea(m);
+      const work = m.workArea;
       const dx = Math.max(work.x - centre.x, 0, centre.x - (work.x + work.width));
       const dy = Math.max(work.y - centre.y, 0, centre.y - (work.y + work.height));
       return dx * dx + dy * dy;
     };
     const nearest = monitors.reduce((a, b) => (gap(b) < gap(a) ? b : a));
-    const work = logicalWorkArea(nearest);
+    const work = nearest.workArea;
     log.info("settings_visit_home_gone", { spot });
     return {
       x: Math.round(clampToWorkArea(spot.x, 0, spot.width, 0, work.x, 0, work.width, 0).x),

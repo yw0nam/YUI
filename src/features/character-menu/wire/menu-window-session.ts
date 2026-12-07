@@ -14,7 +14,7 @@ type Open = Extract<CharacterMenu, { type: "open" }>;
 
 /** The menu window's own native calls. */
 export interface CharacterMenuWindow {
-  /** Sets its frame in global logical px. */
+  /** Sets its frame in screen points. */
   setFrame(rect: ScreenRect): Promise<void>;
   show(): Promise<void>;
   setFocus(): Promise<void>;

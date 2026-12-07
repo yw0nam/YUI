@@ -14,7 +14,7 @@ import type { MotionKind, WindowRect } from "../../../contract";
 import type { DescentEdge, ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
 import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
 import { WALK_MOTION_ID } from "../walk/walker";
-import { type ClimbTarget, wallStandX } from "./climb-geometry";
+import type { ClimbTarget } from "./climb-geometry";
 import {
   CLIMB_DOWN_LANDING_MOTION_ID,
   CLIMB_DOWN_MOTION_ID,
@@ -58,9 +58,8 @@ const FALL_CFG: FallConfig = {
 
 /** Work area 100..1500 on a 1920×1600 screen ⇒ floor 1500, work top 100. */
 const MONITOR: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 1920, height: 1600 },
-  workArea: { position: { x: 0, y: 100 }, size: { width: 1920, height: 1400 } },
+  bounds: { x: 0, y: 0, width: 1920, height: 1600 },
+  workArea: { x: 0, y: 100, width: 1920, height: 1400 },
   scaleFactor: 1,
 };
 
@@ -159,13 +158,11 @@ function makeHarness(
     /** What the injected sitter reports for the sit-down and the stand-up. */
     sitResult?: "done" | "lost";
     standResult?: "done" | "lost";
-    /** How far (physical px) the injected sit-down sinks the window it is given. */
+    /** How far the injected sit-down sinks the window it is given. */
     sitDropPx?: number;
     /** All monitors, for a monitor-wall climb. Defaults to the single MONITOR fixture. */
     monitors?: ScreenMonitor[];
-    /** The window's own scale factor. Defaults to 1. */
-    windowScale?: number;
-    /** On-screen character width in logical px. */
+    /** On-screen character width in canvas px. */
     charWpx?: number | null;
     /** Random draw for descent choices. */
     rng?: () => number;
@@ -180,7 +177,7 @@ function makeHarness(
   const motions: Array<RenderMotionSignal | null> = [];
   const yaws: Array<{ rad: number; easeMs: number }> = [];
   const positions: Array<{ x: number; y: number }> = [];
-  const logicalCalls: Array<{ x: number; y: number }> = [];
+  const pointCalls: Array<{ x: number; y: number }> = [];
   const walkTargets: number[] = [];
   const walkTravelActive: boolean[] = [];
   /** Clip-local time of the current motion when each walkTo arrived. */
@@ -189,31 +186,23 @@ function makeHarness(
   const walkHolds: boolean[] = [];
   let pos = { ...(over.position ?? WINDOW_POS) };
   // Fake travel frame: begin() hands back a virtual window that shares `pos` with the
-  // real one (so at()/logicalCalls/positions keep reading the true window state) but
+  // real one (so at()/pointCalls/positions keep reading the true window state) but
   // logs its own calls separately, proving a leg moved through the travel and not the
   // real window directly.
   const travelBeginCalls: Array<{ x: number; y: number }> = [];
   const travelBeginVia: Array<Array<{ x: number; y: number }> | undefined> = [];
-  const travelLogicalCalls: Array<{ x: number; y: number }> = [];
+  const travelPointCalls: Array<{ x: number; y: number }> = [];
   let travelEndCalls = 0;
   let travelWin: ReturnType<typeof makeRealWindow> | null = null;
   function makeRealWindow(onSet?: (x: number, y: number) => void) {
     return {
-      outerPosition: async () => ({ ...pos }),
-      // Physical px: a logical 400×600 window reports outerSize scaled by its own factor.
-      outerSize: async () => {
-        const scale = over.windowScale ?? 1;
-        return { width: 400 * scale, height: 600 * scale };
-      },
-      scaleFactor: async () => over.windowScale ?? 1,
-      setPositionLogical: async (x: number, y: number) => {
+      frame: async () => ({ x: pos.x, y: pos.y, width: 400, height: 600 }),
+      moveTo: async (x: number, y: number) => {
         onSet?.(x, y);
-        logicalCalls.push({ x, y });
+        pointCalls.push({ x, y });
         pos = { x, y: over.minY === undefined ? y : Math.max(y, over.minY) };
         positions.push({ ...pos });
       },
-      // A travel's virtual window takes a frame too; these movers never set one.
-      setFrameLogical: async (_x: number, _y: number, _width: number, _height: number) => {},
     };
   }
   const realWindow = makeRealWindow();
@@ -221,7 +210,10 @@ function makeHarness(
     begin: async (end: { x: number; y: number }, via?: Array<{ x: number; y: number }>) => {
       travelBeginCalls.push(end);
       travelBeginVia.push(via);
-      const win = makeRealWindow((x, y) => travelLogicalCalls.push({ x, y }));
+      const win = {
+        ...makeRealWindow((x, y) => travelPointCalls.push({ x, y })),
+        setFrame: async () => {},
+      };
       travelWin = win;
       return {
         win,
@@ -274,23 +266,16 @@ function makeHarness(
     sitterCancels++;
   };
   const sitDown = async (
-    target: {
-      win: { setPositionPhysical(x: number, y: number): Promise<void> };
-      scale: number;
-    } | null,
+    target: { win: { moveTo(x: number, y: number): Promise<void> } } | null,
   ) => {
-    if (target && over.sitDropPx)
-      await target.win.setPositionPhysical(pos.x, pos.y + over.sitDropPx * target.scale);
+    if (target && over.sitDropPx) await target.win.moveTo(pos.x, pos.y + over.sitDropPx);
     return over.sitResult ?? ("done" as const);
   };
   /** Stand-ups the descent ran before walking to the wall. */
   let standUps = 0;
-  const standUp = async (
-    w: { setPositionPhysical(x: number, y: number): Promise<void> },
-    toY: number,
-  ) => {
+  const standUp = async (w: { moveTo(x: number, y: number): Promise<void> }, toY: number) => {
     standUps++;
-    await w.setPositionPhysical(pos.x, toY);
+    await w.moveTo(pos.x, toY);
     return over.standResult ?? ("done" as const);
   };
   // The seat is armed with the window, rect and height she stood at, whatever the probe reads.
@@ -452,7 +437,7 @@ function makeHarness(
     motions,
     yaws,
     positions,
-    logicalCalls,
+    pointCalls,
     windowReads: () => windowReads,
     walkTargets,
     walkTravelActive,
@@ -475,7 +460,7 @@ function makeHarness(
     at: () => ({ ...pos }),
     travelBeginCalls,
     travelBeginVia,
-    travelLogicalCalls,
+    travelPointCalls,
     travelEndCalls: () => travelEndCalls,
     setPos: (next: { x: number; y: number }) => {
       pos = { ...next };
@@ -555,7 +540,8 @@ describe("createClimber — up", () => {
     await h.runToEnd();
 
     expect(h.motions).toEqual([{ id: CLIMB_UP_MOTION_ID }, { id: CLIMB_UP_DONE_MOTION_ID }]);
-    expect(h.at()).toEqual(PERCHED_POS);
+    expect(h.at().x).toBe(PERCHED_POS.x);
+    expect(h.at().y).toBeCloseTo(PERCHED_POS.y, 6);
     for (const p of h.positions) {
       expect(p.x).toBeGreaterThanOrEqual(CLIMB_X);
       expect(p.x).toBeLessThanOrEqual(CORNER_X);
@@ -567,7 +553,7 @@ describe("createClimber — up", () => {
     expect(h.outcomes).toEqual([
       { kind: "start", direction: "up", target: TARGET },
       { kind: "end", direction: "up" },
-      { kind: "sit", target: TARGET, edgeLocalYpx: ANCHOR.y },
+      { kind: "sit", target: TARGET, edgeLocalYpx: expect.closeTo(ANCHOR.y, 6) },
     ]);
     expect(h.armed()).toEqual({
       windowNumber: 42,
@@ -627,11 +613,12 @@ describe("createClimber — up", () => {
     await h.runFrames(1);
     // The leg completes instead of replaying the clip that just ended.
     expect(h.motions).toEqual([{ id: CLIMB_UP_MOTION_ID }, { id: CLIMB_UP_DONE_MOTION_ID }]);
-    expect(h.at()).toEqual(PERCHED_POS);
+    expect(h.at().x).toBe(PERCHED_POS.x);
+    expect(h.at().y).toBeCloseTo(PERCHED_POS.y, 6);
     expect(h.outcomes).toEqual([
       { kind: "start", direction: "up", target: TARGET },
       { kind: "end", direction: "up" },
-      { kind: "sit", target: TARGET, edgeLocalYpx: ANCHOR.y },
+      { kind: "sit", target: TARGET, edgeLocalYpx: expect.closeTo(ANCHOR.y, 6) },
     ]);
     expect(h.armed()).toEqual({
       windowNumber: 42,
@@ -677,7 +664,8 @@ describe("createClimber — up", () => {
     const handoff = MOTION_S.climb_up_done - PULL_HANDOFF_S;
     expect(h.walkClipTimes[1]).toBeGreaterThanOrEqual(handoff - 1e-6);
     expect(h.walkClipTimes[1]).toBeLessThan(handoff + 0.1);
-    expect(h.at()).toEqual(PERCHED_POS);
+    expect(h.at().x).toBe(PERCHED_POS.x);
+    expect(h.at().y).toBeCloseTo(PERCHED_POS.y, 6);
   });
 
   it("keeps the walk clip through the ledge walk so the sit blends straight out of it", async () => {
@@ -756,7 +744,7 @@ describe("createClimber — up", () => {
     await h.runToEnd();
 
     // Feet on the ledge: window y = topY - anchor.y.
-    expect(h.at().y).toBe(tall.y - ANCHOR.y);
+    expect(h.at().y).toBeCloseTo(tall.y - ANCHOR.y, 6);
     expect(h.outcomes.map((o) => o.kind)).toEqual(["start", "end", "sit"]);
   });
 
@@ -1331,32 +1319,21 @@ describe("createClimber — down", () => {
 
 /** Sits directly above MONITOR, sharing its floor line (y = 0) under its own left edge. */
 const UPPER: ScreenMonitor = {
-  position: { x: -500, y: -1000 },
-  size: { width: 1920, height: 1000 },
-  workArea: { position: { x: -500, y: -975 }, size: { width: 1920, height: 975 } },
+  bounds: { x: -500, y: -1000, width: 1920, height: 1000 },
+  workArea: { x: -500, y: -975, width: 1920, height: 975 },
   scaleFactor: 1,
 };
 
 const DESCENT_BUILTIN: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 3456, height: 2234 },
-  workArea: { position: { x: 0, y: 100 }, size: { width: 3456, height: 1934 } },
+  bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+  workArea: { x: 0, y: 50, width: 1728, height: 967 },
   scaleFactor: 2,
 };
 
 const DESCENT_UPPER_LEFT: ScreenMonitor = {
-  position: { x: -992, y: -1080 },
-  size: { width: 1920, height: 1080 },
-  workArea: { position: { x: -992, y: -1055 }, size: { width: 1920, height: 1055 } },
+  bounds: { x: -992, y: -1080, width: 1920, height: 1080 },
+  workArea: { x: -992, y: -1055, width: 1920, height: 1055 },
   scaleFactor: 1,
-};
-
-/** The same footprint as DESCENT_UPPER_LEFT, backed at scale 2 — logical -992..928, -1080..0. */
-const DESCENT_UPPER_LEFT_SCALE2: ScreenMonitor = {
-  position: { x: -1984, y: -2160 },
-  size: { width: 3840, height: 2160 },
-  workArea: { position: { x: -1984, y: -2110 }, size: { width: 3840, height: 2110 } },
-  scaleFactor: 2,
 };
 
 const DESCENT_EDGE: DescentEdge = {
@@ -1396,7 +1373,7 @@ describe("createClimber — monitor descent", () => {
     expect(h.walkTargets).toEqual([-ANCHOR.x]);
     expect(h.walkTravelActive).toEqual([true]);
     expect(h.motions).toEqual([{ id: CLIMB_DOWN_MOTION_ID }, { id: CLIMB_DOWN_LANDING_MOTION_ID }]);
-    expect(h.travelLogicalCalls).toEqual(h.logicalCalls);
+    expect(h.travelPointCalls).toEqual(h.pointCalls);
     expect(h.at()).toEqual({ x: -50, y: 1017 - ANCHOR.y });
     expect(h.travelEndCalls()).toBe(1);
     expect(h.outcomes).toEqual([
@@ -1439,34 +1416,6 @@ describe("createClimber — monitor descent", () => {
       { kind: "start", direction: "down", target: DESCENT_MONITOR_TARGET },
       { kind: "end", direction: "down" },
     ]);
-  });
-
-  it("paces a climb down from a scale-2 upper display in that display's physical px", async () => {
-    // Feet on the seam at logical (-200, 0) is physical (-800, -840) at scale 2.
-    const startPhysicalY = (DESCENT_EDGE.topY - ANCHOR.y) * 2;
-    const h = makeHarness({
-      position: { x: -800, y: startPhysicalY },
-      windows: [],
-      monitors: [DESCENT_BUILTIN, DESCENT_UPPER_LEFT_SCALE2],
-      windowScale: 2,
-    });
-    h.climber.start();
-    const done = h.climber.descend(DESCENT_EDGE);
-    await h.runToEnd();
-    await done;
-
-    // The travel landing is logical: the descent stand-off from the edge, less the anchor.
-    expect(h.travelBeginCalls).toEqual([
-      {
-        x: wallStandX(DESCENT_EDGE.edgeX, "right", DESCENT_OFFSET) - ANCHOR.x,
-        y: DESCENT_EDGE.bottomY - ANCHOR.y,
-      },
-    ]);
-    expect(h.motions).toEqual([{ id: CLIMB_DOWN_MOTION_ID }, { id: CLIMB_DOWN_LANDING_MOTION_ID }]);
-    // The hang, descend and landing legs are paced in the surveyed scale's physical px and
-    // the shim writes each step back logical, so together they cover the drop's own height.
-    expect(h.at().y - startPhysicalY / 2).toBe(DESCENT_EDGE.bottomY - DESCENT_EDGE.topY);
-    expect(h.travelEndCalls()).toBe(1);
   });
 
   it("does nothing when the lower monitor is gone by the time the descent starts", async () => {
@@ -1634,7 +1583,7 @@ describe("createClimber — monitor wall", () => {
       { kind: "start", direction: "up", target: expect.objectContaining({ kind: "monitor" }) },
       { kind: "end", direction: "up" },
     ]);
-    expect(h.logicalCalls.length).toBeGreaterThan(0);
+    expect(h.pointCalls.length).toBeGreaterThan(0);
     // Feet land on the upper floor line (y = 0) at the climbed edge (x = 0).
     expect(h.at()).toEqual({ x: -ANCHOR.x, y: -ANCHOR.y });
   });
@@ -1656,28 +1605,25 @@ describe("createClimber — monitor wall", () => {
   });
 
   it("carries the climb through a scale boundary inside a travel, landing inside the upper floor segment", async () => {
-    // The reference layout the shim exists for: physical arithmetic on the lower
-    // monitor is twice the upper monitor's, so every leg has to cross in logical points.
-    // The lower monitor's own scale-2 footprint also cuts the upper monitor's floor
+    // The reference mixed-scale layout: a scale-2 lower monitor beside a scale-1 upper
+    // one. The legs run in screen points, so the crossing touches no scale at all.
+    // The lower monitor's scale-2 footprint still cuts the upper monitor's floor
     // segment down to [-992, -400] — the stretch a per-frame move would flicker across.
     const LOWER_SCALE2: ScreenMonitor = {
-      position: { x: 0, y: 0 },
-      size: { width: 3456, height: 2234 },
-      workArea: { position: { x: 0, y: 100 }, size: { width: 3456, height: 1934 } },
+      bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+      workArea: { x: 0, y: 50, width: 1728, height: 967 },
       scaleFactor: 2,
     };
     const UPPER_SCALE1: ScreenMonitor = {
-      position: { x: -992, y: -1080 },
-      size: { width: 1920, height: 1080 },
-      workArea: { position: { x: -992, y: -1055 }, size: { width: 1920, height: 1055 } },
+      bounds: { x: -992, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: -992, y: -1055, width: 1920, height: 1055 },
       scaleFactor: 1,
     };
-    // Floor 1017 logical; feet at logical (250, 1017) is physical (100, 1194) at scale 2.
+    // Floor 1017; the feet stand on it at (250, 1017).
     const h = makeHarness({
-      position: { x: 100, y: 1194 },
+      position: { x: 50, y: 597 },
       windows: [],
       monitors: [LOWER_SCALE2, UPPER_SCALE1],
-      windowScale: 2,
     });
     h.climber.start();
     await h.skipInterval();
@@ -1687,14 +1633,13 @@ describe("createClimber — monitor wall", () => {
       { kind: "start", direction: "up", target: expect.objectContaining({ kind: "monitor" }) },
       { kind: "end", direction: "up" },
     ]);
-    expect(h.logicalCalls.length).toBeGreaterThan(1);
-    // The shim divides by the surveyed (lower monitor's) scale, so every logical call
-    // stays inside the climb's own logical span — a missing division would overshoot it.
-    const startLogicalY = 1194 / 2;
-    const endLogicalY = 0 - ANCHOR.y;
-    for (const call of h.logicalCalls) {
-      expect(call.y).toBeLessThanOrEqual(startLogicalY + 1);
-      expect(call.y).toBeGreaterThanOrEqual(endLogicalY - 1);
+    expect(h.pointCalls.length).toBeGreaterThan(1);
+    // Every write stays inside the climb's own span — a scale leak would overshoot it.
+    const startY = 597;
+    const endY = 0 - ANCHOR.y;
+    for (const call of h.pointCalls) {
+      expect(call.y).toBeLessThanOrEqual(startY + 1);
+      expect(call.y).toBeGreaterThanOrEqual(endY - 1);
     }
     // The whole sequence parks the real window once, at the landing inside the segment,
     // and every leg move draws through the travel's virtual window rather than moving it.
@@ -1702,7 +1647,7 @@ describe("createClimber — monitor wall", () => {
     // The frame also covers the approach's stand-off origin (edgeX 0 + wall offset 75,
     // minus anchorX), on the far side of the corner from the landing.
     expect(h.travelBeginVia).toEqual([[{ x: -125, y: 597 }]]);
-    expect(h.travelLogicalCalls).toEqual(h.logicalCalls);
+    expect(h.travelPointCalls).toEqual(h.pointCalls);
     expect(h.travelEndCalls()).toBe(1);
     // The pull-over corner (edgeX 0) sits outside the segment, so she walks in to it.
     expect(h.walkTargets[h.walkTargets.length - 1]).toBe(-400);

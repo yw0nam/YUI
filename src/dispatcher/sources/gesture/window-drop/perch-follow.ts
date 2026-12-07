@@ -6,9 +6,8 @@
  * lost when it leaves the host's width or every monitor. Covered and gone stay with the
  * perch poll.
  *
- * The pet position is read once, at the baseline, and then carried in logical points: a
- * physical position is in the backing scale of the moment, which changes while she crosses
- * onto a monitor of another scale.
+ * The pet position is read once, at the baseline, in screen points, and then carried by the
+ * host's own delta.
  */
 
 import type { WindowRect } from "../../../../contract";
@@ -50,7 +49,7 @@ export function createPerchFollow(deps: PerchFollowDeps): PerchFollow {
   let windowNumber = 0;
   let onLost: () => void = () => {};
   let last: WindowRect | null = null;
-  // The pet window's top-left in logical points, from the baseline on.
+  // The pet window's top-left in screen points, from the baseline on.
   let pet: { x: number; y: number } | null = null;
   let monitors: ScreenMonitor[] | null = null;
   let busy = false;
@@ -98,10 +97,9 @@ export function createPerchFollow(deps: PerchFollowDeps): PerchFollow {
       // The first read is the baseline: the arm-time rect is stale after a stroll.
       const prev = last;
       if (!prev || !pet) {
-        const win = deps.getWindow();
-        const [pos, scale] = await Promise.all([win.outerPosition(), win.scaleFactor()]);
+        const f = await deps.getWindow().frame();
         if (g !== gen) return;
-        pet = { x: pos.x / scale, y: pos.y / scale };
+        pet = { x: f.x, y: f.y };
         last = b;
         return;
       }
@@ -122,7 +120,7 @@ export function createPerchFollow(deps: PerchFollowDeps): PerchFollow {
           if (!monitorAtLogical(fresh, seat.x, seat.y)) return lose("off_screen", seat, b);
         }
       }
-      if (dx !== 0 || dy !== 0) await deps.getWindow().setPositionLogical?.(next.x, next.y);
+      if (dx !== 0 || dy !== 0) await deps.getWindow().moveTo?.(next.x, next.y);
       if (g !== gen) return;
       pet = next;
       last = b;
