@@ -67,6 +67,19 @@ describe("createAmplitudeEnvelope — normalize + clamp", () => {
   });
 });
 
+describe("createAmplitudeEnvelope — frame rate", () => {
+  it("gives the same value after 100 ms of steady input at 60 Hz and at 120 Hz", () => {
+    const at60 = createAmplitudeEnvelope();
+    const at120 = createAmplitudeEnvelope();
+    let v60 = 0;
+    let v120 = 0;
+    for (let i = 0; i < 6; i++) v60 = at60.push(0.3);
+    for (let i = 0; i < 12; i++) v120 = at120.push(0.3);
+    expect(v60).toBeCloseTo(0.6, 9);
+    expect(v120).toBeCloseTo(0.6, 9);
+  });
+});
+
 describe("createAmplitudeEnvelope — smoothing", () => {
   it("does not jump straight to the mapped value on the first push", () => {
     const env = createAmplitudeEnvelope();
