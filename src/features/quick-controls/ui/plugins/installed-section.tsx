@@ -2,6 +2,7 @@
 
 import type { KeyboardEvent, ReactNode } from "react";
 import { t } from "../../../../ui/i18n";
+import { SectionHead } from "../sections/section-head/section-head";
 import { PluginGroup } from "./plugin-group";
 import { ErrLine, Spinner } from "./plugin-parts";
 import type { PluginsState } from "./plugins-state";
@@ -61,10 +62,7 @@ export function InstalledSection({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape inside the page closes its own panels
     <section className="yui-sec" onKeyDown={onKeyDown}>
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("plugins.installed_title")}</h2>
-        {aside}
-      </div>
+      <SectionHead title={t("plugins.installed_title")}>{aside}</SectionHead>
       {body}
       {plugins?.length ? <p className="yui-sec__foot">{t("plugins.foot", { n })}</p> : null}
       {removal ? (

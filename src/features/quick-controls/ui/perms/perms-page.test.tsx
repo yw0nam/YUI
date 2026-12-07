@@ -28,12 +28,10 @@ const pages: { unmount(): void }[] = [];
 
 function build({
   enabled = false,
-  open = true,
   listMonitors = vi.fn(async (): Promise<MonitorInfo[]> => [{ index: 0, primary: true }]),
   localAccessSection,
 }: {
   enabled?: boolean;
-  open?: boolean;
   listMonitors?: () => Promise<MonitorInfo[]>;
   localAccessSection?: () => ReactNode;
 } = {}) {
@@ -45,7 +43,6 @@ function build({
       settings,
       sourceProvider: { listMonitors },
       log,
-      isOpen: () => open,
       localAccessSection,
     }),
   );
@@ -79,20 +76,6 @@ describe("createPermsPage", () => {
     await act(async () => settings.setEnabled(true));
 
     expect(switchBtn.getAttribute("aria-checked")).toBe("true");
-    expect(listMonitors).toHaveBeenCalledTimes(1);
-  });
-
-  it("while closed a store change does not load, and a click still loads the list", async () => {
-    const { settings, listMonitors, switchBtn } = build({ open: false });
-
-    await act(async () => settings.setEnabled(true));
-    expect(listMonitors).not.toHaveBeenCalled();
-
-    await act(async () => settings.setEnabled(false));
-    await act(async () => {
-      fireEvent.click(switchBtn);
-    });
-    expect(settings.get().enabled).toBe(true);
     expect(listMonitors).toHaveBeenCalledTimes(1);
   });
 

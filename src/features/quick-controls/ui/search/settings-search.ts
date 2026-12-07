@@ -13,7 +13,7 @@ import "./settings-search.css";
 
 const ROWS = ".yui-row, .yui-stack, .yui-gain, .yui-sec__head, summary";
 const TEXTS =
-  ".yui-row__label, .yui-input-row__label, .yui-gain__label, .yui-row__sub, .yui-input-row__sub, .yui-gain__sub, .yui-sec__title, .yui-sec__head .yui-link-btn";
+  ".yui-row__label, .yui-input-row__label, .yui-gain__label, .yui-row__sub, .yui-gain__sub, .yui-sec__title, .yui-sec__head .yui-link-btn";
 
 /** Binds the field rendered under `root` to the rail's tabs and their panels. */
 export function bindSettingsSearch(root: HTMLElement): () => void {

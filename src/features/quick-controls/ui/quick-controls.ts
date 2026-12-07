@@ -71,12 +71,7 @@ import type { createProactiveSettings } from "../../../settings/cues/proactive-s
 import type { createScheduleSettings } from "../../../settings/cues/schedule-settings";
 import type { createUserNameSettings } from "../../../settings/identity/user-name-settings";
 import type { MessageWindowSettingsStore } from "../../../settings/panels/message-window-settings";
-import {
-  APP_PAGES,
-  CHARACTER_PAGES,
-  type PageRequest,
-  type SettingsPage,
-} from "../../../settings/panels/settings-pages";
+import type { PageRequest, SettingsPage } from "../../../settings/panels/settings-pages";
 import type { ClampedIntSettingsStore, FlagSettingsStore } from "../../../settings/persisted-store";
 import { presetIdForWindow } from "../../../settings/preset/active-preset";
 import type { PetWindows } from "../../../settings/preset/pet-windows";
@@ -101,6 +96,13 @@ import { createGeneralPage } from "./general/general-page";
 import { createHistoryPage } from "./history/history-page";
 import { createListeningPage } from "./listening/listening-page";
 import { createMotionPage } from "./motion/motion-page";
+import {
+  closePages,
+  disposePages,
+  enterPage,
+  type PageRecord,
+  refreshPages,
+} from "./page-lifecycle";
 import { createPanelShell } from "./panel-shell";
 import { createPermsPage } from "./perms/perms-page";
 import type { CardIoPorts } from "./persona/card/card-io";
@@ -479,8 +481,6 @@ export function createQuickControls({
   const tooltip = createRef<TooltipHostHandle>();
   const presetHeader = createRef<PresetHeaderHandle>();
   const dropHost = createRef<HTMLDivElement>();
-  // The shell exists by the time a page asks: only after the panel renders.
-  const isOpen = (): boolean => shell.isOpen();
 
   // ── Proactive page (how often she speaks up · her day · the sources · Advanced) ──
   const proactivePage = createProactivePage({
@@ -531,7 +531,6 @@ export function createQuickControls({
       getDefaultChatApi,
       pushSocket,
       agentSettings,
-      isOpen,
       getChatApiKey,
       getFetch,
       log,
@@ -554,7 +553,6 @@ export function createQuickControls({
         delegations: delegationFeed,
         agentSettings,
         getPersona,
-        isOpen,
         log,
       })
     : null;
@@ -565,7 +563,6 @@ export function createQuickControls({
     swapVrm,
     importVrm,
     removeUserVrm,
-    isOpen,
     log,
     onResetView: onResetViewpoint,
     relations:
@@ -598,7 +595,6 @@ export function createQuickControls({
       settings: expressMotionSettings,
       getVocabulary: () => getExpressMotions?.() ?? [],
     },
-    isOpen,
     log,
   });
 
@@ -631,7 +627,6 @@ export function createQuickControls({
     canReuploadVoices,
     canPasteVoiceId,
     log,
-    isOpen,
   });
 
   // ── Persona page (active hours above the card · the card fields · its file actions) ──
@@ -644,7 +639,6 @@ export function createQuickControls({
     registry: presetRegistry,
     getPersona,
     isPushMode,
-    isOpen,
     vrmSelection,
     speakerSelection,
     importPreset,
@@ -679,7 +673,6 @@ export function createQuickControls({
     getSttServerDefaults,
     getEndpoints,
     checkSttServer,
-    isOpen,
     readingsSettings,
     bubblePersistSettings,
     log,
@@ -704,7 +697,6 @@ export function createQuickControls({
     settings,
     sourceProvider,
     log,
-    isOpen,
     localAccessSection,
   });
 
@@ -716,27 +708,26 @@ export function createQuickControls({
     return effectiveChatApi(endpointsSettings.get().chat_api, getDefaultChatApi?.()) === "push";
   }
 
+  const pages: PageRecord = {
+    conn: connectionPage,
+    voice: voicePage,
+    persona: personaPage,
+    body: bodyPage,
+    hist: historyPage ?? undefined,
+    together: togetherPage,
+    listening: listeningPage,
+    perms: permsPage,
+    plugins: pluginsPage,
+    react: proactivePage,
+    motion: motionPage,
+    general: generalPage,
+  };
+
   // ── The panel's one root: preset header · rail · every page in its panel · the tooltip ──
   const root = mountReactRoot(
     el,
     createElement(SettingsPanel, {
-      pages: [...CHARACTER_PAGES, ...APP_PAGES].filter(
-        (id) => (id !== "hist" || !!historyPage) && (id !== "plugins" || !!pluginsPage),
-      ),
-      views: {
-        conn: connectionPage.view,
-        voice: voicePage.view,
-        persona: personaPage.view,
-        body: bodyPage.view,
-        hist: historyPage?.view,
-        together: togetherPage.view,
-        listening: listeningPage.view,
-        perms: permsPage.view,
-        plugins: pluginsPage?.view,
-        react: proactivePage.view,
-        motion: motionPage.view,
-        general: generalPage.view,
-      },
+      pages,
       initial: initialPageOf(openOnConnection),
       preset: presetRegistry && {
         // The window reloads into the picked preset; until then it keeps showing this one.
@@ -756,12 +747,7 @@ export function createQuickControls({
         handle: presetHeader,
       },
       tabs,
-      onSelect: (id) => {
-        if (id === "conn") connectionPage.entered();
-        if (id === "voice") voicePage.entered();
-        if (id === "listening") listeningPage.entered();
-        if (id === "plugins") pluginsPage?.entered();
-      },
+      onSelect: (id) => enterPage(pages, id),
       tooltip,
       dropHost,
     }),
@@ -775,40 +761,17 @@ export function createQuickControls({
   const unbindSearch = bindSettingsSearch(el);
 
   // ── shell (open/close lifecycle) ──
-  // Each page keeps its unsaved input and stops its running work; dispose runs it before the unmount.
-  const closePages = (): void => {
-    listeningPage.close();
-    connectionPage.close();
-    voicePage.close();
-    motionPage.close();
-  };
   const shell = createPanelShell({
     root: el,
     closeWindow: onCloseWindow,
     onOpen: () => {
-      // Each page's own redraw, one after another.
-      proactivePage.refresh();
-      personaPage.refresh();
-      connectionPage.refresh();
       delegationFeed.sync();
-      historyPage?.refresh();
-      togetherPage.refresh();
-      bodyPage.refresh();
-      motionPage.refresh();
-      voicePage.refresh();
-      // Opening on a page counts as entering it — the model list read or the server line follows.
-      const page = tabs.current?.selected();
-      if (page === "conn") connectionPage.entered();
-      if (page === "voice") voicePage.entered();
-      if (page === "listening") listeningPage.entered();
-      if (page === "plugins") pluginsPage?.entered();
-      // Server may have come up after the app — refetch its voice list (store subscription re-renders).
+      refreshPages(pages);
+      enterPage(pages, tabs.current?.selected() ?? "");
       refreshVoiceList?.();
-      // Last, so the list the monitors fill is already redrawn.
-      permsPage.refresh();
     },
     onClose: () => {
-      closePages();
+      closePages(pages);
       tooltip.current?.close();
       presetHeader.current?.close();
     },
@@ -833,8 +796,8 @@ export function createQuickControls({
   // A plain sequence: the first cleanup that throws stops the rest, and the panel stays mounted.
   function dispose(): void {
     // The typed keys and endpoints land first: the locale remount and the window's teardown rely on it.
-    closePages();
-    pluginsPage?.dispose();
+    closePages(pages);
+    disposePages(pages);
     delegationFeed.dispose();
     unbindTransportLinks();
     unbindSearch();

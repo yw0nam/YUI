@@ -9,7 +9,7 @@ import type {
 import { t } from "../../../../../ui/i18n";
 import { SCREEN_KNOB_FIELDS } from "../../constants";
 import { NumberRow } from "../../sections/number-row/number-row";
-import type { SwitchRowStore } from "../../switches/switch-row";
+import type { SwitchRowStore } from "../../switches/store-switch-row";
 import { SourceGroup } from "../source-group";
 
 /** The override when set, else the bundled default, else 0. */

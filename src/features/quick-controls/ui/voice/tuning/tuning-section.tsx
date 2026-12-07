@@ -11,6 +11,7 @@ import type { TtsParamsSettingsStore } from "../../../../../settings/voice/tts-p
 import { Slider } from "../../../../../ui/controls/slider";
 import { t } from "../../../../../ui/i18n";
 import { NumberRow } from "../../sections/number-row/number-row";
+import { SectionHead } from "../../sections/section-head/section-head";
 
 interface TuningSectionProps {
   store: Pick<TtsParamsSettingsStore, "current" | "subscribe" | "setParam" | "resetProvider">;
@@ -95,8 +96,10 @@ export function TuningSection({ store, endpointsSettings, getEndpoints, log }: T
   );
   return (
     <div className="yui-sec yui-tuning">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("voice_tuning.title")}</h2>
+      <SectionHead
+        title={t("voice_tuning.title")}
+        note={t("voice_tuning.note", { provider: adapter.displayName })}
+      >
         <button
           className="yui-reset"
           type="button"
@@ -108,8 +111,7 @@ export function TuningSection({ store, endpointsSettings, getEndpoints, log }: T
         >
           {t("card.reset")}
         </button>
-      </div>
-      <p className="yui-sec__note">{t("voice_tuning.note", { provider: adapter.displayName })}</p>
+      </SectionHead>
       <div className="yui-group">
         {Object.entries(properties).map(([name, schema]) => (
           <TuningRow

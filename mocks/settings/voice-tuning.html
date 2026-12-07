@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/status-line/chat-status.css">
 <link rel="stylesheet" href="../../src/ui/controls/segment/segment.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/cue-list/cue-list.css">
+<link rel="stylesheet" href="../../src/ui/controls/number-field/number-field.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/settings-stage/settings-stage.css">
 <link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
 <link rel="stylesheet" href="../../src/ui/message/message-plate.css">
@@ -353,7 +354,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; letter-spacing
     const v = effective(state.provider, param);
     const shown = state.draft !== null ? state.draft : String(v);
     return `<div class="yui-row" data-param="${param.key}">
-      <div class="yui-row__main"><label class="yui-input-row__label" for="yui-tuning-${param.key}">${esc(param.label)}</label><span class="yui-input-row__sub">${esc(param.sub)}</span></div>
+      <div class="yui-row__main"><label class="yui-input-row__label" for="yui-tuning-${param.key}">${esc(param.label)}</label><span class="yui-row__sub">${esc(param.sub)}</span></div>
       <div class="yui-num"><input class="yui-num-input js-steps" id="yui-tuning-${param.key}" type="number" min="${param.min}" step="1" inputmode="numeric" data-digits="3" value="${esc(shown)}" aria-label="${esc(param.label)}" /></div>
     </div>`;
   }

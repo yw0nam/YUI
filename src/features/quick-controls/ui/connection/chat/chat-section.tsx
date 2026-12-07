@@ -30,6 +30,7 @@ import { ResetRow } from "../../sections/endpoint-fields/reset-row";
 import { SelectRow } from "../../sections/endpoint-fields/select-row";
 import { KeyRow, type KeyRowCommit } from "../../sections/key-row/key-row";
 import { PushReason } from "../../sections/push-reason/push-reason";
+import { SectionHead } from "../../sections/section-head/section-head";
 import { hostOf } from "../../sections/server-line/host";
 import { pushStatusView, StatusLine } from "../../sections/status-line/status-line";
 import { ChatTypeRow, chatTypeName } from "./chat-type";
@@ -178,10 +179,9 @@ export function ChatSection({
 
   return (
     <section className="yui-sec yui-endpoints yui-svc" data-svc="chat">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("svc.chat")}</h2>
+      <SectionHead title={t("svc.chat")}>
         <span className="yui-endpoints__hint yui-chat-summary-hint">{chatTypeName(api)}</span>
-      </div>
+      </SectionHead>
       <div className="yui-group">
         <ChatTypeRow
           api={api}

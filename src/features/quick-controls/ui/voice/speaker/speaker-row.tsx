@@ -4,16 +4,18 @@ import { clsx } from "clsx";
 import { type MouseEvent, useLayoutEffect, useRef } from "react";
 import type { SpeakerOption } from "../../../../../io/voice/voices/speaker-selection";
 import { Tip } from "../../../../../ui/controls/tooltip";
+import { Glyph } from "../../../../../ui/glyph/glyph";
 import { t } from "../../../../../ui/i18n";
 import { RenameInput } from "../../asset-list/rename-input";
 import type { AssetList } from "../../asset-list/use-asset-list";
+import {
+  SPK_CHECK_GLYPH,
+  SPK_PAUSE_GLYPH,
+  SPK_PLAY_GLYPH,
+  SPK_REFRESH_GLYPH,
+} from "../../constants";
 import { REMOVE_GLYPH, RENAME_GLYPH } from "../../glyphs";
 import type { RefreshState } from "./use-reference-refresh";
-
-const SPK_PLAY_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`;
-const SPK_PAUSE_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="6" width="3.4" height="12" rx="0.8"/><rect x="13.6" y="6" width="3.4" height="12" rx="0.8"/></svg>`;
-const SPK_REFRESH_SVG = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0-1.6 4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M20 5v5h-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const SPK_CHECK_SVG = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 export interface SpeakerRowProps {
   option: SpeakerOption;
@@ -172,9 +174,9 @@ export function SpeakerRow({
                 refreshHadFocus.current = document.activeElement === e.currentTarget;
                 stop(e, () => hasClip && onRefresh(option));
               }}
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph
-              dangerouslySetInnerHTML={{ __html: done ? SPK_CHECK_SVG : SPK_REFRESH_SVG }}
-            />
+            >
+              {done ? <Glyph {...SPK_CHECK_GLYPH} /> : <Glyph {...SPK_REFRESH_GLYPH} />}
+            </button>
           </Tip>
         )}
         {!swapping && (
@@ -185,9 +187,9 @@ export function SpeakerRow({
               aria-label={t("aria.preview_speaker", { name: label })}
               disabled={!hasClip}
               onClick={(e) => stop(e, () => hasClip && onToggleAudition(option))}
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph
-              dangerouslySetInnerHTML={{ __html: playing ? SPK_PAUSE_SVG : SPK_PLAY_SVG }}
-            />
+            >
+              {playing ? <Glyph {...SPK_PAUSE_GLYPH} /> : <Glyph {...SPK_PLAY_GLYPH} />}
+            </button>
           </Tip>
         )}
         {selected && <span className="yui-spk__badge">{t("speaker.in_use")}</span>}
@@ -201,12 +203,10 @@ export function SpeakerRow({
           {t("speaker.refresh_error")}
         </p>
       ) : done ? (
-        <p
-          className="yui-spk__note"
-          role="status"
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph beside the note
-          dangerouslySetInnerHTML={{ __html: `${SPK_CHECK_SVG}${t("speaker.refresh_done")}` }}
-        />
+        <p className="yui-spk__note" role="status">
+          <Glyph {...SPK_CHECK_GLYPH} />
+          {t("speaker.refresh_done")}
+        </p>
       ) : null}
     </>
   );

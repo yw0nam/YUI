@@ -301,7 +301,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
             key-row/                   # One secret API key row
             number-row/                # One number row beside its field and unit slot
             push-reason/               # Controls the push transport cannot use
-          switches/                    # The React switch rows the Voice, Together, Motion and Proactive pages share
+            section-head/              # One section heading row with optional right-side control and note line
+            set-value/                 # Writes a store value into an unfocused input or textarea
+          switches/                    # The React switch rows the settings pages share
           settings-stage/              # The settings window's stage on its left, its spot following the window's size
       relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring
         ambient/                     # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends

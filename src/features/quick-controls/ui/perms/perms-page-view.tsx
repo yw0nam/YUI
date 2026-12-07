@@ -3,8 +3,8 @@
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 import type { Logger } from "../../../../logger";
 import type { createScreenshotSettings } from "../../../../settings/capture/screenshot-settings";
-import { Switch } from "../../../../ui/controls/switch";
 import { t } from "../../../../ui/i18n";
+import { SwitchRow } from "../switches/switch-row";
 import { MonitorList } from "./monitors/monitor-list";
 import type { MonitorLoad } from "./monitors/monitor-load";
 
@@ -16,32 +16,6 @@ const SCREEN_ICON = (
     <path d="M3 9h18" stroke="currentColor" strokeWidth="1.5" />
   </svg>
 );
-
-function SwitchRow(props: {
-  label: string;
-  sub: string;
-  checked: boolean;
-  onCheckedChange(checked: boolean): void;
-  className: string;
-}) {
-  return (
-    <div className="yui-row">
-      <div className="yui-row__main">
-        <span className="yui-row__label">
-          {SCREEN_ICON}
-          {props.label}
-        </span>
-        <span className="yui-row__sub">{props.sub}</span>
-      </div>
-      <Switch
-        className={props.className}
-        label={props.label}
-        checked={props.checked}
-        onCheckedChange={props.onCheckedChange}
-      />
-    </div>
-  );
-}
 
 export function PermsPageView({
   settings,
@@ -67,8 +41,10 @@ export function PermsPageView({
         <div className="yui-group">
           <SwitchRow
             className="yui-screenshot-switch"
+            icon={SCREEN_ICON}
             label={t("screenshot.label")}
             sub={t(enabled ? "screenshot.foot_on" : "screenshot.foot_off")}
+            ariaLabel={t("screenshot.label")}
             checked={enabled}
             onCheckedChange={(on) => {
               settings.setEnabled(on);
@@ -82,8 +58,10 @@ export function PermsPageView({
           </div>
           <SwitchRow
             className="yui-screenshot-requests-switch"
+            icon={SCREEN_ICON}
             label={t("screenshot.request_label")}
             sub={t(allowed ? "screenshot.request_foot_on" : "screenshot.request_foot_off")}
+            ariaLabel={t("screenshot.request_label")}
             checked={allowed}
             onCheckedChange={(on) => {
               settings.setAllowRequests(on);

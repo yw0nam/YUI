@@ -100,12 +100,28 @@
   min-width: min(13rem, 100%);
 }
 
-/* Numeric input with its unit on a row's right. */
-.yui-num {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  flex: none;
+/* Inline link: body colour on an amber-soft underline, full amber on hover and focus. */
+.yui-link {
+  border-radius: 3px;
+  color: var(--yui-text);
+  text-decoration: underline;
+  text-decoration-color: var(--yui-accent-soft);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.08em;
+  transition:
+    color var(--yui-dur-fast) var(--yui-ease),
+    text-decoration-color var(--yui-dur-fast) var(--yui-ease);
+}
+
+.yui-link:hover,
+.yui-link:focus-visible {
+  color: var(--yui-accent-ink);
+  text-decoration-color: var(--yui-accent);
+}
+
+.yui-link:focus-visible {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 2px;
 }
 
 /* ── Text buttons — reset · link · add ── */

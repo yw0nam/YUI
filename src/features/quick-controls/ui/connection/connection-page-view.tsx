@@ -3,7 +3,7 @@
  * disclosure opens on mount when a server is set that the guided part does not name.
  */
 
-import { type RefObject, useEffect, useLayoutEffect } from "react";
+import { type Ref, type RefObject, useEffect, useLayoutEffect } from "react";
 import { Disclosure } from "../../../../ui/controls/disclosure";
 import { t } from "../../../../ui/i18n";
 import {
@@ -17,9 +17,11 @@ import { GuidedSetup, type GuidedSetupDeps } from "./setup/guided-setup";
 interface ConnectionPageViewProps {
   guided: GuidedSetupDeps;
   detail: DetailSettingsDeps;
-  guidedHandle: RefObject<GuidedSetupHandle | null>;
-  detailHandle: RefObject<DetailSettingsHandle | null>;
+  guidedHandle: Ref<GuidedSetupHandle>;
+  detailHandle: Ref<DetailSettingsHandle>;
   hand: RefObject<HTMLDetailsElement | null>;
+  /** A server is set that the guided part does not name, so "Set it by hand" opens on mount. */
+  opensHand: () => boolean;
   /** Opens "Set it by hand": the connected row's Change. */
   openHand: () => void;
   /** The disclosure opened or closed, by any hand: the user, a focus request, or settings search. */
@@ -32,13 +34,14 @@ export function ConnectionPageView({
   guidedHandle,
   detailHandle,
   hand,
+  opensHand,
   openHand,
   onHandToggle,
 }: ConnectionPageViewProps) {
   // The guided part's handle is set by now: a child's layout effect runs before its parent's.
   useLayoutEffect(() => {
-    if (hand.current && guidedHandle.current?.opensHand()) hand.current.open = true;
-  }, [hand, guidedHandle]);
+    if (hand.current && opensHand()) hand.current.open = true;
+  }, [hand, opensHand]);
   useEffect(() => {
     const el = hand.current;
     el?.addEventListener("toggle", onHandToggle);

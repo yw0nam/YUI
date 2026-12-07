@@ -61,7 +61,6 @@ function buildPage(
       canReuploadVoices: () => true,
       canPasteVoiceId,
       log: noopLog,
-      isOpen: () => true,
       ...overrides,
     }),
   );
@@ -353,10 +352,8 @@ describe("speaker list — ids another provider's voice holds", () => {
 
 describe("speaker list — store subscription", () => {
   function build({
-    open = true,
     swapSpeaker = vi.fn(async () => {}),
   }: {
-    open?: boolean;
     swapSpeaker?: () => Promise<void>;
   } = {}) {
     const speakerSelection = createSpeakerSelection({
@@ -366,18 +363,14 @@ describe("speaker list — store subscription", () => {
         { id: "ayase", label: "Ayase", ref_url: "" },
       ],
     });
-    const { el } = buildPage(() => false, { speakerSelection, swapSpeaker, isOpen: () => open });
+    const { el } = buildPage(() => false, { speakerSelection, swapSpeaker });
     const rows = () => Array.from(el.querySelectorAll<HTMLElement>(".yui-spk[role=radio]"));
     const checked = () =>
       rows().find((r) => r.getAttribute("aria-checked") === "true")!.dataset.spkId;
     return { speakerSelection, rows, checked };
   }
 
-  it("a store change re-renders the rows while open, not while closed and not mid-swap", () => {
-    const closed = build({ open: false });
-    act(() => closed.speakerSelection.select("ayase"));
-    expect(closed.checked()).toBe("natsume");
-
+  it("a store change re-renders the rows, not mid-swap", () => {
     const opened = build();
     act(() => opened.speakerSelection.select("ayase"));
     expect(opened.checked()).toBe("ayase");

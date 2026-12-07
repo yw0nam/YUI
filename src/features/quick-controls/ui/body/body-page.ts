@@ -22,8 +22,7 @@ export function createBodyPage(
   const { relations, onResetView, ...vrm } = deps;
   const props = {
     vrm,
-    relations:
-      relations && createRelationsPort({ ...relations, isOpen: deps.isOpen, log: deps.log }),
+    relations: relations && createRelationsPort({ ...relations, log: deps.log }),
     onResetView,
     log: deps.log,
   };

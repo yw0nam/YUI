@@ -1,8 +1,8 @@
 /** A cue list's source group: its master switch row over a fold of the entries. */
 
 import type { Cue, CueListSettings } from "../../../../../settings/cues/cue-list-settings";
-import { Switch } from "../../../../../ui/controls/switch";
 import { t } from "../../../../../ui/i18n";
+import { SwitchRow } from "../../switches/switch-row";
 import { SourceFold } from "../source-group";
 import { CueList } from "./cue-list";
 import type { CueStore, CueTrigger } from "./cue-row";
@@ -33,20 +33,14 @@ export function CueListGroup<C extends Cue>({
   const aside = list && trigger.kind === "minutes" ? t("cue.minutes_summary", { list }) : list;
   return (
     <div className="yui-group">
-      <div className="yui-row">
-        <div className="yui-row__main">
-          <span className="yui-row__label" data-testid="cue-list-title">
-            {title}
-          </span>
-          <span className="yui-row__sub">{sub}</span>
-          {note ? <span className="yui-row__sub">{note}</span> : null}
-        </div>
-        <Switch
-          checked={enabled}
-          label={title}
-          onCheckedChange={(next) => store.setEnabled(next)}
-        />
-      </div>
+      <SwitchRow
+        label={<span data-testid="cue-list-title">{title}</span>}
+        sub={sub}
+        detail={note ? <span className="yui-row__sub">{note}</span> : null}
+        ariaLabel={title}
+        checked={enabled}
+        onCheckedChange={(next) => store.setEnabled(next)}
+      />
       <SourceFold title={foldTitle} aside={aside} off={!enabled}>
         <CueList entries={entries} store={store} trigger={trigger} addLabel={addLabel} />
       </SourceFold>

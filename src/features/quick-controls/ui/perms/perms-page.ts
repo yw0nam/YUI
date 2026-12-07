@@ -19,19 +19,17 @@ export function createPermsPage(deps: {
   settings: ScreenshotSettingsStore;
   sourceProvider: ScreenSourceProvider;
   log: Logger;
-  /** Whether the panel is open; a store change loads the list only then. */
-  isOpen: () => boolean;
   /** Optional local files and commands grants section rendered below Screen capture. */
   localAccessSection?: () => ReactNode;
 }): PermsPage {
-  const { settings, sourceProvider, log, isOpen, localAccessSection } = deps;
+  const { settings, sourceProvider, log, localAccessSection } = deps;
   const monitors = createMonitorLoad({ sourceProvider, log });
 
   function refresh(): void {
     if (settings.current().enabled && !monitors.isLoaded()) void monitors.load();
   }
   const onSettingsChange = (): void => {
-    if (isOpen()) refresh();
+    refresh();
   };
 
   return {

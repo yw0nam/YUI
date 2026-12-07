@@ -6,6 +6,7 @@ import type { Logger } from "../../../../../logger";
 import { t } from "../../../../../ui/i18n";
 import { useAssetList } from "../../asset-list/use-asset-list";
 import { VROID_HUB_URL } from "../../constants";
+import { SectionHead } from "../../sections/section-head/section-head";
 import { useVrmImport } from "./use-vrm-import";
 import "./vrm-list.css";
 import { VrmRow } from "./vrm-row";
@@ -18,8 +19,6 @@ export interface VrmSectionProps {
   importVrm: () => Promise<void>;
   /** Delete an imported VRM's file (idempotent). */
   removeUserVrm: (id: string) => Promise<void>;
-  /** The store's repaints reach the list only while the tab is open. */
-  isOpen: () => boolean;
   log: Logger;
   /** Moves on each open; the list is read again and an armed remove drops. */
   revision: number;
@@ -30,7 +29,6 @@ export function VrmSection({
   swapVrm,
   importVrm,
   removeUserVrm,
-  isOpen,
   log,
   revision,
 }: VrmSectionProps) {
@@ -39,7 +37,6 @@ export function VrmSection({
     swap: swapVrm,
     removeFile: removeUserVrm,
     removeFromStore: (id) => vrmSelection.removeUserOption(id),
-    isOpen,
     revision,
     log,
     logPrefix: "vrm",
@@ -50,9 +47,7 @@ export function VrmSection({
   const swapping = list.swappingId !== null;
   return (
     <div className="yui-sec">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("vrm.section")}</h2>
-      </div>
+      <SectionHead title={t("vrm.section")} />
       <div className="yui-group">
         <div className="yui-vrm-scroll">
           <div
@@ -104,7 +99,7 @@ export function VrmSection({
       </div>
       <p className="yui-sec__foot">
         <a
-          className="yui-chat-type__link yui-vrm__hub"
+          className="yui-link yui-vrm__hub"
           href={VROID_HUB_URL}
           target="_blank"
           rel="noopener noreferrer"

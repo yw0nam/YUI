@@ -3,7 +3,7 @@
 import { visibleSkills } from "../../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
 import { t } from "../../../../ui/i18n";
-import { Commands, HiddenNote, ServerLine, ToolItems } from "./plugin-lines";
+import { Commands, HiddenNote, PluginServerLine, ToolItems } from "./plugin-lines";
 import { Badge, KeyedBlock, SHIELD_ICON, SourceWarning, Spinner } from "./plugin-parts";
 import { SOURCES } from "./plugin-sources";
 import type { PluginsState, PluginUi } from "./plugins-state";
@@ -159,7 +159,7 @@ function Failed({ plugin, state }: { plugin: PluginHostPlugin; state: PluginsSta
       <p className="yui-plg-consent__q">{t("plugins.failed_q")}</p>
       <div className="yui-group">
         {plugin.servers.map((server) => (
-          <ServerLine
+          <PluginServerLine
             key={`${server.id}:${server.status}`}
             server={server}
             busy={false}

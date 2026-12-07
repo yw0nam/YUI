@@ -3,10 +3,10 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { visibleSkills } from "../../../../io/mcp-host/enabled-plugins";
 import type { PluginHostPlugin } from "../../../../io/mcp-host/mcp-host";
-import { Switch } from "../../../../ui/controls/switch";
 import { t } from "../../../../ui/i18n";
+import { SwitchRow } from "../switches/switch-row";
 import { ConsentPanel, consentKey } from "./plugin-consent";
-import { Commands, HiddenNote, ServerLine, ToolItems } from "./plugin-lines";
+import { Commands, HiddenNote, PluginServerLine, ToolItems } from "./plugin-lines";
 import { Badge, CHEV_ICON, ErrLine, KeyedBlock, Spinner, Version } from "./plugin-parts";
 import { SOURCES } from "./plugin-sources";
 import type { PluginsState } from "./plugins-state";
@@ -98,25 +98,25 @@ export function PluginGroup({ plugin, state }: { plugin: PluginHostPlugin; state
 
   return (
     <KeyedBlock className="yui-group" data-pid={plugin.id}>
-      <div className="yui-row">
-        <div className="yui-row__main">
-          <span className="yui-row__label">
+      <SwitchRow
+        label={
+          <>
             {plugin.id} <Badge source={plugin.source} addedBy={plugin.addedBy} />{" "}
             <Version version={plugin.version} />
-          </span>
-          {plugin.description ? (
-            <span className="yui-row__sub yui-plg-sum" title={plugin.description}>
+          </>
+        }
+        sub={
+          plugin.description ? (
+            <span className="yui-plg-sum" title={plugin.description}>
               {plugin.description}
             </span>
-          ) : null}
-        </div>
-        <Switch
-          checked={plugin.enabled && plugin.consented}
-          disabled={busy || !!plugin.error}
-          label={t("plugins.switch_aria", { id: plugin.id })}
-          onCheckedChange={() => state.toggle(plugin.id)}
-        />
-      </div>
+          ) : null
+        }
+        ariaLabel={t("plugins.switch_aria", { id: plugin.id })}
+        checked={plugin.enabled && plugin.consented}
+        disabled={busy || !!plugin.error}
+        onCheckedChange={() => state.toggle(plugin.id)}
+      />
       {plugin.error ? (
         <div>
           <ErrLine lead={t("plugins.manifest_error")} message={plugin.error} />
@@ -148,7 +148,7 @@ export function PluginGroup({ plugin, state }: { plugin: PluginHostPlugin; state
             <>
               {!awaitsReapproval
                 ? plugin.servers.map((server) => (
-                    <ServerLine
+                    <PluginServerLine
                       key={`${server.id}:${server.status}`}
                       server={server}
                       busy={busy}

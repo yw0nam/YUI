@@ -11,6 +11,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 - Promote code to a shared place when a second screen needs it, not before.
 - Generic controls live in `src/ui/controls/<name>/`. A control Base UI offers is built on it and keeps Base UI's standard behaviour (`src/ui/controls/tabs/tabs.tsx:7`); the Disclosure stays a native `<details>` and the Switch is still ours. Keep them controlled-first, with no store and no i18n inside, styled through `className` and data attributes.
+- The settings panel's shared owners are `Row` (`src/ui/controls/row/row.tsx`), `SectionHead` (`src/features/quick-controls/ui/sections/section-head/section-head.tsx`), `SwitchRow` and `StoreSwitchRow` (`src/features/quick-controls/ui/switches/`) and `setValue` (`src/features/quick-controls/ui/sections/set-value/set-value.ts`); a page uses them instead of its own markup.
 - An app-unique part shared by two features gets its own folder `src/ui/<part>/`, so both features import one place: `src/ui/listbox/` (used by `src/ui/commands/command-list.ts` and `src/features/unified/ui/mention-picker.ts`), `src/ui/copy-text/` (the setup prompt and the render-failure fallback), `src/ui/signals/` (the `SourceLine` component, drawn by the bubble's quote slot, the signal details sheet and History) and `src/ui/react-root/` (the settings, Threads, Developer Tools and Character menu windows, the input box, its lists and the Command reply in the pet, message and unified windows, the unified window's cast chips, the status label, signal chips, delegation chip and Ask chip, the chip column's fold button, the Threads chip and the boot-failure card in the pet window, and the speech bubble's shell, its quote slot, reasoning disclosure and backlog, and the message plate).
 - Logic that two screens share is one hook: `src/features/quick-controls/ui/asset-list/use-asset-list.ts:101`.
 - A duplicate found later is merged when one of its files is next touched.
@@ -62,7 +63,7 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
 
 - `ref` is a prop (React 19). Do not use `forwardRef`. The repo has none.
 - A parent drives a child imperatively only through a `handle: Ref<XHandle>` prop and `useImperativeHandle`: `src/ui/controls/tabs/tabs.tsx:42` and `:57`.
-- Type the prop as `Ref<T>`, not `RefObject<T | null>`. No CI rule checks this type; the `child-handle` concept rule rejects only the `{ current: null }` literal.
+- Type the prop as `Ref<T>`, not `RefObject<T | null>`. The `child-handle` concept rule rejects the `{ current: null }` literal and a `RefObject<…Handle>` or `RefObject<…Commit>` prop.
 
 ## 9. Styling
 
@@ -94,11 +95,8 @@ Current-state rules for React code in `src/ui/`. Each rule gives its reason. A f
   - props typed inline or as `props:`: `src/features/quick-controls/ui/sections/server-line/server-line.tsx:15`
   - hook files without the `use-` prefix: `src/features/quick-controls/ui/sections/endpoint-fields/endpoint-form.ts`
   - literal `oklch(...)` colours outside `tokens.css`: `src/ui/scroll-fade/scroll-fade.css`, `src/ui/surfaces/surfaces.css`
-  - handle props typed `RefObject<T | null>`: `src/features/quick-controls/ui/connection/connection-page-view.tsx:20`
   - test files named `qc-*.test.tsx`: `src/features/quick-controls/ui/history/qc-history.test.tsx`
   - abbreviated class names such as `yui-plg-*`: `src/features/quick-controls/ui/plugins/plugin-parts.tsx` (`yui-plg-chev`)
-  - the two `SwitchRow` components: `src/features/quick-controls/ui/switches/switch-row.tsx:27` and `src/features/quick-controls/ui/perms/perms-page-view.tsx:20`
-  - the two `ServerLine` components: `src/features/quick-controls/ui/sections/server-line/server-line.tsx:15` and `src/features/quick-controls/ui/plugins/plugin-lines.tsx:18`
 - The concept rules in section 13 list today's violations as their baseline, and a baseline only shrinks.
 
 ## 13. Enforced by CI
