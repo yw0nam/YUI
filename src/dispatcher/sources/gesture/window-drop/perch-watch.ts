@@ -7,8 +7,7 @@
  * exit through the bus and disarms. The poll never mutates renderer state directly,
  * except to clear the perch pin of a lost or suspended sit.
  *
- * Tauri deps (invoke / getWindow) are injected so the module is unit-testable
- * without the Tauri runtime.
+ * Tauri deps (invoke) are injected so the module is unit-testable without the Tauri runtime.
  */
 
 import type { WindowRect } from "../../../../contract";

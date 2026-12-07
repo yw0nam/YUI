@@ -7,8 +7,7 @@
  * locally. No brain, no agent call.
  *
  * Flow on each release:
- *   1. footprint = readFootprint(). null (no VRM / projection failed) →
- *      push user.window_sit_exit when something was held at pickup, and stop.
+ *   1. footprint = readFootprint(); null → push a held exit and stop.
  *   2. seatGlobal = the seat the footprint reports (screen points).
  *   3. windows = invoke("list_windows")  (front-to-back, topmost first).
  *   4. target = first window whose catch zone contains the seat (topmost wins).

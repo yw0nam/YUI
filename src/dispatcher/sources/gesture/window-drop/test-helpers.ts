@@ -57,11 +57,7 @@ export function makePerchSource(perched = true) {
   };
 }
 
-/**
- * Her footprint over `origin`: the seat `seatPx` from it (the probe's seat px), her feet
- * `anchorPx` over it. A null width models a renderer that cannot measure her, which the
- * reader reports as no footprint at all.
- */
+/** Her footprint over `origin`, with the probe's seat px and anchor px; a null width is no footprint. */
 export function makeFootprint(
   origin: { x: number; y: number },
   opts: {

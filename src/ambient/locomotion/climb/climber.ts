@@ -339,8 +339,7 @@ export function createClimber(deps: ClimberDeps): Climber {
     if (!footprint || pxPerMetre === null || !(pxPerMetre > 0)) return null;
     const feetX = footprint.feet.x;
     const feetY = footprint.feet.y;
-    // A window straddling a screen edge has its origin off every monitor while her feet
-    // stand on one, so the monitor is the one under her feet.
+    // The monitor under her feet, because a window straddling a screen edge is off every monitor.
     const monitor =
       monitorWithFloorAt(
         monitors,

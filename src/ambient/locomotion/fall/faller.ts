@@ -396,7 +396,7 @@ export function createFaller(deps: FallerDeps): Faller {
     if (stopped || generation !== startedAt) return "skipped";
     if (!footprint) return "skipped";
     const win = deps.getWindow();
-    // Without a width there is no standing-room test, so nothing but the floor can catch her.
+    // A place reads no window stack, so only the floor is in play.
     const roomPx = opts.place ? null : cfg.land_room_frac * footprint.box.width;
     const [frame, monitors, windows] = await Promise.all([
       win.frame(),
