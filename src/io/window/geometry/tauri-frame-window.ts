@@ -1,6 +1,5 @@
-/**
- * tauri-frame-window — the one adapter from Tauri's physical window, monitor and cursor geometry to screen points.
- */
+/** The one adapter from Tauri's physical window, monitor and cursor geometry to screen points. */
+// concept-owner: screen-points
 
 import { invoke } from "@tauri-apps/api/core";
 import { LogicalPosition, LogicalSize, PhysicalPosition, PhysicalSize } from "@tauri-apps/api/dpi";

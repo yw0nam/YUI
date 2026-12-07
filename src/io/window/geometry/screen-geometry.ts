@@ -201,7 +201,7 @@ function cutSegment(
 /**
  * Clamp logical position `(x, y)` so that a window of size `(w × h)` stays
  * within the monitor's logical work area `(workX, workY, workW, workH)`.
- * All arguments in logical pixels. Returns the clamped `{ x, y }`.
+ * All arguments in screen points. Returns the clamped `{ x, y }`.
  */
 export function clampToWorkArea(
   x: number,

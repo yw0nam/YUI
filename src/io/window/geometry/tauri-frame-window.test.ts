@@ -38,10 +38,10 @@ import {
 type Point = { x: number; y: number };
 type Size = { width: number; height: number };
 
-/** The measured three-monitor layout, in screen points. */
+/** The measured three-monitor layout, in screen points; the built-in keeps a 50-point menu bar. */
 const BUILTIN: ScreenMonitor = {
   bounds: { x: 0, y: 0, width: 1728, height: 1117 },
-  workArea: { x: 0, y: 0, width: 1728, height: 1117 },
+  workArea: { x: 0, y: 50, width: 1728, height: 1067 },
   scaleFactor: 2,
 };
 const UPPER_RIGHT: ScreenMonitor = {
@@ -62,6 +62,7 @@ function physicalMonitor(over: {
   width: number;
   height: number;
   scaleFactor: number;
+  workArea?: { x: number; y: number; width: number; height: number };
 }) {
   return {
     name: "",
@@ -69,8 +70,11 @@ function physicalMonitor(over: {
     position: { x: over.x, y: over.y },
     size: { width: over.width, height: over.height },
     workArea: {
-      position: { x: over.x, y: over.y },
-      size: { width: over.width, height: over.height },
+      position: { x: over.workArea?.x ?? over.x, y: over.workArea?.y ?? over.y },
+      size: {
+        width: over.workArea?.width ?? over.width,
+        height: over.workArea?.height ?? over.height,
+      },
     },
   };
 }
@@ -117,7 +121,14 @@ describe("tauri-frame-window", () => {
 
   it("lists the physical monitors in screen points", async () => {
     vi.mocked(availableMonitors).mockResolvedValue([
-      physicalMonitor({ x: 0, y: 0, width: 3456, height: 2234, scaleFactor: 2 }),
+      physicalMonitor({
+        x: 0,
+        y: 0,
+        width: 3456,
+        height: 2234,
+        scaleFactor: 2,
+        workArea: { x: 0, y: 100, width: 3456, height: 2134 },
+      }),
       physicalMonitor({ x: 878, y: -1080, width: 1920, height: 1080, scaleFactor: 1 }),
       physicalMonitor({ x: -1042, y: -1080, width: 1920, height: 1080, scaleFactor: 1 }),
     ] as never);
@@ -127,7 +138,14 @@ describe("tauri-frame-window", () => {
 
   it("maps the primary monitor into screen points", async () => {
     vi.mocked(primaryMonitor).mockResolvedValue(
-      physicalMonitor({ x: 0, y: 0, width: 3456, height: 2234, scaleFactor: 2 }) as never,
+      physicalMonitor({
+        x: 0,
+        y: 0,
+        width: 3456,
+        height: 2234,
+        scaleFactor: 2,
+        workArea: { x: 0, y: 100, width: 3456, height: 2134 },
+      }) as never,
     );
 
     await expect(primaryScreenMonitor()).resolves.toEqual(BUILTIN);

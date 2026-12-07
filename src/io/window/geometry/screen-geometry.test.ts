@@ -44,6 +44,12 @@ describe("monitorAtLogical", () => {
     expect(monitorAtLogical([LEFT, SCALED], 2500, 500)).toBe(SCALED);
   });
 
+  it("includes the top-left corner and excludes the far edges", () => {
+    expect(monitorAtLogical([LEFT], 0, 0)).toBe(LEFT);
+    expect(monitorAtLogical([LEFT], 1920, 0)).toBeNull();
+    expect(monitorAtLogical([LEFT], 0, 1080)).toBeNull();
+  });
+
   it("returns null for a point on no monitor", () => {
     expect(monitorAtLogical([LEFT, SCALED], -10, 100)).toBeNull();
     expect(monitorAtLogical([], 0, 0)).toBeNull();
