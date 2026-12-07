@@ -364,12 +364,12 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
       if (held) perch.pushExit();
       return { kind: "none" };
     }
-    const footprint = await deps.footprint();
+    const win = getWindow();
+    // The live seat and the frame it is projected over are read together, so neither skews.
+    const [footprint, frame] = await Promise.all([deps.footprint(), win.frame()]);
     // No VRM / projection unavailable → nothing to perch; leave to idle.
     if (!footprint) return miss();
-
-    const win = getWindow();
-    const [frame, windows] = await Promise.all([win.frame(), invoke("list_windows")]);
+    const windows = await invoke("list_windows");
     const origin = { x: frame.x, y: frame.y };
 
     const seatGlobal = footprint.seat;

@@ -92,13 +92,14 @@ export function createPlacement(
     request: PlacementRequest,
     opts?: PlacementOptions,
   ): Promise<PlacementResult> {
-    const footprint = await readFootprint();
-    if (!footprint) return { ok: false, reason: "unsupported" };
     const win = getWindow();
     const move = win.moveTo?.bind(win);
     if (!move) return { ok: false, reason: "unsupported" };
 
-    const [frame, windows] = await Promise.all([win.frame(), invoke("list_windows")]);
+    // The seat and the frame it is measured against are read together, so neither skews.
+    const [footprint, frame] = await Promise.all([readFootprint(), win.frame()]);
+    if (!footprint) return { ok: false, reason: "unsupported" };
+    const windows = await invoke("list_windows");
     // Front-to-back: sit considers every window the app owns, peek the frontmost
     // window outright.
     const candidates = request.kind === "sit" ? matchesByApp(windows, request.app) : [0];

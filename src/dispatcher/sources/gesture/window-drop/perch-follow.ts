@@ -54,8 +54,6 @@ export function createPerchFollow(deps: PerchFollowDeps): PerchFollow {
   let last: WindowRect | null = null;
   // The pet window's top-left in screen points, from the baseline on.
   let pet: { x: number; y: number } | null = null;
-  // Where the seat sits inside that window, read once with the baseline.
-  let seatOffset: { x: number; y: number } | null = null;
   let monitors: ScreenMonitor[] | null = null;
   let busy = false;
   let stepFailureLogged = false;
@@ -99,13 +97,13 @@ export function createPerchFollow(deps: PerchFollowDeps): PerchFollow {
     try {
       const b = await deps.windowBounds(windowNumber);
       if (g !== gen || !b) return;
+      // The live seat is re-read with the pet frame every poll, so it follows her pose.
+      const [f, footprint] = await Promise.all([deps.getWindow().frame(), deps.footprint()]);
+      if (g !== gen) return;
       // The first read is the baseline: the arm-time rect is stale after a stroll.
       const prev = last;
       if (!prev || !pet) {
-        const [f, footprint] = await Promise.all([deps.getWindow().frame(), deps.footprint()]);
-        if (g !== gen) return;
         pet = { x: f.x, y: f.y };
-        seatOffset = footprint ? { x: footprint.seat.x - f.x, y: footprint.seat.y - f.y } : null;
         last = b;
         return;
       }
@@ -114,7 +112,10 @@ export function createPerchFollow(deps: PerchFollowDeps): PerchFollow {
       const dx = resized ? 0 : b.x - prev.x;
       if (!resized && dx === 0 && dy === 0) return;
       const next = { x: pet.x + dx, y: pet.y + dy };
-      const seat = seatOffset ? { x: next.x + seatOffset.x, y: next.y + seatOffset.y } : null;
+      // A null footprint skips this poll's off-screen check only.
+      const seat = footprint
+        ? { x: next.x + footprint.seat.x - f.x, y: next.y + footprint.seat.y - f.y }
+        : null;
       // Off every screen the seat is lost where she stands, so the fall starts on screen.
       if (seat) {
         const known = monitors ?? (await readMonitors(g));
@@ -142,7 +143,6 @@ export function createPerchFollow(deps: PerchFollowDeps): PerchFollow {
       onLost = lost;
       last = null;
       pet = null;
-      seatOffset = null;
       monitors = null;
       stepFailureLogged = false;
       deps.setGuardPaused(true);
