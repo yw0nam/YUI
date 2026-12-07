@@ -107,10 +107,6 @@ Internal modules, names and file layout change freely.
   and record what you had to decide in the docs before implementing.
 - **A feature lives in the shared consumer.** A transport's wiring only maps
   its own frames or stream events onto it.
-- **Screen positions are screen points.** Read and move windows, monitors
-  and the cursor only through `src/io/window/geometry/tauri-frame-window.ts`;
-  never use a physical position or a scale factor outside it.
-  `pnpm rules:check` fails the raw Tauri geometry calls anywhere else.
 
 ## Reporting issues
 
