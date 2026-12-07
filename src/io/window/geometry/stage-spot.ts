@@ -8,6 +8,7 @@ import { createLogger } from "../../../logger";
 import { isTauri } from "../../../tauri-env";
 import type { SettingsStage, StageSpot } from "../../bridge/settings-bridge";
 import { latestOnly } from "../latest-only";
+import { screenWindow } from "./tauri-frame-window";
 
 const log = createLogger("stage-spot");
 
@@ -31,19 +32,19 @@ export function sendStageSpot(deps: {
 
   async function read(): Promise<StageSpot | null> {
     const win = await current;
-    const [inner, innerSize, scale, minimized] = await Promise.all([
-      win.innerPosition(),
-      win.innerSize(),
-      win.scaleFactor(),
+    const sw = screenWindow();
+    const [content, scale, minimized] = await Promise.all([
+      sw.contentFrame(),
+      sw.backingScale(),
       win.isMinimized(),
     ]);
     if (minimized) return null;
     const box = stage.getBoundingClientRect();
-    // macOS counts the title bar inside the inner position and size; the page starts below it.
-    const titleBar = innerSize.height / scale - window.innerHeight;
+    // macOS counts the title bar inside the content area; the page starts below it.
+    const titleBar = content.height - window.innerHeight;
     return {
-      x: inner.x / scale + box.left,
-      y: inner.y / scale + titleBar + box.top,
+      x: content.x + box.left,
+      y: content.y + titleBar + box.top,
       width: box.width,
       height: Number.parseFloat(getComputedStyle(stage).paddingTop),
       scale,
