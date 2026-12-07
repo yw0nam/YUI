@@ -446,7 +446,6 @@ export function buildConnectionPage(
         pushSocket: o.pushSocket,
         getFetch: async () => fetchMock,
         getChatApiKey: async () => chatKeySettings.get().apiKey,
-        isOpen: () => true,
         log: { debug() {}, info() {}, warn() {}, error() {} },
       },
     }),

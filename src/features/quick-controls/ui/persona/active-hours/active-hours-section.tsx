@@ -8,6 +8,7 @@ import { spansInUse } from "../../../../../settings/active-hours/card-active-hou
 import { type Pace, type Span, TIME_RE } from "../../../../../settings/active-hours/spans";
 import type { createAgentSettings } from "../../../../../settings/backend/agent-settings";
 import { getLocale, t } from "../../../../../ui/i18n";
+import { SectionHead } from "../../sections/section-head/section-head";
 import { SpanRow } from "./span-row";
 import "./active-hours-section.css";
 import { PLUS_GLYPH } from "../../glyphs";
@@ -66,8 +67,7 @@ export function ActiveHoursSection({
 
   return (
     <div className="yui-sec yui-hours" ref={sec}>
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("active_hours.label")}</h2>
+      <SectionHead title={t("active_hours.label")} note={t("active_hours.note")}>
         <button
           className="yui-reset"
           type="button"
@@ -79,8 +79,7 @@ export function ActiveHoursSection({
         >
           {t("card.reset")}
         </button>
-      </div>
-      <p className="yui-sec__note">{t("active_hours.note")}</p>
+      </SectionHead>
       <div className="yui-group">
         <div className="yui-cue-list" ref={list}>
           {spans.map((span, i) => (

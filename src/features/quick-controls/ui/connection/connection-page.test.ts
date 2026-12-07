@@ -51,8 +51,8 @@ describe("createConnectionPage — the page", () => {
     expect(s.hand().open).toBe(false);
     expect(s.hand().querySelector("summary")!.textContent).toBe("Set it by hand");
     expect(s.hand().querySelector('[data-svc="chat"]')).not.toBeNull();
-    expect(s.el.querySelector(".yui-start__choice")).not.toBeNull();
-    expect(s.el.querySelector(".yui-start__choice")!.compareDocumentPosition(s.hand())).toBe(
+    expect(s.el.querySelector(".yui-setup__choice")).not.toBeNull();
+    expect(s.el.querySelector(".yui-setup__choice")!.compareDocumentPosition(s.hand())).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
@@ -63,7 +63,7 @@ describe("createConnectionPage — the page", () => {
     const outside = [...s.el.querySelectorAll('[role="radio"]')].filter(
       (r) => !s.hand().contains(r),
     );
-    expect(outside.map((r) => r.closest(".yui-start__choice") !== null)).toEqual([
+    expect(outside.map((r) => r.closest(".yui-setup__choice") !== null)).toEqual([
       true,
       true,
       true,
@@ -76,7 +76,7 @@ describe("createConnectionPage — the page", () => {
     expect(s.text(".yui-sec__note")[0]).toBe(
       "Connect the agent you already run. She keeps its memory and tools, and speaks first on her own.",
     );
-    expect(s.text('.yui-start__choice [role="radio"]')).toEqual([
+    expect(s.text('.yui-setup__choice [role="radio"]')).toEqual([
       "OpenClaw",
       "Hermes Agent",
       "No agent yet",

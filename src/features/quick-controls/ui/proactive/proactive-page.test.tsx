@@ -421,8 +421,8 @@ describe("createProactivePage — Advanced", () => {
     const rows = [...page.el.querySelectorAll("[id^='yui-rate-']")].map((input) => {
       const row = input.closest(".yui-row");
       return [
-        row?.querySelector(".yui-input-row__label")?.textContent,
-        row?.querySelector(".yui-input-row__sub")?.textContent,
+        row?.querySelector(".yui-row__label")?.textContent,
+        row?.querySelector(".yui-row__sub")?.textContent,
       ];
     });
 
@@ -657,9 +657,16 @@ describe("createProactivePage — the source groups", () => {
     expect(fold?.classList.contains("yui-fold--off")).toBe(false);
     expect(fold?.querySelector(".yui-fold__aside")?.textContent).toBe("8770");
     expect(
-      page.el.querySelector("#yui-agent-port")?.closest(".yui-row")?.querySelector(".yui-row__sub")
-        ?.textContent,
-    ).toBe("Restart the app to apply this change");
+      [
+        ...(page.el
+          .querySelector("#yui-agent-port")
+          ?.closest(".yui-row")
+          ?.querySelectorAll(".yui-row__sub") ?? []),
+      ].map((sub) => sub.textContent),
+    ).toEqual([
+      "Port the local notification server listens on",
+      "Restart the app to apply this change",
+    ]);
   });
 
   it("summarises the effective screen knobs in the fold and follows a committed edit", () => {

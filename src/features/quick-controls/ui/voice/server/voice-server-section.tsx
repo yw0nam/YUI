@@ -20,9 +20,11 @@ import {
 } from "../../../../../settings/backend/endpoints-settings";
 import type { FlagSettingsStore } from "../../../../../settings/persisted-store";
 import { Disclosure } from "../../../../../ui/controls/disclosure";
+import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { useFieldForm } from "../../sections/endpoint-fields/endpoint-form";
 import type { KeyRowCommit } from "../../sections/key-row/key-row";
+import { SectionHead } from "../../sections/section-head/section-head";
 import { hostOf } from "../../sections/server-line/host";
 import { ServerLine, type ServerLineRun } from "../../sections/server-line/server-line";
 import { TtsSection } from "./tts-section";
@@ -48,7 +50,6 @@ export interface VoiceServerDeps {
   /** Asks the TTS server whether it answers; absent keeps the server line hidden. */
   checkTtsServer?: () => Promise<ServerCheck | null>;
   getFetch?: () => Promise<typeof globalThis.fetch | undefined>;
-  isOpen: () => boolean;
   /** Selects the Connection page. */
   openConnection: () => void;
   log: Logger;
@@ -104,9 +105,7 @@ export function VoiceServerSection({
 
   return (
     <div className="yui-sec yui-voice-server">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("start.voice_server_title")}</h2>
-      </div>
+      <SectionHead title={t("start.voice_server_title")} />
       <p className="yui-sec__note" hidden={set}>
         {t("start.voice_server_note")}
       </p>
@@ -124,10 +123,7 @@ export function VoiceServerSection({
       ) : null}
       <div className="yui-voice-server__set" hidden={!set}>
         <div className="yui-group">
-          <div className="yui-row">
-            <div className="yui-row__main">
-              <span className="yui-row__label">{name}</span>
-            </div>
+          <Row label={name}>
             <button
               className="yui-link-btn yui-help-btn yui-voice-server__change"
               type="button"
@@ -137,7 +133,7 @@ export function VoiceServerSection({
             >
               {t("start.agent_change")}
             </button>
-          </div>
+          </Row>
           {/* Mounted while not set too, so a server typed by hand checks at once; the voice-is-on line takes its place. */}
           {turnedOn === null && deps.checkTtsServer && getEndpoints ? (
             <ServerLine
@@ -148,7 +144,6 @@ export function VoiceServerSection({
               }
               subscribe={endpointsSettings.subscribe}
               subscribeKey={deps.ttsKeySettings.subscribe}
-              isOpen={deps.isOpen}
               run={line}
               refusedAction={{
                 label: t("input.action_change_key"),

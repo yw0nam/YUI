@@ -16,6 +16,7 @@ import { EndpointRow } from "../../sections/endpoint-fields/endpoint-row";
 import { ResetRow } from "../../sections/endpoint-fields/reset-row";
 import { SelectRow } from "../../sections/endpoint-fields/select-row";
 import { KeyRow, type KeyRowCommit } from "../../sections/key-row/key-row";
+import { SectionHead } from "../../sections/section-head/section-head";
 
 export function TtsSection({
   endpointsSettings,
@@ -52,10 +53,9 @@ export function TtsSection({
 
   return (
     <section className="yui-sec yui-endpoints yui-svc" data-svc="tts">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("svc.tts")}</h2>
+      <SectionHead title={t("svc.tts")}>
         <span className="yui-endpoints__hint">{t("svc.tts_hint")}</span>
-      </div>
+      </SectionHead>
       <div className="yui-group">
         <SelectRow id="yui-svc-tts-provider" labelKey="svc.tts_type">
           <Select

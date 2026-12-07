@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/sections/push-reason/push-reason.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/plugins/plugins-page.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/cue-list/cue-list.css">
+<link rel="stylesheet" href="../../src/ui/controls/number-field/number-field.css">
 <style>
   /* After: entry fields keep an inset Hairline at rest (the key-field rule, docs/agent-guide/design/connection-page.md). */
   .win:not([data-frame="before"]) .yui-num-input, .win:not([data-frame="before"]) .yui-time-input { box-shadow: inset 0 0 0 1px var(--yui-edge); }
@@ -179,14 +180,14 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
   const switchRow = (label, sub, on, m = "switch row", icon = "", extraSub = "") =>
     `<div class="yui-row" data-m="${m}"><div class="yui-row__main"><span class="yui-row__label">${icon}${label}</span><span class="yui-row__sub">${sub}</span>${extraSub}</div>${sw(label, on)}</div>`;
   const numRow = ({ label, sub, hints = [], value, max, suffix }) =>
-    `<div class="yui-row" data-m="number row"><div class="yui-row__main"><label class="yui-input-row__label">${label}</label>${sub ? `<span class="yui-input-row__sub">${sub}</span>` : ""}${hints.map((h) => `<span class="yui-row__sub">${h}</span>`).join("")}</div><div class="yui-num"><input class="yui-num-input" type="number" min="0" max="${max}" data-digits="${String(max).length}" value="${value}" aria-label="${esc(label)}" />${suffix ? `<span class="yui-cue__suffix">${suffix}</span>` : ""}</div></div>`;
+    `<div class="yui-row" data-m="number row"><div class="yui-row__main"><label class="yui-input-row__label">${label}</label>${sub ? `<span class="yui-row__sub">${sub}</span>` : ""}${hints.map((h) => `<span class="yui-row__sub">${h}</span>`).join("")}</div><div class="yui-num"><input class="yui-num-input" type="number" min="0" max="${max}" data-digits="${String(max).length}" value="${value}" aria-label="${esc(label)}" />${suffix ? `<span class="yui-num__unit">${suffix}</span>` : ""}</div></div>`;
   const segCells = (cells, checked, disabled) => cells.map((c) => `<button class="yui-seg__btn" type="button" role="radio" aria-checked="${c === checked}" tabindex="-1"${disabled ? " disabled" : ""}>${c}</button>`).join("");
   const segRow = ({ cls, label, sub, cells, checked, reason, disabled }) =>
     `<div class="yui-row ${cls}" data-m="segment row"><div class="yui-row__main"><span class="yui-row__label">${label}</span><span class="yui-row__sub">${sub}</span>${reason ? `<span class="yui-row__sub">${reason}</span>` : ""}</div><div class="yui-seg" role="radiogroup" aria-label="${esc(label)}">${segCells(cells, checked, disabled)}</div></div>`;
   const cueRow = (c, kind, after) => {
     const trig = kind === "time"
       ? `<input type="time" class="yui-time-input" aria-label="Time" value="${c.time}">`
-      : `<span class="yui-cue__minutes-label">Inactive</span><input type="number" class="yui-num-input" min="1" max="999" aria-label="Inactive minutes" value="${c.min}"><span class="yui-cue__suffix">min</span>`;
+      : `<span class="yui-cue__minutes-label">Inactive</span><input type="number" class="yui-num-input" min="1" max="999" aria-label="Inactive minutes" value="${c.min}"><span class="yui-num__unit">min</span>`;
     return `<div class="yui-cue"><div class="yui-cue__collapsed" data-m="list entry row">${after ? "" : sw("Toggle " + c.label, true)}<button type="button" class="yui-cue__label" aria-expanded="false"><span class="yui-cue__chevron" aria-hidden="true">${CUE_CHEV}</span><span class="yui-cue__name">${esc(c.label)}</span><span class="yui-cue__ctx-preview">${esc(c.ctx)}</span></button><div class="yui-cue__trigger">${trig}</div>${after ? sw("Toggle " + c.label, true) : ""}<button type="button" class="yui-cue__delete" aria-label="Delete">${CROSS}</button></div></div>`;
   };
   const cueRows = (list, kind, after) => `<div class="yui-cue-list">${list.map((c) => cueRow(c, kind, after)).join("")}</div>`;

@@ -32,8 +32,6 @@ export interface DetailSettingsDeps {
   getDefaultChatApi?: () => string | undefined;
   /** Push transport state for the chat status line. Absent where nothing shows it. */
   pushSocket?: ChatPushPort;
-  /** Entries read nothing and notifications check nothing while the panel is closed. */
-  isOpen: () => boolean;
   /** Resolves the chat key the chat turn would send, per request (SecretProvider path). */
   getChatApiKey?: () => Promise<string | undefined>;
   /** Environment fetch for the model list read (selectFetch()), undefined → globalThis.fetch. */
@@ -55,7 +53,7 @@ export function DetailSettings({
   handle,
   ...deps
 }: DetailSettingsDeps & { handle: Ref<DetailSettingsHandle> }) {
-  const { endpointsSettings, isOpen, log } = deps;
+  const { endpointsSettings, log } = deps;
   const chat = useRef<ChatSectionHandle>(null);
   const chatKey = useRef<KeyRowCommit>(null);
   const [onChatCommit] = useState(() => () => chat.current?.evaluate());
@@ -80,11 +78,11 @@ export function DetailSettings({
         form.commitDirty();
       },
       entered() {
-        if (isOpen()) chat.current?.evaluate();
+        chat.current?.evaluate();
       },
       close: () => chat.current?.close(),
     }),
-    [form, isOpen],
+    [form],
   );
 
   const push =

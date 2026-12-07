@@ -4,8 +4,8 @@ import { t } from "../../../../../ui/i18n";
 
 export function ReplacesLine({ name }: { name: string }) {
   return (
-    <div className="yui-row yui-start__rise">
-      <p className="yui-start__own">{t("start.agent_replaces", { name })}</p>
+    <div className="yui-row yui-agent__rise">
+      <p className="yui-agent__own">{t("start.agent_replaces", { name })}</p>
     </div>
   );
 }

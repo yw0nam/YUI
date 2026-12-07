@@ -14,6 +14,7 @@ import type { createSpeakerSelection } from "../../../../../io/voice/voices/spea
 import type { ApiKeySettingsStore } from "../../../../../settings/backend/api-key-settings";
 import type { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
 import type { FlagSettingsStore } from "../../../../../settings/persisted-store";
+import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { FISH_KEY_URL } from "../../constants";
 import { KeyLink } from "../../sections/key-entry/key-link";
@@ -92,26 +93,16 @@ export function VoiceStep(deps: VoiceStepDeps) {
       className="yui-group yui-voice-step__form"
       hidden={deps.hidden || !deps.getDefaultVoices()}
     >
-      <div className="yui-row">
-        <div className="yui-row__main">
-          <span className="yui-row__label">{t("start.voice_make_label")}</span>
-          <span className="yui-row__sub">{t("start.voice_make_sub")}</span>
-        </div>
-        <KeyLink
-          url={FISH_KEY_URL}
-          labelKey="start.voice_make_link"
-          className="yui-start__key-link"
-        />
-      </div>
+      <Row label={t("start.voice_make_label")} sub={t("start.voice_make_sub")}>
+        <KeyLink url={FISH_KEY_URL} labelKey="start.voice_make_link" />
+      </Row>
       <PasteKeyRow
-        id="yui-start-voice-key"
+        id="yui-voice-step-key"
         labelKey="start.voice_paste_label"
         actionKey="start.voice_on"
         checkingKey="start.voice_checking"
         keyUrl={FISH_KEY_URL}
         classes={{
-          row: "yui-voice-step__paste",
-          action: "yui-voice-step__turn",
           checking: "yui-check__checking",
           error: "yui-check__err yui-voice-step__err",
           reopen: "yui-voice-step__reopen",

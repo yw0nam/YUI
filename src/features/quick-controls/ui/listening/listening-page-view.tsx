@@ -1,12 +1,12 @@
 /** The Listening page: the voice switch, the STT server, the STT key, the silence threshold, barge-in, the bubble row and the pronunciation list. */
 
-import type { RefObject } from "react";
+import type { Ref } from "react";
 import type { Logger } from "../../../../logger";
 import type { ApiKeySettingsStore } from "../../../../settings/backend/api-key-settings";
 import type { createReadingsSettings } from "../../../../settings/voice/readings-settings";
 import type { createVadSettings } from "../../../../settings/voice/vad-settings";
 import { KeyRow, type KeyRowCommit } from "../sections/key-row/key-row";
-import { SwitchRow, type SwitchRowStore } from "../switches/switch-row";
+import { StoreSwitchRow, type SwitchRowStore } from "../switches/store-switch-row";
 import { ReadingsSection } from "./readings/readings-section";
 import { SilenceSlider } from "./silence/silence-slider";
 import { SttSection, type SttServerDeps, type SttServerHandle } from "./stt-server/stt-section";
@@ -51,15 +51,15 @@ export function ListeningPageView({
   readingsSettings: ReadingsSettingsStore;
   bubblePersistSettings?: SwitchRowStore;
   log: Logger;
-  sttKeyCommit: RefObject<KeyRowCommit | null>;
-  stt: RefObject<SttServerHandle | null>;
+  sttKeyCommit: Ref<KeyRowCommit>;
+  stt: Ref<SttServerHandle>;
 }) {
   return (
     <>
       {showVoiceInput ? (
         <div className="yui-sec">
           <div className="yui-group">
-            <SwitchRow
+            <StoreSwitchRow
               className="yui-voice-switch"
               labelKey="voice_input.label"
               subKey="voice_input.sub"
@@ -77,7 +77,7 @@ export function ListeningPageView({
         <div className="yui-group">
           <KeyRow idPrefix="sttkey" store={sttKeySettings} log={log} commit={sttKeyCommit} />
           <SilenceSlider vad={vad} log={log} />
-          <SwitchRow
+          <StoreSwitchRow
             className="yui-bargein-switch"
             labelKey="voice_input.bargein_label"
             ariaKey="voice_input.bargein_aria"
@@ -86,7 +86,7 @@ export function ListeningPageView({
             log={log}
           />
           {bubblePersistSettings ? (
-            <SwitchRow
+            <StoreSwitchRow
               className="yui-bubble-persist-switch"
               labelKey="bubble_persist.label"
               subKey="bubble_persist.sub"

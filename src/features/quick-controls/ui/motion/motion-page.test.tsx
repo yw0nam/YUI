@@ -33,7 +33,6 @@ function build() {
       lipsync: createLipsyncSettings({ storage: { load: () => null, save: () => {} } }),
       onPreview: vi.fn(),
       onPreviewEnd,
-      isOpen: () => true,
       log,
     }),
   );

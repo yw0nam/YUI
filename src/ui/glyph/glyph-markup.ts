@@ -51,9 +51,11 @@ export const SMALL_CROSS_PATHS = '<path d="M7 7l10 10M17 7L7 17"/>';
 
 /** A chevron: a fold that opens to the right. */
 export const CHEVRON_PATHS = '<path d="M9 6l6 6-6 6"/>';
-/** The chevron the session, delegation and motion rows draw: 14px and the heavier stroke, CSS rotating it when the row opens. */
-export const SMALL_CHEVRON_SVG = glyph(CHEVRON_PATHS, {
+/** The 14px heavier-stroke attributes for the session, delegation and motion row chevrons. */
+export const SMALL_CHEVRON_ATTRS = {
   ...BOLD_ICON_ATTRS,
   width: "14",
   height: "14",
-});
+} as const;
+/** The chevron the session, delegation and motion rows draw: 14px and the heavier stroke, CSS rotating it when the row opens. */
+export const SMALL_CHEVRON_SVG = glyph(CHEVRON_PATHS, SMALL_CHEVRON_ATTRS);

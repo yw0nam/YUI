@@ -3,7 +3,7 @@
 
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { act } from "react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { createUserNameSettings } from "../../../../../settings/identity/user-name-settings";
 import { UserNameRow } from "./user-name-row";
 
@@ -13,6 +13,7 @@ import { UserNameRow } from "./user-name-row";
 afterEach(() => {
   act(() => cleanup());
   document.body.innerHTML = "";
+  vi.restoreAllMocks();
 });
 
 it("keeps what is typed while focused, and shows the stored name after blur", () => {
@@ -28,5 +29,17 @@ it("keeps what is typed while focused, and shows the stored name after blur", ()
   expect(input.value).toBe("Ren ");
 
   fireEvent.blur(input);
+  expect(input.value).toBe("Aki");
+});
+
+it("takes another window's write while the field is focused", () => {
+  const store = createUserNameSettings({ storage: { load: () => null, save: () => {} } });
+  const { getByRole } = render(<UserNameRow store={store} />);
+  const input = getByRole("textbox", { name: "Your name" }) as HTMLInputElement;
+
+  input.focus();
+  vi.spyOn(document, "hasFocus").mockReturnValue(false);
+  act(() => store.setName("Aki"));
+
   expect(input.value).toBe("Aki");
 });

@@ -340,7 +340,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     // No override → empty field, never a placeholder/sublabel that leaks a value.
     expect(input.value).toBe("");
     const row = input.closest<HTMLDivElement>(".yui-input-row")!;
-    const sub = row.querySelector<HTMLElement>(".yui-input-row__sub")!;
+    const sub = row.querySelector<HTMLElement>(".yui-row__sub")!;
     expect(sub.textContent).toBe("저장된 키가 없어요. 필요 없으면 비워 두세요");
     // The field says so in copy, not by surfacing a secret.
     expect(input.placeholder).not.toContain("sk-");
@@ -360,7 +360,7 @@ describe("createQuickControls — endpoints + API keys", () => {
     expect(input.type).toBe("password");
     const sub = input
       .closest<HTMLDivElement>(".yui-input-row")!
-      .querySelector<HTMLElement>(".yui-input-row__sub")!;
+      .querySelector<HTMLElement>(".yui-row__sub")!;
     expect(sub.textContent).not.toContain("저장된 키가 없어요");
 
     act(() => qc.dispose());

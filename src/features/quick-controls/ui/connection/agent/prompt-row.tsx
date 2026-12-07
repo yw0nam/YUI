@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { AgentPreset } from "../../../../../settings/backend/chat-provider-presets";
+import { Row } from "../../../../../ui/controls/row/row";
 import { useCopyText } from "../../../../../ui/copy-text/copy-text";
 import { t } from "../../../../../ui/i18n";
 import { DONE_GLYPH } from "../../glyphs";
@@ -21,12 +22,12 @@ export function PromptRow({
   const copy = useCopyText();
 
   return (
-    <div className="yui-row yui-start__agent-row yui-start__rise">
-      <div className="yui-row__main">
-        <span className="yui-row__label">{t("start.agent_title")}</span>
-        <span className="yui-row__sub">{t(copied ? "start.agent_next" : "start.agent_note")}</span>
-      </div>
-      <span className="yui-start__agent-actions">
+    <Row
+      className="yui-agent__row yui-agent__rise"
+      label={t("start.agent_title")}
+      sub={t(copied ? "start.agent_next" : "start.agent_note")}
+    >
+      <span className="yui-agent__actions">
         <button
           className={copied ? "yui-pill is-copied" : "yui-pill"}
           type="button"
@@ -38,13 +39,9 @@ export function PromptRow({
           {copied ? DONE_GLYPH : null}
           {t(copied ? "start.prompt_copied" : "start.copy_prompt")}
         </button>
-        <KeyLink
-          url={skillPageUrl(agent, __APP_VERSION__)}
-          labelKey="start.read_steps"
-          className="yui-start__key-link"
-        />
+        <KeyLink url={skillPageUrl(agent, __APP_VERSION__)} labelKey="start.read_steps" />
       </span>
-      {copy.shown === null ? null : <p className="yui-start__copy-text">{copy.shown}</p>}
-    </div>
+      {copy.shown === null ? null : <p className="yui-agent__copy-text">{copy.shown}</p>}
+    </Row>
   );
 }

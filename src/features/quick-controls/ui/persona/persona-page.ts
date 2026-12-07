@@ -37,8 +37,6 @@ export function createPersonaPage(deps: {
   getPersona?: () => PersonaConfig | undefined;
   /** Whether push chat is the effective mode; on push only the card's file actions stay enabled. */
   isPushMode: () => boolean;
-  /** Store subscriptions redraw only while the panel is open. */
-  isOpen: () => boolean;
   vrmSelection: Parameters<typeof PersonaPageView>[0]["vrmSelection"];
   speakerSelection: Parameters<typeof PersonaPageView>[0]["speakerSelection"];
   /** Card file steps, wired by the app layer. */
@@ -52,7 +50,7 @@ export function createPersonaPage(deps: {
   subscribeFileDrop?: SubscribeFileDrop;
   log: Logger;
 }): PersonaPage {
-  const { agentSettings, endpointsSettings, registry, isOpen } = deps;
+  const { agentSettings, endpointsSettings, registry } = deps;
   const io = createCardIo({
     ports: {
       importPreset: deps.importPreset,
@@ -84,7 +82,7 @@ export function createPersonaPage(deps: {
   const revision = createPageRevision();
   const refresh = revision.bump;
   const redraw = (): void => {
-    if (isOpen()) refresh();
+    refresh();
   };
   const sources = [
     () => agentSettings.subscribe(redraw),
