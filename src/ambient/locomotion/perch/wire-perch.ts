@@ -88,6 +88,7 @@ export function wirePercher(deps: {
     percher = createPercher({
       renderer,
       getWindow,
+      footprint: deps.footprint,
       listWindows,
       listMonitors: listScreenMonitors,
       getConfig: deps.getPerchWalkConfig,

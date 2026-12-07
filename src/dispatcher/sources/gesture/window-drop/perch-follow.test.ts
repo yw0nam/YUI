@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WindowRect } from "../../../../contract";
 import type { ScreenMonitor } from "../../../../io/window/geometry/screen-geometry";
 import { createPerchFollow } from "./perch-follow";
-import { makePerchSource, makeWindow, win } from "./test-helpers";
+import { makeFootprint, makePerchSource, win } from "./test-helpers";
 
 /** The measured three-monitor layout, in screen points: the built-in 2x and two 1x externals. */
 const MONITORS: ScreenMonitor[] = [
@@ -49,9 +49,12 @@ afterEach(() => {
 function follow(timers = { setInterval, clearInterval }) {
   const host = { rect: win({ windowNumber: 7 }) as WindowRect | null };
   const windowBounds = vi.fn(async () => host.rect);
+  let petOrigin = { x: 260, y: 370 };
   const petWindow = {
-    ...makeWindow({ x: 260, y: 370 }),
-    moveTo: vi.fn(async (_x: number, _y: number) => {}),
+    frame: vi.fn(async () => ({ ...petOrigin, width: 400, height: 600 })),
+    moveTo: vi.fn(async (x: number, y: number) => {
+      petOrigin = { x, y };
+    }),
   };
   const perch = makePerchSource();
   const onLost = vi.fn();
@@ -59,12 +62,24 @@ function follow(timers = { setInterval, clearInterval }) {
   const subject = createPerchFollow({
     windowBounds,
     getWindow: () => petWindow,
+    footprint: async () => makeFootprint(petOrigin),
     renderer: perch.renderer,
     listMonitors: async () => MONITORS,
     setGuardPaused,
     ...timers,
   });
-  return { subject, host, windowBounds, petWindow, perch, onLost, setGuardPaused };
+  return {
+    subject,
+    host,
+    windowBounds,
+    petWindow,
+    perch,
+    onLost,
+    setGuardPaused,
+    setOrigin: (next: { x: number; y: number }) => {
+      petOrigin = next;
+    },
+  };
 }
 
 describe("perch-follow", () => {
@@ -151,18 +166,18 @@ describe("perch-follow", () => {
   });
 
   it("keeps the seat on the host when the pet window's scale changes mid-follow", async () => {
-    const { subject, host, petWindow, onLost } = follow();
+    const { subject, host, petWindow, setOrigin, onLost } = follow();
     subject.start(7, onLost);
     await step();
 
-    // Mid-follow her frame reads a new origin on the 2x monitor; the baseline (260, 370) still carries her.
-    petWindow.frame.mockResolvedValue({ x: 400, y: 400, width: 400, height: 600 });
+    // Mid-follow her window reads a new origin on the 2x monitor; her seat moves with it.
+    setOrigin({ x: 400, y: 400 });
     host.rect = win({ windowNumber: 7, x: 400, y: 450 });
     await step();
 
-    // Baseline origin plus the host's (100, 50) delta, not the frame read again.
+    // The refreshed origin plus the host's (100, 50) delta keeps the same seat offset.
     expect(petWindow.moveTo).toHaveBeenLastCalledWith(360, 420);
-    expect(petWindow.frame).toHaveBeenCalledTimes(1);
+    expect(petWindow.frame).toHaveBeenCalledTimes(2);
     expect(onLost).not.toHaveBeenCalled();
   });
 

@@ -7,6 +7,7 @@ vi.mock("../../../logger", () => ({ createLogger: () => log }));
 
 import type { FallConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
+import type { Footprint } from "../../../io/window/geometry/footprint";
 import type { ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
 import type { RenderMotionSignal, TickContext, TickFn } from "../../../renderer";
 import {
@@ -307,8 +308,10 @@ function makeHarness(
     monitor?: ScreenMonitor;
     monitors?: ScreenMonitor[];
     windows?: () => Promise<WindowRect[]>;
-    /** The adapter's conversion, as wired in production. */
-    clientToScreen?: (p: { x: number; y: number }) => Promise<{ x: number; y: number }>;
+    /** Feet in screen points, for a case whose window origin does not carry them. */
+    feet?: { x: number; y: number };
+    /** Overrides the whole footprint read, e.g. one that never resolves. */
+    footprintRead?: () => Promise<Footprint | null>;
   } = {},
 ) {
   let tick: TickFn | null = null;
@@ -342,16 +345,6 @@ function makeHarness(
         currentMotion = m ? { id: m.id, vrma_path: `/motions/${m.id}.vrma` } : null;
       },
       getCurrentMotion: () => currentMotion,
-      getCharacterAnchor: () => {
-        const x = over.feetX === undefined ? 200 : over.feetX;
-        const y = over.feetY === undefined ? FEET_Y : over.feetY;
-        return x === null || y === null ? null : { x, y };
-      },
-      getPerchProbe: () => {
-        const charHpx = over.charHpx === undefined ? CHAR_HPX : over.charHpx;
-        return charHpx === null ? null : { seatPx: { x: 200, y: 300 }, charHpx };
-      },
-      getCharacterWidthPx: () => (over.charWpx === undefined ? CHAR_WPX : over.charWpx),
     },
     getWindow: () => ({
       frame: async () => ({ x: origin.x, y: origin.y, width: 400, height: 600 }),
@@ -359,6 +352,21 @@ function makeHarness(
         positions.push({ x, y });
       },
     }),
+    footprint:
+      over.footprintRead ??
+      (async () => {
+        const x = over.feetX === undefined ? 200 : over.feetX;
+        const y = over.feetY === undefined ? FEET_Y : over.feetY;
+        const charHpx = over.charHpx === undefined ? CHAR_HPX : over.charHpx;
+        const charWpx = over.charWpx === undefined ? CHAR_WPX : over.charWpx;
+        if (x === null || y === null || charHpx === null || charWpx === null) return null;
+        const feet = over.feet ?? { x: origin.x + x, y: origin.y + y };
+        return {
+          feet,
+          box: { x: feet.x - charWpx / 2, y: feet.y - charHpx, width: charWpx, height: charHpx },
+          seat: { x: origin.x + 200, y: origin.y + 300 },
+        };
+      }),
     currentMotionKind: () => (currentMotion ? MOTION_KINDS[currentMotion.id] : null),
     listMonitors: async () => over.monitors ?? [over.monitor ?? MONITOR],
     listWindows: async () => {
@@ -373,8 +381,6 @@ function makeHarness(
     onLand: lands,
     onCue: cues,
     onEnd: ends,
-    clientToScreen:
-      over.clientToScreen ?? (async (p) => ({ x: p.x + origin.x, y: p.y + origin.y })),
   };
 
   const faller = createFaller(deps);
@@ -559,18 +565,16 @@ describe("createFaller", () => {
   });
 
   it("lands a fall that starts during a travel under her, not under the travel's view", async () => {
-    // Real content origin (1000, 200); the travel's virtual window sits at (1300, 200),
-    // so the anchor's canvas px (500, 520) puts her feet at screen (1500, 720). The host
-    // top spans x 1400..1600 — under her, and out of reach of the view-shifted 1800.
+    // Real content origin (1000, 200); the travel's virtual window sits at (1300, 200), so
+    // her feet stand at screen (1500, 720). The host top spans x 1400..1600 — under her,
+    // and out of reach of the view-shifted 1800.
     const host = windowAt({ x: 1400, y: 900, width: 200, windowNumber: 5 });
     const h = makeHarness({
       position: { x: 1300, y: 200 },
-      feetX: 500,
-      feetY: 520,
+      feet: { x: 1500, y: 720 },
       reducedMotion: true,
       monitor: TRAVEL_MONITOR,
       windows: async () => [host],
-      clientToScreen: async (p) => ({ x: p.x + 1000, y: p.y + 200 }),
     });
 
     await expect(h.faller.drop()).resolves.toBe(true);
@@ -759,14 +763,14 @@ describe("createFaller", () => {
     expect(h.cues).not.toHaveBeenCalled();
   });
 
-  it("falls past the stack to the floor when the character width cannot be measured", async () => {
+  it("skips the drop when her footprint cannot be read", async () => {
+    // The reader returns nothing when any probe is missing, the width included.
     const h = makeHarness({ windows: async () => [CATCHER], charWpx: null });
-    const { done } = await h.beginFall();
-    await h.fallToFloor();
-    await done;
+    await expect(h.faller.drop()).resolves.toBe(false);
 
-    expect(h.positions.at(-1)).toEqual({ x: WINDOW_POS.x, y: GROUNDED_Y });
-    expect(h.lands).toHaveBeenCalledWith({ heightPx: 780, surface: FLOOR, fell: true });
+    expect(h.positions).toEqual([]);
+    expect(h.motions).toEqual([]);
+    expect(h.windowReads()).toBe(0);
   });
 
   it("retargets to the floor when the window that would catch her goes away", async () => {
@@ -1008,12 +1012,12 @@ describe("createFaller", () => {
     expect(h.starts).toHaveBeenCalledTimes(1);
   });
 
-  it("does not move or start a drop stopped while its client-to-screen read is in flight", async () => {
-    const read = deferred<{ x: number; y: number }>();
+  it("does not move or start a drop stopped while its footprint read is in flight", async () => {
+    const read = deferred<Footprint | null>();
     let readStarted = false;
     const h = makeHarness({
       reducedMotion: true,
-      clientToScreen: () => {
+      footprintRead: () => {
         readStarted = true;
         return read.promise;
       },
@@ -1022,7 +1026,16 @@ describe("createFaller", () => {
     await vi.waitFor(() => expect(readStarted).toBe(true));
 
     h.faller.stop();
-    read.resolve({ x: WINDOW_POS.x + 200, y: WINDOW_POS.y + FEET_Y });
+    read.resolve({
+      feet: { x: WINDOW_POS.x + 200, y: WINDOW_POS.y + FEET_Y },
+      box: {
+        x: WINDOW_POS.x + 200 - 80,
+        y: WINDOW_POS.y + FEET_Y - CHAR_HPX,
+        width: CHAR_WPX,
+        height: CHAR_HPX,
+      },
+      seat: { x: WINDOW_POS.x + 200, y: WINDOW_POS.y + 300 },
+    });
 
     await expect(pending).resolves.toBe(false);
     expect(h.positions).toEqual([]);

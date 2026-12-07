@@ -20,6 +20,7 @@ import type {
 } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import {
   MOVE_TH,
   PERCH_AMBIGUOUS_LOST_TICKS,
@@ -162,13 +163,11 @@ export type PercherWindow = Pick<ScreenWindow, "frame" | "moveTo">;
 export interface PercherDeps {
   renderer: {
     onTick(fn: TickFn): () => void;
-    getCharacterAnchor(): { x: number; y: number } | null;
-    getPerchProbe(): { seatPx: { x: number; y: number }; charHpx: number } | null;
-    /** How wide she stands on screen — the gap a jump may clear is measured in it. */
-    getCharacterWidthPx(): number | null;
     setBodyYaw(rad: number, easeMs: number): void;
   };
   getWindow(): PercherWindow;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
   listWindows(): Promise<WindowRect[]>;
   listMonitors(): Promise<ScreenMonitor[]>;
   getConfig(): PerchWalkConfig;
@@ -366,12 +365,10 @@ export function createPercher(deps: PercherDeps): Percher {
     active.nextWatchAtMs = nowMs + PERCH_POLL_MS;
     active.watching = true;
     const startedAt = generation;
-    const win = deps.getWindow();
-    const anchor = deps.renderer.getCharacterAnchor();
-    void Promise.all([deps.listWindows(), win.frame()])
-      .then(([windows, frame]) => {
-        if (!alive(startedAt) || stroll !== active || anchor === null) return;
-        const feetX = frame.x + anchor.x;
+    void Promise.all([deps.listWindows(), deps.footprint()])
+      .then(([windows, footprint]) => {
+        if (!alive(startedAt) || stroll !== active || !footprint) return;
+        const feetX = footprint.feet.x;
         const under = underFeet(windows, active.surfaces, feetX);
         if (!under) {
           // The last stretch of a step-off is past the ledge's outer edge, where there is
@@ -554,16 +551,16 @@ export function createPercher(deps: PercherDeps): Percher {
 
   /** Read what the tail needs about the body and the screen, then take the seat. */
   async function runLanding(startedAt: number, target: WindowRect): Promise<void> {
-    const anchor = deps.renderer.getCharacterAnchor();
-    const probe = deps.renderer.getPerchProbe();
+    const win = deps.getWindow();
+    const [frame, footprint] = await Promise.all([win.frame(), deps.footprint()]);
+    if (!alive(startedAt)) return;
     // A body the renderer cannot project yet leaves the landing where it is, for a later
     // tick to take — dropping it would strand her standing on the window she came down on.
-    if (!anchor || !probe) return;
+    if (!footprint) return;
     landing = null;
-    const win = deps.getWindow();
-    const frame = await win.frame();
-    if (!alive(startedAt)) return;
-    await settleOn(startedAt, target, frame.x + anchor.x, anchor, probe.charHpx, win, "fall");
+    // The feet's offset inside the window, which every walk target is measured from.
+    const anchor = { x: footprint.feet.x - frame.x, y: footprint.feet.y - frame.y };
+    await settleOn(startedAt, target, footprint.feet.x, anchor, footprint.box.height, win, "fall");
   }
 
   async function strollOnce(): Promise<void> {
@@ -578,16 +575,19 @@ export function createPercher(deps: PercherDeps): Percher {
       rearmDwell();
       return;
     }
-    const anchor = deps.renderer.getCharacterAnchor();
-    const probe = deps.renderer.getPerchProbe();
-    if (!anchor || !probe) return;
     const win = deps.getWindow();
-    const [frame, windows, monitors] = await Promise.all([
+    const [frame, windows, monitors, footprint] = await Promise.all([
       win.frame(),
       deps.listWindows(),
       deps.listMonitors(),
+      deps.footprint(),
     ]);
     if (!alive(startedAt)) return;
+    if (!footprint) return;
+    // The feet's offset inside the window, which every walk target is measured from.
+    const anchor = { x: footprint.feet.x - frame.x, y: footprint.feet.y - frame.y };
+    const charHpx = footprint.box.height;
+    const charWpx = footprint.box.width;
     const hostIndex = windows.findIndex(
       (candidate) => candidate.windowNumber === armed.windowNumber,
     );
@@ -600,14 +600,14 @@ export function createPercher(deps: PercherDeps): Percher {
     // Standing puts the feet on the host's top edge; a window the work area would clamp
     // off that edge is no surface to walk, so the sit stays. The screen is the one the feet
     // are on — a window straddling a screen edge has its origin off every monitor.
-    const monitor = monitorAtLogical(monitors, frame.x + anchor.x, frame.y + anchor.y);
+    const monitor = monitorAtLogical(monitors, footprint.feet.x, footprint.feet.y);
     const standingY = host.y - anchor.y;
     if (!monitor || standingY < monitor.workArea.y) {
       log.debug("stroll_skipped", { reason: "work_area" });
       rearmDwell();
       return;
     }
-    const fromX = frame.x + anchor.x;
+    const fromX = footprint.feet.x;
     const cfg = deps.getConfig();
     const ledge = walkableLedge({
       windows,
@@ -615,24 +615,20 @@ export function createPercher(deps: PercherDeps): Percher {
       currentX: fromX,
       tolerancePx: cfg.level_tolerance_px,
     });
-    const charWpx = deps.renderer.getCharacterWidthPx();
     // A neighbour she could cross to turns the stroll into a walk to the host's edge on
     // that side, now and then. Rolling only once one exists keeps the draw meaningful.
     const jumpCfg = deps.getJumpConfig();
-    const neighbour =
-      charWpx === null
-        ? null
-        : pickJumpTarget({
-            windows,
-            hostIndex,
-            currentX: fromX,
-            charHpx: probe.charHpx,
-            charWpx,
-            perchCfg: cfg,
-            jumpCfg,
-            minStandingTop: monitor.workArea.y + anchor.y,
-            levelTolerancePx: cfg.level_tolerance_px,
-          });
+    const neighbour = pickJumpTarget({
+      windows,
+      hostIndex,
+      currentX: fromX,
+      charHpx,
+      charWpx,
+      perchCfg: cfg,
+      jumpCfg,
+      minStandingTop: monitor.workArea.y + anchor.y,
+      levelTolerancePx: cfg.level_tolerance_px,
+    });
     const jumpTo = neighbour !== null && rng() < jumpCfg.probability ? neighbour : null;
     const plan = jumpTo
       ? null
@@ -640,7 +636,7 @@ export function createPercher(deps: PercherDeps): Percher {
           currentX: fromX,
           winLeft: ledge.left,
           winRight: ledge.right,
-          charHpx: probe.charHpx,
+          charHpx,
           cfg,
           rng,
         });
@@ -648,7 +644,7 @@ export function createPercher(deps: PercherDeps): Percher {
     // narrow ledges included. The roll comes last so a stroll draws the same either way.
     const fallCfg = deps.getFallConfig();
     const stepOff =
-      neighbour === null && charWpx !== null && rng() < fallCfg.step_off_probability
+      neighbour === null && rng() < fallCfg.step_off_probability
         ? planStepOff({
             currentX: fromX,
             span: ledge,
@@ -727,7 +723,7 @@ export function createPercher(deps: PercherDeps): Percher {
       // which the takeoff opens, so a jump that never leaves owes nothing.
       if (jumpTo && walked === "arrived") {
         // Only a refusal leaves her still on the host, with the seat to put back.
-        if ((await runJump(startedAt, jumpTo, host, anchor, probe.charHpx, win)) !== "refused") {
+        if ((await runJump(startedAt, jumpTo, host, anchor, charHpx, win)) !== "refused") {
           return;
         }
         if (!alive(startedAt)) return;
@@ -764,7 +760,7 @@ export function createPercher(deps: PercherDeps): Percher {
             to: under.fresh.windowNumber,
             x: Math.round(appliedX),
           });
-          commitSit(under.fresh, seated.y, probe.charHpx);
+          commitSit(under.fresh, seated.y, charHpx);
           return;
         }
       }
@@ -829,13 +825,11 @@ export function createPercher(deps: PercherDeps): Percher {
     pending.nextWatchAtMs = nowMs + PERCH_POLL_MS;
     pending.watching = true;
     const startedAt = generation;
-    const win = deps.getWindow();
-    const anchor = deps.renderer.getCharacterAnchor();
-    void Promise.all([deps.listWindows(), win.frame()])
-      .then(([windows, frame]) => {
+    void Promise.all([deps.listWindows(), deps.footprint()])
+      .then(([windows, footprint]) => {
         if (!alive(startedAt) || landing !== pending) return;
         const index = windows.findIndex((w) => w.windowNumber === pending.target.windowNumber);
-        const feetX = anchor === null ? null : frame.x + anchor.x;
+        const feetX = footprint === null ? null : footprint.feet.x;
         const lost = landingLoss(windows, index, pending.target, feetX);
         if (lost === null) return;
         log.info("landing_lost", { windowNumber: pending.target.windowNumber, reason: lost });

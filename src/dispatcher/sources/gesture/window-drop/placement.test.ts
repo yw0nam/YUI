@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { avatarFixture } from "../../../../config/load-test-helpers";
 import type { WindowRect } from "../../../../contract";
 import { createPlacement } from "./placement";
-import { makeWindow, win } from "./test-helpers";
+import { makeFootprint, makeWindow, win } from "./test-helpers";
 
 /** Seat at global (300, 400): frame origin (260, 370) + seatPx (40, 30). */
 function makeDeps(windows: WindowRect[]) {
@@ -19,7 +19,7 @@ function makeDeps(windows: WindowRect[]) {
   return {
     moveTo,
     deps: {
-      renderer: { getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })) },
+      footprint: async () => makeFootprint(origin),
       invoke: vi.fn(async () => windows),
       getWindow: () => ({
         frame: vi.fn(async () => ({ ...origin, width: 400, height: 600 })),
@@ -55,6 +55,7 @@ describe("placement", () => {
     const { deps } = makeDeps([win({ ownerName: "Notes" })]);
     const placeOn = createPlacement({
       ...deps,
+      footprint: async () => makeFootprint(landed ? { x: 520, y: 370 } : { x: 520, y: 740 }),
       getWindow: () => ({
         frame: async () =>
           landed
@@ -85,9 +86,9 @@ describe("placement", () => {
     });
   });
 
-  it("reports unsupported when there is no perch probe", async () => {
+  it("reports unsupported when there is no perch footprint", async () => {
     const { deps } = makeDeps([win({ ownerName: "Notes" })]);
-    deps.renderer.getPerchProbe = vi.fn(() => null as never);
+    deps.footprint = async () => null;
     const placeOn = createPlacement(deps);
 
     expect(await placeOn({ kind: "sit", app: "Notes" })).toEqual({

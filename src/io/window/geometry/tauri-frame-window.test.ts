@@ -27,7 +27,6 @@ import {
 } from "@tauri-apps/api/window";
 import type { ScreenMonitor } from "./screen-geometry";
 import {
-  clientToScreen,
   listScreenMonitors,
   placeFrameAtScale,
   primaryScreenMonitor,
@@ -178,14 +177,6 @@ describe("tauri-frame-window", () => {
       width: 200,
       height: 300,
     });
-  });
-
-  it("adds a client px point to this window's content origin", async () => {
-    vi.mocked(getCurrentWindow).mockReturnValue(
-      asWindow(fakeWindow({ innerPosition: { x: 200, y: 100 }, scale: 2 })),
-    );
-
-    await expect(clientToScreen({ x: 10, y: 20 })).resolves.toEqual({ x: 110, y: 70 });
   });
 
   it("moves the window to a logical position without rounding", async () => {

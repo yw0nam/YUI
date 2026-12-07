@@ -394,9 +394,6 @@ function makeHarness(
           tick = null;
         };
       },
-      getCharacterAnchor: over.anchor ?? (() => ({ x: 200, y: 420 })),
-      getPerchProbe: () => ({ seatPx: { x: 200, y: 300 }, charHpx: 500 }),
-      getCharacterWidthPx: () => (over.charWpx === undefined ? 160 : over.charWpx),
       setBodyYaw,
     },
     getWindow: () => ({
@@ -407,6 +404,18 @@ function makeHarness(
         positions.push({ ...pos });
       },
     }),
+    footprint: async () => {
+      const anchor = over.anchor ? over.anchor() : { x: 200, y: 420 };
+      const charHpx = 500;
+      const charWpx = over.charWpx === undefined ? 160 : over.charWpx;
+      if (!anchor || charWpx === null) return null;
+      const feet = { x: pos.x + anchor.x, y: pos.y + anchor.y };
+      return {
+        feet,
+        box: { x: feet.x - charWpx / 2, y: feet.y - charHpx, width: charWpx, height: charHpx },
+        seat: { x: pos.x + 200, y: pos.y + 300 },
+      };
+    },
     listWindows: over.windows ?? (async () => [HOST]),
     listMonitors: over.monitors ?? (async () => [MONITOR]),
     getConfig: () => CFG,
@@ -1148,7 +1157,8 @@ describe("createPercher", () => {
     ]);
   });
 
-  it("stays on the host when the character width cannot be measured", async () => {
+  it("does not stroll when her footprint cannot be read", async () => {
+    // The reader returns nothing when the width, one of its probes, cannot be measured.
     const h = makeHarness({
       windows: async () => [HOST, NEIGHBOUR],
       jumpProbability: 1,
@@ -1160,16 +1170,7 @@ describe("createPercher", () => {
     await h.frame();
     await h.frame(1.1);
 
-    expect(h.calls).toEqual([
-      "suspend",
-      "stand:480",
-      "walk:920",
-      "avatar.walk_start",
-      "sit",
-      "resume:420",
-      "avatar.walk_end",
-      "avatar.window_sit",
-    ]);
+    expect(h.calls).toEqual([]);
   });
 
   it("falls when the target window leaves while she is in the air", async () => {

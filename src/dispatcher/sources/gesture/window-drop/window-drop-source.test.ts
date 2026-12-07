@@ -17,7 +17,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { avatarFixture } from "../../../../config/load-test-helpers";
 import type { WindowRect } from "../../../../contract";
 import type { BusEnvelope, EventBus } from "../../../core/event-bus";
-import { DEFAULT_POLL_MS, makeBus, makePerchSource, makeWindow, tick, win } from "./test-helpers";
+import {
+  DEFAULT_POLL_MS,
+  makeBus,
+  makeFootprint,
+  makePerchSource,
+  makeWindow,
+  tick,
+  win,
+} from "./test-helpers";
 import {
   createWindowDropSource as createWindowDropSourceImpl,
   type WindowDropSourceDeps,
@@ -29,6 +37,7 @@ function createWindowDropSource(
     | "getPeekConfig"
     | "getGestureCues"
     | "renderer"
+    | "footprint"
     | "sitDown"
     | "windowBounds"
     | "listMonitors"
@@ -39,6 +48,7 @@ function createWindowDropSource(
         WindowDropSourceDeps,
         | "getPeekConfig"
         | "getGestureCues"
+        | "footprint"
         | "sitDown"
         | "windowBounds"
         | "listMonitors"
@@ -52,6 +62,13 @@ function createWindowDropSource(
   return createWindowDropSourceImpl({
     ...deps,
     renderer: { setPerchTarget: () => {}, ...deps.renderer },
+    // The drop geometry over whatever frame the test's window reports, unless it names its own.
+    footprint:
+      deps.footprint ??
+      (async () => {
+        const frame = await deps.getWindow().frame();
+        return makeFootprint({ x: frame.x, y: frame.y });
+      }),
     getPeekConfig: deps.getPeekConfig ?? (() => avatarFixture().peek),
     getGestureCues: deps.getGestureCues ?? (() => CUES),
     // The sit-down lands at once unless a test holds it.
@@ -103,7 +120,6 @@ describe("window-drop-source — perch hit", () => {
     // probe seatPx (40, 30); frame origin (260, 370);
     // seatGlobal = (300, 400), which is the WIN top-left corner.
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const W = win();
@@ -128,7 +144,6 @@ describe("window-drop-source — perch hit", () => {
 
   it("also pushes proactive.window_sit carrying the label-only cue", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const W = win({ name: "Notes" });
@@ -139,9 +154,7 @@ describe("window-drop-source — perch hit", () => {
     const source = createWindowDropSource({ bus, renderer, invoke, getWindow, listen });
     await source.start();
     fire("main");
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleRelease();
 
     const env = pushed.find((e) => e.event_name === "proactive.window_sit")!;
     expect(env.source).toBe("os_event_watcher");
@@ -154,7 +167,6 @@ describe("window-drop-source — perch hit", () => {
 
   it("composes the sat-on window name into an authored window_sit context", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const W = win({ name: "Notes" });
@@ -172,9 +184,7 @@ describe("window-drop-source — perch hit", () => {
     });
     await source.start();
     fire("main");
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleRelease();
 
     const env = pushed.find((e) => e.event_name === "proactive.window_sit")!;
     expect(env.payload?.context).toBe("say something fitting (currently perched on: Notes)");
@@ -182,7 +192,6 @@ describe("window-drop-source — perch hit", () => {
 
   it("proactive.window_sit context has no perch suffix when the target window has no name", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const W = win({ name: null });
@@ -200,9 +209,7 @@ describe("window-drop-source — perch hit", () => {
     });
     await source.start();
     fire("main");
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleRelease();
 
     const env = pushed.find((e) => e.event_name === "proactive.window_sit")!;
     expect(env.payload?.context).toBe("say something fitting");
@@ -210,7 +217,6 @@ describe("window-drop-source — perch hit", () => {
 
   it("chooses the topmost (first front-to-back) window when several overlap the seat", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     // Distinct top edges (both catch the seat at global y=400) so the emitted
@@ -245,7 +251,6 @@ describe("window-drop-source — sit-down before the drop", () => {
 
   it("pushes the cue at drop time and the drop once the sit-down lands", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const invoke = vi.fn(async () => [win()]);
@@ -275,7 +280,6 @@ describe("window-drop-source — sit-down before the drop", () => {
 
   it("arms on the host's rect as it is when the sit lands, not as it was at the drop", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     // The host slides 30 px down while the sit-down plays.
@@ -316,7 +320,6 @@ describe("window-drop-source — sit-down before the drop", () => {
 
   it("reports a miss when the host has gone by the time the sit-down lands", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     let stack = [win()];
@@ -352,7 +355,6 @@ describe("window-drop-source — sit-down before the drop", () => {
 
   it("pushes only the cue, arms nothing and reports no miss when the sit-down is lost", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const invoke = vi.fn(async () => [win()]);
@@ -382,7 +384,6 @@ describe("window-drop-source — sit-down before the drop", () => {
 describe("window-drop-source — no perch", () => {
   it("pushes user.window_sit_exit when the matched window's edge is covered by a front window at the seat", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     // seatGlobal = (300, 400). Front's RECT contains the seat (its surface is what
@@ -400,9 +401,7 @@ describe("window-drop-source — no perch", () => {
     source.adoptSit(1, { x: 0, y: 0 }, 200, "adopt");
     source.notePickup();
     fire("main");
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleRelease();
 
     expect(pushed).toHaveLength(1);
     expect(pushed[0].event_name).toBe("user.window_sit_exit");
@@ -411,7 +410,6 @@ describe("window-drop-source — no perch", () => {
 
   it("pushes user.window_sit_exit (no payload) when the seat is over no window", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     // window far away from the seat global point → no catch.
@@ -424,28 +422,32 @@ describe("window-drop-source — no perch", () => {
     source.adoptSit(1, { x: 0, y: 0 }, 200, "adopt");
     source.notePickup();
     fire("main");
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleRelease();
 
     expect(pushed).toHaveLength(1);
     expect(pushed[0].event_name).toBe("user.window_sit_exit");
     expect(pushed[0].payload).toBeUndefined();
   });
 
-  it("pushes user.window_sit_exit and never calls list_windows when getPerchProbe() is null", async () => {
-    const renderer = { getPerchProbe: vi.fn(() => null), isPerched: vi.fn(() => true) };
+  it("pushes user.window_sit_exit and never calls list_windows when her footprint is unread", async () => {
+    const renderer = { isPerched: vi.fn(() => true) };
     const invoke = vi.fn(async () => [win()]);
     const getWindow = () => makeWindow({ x: 0, y: 0 });
     const { listen, fire } = makeListen();
 
-    const source = createWindowDropSource({ bus, renderer, invoke, getWindow, listen });
+    const source = createWindowDropSource({
+      bus,
+      renderer,
+      footprint: async () => null,
+      invoke,
+      getWindow,
+      listen,
+    });
     await source.start();
     source.adoptSit(1, { x: 0, y: 0 }, 200, "adopt");
     source.notePickup();
     fire("main");
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleRelease();
 
     expect(invoke).not.toHaveBeenCalled();
     expect(pushed).toHaveLength(1);
@@ -455,7 +457,6 @@ describe("window-drop-source — no perch", () => {
 
   it("pushes nothing when the seat is over no window and nothing was held at pickup", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => false),
     };
     const invoke = vi.fn(async () => [win({ x: 5000, y: 5000 })]);
@@ -472,13 +473,20 @@ describe("window-drop-source — no perch", () => {
     expect(onDragMiss).toHaveBeenCalledTimes(1);
   });
 
-  it("pushes nothing when getPerchProbe() is null and nothing was held at pickup", async () => {
-    const renderer = { getPerchProbe: vi.fn(() => null), isPerched: vi.fn(() => false) };
+  it("pushes nothing when her footprint is unread and nothing was held at pickup", async () => {
+    const renderer = { isPerched: vi.fn(() => false) };
     const invoke = vi.fn(async () => [win()]);
     const getWindow = () => makeWindow({ x: 0, y: 0 });
     const { listen, fire } = makeListen();
 
-    const source = createWindowDropSource({ bus, renderer, invoke, getWindow, listen });
+    const source = createWindowDropSource({
+      bus,
+      renderer,
+      footprint: async () => null,
+      invoke,
+      getWindow,
+      listen,
+    });
     await source.start();
     fire("main");
     await settleRelease();
@@ -495,7 +503,6 @@ describe("window-drop-source — side peek drop", () => {
     vi.useFakeTimers();
     const peek = { active: true };
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: seatX, y: 300 }, charHpx: 200 })),
       isPerched: vi.fn(() => false),
     };
     const target = win({ x: 300, y: 100, width: 520, height: 500, windowNumber: 42 });
@@ -504,6 +511,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 100, y: 0 }, { seatPx: { x: seatX, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 100, y: 0 }),
       listen,
@@ -538,7 +546,6 @@ describe("window-drop-source — side peek drop", () => {
       mirror_side: "right" as const,
     };
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 250, y: 300 }, charHpx: 200 })),
       isPerched: vi.fn(() => false),
     };
     const target = win({ x: 300, y: 100, width: 520, height: 500 });
@@ -546,6 +553,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 250, y: 300 } }),
       invoke: vi.fn(async () => [target]),
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -570,7 +578,6 @@ describe("window-drop-source — side peek drop", () => {
 
   it("gives a top-edge candidate precedence over a side-edge candidate", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 300, y: 300 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const side = win({ x: 320, y: 150, height: 500, windowNumber: 11 });
@@ -579,6 +586,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 300, y: 300 } }),
       invoke: vi.fn(async () => [side, top]),
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -601,7 +609,6 @@ describe("window-drop-source — side peek drop", () => {
     vi.useFakeTimers();
     const peek = { active: true };
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 200, y: 300 }, charHpx: 200 })),
       isPerched: vi.fn(() => false),
     };
     const target = win({
@@ -617,6 +624,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 100, y: 0 }, { seatPx: { x: 200, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 100, y: 0 }),
       listen,
@@ -637,7 +645,6 @@ describe("window-drop-source — side peek drop", () => {
     vi.useFakeTimers();
     const peek = { active: true };
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 200, y: 300 }, charHpx: 200 })),
       isPerched: vi.fn(() => false),
     };
     const target = win({
@@ -653,6 +660,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 100, y: 0 }, { seatPx: { x: 200, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 100, y: 0 }),
       listen,
@@ -674,7 +682,6 @@ describe("window-drop-source — side peek drop", () => {
     vi.useFakeTimers();
     const peek = { active: true };
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 200, y: 300 }, charHpx: 200 })),
       isPerched: vi.fn(() => false),
     };
     const target = win({
@@ -690,6 +697,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 100, y: 0 }, { seatPx: { x: 200, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 100, y: 0 }),
       listen,
@@ -708,7 +716,6 @@ describe("window-drop-source — side peek drop", () => {
 
   it("treats a covered side candidate as a miss", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 300, y: 300 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const cover = win({ x: 0, y: 0, width: 1000, height: 1000, windowNumber: 11 });
@@ -717,6 +724,7 @@ describe("window-drop-source — side peek drop", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 300, y: 300 } }),
       invoke: vi.fn(async () => [cover, behind]),
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -735,7 +743,7 @@ describe("window-drop-source — side peek drop", () => {
 
 describe("window-drop-source — lifecycle + degrade", () => {
   it("start() registers the release listener", async () => {
-    const renderer = { getPerchProbe: vi.fn(() => null), isPerched: vi.fn(() => true) };
+    const renderer = { isPerched: vi.fn(() => true) };
     const invoke = vi.fn(async () => []);
     const getWindow = () => makeWindow({ x: 0, y: 0 });
     const { listen } = makeListen();
@@ -746,7 +754,7 @@ describe("window-drop-source — lifecycle + degrade", () => {
   });
 
   it("stop() unlistens the release listener", async () => {
-    const renderer = { getPerchProbe: vi.fn(() => null), isPerched: vi.fn(() => true) };
+    const renderer = { isPerched: vi.fn(() => true) };
     const invoke = vi.fn(async () => []);
     const getWindow = () => makeWindow({ x: 0, y: 0 });
     const { listen, unlisten } = makeListen();
@@ -759,7 +767,6 @@ describe("window-drop-source — lifecycle + degrade", () => {
 
   it("does not throw to the caller when invoke('list_windows') rejects", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const invoke = vi.fn(async () => {
@@ -771,16 +778,13 @@ describe("window-drop-source — lifecycle + degrade", () => {
     const source = createWindowDropSource({ bus, renderer, invoke, getWindow, listen });
     await source.start();
     expect(() => fire("main")).not.toThrow();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleRelease();
     // degraded: nothing pushed, but no throw.
     expect(pushed).toHaveLength(0);
   });
 
   it("ignores a malformed release payload without throwing", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const invoke = vi.fn(async () => [win()]);
@@ -860,9 +864,6 @@ describe("window-drop-source — peek loss poll", () => {
   async function armPeek() {
     const state = { active: true, probe: true };
     const renderer = {
-      getPerchProbe: vi.fn(() =>
-        state.probe ? { seatPx: { x: 300, y: 300 }, charHpx: 200 } : null,
-      ),
       isPerched: vi.fn(() => false),
     };
     const armed = win({ x: 300, y: 100, width: 520, height: 500, windowNumber: 42 });
@@ -871,6 +872,8 @@ describe("window-drop-source — peek loss poll", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () =>
+        state.probe ? makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 300, y: 300 } }) : null,
       invoke,
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -938,7 +941,6 @@ describe("window-drop-source — peek loss poll", () => {
       tickCb = null;
     }) as typeof clearInterval;
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 300, y: 300 }, charHpx: 200 })),
       isPerched: vi.fn(() => false),
     };
     const armed = win({ x: 300, y: 100, height: 500, windowNumber: 42 });
@@ -956,6 +958,7 @@ describe("window-drop-source — peek loss poll", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 300, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -1341,7 +1344,7 @@ describe("window-drop-source — occlusion poll lifecycle + races (J3)", () => {
     expect(pushed.some((e) => e.event_name === "user.window_sit_exit")).toBe(false);
   });
 
-  it("detaches cleanly when the window vanishes between getPerchProbe and invoke", async () => {
+  it("detaches cleanly when the window vanishes between the footprint read and invoke", async () => {
     const probe = makePerchSource();
     const armed = win({ name: "Armed", windowNumber: 42 });
     const invoke = vi.fn(async () => [armed]);
@@ -1545,20 +1548,24 @@ describe("window-drop-source — programmatic placement (agent-driven gestures)"
         moveTo,
       },
       moveTo,
+      footprint: async () => makeFootprint(origin),
     };
   }
 
-  /** Probe shape the renderer hands the producer — nullable, as the real one is. */
-  type Probe = { seatPx: { x: number; y: number }; charHpx: number } | null;
-
   function makeDeps(windows: WindowRect[], pet = makePlaceWindow()) {
     const renderer = {
-      getPerchProbe: vi.fn((): Probe => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const invoke = vi.fn(async () => windows);
     const { listen } = makeListen();
-    return { bus, renderer, invoke, getWindow: () => pet.window, listen };
+    return {
+      bus,
+      renderer,
+      invoke,
+      getWindow: () => pet.window,
+      footprint: pet.footprint,
+      listen,
+    };
   }
 
   it("pushes the same tier1 perch envelope the drag flow pushes, against the new position", async () => {
@@ -1807,6 +1814,7 @@ describe("window-drop-source — programmatic placement (agent-driven gestures)"
         moveTo,
       },
       moveTo,
+      footprint: async () => makeFootprint(origin),
     };
     const source = createWindowDropSource(makeDeps([win({ ownerName: "Notes" })], pet));
 
@@ -1837,7 +1845,6 @@ describe("window-drop-source — programmatic placement (agent-driven gestures)"
 describe("window-drop-source — perch targets + release", () => {
   it("exposes the tracked candidate windows and the peek edges", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const invoke = vi.fn(async () => [win({ name: "Notes", ownerName: "Notes" })]);
@@ -1862,7 +1869,6 @@ describe("window-drop-source — perch targets + release", () => {
 
   it("release pushes nothing when nothing is armed", () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => null),
       isPerched: vi.fn(() => false),
     };
     const invoke = vi.fn(async () => []);
@@ -1879,7 +1885,6 @@ describe("window-drop-source — perch targets + release", () => {
 describe("window-drop-source — drag miss", () => {
   it("reports the miss when a release lands the seat over no window", async () => {
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => true),
     };
     const invoke = vi.fn(async () => [win({ x: 5000, y: 5000 })]);
@@ -1902,8 +1907,8 @@ describe("window-drop-source — drag miss", () => {
     expect(onDragMiss).toHaveBeenCalledTimes(1);
   });
 
-  it("reports the miss when the release has no perch probe to place", async () => {
-    const renderer = { getPerchProbe: vi.fn(() => null), isPerched: vi.fn(() => true) };
+  it("reports the miss when the release has no footprint to place", async () => {
+    const renderer = { isPerched: vi.fn(() => true) };
     const invoke = vi.fn(async () => [win()]);
     const getWindow = () => makeWindow({ x: 0, y: 0 });
     const { listen, fire } = makeListen();
@@ -1912,6 +1917,7 @@ describe("window-drop-source — drag miss", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => null,
       invoke,
       getWindow,
       listen,
@@ -2192,7 +2198,6 @@ describe("window-drop-source — host loss fall", () => {
   it("does not fall when a peek loses its window", async () => {
     const state = { active: true };
     const renderer = {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 300, y: 300 }, charHpx: 200 })),
       isPerched: vi.fn(() => false),
       setPerchTarget: vi.fn(),
     };
@@ -2203,6 +2208,7 @@ describe("window-drop-source — host loss fall", () => {
     const source = createWindowDropSource({
       bus,
       renderer,
+      footprint: async () => makeFootprint({ x: 0, y: 0 }, { seatPx: { x: 300, y: 300 } }),
       invoke,
       getWindow: () => makeWindow({ x: 0, y: 0 }),
       listen,
@@ -2235,7 +2241,6 @@ describe("window-drop-source — host loss fall", () => {
 
 describe("window-drop-source — geometry save gating", () => {
   const idleRenderer = {
-    getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
     isPerched: vi.fn(() => false),
   };
 
@@ -2273,12 +2278,10 @@ describe("window-drop-source — geometry save gating", () => {
     const { listen, fire } = makeListen();
     const source = createWindowDropSource({
       bus,
-      renderer: {
-        ...idleRenderer,
-        getPerchProbe: () => {
-          order.push("settle");
-          return null;
-        },
+      renderer: idleRenderer,
+      footprint: async () => {
+        order.push("settle");
+        return null;
       },
       invoke: vi.fn(async () => []),
       getWindow: () => makeWindow({ x: 260, y: 370 }),
