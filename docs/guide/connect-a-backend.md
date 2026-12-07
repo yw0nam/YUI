@@ -1,6 +1,8 @@
 # Connect a backend
 
-Connect any OpenAI-compatible model, or an agent that keeps its own memory.
+Connect an agent that keeps its own memory, or any OpenAI-compatible model.
+
+An agent — OpenClaw or Hermes Agent — connects over Push. It brings the memory, the background work, the Ask cards, the Threads and the scheduled check-ins. A plain OpenAI-compatible server is the light path: chat and expressions, with the client sending the history.
 
 ![Settings window, Connection page, Chat section with a provider and a model filled in](/shots/settings-connection.png)
 
@@ -20,13 +22,13 @@ The line under a connection says whether that server answers. **Reconnect** chec
 
 ## Which protocol
 
-**Type** sets the protocol. Chat Completions is the default.
+**Type** sets the protocol. Push is the agent path. Chat Completions is the shipped `configs/endpoints.json` default.
 
 | Your backend | Protocol |
 | --- | --- |
-| A server that only serves a model (Ollama, LM Studio, Groq, Google Gemini) | Chat Completions |
+| An agent that speaks first (OpenClaw, Hermes Agent) | Push |
 | A server that keeps the conversation | Responses |
-| An agent that speaks first | Push |
+| A server that only serves a model (Ollama, LM Studio, Groq, Google Gemini) | Chat Completions |
 
 ## Tips
 
@@ -38,7 +40,7 @@ The line under a connection says whether that server answers. **Reconnect** chec
 
 ## What the connection remembers
 
-With Chat Completions, the client sends the session transcript every turn. With Responses, the server keeps the history.
+With Chat Completions, the client sends the session transcript every turn. With Responses, the server keeps it. On Push, the backend agent keeps it.
 
 Conversation history is not long-term memory. For long-term memory, connect an agent that keeps its own memory, or add an external memory setup to the backend.
 

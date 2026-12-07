@@ -40,7 +40,13 @@ Done when `pnpm install` exits 0 and `resources/vrms/AvatarSample_A.vrm` exists.
 
 ### 3. Backend (optional)
 
-Before asking, probe the two local provider presets with a short timeout:
+Ask first: does the user already run **OpenClaw** or **Hermes Agent**? That agent is the full backend — memory, background work, Ask cards and scheduled check-ins — so connect it over Push and skip the rest of this step.
+
+- Leave chat unset here. After launch, the app's **Connection** page is the setup path: pick that agent, choose **Copy prompt**, and give the prompt to the agent, which runs its own setup skill at the app's version ([OpenClaw](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md) or [Hermes Agent](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md)).
+- Restart the gateway when the agent asks, run the command the page shows, and paste the key it prints into the page.
+- To preconfigure the checkout instead, set `chat_api` to `push` and `chat_base_url` to the plugin's WebSocket base: `http://127.0.0.1:18647` for OpenClaw, `http://127.0.0.1:8646` for Hermes Agent.
+
+When the user runs no agent, probe the two local provider presets with a short timeout:
 
 ```bash
 curl -s --max-time 3 http://localhost:11434/v1/models  # Ollama
@@ -59,7 +65,7 @@ Ask once: "Do you want to connect a chat backend, TTS, or STT now, or set them l
 
 Otherwise, collect what the user has. Every URL starts with `http://` or `https://`. The config validator rejects anything else at launch, and the window shows an error card that names the file and the key.
 
-When the user has no backend of their own, recommend the Google Gemini free tier:
+When the user has no backend of their own, offer the Google Gemini free tier as the light starter path: chat and expressions, without the agent's memory or background work.
 
 - The user makes a key at https://aistudio.google.com/apikey.
 - Set `chat_base_url` to `https://generativelanguage.googleapis.com/v1beta/openai`, `chat_model` to `models/gemini-3.5-flash-lite`, and the key to `VITE_YUI_CHAT_KEY`.
@@ -75,9 +81,9 @@ When the user has no backend of their own, recommend the Google Gemini free tier
 
 - Chat URL: in `chat_completions` and `responses` modes, the URL is the API root including `/v1` (`http://localhost:8643/v1`). In `push` mode, it is the WebSocket base without `/v1` (`http://localhost:8646`).
 - Chat protocol: pick it by who keeps the conversation history.
-  - `chat_completions`: the client sends the history. Use it for any tool-calling OpenAI-compatible endpoint.
+  - `push`: a backend agent that speaks first through the [push transport](../reference/push-transport.md), such as OpenClaw or Hermes Agent. One persistent WebSocket carries both directions.
   - `responses`: the server keeps the history. Use it for a backend agent on the Responses API.
-  - `push`: a backend that speaks first through the [push transport](../reference/push-transport.md).
+  - `chat_completions`: the client sends the history. Use it for any tool-calling OpenAI-compatible endpoint. This is the shipped `configs/endpoints.json` default.
 - TTS: `tts_provider` is `irodori`, `openai`, or `fish`. `tts_base_url` has no `/v1`: `http://localhost:8088` for Irodori, `https://api.openai.com` for OpenAI, and `https://api.fish.audio` for Fish Audio. `tts_model` is `irodori-tts`, `gpt-4o-mini-tts` for OpenAI, or `s2.1-pro-free` for Fish Audio.
 - STT: `stt_base_url` has `/v1`: `http://localhost:5517/v1`.
 

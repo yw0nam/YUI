@@ -1,6 +1,6 @@
 # YUI — Agent Guide
 
-> **YUI = embodied frontend (body) for the selected backend (brain).** VRM character rendering + desktop-pet behavior + I/O surfaces only. The brain (judgment · memory · agent loop) is **delegated to the backend**. Persona text is client configuration, sent as a system message on Chat Completions and as `instructions` on Responses. This file orients you to the project; read it before touching any code.
+> **YUI = embodied frontend (body) for the selected backend (brain).** VRM character rendering + desktop-pet behavior + I/O surfaces only. The brain (judgment · memory · agent loop) is **delegated to the backend**. Persona text is client configuration on the request transports (sent as a system message on Chat Completions and as `instructions` on Responses); on Push, the backend agent carries its own persona. This file orients you to the project; read it before touching any code.
 
 ## Core Principle: firing ≠ judgment
 
@@ -60,7 +60,7 @@ Read these when the trigger applies; they are not loaded by default.
 - **How data moves between modules, and where a new feature goes** → `docs/agent-guide/architecture/map.js` (viewer: `index.html` beside it)
 - **Plugins (`plugins/`)** → `docs/agent-guide/plugins.md` — one Rust crate (the `plugins-rust` CI job) per plugin under `plugins/`
 - **Building a plugin for yourself, or contributing one** → `coding-agents/yui-dev/skills/yui-plugin/SKILL.md`
-- **Connecting Hermes Agent as the backend (Responses mode, dev proxy, auth)** → `integrations/hermes/README.md`
+- **Connecting Hermes Agent as the backend (Push platform plugin, profile setup, auth)** → `integrations/hermes/README.md`
 - **Installing the OpenClaw channel plugin (`openclaw-yui`) as the backend, or repairing that connection** → `integrations/openclaw/skills/yui-openclaw-setup/SKILL.md`
 - **Setting up or speaking the daily briefing (any backend agent)** → `skills/yui-daily-briefing/SKILL.md`
 - **Waking one YUI character from a backend agent or producer** → `coding-agents/yui-dev/skills/yui-wake-character/SKILL.md`
