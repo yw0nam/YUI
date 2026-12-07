@@ -29,7 +29,7 @@ import type {
   FallConfig,
   WalkConfig,
 } from "../../../config/validators/avatar/types";
-import type { MotionKind, WindowRect } from "../../../contract";
+import type { MotionKind, ScreenPoint, WindowRect } from "../../../contract";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import {
   clampToFloorSegments,
@@ -123,6 +123,8 @@ export interface ClimberDeps {
     | "isPerched"
   >;
   getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
+  /** Converts a probe's client px to screen points over the real pet window's content origin. */
+  clientToScreen(p: ScreenPoint): Promise<ScreenPoint>;
   /** Parks the real window once for the monitor-wall climb; the virtual window it hands
    *  back keeps the character's on-screen size while the climb crosses the seam. */
   travel: {
@@ -334,16 +336,21 @@ export function createClimber(deps: ClimberDeps): Climber {
     ]);
     if (!alive(startedAt)) return null;
     if (!anchor || !probe || pxPerMetre === null || !(pxPerMetre > 0)) return null;
+    // Probes speak the pet window's client CSS px; screen points need the real window's content origin.
+    const screenFeet = await deps.clientToScreen(anchor);
+    if (!alive(startedAt)) return null;
+    const feetX = screenFeet.x;
+    const feetY = screenFeet.y;
     const monitor = monitorAtLogical(monitors, frame.x, frame.y);
     if (!monitor) return null;
     return {
       win,
       floor: floorPx(monitor),
       workTop: monitor.workArea.y,
-      feetX: frame.x + anchor.x,
-      feetY: frame.y + anchor.y,
-      anchorX: anchor.x,
-      anchorY: anchor.y,
+      feetX,
+      feetY,
+      anchorX: feetX - frame.x,
+      anchorY: feetY - frame.y,
       charHpx: probe.charHpx,
       pxPerMetre,
       bounds: monitor.bounds,

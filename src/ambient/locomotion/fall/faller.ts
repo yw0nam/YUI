@@ -19,7 +19,7 @@
  */
 
 import type { FallConfig } from "../../../config/validators/avatar/types";
-import type { MotionKind, WindowRect } from "../../../contract";
+import type { MotionKind, ScreenPoint, WindowRect } from "../../../contract";
 import { PERCH_POLL_MS, uncoveredSpan } from "../../../io/window/geometry/perch";
 import {
   floorPx,
@@ -146,6 +146,8 @@ export interface FallerDeps {
     | "getCharacterWidthPx"
   >;
   getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
+  /** Converts a probe's client px to screen points over the real pet window's content origin. */
+  clientToScreen(p: ScreenPoint): Promise<ScreenPoint>;
   /** Registry kind of the committed motion. null when nothing is playing. */
   currentMotionKind(): MotionKind | null;
   listMonitors(): Promise<ScreenMonitor[]>;
@@ -235,7 +237,7 @@ interface Fall {
   toY: number;
   cfg: FallConfig;
   win: Pick<ScreenWindow, "frame" | "moveTo">;
-  /** Feet offset inside the pet window, canvas-local px. */
+  /** Feet offset inside the mover window, points. */
   anchorY: number;
   /** Global x the feet fall down, screen points. */
   feetX: number;
@@ -395,7 +397,7 @@ export function createFaller(deps: FallerDeps): Faller {
   async function begin(settle: () => void, opts: DropOptions): Promise<Begun> {
     const startedAt = generation;
     const cfg = deps.getConfig();
-    // Feet in canvas px; the window bottom sits well below them.
+    // Feet in client px; the window bottom sits well below them.
     const feet = renderer.getCharacterAnchor();
     const probe = renderer.getPerchProbe();
     const charWpx = renderer.getCharacterWidthPx();
@@ -409,10 +411,13 @@ export function createFaller(deps: FallerDeps): Faller {
     ]);
     if (stopped || generation !== startedAt) return "skipped";
     if (!feet || !probe) return "skipped";
+    // Probes speak the pet window's client CSS px; screen points need the real window's content origin.
+    const screenFeet = await deps.clientToScreen(feet);
+    if (stopped || generation !== startedAt) return "skipped";
+    const feetX = screenFeet.x;
+    const feetY = screenFeet.y;
     // The feet are what stands on a surface, and a window straddling a screen edge has its
     // origin off every monitor while the character is fully on one.
-    const feetX = frame.x + feet.x;
-    const feetY = frame.y + feet.y;
     const monitor = pickFallMonitor({
       monitors,
       feetX,
@@ -429,7 +434,7 @@ export function createFaller(deps: FallerDeps): Faller {
       return "skipped";
     }
     const floorY = floorPx(monitor);
-    const minStandingTop = monitor.workArea.y + feet.y;
+    const minStandingTop = monitor.workArea.y + (feetY - frame.y);
     const surface = pickLandingSurface({
       windows,
       x: feetX,
@@ -470,7 +475,7 @@ export function createFaller(deps: FallerDeps): Faller {
       v: 0,
       toY: plan.toY,
       win,
-      anchorY: feet.y,
+      anchorY: feetY - frame.y,
       feetX,
       startFeetY: feetY,
       floorY,

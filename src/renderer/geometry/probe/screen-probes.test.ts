@@ -99,9 +99,10 @@ function makeFixture() {
     hideBox: (): void => {
       box = undefined;
     },
-    /** Move the posed model without touching the box captured at load time. */
-    moveBody: (dy: number): void => {
-      body.position.y += dy;
+    /** Move her scene the way the pins do: the peek pin's x and z, the grounding's y. */
+    moveBody: (dx: number, dy = 0): void => {
+      scene.position.x += dx;
+      scene.position.y += dy;
       scene.updateWorldMatrix(true, true);
     },
     removeBone: (name: string): void => {
@@ -125,8 +126,7 @@ describe("createScreenProbes", () => {
   });
 
   it("projects the feet anchor and width the same way the pure helpers do", () => {
-    const { camera, modelBox, make, hideVrm } = makeFixture();
-    hideVrm();
+    const { camera, modelBox, make } = makeFixture();
     const probes = make();
     expect(probes.getCharacterAnchor()).toEqual(projectFeetAnchor(modelBox, camera, W, H));
     expect(probes.getCharacterWidthPx()).toBeCloseTo(projectBoxWidthPx(modelBox, camera, W)!);
@@ -237,25 +237,37 @@ describe("createScreenProbes", () => {
     expect(got).toEqual(projectFeetAnchor(modelBox, camera, W, H));
   });
 
-  it("measures the height from the live scene bounds, not the box captured at load", () => {
+  it("measures the height from the head bone to the carried box's feet", () => {
     const { camera, modelBox, head, make, moveBody } = makeFixture();
     const probes = make();
-    moveBody(0.5); // the posed model rises; the cached box stays where it was
+    moveBody(0, 0.5); // the grounding raises her drawn body; the carried box stays on the floor
     const headWorld = head.getWorldPosition(new THREE.Vector3());
-    const live = new THREE.Vector3(
-      (modelBox.min.x + modelBox.max.x) / 2,
-      modelBox.min.y + 0.5,
-      (modelBox.min.z + modelBox.max.z) / 2,
-    );
-    const cached = new THREE.Vector3(
-      (modelBox.min.x + modelBox.max.x) / 2,
-      modelBox.min.y,
-      (modelBox.min.z + modelBox.max.z) / 2,
-    );
-    const fromLive = characterScreenHeight(headWorld, live, camera, W, H)!;
-    const fromCached = characterScreenHeight(headWorld, cached, camera, W, H)!;
-    expect(fromLive).not.toBeCloseTo(fromCached, 3); // the two arms must be distinguishable
-    expect(probes.getTapPoints()!.charHpx).toBeCloseTo(fromLive, 9);
+    const { min, max } = modelBox;
+    const carriedFeet = new THREE.Vector3((min.x + max.x) / 2, min.y, (min.z + max.z) / 2);
+    const liveFeet = new THREE.Vector3((min.x + max.x) / 2, min.y + 0.5, (min.z + max.z) / 2);
+    const fromCarried = characterScreenHeight(headWorld, carriedFeet, camera, W, H)!;
+    const fromLive = characterScreenHeight(headWorld, liveFeet, camera, W, H)!;
+    expect(fromCarried).not.toBeCloseTo(fromLive, 3); // the two arms must be distinguishable
+    expect(probes.getTapPoints()!.charHpx).toBeCloseTo(fromCarried, 9);
+  });
+
+  it("carries her box with the peek pin: her feet follow her x", () => {
+    const { make, moveBody } = makeFixture();
+    const probes = make();
+    moveBody(0.5, 0); // the peek pin carries the scene half a metre to the right
+    const at = probes.getCharacterAnchor();
+    expect(at!.x).toBeCloseTo(274.641, 3);
+    expect(at!.y).toBeCloseTo(533.253, 3);
+    expect(probes.getCharacterWidthPx()).toBeCloseTo(89.569, 3);
+  });
+
+  it("keeps her standing feet when the grounding raises the scene", () => {
+    const { make, moveBody } = makeFixture();
+    const probes = make();
+    moveBody(0, 0.3); // a perch offset plus a sole offset raise her drawn body
+    const at = probes.getCharacterAnchor();
+    expect(at!.x).toBeCloseTo(200, 9);
+    expect(at!.y).toBeCloseTo(533.253178, 6);
   });
 
   it("returns null from the perch probe with no hips bone", () => {

@@ -301,7 +301,7 @@ export function createWalker(deps: WalkerDeps): Walker {
     const startedAt = generation;
     const cfg = deps.getConfig();
     const pxPerMetre = renderer.getPxPerMetre();
-    // Feet in canvas px; the window bottom sits well below them.
+    // Feet in the pet window's client CSS px; the window bottom sits well below them.
     const feet = renderer.getCharacterAnchor();
     const win = deps.getWindow();
     const [f, monitors] = await Promise.all([win.frame(), deps.listMonitors()]);

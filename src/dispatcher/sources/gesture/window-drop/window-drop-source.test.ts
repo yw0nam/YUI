@@ -8,7 +8,7 @@
  *  - seat over no window → `user.window_sit_exit`.
  *  - no perch probe (no VRM / projection failed) → `user.window_sit_exit`.
  *
- * The real `perch-geometry` (petPxToGlobalPoints / inCatchZone) is exercised —
+ * The real `perch-geometry` (inCatchZone) is exercised —
  * only the GL/OS seams (renderer probe, the window's frame, list_windows)
  * are mocked.
  */

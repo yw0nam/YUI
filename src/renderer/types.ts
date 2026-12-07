@@ -130,7 +130,7 @@ export interface Renderer {
    */
   setOrbit(angles: OrbitAngles): void;
   /**
-   * Current screen pixel coordinates of character's feet (box center x/z, lowest y). null if VRM not loaded.
+   * Her feet in the pet window's client CSS px (box centre x/z, lowest corner y). null if VRM not loaded.
    * Changes whenever camera is refit via resize/zoom — used to pin UI input to feet.
    */
   getCharacterAnchor(): ScreenAnchor | null;
@@ -143,15 +143,14 @@ export interface Renderer {
   /** Eases her framing from her own (0) to the stage's (1: her height alone, head-on, no zoom); non-finite ignored, others clamped. */
   setStageFraming(k: number): void;
   /**
-   * How wide the character stands on screen (px), measured across the model box at the
-   * feet. The box is captured at load, so this is her rest-pose width rather than the
-   * live silhouette. null if the VRM is not loaded — a jump sizes the gap it will clear
-   * by it.
+   * How wide she stands in the pet window's client CSS px, across the body box (rest
+   * pose, carried by the peek's x and z) at the feet. null if the VRM is not loaded — a
+   * jump sizes the gap it will clear by it.
    */
   getCharacterWidthPx(): number | null;
   /**
-   * Per-pixel alpha hit test: true when the rendered character pixel under the
-   * window-local client CSS-px point (x, y) — e.g. MouseEvent.clientX/clientY — is
+   * Per-pixel alpha hit test: true when the rendered character pixel under the point
+   * (x, y) in the pet window's client CSS px — e.g. MouseEvent.clientX/clientY — is
    * opaque (alpha ≥ threshold) — the true silhouette, including hair/transparent-
    * texture edges. Converted internally to stage-local via the renderer's own
    * cached mount rect. Samples a CPU-side low-res alpha grab refreshed inside the
@@ -161,7 +160,7 @@ export interface Renderer {
    */
   hitTest(x: number, y: number): boolean;
   /**
-   * Her live silhouette's box in window-local client CSS px — hitTest's space — from the
+   * Her live silhouette's box in the pet window's client CSS px — hitTest's space — from the
    * same low-res alpha grab: the outer edges of every opaque cell. null until a grab and a
    * threshold exist.
    */
@@ -174,24 +173,24 @@ export interface Renderer {
   setHitTestThreshold(threshold: number): void;
   /**
    * Live one-shot probe used at drop time to decide if the character is over a
-   * window. Projects the live hips bone (+SEAT_DROP) to pet-window px (`seatPx`)
-   * and measures the current on-screen pixel height (`charHpx`). null when no VRM
-   * is loaded or bones/projection are unavailable.
+   * window. Projects the live hips bone (+SEAT_DROP) to the pet window's client CSS
+   * px (`seatPx`) and measures the current on-screen pixel height (`charHpx`). null
+   * when no VRM is loaded or bones/projection are unavailable.
    */
   getPerchProbe(): { seatPx: { x: number; y: number }; charHpx: number } | null;
-  /** The landing bounce about `origin` (canvas px), else about the live seat, skipped without one; the caller skips it under reduced motion. */
+  /** The landing bounce about `origin` (the pet window's client CSS px), else about the live seat, skipped without one; the caller skips it under reduced motion. */
   land(origin?: { x: number; y: number }): Promise<void>;
   /** Fades the canvas out; it stays invisible until the next `land` or `appear`. */
   vanish(): Promise<void>;
   /** Fades the canvas in, with no bounce. */
   appear(): Promise<void>;
   /**
-   * Live hand positions in pet-window canvas px, projected the same way the feet and
-   * seat anchors are. null with no VRM or no hand bones. Diagnostic: it is how a mover
+   * Live hand positions in the pet window's client CSS px, projected the same way the
+   * feet and seat anchors are. null with no VRM or no hand bones. Diagnostic: it is how a mover
    * measures where the hands actually land against the thing they reach for.
    */
   getHandAnchors(): { left: { x: number; y: number }; right: { x: number; y: number } } | null;
-  /** Live head/chest/hips projections in viewport CSS px plus the character's current screen height. */
+  /** Live head/chest/hips projections in the pet window's client CSS px plus the character's current screen height. */
   getTapPoints(): {
     head: { x: number; y: number } | null;
     chest: { x: number; y: number } | null;
@@ -265,7 +264,7 @@ export interface Renderer {
    */
   setGazeEnabled(enabled: boolean): void;
   /**
-   * Latest window-local client CSS px OS-cursor position — e.g. MouseEvent.
+   * Latest OS-cursor position in the pet window's client CSS px — e.g. MouseEvent.
    * clientX/clientY; null = unavailable. Converted internally to stage-local
    * before forwarding to cursor-gaze.
    */

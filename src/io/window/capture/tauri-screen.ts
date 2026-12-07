@@ -4,11 +4,10 @@
  */
 
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
-import type { ScreenSource } from "../../../contract";
+import type { ScreenPoint, ScreenSource } from "../../../contract";
 import { createLogger } from "../../../logger";
 import { isTauri } from "../../../tauri-env";
 import { toCapturePoint } from "../geometry/tauri-frame-window";
-import type { ScreenPoint } from "./screen-point";
 import {
   createBrowserScreenSourceProvider,
   type MonitorInfo,

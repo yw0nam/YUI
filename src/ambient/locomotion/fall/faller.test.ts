@@ -252,6 +252,13 @@ const SCALED_MONITOR: ScreenMonitor = {
 /** On-screen character width; the 0.5 fraction asks for 80 px of room either side. */
 const CHAR_WPX = 160;
 
+/** One wide monitor under the travel: the feet stay on it at screen x 1500 and 1800, and its floor sits below the host top. */
+const TRAVEL_MONITOR: ScreenMonitor = {
+  bounds: { x: 0, y: 0, width: 2000, height: 1600 },
+  workArea: { x: 0, y: 0, width: 2000, height: 1500 },
+  scaleFactor: 1,
+};
+
 /** A window top under the fall (feet at x 700), 380 px below the feet. */
 const CATCHER = windowAt({
   x: 400,
@@ -288,6 +295,8 @@ function makeHarness(
     position?: { x: number; y: number };
     /** Canvas-local y of the feet anchor. null models an unloaded VRM. */
     feetY?: number | null;
+    /** Canvas-local x of the feet anchor. null models an unloaded VRM. */
+    feetX?: number | null;
     /** null models a probe the renderer cannot take (no VRM / projection failed). */
     charHpx?: number | null;
     reducedMotion?: boolean;
@@ -298,6 +307,8 @@ function makeHarness(
     monitor?: ScreenMonitor;
     monitors?: ScreenMonitor[];
     windows?: () => Promise<WindowRect[]>;
+    /** The adapter's conversion, as wired in production. */
+    clientToScreen?: (p: { x: number; y: number }) => Promise<{ x: number; y: number }>;
   } = {},
 ) {
   let tick: TickFn | null = null;
@@ -332,8 +343,9 @@ function makeHarness(
       },
       getCurrentMotion: () => currentMotion,
       getCharacterAnchor: () => {
+        const x = over.feetX === undefined ? 200 : over.feetX;
         const y = over.feetY === undefined ? FEET_Y : over.feetY;
-        return y === null ? null : { x: 200, y };
+        return x === null || y === null ? null : { x, y };
       },
       getPerchProbe: () => {
         const charHpx = over.charHpx === undefined ? CHAR_HPX : over.charHpx;
@@ -361,6 +373,8 @@ function makeHarness(
     onLand: lands,
     onCue: cues,
     onEnd: ends,
+    clientToScreen:
+      over.clientToScreen ?? (async (p) => ({ x: p.x + origin.x, y: p.y + origin.y })),
   };
 
   const faller = createFaller(deps);
@@ -542,6 +556,32 @@ describe("createFaller", () => {
     expect(h.lands).toHaveBeenCalledWith({ heightPx: 780, surface: FLOOR, fell: true });
     expect(h.cues).toHaveBeenCalledWith(780, false);
     expect(h.starts).not.toHaveBeenCalled();
+  });
+
+  it("lands a fall that starts during a travel under her, not under the travel's view", async () => {
+    // Real content origin (1000, 200); the travel's virtual window sits at (1300, 200),
+    // so the anchor's canvas px (500, 520) puts her feet at screen (1500, 720). The host
+    // top spans x 1400..1600 — under her, and out of reach of the view-shifted 1800.
+    const host = windowAt({ x: 1400, y: 900, width: 200, windowNumber: 5 });
+    const h = makeHarness({
+      position: { x: 1300, y: 200 },
+      feetX: 500,
+      feetY: 520,
+      reducedMotion: true,
+      monitor: TRAVEL_MONITOR,
+      windows: async () => [host],
+      clientToScreen: async (p) => ({ x: p.x + 1000, y: p.y + 200 }),
+    });
+
+    await expect(h.faller.drop()).resolves.toBe(true);
+
+    // Her feet stand on the host top: the window y that grounds them is 900 − (720 − 200).
+    expect(h.positions).toEqual([{ x: 1300, y: 380 }]);
+    expect(h.lands).toHaveBeenCalledWith({
+      heightPx: 180,
+      surface: { kind: "window", y: 900, target: host },
+      fell: true,
+    });
   });
 
   it("holds the cue back inside the cooldown window and lets it through after", async () => {
@@ -966,5 +1006,26 @@ describe("createFaller", () => {
 
     await h.faller.drop();
     expect(h.starts).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not move or start a drop stopped while its client-to-screen read is in flight", async () => {
+    const read = deferred<{ x: number; y: number }>();
+    let readStarted = false;
+    const h = makeHarness({
+      reducedMotion: true,
+      clientToScreen: () => {
+        readStarted = true;
+        return read.promise;
+      },
+    });
+    const pending = h.faller.drop();
+    await vi.waitFor(() => expect(readStarted).toBe(true));
+
+    h.faller.stop();
+    read.resolve({ x: WINDOW_POS.x + 200, y: WINDOW_POS.y + FEET_Y });
+
+    await expect(pending).resolves.toBe(false);
+    expect(h.positions).toEqual([]);
+    expect(h.starts).not.toHaveBeenCalled();
   });
 });

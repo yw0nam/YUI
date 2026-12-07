@@ -3,8 +3,7 @@
  * The browser only recognizes its own single screen.
  */
 
-import type { ScreenSource } from "../../../contract";
-import type { ScreenPoint } from "./screen-point";
+import type { ScreenPoint, ScreenSource } from "../../../contract";
 import type { ScreenCapture } from "./screenshot-context";
 
 export interface MonitorInfo {
