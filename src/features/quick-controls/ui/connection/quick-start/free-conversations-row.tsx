@@ -3,7 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { createProactiveSettings } from "../../../../../settings/cues/proactive-settings";
 import type { createScheduleSettings } from "../../../../../settings/cues/schedule-settings";
-import { SwitchRow, type SwitchRowStore } from "../../switches/switch-row";
+import { StoreSwitchRow, type SwitchRowStore } from "../../switches/store-switch-row";
 
 interface FreeConversationsRowProps {
   proactiveSettings: Pick<
@@ -44,7 +44,7 @@ export function FreeConversationsRow({
   const enabled = useSyncExternalStore(store.subscribe, () => store.get().enabled);
 
   return (
-    <SwitchRow
+    <StoreSwitchRow
       className="yui-start__conversations"
       labelKey="start.conversations_label"
       ariaKey="start.conversations_label"

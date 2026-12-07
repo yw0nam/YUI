@@ -10,7 +10,7 @@ import {
 import { Select } from "../../../../../ui/controls/select";
 import { CROSS_SVG } from "../../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../../ui/i18n";
-import { setValue } from "../set-value";
+import { setValue } from "../../sections/set-value/set-value";
 
 export function SpanRow({
   span,

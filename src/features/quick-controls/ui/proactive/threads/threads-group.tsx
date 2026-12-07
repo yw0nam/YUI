@@ -12,7 +12,7 @@ import {
 import { Segment } from "../../../../../ui/controls/segment/segment";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
-import type { SwitchRow, SwitchRowStore } from "../../switches/switch-row";
+import type { StoreSwitchRow, SwitchRowStore } from "../../switches/store-switch-row";
 import { SourceGroup } from "../source-group";
 
 const countLabel = (n: ReactionCount): string =>
@@ -50,7 +50,7 @@ function ThreadsSource({
   row,
   store,
 }: {
-  row: ComponentProps<typeof SwitchRow>;
+  row: ComponentProps<typeof StoreSwitchRow>;
   store: ThreadReactionThresholdsSettingsStore;
 }) {
   const snapshot = useSnapshot(store.get, store.subscribe);

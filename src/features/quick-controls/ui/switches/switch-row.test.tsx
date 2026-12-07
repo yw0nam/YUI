@@ -73,7 +73,7 @@ function build({
   return { el: page.el, unlock };
 }
 
-describe("SwitchRow — the message-window lock", () => {
+describe("StoreSwitchRow — the message-window lock", () => {
   it("locks the message window row with its reason while the unified window shows", () => {
     const messageWindowSettings = createMessageWindowSettings();
     const { el, unlock } = build({ messageWindowSettings });
@@ -106,7 +106,7 @@ describe("SwitchRow — the message-window lock", () => {
   });
 });
 
-describe("SwitchRow — the TTS row", () => {
+describe("StoreSwitchRow — the TTS row", () => {
   it("draws the TTS glyph before the label when the page has a TTS store", () => {
     const { el } = build({ ttsSettings: createFlagSettings(true) });
     const row = el.querySelector(".yui-tts-switch")?.closest(".yui-row");
