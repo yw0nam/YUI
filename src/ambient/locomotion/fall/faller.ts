@@ -413,6 +413,7 @@ export function createFaller(deps: FallerDeps): Faller {
     if (!feet || !probe) return "skipped";
     // Probes speak the pet window's client CSS px; screen points need the real window's content origin.
     const screenFeet = await deps.clientToScreen(feet);
+    if (stopped || generation !== startedAt) return "skipped";
     const feetX = screenFeet.x;
     const feetY = screenFeet.y;
     // The feet are what stands on a surface, and a window straddling a screen edge has its
