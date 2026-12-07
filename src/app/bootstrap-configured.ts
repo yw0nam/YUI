@@ -11,6 +11,7 @@ import {
   askRectBesidePet,
   createAskBridge,
   createAskWindowController,
+  createLocalAccessRequest,
   createPluginRequest,
   wireAskPerformance,
   wirePetAskWindow,
@@ -20,6 +21,7 @@ import {
   createCharacterMenuPorts,
   wireCharacterMenu,
 } from "../features/character-menu";
+import { createLocalAccessClient, wirePetFileDrop } from "../features/local-access";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
@@ -38,7 +40,9 @@ import { createMcpHost } from "../io/mcp-host/mcp-host";
 import { watchSkillCommands } from "../io/mcp-host/skill-commands";
 import type { ThreadsClient } from "../io/threads/threads-client";
 import { threadsWaitingProvider } from "../io/threads/threads-waiting";
+import { PRIVACY_URLS, privacyPaneOpener } from "../io/window/capture/open-privacy-pane";
 import type { ScreenCapturer } from "../io/window/capture/screen-source-provider";
+import { subscribeFileDrop } from "../io/window/file-drop/file-drop";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
 import { createFootprintReader } from "../io/window/geometry/footprint";
 import { screenWindow } from "../io/window/geometry/tauri-frame-window";
@@ -60,6 +64,7 @@ import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
+import { localAccessBlockedNotice } from "../ui/notices/local-access-blocked";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
@@ -256,6 +261,16 @@ const realFactories: ConfiguredBootstrapFactories = {
       name: phase1.menuHost.name,
     });
     register(asks.dispose);
+    const localAccess = createLocalAccessClient();
+    const petFileDrop = isTauri()
+      ? wirePetFileDrop({
+          subscribeFileDrop,
+          client: localAccess,
+          input: surfaces,
+          presetId: presetIdForWindow,
+        })
+      : null;
+    if (petFileDrop) register(petFileDrop.dispose);
     const petTools = createPetWindowTools({
       bound: phase1.bound === true,
       footprint,
@@ -274,6 +289,19 @@ const realFactories: ConfiguredBootstrapFactories = {
         asks,
         name: phase1.menuHost.name,
       }),
+      localAccess: {
+        client: localAccess,
+        requestAccess: createLocalAccessRequest({ asks, name: phase1.menuHost.name }),
+        onOsPermissionDenied: () =>
+          phase1.turnNotice.show(
+            localAccessBlockedNotice(
+              privacyPaneOpener(PRIVACY_URLS.files, "open-files-settings", {
+                tauri: isTauri(),
+                mac: isMacOS(),
+              }),
+            ),
+          ),
+      },
       run: wireYuiRun({
         stores: settings,
         asks,
@@ -568,6 +596,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           pushSocket: phase1.pushSocket,
           threads: phase1.threads,
           stopTurn: () => void stopTurn(),
+          clearLocalAccess: () => localAccess.clearPreset(presetIdForWindow()),
         }),
       }),
     );

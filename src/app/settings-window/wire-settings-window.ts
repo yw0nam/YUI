@@ -190,8 +190,9 @@ export async function wireSettingsWindow(deps: {
   // Read once: a locale change rebuilds the panel, and the page stays until the window closes.
   const openOnConnection = opensOnConnection(shared.getEndpoints());
   const configDefaults = quickControlsConfigDefaults(config);
+  const localAccess = createLocalAccessClient();
   const localAccessSection = createLocalAccessSection({
-    client: createLocalAccessClient(),
+    client: localAccess,
     presetName: (presetId) => {
       const entry = presetRegistry.get().list.find((p) => p.id === presetId);
       return entry
@@ -326,6 +327,7 @@ export async function wireSettingsWindow(deps: {
       onReplayFirstConversation: bridge.emitFirstConversationReplay,
       onOpenDevtools: bridge.emitOpenDevtools,
       localAccessSection,
+      clearLocalAccess: () => localAccess.clearPreset(presetIdForWindow()),
     });
   };
 

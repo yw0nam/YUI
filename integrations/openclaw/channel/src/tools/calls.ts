@@ -8,12 +8,17 @@ export type ToolResult = { text: string; images: string[] };
 const DISCONNECTED = "error: client disconnected";
 const TURN_STOPPED = "error: turn stopped";
 
-// The client bounds its own run (15 s body_action, 2 s rate_relation and address_character, 121 s yui_run); the adapter waits past each.
+// The client bounds its own run (15 s body_action, 2 s rate_relation and address_character, 121 s yui_run, 70 s the file tools, 130 s yui_exec); the adapter waits past each.
 const WAITS_MS: Record<string, number> = {
   body_action: 20_000,
   rate_relation: 7_000,
   address_character: 7_000,
   yui_run: 125_000,
+  yui_read_file: 75_000,
+  yui_write_file: 75_000,
+  yui_edit_file: 75_000,
+  yui_search_files: 75_000,
+  yui_exec: 135_000,
 };
 const DEFAULT_WAIT_MS = 20_000;
 

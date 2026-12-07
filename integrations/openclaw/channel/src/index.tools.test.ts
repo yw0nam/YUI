@@ -16,12 +16,21 @@ import {
 // The fixture hello declares body_action and a vocabulary.
 const BODY_ACTION = fixtures.client.hello.tools[0].function;
 
-/** A hello declaring every forwarded client tool beside body_action, so a YUI run assembles all five. */
+/** A hello declaring every forwarded client tool beside body_action, so a YUI run assembles all ten. */
 const ALL_TOOLS_HELLO = {
   ...fixtures.client.hello,
   tools: [
     ...fixtures.client.hello.tools,
-    ...["address_character", "rate_relation", "yui_run"].map((name) => ({
+    ...[
+      "address_character",
+      "rate_relation",
+      "yui_run",
+      "yui_read_file",
+      "yui_write_file",
+      "yui_edit_file",
+      "yui_search_files",
+      "yui_exec",
+    ].map((name) => ({
       type: "function",
       function: {
         name,
@@ -89,7 +98,12 @@ describe("client tools on the YUI socket", () => {
       "body_action",
       "generate_express",
       "rate_relation",
+      "yui_edit_file",
+      "yui_exec",
+      "yui_read_file",
       "yui_run",
+      "yui_search_files",
+      "yui_write_file",
     ]);
     for (const tool of tools) expect(tool.catalogMode).toBe("direct-only");
   });
@@ -136,6 +150,25 @@ describe("client tools on the YUI socket", () => {
     await client.take(1);
     await vi.advanceTimersByTimeAsync(20_000);
     expect(await answered(result)).toMatchObject({ content: [{ type: "text", text: "error: no reply from the client within 20 s" }] });
+  });
+
+  it.each([
+    ["yui_read_file", 75_000],
+    ["yui_write_file", 75_000],
+    ["yui_edit_file", 75_000],
+    ["yui_search_files", 75_000],
+    ["yui_exec", 135_000],
+  ] as const)("%s waits %i ms for an unanswered call", async (name, waitMs) => {
+    const client = await runningChat(ALL_TOOLS_HELLO);
+    const tool = toolNamed(name);
+    expect(tool?.name).toBe(name);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+    const result = tool?.execute("call-1", { path: "/notes.md", command: "ls", cwd: "/tmp" });
+    await client.take(1);
+    await vi.advanceTimersByTimeAsync(waitMs);
+    expect(await answered(result)).toMatchObject({
+      content: [{ type: "text", text: `error: no reply from the client within ${waitMs / 1000} s` }],
+    });
   });
 
   it.each([

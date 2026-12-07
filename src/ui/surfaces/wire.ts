@@ -58,6 +58,8 @@ export function wireMessageSurfaces(deps: {
     onPop: isTauri() ? () => deps.messageWindowSettings.setMode("popped") : undefined,
     namePlate: true,
     backlog: transcriptBacklog(deps.transcript.entriesAfterLastBoundary, deps.characterName.get),
+    // The pet window's own composer takes OS-dropped files; the message and unified windows keep theirs.
+    enableFileAttachments: isTauri(),
   });
   const messageBridge = createMessageBridge(undefined, { windowKind: "pet" });
   const remote = createRemoteSurfaces(messageBridge);

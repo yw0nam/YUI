@@ -92,7 +92,7 @@ key="yui-$(openssl rand -hex 16)" && [ ${#key} -eq 36 ] && openclaw config set c
 
 The plugin's client tools, the sessions tools and `ask_user` go in `tools.alsoAllow`, which adds to the active tool profile (`tools/lobster.md`, `alsoAllow`). `tools.allow` does not widen the `minimal` profile, and config validation rejects `allow` and `alsoAllow` in the same scope (measured).
 
-The names are `sessions_search`, `sessions_history`, `generate_express`, `rate_relation`, `address_character`, `yui_run`, `body_action` and `ask_user`. `ask_user` is OpenClaw's own question tool, and YUI shows its question as an Ask card. The `minimal` tool profile leaves it out (measured on OpenClaw 2026.11.12).
+The names are `sessions_search`, `sessions_history`, `generate_express`, `rate_relation`, `address_character`, `yui_run`, `body_action`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `ask_user`. `ask_user` is OpenClaw's own question tool, and YUI shows its question as an Ask card. The `minimal` tool profile leaves it out (measured on OpenClaw 2026.11.12).
 
 Check for an allowlist that would take effect. Read `tools.allow` globally, and under the agent in use (`main` unless the user names another) at `agents.entries.<agentId>.tools.allow`:
 
@@ -109,7 +109,7 @@ Otherwise read the current `tools.alsoAllow`, which may already hold names the u
 openclaw config get tools.alsoAllow
 ```
 
-Add only the missing names to the printed list, keeping the user's own names, and set the result. When the path is unset, the list is the eight names above. The `set` is a config write:
+Add only the missing names to the printed list, keeping the user's own names, and set the result. When the path is unset, the list is the thirteen names above. The `set` is a config write:
 
 ```bash
 openclaw config set tools.alsoAllow '<the existing names plus the missing names, as a JSON array>'
@@ -121,7 +121,7 @@ Then read it back:
 openclaw config get tools.alsoAllow
 ```
 
-**Check:** the last `get` prints a list that holds all eight names.
+**Check:** the last `get` prints a list that holds all thirteen names.
 
 ## 4. The gateway restart
 
@@ -180,5 +180,6 @@ Say this to the user, in your words:
 | The log holds `yui: refusing to serve <host> without channels.yui.key` | The host is not loopback and no key is set | Set `channels.yui.host` to `127.0.0.1` or provision a key (step 2), then steps 4 and 5 |
 | The log holds `yui: refused a hello for chat`, and the socket closes with `4401` | The key pasted in YUI differs from the gateway's | The user runs the step 6 command again and pastes the key it prints. Nothing changes on the gateway |
 | The character replies, but no expression changes, and no client tool runs | An allowlist leaves the tools out, or `tools.alsoAllow` lacks the names | Step 3 |
+| The character cannot read or write a file, search a folder, or run a command | `tools.alsoAllow` lacks one of the `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` names | Step 3 |
 | The character asks its question as plain text, and no Ask card shows | `tools.alsoAllow` lacks `ask_user` | Step 3 |
 | The plugin is missing from `plugins list`, or the gateway log shows a load error | The plugin failed to install or load | Report the error text from the gateway log. The fix is not verified |

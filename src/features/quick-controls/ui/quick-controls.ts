@@ -237,6 +237,8 @@ interface QuickControlsOptions {
   pushSocket?: PushSocketPanelPort;
   /** "Start fresh" calls it after the transcript boundary is written. */
   announceSessionReset?: () => void;
+  /** "Start fresh" clears the window's preset local-access grants and cancels its running commands. */
+  clearLocalAccess?: () => Promise<void> | void;
   /** Delegated-work list for the session section. The pet window publishes it. */
   delegations?: DelegationsPanelPort;
   /** Session diagnostics (context usage · last compression), read by the occupancy readout. */
@@ -405,6 +407,7 @@ export function createQuickControls({
   getEndpoints,
   pushSocket,
   announceSessionReset,
+  clearLocalAccess,
   delegations,
   sessionDiagnostics,
   sessionStore,
@@ -545,6 +548,7 @@ export function createQuickControls({
         sessionDiagnostics,
         sessionStore,
         announceSessionReset,
+        clearLocalAccess,
         pushSocket,
         isPushMode,
         delegations: delegationFeed,

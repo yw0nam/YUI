@@ -1,1 +1,12 @@
-["address_character", "body_action", "generate_express", "rate_relation", "yui_run"]
+[
+  "address_character",
+  "body_action",
+  "generate_express",
+  "rate_relation",
+  "yui_edit_file",
+  "yui_exec",
+  "yui_read_file",
+  "yui_run",
+  "yui_search_files",
+  "yui_write_file"
+]

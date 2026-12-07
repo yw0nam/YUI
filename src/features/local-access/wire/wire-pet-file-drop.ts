@@ -5,7 +5,7 @@ import type { SubscribeFileDrop } from "../../../io/window/file-drop/file-drop";
 import { createLogger } from "../../../logger";
 import type { LocalAccessClient } from "../io/local-access-client";
 
-const log = createLogger("pet-file-drop");
+const log = createLogger("wire-pet-file-drop");
 
 export interface PetFileDropInput {
   isInputOpen(): boolean;

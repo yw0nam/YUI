@@ -537,7 +537,7 @@ The description is read once per turn, when the turn builds its declared tools, 
 
 A plugin tool name resolves against the newest snapshot when the call runs (`plugins-api.ts`; `src/io/mcp-host/enabled-plugins.ts`).
 
-Five client-tool names and the skill name `add-plugin` are reserved. `src/contract/builtin-client-tools.json` lists `address_character`, `body_action`, `generate_express`, `rate_relation` and `yui_run`, and the MCP host hides a plugin tool that takes one of them.
+Ten client-tool names and the skill name `add-plugin` are reserved. `src/contract/builtin-client-tools.json` lists `address_character`, `body_action`, `generate_express`, `rate_relation`, `yui_edit_file`, `yui_exec`, `yui_read_file`, `yui_run`, `yui_search_files` and `yui_write_file`, and the MCP host hides a plugin tool that takes one of them.
 
 The built-in skill holds `add-plugin`, so the host hides a plugin skill of that name (`src-tauri/src/mcp_host/snapshot.rs`). Plugins resolve in enable order (`enabled_seq`), so the plugin enabled earlier keeps a name two plugins share.
 

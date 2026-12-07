@@ -38,7 +38,7 @@ describe("opener capability wiring", () => {
     ]);
   });
 
-  it("main window grants exactly one opener:allow-open-url: the web schemes and the microphone and screen recording privacy URLs", () => {
+  it("main window grants exactly one opener:allow-open-url: the web schemes and the microphone, screen recording and files privacy URLs", () => {
     const entries = openerEntries(DEFAULT_CAPABILITY);
     expect(entries).toHaveLength(1);
     expect(entries[0].allow).toEqual([
@@ -48,6 +48,7 @@ describe("opener capability wiring", () => {
       { url: "tel:*" },
       { url: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone" },
       { url: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture" },
+      { url: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders" },
     ]);
   });
 

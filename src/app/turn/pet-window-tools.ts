@@ -1,6 +1,8 @@
 /** The declared window tools and the yui API namespaces this window has. */
 
 import { invoke } from "@tauri-apps/api/core";
+import type { RequestLocalAccess } from "../../contract/local-access";
+import { createLocalAccessTools, type LocalAccessClient } from "../../features/local-access";
 import { createPluginsApi } from "../../features/plugins";
 import { createTerminalApi, createThreadsApi } from "../../features/threads";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
@@ -50,6 +52,13 @@ export function createPetWindowTools(deps: {
   threads: Pick<ThreadsClient, "threads"> | null;
   /** The Plugin request yui.plugins.add and remove ask with. */
   requestPlugin: RequestPlugin;
+  /** The window's local files and commands: the five builtin tools' client, grants, and OS-denied tell. */
+  localAccess: {
+    client: LocalAccessClient;
+    requestAccess: RequestLocalAccess;
+    /** Lets the status label offer the OS privacy pane when the system denies a folder. */
+    onOsPermissionDenied(path: string): void;
+  };
   /** What a yui_run script reaches. */
   run: YuiRunWindowPorts;
 }): {
@@ -97,6 +106,12 @@ export function createPetWindowTools(deps: {
     address,
     ...(deps.bound ? [] : createAvatarTools(getExecutor)),
     createYuiRunTool({ ...deps.run, namespaces }),
+    ...createLocalAccessTools({
+      client: deps.localAccess.client,
+      presetId: presetIdForWindow,
+      requestAccess: deps.localAccess.requestAccess,
+      onOsPermissionDenied: deps.localAccess.onOsPermissionDenied,
+    }),
   ];
   return {
     tools,
