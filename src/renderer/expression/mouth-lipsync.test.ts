@@ -16,6 +16,19 @@ function createExpressionManager(hasMouth = true) {
 }
 
 describe("createMouthLipsync — target and easing", () => {
+  it("clamps setOpen to the inclusive unit range", () => {
+    const mouth = createMouthLipsync();
+    const em = createExpressionManager();
+
+    mouth.setOpen(2);
+    mouth.step(10, em);
+    expect(mouth.openValue()).toBeCloseTo(1, 6);
+
+    mouth.setOpen(-1);
+    mouth.step(10, em);
+    expect(mouth.openValue()).toBeCloseTo(0, 6);
+  });
+
   it("eases toward the target by the elapsed time", () => {
     const mouth = createMouthLipsync();
     const em = createExpressionManager();

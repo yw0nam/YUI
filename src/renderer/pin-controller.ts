@@ -101,9 +101,9 @@ export function createPinController(deps: {
    * target edge in world-Y, and steps the perch offset toward it.
    *
    * The seat is read from the scene as last written, so the loop closes through whatever
-   * writes scene.position.y. Time-based step (PIN_LAMBDA) ⇒ settles in ~a tenth of a second
-   * and re-pins for free across window_sit variant swaps (each new pose's seat re-aligns).
-   * No-op when unset.
+   * writes scene.position.y. Time-based step (PIN_LAMBDA) ⇒ reaches 90 % of its target in
+   * about 40 ms and re-pins for free across window_sit variant swaps (each new pose's seat
+   * re-aligns). No-op when unset.
    */
   function stepPerch(camera: THREE.PerspectiveCamera, dt: number): void {
     if (perchTargetYpx === null || !currentVrm || !perchHipsBone) return;
@@ -123,7 +123,6 @@ export function createPinController(deps: {
       const delta = seatOffsetWorldY(seatPx.y, perchTargetYpx, wpp);
       // Sub-pixel residual ⇒ settled; lets the frame gate drop to idle fps once pinned.
       perchConverging = Math.abs(delta) > wpp;
-      // Time-based step toward the target offset (settles within ~a tenth of a second).
       perchOffsetY = THREE.MathUtils.damp(perchOffsetY, perchOffsetY + delta, PIN_LAMBDA, dt);
     } catch (err) {
       log.error("step_perch", { error: String(err) });
