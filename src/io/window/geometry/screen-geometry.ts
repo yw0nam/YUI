@@ -1,4 +1,17 @@
-/** The monitor and floor math every window mover shares, in screen points. */
+/**
+ * screen-geometry — the monitor and floor math every window mover shares.
+ *
+ * The ambient stroll, the drag-release fall and the agent's `move_to` all place the
+ * same OS window against the same floor line, so the containment test and the
+ * work-area bottom live here once.
+ *
+ * The floor is the work-area bottom of the monitor holding the window origin, and the
+ * character stands on it with her *feet* — the anchor the renderer projects, not the
+ * window box, which hangs below the floor by the framing margin.
+ *
+ * Every position and size here is in screen points: global logical points, top-left
+ * origin, y down.
+ */
 
 import type { ScreenRect } from "../../../contract";
 
@@ -20,25 +33,33 @@ export interface ScreenMonitor {
 }
 
 /** Whether two rects in the same space share any area; touching edges do not. */
-export function overlaps(_a: ScreenRect, _b: ScreenRect): boolean {
-  return false;
+export function overlaps(a: ScreenRect, b: ScreenRect): boolean {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
 
 /** The monitor whose bounds contain the point, or null. */
 export function monitorAtLogical(
-  _monitors: ScreenMonitor[],
-  _x: number,
-  _y: number,
+  monitors: ScreenMonitor[],
+  x: number,
+  y: number,
 ): ScreenMonitor | null {
-  return {} as ScreenMonitor;
+  return (
+    monitors.find(
+      (m) =>
+        x >= m.bounds.x &&
+        x < m.bounds.x + m.bounds.width &&
+        y >= m.bounds.y &&
+        y < m.bounds.y + m.bounds.height,
+    ) ?? null
+  );
 }
 
 /** How far apart two floor lines may read and still count as the same one, float rounding included. */
 export const FLOOR_LINE_TOLERANCE_PX = 1;
 
 /** The floor line — the monitor's work-area bottom in screen points. */
-export function floorPx(_monitor: ScreenMonitor): number {
-  return Number.NaN;
+export function floorPx(monitor: ScreenMonitor): number {
+  return monitor.workArea.y + monitor.workArea.height;
 }
 
 export interface DescentEdge {
@@ -52,21 +73,46 @@ export interface DescentEdge {
 }
 
 /** The lower-monitor screen edges reachable from `monitor`'s floor line. */
-export function descentEdges(
-  _monitors: ScreenMonitor[],
-  _monitor: ScreenMonitor,
-): DescentEdge[] {
-  return [{} as DescentEdge];
+export function descentEdges(monitors: ScreenMonitor[], monitor: ScreenMonitor): DescentEdge[] {
+  const topY = floorPx(monitor);
+  const left = monitor.workArea.x;
+  const right = left + monitor.workArea.width;
+  const edges: DescentEdge[] = [];
+
+  for (const lower of monitors) {
+    if (lower === monitor) continue;
+    const lowerTop = lower.bounds.y;
+    if (Math.abs(lowerTop - topY) > FLOOR_LINE_TOLERANCE_PX) continue;
+    const lowerLeft = lower.bounds.x;
+    const lowerRight = lower.bounds.x + lower.bounds.width;
+    const bottomY = floorPx(lower);
+    if (lowerLeft > left && lowerLeft < right) {
+      edges.push({ side: "right", edgeX: lowerLeft, topY, bottomY });
+    }
+    if (lowerRight > left && lowerRight < right) {
+      edges.push({ side: "left", edgeX: lowerRight, topY, bottomY });
+    }
+  }
+
+  return edges;
 }
 
 /** The descent edge at either end of `segment`, preferring the end nearest `x`. */
 export function edgeAtSegmentEnd(
-  _edges: DescentEdge[],
-  _segment: { left: number; right: number },
-  _windowWidth: number,
-  _x: number,
+  edges: DescentEdge[],
+  segment: { left: number; right: number },
+  windowWidth: number,
+  x: number,
 ): DescentEdge | null {
-  return {} as DescentEdge;
+  let nearest: { edge: DescentEdge; distance: number } | null = null;
+  for (const edge of edges) {
+    const end = edge.side === "right" ? segment.right : segment.left;
+    const edgeAtEnd = edge.side === "right" ? segment.right + windowWidth : segment.left;
+    if (Math.abs(edgeAtEnd - edge.edgeX) > FLOOR_LINE_TOLERANCE_PX) continue;
+    const distance = Math.abs(x - end);
+    if (!nearest || distance < nearest.distance) nearest = { edge, distance };
+  }
+  return nearest?.edge ?? null;
 }
 
 /**
@@ -75,12 +121,46 @@ export function edgeAtSegmentEnd(
  * monitor through the `hangPx` it hangs below the feet.
  */
 export function floorSegments(
-  _monitors: ScreenMonitor[],
-  _monitor: ScreenMonitor,
-  _windowWidth: number,
-  _hangPx: number,
+  monitors: ScreenMonitor[],
+  monitor: ScreenMonitor,
+  windowWidth: number,
+  hangPx: number,
 ): Array<{ left: number; right: number }> {
-  return [{ left: Number.NaN, right: Number.NaN }];
+  const floor = floorPx(monitor);
+  const start = monitor.workArea;
+  let left = start.x;
+  let right = start.x + start.width;
+  const absorbed = new Set([monitor]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const candidate of monitors) {
+      if (absorbed.has(candidate)) continue;
+      if (candidate.scaleFactor !== monitor.scaleFactor) continue;
+      if (Math.abs(floorPx(candidate) - floor) > FLOOR_LINE_TOLERANCE_PX) continue;
+      const wa = candidate.workArea;
+      const candLeft = wa.x;
+      const candRight = wa.x + wa.width;
+      if (candRight < left - 1 || candLeft > right + 1) continue;
+      left = Math.min(left, candLeft);
+      right = Math.max(right, candRight);
+      absorbed.add(candidate);
+      grew = true;
+    }
+  }
+  let segments = [{ left, right: right - windowWidth }];
+  for (const other of monitors) {
+    if (absorbed.has(other)) continue;
+    // The flash this guards against is a backing-scale mismatch, not overlap on its own —
+    // a same-scale monitor stacked below redraws cleanly and never needs the cut.
+    if (other.scaleFactor === monitor.scaleFactor) continue;
+    const top = other.bounds.y;
+    const bottom = top + other.bounds.height;
+    if (bottom <= floor || top >= floor + hangPx) continue;
+    const cutLeft = other.bounds.x - windowWidth;
+    const cutRight = other.bounds.x + other.bounds.width;
+    segments = segments.flatMap((seg) => cutSegment(seg, cutLeft, cutRight));
+  }
+  return segments.filter((seg) => seg.left <= seg.right);
 }
 
 /**
@@ -89,10 +169,33 @@ export function floorSegments(
  * stretches this would otherwise clamp out of.
  */
 export function clampToFloorSegments(
-  _segments: Array<{ left: number; right: number }>,
-  _x: number,
+  segments: Array<{ left: number; right: number }>,
+  x: number,
 ): number {
-  return Number.NaN;
+  let best = x;
+  let bestDist = Infinity;
+  for (const seg of segments) {
+    const clamped = Math.min(Math.max(x, seg.left), seg.right);
+    const dist = Math.abs(clamped - x);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = clamped;
+    }
+  }
+  return best;
+}
+
+/** `seg` with the window-origin stretch [cutLeft, cutRight) removed. */
+function cutSegment(
+  seg: { left: number; right: number },
+  cutLeft: number,
+  cutRight: number,
+): Array<{ left: number; right: number }> {
+  if (cutRight <= seg.left || cutLeft >= seg.right) return [seg];
+  const pieces: Array<{ left: number; right: number }> = [];
+  if (cutLeft > seg.left) pieces.push({ left: seg.left, right: cutLeft });
+  if (cutRight < seg.right) pieces.push({ left: cutRight, right: seg.right });
+  return pieces;
 }
 
 /**
@@ -101,14 +204,17 @@ export function clampToFloorSegments(
  * All arguments in logical pixels. Returns the clamped `{ x, y }`.
  */
 export function clampToWorkArea(
-  _x: number,
-  _y: number,
-  _w: number,
-  _h: number,
-  _workX: number,
-  _workY: number,
-  _workW: number,
-  _workH: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  workX: number,
+  workY: number,
+  workW: number,
+  workH: number,
 ): { x: number; y: number } {
-  return { x: Number.NaN, y: Number.NaN };
+  return {
+    x: Math.max(workX, Math.min(x, workX + workW - w)),
+    y: Math.max(workY, Math.min(y, workY + workH - h)),
+  };
 }
