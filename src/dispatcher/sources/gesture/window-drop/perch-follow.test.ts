@@ -150,6 +150,22 @@ describe("perch-follow", () => {
     });
   });
 
+  it("keeps the seat on the host when the pet window's scale changes mid-follow", async () => {
+    const { subject, host, petWindow, onLost } = follow();
+    subject.start(7, onLost);
+    await step();
+
+    // Mid-follow her frame reads a new origin on the 2x monitor; the baseline (260, 370) still carries her.
+    petWindow.frame.mockResolvedValue({ x: 400, y: 400, width: 400, height: 600 });
+    host.rect = win({ windowNumber: 7, x: 400, y: 450 });
+    await step();
+
+    // Baseline origin plus the host's (100, 50) delta, not the frame read again.
+    expect(petWindow.moveTo).toHaveBeenLastCalledWith(360, 420);
+    expect(petWindow.frame).toHaveBeenCalledTimes(1);
+    expect(onLost).not.toHaveBeenCalled();
+  });
+
   it("calls its timers detached, as WebKit's brand check requires", async () => {
     // A native timer throws when called as a method of anything but the window.
     const branded = <Args extends unknown[], R>(native: (...args: Args) => R) =>
