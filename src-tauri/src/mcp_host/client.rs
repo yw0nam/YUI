@@ -1,4 +1,4 @@
-//! The host's MCP client handler: a server's signals notification becomes a signals payload.
+//! The host's MCP client handler: advertises the signals capability and turns a server's signals notification into a signals payload.
 
 use super::host::Host;
 use super::server::PluginLog;

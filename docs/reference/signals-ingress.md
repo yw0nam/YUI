@@ -199,7 +199,7 @@ Urgent turns are capped by their own hourly rate limit, `rate_limit.urgent_max` 
 
 ## From a plugin
 
-During MCP `initialize`, the MCP host advertises `capabilities.extensions["io.github.yw0nam.yui/signals"] = {"version": 1}`. A shared MCP server checks this capability on each connection; a v1-only server starts sending signal notifications after `notifications/initialized` only when the advertised version is `1`, and otherwise skips its signal poller while continuing to serve ordinary tools.
+During MCP `initialize`, the MCP host advertises `capabilities.extensions["io.github.yw0nam.yui/signals"] = {"version": 1}`. `version` is the breaking wire version (additive changes keep `1`). An MCP server shared across hosts checks this capability on each connection; a v1-only server sends signal notifications after `notifications/initialized` only when the advertised version is `1`, and otherwise sends none while continuing to serve ordinary tools.
 
 A YUI-hosted MCP server sends a signal group as the notification `notifications/io.github.yw0nam.yui/signals`. Its `params` is the `POST /signals` body, a `signals` array and an `envelope`, and the MCP host applies the same checks: `signals` is an array, the envelope is present and not null, and each item is at most 16 KiB.
 
