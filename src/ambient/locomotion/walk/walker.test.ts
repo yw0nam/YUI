@@ -229,21 +229,17 @@ function makeHarness(
   let travelWin: ReturnType<typeof makeRealWindow> | null = null;
   function makeRealWindow(onSet?: (x: number, y: number) => void) {
     return {
-      outerPosition: async () => over.position ?? WINDOW_POS,
-      outerSize: async () => ({ width: 400, height: 600 }),
-      scaleFactor: async () => 1,
       frame: async () => ({ ...(over.position ?? WINDOW_POS), width: 400, height: 600 }),
-      setPositionLogical: async (x: number, y: number) => {
-        onSet?.(x, y);
-        logicalCalls.push({ x, y });
-        positions.push({ x, y });
-      },
       moveTo: async (x: number, y: number) => {
         onSet?.(x, y);
         logicalCalls.push({ x, y });
         positions.push({ x, y });
       },
-      // A travel's virtual window takes a frame too; these movers never set one.
+      // The interim `Travel.win` type requires these; the walker reads only frame and moveTo.
+      outerPosition: async () => over.position ?? WINDOW_POS,
+      outerSize: async () => ({ width: 400, height: 600 }),
+      scaleFactor: async () => 1,
+      setPositionLogical: async (_x: number, _y: number) => {},
       setFrameLogical: async (_x: number, _y: number, _width: number, _height: number) => {},
       setFrame: async (_rect: { x: number; y: number; width: number; height: number }) => {},
     };
@@ -635,7 +631,7 @@ describe("createWalker", () => {
     expect(h.motions).toEqual([{ id: WALK_MOTION_ID }]);
 
     h.walker.cancel();
-    const win = { setPositionLogical: async () => {} } as unknown as Travel["win"];
+    const win = { moveTo: async () => {} } as unknown as Travel["win"];
     resolveBegin({ win, end: async () => {} });
     for (let i = 0; i < 10; i++) await h.frame();
 
