@@ -1,5 +1,5 @@
 /**
- * threads-window-settings — the Threads window's frame (its panel's screen rect in logical px),
+ * threads-window-settings — the Threads window's frame (its panel's screen rect in screen points),
  * whether its list is collapsed to the rail, the list's dragged width, and its terminals' font size.
  * Per device: never synced cross-window.
  */

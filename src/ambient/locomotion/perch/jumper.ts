@@ -27,7 +27,7 @@ const JUMP_MOTION_ID = "jump";
 export interface JumpPlan {
   target: WindowRect;
   side: "left" | "right";
-  /** Global x (logical px) the feet leave the host from. */
+  /** Global x (screen points) the feet leave the host from. */
   takeoffX: number;
   /** Global x the feet come down on. */
   landingX: number;
@@ -159,7 +159,7 @@ export type JumpOutcome = "landed" | "lost" | "cancelled" | "refused";
 interface Jumper {
   /**
    * Cross to `plan.target`, the character already standing on the host's edge at
-   * `plan.takeoffX`. `anchor` is the feet offset inside the pet window (logical px).
+   * `plan.takeoffX`. `anchor` is the feet offset inside the pet window (canvas px).
    * `onTakeoff` fires on the frame her feet actually leave the host — the point of no
    * return, after which the caller's old seat is gone. A clip taken away before that
    * comes back `refused`, with her still standing where she started.

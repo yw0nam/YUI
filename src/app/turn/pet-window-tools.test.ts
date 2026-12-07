@@ -89,6 +89,13 @@ it("reads the body, screen and waiting rows only once attached", async () => {
       frameWindow: () => ({
         frame: async () => ({ x: 0, y: 0, width: 100, height: 100 }),
       }),
+      listMonitors: async () => [
+        {
+          bounds: { x: 0, y: 0, width: 1000, height: 1000 },
+          workArea: { x: 0, y: 0, width: 1000, height: 1000 },
+          scaleFactor: 1,
+        },
+      ],
     },
   });
   petTools.setWaiting(() => [

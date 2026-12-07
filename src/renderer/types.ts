@@ -186,7 +186,7 @@ export interface Renderer {
   /** Fades the canvas in, with no bounce. */
   appear(): Promise<void>;
   /**
-   * Live hand positions in pet-window logical px, projected the same way the feet and
+   * Live hand positions in pet-window canvas px, projected the same way the feet and
    * seat anchors are. null with no VRM or no hand bones. Diagnostic: it is how a mover
    * measures where the hands actually land against the thing they reach for.
    */

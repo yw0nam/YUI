@@ -6,7 +6,7 @@
  * they run in vitest node env (same pattern as project-anchor.ts).
  *
  * Coordinate spaces:
- *  - pet-window CSS px == logical px == "points" (origin top-left of canvas).
+ *  - pet-window CSS px (canvas px) (origin top-left of canvas).
  *  - global screen target rects (kCGWindowBounds) are also in points, top-left.
  *
  * Screen-Y is inverted (down = +y). Moving the character +worldY moves the
@@ -16,7 +16,7 @@
 import * as THREE from "three";
 import type { ScreenRect } from "../../../contract";
 
-/** Screen point in pet-window pixels (== logical px == points). */
+/** A point in pet-window canvas px. */
 export interface ScreenPoint {
   /** Pixels from the left edge of the canvas. */
   x: number;

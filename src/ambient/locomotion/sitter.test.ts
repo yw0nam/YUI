@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { RenderMotionSignal, TickContext, TickFn } from "../../renderer";
 import { createSitter, type SitterDeps } from "./sitter";
 
-/** Feet and seat in canvas-local logical px while standing: the seat is 120 px up. */
+/** Feet and seat in canvas px while standing: the seat is 120 px up. */
 const ANCHOR = { x: 200, y: 420 };
 const SEAT = { x: 200, y: 300 };
 const SIT = { id: "window_sit", fade_ms: 500 };

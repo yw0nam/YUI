@@ -82,7 +82,7 @@ export function planStepOff(opts: {
   span: { left: number; right: number };
   /** How far past the edge she walks — the same room a landing surface has to offer. */
   roomPx: number;
-  /** Logical x range she has to come down inside; `right` is the first x past it. */
+  /** Screen-point x range she has to come down inside; `right` is the first x past it. */
   workArea: { left: number; right: number };
   rng: Rng;
 }): { edge: "left" | "right"; toX: number } | null {

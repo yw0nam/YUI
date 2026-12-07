@@ -12,9 +12,8 @@ import {
   type Window,
 } from "@tauri-apps/api/window";
 import type { ScreenRect } from "../../../contract";
-import { isMacOS, isTauri, isWindows } from "../../../tauri-env";
+import { isMacOS, isWindows } from "../../../tauri-env";
 import type { ScreenMonitor, ScreenWindow } from "./screen-geometry";
-import type { FrameWindow } from "./travel-frame";
 
 type Point = { x: number; y: number };
 
@@ -169,19 +168,4 @@ export async function placeFrameAtScale(rect: ScreenRect, scale: number): Promis
   await win.setSize(new PhysicalSize(to.width, to.height));
   await win.setPosition(new PhysicalPosition(to.x, to.y));
   return true;
-}
-
-/** The real window's frame seam; null outside Tauri (Vite dev), where no window moves. */
-export async function tauriFrameWindow(): Promise<FrameWindow | null> {
-  if (!isTauri()) return null;
-  const win = getCurrentWindow();
-  return {
-    ...screenWindow(win),
-    outerPosition: () => win.outerPosition(),
-    outerSize: () => win.outerSize(),
-    scaleFactor: () => win.scaleFactor(),
-    setPositionLogical: (x, y) => win.setPosition(new LogicalPosition(x, y)),
-    setFrameLogical: (x, y, width, height) =>
-      invoke("set_frame_logical", { x, y, width, height }) as Promise<void>,
-  };
 }

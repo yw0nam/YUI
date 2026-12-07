@@ -83,6 +83,13 @@ function wired() {
     abortTravel: vi.fn(async () => {}),
     frame: {
       frameWindow: () => ({ frame, moveTo, setFrame }),
+      listMonitors: async () => [
+        {
+          bounds: { x: 0, y: 0, width: 1440, height: 900 },
+          workArea: { x: 0, y: 25, width: 1440, height: 875 },
+          scaleFactor: 2,
+        },
+      ],
     },
   };
   const actions = {

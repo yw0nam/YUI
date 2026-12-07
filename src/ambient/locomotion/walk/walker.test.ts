@@ -211,7 +211,7 @@ function makeHarness(
   const motions: Array<RenderMotionSignal | null> = [];
   const yaws: Array<{ rad: number; easeMs: number }> = [];
   const positions: Array<{ x: number; y: number }> = [];
-  const logicalCalls: Array<{ x: number; y: number }> = [];
+  const pointCalls: Array<{ x: number; y: number }> = [];
   let currentMotion: { id: string; vrma_path: string } | null = over.currentMotion ?? {
     id: "idle",
     vrma_path: "/motions/calm.vrma",
@@ -220,7 +220,7 @@ function makeHarness(
   const ends = vi.fn();
   const descends = vi.fn();
   // Fake travel frame: begin() hands back a virtual window that shares the same position
-  // state as the real one (so positions/logicalCalls keep reading the true window) but
+  // state as the real one (so positions/pointCalls keep reading the true window) but
   // logs its own calls separately, proving a step moved through the travel and not the
   // real window directly.
   const travelBeginCalls: Array<{ x: number; y: number }> = [];
@@ -232,15 +232,9 @@ function makeHarness(
       frame: async () => ({ ...(over.position ?? WINDOW_POS), width: 400, height: 600 }),
       moveTo: async (x: number, y: number) => {
         onSet?.(x, y);
-        logicalCalls.push({ x, y });
+        pointCalls.push({ x, y });
         positions.push({ x, y });
       },
-      // The interim `Travel.win` type requires these; the walker reads only frame and moveTo.
-      outerPosition: async () => over.position ?? WINDOW_POS,
-      outerSize: async () => ({ width: 400, height: 600 }),
-      scaleFactor: async () => 1,
-      setPositionLogical: async (_x: number, _y: number) => {},
-      setFrameLogical: async (_x: number, _y: number, _width: number, _height: number) => {},
       setFrame: async (_rect: { x: number; y: number; width: number; height: number }) => {},
     };
   }
@@ -338,7 +332,7 @@ function makeHarness(
     motions,
     yaws,
     positions,
-    logicalCalls,
+    pointCalls,
     travelBeginCalls,
     travelLogicalCalls,
     travelEndCalls: () => travelEndCalls,
@@ -550,7 +544,7 @@ describe("createWalker", () => {
     for (let i = 0; i < 60; i++) await h.frame();
     expect(h.positions.at(-1)!.x).toBe(-400);
     // Every step drew through the travel's virtual window, not the real one directly.
-    expect(h.travelLogicalCalls).toEqual(h.logicalCalls);
+    expect(h.travelLogicalCalls).toEqual(h.pointCalls);
     expect(h.travelLogicalCalls.length).toBeGreaterThan(0);
     expect(h.travelEndCalls()).toBe(1);
   });
@@ -631,7 +625,11 @@ describe("createWalker", () => {
     expect(h.motions).toEqual([{ id: WALK_MOTION_ID }]);
 
     h.walker.cancel();
-    const win = { moveTo: async () => {} } as unknown as Travel["win"];
+    const win = {
+      frame: async () => ({ x: 0, y: 0, width: 400, height: 600 }),
+      moveTo: async () => {},
+      setFrame: async () => {},
+    };
     resolveBegin({ win, end: async () => {} });
     for (let i = 0; i < 10; i++) await h.frame();
 

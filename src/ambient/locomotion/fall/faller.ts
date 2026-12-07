@@ -395,7 +395,7 @@ export function createFaller(deps: FallerDeps): Faller {
   async function begin(settle: () => void, opts: DropOptions): Promise<Begun> {
     const startedAt = generation;
     const cfg = deps.getConfig();
-    // Feet in canvas-local logical px; the window bottom sits well below them.
+    // Feet in canvas px; the window bottom sits well below them.
     const feet = renderer.getCharacterAnchor();
     const probe = renderer.getPerchProbe();
     const charWpx = renderer.getCharacterWidthPx();

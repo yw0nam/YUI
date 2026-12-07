@@ -3,8 +3,7 @@
 import type { HitTestKnobs } from "../../../config/validators/avatar/types";
 import type { MenuKind, MenuState, SettingsBridge } from "../../../io/bridge/settings-bridge";
 import { focusCurrentWindow } from "../../../io/window/current-window";
-import type { ScreenWindow } from "../../../io/window/geometry/screen-geometry";
-import { listScreenMonitors } from "../../../io/window/geometry/tauri-frame-window";
+import type { ScreenMonitor, ScreenWindow } from "../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import type { MenuActions } from "../ui/character-menu";
@@ -24,7 +23,10 @@ export function wireCharacterMenu(deps: {
   name: () => string;
   renderer: Pick<Renderer, "getTapPoints" | "getSilhouetteBounds">;
   locomotion: Parameters<typeof createPetMenuOpener>[0]["locomotion"] & {
-    frame: { frameWindow(): Pick<ScreenWindow, "frame"> };
+    frame: {
+      frameWindow(): Pick<ScreenWindow, "frame">;
+      listMonitors(): Promise<ScreenMonitor[]>;
+    };
   };
   hitTest: () => HitTestKnobs;
   bridge: Pick<SettingsBridge, "emitCharacterMenu" | "onCharacterMenu">;
@@ -42,15 +44,7 @@ export function wireCharacterMenu(deps: {
     overlay: deps.overlay,
     locomotion: deps.locomotion,
     readPlacement: () =>
-      readMenuPlacement({
-        renderer: deps.renderer,
-        locomotion: {
-          frame: {
-            frameWindow: deps.locomotion.frame.frameWindow,
-            listMonitors: listScreenMonitors,
-          },
-        },
-      }),
+      readMenuPlacement({ renderer: deps.renderer, locomotion: deps.locomotion }),
     ports: deps.ports,
     subscribeRest: deps.subscribeRest,
     subscribeAttitude: deps.subscribeAttitude,

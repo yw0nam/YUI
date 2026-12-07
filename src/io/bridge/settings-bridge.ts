@@ -109,7 +109,7 @@ export interface SpeechStream {
 /** The Threads window's top-level tabs. */
 export type ThreadsTab = "threads" | "terminal";
 
-/** Main asking the Threads window to open on `tab`, grown out of the chip at `chip` (screen logical px) when there is one. */
+/** Main asking the Threads window to open on `tab`, grown out of the chip at `chip` (screen points) when there is one. */
 export interface ThreadsOpen {
   chip?: ScreenRect;
   tab?: ThreadsTab;
@@ -177,9 +177,9 @@ export type CharacterMenu =
       kind: MenuKind;
       name: string;
       state: MenuState;
-      /** Her window, in global logical px. */
+      /** Her window, in screen points. */
       frame: ScreenRect;
-      /** The work area of her monitor, in global logical px. */
+      /** The work area of her monitor, in screen points. */
       workArea: ScreenRect;
       /** Where the columns start, in her window's px. */
       head: number;

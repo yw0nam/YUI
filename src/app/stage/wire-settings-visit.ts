@@ -6,7 +6,7 @@ import type { MotionKind } from "../../contract";
 import { createSettingsVisit } from "../../features/settings-visit";
 import type { SettingsBridge } from "../../io/bridge/settings-bridge";
 import { lastBackendEmotion } from "../../io/chat/last-emotion/last-emotion";
-import { listScreenMonitors, placeFrameAtScale } from "../../io/window/geometry/tauri-frame-window";
+import { placeFrameAtScale } from "../../io/window/geometry/tauri-frame-window";
 import type { HitTestController } from "../../io/window/pet/hit-test";
 import { waitRefit } from "../../io/window/pet/page-refit";
 import { attachDock, detachDock, onSettingsStageEnded } from "../../io/window/pet/window-dock";
@@ -54,7 +54,7 @@ export function wireSettingsVisit(deps: {
     storage: sessionStorage,
     isBusy: () => locomotion.getAvatarExecutor()?.isBusy() ?? false,
     peek: deps.peek,
-    locomotion: { ...locomotion, frame: { ...locomotion.frame, listMonitors: listScreenMonitors } },
+    locomotion,
     renderer: deps.renderer,
     hitTest: deps.hitTest,
     dock: { attach: attachDock, detach: detachDock },

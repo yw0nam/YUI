@@ -338,7 +338,7 @@ export function pickMonitorWalls(args: {
   /** The one the pet stands on. */
   monitor: ScreenMonitor;
   feetX: number;
-  /** Logical floor of `monitor`. */
+  /** Screen-point floor of `monitor`. */
   floor: number;
   /** Longest approach walk, borrowed from the stroll's own reach. */
   maxWalkPx: number;

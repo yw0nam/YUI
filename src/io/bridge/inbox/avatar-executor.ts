@@ -43,7 +43,7 @@ import type {
 
 const log = createLogger("avatar-executor");
 
-/** Inset from the work-area edges for the left/right/top spots (logical px). */
+/** Inset from the work-area edges for the left/right/top spots (screen points). */
 const EDGE_MARGIN_PX = 24;
 
 export interface AvatarExecutorDeps {

@@ -60,7 +60,6 @@ function harness(
     width: opts.size?.width ?? 400,
     height: opts.size?.height ?? 600,
   };
-  const scale = 2;
   type Size = { width: number; height: number };
   const start: Size = { width: real.width, height: real.height };
   const startHeight = start.height;
@@ -115,20 +114,7 @@ function harness(
       return {
         win: {
           ...frameWindow,
-          // The travel window type declares the old accessors beside the points ones.
           frame: async () => ({ ...virtual }),
-          outerPosition: async () => ({ x: virtual.x * scale, y: virtual.y * scale }),
-          outerSize: async () => ({ width: virtual.width * scale, height: virtual.height * scale }),
-          scaleFactor: async () => scale,
-          setPositionLogical: async (x: number, y: number) => {
-            Object.assign(virtual, { x, y });
-            walked.push([x, y]);
-          },
-          setFrameLogical: async (x: number, y: number, width: number, height: number) => {
-            Object.assign(virtual, { x, y, width, height });
-            walked.push([x, y]);
-            sized.push([width, height]);
-          },
           moveTo: async (x: number, y: number) => {
             Object.assign(virtual, { x, y });
             walked.push([x, y]);

@@ -162,7 +162,7 @@ function makeHarness(
     sitDropPx?: number;
     /** All monitors, for a monitor-wall climb. Defaults to the single MONITOR fixture. */
     monitors?: ScreenMonitor[];
-    /** On-screen character width in logical px. */
+    /** On-screen character width in canvas px. */
     charWpx?: number | null;
     /** Random draw for descent choices. */
     rng?: () => number;
@@ -177,7 +177,7 @@ function makeHarness(
   const motions: Array<RenderMotionSignal | null> = [];
   const yaws: Array<{ rad: number; easeMs: number }> = [];
   const positions: Array<{ x: number; y: number }> = [];
-  const logicalCalls: Array<{ x: number; y: number }> = [];
+  const pointCalls: Array<{ x: number; y: number }> = [];
   const walkTargets: number[] = [];
   const walkTravelActive: boolean[] = [];
   /** Clip-local time of the current motion when each walkTo arrived. */
@@ -186,12 +186,12 @@ function makeHarness(
   const walkHolds: boolean[] = [];
   let pos = { ...(over.position ?? WINDOW_POS) };
   // Fake travel frame: begin() hands back a virtual window that shares `pos` with the
-  // real one (so at()/logicalCalls/positions keep reading the true window state) but
+  // real one (so at()/pointCalls/positions keep reading the true window state) but
   // logs its own calls separately, proving a leg moved through the travel and not the
   // real window directly.
   const travelBeginCalls: Array<{ x: number; y: number }> = [];
   const travelBeginVia: Array<Array<{ x: number; y: number }> | undefined> = [];
-  const travelLogicalCalls: Array<{ x: number; y: number }> = [];
+  const travelPointCalls: Array<{ x: number; y: number }> = [];
   let travelEndCalls = 0;
   let travelWin: ReturnType<typeof makeRealWindow> | null = null;
   function makeRealWindow(onSet?: (x: number, y: number) => void) {
@@ -199,7 +199,7 @@ function makeHarness(
       frame: async () => ({ x: pos.x, y: pos.y, width: 400, height: 600 }),
       moveTo: async (x: number, y: number) => {
         onSet?.(x, y);
-        logicalCalls.push({ x, y });
+        pointCalls.push({ x, y });
         pos = { x, y: over.minY === undefined ? y : Math.max(y, over.minY) };
         positions.push({ ...pos });
       },
@@ -211,13 +211,7 @@ function makeHarness(
       travelBeginCalls.push(end);
       travelBeginVia.push(via);
       const win = {
-        ...makeRealWindow((x, y) => travelLogicalCalls.push({ x, y })),
-        // The interim FrameWindow keeps the legacy movers; the climber calls none of them.
-        outerPosition: async () => ({ ...pos }),
-        outerSize: async () => ({ width: 400, height: 600 }),
-        scaleFactor: async () => 1,
-        setPositionLogical: async () => {},
-        setFrameLogical: async () => {},
+        ...makeRealWindow((x, y) => travelPointCalls.push({ x, y })),
         setFrame: async () => {},
       };
       travelWin = win;
@@ -443,7 +437,7 @@ function makeHarness(
     motions,
     yaws,
     positions,
-    logicalCalls,
+    pointCalls,
     windowReads: () => windowReads,
     walkTargets,
     walkTravelActive,
@@ -466,7 +460,7 @@ function makeHarness(
     at: () => ({ ...pos }),
     travelBeginCalls,
     travelBeginVia,
-    travelLogicalCalls,
+    travelPointCalls,
     travelEndCalls: () => travelEndCalls,
     setPos: (next: { x: number; y: number }) => {
       pos = { ...next };
@@ -1379,8 +1373,9 @@ describe("createClimber — monitor descent", () => {
     expect(h.walkTargets).toEqual([-ANCHOR.x]);
     expect(h.walkTravelActive).toEqual([true]);
     expect(h.motions).toEqual([{ id: CLIMB_DOWN_MOTION_ID }, { id: CLIMB_DOWN_LANDING_MOTION_ID }]);
-    expect(h.travelLogicalCalls).toEqual(h.logicalCalls);
+    expect(h.travelPointCalls).toEqual(h.pointCalls);
     expect(h.at()).toEqual({ x: -50, y: 1017 - ANCHOR.y });
+    expect(h.at().y - upperFloorPosition.y).toBe(1017);
     expect(h.travelEndCalls()).toBe(1);
     expect(h.outcomes).toEqual([
       { kind: "start", direction: "down", target: DESCENT_MONITOR_TARGET },
@@ -1589,7 +1584,7 @@ describe("createClimber — monitor wall", () => {
       { kind: "start", direction: "up", target: expect.objectContaining({ kind: "monitor" }) },
       { kind: "end", direction: "up" },
     ]);
-    expect(h.logicalCalls.length).toBeGreaterThan(0);
+    expect(h.pointCalls.length).toBeGreaterThan(0);
     // Feet land on the upper floor line (y = 0) at the climbed edge (x = 0).
     expect(h.at()).toEqual({ x: -ANCHOR.x, y: -ANCHOR.y });
   });
@@ -1639,11 +1634,11 @@ describe("createClimber — monitor wall", () => {
       { kind: "start", direction: "up", target: expect.objectContaining({ kind: "monitor" }) },
       { kind: "end", direction: "up" },
     ]);
-    expect(h.logicalCalls.length).toBeGreaterThan(1);
+    expect(h.pointCalls.length).toBeGreaterThan(1);
     // Every write stays inside the climb's own span — a scale leak would overshoot it.
     const startY = 597;
     const endY = 0 - ANCHOR.y;
-    for (const call of h.logicalCalls) {
+    for (const call of h.pointCalls) {
       expect(call.y).toBeLessThanOrEqual(startY + 1);
       expect(call.y).toBeGreaterThanOrEqual(endY - 1);
     }
@@ -1653,7 +1648,7 @@ describe("createClimber — monitor wall", () => {
     // The frame also covers the approach's stand-off origin (edgeX 0 + wall offset 75,
     // minus anchorX), on the far side of the corner from the landing.
     expect(h.travelBeginVia).toEqual([[{ x: -125, y: 597 }]]);
-    expect(h.travelLogicalCalls).toEqual(h.logicalCalls);
+    expect(h.travelPointCalls).toEqual(h.pointCalls);
     expect(h.travelEndCalls()).toBe(1);
     // The pull-over corner (edgeX 0) sits outside the segment, so she walks in to it.
     expect(h.walkTargets[h.walkTargets.length - 1]).toBe(-400);
