@@ -186,7 +186,11 @@ let turnFeed: TurnFeed;
 let turnLog: TurnLog;
 let onUsage: Mock<(usage: Usage) => void>;
 
-function wire(feed: TurnFeed = turnFeed, tools: readonly ClientTool[] = []) {
+function wire(
+  feed: TurnFeed = turnFeed,
+  tools: readonly ClientTool[] = [],
+  extra: { isHeld?: () => boolean } = {},
+) {
   return wirePushTransport({
     socket,
     tools: createClientToolRegistry(tools),
@@ -200,6 +204,7 @@ function wire(feed: TurnFeed = turnFeed, tools: readonly ClientTool[] = []) {
     reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
     onUsage,
     log,
+    ...extra,
   });
 }
 
@@ -1249,5 +1254,128 @@ describe("wirePushMode", () => {
 
     port.show();
     expect(connect).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("wirePushTransport — hold gate", () => {
+  it("drops an unsolicited turn across tool_status, reasoning, speech, and render while keeping turn_end usage and clearing at turn_end", () => {
+    let held = true;
+    wire(turnFeed, [], { isHeld: () => held });
+
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "hermes-1",
+      tool_id: "web_search",
+      state: "running",
+    });
+    held = false;
+    socket.pushReasoning({ type: "reasoning", turn_id: "hermes-1", delta: "Thinking" });
+    expect(reasoning.get()).toEqual({ text: "", live: false });
+
+    socket.pushSpeech({
+      type: "speech",
+      turn_id: "hermes-1",
+      segments: [{ speech: "One." }],
+    });
+    socket.pushRender({ ...RENDER, turn_id: "hermes-1" });
+
+    expect(toolStatusSink).not.toHaveBeenCalled();
+    expect(reasoning.get()).toEqual({ text: "", live: false });
+    expect(turnOutput.delta).not.toHaveBeenCalled();
+    expect(turnOutput.cueWithSpeech).not.toHaveBeenCalled();
+    expect(transcript).toEqual([]);
+    expect(records).toEqual([]);
+
+    const usage: Usage = { input_tokens: 10, output_tokens: 5, total_tokens: 15 };
+    socket.pushTurnEnd({ type: "turn_end", turn_id: "hermes-1", usage });
+    expect(onUsage).toHaveBeenCalledExactlyOnceWith(usage);
+
+    socket.pushRender({ ...RENDER, turn_id: "hermes-1" });
+    expect(turnOutput.delta).toHaveBeenCalledWith("All green.\n", {
+      turn_id: "hermes-1",
+      event_name: "backend",
+    });
+    expect(records).toHaveLength(1);
+  });
+
+  it("keeps an admitted unsolicited turn playing and settles the feed when a hold starts mid-turn", () => {
+    let held = false;
+    wire(turnFeed, [], { isHeld: () => held });
+
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "hermes-2",
+      tool_id: "web_search",
+      state: "running",
+    });
+    socket.pushReasoning({ type: "reasoning", turn_id: "hermes-2", delta: "Thinking" });
+    expect(reasoning.get()).toEqual({ text: "Thinking", live: true });
+
+    held = true;
+    socket.pushRender({ ...RENDER, turn_id: "hermes-2", reasoning: "Thinking" });
+    socket.pushTurnEnd({ type: "turn_end", turn_id: "hermes-2" });
+
+    expect(toolStatusSink).toHaveBeenCalledWith({ state: "running", tool_id: "web_search" });
+    expect(reasoning.get()).toEqual({ text: "Thinking", live: false });
+    expect(turnOutput.delta).toHaveBeenCalledWith("All green.\n", {
+      turn_id: "hermes-2",
+      event_name: "backend",
+    });
+    expect(records).toHaveLength(1);
+  });
+
+  it("never drops a client-opened turn while held", () => {
+    pushTurns.opened("7", "user.text_submitted");
+    wire(turnFeed, [], { isHeld: () => true });
+
+    socket.pushToolStatus({
+      type: "tool_status",
+      turn_id: "7",
+      tool_id: "web_search",
+      state: "running",
+    });
+    socket.pushReasoning({ type: "reasoning", turn_id: "7", delta: "Thinking" });
+    expect(reasoning.get()).toEqual({ text: "Thinking", live: true });
+
+    socket.pushSpeech({ type: "speech", turn_id: "7", segments: [{ speech: "One." }] });
+    socket.pushRender({ ...RENDER, turn_id: "7", reasoning: "Thinking" });
+
+    expect(toolStatusSink).toHaveBeenCalledWith({ state: "running", tool_id: "web_search" });
+    expect(reasoning.get()).toEqual({ text: "Thinking", live: false });
+    expect(turnOutput.delta).toHaveBeenNthCalledWith(1, "One.\n", {
+      turn_id: "7",
+      event_name: "user.text_submitted",
+    });
+    expect(turnOutput.delta).toHaveBeenNthCalledWith(2, "All green.\n", {
+      turn_id: "7",
+      event_name: "user.text_submitted",
+    });
+    expect(records).toHaveLength(1);
+  });
+
+  it("clears held turn decisions on reset and when the socket leaves ready", () => {
+    let held = true;
+    wire(turnFeed, [], { isHeld: () => held });
+
+    socket.pushReasoning({ type: "reasoning", turn_id: "hermes-r1", delta: "Held" });
+    held = false;
+    socket.pushReset();
+    socket.pushRender({ ...RENDER, turn_id: "hermes-r1" });
+    expect(turnOutput.delta).toHaveBeenLastCalledWith("All green.\n", {
+      turn_id: "hermes-r1",
+      event_name: "backend",
+    });
+
+    held = true;
+    socket.pushReasoning({ type: "reasoning", turn_id: "hermes-r2", delta: "Held" });
+    held = false;
+    socket.pushState({ kind: "connecting" });
+    socket.pushState({ kind: "ready", chat_id: "c-1", base_url: "ws://localhost:8646" });
+    socket.pushRender({ ...RENDER, turn_id: "hermes-r2" });
+    expect(turnOutput.delta).toHaveBeenLastCalledWith("All green.\n", {
+      turn_id: "hermes-r2",
+      event_name: "backend",
+    });
+    expect(records).toHaveLength(2);
   });
 });
