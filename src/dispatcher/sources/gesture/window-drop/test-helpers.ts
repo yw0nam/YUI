@@ -43,13 +43,12 @@ export const win = (over: Partial<WindowRect> = {}): WindowRect => ({
   ...over,
 });
 
-/** A perch probe source whose isPerched() is controllable per tick. */
+/** A renderer surface whose isPerched() is controllable per tick. */
 export function makePerchSource(perched = true) {
   const state = { perched };
   return {
     state,
     renderer: {
-      getPerchProbe: vi.fn(() => ({ seatPx: { x: 40, y: 30 }, charHpx: 200 })),
       isPerched: vi.fn(() => state.perched),
       setPerchTarget: vi.fn(),
     },

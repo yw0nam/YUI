@@ -158,7 +158,7 @@ export function climbGeometrySample(args: {
   topY: number;
   /** Pet window origin, a screen point. */
   win: { x: number; y: number };
-  /** Feet anchor in pet-window points. */
+  /** Feet point in screen points. */
   feet: { x: number; y: number };
   /** Hand anchors in pet-window points. */
   hands: { left: { x: number; y: number }; right: { x: number; y: number } };
@@ -170,7 +170,7 @@ export function climbGeometrySample(args: {
 }): ClimbGeometrySample {
   const { phase, side, edgeX, topY, win, feet, hands, hipsY, clipT, charHpx } = args;
   const r = Math.round;
-  const feetX = win.x + feet.x;
+  const feetX = feet.x;
   const handLX = win.x + hands.left.x;
   const handRX = win.x + hands.right.x;
   const inside = (x: number): number => r(side === "left" ? x - edgeX : edgeX - x);
@@ -182,7 +182,7 @@ export function climbGeometrySample(args: {
     winX: r(win.x),
     winY: r(win.y),
     feetX: r(feetX),
-    feetY: r(win.y + feet.y),
+    feetY: r(feet.y),
     handLX: r(handLX),
     handLY: r(win.y + hands.left.y),
     handRX: r(handRX),

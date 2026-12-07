@@ -16,12 +16,7 @@ import type {
 } from "../../../../io/window/geometry/perch";
 import { containsSeat } from "../../../../io/window/geometry/perch";
 import { createLogger } from "../../../../logger";
-import {
-  type DropInvoke,
-  type DropWindow,
-  type PerchProbeSource,
-  projectSeat,
-} from "./perch-watch";
+import type { DropInvoke, DropWindow } from "./perch-watch";
 
 const log = createLogger("window-drop");
 
@@ -31,7 +26,6 @@ interface CommitOutcome {
 }
 
 export interface PlacementDeps {
-  renderer: Pick<PerchProbeSource, "getPerchProbe">;
   /** Where she is on screen, in screen points. */
   footprint: ReadFootprint;
   invoke: DropInvoke;
@@ -84,14 +78,22 @@ function seatPointFor(request: PlacementRequest, target: WindowRect): ScreenPoin
 export function createPlacement(
   deps: PlacementDeps,
 ): (request: PlacementRequest, opts?: PlacementOptions) => Promise<PlacementResult> {
-  const { renderer, invoke, getWindow, getPeekConfig, stopFollow, commitSit, commitPeek } = deps;
+  const {
+    footprint: readFootprint,
+    invoke,
+    getWindow,
+    getPeekConfig,
+    stopFollow,
+    commitSit,
+    commitPeek,
+  } = deps;
 
   return async function placeOn(
     request: PlacementRequest,
     opts?: PlacementOptions,
   ): Promise<PlacementResult> {
-    const probe = renderer.getPerchProbe();
-    if (!probe) return { ok: false, reason: "unsupported" };
+    const footprint = await readFootprint();
+    if (!footprint) return { ok: false, reason: "unsupported" };
     const win = getWindow();
     const move = win.moveTo?.bind(win);
     if (!move) return { ok: false, reason: "unsupported" };
@@ -128,8 +130,8 @@ export function createPlacement(
     }
     const { target, seat } = chosen;
 
-    // Invert projectSeat: the frame origin moves by the seat's delta.
-    const current = projectSeat(probe, frame);
+    // The seat is where the footprint puts it; the frame origin moves by the seat's delta.
+    const current = footprint.seat;
     const next = {
       x: frame.x + (seat.x - current.x),
       y: frame.y + (seat.y - current.y),
@@ -153,11 +155,11 @@ export function createPlacement(
       return { ok: false, reason: "interrupted" };
     }
     if (request.kind === "sit") {
-      const outcome = await commitSit(target, at, probe.charHpx, true);
+      const outcome = await commitSit(target, at, footprint.box.height, true);
       if (outcome.kind === "interrupted") return { ok: false, reason: "interrupted" };
       if (outcome.kind === "none") return { ok: false, reason: "not_found" };
     } else {
-      commitPeek(target, request.side, at, probe.charHpx, getPeekConfig(), true);
+      commitPeek(target, request.side, at, footprint.box.height, getPeekConfig(), true);
     }
     return { ok: true, kind: request.kind };
   };

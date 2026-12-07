@@ -29,7 +29,7 @@ import type {
   FallConfig,
   WalkConfig,
 } from "../../../config/validators/avatar/types";
-import type { MotionKind, ScreenPoint, WindowRect } from "../../../contract";
+import type { MotionKind, WindowRect } from "../../../contract";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import {
@@ -40,6 +40,7 @@ import {
   floorPx,
   floorSegments,
   monitorAtLogical,
+  monitorWithFloorAt,
   type ScreenMonitor,
   type ScreenWindow,
 } from "../../../io/window/geometry/screen-geometry";
@@ -111,23 +112,18 @@ export interface ClimberDeps {
     | "getCurrentMotion"
     | "setBodyYaw"
     | "getPxPerMetre"
-    | "getCharacterWidthPx"
     | "getMotionDuration"
     | "getMotionTravelY"
     | "getMotionTravelAt"
     | "getCurrentMotionTime"
     | "preloadMotion"
-    | "getCharacterAnchor"
     | "getHandAnchors"
     | "getTapPoints"
-    | "getPerchProbe"
     | "isPerched"
   >;
   getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
   /** Where she is on screen, in screen points. */
   footprint: ReadFootprint;
-  /** Converts a probe's client px to screen points over the real pet window's content origin. */
-  clientToScreen(p: ScreenPoint): Promise<ScreenPoint>;
   /** Parks the real window once for the monitor-wall climb; the virtual window it hands
    *  back keeps the character's on-screen size while the climb crosses the seam. */
   travel: {
@@ -319,6 +315,8 @@ export function createClimber(deps: ClimberDeps): Climber {
     anchorX: number;
     anchorY: number;
     charHpx: number;
+    /** How wide she stands on screen — the room a monitor-wall landing has to offer. */
+    charWpx: number;
     pxPerMetre: number;
     /** The monitor the pet window sits on — what the pickers measure walls against. */
     bounds: Box;
@@ -328,23 +326,27 @@ export function createClimber(deps: ClimberDeps): Climber {
     monitors: ScreenMonitor[];
     windows: WindowRect[];
   } | null> {
-    const anchor = renderer.getCharacterAnchor();
-    const probe = renderer.getPerchProbe();
     const pxPerMetre = renderer.getPxPerMetre();
     const win = deps.getWindow();
-    const [frame, monitors, windows] = await Promise.all([
+    const walkCfg = deps.getWalkConfig();
+    const [frame, monitors, windows, footprint] = await Promise.all([
       win.frame(),
       deps.listMonitors(),
       deps.listWindows(),
+      deps.footprint(),
     ]);
     if (!alive(startedAt)) return null;
-    if (!anchor || !probe || pxPerMetre === null || !(pxPerMetre > 0)) return null;
-    // Probes speak the pet window's client CSS px; screen points need the real window's content origin.
-    const screenFeet = await deps.clientToScreen(anchor);
-    if (!alive(startedAt)) return null;
-    const feetX = screenFeet.x;
-    const feetY = screenFeet.y;
-    const monitor = monitorAtLogical(monitors, frame.x, frame.y);
+    if (!footprint || pxPerMetre === null || !(pxPerMetre > 0)) return null;
+    const feetX = footprint.feet.x;
+    const feetY = footprint.feet.y;
+    // A window straddling a screen edge has its origin off every monitor while her feet
+    // stand on one, so the monitor is the one under her feet.
+    const monitor =
+      monitorWithFloorAt(
+        monitors,
+        footprint.feet,
+        (below) => Math.abs(below) <= walkCfg.floor_tolerance_px,
+      ) ?? monitorAtLogical(monitors, feetX, feetY);
     if (!monitor) return null;
     return {
       win,
@@ -354,7 +356,8 @@ export function createClimber(deps: ClimberDeps): Climber {
       feetY,
       anchorX: feetX - frame.x,
       anchorY: feetY - frame.y,
-      charHpx: probe.charHpx,
+      charHpx: footprint.box.height,
+      charWpx: footprint.box.width,
       pxPerMetre,
       bounds: monitor.bounds,
       monitor,
@@ -374,25 +377,28 @@ export function createClimber(deps: ClimberDeps): Climber {
   function logGeometry(phase: string, win: { x: number; y: number }): void {
     const g = run?.geo;
     if (!g) return;
-    const feet = renderer.getCharacterAnchor();
-    const hands = renderer.getHandAnchors();
-    const probe = renderer.getPerchProbe();
-    if (!feet || !hands || !probe) return;
-    log.debug(
-      "climb.geometry",
-      climbGeometrySample({
-        phase,
-        side: g.side,
-        edgeX: g.edgeX,
-        topY: g.topY,
-        win,
-        feet,
-        hands,
-        hipsY: renderer.getTapPoints()?.hips?.y ?? feet.y,
-        clipT: renderer.getCurrentMotionTime(),
-        charHpx: probe.charHpx,
-      }),
-    );
+    void deps
+      .footprint()
+      .then((footprint) => {
+        const hands = renderer.getHandAnchors();
+        if (!footprint || !hands) return;
+        log.debug(
+          "climb.geometry",
+          climbGeometrySample({
+            phase,
+            side: g.side,
+            edgeX: g.edgeX,
+            topY: g.topY,
+            win,
+            feet: footprint.feet,
+            hands,
+            hipsY: renderer.getTapPoints()?.hips?.y ?? footprint.feet.y - win.y,
+            clipT: renderer.getCurrentMotionTime(),
+            charHpx: footprint.box.height,
+          }),
+        );
+      })
+      .catch(() => {});
   }
 
   /**
@@ -487,17 +493,16 @@ export function createClimber(deps: ClimberDeps): Climber {
           picked.edgeX >= m.workArea.x &&
           picked.edgeX <= m.workArea.x + m.workArea.width,
       );
-      const charWpx = renderer.getCharacterWidthPx();
-      const segments =
-        upperMonitor && charWpx !== null
-          ? floorSegments(
-              w.monitors,
-              upperMonitor,
-              { left: w.anchorX - charWpx / 2, width: charWpx },
-              size.width,
-              hangPx,
-            )
-          : [];
+      const charWpx = w.charWpx;
+      const segments = upperMonitor
+        ? floorSegments(
+            w.monitors,
+            upperMonitor,
+            { left: w.anchorX - charWpx / 2, width: charWpx },
+            size.width,
+            hangPx,
+          )
+        : [];
       landing = {
         x: clampToFloorSegments(segments, picked.edgeX - w.anchorX),
         y: picked.topY - w.anchorY,
@@ -797,9 +802,9 @@ export function createClimber(deps: ClimberDeps): Climber {
     if (climbDown) {
       landingX = wallStandX(edge.edgeX, edge.side, wallOffset) - w.anchorX;
     } else {
-      const charWpx = renderer.getCharacterWidthPx();
+      const charWpx = w.charWpx;
       // A zero width leaves a step off the leg runner can never pace off the ledge.
-      if (charWpx === null || !(charWpx > 0)) return;
+      if (!(charWpx > 0)) return;
       roomPx = deps.getFallConfig().land_room_frac * charWpx;
       landingX = edge.edgeX + (edge.side === "right" ? roomPx : -roomPx) - w.anchorX;
     }

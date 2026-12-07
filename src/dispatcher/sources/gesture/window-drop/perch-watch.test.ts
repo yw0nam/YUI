@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BusEnvelope, EventBus } from "../../../core/event-bus";
 import { createPerchWatch } from "./perch-watch";
-import { makeBus, makePerchSource, makeWindow, tick, win } from "./test-helpers";
+import { makeBus, makePerchSource, tick, win } from "./test-helpers";
 
 let bus: EventBus;
 let pushed: BusEnvelope[];
@@ -33,7 +33,6 @@ describe("perch-watch — adopted sit", () => {
       bus,
       renderer,
       invoke,
-      getWindow: () => makeWindow({ x: 260, y: 370 }),
       footprint,
       peekActive: () => false,
       follow,

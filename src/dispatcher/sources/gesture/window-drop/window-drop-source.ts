@@ -7,9 +7,9 @@
  * locally. No brain, no agent call.
  *
  * Flow on each release:
- *   1. probe = renderer.getPerchProbe(). null (no VRM / projection failed) →
+ *   1. footprint = readFootprint(). null (no VRM / projection failed) →
  *      push user.window_sit_exit when something was held at pickup, and stop.
- *   2. seatGlobal = the seat px over the frame origin (screen points).
+ *   2. seatGlobal = the seat the footprint reports (screen points).
  *   3. windows = invoke("list_windows")  (front-to-back, topmost first).
  *   4. target = first window whose catch zone contains the seat (topmost wins).
  *   5. hit → proactive.window_sit at once, the sit crossfades in place, then
@@ -56,7 +56,6 @@ import {
   type DropWindow,
   type PerchProbeSource,
   type PerchWatch,
-  projectSeat,
 } from "./perch-watch";
 import { createPlacement } from "./placement";
 
@@ -258,7 +257,6 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
     bus,
     renderer,
     invoke,
-    getWindow,
     footprint: deps.footprint,
     peekActive: deps.peekActive ?? (() => false),
     onSitLost: () => deps.onSitLost?.(),
@@ -366,23 +364,24 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
       if (held) perch.pushExit();
       return { kind: "none" };
     }
-    const probe = renderer.getPerchProbe();
+    const footprint = await deps.footprint();
     // No VRM / projection unavailable → nothing to perch; leave to idle.
-    if (!probe) return miss();
+    if (!footprint) return miss();
 
     const win = getWindow();
     const [frame, windows] = await Promise.all([win.frame(), invoke("list_windows")]);
     const origin = { x: frame.x, y: frame.y };
 
-    const seatGlobal = projectSeat(probe, origin);
+    const seatGlobal = footprint.seat;
+    const charHpx = footprint.box.height;
     const peekConfig = getPeekConfig();
     const sideOpts = { out: peekConfig.side_out_frac, in: peekConfig.side_in_frac };
-    logDropGeometry(seatGlobal, windows, probe.charHpx, origin, peekConfig);
+    logDropGeometry(seatGlobal, windows, charHpx, origin, peekConfig);
     // Front-to-back ⇒ first match is the topmost window. U-band catch zone here only.
-    const targetIdx = windows.findIndex((w) => inCatchZone(seatGlobal, w, probe.charHpx));
+    const targetIdx = windows.findIndex((w) => inCatchZone(seatGlobal, w, charHpx));
     if (targetIdx < 0) {
       const sideTargetIdx = windows.findIndex(
-        (w) => inSideCatchZone(seatGlobal, w, probe.charHpx, sideOpts) !== null,
+        (w) => inSideCatchZone(seatGlobal, w, charHpx, sideOpts) !== null,
       );
       if (sideTargetIdx < 0) return miss();
       const sideTarget = windows[sideTargetIdx];
@@ -390,9 +389,9 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
         log.debug("peek.drop_covered", { targetWindowNumber: sideTarget.windowNumber });
         return miss();
       }
-      const side = inSideCatchZone(seatGlobal, sideTarget, probe.charHpx, sideOpts);
+      const side = inSideCatchZone(seatGlobal, sideTarget, charHpx, sideOpts);
       if (side === null) return miss();
-      return commitPeek(sideTarget, side, origin, probe.charHpx, peekConfig, false);
+      return commitPeek(sideTarget, side, origin, charHpx, peekConfig, false);
     }
     const target = windows[targetIdx];
     // Same covered predicate as the occlusion poll, applied at drop time: a window
@@ -403,11 +402,10 @@ export function createWindowDropSource(deps: WindowDropSourceDeps): WindowDropSo
       return miss();
     }
 
-    return commitSit(target, origin, probe.charHpx, false);
+    return commitSit(target, origin, charHpx, false);
   }
 
   const place = createPlacement({
-    renderer,
     footprint: deps.footprint,
     invoke,
     getWindow,

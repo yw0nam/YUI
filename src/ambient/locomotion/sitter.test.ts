@@ -44,8 +44,6 @@ function makeHarness(over: { probe?: null } = {}) {
         current = m ? { id: m.id, vrma_path: `/motions/${m.id}.vrma` } : null;
       },
       getCurrentMotion: () => current,
-      getCharacterAnchor: () => ANCHOR,
-      getPerchProbe: () => (over.probe === null ? null : { seatPx: SEAT, charHpx: 500 }),
     },
     footprint: async () =>
       over.probe === null

@@ -73,9 +73,7 @@ export function wireClimber(deps: {
   if (!isTauri()) return handle;
   void (async () => {
     const { invoke } = await import("@tauri-apps/api/core");
-    const { clientToScreen, listScreenMonitors } = await import(
-      "../../../io/window/geometry/tauri-frame-window"
-    );
+    const { listScreenMonitors } = await import("../../../io/window/geometry/tauri-frame-window");
     await deps.travelFrame.ready;
     if (disposed) return;
     const push = (event_name: string, payload: Record<string, unknown>): void => {
@@ -96,7 +94,6 @@ export function wireClimber(deps: {
       renderer,
       getWindow: deps.travelFrame.getWindow,
       footprint: deps.footprint,
-      clientToScreen,
       travel: deps.travelFrame.travel,
       listMonitors: listScreenMonitors,
       listWindows: () => invoke("list_windows") as Promise<WindowRect[]>,

@@ -3,7 +3,7 @@ import type { FallConfig, GestureCuesConfig } from "../../../config/validators/a
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { ReadFootprint } from "../../../io/window/geometry/footprint";
-import { clientToScreen, listScreenMonitors } from "../../../io/window/geometry/tauri-frame-window";
+import { listScreenMonitors } from "../../../io/window/geometry/tauri-frame-window";
 import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import { isTauri } from "../../../tauri-env";
@@ -62,7 +62,6 @@ export function wireFaller(deps: {
       renderer,
       getWindow: deps.travelFrame.getWindow,
       footprint: deps.footprint,
-      clientToScreen,
       currentMotionKind: () => {
         const current = renderer.getCurrentMotion();
         return current ? (deps.getMotionKind(current.id) ?? null) : null;
