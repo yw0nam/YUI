@@ -1,10 +1,7 @@
 //! Session-scoped local folder access, pending requests, and anchored operations.
 
 use super::fs_ops::{self, LocalOpResponse};
-use super::path_guard::{
-    canonicalize_existing_path, display_path, folder_for_request, map_io_error,
-    resolve_parent_and_name,
-};
+use super::path_guard::{display_path, folder_for_request, map_io_error, resolve_parent_and_name};
 use cap_std::fs::Dir;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -205,7 +202,7 @@ impl LocalAccessStore {
         raw_path: &str,
         why: Option<&str>,
     ) -> Result<(Dir, PathBuf, PathBuf), Box<LocalOpResponse>> {
-        let (canonical_parent, name, validated_raw) = resolve_parent_and_name(raw_path)?;
+        let (canonical_parent, name) = resolve_parent_and_name(raw_path)?;
         let display_target = match &name {
             Some(n) => canonical_parent.join(n),
             None => canonical_parent.clone(),
@@ -240,8 +237,7 @@ impl LocalAccessStore {
         }
         drop(state);
 
-        let canonical = canonicalize_existing_path(&validated_raw)?;
-        let canonical_folder = folder_for_request(&canonical);
+        let canonical_folder = folder_for_request(&display_target, &canonical_parent)?;
 
         let mut state = lock(&self.state);
         state.asked += 1;
@@ -250,7 +246,7 @@ impl LocalAccessStore {
             preset_id: preset_id.to_owned(),
             kind: "folder_read".into(),
             folder_path: display_path(&canonical_folder),
-            target_path: display_path(&canonical),
+            target_path: display_path(&display_target),
             why: why.map(str::to_owned),
             deadline: now_ms() + self.limit.as_millis() as u64,
         };
