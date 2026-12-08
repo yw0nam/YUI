@@ -38,12 +38,18 @@ function flush(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+function deferred<T>(): {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (error: unknown) => void;
+} {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 describe("wirePetFileDrop", () => {
@@ -249,29 +255,91 @@ describe("wirePetFileDrop", () => {
     const activation = deferred<ActivateDroppedResult>();
     activateDropped.mockReturnValueOnce(activation.promise);
     const sending = gate!();
+    expect(setFilePills).toHaveBeenLastCalledWith([]);
     expect(activateDropped).toHaveBeenCalledWith("default", ["t1", "t2"]);
 
     takeDropped.mockResolvedValueOnce([SHOT]);
     emit({ type: "drop", paths: [] });
     await flush();
-    expect(setFilePills).toHaveBeenLastCalledWith([NOTES, REPORT, SHOT]);
+    expect(setFilePills).toHaveBeenLastCalledWith([SHOT]);
 
     activation.resolve({ outcome: "attached", files: ATTACHED });
     await expect(sending).resolves.toEqual({ ok: true, files: ATTACHED });
     expect(setFilePills).toHaveBeenLastCalledWith([SHOT]);
   });
 
-  it("reports the tokens Rust no longer holds and drops them from the pills", async () => {
+  it("keeps a drop whose take resolves after another pill's ×", async () => {
+    takeDropped.mockResolvedValueOnce([NOTES]);
+    emit({ type: "drop", paths: [] });
+    await flush();
+
+    const pending = deferred<DroppedItem[]>();
+    takeDropped.mockReturnValueOnce(pending.promise);
+    emit({ type: "drop", paths: [] });
+    remove("t1");
+    pending.resolve([REPORT]);
+    await flush();
+
+    expect(discardDropped).toHaveBeenCalledWith(["t1"]);
+    expect(discardDropped).not.toHaveBeenCalledWith(["t2"]);
+    expect(setFilePills).toHaveBeenLastCalledWith([REPORT]);
+  });
+
+  it("reports the tokens Rust no longer holds and brings back only the valid pills", async () => {
     takeDropped.mockResolvedValueOnce([NOTES, REPORT]);
     emit({ type: "drop", paths: [] });
     await flush();
     expect(gate).not.toBeNull();
-    activateDropped.mockResolvedValueOnce({ outcome: "unknown", tokens: ["t1"] });
 
-    await expect(gate!()).resolves.toEqual({
+    const activation = deferred<ActivateDroppedResult>();
+    activateDropped.mockReturnValueOnce(activation.promise);
+    const sending = gate!();
+    expect(setFilePills).toHaveBeenLastCalledWith([]);
+
+    takeDropped.mockResolvedValueOnce([SHOT]);
+    emit({ type: "drop", paths: [] });
+    await flush();
+    activation.resolve({ outcome: "unknown", tokens: ["t1"] });
+
+    await expect(sending).resolves.toEqual({
       ok: false,
       message: "A dropped file is no longer attached. Send again.",
     });
-    expect(setFilePills).toHaveBeenLastCalledWith([REPORT]);
+    expect(setFilePills).toHaveBeenLastCalledWith([REPORT, SHOT]);
+  });
+
+  it("puts every sent pill back when the activation rejects", async () => {
+    takeDropped.mockResolvedValueOnce([NOTES, REPORT]);
+    emit({ type: "drop", paths: [] });
+    await flush();
+
+    const activation = deferred<ActivateDroppedResult>();
+    activateDropped.mockReturnValueOnce(activation.promise);
+    const sending = gate!();
+    expect(setFilePills).toHaveBeenLastCalledWith([]);
+
+    activation.reject(new Error("boom"));
+
+    await expect(sending).rejects.toThrow("boom");
+    expect(setFilePills).toHaveBeenLastCalledWith([NOTES, REPORT]);
+  });
+
+  it("drops a send's pills when the app stops while the activation waits", async () => {
+    takeDropped.mockResolvedValueOnce([NOTES, REPORT]);
+    emit({ type: "drop", paths: [] });
+    await flush();
+
+    const activation = deferred<ActivateDroppedResult>();
+    activateDropped.mockReturnValueOnce(activation.promise);
+    const sending = gate!();
+    stop();
+    activation.resolve({ outcome: "unknown", tokens: ["t1"] });
+
+    await expect(sending).resolves.toEqual({
+      ok: false,
+      message: "A dropped file is no longer attached. Send again.",
+    });
+    expect(setFilePills).toHaveBeenLastCalledWith([]);
+    expect(discardDropped).toHaveBeenCalledWith(["t2"]);
   });
 });
