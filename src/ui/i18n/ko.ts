@@ -38,6 +38,7 @@ const ko: Record<string, string> = {
   "tool.yui_search_files": "Searching files…",
   "tool.yui_write_file": "Writing files…",
   "tool.yui_edit_file": "Editing files…",
+  "tool.yui_exec": "Running command…",
 
   // voice state labels
   "voice.state.idle": "대기 중",
@@ -1268,6 +1269,10 @@ const ko: Record<string, string> = {
   "local_access.os_blocked_other": "OS가 폴더 접근을 막았어요",
   "local_access.open_privacy": "개인정보 설정 열기",
   "local_access.timed_out": "접근 요청 시간이 지났어요",
+  "local_access.exec.failed": "명령이 실패했어요 (종료 {code})",
+  "local_access.exec.timed_out": "명령 시간이 초과됐어요",
+  "local_access.exec.stopped": "명령을 중지했어요",
+  "local_access.exec.not_run": "명령을 실행하지 않았어요",
   "local_access.ask.title_read": "{name}이(가) 파일을 읽고 싶어 해요",
   "local_access.ask.title_write": "{name}이(가) 파일을 편집하고 싶어 해요",
   "local_access.ask.title_exec": "{name}이(가) 명령을 실행하고 싶어 해요",

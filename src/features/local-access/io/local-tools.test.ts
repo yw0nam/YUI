@@ -28,6 +28,8 @@ function requestFixture(over: Partial<LocalAccessRequest> = {}): LocalAccessRequ
   };
 }
 
+const EXEC_OK = '{"exit_code":0,"timed_out":false,"stdout":"","stderr":"","truncated":false}';
+
 function harness({
   preset = "default",
   name = "Yui",
@@ -35,6 +37,8 @@ function harness({
   searchFiles,
   writeFile,
   editFile,
+  exec,
+  cancelExec,
   wait,
   cancel,
 }: {
@@ -44,6 +48,8 @@ function harness({
   searchFiles?: PetLocalAccessClient["searchFiles"];
   writeFile?: PetLocalAccessClient["writeFile"];
   editFile?: PetLocalAccessClient["editFile"];
+  exec?: PetLocalAccessClient["exec"];
+  cancelExec?: PetLocalAccessClient["cancelExec"];
   wait?: PetLocalAccessClient["wait"];
   cancel?: PetLocalAccessClient["cancel"];
 } = {}) {
@@ -65,6 +71,10 @@ function harness({
     editFile ??
       (async (): Promise<LocalOpResponse> => ({ status: "ok", text: "edited /tmp/notes.md" })),
   );
+  const execSpy = vi.fn(
+    exec ?? (async (): Promise<LocalOpResponse> => ({ status: "ok", text: EXEC_OK })),
+  );
+  const cancelExecSpy = vi.fn(cancelExec ?? (async () => {}));
   const waitSpy = vi.fn(
     wait ?? (async (): Promise<LocalAccessOutcome> => ({ outcome: "allowed" })),
   );
@@ -82,6 +92,7 @@ function harness({
   };
   const onOsPermissionDenied = vi.fn<(path: string) => void>();
   const onAccessTimedOut = vi.fn<() => void>();
+  const onExecEnded = vi.fn();
 
   const tools = createLocalAccessTools({
     client: {
@@ -89,6 +100,8 @@ function harness({
       searchFiles: searchSpy,
       writeFile: writeSpy,
       editFile: editSpy,
+      exec: execSpy,
+      cancelExec: cancelExecSpy,
       wait: waitSpy,
       cancel: cancelSpy,
     },
@@ -97,6 +110,7 @@ function harness({
     characterName: () => name,
     onOsPermissionDenied,
     onAccessTimedOut,
+    onExecEnded,
   });
 
   const tool = (toolName: string): ClientTool => {
@@ -112,12 +126,15 @@ function harness({
     searchSpy,
     writeSpy,
     editSpy,
+    execSpy,
+    cancelExecSpy,
     waitSpy,
     cancelSpy,
     putCalls,
     removeCalls,
     onOsPermissionDenied,
     onAccessTimedOut,
+    onExecEnded,
   };
 }
 
@@ -126,13 +143,14 @@ afterEach(() => {
 });
 
 describe("createLocalAccessTools", () => {
-  it("declares the local tools in order with their schemas and 70 s wait", () => {
+  it("declares the local tools in order with their schemas and waits", () => {
     const { tools } = harness();
     expect(tools.map((t) => ({ name: t.name, waitMs: t.waitMs }))).toEqual([
       { name: "yui_read_file", waitMs: 70_000 },
       { name: "yui_search_files", waitMs: 70_000 },
       { name: "yui_write_file", waitMs: 70_000 },
       { name: "yui_edit_file", waitMs: 70_000 },
+      { name: "yui_exec", waitMs: 130_000 },
     ]);
 
     expect(tools[0]?.definition).toEqual({
@@ -227,6 +245,29 @@ describe("createLocalAccessTools", () => {
         },
       },
     });
+
+    expect(tools[4]?.definition).toEqual({
+      type: "function",
+      function: {
+        name: "yui_exec",
+        description:
+          "Run a non-interactive shell command in a local folder and return its exit code and output. Unix runs /bin/sh -c, Windows cmd.exe /d /s /c. stdin is empty. Default timeout 30 s, max 60 s.",
+        parameters: {
+          type: "object",
+          properties: {
+            command: { type: "string", description: "the shell command line" },
+            cwd: { type: "string", description: "absolute folder to run in" },
+            timeout_ms: { type: "integer", description: "1 to 60000; default 30000" },
+            why: {
+              type: "string",
+              description: "why this call is made, shown when the user is asked for access",
+            },
+          },
+          additionalProperties: false,
+          required: ["command", "cwd"],
+        },
+      },
+    });
   });
 
   it("forwards arguments for every local tool and reads the active preset on every call", async () => {
@@ -289,6 +330,238 @@ describe("createLocalAccessTools", () => {
       "hi",
       "Fix the greeting",
     );
+  });
+
+  it("forwards a command with one generated call id and reports nothing when it exits 0", async () => {
+    const h = harness();
+
+    const out = await h.tool("yui_exec").execute({
+      command: "ls -la",
+      cwd: "/Users/alice/Desktop",
+      timeout_ms: 5_000,
+      why: "List the folder",
+    });
+
+    expect(out).toBe(EXEC_OK);
+    const [preset, callId, command, cwd, timeout, why] = h.execSpy.mock.calls[0]!;
+    expect(preset).toBe("default");
+    expect(callId).toEqual(expect.any(String));
+    expect([command, cwd, timeout, why]).toEqual([
+      "ls -la",
+      "/Users/alice/Desktop",
+      5_000,
+      "List the folder",
+    ]);
+    expect(h.execSpy).toHaveBeenCalledTimes(1);
+    expect(h.onExecEnded).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["command", { cwd: "/tmp" }, "error: command must be a string"],
+    ["cwd", { command: "ls", cwd: 4 }, "error: cwd must be a string"],
+    [
+      "timeout_ms",
+      { command: "ls", cwd: "/tmp", timeout_ms: 1.5 },
+      "error: timeout_ms must be an integer",
+    ],
+  ])("refuses a yui_exec call with an invalid %s without invoking Rust", async (_key, args, expected) => {
+    const h = harness();
+
+    expect(await h.tool("yui_exec").execute(args)).toBe(expected);
+    expect(h.execSpy).not.toHaveBeenCalled();
+  });
+
+  it("asks for a command, then retries once with the request's id after Run once", async () => {
+    const req = requestFixture({
+      kind: "exec",
+      command: "ls -la",
+      folder_path: "/tmp/docs",
+      target_path: "",
+    });
+    let calls = 0;
+    const h = harness({
+      exec: async () => {
+        calls += 1;
+        return calls === 1
+          ? { status: "needs_access", request: req }
+          : { status: "ok", text: EXEC_OK };
+      },
+      wait: async () => ({ outcome: "allowed_once" }),
+    });
+
+    const out = await h.tool("yui_exec").execute({ command: "ls -la", cwd: "/tmp/docs" });
+
+    expect(out).toBe(EXEC_OK);
+    expect(h.execSpy).toHaveBeenCalledTimes(2);
+    expect(h.putCalls[0]?.frame).toMatchObject({ kind: "exec", command: "ls -la" });
+    const firstId = h.execSpy.mock.calls[0]![1];
+    const second = h.execSpy.mock.calls[1]!;
+    expect(second[1]).toBe(firstId);
+    expect(second[6]).toBe("r1");
+  });
+
+  it("retries once with no once marker after the Ask's Allow", async () => {
+    const req = requestFixture({
+      kind: "exec",
+      command: "ls",
+      folder_path: "/tmp",
+      target_path: "",
+    });
+    let calls = 0;
+    const h = harness({
+      exec: async () => {
+        calls += 1;
+        return calls === 1
+          ? { status: "needs_access", request: req }
+          : { status: "ok", text: EXEC_OK };
+      },
+      wait: async () => ({ outcome: "allowed" }),
+    });
+
+    const out = await h.tool("yui_exec").execute({ command: "ls", cwd: "/tmp" });
+
+    expect(out).toBe(EXEC_OK);
+    expect(h.execSpy).toHaveBeenCalledTimes(2);
+    expect(h.execSpy.mock.calls[1]).toEqual(h.execSpy.mock.calls[0]);
+  });
+
+  it("returns denied: <note> for a denied command and runs nothing", async () => {
+    const h = harness({
+      exec: async () => ({
+        status: "needs_access",
+        request: requestFixture({
+          kind: "exec",
+          command: "rm -rf build",
+          folder_path: "/tmp",
+          target_path: "",
+        }),
+      }),
+      wait: async () => ({ outcome: "denied", note: "Leave the build folder" }),
+    });
+
+    const out = await h.tool("yui_exec").execute({ command: "rm -rf build", cwd: "/tmp" });
+
+    expect(out).toBe("denied: Leave the build folder");
+    expect(h.execSpy).toHaveBeenCalledTimes(1);
+    expect(h.onExecEnded).not.toHaveBeenCalled();
+  });
+
+  it("raises the not-run notice when the command Ask expires", async () => {
+    vi.useFakeTimers();
+    const h = harness({
+      exec: async () => ({
+        status: "needs_access",
+        request: requestFixture({
+          kind: "exec",
+          command: "ls",
+          folder_path: "/tmp",
+          target_path: "",
+        }),
+      }),
+      wait: async () => ({ outcome: "expired" }),
+    });
+
+    const out = await h.tool("yui_exec").execute({ command: "ls", cwd: "/tmp" });
+
+    expect(out).toBe("denied: no answer in 60 s");
+    expect(h.onExecEnded).toHaveBeenCalledExactlyOnceWith({ kind: "not_run" });
+    expect(h.onAccessTimedOut).not.toHaveBeenCalled();
+    expect(h.execSpy).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(2_200);
+  });
+
+  it("cancels the command on abort while it runs and reports it stopped", async () => {
+    let finish!: (response: LocalOpResponse) => void;
+    const h = harness({
+      exec: () =>
+        new Promise<LocalOpResponse>((resolve) => {
+          finish = resolve;
+        }),
+      cancelExec: async () => {
+        finish({ status: "error", message: "error: command cancelled" });
+      },
+    });
+    const controller = new AbortController();
+    const pending = h
+      .tool("yui_exec")
+      .execute({ command: "sleep 5", cwd: "/tmp" }, controller.signal);
+    await vi.waitFor(() => expect(h.execSpy).toHaveBeenCalledTimes(1));
+    const callId = h.execSpy.mock.calls[0]![1];
+    controller.abort();
+
+    expect(await pending).toBe("error: turn stopped");
+    expect(h.cancelExecSpy).toHaveBeenCalledExactlyOnceWith(callId);
+    expect(h.onExecEnded).toHaveBeenCalledExactlyOnceWith({ kind: "stopped" });
+  });
+
+  it("returns Rust's cancelled text without a notice when no abort stopped the turn", async () => {
+    const h = harness({
+      exec: async () => ({ status: "error", message: "error: command cancelled" }),
+    });
+
+    expect(await h.tool("yui_exec").execute({ command: "sleep 5", cwd: "/tmp" })).toBe(
+      "error: command cancelled",
+    );
+    expect(h.cancelExecSpy).not.toHaveBeenCalled();
+    expect(h.onExecEnded).not.toHaveBeenCalled();
+  });
+
+  it("cancels only the pending request when the turn stops during the command Ask", async () => {
+    let releaseWait!: (outcome: LocalAccessOutcome) => void;
+    const h = harness({
+      exec: async () => ({
+        status: "needs_access",
+        request: requestFixture({
+          kind: "exec",
+          command: "ls",
+          folder_path: "/tmp",
+          target_path: "",
+        }),
+      }),
+      wait: () =>
+        new Promise<LocalAccessOutcome>((resolve) => {
+          releaseWait = resolve;
+        }),
+      cancel: async () => {
+        releaseWait({ outcome: "stopped" });
+      },
+    });
+    const controller = new AbortController();
+    const pending = h.tool("yui_exec").execute({ command: "ls", cwd: "/tmp" }, controller.signal);
+    await vi.waitFor(() => expect(h.waitSpy).toHaveBeenCalledTimes(1));
+    controller.abort();
+
+    expect(await pending).toBe("error: turn stopped");
+    expect(h.cancelSpy).toHaveBeenCalledExactlyOnceWith("r1");
+    expect(h.cancelExecSpy).not.toHaveBeenCalled();
+    expect(h.onExecEnded).not.toHaveBeenCalled();
+  });
+
+  it("leaves an unrecognized result unchanged without a notice", async () => {
+    for (const text of ["error: boom", "null"]) {
+      const h = harness({ exec: async () => ({ status: "ok", text }) });
+      await expect(h.tool("yui_exec").execute({ command: "ls", cwd: "/tmp" })).resolves.toBe(text);
+      expect(h.onExecEnded).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    [
+      "a failed exit",
+      { exit_code: 2, timed_out: false, stdout: "", stderr: "boom", truncated: false },
+      { kind: "failed", code: 2 },
+    ],
+    [
+      "a timeout",
+      { exit_code: null, timed_out: true, stdout: "", stderr: "", truncated: false },
+      { kind: "timed_out" },
+    ],
+  ])("reports %s from the result JSON", async (_label, result, expected) => {
+    const text = JSON.stringify(result);
+    const h = harness({ exec: async () => ({ status: "ok", text }) });
+
+    expect(await h.tool("yui_exec").execute({ command: "ls", cwd: "/tmp" })).toBe(text);
+    expect(h.onExecEnded).toHaveBeenCalledExactlyOnceWith(expected);
   });
 
   it.each([

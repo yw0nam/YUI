@@ -136,6 +136,7 @@ The backend cuts `title` and `summary` to their limits, counting Unicode code po
 | `tool_call` wait, yui_search_files | 70 s on the client, 75 s on the backend adapter |
 | `tool_call` wait, yui_write_file | 70 s on the client, 75 s on the backend adapter |
 | `tool_call` wait, yui_edit_file | 70 s on the client, 75 s on the backend adapter |
+| `tool_call` wait, yui_exec | 130 s on the client, 135 s on the backend adapter |
 | `tool_call` wait, yui_run | 121 s on the client, 125 s on the backend |
 
 ## Connection

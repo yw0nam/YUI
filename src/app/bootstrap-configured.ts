@@ -23,6 +23,7 @@ import {
 import {
   createDropCue,
   createPetLocalAccessClient,
+  execEndMessage,
   wirePetFileDrop,
 } from "../features/local-access";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
@@ -150,7 +151,7 @@ export interface ConfiguredBootstrapHandles {
   sitter: Pick<Sitter, "sitDown">;
   /** The avatar executor and her seat, which Thread reactions read. */
   locomotion: Pick<ReturnType<typeof wireLocomotion>, "getAvatarExecutor" | "armedSit">;
-  /** The tools beside generate_express: yui_run, yui_read_file, yui_search_files, yui_write_file and yui_edit_file, and in main body_action and yui_look_screen; none outside Tauri. */
+  /** The tools beside generate_express: yui_run, yui_read_file, yui_search_files, yui_write_file, yui_edit_file and yui_exec, and in main body_action and yui_look_screen; none outside Tauri. */
   windowTools: readonly ClientTool[];
   /** Cancels the in-flight turn, cuts the outstanding push turns and stops the queued speech. */
   stopTurn: () => void;
@@ -305,6 +306,9 @@ const realFactories: ConfiguredBootstrapFactories = {
         },
         onAccessTimedOut: () => {
           phase1.turnNotice.show({ message: t("local_access.timed_out") });
+        },
+        onExecEnded: (end) => {
+          phase1.turnNotice.show({ message: execEndMessage(end) });
         },
       },
     });

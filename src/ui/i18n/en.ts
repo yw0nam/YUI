@@ -38,6 +38,7 @@ const en: Record<string, string> = {
   "tool.yui_search_files": "Searching files…",
   "tool.yui_write_file": "Writing files…",
   "tool.yui_edit_file": "Editing files…",
+  "tool.yui_exec": "Running command…",
 
   // voice state labels
   "voice.state.idle": "Idle",
@@ -1279,6 +1280,10 @@ const en: Record<string, string> = {
   "local_access.os_blocked_other": "OS blocked folder",
   "local_access.open_privacy": "Open Privacy settings",
   "local_access.timed_out": "Access timed out",
+  "local_access.exec.failed": "Command failed (exit {code})",
+  "local_access.exec.timed_out": "Command timed out",
+  "local_access.exec.stopped": "Command stopped",
+  "local_access.exec.not_run": "Command was not run",
   "local_access.ask.title_read": "{name} wants to read files",
   "local_access.ask.title_write": "{name} wants to edit files",
   "local_access.ask.title_exec": "{name} wants to run a command",

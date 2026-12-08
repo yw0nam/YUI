@@ -38,6 +38,7 @@ const ja: Record<string, string> = {
   "tool.yui_search_files": "Searching files…",
   "tool.yui_write_file": "Writing files…",
   "tool.yui_edit_file": "Editing files…",
+  "tool.yui_exec": "Running command…",
 
   // voice state labels
   "voice.state.idle": "待機中",
@@ -1289,6 +1290,10 @@ const ja: Record<string, string> = {
   "local_access.os_blocked_other": "OSがフォルダへのアクセスを止めました",
   "local_access.open_privacy": "プライバシー設定を開く",
   "local_access.timed_out": "アクセス要求がタイムアウトしました",
+  "local_access.exec.failed": "コマンドが失敗しました (終了 {code})",
+  "local_access.exec.timed_out": "コマンドがタイムアウトしました",
+  "local_access.exec.stopped": "コマンドを停止しました",
+  "local_access.exec.not_run": "コマンドは実行されませんでした",
   "local_access.ask.title_read": "{name}がファイルを読もうとしています",
   "local_access.ask.title_write": "{name}がファイルを編集しようとしています",
   "local_access.ask.title_exec": "{name}がコマンドを実行しようとしています",

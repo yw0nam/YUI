@@ -45,6 +45,16 @@ export interface PetLocalAccessClient {
     newString: string,
     why?: string,
   ): Promise<LocalOpResponse>;
+  exec(
+    presetId: string,
+    callId: string,
+    command: string,
+    cwd: string,
+    timeoutMs?: number,
+    why?: string,
+    once?: string,
+  ): Promise<LocalOpResponse>;
+  cancelExec(callId: string): Promise<void>;
   wait(requestId: string): Promise<LocalAccessOutcome>;
   cancel(requestId: string): Promise<void>;
   clearPreset(presetId: string): Promise<void>;
@@ -79,7 +89,7 @@ async function operation(command: string, args: Record<string, unknown>): Promis
   return (await call<LocalOpResponse>(command, args)) ?? NOT_RUNNING;
 }
 
-/** Pet-window commands: read, search, write, edit, wait/cancel pending requests, and clear a preset on reset. */
+/** Pet-window commands: read, search, write, edit, exec, wait/cancel pending requests, and clear a preset on reset. */
 export function createPetLocalAccessClient(): PetLocalAccessClient {
   return {
     readFile: (presetId, path, offset, limit, why) =>
@@ -113,6 +123,17 @@ export function createPetLocalAccessClient(): PetLocalAccessClient {
         newString,
         ...(why === undefined ? {} : { why }),
       }),
+    exec: (presetId, callId, command, cwd, timeoutMs, why, once) =>
+      operation("local_exec", {
+        presetId,
+        callId,
+        command,
+        cwd,
+        ...(timeoutMs === undefined ? {} : { timeoutMs }),
+        ...(why === undefined ? {} : { why }),
+        ...(once === undefined ? {} : { once }),
+      }),
+    cancelExec: async (callId) => void (await call("local_exec_cancel", { callId })),
     wait: async (requestId) =>
       (await call<LocalAccessOutcome>("local_access_wait", { requestId })) ?? {
         outcome: "stopped",
