@@ -175,7 +175,8 @@ export function createLocalAccessTools({
       return TURN_STOPPED;
     }
     switch (outcome.outcome) {
-      case "allowed": {
+      case "allowed":
+      case "allowed_once": {
         asks.remove(owner, request.id);
         const retried = await retry();
         if (retried.status === "needs_access") {

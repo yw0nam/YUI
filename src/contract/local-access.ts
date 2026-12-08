@@ -30,14 +30,26 @@ export type ActivateDroppedResult =
   | { outcome: "attached"; files: AttachedFile[] }
   | { outcome: "unknown"; tokens: string[] };
 
-/** The active session folder access rows as the shell emits them, highest revision last. */
+/** One Command allowance: this preset runs this exact command in this folder without the Ask. */
+export interface CommandAccessRow {
+  id: string;
+  preset_id: string;
+  command: string;
+  display_cwd: string;
+}
+
+/** The active session folder access rows and Command allowances as the shell emits them, highest revision last. */
 export interface LocalAccessSnapshot {
   revision: number;
   folders: FolderAccessRow[];
+  commands: CommandAccessRow[];
 }
 
-/** What an unapproved operation asks the user for: reading a folder. */
-export type LocalAccessRequestKind = "folder_read" | "folder_write";
+/** What an unapproved operation asks the user for: reading a folder, editing in it, or running a command. */
+export type LocalAccessRequestKind = "folder_read" | "folder_write" | "exec";
+
+/** The user's answer to an access request; `once` applies to a command request only. */
+export type LocalAccessDecision = "deny" | "once" | "allow";
 
 /** A pending folder access request recorded by Rust until answered, cancelled, or expired. */
 export interface LocalAccessRequest {
@@ -46,6 +58,8 @@ export interface LocalAccessRequest {
   kind: LocalAccessRequestKind;
   folder_path: string;
   target_path: string;
+  /** The exact command line; set only for an `exec` request, whose `folder_path` is the canonical cwd. */
+  command?: string;
   why?: string;
   /** Epoch ms when Rust expires the request. */
   deadline: number;
@@ -54,6 +68,7 @@ export interface LocalAccessRequest {
 /** How a pending folder access request ended in Rust. */
 export type LocalAccessOutcome =
   | { outcome: "allowed" }
+  | { outcome: "allowed_once" }
   | { outcome: "denied"; note?: string }
   | { outcome: "expired" }
   | { outcome: "stopped" };
@@ -67,6 +82,8 @@ export interface LocalAccessRequestFrame {
   kind: LocalAccessRequestKind;
   folder_path: string;
   target_path: string;
+  /** The exact command line of an `exec` request. */
+  command?: string;
   why?: string;
   /** Epoch ms from Rust's deadline; omitted while in the expired phase. */
   expires_at?: number;

@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   ActivateDroppedResult,
   DroppedItem,
+  LocalAccessDecision,
   LocalAccessOutcome,
   LocalAccessSnapshot,
   LocalOpResponse,
@@ -61,7 +62,11 @@ export interface SettingsLocalAccessClient extends SnapshotFeed<LocalAccessSnaps
   clearPreset(presetId: string): Promise<void>;
 }
 
-export type LocalAccessAnswer = (requestId: string, allow: boolean, note?: string) => Promise<void>;
+export type LocalAccessAnswer = (
+  requestId: string,
+  decision: LocalAccessDecision,
+  note?: string,
+) => Promise<void>;
 
 async function call<T = void>(
   command: string,
@@ -138,12 +143,12 @@ export function createSettingsLocalAccessClient(): SettingsLocalAccessClient {
   };
 }
 
-/** Ask-window answer command: answers a pending folder request directly in Rust. */
+/** Ask-window answer command: answers a pending access request directly in Rust. */
 export function createLocalAccessAnswer(): LocalAccessAnswer {
-  return async (requestId, allow, note) =>
+  return async (requestId, decision, note) =>
     void (await call("local_access_answer", {
       requestId,
-      allow,
+      decision,
       ...(note === undefined ? {} : { note }),
     }));
 }

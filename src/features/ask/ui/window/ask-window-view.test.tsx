@@ -401,7 +401,7 @@ it("renders a local access card through the Ask window facade, answers Rust dire
   expect(allowBtn).not.toBeNull();
   w.click(allowBtn);
 
-  expect(w.localAccessAnswers).toHaveBeenCalledExactlyOnceWith("la1", true);
+  expect(w.localAccessAnswers).toHaveBeenCalledExactlyOnceWith("la1", "allow");
   expect(w.answers).not.toHaveBeenCalled();
 
   w.set([{ ...localFrame, phase: "expired", expires_at: undefined }]);

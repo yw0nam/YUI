@@ -4,7 +4,7 @@ import "../settings-request/settings-request-card.css";
 import "./local-access-request-card.css";
 import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { LocalAccessRequestFrame } from "../../../../contract";
+import type { LocalAccessDecision, LocalAccessRequestFrame } from "../../../../contract";
 import { oneLine } from "../../../../io/chat/one-line";
 import { NOTE_MAX } from "../../../../io/chat/tools/run/settings-request-frame";
 import { t } from "../../../../ui/i18n";
@@ -13,7 +13,7 @@ import { whyLine } from "../settings-request/change-lines";
 
 export type LocalAccessAnswerPort = (
   requestId: string,
-  allow: boolean,
+  decision: LocalAccessDecision,
   note?: string,
 ) => Promise<void> | void;
 
@@ -78,7 +78,10 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
     busy.current = true;
     setPending(true);
     const note = field.current?.value.trim() ?? "";
-    const sent = note ? answer(frame.request_id, allowed, note) : answer(frame.request_id, allowed);
+    const decision = allowed ? "allow" : "deny";
+    const sent = note
+      ? answer(frame.request_id, decision, note)
+      : answer(frame.request_id, decision);
     void Promise.resolve(sent).catch(() => {
       if (!mounted.current) return;
       busy.current = false;

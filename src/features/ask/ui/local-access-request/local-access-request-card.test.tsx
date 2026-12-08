@@ -141,7 +141,7 @@ it("calls answer(id, true) once on Allow even when clicked twice", () => {
     fireEvent.click(allowBtn!);
   });
 
-  expect(answer).toHaveBeenCalledExactlyOnceWith("r7", true);
+  expect(answer).toHaveBeenCalledExactlyOnceWith("r7", "allow");
 });
 
 it("opens a focused note with Add a note and sends Deny with the trimmed note once", () => {
@@ -163,7 +163,7 @@ it("opens a focused note with Add a note and sends Deny with the trimmed note on
     fireEvent.click(denyBtn!);
   });
 
-  expect(answer).toHaveBeenCalledExactlyOnceWith("r8", false, "Only read the draft");
+  expect(answer).toHaveBeenCalledExactlyOnceWith("r8", "deny", "Only read the draft");
 });
 
 it("sends Deny once on Enter in the note and ignores Shift+Enter and IME composition", () => {
@@ -195,7 +195,7 @@ it("sends Deny once on Enter in the note and ignores Shift+Enter and IME composi
 
   dispatchEnter();
   dispatchEnter();
-  expect(answer).toHaveBeenCalledExactlyOnceWith("r9", false, "Not that folder");
+  expect(answer).toHaveBeenCalledExactlyOnceWith("r9", "deny", "Not that folder");
 });
 
 it("cuts a pasted note to 200 code points, counting each emoji as one", () => {
