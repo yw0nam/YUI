@@ -187,6 +187,15 @@ function renderThreadsAttached(threads: ClientContext["threads_attached"]): stri
   return ["threads attached:", ...rows];
 }
 
+function renderFilesAttached(files: ClientContext["files_attached"]): string[] {
+  if (!files?.length) return [];
+  // The path stays a JSON string literal so spaces survive; `<` is escaped so no tag can open.
+  const rows = files.map(
+    (f) => `  ${f.kind} | ${JSON.stringify(f.path).replaceAll("<", "\\u003c")}`,
+  );
+  return ["files attached:", ...rows];
+}
+
 function renderToolSwitches(switches: ClientContext["tool_switches"]): string | undefined {
   if (!switches || switches.length === 0) return undefined;
   const entries = switches.map((entry) => `${oneLine(entry.id)}=${entry.on ? "on" : "off"}`);
@@ -509,6 +518,7 @@ export function renderClientContext(
   if (threads) lines.push(threads);
 
   lines.push(...renderThreadsAttached(clientContext.threads_attached));
+  lines.push(...renderFilesAttached(clientContext.files_attached));
 
   const tools = renderToolSwitches(clientContext.tool_switches);
   if (tools) lines.push(tools);

@@ -284,6 +284,14 @@ _Avoid_: prompt, approval dialog
 One preset's right to read files under one folder for the session, given by the user's Allow on an Access request and ended by Take back, Take back all, Start fresh or quitting the app.
 _Avoid_: grant, permission
 
+**Dropped item**:
+A file or folder the user dropped onto a character window. Rust holds it behind an opaque token until the user sends the turn, and a drop the user never sends is discarded.
+_Avoid_: attachment (before it is sent), upload
+
+**Attached file**:
+A dropped item that a sent turn made readable, named in that turn's `files attached:` block. Its read grant lasts for the session as a `Read (dropped)` row.
+_Avoid_: upload, attachment (for the readable item)
+
 ### Surfaces & periphery
 
 **Surface**:

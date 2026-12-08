@@ -16,6 +16,7 @@ export type SkillTurnSubmit = (
   routed?: Parameters<UserInputSource["submit"]>[2],
   threads?: Parameters<UserInputSource["submit"]>[3],
   skill?: SkillCall,
+  files?: Parameters<UserInputSource["submit"]>[5],
 ) => void;
 
 export function createSkillTurns(deps: {
@@ -26,9 +27,9 @@ export function createSkillTurns(deps: {
   let queue: Promise<void> = Promise.resolve();
   let pending = 0;
   return {
-    submit(text, images, routed, threads, skill) {
+    submit(text, images, routed, threads, skill, files) {
       if (!skill && pending === 0) {
-        deps.submit(text, images, routed, threads);
+        deps.submit(text, images, routed, threads, undefined, files);
         return;
       }
       pending++;
@@ -39,14 +40,22 @@ export function createSkillTurns(deps: {
         .then(() => body)
         .then((read) => {
           pending--;
-          if (!skill) deps.submit(text, images, routed, threads);
-          else if (read === undefined) deps.submit(plainLine(text, skill), images, routed, threads);
+          if (!skill) deps.submit(text, images, routed, threads, undefined, files);
+          else if (read === undefined)
+            deps.submit(plainLine(text, skill), images, routed, threads, undefined, files);
           else
-            deps.submit(text, images, routed, threads, {
-              name: skillCommandName(skill),
-              body: read,
-              args: skill.args,
-            });
+            deps.submit(
+              text,
+              images,
+              routed,
+              threads,
+              {
+                name: skillCommandName(skill),
+                body: read,
+                args: skill.args,
+              },
+              files,
+            );
         })
         // A submit that threw ends its own turn only; the turns behind it still leave.
         .catch(() => {});
