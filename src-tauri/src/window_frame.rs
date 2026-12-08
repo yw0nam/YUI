@@ -118,14 +118,18 @@ mod macos {
         }
     }
 
-    /// Reads the window's outer and content frames in one read on the main thread.
-    pub(super) fn read_frames(ns_window: &NSWindow) -> WindowFrames {
-        let mtm = ns_window.mtm();
-        let screens = NSScreen::screens(mtm).to_vec();
-        let primary_height = screens
+    /// The primary screen's logical height, the origin of Cocoa's y-up screen space.
+    fn primary_height(mtm: MainThreadMarker) -> f64 {
+        NSScreen::screens(mtm)
+            .to_vec()
             .first()
             .map(|s| s.frame().size.height)
-            .unwrap_or(0.0);
+            .unwrap_or(0.0)
+    }
+
+    /// Reads the window's outer and content frames in one read on the main thread.
+    pub(super) fn read_frames(ns_window: &NSWindow) -> WindowFrames {
+        let primary_height = primary_height(ns_window.mtm());
         let frame = ns_window.frame();
         WindowFrames {
             outer: top_left_rect(frame, primary_height),
@@ -148,12 +152,7 @@ mod macos {
         // SAFETY: `_mtm` proves we are on the main thread, and `ns_window` is the live pet
         // window's NSWindow*, valid for the lifetime of this call.
         let win = unsafe { &*(ns_window as *const NSWindow) };
-        let screens = NSScreen::screens(_mtm).to_vec();
-        let primary_height = screens
-            .first()
-            .map(|s| s.frame().size.height)
-            .unwrap_or(0.0);
-        let frame = cocoa_frame(x, y, width, height, primary_height);
+        let frame = cocoa_frame(x, y, width, height, primary_height(_mtm));
         win.setFrame_display(frame, true);
         Ok(())
     }
@@ -278,9 +277,7 @@ pub fn set_frame_logical<R: tauri::Runtime>(
     }
 }
 
-/// Reads the window's outer and content frames in screen points in one main-thread read.
-/// macOS derives the physical values from the frame times the backing scale of that moment,
-/// so a frame read beside a separate scale read can pair them across a display change.
+/// Reads a window's outer and content frames in screen points in one main-thread read.
 #[tauri::command]
 pub fn window_frame_logical<R: tauri::Runtime>(
     app: tauri::AppHandle<R>,

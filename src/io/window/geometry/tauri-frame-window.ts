@@ -39,7 +39,7 @@ function nativeFrames(win: Window): Promise<{ outer: ScreenRect; content: Screen
   return invoke("window_frame_logical", { label: win.label });
 }
 
-/** The outer frame in points: on macOS both frames come from one native read; elsewhere position, size and scale are read together. */
+/** The outer frame in points; on macOS from one native read. */
 async function outerFrame(win: Window): Promise<ScreenRect> {
   if (isMacOS()) return (await nativeFrames(win)).outer;
   const [pos, size, sf] = await Promise.all([
@@ -56,7 +56,7 @@ async function outerFrame(win: Window): Promise<ScreenRect> {
   };
 }
 
-/** The webview's content area in points: on macOS both frames come from one native read. */
+/** The webview's content area in points; on macOS from one native read. */
 async function innerFrame(win: Window): Promise<ScreenRect> {
   if (isMacOS()) return (await nativeFrames(win)).content;
   const [pos, size, sf] = await Promise.all([
