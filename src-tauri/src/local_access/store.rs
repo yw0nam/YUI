@@ -811,13 +811,57 @@ mod tests {
             }
         );
 
-        // Symlink inside allowed pointing outside is refused (not read).
+        // Symlink inside allowed pointing outside is refused (not needs_access),
+        // while a symlink to a file inside the same folder is read.
         #[cfg(unix)]
         {
-            let link = allowed.path().join("escape.txt");
-            std::os::unix::fs::symlink(&secret, &link).unwrap();
-            let res = store.read_file("p1", "main", &link.to_string_lossy(), None, None, None);
-            assert!(matches!(res, LocalOpResponse::NeedsAccess { .. }));
+            let escape_link = allowed.path().join("escape.txt");
+            std::os::unix::fs::symlink(&secret, &escape_link).unwrap();
+            assert_eq!(
+                store.read_file(
+                    "p1",
+                    "main",
+                    &escape_link.to_string_lossy(),
+                    None,
+                    None,
+                    None
+                ),
+                LocalOpResponse::Error {
+                    message: "error: refused to follow symlink".into()
+                }
+            );
+
+            let escape_dir = allowed.path().join("escape_dir");
+            std::os::unix::fs::symlink(outside.path(), &escape_dir).unwrap();
+            assert_eq!(
+                store.search_files(
+                    "p1",
+                    "main",
+                    &escape_dir.to_string_lossy(),
+                    "secret",
+                    None,
+                    None
+                ),
+                LocalOpResponse::Error {
+                    message: "error: refused to follow symlink".into()
+                }
+            );
+
+            let inside_target = allowed.path().join("inside.txt");
+            std::fs::write(&inside_target, "safe inside").unwrap();
+            let inside_link = allowed.path().join("inside_link.txt");
+            std::os::unix::fs::symlink(&inside_target, &inside_link).unwrap();
+            match store.read_file(
+                "p1",
+                "main",
+                &inside_link.to_string_lossy(),
+                None,
+                None,
+                None,
+            ) {
+                LocalOpResponse::Ok { text, .. } => assert!(text.contains("safe inside")),
+                other => panic!("expected Ok for internal symlink, got {other:?}"),
+            }
         }
 
         // First line > 32 KiB is returned cut with [line cut at 32 KiB] and offset=2.
