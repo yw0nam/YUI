@@ -168,7 +168,11 @@ export function createLocalAccessTools({
     switch (outcome.outcome) {
       case "allowed": {
         asks.remove(owner, request.id);
-        return result(await retry());
+        const retried = await retry();
+        if (retried.status === "needs_access") {
+          await client.cancel(retried.request.id).catch(() => {});
+        }
+        return result(retried);
       }
       case "denied":
         asks.remove(owner, request.id);
