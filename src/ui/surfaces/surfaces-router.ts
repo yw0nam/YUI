@@ -14,6 +14,14 @@ import type { SkillSubmitHandler } from "../commands/command-input";
 import { createSubmitGateRunner, type GatedSubmitHandler, type SubmitGate } from "./submit-gate";
 import type { DraftSurfaces, Surfaces } from "./surfaces";
 
+/** The surfaces router adds the send gate and its gated submit to the composer's `Surfaces`. */
+export interface RoutedSurfaces extends Omit<Surfaces, "onSubmit"> {
+  /** Register a submit callback that also receives the files its send activated. */
+  onSubmit(cb: GatedSubmitHandler): void;
+  /** Set the send gate that activates the held files before a submit, or drop it. */
+  setSubmitGate(gate: SubmitGate | null): void;
+}
+
 interface SurfacesRouterOptions {
   local: DraftSurfaces;
   remote: RemoteSurfaces;
@@ -50,7 +58,7 @@ export function createSurfacesRouter({
   getMode,
   subscribeMode,
   shown,
-}: SurfacesRouterOptions): Surfaces {
+}: SurfacesRouterOptions): RoutedSurfaces {
   const speech = (): SpeechSide & Pick<Surfaces, "showSpeechActions"> =>
     getMode() === "popped" ? remote : local;
   const input = (): Pick<

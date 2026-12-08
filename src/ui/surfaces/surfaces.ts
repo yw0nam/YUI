@@ -13,7 +13,7 @@
  */
 
 import "./surfaces.css";
-import type { AttachedFile, UtteranceIdentity } from "../../contract";
+import type { UtteranceIdentity } from "../../contract";
 import type {
   CommandReplyState,
   SourceLine,
@@ -23,7 +23,6 @@ import type { SpeechAction } from "../../io/bridge/message/message-remote";
 import type { BackendCommand } from "../../io/chat/push/push-frames";
 import type { AskWindowFrame } from "../../io/chat/tools/run/settings-request-frame";
 import type { SkillCommand } from "../../io/mcp-host/skill-commands";
-import { skillCommandName } from "../../io/mcp-host/skill-commands";
 import type { ToolStatus } from "../chips/status-label";
 import { mountCloudFrame } from "../cloud/cloud-frame";
 import type { SkillSubmitHandler } from "../commands/command-input";
@@ -40,17 +39,12 @@ import { createSpeechBubble } from "../message/speech-bubble";
 import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, attachAskChipClearance, liftWithInputSlots } from "./input-slots";
-import { createSubmitGateRunner, type GatedSubmitHandler, type SubmitGate } from "./submit-gate";
-
-export type { GatedSubmitHandler, SubmitGate, SubmitGateResult } from "./submit-gate";
 
 export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit" | "takeDraft"> {
   /** The cards waiting in her Ask window, oldest first. */
   setAsks(frames: AskWindowFrame[]): void;
-  /** Register a submit callback: the TextInput's, and a Skill command's typed text with its skill, plus the files its send activated. */
-  onSubmit(cb: GatedSubmitHandler): void;
-  /** Set the send gate that activates the held files before a submit, or drop it. */
-  setSubmitGate(gate: SubmitGate | null): void;
+  /** Register a submit callback: the TextInput's, and a Skill command's typed text with its skill. */
+  onSubmit(cb: SkillSubmitHandler): void;
   setCommands(list: BackendCommand[]): void;
   setSkills(list: SkillCommand[]): void;
   onCommand(cb: (name: string, args: string) => boolean): void;
@@ -202,27 +196,6 @@ export function createSurfaces({
   const commandInput = createSurfaceCommands({ field: input.field, form: input.form, input });
   input.interceptSubmit(commandInput.interceptSubmit);
 
-  const gatedHandlers: GatedSubmitHandler[] = [];
-  const submitGate = createSubmitGateRunner();
-  commandInput.onSubmit((text, images, threads, skill) => {
-    const deliver = (files: AttachedFile[]): void => {
-      for (const cb of gatedHandlers) cb(text, images, threads, skill, files);
-    };
-    if (submitGate.has()) {
-      submitGate.submit(deliver, (message) => {
-        input.showInputError(message);
-        input.restoreInput(skill ? `/${skillCommandName(skill)} ${text}`.trimEnd() : text, images);
-      });
-      return;
-    }
-    // A bare Surfaces has no drop gate, so its handler keeps the composer's own arguments.
-    for (const cb of gatedHandlers) {
-      const handler = cb as SkillSubmitHandler;
-      if (skill) handler(text, images, threads, skill);
-      else handler(text, images, threads);
-    }
-  });
-
   const plate = namePlate ? createMessagePlate({ mount: bubble.frame, startDragging }) : undefined;
 
   const popButtons = [bubble.pop, input.pop!];
@@ -233,8 +206,6 @@ export function createSurfaces({
 
   function dispose(): void {
     for (const button of popButtons) button.removeEventListener("click", onPopClick);
-    submitGate.set(null);
-    gatedHandlers.length = 0;
     unsubscribeShown();
     think?.dispose();
     plate?.dispose();
@@ -275,12 +246,7 @@ export function createSurfaces({
     dismissInput: input.dismissInput,
     isInputOpen: input.isInputOpen,
     takeDraft: input.takeDraft,
-    onSubmit(cb) {
-      gatedHandlers.push(cb);
-    },
-    setSubmitGate(gate) {
-      submitGate.set(gate);
-    },
+    onSubmit: commandInput.onSubmit,
     setCommands: commandInput.setCommands,
     setSkills: commandInput.setSkills,
     onCommand: commandInput.onCommand,

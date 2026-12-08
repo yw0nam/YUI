@@ -27,7 +27,7 @@ import { setLocale } from "../i18n";
 import { createMessagePlate } from "../message/message-plate";
 import { withPlateState } from "../message/plate-state";
 import { createSurfaces, type DraftSurfaces, type Surfaces } from "./surfaces";
-import { createSurfacesRouter } from "./surfaces-router";
+import { createSurfacesRouter, type RoutedSurfaces } from "./surfaces-router";
 import { noTool } from "./test-helpers";
 
 /** The caps configs/guardrails.json delivers through setAttachmentLimits. */
@@ -119,7 +119,6 @@ function makeLocal(): DraftSurfaces & SideFake {
     onThreadRemove: record("onThreadRemove"),
     setFilePills: record("setFilePills"),
     onFileRemove: keep("onFileRemove", "fileRemove"),
-    setSubmitGate: record("setSubmitGate"),
     setInputAnchor: record("setInputAnchor"),
     dispose: record("dispose"),
   };
@@ -192,7 +191,7 @@ describe("createSurfacesRouter", () => {
   let listeners: Array<(m: MessageWindowMode) => void>;
   let shown: boolean;
   let shownListeners: Array<(shown: boolean) => void>;
-  let router: Surfaces;
+  let router: RoutedSurfaces;
 
   beforeEach(() => {
     local = makeLocal();

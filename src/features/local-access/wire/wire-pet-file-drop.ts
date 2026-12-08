@@ -4,7 +4,7 @@ import type { ActivateDroppedResult, DroppedItem } from "../../../contract";
 import type { SubscribeFileDrop } from "../../../io/window/file-drop/file-drop";
 import { createLogger } from "../../../logger";
 import { t } from "../../../ui/i18n";
-import type { SubmitGate } from "../../../ui/surfaces/submit-gate";
+import type { RoutedSurfaces } from "../../../ui/surfaces/surfaces-router";
 import type { DropCue } from "../ui/drop-cue/drop-cue";
 
 /** The most dropped items the character window holds at once. */
@@ -13,13 +13,10 @@ const MAX_PILLS = 8;
 const log = createLogger("wire-pet-file-drop");
 
 /** The composer calls the drop wire drives. */
-export interface PetFileDropSurfaces {
-  summonInput(): void;
-  setFilePills(items: DroppedItem[]): void;
-  onFileRemove(cb: (token: string) => void): void;
-  showInputError(message: string, action?: { label: string; onClick(): void }): void;
-  setSubmitGate(gate: SubmitGate | null): void;
-}
+export type PetFileDropSurfaces = Pick<
+  RoutedSurfaces,
+  "summonInput" | "setFilePills" | "onFileRemove" | "showInputError" | "setSubmitGate"
+>;
 
 /** The local access commands the drop wire runs. */
 export interface PetFileDropClient {
