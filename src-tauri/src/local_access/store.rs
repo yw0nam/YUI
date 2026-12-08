@@ -4,9 +4,25 @@ use super::fs_ops::{self, LocalOpResponse};
 use super::path_guard::{display_path, folder_for_request, map_io_error, resolve_parent_and_name};
 use cap_std::fs::Dir;
 use serde::Serialize;
+use std::collections::HashMap;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AccessKind {
+    Folder,
+    File,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AccessLevel {
+    Read,
+    ReadDropped,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct FolderAccessRow {
@@ -14,6 +30,29 @@ pub struct FolderAccessRow {
     pub preset_id: String,
     pub name: String,
     pub display_path: String,
+    pub kind: AccessKind,
+    pub access: AccessLevel,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct DroppedItemDto {
+    pub token: String,
+    pub name: String,
+    pub kind: AccessKind,
+    pub display_path: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct AttachedFile {
+    pub kind: AccessKind,
+    pub path: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+pub enum ActivateOutcome {
+    Attached { files: Vec<AttachedFile> },
+    Unknown { tokens: Vec<String> },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -53,6 +92,8 @@ struct FolderAccess {
     name: String,
     canonical_path: PathBuf,
     display_path: String,
+    kind: AccessKind,
+    access: AccessLevel,
 }
 
 impl FolderAccess {
@@ -62,8 +103,22 @@ impl FolderAccess {
             preset_id: self.preset_id.clone(),
             name: self.name.clone(),
             display_path: self.display_path.clone(),
+            kind: self.kind,
+            access: self.access,
         }
     }
+}
+
+#[derive(Clone, Debug)]
+struct Dropped {
+    token: String,
+    preset_id: String,
+    #[allow(dead_code)]
+    // The pill name is returned when taken; activation attaches only kind and path.
+    name: String,
+    kind: AccessKind,
+    canonical_path: PathBuf,
+    display_path: String,
 }
 
 #[derive(Clone, Debug)]
@@ -78,6 +133,8 @@ struct Pending {
 struct State {
     folders: Vec<FolderAccess>,
     pending: Vec<Pending>,
+    recorded: HashMap<String, Vec<PathBuf>>,
+    drops: HashMap<String, Vec<Dropped>>,
     next_id: u64,
     asked: u64,
     revision: u64,
@@ -87,6 +144,11 @@ impl State {
     fn alloc_id(&mut self) -> String {
         self.next_id += 1;
         format!("access-{}", self.next_id)
+    }
+
+    fn alloc_drop_token(&mut self) -> String {
+        self.next_id += 1;
+        format!("drop-{}", self.next_id)
     }
 
     fn snapshot(&self) -> LocalAccessSnapshot {
@@ -99,23 +161,50 @@ impl State {
     fn find_folder(&self, preset_id: &str, canonical_path: &Path) -> Option<PathBuf> {
         self.folders
             .iter()
-            .filter(|f| f.preset_id == preset_id && canonical_path.starts_with(&f.canonical_path))
+            .filter(|f| {
+                f.preset_id == preset_id
+                    && f.kind == AccessKind::Folder
+                    && canonical_path.starts_with(&f.canonical_path)
+            })
             .map(|f| f.canonical_path.clone())
             .max_by_key(|p| p.as_os_str().len())
     }
 
-    fn find_exact_folder(&self, preset_id: &str, canonical_path: &Path) -> Option<PathBuf> {
+    fn find_exact_row(&self, preset_id: &str, canonical_path: &Path) -> Option<&FolderAccess> {
         self.folders
             .iter()
             .find(|f| f.preset_id == preset_id && f.canonical_path == canonical_path)
-            .map(|f| f.canonical_path.clone())
     }
 
-    fn insert_folder(&mut self, preset_id: &str, canonical: PathBuf) -> FolderAccessRow {
-        // Remove narrower folder accesses inside this folder so revoking the parent leaves zero access.
+    fn insert_folder(
+        &mut self,
+        preset_id: &str,
+        canonical: PathBuf,
+        access: AccessLevel,
+    ) -> FolderAccessRow {
+        // Remove narrower accesses inside this folder so revoking the parent leaves zero access.
         self.folders
             .retain(|f| f.preset_id != preset_id || !f.canonical_path.starts_with(&canonical));
 
+        self.insert_row(preset_id, canonical, AccessKind::Folder, access)
+    }
+
+    fn insert_file(&mut self, preset_id: &str, canonical: PathBuf) -> FolderAccessRow {
+        self.insert_row(
+            preset_id,
+            canonical,
+            AccessKind::File,
+            AccessLevel::ReadDropped,
+        )
+    }
+
+    fn insert_row(
+        &mut self,
+        preset_id: &str,
+        canonical: PathBuf,
+        kind: AccessKind,
+        access: AccessLevel,
+    ) -> FolderAccessRow {
         let id = self.alloc_id();
         let entry = FolderAccess {
             id,
@@ -123,6 +212,8 @@ impl State {
             name: path_name(&canonical),
             display_path: display_path(&canonical),
             canonical_path: canonical,
+            kind,
+            access,
         };
         let row = entry.to_row();
         self.folders.push(entry);
@@ -132,6 +223,44 @@ impl State {
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Reads a `File` row's exact entry without following a symlink or accepting a directory.
+fn read_file_row(
+    dir: &Dir,
+    name: &OsStr,
+    display_target: &Path,
+    offset: Option<usize>,
+    limit: Option<usize>,
+) -> LocalOpResponse {
+    let meta = match dir.symlink_metadata(name) {
+        Ok(meta) => meta,
+        Err(e) => return map_io_error(display_target, e),
+    };
+    if meta.file_type().is_symlink() {
+        return LocalOpResponse::Error {
+            message: "error: refused to follow symlink".into(),
+        };
+    }
+    if !meta.is_file() {
+        return LocalOpResponse::Error {
+            message: "error: unsupported file type".into(),
+        };
+    }
+    let file = match dir.open(name) {
+        Ok(file) => file,
+        Err(e) => return map_io_error(display_target, e),
+    };
+    let opened = match file.metadata() {
+        Ok(meta) if meta.is_file() => meta,
+        Ok(_) => {
+            return LocalOpResponse::Error {
+                message: "error: unsupported file type".into(),
+            }
+        }
+        Err(e) => return map_io_error(display_target, e),
+    };
+    fs_ops::read_opened_file(file.into_std(), display_target, opened.len(), offset, limit)
 }
 
 fn path_name(path: &Path) -> String {
@@ -145,6 +274,25 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as u64
+}
+
+/// Where an authorized operation runs: inside a folder row's directory, or on a single file row.
+enum Authorized {
+    Folder {
+        dir: Dir,
+        rel: PathBuf,
+        display_target: PathBuf,
+    },
+    File {
+        dir: Dir,
+        name: OsString,
+        display_target: PathBuf,
+    },
+}
+
+enum Matched {
+    Folder { root: PathBuf, rel: PathBuf },
+    File { root: PathBuf, name: OsString },
 }
 
 fn ask_label(window_label: &str) -> Option<String> {
@@ -173,6 +321,8 @@ impl LocalAccessStore {
             state: Mutex::new(State {
                 folders: Vec::new(),
                 pending: Vec::new(),
+                recorded: HashMap::new(),
+                drops: HashMap::new(),
                 next_id: 0,
                 asked: 0,
                 revision: 0,
@@ -195,13 +345,149 @@ impl LocalAccessStore {
         lock(&self.state).snapshot()
     }
 
+    pub fn record_window_drop(&self, window_label: &str, paths: Vec<PathBuf>) {
+        lock(&self.state)
+            .recorded
+            .entry(window_label.to_owned())
+            .or_default()
+            .extend(paths);
+    }
+
+    pub fn take_window_dropped(&self, window_label: &str, preset_id: &str) -> Vec<DroppedItemDto> {
+        let mut state = lock(&self.state);
+        let paths = state.recorded.remove(window_label).unwrap_or_default();
+        let mut items = Vec::new();
+        for path in paths {
+            let Ok(canonical) = std::fs::canonicalize(&path) else {
+                continue;
+            };
+            let Ok(meta) = std::fs::metadata(&canonical) else {
+                continue;
+            };
+            let kind = if meta.is_dir() {
+                AccessKind::Folder
+            } else if meta.is_file() {
+                AccessKind::File
+            } else {
+                continue;
+            };
+            let token = state.alloc_drop_token();
+            let name = path_name(&canonical);
+            let display = display_path(&canonical);
+            items.push(DroppedItemDto {
+                token: token.clone(),
+                name: name.clone(),
+                kind,
+                display_path: display.clone(),
+            });
+            state
+                .drops
+                .entry(window_label.to_owned())
+                .or_default()
+                .push(Dropped {
+                    token,
+                    preset_id: preset_id.to_owned(),
+                    name,
+                    kind,
+                    canonical_path: canonical,
+                    display_path: display,
+                });
+        }
+        items
+    }
+
+    pub fn activate_dropped(
+        &self,
+        window_label: &str,
+        preset_id: &str,
+        tokens: &[String],
+    ) -> ActivateOutcome {
+        let mut state = lock(&self.state);
+        let mut unknown = Vec::new();
+        let mut seen: Vec<&String> = Vec::new();
+        for token in tokens {
+            if seen.contains(&token) {
+                unknown.push(token.clone());
+                continue;
+            }
+            seen.push(token);
+            let held = state.drops.get(window_label).is_some_and(|drops| {
+                drops
+                    .iter()
+                    .any(|d| d.token == *token && d.preset_id == preset_id)
+            });
+            if !held {
+                unknown.push(token.clone());
+            }
+        }
+        if !unknown.is_empty() {
+            return ActivateOutcome::Unknown { tokens: unknown };
+        }
+
+        let mut held = state.drops.remove(window_label).unwrap_or_default();
+        let mut selected = Vec::with_capacity(tokens.len());
+        for token in tokens {
+            let index = held
+                .iter()
+                .position(|d| &d.token == token)
+                .expect("every token was validated above");
+            selected.push(held.remove(index));
+        }
+        if !held.is_empty() {
+            state.drops.insert(window_label.to_owned(), held);
+        }
+
+        let mut files = Vec::with_capacity(selected.len());
+        let mut changed = false;
+        for dropped in selected {
+            let covered = state
+                .find_folder(preset_id, &dropped.canonical_path)
+                .is_some()
+                || (dropped.kind == AccessKind::File
+                    && state
+                        .find_exact_row(preset_id, &dropped.canonical_path)
+                        .is_some_and(|row| row.kind == AccessKind::File));
+            if !covered {
+                match dropped.kind {
+                    AccessKind::Folder => {
+                        state.insert_folder(
+                            preset_id,
+                            dropped.canonical_path,
+                            AccessLevel::ReadDropped,
+                        );
+                    }
+                    AccessKind::File => {
+                        state.insert_file(preset_id, dropped.canonical_path);
+                    }
+                }
+                changed = true;
+            }
+            files.push(AttachedFile {
+                kind: dropped.kind,
+                path: dropped.display_path,
+            });
+        }
+        if changed {
+            self.publish(state);
+        }
+        ActivateOutcome::Attached { files }
+    }
+
+    pub fn discard_dropped(&self, window_label: &str, tokens: &[String]) {
+        let mut state = lock(&self.state);
+        if let Some(drops) = state.drops.get_mut(window_label) {
+            drops.retain(|d| !tokens.contains(&d.token));
+        }
+    }
+
     fn authorize_or_request(
         &self,
         preset_id: &str,
         window_label: &str,
         raw_path: &str,
         why: Option<&str>,
-    ) -> Result<(Dir, PathBuf, PathBuf), Box<LocalOpResponse>> {
+        file_row: bool,
+    ) -> Result<Authorized, Box<LocalOpResponse>> {
         let (canonical_parent, name) = resolve_parent_and_name(raw_path)?;
         let display_target = match &name {
             Some(n) => canonical_parent.join(n),
@@ -221,19 +507,52 @@ impl LocalAccessStore {
             if let Some(n) = &name {
                 rel.push(n);
             }
-            Some((folder_root, rel))
+            Some(Matched::Folder {
+                root: folder_root,
+                rel,
+            })
         } else if name.is_some() {
-            state
-                .find_exact_folder(preset_id, &display_target)
-                .map(|folder_root| (folder_root, PathBuf::new()))
+            match state.find_exact_row(preset_id, &display_target) {
+                Some(row) if row.kind == AccessKind::Folder => Some(Matched::Folder {
+                    root: row.canonical_path.clone(),
+                    rel: PathBuf::new(),
+                }),
+                Some(row) if row.kind == AccessKind::File && file_row => {
+                    match (row.canonical_path.parent(), row.canonical_path.file_name()) {
+                        (Some(parent), Some(file_name)) => Some(Matched::File {
+                            root: parent.to_path_buf(),
+                            name: file_name.to_os_string(),
+                        }),
+                        _ => None,
+                    }
+                }
+                _ => None,
+            }
         } else {
             None
         };
-        if let Some((folder_root, rel)) = matched {
+        if let Some(matched) = matched {
             drop(state);
-            let dir = Dir::open_ambient_dir(&folder_root, cap_std::ambient_authority())
-                .map_err(|e| Box::new(map_io_error(&folder_root, e)))?;
-            return Ok((dir, rel, display_target));
+            return match matched {
+                Matched::Folder { root, rel } => {
+                    let dir = Dir::open_ambient_dir(&root, cap_std::ambient_authority())
+                        .map_err(|e| Box::new(map_io_error(&root, e)))?;
+                    Ok(Authorized::Folder {
+                        dir,
+                        rel,
+                        display_target,
+                    })
+                }
+                Matched::File { root, name } => {
+                    let dir = Dir::open_ambient_dir(&root, cap_std::ambient_authority())
+                        .map_err(|e| Box::new(map_io_error(&root, e)))?;
+                    Ok(Authorized::File {
+                        dir,
+                        name,
+                        display_target,
+                    })
+                }
+            };
         }
         drop(state);
 
@@ -269,12 +588,19 @@ impl LocalAccessStore {
         limit: Option<usize>,
         why: Option<&str>,
     ) -> LocalOpResponse {
-        let (dir, rel, display_target) =
-            match self.authorize_or_request(preset_id, window_label, path, why) {
-                Ok(triple) => triple,
-                Err(resp) => return *resp,
-            };
-        fs_ops::read_file(&dir, &rel, &display_target, offset, limit)
+        match self.authorize_or_request(preset_id, window_label, path, why, true) {
+            Ok(Authorized::Folder {
+                dir,
+                rel,
+                display_target,
+            }) => fs_ops::read_file(&dir, &rel, &display_target, offset, limit),
+            Ok(Authorized::File {
+                dir,
+                name,
+                display_target,
+            }) => read_file_row(&dir, &name, &display_target, offset, limit),
+            Err(resp) => *resp,
+        }
     }
 
     pub fn search_files(
@@ -291,12 +617,17 @@ impl LocalAccessStore {
                 message: "error: query must not be empty".into(),
             };
         }
-        let (dir, rel, display_root) =
-            match self.authorize_or_request(preset_id, window_label, path, why) {
-                Ok(triple) => triple,
-                Err(resp) => return *resp,
-            };
-        fs_ops::search_files(&dir, &rel, &display_root, query, regex)
+        match self.authorize_or_request(preset_id, window_label, path, why, false) {
+            Ok(Authorized::Folder {
+                dir,
+                rel,
+                display_target,
+            }) => fs_ops::search_files(&dir, &rel, &display_target, query, regex),
+            Ok(Authorized::File { .. }) => LocalOpResponse::Error {
+                message: "error: search needs a folder".into(),
+            },
+            Err(resp) => *resp,
+        }
     }
 
     pub fn wait(&self, request_id: &str) -> LocalAccessOutcome {
@@ -378,7 +709,7 @@ impl LocalAccessStore {
                 pending.outcome = Some(LocalAccessOutcome::Allowed);
             }
         }
-        state.insert_folder(&preset_id, canonical_folder);
+        state.insert_folder(&preset_id, canonical_folder, AccessLevel::Read);
         self.publish(state);
         Ok(())
     }
@@ -398,6 +729,8 @@ impl LocalAccessStore {
 
     pub fn window_closed(&self, label: &str) {
         let mut state = lock(&self.state);
+        state.recorded.remove(label);
+        state.drops.remove(label);
         let mut changed = false;
         for pending in &mut state.pending {
             if pending.outcome.is_none()
@@ -418,6 +751,9 @@ impl LocalAccessStore {
         let mut state = lock(&self.state);
         let before = state.folders.len();
         state.folders.retain(|f| f.preset_id != preset_id);
+        for drops in state.drops.values_mut() {
+            drops.retain(|d| d.preset_id != preset_id);
+        }
         let mut pending_changed = false;
         for pending in &mut state.pending {
             if pending.outcome.is_none() && pending.request.preset_id == preset_id {
@@ -449,6 +785,8 @@ impl LocalAccessStore {
         let mut state = lock(&self.state);
         let had_folders = !state.folders.is_empty();
         state.folders.clear();
+        state.recorded.clear();
+        state.drops.clear();
         let mut pending_changed = false;
         for pending in &mut state.pending {
             if pending.outcome.is_none() {
@@ -1356,13 +1694,16 @@ mod tests {
         }
     }
 
-    fn take_tokens(
+    fn take_tokens<P: AsRef<Path>>(
         store: &LocalAccessStore,
         window: &str,
         preset_id: &str,
-        paths: &[PathBuf],
+        paths: &[P],
     ) -> Vec<DroppedItemDto> {
-        store.record_window_drop(window, paths.to_vec());
+        store.record_window_drop(
+            window,
+            paths.iter().map(|p| p.as_ref().to_path_buf()).collect(),
+        );
         store.take_window_dropped(window, preset_id)
     }
 
@@ -1374,7 +1715,7 @@ mod tests {
         let canonical = std::fs::canonicalize(&file).unwrap();
         let store = store(Duration::from_secs(5));
 
-        let items = take_tokens(&store, "pet-a", "p1", &[file.clone()]);
+        let items = take_tokens(&store, "pet-a", "p1", std::slice::from_ref(&file));
         assert_eq!(items.len(), 1);
         let token = items[0].token.clone();
         assert_eq!(items[0].name, "notes.md");
@@ -1382,7 +1723,7 @@ mod tests {
         assert_eq!(items[0].display_path, display_path(&canonical));
 
         assert_eq!(
-            store.activate_dropped("pet-b", "p1", &[token.clone()]),
+            store.activate_dropped("pet-b", "p1", std::slice::from_ref(&token)),
             ActivateOutcome::Unknown {
                 tokens: vec![token.clone()]
             }
@@ -1390,7 +1731,7 @@ mod tests {
         assert!(store.snapshot().folders.is_empty());
 
         assert_eq!(
-            store.activate_dropped("pet-a", "p1", &[token.clone()]),
+            store.activate_dropped("pet-a", "p1", std::slice::from_ref(&token)),
             ActivateOutcome::Attached {
                 files: vec![AttachedFile {
                     kind: AccessKind::File,
@@ -1405,8 +1746,10 @@ mod tests {
         assert_eq!(rows[0].display_path, display_path(&canonical));
 
         assert_eq!(
-            store.activate_dropped("pet-a", "p1", &[token.clone()]),
-            ActivateOutcome::Unknown { tokens: vec![token] }
+            store.activate_dropped("pet-a", "p1", std::slice::from_ref(&token)),
+            ActivateOutcome::Unknown {
+                tokens: vec![token]
+            }
         );
     }
 
@@ -1416,10 +1759,12 @@ mod tests {
         let file = dir.path().join("notes.md");
         std::fs::write(&file, "hello").unwrap();
         let store = store(Duration::from_secs(5));
-        let token = take_tokens(&store, "main", "p1", &[file])[0].token.clone();
+        let token = take_tokens(&store, "main", "p1", std::slice::from_ref(&file))[0]
+            .token
+            .clone();
 
         assert_eq!(
-            store.activate_dropped("main", "p2", &[token.clone()]),
+            store.activate_dropped("main", "p2", std::slice::from_ref(&token)),
             ActivateOutcome::Unknown {
                 tokens: vec![token.clone()]
             }
@@ -1456,7 +1801,7 @@ mod tests {
         std::fs::write(&file, "hello").unwrap();
         let canonical_dir = std::fs::canonicalize(dir.path()).unwrap();
         let store = store(Duration::from_secs(5));
-        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+        let token = take_tokens(&store, "main", "p1", std::slice::from_ref(&file))[0]
             .token
             .clone();
         assert!(matches!(
@@ -1496,7 +1841,7 @@ mod tests {
         let file = dir.path().join("doc.txt");
         std::fs::write(&file, "hello").unwrap();
         let store = store(Duration::from_secs(5));
-        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+        let token = take_tokens(&store, "main", "p1", std::slice::from_ref(&file))[0]
             .token
             .clone();
         assert!(matches!(
@@ -1541,7 +1886,7 @@ mod tests {
         let canonical_sub = std::fs::canonicalize(&sub).unwrap();
         let store = store(Duration::from_secs(5));
 
-        let items = take_tokens(&store, "main", "p1", &[sub]);
+        let items = take_tokens(&store, "main", "p1", std::slice::from_ref(&sub));
         assert_eq!(items[0].kind, AccessKind::Folder);
         assert_eq!(items[0].name, "docs");
         let token = items[0].token.clone();
@@ -1603,36 +1948,38 @@ mod tests {
             path: display_path(&canonical),
         };
 
-        let store = store(Duration::from_secs(5));
-        allow_folder_via_answer(&store, "p1", dir.path());
-        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+        let folder_store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&folder_store, "p1", dir.path());
+        let token = take_tokens(&folder_store, "main", "p1", std::slice::from_ref(&file))[0]
             .token
             .clone();
         assert_eq!(
-            store.activate_dropped("main", "p1", &[token]),
+            folder_store.activate_dropped("main", "p1", &[token]),
             ActivateOutcome::Attached {
                 files: vec![attached.clone()]
             }
         );
-        assert_eq!(store.snapshot().folders.len(), 1);
+        assert_eq!(folder_store.snapshot().folders.len(), 1);
 
-        let store = store(Duration::from_secs(5));
-        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+        let file_store = store(Duration::from_secs(5));
+        let token = take_tokens(&file_store, "main", "p1", std::slice::from_ref(&file))[0]
             .token
             .clone();
         assert!(matches!(
-            store.activate_dropped("main", "p1", &[token]),
+            file_store.activate_dropped("main", "p1", &[token]),
             ActivateOutcome::Attached { .. }
         ));
-        assert_eq!(store.snapshot().folders.len(), 1);
-        let token = take_tokens(&store, "main", "p1", &[file])[0].token.clone();
+        assert_eq!(file_store.snapshot().folders.len(), 1);
+        let token = take_tokens(&file_store, "main", "p1", std::slice::from_ref(&file))[0]
+            .token
+            .clone();
         assert_eq!(
-            store.activate_dropped("main", "p1", &[token]),
+            file_store.activate_dropped("main", "p1", &[token]),
             ActivateOutcome::Attached {
                 files: vec![attached]
             }
         );
-        assert_eq!(store.snapshot().folders.len(), 1);
+        assert_eq!(file_store.snapshot().folders.len(), 1);
     }
 
     #[test]
@@ -1670,46 +2017,48 @@ mod tests {
         let file = dir.path().join("notes.md");
         std::fs::write(&file, "hello").unwrap();
 
-        let store = store(Duration::from_secs(5));
-        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+        let discard_store = store(Duration::from_secs(5));
+        let token = take_tokens(&discard_store, "main", "p1", std::slice::from_ref(&file))[0]
             .token
             .clone();
-        store.discard_dropped("main", &[token.clone()]);
+        discard_store.discard_dropped("main", std::slice::from_ref(&token));
         assert_eq!(
-            store.activate_dropped("main", "p1", &[token]),
+            discard_store.activate_dropped("main", "p1", &[token]),
             ActivateOutcome::Unknown {
                 tokens: vec!["drop-1".into()]
             }
         );
 
-        let store = store(Duration::from_secs(5));
-        store.record_window_drop("pet-z", vec![file.clone()]);
-        store.window_closed("pet-z");
-        assert!(store.take_window_dropped("pet-z", "p1").is_empty());
-        let token = take_tokens(&store, "pet-z", "p1", &[file.clone()])[0]
+        let closed_store = store(Duration::from_secs(5));
+        closed_store.record_window_drop("pet-z", vec![file.clone()]);
+        closed_store.window_closed("pet-z");
+        assert!(closed_store.take_window_dropped("pet-z", "p1").is_empty());
+        let token = take_tokens(&closed_store, "pet-z", "p1", std::slice::from_ref(&file))[0]
             .token
             .clone();
-        store.window_closed("pet-z");
+        closed_store.window_closed("pet-z");
         assert!(matches!(
-            store.activate_dropped("pet-z", "p1", &[token]),
+            closed_store.activate_dropped("pet-z", "p1", &[token]),
             ActivateOutcome::Unknown { .. }
         ));
 
-        let store = store(Duration::from_secs(5));
-        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+        let cleared_store = store(Duration::from_secs(5));
+        let token = take_tokens(&cleared_store, "main", "p1", std::slice::from_ref(&file))[0]
             .token
             .clone();
-        store.take_back_all();
+        cleared_store.take_back_all();
         assert!(matches!(
-            store.activate_dropped("main", "p1", &[token]),
+            cleared_store.activate_dropped("main", "p1", &[token]),
             ActivateOutcome::Unknown { .. }
         ));
 
-        let store = store(Duration::from_secs(5));
-        let token = take_tokens(&store, "main", "p1", &[file])[0].token.clone();
-        store.clear_preset("p1");
+        let fresh_store = store(Duration::from_secs(5));
+        let token = take_tokens(&fresh_store, "main", "p1", std::slice::from_ref(&file))[0]
+            .token
+            .clone();
+        fresh_store.clear_preset("p1");
         assert!(matches!(
-            store.activate_dropped("main", "p1", &[token]),
+            fresh_store.activate_dropped("main", "p1", &[token]),
             ActivateOutcome::Unknown { .. }
         ));
     }

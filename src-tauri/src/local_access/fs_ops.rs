@@ -85,7 +85,11 @@ pub fn read_file(
             message: "error: unsupported file type".into(),
         };
     }
-    read_regular_file(root, rel, display_target, meta.len(), offset, limit)
+    let file = match root.open(rel) {
+        Ok(file) => file,
+        Err(e) => return map_io_error(display_target, e),
+    };
+    read_opened_file(file.into_std(), display_target, meta.len(), offset, limit)
 }
 
 fn read_directory(
@@ -180,19 +184,13 @@ fn detect_image_format(header: &[u8]) -> Option<(image::ImageFormat, &'static st
     }
 }
 
-fn read_regular_file(
-    root: &Dir,
-    rel: &Path,
+pub fn read_opened_file(
+    mut file: std::fs::File,
     display_target: &Path,
     file_len: u64,
     offset: Option<usize>,
     limit: Option<usize>,
 ) -> LocalOpResponse {
-    let mut file = match root.open(rel) {
-        Ok(f) => f,
-        Err(e) => return map_io_error(display_target, e),
-    };
-
     let mut header = [0u8; 8];
     let n = match file.read(&mut header) {
         Ok(n) => n,
