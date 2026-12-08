@@ -10,6 +10,7 @@ use std::io::{BufRead, BufReader, Cursor, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 const TEXT_CAP_BYTES: usize = 32 * 1024;
+const MAX_LINE_READ_BYTES: u64 = (TEXT_CAP_BYTES + 1024) as u64;
 const DEFAULT_TEXT_LIMIT: usize = 200;
 const MAX_TEXT_LIMIT: usize = 1000;
 const MAX_DIR_LIMIT: usize = 200;
@@ -247,32 +248,49 @@ fn read_regular_file(
         return map_io_error(display_target, e);
     }
     let mut reader = BufReader::new(file);
-    let mut line_buf = String::new();
+    let mut raw_buf = Vec::new();
     let mut line_no = 0usize;
     let mut out = String::new();
     let mut truncated = false;
     let mut shown = 0usize;
 
     loop {
-        line_buf.clear();
-        match reader.read_line(&mut line_buf) {
-            Ok(0) => break,
-            Ok(_) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {
-                return LocalOpResponse::Error {
-                    message: "error: unsupported file type".into(),
-                };
-            }
+        raw_buf.clear();
+        let n = match (&mut reader)
+            .take(MAX_LINE_READ_BYTES)
+            .read_until(b'\n', &mut raw_buf)
+        {
+            Ok(n) => n,
             Err(e) => return map_io_error(display_target, e),
+        };
+        if n == 0 {
+            break;
         }
-        if line_buf.contains('\0') {
+        let hit_cap = raw_buf.len() as u64 == MAX_LINE_READ_BYTES && !raw_buf.ends_with(b"\n");
+        if raw_buf.contains(&0) {
             return LocalOpResponse::Error {
                 message: "error: unsupported file type".into(),
             };
         }
+        let line_str = match std::str::from_utf8(&raw_buf) {
+            Ok(s) => s,
+            Err(e) if hit_cap && e.error_len().is_none() => {
+                std::str::from_utf8(&raw_buf[..e.valid_up_to()]).unwrap_or("")
+            }
+            Err(_) => {
+                return LocalOpResponse::Error {
+                    message: "error: unsupported file type".into(),
+                };
+            }
+        };
 
         line_no += 1;
         if line_no < offset {
+            if hit_cap {
+                if let Err(e) = reader.skip_until(b'\n') {
+                    return map_io_error(display_target, e);
+                }
+            }
             continue;
         }
         if shown >= limit {
@@ -280,7 +298,7 @@ fn read_regular_file(
             break;
         }
 
-        let trimmed = line_buf.trim_end_matches(['\r', '\n']);
+        let trimmed = line_str.trim_end_matches(['\r', '\n']);
         let formatted = format!("{line_no}\t{trimmed}\n");
         let next_if_kept = offset + shown + 1;
         let suffix_reserve = format!("[truncated; use offset={next_if_kept} to continue]").len();

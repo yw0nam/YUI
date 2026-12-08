@@ -36,32 +36,23 @@ pub fn validate_raw_path(raw: &str) -> Result<&Path, String> {
     Ok(path)
 }
 
-/// Canonicalizes an existing path, returning `Err` on invalid path or I/O failure.
-pub fn canonicalize_existing_path(path: &Path) -> Result<PathBuf, Box<LocalOpResponse>> {
-    std::fs::canonicalize(path).map_err(|err| Box::new(map_io_error(path, err)))
-}
-
 /// Validates a raw path and canonicalizes only its parent directory, keeping the last component
 /// as given so `cap_std::fs::Dir` can enforce symlink containment at open time.
 pub fn resolve_parent_and_name(
     raw: &str,
-) -> Result<(PathBuf, Option<std::ffi::OsString>, PathBuf), Box<LocalOpResponse>> {
+) -> Result<(PathBuf, Option<std::ffi::OsString>), Box<LocalOpResponse>> {
     let path =
         validate_raw_path(raw).map_err(|message| Box::new(LocalOpResponse::Error { message }))?;
     match (path.parent(), path.file_name()) {
         (Some(parent), Some(name)) => {
             let canonical_parent =
                 std::fs::canonicalize(parent).map_err(|err| Box::new(map_io_error(path, err)))?;
-            Ok((
-                canonical_parent,
-                Some(name.to_os_string()),
-                path.to_path_buf(),
-            ))
+            Ok((canonical_parent, Some(name.to_os_string())))
         }
         _ => {
             let canonical =
                 std::fs::canonicalize(path).map_err(|err| Box::new(map_io_error(path, err)))?;
-            Ok((canonical, None, path.to_path_buf()))
+            Ok((canonical, None))
         }
     }
 }
@@ -79,12 +70,18 @@ pub fn map_io_error(path: &Path, err: std::io::Error) -> LocalOpResponse {
     }
 }
 
-/// Computes the canonical folder path for a `NeedsAccess` prompt.
-pub fn folder_for_request(canonical: &Path) -> PathBuf {
-    if canonical.is_dir() {
-        canonical.to_path_buf()
+/// Computes the canonical folder path for a `NeedsAccess` prompt without following a symlink
+/// on the target's last component, so the requested folder matches the retry access check.
+pub fn folder_for_request(
+    target: &Path,
+    canonical_parent: &Path,
+) -> Result<PathBuf, Box<LocalOpResponse>> {
+    let meta =
+        std::fs::symlink_metadata(target).map_err(|err| Box::new(map_io_error(target, err)))?;
+    if meta.is_dir() {
+        Ok(target.to_path_buf())
     } else {
-        canonical.parent().unwrap_or(canonical).to_path_buf()
+        Ok(canonical_parent.to_path_buf())
     }
 }
 

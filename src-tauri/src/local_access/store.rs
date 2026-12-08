@@ -1,10 +1,7 @@
 //! Session-scoped local folder access, pending requests, and anchored operations.
 
 use super::fs_ops::{self, LocalOpResponse};
-use super::path_guard::{
-    canonicalize_existing_path, display_path, folder_for_request, map_io_error,
-    resolve_parent_and_name,
-};
+use super::path_guard::{display_path, folder_for_request, map_io_error, resolve_parent_and_name};
 use cap_std::fs::Dir;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -205,7 +202,7 @@ impl LocalAccessStore {
         raw_path: &str,
         why: Option<&str>,
     ) -> Result<(Dir, PathBuf, PathBuf), Box<LocalOpResponse>> {
-        let (canonical_parent, name, validated_raw) = resolve_parent_and_name(raw_path)?;
+        let (canonical_parent, name) = resolve_parent_and_name(raw_path)?;
         let display_target = match &name {
             Some(n) => canonical_parent.join(n),
             None => canonical_parent.clone(),
@@ -213,7 +210,9 @@ impl LocalAccessStore {
 
         let mut state = lock(&self.state);
         let now = Instant::now();
-        state.pending.retain(|p| p.until > now);
+        state
+            .pending
+            .retain(|p| p.until.checked_add(self.limit).is_none_or(|t| t > now));
         let matched = if let Some(folder_root) = state.find_folder(preset_id, &canonical_parent) {
             let mut rel = canonical_parent
                 .strip_prefix(&folder_root)
@@ -238,8 +237,7 @@ impl LocalAccessStore {
         }
         drop(state);
 
-        let canonical = canonicalize_existing_path(&validated_raw)?;
-        let canonical_folder = folder_for_request(&canonical);
+        let canonical_folder = folder_for_request(&display_target, &canonical_parent)?;
 
         let mut state = lock(&self.state);
         state.asked += 1;
@@ -248,7 +246,7 @@ impl LocalAccessStore {
             preset_id: preset_id.to_owned(),
             kind: "folder_read".into(),
             folder_path: display_path(&canonical_folder),
-            target_path: display_path(&canonical),
+            target_path: display_path(&display_target),
             why: why.map(str::to_owned),
             deadline: now_ms() + self.limit.as_millis() as u64,
         };
@@ -636,6 +634,41 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn ungranted_symlink_requests_its_parent_folder_and_refuses_on_retry() {
+        let dir_a = tempdir().unwrap();
+        let dir_b = tempdir().unwrap();
+        let target_b = dir_b.path().join("f.txt");
+        std::fs::write(&target_b, "secret").unwrap();
+        let link = dir_a.path().join("link");
+        std::os::unix::fs::symlink(&target_b, &link).unwrap();
+
+        let canonical_a = std::fs::canonicalize(dir_a.path()).unwrap();
+        let expected_target = canonical_a.join("link");
+
+        let store = store(Duration::from_secs(5));
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &link.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(req.folder_path, display_path(&canonical_a));
+        assert_eq!(req.target_path, display_path(&expected_target));
+
+        store.answer(&req.id, "ask", true, None).unwrap();
+        assert_eq!(store.wait(&req.id), LocalAccessOutcome::Allowed);
+        assert_eq!(
+            store.read_file("p1", "main", &link.to_string_lossy(), None, None, None),
+            LocalOpResponse::Error {
+                message: "error: refused to follow symlink".into()
+            }
+        );
+    }
+
     #[test]
     fn deny_with_note_returns_denied_and_grants_no_access() {
         let dir = tempdir().unwrap();
@@ -687,38 +720,35 @@ mod tests {
     }
 
     #[test]
-    fn cancel_window_closed_clear_preset_take_back_all_and_sibling_allow() {
+    fn cancel_stops_pending_request() {
         let dir = tempdir().unwrap();
-        let sub = dir.path().join("sub");
-        std::fs::create_dir(&sub).unwrap();
-        let f1 = dir.path().join("a.txt");
-        let f2 = sub.join("b.txt");
-        std::fs::write(&f1, "a").unwrap();
-        std::fs::write(&f2, "b").unwrap();
-
-        let other = tempdir().unwrap();
-        let other_file = other.path().join("c.txt");
-        std::fs::write(&other_file, "c").unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "a").unwrap();
 
         let store = store(Duration::from_secs(5));
-
-        // cancel -> Stopped
-        let r_cancel = require_needs_access(store.read_file(
+        let req = require_needs_access(store.read_file(
             "p1",
             "main",
-            &f1.to_string_lossy(),
+            &file.to_string_lossy(),
             None,
             None,
             None,
         ));
-        store.cancel(&r_cancel.id);
-        assert_eq!(store.wait(&r_cancel.id), LocalAccessOutcome::Stopped);
+        store.cancel(&req.id);
+        assert_eq!(store.wait(&req.id), LocalAccessOutcome::Stopped);
+    }
 
-        // window_closed on pet label and ask label -> Stopped
+    #[test]
+    fn window_closed_stops_matching_pet_and_ask_requests() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "a").unwrap();
+
+        let store = store(Duration::from_secs(5));
         let r_pet = require_needs_access(store.read_file(
             "p1",
             "pet-1",
-            &f1.to_string_lossy(),
+            &file.to_string_lossy(),
             None,
             None,
             None,
@@ -729,15 +759,26 @@ mod tests {
         let r_ask = require_needs_access(store.read_file(
             "p1",
             "pet-2",
-            &f1.to_string_lossy(),
+            &file.to_string_lossy(),
             None,
             None,
             None,
         ));
         store.window_closed("ask-2");
         assert_eq!(store.wait(&r_ask.id), LocalAccessOutcome::Stopped);
+    }
 
-        // Allow on parent also allows sibling pending request of same preset under it.
+    #[test]
+    fn allowing_parent_allows_sibling_pending_request_under_it() {
+        let dir = tempdir().unwrap();
+        let sub = dir.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        let f1 = dir.path().join("a.txt");
+        let f2 = sub.join("b.txt");
+        std::fs::write(&f1, "a").unwrap();
+        std::fs::write(&f2, "b").unwrap();
+
+        let store = store(Duration::from_secs(5));
         let r_parent = require_needs_access(store.read_file(
             "p1",
             "main",
@@ -757,9 +798,22 @@ mod tests {
         store.answer(&r_parent.id, "ask", true, None).unwrap();
         assert_eq!(store.wait(&r_parent.id), LocalAccessOutcome::Allowed);
         assert_eq!(store.wait(&r_child.id), LocalAccessOutcome::Allowed);
+    }
 
-        // clear_preset denies p1 pending requests and removes p1 access while leaving p2.
+    #[test]
+    fn clear_preset_denies_pending_and_removes_only_target_preset_access() {
+        let dir = tempdir().unwrap();
+        let f1 = dir.path().join("a.txt");
+        std::fs::write(&f1, "a").unwrap();
+
+        let other = tempdir().unwrap();
+        let other_file = other.path().join("c.txt");
+        std::fs::write(&other_file, "c").unwrap();
+
+        let store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&store, "p1", dir.path());
         allow_folder_via_answer(&store, "p2", other.path());
+
         let r_p1_pending = require_needs_access(store.read_file(
             "p1",
             "main",
@@ -774,6 +828,10 @@ mod tests {
             LocalAccessOutcome::Denied { note: None }
         );
         assert!(matches!(
+            store.read_file("p1", "main", &f1.to_string_lossy(), None, None, None),
+            LocalOpResponse::NeedsAccess { .. }
+        ));
+        assert!(matches!(
             store.read_file(
                 "p2",
                 "main",
@@ -785,8 +843,20 @@ mod tests {
             LocalOpResponse::Ok { .. }
         ));
         assert_eq!(store.snapshot().folders.len(), 1);
+    }
 
-        // take_back_all clears all access and denies pending requests.
+    #[test]
+    fn take_back_all_clears_all_access_and_denies_pending_requests() {
+        let dir = tempdir().unwrap();
+        let f1 = dir.path().join("a.txt");
+        std::fs::write(&f1, "a").unwrap();
+
+        let other = tempdir().unwrap();
+        let other_file = other.path().join("c.txt");
+        std::fs::write(&other_file, "c").unwrap();
+
+        let store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&store, "p2", other.path());
         let r_p2_pending = require_needs_access(store.read_file(
             "p2",
             "main",
@@ -1194,7 +1264,7 @@ mod tests {
         let file = dir.path().join("a.txt");
         std::fs::write(&file, "hello").unwrap();
 
-        let store = store(Duration::from_millis(20));
+        let store = store(Duration::from_millis(40));
         let old_req = require_needs_access(store.read_file(
             "p1",
             "main",
@@ -1204,9 +1274,9 @@ mod tests {
             None,
         ));
 
-        thread::sleep(Duration::from_millis(40));
-
-        let _new_req = require_needs_access(store.read_file(
+        // Past deadline (40ms) but before until + limit (80ms): new request does not prune it.
+        thread::sleep(Duration::from_millis(55));
+        let _mid_req = require_needs_access(store.read_file(
             "p1",
             "main",
             &file.to_string_lossy(),
@@ -1214,8 +1284,27 @@ mod tests {
             None,
             None,
         ));
+        assert_eq!(store.wait(&old_req.id), LocalAccessOutcome::Expired);
 
-        assert_eq!(store.wait(&old_req.id), LocalAccessOutcome::Stopped);
+        // Past until + limit (80ms): new request prunes the abandoned entry.
+        let abandoned_req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        thread::sleep(Duration::from_millis(95));
+        let _late_req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(store.wait(&abandoned_req.id), LocalAccessOutcome::Stopped);
     }
 
     #[cfg(unix)]
