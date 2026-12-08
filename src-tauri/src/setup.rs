@@ -18,9 +18,11 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let (log_dir, log_offset) = app_log::init(app)?;
     crate::threads::setup(app, log_offset)?;
     #[cfg(desktop)]
+    let login_path = std::sync::Arc::new(crate::process::shell_path::LoginPath::platform());
+    #[cfg(desktop)]
     crate::terminal::setup(app);
     #[cfg(desktop)]
-    crate::local_access::setup(app);
+    crate::local_access::setup(app, login_path.clone());
     app.manage(turn_log::TurnRecordLog::new(log_dir.clone(), log_offset));
     // Warn level so a release log also shows that the WebDriver eval server is open.
     #[cfg(all(feature = "verify", desktop))]
@@ -40,7 +42,7 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     }
 
     #[cfg(desktop)]
-    crate::mcp_host::setup(app, &log_dir, log_offset);
+    crate::mcp_host::setup(app, &log_dir, log_offset, login_path);
 
     // Start OS event polling loop (emits `os_event` IPC to webview).
     os_event_watcher::start(app.handle());

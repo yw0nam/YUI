@@ -1,13 +1,28 @@
 //! Runs one non-interactive local command under the store's Ask, Run once or session allowance.
 
 use super::fs_ops::LocalOpResponse;
+use super::path_guard::validate_raw_path;
 use super::store::LocalAccessStore;
+use crate::process::tree::Tree;
+use process_wrap::tokio::CommandWrap;
 use serde::Serialize;
 use std::ffi::OsString;
+use std::io;
 use std::path::Path;
+use std::process::Stdio;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+use tokio::io::{AsyncRead, AsyncReadExt};
 
+/// A 60 s Ask plus a 60 s command stays inside the adapters' 135 s wait.
 pub const DEFAULT_TIMEOUT_MS: u64 = 30_000;
 pub const MAX_TIMEOUT_MS: u64 = 60_000;
+/// Each stream keeps this much, so both together stay within 32 KiB.
+const STREAM_CAP: usize = 16 * 1024;
+/// The MCP host's drain bound after a kill.
+const DRAIN_LIMIT: Duration = Duration::from_secs(2);
+const TRUNCATED_MARKER: &str = "\n[output truncated at 16 KiB]";
+const DRAIN_MARKER: &str = "\n[output cut: a background process outlived the command]";
 
 /// The command's result, serialized as the `text` of `LocalOpResponse::Ok`.
 #[derive(Serialize)]
@@ -30,25 +45,247 @@ pub struct ExecArgs<'a> {
     pub why: Option<&'a str>,
 }
 
+#[derive(Default)]
+struct Capture {
+    bytes: Vec<u8>,
+    over: bool,
+}
+
+fn hold(capture: &Mutex<Capture>) -> MutexGuard<'_, Capture> {
+    capture.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Reads a pipe past the cap, keeping only its first `STREAM_CAP` bytes.
+fn capture<R>(mut pipe: R, shared: Arc<Mutex<Capture>>) -> tokio::task::JoinHandle<()>
+where
+    R: AsyncRead + Unpin + Send + 'static,
+{
+    tokio::spawn(async move {
+        let mut chunk = [0u8; 8192];
+        loop {
+            match pipe.read(&mut chunk).await {
+                Ok(0) => break,
+                Ok(n) => {
+                    let mut held = hold(&shared);
+                    let room = STREAM_CAP.saturating_sub(held.bytes.len());
+                    if n > room {
+                        held.over = true;
+                    }
+                    held.bytes.extend_from_slice(&chunk[..n.min(room)]);
+                }
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(_) => break,
+            }
+        }
+    })
+}
+
+/// Decodes lossily and cuts on a char boundary so the text plus its marker fits the cap.
+fn finish(capture: Capture, drained: bool) -> (String, bool) {
+    let mut text = String::from_utf8_lossy(&capture.bytes).into_owned();
+    // Lossy decoding can expand the bytes past the cap even when none were dropped.
+    let over = capture.over || text.len() > STREAM_CAP;
+    let marker = if drained {
+        DRAIN_MARKER
+    } else if over {
+        TRUNCATED_MARKER
+    } else {
+        ""
+    };
+    if marker.is_empty() {
+        return (text, false);
+    }
+    let room = STREAM_CAP.saturating_sub(marker.len());
+    if text.len() > room {
+        let mut end = room;
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        text.truncate(end);
+    }
+    text.push_str(marker);
+    (text, true)
+}
+
+fn take(capture: &Arc<Mutex<Capture>>) -> Capture {
+    std::mem::take(&mut *hold(capture))
+}
+
+#[cfg(unix)]
+fn shell(command: &str, path: Option<&OsString>, cwd: &Path) -> CommandWrap {
+    CommandWrap::with_new("/bin/sh", |c| {
+        c.arg("-c")
+            .arg(command)
+            .current_dir(cwd)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        if let Some(path) = path {
+            c.env("PATH", path);
+        }
+    })
+}
+
+/// `/s` strips exactly one outer quote pair, so a quoted first command keeps its own quotes.
+#[cfg(windows)]
+fn shell(command: &str, _path: Option<&OsString>, cwd: &Path) -> CommandWrap {
+    let program = std::env::var_os("ComSpec").unwrap_or_else(|| {
+        std::env::var_os("SystemRoot")
+            .map(|root| {
+                Path::new(&root)
+                    .join("System32")
+                    .join("cmd.exe")
+                    .into_os_string()
+            })
+            .unwrap_or_else(|| "cmd.exe".into())
+    });
+    CommandWrap::with_new(program, |c| {
+        c.arg("/d")
+            .arg("/s")
+            .arg("/c")
+            .raw_arg(format!("\"{command}\""))
+            .current_dir(cwd)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+    })
+}
+
+fn cwd_error() -> LocalOpResponse {
+    LocalOpResponse::Error {
+        message: "error: cwd is not a directory".into(),
+    }
+}
+
+fn cancelled() -> LocalOpResponse {
+    LocalOpResponse::Error {
+        message: "error: command cancelled".into(),
+    }
+}
+
+fn ok(result: ExecResult) -> LocalOpResponse {
+    LocalOpResponse::Ok {
+        text: serde_json::to_string(&result).unwrap_or_default(),
+        images: None,
+    }
+}
+
+/// Joins both readers within the drain bound; returns whether the bound elapsed.
+async fn join_readers(
+    mut stdout: Option<tokio::task::JoinHandle<()>>,
+    mut stderr: Option<tokio::task::JoinHandle<()>>,
+) -> bool {
+    let joined = tokio::time::timeout(DRAIN_LIMIT, async {
+        if let Some(handle) = stdout.as_mut() {
+            let _ = handle.await;
+        }
+        if let Some(handle) = stderr.as_mut() {
+            let _ = handle.await;
+        }
+    })
+    .await;
+    if joined.is_ok() {
+        return false;
+    }
+    if let Some(handle) = stdout {
+        handle.abort();
+    }
+    if let Some(handle) = stderr {
+        handle.abort();
+    }
+    true
+}
+
+enum End {
+    Exited(io::Result<std::process::ExitStatus>),
+    TimedOut,
+    Cancelled,
+}
+
 pub async fn exec(
     store: &LocalAccessStore,
-    _path: Option<OsString>,
+    path: Option<OsString>,
     args: ExecArgs<'_>,
 ) -> LocalOpResponse {
-    match store.exec_request(
+    let cwd = match validate_raw_path(args.cwd)
+        .ok()
+        .and_then(|cwd| std::fs::canonicalize(cwd).ok())
+    {
+        Some(cwd) if cwd.is_dir() => cwd,
+        _ => return cwd_error(),
+    };
+    let ticket = match store.exec_request(
         args.window,
         args.call_id,
         args.preset_id,
         args.command,
-        Path::new(args.cwd),
+        &cwd,
         args.timeout_ms,
         args.once,
         args.why,
     ) {
-        Ok(_ticket) => LocalOpResponse::Error {
-            message: "error: not implemented".into(),
-        },
-        Err(response) => response,
+        Ok(ticket) => ticket,
+        Err(response) => return response,
+    };
+    let prepared = shell(args.command, path.as_ref(), &cwd);
+    let (mut child, tree, mut cancel) = match store.exec_spawn(ticket, || Tree::start(prepared)) {
+        Ok((child, tree, cancel)) => (child, tree, cancel),
+        Err(response) => return response,
+    };
+
+    let stdout = Arc::new(Mutex::new(Capture::default()));
+    let stderr = Arc::new(Mutex::new(Capture::default()));
+    let stdout_task = child
+        .stdout()
+        .take()
+        .map(|pipe| capture(pipe, stdout.clone()));
+    let stderr_task = child
+        .stderr()
+        .take()
+        .map(|pipe| capture(pipe, stderr.clone()));
+
+    let limit = Duration::from_millis(
+        args.timeout_ms
+            .unwrap_or(DEFAULT_TIMEOUT_MS)
+            .clamp(1, MAX_TIMEOUT_MS),
+    );
+    let end = tokio::select! {
+        biased;
+        _ = &mut cancel => End::Cancelled,
+        status = child.inner_mut().wait() => End::Exited(status),
+        _ = tokio::time::sleep(limit) => End::TimedOut,
+    };
+    // A backgrounded grandchild would keep the group alive after a normal exit.
+    tree.kill();
+    store.exec_finished(args.window, args.call_id);
+
+    let drained = join_readers(stdout_task, stderr_task).await;
+    if drained {
+        match tree.group_id() {
+            Some(pgid) => log::warn!("exec_drain_cut pgid={pgid}"),
+            None => log::warn!("exec_drain_cut pgid=none"),
+        }
+    }
+    let (stdout, stdout_cut) = finish(take(&stdout), drained);
+    let (stderr, stderr_cut) = finish(take(&stderr), drained);
+    let truncated = stdout_cut || stderr_cut;
+
+    match end {
+        End::Cancelled => cancelled(),
+        End::TimedOut => ok(ExecResult {
+            exit_code: None,
+            timed_out: true,
+            stdout,
+            stderr,
+            truncated,
+        }),
+        End::Exited(status) => ok(ExecResult {
+            exit_code: status.ok().and_then(|status| status.code()),
+            timed_out: false,
+            stdout,
+            stderr,
+            truncated,
+        }),
     }
 }
 
@@ -75,15 +312,15 @@ mod tests {
     }
 
     fn dir() -> PathBuf {
-        tempfile::tempdir().unwrap().keep()
+        let dir = tempfile::tempdir().unwrap().keep();
+        std::fs::canonicalize(dir).unwrap()
     }
 
     fn needs_access(response: LocalOpResponse) -> LocalAccessRequest {
         match response {
             LocalOpResponse::NeedsAccess { request } => request,
             other => {
-                assert!(false, "expected NeedsAccess, got {other:?}");
-                unreachable!()
+                panic!("expected NeedsAccess, got {other:?}");
             }
         }
     }
@@ -92,8 +329,7 @@ mod tests {
         match response {
             LocalOpResponse::Ok { text, .. } => serde_json::from_str(&text).unwrap(),
             other => {
-                assert!(false, "expected Ok, got {other:?}");
-                unreachable!()
+                panic!("expected Ok, got {other:?}");
             }
         }
     }
@@ -235,7 +471,7 @@ mod tests {
             "import os, time\nos.setsid()\nprint('held', flush=True)\ntime.sleep(30)\n",
         )
         .unwrap();
-        let command = format!("python3 {}", script.display());
+        let command = format!("python3 {} & wait", script.display());
         let store = new_store();
         let started = Instant::now();
         let result = allowed_result(&store, &command, &dir, Some(500)).await;
@@ -293,8 +529,7 @@ mod tests {
         {
             Ok(ticket) => ticket,
             Err(other) => {
-                assert!(false, "expected an allowance ticket, got {other:?}");
-                unreachable!()
+                panic!("expected an allowance ticket, got {other:?}");
             }
         };
         store.take_back(&id).unwrap();
@@ -316,7 +551,7 @@ mod tests {
                     message: "error: command cancelled".into()
                 }
             ),
-            Ok(_) => assert!(false, "take back must refuse the spawn"),
+            Ok(_) => panic!("take back must refuse the spawn"),
         }
         assert!(!ran.load(std::sync::atomic::Ordering::SeqCst));
     }
@@ -343,8 +578,7 @@ mod windows_tests {
         match response {
             LocalOpResponse::Ok { text, .. } => serde_json::from_str(&text).unwrap(),
             other => {
-                assert!(false, "expected Ok, got {other:?}");
-                unreachable!()
+                panic!("expected Ok, got {other:?}");
             }
         }
     }
@@ -368,8 +602,7 @@ mod windows_tests {
         {
             LocalOpResponse::NeedsAccess { request } => request,
             other => {
-                assert!(false, "expected NeedsAccess, got {other:?}");
-                unreachable!()
+                panic!("expected NeedsAccess, got {other:?}");
             }
         };
         store

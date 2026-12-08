@@ -121,6 +121,10 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         #[cfg(desktop)]
         crate::local_access::commands::local_edit_file,
         #[cfg(desktop)]
+        crate::local_access::commands::local_exec,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_exec_cancel,
+        #[cfg(desktop)]
         crate::local_access::commands::local_access_wait,
         #[cfg(desktop)]
         crate::local_access::commands::local_access_cancel,

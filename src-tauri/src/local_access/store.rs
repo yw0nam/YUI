@@ -52,11 +52,11 @@ enum Need {
 }
 
 impl Need {
-    fn of_request(kind: &str) -> Self {
-        if kind == "folder_write" {
-            Need::Write
-        } else {
-            Need::Read
+    fn of_request(kind: &str) -> Option<Self> {
+        match kind {
+            "folder_read" => Some(Need::Read),
+            "folder_write" => Some(Need::Write),
+            _ => None,
         }
     }
 }
@@ -229,6 +229,9 @@ pub struct ExecTicket {
     pub(crate) call_id: String,
     pub(crate) cancel: oneshot::Receiver<()>,
 }
+
+/// A spawned command: its child, its process tree, and its cancel receiver.
+pub type Spawned = (Box<dyn ChildWrapper>, Tree, oneshot::Receiver<()>);
 
 struct State {
     folders: Vec<FolderAccess>,
@@ -410,6 +413,18 @@ fn ask_label(window_label: &str) -> Option<String> {
         window_label
             .strip_prefix("pet-")
             .map(|id| format!("ask-{id}"))
+    }
+}
+
+fn cancelled_command() -> LocalOpResponse {
+    LocalOpResponse::Error {
+        message: "error: command cancelled".into(),
+    }
+}
+
+fn once_used() -> LocalOpResponse {
+    LocalOpResponse::Error {
+        message: "error: the Run once answer was used, stopped or expired".into(),
     }
 }
 
@@ -891,24 +906,65 @@ impl LocalAccessStore {
             return Ok(());
         }
 
-        let kind = state.pending[index].request.kind.clone();
-        if kind == "exec" {
-            let outcome = match decision {
-                Answer::Once => LocalAccessOutcome::AllowedOnce,
-                _ => LocalAccessOutcome::Allowed,
+        let folder_need = Need::of_request(&state.pending[index].request.kind);
+        if decision == Answer::Once {
+            if folder_need.is_some() {
+                return Err("error: Run once applies to a command request".into());
+            }
+            let pending = &state.pending[index];
+            let Some(call_id) = pending.call_id.clone() else {
+                return Err("error: this request has no command call".into());
             };
-            state.pending[index].outcome = Some(outcome);
+            let Some(command) = pending.request.command.clone() else {
+                return Err("error: this request has no command".into());
+            };
+            let once = Once {
+                window_label: pending.window_label.clone(),
+                call_id,
+                preset_id: pending.request.preset_id.clone(),
+                command,
+                canonical_cwd: pending.canonical_folder.clone(),
+                timeout_ms: pending.timeout_ms,
+                until: Instant::now() + self.once_limit,
+            };
+            state.onces.insert(request_id.to_owned(), once);
+            state.pending[index].outcome = Some(LocalAccessOutcome::AllowedOnce);
             drop(state);
             self.changed.notify_all();
             return Ok(());
         }
-        if decision == Answer::Once {
-            return Err("error: Run once applies to a command request".into());
-        }
+
+        let Some(need) = folder_need else {
+            let (preset_id, command, canonical_cwd) = {
+                let pending = &state.pending[index];
+                (
+                    pending.request.preset_id.clone(),
+                    pending.request.command.clone(),
+                    pending.canonical_folder.clone(),
+                )
+            };
+            let Some(command) = command else {
+                return Err("error: this request has no command".into());
+            };
+            let exists = state.commands.iter().any(|c| {
+                c.preset_id == preset_id && c.command == command && c.canonical_cwd == canonical_cwd
+            });
+            if !exists {
+                let id = state.alloc_id();
+                state.commands.push(CommandAccess {
+                    id,
+                    preset_id,
+                    command,
+                    canonical_cwd,
+                });
+            }
+            state.pending[index].outcome = Some(LocalAccessOutcome::Allowed);
+            self.publish(state);
+            return Ok(());
+        };
 
         let preset_id = state.pending[index].request.preset_id.clone();
         let canonical_folder = state.pending[index].canonical_folder.clone();
-        let need = Need::of_request(&state.pending[index].request.kind);
         let level = match need {
             Need::Read => AccessLevel::Read,
             Need::Write => AccessLevel::ReadWrite,
@@ -918,11 +974,8 @@ impl LocalAccessStore {
             if pending.outcome.is_none()
                 && pending.request.preset_id == preset_id
                 && pending.canonical_folder.starts_with(&canonical_folder)
-                && covers(
-                    level,
-                    AccessKind::Folder,
-                    Need::of_request(&pending.request.kind),
-                )
+                && Need::of_request(&pending.request.kind)
+                    .is_some_and(|need| covers(level, AccessKind::Folder, need))
             {
                 pending.outcome = Some(LocalAccessOutcome::Allowed);
             }
@@ -932,6 +985,8 @@ impl LocalAccessStore {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::result_large_err)]
     pub fn exec_request(
         &self,
         window_label: &str,
@@ -940,10 +995,78 @@ impl LocalAccessStore {
         command: &str,
         canonical_cwd: &Path,
         timeout_ms: Option<u64>,
-        _once: Option<&str>,
+        once: Option<&str>,
         why: Option<&str>,
     ) -> Result<ExecTicket, LocalOpResponse> {
         let mut state = lock(&self.state);
+        let now = Instant::now();
+        state.onces.retain(|_, held| held.until > now);
+        let key = (window_label.to_owned(), call_id.to_owned());
+        if state.early.contains(&key) {
+            state.early.retain(|held| held != &key);
+            return Err(cancelled_command());
+        }
+        if state.running.contains_key(&key) {
+            return Err(LocalOpResponse::Error {
+                message: "error: call id already running".into(),
+            });
+        }
+
+        if let Some(id) = once {
+            let matches = state.onces.get(id).is_some_and(|held| {
+                held.window_label == window_label
+                    && held.call_id == call_id
+                    && held.preset_id == preset_id
+                    && held.command == command
+                    && held.canonical_cwd == canonical_cwd
+                    && held.timeout_ms == timeout_ms
+            });
+            if !matches {
+                return Err(once_used());
+            }
+            state.onces.remove(id);
+            let (cancel, receiver) = oneshot::channel();
+            state.running.insert(
+                key,
+                Running {
+                    preset_id: preset_id.to_owned(),
+                    allowance: None,
+                    tree: None,
+                    cancel: Some(cancel),
+                },
+            );
+            return Ok(ExecTicket {
+                window_label: window_label.to_owned(),
+                call_id: call_id.to_owned(),
+                cancel: receiver,
+            });
+        }
+
+        let allowance = state
+            .commands
+            .iter()
+            .find(|c| {
+                c.preset_id == preset_id && c.command == command && c.canonical_cwd == canonical_cwd
+            })
+            .map(|c| c.id.clone());
+        if let Some(allowance) = allowance {
+            let (cancel, receiver) = oneshot::channel();
+            state.running.insert(
+                key,
+                Running {
+                    preset_id: preset_id.to_owned(),
+                    allowance: Some(allowance),
+                    tree: None,
+                    cancel: Some(cancel),
+                },
+            );
+            return Ok(ExecTicket {
+                window_label: window_label.to_owned(),
+                call_id: call_id.to_owned(),
+                cancel: receiver,
+            });
+        }
+
         state.asked += 1;
         let request = LocalAccessRequest {
             id: format!("r{}", state.asked),
@@ -967,24 +1090,87 @@ impl LocalAccessStore {
         Err(LocalOpResponse::NeedsAccess { request })
     }
 
+    #[allow(clippy::result_large_err)]
     pub fn exec_spawn(
         &self,
-        _ticket: ExecTicket,
-        _spawn: impl FnOnce() -> std::io::Result<(Box<dyn ChildWrapper>, Tree)>,
-    ) -> Result<(Box<dyn ChildWrapper>, Tree, oneshot::Receiver<()>), LocalOpResponse> {
-        Err(LocalOpResponse::Error {
-            message: "error: not implemented".into(),
-        })
+        ticket: ExecTicket,
+        spawn: impl FnOnce() -> std::io::Result<(Box<dyn ChildWrapper>, Tree)>,
+    ) -> Result<Spawned, LocalOpResponse> {
+        let mut state = lock(&self.state);
+        let key = (ticket.window_label.clone(), ticket.call_id.clone());
+        let live = match state.running.get(&key) {
+            Some(running) => running.cancel.is_some(),
+            None => false,
+        };
+        if !live {
+            state.running.remove(&key);
+            return Err(cancelled_command());
+        }
+        match spawn() {
+            Ok((child, tree)) => {
+                if let Some(running) = state.running.get_mut(&key) {
+                    running.tree = Some(tree.clone());
+                }
+                Ok((child, tree, ticket.cancel))
+            }
+            Err(error) => {
+                state.running.remove(&key);
+                Err(LocalOpResponse::Error {
+                    message: format!("error: {error}"),
+                })
+            }
+        }
     }
 
-    pub fn exec_finished(&self, _window_label: &str, _call_id: &str) {}
+    pub fn exec_finished(&self, window_label: &str, call_id: &str) {
+        lock(&self.state)
+            .running
+            .remove(&(window_label.to_owned(), call_id.to_owned()));
+    }
 
-    pub fn exec_cancel(&self, _window_label: &str, _call_id: &str) {}
+    pub fn exec_cancel(&self, window_label: &str, call_id: &str) {
+        let key = (window_label.to_owned(), call_id.to_owned());
+        let mut state = lock(&self.state);
+        let Some(running) = state.running.get_mut(&key) else {
+            if !state.early.contains(&key) {
+                if state.early.len() == EARLY_CANCEL_CAP {
+                    state.early.remove(0);
+                }
+                state.early.push(key);
+            }
+            return;
+        };
+        if let Some(cancel) = running.cancel.take() {
+            let _ = cancel.send(());
+        }
+        let tree = running.tree.clone();
+        drop(state);
+        if let Some(tree) = tree {
+            tree.kill();
+        }
+    }
 
-    pub fn stop_all(&self) {}
+    pub fn stop_all(&self) {
+        let mut state = lock(&self.state);
+        let trees: Vec<Tree> = state
+            .running
+            .values_mut()
+            .filter_map(|running| {
+                if let Some(cancel) = running.cancel.take() {
+                    let _ = cancel.send(());
+                }
+                running.tree.clone()
+            })
+            .collect();
+        drop(state);
+        for tree in trees {
+            tree.kill();
+        }
+    }
 
     pub fn cancel(&self, request_id: &str) {
         let mut state = lock(&self.state);
+        state.onces.remove(request_id);
         if let Some(pending) = state
             .pending
             .iter_mut()
@@ -1010,18 +1196,50 @@ impl LocalAccessStore {
                 changed = true;
             }
         }
+        let mut trees = Vec::new();
+        if label == "main" || label.starts_with("pet-") {
+            state.onces.retain(|_, once| once.window_label != label);
+            for ((window, _), running) in state.running.iter_mut() {
+                if window != label {
+                    continue;
+                }
+                if let Some(cancel) = running.cancel.take() {
+                    let _ = cancel.send(());
+                }
+                if let Some(tree) = running.tree.clone() {
+                    trees.push(tree);
+                }
+            }
+        }
         if changed {
-            drop(state);
             self.changed.notify_all();
+        }
+        drop(state);
+        for tree in trees {
+            tree.kill();
         }
     }
 
     pub fn clear_preset(&self, preset_id: &str) {
         let mut state = lock(&self.state);
-        let before = state.folders.len();
+        let before_rows = state.folders.len() + state.commands.len();
         state.folders.retain(|f| f.preset_id != preset_id);
+        state.commands.retain(|c| c.preset_id != preset_id);
+        state.onces.retain(|_, once| once.preset_id != preset_id);
         for drops in state.drops.values_mut() {
             drops.retain(|d| d.preset_id != preset_id);
+        }
+        let mut trees = Vec::new();
+        for running in state.running.values_mut() {
+            if running.preset_id != preset_id {
+                continue;
+            }
+            if let Some(cancel) = running.cancel.take() {
+                let _ = cancel.send(());
+            }
+            if let Some(tree) = running.tree.clone() {
+                trees.push(tree);
+            }
         }
         let mut pending_changed = false;
         for pending in &mut state.pending {
@@ -1030,32 +1248,69 @@ impl LocalAccessStore {
                 pending_changed = true;
             }
         }
-        if state.folders.len() != before {
+        let rows_changed = state.folders.len() + state.commands.len() != before_rows;
+        if rows_changed {
             self.publish(state);
-        } else if pending_changed {
+        } else {
+            if pending_changed {
+                self.changed.notify_all();
+            }
             drop(state);
-            self.changed.notify_all();
+        }
+        for tree in trees {
+            tree.kill();
         }
     }
 
     pub fn take_back(&self, id: &str) -> Result<(), String> {
         let mut state = lock(&self.state);
+        if let Some(idx) = state.folders.iter().position(|f| f.id == id) {
+            state.folders.remove(idx);
+            self.publish(state);
+            return Ok(());
+        }
         let idx = state
-            .folders
+            .commands
             .iter()
-            .position(|f| f.id == id)
-            .ok_or_else(|| format!("error: unknown folder access: {id}"))?;
-        state.folders.remove(idx);
+            .position(|c| c.id == id)
+            .ok_or_else(|| format!("error: unknown access: {id}"))?;
+        state.commands.remove(idx);
+        let mut trees = Vec::new();
+        for running in state.running.values_mut() {
+            if running.allowance.as_deref() != Some(id) {
+                continue;
+            }
+            if let Some(cancel) = running.cancel.take() {
+                let _ = cancel.send(());
+            }
+            if let Some(tree) = running.tree.clone() {
+                trees.push(tree);
+            }
+        }
         self.publish(state);
+        for tree in trees {
+            tree.kill();
+        }
         Ok(())
     }
 
     pub fn take_back_all(&self) {
         let mut state = lock(&self.state);
-        let had_folders = !state.folders.is_empty();
+        let had_rows = !state.folders.is_empty() || !state.commands.is_empty();
         state.folders.clear();
+        state.commands.clear();
+        state.onces.clear();
         state.recorded.clear();
         state.drops.clear();
+        let mut trees = Vec::new();
+        for running in state.running.values_mut() {
+            if let Some(cancel) = running.cancel.take() {
+                let _ = cancel.send(());
+            }
+            if let Some(tree) = running.tree.clone() {
+                trees.push(tree);
+            }
+        }
         let mut pending_changed = false;
         for pending in &mut state.pending {
             if pending.outcome.is_none() {
@@ -1063,11 +1318,16 @@ impl LocalAccessStore {
                 pending_changed = true;
             }
         }
-        if had_folders {
+        if had_rows {
             self.publish(state);
-        } else if pending_changed {
+        } else {
+            if pending_changed {
+                self.changed.notify_all();
+            }
             drop(state);
-            self.changed.notify_all();
+        }
+        for tree in trees {
+            tree.kill();
         }
     }
 }
@@ -2913,8 +3173,7 @@ mod tests {
         match result {
             Err(LocalOpResponse::NeedsAccess { request }) => request,
             _ => {
-                assert!(false, "expected a command request");
-                unreachable!()
+                panic!("expected a command request");
             }
         }
     }
@@ -3033,6 +3292,37 @@ mod tests {
     }
 
     #[test]
+    fn an_ask_window_close_keeps_a_running_command() {
+        let dir = tempdir().unwrap();
+        let cwd = std::fs::canonicalize(dir.path()).unwrap();
+        let store = store(Duration::from_secs(5));
+
+        let request = command_request(
+            store.exec_request("main", "c1", "p1", "echo hi", &cwd, None, None, None),
+        );
+        store
+            .answer(&request.id, "ask", Answer::Allow, None)
+            .unwrap();
+        assert_eq!(store.snapshot().commands.len(), 1);
+        let mut ticket = store
+            .exec_request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
+            .unwrap();
+
+        // The Ask window destroys itself when its queue empties; its close keeps approved work.
+        store.window_closed("ask");
+        assert_eq!(
+            store
+                .exec_request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
+                .unwrap_err(),
+            LocalOpResponse::Error {
+                message: "error: call id already running".into()
+            }
+        );
+        store.exec_cancel("main", "c2");
+        assert!(ticket.cancel.try_recv().is_ok());
+    }
+
+    #[test]
     fn run_once_runs_one_bound_invocation_and_is_refused_after_use_cancel_or_expiry() {
         let dir = tempdir().unwrap();
         let cwd = std::fs::canonicalize(dir.path()).unwrap();
@@ -3082,6 +3372,40 @@ mod tests {
                 message: ONCE_USED.into()
             }
         );
+        assert_eq!(
+            store
+                .exec_request(
+                    "pet-1",
+                    "c1",
+                    "p1",
+                    "echo hi",
+                    &cwd,
+                    None,
+                    Some(&request.id),
+                    None
+                )
+                .unwrap_err(),
+            LocalOpResponse::Error {
+                message: ONCE_USED.into()
+            }
+        );
+        assert_eq!(
+            store
+                .exec_request(
+                    "main",
+                    "c1",
+                    "p1",
+                    "echo hi",
+                    &cwd,
+                    Some(1_000),
+                    Some(&request.id),
+                    None
+                )
+                .unwrap_err(),
+            LocalOpResponse::Error {
+                message: ONCE_USED.into()
+            }
+        );
         assert!(store
             .exec_request(
                 "main",
@@ -3094,6 +3418,7 @@ mod tests {
                 None
             )
             .is_ok());
+        store.exec_finished("main", "c1");
         // Single use.
         assert_eq!(
             store

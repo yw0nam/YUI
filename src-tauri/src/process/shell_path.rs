@@ -62,6 +62,11 @@ impl LoginPath {
         });
     }
 
+    /// The read PATH once the read finished, `None` while pending or after a failure; never waits.
+    pub fn ready(&self) -> Option<OsString> {
+        self.state.borrow().clone().flatten()
+    }
+
     /// The login PATH, or `None` when none applies, the read failed, or it is still pending after
     /// 11 s; a failed read runs again first.
     pub async fn get(&self) -> Option<OsString> {

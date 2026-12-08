@@ -115,7 +115,7 @@ pub fn host_sinks(app_data: &Path, catalog: catalog::Config) -> (Arc<Host>, Emit
         catalog,
         move |s| snapshots.lock().unwrap().push(s.clone()),
         move |p| payloads.lock().unwrap().push(p),
-        LoginPath::none(),
+        Arc::new(LoginPath::none()),
     );
     (host, emitted, signals)
 }
@@ -132,7 +132,7 @@ pub fn host_with_login_source(
         no_catalog(),
         |_| {},
         |_| {},
-        LoginPath::start(read),
+        Arc::new(LoginPath::start(read)),
     )
 }
 

@@ -119,6 +119,8 @@ pub fn run() {
         #[cfg(desktop)]
         mcp_host::on_run_event(_app, &_event);
         #[cfg(desktop)]
+        local_access::on_run_event(_app, &_event);
+        #[cfg(desktop)]
         terminal::on_run_event(_app, &_event);
     });
 }
