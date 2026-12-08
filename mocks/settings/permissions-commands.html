@@ -249,19 +249,19 @@ header h1 {
 }
 
 /* ── Proposed for #2420 slice 4 (D-181 command allowance rows in LocalAccessSection) ── */
-/* Command string alone uses mono at the sub size (D-123 & DESIGN.md mono exception); wraps in full so no argument is hidden. */
+/* Command label uses mono at the sub size (D-123 & DESIGN.md mono exception); breaks at spaces first
+   and breaks inside a single token only if that token exceeds the line (overflow-wrap: break-word). */
+.yui-local-access__label--cmd {
+  overflow-wrap: break-word;
+}
 .yui-local-access__cmd {
+  display: block;
   font-family: var(--yui-font-mono);
   font-size: var(--yui-fs-sub);
   font-weight: 500;
   line-height: 1.45;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   white-space: normal;
-}
-.yui-local-access__preset {
-  font-family: var(--yui-font);
-  font-size: var(--yui-fs-body);
-  font-weight: 500;
 }
 
 /* Mock-only helper so the programmatic focus target after Take back stays visible in static captures too. */
@@ -275,8 +275,9 @@ header h1 {
   box-shadow: none;
 }
 
-/* Caption & interactive status bar */
-.mock-cap {
+/* Caption, implementation notes & interactive status bar */
+.mock-cap,
+.mock-notes {
   display: grid;
   gap: 8px;
   padding: 14px 16px;
@@ -290,8 +291,11 @@ header h1 {
   align-items: baseline;
   gap: 8px 12px;
 }
-.mock-cap__head b {
+.mock-cap__head b,
+.mock-notes h2 {
+  margin: 0;
   font-size: var(--yui-fs-head);
+  font-weight: 600;
 }
 .mock-cap p {
   margin: 0;
@@ -300,7 +304,17 @@ header h1 {
   font-size: var(--yui-fs-sub);
   line-height: 1.55;
 }
-.mock-cap code {
+.mock-notes ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 4px;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  max-width: 84ch;
+}
+.mock-cap code,
+.mock-notes code {
   font-family: var(--yui-font-mono);
   font-size: var(--yui-fs-inline-code);
   padding: 1px 4px;
@@ -315,7 +329,7 @@ header h1 {
   <header>
     <span class="mute">mocks/settings · #2420 · D-181</span>
     <h1>Permissions: Local Files and Commands (#2420)</h1>
-    <p class="lede">Settings › Permissions (<code>Applies to every character</code>) showing shipped folder rows alongside exact-match session command allowances (<code>&lt;command in mono&gt; · &lt;preset&gt;</code> over <code>&lt;folder&gt; · Run this command here</code>), full mono wrapping for long commands, live <b>Take back</b> with focus handoff, <b>Take back all</b> at 2+ rows, and the empty state.</p>
+    <p class="lede">Settings › Permissions (<code>Applies to every character</code>) showing shipped folder rows alongside exact-match session command allowances (mono command label over <code>&lt;preset&gt; · &lt;folder&gt; · this exact command</code>), space-first wrapping for long commands, live <b>Take back</b> with focus handoff, <b>Take back all</b> at 2+ rows, and the empty state.</p>
   </header>
 
   <section class="bar" aria-label="Mock display controls">
@@ -360,6 +374,15 @@ header h1 {
       <span class="mock-count" id="cap-overflow"></span>
     </div>
     <p id="cap-note"></p>
+  </section>
+
+  <section class="mock-notes" aria-label="Implementation notes">
+    <h2>Implementation notes (wrapping &amp; DESIGN.md)</h2>
+    <ul>
+      <li><b>Row structure:</b> Command rows put the full command alone in the label (<code>--yui-font-mono</code> at the sub size, <code>overflow-wrap: break-word</code>) and put <code>&lt;preset&gt; · &lt;folder&gt; · this exact command</code> in the sub-line in Pretendard, parallel to the folder rows' <code>&lt;path&gt; · &lt;scope&gt;</code> sub-line. <b>Take back</b> keeps <code>aria-label="Take back {command} for {preset}"</code>.</li>
+      <li><b>Space-first command wrapping:</b> Command text breaks at spaces first and breaks inside a single token only when that token exceeds the line (<code>overflow-wrap: break-word</code>, not <code>anywhere</code>), with a <code>title</code> attribute carrying the full string.</li>
+      <li><b>DESIGN.md §3 Typography addition:</b> Extend the approved-command monospace exception (<code>--yui-font-mono</code> at the sub size, <code>overflow-wrap: break-word</code>) from the Plugin request card's launch command to a command the user reads before approving on the <code>yui_exec</code> Ask card and its active allowance row in Settings › Permissions › Local files and commands.</li>
+    </ul>
   </section>
 </main>
 
@@ -428,7 +451,7 @@ header h1 {
     // Proposed for #2420 slice 3/4 (flagged in report):
     sectionTitle: "Local files and commands",
     scopeReadEdit: "Read & edit, subfolders included",
-    scopeExec: "Run this command here",
+    scopeExec: "this exact command",
     empty: "No folders or commands allowed yet. Allow one when she asks, or drop a file onto her window.",
   };
 
@@ -485,7 +508,7 @@ header h1 {
       screenRequests: true,
       rows: POPULATED_ROWS,
       initialFocusId: null,
-      note: "Shipped folder rows keep <code>&lt;name&gt; · &lt;preset&gt;</code> over <code>&lt;path&gt; · &lt;scope&gt;</code> in Pretendard. Command allowance rows set the command in mono (<code>--yui-font-mono</code>, D-123) followed by <code>· &lt;preset&gt;</code>, over <code>&lt;folder&gt; · Run this command here</code> (folder in Pretendard). Long commands <b>wrap in full</b> (<code>overflow-wrap: anywhere</code>) with a <code>title</code> attribute instead of truncating, so flags and arguments stay auditable even at <code>880 × 640</code> and <code>140%</code> text. <b>Take back all</b> shows at 2+ rows.",
+      note: "Shipped folder rows keep <code>&lt;name&gt; · &lt;preset&gt;</code> over <code>&lt;path&gt; · &lt;scope&gt;</code> in Pretendard. Command allowance rows put the full command alone in the label (<code>--yui-font-mono</code>, D-123) and carry <code>&lt;preset&gt; · &lt;folder&gt; · this exact command</code> in Pretendard on the sub-line. Long commands break at spaces first and only break inside a single token longer than the line (<code>overflow-wrap: break-word</code>), with a <code>title</code> attribute so every flag stays auditable at <code>880 × 640</code> and <code>140%</code> text. <b>Take back all</b> shows at 2+ rows.",
     },
     {
       id: "after-take-back",
@@ -593,18 +616,24 @@ header h1 {
     const rowsHtml = state.rows.length
       ? state.rows.map((r) => {
           const isCmd = r.kind === "command";
+          const labelClass = isCmd
+            ? "yui-local-access__label yui-local-access__label--cmd"
+            : "yui-local-access__label";
           const labelInner = isCmd
-            ? `<code class="yui-local-access__cmd" title="${esc(r.command)}">${esc(r.command)}</code><span class="yui-local-access__preset"> · ${esc(r.preset)}</span>`
+            ? `<code class="yui-local-access__cmd" title="${esc(r.command)}">${esc(r.command)}</code>`
             : `${esc(r.name)} · ${esc(r.preset)}`;
+          const subInner = isCmd
+            ? `${esc(r.preset)} · <span class="yui-local-access__path">${esc(r.path)}</span> · ${esc(r.scope)}`
+            : `<span class="yui-local-access__path">${esc(r.path)}</span> · ${esc(r.scope)}`;
           const ariaTarget = isCmd ? r.command : r.name;
           const focusCls = state.focusHintId === r.id ? " mock-focus-ring" : "";
           return `<div class="yui-row" data-access-id="${esc(r.id)}">
             <div class="yui-row__main">
               <span class="yui-row__label">
-                <span class="yui-local-access__label">${labelInner}</span>
+                <span class="${labelClass}">${labelInner}</span>
               </span>
               <span class="yui-row__sub yui-local-access__sub">
-                <span class="yui-local-access__path">${esc(r.path)}</span> · ${esc(r.scope)}
+                ${subInner}
               </span>
             </div>
             <button

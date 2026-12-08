@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>yui_exec Command Ask Storyboard Mock (#2420)</title>
 <!-- Storyboard mock for #2420 slice 4 (D-181): yui_exec command Ask card with three answers
-     (Deny, Run once, Allow this command here for this session), Layout A vs B comparison,
-     exact-match boundary, Deny with note, and Later / Danger countdown / expiry recovery.
+     (Deny, Run once as filled least-privilege primary, Allow this command here for this session
+     as a full-width outline button with a Text-mute scope sub-line), Deny with/without note,
+     exact-match boundary, and all four failure paths (non-zero exit, command timeout, user Stop,
+     and Later/Escape/Ask expiry).
      Links the real stylesheets from ../../src/...; mock-only staging and clearly marked
      proposed #2420 rules live in <style>. -->
 <link rel="stylesheet" href="../../src/ui/tokens.css">
@@ -349,14 +351,28 @@ body {
 }
 
 /* ── Proposed for #2420 slice 4 (D-181 yui_exec command card) ── */
-/* Approved command string uses mono at the sub size (DESIGN.md mono exception, matching .yui-plugin-card__cmd). */
+/* Card heading receives initial focus (never an approve button); keep focus ring clean on keyboard focus. */
+.yui-ask-window__title:focus {
+  outline: none;
+}
+.yui-ask-window__title:focus-visible {
+  outline: 2px solid var(--yui-ask-ring);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius-link);
+}
+
+/* Command box overrides .yui-local-card__box's overflow-wrap: anywhere so commands break at spaces
+   first, and only break inside a single token longer than the line (overflow-wrap: break-word). */
+.yui-local-card__box--exec {
+  overflow-wrap: break-word;
+}
 .yui-local-card__cmd {
   display: block;
   font-family: var(--yui-font-mono);
   font-size: var(--yui-fs-sub);
   line-height: 1.5;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 /* Starting folder stays in Pretendard UI sans (never mono). */
 .yui-local-card__cwd {
@@ -365,63 +381,55 @@ body {
   font-family: var(--yui-font);
   font-size: var(--yui-fs-sub);
   color: var(--yui-text-dim);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .yui-local-card__cwd-pre {
   color: var(--yui-text-mute);
 }
 
-/* Quiet Deny pill: visually lighter than Run once while staying in the flat neutral vocabulary (DESIGN.md). */
-.yui-exec-card__deny {
-  border-color: var(--yui-edge-strong);
-  color: var(--yui-text-dim);
-}
-.yui-exec-card__deny:hover:not(:disabled) {
-  border-color: var(--yui-text-mute);
-  color: var(--yui-text);
+/* Note hint stays visible whenever the note field is open so "Sent only with Deny" is never hidden. */
+.yui-exec-note:not([hidden]) .yui-settings-card__hint {
+  display: block;
 }
 
-/* Layout A: one flex-wrapping row (Add a note + quiet Deny + Run once + primary Allow this command here for this session).
-   Allows button labels to wrap inside the pill so 140% text never overflows the 350px card column. */
-.yui-settings-card__actions.yui-exec-actions--a {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.yui-exec-actions--a .yui-settings-card__button {
-  white-space: normal;
-  text-align: center;
-  padding: 6px 14px;
-  line-height: 1.3;
-  max-width: 100%;
-}
-
-/* Layout B: two explicit rows.
-   Row 1 holds Add a note (left) + quiet Deny + Run once (right), preserving the standard 2-pill row rhythm.
-   Row 2 holds Allow this command here for this session as its own full-width primary pill (Text fill). */
-.yui-exec-actions--b {
+/* Single two-row action block (least-privilege hierarchy):
+   Row 1: Add a note (left) + shared Deny (outline) + shared Run once (filled primary).
+   Row 2: shared outline button for "Allow this command here for this session" + Text-mute scope line.
+   The ONLY override to shared .yui-settings-card__button is white-space: normal (with vertical padding
+   when wrapped) so the long session label fits inside 350 px at 140% without horizontal overflow. */
+.yui-exec-actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.yui-exec-actions--b__row {
+.yui-exec-actions__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
 }
-.yui-exec-actions--b .yui-settings-card__button {
+.yui-exec-actions .yui-settings-card__button {
   white-space: normal;
-  text-align: center;
-  padding: 6px 14px;
-  line-height: 1.3;
   max-width: 100%;
+  text-align: center;
 }
-.yui-exec-actions--b__primary {
+.yui-exec-actions__session-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.yui-exec-actions__session {
   width: 100%;
-  min-height: 36px;
-  padding: 7px 16px;
+  padding-block: 5px;
+  line-height: 1.35;
+}
+.yui-exec-actions__session-sub {
+  margin: 0;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  overflow-wrap: break-word;
 }
 
 /* Reduced motion override via toolbar switch: keeps opacity-only fades, drops slide/scale/pulse (DESIGN.md). */
@@ -463,8 +471,9 @@ body {
   transition-property: opacity !important;
 }
 
-/* Storyboard caption */
-.mock-cap {
+/* Storyboard caption & implementation notes */
+.mock-cap,
+.mock-notes {
   display: grid;
   gap: 8px;
   padding: 14px 16px;
@@ -478,8 +487,11 @@ body {
   align-items: baseline;
   gap: 4px 12px;
 }
-.mock-cap__head b {
+.mock-cap__head b,
+.mock-notes h2 {
+  margin: 0;
   font-size: var(--yui-fs-head);
+  font-weight: 600;
 }
 .mock-cap dl {
   margin: 0;
@@ -497,7 +509,17 @@ body {
   max-width: 78ch;
   color: var(--yui-text-dim);
 }
-.mock-cap dd code {
+.mock-notes ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 4px;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-sub);
+  max-width: 84ch;
+}
+.mock-cap dd code,
+.mock-notes code {
   font-family: var(--yui-font-mono);
   font-size: var(--yui-fs-inline-code);
   padding: 1px 4px;
@@ -512,7 +534,7 @@ body {
   <header class="mock-head">
     <span class="mock-eyebrow">mocks/character-window · #2420 · D-181</span>
     <h1>yui_exec Command Ask with Three Answers (#2420)</h1>
-    <p class="mock-lede">Nine-frame storyboard at the real <code>400 × 600</code> character window and <code>458px</code> Ask window (<code>12px</code> gap). Compares <b>Layout A</b> (single wrapping row) and <b>Layout B</b> (secondary row over full-width primary row) across <code>Deny</code>, <code>Run once</code>, and <code>Allow this command here for this session</code>, plus exact-match boundaries, Deny with a note, and Later/expiry.</p>
+    <p class="mock-lede">Thirteen-frame storyboard at the real <code>400 × 600</code> character window and <code>458px</code> Ask window (<code>12px</code> gap). Least-privilege emphasis: <code>Run once</code> is the filled primary, <code>Deny</code> uses the shared outline button unchanged, and <code>Allow this command here for this session</code> sits on its own outline row with a Text-mute scope line beneath it.</p>
   </header>
 
   <section class="mock-toolbar" aria-label="Mock display controls">
@@ -528,13 +550,6 @@ body {
       <div class="mock-seg" role="group" aria-label="Text size">
         <button type="button" data-scale-pick="1" aria-pressed="true">100%</button>
         <button type="button" data-scale-pick="1.4" aria-pressed="false">140%</button>
-      </div>
-    </div>
-    <div class="mock-tg">
-      <span class="mock-tg__lbl">Answer row</span>
-      <div class="mock-seg" role="group" aria-label="Answer row layout">
-        <button type="button" data-layout-pick="A" aria-pressed="true">Layout A (wrap)</button>
-        <button type="button" data-layout-pick="B" aria-pressed="false">Layout B (2-row)</button>
       </div>
     </div>
     <button type="button" class="mock-switch" id="toggle-reduced" role="switch" aria-checked="false">
@@ -575,11 +590,21 @@ body {
     <dl>
       <dt>What shows</dt>
       <dd id="cap-shows"></dd>
-      <dt>User action</dt>
+      <dt>User next step</dt>
       <dd id="cap-action"></dd>
       <dt>Layout / motion</dt>
       <dd id="cap-beat"></dd>
     </dl>
+  </section>
+
+  <section class="mock-notes" aria-label="Implementation notes">
+    <h2>Implementation notes (shared card, keyboard &amp; DESIGN.md)</h2>
+    <ul>
+      <li><b>Shared card override (the one change):</b> Uses shared <code>.yui-settings-card__button</code> sizing and styles for <code>Deny</code> (outline), <code>Run once</code> (<code>.yui-settings-card__allow</code> filled primary), and <code>Allow this command here for this session</code> (outline, full width). The only override the implementation brings to the shared card is allowing button labels to wrap (<code>white-space: normal</code>, with <code>padding-block: 5px</code> on the wrapped session button) so the long label fits inside <code>350 px</code> at <code>140%</code> text without horizontal overflow.</li>
+      <li><b>Focus, Escape, and DOM order:</b> Initial focus lands on the card heading (<code>h2.yui-ask-window__title</code>, <code>tabindex="-1"</code>), never on an approve button. Pressing <code>Escape</code> on any waiting card runs <code>later()</code> (confirmed in <code>src/features/ask/ui/window/ask-window-keys.ts:29-34</code>): hides the Ask window, answers nothing, and leaves the request waiting on the Ask chip. DOM/tab order: card heading (initial focus) → <code>Later</code> → note textarea (when open) → <code>Add a note</code> (when closed) → <code>Deny</code> → <code>Run once</code> → <code>Allow this command here for this session</code>.</li>
+      <li><b>Command wrapping:</b> Command text breaks at spaces first and breaks inside a token only when one token exceeds the line width (<code>overflow-wrap: break-word</code>, not <code>anywhere</code>).</li>
+      <li><b>DESIGN.md §3 Typography addition:</b> Extend the approved-command monospace exception (<code>--yui-font-mono</code> at the sub size, <code>overflow-wrap: break-word</code>) from the Plugin request card's launch command to a command the user reads before approving on the <code>yui_exec</code> Ask card and its active allowance row in Settings › Permissions › Local files and commands.</li>
+    </ul>
   </section>
 </main>
 
@@ -598,7 +623,7 @@ body {
   const STOP_SVG = '<svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
   const CROSS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
-  // ── Exact strings from src/ui/i18n/en.ts + flagged proposed strings ──
+  // ── Exact strings from src/ui/i18n/en.ts + settled D-181 + flagged proposed strings ──
   const T = {
     later: "Later",
     askChipWaiting: "Request waiting",
@@ -606,9 +631,6 @@ body {
     addNote: "Add a note",
     notePlaceholder: "Tell her why (optional)",
     noteAria: "Note for Yui",
-    enterHint: "Enter sends Deny, Shift+Enter starts a new line",
-    footPermissions: "Take back any time in Settings › Permissions.",
-    timedOutNotice: "Access timed out",
     inputPlaceholder: "Say something…",
     // Settled by D-181:
     execRisk: "This command runs with your account's permissions. It can change files outside this folder and use the network.",
@@ -618,15 +640,22 @@ body {
     titleCommand: "Yui wants to run a command",
     ariaCommand: "Command request waiting for your answer",
     cwdPre: "in",
+    sessionSub: "Runs again without asking, only this exact command in this folder, until you quit YUI.",
+    noteHintDenyOnly: "Sent only with Deny. Enter sends Deny, Shift+Enter starts a new line",
     expiredCommand: "Time ran out, so it was not run",
     statusWaiting: "Waiting for your OK",
     statusRunning: "Running command…",
     statusDone: "Ran command",
+    statusFailedExit: "Command failed (exit 1)",
+    statusTimedOut: "Command timed out",
+    statusStopped: "Command stopped",
+    statusNotRun: "Command was not run",
   };
 
-  // ── Real cloud frame geometry (copied from src/ui/cloud/cloud-path.ts + cloud-frame.ts) ──
+  // ── Real cloud frame geometry (copied from src/ui/cloud/cloud-path.ts + cloud-frame.ts + ask-window.tsx) ──
   const CLOUD_MARGIN = 24;
-  const CLOUD_DEFAULTS = { spacing: 34, lift: 1.08, corner: 46, jitter: 0.3, seed: 7 };
+  const BUBBLE_CLOUD = { spacing: 34, lift: 1.08, corner: 46, jitter: 0.3, seed: 7 };
+  const ASK_CLOUD = { spacing: 46, lift: 1.12, corner: 60, jitter: 0.3, seed: 11 };
   const RADIUS_JITTER = 0.12;
   const RADIUS_CHANNEL = 0x5bd1e995;
   const CLOUD_TAIL = [{ dx: 4, dy: -14, r: 7 }, { dx: 16, dy: -32, r: 4.5 }];
@@ -683,7 +712,7 @@ body {
     return { length, at };
   }
   function cloudPath(width, height, options) {
-    const o = { ...CLOUD_DEFAULTS, ...(options || {}) };
+    const o = { ...BUBBLE_CLOUD, ...(options || {}) };
     const x = o.x || 0;
     const y = o.y || 0;
     const half = o.spacing / 2;
@@ -719,7 +748,7 @@ body {
     while (activeObservers.length) activeObservers.pop().disconnect();
   }
   function mountCloudFrame(host, opts = {}) {
-    const { tail = true } = opts;
+    const { tail = true, shapeOpts = BUBBLE_CLOUD } = opts;
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.classList.add("yui-cloud");
     svg.setAttribute("aria-hidden", "true");
@@ -762,7 +791,7 @@ body {
         layer.style.width = `${bw}px`;
         layer.style.height = `${bh}px`;
       }
-      const d = cloudPath(w, h, { x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+      const d = cloudPath(w, h, { ...shapeOpts, x: CLOUD_MARGIN, y: CLOUD_MARGIN });
       shape.setAttribute("d", d);
       line.setAttribute("d", d);
       if (tailGroup) tailGroup.setAttribute("transform", `translate(${CLOUD_MARGIN + w * CLOUD_TAIL_AT} ${CLOUD_MARGIN})`);
@@ -776,79 +805,111 @@ body {
     draw();
   }
 
-  // ── 9 Storyboard Frames (D-181) ──
+  // ── 13 Storyboard Frames (D-181 + critique revisions) ──
   const FRAMES = [
     {
       id: "ask-open",
       pill: "1. Command Ask",
       title: "Frame 1: yui_exec raises the 60 s Command Ask card",
-      shows: "She calls <code>yui_exec</code> for <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code> (why: <i>“Run the unit tests you asked about”</i>). Because no session allowance matches <code>(Yui, exact command, canonical cwd)</code>, the <code>458px</code> Ask window opens <code>12px</code> beside her window with the command in mono, starting folder in Pretendard, D-181 OS-access wording, Settings › Permissions footer, and the three answers. The Ask chip reads <code>Request waiting →</code>.",
-      action: "Switch <b>Layout A</b> vs <b>Layout B</b> and <b>100%</b> vs <b>140%</b> above. Click <b>Add a note</b> (Frame 2), <b>Run once</b> (Frame 3), <b>Allow this command here for this session</b> (Frame 5), <b>Deny</b> (Frame 8), or <b>Later</b> (Frame 9).",
+      shows: "She calls <code>yui_exec</code> for <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code> (why: <i>“Run the unit tests you asked about”</i>). Least-privilege hierarchy: <b>Run once</b> is the filled primary, <b>Deny</b> keeps the shared outline style unchanged, and <b>Allow this command here for this session</b> is the shared outline button on its own row with a Text-mute scope line directly underneath. No Settings › Permissions footer appears on the Ask card (nothing is stored yet). Initial focus lands on the card heading, never on an approve button.",
+      action: "Click <b>Add a note</b> (Frame 2), <b>Run once</b> (Frame 3), <b>Allow this command here for this session</b> (Frame 5), <b>Deny</b> (Frame 8), or <b>Later</b> / press <code>Escape</code> (Frame 13a).",
       beat: "Reuses existing Ask window motion (scale <code>0.94</code> → <code>1</code> over <code>--yui-dur</code>) and Ask chip rise (<code>4px</code> fade); opacity-only under Reduced motion. No new motion added.",
     },
     {
       id: "note-open",
       pill: "2. Add a note",
-      title: "Frame 2: Add a note expanded",
-      shows: "Clicking <b>Add a note</b> opens the shared note field (capped at 200 code points, 4 lines) pre-filled with <code>Only the render tests, please</code> while hiding the <b>Add a note</b> link. The Enter hint (shown while focused) names <code>Deny</code>.",
-      action: "Edit the note text, compare Layout A and B at 140% with the note open, or click <b>Deny</b> to step to Frame 8.",
-      beat: "The note field opens in place inside the scrollable Ask page; all three answer buttons remain visible and reachable at 140% with zero horizontal overflow.",
+      title: "Frame 2: Add a note expanded (sent only with Deny)",
+      shows: "Clicking <b>Add a note</b> opens the shared note field (capped at 200 code points, 4 lines) with <code>Only the render tests, please</code> while hiding <b>Add a note</b>. The hint below the field states plainly that a note is sent only with <b>Deny</b> (<code>Sent only with Deny. Enter sends Deny, Shift+Enter starts a new line</code>).",
+      action: "Edit the note and click <b>Deny</b> (or press <code>Enter</code>) to send <code>denied: &lt;note&gt;</code> (Frame 9). Clicking <b>Run once</b> or session allow ignores the note.",
+      beat: "The note field opens in place inside the Ask window; every answer stays visible at 140% with zero overflow.",
     },
     {
       id: "run-once-result",
-      pill: "3. Run once result",
+      pill: "3. Run once",
       title: "Frame 3: Run once closes the card and reports the result (nothing stored)",
-      shows: "<b>Run once</b> runs this single held invocation and closes the Ask window. Her status label shows completion and her speech bubble reports <i>“All 412 tests passed.”</i> <b>Nothing is stored</b> in Rust session allowances; Settings › Permissions stays unchanged.",
-      action: "Advance to Frame 4 to see what happens when she calls the same command again.",
+      shows: "<b>Run once</b> runs this single held invocation and closes the Ask window. Her status label shows completion (<code>Ran command</code>) and her bubble reports <i>“All 412 tests passed.”</i> <b>Nothing is stored</b> in Rust session allowances.",
+      action: "Advance to Frame 4 to confirm that calling the same command again asks again.",
       beat: "Ask window closes cleanly; Ask chip leaves with its <code>4px</code> reverse fade over <code>--yui-dur</code>; speech bubble enters over <code>--yui-dur</code>.",
     },
     {
       id: "ask-again-after-once",
       pill: "4. Asks again",
       title: "Frame 4: Same command in the same folder asks again",
-      shows: "Because Frame 3 chose <b>Run once</b> and stored nothing, calling <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code> a second time raises the exact same 60 s Command Ask card again.",
-      action: "Click <b>Allow this command here for this session</b> to store the exact-match session allowance (Frame 5).",
-      beat: "Same Ask window entrance and Ask chip state as Frame 1.",
+      shows: "Because Frame 3 chose <b>Run once</b> and stored nothing, calling <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code> again raises the same 60 s Command Ask card.",
+      action: "Click <b>Allow this command here for this session</b> to store the exact-match allowance (Frame 5).",
+      beat: "Same Ask window entrance, heading focus, and Ask chip state as Frame 1.",
     },
     {
       id: "allow-session-runs",
-      pill: "5. Allowed (session)",
+      pill: "5. Session allow",
       title: "Frame 5: Allow this command here for this session closes the card and runs",
-      shows: "The Ask card closes, Rust stores the session allowance for <code>(Yui, \"pnpm vitest run --project unit\", \"~/Desktop/app\")</code> (now listed in Settings › Permissions), and she runs the command immediately.",
-      action: "Toggle <b>Running</b> vs <b>Finished</b> above, or advance to Frame 6 to see a repeat call skip the card.",
+      shows: "The Ask card closes, Rust stores the session allowance for <code>(Yui, \"pnpm vitest run --project unit\", \"~/Desktop/app\")</code>, and she runs the command. <b>Take back any time in Settings › Permissions (Local files and commands).</b>",
+      action: "Toggle <b>Running command…</b> vs <b>Result reported</b> above, or advance to Frame 6 to see a repeat call skip the card.",
       beat: "Only the status label's dot pulses while running (One-Pulse Rule; still under Reduced motion).",
     },
     {
       id: "exact-match-skip",
       pill: "6. Exact match skips",
       title: "Frame 6: Same command and folder runs with no Ask card",
-      shows: "She calls <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code> again. Exact match of preset, exact command string, and canonical folder skips the Ask window and Ask chip completely.",
-      action: "Advance to Frame 7 to verify that changing either the folder or a single flag asks again.",
+      shows: "She calls <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code> again. Exact match of preset, exact command string, and canonical folder skips the Ask window and Ask chip. <b>Take back any time in Settings › Permissions (Local files and commands).</b>",
+      action: "Advance to Frame 7 to see that changing either the folder or a single flag asks again.",
       beat: "Zero permission chrome appears; the character surface stays invisible-by-default until she speaks.",
     },
     {
       id: "mismatch-asks",
       pill: "7. Mismatch asks",
       title: "Frame 7: Different folder or slightly different command asks again (no prefix matching)",
-      shows: "Session allowances match the <b>exact</b> command string and canonical folder only: no prefix matching, no regex, no shell parsing. Running the same command in <code>~/Desktop/other</code> (7a) or a shorter command <code>pnpm vitest run</code> in <code>~/Desktop/app</code> (7b) raises the Ask card again.",
+      shows: "Session allowances match the <b>exact</b> command string and canonical folder only: no prefix matching, no regex, no shell parsing. Running the same command in <code>~/Desktop/other</code> (7a) or a shorter command <code>pnpm vitest run</code> in <code>~/Desktop/app</code> (7b) raises the Ask card again (still with no Settings footer on the card because this pair is not stored).",
       action: "Switch between <b>7a · Different folder</b> and <b>7b · Different command</b> above to inspect both mismatches.",
-      beat: "Ask window opens immediately on any non-matching pair; character window composer remains usable.",
+      beat: "Ask window opens immediately on any non-matching pair; initial focus lands on the card heading.",
+    },
+    {
+      id: "denied-plain",
+      pill: "8. Deny (no note)",
+      title: "Frame 8: Deny with no note closes the card and returns denied",
+      shows: "Clicking <b>Deny</b> without opening or typing a note closes the Ask window and returns bare <code>denied</code> to the backend. Nothing is stored. Her one-line bubble acknowledges calmly and leaves the composer ready.",
+      action: "Type in the composer to tell her what to do instead, or advance to Frame 9 for Deny with a note.",
+      beat: "Ask window dismisses immediately; speech bubble lifts cleanly above the ready composer.",
     },
     {
       id: "denied-note",
-      pill: "8. Deny with note",
-      title: "Frame 8: Deny with a note returns denied: <note> and she does not retry",
-      shows: "Clicking <b>Deny</b> with a note closes the Ask window and returns <code>denied: Only the render tests, please</code> to the backend. Nothing is stored, and she acknowledges calmly in her bubble without retrying the command.",
-      action: "Advance to Frame 9 to inspect Later, the Danger countdown under 10 s, and expiry.",
-      beat: "Ask window dismisses immediately; speech bubble enters over <code>--yui-dur</code> (opacity-only under Reduced motion).",
+      pill: "9. Deny with note",
+      title: "Frame 9: Deny with a note returns denied: <note> and she does not retry",
+      shows: "Clicking <b>Deny</b> with a note closes the Ask window and returns <code>denied: Only the render tests, please</code> to the backend. Nothing is stored, and she acknowledges calmly without retrying.",
+      action: "Use the open composer to confirm a narrower command or continue the conversation.",
+      beat: "Ask window dismisses immediately; speech bubble enters over <code>--yui-dur</code> above the ready composer.",
+    },
+    {
+      id: "fail-exit",
+      pill: "10. Fail: non-zero exit",
+      title: "Frame 10 (Failure a): Command exits non-zero",
+      shows: "The approved command runs and returns <code>exit_code: 1</code>. The status label shows the failure (<code>Command failed (exit 1)</code> with a steady Danger dot, no pulse), and her one-line bubble summarizes what failed with the composer ready below.",
+      action: "Ask her in the composer to open the failing test, fix the issue, or re-run the command.",
+      beat: "Status-label failure dot holds still (One-Pulse Rule); bubble lifts above the ready composer.",
+    },
+    {
+      id: "fail-timeout",
+      pill: "11. Fail: command timeout",
+      title: "Frame 11 (Failure b): Command hits its execution timeout while running",
+      shows: "The running command exceeds its 30 s / 60 s execution limit; Rust kills the process tree via <code>process-wrap</code> and returns <code>timed_out: true</code>. The status label reads <code>Command timed out</code> (distinct from Ask expiry), and her one-line bubble reports that it stopped with the composer ready.",
+      action: "Adjust the request in the composer (for example, run a smaller test subset) and resend.",
+      beat: "Status dot transitions from pulsing running to steady Danger failure; composer stays immediately usable.",
+    },
+    {
+      id: "fail-stop",
+      pill: "12. Fail: user Stop",
+      title: "Frame 12 (Failure c): User presses Stop while the command runs",
+      shows: "While the command runs (<b>12a</b>), the composer's Send icon switches to <b>Stop</b>. Pressing <b>Stop</b> (<b>12b</b>) aborts the turn, kills the running process tree, sets the status label to <code>Command stopped</code> (steady Danger dot), and leaves the composer ready.",
+      action: "Toggle <b>12a · Running (Stop active)</b> vs <b>12b · Stopped</b> above (or click the Stop button in 12a), then adjust your message and resend.",
+      beat: "Send/Stop icon swaps inside its fixed slot with zero reflow; status dot settles without pulsing.",
     },
     {
       id: "later-expiry",
-      pill: "9. Later & expiry",
-      title: "Frame 9: Later (Ask chip 0:42), Danger under 10 s, and expiry with client notice",
-      shows: "<b>9a (Later)</b> hides the Ask window and switches the Ask chip to <code>Request waiting · 0:42</code> (no arrow). <b>9b (7s left)</b> reopens the card under 10 s with <code>7s left</code> in Danger (chip returns to <code>Request waiting →</code>). <b>9c (Expired)</b> shows <code>Time ran out, so it was not run</code> (proposed command wording; shipped folder key is <code>local_access.ask.expired</code>) on the card before it closes, and leaves the client status-label notice <code>Access timed out</code> with the composer ready.",
-      action: "Step through <b>9a · Later (0:42)</b>, <b>9b · 7s left (Danger)</b>, and <b>9c · Expired</b> above, or click the Ask chip in 9a to reopen.",
-      beat: "Countdown shifts to Danger over <code>--yui-dur-fast</code>; expired line fades in via <code>yui-check-fade</code> before closing after 2,200 ms. Status-label failure dot holds still (One-Pulse Rule).",
+      pill: "13. Later & Ask expiry",
+      title: "Frame 13 (Failure d): Later / Escape (0:42), 7s Danger, and Ask expiry (not run)",
+      shows: "<b>13a (Later / Escape)</b> hides the Ask window without answering and switches the Ask chip to <code>Request waiting · 0:42</code> (no arrow). <b>13b (7s left)</b> reopens the card under 10 s with <code>7s left</code> in Danger. <b>13c (Expired)</b> shows <code>Time ran out, so it was not run</code> on the card before it closes, and the status label reads <code>Command was not run</code> (not <code>Access timed out</code>) with the composer ready.",
+      action: "Step through <b>13a</b>, <b>13b</b>, and <b>13c</b> above, click the Ask chip in 13a to reopen, or ask her in the composer to run the command again.",
+      beat: "Countdown shifts to Danger over <code>--yui-dur-fast</code>; expired line fades in via <code>yui-check-fade</code> before closing after 2,200 ms.",
     },
   ];
 
@@ -856,7 +917,6 @@ body {
   const params = new URLSearchParams(window.location.search);
   const clampFrame = (n) => Math.max(0, Math.min(FRAMES.length - 1, n));
   const initialFrame = params.has("frame") ? clampFrame(Number(params.get("frame")) - 1) : 0;
-  const initialLayout = params.get("layout") === "B" ? "B" : "A";
   const initialScale = params.get("scale") === "1.4" ? 1.4 : 1;
   const initialTheme = params.get("theme") === "hearth" ? "hearth" : "dawn";
   const initialReduced = params.get("reduced") === "1";
@@ -866,12 +926,12 @@ body {
     frameIdx: Number.isFinite(initialFrame) ? initialFrame : 0,
     theme: initialTheme,
     scale: initialScale,
-    layout: initialLayout,
     reduced: initialReduced,
     noteText: "Only the render tests, please",
     f5Mode: initialSub === "done" ? "done" : "running",
     f7Mode: initialSub === "cmd" ? "cmd" : "folder",
-    f9Mode: ["later", "low", "expired"].includes(initialSub) ? initialSub : "expired",
+    f12Mode: initialSub === "running" ? "running" : "stopped",
+    f13Mode: ["later", "low", "expired"].includes(initialSub) ? initialSub : "expired",
   };
 
   function faceCropHTML(size) {
@@ -910,14 +970,14 @@ body {
       </div>`;
   }
 
-  function composerHTML({ draft = "" } = {}) {
+  function composerHTML({ draft = "", running = false } = {}) {
     return `
-      <div class="yui-input is-open" id="pet-composer">
+      <div class="yui-input is-open ${running ? "is-running" : ""}" id="pet-composer">
         <div class="yui-input__row">
-          <button type="button" class="yui-input__btn yui-input__attach" aria-label="Attach image">${ATTACH_SVG}</button>
-          <textarea class="yui-input__field" id="pet-field" rows="1" placeholder="${esc(T.inputPlaceholder)}">${esc(draft)}</textarea>
+          <button type="button" class="yui-input__btn yui-input__attach" aria-label="Attach image" ${running ? "disabled" : ""}>${ATTACH_SVG}</button>
+          <textarea class="yui-input__field" id="pet-field" rows="1" placeholder="${esc(T.inputPlaceholder)}" ${running ? "readonly" : ""}>${esc(draft)}</textarea>
           <button type="button" class="yui-input__btn yui-input__pop" aria-label="Move speech to the message window">${POP_SVG}</button>
-          <button type="button" class="yui-input__btn yui-input__send" aria-label="Send">${SEND_SVG}${STOP_SVG}</button>
+          <button type="button" class="yui-input__btn yui-input__send" id="pet-send-stop" aria-label="${running ? "Stop" : "Send"}">${SEND_SVG}${STOP_SVG}</button>
         </div>
       </div>`;
   }
@@ -947,12 +1007,12 @@ body {
         </section>`
       : bodyHtml;
     return `
-      <section class="yui-ask-window is-entered" id="ask-win" role="dialog" aria-label="${esc(title)}">
+      <section class="yui-ask-window is-entered" id="ask-win" role="dialog" aria-labelledby="ask-title">
         <div class="yui-ask-window__head">
           ${faceCropHTML(32)}
           <div class="yui-ask-window__titles">
             <div class="yui-ask-window__title-row">
-              <h2 class="yui-ask-window__title">${esc(title)}</h2>
+              <h2 class="yui-ask-window__title yui-settings-card__title" id="ask-title" tabindex="-1">${esc(title)}</h2>
               ${laterBtn}
             </div>
             ${timeRow}
@@ -966,49 +1026,36 @@ body {
       </section>`;
   }
 
-  function actionsHTML({ noteOpen }) {
+  function commandCardHTML({ cmd, cwd, why, noteOpen = false, noteText = "" }) {
     const addNoteBtn = noteOpen
       ? ""
       : `<button type="button" class="yui-settings-card__link" id="card-add-note">${esc(T.addNote)}</button>`;
 
-    if (state.layout === "B") {
-      return `
-        <div class="yui-exec-actions--b" data-layout="B">
-          <div class="yui-exec-actions--b__row">
-            ${addNoteBtn}
-            <button type="button" class="yui-settings-card__button yui-exec-card__deny" id="card-deny">${esc(T.deny)}</button>
-            <button type="button" class="yui-settings-card__button" id="card-run-once">${esc(T.runOnce)}</button>
-          </div>
-          <button type="button" class="yui-settings-card__button yui-settings-card__allow yui-exec-actions--b__primary" id="card-allow-session">${esc(T.allowSession)}</button>
-        </div>`;
-    }
-
-    return `
-      <div class="yui-settings-card__actions yui-exec-actions--a" data-layout="A">
-        ${addNoteBtn}
-        <button type="button" class="yui-settings-card__button yui-exec-card__deny" id="card-deny">${esc(T.deny)}</button>
-        <button type="button" class="yui-settings-card__button" id="card-run-once">${esc(T.runOnce)}</button>
-        <button type="button" class="yui-settings-card__button yui-settings-card__allow" id="card-allow-session">${esc(T.allowSession)}</button>
-      </div>`;
-  }
-
-  function commandCardHTML({ cmd, cwd, why, noteOpen = false, noteText = "" }) {
     return `
       <section class="yui-ask-card yui-settings-card" id="exec-card" aria-label="${esc(T.ariaCommand)}">
         <div class="yui-settings-card__body">
-          <div class="yui-local-card__box">
+          <div class="yui-local-card__box yui-local-card__box--exec">
             <code class="yui-local-card__cmd">${esc(cmd)}</code>
             <span class="yui-local-card__cwd"><span class="yui-local-card__cwd-pre">${esc(T.cwdPre)}</span> ${esc(cwd)}</span>
           </div>
           <p class="yui-settings-card__change">${esc(T.execRisk)}</p>
           ${why ? `<p class="yui-settings-card__why">“${esc(why)}”</p>` : ""}
-          <p class="yui-settings-card__shared">${esc(T.footPermissions)}</p>
         </div>
-        <div class="yui-settings-card__note" id="card-note-wrap" ${noteOpen ? "" : "hidden"}>
-          <textarea class="yui-settings-card__field" id="card-note-field" rows="1" placeholder="${esc(T.notePlaceholder)}" aria-label="${esc(T.noteAria)}">${esc(noteText)}</textarea>
-          <small class="yui-settings-card__hint">${esc(T.enterHint)}</small>
+        <div class="yui-settings-card__note yui-exec-note" id="card-note-wrap" ${noteOpen ? "" : "hidden"}>
+          <textarea class="yui-settings-card__field" id="card-note-field" rows="1" placeholder="${esc(T.notePlaceholder)}" aria-label="${esc(T.noteAria)}" aria-describedby="card-note-hint">${esc(noteText)}</textarea>
+          <small class="yui-settings-card__hint" id="card-note-hint">${esc(T.noteHintDenyOnly)}</small>
         </div>
-        ${actionsHTML({ noteOpen })}
+        <div class="yui-exec-actions">
+          <div class="yui-exec-actions__row">
+            ${addNoteBtn}
+            <button type="button" class="yui-settings-card__button" id="card-deny">${esc(T.deny)}</button>
+            <button type="button" class="yui-settings-card__button yui-settings-card__allow" id="card-run-once">${esc(T.runOnce)}</button>
+          </div>
+          <div class="yui-exec-actions__session-wrap">
+            <button type="button" class="yui-settings-card__button yui-exec-actions__session" id="card-allow-session" aria-describedby="card-session-sub">${esc(T.allowSession)}</button>
+            <p class="yui-exec-actions__session-sub" id="card-session-sub">${esc(T.sessionSub)}</p>
+          </div>
+        </div>
       </section>`;
   }
 
@@ -1038,17 +1085,29 @@ body {
         state.f7Mode = b.dataset.sub;
         render();
       }));
+    } else if (frame.id === "fail-stop") {
+      subbar.hidden = false;
+      subbar.innerHTML = `
+        <span>Stop beat:</span>
+        <div class="mock-seg" role="group" aria-label="User stop beat">
+          <button type="button" data-sub="running" aria-pressed="${state.f12Mode === "running"}">12a · Running (Stop active)</button>
+          <button type="button" data-sub="stopped" aria-pressed="${state.f12Mode === "stopped"}">12b · Stopped (composer ready)</button>
+        </div>`;
+      $$("[data-sub]", subbar).forEach((b) => b.addEventListener("click", () => {
+        state.f12Mode = b.dataset.sub;
+        render();
+      }));
     } else if (frame.id === "later-expiry") {
       subbar.hidden = false;
       subbar.innerHTML = `
         <span>Lifecycle stage:</span>
         <div class="mock-seg" role="group" aria-label="Later and expiry stages">
-          <button type="button" data-sub="later" aria-pressed="${state.f9Mode === "later"}">9a · Later (Ask chip 0:42)</button>
-          <button type="button" data-sub="low" aria-pressed="${state.f9Mode === "low"}">9b · 7s left (Danger)</button>
-          <button type="button" data-sub="expired" aria-pressed="${state.f9Mode === "expired"}">9c · Expired (client notice)</button>
+          <button type="button" data-sub="later" aria-pressed="${state.f13Mode === "later"}">13a · Later / Escape (0:42)</button>
+          <button type="button" data-sub="low" aria-pressed="${state.f13Mode === "low"}">13b · 7s left (Danger)</button>
+          <button type="button" data-sub="expired" aria-pressed="${state.f13Mode === "expired"}">13c · Expired (not run)</button>
         </div>`;
       $$("[data-sub]", subbar).forEach((b) => b.addEventListener("click", () => {
-        state.f9Mode = b.dataset.sub;
+        state.f13Mode = b.dataset.sub;
         render();
       }));
     } else {
@@ -1057,7 +1116,7 @@ body {
     }
   }
 
-  function render() {
+  function render(opts = {}) {
     clearObservers();
     const frame = FRAMES[state.frameIdx];
     const petUi = $("#pet-ui");
@@ -1069,7 +1128,6 @@ body {
     $("#root").classList.toggle("is-reduced", state.reduced);
     $$("[data-theme-pick]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.themePick === state.theme)));
     $$("[data-scale-pick]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.scalePick) === state.scale)));
-    $$("[data-layout-pick]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.layoutPick === state.layout)));
     $("#toggle-reduced").setAttribute("aria-checked", String(state.reduced));
 
     // Stepper & caption
@@ -1079,7 +1137,7 @@ body {
     $$(".mock-frame-pill").forEach((p, idx) => p.setAttribute("aria-current", idx === state.frameIdx ? "step" : "false"));
     $("#cap-title").textContent = frame.title;
     $("#cap-shows").innerHTML = frame.id === "denied-note"
-      ? `Clicking <b>Deny</b> with a note closes the Ask window and returns <code>denied: ${esc(state.noteText || "Only the render tests, please")}</code> to the backend. Nothing is stored, and she acknowledges calmly in her bubble without retrying the command.`
+      ? `Clicking <b>Deny</b> with a note closes the Ask window and returns <code>denied: ${esc(state.noteText || "Only the render tests, please")}</code> to the backend. Nothing is stored, and she acknowledges calmly without retrying.`
       : frame.shows;
     $("#cap-action").innerHTML = frame.action;
     $("#cap-beat").innerHTML = frame.beat;
@@ -1183,16 +1241,63 @@ body {
           noteOpen: false,
         }),
       });
+    } else if (frame.id === "denied-plain") {
+      petHtml = `
+        ${bubbleHTML({
+          text: "Okay, I will not run it.",
+          aboveInput: true,
+        })}
+        ${composerHTML()}`;
     } else if (frame.id === "denied-note") {
-      petHtml = bubbleHTML({
-        text: "Understood. I skipped the full unit suite and did not retry. Say the word if you want me to run only the render tests instead.",
-      });
+      petHtml = `
+        ${bubbleHTML({
+          text: "Skipped the full suite. Ask if you want only the render tests.",
+          aboveInput: true,
+        })}
+        ${composerHTML()}`;
+    } else if (frame.id === "fail-exit") {
+      petHtml = `
+        <div class="yui-status is-visible" role="status">
+          <span class="yui-status__dot" data-tool="failed"></span>
+          <span class="yui-status__label">${esc(T.statusFailedExit)}</span>
+        </div>
+        ${bubbleHTML({
+          text: "2 tests failed in render-turn.test.ts.",
+          aboveInput: true,
+        })}
+        ${composerHTML()}`;
+    } else if (frame.id === "fail-timeout") {
+      petHtml = `
+        <div class="yui-status is-visible" role="status">
+          <span class="yui-status__dot" data-tool="failed"></span>
+          <span class="yui-status__label">${esc(T.statusTimedOut)}</span>
+        </div>
+        ${bubbleHTML({
+          text: "Stopped after hitting the time limit.",
+          aboveInput: true,
+        })}
+        ${composerHTML()}`;
+    } else if (frame.id === "fail-stop") {
+      const running = state.f12Mode === "running";
+      petHtml = running
+        ? `
+          <div class="yui-status is-visible" role="status">
+            <span class="yui-status__dot" data-tool="running"></span>
+            <span class="yui-status__label">${esc(T.statusRunning)}</span>
+          </div>
+          ${composerHTML({ running: true })}`
+        : `
+          <div class="yui-status is-visible" role="status">
+            <span class="yui-status__dot" data-tool="failed"></span>
+            <span class="yui-status__label">${esc(T.statusStopped)}</span>
+          </div>
+          ${composerHTML()}`;
     } else if (frame.id === "later-expiry") {
-      if (state.f9Mode === "later") {
+      if (state.f13Mode === "later") {
         petHtml = `
           ${askChipHTML({ label: T.askChipWaiting, time: " · 0:42" })}
           ${composerHTML()}`;
-      } else if (state.f9Mode === "low") {
+      } else if (state.f13Mode === "low") {
         petHtml = `
           ${askChipHTML({ label: T.askChipWaiting, arrow: "→" })}
           ${composerHTML()}`;
@@ -1206,7 +1311,7 @@ body {
         petHtml = `
           <div class="yui-status is-visible" role="status">
             <span class="yui-status__dot" data-tool="failed"></span>
-            <span class="yui-status__label">${esc(T.timedOutNotice)}</span>
+            <span class="yui-status__label">${esc(T.statusNotRun)}</span>
           </div>
           ${composerHTML()}`;
         askHtml = askWindowHTML({
@@ -1235,43 +1340,58 @@ body {
       noteEl.style.height = `${noteEl.scrollHeight + 2}px`;
     }
 
-    // Position Ask chip dynamically above the live composer height
+    // Position Ask chip and lifted bubble dynamically above the live composer height
     const inputEl = $("#pet-composer", petUi);
     const askSlot = $("#ask-chip-slot", petUi);
-    if (inputEl && askSlot) {
+    const bubbleEl = $(".yui-bubble", petUi);
+    if (inputEl) {
       const inputH = Math.ceil(inputEl.getBoundingClientRect().height);
-      askSlot.style.bottom = `${24 + inputH + 10}px`;
+      const askBottom = 24 + inputH + 10;
+      if (askSlot) {
+        askSlot.style.bottom = `${askBottom}px`;
+      }
+      if (bubbleEl && bubbleEl.classList.contains("is-above-input")) {
+        const bubbleBottom = askSlot ? askBottom + 28 + 10 : 24 + inputH + 12;
+        bubbleEl.style.setProperty("--yui-bubble-bottom", `${bubbleBottom}px`);
+      }
     }
 
-    // Mount real SVG cloud frames
+    // Mount real SVG cloud frames (Ask window uses ASK_CLOUD geometry from ask-window.tsx)
     const bubbleBox = $(".yui-bubble__box", petUi);
-    if (bubbleBox) mountCloudFrame(bubbleBox, { tail: true });
+    if (bubbleBox) mountCloudFrame(bubbleBox, { tail: true, shapeOpts: BUBBLE_CLOUD });
     const askWin = $("#ask-win", askHost);
-    if (askWin) mountCloudFrame(askWin, { tail: false });
+    if (askWin) mountCloudFrame(askWin, { tail: false, shapeOpts: ASK_CLOUD });
+
+    // Initial focus lands on the card heading (never an approve button), unless caller kept focus elsewhere
+    if (opts.focusHeading !== false && askWin) {
+      const heading = $("#ask-title", askHost);
+      if (heading) heading.focus({ preventScroll: true });
+    }
 
     bindInteractive(frame);
     fitDesk();
+    requestAnimationFrame(measureLayout);
+  }
 
-    // Measure Ask window / card overflow for verification badge after cloud & fonts settle
-    requestAnimationFrame(() => {
-      fitDesk();
-      const pages = $("#ask-pages", askHost);
-      const card = $("#exec-card", askHost);
-      let badge = `Frame ${state.frameIdx + 1} of ${FRAMES.length} · Layout ${state.layout} · ${Math.round(state.scale * 100)}% text`;
-      if (pages && card) {
-        const horiz = Math.max(0, pages.scrollWidth - pages.clientWidth, card.scrollWidth - card.clientWidth);
-        const vert = Math.max(0, pages.scrollHeight - pages.clientHeight);
-        badge += ` · Overflow: ${horiz} px H / ${vert} px V`;
-      }
-      $("#cap-badge").textContent = badge;
-    });
+  function measureLayout() {
+    fitDesk();
+    const askHost = $("#ask-host");
+    const pages = $("#ask-pages", askHost);
+    const card = $("#exec-card", askHost);
+    let badge = `Frame ${state.frameIdx + 1} of ${FRAMES.length} · ${Math.round(state.scale * 100)}% text`;
+    if (pages && card) {
+      const horiz = Math.max(0, pages.scrollWidth - pages.clientWidth, card.scrollWidth - card.clientWidth);
+      const vert = Math.max(0, pages.scrollHeight - pages.clientHeight);
+      badge += ` · Overflow: ${horiz} px H / ${vert} px V`;
+    }
+    $("#cap-badge").textContent = badge;
   }
 
   function bindInteractive(frame) {
     const addNoteBtn = $("#card-add-note");
     if (addNoteBtn) {
       addNoteBtn.addEventListener("click", () => {
-        goFrame(1);
+        goFrame(1, { focusHeading: false });
         const f = $("#card-note-field");
         if (f) f.focus();
       });
@@ -1282,6 +1402,13 @@ body {
         state.noteText = noteField.value;
         noteField.style.height = "auto";
         noteField.style.height = noteField.value ? `${noteField.scrollHeight + 2}px` : "";
+        fitDesk();
+      });
+      noteField.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          goFrame(state.noteText.trim() ? 8 : 7);
+        }
       });
     }
     const runOnceBtn = $("#card-run-once");
@@ -1294,27 +1421,37 @@ body {
     }
     const denyBtn = $("#card-deny");
     if (denyBtn) {
-      denyBtn.addEventListener("click", () => goFrame(7));
+      denyBtn.addEventListener("click", () => {
+        const hasNote = frame.id === "note-open" && state.noteText.trim().length > 0;
+        goFrame(hasNote ? 8 : 7);
+      });
     }
     const laterBtn = $("#ask-later");
     if (laterBtn) {
       laterBtn.addEventListener("click", () => {
-        state.f9Mode = "later";
-        goFrame(8);
+        state.f13Mode = "later";
+        goFrame(12);
       });
     }
     const chipBtn = $("#ask-chip-btn");
-    if (chipBtn && frame.id === "later-expiry" && state.f9Mode === "later") {
+    if (chipBtn && frame.id === "later-expiry" && state.f13Mode === "later") {
       chipBtn.addEventListener("click", () => {
-        state.f9Mode = "low";
+        state.f13Mode = "low";
+        render();
+      });
+    }
+    const sendStop = $("#pet-send-stop");
+    if (sendStop && frame.id === "fail-stop" && state.f12Mode === "running") {
+      sendStop.addEventListener("click", () => {
+        state.f12Mode = "stopped";
         render();
       });
     }
   }
 
-  function goFrame(idx) {
+  function goFrame(idx, opts) {
     state.frameIdx = clampFrame(idx);
-    render();
+    render(opts);
   }
 
   // Responsive scaling for narrow viewports (keeps 1:1 on desktop >= 950px)
@@ -1348,27 +1485,20 @@ body {
   $$("[data-theme-pick]").forEach((b) => {
     b.addEventListener("click", () => {
       state.theme = b.dataset.themePick;
-      render();
+      render({ focusHeading: false });
     });
   });
 
   $$("[data-scale-pick]").forEach((b) => {
     b.addEventListener("click", () => {
       state.scale = Number(b.dataset.scalePick);
-      render();
-    });
-  });
-
-  $$("[data-layout-pick]").forEach((b) => {
-    b.addEventListener("click", () => {
-      state.layout = b.dataset.layoutPick;
-      render();
+      render({ focusHeading: false });
     });
   });
 
   $("#toggle-reduced").addEventListener("click", () => {
     state.reduced = !state.reduced;
-    render();
+    render({ focusHeading: false });
   });
 
   $("#replay-motion").addEventListener("click", () => {
@@ -1390,6 +1520,14 @@ body {
   $("#step-next").addEventListener("click", () => goFrame(state.frameIdx + 1));
 
   document.addEventListener("keydown", (e) => {
+    // Escape on a waiting Ask card runs Later (ask-window-keys.ts:29-34).
+    const laterBtn = $("#ask-later");
+    if (e.key === "Escape" && laterBtn && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      state.f13Mode = "later";
+      goFrame(12);
+      return;
+    }
     const tag = document.activeElement?.tagName;
     if (tag === "TEXTAREA" || tag === "INPUT") return;
     if (e.key === "ArrowLeft") goFrame(state.frameIdx - 1);
@@ -1397,10 +1535,10 @@ body {
   });
 
   window.addEventListener("resize", fitDesk);
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => render());
-  }
   render();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => requestAnimationFrame(measureLayout));
+  }
 })();
 </script>
 </body>
