@@ -19,8 +19,10 @@ export function resetConversation(deps: {
   announceSessionReset?: () => void;
   /** Given on push, which keeps the conversation on the backend: it ends only when the frame lands. */
   push?: { sendReset(): boolean };
+  /** Clears this preset's folder access before the new session is announced. */
+  clearLocalAccess?: () => Promise<void> | void;
   log: Logger;
-}): void {
+}): Promise<void> | void {
   deps.stopTurn?.();
   deps.sessionStore?.clear();
   deps.sessionDiagnostics?.clear();

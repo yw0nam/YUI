@@ -8,7 +8,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
-import { openScreenSettings, screenSettingsOpener } from "./open-screen-settings";
+import {
+  filesSettingsOpener,
+  openFilesSettings,
+  openScreenSettings,
+  screenSettingsOpener,
+} from "./open-screen-settings";
 
 describe("openScreenSettings", () => {
   beforeEach(() => invoke.mockResolvedValue(undefined));
@@ -29,5 +34,25 @@ describe("screenSettingsOpener", () => {
     [{ tauri: false, mac: true }, false],
   ])("for %j is %s", (env, offered) => {
     expect(screenSettingsOpener(env)).toBe(offered ? openScreenSettings : undefined);
+  });
+});
+
+describe("openFilesSettings", () => {
+  beforeEach(() => invoke.mockResolvedValue(undefined));
+
+  it("opens the Files and Folders privacy pane and nothing else", () => {
+    openFilesSettings();
+
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("plugin:opener|open_url", {
+      url: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders",
+    });
+  });
+
+  it("offers openFilesSettings only under Tauri on macOS", () => {
+    expect([
+      filesSettingsOpener({ tauri: true, mac: true }),
+      filesSettingsOpener({ tauri: true, mac: false }),
+      filesSettingsOpener({ tauri: false, mac: true }),
+    ]).toEqual([openFilesSettings, undefined, undefined]);
   });
 });

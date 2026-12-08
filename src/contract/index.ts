@@ -3,6 +3,15 @@
  * Other modules access them via `import { ... } from "../contract"`.
  */
 export type {
+  FolderAccessRow,
+  LocalAccessOutcome,
+  LocalAccessRequest,
+  LocalAccessRequestFrame,
+  LocalAccessRequestKind,
+  LocalAccessSnapshot,
+  LocalOpResponse,
+} from "./local-access";
+export type {
   // Pending read or write on a terminal — the Allow / Deny card
   AccessRequest,
   // A push Ask, its questions, choices, and its Answer

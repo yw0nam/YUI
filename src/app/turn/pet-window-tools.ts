@@ -1,6 +1,7 @@
 /** The declared window tools and the yui API namespaces this window has. */
 
 import { invoke } from "@tauri-apps/api/core";
+import type { LocalAccessToolsDeps } from "../../features/local-access";
 import { createPluginsApi } from "../../features/plugins";
 import { createTerminalApi, createThreadsApi } from "../../features/threads";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
@@ -53,6 +54,8 @@ export function createPetWindowTools(deps: {
   requestPlugin: RequestPlugin;
   /** What a yui_run script reaches. */
   run: YuiRunWindowPorts;
+  /** The local read and search tools' ports. */
+  localAccess?: LocalAccessToolsDeps;
 }): {
   tools: ClientTool[];
   setLocomotion(locomotion: Locomotion): void;

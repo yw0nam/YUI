@@ -23,3 +23,12 @@ export function screenSettingsOpener(env: {
 }): (() => void) | undefined {
   return env.tauri && env.mac ? openScreenSettings : undefined;
 }
+
+export function openFilesSettings(): void {}
+
+export function filesSettingsOpener(_env: {
+  tauri: boolean;
+  mac: boolean;
+}): (() => void) | undefined {
+  return undefined;
+}

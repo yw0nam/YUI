@@ -1,0 +1,271 @@
+// @vitest-environment jsdom
+/**
+ * local-access-section.test.tsx — Settings › Permissions › Folder access through its facade:
+ * empty state, read-only rows, post-resolve take-back with focus movement, failed take-back error,
+ * and live snapshot feed updates.
+ */
+
+import { within } from "@testing-library/dom";
+import { fireEvent } from "@testing-library/react";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { FolderAccessRow, LocalAccessSnapshot } from "../../../../contract";
+import { setLocale } from "../../../../ui/i18n";
+import { createLocalAccessSection, type FolderAccessPort } from "./local-access-section";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const mounted: Array<{ unmount(): void }> = [];
+
+function fakeFolderAccessPort(initial: FolderAccessRow[] = [], revision = 1) {
+  let current: LocalAccessSnapshot | null = { revision, folders: initial };
+  const listeners = new Set<(snapshot: LocalAccessSnapshot) => void>();
+  const unsub = vi.fn();
+  const takeBack = vi.fn(async (_id: string) => {});
+  const takeBackAll = vi.fn(async () => {});
+
+  const client: FolderAccessPort = {
+    snapshot: () => current,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+        unsub();
+      };
+    },
+    takeBack,
+    takeBackAll,
+  };
+
+  return {
+    client,
+    takeBack,
+    takeBackAll,
+    unsub,
+    emitSnapshot(snapshot: LocalAccessSnapshot) {
+      current = snapshot;
+      act(() => {
+        for (const listener of listeners) listener(snapshot);
+      });
+    },
+  };
+}
+
+function mountSection(
+  initial: FolderAccessRow[] = [],
+  names: Record<string, string> = { default: "Yui", mio: "Mio" },
+) {
+  const fake = fakeFolderAccessPort(initial);
+  const renderSection = createLocalAccessSection({
+    client: fake.client,
+    presetName: (id) => names[id] ?? id,
+  });
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  act(() => root.render(renderSection()));
+  const handle = {
+    unmount() {
+      act(() => root.unmount());
+      host.remove();
+    },
+  };
+  mounted.push(handle);
+  return { ...fake, host, view: within(host), unmount: handle.unmount };
+}
+
+afterEach(() => {
+  for (const item of mounted.splice(0)) item.unmount();
+  document.body.innerHTML = "";
+  setLocale("en");
+  vi.restoreAllMocks();
+});
+
+describe("createLocalAccessSection", () => {
+  it("renders the calm empty state and hides Take back all when no folder access is active", () => {
+    const { host } = mountSection([]);
+
+    const heading = host.querySelector<HTMLHeadingElement>("h2.yui-sec__title");
+    expect(heading?.textContent).toBe("Folder access");
+    expect(heading?.tabIndex).toBe(-1);
+    expect(host.querySelector(".yui-sec__note")?.textContent).toBe(
+      "Allowed for this session only. Quitting YUI clears every row.",
+    );
+    const takeBackAllBtn = host.querySelector<HTMLButtonElement>("button.yui-reset");
+    expect(takeBackAllBtn?.textContent).toBe("Take back all");
+    expect(takeBackAllBtn?.hidden).toBe(true);
+    expect(host.querySelector(".yui-local-empty__title")?.textContent).toBe(
+      "No folders allowed in this session.",
+    );
+    expect(host.querySelector(".yui-local-empty__sub")?.textContent).toBe(
+      "Allow a folder when she asks to read files in it.",
+    );
+  });
+
+  it("formats each read folder row with preset name, path, Read label, and Take back button", () => {
+    const rows: FolderAccessRow[] = [
+      { id: "access-1", preset_id: "default", name: "docs", display_path: "~/Desktop/docs" },
+      { id: "access-2", preset_id: "mio", name: "notes", display_path: "~/Documents/notes" },
+    ];
+    const { host } = mountSection(rows);
+
+    const rendered = [...host.querySelectorAll<HTMLElement>("[data-access-id]")];
+    expect(rendered).toHaveLength(2);
+    expect(host.querySelector(".yui-local-empty")).toBeNull();
+    expect(host.querySelector<HTMLButtonElement>("button.yui-reset")?.hidden).toBe(false);
+
+    const summary = rendered.map((row) => ({
+      id: row.dataset.accessId,
+      label: row.querySelector(".yui-local-access__label")?.textContent,
+      sub: row.querySelector(".yui-local-access__sub")?.textContent,
+      path: row.querySelector(".yui-local-access__path")?.textContent,
+      buttonText: row.querySelector("button")?.textContent,
+      buttonAria: row.querySelector("button")?.getAttribute("aria-label"),
+    }));
+    expect(summary).toEqual([
+      {
+        id: "access-1",
+        label: "docs · Yui",
+        sub: "~/Desktop/docs · Read",
+        path: "~/Desktop/docs",
+        buttonText: "Take back",
+        buttonAria: "Take back docs",
+      },
+      {
+        id: "access-2",
+        label: "notes · Mio",
+        sub: "~/Documents/notes · Read",
+        path: "~/Documents/notes",
+        buttonText: "Take back",
+        buttonAria: "Take back notes",
+      },
+    ]);
+  });
+
+  it("keeps a row until takeBack resolves, then removes it, hides Take back all below 2 rows, and moves focus", async () => {
+    const rows: FolderAccessRow[] = [
+      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs" },
+      { id: "a2", preset_id: "default", name: "src", display_path: "~/src" },
+      { id: "a3", preset_id: "default", name: "tmp", display_path: "~/tmp" },
+    ];
+    const { host, takeBack } = mountSection(rows);
+    let resolveFirst!: () => void;
+    takeBack.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+
+    const firstBtn = host.querySelector<HTMLButtonElement>('[data-access-id="a1"] button');
+    expect(firstBtn).not.toBeNull();
+    act(() => void fireEvent.click(firstBtn!));
+
+    expect(takeBack).toHaveBeenCalledWith("a1");
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
+    ).toEqual(["a1", "a2", "a3"]);
+
+    await act(async () => {
+      resolveFirst();
+    });
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
+    ).toEqual(["a2", "a3"]);
+    expect(document.activeElement).toBe(
+      host.querySelector<HTMLButtonElement>('[data-access-id="a2"] button'),
+    );
+    expect(host.querySelector<HTMLButtonElement>("button.yui-reset")?.hidden).toBe(false);
+
+    const lastBtn = host.querySelector<HTMLButtonElement>('[data-access-id="a3"] button');
+    expect(lastBtn).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(lastBtn!);
+    });
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
+    ).toEqual(["a2"]);
+    expect(document.activeElement).toBe(
+      host.querySelector<HTMLButtonElement>('[data-access-id="a2"] button'),
+    );
+    expect(host.querySelector<HTMLButtonElement>("button.yui-reset")?.hidden).toBe(true);
+
+    const finalBtn = host.querySelector<HTMLButtonElement>('[data-access-id="a2"] button');
+    expect(finalBtn).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(finalBtn!);
+    });
+    expect(host.querySelectorAll("[data-access-id]")).toHaveLength(0);
+    expect(host.querySelector(".yui-local-empty")).not.toBeNull();
+    expect(document.activeElement).toBe(host.querySelector("h2.yui-sec__title"));
+  });
+
+  it("keeps the row and shows an inline error when takeBack rejects", async () => {
+    const rows: FolderAccessRow[] = [
+      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs" },
+    ];
+    const { host, view, takeBack } = mountSection(rows);
+    takeBack.mockRejectedValueOnce(new Error("ipc failed"));
+
+    const btn = host.querySelector<HTMLButtonElement>('[data-access-id="a1"] button');
+    expect(btn).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(btn!);
+    });
+
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
+    ).toEqual(["a1"]);
+    expect(view.getByRole("alert").textContent).toBe("Could not take back access.");
+  });
+
+  it("clears all rows after takeBackAll resolves and focuses the section heading", async () => {
+    const rows: FolderAccessRow[] = [
+      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs" },
+      { id: "a2", preset_id: "mio", name: "notes", display_path: "~/notes" },
+    ];
+    const { host, takeBackAll } = mountSection(rows);
+
+    const allBtn = host.querySelector<HTMLButtonElement>("button.yui-reset");
+    expect(allBtn).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(allBtn!);
+    });
+
+    expect(takeBackAll).toHaveBeenCalledTimes(1);
+    expect(host.querySelectorAll("[data-access-id]")).toHaveLength(0);
+    expect(allBtn?.hidden).toBe(true);
+    expect(host.querySelector(".yui-local-empty")).not.toBeNull();
+    expect(document.activeElement).toBe(host.querySelector("h2.yui-sec__title"));
+  });
+
+  it("applies live snapshot updates from the feed and unsubscribes on unmount", () => {
+    const { host, emitSnapshot, unsub, unmount } = mountSection([]);
+
+    const rowA: FolderAccessRow = {
+      id: "a",
+      preset_id: "default",
+      name: "alpha",
+      display_path: "~/alpha",
+    };
+    const rowB: FolderAccessRow = {
+      id: "b",
+      preset_id: "mio",
+      name: "beta",
+      display_path: "~/beta",
+    };
+
+    emitSnapshot({ revision: 3, folders: [rowA, rowB] });
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
+    ).toEqual(["a", "b"]);
+
+    emitSnapshot({ revision: 4, folders: [rowB] });
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
+    ).toEqual(["b"]);
+
+    unmount();
+    expect(unsub).toHaveBeenCalledTimes(1);
+  });
+});

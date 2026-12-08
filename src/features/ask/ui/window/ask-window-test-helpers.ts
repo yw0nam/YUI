@@ -22,7 +22,8 @@ export function buildAskWindow(frames: AskWindowFrame[] = [], { name = "Rin", se
   const mount = document.createElement("div");
   document.body.append(mount);
   const startDragging = vi.fn<() => void>();
-  const view = createAskWindowView({ mount, startDragging });
+  const localAccessAnswers = vi.fn<(requestId: string, allow: boolean, note?: string) => void>();
+  const view = createAskWindowView({ mount, startDragging, answerLocalAccess: localAccessAnswers });
   views.push(view);
   const answers = vi.fn(() => sent);
   const later = vi.fn();
@@ -66,6 +67,7 @@ export function buildAskWindow(frames: AskWindowFrame[] = [], { name = "Rin", se
     view,
     startDragging,
     answers,
+    localAccessAnswers,
     later,
     dismissed,
     set,

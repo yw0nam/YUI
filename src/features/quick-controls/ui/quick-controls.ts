@@ -4,7 +4,7 @@
  * proactive · motion · general) beside the page body.
  */
 
-import { createElement, createRef } from "react";
+import { createElement, createRef, type ReactNode } from "react";
 import type { ActiveHoursSettingsStore } from "../../../settings/active-hours/active-hours-settings";
 import type { BasePaceSettingsStore } from "../../../settings/active-hours/base-pace-settings";
 import type { createTextSizeSettings } from "../../../settings/appearance/text-size-settings";
@@ -340,6 +340,10 @@ interface QuickControlsOptions {
   onFirstConversationConnected?: () => void;
   /** General's Replay button: the pet window replays the first conversation. */
   onReplayFirstConversation?: () => void;
+  /** Optional folder access section rendered below Screen capture on the Permissions page. */
+  localAccessSection?: () => ReactNode;
+  /** Clears the edited preset's folder access on Start fresh. */
+  clearLocalAccess?: () => Promise<void> | void;
 }
 
 interface QuickControls {

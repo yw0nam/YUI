@@ -137,3 +137,59 @@ it("declares yui_look_screen in main under Tauri and in no bound or browser wind
   env.tauri = false;
   expect(build().tools.map((tool) => tool.name)).not.toContain("yui_look_screen");
 });
+
+it("declares yui_read_file and yui_search_files in main and bound Tauri windows and runs reads through the window's client", async () => {
+  const readFile = vi.fn(async () => ({ status: "ok" as const, text: "1\thi" }));
+  const make = (bound: boolean) =>
+    createPetWindowTools({
+      bound,
+      footprint: async () => null,
+      floorTolerancePx: () => 24,
+      screen: { allowRequests: () => true, capturer: noopScreenCapturer },
+      relations: createRelationsStore(),
+      relationsEnabled: () => true,
+      targets: () => [],
+      recordAddressed: vi.fn(),
+      mcpHost: {
+        snapshot: () => null,
+        call: vi.fn(),
+        cancel: vi.fn(),
+        skill: vi.fn(),
+        subscribe: vi.fn(),
+        readSnapshot: vi.fn(),
+        agentPreview: vi.fn(),
+        agentToken: vi.fn(),
+        agentPut: vi.fn(),
+        agentRemove: vi.fn(),
+      },
+      threads: bound ? null : { threads: () => [] },
+      requestPlugin: vi.fn(),
+      run: stubYuiRunPorts(),
+      localAccess: {
+        client: {
+          readFile,
+          searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
+          wait: vi.fn(async () => ({ outcome: "allowed" as const })),
+          cancel: vi.fn(async () => {}),
+        },
+        presetId: () => "mio",
+        asks: { put: vi.fn(), remove: vi.fn() },
+        characterName: () => "Mio",
+        onOsPermissionDenied: vi.fn(),
+        onAccessTimedOut: vi.fn(),
+      },
+    });
+
+  const mainNames = make(false).tools.map((t) => t.name);
+  const boundTools = make(true).tools;
+  const boundNames = boundTools.map((t) => t.name);
+
+  expect(mainNames).toContain("yui_read_file");
+  expect(mainNames).toContain("yui_search_files");
+  expect(boundNames).toContain("yui_read_file");
+  expect(boundNames).toContain("yui_search_files");
+
+  const readTool = boundTools.find((t) => t.name === "yui_read_file")!;
+  expect(await readTool.execute({ path: "/tmp/a.txt" })).toBe("1\thi");
+  expect(readFile).toHaveBeenCalledExactlyOnceWith("mio", "/tmp/a.txt", undefined, undefined, undefined);
+});

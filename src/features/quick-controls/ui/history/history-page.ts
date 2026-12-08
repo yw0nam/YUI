@@ -61,14 +61,15 @@ export function createHistoryPage(deps: {
     characterName: () => editedCharacterName(deps.agentSettings.get(), deps.getPersona?.()),
     onReset:
       session &&
-      (() =>
-        resetConversation({
+      (() => {
+        void resetConversation({
           transcript,
           ...session,
           announceSessionReset: deps.announceSessionReset,
           push: deps.isPushMode() ? pushSocket : undefined,
           log: deps.log,
-        })),
+        });
+      }),
   };
   const revision = createPageRevision();
   return {

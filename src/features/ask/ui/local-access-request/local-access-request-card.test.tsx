@@ -1,0 +1,188 @@
+// @vitest-environment jsdom
+/** local-access-request-card.test.tsx — folder access card in the Ask window through its React component. */
+
+import { within } from "@testing-library/dom";
+import { act, fireEvent } from "@testing-library/react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { LocalAccessRequestFrame } from "../../../../contract";
+import { setLocale } from "../../../../ui/i18n";
+import {
+  type LocalAccessAnswerPort,
+  LocalAccessRequestCard,
+  localAccessRequestTitle,
+} from "./local-access-request-card";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const HOSTILE = "<img src=x onerror=alert(1)>";
+
+const mounted: Array<{ unmount(): void }> = [];
+
+function frame(over: Partial<LocalAccessRequestFrame> = {}): LocalAccessRequestFrame {
+  return {
+    type: "local_access_request",
+    request_id: "r1",
+    name: "Yui",
+    kind: "folder_read",
+    folder_path: "~/Desktop/docs",
+    target_path: "~/Desktop/docs/notes.md",
+    why: "Checking the launch checklist.",
+    expires_at: 60_000,
+    ...over,
+  };
+}
+
+function renderCard(
+  f: LocalAccessRequestFrame = frame(),
+  answer: LocalAccessAnswerPort = vi.fn(),
+) {
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  act(() => root.render(<LocalAccessRequestCard frame={f} answer={answer} />));
+  const handle = {
+    unmount() {
+      act(() => root.unmount());
+      host.remove();
+    },
+  };
+  mounted.push(handle);
+  const view = within(host);
+  return { host, view, answer };
+}
+
+beforeEach(() => {
+  setLocale("en");
+});
+
+afterEach(() => {
+  for (const item of mounted.splice(0)) item.unmount();
+  document.body.innerHTML = "";
+});
+
+it("renders folder, target, scope, why and footer as plain text without code elements", () => {
+  const f = frame();
+  const { host } = renderCard(f);
+  const card = host.querySelector("section");
+  const pathEl = host.querySelector(".yui-local-card__path");
+  const targetEl = host.querySelector(".yui-local-card__target");
+
+  expect({
+    title: localAccessRequestTitle(f),
+    ariaLabel: card?.getAttribute("aria-label"),
+    path: pathEl?.textContent,
+    target: targetEl?.textContent,
+    hasCode: host.querySelector("code") !== null,
+    scope: host.querySelector(".yui-settings-card__change")?.textContent,
+    why: host.querySelector(".yui-settings-card__why")?.textContent,
+    foot: host.querySelector(".yui-settings-card__shared")?.textContent,
+  }).toEqual({
+    title: "Yui wants to read files",
+    ariaLabel: "Folder access request waiting for your answer",
+    path: "~/Desktop/docs",
+    target: "~/Desktop/docs/notes.md",
+    hasCode: false,
+    scope: "Read files in this folder for this session",
+    why: "“Checking the launch checklist.”",
+    foot: "Take back any time in Settings › Permissions.",
+  });
+});
+
+it.each([
+  ["folder_path", frame({ folder_path: HOSTILE }), HOSTILE],
+  ["target_path", frame({ target_path: HOSTILE }), HOSTILE],
+  ["why", frame({ why: HOSTILE }), `“${HOSTILE}”`],
+])("prints hostile %s as plain text and creates no element from it", (_field, f, expected) => {
+  const { host } = renderCard(f);
+  expect(host.textContent).toContain(expected);
+  expect(host.querySelector("img")).toBeNull();
+});
+
+it("calls answer(id, true) once on Allow even when clicked twice", () => {
+  const answer = vi.fn<LocalAccessAnswerPort>(async () => {});
+  const { view } = renderCard(frame({ request_id: "r7" }), answer);
+  const allowBtn = view.queryByRole("button", { name: "Allow" });
+  expect(allowBtn).not.toBeNull();
+
+  act(() => {
+    fireEvent.click(allowBtn!);
+    fireEvent.click(allowBtn!);
+  });
+
+  expect(answer).toHaveBeenCalledExactlyOnceWith("r7", true);
+});
+
+it("opens a focused note with Add a note and sends Deny with the trimmed note once", () => {
+  const answer = vi.fn<LocalAccessAnswerPort>(async () => {});
+  const { view } = renderCard(frame({ request_id: "r8" }), answer);
+  const addNote = view.queryByRole("button", { name: "Add a note" });
+  expect(addNote).not.toBeNull();
+
+  act(() => fireEvent.click(addNote!));
+  const field = view.queryByRole<HTMLTextAreaElement>("textbox");
+  expect(field).not.toBeNull();
+  expect(document.activeElement).toBe(field);
+
+  act(() => fireEvent.input(field!, { target: { value: "  Only read the draft  " } }));
+  const denyBtn = view.queryByRole("button", { name: "Deny" });
+  expect(denyBtn).not.toBeNull();
+  act(() => {
+    fireEvent.click(denyBtn!);
+    fireEvent.click(denyBtn!);
+  });
+
+  expect(answer).toHaveBeenCalledExactlyOnceWith("r8", false, "Only read the draft");
+});
+
+it("sends Deny once on Enter in the note and ignores Shift+Enter and IME composition", () => {
+  const answer = vi.fn<LocalAccessAnswerPort>(async () => {});
+  const { view } = renderCard(frame({ request_id: "r9" }), answer);
+  const addNote = view.queryByRole("button", { name: "Add a note" });
+  expect(addNote).not.toBeNull();
+
+  act(() => fireEvent.click(addNote!));
+  const field = view.queryByRole<HTMLTextAreaElement>("textbox");
+  expect(field).not.toBeNull();
+  act(() => fireEvent.input(field!, { target: { value: "Not that folder" } }));
+
+  const dispatchEnter = (init: KeyboardEventInit = {}) => {
+    const e = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    if (init.keyCode !== undefined) Object.defineProperty(e, "keyCode", { value: init.keyCode });
+    act(() => void field!.dispatchEvent(e));
+  };
+
+  dispatchEnter({ shiftKey: true });
+  dispatchEnter({ isComposing: true });
+  dispatchEnter({ keyCode: 229 });
+  expect(answer).not.toHaveBeenCalled();
+
+  dispatchEnter();
+  dispatchEnter();
+  expect(answer).toHaveBeenCalledExactlyOnceWith("r9", false, "Not that folder");
+});
+
+it("cuts a pasted note to 200 code points, counting each emoji as one", () => {
+  const { view } = renderCard();
+  const addNote = view.queryByRole("button", { name: "Add a note" });
+  expect(addNote).not.toBeNull();
+
+  act(() => fireEvent.click(addNote!));
+  const field = view.queryByRole<HTMLTextAreaElement>("textbox");
+  expect(field).not.toBeNull();
+  act(() => fireEvent.input(field!, { target: { value: "😀".repeat(201) } }));
+
+  expect([...field!.value].length).toBe(200);
+});
+
+it("shows Time ran out, so access was not granted and no buttons in the expired phase", () => {
+  const { host, view } = renderCard(frame({ phase: "expired", expires_at: undefined }));
+
+  expect(host.textContent).toContain("Time ran out, so access was not granted");
+  expect(view.queryByRole("status")?.textContent).toBe("Time ran out, so access was not granted");
+  expect(view.queryAllByRole("button")).toHaveLength(0);
+});
