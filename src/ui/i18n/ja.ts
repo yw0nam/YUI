@@ -36,6 +36,8 @@ const ja: Record<string, string> = {
   "tool.write_file": "Writing…",
   "tool.yui_read_file": "Reading files…",
   "tool.yui_search_files": "Searching files…",
+  "tool.yui_write_file": "Writing files…",
+  "tool.yui_edit_file": "Editing files…",
 
   // voice state labels
   "voice.state.idle": "待機中",
