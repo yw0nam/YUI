@@ -1,9 +1,11 @@
+export { execEndMessage } from "./io/exec-end-message";
 export {
   createPetLocalAccessClient,
   type PetLocalAccessClient,
 } from "./io/local-access-client";
 export {
   createLocalAccessTools,
+  type ExecEnd,
   type LocalAccessAskOwner,
   type LocalAccessAsksPort,
   type LocalAccessToolsDeps,
