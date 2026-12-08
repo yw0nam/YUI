@@ -43,13 +43,6 @@ pub fn canonicalize_existing(raw: &str) -> Result<PathBuf, Box<LocalOpResponse>>
     std::fs::canonicalize(path).map_err(|err| Box::new(map_io_error(path, err)))
 }
 
-/// Canonicalizes an existing path, returning a plain `String` error for store/command APIs.
-#[cfg(test)]
-pub fn canonicalize_existing_str(raw: &str) -> Result<PathBuf, String> {
-    let path = validate_raw_path(raw)?;
-    std::fs::canonicalize(path).map_err(|err| format!("error: {err}"))
-}
-
 /// Maps an OS I/O error into `OsPermissionDenied` or `Error`.
 pub fn map_io_error(path: &Path, err: std::io::Error) -> LocalOpResponse {
     if err.kind() == ErrorKind::PermissionDenied {

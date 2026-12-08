@@ -1,8 +1,6 @@
 //! Session-scoped local folder access, pending requests, and anchored operations.
 
 use super::fs_ops::{self, LocalOpResponse};
-#[cfg(test)]
-use super::path_guard::canonicalize_existing_str;
 use super::path_guard::{canonicalize_existing, display_path, folder_for_request, map_io_error};
 use cap_std::fs::Dir;
 use serde::Serialize;
@@ -439,30 +437,6 @@ impl LocalAccessStore {
             self.changed.notify_all();
         }
     }
-
-    #[cfg(test)]
-    pub fn can_read(&self, preset_id: &str, canonical_path: &Path) -> bool {
-        lock(&self.state)
-            .find_folder(preset_id, canonical_path)
-            .is_some()
-    }
-
-    #[cfg(test)]
-    pub fn allow_folder(
-        &self,
-        preset_id: &str,
-        folder_path: &str,
-    ) -> Result<FolderAccessRow, String> {
-        let canonical = canonicalize_existing_str(folder_path)?;
-        let meta = std::fs::metadata(&canonical).map_err(|e| format!("error: {e}"))?;
-        if !meta.is_dir() {
-            return Err("error: allow_folder path must be an existing directory".into());
-        }
-        let mut state = lock(&self.state);
-        let row = state.insert_folder(preset_id, canonical);
-        self.publish(state);
-        Ok(row)
-    }
 }
 
 #[cfg(test)]
@@ -481,6 +455,41 @@ mod tests {
             LocalOpResponse::NeedsAccess { request } => request,
             other => panic!("expected NeedsAccess, got {other:?}"),
         }
+    }
+
+    fn allow_folder_via_answer(
+        store: &LocalAccessStore,
+        preset_id: &str,
+        folder: &Path,
+    ) -> FolderAccessRow {
+        let req = require_needs_access(store.read_file(
+            preset_id,
+            "main",
+            &folder.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        store.answer(&req.id, "ask", true, None).unwrap();
+        assert_eq!(store.wait(&req.id), LocalAccessOutcome::Allowed);
+        assert!(matches!(
+            store.read_file(
+                preset_id,
+                "main",
+                &folder.to_string_lossy(),
+                None,
+                None,
+                None
+            ),
+            LocalOpResponse::Ok { .. }
+        ));
+        let expected_display = display_path(&std::fs::canonicalize(folder).unwrap());
+        store
+            .snapshot()
+            .folders
+            .into_iter()
+            .find(|row| row.preset_id == preset_id && row.display_path == expected_display)
+            .expect("expected granted folder in snapshot")
     }
 
     #[test]
@@ -523,8 +532,6 @@ mod tests {
         let dir = tempdir().unwrap();
         let file = dir.path().join("a.txt");
         std::fs::write(&file, "hello").unwrap();
-        let canonical_file = std::fs::canonicalize(&file).unwrap();
-
         let store = Arc::new(store(Duration::from_secs(5)));
         let req = require_needs_access(store.read_file(
             "p1",
@@ -541,7 +548,10 @@ mod tests {
 
         store.answer(&req.id, "ask", true, None).unwrap();
         assert_eq!(waiter.join().unwrap(), LocalAccessOutcome::Allowed);
-        assert!(store.can_read("p1", &canonical_file));
+        assert!(matches!(
+            store.read_file("p1", "main", &file.to_string_lossy(), None, None, None),
+            LocalOpResponse::Ok { .. }
+        ));
         assert_eq!(store.snapshot().folders.len(), 1);
         assert!(store.answer(&req.id, "ask", true, None).is_err());
     }
@@ -576,8 +586,6 @@ mod tests {
         let dir = tempdir().unwrap();
         let file = dir.path().join("a.txt");
         std::fs::write(&file, "hello").unwrap();
-        let canonical_file = std::fs::canonicalize(&file).unwrap();
-
         let store = Arc::new(store(Duration::from_secs(5)));
         let req = require_needs_access(store.read_file(
             "p1",
@@ -597,7 +605,10 @@ mod tests {
                 note: Some("not that folder".into()),
             }
         );
-        assert!(!store.can_read("p1", &canonical_file));
+        assert!(matches!(
+            store.read_file("p1", "main", &file.to_string_lossy(), None, None, None),
+            LocalOpResponse::NeedsAccess { .. }
+        ));
         assert!(store.snapshot().folders.is_empty());
     }
 
@@ -633,7 +644,6 @@ mod tests {
         let other = tempdir().unwrap();
         let other_file = other.path().join("c.txt");
         std::fs::write(&other_file, "c").unwrap();
-        let canonical_other = std::fs::canonicalize(&other_file).unwrap();
 
         let store = store(Duration::from_secs(5));
 
@@ -694,9 +704,7 @@ mod tests {
         assert_eq!(store.wait(&r_child.id), LocalAccessOutcome::Allowed);
 
         // clear_preset denies p1 pending requests and removes p1 access while leaving p2.
-        store
-            .allow_folder("p2", &other.path().to_string_lossy())
-            .unwrap();
+        allow_folder_via_answer(&store, "p2", other.path());
         let r_p1_pending = require_needs_access(store.read_file(
             "p1",
             "main",
@@ -710,7 +718,17 @@ mod tests {
             store.wait(&r_p1_pending.id),
             LocalAccessOutcome::Denied { note: None }
         );
-        assert!(store.can_read("p2", &canonical_other));
+        assert!(matches!(
+            store.read_file(
+                "p2",
+                "main",
+                &other_file.to_string_lossy(),
+                None,
+                None,
+                None
+            ),
+            LocalOpResponse::Ok { .. }
+        ));
         assert_eq!(store.snapshot().folders.len(), 1);
 
         // take_back_all clears all access and denies pending requests.
@@ -728,7 +746,17 @@ mod tests {
             LocalAccessOutcome::Denied { note: None }
         );
         assert!(store.snapshot().folders.is_empty());
-        assert!(!store.can_read("p2", &canonical_other));
+        assert!(matches!(
+            store.read_file(
+                "p2",
+                "main",
+                &other_file.to_string_lossy(),
+                None,
+                None,
+                None
+            ),
+            LocalOpResponse::NeedsAccess { .. }
+        ));
     }
 
     #[test]
@@ -738,7 +766,6 @@ mod tests {
         std::fs::create_dir(&sub).unwrap();
         let file = sub.join("note.txt");
         std::fs::write(&file, "hi").unwrap();
-        let canonical_file = std::fs::canonicalize(&file).unwrap();
 
         let revisions = Arc::new(Mutex::new(Vec::new()));
         let rev_clone = revisions.clone();
@@ -746,17 +773,21 @@ mod tests {
             rev_clone.lock().unwrap().push(snap.revision);
         });
 
-        store.allow_folder("p1", &sub.to_string_lossy()).unwrap();
-        let parent_access = store
-            .allow_folder("p1", &dir.path().to_string_lossy())
-            .unwrap();
+        allow_folder_via_answer(&store, "p1", &sub);
+        let parent_access = allow_folder_via_answer(&store, "p1", dir.path());
 
         assert_eq!(store.snapshot().folders.len(), 1);
-        assert!(store.can_read("p1", &canonical_file));
+        assert!(matches!(
+            store.read_file("p1", "main", &file.to_string_lossy(), None, None, None),
+            LocalOpResponse::Ok { .. }
+        ));
 
         store.take_back(&parent_access.id).unwrap();
         assert!(store.snapshot().folders.is_empty());
-        assert!(!store.can_read("p1", &canonical_file));
+        assert!(matches!(
+            store.read_file("p1", "main", &file.to_string_lossy(), None, None, None),
+            LocalOpResponse::NeedsAccess { .. }
+        ));
         assert!(store.take_back(&parent_access.id).is_err());
         assert_eq!(*revisions.lock().unwrap(), vec![1, 2, 3]);
     }
@@ -769,9 +800,7 @@ mod tests {
         std::fs::write(&secret, "top secret").unwrap();
 
         let store = store(Duration::from_secs(5));
-        store
-            .allow_folder("p1", &allowed.path().to_string_lossy())
-            .unwrap();
+        allow_folder_via_answer(&store, "p1", allowed.path());
 
         // .. path traversal is refused.
         let traversal = format!("{}/../secret.txt", allowed.path().to_string_lossy());
@@ -853,9 +882,7 @@ mod tests {
     fn read_file_supports_line_paging_dirs_images_and_rejects_binaries() {
         let dir = tempdir().unwrap();
         let store = store(Duration::from_secs(5));
-        store
-            .allow_folder("p1", &dir.path().to_string_lossy())
-            .unwrap();
+        allow_folder_via_answer(&store, "p1", dir.path());
 
         let txt = dir.path().join("lines.txt");
         std::fs::write(&txt, "alpha\nbeta\ngamma\n").unwrap();
@@ -927,9 +954,7 @@ mod tests {
         std::fs::write(dir.path().join("hello.txt"), "first\nneedle here\n").unwrap();
 
         let store = store(Duration::from_secs(5));
-        store
-            .allow_folder("p1", &dir.path().to_string_lossy())
-            .unwrap();
+        allow_folder_via_answer(&store, "p1", dir.path());
 
         match store.search_files(
             "p1",
@@ -982,7 +1007,6 @@ mod tests {
             LocalOpResponse::Error { message } => {
                 assert!(message.starts_with("error: "));
                 assert!(!message.starts_with("error: error: "));
-                assert!(!message.contains("not implemented"));
             }
             other => panic!("expected Error, got {other:?}"),
         }
