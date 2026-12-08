@@ -109,7 +109,7 @@ Otherwise read the current `tools.alsoAllow`, which may already hold names the u
 openclaw config get tools.alsoAllow
 ```
 
-Add only the missing names to the printed list, keeping the user's own names, and set the result. When the path is unset, the list is the eleven names above. The `set` is a config write:
+Add only the missing names to the printed list, keeping the user's own names, and set the result. When the path is unset, the list is the names above. The `set` is a config write:
 
 ```bash
 openclaw config set tools.alsoAllow '<the existing names plus the missing names, as a JSON array>'
@@ -121,7 +121,7 @@ Then read it back:
 openclaw config get tools.alsoAllow
 ```
 
-**Check:** the last `get` prints a list that holds all eleven names.
+**Check:** the last `get` prints a list that holds every name above.
 
 ## 4. The gateway restart
 

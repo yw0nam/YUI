@@ -680,7 +680,7 @@ A path that is relative, empty, holds a NUL byte or holds a `..` component is re
 
 The write commits through a temporary file in the same folder and an atomic replace, and an existing file keeps its permissions.
 
-The first write inside a folder the preset cannot edit asks in the Ask window with the `Read & edit` answer ([Folder access](#folder-access-and-the-ask-card)). A read grant alone never releases a write.
+The first write inside a folder the preset cannot edit asks in the Ask window for `Read & edit` in that folder for the session ([Folder access](#folder-access-and-the-ask-card)). A read grant alone never releases a write.
 
 ## yui_edit_file
 
@@ -736,7 +736,7 @@ An unreadable starting folder is an `error: ` message; an unreadable folder belo
 
 ### Asking
 
-The first ungranted read, write or edit under a folder records a pending Access request in Rust and sends no result. A read asks for `Read`; a write or edit asks for `Read & edit` in that folder for the session. The client shows an Ask card in that pet window's Ask window.
+The first ungranted read, write or edit under a folder records a pending Access request in Rust and sends no result. A read asks for `Read` in that folder for the session; a write or edit asks for `Read & edit`. The client shows an Ask card in that pet window's Ask window, and the user answers Allow or Deny.
 
 The card carries the folder, the target path when it differs, and the optional `why`, and counts down 60 s. Only that pet window's Ask window answers it.
 
@@ -750,7 +750,11 @@ The grant is a session row beside an allowed folder. Take back, Take back all, S
 
 ### Outcomes
 
-Allow gives the preset Folder access to the folder for the session, and every other pending read request of the preset under it also goes ahead. The tool retries its operation once. `Read & edit` supersedes narrower `Read` and `Read (dropped)` rows inside the folder, and a read approval never releases a pending write.
+Allow on a read gives the preset `Read` in that folder for the session, and its other pending reads under the folder also go ahead.
+
+Allow on a write or edit gives `Read & edit`, which also releases pending reads and writes under it and supersedes narrower `Read` and `Read (dropped)` rows inside it. A read answer leaves a pending write pending.
+
+The tool retries its operation once.
 
 Deny answers `denied`, or `denied: <note>` when the user adds a note of at most 200 code points. No answer in 60 s answers `denied: no answer in 60 s`; the card shows `Time ran out, so access was not granted` and the client raises the `Access timed out` notice. A stopped turn answers `error: turn stopped`.
 

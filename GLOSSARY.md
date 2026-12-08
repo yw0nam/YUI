@@ -281,11 +281,11 @@ _Avoid_: prompt, approval dialog
 ### Local files
 
 **Folder access**:
-One preset's right to read files under one folder for the session, given by the user's Allow on an Access request and ended by Take back, Take back all, Start fresh or quitting the app. The session row reads `Read` or `Read (dropped)`.
+One preset's session right in one folder, at one of two levels: `Read` (which a sent drop adds as `Read (dropped)`) or `Read & edit`. The user's Allow on an Access request gives it, and Take back, Take back all, Start fresh or quitting the app ends it.
 _Avoid_: grant, permission
 
 **Read & edit**:
-One preset's right to read, write and edit files under one folder for the session, given by the user's Allow on a write or edit request. Approving it supersedes the narrower `Read` and `Read (dropped)` rows inside the folder, and it ends like Folder access.
+Folder access's edit level: the right to read, write and edit files under one folder for the session. The user's Allow on a write or edit request gives it, and approving it supersedes the narrower `Read` and `Read (dropped)` rows inside the folder.
 _Avoid_: write access, full access
 
 **Dropped item**:
