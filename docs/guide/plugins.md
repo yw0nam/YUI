@@ -76,10 +76,4 @@ To write a plugin, see [Write a plugin](./write-a-plugin.md). To share one, see 
 
 ## Share and discover
 
-A **Community** listing reaches the Catalog only through a curated pull request review of `plugins/catalog.json`, a `sha256` check of the release's `checksums.txt`, and a fresh consent when the plugin updates. No unmoderated open-upload marketplace exists.
-
-Share and discuss in GitHub Discussions:
-
-- [Plugins](https://github.com/yw0nam/YUI/discussions/categories/plugins) for plugin ideas and setups.
-- [Skills](https://github.com/yw0nam/YUI/discussions/categories/skills) for portable `SKILL.md` workflows; review each shared file as executable code before installing it.
-- [Profiles](https://github.com/yw0nam/YUI/discussions/categories/profiles) for `.yui` presets and character recipes.
+A **Community** plugin reaches the Catalog only through a curated pull request review of `plugins/catalog.json`, a `sha256` check of the release's `checksums.txt`, and a fresh consent when it updates. Share a plugin in [Plugins](https://github.com/yw0nam/YUI/discussions/categories/plugins); [Contribute a plugin § Community sharing hub](./contribute-a-plugin.md#community-sharing-hub) holds the full rules.

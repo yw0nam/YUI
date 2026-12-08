@@ -14,8 +14,8 @@ Skills for a coding agent that extends YUI, such as building a plugin, ship in t
 
 ## Choosing what to share
 
-Write a portable `Skill` when the workflow runs on any backend and combines YUI's existing surfaces (`/threads`, `/signals`, `first_activity`, `yui_run`). Write a plugin when the work needs tools YUI hosts itself, and use `Backend-attached` MCP for an external service's own tools. [`Choose the right path`](../docs/guide/contribute-a-plugin.md#choose-the-right-path) holds the four-tier selection bar: Official `YUI-hosted` Plugin, `Backend-attached` MCP, Portable `Skill`, and Agent-added & Community `Catalog`.
+Write a portable `Skill` when the workflow runs on any backend and combines YUI's existing surfaces (`/threads`, `/signals`, `first_activity`, `yui_run`). [`Choose the right path`](../docs/guide/contribute-a-plugin.md#choose-the-right-path) tells you when a plugin or an MCP server fits instead.
 
-Share and discuss skills, plugins, and profiles in GitHub Discussions: [Skills](https://github.com/yw0nam/YUI/discussions/categories/skills), [Plugins](https://github.com/yw0nam/YUI/discussions/categories/plugins), and [Profiles](https://github.com/yw0nam/YUI/discussions/categories/profiles).
+Share a skill in [Skills](https://github.com/yw0nam/YUI/discussions/categories/skills); [Contribute a plugin § Community sharing hub](../docs/guide/contribute-a-plugin.md#community-sharing-hub) links the category for plugins and characters too.
 
 A shared `SKILL.md` is executable code. Read its shell and external commands before you install it into a backend agent.

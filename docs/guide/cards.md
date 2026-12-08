@@ -34,9 +34,11 @@ A preset file is one `.yui` file holding the card, the photo with its framing, t
 
 ## Share a preset
 
-Share `.yui` presets and character recipes in [Profiles](https://github.com/yw0nam/YUI/discussions/categories/profiles) in GitHub Discussions.
+Share a character file (`.yui`) in [Profiles](https://github.com/yw0nam/YUI/discussions/categories/profiles) in GitHub Discussions.
 
 Bundle only assets you have the right to redistribute in the `.yui` file. For a VRM or voice you cannot share, such as a BOOTH or VRoid Hub model, post a recipe that links to the original creator's page instead.
+
+The [Community sharing hub](./contribute-a-plugin.md#community-sharing-hub) holds where to share each kind of work and the catalog review rules.
 
 ::: v-pre
 
