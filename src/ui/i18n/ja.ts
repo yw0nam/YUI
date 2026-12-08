@@ -1298,7 +1298,7 @@ const ja: Record<string, string> = {
   "local_access.perms.take_back_all": "すべて取り消す",
   "local_access.perms.note": "このセッション中だけ許可されます。YUIを終了するとすべて消えます。",
   "local_access.perms.scope_read": "読み取り（サブフォルダを含む）",
-  "local_access.perms.scope_read_dropped": "読み取り (添付)",
+  "local_access.perms.scope_read_dropped": "読み取り（添付）",
   "local_access.perms.empty":
     "許可されたフォルダはまだありません。ファイルの読み取りを求められたときに許可してください。",
   "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",

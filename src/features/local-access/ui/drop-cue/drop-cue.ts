@@ -13,6 +13,7 @@ export interface DropCue {
   dispose(): void;
 }
 
+/** Mounts the cue in `host`, which must be a positioned element (it anchors absolutely). */
 export function createDropCue(host: HTMLElement): DropCue {
   const el = document.createElement("div");
   el.className = "yui-drop-cue";

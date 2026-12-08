@@ -3,7 +3,7 @@
 .yui-drop-cue {
   position: absolute;
   left: 50%;
-  bottom: var(--yui-input-bottom, 24px);
+  bottom: var(--yui-input-bottom, 4%);
   transform: translate(-50%, 4px);
   width: min(42ch, 84%);
   box-sizing: border-box;
@@ -50,6 +50,8 @@
   .yui-drop-cue,
   .yui-drop-cue.is-active {
     transform: translateX(-50%);
+  }
+  .yui-drop-cue {
     transition:
       opacity var(--yui-dur-fast) var(--yui-ease),
       visibility 0s linear var(--yui-dur-fast);

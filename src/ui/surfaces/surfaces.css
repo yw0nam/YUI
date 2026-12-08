@@ -987,11 +987,9 @@
   color: inherit;
   cursor: pointer;
 }
-@media (hover: hover) and (pointer: fine) {
-  .yui-input__thread-remove:hover,
-  .yui-input__file-remove:hover {
-    background: var(--yui-hover);
-  }
+.yui-input__thread-remove:hover,
+.yui-input__file-remove:hover {
+  background: var(--yui-hover);
 }
 .yui-input__thread-remove:focus-visible,
 .yui-input__file-remove:focus-visible {
