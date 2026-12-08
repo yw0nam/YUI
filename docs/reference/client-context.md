@@ -237,7 +237,9 @@ A clear that lasts under a 5-minute grace window (brief focus churn) keeps the o
 
 ### `do not disturb`
 
-The line says what holds the character's own turns: a Rest or a Focus the user started, or an active-hours span set to Don't speak first. It is present on every turn while one holds, and absent otherwise. Nothing holds a turn the backend starts.
+The line says what holds the character's own turns: a Rest or a Focus the user started, or an active-hours span set to Don't speak first. It is present on every turn while one holds, and absent otherwise.
+
+An unsolicited Push turn arriving while one holds is dropped at local playback. Because internal backend scheduler jobs run the model call before outbound delivery, local playback suppression does not prevent backend spend; use [`POST /signals`](signals-ingress.md) for hold-buffered deferral before a model runs.
 
 ```text
 do not disturb: the character is resting at the user's request (for 12min); the rest ends at 08:00 local

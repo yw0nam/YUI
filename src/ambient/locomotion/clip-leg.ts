@@ -6,16 +6,15 @@
  */
 
 import type { MotionKind } from "../../contract";
+import type { ScreenWindow } from "../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import { MAX_STEP_DT_S } from "./walk/walker";
 
 const log = createLogger("clip-leg");
 
-/** The window a leg moves. */
-export interface LegWindow {
-  setPositionPhysical(x: number, y: number): Promise<void>;
-}
+/** The window a leg moves: writes its origin. */
+export type LegWindow = Pick<ScreenWindow, "moveTo">;
 
 /** One leg: which clip paces it, and how far the window travels. */
 export interface ClipLeg {
@@ -28,7 +27,7 @@ export interface ClipLeg {
   motionId: string;
   /** Name this leg goes by in the geometry log. */
   phase: string;
-  /** Physical px per metre — the leg's own projection. */
+  /** Points per metre — the leg's own projection. */
   pxPerMetre: number;
   /** x eases over this many seconds; the hang drives y this way too. null = no easing. */
   linearS: number | null;
@@ -91,7 +90,7 @@ export function createLegRunner(deps: LegRunnerDeps): LegRunner {
 
   function moveTo(l: RunningLeg): void {
     void l.win
-      .setPositionPhysical(Math.round(l.x), Math.round(l.y))
+      .moveTo(l.x, l.y)
       .catch((err) => log.warn("move_failed", { degrade: true, error: String(err) }));
   }
 

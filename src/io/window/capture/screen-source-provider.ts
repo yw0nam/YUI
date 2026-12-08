@@ -3,8 +3,7 @@
  * The browser only recognizes its own single screen.
  */
 
-import type { ScreenSource } from "../../../contract";
-import type { ScreenPoint } from "./screen-point";
+import type { ScreenPoint, ScreenSource } from "../../../contract";
 import type { ScreenCapture } from "./screenshot-context";
 
 export interface MonitorInfo {
@@ -22,7 +21,8 @@ export interface ScreenSourceProvider {
 export interface ScreenCapturer {
   /** A capture, `"blocked"` when the OS refused for lack of permission, or `null` for any other failure. */
   capture(source: ScreenSource): Promise<ScreenCapture | "blocked" | null>;
-  captureAt(point: ScreenPoint): Promise<ScreenCapture | "blocked" | null>;
+  /** A capture at a screen point, with the scale of the monitor that holds it. */
+  captureAt(point: ScreenPoint, scale: number): Promise<ScreenCapture | "blocked" | null>;
 }
 
 export const noopScreenCapturer: ScreenCapturer = {

@@ -40,7 +40,13 @@ Done when `pnpm install` exits 0 and `resources/vrms/AvatarSample_A.vrm` exists.
 
 ### 3. Backend (optional)
 
-Before asking, probe the two local provider presets with a short timeout:
+Ask first: does the user already run **OpenClaw** or **Hermes Agent**? That agent is the full backend — persistent memory, background work, Ask cards, backend commands and turns it starts on its own — so connect it over Push. Skip the chat probes and the Gemini offer below, and still ask about TTS and STT.
+
+- Leave chat unset here. After launch, the app's **Connection** page is the setup path: pick that agent, choose **Copy prompt**, and give the prompt to the agent, which runs its own setup skill at the app's version ([OpenClaw](https://github.com/yw0nam/YUI/blob/main/integrations/openclaw/skills/yui-openclaw-setup/SKILL.md) or [Hermes Agent](https://github.com/yw0nam/YUI/blob/main/integrations/hermes/platform/yui/skills/yui-platform-install/SKILL.md)).
+- Tell the user to restart the gateway when asked, run the command the page shows in their own terminal, and paste the key into the page. Never run that command or ask for the key yourself.
+- To preconfigure the checkout instead, set `chat_api` to `push` and `chat_base_url` to the plugin's WebSocket base: `http://127.0.0.1:18647` for OpenClaw, `http://127.0.0.1:8646` for Hermes Agent.
+
+When the user runs no agent, probe the two local provider presets with a short timeout:
 
 ```bash
 curl -s --max-time 3 http://localhost:11434/v1/models  # Ollama
@@ -55,11 +61,11 @@ For each server that answers, show the user the remaining model ids. Ask whether
 
 Once the user picks a server and a model, set `chat_base_url` to `http://localhost:11434/v1` for Ollama or `http://localhost:1234/v1` for LM Studio, set `chat_model` to the chosen id, and leave `chat_api` at `chat_completions`. When neither server answers, or the user declines both, continue with the question below.
 
-Ask once: "Do you want to connect a chat backend, TTS, or STT now, or set them later in the app (right-click the character → Settings: Connection for chat, Voice for TTS, Listening and bubble for STT)?" On "later", go to step 4.
+Ask once: "Do you want to connect a chat backend, TTS, or STT now, or set them later in the app (right-click the character → Settings: Connection for chat, Voice for TTS, Listening and bubble for STT)?" An agent connected above answers the chat part, so ask only about TTS and STT for that user. On "later", go to step 4.
 
 Otherwise, collect what the user has. Every URL starts with `http://` or `https://`. The config validator rejects anything else at launch, and the window shows an error card that names the file and the key.
 
-When the user has no backend of their own, recommend the Google Gemini free tier:
+When the user has no backend of their own, offer the Google Gemini free tier as the light starter path: chat, plus expressions and YUI's tools, without an agent's memory or background work.
 
 - The user makes a key at https://aistudio.google.com/apikey.
 - Set `chat_base_url` to `https://generativelanguage.googleapis.com/v1beta/openai`, `chat_model` to `models/gemini-3.5-flash-lite`, and the key to `VITE_YUI_CHAT_KEY`.
@@ -75,13 +81,13 @@ When the user has no backend of their own, recommend the Google Gemini free tier
 
 - Chat URL: in `chat_completions` and `responses` modes, the URL is the API root including `/v1` (`http://localhost:8643/v1`). In `push` mode, it is the WebSocket base without `/v1` (`http://localhost:8646`).
 - Chat protocol: pick it by who keeps the conversation history.
-  - `chat_completions`: the client sends the history. Use it for any tool-calling OpenAI-compatible endpoint.
+  - `push`: the backend agent keeps the history and can speak first through the [push transport](../reference/push-transport.md), as OpenClaw and Hermes Agent do. One persistent WebSocket carries both directions.
   - `responses`: the server keeps the history. Use it for a backend agent on the Responses API.
-  - `push`: a backend that speaks first through the [push transport](../reference/push-transport.md).
+  - `chat_completions`: the client sends the history. Use it for any tool-calling OpenAI-compatible endpoint. This is the shipped `configs/endpoints.json` default.
 - TTS: `tts_provider` is `irodori`, `openai`, or `fish`. `tts_base_url` has no `/v1`: `http://localhost:8088` for Irodori, `https://api.openai.com` for OpenAI, and `https://api.fish.audio` for Fish Audio. `tts_model` is `irodori-tts`, `gpt-4o-mini-tts` for OpenAI, or `s2.1-pro-free` for Fish Audio.
 - STT: `stt_base_url` has `/v1`: `http://localhost:5517/v1`.
 
-Create `.env.local` with `cp -n .env.example .env.local` and set only the keys the user gave. The `VITE_YUI_*_KEY` values in it apply to dev runs only. A release build carries no key and reads the keys entered in the settings window.
+Create `.env.local` with `cp -n .env.example .env.local` and set only the keys the user gave. A push agent's key is entered in the Connection page and never written here. The `VITE_YUI_*_KEY` values in it apply to dev runs only. A release build carries no key and reads the keys entered in the settings window.
 
 Merge the answered keys into `configs/endpoints.json` and leave the rest out. An unset URL keeps that feature off.
 

@@ -518,6 +518,53 @@ async def test_a_tools_frame_replaces_the_declared_tools_the_next_turn_start_reg
     assert registered == ["first", "second"]
 
 
+async def test_a_turn_start_registers_the_tools_again_after_hermes_dropped_them(client, adapter, monkeypatch):
+    registered: dict[str, dict] = {}
+
+    class Ctx:
+        def register_tool(self, **kwargs):
+            registered[kwargs["name"]] = kwargs
+
+    ctx = Ctx()
+    monkeypatch.setattr(registry, "_ctx", ctx)
+    monkeypatch.setattr(registry, "_declared", {})
+    monkeypatch.setattr(tools, "_ctx", ctx)
+    monkeypatch.setattr(tools, "_declared", "")
+    yui_run = {
+        "type": "function",
+        "function": {
+            "name": "yui_run",
+            "description": "YUI: see the screen and body.",
+            "parameters": {"type": "object", "properties": {"code": {"type": "string"}}},
+        },
+    }
+    ws = await client.ws_connect("/ws")
+    await ws.send_json(
+        {
+            "type": "hello",
+            "key": KEY,
+            "chat_id": CHAT,
+            "tools": [yui_run],
+            "vocabulary": {"emotion_ids": ["happy", "curious"]},
+        }
+    )
+    assert (await recv(ws))["type"] == "ready"
+    assert (await recv(ws))["type"] == "delegations"
+    await adapter.on_processing_start(user_turn(adapter, "1789365854947"))
+    assert set(registered) == {"yui_run", "generate_express"}
+
+    registered.clear()
+    await adapter.on_processing_start(user_turn(adapter, "1789365854948"))
+
+    assert set(registered) == {"yui_run", "generate_express"}
+    assert registered["yui_run"]["schema"]["description"] == "YUI: see the screen and body."
+    assert registered["yui_run"]["toolset"] == "yui"
+    assert registered["yui_run"]["schema"]["parameters"]["properties"] == {"code": {"type": "string"}}
+    assert callable(registered["yui_run"]["handler"])
+    cues = registered["generate_express"]["schema"]["parameters"]["properties"]["cues"]
+    assert cues["items"]["properties"]["emotion_id"]["enum"] == ["happy", "curious"]
+
+
 async def test_the_final_reply_renders_as_cued_sentences(client, adapter):
     ws = await ready(client)
     await adapter.on_processing_start(user_turn(adapter, "1789365854947"))

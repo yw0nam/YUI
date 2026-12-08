@@ -113,15 +113,15 @@ def handler(args: dict, **_kwargs: Any) -> str:
 
 
 def declare(vocab: Vocabulary, chat_id: str = "") -> None:
-    """Register the tool with this vocabulary; a repeat with the same schema is skipped."""
+    """Register the tool with this vocabulary on every call; the fingerprint only gates the log."""
     global _declared
     if _ctx is None:
         return
     schema = build_schema(vocab)
     fingerprint = json.dumps(schema, sort_keys=True, ensure_ascii=False)
+    _ctx.register_tool(name=TOOL_NAME, toolset=TOOLSET, schema=schema, handler=handler)
     if fingerprint == _declared:
         return
-    _ctx.register_tool(name=TOOL_NAME, toolset=TOOLSET, schema=schema, handler=handler)
     _declared = fingerprint
     logger.info(
         "yui: generate_express schema declared chat=%s emotions=%d motions=%d voice=%s",

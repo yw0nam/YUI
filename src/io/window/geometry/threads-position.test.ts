@@ -56,12 +56,15 @@ describe("threadsWindowRect", () => {
 });
 
 const monitor = (x: number, y: number, width: number, height: number, scaleFactor = 1) => ({
-  position: { x, y },
-  size: { width, height },
-  workArea: { position: { x, y }, size: { width, height } },
+  bounds: { x, y, width, height },
+  workArea: { x, y, width, height },
   scaleFactor,
 });
 const MAIN = monitor(0, 0, 2000, 1000);
+/** The measured three-monitor layout: the 2x built-in below two 1x externals. */
+const BUILTIN = monitor(0, 0, 1728, 1117, 2);
+const UPPER_RIGHT = monitor(878, -1080, 1920, 1080);
+const UPPER_LEFT = monitor(-1042, -1080, 1920, 1080);
 
 describe("restoreThreadsBox", () => {
   it.each([
@@ -84,19 +87,10 @@ describe("restoreThreadsBox", () => {
       { x: -1908, y: 92, width: 896, height: 696 },
     ],
     [
-      // The Retina work area is 1440 × 875 logical px from (2000, 25), not 2880 × 1750.
-      "clamps by a monitor's logical work area at its own scale",
-      { x: 2208, y: 108, width: 880, height: 800 },
-      [
-        MAIN,
-        {
-          position: { x: 4000, y: 0 },
-          size: { width: 2880, height: 1800 },
-          workArea: { position: { x: 4000, y: 50 }, size: { width: 2880, height: 1750 } },
-          scaleFactor: 2,
-        },
-      ],
-      { x: 2200, y: 72, width: 896, height: 816 },
+      "clamps into a monitor's work area on the mixed-scale layout",
+      { x: 1500, y: -700, width: 880, height: 680 },
+      [BUILTIN, UPPER_RIGHT, UPPER_LEFT],
+      { x: 1492, y: -708, width: 896, height: 696 },
     ],
     [
       "shrinks an oversized frame to the work area less 12px on each side",

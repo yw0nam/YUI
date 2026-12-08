@@ -33,6 +33,8 @@
    - まだエージェントがない場合は **まだない** を選び、**エージェントを使わない場合は、無料の Gemini キーではじめる** を選びます。Google AI StudioでGoogle Geminiの無料キーを作って貼り付け、**接続する** を選びます。無料枠には1日の上限があり、送った内容はGoogleがサービス改善に使うことがあります。
 4. `/`(または `Cmd/Ctrl+Shift+Y`)を押して、話しかけてみてください。無料キーでつないだときは、会話がまだ始まっていなければ彼女のほうからあいさつしてくれます。OpenClaw や Hermes Agent ではペルソナがエージェント側にあるので、あなたの最初のひとことを待っています。
 
+いちばんのおすすめは、Pushでつなぐエージェントです。永続的な記憶やバックグラウンドの作業を持てるうえ、Askカードやバックエンドのコマンドが使え、エージェントのほうから話しかけることもできます。無料のGeminiキーとOpenAI互換のサーバーは、手軽に始めたい人向けです。チャットができ、ツール呼び出しに対応したモデルなら表情やYUIのツールも使えます。
+
 コーディングエージェントにインストールを任せたい場合や、ソースからビルドする場合は[インストール](docs/guide/installation.md)を見てください。
 
 - 別のモデルやサーバーを使うには、同じ画面の **手動で設定** を選びます(キャラクターを右クリックして **設定** を選び、**接続** へ)。
@@ -93,7 +95,7 @@ YUI自体はモデルを内蔵していません。何ができるかで頭脳�
 
 記憶、エージェント自身のペルソナ、会話履歴の検索、そのほか多くの機能がエージェントに備わっています。そのため、あなたの嫁にはこちらをおすすめします。
 
-現在YUIが対応しているのは[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)です。ほかのエージェントも、Responses APIで、または[pushの通信仕様](docs/reference/push-transport.md)を実装すればつなげられます。OpenClawは OpenClaw channel plugin、Hermes Agentは Hermes platform plugin でつながります。
+現在YUIが対応しているのは[OpenClaw](integrations/openclaw/README.md)と[Hermes Agent](integrations/hermes/README.md)です。ほかのエージェントも、OpenClaw channel pluginやHermes platform pluginと同じく[pushの通信仕様](docs/reference/push-transport.md)を実装すればつながります。リクエストに答えるだけの構成なら、Responses APIでつなぐこともできます。
 
 ### OpenAI互換の任意のエンドポイント
 
@@ -107,7 +109,7 @@ YUI自体はモデルを内蔵していません。何ができるかで頭脳�
 
 | | プロバイダー |
 | --- | --- |
-| チャット | OpenAI · Ollama · LM Studio · Groq · Google Gemini · [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · OpenAI互換のエンドポイント |
+| チャット | [OpenClaw](integrations/openclaw/README.md) · [Hermes Agent](integrations/hermes/README.md) · OpenAI互換の任意のエンドポイント(OpenAI · Ollama · LM Studio · Groq · Google Gemini) |
 | 音声合成(TTS) | [Irodori](https://github.com/Aratako/Irodori-TTS-Server)(日本語) · OpenAI · [Fish Audio](https://fish.audio/) |
 | 音声認識(STT) | OpenAI互換の文字起こしエンドポイント · Groq |
 
@@ -118,13 +120,13 @@ YUI自体はモデルを内蔵していません。何ができるかで頭脳�
 
 | プロバイダー | プロトコル(`chat_api`) | 実行環境 | モデル例 |
 | --- | --- | --- | --- |
+| [OpenClaw](integrations/openclaw/README.md) | `push` | セルフホスト | エージェント側で使用するモデル |
+| [Hermes Agent](integrations/hermes/README.md) | `push`, `responses` | セルフホスト | エージェント側で使用するモデル |
 | OpenAI | `chat_completions` | クラウド(APIキー) | `gpt-5-mini` |
 | Ollama | `chat_completions` | ローカル | `qwen3` |
 | LM Studio | `chat_completions` | ローカル | ツール呼び出し対応の任意のモデル |
 | Groq | `chat_completions` | クラウド(APIキー) | `llama-3.3-70b-versatile` |
 | Google Gemini | `chat_completions` | クラウド(APIキー、無料枠) | `models/gemini-3.5-flash-lite` |
-| [OpenClaw](integrations/openclaw/README.md) | `push` | セルフホスト | エージェント側で使用するモデル |
-| [Hermes Agent](integrations/hermes/README.md) | `push`, `responses` | セルフホスト | エージェント側で使用するモデル |
 | カスタムエンドポイント | `chat_completions`, `responses`, `push` | 該当プロトコルに対応した任意のサーバー | `chat_completions` ではツール呼び出し対応モデル |
 
 #### TTS

@@ -140,7 +140,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       window/                          # The window and OS seams: capture, geometry, openers, tray label updates, the pet window's gestures, and the shared window helpers
         capture/                       # Screen enumeration and screenshot capture
         file-drop/                     # A file drag over this window, from the native drag-drop events
-        geometry/                      # Monitor and floor math the window movers share
+        geometry/                      # Screen points, the Tauri geometry adapter, and the monitor and floor math the window movers share
         openers/                       # Openers and placement of the message, settings, devtools, and pet windows, the first two bound to a pet window's preset
         pet/                           # The pet window's own gestures, hit-test, gaze cursor, and peek
           gesture/                     # The three pointer-gesture detectors the stage wires
@@ -294,7 +294,9 @@ YUI/                                 # The repository: the app, the Rust shell, 
             key-row/                   # One secret API key row
             number-row/                # One number row beside its field and unit slot
             push-reason/               # Controls the push transport cannot use
-          switches/                    # The React switch rows the Voice, Together, Motion and Proactive pages share
+            section-head/              # One section heading row with optional right-side control and note line
+            set-value/                 # Writes a store value into an unfocused input or textarea
+          switches/                    # The React switch rows the settings pages share
           settings-stage/              # The settings window's stage on its left, its spot following the window's size
       relation-shift/                # Relation shift: its detector, its staging, and the pet window's wiring
         ambient/                     # The relation shift detector: a crossing of an Attitude, its backend turn, and the shown attitude held until its staging ends
@@ -365,7 +367,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
     yui-notify/                      # Coding-agent Threads plugin installed from the `yui` marketplace: Claude Code and Codex hooks and `skills/setup`
   integrations/                      # Agent-specific adapters, independent of the YUI app runtime
     hermes/                          # The Hermes Agent adapter: setup docs and the gateway's push-transport plugin
-      README.md                      # Hermes Agent adapter setup (Responses mode, dev proxy, auth)
+      README.md                      # Hermes Agent integration (Push setup, profile, Responses mode)
       platform/                      # Hermes gateway push-transport plugin: one WebSocket carrying turns in and finished replies out (Python/uv)
         yui/src/tools/               # The client-declared tools: registration from hello.tools and tools frames, the blocking handler, and the per-chat pending calls
     openclaw/                        # The OpenClaw integration: the OpenClaw channel plugin that serves the push transport, the integration notes, and the connection setup skill
@@ -375,13 +377,31 @@ YUI/                                 # The repository: the app, the Rust shell, 
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL
     README.md                        # The skills for readers: what each one teaches and how an agent takes it
     thread-producer/                 # Backend-agnostic skill: a producer posts outside conversations (PRs, mail, chat) as view-only Threads, and the backend acts in the source when the user asks
+    yui-control/                     # Backend-agnostic skill: the `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads and settings
     yui-daily-briefing/              # Backend-agnostic skill: scheduled producers write dated markdown briefings (scripts/briefing.py) that the backend agent speaks on first activity
+    yui-routine/                     # Backend-agnostic skill: co-working Focus, check-ins over push or `/signals`, daily goals and dated reflections in the agent's own memory
   mocks/                             # Standalone HTML mocks, one folder per screen; they link src/ui stylesheets by relative path (README.md)
   docs/                              # Design source of truth
     agent-guide/architecture/        # Architecture map of the client
       map.js                         # Modules, their parts, exchanges, and flows of src/ and src-tauri/src
       index.html                     # Viewer that draws a map data file when opened from disk
 ```
+
+## Screen geometry
+
+Every screen position and size outside the adapter is in **screen points**: global logical points, top-left origin, y down. A scale factor never leaves the adapter except on `ScreenMonitor.scaleFactor`, which the floor math compares, the keep-on-screen guard carries, and the screen query hands to the capture point, and the settings window's backing scale that the Windows dock writes with.
+
+`src/io/window/geometry/tauri-frame-window.ts` is the one adapter to Tauri's window, monitor and cursor geometry. It gives a window's outer and content frame in points, the monitors' bounds and work areas in points, the cursor in points, the OS-native capture point, and the one frame writer (`set_frame_logical` on the current window). Consumers use `ScreenWindow { frame, moveTo, setFrame }`. The `screen-points` concept rule (`scripts/ci/concept-rules.json`, owner `screenWindow` in the adapter) forbids the raw Tauri names elsewhere, with an empty baseline.
+
+Every coordinate the renderer returns is in the pet window's client CSS px: the DOM's own px, equal to canvas px while the stage fills the window, with no travel offset. Her body box is the rest-pose load box carried by the scene's live x and z (the peek pin, not the perch pin): its bottom centre is her standing feet, its projected span at those feet is her width, and the head bone over them is her height.
+
+Her **footprint** is where she stands in screen points: `{ feet, box, seat }` from `createFootprintReader` (`src/io/window/geometry/footprint.ts`), which adds the real pet window's content origin to the three renderer probes and returns null when any probe is. Her body, not her window, meets a screen edge: the walk, the climb, the fall, the perch family and the window drop, the sitter, `move_to`, the screen tool, Ctrl+wheel and the pet's keep-on-screen guard all read the footprint. A mover that holds a travel's virtual window takes an offset inside it as the footprint point minus that frame. The window frame stays the input for the scale-seam cut, the travel frame, the cursor origin, the placement of other windows beside her, the boot restore, and the `y` of the `move_to` top spots (her box tops at the head bone, so a body-based top would put her hair under the menu bar). The `footprint` concept rule allows the probe calls only in the reader and in the renderer; its baseline lists the sites that use a probe inside the pet window's own px.
+
+The monitor under her feet is `monitorUnderFeet` in `screen-geometry.ts`: the monitor whose work area spans her feet's x and whose floor lies within `walk.floor_tolerance_px` of her feet (every caller passes it), then the half-open bounds test; the faller's seam snap passes its own floor test to `monitorWithFloorAt`. Bounds tests are half-open, as Tauri's own monitor lookup is, so feet on the floor of a monitor with no Dock or taskbar lie outside every monitor's bounds; the floor tolerance is this app's rule.
+
+Worked example: a macOS three-monitor layout. In screen points a 1728×1117 screen sits at (0, 0) with scale 2, and two 1920×1080 screens sit at (878, −1080) and (−1042, −1080) with scale 1. Tauri reports the same layout in physical px, each at its own scale: (0, 0) 3456×2234, (878, −1080) 1920×1080, and (−1042, −1080) 1920×1080.
+
+Known limits (#2396): on Windows, monitors of different scale give logical rectangles that can overlap, and a logical write is converted with the scale of the monitor the window is on now. A frame is read in three calls (position, size, scale), so a read while the window crosses a scale boundary can pair a position with the other scale. The Windows measurement is #2045.
 
 ## Feature slices
 

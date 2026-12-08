@@ -1,12 +1,12 @@
 /* Row 1's choice: the shared segment with a Hairline-strong edge and Text-dim words, so unpicked cells read as options. */
-.yui-start__choice {
+.yui-setup__choice {
   box-shadow: inset 0 0 0 1px var(--yui-edge-strong);
 }
 
-.yui-start__choice .yui-seg__btn {
+.yui-setup__choice .yui-seg__btn {
   color: var(--yui-text-dim);
 }
 
-.yui-start__choice .yui-seg__btn[aria-checked="true"] {
+.yui-setup__choice .yui-seg__btn[aria-checked="true"] {
   color: var(--yui-text);
 }

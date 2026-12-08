@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../config/load";
 import { avatarFixture } from "../../config/load-test-helpers";
 import type { WindowRect } from "../../contract";
+import { createFootprintReader } from "../../io/window/geometry/footprint";
 import { initDrag } from "../../io/window/pet/gesture/window-drag";
 import type { Renderer } from "../../renderer";
 
@@ -158,12 +159,11 @@ describe("wireLocomotion", () => {
     const teardowns: Array<() => void> = [];
     const moved = new Set<() => void>();
     const resized = new Set<() => void>();
-    const renderer = createRenderer(opts.probe ?? null);
+    const renderer = createRenderer(opts.probe ?? { seatPx: { x: 200, y: 300 }, charHpx: 400 });
 
     let frameHold: Promise<void> | null = null;
     let onFrameWrite: (() => void) | null = null;
     let onResponse: (() => void) | null = null;
-    let sizeGate: { promise: Promise<void>; release: () => void } | null = null;
 
     tauri.monitors = [MONITOR];
     tauri.window = {
@@ -173,6 +173,13 @@ describe("wireLocomotion", () => {
       async outerSize() {
         return { ...size };
       },
+      // The pet window draws edge to edge: its content area is its frame.
+      async innerPosition() {
+        return { ...position };
+      },
+      async innerSize() {
+        return { ...size };
+      },
       async scaleFactor() {
         return 1;
       },
@@ -180,8 +187,6 @@ describe("wireLocomotion", () => {
         moves.push({ x: pos.x, y: pos.y });
       },
       async setSize(next: { width: number; height: number }) {
-        const gate = sizeGate;
-        if (gate) await gate.promise;
         sizes.push({ width: next.width, height: next.height });
       },
       async onMoved(cb: () => void) {
@@ -218,6 +223,10 @@ describe("wireLocomotion", () => {
     const locomotion = wireLocomotion({
       bus: { push: (event: { event_name: string }) => pushes.push(event) } as never,
       renderer: renderer as unknown as Renderer,
+      footprint: createFootprintReader({
+        renderer: renderer as unknown as Renderer,
+        contentOrigin: async () => ({ ...position }),
+      }),
       getConfig: () => config,
       dispatcher: {
         getPosture: () => "standing",
@@ -341,13 +350,12 @@ describe("wireLocomotion", () => {
       },
       holdResizeWrites() {
         let release!: () => void;
-        const promise = new Promise<void>((resolve) => {
+        frameHold = new Promise<void>((resolve) => {
           release = () => {
-            sizeGate = null;
+            frameHold = null;
             resolve();
           };
         });
-        sizeGate = { promise, release };
         return release;
       },
     };
@@ -512,18 +520,18 @@ describe("wireLocomotion", () => {
 
     s.wheel();
     await s.locomotion.abortTravel();
-    expect(s.sizes).toEqual([{ width: 424, height: 636 }]);
+    expect(s.resizeSaves).toEqual([{ x: 788, y: 550, width: 424, height: 636 }]);
 
     s.locomotion.hold("settings-visit", true, { keepsGeometry: true });
     s.wheel();
     await s.locomotion.abortTravel();
-    expect(s.sizes).toHaveLength(1);
+    expect(s.resizeSaves).toHaveLength(1);
 
     s.locomotion.hold("settings-visit", false);
     await s.locomotion.widen({ x: 1000, y: 200, width: 400, height: 600 });
     s.wheel();
     await s.locomotion.abortTravel();
-    expect(s.sizes).toHaveLength(1);
+    expect(s.resizeSaves).toHaveLength(1);
   });
 
   it("ends a travel abort only once a Ctrl+wheel resize in flight has landed", async () => {
@@ -679,7 +687,7 @@ describe("wireLocomotion", () => {
     s.wheel();
     await s.locomotion.abortTravel();
 
-    expect(s.resizeSaves).toEqual([{ x: -12, y: -36, width: 424, height: 636 }]);
+    expect(s.resizeSaves).toEqual([{ x: -12, y: -30, width: 424, height: 636 }]);
   });
 });
 

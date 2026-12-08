@@ -5,21 +5,21 @@
  */
 
 import { Tabs } from "@base-ui/react/tabs";
-import type { ReactNode, Ref, RefObject } from "react";
+import type { Ref, RefObject } from "react";
 import { isCharacterPage, type SettingsPage } from "../../../settings/panels/settings-pages";
 import { Tab, TabPanel, type TabsHandle, TabsRoot, useTabs } from "../../../ui/controls/tabs";
 import { Tip, TooltipHost, type TooltipHostHandle } from "../../../ui/controls/tooltip";
 import { t } from "../../../ui/i18n";
 import { RenderBoundary } from "../../../ui/react-root/render-boundary";
 import { TAB_ICONS } from "./glyphs";
+import { type PageRecord, pageIds } from "./page-lifecycle";
+import type { PageView } from "./page-view";
 import { PresetHeader, type PresetHeaderProps } from "./preset/preset-header";
 import { CharacterHeadingText, ScopeLine } from "./preset/preset-scope";
 
 interface SettingsPanelProps {
-  /** The rail's pages in order: the character's pages, then every character's pages. */
-  pages: readonly SettingsPage[];
-  /** Each page's view, called in every render of the panel. */
-  views: Partial<Record<SettingsPage, () => ReactNode>>;
+  /** The rail's pages keyed by id; absent pages are omitted from the rail. */
+  pages: PageRecord;
   initial: SettingsPage;
   /** The preset header and each page's scope line render with it. */
   preset?: PresetHeaderProps;
@@ -31,18 +31,17 @@ interface SettingsPanelProps {
 }
 
 interface PageContentProps {
-  view?: () => ReactNode;
+  page?: PageView;
 }
 
-function PageContent({ view }: PageContentProps) {
-  return view?.();
+function PageContent({ page }: PageContentProps) {
+  return page?.view();
 }
 
 // The selection lives here and the pages render inline, with no memo between: a rail switch
 // re-renders every page in the commit that hides the old one, so a Select there closes.
 export function SettingsPanel({
   pages,
-  views,
   initial,
   preset,
   tabs: handle,
@@ -50,7 +49,8 @@ export function SettingsPanel({
   tooltip,
   dropHost,
 }: SettingsPanelProps) {
-  const tabs = useTabs({ ids: pages, initial, onSelect, handle });
+  const ids = pageIds(pages);
+  const tabs = useTabs({ ids, initial, onSelect, handle });
   // The character group's heading names the edited character where the panel shows a preset header.
   const persona = preset?.getPersona?.();
   const group = (id: "character" | "app") => (
@@ -66,7 +66,7 @@ export function SettingsPanel({
       )}
     </p>
   );
-  const firstApp = pages.find((id) => !isCharacterPage(id));
+  const firstApp = ids.find((id) => !isCharacterPage(id));
 
   return (
     <TooltipHost handle={tooltip}>
@@ -82,7 +82,7 @@ export function SettingsPanel({
             spellCheck={false}
           />
           <Tabs.List className="yui-tabs" aria-label={t("panel.tablist_label")} activateOnFocus>
-            {pages.flatMap((id, i) => [
+            {ids.flatMap((id, i) => [
               ...(i === 0 ? [group("character")] : id === firstApp ? [group("app")] : []),
               <Tip key={id} text={t(id === "react" ? "tabs.react_hint" : `tabs.${id}`)}>
                 <Tab value={id} className="yui-tab" aria-label={t(`tabs.${id}`)}>
@@ -94,7 +94,7 @@ export function SettingsPanel({
           </Tabs.List>
         </div>
         <div className="yui-quick__body">
-          {pages.map((id) => (
+          {ids.map((id) => (
             <TabPanel key={id} value={id} className="yui-tabpanel">
               {preset && (
                 <ScopeLine
@@ -110,7 +110,7 @@ export function SettingsPanel({
                 title="root_fallback.page_title"
                 resetKeys={[tabs.value === id]}
               >
-                <PageContent view={views[id]} />
+                <PageContent page={pages[id]} />
               </RenderBoundary>
             </TabPanel>
           ))}

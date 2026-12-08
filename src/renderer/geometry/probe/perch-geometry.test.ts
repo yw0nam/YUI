@@ -18,9 +18,7 @@ import {
   characterScreenHeight,
   inCatchZone,
   inSideCatchZone,
-  peekOffsetIncrement,
   peekTargetPx,
-  petPxToGlobalPoints,
   projectToScreen,
   SEAT_DROP_DEFAULT,
   SIDE_IN,
@@ -103,14 +101,6 @@ describe("peekTargetPx", () => {
   });
 });
 
-describe("peekOffsetIncrement", () => {
-  it("preserves the pixel-delta sign and applies the perch pin rate", () => {
-    expect(peekOffsetIncrement(10, 0.02)).toBeCloseTo(0.12);
-    expect(peekOffsetIncrement(-10, 0.02)).toBeCloseTo(-0.12);
-    expect(peekOffsetIncrement(0, 0.02)).toBe(0);
-  });
-});
-
 // ─────────────────────────────────────────────────────────────────────────────
 // perch + orbit composition
 //
@@ -121,7 +111,7 @@ describe("peekOffsetIncrement", () => {
 // converges to sub-pixel — the rationale for the [60°,120°] perched polar clamp.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** PERCH_PIN_RATE mirror (src/renderer/index.ts). */
+/** Convergence factor for the pure-math pin iteration below. */
 const PIN_RATE = 0.6;
 
 /** Camera on the orbit sphere around `target`, looking at it. */
@@ -311,29 +301,6 @@ describe("characterScreenHeight", () => {
     const feet = new THREE.Vector3(0, 0, 0);
     expect(characterScreenHeight(atEye, feet, cam, CANVAS_W, CANVAS_H)).toBeNull();
     expect(characterScreenHeight(feet, atEye, cam, CANVAS_W, CANVAS_H)).toBeNull();
-  });
-});
-
-describe("petPxToGlobalPoints", () => {
-  it("divides physical outer position by scaleFactor then adds pet px", () => {
-    const g = petPxToGlobalPoints({ x: 40, y: 25 }, { x: 2000, y: 1000 }, 2);
-    // (2000/2 + 40, 1000/2 + 25) = (1040, 525)
-    expect(g.x).toBeCloseTo(1040, 6);
-    expect(g.y).toBeCloseTo(525, 6);
-  });
-
-  it("scaleFactor 1 is identity on the outer position", () => {
-    const g = petPxToGlobalPoints({ x: 10, y: 20 }, { x: 300, y: 400 }, 1);
-    expect(g.x).toBeCloseTo(310, 6);
-    expect(g.y).toBeCloseTo(420, 6);
-  });
-
-  it("guards scaleFactor <= 0 by treating it as 1 (no divide-by-zero / sign flip)", () => {
-    const g0 = petPxToGlobalPoints({ x: 5, y: 5 }, { x: 200, y: 100 }, 0);
-    expect(Number.isFinite(g0.x)).toBe(true);
-    expect(Number.isFinite(g0.y)).toBe(true);
-    expect(g0.x).toBeCloseTo(205, 6);
-    expect(g0.y).toBeCloseTo(105, 6);
   });
 });
 

@@ -33,7 +33,7 @@ import { wireMessageSurfaces } from "./wire";
 
 function fakeMessageWindowSettings(mode: MessageWindowMode) {
   return {
-    get: () => ({ mode, x: null, y: null }),
+    get: () => ({ mode, screenX: null, screenY: null }),
     setMode: vi.fn(),
     subscribe: vi.fn(() => () => {}),
   };

@@ -1,4 +1,4 @@
-/** The Ask window's box in screen logical px: beside her pet window on its roomier side. */
+/** The Ask window's box in screen points: beside her pet window on its roomier side. */
 
 import type { ScreenRect } from "../../../contract";
 import { roomierSide } from "./roomier-side";

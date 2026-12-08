@@ -8,9 +8,11 @@ import {
   type IdleVariantPool,
   idleCatalog,
 } from "../../../../../settings/avatar/idle-motion-settings";
-import { Switch } from "../../../../../ui/controls/switch";
-import { SMALL_CHEVRON_SVG } from "../../../../../ui/glyph/glyph-markup";
+import { Glyph } from "../../../../../ui/glyph/glyph";
+import { CHEVRON_PATHS, SMALL_CHEVRON_ATTRS } from "../../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../../ui/i18n";
+import { SectionHead } from "../../sections/section-head/section-head";
+import { SwitchRow } from "../../switches/switch-row";
 import type { MotionPorts } from "../motion-ports";
 
 const GROUPS: readonly Closeness[] = ["closer", "neutral", "distant"];
@@ -38,22 +40,18 @@ function ClipRow({
 }) {
   const stem = idleMotionStem(path);
   return (
-    <div className="yui-row">
-      <div className="yui-row__main">
-        <span className="yui-row__label">{stem}</span>
-        {baseline ? <span className="yui-row__sub">{t("idle_motion.always_on")}</span> : null}
-      </div>
-      <Switch
-        checked={enabled}
-        // The baseline is the missing-clip fallback target, so it stays on and non-interactive.
-        disabled={baseline}
-        label={stem}
-        onCheckedChange={(next) => {
-          settings.setEnabled(path, next);
-          log.info("idle_motion_toggle", { variant: path, enabled: next });
-        }}
-      />
-    </div>
+    <SwitchRow
+      label={stem}
+      sub={baseline ? t("idle_motion.always_on") : null}
+      ariaLabel={stem}
+      checked={enabled}
+      // The baseline is the missing-clip fallback target, so it stays on and non-interactive.
+      disabled={baseline}
+      onCheckedChange={(next) => {
+        settings.setEnabled(path, next);
+        log.info("idle_motion_toggle", { variant: path, enabled: next });
+      }}
+    />
   );
 }
 
@@ -84,11 +82,9 @@ function ClosenessGroup({
       onToggle={(e) => onToggle(e.currentTarget.open)}
     >
       <summary className="yui-express__toggle">
-        <span
-          className={open ? "yui-express__chev is-open" : "yui-express__chev"}
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: a static SVG constant
-          dangerouslySetInnerHTML={{ __html: SMALL_CHEVRON_SVG }}
-        />
+        <span className={open ? "yui-express__chev is-open" : "yui-express__chev"}>
+          <Glyph attrs={SMALL_CHEVRON_ATTRS} paths={CHEVRON_PATHS} />
+        </span>
         <span className="yui-express__name">{t(`idle_motion.group.${closeness}`)}</span>
         <span className="yui-express__count">
           {t("express_motion.count", { on: enabled.length, total: catalog.length })}
@@ -119,9 +115,7 @@ export function IdleMotionSection({ settings, getPool, log }: IdleMotionPort & {
 
   return (
     <div className="yui-sec yui-idle-motion" hidden={!pool}>
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("idle_motion.section")}</h2>
-      </div>
+      <SectionHead title={t("idle_motion.section")} />
       {/* biome-ignore lint/a11y/useSemanticElements: the row group the panel's shared row CSS styles */}
       <div className="yui-group yui-express" role="group" aria-label={t("idle_motion.group_aria")}>
         {pool

@@ -42,6 +42,7 @@ export type {
   PreviousTurn,
   QuestionAnswer,
   // Client-only geometry (window-sit perch)
+  ScreenPoint,
   ScreenRect,
   // Input context
   ScreenSource,

@@ -4,7 +4,9 @@ import type { MotionKind } from "../../../contract";
 import { isInstantReplyTurn } from "../../../dispatcher/backend/backend-caller";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../../dispatcher/dispatcher";
-import { type DescentEdge, toScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
+import type { DescentEdge } from "../../../io/window/geometry/screen-geometry";
+import { listScreenMonitors } from "../../../io/window/geometry/tauri-frame-window";
 import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import { isTauri } from "../../../tauri-env";
@@ -19,6 +21,7 @@ import { createWalker, type Walker } from "./walker";
 export function wireWalker(deps: {
   bus: EventBus;
   renderer: Renderer;
+  footprint: ReadFootprint;
   travelFrame: TravelFrameHandle;
   getWalkConfig: () => WalkConfig;
   getDescendConfig: () => DescendConfig;
@@ -57,7 +60,6 @@ export function wireWalker(deps: {
   };
   if (!isTauri()) return handle;
   void (async () => {
-    const { availableMonitors } = await import("@tauri-apps/api/window");
     await deps.travelFrame.ready;
     if (disposed) return;
     const push = (event_name: string): void => {
@@ -65,9 +67,10 @@ export function wireWalker(deps: {
     };
     walker = createWalker({
       renderer,
+      footprint: deps.footprint,
       getWindow: deps.travelFrame.getWindow,
       travel: deps.travelFrame.travel,
-      listMonitors: async () => (await availableMonitors()).map(toScreenMonitor),
+      listMonitors: listScreenMonitors,
       getConfig: deps.getWalkConfig,
       getDescendConfig: deps.getDescendConfig,
       currentMotionKind: () => {

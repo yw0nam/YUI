@@ -25,9 +25,10 @@ vi.mock("./jumper", () => ({ createJumper }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/window", () => ({
   availableMonitors: vi.fn(async () => []),
+  cursorPosition: vi.fn(async () => ({ x: 0, y: 0 })),
   getCurrentWindow: vi.fn(() => ({})),
+  primaryMonitor: vi.fn(async () => null),
 }));
-vi.mock("@tauri-apps/api/dpi", () => ({ PhysicalPosition: class {} }));
 
 import { wirePercher } from "./wire-perch";
 
@@ -46,6 +47,7 @@ async function wire() {
   const handle = wirePercher({
     bus: { push: (env: { event_name: string }) => pushed.push(env) } as never,
     renderer: {} as never,
+    footprint: async () => null,
     getPerchWalkConfig: () => ({}) as never,
     getJumpConfig: () => ({}) as never,
     getFallConfig: () => ({}) as never,

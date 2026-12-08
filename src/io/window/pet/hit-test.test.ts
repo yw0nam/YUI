@@ -275,9 +275,8 @@ describe("createHitTestController", () => {
     const source = createCursorSource({
       getIntervalMs: () => 33,
       getWindow: () => ({
-        cursorPosition: vi.fn(async () => ({ x: 0, y: 0 })),
-        outerPosition: vi.fn(async () => ({ x: 0, y: 0 })),
-        scaleFactor: vi.fn(async () => 1),
+        cursorPoint: vi.fn(async () => ({ x: 0, y: 0 })),
+        frame: vi.fn(async () => ({ x: 0, y: 0, width: 0, height: 0 })),
         onMoved: vi.fn(async () => () => {}),
         onResized: vi.fn(async () => () => {}),
         onScaleChanged: vi.fn(async () => () => {}),

@@ -20,13 +20,14 @@
 
 import type { FallConfig } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import { PERCH_POLL_MS, uncoveredSpan } from "../../../io/window/geometry/perch";
 import {
   floorPx,
-  logicalWorkArea,
-  monitorAt,
-  type PetWindow,
+  monitorAtLogical,
+  monitorWithFloorAt,
   type ScreenMonitor,
+  type ScreenWindow,
 } from "../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
@@ -65,7 +66,7 @@ interface FallLanding {
 export function pickLandingSurface(args: {
   /** Front-to-back, topmost first. */
   windows: WindowRect[];
-  /** Global x (logical px) the feet fall down. */
+  /** Global x (screen points) the feet fall down. */
   x: number;
   /** Global y of the feet anchor now. */
   feetY: number;
@@ -96,7 +97,7 @@ type FallPlan =
 /**
  * One drop: how far the feet are above the surface below decides between nothing, a snap
  * and a fall. Feet hanging below the surface snap back up onto it. All arguments and
- * results are logical px; `toY` is the window y that grounds the feet.
+ * results are screen points; `toY` is the window y that grounds the feet.
  */
 export function planFall(args: {
   /** Window origin y. */
@@ -137,23 +138,17 @@ export function stepFall(
 }
 
 export interface FallerDeps {
-  renderer: Pick<
-    Renderer,
-    | "onTick"
-    | "playMotion"
-    | "getCurrentMotion"
-    | "getCharacterAnchor"
-    | "getPerchProbe"
-    | "getCharacterWidthPx"
-  >;
-  getWindow(): PetWindow;
+  renderer: Pick<Renderer, "onTick" | "playMotion" | "getCurrentMotion">;
+  getWindow(): Pick<ScreenWindow, "frame" | "moveTo">;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
   /** Registry kind of the committed motion. null when nothing is playing. */
   currentMotionKind(): MotionKind | null;
   listMonitors(): Promise<ScreenMonitor[]>;
   /** Foreign windows, front-to-back — re-read on the poll cadence while she descends. */
   listWindows(): Promise<WindowRect[]>;
   getConfig(): FallConfig;
-  /** How far the feet may sit from the floor and still count as grounded (logical px). */
+  /** How far the feet may sit from the floor and still count as grounded (screen points). */
   getFloorTolerancePx(): number;
   /** Defaults to the OS setting; injected in tests. */
   reducedMotion?: () => boolean;
@@ -161,7 +156,7 @@ export interface FallerDeps {
   now?: () => number;
   /** The descent began — the hit test follows the moving window. */
   onStart(): void;
-  /** Touchdown, carrying the height fallen in logical px and the surface she is on. */
+  /** Touchdown, carrying the height fallen in screen points and the surface she is on. */
   onLand(landing: FallLanding): void;
   /** Touchdown outside the cue cooldown — the speech candidate the backend judges; byUser says the drop followed the user's own drag release. */
   onCue(heightPx: number, byUser: boolean): void;
@@ -192,30 +187,27 @@ export interface DropOptions {
  */
 function pickFallMonitor(args: {
   monitors: ScreenMonitor[];
-  /** Physical px. */
-  feetPhysicalX: number;
-  feetPhysicalY: number;
-  /** Logical px. */
+  /** Screen points of the feet. */
   feetX: number;
   feetY: number;
-  /** How far below a floor line the feet may hang and still land on it (logical px). */
+  /** How far below a floor line the feet may hang and still land on it (screen points). */
   seamSnapPx: number | null;
-  /** How far past a screen's bottom edge feet standing on its floor may read (physical px). */
-  groundedPhysicalPx: number;
+  /** How far past a screen's bottom edge feet standing on its floor may read (screen points). */
+  groundedPx: number;
 }): ScreenMonitor | null {
-  const { monitors, feetPhysicalX, feetPhysicalY, feetX, feetY, seamSnapPx } = args;
+  const { monitors, feetX, feetY, seamSnapPx, groundedPx } = args;
   if (seamSnapPx !== null) {
-    const above = monitors.find((m) => {
-      const wa = logicalWorkArea(m);
-      const below = feetY - floorPx(m);
-      return feetX >= wa.x && feetX < wa.x + wa.width && below > 0 && below <= seamSnapPx;
-    });
+    const above = monitorWithFloorAt(
+      monitors,
+      { x: feetX, y: feetY },
+      (below) => below > 0 && below <= seamSnapPx,
+    );
     if (above) return above;
   }
   // A floor line on the screen's bottom edge lies one past the monitor's bounds.
   return (
-    monitorAt(monitors, feetPhysicalX, feetPhysicalY) ??
-    monitorAt(monitors, feetPhysicalX, feetPhysicalY - args.groundedPhysicalPx)
+    monitorAtLogical(monitors, feetX, feetY) ??
+    monitorAtLogical(monitors, feetX, feetY - groundedPx)
   );
 }
 
@@ -237,15 +229,13 @@ interface Fall {
   y: number;
   v: number;
   toY: number;
-  /** Config scaled to physical px, so the descent reads the same at any scale factor. */
   cfg: FallConfig;
-  win: PetWindow;
-  scale: number;
-  /** Feet offset inside the pet window, logical px. */
+  win: Pick<ScreenWindow, "frame" | "moveTo">;
+  /** Feet offset inside the mover window, points. */
   anchorY: number;
-  /** Global x the feet fall down, logical px. */
+  /** Global x the feet fall down, screen points. */
   feetX: number;
-  /** Global y the feet left, logical px — the height fallen is measured from it. */
+  /** Global y the feet left, screen points — the height fallen is measured from it. */
   startFeetY: number;
   floorY: number;
   /** Standing room a window top needs either side of her, null when the width is unreadable. */
@@ -281,7 +271,7 @@ export function createFaller(deps: FallerDeps): Faller {
   const reducedMotion = deps.reducedMotion ?? prefersReducedMotion;
 
   let unsub: (() => void) | null = null;
-  /** Live descent; positions are physical px, the surface geometry is logical. */
+  /** Live descent; every position is in screen points. */
   let fall: Fall | null = null;
   /** True while the async drop-time reads are in flight. */
   let starting = false;
@@ -353,7 +343,7 @@ export function createFaller(deps: FallerDeps): Faller {
         const next = pickLandingSurface({
           windows,
           x: s.feetX,
-          feetY: s.y / s.scale + s.anchorY,
+          feetY: s.y + s.anchorY,
           floorY: s.floorY,
           roomPx,
           minStandingTop: s.minStandingTop,
@@ -361,7 +351,7 @@ export function createFaller(deps: FallerDeps): Faller {
         if (sameSurface(next, s.surface)) return;
         log.debug("fall_retarget", { from: surfaceLabel(s.surface), to: surfaceLabel(next) });
         s.surface = next;
-        s.toY = Math.round((next.y - s.anchorY) * s.scale);
+        s.toY = next.y - s.anchorY;
       })
       .catch((err) => log.warn("surface_read_failed", { degrade: true, error: String(err) }))
       .finally(() => {
@@ -383,10 +373,8 @@ export function createFaller(deps: FallerDeps): Faller {
     const next = stepFall(s, Math.min(dt, MAX_STEP_DT_S), s.cfg);
     s.y = next.y;
     s.v = next.v;
-    // The window may cross onto a different-scale monitor mid-fall, so the OS gets
-    // scale-independent logical points rather than this drop's own physical ones.
     void s.win
-      .setPositionLogical(Math.round(s.x) / s.scale, Math.round(s.y) / s.scale)
+      .moveTo(s.x, s.y)
       .catch((err) => log.warn("move_failed", { degrade: true, error: String(err) }));
     if (!next.landed) return;
     const surface = s.surface;
@@ -403,48 +391,40 @@ export function createFaller(deps: FallerDeps): Faller {
   async function begin(settle: () => void, opts: DropOptions): Promise<Begun> {
     const startedAt = generation;
     const cfg = deps.getConfig();
-    // Feet in canvas-local logical px; the window bottom sits well below them.
-    const feet = renderer.getCharacterAnchor();
-    const probe = renderer.getPerchProbe();
-    const charWpx = renderer.getCharacterWidthPx();
+    // Her feet, body and seat in screen points; a body the renderer cannot read ends the drop.
+    const footprint = await deps.footprint();
+    if (stopped || generation !== startedAt) return "skipped";
+    if (!footprint) return "skipped";
     const win = deps.getWindow();
-    // Without a width there is no standing-room test, so nothing but the floor can catch her.
-    const roomPx = charWpx === null || opts.place ? null : cfg.land_room_frac * charWpx;
-    const [pos, sf, monitors, windows] = await Promise.all([
-      win.outerPosition(),
-      win.scaleFactor(),
+    // A place reads no window stack, so only the floor is in play.
+    const roomPx = opts.place ? null : cfg.land_room_frac * footprint.box.width;
+    const [frame, monitors, windows] = await Promise.all([
+      win.frame(),
       deps.listMonitors(),
       roomPx === null ? Promise.resolve([]) : deps.listWindows(),
     ]);
     if (stopped || generation !== startedAt) return "skipped";
-    if (!feet || !probe) return "skipped";
-    const scale = sf > 0 ? sf : 1;
+    const feetX = footprint.feet.x;
+    const feetY = footprint.feet.y;
     // The feet are what stands on a surface, and a window straddling a screen edge has its
     // origin off every monitor while the character is fully on one.
-    const feetPhysicalX = pos.x + feet.x * scale;
-    const feetPhysicalY = pos.y + feet.y * scale;
-    const windowY = pos.y / scale;
-    const feetY = windowY + feet.y;
-    const feetX = pos.x / scale + feet.x;
     const monitor = pickFallMonitor({
       monitors,
-      feetPhysicalX,
-      feetPhysicalY,
       feetX,
       feetY,
-      seamSnapPx: opts.landOnSeam ? probe.charHpx * cfg.min_drop_frac : null,
-      groundedPhysicalPx: deps.getFloorTolerancePx() * scale,
+      seamSnapPx: opts.landOnSeam ? footprint.box.height * cfg.min_drop_frac : null,
+      groundedPx: deps.getFloorTolerancePx(),
     });
     if (!monitor) {
       log.warn("fall_skipped", {
         reason: "no_monitor",
-        x: Math.round(feetPhysicalX),
-        y: Math.round(feetPhysicalY),
+        x: Math.round(feetX),
+        y: Math.round(feetY),
       });
       return "skipped";
     }
     const floorY = floorPx(monitor);
-    const minStandingTop = logicalWorkArea(monitor).y + feet.y;
+    const minStandingTop = monitor.workArea.y + (feetY - frame.y);
     const surface = pickLandingSurface({
       windows,
       x: feetX,
@@ -454,10 +434,10 @@ export function createFaller(deps: FallerDeps): Faller {
       minStandingTop,
     });
     const plan = planFall({
-      windowY,
+      windowY: frame.y,
       feetY,
       surfaceY: surface.y,
-      charHpx: probe.charHpx,
+      charHpx: footprint.box.height,
       cfg,
       tolerancePx: deps.getFloorTolerancePx(),
     });
@@ -467,11 +447,10 @@ export function createFaller(deps: FallerDeps): Faller {
       windowNumber: surface.kind === "window" ? surface.target.windowNumber : null,
       toY: Math.round(plan.toY),
     });
-    const toY = Math.round(plan.toY * scale);
     // A drop too short to read as a fall, or a user who asked for no motion: land her there.
     // A window top still owes the hand-off that puts her back on a perch.
     if (opts.place || plan.kind === "snap" || reducedMotion()) {
-      await win.setPositionLogical(pos.x / scale, toY / scale);
+      await win.moveTo(frame.x, plan.toY);
       if (!opts.place && (plan.kind === "fall" || surface.kind === "window")) {
         reportLanding(plan.heightPx, surface, plan.kind === "fall", opts.byUser ?? false);
       }
@@ -481,13 +460,12 @@ export function createFaller(deps: FallerDeps): Faller {
     // starts anyway and step() takes the clip once the body is back on the baseline.
     renderer.playMotion({ id: FALL_MOTION_ID });
     fall = {
-      x: pos.x,
-      y: pos.y,
+      x: frame.x,
+      y: frame.y,
       v: 0,
-      toY,
+      toY: plan.toY,
       win,
-      scale,
-      anchorY: feet.y,
+      anchorY: feetY - frame.y,
       feetX,
       startFeetY: feetY,
       floorY,
@@ -498,11 +476,7 @@ export function createFaller(deps: FallerDeps): Faller {
       sinceReadS: 0,
       reading: false,
       settle,
-      cfg: {
-        ...cfg,
-        gravity_px_s2: cfg.gravity_px_s2 * scale,
-        max_speed_px_s: cfg.max_speed_px_s * scale,
-      },
+      cfg,
     };
     unsub = renderer.onTick((ctx) => step(ctx.dt));
     deps.onStart();

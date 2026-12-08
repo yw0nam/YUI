@@ -15,9 +15,10 @@ vi.mock("../../tauri-env", async (importOriginal) => ({
 function windowTools(bound = false, relationsEnabled = false) {
   const petTools = createPetWindowTools({
     bound,
+    footprint: async () => null,
+    floorTolerancePx: () => 24,
     screen: {
       allowRequests: () => false,
-      pointsAreLogical: true,
       capturer: noopScreenCapturer,
     },
     relations: createRelationsStore(),

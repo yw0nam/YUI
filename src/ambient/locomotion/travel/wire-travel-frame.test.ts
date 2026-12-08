@@ -20,18 +20,27 @@ const { createTravelFrame, fakeTravel } = vi.hoisted(() => {
 });
 vi.mock("../../../io/window/geometry/travel-frame", () => ({ createTravelFrame }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => {}) }));
+const nativeWindow = {
+  label: "main",
+  outerPosition: vi.fn(async () => ({ x: 1, y: 2 })),
+  outerSize: vi.fn(async () => ({ width: 3, height: 4 })),
+  scaleFactor: vi.fn(async () => 1),
+  setPosition: vi.fn(async () => {}),
+  setSize: vi.fn(async () => {}),
+};
 vi.mock("@tauri-apps/api/window", () => ({
   availableMonitors: vi.fn(async () => []),
-  getCurrentWindow: vi.fn(() => ({
-    outerPosition: vi.fn(async () => ({ x: 1, y: 2 })),
-    outerSize: vi.fn(async () => ({ width: 3, height: 4 })),
-    scaleFactor: vi.fn(async () => 1),
-    setPosition: vi.fn(async () => {}),
-  })),
+  getCurrentWindow: vi.fn(() => nativeWindow),
 }));
-vi.mock("@tauri-apps/api/dpi", () => ({ LogicalPosition: class {} }));
+vi.mock("@tauri-apps/api/dpi", () => ({
+  LogicalPosition: class {},
+  LogicalSize: class {},
+  PhysicalPosition: class {},
+  PhysicalSize: class {},
+}));
 
 import { invoke } from "@tauri-apps/api/core";
+import type { ScreenWindow } from "../../../io/window/geometry/screen-geometry";
 import { wireTravelFrame } from "./wire-travel-frame";
 
 const noopLog = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as never;
@@ -57,13 +66,11 @@ describe("wireTravelFrame", () => {
     vi.unstubAllGlobals();
   });
 
-  it("builds the real frame's setFrameLogical over the set_frame_logical command", async () => {
+  it("builds the real frame's setFrame over the set_frame_logical command", async () => {
     await wire();
-    const frame = createTravelFrame.mock.calls[0][0].frame as {
-      setFrameLogical(x: number, y: number, width: number, height: number): Promise<void>;
-    };
+    const frame = createTravelFrame.mock.calls[0][0].frame as ScreenWindow;
 
-    await frame.setFrameLogical(10, 20, 400, 600);
+    await frame.setFrame({ x: 10, y: 20, width: 400, height: 600 });
 
     expect(invoke).toHaveBeenCalledWith("set_frame_logical", {
       x: 10,
@@ -90,7 +97,7 @@ describe("wireTravelFrame", () => {
 
     const win = handle.getWindow();
 
-    await expect(win.outerPosition()).resolves.toEqual({ x: 1, y: 2 });
+    await expect(win.frame()).resolves.toEqual({ x: 1, y: 2, width: 3, height: 4 });
   });
 
   it("getWindow returns the virtual window while a travel is current", async () => {

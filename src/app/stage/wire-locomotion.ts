@@ -14,8 +14,13 @@ import type { EventBus } from "../../dispatcher/core/event-bus";
 import type { Dispatcher } from "../../dispatcher/dispatcher";
 import type { createVrmSelection } from "../../io/assets/vrm-selection";
 import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
-import type { DescentEdge, ScreenMonitor } from "../../io/window/geometry/screen-geometry";
-import type { FrameWindow, Travel } from "../../io/window/geometry/travel-frame";
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
+import type {
+  DescentEdge,
+  ScreenMonitor,
+  ScreenWindow,
+} from "../../io/window/geometry/screen-geometry";
+import type { Travel } from "../../io/window/geometry/travel-frame";
 import type { HitTestController } from "../../io/window/pet/hit-test";
 import type { Logger } from "../../logger";
 import type { Renderer } from "../../renderer";
@@ -51,6 +56,7 @@ export function wireLocomotion(deps: {
   bound?: boolean;
   bus: EventBus;
   renderer: Renderer;
+  footprint: ReadFootprint;
   getConfig: () => AppConfig;
   dispatcher: Dispatcher;
   hitTest: Pick<HitTestController, "setMoving">;
@@ -104,7 +110,7 @@ export function wireLocomotion(deps: {
   onMoverTakesOver(cb: () => Promise<void>): () => void;
   /** The travel frame's window geometry reads, for the tools that capture the screen. */
   frame: {
-    frameWindow(): FrameWindow;
+    frameWindow(): ScreenWindow;
     listMonitors(): Promise<ScreenMonitor[]>;
   };
   /** The avatar RPC executor once the stage created it, null until then. */
@@ -115,6 +121,7 @@ export function wireLocomotion(deps: {
   const {
     bus,
     renderer,
+    footprint,
     getConfig,
     dispatcher,
     hitTest,
@@ -155,6 +162,7 @@ export function wireLocomotion(deps: {
   const walker = wireWalker({
     bus,
     renderer,
+    footprint,
     travelFrame,
     getWalkConfig: () => getConfig().avatar.walk,
     getDescendConfig: () => getConfig().avatar.descend,
@@ -173,7 +181,7 @@ export function wireLocomotion(deps: {
   let percherRef: { cancel(): void; landOn(target: WindowRect): void } | null = null;
 
   // The seat transitions every seat entry and voluntary exit plays; one body, one sitter.
-  const sitter = createSitter({ renderer });
+  const sitter = createSitter({ renderer, footprint });
   sitter.start();
   register(sitter.stop);
 
@@ -181,6 +189,7 @@ export function wireLocomotion(deps: {
   const faller = wireFaller({
     bus,
     renderer,
+    footprint,
     travelFrame,
     isEnabled: () => fallSettings.get().enabled,
     isDndOn: () => dnd.get().enabled,
@@ -198,6 +207,8 @@ export function wireLocomotion(deps: {
     bound: deps.bound,
     bus,
     renderer,
+    footprint,
+    floorTolerancePx: () => getConfig().avatar.walk.floor_tolerance_px,
     peekActive: () => peekActive(),
     getPeekConfig: () => getConfig().avatar.peek,
     getGestureCues: () => getConfig().avatar.gesture_cues,
@@ -239,6 +250,7 @@ export function wireLocomotion(deps: {
   const percher = wirePercher({
     bus,
     renderer,
+    footprint,
     getPerchWalkConfig: () => getConfig().avatar.perch_walk,
     getJumpConfig: () => getConfig().avatar.jump,
     getFallConfig: () => fallConfigFor(getConfig().avatar.fall, fallSettings.get().enabled),
@@ -262,6 +274,7 @@ export function wireLocomotion(deps: {
   const climber = wireClimber({
     bus,
     renderer,
+    footprint,
     travelFrame,
     getClimbConfig: () => getConfig().avatar.climb,
     getDescendConfig: () =>

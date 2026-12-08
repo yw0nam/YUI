@@ -4,7 +4,11 @@ import type { Ref } from "react";
 import type { Logger } from "../../../../logger";
 import type { createFillerSettings } from "../../../../settings/voice/filler-settings";
 import type { TtsParamsSettingsStore } from "../../../../settings/voice/tts-params/tts-params-settings";
-import { SwitchRow, type SwitchRowLock, type SwitchRowStore } from "../switches/switch-row";
+import {
+  StoreSwitchRow,
+  type SwitchRowLock,
+  type SwitchRowStore,
+} from "../switches/store-switch-row";
 import { FillerSection } from "./filler/filler-section";
 import {
   type VoiceServerDeps,
@@ -56,7 +60,7 @@ export function VoicePageView({
       <div className="yui-sec">
         {server.ttsSettings ? (
           <div className="yui-group">
-            <SwitchRow
+            <StoreSwitchRow
               className="yui-tts-switch"
               labelKey="tts_output.label"
               subKey="tts_output.sub"
@@ -80,7 +84,7 @@ export function VoicePageView({
       {messageWindow ? (
         <div className="yui-sec">
           <div className="yui-group">
-            <SwitchRow
+            <StoreSwitchRow
               className="yui-message-window-switch"
               labelKey="message_window.label"
               subKey="message_window.sub"

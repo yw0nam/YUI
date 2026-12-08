@@ -75,13 +75,13 @@ describe("createQuickControls — the Voice server section", () => {
 
   it("turns voice on with no chat server, says she speaks once her brain is connected, and links to Connection", async () => {
     const s = build();
-    const input = s.voice.querySelector<HTMLInputElement>(".yui-voice-server #yui-start-voice-key");
+    const input = s.voice.querySelector<HTMLInputElement>(".yui-voice-server #yui-voice-step-key");
     expect(input).not.toBeNull();
     expect(input!.closest("[hidden]")).toBeNull();
 
     act(() => {
       input!.value = "fish-key";
-      s.voice.querySelector<HTMLButtonElement>(".yui-voice-step__turn")!.click();
+      s.voice.querySelector<HTMLButtonElement>(".yui-key-entry__action")!.click();
     });
     await settle();
     await settle();
@@ -110,8 +110,8 @@ describe("createQuickControls — the Voice server section", () => {
     const checkTtsServer = vi.fn(async (): Promise<ServerCheck | null> => ({ kind: "ok" }));
     const s = build(undefined, { checkTtsServer });
     act(() => {
-      s.voice.querySelector<HTMLInputElement>("#yui-start-voice-key")!.value = "fish-key";
-      s.voice.querySelector<HTMLButtonElement>(".yui-voice-step__turn")!.click();
+      s.voice.querySelector<HTMLInputElement>("#yui-voice-step-key")!.value = "fish-key";
+      s.voice.querySelector<HTMLButtonElement>(".yui-key-entry__action")!.click();
     });
     await settle();
     await settle();
@@ -133,8 +133,8 @@ describe("createQuickControls — the Voice server section", () => {
     expect(section).not.toBeNull();
     const hand = section!.querySelector<HTMLDetailsElement>("details")!;
 
-    expect(s.shown(".yui-voice-server .yui-row__label")).toEqual(["Fish Audio"]);
-    expect(s.shown(".yui-voice-server #yui-start-voice-key")).toEqual([]);
+    expect(s.shown(".yui-voice-server__set .yui-row__label")).toEqual(["Fish Audio"]);
+    expect(s.shown(".yui-voice-server #yui-voice-step-key")).toEqual([]);
     expect(hand.open).toBe(false);
 
     act(() => section!.querySelector<HTMLButtonElement>(".yui-voice-server__change")!.click());

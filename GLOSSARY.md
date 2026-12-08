@@ -21,6 +21,14 @@ _Avoid_: head, client-side brain, frontend agent
 The selected backend — judgment, memory, and the agent loop.
 _Avoid_: server, LLM (as a component name)
 
+**Backend**:
+The service a preset's chat connection talks to: an agent, over the push transport or the Responses API, or an OpenAI-compatible endpoint that only serves a model. The brain is whichever backend the user selects.
+_Avoid_: server, LLM (for the connection's target)
+
+**Push transport**:
+The transport `chat_api: "push"` selects: one persistent `/ws` WebSocket between a pet window and a backend agent, over which either side starts a turn, the client runs its tools, the backend sends Asks, delegations and its command list, and the client sends Answers and commands. Its frames are in `docs/reference/push-transport.md`.
+_Avoid_: socket mode, streaming API
+
 **Firing**:
 Client-side detection that a candidate event occurred, the choice of which character receives a turn for it and in what order, and the topic the backend is told to address.
 _Avoid_: triggering judgment, writing the reply
@@ -55,7 +63,7 @@ The gate a trigger passes on arrival and before it takes a turn's slot: a deboun
 _Avoid_: filter, policy, throttle
 
 **Do-not-disturb**:
-The device-wide hold a running Rest or Focus sets, started from the Character menu's Rest list or the tray's Do Not Disturb item, that holds every self-fired trigger in every pet window: idle and schedule cues, screen watch, the once-a-day milestone, Thread reactions a count or a wait starts, the dropped cue of a fall she started herself, and signals, urgent ones included. Held idle cues, screen watch, the once-a-day milestone and schedule cues wait in the dispatcher's waiting list and go out together once it is off, unless they expired first; a user message carries the ones that do not expire on user activity. A count or wait reaction waits until it is off. Held signals stay in their buffers, at most the 5 newest groups per buffer. User input, gestures and addressed turns still pass. A Threads-chip tap still starts its reaction, and the chips stay on screen without wiggle or pulse. A backend-started push turn is never held. An Active hours `off` span holds the same triggers in that character's pet window only, and is shown as Quiet.
+The device-wide hold a running Rest or Focus sets, started from the Character menu's Rest list or the tray's Do Not Disturb item, that holds every self-fired trigger in every pet window: idle and schedule cues, screen watch, the once-a-day milestone, Thread reactions a count or a wait starts, the dropped cue of a fall she started herself, and signals, urgent ones included. Held idle cues, screen watch, the once-a-day milestone and schedule cues wait in the dispatcher's waiting list and go out together once it is off, unless they expired first; a user message carries the ones that do not expire on user activity. A count or wait reaction waits until it is off. Held signals stay in their buffers, at most the 5 newest groups per buffer. User input, gestures and addressed turns still pass. A Threads-chip tap still starts its reaction, and the chips stay on screen without wiggle or pulse. An unsolicited backend-started push turn arriving while it holds is dropped at local playback for that turn. An Active hours `off` span holds the same triggers in that character's pet window only, and is shown as Quiet.
 _Avoid_: quiet mode, mute
 
 **Rest**:
@@ -126,6 +134,18 @@ The placeholder user-content text on turns with no real user utterance.
 The per-turn block of plain-text `key: value` lines with the environment and trigger state the client injects ahead of the utterance, inside `<client_context>` tags under a header line that marks it client-injected and its quoted values as data.
 
 ### Presence & body
+
+**Screen points**:
+The client's one unit for screen positions and sizes: global logical points, top-left origin, y down. `src/io/window/geometry/tauri-frame-window.ts` is the one module that calls Tauri's window, monitor and cursor geometry; every consumer uses its `ScreenWindow` and `ScreenMonitor`.
+_Avoid_: physical px, logical px, device px
+
+**Body box**:
+Where she stands, as her rest-pose outline carried by her drawn left-right and near-far position: its bottom centre is her feet, its span at them is her width, and the head bone over them is her height. The grounding's lift and a perch's seat alignment do not move it.
+_Avoid_: live box, bounding box, model box
+
+**Footprint**:
+Where she stands in screen points: her feet, her body box and her seat, read through the footprint reader; her body, not her window, meets a screen edge. A position inside her own window's px may still come from the renderer.
+_Avoid_: anchor, window position
 
 **Posture**:
 The character's current physical state: `standing`, `sitting`, `peeking`, `dragging`, `walking`, or `climbing`. Sent to the brain as context on the `body:` line.

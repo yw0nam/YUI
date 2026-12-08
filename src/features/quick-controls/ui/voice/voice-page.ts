@@ -42,7 +42,7 @@ function messageWindowRow(
 export function createVoicePage(
   deps: Omit<VoicePageViewProps, "messageWindow" | "speaker" | "server" | "revision"> &
     Omit<VoicePageViewProps["speaker"], "audition" | "log" | "revision"> & {
-      server: Omit<VoiceServerDeps, "log" | "isOpen">;
+      server: Omit<VoiceServerDeps, "log">;
       /** Docked/popped message-window mode store. If absent, that row won't render. */
       messageWindowSettings?: MessageWindowSettingsStore;
       /** Whether the unified chat window shows; the message window row is locked off meanwhile. */
@@ -66,7 +66,7 @@ export function createVoicePage(
     messageWindow: messageWindowRow(messageWindowSettings, unifiedShown),
     log,
     speaker: { ...speaker, log, audition },
-    server: { ...server, log, isOpen: speaker.isOpen, handle },
+    server: { ...server, log, handle },
   };
   const revision = createPageRevision();
   return {

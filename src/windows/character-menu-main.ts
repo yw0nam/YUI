@@ -6,10 +6,11 @@ import { createDisposers } from "../app/disposers";
 import { wireCharacterMenuWindow } from "../features/character-menu/character-menu-window";
 import { createSettingsBridge } from "../io/bridge/settings-bridge";
 import { listenCurrentWindowBlur } from "../io/window/current-window";
-import { tauriFrameWindow } from "../io/window/geometry/tauri-frame-window";
+import { screenWindow } from "../io/window/geometry/tauri-frame-window";
 import { createCursorSource } from "../io/window/pet/cursor-source";
 import { createHitTestController } from "../io/window/pet/hit-test";
 import { createLogger, initLogger } from "../logger";
+import { isTauri } from "../tauri-env";
 import { getLocale } from "../ui/i18n";
 
 const log = createLogger("character-menu-main");
@@ -20,14 +21,15 @@ async function bootstrap(): Promise<void> {
   if (!app) throw new Error("#app mount point not found");
   document.documentElement.lang = getLocale();
   const win = getCurrentWindow();
-  const frame = await tauriFrameWindow();
+  const frame = isTauri() ? screenWindow() : null;
   if (!frame) throw new Error("the Character menu window runs in Tauri only");
   await wireCharacterMenuWindow({
     app,
     lifecycle: createDisposers(),
     bridge: createSettingsBridge(undefined, { windowKind: "character-menu" }),
     win: {
-      setFrame: ({ x, y, width, height }) => frame.setFrameLogical(x, y, width, height),
+      setFrame: (rect) => frame.setFrame(rect),
+      frame: () => frame.frame(),
       show: () => win.show(),
       setFocus: () => win.setFocus(),
       hide: () => win.hide(),

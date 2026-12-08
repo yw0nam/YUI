@@ -233,6 +233,8 @@ The Rest list, Keep bubble and Unified chat items log `rest_set`, `bubble_persis
 | `pet-menu-opener` | `action_failed` | `action`, `error` | A pick threw on her ports (`warn` level). |
 | `pet-menu-opener` | `focus_failed` | `error` | Taking OS focus back after a close the user made threw (`warn` level). |
 | `menu-window-session` | `open_failed` | `error` | Placing and showing the menu in its window threw; the window is hidden and reports the menu closed (`warn` level). |
+| `menu-window-session` | `menu_placed` | `id`, `frame`, `workArea`, `rect`, `actual` | The menu window was placed for an open: the pet frame and work area it planned from, the planned rect, and its frame read back after it showed. |
+| `menu-window-session` | `menu_misplaced` | `id`, `frame`, `workArea`, `rect`, `actual` | As `menu_placed`, when the frame read back is missing (`actual` null) or differs from the planned rect by more than 1 point; a close or a new open right after the show can make it read a later frame (`warn` level). |
 | `character-menu` | `restore_failed` | `error` | Hiding the menu window on close threw; the menu still closes and a closing pick still runs (`warn` level). |
 
 ### Window
@@ -292,9 +294,9 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 
 | Namespace | Event | Fields | When |
 |---|---|---|---|
-| `settings-visit` | `settings_visit_docked` | `native`, `stageSpot`, `feet`, `origin`, `size` | She docked on the stage; `native` is whether the shell linked her as a child window, `feet` her feet's y in her window, `origin` and `size` her window's logical frame (`info` level). |
+| `settings-visit` | `settings_visit_docked` | `native`, `stageSpot`, `feet`, `frame` | She docked on the stage; `native` is whether the shell linked her as a child window, `feet` her feet's y in her window, `frame` her window's frame in screen points (`info` level). |
 | `settings-visit` | `settings_visit_move` | `mode`, `from`, `to`, `ms`, `wallMs?`, `frames?` | A move onto the stage or home ended. `mode` is `carry`, `vanish` (across monitors or over `stage.carry_full_pt`) or `fade` (reduced motion). A carry's `ms` is the curve's time and `wallMs` the time it took, longer while the renderer was paused; a vanish or fade's `ms` is the time it took (`info` level). |
-| `settings-visit` | `settings_visit_placed` | `stageSpot`, `origin`, `size`, `px?` | A new stage spot moved her; `px` marks a follow in the settings window's physical px (`info` level). |
+| `settings-visit` | `settings_visit_placed` | `stageSpot`, `frame`, `px?` | A new stage spot moved her; `frame` is her window's frame in screen points, and `px` marks a write in the settings window's physical px (`info` level). |
 | `settings-visit` | `settings_visit_stayed` | none | A drag or an agent command ran when the settings window showed, so she stays for that session (`info` level). |
 | `settings-visit` | `settings_visit_sulked` | none | The last backend emotion was angry and the stay roll fell under `stage.stay_chance`, so she stays on the desktop and sulks for that session (`info` level). |
 | `settings-visit` | `settings_visit_taken` | none | A drag or an agent move took her off the stage or her carry (`info` level). |

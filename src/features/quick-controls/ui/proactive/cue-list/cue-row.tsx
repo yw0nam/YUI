@@ -1,13 +1,14 @@
 /** One cue row: the collapsed line (toggle, trigger, switch, ×), the delete confirm, and the editor. */
 
+import "../../../../../ui/controls/number-field/number-field.css";
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Cue, createCueListSettings } from "../../../../../settings/cues/cue-list-settings";
 import { Switch } from "../../../../../ui/controls/switch";
 import { Glyph } from "../../../../../ui/glyph/glyph";
-import { BOLD_ICON_ATTRS, CHEVRON_PATHS, CROSS_SVG } from "../../../../../ui/glyph/glyph-markup";
+import { BOLD_ICON_ATTRS, CHEVRON_PATHS, CROSS_PATHS } from "../../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../../ui/i18n";
-import { setValue } from "../../persona/set-value";
+import { setValue } from "../../sections/set-value/set-value";
 
 export type CueTrigger<C extends Cue> = {
   kind: "time" | "minutes";
@@ -87,7 +88,7 @@ export function CueRow<C extends Cue>({
           {minutes && <span className="yui-cue__minutes-label">{t("cue.minutes_word")}</span>}
           {field(t("cue.time_aria"), "cue-trigger-input")}
           {minutes && (
-            <span className="yui-cue__suffix" data-testid="cue-minutes-suffix">
+            <span className="yui-num__unit" data-testid="cue-minutes-suffix">
               {t("cue.minutes_suffix")}
             </span>
           )}
@@ -110,9 +111,9 @@ export function CueRow<C extends Cue>({
             flushSync(() => setConfirming(true));
             cancel.current?.focus();
           }}
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant glyph shared with other surfaces
-          dangerouslySetInnerHTML={{ __html: CROSS_SVG }}
-        />
+        >
+          <Glyph attrs={BOLD_ICON_ATTRS} paths={CROSS_PATHS} />
+        </button>
       </div>
       <div className="yui-confirm" hidden={!confirming}>
         <span className="yui-confirm__q">{t("cue.confirm_q")}</span>
@@ -147,7 +148,7 @@ export function CueRow<C extends Cue>({
             {t(minutes ? "cue.minutes_word" : "cue.time_aria")}
           </span>
           {field(t("cue.greeting_time_aria"))}
-          {minutes && <span className="yui-cue__suffix">{t("cue.minutes_suffix")}</span>}
+          {minutes && <span className="yui-num__unit">{t("cue.minutes_suffix")}</span>}
         </div>
         <div className="yui-cue__ctx-wrap">
           <span className="yui-cue__ctx-label">{t("cue.ctx_label")}</span>

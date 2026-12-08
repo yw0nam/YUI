@@ -9,108 +9,88 @@
  * character stands on it with her *feet* — the anchor the renderer projects, not the
  * window box, which hangs below the floor by the framing margin.
  *
- * Monitor bounds and window positions are physical px; the floor line and the feet
- * offset are logical px, since that is what the renderer projects in.
+ * Every position and size here is in screen points: global logical points, top-left
+ * origin, y down.
  */
 
-import type { ScreenRect } from "../../../contract";
+import type { ScreenPoint, ScreenRect } from "../../../contract";
+
+/** A window as every consumer reads and moves it. Everything is in screen points. */
+export interface ScreenWindow {
+  /** The outer frame. */
+  frame(): Promise<ScreenRect>;
+  /** Moves the top-left corner. */
+  moveTo(x: number, y: number): Promise<void>;
+  /** Sets the outer frame in one OS call where the OS has one. */
+  setFrame(rect: ScreenRect): Promise<void>;
+}
+
+/** A monitor in screen points. `scaleFactor` is its backing scale, compared but never multiplied. */
+export interface ScreenMonitor {
+  bounds: ScreenRect;
+  workArea: ScreenRect;
+  scaleFactor: number;
+}
 
 /** Whether two rects in the same space share any area; touching edges do not. */
 export function overlaps(a: ScreenRect, b: ScreenRect): boolean {
   return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
 
-/** Pet window accessors the movers read and write. Position/size reads are physical px. */
-export interface PetWindow {
-  outerPosition(): Promise<{ x: number; y: number }>;
-  outerSize(): Promise<{ width: number; height: number }>;
-  scaleFactor(): Promise<number>;
-  /** Scale-independent global logical points — the OS resolves them against whichever
-   *  monitor the window ends up on, unlike a physical move, which reads the starting scale. */
-  setPositionLogical(x: number, y: number): Promise<void>;
-}
-
-/** One monitor's physical bounds, its own scale factor, and its work area (screen minus menu bar/dock). */
-export interface ScreenMonitor {
-  position: { x: number; y: number };
-  size: { width: number; height: number };
-  workArea: { position: { x: number; y: number }; size: { width: number; height: number } };
-  scaleFactor: number;
-}
-
-/** Narrow a Tauri monitor to the bounds the movers read. */
-export function toScreenMonitor(monitor: ScreenMonitor): ScreenMonitor {
-  return {
-    position: { x: monitor.position.x, y: monitor.position.y },
-    size: { width: monitor.size.width, height: monitor.size.height },
-    workArea: {
-      position: { x: monitor.workArea.position.x, y: monitor.workArea.position.y },
-      size: { width: monitor.workArea.size.width, height: monitor.workArea.size.height },
-    },
-    scaleFactor: monitor.scaleFactor,
-  };
-}
-
 /** The monitor whose bounds contain the point, or null. */
-export function monitorAt(monitors: ScreenMonitor[], x: number, y: number): ScreenMonitor | null {
-  return (
-    monitors.find(
-      (m) =>
-        x >= m.position.x &&
-        x < m.position.x + m.size.width &&
-        y >= m.position.y &&
-        y < m.position.y + m.size.height,
-    ) ?? null
-  );
-}
-
-/** The monitor whose bounds, converted to logical px, contain the point, or null. */
 export function monitorAtLogical(
   monitors: ScreenMonitor[],
   x: number,
   y: number,
 ): ScreenMonitor | null {
   return (
-    monitors.find((m) => {
-      const left = m.position.x / m.scaleFactor;
-      const top = m.position.y / m.scaleFactor;
-      return (
-        x >= left &&
-        x < left + m.size.width / m.scaleFactor &&
-        y >= top &&
-        y < top + m.size.height / m.scaleFactor
-      );
-    }) ?? null
+    monitors.find(
+      (m) =>
+        x >= m.bounds.x &&
+        x < m.bounds.x + m.bounds.width &&
+        y >= m.bounds.y &&
+        y < m.bounds.y + m.bounds.height,
+    ) ?? null
   );
 }
 
 /** How far apart two floor lines may read and still count as the same one, float rounding included. */
 export const FLOOR_LINE_TOLERANCE_PX = 1;
 
-/** The floor line — the monitor's work-area bottom in logical px, its own scale factor applied. */
+/** The floor line — the monitor's work-area bottom in screen points. */
 export function floorPx(monitor: ScreenMonitor): number {
-  return (monitor.workArea.position.y + monitor.workArea.size.height) / monitor.scaleFactor;
+  return monitor.workArea.y + monitor.workArea.height;
 }
 
-/** A monitor's work area in logical px. */
-export function logicalWorkArea(monitor: ScreenMonitor): {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-} {
-  const { scaleFactor } = monitor;
-  return {
-    x: monitor.workArea.position.x / scaleFactor,
-    y: monitor.workArea.position.y / scaleFactor,
-    width: monitor.workArea.size.width / scaleFactor,
-    height: monitor.workArea.size.height / scaleFactor,
-  };
+/** The first monitor whose work area spans her feet's x and whose floor `accepts` her feet's offset below it, a dockless floor included. */
+export function monitorWithFloorAt(
+  monitors: ScreenMonitor[],
+  feet: ScreenPoint,
+  accepts: (belowFloor: number) => boolean,
+): ScreenMonitor | null {
+  return (
+    monitors.find((m) => {
+      const wa = m.workArea;
+      return feet.x >= wa.x && feet.x < wa.x + wa.width && accepts(feet.y - floorPx(m));
+    }) ?? null
+  );
+}
+
+/** The monitor under her feet: a floor within `tolerancePx` first, else its bounds. */
+export function monitorUnderFeet(
+  monitors: ScreenMonitor[],
+  feet: ScreenPoint,
+  tolerancePx: number,
+): ScreenMonitor | null {
+  return (
+    monitorWithFloorAt(monitors, feet, (below) => Math.abs(below) <= tolerancePx) ??
+    monitorAtLogical(monitors, feet.x, feet.y)
+  );
 }
 
 export interface DescentEdge {
   side: "left" | "right";
-  /** Global x (logical px) of the lower monitor's screen edge. */
+  /** Global x (screen points) of the lower monitor's screen edge. */
   edgeX: number;
   /** The upper floor line she leaves from. */
   topY: number;
@@ -121,17 +101,16 @@ export interface DescentEdge {
 /** The lower-monitor screen edges reachable from `monitor`'s floor line. */
 export function descentEdges(monitors: ScreenMonitor[], monitor: ScreenMonitor): DescentEdge[] {
   const topY = floorPx(monitor);
-  const workArea = logicalWorkArea(monitor);
-  const left = workArea.x;
-  const right = left + workArea.width;
+  const left = monitor.workArea.x;
+  const right = left + monitor.workArea.width;
   const edges: DescentEdge[] = [];
 
   for (const lower of monitors) {
     if (lower === monitor) continue;
-    const lowerTop = lower.position.y / lower.scaleFactor;
+    const lowerTop = lower.bounds.y;
     if (Math.abs(lowerTop - topY) > FLOOR_LINE_TOLERANCE_PX) continue;
-    const lowerLeft = lower.position.x / lower.scaleFactor;
-    const lowerRight = (lower.position.x + lower.size.width) / lower.scaleFactor;
+    const lowerLeft = lower.bounds.x;
+    const lowerRight = lower.bounds.x + lower.bounds.width;
     const bottomY = floorPx(lower);
     if (lowerLeft > left && lowerLeft < right) {
       edges.push({ side: "right", edgeX: lowerLeft, topY, bottomY });
@@ -144,37 +123,41 @@ export function descentEdges(monitors: ScreenMonitor[], monitor: ScreenMonitor):
   return edges;
 }
 
-/** The descent edge at either end of `segment`, preferring the end nearest `x`. */
+/** The descent edge at either end of `segment`, preferring the end nearest `x`; a scale-seam end meets it by the window edge. */
 export function edgeAtSegmentEnd(
   edges: DescentEdge[],
   segment: { left: number; right: number },
+  body: { left: number; width: number },
   windowWidth: number,
   x: number,
 ): DescentEdge | null {
   let nearest: { edge: DescentEdge; distance: number } | null = null;
   for (const edge of edges) {
     const end = edge.side === "right" ? segment.right : segment.left;
-    const edgeAtEnd = edge.side === "right" ? segment.right + windowWidth : segment.left;
-    if (Math.abs(edgeAtEnd - edge.edgeX) > FLOOR_LINE_TOLERANCE_PX) continue;
+    const bodyEdge =
+      edge.side === "right" ? segment.right + body.left + body.width : segment.left + body.left;
+    const windowEdge = edge.side === "right" ? segment.right + windowWidth : segment.left;
+    if (
+      Math.abs(bodyEdge - edge.edgeX) > FLOOR_LINE_TOLERANCE_PX &&
+      Math.abs(windowEdge - edge.edgeX) > FLOOR_LINE_TOLERANCE_PX
+    )
+      continue;
     const distance = Math.abs(x - end);
     if (!nearest || distance < nearest.distance) nearest = { edge, distance };
   }
   return nearest?.edge ?? null;
 }
 
-/**
- * Window-origin x ranges a stroll may use on `monitor`'s floor: the same-floor span minus
- * every stretch where a window of `windowWidth` standing on the line would overlap another
- * monitor through the `hangPx` it hangs below the feet.
- */
+/** Window-origin x ranges her body box may use on `monitor`'s floor, minus the stretches a window of `windowWidth` hangs over another monitor. */
 export function floorSegments(
   monitors: ScreenMonitor[],
   monitor: ScreenMonitor,
+  body: { left: number; width: number },
   windowWidth: number,
   hangPx: number,
 ): Array<{ left: number; right: number }> {
   const floor = floorPx(monitor);
-  const start = logicalWorkArea(monitor);
+  const start = monitor.workArea;
   let left = start.x;
   let right = start.x + start.width;
   const absorbed = new Set([monitor]);
@@ -184,7 +167,7 @@ export function floorSegments(
       if (absorbed.has(candidate)) continue;
       if (candidate.scaleFactor !== monitor.scaleFactor) continue;
       if (Math.abs(floorPx(candidate) - floor) > FLOOR_LINE_TOLERANCE_PX) continue;
-      const wa = logicalWorkArea(candidate);
+      const wa = candidate.workArea;
       const candLeft = wa.x;
       const candRight = wa.x + wa.width;
       if (candRight < left - 1 || candLeft > right + 1) continue;
@@ -194,17 +177,17 @@ export function floorSegments(
       grew = true;
     }
   }
-  let segments = [{ left, right: right - windowWidth }];
+  let segments = [{ left: left - body.left, right: right - body.left - body.width }];
   for (const other of monitors) {
     if (absorbed.has(other)) continue;
     // The flash this guards against is a backing-scale mismatch, not overlap on its own —
     // a same-scale monitor stacked below redraws cleanly and never needs the cut.
     if (other.scaleFactor === monitor.scaleFactor) continue;
-    const top = other.position.y / other.scaleFactor;
-    const bottom = top + other.size.height / other.scaleFactor;
+    const top = other.bounds.y;
+    const bottom = top + other.bounds.height;
     if (bottom <= floor || top >= floor + hangPx) continue;
-    const cutLeft = other.position.x / other.scaleFactor - windowWidth;
-    const cutRight = (other.position.x + other.size.width) / other.scaleFactor;
+    const cutLeft = other.bounds.x - windowWidth;
+    const cutRight = other.bounds.x + other.bounds.width;
     segments = segments.flatMap((seg) => cutSegment(seg, cutLeft, cutRight));
   }
   return segments.filter((seg) => seg.left <= seg.right);
@@ -245,13 +228,10 @@ function cutSegment(
   return pieces;
 }
 
-// ─── Work-area clamp ──────────────────────────────────────────────────────
-// Mirror of the pure `clamp_to_work_area` in src-tauri/src/drag.rs. Keep in sync.
-
 /**
  * Clamp logical position `(x, y)` so that a window of size `(w × h)` stays
  * within the monitor's logical work area `(workX, workY, workW, workH)`.
- * All arguments in logical pixels. Returns the clamped `{ x, y }`.
+ * All arguments in screen points. Returns the clamped `{ x, y }`.
  */
 export function clampToWorkArea(
   x: number,

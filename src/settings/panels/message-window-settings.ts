@@ -2,8 +2,8 @@
  * Reactive settings store for the message window — which side renders speech,
  * and where the window last sat.
  *
- * `mode` is read by the pet window to route the bubble and the input; `x`/`y`
- * are the message window's last outer position in physical px, written by that
+ * `mode` is read by the pet window to route the bubble and the input; `screenX`/`screenY`
+ * are the message window's last outer origin in screen points, written by that
  * window as it is dragged and null until it has been moved.
  *
  * Three windows hold an instance over the one key and each owns different fields,
@@ -19,8 +19,8 @@ export type MessageWindowMode = "docked" | "popped";
 
 export interface MessageWindowSettings {
   mode: MessageWindowMode;
-  x: number | null;
-  y: number | null;
+  screenX: number | null;
+  screenY: number | null;
 }
 
 export type MessageWindowStorage = PersistedStorage<MessageWindowSettings>;
@@ -38,15 +38,15 @@ function parse(v: unknown): MessageWindowSettings | null {
   if (v === null || typeof v !== "object" || Array.isArray(v)) return null;
   const s = v as Record<string, unknown>;
   if (!isMode(s.mode)) return null;
-  return { mode: s.mode, x: coord(s.x), y: coord(s.y) };
+  return { mode: s.mode, screenX: coord(s.screenX), screenY: coord(s.screenY) };
 }
 
 export function createMessageWindowSettings(opts?: { storage?: MessageWindowStorage }) {
   const core = createPersistedStore<MessageWindowSettings>({
     storage: opts?.storage,
-    defaults: { mode: "docked", x: null, y: null },
+    defaults: { mode: "docked", screenX: null, screenY: null },
     parse,
-    equals: (a, b) => a.mode === b.mode && a.x === b.x && a.y === b.y,
+    equals: (a, b) => a.mode === b.mode && a.screenX === b.screenX && a.screenY === b.screenY,
   });
 
   return {
@@ -58,11 +58,11 @@ export function createMessageWindowSettings(opts?: { storage?: MessageWindowStor
       core.commit({ ...core.get(), mode });
     },
 
-    /** Record the window's outer position (physical px). Ignores a non-finite coordinate. */
+    /** Record the window's outer origin in screen points. Ignores a non-finite coordinate. */
     setPosition(x: number, y: number): void {
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
       core.reloadFromStorage();
-      core.commit({ ...core.get(), x, y });
+      core.commit({ ...core.get(), screenX: x, screenY: y });
     },
 
     reloadFromStorage: core.reloadFromStorage,

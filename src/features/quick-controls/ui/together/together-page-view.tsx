@@ -7,7 +7,7 @@ import type {
   RateLimitDefaults,
 } from "../../../../settings/backend/guardrails-settings";
 import type { PresetRegistry } from "../../../../settings/preset/preset-registry";
-import { SwitchRow, type SwitchRowStore } from "../switches/switch-row";
+import { StoreSwitchRow, type SwitchRowStore } from "../switches/store-switch-row";
 import { ChainCapRow } from "./chain-cap/chain-cap-row";
 import { CharactersSection, type WindowsPort } from "./characters/characters-section";
 
@@ -41,7 +41,7 @@ export function TogetherPageView({
         <div className="yui-sec">
           <div className="yui-group">
             {unifiedChatSwitch ? (
-              <SwitchRow
+              <StoreSwitchRow
                 className="yui-unified-switch"
                 labelKey="unified.enable_label"
                 subKey="unified.enable_sub"
@@ -52,7 +52,7 @@ export function TogetherPageView({
               />
             ) : null}
             {oneVoiceSettings ? (
-              <SwitchRow
+              <StoreSwitchRow
                 className="yui-one-voice-switch"
                 labelKey="one_voice.label"
                 subKey="one_voice.sub"
@@ -63,7 +63,7 @@ export function TogetherPageView({
               />
             ) : null}
             {relationsSwitch ? (
-              <SwitchRow
+              <StoreSwitchRow
                 className="yui-relations-switch"
                 labelKey="relations.section"
                 ariaKey="relations.aria"

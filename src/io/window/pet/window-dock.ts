@@ -12,22 +12,6 @@ export async function detachDock(): Promise<void> {
   await invoke("window_dock_detach");
 }
 
-/** Sets her window's physical frame, the settings window's own px when it follows another scale. */
-export async function setPetFramePhysical(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-): Promise<void> {
-  const [{ getCurrentWindow }, { PhysicalPosition, PhysicalSize }] = await Promise.all([
-    import("@tauri-apps/api/window"),
-    import("@tauri-apps/api/dpi"),
-  ]);
-  const win = getCurrentWindow();
-  await win.setSize(new PhysicalSize(width, height));
-  await win.setPosition(new PhysicalPosition(x, y));
-}
-
 /** Calls `cb` when the settings window labelled `label` closes or minimises, after the shell unlinked her; settles with the disposer once listening. */
 export async function onSettingsStageEnded(label: string, cb: () => void): Promise<() => void> {
   const { listen } = await import("@tauri-apps/api/event");

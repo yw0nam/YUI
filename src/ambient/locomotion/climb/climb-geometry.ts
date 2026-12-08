@@ -3,7 +3,7 @@
  *
  * Every function here takes the window list, the monitor bounds and the config it needs
  * and returns a plain value; the timers, the window reads and the per-frame translation
- * all live with createClimber in climber.ts. Coordinates are global logical px unless a
+ * all live with createClimber in climber.ts. Coordinates are screen points unless a
  * field says otherwise.
  */
 
@@ -14,7 +14,6 @@ import {
   type DescentEdge,
   FLOOR_LINE_TOLERANCE_PX,
   floorPx,
-  logicalWorkArea,
   overlaps,
   type ScreenMonitor,
 } from "../../../io/window/geometry/screen-geometry";
@@ -25,7 +24,7 @@ export interface ClimbTarget {
   /** -1 for a monitor wall — there is no window to name. */
   windowNumber: number;
   side: "left" | "right";
-  /** Global x (logical px) of the climbed edge. */
+  /** Global x (screen points) of the climbed edge. */
   edgeX: number;
   topY: number;
   bottomY: number;
@@ -38,7 +37,7 @@ export interface ClimbTarget {
   kind: "window" | "monitor";
 }
 
-/** An axis-aligned rect in the same global logical px as the window list. */
+/** An axis-aligned rect in the same screen points as the window list. */
 export interface Box {
   x: number;
   y: number;
@@ -125,7 +124,7 @@ function cornerSeat(
 
 /**
  * One reading of where the body actually is against the wall it is climbing. Every
- * coordinate is global logical px, rounded; the `_dx` fields measure each point against
+ * coordinate is a screen point, rounded; the `_dx` fields measure each point against
  * the climbed edge with **inside the window positive**, on both sides, so a left wall and
  * a right wall read the same way. Diagnostic only — nothing decides anything from it.
  */
@@ -157,13 +156,13 @@ export function climbGeometrySample(args: {
   side: "left" | "right";
   edgeX: number;
   topY: number;
-  /** Pet window origin, global logical px. */
+  /** Pet window origin, a screen point. */
   win: { x: number; y: number };
-  /** Feet anchor in pet-window logical px. */
+  /** Feet point in screen points. */
   feet: { x: number; y: number };
-  /** Hand anchors in pet-window logical px. */
+  /** Hand anchors in pet-window points. */
   hands: { left: { x: number; y: number }; right: { x: number; y: number } };
-  /** Hips anchor y in pet-window logical px. */
+  /** Hips anchor y in pet-window points. */
   hipsY: number;
   /** Clip-local playhead (s), or null when nothing is playing. */
   clipT: number | null;
@@ -171,7 +170,7 @@ export function climbGeometrySample(args: {
 }): ClimbGeometrySample {
   const { phase, side, edgeX, topY, win, feet, hands, hipsY, clipT, charHpx } = args;
   const r = Math.round;
-  const feetX = win.x + feet.x;
+  const feetX = feet.x;
   const handLX = win.x + hands.left.x;
   const handRX = win.x + hands.right.x;
   const inside = (x: number): number => r(side === "left" ? x - edgeX : edgeX - x);
@@ -183,7 +182,7 @@ export function climbGeometrySample(args: {
     winX: r(win.x),
     winY: r(win.y),
     feetX: r(feetX),
-    feetY: r(win.y + feet.y),
+    feetY: r(feet.y),
     handLX: r(handLX),
     handLY: r(win.y + hands.left.y),
     handRX: r(handRX),
@@ -210,7 +209,7 @@ export function nextDwell(cfg: ClimbConfig, rng: Rng = Math.random): number {
 /**
  * The wall to climb: the side edge nearest the feet, on the nearest window that is
  * reachable, the right size, standing-room-topped, unobstructed and on this monitor.
- * All arguments and results are global logical px. null when nothing qualifies.
+ * All arguments and results are screen points. null when nothing qualifies.
  */
 export function pickClimbTarget(args: {
   /** Front-to-back, topmost first. */
@@ -330,25 +329,24 @@ export function pickDescentTarget(args: {
 
 /**
  * The screen edges of `monitor` that lead up onto another monitor's floor line: a side
- * is a wall when a different monitor's logical floor sits within 1 px of `monitor`'s
- * logical top and its work area spans the edge. A screen edge is always climbable — no
- * foreign window can cover it. All arguments and results are global logical px except
- * the monitor bounds, which carry their own physical/scale pair.
+ * is a wall when a different monitor's floor sits within 1 point of `monitor`'s top and
+ * its work area spans the edge. A screen edge is always climbable — no foreign window
+ * can cover it. All arguments and results are screen points.
  */
 export function pickMonitorWalls(args: {
   monitors: ScreenMonitor[];
   /** The one the pet stands on. */
   monitor: ScreenMonitor;
   feetX: number;
-  /** Logical floor of `monitor`. */
+  /** Screen-point floor of `monitor`. */
   floor: number;
   /** Longest approach walk, borrowed from the stroll's own reach. */
   maxWalkPx: number;
 }): ClimbTarget[] {
   const { monitors, monitor, feetX, floor, maxWalkPx } = args;
-  const top = monitor.position.y / monitor.scaleFactor;
-  const left = monitor.position.x / monitor.scaleFactor;
-  const right = left + monitor.size.width / monitor.scaleFactor;
+  const top = monitor.bounds.y;
+  const left = monitor.bounds.x;
+  const right = left + monitor.bounds.width;
   // The character climbs the inside of the screen: the left edge is a window's right
   // wall (stand to its right, face left) and the right edge is a window's left wall.
   const sides: Array<{ side: "left" | "right"; edgeX: number }> = [
@@ -361,7 +359,7 @@ export function pickMonitorWalls(args: {
     const upper = monitors.find((u) => {
       if (u === monitor) return false;
       if (Math.abs(floorPx(u) - top) > FLOOR_LINE_TOLERANCE_PX) return false;
-      const wa = logicalWorkArea(u);
+      const wa = u.workArea;
       return edgeX >= wa.x && edgeX <= wa.x + wa.width;
     });
     if (!upper) continue;

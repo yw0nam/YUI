@@ -2,13 +2,11 @@
 
 import {
   clampToWorkArea,
-  logicalWorkArea,
   monitorAtLogical,
   type ScreenMonitor,
-  toScreenMonitor,
+  type ScreenWindow,
 } from "../../io/window/geometry/screen-geometry";
-import { tauriFrameWindow } from "../../io/window/geometry/tauri-frame-window";
-import type { FrameWindow } from "../../io/window/geometry/travel-frame";
+import { listScreenMonitors, screenWindow } from "../../io/window/geometry/tauri-frame-window";
 import { waitRefit } from "../../io/window/pet/page-refit";
 import { createLogger } from "../../logger";
 import {
@@ -16,6 +14,7 @@ import {
   localStorageWindowGeometryStorage,
   type WindowGeometrySettings,
 } from "../../settings/panels/window-geometry-settings";
+import { isTauri } from "../../tauri-env";
 
 const log = createLogger("window-geometry");
 
@@ -28,12 +27,12 @@ export interface WindowGeometryHooks {
 /** The store-and-frame core: boot apply plus the two producer hooks. Injectable for tests. */
 export function createWindowGeometry(deps: {
   store: WindowGeometrySettings;
-  frame: FrameWindow;
+  frame: ScreenWindow;
   listMonitors: () => Promise<ScreenMonitor[]>;
 }): {
   /** Applies the stored size, then position, once; awaiting it orders the boot placement. */
   apply(): Promise<void>;
-  /** A Ctrl+wheel resize landed — the applied logical bounds join the store. */
+  /** A Ctrl+wheel resize landed — the applied screen-point bounds join the store. */
   onResizeApplied(bounds: { x: number; y: number; width: number; height: number }): void;
   /** The OS drag release settled — the live window's position joins the store. */
   onDragReleased(): Promise<void>;
@@ -43,18 +42,7 @@ export function createWindowGeometry(deps: {
   let disposed = false;
 
   async function liveRect(): Promise<{ x: number; y: number; width: number; height: number }> {
-    const [pos, size, sf] = await Promise.all([
-      frame.outerPosition(),
-      frame.outerSize(),
-      frame.scaleFactor(),
-    ]);
-    const scale = sf > 0 ? sf : 1;
-    return {
-      x: pos.x / scale,
-      y: pos.y / scale,
-      width: size.width / scale,
-      height: size.height / scale,
-    };
+    return frame.frame();
   }
 
   /** The rect clamped into the work area of the monitor holding its center; null when none does. */
@@ -66,7 +54,7 @@ export function createWindowGeometry(deps: {
   ): Promise<{ x: number; y: number } | null> {
     const monitor = monitorAtLogical(await deps.listMonitors(), x + width / 2, y + height / 2);
     if (!monitor) return null;
-    const work = logicalWorkArea(monitor);
+    const work = monitor.workArea;
     return clampToWorkArea(x, y, width, height, work.x, work.y, work.width, work.height);
   }
 
@@ -80,7 +68,7 @@ export function createWindowGeometry(deps: {
         if (disposed) return;
         const placed = await clampToScreen(saved.x, saved.y, live.width, live.height);
         if (disposed || !placed) return;
-        await frame.setPositionLogical(placed.x, placed.y);
+        await frame.moveTo(placed.x, placed.y);
         return;
       }
       const live = await liveRect();
@@ -93,11 +81,21 @@ export function createWindowGeometry(deps: {
       );
       if (disposed || !placed) {
         // No monitor holds the restored rect — the size alone applies at the live position.
-        await frame.setFrameLogical(live.x, live.y, saved.width, saved.height);
+        await frame.setFrame({
+          x: live.x,
+          y: live.y,
+          width: saved.width,
+          height: saved.height,
+        });
         await waitRefit(saved.width, saved.height);
         return;
       }
-      await frame.setFrameLogical(placed.x, placed.y, saved.width, saved.height);
+      await frame.setFrame({
+        x: placed.x,
+        y: placed.y,
+        width: saved.width,
+        height: saved.height,
+      });
       await waitRefit(saved.width, saved.height);
     },
     onResizeApplied(bounds) {
@@ -125,16 +123,16 @@ export async function wireWindowGeometry(deps: {
   register: (teardown: () => void) => void;
 }): Promise<WindowGeometryHooks | null> {
   try {
-    const frame = await tauriFrameWindow();
+    const frame = isTauri() ? screenWindow() : null;
     if (!frame) return null;
-    const { getCurrentWindow, availableMonitors } = await import("@tauri-apps/api/window");
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
     const store = createWindowGeometrySettings({
       storage: localStorageWindowGeometryStorage(getCurrentWindow().label),
     });
     const wiring = createWindowGeometry({
       store,
       frame,
-      listMonitors: async () => (await availableMonitors()).map(toScreenMonitor),
+      listMonitors: listScreenMonitors,
     });
     deps.register(wiring.dispose);
     await wiring.apply();

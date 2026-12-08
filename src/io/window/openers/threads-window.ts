@@ -4,6 +4,7 @@ import type { ScreenRect } from "../../../contract";
 import { createLogger } from "../../../logger";
 import { isTauri } from "../../../tauri-env";
 import type { SettingsBridge, ThreadsOpen, ThreadsTab } from "../../bridge/settings-bridge";
+import { screenWindow } from "../geometry/tauri-frame-window";
 import { createReadyWindowController } from "./ready-window";
 
 const log = createLogger("threads-window");
@@ -35,12 +36,10 @@ function createTauriThreadsWindow(onError: () => void): void {
   })();
 }
 
-/** A rect in this window's viewport moved to screen logical px. */
+/** A rect in this window's viewport moved to screen points. */
 async function toScreen(rect: ScreenRect): Promise<ScreenRect> {
-  const { getCurrentWindow } = await import("@tauri-apps/api/window");
-  const win = getCurrentWindow();
-  const [inner, scale] = await Promise.all([win.innerPosition(), win.scaleFactor()]);
-  return { ...rect, x: inner.x / scale + rect.x, y: inner.y / scale + rect.y };
+  const content = await screenWindow().contentFrame();
+  return { ...rect, x: content.x + rect.x, y: content.y + rect.y };
 }
 
 export interface ThreadsWindowController {

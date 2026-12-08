@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { RenderMotionSignal, TickContext, TickFn } from "../../renderer";
 import { createSitter, type SitterDeps } from "./sitter";
 
-/** Feet and seat in canvas-local logical px while standing: the seat is 120 px up. */
+/** Feet and seat in canvas px while standing: the seat is 120 px up. */
 const ANCHOR = { x: 200, y: 420 };
 const SEAT = { x: 200, y: 300 };
 const SIT = { id: "window_sit", fade_ms: 500 };
@@ -26,8 +26,8 @@ function makeHarness(over: { probe?: null } = {}) {
   const motions: Array<RenderMotionSignal | null> = [];
   const positions: Array<{ x: number; y: number }> = [];
   const win = {
-    outerPosition: vi.fn(async () => ({ x: 1000, y: 600 })),
-    setPositionPhysical: vi.fn(async (x: number, y: number) => {
+    frame: vi.fn(async () => ({ x: 1000, y: 600, width: 400, height: 600 })),
+    moveTo: vi.fn(async (x: number, y: number) => {
       positions.push({ x, y });
     }),
   };
@@ -44,9 +44,15 @@ function makeHarness(over: { probe?: null } = {}) {
         current = m ? { id: m.id, vrma_path: `/motions/${m.id}.vrma` } : null;
       },
       getCurrentMotion: () => current,
-      getCharacterAnchor: () => ANCHOR,
-      getPerchProbe: () => (over.probe === null ? null : { seatPx: SEAT, charHpx: 500 }),
     },
+    footprint: async () =>
+      over.probe === null
+        ? null
+        : {
+            feet: { x: ANCHOR.x + 1000, y: ANCHOR.y + 600 },
+            box: { x: ANCHOR.x + 1000 - 80, y: ANCHOR.y + 600 - 500, width: 160, height: 500 },
+            seat: { x: SEAT.x + 1000, y: SEAT.y + 600 },
+          },
     doc,
   };
   const sitter = createSitter(deps);
@@ -85,19 +91,19 @@ describe("createSitter", () => {
   it("crossfades to window_sit while the window eases down the seat height over 500 ms", async () => {
     const h = makeHarness();
     h.sitter.start();
-    // Seat 120 px above the feet at scale 2: the window has 240 physical px to sink.
-    const done = h.sitter.sitDown({ win: h.win, scale: 2 });
+    // The seat sits 120 px above the feet: the window has that far to sink.
+    const done = h.sitter.sitDown({ win: h.win });
     await h.flush();
     expect(h.motions).toEqual([SIT]);
     await h.frame(125);
-    // Ease-in: 600 + 240 * 0.15625 rounded, short of the linear quarter at 660.
-    expect(h.positions.at(-1)).toEqual({ x: 1000, y: 638 });
+    // Ease-in: 600 + 120 * 0.15625, short of the linear quarter at 630.
+    expect(h.positions.at(-1)).toEqual({ x: 1000, y: 618.75 });
     await h.frame(125);
-    expect(h.positions.at(-1)).toEqual({ x: 1000, y: 720 });
+    expect(h.positions.at(-1)).toEqual({ x: 1000, y: 660 });
     expect(await outcome(done)).toBe("pending");
     await h.frame(125);
     await h.frame(125);
-    expect(h.positions.at(-1)).toEqual({ x: 1000, y: 840 });
+    expect(h.positions.at(-1)).toEqual({ x: 1000, y: 720 });
     expect(await outcome(done)).toBe("done");
   });
 
@@ -107,7 +113,7 @@ describe("createSitter", () => {
   ])("crossfades to window_sit in place for $name", async ({ probe, target }) => {
     const h = makeHarness({ probe });
     h.sitter.start();
-    const done = h.sitter.sitDown(target ? { win: h.win, scale: 1 } : null);
+    const done = h.sitter.sitDown(target ? { win: h.win } : null);
     await h.flush();
     expect(h.motions).toEqual([SIT]);
     await h.frame(375);
@@ -134,8 +140,8 @@ describe("createSitter", () => {
   it.each([
     {
       name: "sits",
-      run: (h: ReturnType<typeof makeHarness>) => h.sitter.sitDown({ win: h.win, scale: 2 }),
-      y: 840,
+      run: (h: ReturnType<typeof makeHarness>) => h.sitter.sitDown({ win: h.win }),
+      y: 720,
     },
     {
       name: "stands",
@@ -165,7 +171,7 @@ describe("createSitter", () => {
   }) => {
     const h = makeHarness();
     h.sitter.start();
-    const done = h.sitter.sitDown({ win: h.win, scale: 1 });
+    const done = h.sitter.sitDown({ win: h.win });
     await h.flush();
     await h.frame(125);
     const moved = h.positions.length;
@@ -180,7 +186,7 @@ describe("createSitter", () => {
     const h = makeHarness();
     h.sitter.start();
     h.sitter.stop();
-    const done = h.sitter.sitDown({ win: h.win, scale: 1 });
+    const done = h.sitter.sitDown({ win: h.win });
     await h.flush();
     h.hide();
     expect(await outcome(done)).toBe("pending");
@@ -189,7 +195,7 @@ describe("createSitter", () => {
   it.each([
     {
       name: "sitDown",
-      begin: (h: ReturnType<typeof makeHarness>) => h.sitter.sitDown({ win: h.win, scale: 1 }),
+      begin: (h: ReturnType<typeof makeHarness>) => h.sitter.sitDown({ win: h.win }),
     },
     { name: "standUp", begin: (h: ReturnType<typeof makeHarness>) => h.sitter.standUp(h.win, 400) },
   ])("loses $name cancelled while it reads the window position and plays nothing", async ({
@@ -207,7 +213,7 @@ describe("createSitter", () => {
   it.each([
     {
       name: "a sit while an emote is current",
-      begin: (h: ReturnType<typeof makeHarness>) => h.sitter.sitDown({ win: h.win, scale: 1 }),
+      begin: (h: ReturnType<typeof makeHarness>) => h.sitter.sitDown({ win: h.win }),
       current: "happy",
     },
     {

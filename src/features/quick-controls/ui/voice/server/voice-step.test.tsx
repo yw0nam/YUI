@@ -106,8 +106,8 @@ function setup(
     reflect: () => rendered.rerender(view()),
     dispose: () => rendered.unmount(),
   };
-  const input = step.el.querySelector<HTMLInputElement>("#yui-start-voice-key")!;
-  const on = step.el.querySelector<HTMLButtonElement>(".yui-voice-step__turn")!;
+  const input = step.el.querySelector<HTMLInputElement>("#yui-voice-step-key")!;
+  const on = step.el.querySelector<HTMLButtonElement>(".yui-key-entry__action")!;
   const press = async (key: string) => {
     act(() => {
       input.value = key;

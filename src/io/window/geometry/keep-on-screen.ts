@@ -1,31 +1,29 @@
 /**
  * keep-on-screen — pushes a window back so its center lands on some monitor.
  *
- * A window passes when its center point sits inside the full bounds (position+size,
- * not workArea) of any monitor — partial overhang past an edge is allowed on purpose.
+ * A window passes when its center point sits inside any monitor's full bounds
+ * (not its work area) — partial overhang past an edge is allowed on purpose.
  * Otherwise it is pushed by the minimum distance: for each monitor, clamp the center
  * into that monitor's bounds, then take the monitor whose clamp moves the center least.
  */
 
+import type { ScreenRect } from "../../../contract";
 import { createLogger } from "../../../logger";
-import { monitorAt, type ScreenMonitor } from "./screen-geometry";
+import { monitorAtLogical, type ScreenMonitor, type ScreenWindow } from "./screen-geometry";
 
 const log = createLogger("keep-on-screen");
 
 /** Idle time after the last move event before the guard evaluates. */
 const IDLE_MS = 300;
 
-/** Physical px kept between a pushed center and the monitor's far edge. */
+/** Screen points kept between a pushed center and the monitor's far edge. */
 const EDGE_INSET_PX = 2;
 
-/** Window accessors the guard reads and writes. Positions/sizes are physical px. */
-export interface KeepOnScreenWindow {
-  outerPosition(): Promise<{ x: number; y: number }>;
-  outerSize(): Promise<{ width: number; height: number }>;
-  setPositionPhysical(x: number, y: number): Promise<void>;
+/** Window accessors the guard reads and writes. Positions/sizes are screen points. */
+export type KeepOnScreenWindow = Pick<ScreenWindow, "frame" | "moveTo"> & {
   onMoved(cb: () => void): Promise<() => void>;
   onResized(cb: () => void): Promise<() => void>;
-}
+};
 
 /**
  * The origin that lands the center on the nearest monitor, or null when already on screen.
@@ -40,29 +38,32 @@ export function keepOnScreen(
 ): { x: number; y: number } | null {
   const centerX = pos.x + size.width / 2;
   const centerY = pos.y + size.height / 2;
-  const bounds = monitors.map((m) => ({
-    position: { x: m.position.x + inset.x, y: m.position.y + inset.y },
-    size: { width: m.size.width - 2 * inset.x, height: m.size.height - 2 * inset.y },
+  const bounds: ScreenMonitor[] = monitors.map((m) => ({
+    bounds: {
+      x: m.bounds.x + inset.x,
+      y: m.bounds.y + inset.y,
+      width: m.bounds.width - 2 * inset.x,
+      height: m.bounds.height - 2 * inset.y,
+    },
     workArea: m.workArea,
     scaleFactor: m.scaleFactor,
   }));
-  if (monitorAt(bounds, centerX, centerY)) return null;
+  if (monitorAtLogical(bounds, centerX, centerY)) return null;
 
   let nearest: { x: number; y: number } | null = null;
   let nearestDist = Number.POSITIVE_INFINITY;
   for (const m of bounds) {
-    // monitorAt's upper bound is exclusive, and the OS rounds the origin to whole logical points,
-    // so stay EDGE_INSET_PX inside the far edge or the pushed center can land back on it.
-    const maxX = m.position.x + m.size.width - EDGE_INSET_PX;
-    const maxY = m.position.y + m.size.height - EDGE_INSET_PX;
-    const clampedX = Math.min(Math.max(centerX, m.position.x), maxX);
-    const clampedY = Math.min(Math.max(centerY, m.position.y), maxY);
+    // monitorAtLogical's upper bound is exclusive: stay EDGE_INSET_PX inside the far edge.
+    const maxX = m.bounds.x + m.bounds.width - EDGE_INSET_PX;
+    const maxY = m.bounds.y + m.bounds.height - EDGE_INSET_PX;
+    const clampedX = Math.min(Math.max(centerX, m.bounds.x), maxX);
+    const clampedY = Math.min(Math.max(centerY, m.bounds.y), maxY);
     const dist = (clampedX - centerX) ** 2 + (clampedY - centerY) ** 2;
     if (dist < nearestDist) {
       nearestDist = dist;
       nearest = {
-        x: Math.round(clampedX - size.width / 2),
-        y: Math.round(clampedY - size.height / 2),
+        x: clampedX - size.width / 2,
+        y: clampedY - size.height / 2,
       };
     }
   }
@@ -101,7 +102,11 @@ export interface KeepOnScreenHandle {
 export async function attachKeepOnScreen(
   win: KeepOnScreenWindow,
   listMonitors: () => Promise<ScreenMonitor[]>,
-  opts: { wholeWindow?: boolean; pause?: KeepOnScreenPause } = {},
+  opts: {
+    wholeWindow?: boolean;
+    pause?: KeepOnScreenPause;
+    body?: () => Promise<ScreenRect | null>;
+  } = {},
 ): Promise<KeepOnScreenHandle> {
   const pause = opts.pause ?? createKeepOnScreenPause();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -112,20 +117,33 @@ export async function attachKeepOnScreen(
     if (disposed || running || pause.isPaused()) return;
     running = true;
     try {
-      const [monitors, pos, size] = await Promise.all([
+      const [monitors, frame, body] = await Promise.all([
         listMonitors(),
-        win.outerPosition(),
-        win.outerSize(),
+        win.frame(),
+        opts.body ? opts.body() : Promise.resolve(null),
       ]);
       // Re-checked here, not just on entry: a pause can arrive while this evaluation is
       // already mid-flight, and it must not push the window a travel just parked.
       if (disposed || pause.isPaused()) return;
-      // Content-driven size, so the inset is recomputed from the current outerSize every pass.
-      const inset = opts.wholeWindow ? { x: size.width / 2, y: size.height / 2 } : undefined;
-      const pushed = keepOnScreen(monitors, pos, size, inset);
+      const rect = body ?? frame;
+      // The size follows the column's content, so the inset is read from the current frame.
+      const inset = opts.wholeWindow ? { x: rect.width / 2, y: rect.height / 2 } : undefined;
+      const pushed = keepOnScreen(
+        monitors,
+        { x: rect.x, y: rect.y },
+        { width: rect.width, height: rect.height },
+        inset,
+      );
       if (!pushed) return;
-      log.info("keep_on_screen_push", { fromX: pos.x, fromY: pos.y, toX: pushed.x, toY: pushed.y });
-      await win.setPositionPhysical(pushed.x, pushed.y);
+      const toX = frame.x + (pushed.x - rect.x);
+      const toY = frame.y + (pushed.y - rect.y);
+      log.info("keep_on_screen_push", {
+        fromX: frame.x,
+        fromY: frame.y,
+        toX,
+        toY,
+      });
+      await win.moveTo(toX, toY);
     } finally {
       running = false;
     }

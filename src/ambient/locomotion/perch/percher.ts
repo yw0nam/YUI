@@ -20,6 +20,7 @@ import type {
 } from "../../../config/validators/avatar/types";
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import {
   MOVE_TH,
   PERCH_AMBIGUOUS_LOST_TICKS,
@@ -27,7 +28,11 @@ import {
   PERCH_POLL_MS,
   uncoveredSpan,
 } from "../../../io/window/geometry/perch";
-import { monitorAt, type ScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import {
+  monitorAtLogical,
+  type ScreenMonitor,
+  type ScreenWindow,
+} from "../../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../../logger";
 import type { TickFn } from "../../../renderer";
 import { type Rng, randRange } from "../../liveliness/cues";
@@ -78,7 +83,7 @@ export function planStepOff(opts: {
   span: { left: number; right: number };
   /** How far past the edge she walks — the same room a landing surface has to offer. */
   roomPx: number;
-  /** Logical x range she has to come down inside; `right` is the first x past it. */
+  /** Screen-point x range she has to come down inside; `right` is the first x past it. */
   workArea: { left: number; right: number };
   rng: Rng;
 }): { edge: "left" | "right"; toX: number } | null {
@@ -152,22 +157,17 @@ function hasMoved(now: WindowRect, then: { x: number; y: number }): boolean {
   return Math.abs(now.x - then.x) > MOVE_TH || Math.abs(now.y - then.y) > MOVE_TH;
 }
 
-export interface PercherWindow {
-  outerPosition(): Promise<{ x: number; y: number }>;
-  scaleFactor(): Promise<number>;
-  setPositionPhysical(x: number, y: number): Promise<void>;
-}
+/** The window the perch loop drives: reads its frame, writes its origin. */
+export type PercherWindow = Pick<ScreenWindow, "frame" | "moveTo">;
 
 export interface PercherDeps {
   renderer: {
     onTick(fn: TickFn): () => void;
-    getCharacterAnchor(): { x: number; y: number } | null;
-    getPerchProbe(): { seatPx: { x: number; y: number }; charHpx: number } | null;
-    /** How wide she stands on screen — the gap a jump may clear is measured in it. */
-    getCharacterWidthPx(): number | null;
     setBodyYaw(rad: number, easeMs: number): void;
   };
   getWindow(): PercherWindow;
+  /** Where she is on screen, in screen points. */
+  footprint: ReadFootprint;
   listWindows(): Promise<WindowRect[]>;
   listMonitors(): Promise<ScreenMonitor[]>;
   getConfig(): PerchWalkConfig;
@@ -181,7 +181,7 @@ export interface PercherDeps {
   jumper: {
     jump(
       plan: JumpPlan,
-      at: { anchor: { x: number; y: number }; charHpx: number; scale: number },
+      at: { anchor: { x: number; y: number }; charHpx: number },
       onTakeoff?: () => void,
     ): Promise<JumpOutcome>;
     cancel(): void;
@@ -365,13 +365,10 @@ export function createPercher(deps: PercherDeps): Percher {
     active.nextWatchAtMs = nowMs + PERCH_POLL_MS;
     active.watching = true;
     const startedAt = generation;
-    const win = deps.getWindow();
-    const anchor = deps.renderer.getCharacterAnchor();
-    void Promise.all([deps.listWindows(), win.outerPosition(), win.scaleFactor()])
-      .then(([windows, pos, scaleFactor]) => {
-        if (!alive(startedAt) || stroll !== active || anchor === null) return;
-        const scale = scaleFactor > 0 ? scaleFactor : 1;
-        const feetX = pos.x / scale + anchor.x;
+    void Promise.all([deps.listWindows(), deps.footprint()])
+      .then(([windows, footprint]) => {
+        if (!alive(startedAt) || stroll !== active || !footprint) return;
+        const feetX = footprint.feet.x;
         const under = underFeet(windows, active.surfaces, feetX);
         if (!under) {
           // The last stretch of a step-off is past the ledge's outer edge, where there is
@@ -410,11 +407,10 @@ export function createPercher(deps: PercherDeps): Percher {
     host: WindowRect,
     anchor: { x: number; y: number },
     charHpx: number,
-    scale: number,
     win: PercherWindow,
   ): Promise<JumpOutcome> {
     const target = plan.target;
-    const outcome = await deps.jumper.jump(plan, { anchor, charHpx, scale }, () => {
+    const outcome = await deps.jumper.jump(plan, { anchor, charHpx }, () => {
       // Point of no return: the clip has the body and the target is confirmed, so the
       // host goes for good. No exit cue — the seat was not lost, she jumped off it.
       startWalkCue();
@@ -437,7 +433,7 @@ export function createPercher(deps: PercherDeps): Percher {
       deps.onTargetLost();
       return outcome;
     }
-    await settleOn(startedAt, target, plan.landingX, anchor, charHpx, scale, win, "jump");
+    await settleOn(startedAt, target, plan.landingX, anchor, charHpx, win, "jump");
     return outcome;
   }
 
@@ -469,11 +465,10 @@ export function createPercher(deps: PercherDeps): Percher {
   async function sitDownHere(
     startedAt: number,
     win: PercherWindow,
-    scale: number,
   ): Promise<{ x: number; y: number } | null> {
-    if ((await deps.sitter.sitDown({ win, scale })) !== "done" || !alive(startedAt)) return null;
-    const applied = await win.outerPosition();
-    return alive(startedAt) ? applied : null;
+    if ((await deps.sitter.sitDown({ win })) !== "done" || !alive(startedAt)) return null;
+    const applied = await win.frame();
+    return alive(startedAt) ? { x: applied.x, y: applied.y } : null;
   }
 
   /**
@@ -488,7 +483,6 @@ export function createPercher(deps: PercherDeps): Percher {
     landingX: number,
     anchor: { x: number; y: number },
     charHpx: number,
-    scale: number,
     win: PercherWindow,
     from: "jump" | "fall",
   ): Promise<void> {
@@ -541,7 +535,7 @@ export function createPercher(deps: PercherDeps): Percher {
       // left standing with nothing armed and nothing scheduled to move her again.
       if (walked !== "arrived") log.debug("perch_leg_short", { windowNumber: host.windowNumber });
     }
-    const applied = await sitDownHere(startedAt, win, scale);
+    const applied = await sitDownHere(startedAt, win);
     if (!applied) {
       // A cancelled loop has closed the cue already; a lost sit-down owes the close itself.
       endWalkCue();
@@ -549,34 +543,24 @@ export function createPercher(deps: PercherDeps): Percher {
     }
     log.info("perch_landed", {
       windowNumber: host.windowNumber,
-      x: Math.round(applied.x / scale + anchor.x),
+      x: Math.round(applied.x + anchor.x),
       from,
     });
-    commitSit(host, applied.y / scale, charHpx);
+    commitSit(host, applied.y, charHpx);
   }
 
   /** Read what the tail needs about the body and the screen, then take the seat. */
   async function runLanding(startedAt: number, target: WindowRect): Promise<void> {
-    const anchor = deps.renderer.getCharacterAnchor();
-    const probe = deps.renderer.getPerchProbe();
+    const win = deps.getWindow();
+    const [frame, footprint] = await Promise.all([win.frame(), deps.footprint()]);
+    if (!alive(startedAt)) return;
     // A body the renderer cannot project yet leaves the landing where it is, for a later
     // tick to take — dropping it would strand her standing on the window she came down on.
-    if (!anchor || !probe) return;
+    if (!footprint) return;
     landing = null;
-    const win = deps.getWindow();
-    const [pos, scaleFactor] = await Promise.all([win.outerPosition(), win.scaleFactor()]);
-    if (!alive(startedAt)) return;
-    const scale = scaleFactor > 0 ? scaleFactor : 1;
-    await settleOn(
-      startedAt,
-      target,
-      pos.x / scale + anchor.x,
-      anchor,
-      probe.charHpx,
-      scale,
-      win,
-      "fall",
-    );
+    // The feet's offset inside the window, which every walk target is measured from.
+    const anchor = { x: footprint.feet.x - frame.x, y: footprint.feet.y - frame.y };
+    await settleOn(startedAt, target, footprint.feet.x, anchor, footprint.box.height, win, "fall");
   }
 
   async function strollOnce(): Promise<void> {
@@ -591,17 +575,19 @@ export function createPercher(deps: PercherDeps): Percher {
       rearmDwell();
       return;
     }
-    const anchor = deps.renderer.getCharacterAnchor();
-    const probe = deps.renderer.getPerchProbe();
-    if (!anchor || !probe) return;
     const win = deps.getWindow();
-    const [pos, scaleFactor, windows, monitors] = await Promise.all([
-      win.outerPosition(),
-      win.scaleFactor(),
+    const [frame, windows, monitors, footprint] = await Promise.all([
+      win.frame(),
       deps.listWindows(),
       deps.listMonitors(),
+      deps.footprint(),
     ]);
     if (!alive(startedAt)) return;
+    if (!footprint) return;
+    // The feet's offset inside the window, which every walk target is measured from.
+    const anchor = { x: footprint.feet.x - frame.x, y: footprint.feet.y - frame.y };
+    const charHpx = footprint.box.height;
+    const charWpx = footprint.box.width;
     const hostIndex = windows.findIndex(
       (candidate) => candidate.windowNumber === armed.windowNumber,
     );
@@ -611,18 +597,17 @@ export function createPercher(deps: PercherDeps): Percher {
       deps.onHostLost();
       return;
     }
-    const scale = scaleFactor > 0 ? scaleFactor : 1;
     // Standing puts the feet on the host's top edge; a window the work area would clamp
     // off that edge is no surface to walk, so the sit stays. The screen is the one the feet
     // are on — a window straddling a screen edge has its origin off every monitor.
-    const monitor = monitorAt(monitors, pos.x + anchor.x * scale, pos.y + anchor.y * scale);
+    const monitor = monitorAtLogical(monitors, footprint.feet.x, footprint.feet.y);
     const standingY = host.y - anchor.y;
-    if (!monitor || standingY < monitor.workArea.position.y / scale) {
+    if (!monitor || standingY < monitor.workArea.y) {
       log.debug("stroll_skipped", { reason: "work_area" });
       rearmDwell();
       return;
     }
-    const fromX = pos.x / scale + anchor.x;
+    const fromX = footprint.feet.x;
     const cfg = deps.getConfig();
     const ledge = walkableLedge({
       windows,
@@ -630,24 +615,20 @@ export function createPercher(deps: PercherDeps): Percher {
       currentX: fromX,
       tolerancePx: cfg.level_tolerance_px,
     });
-    const charWpx = deps.renderer.getCharacterWidthPx();
     // A neighbour she could cross to turns the stroll into a walk to the host's edge on
     // that side, now and then. Rolling only once one exists keeps the draw meaningful.
     const jumpCfg = deps.getJumpConfig();
-    const neighbour =
-      charWpx === null
-        ? null
-        : pickJumpTarget({
-            windows,
-            hostIndex,
-            currentX: fromX,
-            charHpx: probe.charHpx,
-            charWpx,
-            perchCfg: cfg,
-            jumpCfg,
-            minStandingTop: monitor.workArea.position.y / scale + anchor.y,
-            levelTolerancePx: cfg.level_tolerance_px,
-          });
+    const neighbour = pickJumpTarget({
+      windows,
+      hostIndex,
+      currentX: fromX,
+      charHpx,
+      charWpx,
+      perchCfg: cfg,
+      jumpCfg,
+      minStandingTop: monitor.workArea.y + anchor.y,
+      levelTolerancePx: cfg.level_tolerance_px,
+    });
     const jumpTo = neighbour !== null && rng() < jumpCfg.probability ? neighbour : null;
     const plan = jumpTo
       ? null
@@ -655,7 +636,7 @@ export function createPercher(deps: PercherDeps): Percher {
           currentX: fromX,
           winLeft: ledge.left,
           winRight: ledge.right,
-          charHpx: probe.charHpx,
+          charHpx,
           cfg,
           rng,
         });
@@ -663,14 +644,14 @@ export function createPercher(deps: PercherDeps): Percher {
     // narrow ledges included. The roll comes last so a stroll draws the same either way.
     const fallCfg = deps.getFallConfig();
     const stepOff =
-      neighbour === null && charWpx !== null && rng() < fallCfg.step_off_probability
+      neighbour === null && rng() < fallCfg.step_off_probability
         ? planStepOff({
             currentX: fromX,
             span: ledge,
             roomPx: fallCfg.land_room_frac * charWpx,
             workArea: {
-              left: monitor.workArea.position.x / scale,
-              right: (monitor.workArea.position.x + monitor.workArea.size.width) / scale,
+              left: monitor.workArea.x,
+              right: monitor.workArea.x + monitor.workArea.width,
             },
             rng,
           })
@@ -686,11 +667,11 @@ export function createPercher(deps: PercherDeps): Percher {
     suspendedAt = startedAt;
     try {
       if (suspended.origin !== "commit") return;
-      if ((await deps.sitter.standUp(win, Math.round(standingY * scale))) !== "done") return;
+      if ((await deps.sitter.standUp(win, standingY)) !== "done") return;
       if (!alive(startedAt)) return;
       // Where the window manager actually put the window, which is what decides whether the
       // feet ended up on the edge or somewhere down the window's face.
-      const stood = await win.outerPosition();
+      const stood = await win.frame();
       if (!alive(startedAt)) return;
       let accepted = false;
       const walked = await deps.walker.walkTo(toX - anchor.x, () => {
@@ -723,8 +704,7 @@ export function createPercher(deps: PercherDeps): Percher {
           hostTop: host.y,
           anchorY: anchor.y,
           standingY: Math.round(standingY),
-          windowY: Math.round(stood.y / scale),
-          scale,
+          windowY: Math.round(stood.y),
         });
       });
       if (!alive(startedAt)) return;
@@ -743,9 +723,7 @@ export function createPercher(deps: PercherDeps): Percher {
       // which the takeoff opens, so a jump that never leaves owes nothing.
       if (jumpTo && walked === "arrived") {
         // Only a refusal leaves her still on the host, with the seat to put back.
-        if (
-          (await runJump(startedAt, jumpTo, host, anchor, probe.charHpx, scale, win)) !== "refused"
-        ) {
+        if ((await runJump(startedAt, jumpTo, host, anchor, charHpx, win)) !== "refused") {
           return;
         }
         if (!alive(startedAt)) return;
@@ -756,9 +734,9 @@ export function createPercher(deps: PercherDeps): Percher {
       if (!accepted) log.debug("stroll_skipped", { reason: "not_accepted" });
       // Which of the ledge's windows the leg left her over decides the seat: the host she
       // started on, a surface across a seam, or nothing at all.
-      const [applied, arrived] = await Promise.all([win.outerPosition(), deps.listWindows()]);
+      const [applied, arrived] = await Promise.all([win.frame(), deps.listWindows()]);
       if (!alive(startedAt)) return;
-      const appliedX = applied.x / scale + anchor.x;
+      const appliedX = applied.x + anchor.x;
       if (stepOff) {
         // Her feet read out past the ledge either way, so the host itself answers it: still
         // standing and it is hers to sit back on, gone and there is nothing under her.
@@ -774,7 +752,7 @@ export function createPercher(deps: PercherDeps): Percher {
           return;
         }
         if (under.fresh.windowNumber !== host.windowNumber) {
-          const seated = await sitDownHere(startedAt, win, scale);
+          const seated = await sitDownHere(startedAt, win);
           if (!seated) return;
           abandonSuspension();
           log.info("perch_crossed", {
@@ -782,13 +760,13 @@ export function createPercher(deps: PercherDeps): Percher {
             to: under.fresh.windowNumber,
             x: Math.round(appliedX),
           });
-          commitSit(under.fresh, seated.y / scale, probe.charHpx);
+          commitSit(under.fresh, seated.y, charHpx);
           return;
         }
       }
-      const seated = await sitDownHere(startedAt, win, scale);
+      const seated = await sitDownHere(startedAt, win);
       if (!seated) return;
-      const edgeLocalYpx = host.y - seated.y / scale;
+      const edgeLocalYpx = host.y - seated.y;
       suspendedAt = null;
       deps.dropSource.resumeSit(edgeLocalYpx);
       endWalkCue();
@@ -796,7 +774,7 @@ export function createPercher(deps: PercherDeps): Percher {
         windowNumber: host.windowNumber,
         x: Math.round(appliedX),
         edgeLocalYpx: Math.round(edgeLocalYpx),
-        windowY: Math.round(seated.y / scale),
+        windowY: Math.round(seated.y),
       });
       deps.onSit(host, edgeLocalYpx);
       rearmDwell();
@@ -847,14 +825,11 @@ export function createPercher(deps: PercherDeps): Percher {
     pending.nextWatchAtMs = nowMs + PERCH_POLL_MS;
     pending.watching = true;
     const startedAt = generation;
-    const win = deps.getWindow();
-    const anchor = deps.renderer.getCharacterAnchor();
-    void Promise.all([deps.listWindows(), win.outerPosition(), win.scaleFactor()])
-      .then(([windows, pos, scaleFactor]) => {
+    void Promise.all([deps.listWindows(), deps.footprint()])
+      .then(([windows, footprint]) => {
         if (!alive(startedAt) || landing !== pending) return;
-        const scale = scaleFactor > 0 ? scaleFactor : 1;
         const index = windows.findIndex((w) => w.windowNumber === pending.target.windowNumber);
-        const feetX = anchor === null ? null : pos.x / scale + anchor.x;
+        const feetX = footprint === null ? null : footprint.feet.x;
         const lost = landingLoss(windows, index, pending.target, feetX);
         if (lost === null) return;
         log.info("landing_lost", { windowNumber: pending.target.windowNumber, reason: lost });

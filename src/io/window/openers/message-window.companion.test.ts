@@ -29,7 +29,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 it.each([null, "a"])("targets and reuses companion (bound: %s)", async (id) => {
-  const store = { get: () => ({ mode: "popped" as const, x: null, y: null }), setMode: vi.fn() };
+  const store = {
+    get: () => ({ mode: "popped" as const, screenX: null, screenY: null }),
+    setMode: vi.fn(),
+  };
   const controller = createMessageWindowController(store, id);
   controller.open();
   await vi.waitFor(() =>

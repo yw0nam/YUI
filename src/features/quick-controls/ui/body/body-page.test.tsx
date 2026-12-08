@@ -42,7 +42,6 @@ describe("createBodyPage", () => {
         importVrm,
         removeUserVrm: async () => {},
         onResetView,
-        isOpen: () => true,
         log,
         ...overrides,
       }),
@@ -61,21 +60,6 @@ describe("createBodyPage", () => {
     expect(tab.el.querySelector(".yui-express-motion")).toBeNull();
     expect(tab.el.textContent).toContain(t("viewpoint.section"));
     expect(tab.el.textContent).toContain(t("viewpoint.reset"));
-  });
-
-  it("shows a selection change made while closed on the next refresh", () => {
-    let open = true;
-    const { tab, vrmSelection } = build({ isOpen: () => open });
-    act(() => tab.refresh());
-    const checked = () =>
-      tab.el.querySelector<HTMLElement>(".yui-vrm[aria-checked=true]")?.dataset.vrmId;
-
-    open = false;
-    act(() => vrmSelection.select("aria"));
-    expect(checked()).toBe("carlotta");
-
-    act(() => tab.refresh());
-    expect(checked()).toBe("aria");
   });
 
   it("an open drops an armed remove, so the next click only arms again", () => {

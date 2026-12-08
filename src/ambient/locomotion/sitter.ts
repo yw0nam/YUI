@@ -6,11 +6,12 @@
  * a transition cut short by a pickup resolves "lost".
  */
 
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import { PERCH_MOTION_ID } from "../../io/window/geometry/perch";
+import type { ScreenWindow } from "../../io/window/geometry/screen-geometry";
 import { createLogger } from "../../logger";
 import type { Renderer } from "../../renderer";
 import { easeInOut } from "../../renderer/motion/yaw/body-yaw";
-import type { LegWindow } from "./clip-leg";
 import type { WalkerDoc } from "./walk/walker";
 
 const log = createLogger("sitter");
@@ -18,15 +19,13 @@ const log = createLogger("sitter");
 /** The motion crossfade and the window ease share this span. */
 const SEAT_EASE_MS = 500;
 
-export interface SeatWindow extends LegWindow {
-  outerPosition(): Promise<{ x: number; y: number }>;
-}
+/** The window a seat transition eases: reads its frame, writes its origin. */
+export type SeatWindow = Pick<ScreenWindow, "frame" | "moveTo">;
 
 export interface SitterDeps {
-  renderer: Pick<
-    Renderer,
-    "onTick" | "playMotion" | "getCurrentMotion" | "getCharacterAnchor" | "getPerchProbe"
-  >;
+  renderer: Pick<Renderer, "onTick" | "playMotion" | "getCurrentMotion">;
+  /** Where she is on screen; the window sinks by its feet-to-seat drop. */
+  footprint: ReadFootprint;
   /** Defaults to the global document; injected in tests. */
   doc?: WalkerDoc;
 }
@@ -40,8 +39,8 @@ export interface Sitter {
    * height — the feet on the edge become the hips on it; without one, or with a body the
    * renderer cannot measure, the clip fades in place.
    */
-  sitDown(target: { win: SeatWindow; scale: number } | null): Promise<"done" | "lost">;
-  /** Crossfade to idle, the window rising to `toY` (physical px). */
+  sitDown(target: { win: SeatWindow } | null): Promise<"done" | "lost">;
+  /** Crossfade to idle, the window rising to `toY` (screen points). */
   standUp(win: SeatWindow, toY: number): Promise<"done" | "lost">;
   /** End a running transition now, handing a seated clip back. */
   cancel(): void;
@@ -87,7 +86,7 @@ export function createSitter(deps: SitterDeps): Sitter {
     const done = e.elapsedMs >= SEAT_EASE_MS;
     const y = done ? e.toY : e.fromY + (e.toY - e.fromY) * easeInOut(e.elapsedMs / SEAT_EASE_MS);
     void e.win
-      ?.setPositionPhysical(e.x, Math.round(y))
+      ?.moveTo(e.x, y)
       .catch((err) => log.warn("move_failed", { degrade: true, error: String(err) }));
     if (done) {
       ease = null;
@@ -125,11 +124,11 @@ export function createSitter(deps: SitterDeps): Sitter {
       cancel();
       const startedAt = generation;
       // The seat sits this far above the feet while she stands; the window sinks by it.
-      const anchor = renderer.getCharacterAnchor();
-      const probe = renderer.getPerchProbe();
-      const dropPx = target && anchor && probe ? (anchor.y - probe.seatPx.y) * target.scale : 0;
+      const footprint = target ? await deps.footprint() : null;
+      if (generation !== startedAt) return "lost";
+      const dropPx = target && footprint ? footprint.feet.y - footprint.seat.y : 0;
       const win = target && dropPx > 0 ? target.win : null;
-      const from = win ? await win.outerPosition() : { x: 0, y: 0 };
+      const from = win ? await win.frame() : { x: 0, y: 0 };
       if (generation !== startedAt) return "lost";
       renderer.playMotion({ id: PERCH_MOTION_ID, fade_ms: SEAT_EASE_MS });
       return startEase(true, win, from, from.y + dropPx);
@@ -137,7 +136,7 @@ export function createSitter(deps: SitterDeps): Sitter {
     async standUp(win, toY) {
       cancel();
       const startedAt = generation;
-      const from = await win.outerPosition();
+      const from = await win.frame();
       if (generation !== startedAt) return "lost";
       renderer.playMotion(null);
       return startEase(false, win, from, toY);

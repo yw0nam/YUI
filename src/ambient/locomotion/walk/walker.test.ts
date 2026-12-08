@@ -164,17 +164,15 @@ describe("advanceX", () => {
 // ── runtime loop ──────────────────────────────────────────────────────────────
 
 const MONITOR: ScreenMonitor = {
-  position: { x: 0, y: 0 },
-  size: { width: 1920, height: 1600 },
-  workArea: { position: { x: 0, y: 0 }, size: { width: 1920, height: 1500 } },
+  bounds: { x: 0, y: 0, width: 1920, height: 1600 },
+  workArea: { x: 0, y: 0, width: 1920, height: 1500 },
   scaleFactor: 1,
 };
 
 /** Same floor line and scale, immediately to the right of MONITOR. */
 const NEIGHBOR: ScreenMonitor = {
-  position: { x: 1920, y: 0 },
-  size: { width: 1920, height: 1600 },
-  workArea: { position: { x: 1920, y: 0 }, size: { width: 1920, height: 1500 } },
+  bounds: { x: 1920, y: 0, width: 1920, height: 1600 },
+  workArea: { x: 1920, y: 0, width: 1920, height: 1500 },
   scaleFactor: 1,
 };
 
@@ -186,13 +184,15 @@ const FEET_Y = 420;
 const WINDOW_POS = { x: 500, y: 1080 };
 
 /**
- * rng () => 0 ⇒ a 60 s interval and an 80 px stroll to the left (destination 420).
+ * rng () => 0 ⇒ a 60 s interval and an 80-point stroll to the left (destination 420).
  */
 function makeHarness(
   over: {
     position?: { x: number; y: number };
-    /** Canvas-local logical y of the feet anchor. null models an unloaded VRM. */
+    /** Canvas-local y of the feet anchor. null models an unloaded VRM. */
     feetY?: number | null;
+    /** Width of her body box, centred in the 400-wide window. Defaults to the window width. */
+    bodyWidth?: number;
     pxPerMetre?: number | null;
     perched?: boolean;
     peeking?: boolean;
@@ -206,19 +206,14 @@ function makeHarness(
     currentMotion?: { id: string; vrma_path: string } | null;
     rng?: () => number;
     monitors?: ScreenMonitor[];
-    /** The window's own scale factor. Defaults to 1. */
-    windowScale?: number;
     descendChance?: number;
-    /** Overrides windowScale with a call-counted function, for a scale that changes mid-stroll. */
-    scaleFactor?: () => number;
   } = {},
 ) {
   let tick: TickFn | null = null;
   const motions: Array<RenderMotionSignal | null> = [];
   const yaws: Array<{ rad: number; easeMs: number }> = [];
   const positions: Array<{ x: number; y: number }> = [];
-  const logicalCalls: Array<{ x: number; y: number }> = [];
-  const scaleFactor = over.scaleFactor ?? (() => over.windowScale ?? 1);
+  const pointCalls: Array<{ x: number; y: number }> = [];
   let currentMotion: { id: string; vrma_path: string } | null = over.currentMotion ?? {
     id: "idle",
     vrma_path: "/motions/calm.vrma",
@@ -227,35 +222,29 @@ function makeHarness(
   const ends = vi.fn();
   const descends = vi.fn();
   // Fake travel frame: begin() hands back a virtual window that shares the same position
-  // state as the real one (so positions/logicalCalls keep reading the true window) but
+  // state as the real one (so positions/pointCalls keep reading the true window) but
   // logs its own calls separately, proving a step moved through the travel and not the
   // real window directly.
   const travelBeginCalls: Array<{ x: number; y: number }> = [];
-  const travelLogicalCalls: Array<{ x: number; y: number }> = [];
+  const travelPointCalls: Array<{ x: number; y: number }> = [];
   let travelEndCalls = 0;
   let travelWin: ReturnType<typeof makeRealWindow> | null = null;
   function makeRealWindow(onSet?: (x: number, y: number) => void) {
     return {
-      outerPosition: async () => over.position ?? WINDOW_POS,
-      outerSize: async () => {
-        const scale = scaleFactor();
-        return { width: 400 * scale, height: 600 * scale };
-      },
-      scaleFactor: async () => scaleFactor(),
-      setPositionLogical: async (x: number, y: number) => {
+      frame: async () => ({ ...(over.position ?? WINDOW_POS), width: 400, height: 600 }),
+      moveTo: async (x: number, y: number) => {
         onSet?.(x, y);
-        logicalCalls.push({ x, y });
+        pointCalls.push({ x, y });
         positions.push({ x, y });
       },
-      // A travel's virtual window takes a frame too; these movers never set one.
-      setFrameLogical: async (_x: number, _y: number, _width: number, _height: number) => {},
+      setFrame: async (_rect: { x: number; y: number; width: number; height: number }) => {},
     };
   }
   const realWindow = makeRealWindow();
   const fakeTravel = {
     begin: vi.fn(async (end: { x: number; y: number }) => {
       travelBeginCalls.push(end);
-      const win = makeRealWindow((x, y) => travelLogicalCalls.push({ x, y }));
+      const win = makeRealWindow((x, y) => travelPointCalls.push({ x, y }));
       travelWin = win;
       return {
         win,
@@ -297,11 +286,19 @@ function makeHarness(
         yaws.push({ rad, easeMs });
       },
       getPxPerMetre: () => (over.pxPerMetre === undefined ? 300 : over.pxPerMetre),
-      getCharacterAnchor: () => {
-        const y = over.feetY === undefined ? FEET_Y : over.feetY;
-        return y === null ? null : { x: 200, y };
-      },
       isPerched: () => over.perched ?? false,
+    },
+    footprint: async () => {
+      const pos = over.position ?? WINDOW_POS;
+      const y = over.feetY === undefined ? FEET_Y : over.feetY;
+      if (y === null) return null;
+      const feet = { x: pos.x + 200, y: pos.y + y };
+      const width = over.bodyWidth ?? 400;
+      return {
+        feet,
+        box: { x: pos.x + (400 - width) / 2, y: feet.y - 200, width, height: 200 },
+        seat: { x: feet.x, y: feet.y - 50 },
+      };
     },
     getWindow: () => travelWin ?? realWindow,
     travel: fakeTravel,
@@ -345,9 +342,9 @@ function makeHarness(
     motions,
     yaws,
     positions,
-    logicalCalls,
+    pointCalls,
     travelBeginCalls,
-    travelLogicalCalls,
+    travelPointCalls,
     travelEndCalls: () => travelEndCalls,
     fakeTravel,
     starts,
@@ -411,7 +408,7 @@ describe("createWalker", () => {
     const h = makeHarness();
     h.walker.start();
     await h.skipInterval();
-    // 80 logical px at ~293 px/s ≈ 0.27 s.
+    // 80 points at ~293 px/s ≈ 0.27 s.
     for (let i = 0; i < 30; i++) await h.frame();
     expect(h.positions.at(-1)).toEqual({ x: 420, y: WINDOW_POS.y });
     for (const p of h.positions) {
@@ -424,52 +421,6 @@ describe("createWalker", () => {
     expect(h.yaws.at(-1)).toEqual({ rad: 0, easeMs: WALK_YAW_EASE_MS });
     expect(h.ends).toHaveBeenCalledTimes(1);
     expect(h.ends).toHaveBeenCalledWith(true);
-  });
-
-  it("moves the window through setPositionLogical, in logical points, on a scaled screen", async () => {
-    // Same logical geometry as MONITOR/WINDOW_POS, doubled into scale-2 physical px.
-    const SCALE2_MONITOR: ScreenMonitor = {
-      position: { x: 0, y: 0 },
-      size: { width: 3840, height: 3200 },
-      workArea: { position: { x: 0, y: 0 }, size: { width: 3840, height: 3000 } },
-      scaleFactor: 2,
-    };
-    const h = makeHarness({
-      position: { x: WINDOW_POS.x * 2, y: WINDOW_POS.y * 2 },
-      monitors: [SCALE2_MONITOR],
-      windowScale: 2,
-    });
-    h.walker.start();
-    await h.skipInterval();
-    for (let i = 0; i < 30; i++) await h.frame();
-    expect(h.logicalCalls.length).toBeGreaterThan(0);
-    for (const call of h.logicalCalls) {
-      expect(call.y).toBe(WINDOW_POS.y);
-    }
-    expect(h.logicalCalls.at(-1)).toEqual({ x: 420, y: WINDOW_POS.y });
-  });
-
-  it("does not re-read the window's scale factor once the stroll is moving", async () => {
-    const SCALE2_MONITOR: ScreenMonitor = {
-      position: { x: 0, y: 0 },
-      size: { width: 3840, height: 3200 },
-      workArea: { position: { x: 0, y: 0 }, size: { width: 3840, height: 3000 } },
-      scaleFactor: 2,
-    };
-    let calls = 0;
-    const h = makeHarness({
-      position: { x: WINDOW_POS.x * 2, y: WINDOW_POS.y * 2 },
-      monitors: [SCALE2_MONITOR],
-      // The stroll reads the scale once, at the start; step() must not read it again —
-      // if it did, the logical y written afterwards would jump to the physical value.
-      scaleFactor: () => (calls++ === 0 ? 2 : 1),
-    });
-    h.walker.start();
-    await h.skipInterval();
-    for (let i = 0; i < 30; i++) await h.frame();
-    for (const call of h.logicalCalls) {
-      expect(call.y).toBe(WINDOW_POS.y);
-    }
   });
 
   it("continues a rightward stroll onto a neighbouring monitor that shares the floor line", async () => {
@@ -485,17 +436,36 @@ describe("createWalker", () => {
     expect(h.positions.at(-1)!.x).toBeGreaterThan(1920);
   });
 
+  it("a stroll on the floor ends with her box at the work area's right edge when the window is wider than her", async () => {
+    // Her 120-point box sits 140 points into the 400-point window; the right edge is 1920.
+    const h = makeHarness({
+      position: { x: 1500, y: WINDOW_POS.y },
+      bodyWidth: 120,
+      rng: seqRng(0, 0.9),
+    });
+    h.walker.start();
+    await h.skipInterval();
+    for (let i = 0; i < 60; i++) await h.frame();
+    expect(h.positions.at(-1)).toEqual({ x: 1660, y: WINDOW_POS.y });
+  });
+
+  it("a window whose origin is off every monitor while her feet stand on one finds that monitor", async () => {
+    // The window's left edge is at -100; her feet at 100 sit on MONITOR's floor.
+    const h = makeHarness({ position: { x: -100, y: WINDOW_POS.y } });
+    h.walker.start();
+    await h.skipInterval();
+    expect(h.starts).toHaveBeenCalledTimes(1);
+  });
+
   describe("monitor descent planning", () => {
     const BUILTIN: ScreenMonitor = {
-      position: { x: 0, y: 0 },
-      size: { width: 3456, height: 2234 },
-      workArea: { position: { x: 0, y: 100 }, size: { width: 3456, height: 1934 } },
+      bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+      workArea: { x: 0, y: 50, width: 1728, height: 967 },
       scaleFactor: 2,
     };
     const UPPER_LEFT: ScreenMonitor = {
-      position: { x: -992, y: -1080 },
-      size: { width: 1920, height: 1080 },
-      workArea: { position: { x: -992, y: -1055 }, size: { width: 1920, height: 1055 } },
+      bounds: { x: -992, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: -992, y: -1055, width: 1920, height: 1055 },
       scaleFactor: 1,
     };
     const monitors = [BUILTIN, UPPER_LEFT];
@@ -515,6 +485,37 @@ describe("createWalker", () => {
       expect(h.positions.at(-1)).toEqual({ x: -400, y: -420 });
       expect(h.descends).toHaveBeenCalledOnce();
       expect(h.descends).toHaveBeenCalledWith(edge);
+    });
+
+    it("descends where a scale seam cuts the floor short, though the window is wider than her body", async () => {
+      // Her 120-point body ends 260 points into the 400-point window, so only the
+      // window's right edge reaches the lower monitor at 1800 when the seam cuts at 1400.
+      const LOWER: ScreenMonitor = {
+        bounds: { x: 1800, y: 0, width: 500, height: 500 },
+        workArea: { x: 1800, y: 0, width: 500, height: 500 },
+        scaleFactor: 2,
+      };
+      const UPPER: ScreenMonitor = {
+        bounds: { x: 0, y: -1080, width: 1920, height: 1080 },
+        workArea: { x: 0, y: -1080, width: 1920, height: 1080 },
+        scaleFactor: 1,
+      };
+      const seamEdge = { side: "right", edgeX: 1800, topY: 0, bottomY: 500 };
+      const h = makeHarness({
+        position: { x: 1300, y: -420 },
+        bodyWidth: 120,
+        monitors: [UPPER, LOWER],
+        descendChance: 1,
+        rng: seqRng(0, 0.9, 0.9, 0.9, 0),
+      });
+      h.walker.start();
+      await h.skipInterval();
+
+      for (let i = 0; i < 60; i++) await h.frame();
+
+      expect(h.positions.at(-1)).toEqual({ x: 1400, y: -420 });
+      expect(h.descends).toHaveBeenCalledOnce();
+      expect(h.descends).toHaveBeenCalledWith(seamEdge);
     });
 
     it("keeps the ordinary stroll when the descent chance misses", async () => {
@@ -567,24 +568,21 @@ describe("createWalker", () => {
   });
 
   it("walks a stroll starting in a monitor-overlap cut-out to the nearest safe segment", async () => {
-    // Built-in: 1728×1117 logical at (0,0), scale 2 — sits directly under the row above.
+    // Built-in: 1728×1117 points at (0,0), scale 2 — sits directly under the row above.
     const BUILTIN: ScreenMonitor = {
-      position: { x: 0, y: 0 },
-      size: { width: 3456, height: 2234 },
-      workArea: { position: { x: 0, y: 100 }, size: { width: 3456, height: 1934 } },
+      bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+      workArea: { x: 0, y: 50, width: 1728, height: 967 },
       scaleFactor: 2,
     };
-    // 1920×1080 logical at (−992, −1080), scale 1 — floor line (no dock) at y = 0.
+    // 1920×1080 points at (−992, −1080), scale 1 — floor line (no dock) at y = 0.
     const UPPER_LEFT: ScreenMonitor = {
-      position: { x: -992, y: -1080 },
-      size: { width: 1920, height: 1080 },
-      workArea: { position: { x: -992, y: -1055 }, size: { width: 1920, height: 1055 } },
+      bounds: { x: -992, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: -992, y: -1055, width: 1920, height: 1055 },
       scaleFactor: 1,
     };
     const UPPER_RIGHT: ScreenMonitor = {
-      position: { x: 928, y: -1080 },
-      size: { width: 1920, height: 1080 },
-      workArea: { position: { x: 928, y: -1055 }, size: { width: 1920, height: 1055 } },
+      bounds: { x: 928, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: 928, y: -1055, width: 1920, height: 1055 },
       scaleFactor: 1,
     };
     // Feet 447 below the canvas top ⇒ hangPx 153 (window height 600 minus 447): the
@@ -604,12 +602,12 @@ describe("createWalker", () => {
     // Starting outside every usable segment, the whole stroll runs inside a travel: the
     // real window parks once at the destination instead of moving every frame.
     expect(h.travelBeginCalls).toEqual([{ x: -400, y: -447 }]);
-    // 200 logical px at ~317 px/s ≈ 0.63 s.
+    // 200 points at ~317 px/s ≈ 0.63 s.
     for (let i = 0; i < 60; i++) await h.frame();
     expect(h.positions.at(-1)!.x).toBe(-400);
     // Every step drew through the travel's virtual window, not the real one directly.
-    expect(h.travelLogicalCalls).toEqual(h.logicalCalls);
-    expect(h.travelLogicalCalls.length).toBeGreaterThan(0);
+    expect(h.travelPointCalls).toEqual(h.pointCalls);
+    expect(h.travelPointCalls.length).toBeGreaterThan(0);
     expect(h.travelEndCalls()).toBe(1);
   });
 
@@ -620,27 +618,24 @@ describe("createWalker", () => {
     for (let i = 0; i < 30; i++) await h.frame();
 
     expect(h.travelBeginCalls).toEqual([]);
-    expect(h.travelLogicalCalls).toEqual([]);
+    expect(h.travelPointCalls).toEqual([]);
   });
 
   it("never begins a travel when the walk request is refused, even starting outside every segment", async () => {
     // Same cut-out fixture as above, starting at x = -200 — outside every usable segment.
     const BUILTIN: ScreenMonitor = {
-      position: { x: 0, y: 0 },
-      size: { width: 3456, height: 2234 },
-      workArea: { position: { x: 0, y: 100 }, size: { width: 3456, height: 1934 } },
+      bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+      workArea: { x: 0, y: 50, width: 1728, height: 967 },
       scaleFactor: 2,
     };
     const UPPER_LEFT: ScreenMonitor = {
-      position: { x: -992, y: -1080 },
-      size: { width: 1920, height: 1080 },
-      workArea: { position: { x: -992, y: -1055 }, size: { width: 1920, height: 1055 } },
+      bounds: { x: -992, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: -992, y: -1055, width: 1920, height: 1055 },
       scaleFactor: 1,
     };
     const UPPER_RIGHT: ScreenMonitor = {
-      position: { x: 928, y: -1080 },
-      size: { width: 1920, height: 1080 },
-      workArea: { position: { x: 928, y: -1055 }, size: { width: 1920, height: 1055 } },
+      bounds: { x: 928, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: 928, y: -1055, width: 1920, height: 1055 },
       scaleFactor: 1,
     };
     const h = makeHarness({
@@ -659,21 +654,18 @@ describe("createWalker", () => {
 
   it("releases the walk clip and starts no stroll when the stroll is cancelled during a pending begin", async () => {
     const BUILTIN: ScreenMonitor = {
-      position: { x: 0, y: 0 },
-      size: { width: 3456, height: 2234 },
-      workArea: { position: { x: 0, y: 100 }, size: { width: 3456, height: 1934 } },
+      bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+      workArea: { x: 0, y: 50, width: 1728, height: 967 },
       scaleFactor: 2,
     };
     const UPPER_LEFT: ScreenMonitor = {
-      position: { x: -992, y: -1080 },
-      size: { width: 1920, height: 1080 },
-      workArea: { position: { x: -992, y: -1055 }, size: { width: 1920, height: 1055 } },
+      bounds: { x: -992, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: -992, y: -1055, width: 1920, height: 1055 },
       scaleFactor: 1,
     };
     const UPPER_RIGHT: ScreenMonitor = {
-      position: { x: 928, y: -1080 },
-      size: { width: 1920, height: 1080 },
-      workArea: { position: { x: 928, y: -1055 }, size: { width: 1920, height: 1055 } },
+      bounds: { x: 928, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: 928, y: -1055, width: 1920, height: 1055 },
       scaleFactor: 1,
     };
     const over: Parameters<typeof makeHarness>[0] = {
@@ -695,7 +687,11 @@ describe("createWalker", () => {
     expect(h.motions).toEqual([{ id: WALK_MOTION_ID }]);
 
     h.walker.cancel();
-    const win = { setPositionLogical: async () => {} } as unknown as Travel["win"];
+    const win = {
+      frame: async () => ({ x: 0, y: 0, width: 400, height: 600 }),
+      moveTo: async () => {},
+      setFrame: async () => {},
+    };
     resolveBegin({ win, end: async () => {} });
     for (let i = 0; i < 10; i++) await h.frame();
 
@@ -704,12 +700,11 @@ describe("createWalker", () => {
   });
 
   it("picks a wide segment over a nearer sliver too narrow for any stroll distance", async () => {
-    // Cuts MONITOR's [0, 1520] window-origin range into a 2 px sliver [0, 2], where the
+    // Cuts MONITOR's [0, 1520] window-origin range into a 2-point sliver [0, 2], where the
     // window already sits, and a wide [1200, 1520] remainder further away.
     const CUTTER: ScreenMonitor = {
-      position: { x: 804, y: 3000 },
-      size: { width: 1596, height: 400 },
-      workArea: { position: { x: 804, y: 3000 }, size: { width: 1596, height: 400 } },
+      bounds: { x: 402, y: 1500, width: 798, height: 200 },
+      workArea: { x: 402, y: 1500, width: 798, height: 200 },
       scaleFactor: 2,
     };
     const h = makeHarness({
@@ -724,9 +719,8 @@ describe("createWalker", () => {
 
   it("starts no stroll when a monitor below covers the entire floor segment", async () => {
     const FULL_CUT: ScreenMonitor = {
-      position: { x: -1000, y: 3000 },
-      size: { width: 6000, height: 400 },
-      workArea: { position: { x: -1000, y: 3000 }, size: { width: 6000, height: 400 } },
+      bounds: { x: -500, y: 1500, width: 3000, height: 200 },
+      workArea: { x: -500, y: 1500, width: 3000, height: 200 },
       scaleFactor: 2,
     };
     const h = makeHarness({ monitors: [MONITOR, FULL_CUT] });
@@ -757,6 +751,29 @@ describe("createWalker", () => {
   it("starts when the feet rest on the floor even though the window bottom hangs below it", async () => {
     // Feet 1080 + 420 = 1500 == the floor; the window bottom is 180px past the work area.
     const h = makeHarness();
+    h.walker.start();
+    await h.skipInterval();
+    expect(h.starts).toHaveBeenCalledTimes(1);
+    expect(h.motions).toEqual([{ id: WALK_MOTION_ID }]);
+  });
+
+  it("starts a stroll when the feet rest on the 1x screen's floor in a side-by-side mixed-scale layout", async () => {
+    // Side by side in screen points: the 2x screen's bounds and the 1x screen's meet at 1728.
+    const LEFT_2X: ScreenMonitor = {
+      bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+      workArea: { x: 0, y: 0, width: 1728, height: 1117 },
+      scaleFactor: 2,
+    };
+    const RIGHT_1X: ScreenMonitor = {
+      bounds: { x: 1728, y: 0, width: 1920, height: 1080 },
+      workArea: { x: 1728, y: 0, width: 1920, height: 1080 },
+      scaleFactor: 1,
+    };
+    const h = makeHarness({
+      // On the 1x screen; feet 660 + 420 = 1080, that screen's floor.
+      position: { x: 2000, y: 660 },
+      monitors: [LEFT_2X, RIGHT_1X],
+    });
     h.walker.start();
     await h.skipInterval();
     expect(h.starts).toHaveBeenCalledTimes(1);
@@ -931,7 +948,7 @@ describe("createWalker", () => {
     h.walker.start();
     await h.skipInterval();
 
-    // 5 s of accumulated clock would cover the whole 80 px stroll many times over.
+    // 5 s of accumulated clock would cover the whole 80-point stroll many times over.
     await h.frame(5);
     const x = h.positions.at(-1)!.x;
     expect(x).toBeGreaterThan(420);
@@ -1042,16 +1059,6 @@ describe("createWalker — walkTo", () => {
     expect(h.motions).toEqual([{ id: WALK_MOTION_ID }, null]);
   });
 
-  it("arrives at exactly the logical target on a scaled screen", async () => {
-    const h = makeHarness({
-      position: { x: WINDOW_POS.x * 2, y: WINDOW_POS.y * 2 },
-      windowScale: 2,
-    });
-    h.walker.start();
-    expect(await settle(h, h.walker.walkTo(300))).toBe("arrived");
-    expect(h.logicalCalls.at(-1)).toEqual({ x: 300, y: WINDOW_POS.y });
-  });
-
   it("keeps the walk clip on arrival when the caller will replace it", async () => {
     // The caller's next clip crossfades straight out of the walk instead of through idle.
     const h = makeHarness();
@@ -1159,19 +1166,17 @@ describe("createWalker — walkTo", () => {
   });
 
   describe("floor-segment clamp", () => {
-    // Built-in: 1728×1117 logical at (0,0), scale 2 — sits directly under the row above.
+    // Built-in: 1728×1117 points at (0,0), scale 2 — sits directly under the row above.
     const BUILTIN: ScreenMonitor = {
-      position: { x: 0, y: 0 },
-      size: { width: 3456, height: 2234 },
-      workArea: { position: { x: 0, y: 100 }, size: { width: 3456, height: 1934 } },
+      bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+      workArea: { x: 0, y: 50, width: 1728, height: 967 },
       scaleFactor: 2,
     };
-    // 1920×1080 logical at (−992, −1080), scale 1 — floor line (no dock) at y = 0. Its
+    // 1920×1080 points at (−992, −1080), scale 1 — floor line (no dock) at y = 0. Its
     // usable segment is [-992, -400]; [-400, 1728] flickers above BUILTIN's scale seam.
     const UPPER_LEFT: ScreenMonitor = {
-      position: { x: -992, y: -1080 },
-      size: { width: 1920, height: 1080 },
-      workArea: { position: { x: -992, y: -1055 }, size: { width: 1920, height: 1055 } },
+      bounds: { x: -992, y: -1080, width: 1920, height: 1080 },
+      workArea: { x: -992, y: -1055, width: 1920, height: 1055 },
       scaleFactor: 1,
     };
 

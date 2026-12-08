@@ -41,6 +41,16 @@ With the official `browser` plugin installed and turned on, she can search and r
 
 While it is on, a script runs with your rights. It can read your files, run programs, and reach every site signed in on ego lite's YUI profile.
 
+## Everyday routines and local help
+
+Her backend agent runs the routine; she is the face of it. Ask her to start a 25- or 50-minute **Focus** with you, and she asks for your Allow in her Ask window before the countdown starts. When it ends, the main character greets you and leaves it there.
+
+A reminder can reach you as a spoken turn at its time, or wait quietly while you are in **Rest** or **Focus** and arrive when you are back. An item that needs a decision, such as a schedule conflict, becomes a **Thread** you open from the chip.
+
+Ask her to look at your screen, or to read a page you are signed in to in [ego lite](https://github.com/yw0nam/YUI/blob/main/plugins/browser/README.md). The skill tells her to ask you before she sends, submits, or pays anything; YUI itself does not gate each page action. When a job needs a local app, she proposes a plugin for it and you decide.
+
+The skills behind these routines are in the [skills folder](https://github.com/yw0nam/YUI/blob/main/skills/README.md).
+
 ## Delegated work
 
 When her backend runs work in the background for you, a chip near her lists that work, and you can tap it to see the list.

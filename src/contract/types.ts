@@ -639,6 +639,12 @@ export interface EndpointsConfig {
 // Outside backend contract — pure render input not carried in generate_express / ControlEnvelope.
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** A point in global screen coordinates (points, top-left origin). */
+export interface ScreenPoint {
+  x: number;
+  y: number;
+}
+
 /** A rectangle in global screen coordinates (points, top-left origin). */
 export interface ScreenRect {
   x: number;

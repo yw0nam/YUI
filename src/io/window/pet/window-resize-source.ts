@@ -15,19 +15,21 @@
  */
 
 import { createLogger } from "../../../logger";
+import type { ReadFootprint } from "../geometry/footprint";
+import type { ScreenWindow } from "../geometry/screen-geometry";
 
 const log = createLogger("window-resize");
 
 /** Per-notch scale step (wheel up = ×step, wheel down = ÷step). */
 export const RESIZE_STEP = 1.06;
-/** Logical-size clamps — both dimensions must stay inside on every step. */
+/** Screen-point size clamps — both dimensions must stay inside on every step. */
 export const MIN_LOGICAL = { width: 160, height: 240 };
 export const MAX_LOGICAL = { width: 2400, height: 1800 };
 
 /** Below this |factor − 1| a step is a no-op (already clamped to the wall). */
 const NOOP_EPS = 1e-6;
 
-interface LogicalBounds {
+interface Bounds {
   pos: { x: number; y: number };
   size: { width: number; height: number };
 }
@@ -38,43 +40,37 @@ export function stepFactor(deltaY: number): number {
 }
 
 /**
- * Next window bounds for a scale step: clamps the factor so both dimensions
- * stay within [MIN_LOGICAL, MAX_LOGICAL] (aspect ratio preserved), and
- * re-anchors the position so the bottom-center stays fixed. Returns null
- * when the clamped step is a no-op. All values in logical points.
+ * Next window bounds for a scale step, aspect kept within [MIN_LOGICAL, MAX_LOGICAL], with `feet` (default
+ * bottom centre) held at the same screen point; null for a no-op step. A peek pin drifts her x by its offset × (1 − f).
+ * The bounds are whole points, because macOS rounds a fractional frame's bottom edge and height up (#2422).
  */
 export function nextBounds(
   pos: { x: number; y: number },
   size: { width: number; height: number },
   factor: number,
-): LogicalBounds | null {
+  feet: { x: number; y: number } = { x: size.width / 2, y: size.height },
+): Bounds | null {
   if (size.width <= 0 || size.height <= 0 || !Number.isFinite(factor)) return null;
   const fMin = Math.max(MIN_LOGICAL.width / size.width, MIN_LOGICAL.height / size.height);
   const fMax = Math.min(MAX_LOGICAL.width / size.width, MAX_LOGICAL.height / size.height);
   if (fMin > fMax) return null;
   const f = Math.min(Math.max(factor, fMin), fMax);
   if (Math.abs(f - 1) < NOOP_EPS) return null;
-  const width = size.width * f;
-  const height = size.height * f;
+  // An even width keeps her centred feet on a whole point, so rounding x never ties one way.
+  const width = 2 * Math.round((size.width * f) / 2);
+  const height = Math.round(size.height * f);
+  if (width === size.width && height === size.height) return null;
   return {
-    pos: { x: pos.x + (size.width - width) / 2, y: pos.y + (size.height - height) },
+    pos: {
+      x: Math.round(pos.x + feet.x * (1 - width / size.width)),
+      y: Math.round(pos.y + feet.y * (1 - height / size.height)),
+    },
     size: { width, height },
   };
 }
 
-/** Tauri window seam the source reads/writes at wheel time. */
-interface ResizeWindow {
-  /** Physical px (Tauri outerPosition). */
-  outerPosition(): Promise<{ x: number; y: number }>;
-  /** Physical px (Tauri outerSize). */
-  outerSize(): Promise<{ width: number; height: number }>;
-  scaleFactor(): Promise<number>;
-  /** Applies logical-point bounds (adapter wraps LogicalPosition/LogicalSize). */
-  setBoundsLogical(
-    pos: { x: number; y: number },
-    size: { width: number; height: number },
-  ): Promise<void>;
-}
+/** The window reads and writes the resize needs, in screen points. */
+type ResizeWindow = Pick<ScreenWindow, "frame" | "setFrame">;
 
 /** Wheel-event target seam (defaults to the global window). */
 interface WheelTarget {
@@ -88,11 +84,12 @@ interface WheelTarget {
 
 interface WindowResizeSourceDeps {
   renderer: { isPerched(): boolean };
+  footprint: ReadFootprint;
   /** Resolve the pet window (lazily — `getCurrentWindow()` throws off-Tauri). */
   getWindow: () => ResizeWindow;
   /** True while the resize gesture is ignored. */
   isLocked?: () => boolean;
-  /** The applied rounded logical bounds — the window-geometry store's record. */
+  /** The applied rounded screen-point bounds — the window-geometry store's record. */
   onApplied?: (bounds: { x: number; y: number; width: number; height: number }) => void;
   /** Event target (injectable for tests). */
   target?: WheelTarget;
@@ -126,25 +123,17 @@ export function createWindowResizeSource(deps: WindowResizeSourceDeps): WindowRe
         const factor = pendingFactor;
         pendingFactor = 1;
         const win = getWindow();
-        const [pos, size, scale] = await Promise.all([
-          win.outerPosition(),
-          win.outerSize(),
-          win.scaleFactor(),
-        ]);
-        const sf = scale > 0 ? scale : 1;
+        const [frame, fp] = await Promise.all([win.frame(), deps.footprint()]);
+        const feet = fp ? { x: fp.feet.x - frame.x, y: fp.feet.y - frame.y } : undefined;
         const next = nextBounds(
-          { x: pos.x / sf, y: pos.y / sf },
-          { width: size.width / sf, height: size.height / sf },
+          { x: frame.x, y: frame.y },
+          { width: frame.width, height: frame.height },
           factor,
+          feet,
         );
         if (next) {
-          await win.setBoundsLogical(next.pos, next.size);
-          const applied = {
-            x: Math.round(next.pos.x),
-            y: Math.round(next.pos.y),
-            width: Math.round(next.size.width),
-            height: Math.round(next.size.height),
-          };
+          const applied = { ...next.pos, ...next.size };
+          await win.setFrame(applied);
           log.debug("resize.applied", applied);
           deps.onApplied?.(applied);
         }

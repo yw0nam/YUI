@@ -9,12 +9,13 @@ import {
 } from "../../dispatcher/sources/gesture/window-drop/window-drop-source";
 import { type AvatarExecutor, createAvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import { onAvatarRpc, respondAvatarRpc } from "../../io/bridge/inbox/avatar-rpc";
+import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import {
   attachKeepOnScreen,
   createKeepOnScreenPause,
   type KeepOnScreenHandle,
 } from "../../io/window/geometry/keep-on-screen";
-import { toScreenMonitor } from "../../io/window/geometry/screen-geometry";
+import { listScreenMonitors, screenWindow } from "../../io/window/geometry/tauri-frame-window";
 import { wasWindowDragging } from "../../io/window/pet/gesture/window-drag";
 import { createWindowResizeSource } from "../../io/window/pet/window-resize-source";
 import type { Logger } from "../../logger";
@@ -33,6 +34,9 @@ export function wireWindowSources(deps: {
   bound?: boolean;
   bus: EventBus;
   renderer: Renderer;
+  footprint: ReadFootprint;
+  /** How far her feet may sit from a floor and still stand on it. */
+  floorTolerancePx: () => number;
   peekActive: () => boolean;
   getPeekConfig: () => PeekConfig;
   getGestureCues: () => GestureCuesConfig;
@@ -82,6 +86,7 @@ export function wireWindowSources(deps: {
   const {
     bus,
     renderer,
+    footprint,
     peekActive,
     getPeekConfig,
     getGestureCues,
@@ -139,23 +144,16 @@ export function wireWindowSources(deps: {
         log.warn("start_agent_ingress_failed", { error: String(e) }),
       );
     }
-    const { availableMonitors, getCurrentWindow } = await import("@tauri-apps/api/window");
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
     const { listen } = await import("@tauri-apps/api/event");
-    const { LogicalPosition, LogicalSize, PhysicalPosition } = await import("@tauri-apps/api/dpi");
     windowDropSource = createWindowDropSource({
       bus,
       renderer,
+      footprint,
       invoke: (cmd) => invoke(cmd) as Promise<WindowRect[]>,
-      // Position setter included: the programmatic placement path moves the window
-      // itself, so the drop source owns both halves of the perch geometry.
-      getWindow: () => {
-        const win = getCurrentWindow();
-        return {
-          outerPosition: () => win.outerPosition(),
-          scaleFactor: () => win.scaleFactor(),
-          setPositionLogical: (x, y) => win.setPosition(new LogicalPosition(x, y)),
-        };
-      },
+      // The whole window: the programmatic placement path moves it, so the drop source owns
+      // both halves of the perch geometry.
+      getWindow: () => screenWindow(),
       listen: listen as never,
       peekActive,
       getPeekConfig,
@@ -169,23 +167,13 @@ export function wireWindowSources(deps: {
       sitDown: deps.sitDown,
       windowBounds: (windowNumber) =>
         invoke("window_bounds", { windowNumber }) as Promise<WindowRect | null>,
-      listMonitors: async () => (await availableMonitors()).map(toScreenMonitor),
+      listMonitors: listScreenMonitors,
       setGuardPaused: (paused) => keepOnScreenPause.setPaused("perch_follow", paused),
     });
     windowResizeSource = createWindowResizeSource({
       renderer,
-      getWindow: () => {
-        const win = getCurrentWindow();
-        return {
-          outerPosition: () => win.outerPosition(),
-          outerSize: () => win.outerSize(),
-          scaleFactor: () => win.scaleFactor(),
-          async setBoundsLogical(pos, size) {
-            await win.setSize(new LogicalSize(size.width, size.height));
-            await win.setPosition(new LogicalPosition(pos.x, pos.y));
-          },
-        };
-      },
+      footprint,
+      getWindow: () => screenWindow(),
       isLocked: () => deps.isResizeLocked?.() ?? false,
       onApplied: deps.onResizeApplied,
     });
@@ -196,17 +184,10 @@ export function wireWindowSources(deps: {
       subscribe: (cb) => onAvatarRpc(cb),
       respond: (id, result) => void respondAvatarRpc(id, result),
       perch: windowDropSource,
-      getWindow: () => {
-        const win = getCurrentWindow();
-        return {
-          outerPosition: () => win.outerPosition(),
-          outerSize: () => win.outerSize(),
-          scaleFactor: () => win.scaleFactor(),
-          setPositionLogical: (x, y) => win.setPosition(new LogicalPosition(x, y)),
-        };
-      },
-      listMonitors: async () => (await availableMonitors()).map(toScreenMonitor),
-      getFeetOffsetPx: () => renderer.getCharacterAnchor()?.y ?? null,
+      getWindow: () => screenWindow(),
+      listMonitors: listScreenMonitors,
+      footprint,
+      floorTolerancePx: deps.floorTolerancePx,
       getPosture,
       getVrm,
       noteAvatarMoved,
@@ -224,16 +205,19 @@ export function wireWindowSources(deps: {
     }
     windowResizeSource.start();
     avatarExecutor?.start();
+    const guardWindow = screenWindow();
     keepOnScreen = await attachKeepOnScreen(
       {
-        outerPosition: () => getCurrentWindow().outerPosition(),
-        outerSize: () => getCurrentWindow().outerSize(),
-        setPositionPhysical: (x, y) => getCurrentWindow().setPosition(new PhysicalPosition(x, y)),
+        frame: guardWindow.frame,
+        moveTo: guardWindow.moveTo,
         onMoved: (cb) => getCurrentWindow().onMoved(() => cb()),
         onResized: (cb) => getCurrentWindow().onResized(() => cb()),
       },
-      async () => (await availableMonitors()).map(toScreenMonitor),
-      { pause: keepOnScreenPause },
+      listScreenMonitors,
+      {
+        pause: keepOnScreenPause,
+        body: async () => (await footprint())?.box ?? null,
+      },
     );
     if (disposed) keepOnScreen.dispose();
   })().catch((err) =>

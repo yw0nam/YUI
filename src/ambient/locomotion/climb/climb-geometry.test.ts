@@ -219,26 +219,22 @@ describe("pickDescentTarget", () => {
 });
 
 describe("pickMonitorWalls", () => {
-  /** Built-in display: 1728×1117 logical at (0,0), scale 2 — top 50 logical / bottom
-   *  margin 100 logical for a dock. */
+  /** Built-in display: 1728×1117 points at (0,0), scale 2 — 50 points of menu bar. */
   const BUILTIN: ScreenMonitor = {
-    position: { x: 0, y: 0 },
-    size: { width: 3456, height: 2234 },
-    workArea: { position: { x: 0, y: 100 }, size: { width: 3456, height: 1934 } },
+    bounds: { x: 0, y: 0, width: 1728, height: 1117 },
+    workArea: { x: 0, y: 50, width: 1728, height: 967 },
     scaleFactor: 2,
   };
-  /** 1920×1080 logical at (−992, −1080), scale 1 — floor line (no dock) at y = 0. */
+  /** 1920×1080 points at (−992, −1080), scale 1 — floor line (no dock) at y = 0. */
   const UPPER_LEFT: ScreenMonitor = {
-    position: { x: -992, y: -1080 },
-    size: { width: 1920, height: 1080 },
-    workArea: { position: { x: -992, y: -1055 }, size: { width: 1920, height: 1055 } },
+    bounds: { x: -992, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: -992, y: -1055, width: 1920, height: 1055 },
     scaleFactor: 1,
   };
-  /** 1920×1080 logical at (928, −1080), scale 1 — floor line (no dock) at y = 0. */
+  /** 1920×1080 points at (928, −1080), scale 1 — floor line (no dock) at y = 0. */
   const UPPER_RIGHT: ScreenMonitor = {
-    position: { x: 928, y: -1080 },
-    size: { width: 1920, height: 1080 },
-    workArea: { position: { x: 928, y: -1055 }, size: { width: 1920, height: 1055 } },
+    bounds: { x: 928, y: -1080, width: 1920, height: 1080 },
+    workArea: { x: 928, y: -1055, width: 1920, height: 1055 },
     scaleFactor: 1,
   };
   const MONITORS = [BUILTIN, UPPER_LEFT, UPPER_RIGHT];
@@ -326,7 +322,7 @@ describe("climbGeometrySample", () => {
     phase: "climb_up",
     topY: 900,
     win: { x: 725, y: 1080 },
-    feet: { x: 200, y: 420 },
+    feet: { x: 925, y: 1500 },
     hands: { left: { x: 260, y: 300 }, right: { x: 280, y: 260 } },
     hipsY: 320,
     clipT: 1.25,
@@ -344,12 +340,12 @@ describe("climbGeometrySample", () => {
     expect(s.clipT).toBeNull();
   });
 
-  it("reports every point in global logical px, rounded", () => {
+  it("reports every point as a rounded screen point", () => {
     const s = climbGeometrySample({ ...base, side: "left", edgeX: 1000 });
     expect(s.phase).toBe("climb_up");
     expect(s.winX).toBe(725);
     expect(s.winY).toBe(1080);
-    // Anchors are pet-window local: 725 + 200, 1080 + 420.
+    // Feet are screen points; hands are pet-window local: 725 + 260, 1080 + 300.
     expect(s.feetX).toBe(925);
     expect(s.feetY).toBe(1500);
     expect(s.handLX).toBe(985);
@@ -364,7 +360,7 @@ describe("climbGeometrySample", () => {
       ...base,
       side: "left",
       edgeX: 1000,
-      feet: { x: 200.4, y: 420.6 },
+      feet: { x: 925.4, y: 1500.6 },
     });
     expect(s.feetX).toBe(925);
     expect(s.feetY).toBe(1501);
@@ -386,6 +382,7 @@ describe("climbGeometrySample", () => {
       side: "right",
       edgeX: 1400,
       win: { x: 1475 - 200, y: 1080 },
+      feet: { x: 1475, y: 1500 },
       hands: { left: { x: 140, y: 300 }, right: { x: 120, y: 260 } },
     });
     expect(s.handRX).toBe(1395);

@@ -6,24 +6,16 @@
  * they run in vitest node env (same pattern as project-anchor.ts).
  *
  * Coordinate spaces:
- *  - pet-window CSS px == logical px == "points" (origin top-left of canvas).
+ *  - the pet window's client CSS px, origin top-left of the canvas.
  *  - global screen target rects (kCGWindowBounds) are also in points, top-left.
- *  - pet window outerPosition() is PHYSICAL px → /scaleFactor to get points.
  *
  * Screen-Y is inverted (down = +y). Moving the character +worldY moves the
  * seat's screen-Y up (−screenY).
  */
 
 import * as THREE from "three";
-import type { ScreenRect } from "../../../contract";
-
-/** Screen point in pet-window pixels (== logical px == points). */
-export interface ScreenPoint {
-  /** Pixels from the left edge of the canvas. */
-  x: number;
-  /** Pixels from the top edge of the canvas. */
-  y: number;
-}
+import type { ScreenPoint, ScreenRect } from "../../../contract";
+import type { ScreenAnchor } from "./project-anchor";
 
 /** Side catch-zone band tuning, as fractions of the character's screen height. */
 interface SideCatchZoneOpts {
@@ -59,7 +51,7 @@ export function projectToScreen(
   camera: THREE.Camera,
   canvasW: number,
   canvasH: number,
-): ScreenPoint | null {
+): ScreenAnchor | null {
   scratch.copy(world).project(camera);
   const x = (scratch.x * 0.5 + 0.5) * canvasW;
   const y = (1 - (scratch.y * 0.5 + 0.5)) * canvasH;
@@ -105,23 +97,6 @@ export function characterScreenHeight(
   const feet = projectToScreen(feetWorld, camera, canvasW, canvasH);
   if (head === null || feet === null) return null;
   return Math.abs(head.y - feet.y);
-}
-
-/**
- * Convert a pet-window pixel to a global screen point.
- * outerPos is PHYSICAL px → /scaleFactor yields points, then add the pet px.
- * scaleFactor <= 0 is treated as 1 (guards divide-by-zero / sign flip).
- */
-export function petPxToGlobalPoints(
-  px: ScreenPoint,
-  winOuterPosPhysical: ScreenPoint,
-  scaleFactor: number,
-): ScreenPoint {
-  const sf = scaleFactor > 0 ? scaleFactor : 1;
-  return {
-    x: winOuterPosPhysical.x / sf + px.x,
-    y: winOuterPosPhysical.y / sf + px.y,
-  };
 }
 
 /**
@@ -210,9 +185,4 @@ export function peekTargetPx(
 ): number {
   const inset = insetFrac * charHpx;
   return side === "left" ? edgeLocalXpx + inset : edgeLocalXpx - inset;
-}
-
-/** Convert a horizontal pixel delta into one proportional world-offset step. */
-export function peekOffsetIncrement(pixelDelta: number, worldPerPixel: number, rate = 0.6): number {
-  return pixelDelta * worldPerPixel * rate;
 }

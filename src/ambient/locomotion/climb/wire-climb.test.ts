@@ -12,7 +12,12 @@ const { createClimber, climberStub } = vi.hoisted(() => {
 });
 vi.mock("./climber", () => ({ createClimber }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => []) }));
-vi.mock("@tauri-apps/api/window", () => ({ availableMonitors: vi.fn(async () => []) }));
+vi.mock("@tauri-apps/api/window", () => ({
+  availableMonitors: vi.fn(async () => []),
+  cursorPosition: vi.fn(async () => ({ x: 0, y: 0 })),
+  getCurrentWindow: vi.fn(() => ({})),
+  primaryMonitor: vi.fn(async () => null),
+}));
 
 import type { Logger } from "../../../logger";
 import type { TravelFrameHandle } from "../travel/wire-travel-frame";
@@ -50,6 +55,7 @@ function startClimber() {
   const handle = wireClimber({
     bus: {} as never,
     renderer: {} as never,
+    footprint: async () => null,
     travelFrame,
     getClimbConfig: () => ({}) as never,
     getDescendConfig: () => ({}) as never,

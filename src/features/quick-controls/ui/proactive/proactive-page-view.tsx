@@ -4,6 +4,7 @@ import type { RateLimitDefaults } from "../../../../settings/backend/guardrails-
 import type { ScreenOverrides } from "../../../../settings/capture/screen-settings";
 import { t } from "../../../../ui/i18n";
 import { useSnapshot } from "../../../../ui/use-snapshot/use-snapshot";
+import { SectionHead } from "../sections/section-head/section-head";
 import { AdvancedSection } from "./advanced/advanced-section";
 import { CueListGroup } from "./cue-list/cue-list-group";
 import { PaceSection } from "./pace/pace-section";
@@ -63,9 +64,7 @@ export function ProactivePageView({
         />
       ) : null}
       <div className="yui-sec">
-        <div className="yui-sec__head">
-          <h2 className="yui-sec__title">{t("reactions.reacts_title")}</h2>
-        </div>
+        <SectionHead title={t("reactions.reacts_title")} />
         <CueListGroup
           snapshot={proactive}
           store={proactiveSettings}

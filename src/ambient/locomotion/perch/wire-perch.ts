@@ -7,7 +7,7 @@ import type {
 import type { MotionKind, WindowRect } from "../../../contract";
 import type { EventBus } from "../../../dispatcher/core/event-bus";
 import type { WindowDropSource } from "../../../dispatcher/sources/gesture/window-drop/window-drop-source";
-import { toScreenMonitor } from "../../../io/window/geometry/screen-geometry";
+import type { ReadFootprint } from "../../../io/window/geometry/footprint";
 import type { Logger } from "../../../logger";
 import type { Renderer } from "../../../renderer";
 import { isTauri } from "../../../tauri-env";
@@ -24,6 +24,7 @@ import { createPercher, type Percher, type PercherWindow } from "./percher";
 export function wirePercher(deps: {
   bus: EventBus;
   renderer: Renderer;
+  footprint: ReadFootprint;
   getPerchWalkConfig: () => PerchWalkConfig;
   getJumpConfig: () => JumpConfig;
   getFallConfig: () => FallConfig;
@@ -63,10 +64,10 @@ export function wirePercher(deps: {
   if (!isTauri()) return handle;
   void (async () => {
     const { invoke } = await import("@tauri-apps/api/core");
-    const { availableMonitors, getCurrentWindow } = await import("@tauri-apps/api/window");
-    const { PhysicalPosition } = await import("@tauri-apps/api/dpi");
+    const { screenWindow, listScreenMonitors } = await import(
+      "../../../io/window/geometry/tauri-frame-window"
+    );
     if (disposed) return;
-    const win = getCurrentWindow();
     const endWalk = (): void => {
       deps.setHitTestMoving(false);
       bus.push({
@@ -75,11 +76,7 @@ export function wirePercher(deps: {
         ts: Date.now(),
       });
     };
-    const getWindow = (): PercherWindow => ({
-      outerPosition: () => win.outerPosition(),
-      scaleFactor: () => win.scaleFactor(),
-      setPositionPhysical: (x, y) => win.setPosition(new PhysicalPosition(x, y)),
-    });
+    const getWindow = (): PercherWindow => screenWindow();
     const listWindows = (): Promise<WindowRect[]> =>
       invoke("list_windows") as Promise<WindowRect[]>;
     const jumper = createJumper({
@@ -91,8 +88,9 @@ export function wirePercher(deps: {
     percher = createPercher({
       renderer,
       getWindow,
+      footprint: deps.footprint,
       listWindows,
-      listMonitors: async () => (await availableMonitors()).map(toScreenMonitor),
+      listMonitors: listScreenMonitors,
       getConfig: deps.getPerchWalkConfig,
       getJumpConfig: deps.getJumpConfig,
       getFallConfig: deps.getFallConfig,

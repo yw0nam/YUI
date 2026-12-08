@@ -4,9 +4,11 @@ import { useState, useSyncExternalStore } from "react";
 import type { Logger } from "../../../../../logger";
 import { enabledExpressMotions } from "../../../../../settings/avatar/express-motion-settings";
 import { Checkbox } from "../../../../../ui/controls/checkbox";
-import { Switch } from "../../../../../ui/controls/switch";
-import { SMALL_CHEVRON_SVG } from "../../../../../ui/glyph/glyph-markup";
+import { Glyph } from "../../../../../ui/glyph/glyph";
+import { CHEVRON_PATHS, SMALL_CHEVRON_ATTRS } from "../../../../../ui/glyph/glyph-markup";
 import { t } from "../../../../../ui/i18n";
+import { SectionHead } from "../../sections/section-head/section-head";
+import { SwitchRow } from "../../switches/switch-row";
 import type { MotionPorts } from "../motion-ports";
 
 /** Static display grouping. Ids the table does not name fall into the trailing `other` group. */
@@ -47,19 +49,15 @@ function MotionRow({
   log: Logger;
 }) {
   return (
-    <div className="yui-row">
-      <div className="yui-row__main">
-        <span className="yui-row__label">{id}</span>
-      </div>
-      <Switch
-        checked={enabled}
-        label={id}
-        onCheckedChange={(next) => {
-          settings.setEnabled(id, next);
-          log.info("express_motion_toggle", { motion: id, enabled: next });
-        }}
-      />
-    </div>
+    <SwitchRow
+      label={id}
+      ariaLabel={id}
+      checked={enabled}
+      onCheckedChange={(next) => {
+        settings.setEnabled(id, next);
+        log.info("express_motion_toggle", { motion: id, enabled: next });
+      }}
+    />
   );
 }
 
@@ -93,11 +91,9 @@ function MotionGroup({
           aria-controls={rowsId}
           onClick={onToggle}
         >
-          <span
-            className={open ? "yui-express__chev is-open" : "yui-express__chev"}
-            // biome-ignore lint/security/noDangerouslySetInnerHtml: a static SVG constant
-            dangerouslySetInnerHTML={{ __html: SMALL_CHEVRON_SVG }}
-          />
+          <span className={open ? "yui-express__chev is-open" : "yui-express__chev"}>
+            <Glyph attrs={SMALL_CHEVRON_ATTRS} paths={CHEVRON_PATHS} />
+          </span>
           <span className="yui-express__name">{name}</span>
           <span className="yui-express__count">
             {t("express_motion.count", { on, total: group.ids.length })}
@@ -155,10 +151,7 @@ export function ExpressMotionSection({
 
   return (
     <div className="yui-sec yui-express-motion" hidden={vocabulary.length === 0}>
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("express_motion.section")}</h2>
-      </div>
-      <p className="yui-sec__note">{t("express_motion.sub")}</p>
+      <SectionHead title={t("express_motion.section")} note={t("express_motion.sub")} />
       {/* biome-ignore lint/a11y/useSemanticElements: the row group the panel's shared row CSS styles */}
       <div
         className="yui-group yui-express"
