@@ -408,7 +408,7 @@ export function createLocalAccessTools({
           signal,
           (preset, request) => runCommand(preset, request.id),
         );
-        if (out === "error: command cancelled") {
+        if (out === "error: command cancelled" && signal?.aborted) {
           onExecEnded({ kind: "stopped" });
           return TURN_STOPPED;
         }
