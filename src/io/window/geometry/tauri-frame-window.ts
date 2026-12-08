@@ -34,8 +34,14 @@ function usableScale(scale: number): number {
   return scale > 0 ? scale : 1;
 }
 
-/** The outer frame in points: position, size and scale read together. */
+/** A macOS window's frames in one native read, in points. */
+function nativeFrames(win: Window): Promise<{ outer: ScreenRect; content: ScreenRect }> {
+  return invoke("window_frame_logical", { label: win.label });
+}
+
+/** The outer frame in points: on macOS both frames come from one native read; elsewhere position, size and scale are read together. */
 async function outerFrame(win: Window): Promise<ScreenRect> {
+  if (isMacOS()) return (await nativeFrames(win)).outer;
   const [pos, size, sf] = await Promise.all([
     win.outerPosition(),
     win.outerSize(),
@@ -50,8 +56,9 @@ async function outerFrame(win: Window): Promise<ScreenRect> {
   };
 }
 
-/** The webview's content area in points. */
+/** The webview's content area in points: on macOS both frames come from one native read. */
 async function innerFrame(win: Window): Promise<ScreenRect> {
+  if (isMacOS()) return (await nativeFrames(win)).content;
   const [pos, size, sf] = await Promise.all([
     win.innerPosition(),
     win.innerSize(),

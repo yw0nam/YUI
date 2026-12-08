@@ -109,6 +109,7 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 
 describe("tauri-frame-window", () => {
   beforeEach(() => {
+    vi.stubGlobal("navigator", { platform: "Linux" });
     vi.mocked(invoke).mockResolvedValue(undefined as never);
     vi.mocked(getCurrentWindow).mockReturnValue(asWindow(fakeWindow({ label: "main" })));
     vi.mocked(availableMonitors).mockResolvedValue([]);

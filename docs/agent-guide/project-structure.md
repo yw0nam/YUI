@@ -400,7 +400,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
 
 Every screen position and size outside the adapter is in **screen points**: global logical points, top-left origin, y down. A scale factor never leaves the adapter except on `ScreenMonitor.scaleFactor`, which the floor math compares, the keep-on-screen guard carries, and the screen query hands to the capture point, and the settings window's backing scale that the Windows dock writes with.
 
-`src/io/window/geometry/tauri-frame-window.ts` is the one adapter to Tauri's window, monitor and cursor geometry. It gives a window's outer and content frame in points, the monitors' bounds and work areas in points, the cursor in points, the OS-native capture point, and the one frame writer (`set_frame_logical` on the current window). Consumers use `ScreenWindow { frame, moveTo, setFrame }`. The `screen-points` concept rule (`scripts/ci/concept-rules.json`, owner `screenWindow` in the adapter) forbids the raw Tauri names elsewhere, with an empty baseline.
+`src/io/window/geometry/tauri-frame-window.ts` is the one adapter to Tauri's window, monitor and cursor geometry. It gives a window's outer and content frame in points — on macOS through `window_frame_logical` in one native read (points, no scale), on Windows and Linux through Tauri's physical getters divided by the scale — the monitors' bounds and work areas in points, the cursor in points, the OS-native capture point, and the one frame writer (`set_frame_logical` on the current window). Consumers use `ScreenWindow { frame, moveTo, setFrame }`. The `screen-points` concept rule (`scripts/ci/concept-rules.json`, owner `screenWindow` in the adapter) forbids the raw Tauri names elsewhere, with an empty baseline.
 
 Every coordinate the renderer returns is in the pet window's client CSS px: the DOM's own px, equal to canvas px while the stage fills the window, with no travel offset. Her body box is the rest-pose load box carried by the scene's live x and z (the peek pin, not the perch pin): its bottom centre is her standing feet, its projected span at those feet is her width, and the head bone over them is her height.
 
@@ -410,7 +410,7 @@ The monitor under her feet is `monitorUnderFeet` in `screen-geometry.ts`: the mo
 
 Worked example: a macOS three-monitor layout. In screen points a 1728×1117 screen sits at (0, 0) with scale 2, and two 1920×1080 screens sit at (878, −1080) and (−1042, −1080) with scale 1. Tauri reports the same layout in physical px, each at its own scale: (0, 0) 3456×2234, (878, −1080) 1920×1080, and (−1042, −1080) 1920×1080.
 
-Known limits (#2396): on Windows, monitors of different scale give logical rectangles that can overlap, and a logical write is converted with the scale of the monitor the window is on now. A frame is read in three calls (position, size, scale), so a read while the window crosses a scale boundary can pair a position with the other scale. The Windows measurement is #2045.
+Known limits (#2396): on Windows, monitors of different scale give logical rectangles that can overlap, and a logical write is converted with the scale of the monitor the window is on now. On Windows and Linux a frame is read in three calls (position, size, scale), so a read while the window crosses a scale boundary can pair a position with the other scale. The Windows measurement is #2045.
 
 ## Feature slices
 

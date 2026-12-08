@@ -5,7 +5,26 @@
 //!
 //! Also owns `set_frame_logical`, which applies a window's global logical top-left and
 //! outer size in one OS call — on macOS a single `setFrame:display:`, so a window
-//! straddling two displays with different backing scale changes scale once, not twice.
+//! straddling two displays with different backing scale changes scale once, not twice —
+//! and `window_frame_logical`, which reads a window's frames back in one native read.
+
+use serde::Serialize;
+
+/// A window frame in screen points: global logical top-left, y down, and size.
+#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct LogicalRect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// A window's outer and content frames in screen points.
+#[derive(Serialize)]
+pub struct WindowFrames {
+    pub outer: LogicalRect,
+    pub content: LogicalRect,
+}
 
 #[cfg(target_os = "macos")]
 mod macos {
@@ -15,10 +34,12 @@ mod macos {
 
     use objc2::ffi::{class_addMethod, class_getInstanceMethod, method_setImplementation};
     use objc2::runtime::{AnyObject, Imp, Sel};
-    use objc2::{sel, MainThreadMarker};
+    use objc2::{sel, MainThreadMarker, MainThreadOnly};
     use objc2_app_kit::{NSScreen, NSWindow};
     use objc2_foundation::{NSPoint, NSRect, NSSize};
     use tauri::{Runtime, WebviewWindow};
+
+    use super::{LogicalRect, WindowFrames};
 
     /// Returns the incoming frame unchanged, so the window is never constrained to a screen.
     extern "C-unwind" fn constrain_frame_rect_to_screen(
@@ -84,6 +105,32 @@ mod macos {
             NSPoint::new(x, primary_height - y - height),
             NSSize::new(width, height),
         )
+    }
+
+    /// Converts Cocoa's bottom-left, y-up `NSRect` into the top-left-origin, y-down logical
+    /// frame `cocoa_frame` takes, against the same `primary_height`.
+    pub fn top_left_rect(rect: NSRect, primary_height: f64) -> LogicalRect {
+        LogicalRect {
+            x: rect.origin.x,
+            y: primary_height - rect.origin.y - rect.size.height,
+            width: rect.size.width,
+            height: rect.size.height,
+        }
+    }
+
+    /// Reads the window's outer and content frames in one read on the main thread.
+    pub(super) fn read_frames(ns_window: &NSWindow) -> WindowFrames {
+        let mtm = ns_window.mtm();
+        let screens = NSScreen::screens(mtm).to_vec();
+        let primary_height = screens
+            .first()
+            .map(|s| s.frame().size.height)
+            .unwrap_or(0.0);
+        let frame = ns_window.frame();
+        WindowFrames {
+            outer: top_left_rect(frame, primary_height),
+            content: top_left_rect(ns_window.contentRectForFrameRect(frame), primary_height),
+        }
     }
 
     /// Applies `(x, y, width, height)` — global logical top-left and outer size, `LogicalPosition`/
@@ -158,6 +205,39 @@ mod macos {
                 NSRect::new(NSPoint::new(100.0, 0.0), NSSize::new(400.0, 600.0))
             );
         }
+
+        #[test]
+        fn top_left_rect_converts_a_window_above_the_primary_screen() {
+            let rect = NSRect::new(NSPoint::new(1018.0, 1877.5), NSSize::new(400.0, 600.0));
+
+            assert_eq!(
+                top_left_rect(rect, 1117.0),
+                LogicalRect {
+                    x: 1018.0,
+                    y: -1360.5,
+                    width: 400.0,
+                    height: 600.0,
+                }
+            );
+        }
+
+        #[test]
+        fn top_left_rect_round_trips_cocoa_frame() {
+            let primary_height = 1117.0;
+
+            assert_eq!(
+                top_left_rect(
+                    cocoa_frame(100.0, 517.0, 400.0, 600.0, primary_height),
+                    primary_height
+                ),
+                LogicalRect {
+                    x: 100.0,
+                    y: 517.0,
+                    width: 400.0,
+                    height: 600.0,
+                }
+            );
+        }
     }
 }
 
@@ -195,5 +275,28 @@ pub fn set_frame_logical<R: tauri::Runtime>(
         window
             .set_position(tauri::LogicalPosition::new(x, y))
             .map_err(|e| e.to_string())
+    }
+}
+
+/// Reads the window's outer and content frames in screen points in one main-thread read.
+/// macOS derives the physical values from the frame times the backing scale of that moment,
+/// so a frame read beside a separate scale read can pair them across a display change.
+#[tauri::command]
+pub fn window_frame_logical<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    label: String,
+) -> Result<WindowFrames, String> {
+    #[cfg(target_os = "macos")]
+    {
+        use tauri::Manager;
+        let window = app
+            .get_webview_window(&label)
+            .ok_or_else(|| format!("no window {label}"))?;
+        crate::threads_window::with_ns_window(&window, |ns| Ok(macos::read_frames(ns)))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, label);
+        Err("window_frame_logical is macOS only".into())
     }
 }
