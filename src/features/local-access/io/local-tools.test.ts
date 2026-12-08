@@ -494,6 +494,18 @@ describe("createLocalAccessTools", () => {
     expect(h.onExecEnded).toHaveBeenCalledExactlyOnceWith({ kind: "stopped" });
   });
 
+  it("returns Rust's cancelled text without a notice when no abort stopped the turn", async () => {
+    const h = harness({
+      exec: async () => ({ status: "error", message: "error: command cancelled" }),
+    });
+
+    expect(await h.tool("yui_exec").execute({ command: "sleep 5", cwd: "/tmp" })).toBe(
+      "error: command cancelled",
+    );
+    expect(h.cancelExecSpy).not.toHaveBeenCalled();
+    expect(h.onExecEnded).not.toHaveBeenCalled();
+  });
+
   it("cancels only the pending request when the turn stops during the command Ask", async () => {
     let releaseWait!: (outcome: LocalAccessOutcome) => void;
     const h = harness({
