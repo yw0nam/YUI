@@ -325,7 +325,13 @@ def test_the_waits_name_only_tools_the_client_declares():
 
 @pytest.mark.parametrize(
     ("name", "client_wait_s"),
-    [("yui_run", 121.0), ("body_action", 15.0), ("yui_look_screen", 15.0)],
+    [
+        ("yui_run", 121.0),
+        ("body_action", 15.0),
+        ("yui_look_screen", 15.0),
+        ("yui_read_file", 70.0),
+        ("yui_search_files", 70.0),
+    ],
 )
 def test_the_wait_outlasts_the_clients_own_wait(name: str, client_wait_s: float):
     assert handler.WAITS_S.get(name, 0.0) > client_wait_s
