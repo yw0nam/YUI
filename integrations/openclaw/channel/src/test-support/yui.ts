@@ -152,6 +152,7 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
   };
   const plugin = entry.channelPlugin as any;
   const dispatched: DispatchParams[] = [];
+  const warns: string[] = [];
   const channelRuntime = {
     inbound: {
       ingress: { resolveStable: async () => ({ ingress: { admission: "dispatch" } }) },
@@ -176,10 +177,12 @@ export async function startYui(options: { key?: string; dispatch?: Dispatch; acc
       if (status.running) up.open();
     },
     channelRuntime,
+    log: { warn: (message: string) => warns.push(message) },
   });
   await Promise.race([up.promise, running]);
   return {
     dispatched,
+    warns,
     connect: (hello: Frame | null = HELLO) => connect(port, hello),
     /** A connected client whose `ready` has been read. */
     ready: async (hello: Frame = HELLO) => {

@@ -61,6 +61,17 @@ describe("turns on the YUI socket", () => {
     expect(readFileSync(media[0].path)).toEqual(Buffer.from(PNG, "base64"));
   });
 
+  it("accepts a turn frame its images push over 256 KiB", async () => {
+    yui = await startYui();
+    const client = await yui.ready();
+    await client.send(turn("1", "Look.", [`data:image/png;base64,${PNG}${"i".repeat(300_000)}`]));
+    await until(() => yui?.dispatched.length === 1);
+    expect(yui.dispatched[0]?.ctxPayload.message.body).toBe("Look.");
+    expect(yui.dispatched[0]?.ctxPayload.media).toEqual([
+      { path: expect.any(String), contentType: "image/png", kind: "image" },
+    ]);
+  });
+
   it("keeps only the image data URLs of a turn's images", async () => {
     yui = await startYui();
     const client = await yui.ready();
