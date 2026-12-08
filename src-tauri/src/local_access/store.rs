@@ -1,9 +1,16 @@
 //! Session-scoped local access grants, pending requests, and anchored operations.
 
-use super::fs_ops::LocalOpResponse;
+use super::fs_ops::{self, LocalOpResponse};
+#[cfg(test)]
+use super::path_guard::canonicalize_existing_str;
+use super::path_guard::{
+    canonicalize_existing, display_path, map_io_error, parent_folder_for_grant,
+};
+use cap_std::fs::Dir;
 use serde::Serialize;
-use std::path::Path;
-use std::time::Duration;
+use std::path::{Path, PathBuf};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct FolderAccessRow {
@@ -43,87 +50,420 @@ pub struct LocalAccessSnapshot {
     pub folders: Vec<FolderAccessRow>,
 }
 
-pub struct LocalAccessStore;
+#[derive(Clone, Debug)]
+struct FolderAccess {
+    id: String,
+    preset_id: String,
+    name: String,
+    canonical_path: PathBuf,
+    display_path: String,
+}
+
+impl FolderAccess {
+    fn to_row(&self) -> FolderAccessRow {
+        FolderAccessRow {
+            id: self.id.clone(),
+            preset_id: self.preset_id.clone(),
+            name: self.name.clone(),
+            display_path: self.display_path.clone(),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct Pending {
+    request: LocalAccessRequest,
+    window_label: String,
+    canonical_folder: PathBuf,
+    until: Instant,
+    outcome: Option<LocalAccessOutcome>,
+}
+
+struct State {
+    folders: Vec<FolderAccess>,
+    pending: Vec<Pending>,
+    next_id: u64,
+    asked: u64,
+    revision: u64,
+}
+
+impl State {
+    fn alloc_id(&mut self) -> String {
+        self.next_id += 1;
+        format!("access-{}", self.next_id)
+    }
+
+    fn snapshot(&self) -> LocalAccessSnapshot {
+        LocalAccessSnapshot {
+            revision: self.revision,
+            folders: self.folders.iter().map(FolderAccess::to_row).collect(),
+        }
+    }
+
+    fn find_folder(&self, preset_id: &str, canonical_path: &Path) -> Option<PathBuf> {
+        self.folders
+            .iter()
+            .filter(|f| f.preset_id == preset_id && canonical_path.starts_with(&f.canonical_path))
+            .map(|f| f.canonical_path.clone())
+            .max_by_key(|p| p.as_os_str().len())
+    }
+
+    fn insert_folder(&mut self, preset_id: &str, canonical: PathBuf) -> FolderAccessRow {
+        // Remove narrower folder accesses inside this folder so revoking the parent leaves zero access.
+        self.folders
+            .retain(|f| f.preset_id != preset_id || !f.canonical_path.starts_with(&canonical));
+
+        let id = self.alloc_id();
+        let entry = FolderAccess {
+            id,
+            preset_id: preset_id.to_owned(),
+            name: path_name(&canonical),
+            display_path: display_path(&canonical),
+            canonical_path: canonical,
+        };
+        let row = entry.to_row();
+        self.folders.push(entry);
+        row
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn path_name(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| display_path(path))
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
+}
+
+fn ask_label(window_label: &str) -> Option<String> {
+    if window_label == "main" {
+        Some("ask".into())
+    } else {
+        window_label
+            .strip_prefix("pet-")
+            .map(|id| format!("ask-{id}"))
+    }
+}
+
+pub struct LocalAccessStore {
+    state: Mutex<State>,
+    changed: Condvar,
+    emit: Box<dyn Fn(&LocalAccessSnapshot) + Send + Sync>,
+    limit: Duration,
+}
 
 impl LocalAccessStore {
     pub fn new(
-        _limit: Duration,
-        _emit: impl Fn(&LocalAccessSnapshot) + Send + Sync + 'static,
+        limit: Duration,
+        emit: impl Fn(&LocalAccessSnapshot) + Send + Sync + 'static,
     ) -> Self {
-        Self
+        Self {
+            state: Mutex::new(State {
+                folders: Vec::new(),
+                pending: Vec::new(),
+                next_id: 0,
+                asked: 0,
+                revision: 0,
+            }),
+            changed: Condvar::new(),
+            emit: Box::new(emit),
+            limit,
+        }
+    }
+
+    fn publish(&self, mut state: MutexGuard<'_, State>) {
+        state.revision += 1;
+        let snapshot = state.snapshot();
+        drop(state);
+        self.changed.notify_all();
+        (self.emit)(&snapshot);
     }
 
     pub fn snapshot(&self) -> LocalAccessSnapshot {
-        LocalAccessSnapshot {
-            revision: 0,
-            folders: Vec::new(),
+        lock(&self.state).snapshot()
+    }
+
+    fn authorize_or_request(
+        &self,
+        preset_id: &str,
+        window_label: &str,
+        canonical: &Path,
+        why: Option<&str>,
+    ) -> Result<(Dir, PathBuf), Box<LocalOpResponse>> {
+        let mut state = lock(&self.state);
+        if let Some(folder_root) = state.find_folder(preset_id, canonical) {
+            drop(state);
+            let rel = canonical
+                .strip_prefix(&folder_root)
+                .unwrap_or_else(|_| Path::new(""))
+                .to_path_buf();
+            let dir = Dir::open_ambient_dir(&folder_root, cap_std::ambient_authority())
+                .map_err(|e| Box::new(map_io_error(&folder_root, e)))?;
+            return Ok((dir, rel));
         }
+
+        let canonical_folder = parent_folder_for_grant(canonical);
+        state.asked += 1;
+        let request = LocalAccessRequest {
+            id: format!("r{}", state.asked),
+            preset_id: preset_id.to_owned(),
+            kind: "folder_read".into(),
+            folder_path: display_path(&canonical_folder),
+            target_path: display_path(canonical),
+            why: why.map(str::to_owned),
+            deadline: now_ms() + self.limit.as_millis() as u64,
+        };
+        state.pending.push(Pending {
+            request: request.clone(),
+            window_label: window_label.to_owned(),
+            canonical_folder,
+            until: Instant::now() + self.limit,
+            outcome: None,
+        });
+        Err(Box::new(LocalOpResponse::NeedsGrant { request }))
     }
 
     pub fn read_file(
         &self,
-        _preset_id: &str,
-        _window_label: &str,
-        _path: &str,
-        _offset: Option<usize>,
-        _limit: Option<usize>,
-        _why: Option<&str>,
+        preset_id: &str,
+        window_label: &str,
+        path: &str,
+        offset: Option<usize>,
+        limit: Option<usize>,
+        why: Option<&str>,
     ) -> LocalOpResponse {
-        LocalOpResponse::Error {
-            message: "error: not implemented".into(),
-        }
+        let canonical = match canonicalize_existing(path) {
+            Ok(p) => p,
+            Err(resp) => return *resp,
+        };
+        let (dir, rel) = match self.authorize_or_request(preset_id, window_label, &canonical, why) {
+            Ok(pair) => pair,
+            Err(resp) => return *resp,
+        };
+        fs_ops::read_file(&dir, &rel, &canonical, offset, limit)
     }
 
     pub fn search_files(
         &self,
-        _preset_id: &str,
-        _window_label: &str,
-        _path: &str,
-        _query: &str,
-        _regex: Option<bool>,
-        _why: Option<&str>,
+        preset_id: &str,
+        window_label: &str,
+        path: &str,
+        query: &str,
+        regex: Option<bool>,
+        why: Option<&str>,
     ) -> LocalOpResponse {
-        LocalOpResponse::Error {
-            message: "error: not implemented".into(),
+        if query.is_empty() {
+            return LocalOpResponse::Error {
+                message: "error: query must not be empty".into(),
+            };
         }
+        let canonical = match canonicalize_existing(path) {
+            Ok(p) => p,
+            Err(resp) => return *resp,
+        };
+        let (dir, rel) = match self.authorize_or_request(preset_id, window_label, &canonical, why) {
+            Ok(pair) => pair,
+            Err(resp) => return *resp,
+        };
+        fs_ops::search_files(&dir, &rel, &canonical, query, regex)
     }
 
-    pub fn wait(&self, _request_id: &str) -> LocalAccessOutcome {
-        LocalAccessOutcome::Stopped
+    pub fn wait(&self, request_id: &str) -> LocalAccessOutcome {
+        let mut state = lock(&self.state);
+        loop {
+            let Some(index) = state
+                .pending
+                .iter()
+                .position(|p| p.request.id == request_id)
+            else {
+                return LocalAccessOutcome::Stopped;
+            };
+            if let Some(outcome) = state.pending[index].outcome.clone() {
+                state.pending.remove(index);
+                return outcome;
+            }
+            let remaining = state.pending[index]
+                .until
+                .saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                state.pending.remove(index);
+                return LocalAccessOutcome::Expired;
+            }
+            state = self
+                .changed
+                .wait_timeout(state, remaining)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
     }
 
     pub fn answer(
         &self,
-        _request_id: &str,
-        _caller_label: &str,
-        _allow: bool,
-        _note: Option<String>,
+        request_id: &str,
+        caller_label: &str,
+        allow: bool,
+        note: Option<String>,
     ) -> Result<(), String> {
-        Err("error: not implemented".into())
+        let mut state = lock(&self.state);
+        let Some(index) = state
+            .pending
+            .iter()
+            .position(|p| p.request.id == request_id)
+        else {
+            return Err(format!("error: unknown request: {request_id}"));
+        };
+        if state.pending[index].outcome.is_some() {
+            return Err(format!("error: unknown request: {request_id}"));
+        }
+        if Instant::now() >= state.pending[index].until {
+            state.pending[index].outcome = Some(LocalAccessOutcome::Expired);
+            drop(state);
+            self.changed.notify_all();
+            return Err("error: request expired".into());
+        }
+        let expected_ask = ask_label(&state.pending[index].window_label);
+        if expected_ask.as_deref() != Some(caller_label) {
+            return Err("error: only the Ask window can answer".into());
+        }
+
+        if !allow {
+            let note = note
+                .filter(|n| !n.is_empty())
+                .map(|n| n.chars().take(200).collect());
+            state.pending[index].outcome = Some(LocalAccessOutcome::Denied { note });
+            drop(state);
+            self.changed.notify_all();
+            return Ok(());
+        }
+
+        let preset_id = state.pending[index].request.preset_id.clone();
+        let canonical_folder = state.pending[index].canonical_folder.clone();
+        state.pending[index].outcome = Some(LocalAccessOutcome::Allowed);
+        for pending in &mut state.pending {
+            if pending.outcome.is_none()
+                && pending.request.preset_id == preset_id
+                && pending.canonical_folder.starts_with(&canonical_folder)
+            {
+                pending.outcome = Some(LocalAccessOutcome::Allowed);
+            }
+        }
+        state.insert_folder(&preset_id, canonical_folder);
+        self.publish(state);
+        Ok(())
     }
 
-    pub fn cancel(&self, _request_id: &str) {}
-
-    pub fn window_closed(&self, _label: &str) {}
-
-    pub fn clear_preset(&self, _preset_id: &str) {}
-
-    pub fn take_back(&self, _id: &str) -> Result<(), String> {
-        Err("error: not implemented".into())
+    pub fn cancel(&self, request_id: &str) {
+        let mut state = lock(&self.state);
+        if let Some(pending) = state
+            .pending
+            .iter_mut()
+            .find(|p| p.request.id == request_id && p.outcome.is_none())
+        {
+            pending.outcome = Some(LocalAccessOutcome::Stopped);
+            drop(state);
+            self.changed.notify_all();
+        }
     }
 
-    pub fn take_back_all(&self) {}
-
-    pub fn can_read(&self, _preset_id: &str, _canonical_path: &Path) -> bool {
-        false
+    pub fn window_closed(&self, label: &str) {
+        let mut state = lock(&self.state);
+        let mut changed = false;
+        for pending in &mut state.pending {
+            if pending.outcome.is_none()
+                && (pending.window_label == label
+                    || ask_label(&pending.window_label).as_deref() == Some(label))
+            {
+                pending.outcome = Some(LocalAccessOutcome::Stopped);
+                changed = true;
+            }
+        }
+        if changed {
+            drop(state);
+            self.changed.notify_all();
+        }
     }
 
+    pub fn clear_preset(&self, preset_id: &str) {
+        let mut state = lock(&self.state);
+        let before = state.folders.len();
+        state.folders.retain(|f| f.preset_id != preset_id);
+        let mut pending_changed = false;
+        for pending in &mut state.pending {
+            if pending.outcome.is_none() && pending.request.preset_id == preset_id {
+                pending.outcome = Some(LocalAccessOutcome::Denied { note: None });
+                pending_changed = true;
+            }
+        }
+        if state.folders.len() != before {
+            self.publish(state);
+        } else if pending_changed {
+            drop(state);
+            self.changed.notify_all();
+        }
+    }
+
+    pub fn take_back(&self, id: &str) -> Result<(), String> {
+        let mut state = lock(&self.state);
+        let idx = state
+            .folders
+            .iter()
+            .position(|f| f.id == id)
+            .ok_or_else(|| format!("error: unknown folder access: {id}"))?;
+        state.folders.remove(idx);
+        self.publish(state);
+        Ok(())
+    }
+
+    pub fn take_back_all(&self) {
+        let mut state = lock(&self.state);
+        let had_folders = !state.folders.is_empty();
+        state.folders.clear();
+        let mut pending_changed = false;
+        for pending in &mut state.pending {
+            if pending.outcome.is_none() {
+                pending.outcome = Some(LocalAccessOutcome::Denied { note: None });
+                pending_changed = true;
+            }
+        }
+        if had_folders {
+            self.publish(state);
+        } else if pending_changed {
+            drop(state);
+            self.changed.notify_all();
+        }
+    }
+
+    #[cfg(test)]
+    pub fn can_read(&self, preset_id: &str, canonical_path: &Path) -> bool {
+        lock(&self.state)
+            .find_folder(preset_id, canonical_path)
+            .is_some()
+    }
+
+    #[cfg(test)]
     pub fn allow_folder(
         &self,
-        _preset_id: &str,
-        _folder_path: &str,
+        preset_id: &str,
+        folder_path: &str,
     ) -> Result<FolderAccessRow, String> {
-        Err("error: not implemented".into())
+        let canonical = canonicalize_existing_str(folder_path)?;
+        let meta = std::fs::metadata(&canonical).map_err(|e| format!("error: {e}"))?;
+        if !meta.is_dir() {
+            return Err("error: allow_folder path must be an existing directory".into());
+        }
+        let mut state = lock(&self.state);
+        let row = state.insert_folder(preset_id, canonical);
+        self.publish(state);
+        Ok(row)
     }
 }
 

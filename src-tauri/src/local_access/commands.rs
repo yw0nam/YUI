@@ -1,1 +1,92 @@
 //! Tauri IPC commands for `local_access`.
+
+use super::fs_ops::LocalOpResponse;
+use super::store::{LocalAccessOutcome, LocalAccessSnapshot, LocalAccessStore};
+use std::sync::Arc;
+use tauri::{AppHandle, Manager, State, Window};
+
+type StoreState<'a> = State<'a, Arc<LocalAccessStore>>;
+
+#[tauri::command(async)]
+pub fn local_read_file(
+    window: Window,
+    store: StoreState<'_>,
+    preset_id: String,
+    path: String,
+    offset: Option<usize>,
+    limit: Option<usize>,
+    why: Option<String>,
+) -> LocalOpResponse {
+    store.read_file(
+        &preset_id,
+        window.label(),
+        &path,
+        offset,
+        limit,
+        why.as_deref(),
+    )
+}
+
+#[tauri::command(async)]
+pub fn local_search_files(
+    window: Window,
+    store: StoreState<'_>,
+    preset_id: String,
+    path: String,
+    query: String,
+    regex: Option<bool>,
+    why: Option<String>,
+) -> LocalOpResponse {
+    store.search_files(
+        &preset_id,
+        window.label(),
+        &path,
+        &query,
+        regex,
+        why.as_deref(),
+    )
+}
+
+#[tauri::command]
+pub async fn local_access_wait(app: AppHandle, request_id: String) -> LocalAccessOutcome {
+    let store = app.state::<Arc<LocalAccessStore>>().inner().clone();
+    tauri::async_runtime::spawn_blocking(move || store.wait(&request_id))
+        .await
+        .unwrap_or(LocalAccessOutcome::Stopped)
+}
+
+#[tauri::command]
+pub fn local_access_cancel(store: StoreState<'_>, request_id: String) {
+    store.cancel(&request_id);
+}
+
+#[tauri::command]
+pub fn local_access_clear_preset(store: StoreState<'_>, preset_id: String) {
+    store.clear_preset(&preset_id);
+}
+
+#[tauri::command]
+pub fn local_access_answer(
+    window: Window,
+    store: StoreState<'_>,
+    request_id: String,
+    allow: bool,
+    note: Option<String>,
+) -> Result<(), String> {
+    store.answer(&request_id, window.label(), allow, note)
+}
+
+#[tauri::command]
+pub fn local_access_snapshot(store: StoreState<'_>) -> LocalAccessSnapshot {
+    store.snapshot()
+}
+
+#[tauri::command]
+pub fn local_access_take_back(store: StoreState<'_>, id: String) -> Result<(), String> {
+    store.take_back(&id)
+}
+
+#[tauri::command]
+pub fn local_access_take_back_all(store: StoreState<'_>) {
+    store.take_back_all();
+}

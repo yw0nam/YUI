@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "local-access",
+  "description": "pet windows run gated local read and search operations and clear preset folder access",
+  "windows": [
+    "main",
+    "pet-*"
+  ],
+  "permissions": [
+    "allow-local-read-file",
+    "allow-local-search-files",
+    "allow-local-access-wait",
+    "allow-local-access-cancel",
+    "allow-local-access-clear-preset"
+  ]
+}

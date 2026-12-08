@@ -11,6 +11,10 @@
     "core:window:allow-destroy",
     "log:default",
     "allow-import-dropped-card",
+    "allow-local-access-snapshot",
+    "allow-local-access-take-back",
+    "allow-local-access-take-back-all",
+    "allow-local-access-clear-preset",
     "cors-fetch:default",
     {
       "identifier": "opener:allow-open-url",

@@ -5,10 +5,7 @@ pub mod fs_ops;
 pub mod path_guard;
 pub mod store;
 
-pub use fs_ops::LocalOpResponse;
-pub use store::{
-    FolderAccessRow, LocalAccessOutcome, LocalAccessRequest, LocalAccessSnapshot, LocalAccessStore,
-};
+use store::LocalAccessStore;
 
 use std::sync::Arc;
 use std::time::Duration;

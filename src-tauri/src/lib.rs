@@ -103,6 +103,8 @@ pub fn run() {
             dropped_files::on_window_event(_window, _event);
             #[cfg(desktop)]
             window_dock::on_window_event(_window, _event);
+            #[cfg(desktop)]
+            local_access::on_window_event(_window, _event);
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

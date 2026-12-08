@@ -1,8 +1,16 @@
-// A Tauri command takes no file path from the webview: the dialog opens in Rust and the command
-// resolves the path itself (`src-tauri/src/card_import.rs`). Fails on a `#[command]` fn whose
-// parameters carry `FilePath`, `PathBuf`, `&Path`, or a name containing `path`.
+// A path from the webview may name a target; only Rust-held state authorizes access to it.
+// Fails on a `#[command]` fn whose parameters carry `FilePath`, `PathBuf`, `&Path`, or a name
+// containing `path`, except commands that gate through the `local_access` store.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+
+const ALLOWED_LOCAL_ACCESS_COMMANDS = new Map([
+  ["local_read_file", "gates every read through LocalAccessStore folder access and cap_std::fs::Dir"],
+  [
+    "local_search_files",
+    "gates every search through LocalAccessStore folder access and cap_std::fs::Dir",
+  ],
+]);
 
 const files = [];
 const walk = (dir) => {
@@ -14,12 +22,15 @@ const walk = (dir) => {
 };
 walk("src-tauri/src");
 
+const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 const command =
-  /#\[(?:tauri::)?command\]\s*pub\s+(?:async\s+)?fn\s+(\w+)\s*(?:<[^>]*>)?\s*\(([^)]*)\)/g;
+  /#\[(?:tauri::)?command(?:\([^)]*\))?\]\s*pub\s+(?:async\s+)?fn\s+(\w+)\s*(?:<[^>]*>)?\s*\(([^)]*)\)/g;
 const pathParam = /FilePath|PathBuf|&\s*Path\b|\w*path\w*\s*:/;
 const bad = [];
 for (const file of files) {
-  for (const m of readFileSync(file, "utf8").matchAll(command)) {
+  const src = stripComments(readFileSync(file, "utf8"));
+  for (const m of src.matchAll(command)) {
+    if (ALLOWED_LOCAL_ACCESS_COMMANDS.has(m[1])) continue;
     if (pathParam.test(m[2])) bad.push(`${file}: ${m[1]}(${m[2].trim()})`);
   }
 }

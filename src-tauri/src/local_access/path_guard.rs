@@ -37,12 +37,14 @@ pub fn validate_raw_path(raw: &str) -> Result<&Path, String> {
 }
 
 /// Canonicalizes an existing path, returning `Err` on invalid path or I/O failure.
-pub fn canonicalize_existing(raw: &str) -> Result<PathBuf, LocalOpResponse> {
-    let path = validate_raw_path(raw).map_err(|message| LocalOpResponse::Error { message })?;
-    std::fs::canonicalize(path).map_err(|err| map_io_error(path, err))
+pub fn canonicalize_existing(raw: &str) -> Result<PathBuf, Box<LocalOpResponse>> {
+    let path =
+        validate_raw_path(raw).map_err(|message| Box::new(LocalOpResponse::Error { message }))?;
+    std::fs::canonicalize(path).map_err(|err| Box::new(map_io_error(path, err)))
 }
 
 /// Canonicalizes an existing path, returning a plain `String` error for store/command APIs.
+#[cfg(test)]
 pub fn canonicalize_existing_str(raw: &str) -> Result<PathBuf, String> {
     let path = validate_raw_path(raw)?;
     std::fs::canonicalize(path).map_err(|err| format!("error: {err}"))
