@@ -348,15 +348,15 @@ impl LocalAccessStore {
         if state.pending[index].outcome.is_some() {
             return Err(format!("error: unknown request: {request_id}"));
         }
+        let expected_ask = ask_label(&state.pending[index].window_label);
+        if expected_ask.as_deref() != Some(caller_label) {
+            return Err("error: only the Ask window can answer".into());
+        }
         if Instant::now() >= state.pending[index].until {
             state.pending[index].outcome = Some(LocalAccessOutcome::Expired);
             drop(state);
             self.changed.notify_all();
             return Err("error: request expired".into());
-        }
-        let expected_ask = ask_label(&state.pending[index].window_label);
-        if expected_ask.as_deref() != Some(caller_label) {
-            return Err("error: only the Ask window can answer".into());
         }
 
         if !allow {
