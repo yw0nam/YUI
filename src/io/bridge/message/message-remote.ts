@@ -145,7 +145,7 @@ export function createRemoteSurfaces(
         for (const cb of stopHandlers) cb();
         break;
       case "file-remove":
-        for (const cb of fileRemoveHandlers) cb(op.token);
+        if (typeof op.token === "string") for (const cb of fileRemoveHandlers) cb(op.token);
         break;
       case "input-open":
         inputOpen = op.open;
