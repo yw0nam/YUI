@@ -109,6 +109,7 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 
 describe("tauri-frame-window", () => {
   beforeEach(() => {
+    vi.stubGlobal("navigator", { platform: "Linux" });
     vi.mocked(invoke).mockResolvedValue(undefined as never);
     vi.mocked(getCurrentWindow).mockReturnValue(asWindow(fakeWindow({ label: "main" })));
     vi.mocked(availableMonitors).mockResolvedValue([]);
@@ -313,5 +314,45 @@ describe("tauri-frame-window", () => {
 
     expect(win.setSize).not.toHaveBeenCalled();
     expect(win.setPosition).not.toHaveBeenCalled();
+  });
+});
+
+describe("macOS frame read", () => {
+  const FRAMES = {
+    outer: { x: 1018, y: -760.5, width: 400, height: 600 },
+    content: { x: 1018, y: -732.5, width: 400, height: 572 },
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal("navigator", { platform: "MacIntel" });
+    vi.mocked(invoke).mockResolvedValue(FRAMES as never);
+  });
+
+  it("macOS: reads the frame in one native read, not the physical position over a separately read scale", async () => {
+    const win = fakeWindow({
+      label: "pet-a",
+      position: { x: 2036, y: -1521 },
+      size: { width: 800, height: 1200 },
+      scale: 1,
+    });
+
+    await expect(screenWindow(asWindow(win)).frame()).resolves.toEqual({
+      x: 1018,
+      y: -760.5,
+      width: 400,
+      height: 600,
+    });
+    expect(invoke).toHaveBeenCalledWith("window_frame_logical", { label: "pet-a" });
+  });
+
+  it("macOS: reads the content frame from the same native read", async () => {
+    const win = fakeWindow({ label: "pet-a" });
+
+    await expect(screenWindow(asWindow(win)).contentFrame()).resolves.toEqual({
+      x: 1018,
+      y: -732.5,
+      width: 400,
+      height: 572,
+    });
   });
 });

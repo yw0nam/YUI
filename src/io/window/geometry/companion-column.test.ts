@@ -18,6 +18,9 @@ const warn = vi.hoisted(() => vi.fn());
 
 vi.mock("../../../logger", () => ({ createLogger: () => ({ warn }) }));
 
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn(),
+}));
 vi.mock("../../../tauri-env", () => ({
   isTauri: () => true,
   isMacOS: () => true,
@@ -34,12 +37,17 @@ vi.mock("@tauri-apps/api/dpi", () => ({
   PhysicalSize: class {},
 }));
 
+import { invoke } from "@tauri-apps/api/core";
 import { focusWindow, startDragging, wireCompanionColumn } from "./companion-column";
 
 beforeEach(() => {
   win.outerPosition.mockResolvedValue({ x: 10, y: 20 });
   win.outerSize.mockResolvedValue({ width: 340, height: 44 });
   win.scaleFactor.mockResolvedValue(1);
+  vi.mocked(invoke).mockResolvedValue({
+    outer: { x: 10, y: 20, width: 340, height: 44 },
+    content: { x: 10, y: 20, width: 340, height: 44 },
+  } as never);
   // The first listener is the window's own report; the guard registers the second one.
   win.onMoved.mockResolvedValueOnce(win.unlistenMoved).mockResolvedValue(() => {});
   win.onResized.mockResolvedValue(() => {});
@@ -76,7 +84,9 @@ it.each([
   );
 
   win.onMoved.mock.calls[0]![0]();
-  await vi.waitFor(() => expect(win.outerPosition).toHaveBeenCalled());
+  await vi.waitFor(() =>
+    expect(invoke).toHaveBeenCalledWith("window_frame_logical", { label: "message" }),
+  );
   await new Promise((resolve) => setTimeout(resolve, 0));
   if (disposed) expect(setPosition).not.toHaveBeenCalled();
   else expect(setPosition).toHaveBeenCalledWith(10, 20);

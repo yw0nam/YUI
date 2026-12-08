@@ -31,6 +31,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("createUnifiedWindowController", () => {
   it("creates the window taking the click that activates it", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
+    vi.stubGlobal("navigator", { platform: "Linux" });
     createUnifiedWindowController({
       get: () => ({ screenX: null, screenY: null }) as never,
       reloadFromStorage() {},

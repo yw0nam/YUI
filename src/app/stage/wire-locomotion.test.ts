@@ -128,6 +128,7 @@ describe("wireLocomotion", () => {
 
   beforeEach(() => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
+    vi.stubGlobal("navigator", { platform: "Linux" });
   });
 
   afterEach(() => {
