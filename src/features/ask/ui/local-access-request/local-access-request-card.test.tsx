@@ -33,10 +33,7 @@ function frame(over: Partial<LocalAccessRequestFrame> = {}): LocalAccessRequestF
   };
 }
 
-function renderCard(
-  f: LocalAccessRequestFrame = frame(),
-  answer: LocalAccessAnswerPort = vi.fn(),
-) {
+function renderCard(f: LocalAccessRequestFrame = frame(), answer: LocalAccessAnswerPort = vi.fn()) {
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   act(() => root.render(<LocalAccessRequestCard frame={f} answer={answer} />));

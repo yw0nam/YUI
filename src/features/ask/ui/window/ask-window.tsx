@@ -184,7 +184,10 @@ export function AskWindow({
               <span key={keyOf(frame)} className="yui-ask-window__time-slot" hidden={i !== at}>
                 <Countdown
                   expiresAt={
-                    frame.type === "plugin_request" && frame.phase ? undefined : frame.expires_at
+                    (frame.type === "plugin_request" || frame.type === "local_access_request") &&
+                    frame.phase
+                      ? undefined
+                      : frame.expires_at
                   }
                 />
               </span>

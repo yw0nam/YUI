@@ -62,6 +62,19 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
     threads: { threads: () => [] },
     requestPlugin: vi.fn(),
     run: stubYuiRunPorts(),
+    localAccess: {
+      client: {
+        readFile: vi.fn(async () => ({ status: "ok" as const, text: "" })),
+        searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
+        wait: vi.fn(async () => ({ outcome: "allowed" as const })),
+        cancel: vi.fn(async () => {}),
+      },
+      presetId: () => "default",
+      asks: { put: vi.fn(), remove: vi.fn() },
+      characterName: () => "Yui",
+      onOsPermissionDenied: vi.fn(),
+      onAccessTimedOut: vi.fn(),
+    },
   });
 }
 
@@ -191,5 +204,11 @@ it("declares yui_read_file and yui_search_files in main and bound Tauri windows 
 
   const readTool = boundTools.find((t) => t.name === "yui_read_file")!;
   expect(await readTool.execute({ path: "/tmp/a.txt" })).toBe("1\thi");
-  expect(readFile).toHaveBeenCalledExactlyOnceWith("mio", "/tmp/a.txt", undefined, undefined, undefined);
+  expect(readFile).toHaveBeenCalledExactlyOnceWith(
+    "mio",
+    "/tmp/a.txt",
+    undefined,
+    undefined,
+    undefined,
+  );
 });

@@ -40,7 +40,8 @@ export const keyOf = (frame: AskWindowFrame): string =>
 
 /** A page waiting for an answer: an Ask, or a request outside a phase. */
 export const waiting = (frame: AskWindowFrame): boolean =>
-  frame.type !== "plugin_request" || frame.phase === undefined;
+  (frame.type !== "plugin_request" && frame.type !== "local_access_request") ||
+  frame.phase === undefined;
 
 /** The index of the shown page, or -1. */
 export const shownIndex = (state: AskWindowState): number =>

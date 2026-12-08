@@ -23,7 +23,11 @@ export interface AskChip {
 function nearestDeadline(frames: AskWindowFrame[]): number | undefined {
   let at: number | undefined;
   for (const frame of frames) {
-    if (frame.type === "plugin_request" && frame.phase !== undefined) continue;
+    if (
+      (frame.type === "plugin_request" || frame.type === "local_access_request") &&
+      frame.phase !== undefined
+    )
+      continue;
     if (frame.expires_at === undefined) continue;
     if (at === undefined || frame.expires_at < at) at = frame.expires_at;
   }

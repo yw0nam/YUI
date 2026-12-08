@@ -4,5 +4,7 @@
   "generate_express",
   "rate_relation",
   "yui_look_screen",
-  "yui_run"
+  "yui_read_file",
+  "yui_run",
+  "yui_search_files"
 ]

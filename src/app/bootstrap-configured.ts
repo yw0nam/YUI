@@ -20,6 +20,7 @@ import {
   createCharacterMenuPorts,
   wireCharacterMenu,
 } from "../features/character-menu";
+import { createPetLocalAccessClient } from "../features/local-access";
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
@@ -38,6 +39,7 @@ import { createMcpHost } from "../io/mcp-host/mcp-host";
 import { watchSkillCommands } from "../io/mcp-host/skill-commands";
 import type { ThreadsClient } from "../io/threads/threads-client";
 import { threadsWaitingProvider } from "../io/threads/threads-waiting";
+import { filesSettingsOpener } from "../io/window/capture/open-screen-settings";
 import type { ScreenCapturer } from "../io/window/capture/screen-source-provider";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
 import { createFootprintReader } from "../io/window/geometry/footprint";
@@ -60,6 +62,7 @@ import type { TurnNoticeStore } from "../ui/chips/turn-notice";
 import { t } from "../ui/i18n";
 import { maybeShowFirstRunHint } from "../ui/notices/first-run-hint";
 import { wireIngressDeadNotice } from "../ui/notices/ingress-dead-notice";
+import { localAccessBlockedNotice } from "../ui/notices/local-access-blocked";
 import { wireDndRoot } from "./dnd/wire-dnd-root";
 import { wireTrayDnd } from "./dnd/wire-tray-dnd";
 import { quickControlsConfigDefaults } from "./settings/config-defaults";
@@ -142,7 +145,7 @@ export interface ConfiguredBootstrapHandles {
   sitter: Pick<Sitter, "sitDown">;
   /** The avatar executor and her seat, which Thread reactions read. */
   locomotion: Pick<ReturnType<typeof wireLocomotion>, "getAvatarExecutor" | "armedSit">;
-  /** The tools beside generate_express: yui_run, and in main body_action and yui_look_screen; none outside Tauri. */
+  /** The tools beside generate_express: yui_run, yui_read_file, yui_search_files, and in main body_action and yui_look_screen; none outside Tauri. */
   windowTools: readonly ClientTool[];
   /** Cancels the in-flight turn, cuts the outstanding push turns and stops the queued speech. */
   stopTurn: () => void;
@@ -256,6 +259,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       name: phase1.menuHost.name,
     });
     register(asks.dispose);
+    const localAccess = createPetLocalAccessClient();
     const petTools = createPetWindowTools({
       bound: phase1.bound === true,
       footprint,
@@ -282,6 +286,20 @@ const realFactories: ConfiguredBootstrapFactories = {
         vrm: phase1.vrm,
         speaker: phase1.speaker,
       }),
+      localAccess: {
+        client: localAccess,
+        presetId: presetIdForWindow,
+        asks,
+        characterName: phase1.menuHost.name,
+        onOsPermissionDenied: () => {
+          phase1.turnNotice.show(
+            localAccessBlockedNotice(filesSettingsOpener({ tauri: isTauri(), mac: isMacOS() })),
+          );
+        },
+        onAccessTimedOut: () => {
+          phase1.turnNotice.show({ message: t("local_access.timed_out") });
+        },
+      },
     });
     const card = wireCard({
       agentSettings: settings.agentSettings,
@@ -568,6 +586,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           pushSocket: phase1.pushSocket,
           threads: phase1.threads,
           stopTurn: () => void stopTurn(),
+          clearLocalAccess: () => localAccess.clearPreset(presetIdForWindow()),
         }),
       }),
     );

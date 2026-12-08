@@ -34,6 +34,8 @@ const en: Record<string, string> = {
   "tool.file": "Reading…",
   "tool.read_file": "Reading…",
   "tool.write_file": "Writing…",
+  "tool.yui_read_file": "Reading files…",
+  "tool.yui_search_files": "Searching files…",
 
   // voice state labels
   "voice.state.idle": "Idle",
@@ -1258,6 +1260,26 @@ const en: Record<string, string> = {
 
   // reasoning
   "think.chip": "Reasoning",
+
+  // folder access (Ask card, notices, Settings -> Permissions)
+  "local_access.os_blocked": "macOS blocked folder",
+  "local_access.os_blocked_other": "OS blocked folder",
+  "local_access.open_privacy": "Open Privacy settings",
+  "local_access.timed_out": "Access timed out",
+  "local_access.ask.title_read": "{name} wants to read files",
+  "local_access.ask.aria_folder": "Folder access request waiting for your answer",
+  "local_access.ask.scope_read": "Read files in this folder for this session",
+  "local_access.ask.foot_folder": "Take back any time in Settings › Permissions.",
+  "local_access.ask.expired": "Time ran out, so access was not granted",
+  "local_access.perms.title": "Folder access",
+  "local_access.perms.take_back": "Take back",
+  "local_access.perms.take_back_aria": "Take back {name}",
+  "local_access.perms.take_back_all": "Take back all",
+  "local_access.perms.note": "Allowed for this session only. Quitting YUI clears every row.",
+  "local_access.perms.scope_read": "Read",
+  "local_access.perms.empty_title": "No folders allowed in this session.",
+  "local_access.perms.empty_sub": "Allow a folder when she asks to read files in it.",
+  "local_access.perms.err_take_back": "Could not take back access.",
 
   // system tray
   "tray.toggle": "Show / Hide Character",

@@ -34,6 +34,8 @@ const ko: Record<string, string> = {
   "tool.file": "Reading…",
   "tool.read_file": "Reading…",
   "tool.write_file": "Writing…",
+  "tool.yui_read_file": "Reading files…",
+  "tool.yui_search_files": "Searching files…",
 
   // voice state labels
   "voice.state.idle": "대기 중",
@@ -1247,6 +1249,26 @@ const ko: Record<string, string> = {
 
   // reasoning
   "think.chip": "추론",
+
+  // folder access
+  "local_access.os_blocked": "macOS가 폴더 접근을 막았어요",
+  "local_access.os_blocked_other": "OS가 폴더 접근을 막았어요",
+  "local_access.open_privacy": "개인정보 설정 열기",
+  "local_access.timed_out": "접근 요청 시간이 지났어요",
+  "local_access.ask.title_read": "{name}이(가) 파일을 읽고 싶어 해요",
+  "local_access.ask.aria_folder": "답변을 기다리는 폴더 접근 요청",
+  "local_access.ask.scope_read": "이번 세션 동안 이 폴더의 파일을 읽어요",
+  "local_access.ask.foot_folder": "설정 › 권한에서 언제든 거둘 수 있어요.",
+  "local_access.ask.expired": "시간이 지나 접근을 허용하지 않았어요",
+  "local_access.perms.title": "폴더 접근",
+  "local_access.perms.take_back": "거두기",
+  "local_access.perms.take_back_aria": "{name} 접근 거두기",
+  "local_access.perms.take_back_all": "모두 거두기",
+  "local_access.perms.note": "이번 세션에만 허용돼요. YUI를 종료하면 모든 항목이 지워져요.",
+  "local_access.perms.scope_read": "읽기",
+  "local_access.perms.empty_title": "이번 세션에 허용된 폴더가 없어요.",
+  "local_access.perms.empty_sub": "파일을 읽으려고 요청할 때 폴더를 허용해 주세요.",
+  "local_access.perms.err_take_back": "접근을 거두지 못했어요.",
 
   // system tray
   "tray.toggle": "캐릭터 보이기 / 숨기기",

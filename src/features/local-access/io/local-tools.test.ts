@@ -124,7 +124,10 @@ describe("createLocalAccessTools", () => {
           type: "object",
           properties: {
             path: { type: "string", description: "absolute file or directory path" },
-            offset: { type: "integer", description: "1-based first line, or first directory entry" },
+            offset: {
+              type: "integer",
+              description: "1-based first line, or first directory entry",
+            },
             limit: { type: "integer", description: "most lines or directory entries to return" },
             why: {
               type: "string",
@@ -235,14 +238,19 @@ describe("createLocalAccessTools", () => {
 
   it.each([
     ["denied", { outcome: "denied" } as const],
-    ["denied: Use the export folder instead", { outcome: "denied", note: "Use the export folder instead" } as const],
+    [
+      "denied: Use the export folder instead",
+      { outcome: "denied", note: "Use the export folder instead" } as const,
+    ],
   ])("returns %s when the Ask outcome is %j and removes the frame", async (expected, outcome) => {
     const h = harness({
       readFile: async () => ({ status: "needs_grant", request: requestFixture() }),
       wait: async () => outcome,
     });
 
-    const out = await h.tool("yui_read_file").execute({ path: "/Users/alice/Desktop/docs/notes.md" });
+    const out = await h
+      .tool("yui_read_file")
+      .execute({ path: "/Users/alice/Desktop/docs/notes.md" });
 
     expect(out).toBe(expected);
     expect(h.readSpy).toHaveBeenCalledTimes(1);
@@ -257,7 +265,9 @@ describe("createLocalAccessTools", () => {
       wait: async () => ({ outcome: "expired" }),
     });
 
-    const out = await h.tool("yui_read_file").execute({ path: "/Users/alice/Desktop/docs/notes.md" });
+    const out = await h
+      .tool("yui_read_file")
+      .execute({ path: "/Users/alice/Desktop/docs/notes.md" });
 
     expect(out).toBe("denied: no answer in 60 s");
     expect(h.onAccessTimedOut).toHaveBeenCalledTimes(1);
@@ -284,7 +294,9 @@ describe("createLocalAccessTools", () => {
     const preAborted = new AbortController();
     preAborted.abort();
     const hPre = harness();
-    const preResult = await hPre.tool("yui_read_file").execute({ path: "/tmp/a" }, preAborted.signal);
+    const preResult = await hPre
+      .tool("yui_read_file")
+      .execute({ path: "/tmp/a" }, preAborted.signal);
     expect(preResult).toBe("error: turn stopped");
     expect(hPre.readSpy).not.toHaveBeenCalled();
 

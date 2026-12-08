@@ -34,6 +34,8 @@ export function createHistoryPage(deps: {
   sessionStore?: ReturnType<typeof createSessionStore>;
   /** Tells the preset's other windows, and this window's greeting, that a new session opened. */
   announceSessionReset?: () => void;
+  /** Clears this preset's folder access on Start fresh before the new session is announced. */
+  clearLocalAccess?: () => Promise<void> | void;
   /** The push transport — "Start fresh" resets the conversation on it in push mode. */
   pushSocket?: PushSocketPanelPort;
   /** Whether push chat is the effective protocol. */
@@ -65,6 +67,7 @@ export function createHistoryPage(deps: {
         void resetConversation({
           transcript,
           ...session,
+          clearLocalAccess: deps.clearLocalAccess,
           announceSessionReset: deps.announceSessionReset,
           push: deps.isPushMode() ? pushSocket : undefined,
           log: deps.log,

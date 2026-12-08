@@ -1,0 +1,57 @@
+/* Session folder access rows inside Settings › Permissions › Folder access. */
+
+.yui-local-access__label {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yui-local-access__sub {
+  overflow-wrap: anywhere;
+}
+
+.yui-local-access__path {
+  font-family: var(--yui-font);
+  overflow-wrap: anywhere;
+}
+
+.yui-local-access__revoke {
+  flex: none;
+  white-space: nowrap;
+}
+
+.yui-local-access__title:focus {
+  outline: none;
+}
+
+.yui-local-access__title:focus-visible {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius-link);
+}
+
+.yui-local-access__error {
+  margin: 0 0 0.5rem;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-danger);
+  line-height: 1.45;
+}
+
+.yui-local-empty {
+  padding: 0.75rem 0.875rem;
+}
+
+.yui-local-empty__title {
+  margin: 0;
+  font-size: var(--yui-fs-body);
+  font-weight: 500;
+  color: var(--yui-text-mute);
+  line-height: 1.4;
+}
+
+.yui-local-empty__sub {
+  margin: 0.2rem 0 0;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  line-height: 1.45;
+}

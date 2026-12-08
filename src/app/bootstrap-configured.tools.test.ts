@@ -13,9 +13,21 @@ it.each([
   [
     true,
     false,
-    ["rate_relation", "address_character", "body_action", "yui_look_screen", "yui_run"],
+    [
+      "rate_relation",
+      "address_character",
+      "body_action",
+      "yui_look_screen",
+      "yui_run",
+      "yui_read_file",
+      "yui_search_files",
+    ],
   ],
-  [true, true, ["rate_relation", "address_character", "yui_run"]],
+  [
+    true,
+    true,
+    ["rate_relation", "address_character", "yui_run", "yui_read_file", "yui_search_files"],
+  ],
   [false, false, ["rate_relation", "address_character"]],
 ])("a pet window (tauri: %s, bound: %s) declares %j", async (tauri, bound, names) => {
   vi.stubGlobal("__TAURI_INTERNALS__", tauri ? {} : undefined);
