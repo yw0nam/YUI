@@ -329,7 +329,7 @@ header h1 {
   <header>
     <span class="mute">mocks/settings · #2420 · D-181</span>
     <h1>Permissions: Local Files and Commands (#2420)</h1>
-    <p class="lede">Settings › Permissions (<code>Applies to every character</code>) showing shipped folder rows alongside exact-match session command allowances (mono command label over <code>&lt;preset&gt; · &lt;folder&gt; · this exact command</code>), space-first wrapping for long commands, live <b>Take back</b> with focus handoff, <b>Take back all</b> at 2+ rows, and the empty state.</p>
+    <p class="lede">Settings › Permissions (<code>Applies to every character</code>) showing shipped folder rows alongside exact-match session command allowances (mono command label over <code>&lt;preset&gt; · this exact command in &lt;folder&gt;</code>), space-first wrapping for long commands, live <b>Take back</b> with focus handoff, <b>Take back all</b> at 2+ rows, and the empty state.</p>
   </header>
 
   <section class="bar" aria-label="Mock display controls">
@@ -379,7 +379,7 @@ header h1 {
   <section class="mock-notes" aria-label="Implementation notes">
     <h2>Implementation notes (wrapping &amp; DESIGN.md)</h2>
     <ul>
-      <li><b>Row structure:</b> Command rows put the full command alone in the label (<code>--yui-font-mono</code> at the sub size, <code>overflow-wrap: break-word</code>) and put <code>&lt;preset&gt; · &lt;folder&gt; · this exact command</code> in the sub-line in Pretendard, parallel to the folder rows' <code>&lt;path&gt; · &lt;scope&gt;</code> sub-line. <b>Take back</b> keeps <code>aria-label="Take back {command} for {preset}"</code>.</li>
+      <li><b>Row structure:</b> Command rows put the full command alone in the label (<code>--yui-font-mono</code> at the sub size, <code>overflow-wrap: break-word</code>) and put <code>&lt;preset&gt; · this exact command in &lt;folder&gt;</code> in the sub-line in Pretendard, parallel to the folder rows' <code>&lt;path&gt; · &lt;scope&gt;</code> sub-line. <b>Take back</b> keeps <code>aria-label="Take back {command} for {preset}"</code>.</li>
       <li><b>Space-first command wrapping:</b> Command text breaks at spaces first and breaks inside a single token only when that token exceeds the line (<code>overflow-wrap: break-word</code>, not <code>anywhere</code>), with a <code>title</code> attribute carrying the full string.</li>
       <li><b>DESIGN.md §3 Typography addition:</b> Extend the approved-command monospace exception (<code>--yui-font-mono</code> at the sub size, <code>overflow-wrap: break-word</code>) from the Plugin request card's launch command to a command the user reads before approving on the <code>yui_exec</code> Ask card and its active allowance row in Settings › Permissions › Local files and commands.</li>
     </ul>
@@ -508,7 +508,7 @@ header h1 {
       screenRequests: true,
       rows: POPULATED_ROWS,
       initialFocusId: null,
-      note: "Shipped folder rows keep <code>&lt;name&gt; · &lt;preset&gt;</code> over <code>&lt;path&gt; · &lt;scope&gt;</code> in Pretendard. Command allowance rows put the full command alone in the label (<code>--yui-font-mono</code>, D-123) and carry <code>&lt;preset&gt; · &lt;folder&gt; · this exact command</code> in Pretendard on the sub-line. Long commands break at spaces first and only break inside a single token longer than the line (<code>overflow-wrap: break-word</code>), with a <code>title</code> attribute so every flag stays auditable at <code>880 × 640</code> and <code>140%</code> text. <b>Take back all</b> shows at 2+ rows.",
+      note: "Shipped folder rows keep <code>&lt;name&gt; · &lt;preset&gt;</code> over <code>&lt;path&gt; · &lt;scope&gt;</code> in Pretendard. Command allowance rows put the full command alone in the label (<code>--yui-font-mono</code>, D-123) and carry <code>&lt;preset&gt; · this exact command in &lt;folder&gt;</code> in Pretendard on the sub-line. Long commands break at spaces first and only break inside a single token longer than the line (<code>overflow-wrap: break-word</code>), with a <code>title</code> attribute so every flag stays auditable at <code>880 × 640</code> and <code>140%</code> text. <b>Take back all</b> shows at 2+ rows.",
     },
     {
       id: "after-take-back",
@@ -623,7 +623,7 @@ header h1 {
             ? `<code class="yui-local-access__cmd" title="${esc(r.command)}">${esc(r.command)}</code>`
             : `${esc(r.name)} · ${esc(r.preset)}`;
           const subInner = isCmd
-            ? `${esc(r.preset)} · <span class="yui-local-access__path">${esc(r.path)}</span> · ${esc(r.scope)}`
+            ? `${esc(r.preset)} · ${esc(r.scope)} in <span class="yui-local-access__path">${esc(r.path)}</span>`
             : `<span class="yui-local-access__path">${esc(r.path)}</span> · ${esc(r.scope)}`;
           const ariaTarget = isCmd ? r.command : r.name;
           const focusCls = state.focusHintId === r.id ? " mock-focus-ring" : "";
