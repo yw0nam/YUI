@@ -648,7 +648,9 @@ A symlink as the last part of the path is followed while its target stays inside
 
 A symlink inside a searched folder is skipped, never followed, and a search whose starting path is a symlink that leaves the folder answers `error: refused to follow symlink`.
 
-When no folder the preset can read contains the path's parent, the whole path is resolved first, symlinks followed, and the Access request names the folder the resolved target sits in ([Folder access](#folder-access-and-the-ask-card)).
+When no folder the preset can read contains the path's parent, the Access request names a folder ([Folder access](#folder-access-and-the-ask-card)): the path itself when it is a directory and not a symlink, otherwise its resolved parent.
+
+A symlink whose target leaves that folder still answers `error: refused to follow symlink` after Allow.
 
 A FIFO or other special file answers `error: unsupported file type` on a read, and a search skips it.
 
