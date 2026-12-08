@@ -2,7 +2,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { type WebSocket, WebSocketServer } from "openclaw/plugin-sdk/websocket-runtime";
 import type { Chats } from "./chats.js";
-import { type Frame, MAX_FRAME_BYTES } from "./frames.js";
+import { type Frame, inboundFrameCap, MAX_TURN_BYTES } from "./frames.js";
 
 const CLOSE_UNAUTHORIZED = 4401;
 const CLOSE_NO_HELLO = 1008;
@@ -33,7 +33,7 @@ function sameKey(given: unknown, key: string): boolean {
 
 export async function serveSockets(options: SocketOptions): Promise<{ close: () => Promise<void> }> {
   const { chats, key, log } = options;
-  const server = new WebSocketServer({ host: options.host, port: options.port, path: "/ws", maxPayload: MAX_FRAME_BYTES });
+  const server = new WebSocketServer({ host: options.host, port: options.port, path: "/ws", maxPayload: MAX_TURN_BYTES });
   await new Promise<void>((resolve, reject) => {
     server.once("listening", resolve);
     server.once("error", reject);
@@ -64,6 +64,10 @@ export async function serveSockets(options: SocketOptions): Promise<{ close: () 
     });
     socket.on("message", (data: Buffer, isBinary: boolean) => {
       const frame = isBinary ? null : parse(String(data));
+      if (frame && data.byteLength > inboundFrameCap(frame)) {
+        log?.warn?.(`yui: dropped an oversize ${frame.type} frame (${data.byteLength} bytes)`);
+        return;
+      }
       if (!chatId) chatId = greet(socket, frame);
       else if (frame?.type === "vocabulary" || frame?.type === "tools") chats.declare(chatId, frame);
       else if (frame) options.onFrame(chatId, frame);
