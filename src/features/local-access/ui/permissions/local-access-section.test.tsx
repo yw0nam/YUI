@@ -105,8 +105,8 @@ describe("createLocalAccessSection", () => {
 
   it("formats each read folder row with preset name, path, Read label, and Take back button", () => {
     const rows: FolderAccessRow[] = [
-      { id: "access-1", preset_id: "default", name: "docs", display_path: "~/Desktop/docs" },
-      { id: "access-2", preset_id: "mio", name: "notes", display_path: "~/Documents/notes" },
+      { id: "access-1", preset_id: "default", name: "docs", display_path: "~/Desktop/docs", kind: "folder", access: "read" },
+      { id: "access-2", preset_id: "mio", name: "notes", display_path: "~/Documents/notes", kind: "folder", access: "read" },
     ];
     const { host } = mountSection(rows);
 
@@ -145,9 +145,9 @@ describe("createLocalAccessSection", () => {
 
   it("keeps a row until takeBack resolves, then removes it, hides Take back all below 2 rows, and moves focus", async () => {
     const rows: FolderAccessRow[] = [
-      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs" },
-      { id: "a2", preset_id: "default", name: "src", display_path: "~/src" },
-      { id: "a3", preset_id: "default", name: "tmp", display_path: "~/tmp" },
+      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs", kind: "folder", access: "read" },
+      { id: "a2", preset_id: "default", name: "src", display_path: "~/src", kind: "folder", access: "read" },
+      { id: "a3", preset_id: "default", name: "tmp", display_path: "~/tmp", kind: "folder", access: "read" },
     ];
     const { host, takeBack } = mountSection(rows);
     let resolveFirst!: () => void;
@@ -203,7 +203,7 @@ describe("createLocalAccessSection", () => {
 
   it("keeps the row and shows an inline error when takeBack rejects", async () => {
     const rows: FolderAccessRow[] = [
-      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs" },
+      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs", kind: "folder", access: "read" },
     ];
     const { host, view, takeBack } = mountSection(rows);
     takeBack.mockRejectedValueOnce(new Error("ipc failed"));
@@ -225,8 +225,8 @@ describe("createLocalAccessSection", () => {
 
   it("clears all rows after takeBackAll resolves and focuses the section heading", async () => {
     const rows: FolderAccessRow[] = [
-      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs" },
-      { id: "a2", preset_id: "mio", name: "notes", display_path: "~/notes" },
+      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs", kind: "folder", access: "read" },
+      { id: "a2", preset_id: "mio", name: "notes", display_path: "~/notes", kind: "folder", access: "read" },
     ];
     const { host, takeBackAll } = mountSection(rows);
 
@@ -251,12 +251,16 @@ describe("createLocalAccessSection", () => {
       preset_id: "default",
       name: "alpha",
       display_path: "~/alpha",
+      kind: "folder",
+      access: "read",
     };
     const rowB: FolderAccessRow = {
       id: "b",
       preset_id: "mio",
       name: "beta",
       display_path: "~/beta",
+      kind: "folder",
+      access: "read",
     };
 
     emitSnapshot({ revision: 3, folders: [rowA, rowB] });
