@@ -1,6 +1,6 @@
 // A path from the webview may name a target; only Rust-held state authorizes access to it.
 // Fails on a `#[command]` fn whose parameters carry `FilePath`, `PathBuf`, `&Path`, or a name
-// containing `path`, except commands that gate through the `local_access` store.
+// containing `path`, except commands whose allowlist entry states how the path is safe.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 

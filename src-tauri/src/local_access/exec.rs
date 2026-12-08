@@ -220,16 +220,7 @@ pub async fn exec(
         Some(cwd) if cwd.is_dir() => cwd,
         _ => return cwd_error(),
     };
-    let ticket = match store.exec_request(
-        args.window,
-        args.call_id,
-        args.preset_id,
-        args.command,
-        &cwd,
-        args.timeout_ms,
-        args.once,
-        args.why,
-    ) {
+    let ticket = match store.exec_request(&args, &cwd) {
         Ok(ticket) => ticket,
         Err(response) => return response,
     };
@@ -310,6 +301,7 @@ mod tests {
     use super::*;
     use crate::local_access::fs_ops::LocalOpResponse;
     use crate::local_access::store::{Answer, LocalAccessRequest, LocalAccessStore};
+    use crate::process::test_support::{eventually_gone, require_python};
     use serde_json::{json, Value};
     use std::path::{Path, PathBuf};
     use std::sync::Arc;
@@ -317,14 +309,6 @@ mod tests {
 
     fn new_store() -> LocalAccessStore {
         LocalAccessStore::new(Duration::from_secs(5), |_| {})
-    }
-
-    fn require_python() {
-        let found = std::process::Command::new("python3")
-            .arg("--version")
-            .output()
-            .is_ok_and(|o| o.status.success());
-        assert!(found, "python3 is required on PATH for the exec tests");
     }
 
     fn dir() -> PathBuf {
@@ -350,6 +334,7 @@ mod tests {
         }
     }
 
+    /// Runs `command` once and returns its result after this command is allowed here.
     async fn run(
         store: &LocalAccessStore,
         call_id: &str,
@@ -386,21 +371,6 @@ mod tests {
             .answer(&request.id, "ask", Answer::Allow, None)
             .unwrap();
         ok_result(run(store, "c1", command, cwd, timeout_ms).await)
-    }
-
-    fn gone(pid: i32) -> bool {
-        nix::sys::signal::kill(nix::unistd::Pid::from_raw(pid), None)
-            == Err(nix::errno::Errno::ESRCH)
-    }
-
-    async fn eventually_gone(pid: i32) -> bool {
-        for _ in 0..40 {
-            if gone(pid) {
-                return true;
-            }
-            tokio::time::sleep(Duration::from_millis(50)).await;
-        }
-        gone(pid)
     }
 
     /// Waits for the command to write its background pid, then reads it.
@@ -592,8 +562,18 @@ mod tests {
         assert_eq!(store.snapshot().commands.len(), 1);
         let id = store.snapshot().commands[0].id.clone();
 
-        let ticket = match store.exec_request("main", "c2", "p1", "echo hi", &dir, None, None, None)
-        {
+        let cwd_text = dir.to_string_lossy();
+        let args = ExecArgs {
+            window: "main",
+            call_id: "c2",
+            preset_id: "p1",
+            command: "echo hi",
+            cwd: &cwd_text,
+            timeout_ms: None,
+            once: None,
+            why: None,
+        };
+        let ticket = match store.exec_request(&args, &dir) {
             Ok(ticket) => ticket,
             Err(other) => {
                 panic!("expected an allowance ticket, got {other:?}");

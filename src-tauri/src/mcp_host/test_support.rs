@@ -16,16 +16,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use time::UtcOffset;
 
+pub use crate::process::test_support::{gone, require_python};
+
 pub fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/mcp-test-plugin")
-}
-
-pub fn require_python() {
-    let found = std::process::Command::new("python3")
-        .arg("--version")
-        .output()
-        .is_ok_and(|o| o.status.success());
-    assert!(found, "python3 is required on PATH for the MCP host tests");
 }
 
 /// A new empty folder named `yui-mcp-host-<pid>-<nanos>-<counter>`.
@@ -52,11 +46,6 @@ pub async fn eventually(check: impl Fn() -> bool) -> bool {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     check()
-}
-
-/// True once no process has `pid`; a zombie counts as alive until its parent reaps it.
-pub fn gone(pid: i32) -> bool {
-    nix::sys::signal::kill(nix::unistd::Pid::from_raw(pid), None) == Err(nix::errno::Errno::ESRCH)
 }
 
 /// The JSON in `path`, or `null` when it is missing or invalid.

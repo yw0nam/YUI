@@ -84,7 +84,7 @@ impl LoginPath {
         let mut state = self.state.subscribe();
         let read = tokio::time::timeout(LOGIN_PATH_WAIT, state.wait_for(Option::is_some)).await;
         let Ok(Ok(path)) = read else {
-            log::warn!("mcp_host_login_path_pending");
+            log::warn!("process_login_path_pending");
             return None;
         };
         (*path).clone().flatten()
@@ -96,7 +96,7 @@ impl LoginPath {
 fn login_path() -> Option<OsString> {
     let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/zsh".into());
     read_login_path(&shell)
-        .inspect_err(|reason| log::warn!("mcp_host_login_path_failed reason={reason}"))
+        .inspect_err(|reason| log::warn!("process_login_path_failed reason={reason}"))
         .ok()
 }
 

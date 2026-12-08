@@ -1,5 +1,6 @@
 //! Session-scoped local folder access, pending requests, and anchored operations.
 
+use super::exec::ExecArgs;
 use super::fs_ops::{self, LocalOpResponse};
 use super::path_guard::{
     display_path, folder_for_request, map_io_error, resolve_existing_parent,
@@ -222,6 +223,16 @@ struct Running {
     cancel: Option<oneshot::Sender<()>>,
 }
 
+impl Running {
+    /// Takes the cancel sender, sends it, and hands back the tree to kill after unlock.
+    fn revoke(&mut self) -> Option<Tree> {
+        if let Some(cancel) = self.cancel.take() {
+            let _ = cancel.send(());
+        }
+        self.tree.clone()
+    }
+}
+
 /// A command allowed to spawn: its running key and the cancel receiver.
 #[derive(Debug)]
 pub struct ExecTicket {
@@ -251,6 +262,31 @@ impl State {
     fn alloc_id(&mut self) -> String {
         self.next_id += 1;
         format!("access-{}", self.next_id)
+    }
+
+    /// Registers one running command and returns the cancel side of its ticket.
+    fn running_ticket(
+        &mut self,
+        key: (String, String),
+        preset_id: &str,
+        allowance: Option<String>,
+    ) -> ExecTicket {
+        let (cancel, receiver) = oneshot::channel();
+        let ticket = ExecTicket {
+            window_label: key.0.clone(),
+            call_id: key.1.clone(),
+            cancel: receiver,
+        };
+        self.running.insert(
+            key,
+            Running {
+                preset_id: preset_id.to_owned(),
+                allowance,
+                tree: None,
+                cancel: Some(cancel),
+            },
+        );
+        ticket
     }
 
     fn alloc_drop_token(&mut self) -> String {
@@ -985,23 +1021,16 @@ impl LocalAccessStore {
         Ok(())
     }
 
-    #[allow(clippy::too_many_arguments)]
     #[allow(clippy::result_large_err)]
     pub fn exec_request(
         &self,
-        window_label: &str,
-        call_id: &str,
-        preset_id: &str,
-        command: &str,
+        args: &ExecArgs<'_>,
         canonical_cwd: &Path,
-        timeout_ms: Option<u64>,
-        once: Option<&str>,
-        why: Option<&str>,
     ) -> Result<ExecTicket, LocalOpResponse> {
         let mut state = lock(&self.state);
         let now = Instant::now();
         state.onces.retain(|_, held| held.until > now);
-        let key = (window_label.to_owned(), call_id.to_owned());
+        let key = (args.window.to_owned(), args.call_id.to_owned());
         if state.early.contains(&key) {
             state.early.retain(|held| held != &key);
             return Err(cancelled_command());
@@ -1012,80 +1041,54 @@ impl LocalAccessStore {
             });
         }
 
-        if let Some(id) = once {
+        if let Some(id) = args.once {
             let matches = state.onces.get(id).is_some_and(|held| {
-                held.window_label == window_label
-                    && held.call_id == call_id
-                    && held.preset_id == preset_id
-                    && held.command == command
+                held.window_label == args.window
+                    && held.call_id == args.call_id
+                    && held.preset_id == args.preset_id
+                    && held.command == args.command
                     && held.canonical_cwd == canonical_cwd
-                    && held.timeout_ms == timeout_ms
+                    && held.timeout_ms == args.timeout_ms
             });
             if !matches {
                 return Err(once_used());
             }
             state.onces.remove(id);
-            let (cancel, receiver) = oneshot::channel();
-            state.running.insert(
-                key,
-                Running {
-                    preset_id: preset_id.to_owned(),
-                    allowance: None,
-                    tree: None,
-                    cancel: Some(cancel),
-                },
-            );
-            return Ok(ExecTicket {
-                window_label: window_label.to_owned(),
-                call_id: call_id.to_owned(),
-                cancel: receiver,
-            });
+            return Ok(state.running_ticket(key, args.preset_id, None));
         }
 
         let allowance = state
             .commands
             .iter()
             .find(|c| {
-                c.preset_id == preset_id && c.command == command && c.canonical_cwd == canonical_cwd
+                c.preset_id == args.preset_id
+                    && c.command == args.command
+                    && c.canonical_cwd == canonical_cwd
             })
             .map(|c| c.id.clone());
         if let Some(allowance) = allowance {
-            let (cancel, receiver) = oneshot::channel();
-            state.running.insert(
-                key,
-                Running {
-                    preset_id: preset_id.to_owned(),
-                    allowance: Some(allowance),
-                    tree: None,
-                    cancel: Some(cancel),
-                },
-            );
-            return Ok(ExecTicket {
-                window_label: window_label.to_owned(),
-                call_id: call_id.to_owned(),
-                cancel: receiver,
-            });
+            return Ok(state.running_ticket(key, args.preset_id, Some(allowance)));
         }
 
         state.asked += 1;
         let request = LocalAccessRequest {
             id: format!("r{}", state.asked),
-            preset_id: preset_id.to_owned(),
+            preset_id: args.preset_id.to_owned(),
             kind: "exec".into(),
             folder_path: display_path(canonical_cwd),
             target_path: String::new(),
-            command: Some(command.to_owned()),
-            why: why.map(str::to_owned),
+            command: Some(args.command.to_owned()),
+            why: args.why.map(str::to_owned),
             deadline: now_ms() + self.limit.as_millis() as u64,
         };
         state.pending.push(Pending {
             request: request.clone(),
-            window_label: window_label.to_owned(),
+            window_label: args.window.to_owned(),
             canonical_folder: canonical_cwd.to_path_buf(),
             until: Instant::now() + self.limit,
             outcome: None,
-            call_id: Some(call_id.to_owned()),
-            timeout_ms,
+            call_id: Some(args.call_id.to_owned()),
+            timeout_ms: args.timeout_ms,
         });
         Err(LocalOpResponse::NeedsAccess { request })
     }
@@ -1140,10 +1143,7 @@ impl LocalAccessStore {
             }
             return;
         };
-        if let Some(cancel) = running.cancel.take() {
-            let _ = cancel.send(());
-        }
-        let tree = running.tree.clone();
+        let tree = running.revoke();
         drop(state);
         if let Some(tree) = tree {
             tree.kill();
@@ -1155,12 +1155,7 @@ impl LocalAccessStore {
         let trees: Vec<Tree> = state
             .running
             .values_mut()
-            .filter_map(|running| {
-                if let Some(cancel) = running.cancel.take() {
-                    let _ = cancel.send(());
-                }
-                running.tree.clone()
-            })
+            .filter_map(Running::revoke)
             .collect();
         drop(state);
         for tree in trees {
@@ -1203,10 +1198,7 @@ impl LocalAccessStore {
                 if window != label {
                     continue;
                 }
-                if let Some(cancel) = running.cancel.take() {
-                    let _ = cancel.send(());
-                }
-                if let Some(tree) = running.tree.clone() {
+                if let Some(tree) = running.revoke() {
                     trees.push(tree);
                 }
             }
@@ -1234,10 +1226,7 @@ impl LocalAccessStore {
             if running.preset_id != preset_id {
                 continue;
             }
-            if let Some(cancel) = running.cancel.take() {
-                let _ = cancel.send(());
-            }
-            if let Some(tree) = running.tree.clone() {
+            if let Some(tree) = running.revoke() {
                 trees.push(tree);
             }
         }
@@ -1280,10 +1269,7 @@ impl LocalAccessStore {
             if running.allowance.as_deref() != Some(id) {
                 continue;
             }
-            if let Some(cancel) = running.cancel.take() {
-                let _ = cancel.send(());
-            }
-            if let Some(tree) = running.tree.clone() {
+            if let Some(tree) = running.revoke() {
                 trees.push(tree);
             }
         }
@@ -1304,10 +1290,7 @@ impl LocalAccessStore {
         state.drops.clear();
         let mut trees = Vec::new();
         for running in state.running.values_mut() {
-            if let Some(cancel) = running.cancel.take() {
-                let _ = cancel.send(());
-            }
-            if let Some(tree) = running.tree.clone() {
+            if let Some(tree) = running.revoke() {
                 trees.push(tree);
             }
         }
@@ -1341,6 +1324,35 @@ mod tests {
 
     fn store(limit: Duration) -> LocalAccessStore {
         LocalAccessStore::new(limit, |_| {})
+    }
+
+    impl LocalAccessStore {
+        #[allow(clippy::too_many_arguments)]
+        #[allow(clippy::result_large_err)]
+        fn request(
+            &self,
+            window: &str,
+            call_id: &str,
+            preset_id: &str,
+            command: &str,
+            cwd: &Path,
+            timeout_ms: Option<u64>,
+            once: Option<&str>,
+            why: Option<&str>,
+        ) -> Result<ExecTicket, LocalOpResponse> {
+            let cwd_text = cwd.to_string_lossy();
+            let args = ExecArgs {
+                window,
+                call_id,
+                preset_id,
+                command,
+                cwd: &cwd_text,
+                timeout_ms,
+                once,
+                why,
+            };
+            self.exec_request(&args, cwd)
+        }
     }
 
     fn require_needs_access(resp: LocalOpResponse) -> LocalAccessRequest {
@@ -3186,9 +3198,8 @@ mod tests {
         let elsewhere = std::fs::canonicalize(other.path()).unwrap();
         let store = store(Duration::from_secs(5));
 
-        let request = command_request(
-            store.exec_request("main", "c1", "p1", "echo hi", &cwd, None, None, None),
-        );
+        let request =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
         assert_eq!(request.kind, "exec");
         assert_eq!(request.folder_path, display_path(&cwd));
         assert_eq!(request.target_path, "");
@@ -3205,18 +3216,18 @@ mod tests {
         assert_eq!(snapshot.commands[0].display_cwd, display_path(&cwd));
 
         assert!(store
-            .exec_request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
+            .request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
             .is_ok());
         assert!(matches!(
-            store.exec_request("main", "c3", "p1", "echo hi!", &cwd, None, None, None),
+            store.request("main", "c3", "p1", "echo hi!", &cwd, None, None, None),
             Err(LocalOpResponse::NeedsAccess { .. })
         ));
         assert!(matches!(
-            store.exec_request("main", "c4", "p1", "echo hi", &elsewhere, None, None, None),
+            store.request("main", "c4", "p1", "echo hi", &elsewhere, None, None, None),
             Err(LocalOpResponse::NeedsAccess { .. })
         ));
         assert!(matches!(
-            store.exec_request("main", "c5", "p2", "echo hi", &cwd, None, None, None),
+            store.request("main", "c5", "p2", "echo hi", &cwd, None, None, None),
             Err(LocalOpResponse::NeedsAccess { .. })
         ));
     }
@@ -3229,7 +3240,7 @@ mod tests {
 
         for (call_id, command) in [("c1", "echo a"), ("c2", "echo b")] {
             let request = command_request(
-                store.exec_request("main", call_id, "p1", command, &cwd, None, None, None),
+                store.request("main", call_id, "p1", command, &cwd, None, None, None),
             );
             store
                 .answer(&request.id, "ask", Answer::Allow, None)
@@ -3241,31 +3252,30 @@ mod tests {
         store.take_back(&first).unwrap();
         assert_eq!(store.snapshot().commands.len(), 1);
         assert!(matches!(
-            store.exec_request("main", "c3", "p1", "echo a", &cwd, None, None, None),
+            store.request("main", "c3", "p1", "echo a", &cwd, None, None, None),
             Err(LocalOpResponse::NeedsAccess { .. })
         ));
         assert!(store
-            .exec_request("main", "c4", "p1", "echo b", &cwd, None, None, None)
+            .request("main", "c4", "p1", "echo b", &cwd, None, None, None)
             .is_ok());
 
         store.clear_preset("p1");
         assert!(matches!(
-            store.exec_request("main", "c5", "p1", "echo b", &cwd, None, None, None),
+            store.request("main", "c5", "p1", "echo b", &cwd, None, None, None),
             Err(LocalOpResponse::NeedsAccess { .. })
         ));
 
-        let request = command_request(
-            store.exec_request("main", "c6", "p1", "echo b", &cwd, None, None, None),
-        );
+        let request =
+            command_request(store.request("main", "c6", "p1", "echo b", &cwd, None, None, None));
         store
             .answer(&request.id, "ask", Answer::Allow, None)
             .unwrap();
         assert!(store
-            .exec_request("main", "c7", "p1", "echo b", &cwd, None, None, None)
+            .request("main", "c7", "p1", "echo b", &cwd, None, None, None)
             .is_ok());
         store.take_back_all();
         assert!(matches!(
-            store.exec_request("main", "c8", "p1", "echo b", &cwd, None, None, None),
+            store.request("main", "c8", "p1", "echo b", &cwd, None, None, None),
             Err(LocalOpResponse::NeedsAccess { .. })
         ));
     }
@@ -3276,9 +3286,8 @@ mod tests {
         let cwd = std::fs::canonicalize(dir.path()).unwrap();
         let store = store(Duration::from_secs(5));
 
-        let request = command_request(
-            store.exec_request("main", "c1", "p1", "echo hi", &cwd, None, None, None),
-        );
+        let request =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
         store
             .answer(&request.id, "ask", Answer::Allow, None)
             .unwrap();
@@ -3287,7 +3296,7 @@ mod tests {
         store.window_closed("main");
         assert_eq!(store.snapshot().commands.len(), 1);
         assert!(store
-            .exec_request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
+            .request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
             .is_ok());
     }
 
@@ -3297,22 +3306,21 @@ mod tests {
         let cwd = std::fs::canonicalize(dir.path()).unwrap();
         let store = store(Duration::from_secs(5));
 
-        let request = command_request(
-            store.exec_request("main", "c1", "p1", "echo hi", &cwd, None, None, None),
-        );
+        let request =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
         store
             .answer(&request.id, "ask", Answer::Allow, None)
             .unwrap();
         assert_eq!(store.snapshot().commands.len(), 1);
         let mut ticket = store
-            .exec_request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
+            .request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
             .unwrap();
 
         // The Ask window destroys itself when its queue empties; its close keeps approved work.
         store.window_closed("ask");
         assert_eq!(
             store
-                .exec_request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
+                .request("main", "c2", "p1", "echo hi", &cwd, None, None, None)
                 .unwrap_err(),
             LocalOpResponse::Error {
                 message: "error: call id already running".into()
@@ -3328,9 +3336,8 @@ mod tests {
         let cwd = std::fs::canonicalize(dir.path()).unwrap();
         let mut store = store(Duration::from_secs(5));
 
-        let request = command_request(
-            store.exec_request("main", "c1", "p1", "echo hi", &cwd, None, None, None),
-        );
+        let request =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
         store
             .answer(&request.id, "ask", Answer::Once, None)
             .unwrap();
@@ -3340,7 +3347,7 @@ mod tests {
         // Bound to the original call id and preset.
         assert_eq!(
             store
-                .exec_request(
+                .request(
                     "main",
                     "c2",
                     "p1",
@@ -3357,7 +3364,7 @@ mod tests {
         );
         assert_eq!(
             store
-                .exec_request(
+                .request(
                     "main",
                     "c1",
                     "p2",
@@ -3374,7 +3381,7 @@ mod tests {
         );
         assert_eq!(
             store
-                .exec_request(
+                .request(
                     "pet-1",
                     "c1",
                     "p1",
@@ -3391,7 +3398,7 @@ mod tests {
         );
         assert_eq!(
             store
-                .exec_request(
+                .request(
                     "main",
                     "c1",
                     "p1",
@@ -3407,7 +3414,7 @@ mod tests {
             }
         );
         assert!(store
-            .exec_request(
+            .request(
                 "main",
                 "c1",
                 "p1",
@@ -3422,7 +3429,7 @@ mod tests {
         // Single use.
         assert_eq!(
             store
-                .exec_request(
+                .request(
                     "main",
                     "c1",
                     "p1",
@@ -3439,16 +3446,15 @@ mod tests {
         );
 
         // Cancel drops an unredeemed answer.
-        let cancelled = command_request(
-            store.exec_request("main", "c9", "p1", "echo hi", &cwd, None, None, None),
-        );
+        let cancelled =
+            command_request(store.request("main", "c9", "p1", "echo hi", &cwd, None, None, None));
         store
             .answer(&cancelled.id, "ask", Answer::Once, None)
             .unwrap();
         store.cancel(&cancelled.id);
         assert_eq!(
             store
-                .exec_request(
+                .request(
                     "main",
                     "c9",
                     "p1",
@@ -3466,16 +3472,15 @@ mod tests {
 
         // Expiry after a short once limit.
         store.once_limit = Duration::from_millis(20);
-        let expired = command_request(
-            store.exec_request("main", "c10", "p1", "echo hi", &cwd, None, None, None),
-        );
+        let expired =
+            command_request(store.request("main", "c10", "p1", "echo hi", &cwd, None, None, None));
         store
             .answer(&expired.id, "ask", Answer::Once, None)
             .unwrap();
         thread::sleep(Duration::from_millis(30));
         assert_eq!(
             store
-                .exec_request(
+                .request(
                     "main",
                     "c10",
                     "p1",
@@ -3498,16 +3503,15 @@ mod tests {
         let cwd = std::fs::canonicalize(dir.path()).unwrap();
         let store = store(Duration::from_secs(5));
 
-        let granted = command_request(
-            store.exec_request("main", "c1", "p1", "echo hi", &cwd, None, None, None),
-        );
+        let granted =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
         store
             .answer(&granted.id, "ask", Answer::Allow, None)
             .unwrap();
         assert_eq!(store.snapshot().commands.len(), 1);
         assert_eq!(
             store
-                .exec_request(
+                .request(
                     "main",
                     "c1",
                     "p1",
@@ -3561,9 +3565,8 @@ mod tests {
             None,
             None,
         ));
-        let command = command_request(
-            store.exec_request("main", "c1", "p1", "echo hi", &cwd, None, None, None),
-        );
+        let command =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
         store
             .answer(&folder_request.id, "ask", Answer::Allow, None)
             .unwrap();
@@ -3580,9 +3583,8 @@ mod tests {
         std::fs::write(&file, "hi").unwrap();
         let store = store(Duration::from_secs(5));
 
-        let command = command_request(
-            store.exec_request("main", "c1", "p1", "echo hi", &cwd, None, None, None),
-        );
+        let command =
+            command_request(store.request("main", "c1", "p1", "echo hi", &cwd, None, None, None));
         store
             .answer(&command.id, "ask", Answer::Allow, None)
             .unwrap();
@@ -3603,16 +3605,15 @@ mod tests {
         store.exec_cancel("main", "c1");
         assert_eq!(
             store
-                .exec_request("main", "c1", "p1", "echo hi", &cwd, None, None, None)
+                .request("main", "c1", "p1", "echo hi", &cwd, None, None, None)
                 .unwrap_err(),
             LocalOpResponse::Error {
                 message: "error: command cancelled".into()
             }
         );
 
-        let request = command_request(
-            store.exec_request("main", "c2", "p1", "echo hi", &cwd, None, None, None),
-        );
+        let request =
+            command_request(store.request("main", "c2", "p1", "echo hi", &cwd, None, None, None));
         assert_eq!(
             store.answer(&request.id, "main", Answer::Allow, None),
             Err("error: only the Ask window can answer".into())
@@ -3622,11 +3623,11 @@ mod tests {
             .unwrap();
 
         assert!(store
-            .exec_request("main", "c3", "p1", "echo hi", &cwd, None, None, None)
+            .request("main", "c3", "p1", "echo hi", &cwd, None, None, None)
             .is_ok());
         assert_eq!(
             store
-                .exec_request("main", "c3", "p1", "echo hi", &cwd, None, None, None)
+                .request("main", "c3", "p1", "echo hi", &cwd, None, None, None)
                 .unwrap_err(),
             LocalOpResponse::Error {
                 message: "error: call id already running".into()
