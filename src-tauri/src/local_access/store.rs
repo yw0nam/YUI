@@ -2067,4 +2067,463 @@ mod tests {
             ActivateOutcome::Unknown { .. }
         ));
     }
+
+    fn allow_write(store: &LocalAccessStore, preset_id: &str, target: &Path) -> LocalAccessRequest {
+        let req = require_needs_access(store.write_file(
+            preset_id,
+            "main",
+            &target.to_string_lossy(),
+            "",
+            None,
+        ));
+        store.answer(&req.id, "ask", true, None).unwrap();
+        assert_eq!(store.wait(&req.id), LocalAccessOutcome::Allowed);
+        req
+    }
+
+    #[test]
+    fn a_write_to_a_directory_or_an_edit_of_a_missing_file_records_no_request() {
+        let dir = tempdir().unwrap();
+        let sub = dir.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        let missing = dir.path().join("missing.txt");
+        let store = store(Duration::from_secs(5));
+
+        assert_eq!(
+            store.write_file("p1", "main", &sub.to_string_lossy(), "x", None),
+            LocalOpResponse::Error {
+                message: "error: not a regular file".into()
+            }
+        );
+        assert_eq!(
+            store.edit_file("p1", "main", &missing.to_string_lossy(), "a", "b", None),
+            LocalOpResponse::Error {
+                message: "error: file does not exist".into()
+            }
+        );
+
+        // Neither refused call raised an Ask, so the session is still on its first request.
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &dir.path().to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(req.id, "r1");
+    }
+
+    #[test]
+    fn an_ungranted_write_asks_for_the_targets_parent_folder() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("new.txt");
+        let canonical_dir = std::fs::canonicalize(dir.path()).unwrap();
+        let store = store(Duration::from_secs(5));
+
+        let req = require_needs_access(store.write_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            "hello",
+            Some("write the notes"),
+        ));
+        assert_eq!(req.kind, "folder_write");
+        assert_eq!(req.folder_path, canonical_dir.to_string_lossy());
+        assert_eq!(
+            req.target_path,
+            canonical_dir.join("new.txt").to_string_lossy()
+        );
+        assert_eq!(req.why.as_deref(), Some("write the notes"));
+    }
+
+    #[test]
+    fn a_read_grant_or_a_dropped_file_never_authorizes_a_write() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("notes.md");
+        std::fs::write(&file, "hello").unwrap();
+
+        let read_store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&read_store, "p1", dir.path());
+        let req = require_needs_access(read_store.write_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            "overwrite",
+            None,
+        ));
+        assert_eq!(req.kind, "folder_write");
+
+        let drop_store = store(Duration::from_secs(5));
+        let token = take_tokens(&drop_store, "main", "p1", std::slice::from_ref(&file))[0]
+            .token
+            .clone();
+        assert!(matches!(
+            drop_store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Attached { .. }
+        ));
+        let req = require_needs_access(drop_store.write_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            "overwrite",
+            None,
+        ));
+        assert_eq!(req.kind, "folder_write");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "hello");
+    }
+
+    #[test]
+    fn a_write_with_a_missing_parent_is_refused_without_a_request() {
+        let dir = tempdir().unwrap();
+        let target = dir.path().join("absent").join("file.txt");
+        let store = store(Duration::from_secs(5));
+
+        assert_eq!(
+            store.write_file("p1", "main", &target.to_string_lossy(), "x", None),
+            LocalOpResponse::Error {
+                message: "error: parent directory does not exist".into()
+            }
+        );
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &dir.path().to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(req.id, "r1");
+    }
+
+    #[test]
+    fn allowing_a_write_grant_writes_the_file_and_records_read_write() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("notes.txt");
+        let canonical_file = std::fs::canonicalize(dir.path()).unwrap().join("notes.txt");
+        let store = store(Duration::from_secs(5));
+
+        allow_write(&store, "p1", &file);
+        assert_eq!(
+            store.write_file("p1", "main", &file.to_string_lossy(), "hello", None),
+            LocalOpResponse::Ok {
+                text: format!("wrote 5 bytes to {}", display_path(&canonical_file)),
+                images: None,
+            }
+        );
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "hello");
+        let rows = store.snapshot().folders;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].kind, AccessKind::Folder);
+        assert_eq!(rows[0].access, AccessLevel::ReadWrite);
+        assert_eq!(
+            rows[0].display_path,
+            display_path(&std::fs::canonicalize(dir.path()).unwrap())
+        );
+    }
+
+    #[test]
+    fn a_read_approval_leaves_a_pending_write_pending() {
+        let dir = tempdir().unwrap();
+        let write_target = dir.path().join("new.txt");
+        let read_target = dir.path().join("old.txt");
+        std::fs::write(&read_target, "old").unwrap();
+        let store = store(Duration::from_millis(80));
+
+        let write_req = require_needs_access(store.write_file(
+            "p1",
+            "main",
+            &write_target.to_string_lossy(),
+            "x",
+            None,
+        ));
+        let read_req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &read_target.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(write_req.folder_path, read_req.folder_path);
+
+        store.answer(&read_req.id, "ask", true, None).unwrap();
+        assert_eq!(store.wait(&read_req.id), LocalAccessOutcome::Allowed);
+        assert_eq!(store.wait(&write_req.id), LocalAccessOutcome::Expired);
+        assert_eq!(
+            require_needs_access(store.write_file(
+                "p1",
+                "main",
+                &write_target.to_string_lossy(),
+                "x",
+                None,
+            ))
+            .kind,
+            "folder_write"
+        );
+    }
+
+    #[test]
+    fn a_write_grant_on_a_parent_supersedes_dropped_and_read_child_rows() {
+        let dir = tempdir().unwrap();
+        let sub = dir.path().join("docs");
+        std::fs::create_dir(&sub).unwrap();
+        let dropped = dir.path().join("top.txt");
+        std::fs::write(&dropped, "top").unwrap();
+        let new_file = dir.path().join("new.txt");
+        let canonical_dir = std::fs::canonicalize(dir.path()).unwrap();
+        let store = store(Duration::from_secs(5));
+
+        let token = take_tokens(&store, "main", "p1", std::slice::from_ref(&dropped))[0]
+            .token
+            .clone();
+        assert!(matches!(
+            store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Attached { .. }
+        ));
+        allow_folder_via_answer(&store, "p1", &sub);
+        assert_eq!(store.snapshot().folders.len(), 2);
+
+        allow_write(&store, "p1", &new_file);
+        let rows = store.snapshot().folders;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].display_path, display_path(&canonical_dir));
+        assert_eq!(rows[0].kind, AccessKind::Folder);
+        assert_eq!(rows[0].access, AccessLevel::ReadWrite);
+
+        store.take_back(&rows[0].id).unwrap();
+        assert!(store.snapshot().folders.is_empty());
+        assert_eq!(
+            require_needs_access(store.write_file(
+                "p1",
+                "main",
+                &new_file.to_string_lossy(),
+                "x",
+                None,
+            ))
+            .kind,
+            "folder_write"
+        );
+    }
+
+    #[test]
+    fn a_read_grant_on_a_parent_keeps_a_child_read_write_row() {
+        let dir = tempdir().unwrap();
+        let sub = dir.path().join("docs");
+        std::fs::create_dir(&sub).unwrap();
+        let child_file = sub.join("one.txt");
+        let canonical_child = std::fs::canonicalize(&sub).unwrap().join("one.txt");
+        let store = store(Duration::from_secs(5));
+
+        allow_write(&store, "p1", &child_file);
+        allow_folder_via_answer(&store, "p1", dir.path());
+
+        let rows = store.snapshot().folders;
+        assert_eq!(rows.len(), 2);
+        let child = rows
+            .iter()
+            .find(|row| row.access == AccessLevel::ReadWrite)
+            .expect("expected the child Read & edit row");
+        assert_eq!(
+            child.display_path,
+            display_path(&std::fs::canonicalize(&sub).unwrap())
+        );
+        let parent = rows
+            .iter()
+            .find(|row| row.access == AccessLevel::Read)
+            .expect("expected the parent Read row");
+
+        store.take_back(&parent.id).unwrap();
+        let rows = store.snapshot().folders;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].access, AccessLevel::ReadWrite);
+        assert_eq!(
+            store.write_file("p1", "main", &child_file.to_string_lossy(), "ok", None),
+            LocalOpResponse::Ok {
+                text: format!("wrote 2 bytes to {}", display_path(&canonical_child)),
+                images: None,
+            }
+        );
+    }
+
+    #[test]
+    fn edit_replaces_one_exact_match_and_reports_its_refusals() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("note.txt");
+        std::fs::write(&file, "one two one").unwrap();
+        let canonical_file = std::fs::canonicalize(&file).unwrap();
+        let store = store(Duration::from_secs(5));
+        allow_write(&store, "p1", &file);
+        let path = file.to_string_lossy().into_owned();
+
+        assert_eq!(
+            store.edit_file("p1", "main", &path, "", "x", None),
+            LocalOpResponse::Error {
+                message: "error: old_string must not be empty".into()
+            }
+        );
+        assert_eq!(
+            store.edit_file("p1", "main", &path, &"a".repeat(32 * 1024), "b", None),
+            LocalOpResponse::Error {
+                message: "error: edit strings are larger than 32 KiB".into()
+            }
+        );
+        assert_eq!(
+            store.edit_file("p1", "main", &path, "absent", "x", None),
+            LocalOpResponse::Error {
+                message: "error: old_string not found".into()
+            }
+        );
+        assert_eq!(
+            store.edit_file("p1", "main", &path, "one", "x", None),
+            LocalOpResponse::Error {
+                message: "error: old_string matched 2 times; provide more context".into()
+            }
+        );
+        assert_eq!(
+            store.edit_file("p1", "main", &path, "two", "2", None),
+            LocalOpResponse::Ok {
+                text: format!("edited {}", display_path(&canonical_file)),
+                images: None,
+            }
+        );
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "one 2 one");
+    }
+
+    #[test]
+    fn edit_refuses_a_source_file_over_one_mib() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("big.txt");
+        std::fs::write(&file, "a".repeat(1024 * 1024 + 1)).unwrap();
+        let store = store(Duration::from_secs(5));
+        allow_write(&store, "p1", &file);
+
+        assert_eq!(
+            store.edit_file("p1", "main", &file.to_string_lossy(), "a", "b", None),
+            LocalOpResponse::Error {
+                message: "error: file is larger than 1 MiB".into()
+            }
+        );
+        assert_eq!(
+            std::fs::read_to_string(&file).unwrap().len(),
+            1024 * 1024 + 1
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_and_edit_refuse_symlink_directory_and_read_only_targets() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+
+        let dir = tempdir().unwrap();
+        let store = store(Duration::from_secs(5));
+        allow_write(&store, "p1", &dir.path().join("grant.txt"));
+
+        let secret = dir.path().join("secret.txt");
+        std::fs::write(&secret, "keep").unwrap();
+        let link = dir.path().join("link.txt");
+        symlink(&secret, &link).unwrap();
+        assert_eq!(
+            store.write_file("p1", "main", &link.to_string_lossy(), "overwritten", None),
+            LocalOpResponse::Error {
+                message: "error: refused to follow symlink".into()
+            }
+        );
+        assert_eq!(
+            store.edit_file(
+                "p1",
+                "main",
+                &link.to_string_lossy(),
+                "keep",
+                "changed",
+                None
+            ),
+            LocalOpResponse::Error {
+                message: "error: refused to follow symlink".into()
+            }
+        );
+
+        let sub = dir.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        assert_eq!(
+            store.write_file("p1", "main", &sub.to_string_lossy(), "x", None),
+            LocalOpResponse::Error {
+                message: "error: not a regular file".into()
+            }
+        );
+        assert_eq!(
+            store.edit_file("p1", "main", &sub.to_string_lossy(), "x", "y", None),
+            LocalOpResponse::Error {
+                message: "error: not a regular file".into()
+            }
+        );
+
+        let locked = dir.path().join("locked.txt");
+        std::fs::write(&locked, "keep").unwrap();
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o444)).unwrap();
+        assert_eq!(
+            store.write_file("p1", "main", &locked.to_string_lossy(), "overwritten", None),
+            LocalOpResponse::Error {
+                message: "error: file is read-only".into()
+            }
+        );
+        assert_eq!(
+            store.edit_file(
+                "p1",
+                "main",
+                &locked.to_string_lossy(),
+                "keep",
+                "changed",
+                None
+            ),
+            LocalOpResponse::Error {
+                message: "error: file is read-only".into()
+            }
+        );
+
+        assert_eq!(std::fs::read_to_string(&secret).unwrap(), "keep");
+        assert_eq!(std::fs::read_to_string(&locked).unwrap(), "keep");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_write_over_an_existing_file_keeps_its_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("kept.txt");
+        std::fs::write(&file, "old").unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o640)).unwrap();
+        let store = store(Duration::from_secs(5));
+        allow_write(&store, "p1", &file);
+
+        assert!(matches!(
+            store.write_file("p1", "main", &file.to_string_lossy(), "new", None),
+            LocalOpResponse::Ok { .. }
+        ));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "new");
+        let mode = std::fs::metadata(&file).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o640);
+    }
+
+    #[test]
+    fn a_refused_or_failed_edit_leaves_no_temporary_file() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("note.txt");
+        std::fs::write(&file, "one two").unwrap();
+        let store = store(Duration::from_secs(5));
+        allow_write(&store, "p1", &file);
+
+        assert!(matches!(
+            store.edit_file("p1", "main", &file.to_string_lossy(), "absent", "x", None),
+            LocalOpResponse::Error { .. }
+        ));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+
+        assert!(matches!(
+            store.edit_file("p1", "main", &file.to_string_lossy(), "two", "2", None),
+            LocalOpResponse::Ok { .. }
+        ));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
 }
