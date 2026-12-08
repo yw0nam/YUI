@@ -211,7 +211,9 @@ impl LocalAccessStore {
             None => canonical_parent.clone(),
         };
 
-        let state = lock(&self.state);
+        let mut state = lock(&self.state);
+        let now = Instant::now();
+        state.pending.retain(|p| p.until > now);
         let matched = if let Some(folder_root) = state.find_folder(preset_id, &canonical_parent) {
             let mut rel = canonical_parent
                 .strip_prefix(&folder_root)
