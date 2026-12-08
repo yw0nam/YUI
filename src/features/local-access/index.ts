@@ -1,4 +1,3 @@
-export { execEndMessage } from "./io/exec-end-message";
 export {
   createPetLocalAccessClient,
   type PetLocalAccessClient,
@@ -11,6 +10,7 @@ export {
   type LocalAccessToolsDeps,
 } from "./io/local-tools";
 export { createDropCue, type DropCue } from "./ui/drop-cue/drop-cue";
+export { execEndMessage } from "./wire/exec-end-message";
 export {
   type PetFileDropClient,
   type PetFileDropSurfaces,

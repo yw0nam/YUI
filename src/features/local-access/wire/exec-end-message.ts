@@ -1,7 +1,7 @@
 /** The status-label message for one way a yui_exec call ended. */
 
 import { t } from "../../../ui/i18n";
-import type { ExecEnd } from "./local-tools";
+import type { ExecEnd } from "../io/local-tools";
 
 export function execEndMessage(end: ExecEnd): string {
   switch (end.kind) {
