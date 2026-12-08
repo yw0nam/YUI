@@ -89,17 +89,18 @@ describe("createLocalAccessSection", () => {
     expect(heading?.textContent).toBe("Folder access");
     expect(heading?.tabIndex).toBe(-1);
     expect(host.querySelector(".yui-sec__note")?.textContent).toBe(
-      "Allowed for this session only. Quitting YUI clears every row.",
+      "Allowed for this session only. Quitting YUI clears them all.",
     );
     const takeBackAllBtn = host.querySelector<HTMLButtonElement>("button.yui-reset");
     expect(takeBackAllBtn?.textContent).toBe("Take back all");
     expect(takeBackAllBtn?.hidden).toBe(true);
-    expect(host.querySelector(".yui-local-empty__title")?.textContent).toBe(
-      "No folders allowed in this session.",
+    const empty = host.querySelector(".yui-local-empty");
+    expect(empty?.tagName).toBe("P");
+    expect(empty?.textContent).toBe(
+      "No folders allowed yet. Allow one when she asks to read files.",
     );
-    expect(host.querySelector(".yui-local-empty__sub")?.textContent).toBe(
-      "Allow a folder when she asks to read files in it.",
-    );
+    expect(host.querySelector(".yui-local-empty__title")).toBeNull();
+    expect(host.querySelector(".yui-local-empty__sub")).toBeNull();
   });
 
   it("formats each read folder row with preset name, path, Read label, and Take back button", () => {
@@ -126,18 +127,18 @@ describe("createLocalAccessSection", () => {
       {
         id: "access-1",
         label: "docs · Yui",
-        sub: "~/Desktop/docs · Read",
+        sub: "~/Desktop/docs · Read, subfolders included",
         path: "~/Desktop/docs",
         buttonText: "Take back",
-        buttonAria: "Take back docs",
+        buttonAria: "Take back docs for Yui",
       },
       {
         id: "access-2",
         label: "notes · Mio",
-        sub: "~/Documents/notes · Read",
+        sub: "~/Documents/notes · Read, subfolders included",
         path: "~/Documents/notes",
         buttonText: "Take back",
-        buttonAria: "Take back notes",
+        buttonAria: "Take back notes for Mio",
       },
     ]);
   });
@@ -216,7 +217,10 @@ describe("createLocalAccessSection", () => {
     expect(
       [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
     ).toEqual(["a1"]);
-    expect(view.getByRole("alert").textContent).toBe("Could not take back access.");
+    const alert = view.getByRole("alert");
+    expect(alert.textContent).toBe("Could not take back access. Try again.");
+    expect(alert.classList.contains("yui-check__err")).toBe(true);
+    expect(alert.classList.contains("yui-check__fade")).toBe(true);
   });
 
   it("clears all rows after takeBackAll resolves and focuses the section heading", async () => {

@@ -77,12 +77,34 @@ it("renders folder, target, scope, why and footer as plain text without code ele
     title: "Yui wants to read files",
     ariaLabel: "Folder access request waiting for your answer",
     path: "~/Desktop/docs",
-    target: "~/Desktop/docs/notes.md",
+    target: "notes.md",
     hasCode: false,
-    scope: "Read files in this folder for this session",
+    scope: "Read files in this folder and its subfolders for this session",
     why: "“Checking the launch checklist.”",
     foot: "Take back any time in Settings › Permissions.",
   });
+});
+
+it("shows only the path under the folder as target, the full path otherwise, and omits it when equal", () => {
+  const cases = [
+    "~/Desktop/docs/a.txt",
+    "~/Desktop/docs/notes/c.md",
+    "/other/file.txt",
+    "~/Desktop/docs-other/x.txt",
+    "~/Desktop/docs",
+  ];
+  const rendered = cases.map((target_path) => {
+    const { host } = renderCard(frame({ folder_path: "~/Desktop/docs", target_path }));
+    return host.querySelector(".yui-local-card__target")?.textContent ?? null;
+  });
+
+  expect(rendered).toEqual([
+    "a.txt",
+    "notes/c.md",
+    "/other/file.txt",
+    "~/Desktop/docs-other/x.txt",
+    null,
+  ]);
 });
 
 it.each([
