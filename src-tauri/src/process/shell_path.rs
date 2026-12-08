@@ -242,12 +242,15 @@ pub fn resolve(command: &str, path: Option<&OsStr>, cwd: &Path) -> std::io::Resu
 #[cfg(all(test, unix))]
 mod tests {
     use super::LoginPath;
+    #[cfg(target_os = "macos")]
     use std::os::unix::fs::PermissionsExt;
+    #[cfg(target_os = "macos")]
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex};
 
     /// A new folder holding an executable `yui-fixture-server` with the shell `body`.
+    #[cfg(target_os = "macos")]
     fn bin_dir(body: &str) -> PathBuf {
         let dir = tempfile::tempdir().unwrap().keep();
         let script = dir.join("yui-fixture-server");
