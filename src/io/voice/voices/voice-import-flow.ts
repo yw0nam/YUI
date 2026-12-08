@@ -10,22 +10,27 @@
 import { ttsProviderOf } from "../../../config/tts-provider";
 import type { TtsProviderName } from "../../../contract";
 import type { Logger } from "../../../logger";
-import { voiceIdFromName } from "../../assets/safe-id";
 import { removeOrphanImport } from "../../assets/user-asset-import";
 import { selectFetch } from "../../chat/stream/chat-client";
 import { TTS_ADAPTERS } from "../tts-providers/tts-adapters";
 import type { TtsProviderAdapter } from "../tts-providers/tts-provider-adapter";
 import { nextRevision, type SpeakerOption, type UserSpeakerOption } from "./speaker-selection";
+import type { UpsertVoiceOptions } from "./tts-voices";
 import {
   pickVoiceFile,
   removeUserVoice as removeUserVoiceFile,
   renameUserVoice,
 } from "./voice-import";
 
+export type VoiceImportDetails = Pick<UpsertVoiceOptions, "consent" | "refText">;
+
 /** A staged-but-not-yet-named import: the naming row names the staged copy, Esc discards it. */
 export interface PickedVoiceImport {
   stagedId: string;
   seedName: string;
+  requiresConsentId?: boolean;
+  importIdFromName?: (name: string) => string;
+  isIdBlocked?: (id: string) => boolean;
   discard: () => Promise<void>;
 }
 
@@ -46,23 +51,49 @@ export function createVoiceImportFlow(deps: {
   speakerSelection: SpeakerImportTarget;
   log: Logger;
 }): {
-  pickVoiceImport: () => Promise<PickedVoiceImport | null>;
-  commitVoiceImport: (stagedId: string, name: string) => Promise<void>;
+  pickVoiceImport: (dropped?: boolean) => Promise<PickedVoiceImport | null>;
+  commitVoiceImport: (
+    stagedId: string,
+    name: string,
+    details?: VoiceImportDetails,
+  ) => Promise<void>;
   registerCopiedVoice: (copied: UserSpeakerOption, label: string) => Promise<string>;
 } {
   const { getEndpoints, getApiKey, speakerSelection, log } = deps;
 
   // Staged copies keyed by staging id, alive between the pick step and the commit step.
-  const staged = new Map<string, UserSpeakerOption>();
+  const staged = new Map<
+    string,
+    { copy: UserSpeakerOption; baseUrl?: string; provider: TtsProviderName }
+  >();
 
-  const pickVoiceImport = async (): Promise<PickedVoiceImport | null> => {
+  const idHeldElsewhere = (id: string, provider: TtsProviderName, endpoint: string | undefined) =>
+    speakerSelection
+      .listUser()
+      .some(
+        (o) =>
+          o.id.toLowerCase() === id.toLowerCase() &&
+          (o.id !== id || o.provider !== provider || o.endpoint !== endpoint),
+      );
+
+  const pickVoiceImport = async (dropped = false): Promise<PickedVoiceImport | null> => {
     const stagingId = `import-${crypto.randomUUID()}`;
-    const picked = await pickVoiceFile(stagingId);
+    const eps = getEndpoints();
+    const provider = ttsProviderOf(eps ?? {});
+    const adapter = TTS_ADAPTERS[provider];
+    const baseUrl = eps?.tts_base_url;
+    const picked = dropped
+      ? await pickVoiceFile(stagingId, undefined, true)
+      : await pickVoiceFile(stagingId);
     if (picked === null) return null; // cancelled at the OS picker
-    staged.set(stagingId, picked.staged);
+    staged.set(stagingId, { copy: picked.staged, provider, baseUrl });
     return {
       stagedId: stagingId,
       seedName: picked.seedName,
+      requiresConsentId: adapter.requiresConsentId,
+      importIdFromName: adapter.importIdFromName,
+      isIdBlocked: (id) =>
+        adapter.keepsVoiceId && idHeldElsewhere(id, provider, adapter.voiceIdEndpoint(baseUrl)),
       discard: () => {
         staged.delete(stagingId);
         return removeUserVoiceFile(stagingId);
@@ -92,6 +123,7 @@ export function createVoiceImportFlow(deps: {
       provider: TtsProviderName,
       server: { baseUrl: string; fetch: typeof fetch | undefined },
     ) => string | undefined | Promise<string | undefined>,
+    details?: VoiceImportDetails,
   ): Promise<
     | { kind: "added"; id: string }
     | {
@@ -126,7 +158,12 @@ export function createVoiceImportFlow(deps: {
         ...copied,
         label,
         provider,
-        revision: nextRevision(speakerSelection.list(), finalId ?? copied.id),
+        endpoint: adapter.voiceIdEndpoint(baseUrl),
+        // A consent-gated server may have lost a registration whose local revision still exists.
+        revision: nextRevision(
+          adapter.requiresConsentId ? speakerSelection.listUser() : speakerSelection.list(),
+          finalId ?? copied.id,
+        ),
       };
       // ref_url is an asset:// URL that reference-clip reads through the webview fetch.
       const serverVoice = await upsert({
@@ -134,6 +171,7 @@ export function createVoiceImportFlow(deps: {
         id: finalId ?? copied.id,
         name: label,
         refUrl: copied.ref_url,
+        ...details,
         fetch: f,
         getApiKey,
         logger: log,
@@ -161,20 +199,33 @@ export function createVoiceImportFlow(deps: {
     }
   };
 
-  const commitVoiceImport = async (stagedId: string, name: string): Promise<void> => {
-    const copied = staged.get(stagedId);
-    if (!copied) throw new Error("no staged voice");
+  const commitVoiceImport = async (
+    stagedId: string,
+    name: string,
+    details?: VoiceImportDetails,
+  ): Promise<void> => {
+    const entry = staged.get(stagedId);
+    if (!entry) throw new Error("no staged voice");
     staged.delete(stagedId);
+    const copied = entry.copy;
     const label = name.trim() || copied.id;
-    const out = await uploadStaged(copied, label, (adapter, provider) => {
-      if (!adapter.keepsVoiceId) return undefined;
-      if (!name.trim()) throw new Error("voice name required");
-      const id = voiceIdFromName(name);
-      if (speakerSelection.listUser().some((o) => o.id === id && o.provider !== provider)) {
-        throw new Error(`voice id "${id}" belongs to another TTS provider`);
-      }
-      return id;
-    });
+    const out = await uploadStaged(
+      copied,
+      label,
+      (adapter, provider, server) => {
+        if (entry.provider !== provider || entry.baseUrl !== server.baseUrl)
+          throw new Error("Voice server changed during import");
+        if (!adapter.keepsVoiceId) return undefined;
+        if (!name.trim()) throw new Error("voice name required");
+        const id = adapter.importIdFromName(name);
+        const endpoint = adapter.voiceIdEndpoint(server.baseUrl);
+        if (idHeldElsewhere(id, provider, endpoint)) {
+          throw new Error(`voice id "${id}" belongs to another TTS provider`);
+        }
+        return id;
+      },
+      details,
+    );
     if (out.kind === "superseded") {
       // A folder a stored voice already owns (a same-name Irodori re-import) holds that voice's
       // new clip, so its entry follows the clip; any other folder is an orphan.
@@ -209,8 +260,8 @@ export function createVoiceImportFlow(deps: {
         ...speakerSelection.listUser().map((o) => o.id),
       ]);
       let name = shown;
-      for (let n = 2; taken.has(voiceIdFromName(name)); n++) name = `${shown} ${n}`;
-      return voiceIdFromName(name);
+      for (let n = 2; taken.has(adapter.importIdFromName(name)); n++) name = `${shown} ${n}`;
+      return adapter.importIdFromName(name);
     });
     if (out.kind === "superseded") {
       await cleanFolder(out.folder);

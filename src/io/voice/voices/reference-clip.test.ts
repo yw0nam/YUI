@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resolveAssetUrl } from "../../../config/asset-url";
 import { fetchReferenceClip, resolveReferenceClipUrl } from "./reference-clip";
 
-vi.mock("../../../config/asset-url", () => ({
-  resolveAssetUrl: vi.fn(),
-}));
+const resolveAssetUrl = vi.fn(async (url: string) => url);
 
 type FetchFn = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -29,7 +26,7 @@ describe("resolveReferenceClipUrl", () => {
   it("absolutizes a relative browser URL against the current origin", async () => {
     vi.stubGlobal("location", { href: "http://127.0.0.1:1420/settings" });
 
-    await expect(resolveReferenceClipUrl("/references/ayase.mp3")).resolves.toBe(
+    await expect(resolveReferenceClipUrl("/references/ayase.mp3", resolveAssetUrl)).resolves.toBe(
       "http://127.0.0.1:1420/references/ayase.mp3",
     );
     expect(resolveAssetUrl).toHaveBeenCalledWith("/references/ayase.mp3");
@@ -39,7 +36,7 @@ describe("resolveReferenceClipUrl", () => {
     vi.mocked(resolveAssetUrl).mockResolvedValue("/references/natsume.mp3");
     vi.stubGlobal("location", { href: "http://127.0.0.1:1420/" });
 
-    await expect(resolveReferenceClipUrl("/references/natsume.mp3")).resolves.toBe(
+    await expect(resolveReferenceClipUrl("/references/natsume.mp3", resolveAssetUrl)).resolves.toBe(
       "http://127.0.0.1:1420/references/natsume.mp3",
     );
     expect(resolveAssetUrl).toHaveBeenCalledWith("/references/natsume.mp3");
@@ -50,7 +47,9 @@ describe("resolveReferenceClipUrl", () => {
     vi.mocked(resolveAssetUrl).mockResolvedValue(assetUrl);
     vi.stubGlobal("location", { href: "tauri://localhost/" });
 
-    await expect(resolveReferenceClipUrl("/references/ayase.mp3")).resolves.toBe(assetUrl);
+    await expect(resolveReferenceClipUrl("/references/ayase.mp3", resolveAssetUrl)).resolves.toBe(
+      assetUrl,
+    );
   });
 
   it("returns the resolved input when URL construction fails", async () => {
@@ -58,27 +57,35 @@ describe("resolveReferenceClipUrl", () => {
     vi.mocked(resolveAssetUrl).mockResolvedValue(invalidUrl);
     vi.stubGlobal("location", { href: "http://127.0.0.1:1420/" });
 
-    await expect(resolveReferenceClipUrl("/references/broken.mp3")).resolves.toBe(invalidUrl);
+    await expect(resolveReferenceClipUrl("/references/broken.mp3", resolveAssetUrl)).resolves.toBe(
+      invalidUrl,
+    );
   });
 
   it("returns the resolved input unchanged in a base-less environment", async () => {
-    await expect(resolveReferenceClipUrl("/references/natsume.mp3")).resolves.toBe(
+    await expect(resolveReferenceClipUrl("/references/natsume.mp3", resolveAssetUrl)).resolves.toBe(
       "/references/natsume.mp3",
     );
   });
 });
 
 describe("fetchReferenceClip", () => {
-  it("uses the global fetch for an asset:// URL", async () => {
-    const refUrl = "asset://localhost/app/resources/references/ayase.mp3";
+  it.each([
+    "asset://localhost",
+    "http://asset.localhost",
+    "https://asset.localhost",
+  ])("reads a local clip from %s in the webview", async (origin) => {
+    const refUrl = `${origin}/app/resources/references/ayase.mp3`;
     const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "audio/mpeg" });
-    const globalFetch = vi.fn<FetchFn>(async () => blobResponse(blob));
+    const webviewFetch = vi.fn<FetchFn>(async () => blobResponse(blob));
     const injectedFetch = vi.fn<FetchFn>();
-    vi.stubGlobal("fetch", globalFetch);
+    const hasCorsPlugin = origin.startsWith("http");
+    vi.stubGlobal("fetch", hasCorsPlugin ? injectedFetch : webviewFetch);
+    if (hasCorsPlugin) vi.stubGlobal("fetchNative", webviewFetch);
 
     await expect(fetchReferenceClip(refUrl, { fetch: injectedFetch })).resolves.toBe(blob);
 
-    expect(globalFetch).toHaveBeenCalledWith(refUrl);
+    expect(webviewFetch).toHaveBeenCalledWith(refUrl);
     expect(injectedFetch).not.toHaveBeenCalled();
   });
 

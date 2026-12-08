@@ -210,17 +210,18 @@ describe("createQuickControls — the Voice server section", () => {
     s.qc.dispose();
   });
 
-  it("offers Irodori, OpenAI and Fish as TTS providers above a model field", async () => {
+  it("offers the registered TTS providers above a model field", async () => {
     const s = build();
     const select = s.voice.querySelector<HTMLButtonElement>("#yui-svc-tts-provider")!;
 
     expect(select.disabled).toBe(false);
-    expect(await optionNames(select)).toEqual(["Irodori", "OpenAI", "Fish Audio"]);
+    expect(await optionNames(select)).toEqual(["Irodori", "OpenAI", "Fish Audio", "Qwen3-TTS"]);
     expect(s.voice.querySelector("#yui-ep-tts_model")).not.toBeNull();
     s.qc.dispose();
   });
 
   it.each([
+    ["Qwen3-TTS", "qwen3-tts", "http://localhost:8091", "Qwen/Qwen3-TTS-12Hz-0.6B-Base"],
     ["Fish Audio", "fish", "https://api.fish.audio", "s2.1-pro-free"],
     ["OpenAI", "openai", "https://api.openai.com", "gpt-4o-mini-tts"],
   ])("selecting %s writes the provider, its URL and default model in one store write", async (name, provider, url, model) => {

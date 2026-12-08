@@ -563,6 +563,10 @@ const ko: Record<string, string> = {
 
   // speaker section
   "speaker.group_aria": "화자",
+  "speaker.consent_id": "동의 녹음 ID",
+  "speaker.ref_text": "참조 음성 대본 (선택 사항)",
+  "speaker.upload": "음성 업로드",
+  "speaker.cancel_import": "취소",
   "speaker.add": "파일에서 추가…",
   "speaker.import_error": "이 음성을 업로드하지 못했어요. 오디오 파일과 TTS 서버를 확인해 주세요.",
   "speaker.in_use": "사용 중",

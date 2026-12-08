@@ -34,6 +34,7 @@ import {
 import {
   createVoiceImportFlow,
   type PickedVoiceImport,
+  type VoiceImportDetails,
 } from "../../io/voice/voices/voice-import-flow";
 import {
   createVoiceListRefresh,
@@ -148,9 +149,13 @@ export function wireSpeakerSelection(deps: {
   swapSpeaker: (option: SpeakerOption) => Promise<void>;
   refreshSpeaker: (option: SpeakerOption) => Promise<void>;
   /** Pick step: stages the picked file's copy, returns its staging id + a seed name for the naming row (null on cancel). */
-  pickVoiceImport: () => Promise<PickedVoiceImport | null>;
+  pickVoiceImport: (dropped?: boolean) => Promise<PickedVoiceImport | null>;
   /** Commit step: uploads the staged copy under `name` (overwrite-aware) → add option + select. */
-  commitVoiceImport: (stagedId: string, name: string) => Promise<void>;
+  commitVoiceImport: (
+    stagedId: string,
+    name: string,
+    details?: VoiceImportDetails,
+  ) => Promise<void>;
   /** Preset-file import: uploads an already-staged copy under `label` without replacing or selecting. */
   registerCopiedVoice: (copied: UserSpeakerOption, label: string) => Promise<string>;
   removeVoice: (id: string) => Promise<void>;
@@ -178,7 +183,7 @@ export function wireSpeakerSelection(deps: {
   });
   // Voices are server-side persistent, so picking one is a store commit and nothing else.
   const swapSpeaker = async (option: SpeakerOption): Promise<void> => {
-    speakerSelection.select(option.id);
+    speakerSelection.pin(option.id);
   };
   // The live server and its provider's voice operations, or a throw naming what is missing.
   const voiceServer = <Op>(
@@ -198,7 +203,7 @@ export function wireSpeakerSelection(deps: {
     return eps ? ttsAdapterOf(eps) : undefined;
   };
   const canManageVoices = (): boolean => Boolean(liveAdapter()?.upsertVoice);
-  const canReuploadVoices = (): boolean => Boolean(liveAdapter()?.keepsVoiceId);
+  const canReuploadVoices = (): boolean => Boolean(liveAdapter()?.canReuploadVoice);
   const canPasteVoiceId = (): boolean => {
     const eps = getEndpoints();
     return eps ? ttsAdapterOf(eps).takesPastedVoiceId(eps.tts_base_url) : false;
@@ -209,7 +214,7 @@ export function wireSpeakerSelection(deps: {
       baseUrl,
       provider,
       op: upsert,
-    } = voiceServer("refresh", (a) => (a.keepsVoiceId ? a.upsertVoice : undefined));
+    } = voiceServer("refresh", (a) => (a.canReuploadVoice ? a.upsertVoice : undefined));
     const f = await selectFetch();
     await upsert({
       baseUrl,
@@ -235,7 +240,14 @@ export function wireSpeakerSelection(deps: {
   const { pickVoiceImport, commitVoiceImport, registerCopiedVoice } = createVoiceImportFlow({
     getEndpoints,
     getApiKey,
-    speakerSelection,
+    speakerSelection: {
+      ...speakerSelection,
+      select: speakerSelection.pin,
+      addUserOption: (option) => {
+        speakerSelection.removeBundledOption(option.id);
+        speakerSelection.addUserOption(option);
+      },
+    },
     log,
   });
   // Deletes the server-side voice; a user-imported one also drops its local clip. A user voice with

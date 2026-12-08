@@ -43,11 +43,12 @@ interface ImportedVoice {
 export async function pickVoiceFile(
   stagingId: string,
   deps?: VoiceImportDeps,
+  dropped = false,
 ): Promise<{ staged: SpeakerOption & { source: "user" }; seedName: string } | null> {
   const d = deps ?? (await defaultImportDeps());
   const picked = await d.invoke<(ImportedVoice & { seedName: string }) | null>(
     "import_voice_file",
-    { stagingId },
+    { stagingId, ...(dropped && { dropped }) },
   );
   if (!picked) return null;
   let ref_url: string;

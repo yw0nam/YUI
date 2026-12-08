@@ -564,6 +564,10 @@ const en: Record<string, string> = {
 
   // speaker section
   "speaker.group_aria": "Speaker",
+  "speaker.consent_id": "Consent recording ID",
+  "speaker.ref_text": "Reference transcript (optional)",
+  "speaker.upload": "Upload voice",
+  "speaker.cancel_import": "Cancel",
   "speaker.add": "Add from file…",
   "speaker.import_error": "Could not upload this voice. Check the audio file and the TTS server.",
   "speaker.in_use": "In use",

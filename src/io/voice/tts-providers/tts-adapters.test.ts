@@ -6,6 +6,118 @@ import { TTS_ADAPTERS } from "./tts-adapters";
 type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 
 describe("TTS_ADAPTERS", () => {
+  it("registers a Base reference with the supplied consent recording and transcript", async () => {
+    const adapter = TTS_ADAPTERS["qwen3-tts"];
+    const fetchMock = vi.fn<FetchFn>(async (url) =>
+      url.endsWith(".wav")
+        ? new Response("clip", { headers: { "Content-Type": "audio/wav" } })
+        : Response.json({ success: true, voice: { id: "reader" } }),
+    );
+    const target = {
+      baseUrl: "http://localhost:8091/",
+      id: "reader",
+      refUrl: "https://assets.test/clip.wav",
+      getApiKey: async () => "k",
+      fetch: fetchMock as typeof fetch,
+    };
+    await expect(adapter.upsertVoice?.(target)).rejects.toThrow(
+      "A consent recording ID is required",
+    );
+    await expect(adapter.upsertVoice?.({ ...target, consent: "  \t " })).rejects.toThrow(
+      "A consent recording ID is required",
+    );
+    expect(fetchMock.mock.calls).toEqual([]);
+    await expect(
+      adapter.upsertVoice?.({
+        ...target,
+        consent: "  consent-for-読者  ",
+        refText: "Good evening.",
+      }),
+    ).resolves.toBe("reader");
+    const [url, init] = fetchMock.mock.calls[1];
+    const form = init.body as FormData;
+    const file = form.get("audio_sample") as File;
+    expect([
+      url,
+      init.method,
+      init.headers,
+      [...form.keys()],
+      file.name,
+      file.type,
+      await file.text(),
+      form.get("name"),
+      form.get("consent"),
+      form.get("ref_text"),
+    ]).toEqual([
+      "http://localhost:8091/v1/audio/voices",
+      "POST",
+      { Authorization: "Bearer k" },
+      ["audio_sample", "name", "consent", "ref_text"],
+      "voice.wav",
+      "audio/wav",
+      "clip",
+      "reader",
+      "  consent-for-読者  ",
+      "Good evening.",
+    ]);
+  });
+
+  it("preserves the server's refusal message on a failed upload", async () => {
+    const adapter = TTS_ADAPTERS["qwen3-tts"];
+    const fetchMock = vi.fn<FetchFn>(async (url) =>
+      url.endsWith(".wav")
+        ? new Response("clip", { headers: { "Content-Type": "audio/wav" } })
+        : Response.json({ error: { message: "Reference is too short." } }, { status: 400 }),
+    );
+
+    await expect(
+      adapter.upsertVoice?.({
+        baseUrl: "http://localhost:8091",
+        id: "reader",
+        consent: "consent-for-reader",
+        refUrl: "https://assets.test/clip.wav",
+        fetch: fetchMock as typeof fetch,
+      }),
+    ).rejects.toMatchObject({ serverMessage: "Reference is too short." });
+  });
+
+  it("lists only uploaded Base references and distinguishes a failed list from an empty registry", async () => {
+    const adapter = TTS_ADAPTERS["qwen3-tts"];
+    const fetchMock = vi
+      .fn<FetchFn>()
+      .mockResolvedValueOnce(
+        Response.json({
+          voices: ["default", "reader"],
+          uploaded_voices: [{ id: "reader", name: "Reader" }],
+        }),
+      )
+      .mockRejectedValueOnce(new TypeError("offline"));
+    const conn = { baseUrl: "http://localhost:8091/", fetch: fetchMock as typeof fetch };
+    await expect(adapter.listVoices(conn)).resolves.toEqual({
+      kind: "ok",
+      voices: [{ id: "reader", label: "Reader" }],
+    });
+    await expect(adapter.listVoices(conn)).resolves.toEqual({ kind: "unreachable" });
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "http://localhost:8091/v1/audio/voices",
+      "http://localhost:8091/v1/audio/voices",
+    ]);
+  });
+
+  it("deletes a Base reference at its endpoint with the configured bearer key", async () => {
+    const fetchMock = vi.fn<FetchFn>(async () => Response.json({ success: true }));
+    await TTS_ADAPTERS["qwen3-tts"].removeVoice?.({
+      baseUrl: "http://localhost:8091/",
+      id: "reader",
+      fetch: fetchMock as typeof fetch,
+      getApiKey: async () => "k",
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8091/v1/audio/voices/reader",
+      expect.objectContaining({ method: "DELETE", headers: { Authorization: "Bearer k" } }),
+    );
+  });
+
   it("lists the Irodori server's voices", async () => {
     const fetchMock = vi.fn<FetchFn>(
       async () =>

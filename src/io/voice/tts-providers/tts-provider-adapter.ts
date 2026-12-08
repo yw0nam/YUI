@@ -1,7 +1,7 @@
 /** One TTS provider: the shared synth HTTP call, plus the provider's own request, voices and health. */
 
 import type { VoiceSchema } from "../../../contract";
-import { shortHash } from "../../assets/safe-id";
+import { shortHash, voiceIdFromName } from "../../assets/safe-id";
 import type { ServerCheck, ServerFailure } from "../../chat/models/server-check";
 import { createDeadlineSignal, untilAborted } from "../deadline";
 import type { UpsertVoiceOptions, VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
@@ -76,6 +76,11 @@ export abstract class TtsProviderAdapter {
   readonly paramsSpec: TtsParamsSpec = { type: "object", properties: {} };
   /** true: an upload keeps the caller's voice id. */
   readonly keepsVoiceId: boolean = false;
+  readonly requiresConsentId: boolean = false;
+  readonly importIdFromName = voiceIdFromName;
+  get canReuploadVoice(): boolean {
+    return this.keepsVoiceId && !this.requiresConsentId;
+  }
   /** The endpoint whose own pasted voice IDs and pick apply at this URL; undefined when every URL shares them. */
   voiceIdEndpoint(_baseUrl: string | undefined): string | undefined {
     return undefined;
@@ -142,7 +147,7 @@ export abstract class TtsProviderAdapter {
       voice: target.voice,
       params: target.params ?? {},
     });
-    const url = `${target.baseUrl}${request.path}`;
+    const url = `${target.baseUrl.replace(/\/+$/, "")}${request.path}`;
     const key = (await target.getApiKey?.())?.trim() || undefined;
     const deadline = createDeadlineSignal(TTS_SYNTH_TIMEOUT_MS, "TTS request timed out");
     const requestSignal = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal;

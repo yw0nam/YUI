@@ -567,6 +567,10 @@ const ja: Record<string, string> = {
 
   // speaker section
   "speaker.group_aria": "話者",
+  "speaker.consent_id": "同意録音の ID",
+  "speaker.ref_text": "参照音声の書き起こし（任意）",
+  "speaker.upload": "音声をアップロード",
+  "speaker.cancel_import": "キャンセル",
   "speaker.add": "ファイルから追加…",
   "speaker.import_error":
     "この音声をアップロードできませんでした。オーディオファイルと TTS サーバーを確認してください。",

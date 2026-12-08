@@ -11,7 +11,7 @@ use crate::import_fs::{
 use serde::Serialize;
 use std::io::Read;
 use std::path::Path;
-use tauri::{command, AppHandle};
+use tauri::{command, AppHandle, Manager, Window};
 use tauri_plugin_dialog::DialogExt;
 
 /// Allowed audio file extensions (lowercase).
@@ -261,26 +261,38 @@ fn rename_user_voice_at(
     })
 }
 
-/// Open the audio picker here and copy the picked file into
+/// Read the window's native drop or open the audio picker, then copy one file into
 /// `<app_data_dir>/references/<staging_id>/clip.<ext>`, returning the staged copy plus the
 /// picked file's stem (the naming row's seed). `None` when the picker is dismissed.
 #[command]
 pub async fn import_voice_file(
     app: AppHandle,
+    window: Window,
     staging_id: String,
+    dropped: Option<bool>,
 ) -> Result<Option<ImportedVoiceFile>, String> {
-    let Some(picked) = app
-        .dialog()
-        .file()
-        .add_filter("Audio", &AUDIO_EXTS)
-        .blocking_pick_file()
-    else {
-        return Ok(None);
+    let src = if dropped == Some(true) {
+        let paths = app
+            .state::<crate::dropped_files::DroppedFiles>()
+            .take(window.label());
+        let [path] = paths.as_slice() else {
+            return Err("drop one audio file".to_string());
+        };
+        path.clone()
+    } else {
+        let Some(picked) = app
+            .dialog()
+            .file()
+            .add_filter("Audio", &AUDIO_EXTS)
+            .blocking_pick_file()
+        else {
+            return Ok(None);
+        };
+        picked.into_path().map_err(|e| {
+            log::error!("source_path_unavailable error={e}");
+            "source file not found".to_string()
+        })?
     };
-    let src = picked.into_path().map_err(|e| {
-        log::error!("source_path_unavailable error={e}");
-        "source file not found".to_string()
-    })?;
     let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("");
     if !is_allowed_audio_ext(ext) {
         return Err("unsupported audio type".to_string());

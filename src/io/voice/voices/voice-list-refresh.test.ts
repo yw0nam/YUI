@@ -25,6 +25,26 @@ function fakeStore(userOptions: SpeakerOption[] = []) {
 }
 
 describe("createVoiceListRefresh", () => {
+  it("keeps a Base clip through a failed list and hides it when its server confirms deletion", async () => {
+    const baseUrl = "http://localhost:8091";
+    const store = createSpeakerSelection({ defaultValue: "" });
+    store.setOwner({ provider: "qwen3-tts", endpoint: baseUrl });
+    store.addUserOption({ id: "reader", ref_url: "asset://localhost/clip.wav" });
+    const refresh = createVoiceListRefresh({
+      getEndpoints: () => ({ tts_provider: "qwen3-tts", tts_base_url: baseUrl }),
+      speakerSelection: store,
+      log: noopLog,
+    });
+    fetchVoices
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(Response.json({ uploaded_voices: [] }));
+    await expect(refresh()).resolves.toEqual({ kind: "unreachable" });
+    expect(store.getActiveId()).toBe("reader");
+    await expect(refresh()).resolves.toEqual({ kind: "ok" });
+    expect(store.list()).toEqual([]);
+    expect(store.listUser().map((v) => v.ref_url)).toEqual(["asset://localhost/clip.wav"]);
+  });
+
   it("does not request voices when tts_base_url is unset", async () => {
     const store = fakeStore();
     const refresh = createVoiceListRefresh({

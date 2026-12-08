@@ -581,7 +581,7 @@ export interface ClientContext {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** TTS engines YUI speaks to. */
-export type TtsProviderName = "irodori" | "openai" | "fish";
+export type TtsProviderName = "irodori" | "openai" | "fish" | "qwen3-tts";
 
 /**
  * configs/endpoints.json. The three base URLs (chat/stt/tts) are separate processes.

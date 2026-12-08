@@ -8,7 +8,9 @@ import {
   createSpeakerSelection,
   type SpeakerOption,
 } from "../../../../../io/voice/voices/speaker-selection";
+import { VoiceUploadError } from "../../../../../io/voice/voices/tts-voices";
 import type { PickedVoiceImport } from "../../../../../io/voice/voices/voice-import-flow";
+import type { FileDropEvent } from "../../../../../io/window/file-drop/file-drop";
 import { createLipsyncSettings } from "../../../../../settings/avatar/lipsync-settings";
 import { createAgentSettings } from "../../../../../settings/backend/agent-settings";
 import { createEndpointsSettings } from "../../../../../settings/backend/endpoints-settings";
@@ -139,6 +141,83 @@ describe("createQuickControls — speaker section", () => {
   const flush = () => act(() => new Promise<void>((r) => setTimeout(r, 0)));
 
   // ── Speaker section (PR-B B3) ───────────────────────────────────────────────
+
+  it("stages an audio drop only on Voice and waits for the consent recording ID", async () => {
+    setLocale("en");
+    const handlers = new Set<(event: FileDropEvent) => void>();
+    pickVoiceImport.mockResolvedValue({
+      ...stagedPick("staged", "Reader"),
+      requiresConsentId: true,
+    });
+    const qc = buildQc({
+      subscribeFileDrop: async (cb) => {
+        handlers.add(cb);
+        return () => {
+          handlers.delete(cb);
+        };
+      },
+    });
+    const drop = () =>
+      act(async () => {
+        for (const handle of handlers) handle({ type: "drop", paths: ["reference.wav"] });
+      });
+    act(() => qc.open({ page: "persona" }));
+    await drop();
+    expect(pickVoiceImport).not.toHaveBeenCalled();
+    act(() => qc.open({ page: "voice" }));
+    await drop();
+    expect(pickVoiceImport).toHaveBeenCalledWith(true);
+    const form = qc.el.querySelector<HTMLFormElement>("form.yui-spk-import")!;
+    const submit = form.querySelector<HTMLButtonElement>("[type=submit]")!;
+    expect(submit.disabled).toBe(true);
+    const consent = Array.from(form.querySelectorAll("label")).find(
+      (l) => l.textContent === "Consent recording ID",
+    )!.control!;
+    act(() => fireEvent.change(consent, { target: { value: "  " } }));
+    expect(submit.disabled).toBe(true);
+    act(() => fireEvent.change(consent, { target: { value: "  speaker-recording  " } }));
+    expect(submit.disabled).toBe(false);
+    await act(async () => {
+      submit.click();
+    });
+    expect(commitVoiceImport).toHaveBeenCalledWith("staged", "Reader", {
+      consent: "  speaker-recording  ",
+      refText: "",
+    });
+  });
+
+  it("shows a refused upload's message and asks for fresh consent on the next import", async () => {
+    setLocale("en");
+    pickVoiceImport.mockResolvedValue({
+      ...stagedPick("staged", "Reader"),
+      requiresConsentId: true,
+    });
+    commitVoiceImport.mockRejectedValue(new VoiceUploadError(400, "Reference is too short."));
+    const qc = buildQc();
+    act(() => qc.open({ page: "voice" }));
+    const add = qc.el.querySelector<HTMLButtonElement>(".yui-spk--add")!;
+    act(() => add.click());
+    await flush();
+    const form = qc.el.querySelector<HTMLFormElement>("form.yui-spk-import")!;
+    const consent = Array.from(form.querySelectorAll("label")).find(
+      (label) => label.textContent === "Consent recording ID",
+    )!.control!;
+    act(() => fireEvent.change(consent, { target: { value: "speaker-recording" } }));
+    await act(async () => form.querySelector<HTMLButtonElement>("[type=submit]")!.click());
+    const notice = qc.el.querySelector<HTMLElement>(".yui-spk__import-error")!;
+    expect(notice.hidden).toBe(false);
+    expect(notice.textContent).toBe("Reference is too short.");
+
+    act(() => add.click());
+    await flush();
+    const nextForm = qc.el.querySelector<HTMLFormElement>("form.yui-spk-import")!;
+    const nextConsent = Array.from(nextForm.querySelectorAll("label")).find(
+      (label) => label.textContent === "Consent recording ID",
+    )!.control as HTMLInputElement;
+    expect(nextConsent.value).toBe("");
+    expect(nextForm.querySelector<HTMLButtonElement>("[type=submit]")!.disabled).toBe(true);
+    expect(notice.hidden).toBe(true);
+  });
 
   it("renders one .yui-spk radio per speakerSelection.list() entry", () => {
     const qc = buildQc();

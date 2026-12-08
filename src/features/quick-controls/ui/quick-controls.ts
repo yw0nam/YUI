@@ -32,7 +32,10 @@ import type {
   createSpeakerSelection,
   SpeakerOption,
 } from "../../../io/voice/voices/speaker-selection";
-import type { PickedVoiceImport } from "../../../io/voice/voices/voice-import-flow";
+import type {
+  PickedVoiceImport,
+  VoiceImportDetails,
+} from "../../../io/voice/voices/voice-import-flow";
 import type { ScreenSourceProvider } from "../../../io/window/capture/screen-source-provider";
 import type { SubscribeFileDrop } from "../../../io/window/file-drop/file-drop";
 import { createLogger } from "../../../logger";
@@ -115,6 +118,7 @@ import { bindSettingsSearch } from "./search/settings-search";
 import { bindTransportLinks } from "./sections/push-reason/push-reason";
 import { SettingsPanel } from "./settings-panel";
 import { createTogetherPage } from "./together/together-page";
+import { routeVoiceDrops } from "./voice/speaker/voice-drop";
 import { createVoicePage } from "./voice/voice-page";
 
 type ScreenshotSettingsStore = ReturnType<typeof createScreenshotSettings>;
@@ -177,9 +181,13 @@ interface QuickControlsOptions {
   /** Re-register speaker's reference voice (PUT /voices). Server-side update only — doesn't change speaker selection/store. */
   refreshSpeaker: (option: SpeakerOption) => Promise<void>;
   /** Import pick step: stages the copy in Rust, returns its staging id + a naming-row seed (null on cancel). */
-  pickVoiceImport: () => Promise<PickedVoiceImport | null>;
+  pickVoiceImport: (dropped?: boolean) => Promise<PickedVoiceImport | null>;
   /** Import commit step: uploads the staged copy under the typed name → addUserOption + select. Inline error on reject. */
-  commitVoiceImport: (stagedId: string, name: string) => Promise<void>;
+  commitVoiceImport: (
+    stagedId: string,
+    name: string,
+    details?: VoiceImportDetails,
+  ) => Promise<void>;
   /** Delete imported voice's app-data file (idempotent). Called separately from store removal. */
   removeVoice: (id: string) => Promise<void>;
   /** Whether the TTS provider takes imported voices — gates import, delete and re-upload. */
@@ -599,6 +607,10 @@ export function createQuickControls({
   });
 
   // ── Voice page (Voice server · switch rows · speaker list · thinking filler) ──
+  const drops = routeVoiceDrops(
+    subscribeFileDrop,
+    () => tabs.current?.selected() === "voice" && canManageVoices(),
+  );
   const voicePage = createVoicePage({
     server: {
       endpointsSettings,
@@ -622,6 +634,7 @@ export function createQuickControls({
     refreshSpeaker,
     pickVoiceImport,
     commitVoiceImport,
+    subscribeFileDrop: drops.voice,
     removeVoice,
     canManageVoices,
     canReuploadVoices,
@@ -647,7 +660,7 @@ export function createQuickControls({
     exportPresetFile,
     exportCardPng,
     inspectPresetVrm,
-    subscribeFileDrop,
+    subscribeFileDrop: drops.card,
     log,
   });
 
