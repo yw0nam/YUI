@@ -31,6 +31,19 @@ export interface PetLocalAccessClient {
     regex?: boolean,
     why?: string,
   ): Promise<LocalOpResponse>;
+  writeFile(
+    presetId: string,
+    path: string,
+    content: string,
+    why?: string,
+  ): Promise<LocalOpResponse>;
+  editFile(
+    presetId: string,
+    path: string,
+    oldString: string,
+    newString: string,
+    why?: string,
+  ): Promise<LocalOpResponse>;
   wait(requestId: string): Promise<LocalAccessOutcome>;
   cancel(requestId: string): Promise<void>;
   clearPreset(presetId: string): Promise<void>;
@@ -61,7 +74,7 @@ async function operation(command: string, args: Record<string, unknown>): Promis
   return (await call<LocalOpResponse>(command, args)) ?? NOT_RUNNING;
 }
 
-/** Pet-window commands: read, search, wait/cancel pending requests, and clear a preset on reset. */
+/** Pet-window commands: read, search, write, edit, wait/cancel pending requests, and clear a preset on reset. */
 export function createPetLocalAccessClient(): PetLocalAccessClient {
   return {
     readFile: (presetId, path, offset, limit, why) =>
@@ -78,6 +91,21 @@ export function createPetLocalAccessClient(): PetLocalAccessClient {
         path,
         query,
         ...(regex === undefined ? {} : { regex }),
+        ...(why === undefined ? {} : { why }),
+      }),
+    writeFile: (presetId, path, content, why) =>
+      operation("local_write_file", {
+        presetId,
+        path,
+        content,
+        ...(why === undefined ? {} : { why }),
+      }),
+    editFile: (presetId, path, oldString, newString, why) =>
+      operation("local_edit_file", {
+        presetId,
+        path,
+        oldString,
+        newString,
         ...(why === undefined ? {} : { why }),
       }),
     wait: async (requestId) =>

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * local-access-section.test.tsx — Settings › Permissions › Folder access through its facade:
- * empty state, read-only rows, post-resolve take-back with focus movement, failed take-back error,
+ * empty state, folder and file rows, post-resolve take-back with focus movement, failed take-back error,
  * and live snapshot feed updates.
  */
 
@@ -97,7 +97,7 @@ describe("createLocalAccessSection", () => {
     const empty = host.querySelector(".yui-local-empty");
     expect(empty?.tagName).toBe("P");
     expect(empty?.textContent).toBe(
-      "No folders allowed yet. Allow one when she asks to read files.",
+      "No folders allowed yet. Allow one when she asks to read or edit files.",
     );
     expect(host.querySelector(".yui-local-empty__title")).toBeNull();
     expect(host.querySelector(".yui-local-empty__sub")).toBeNull();
@@ -183,6 +183,35 @@ describe("createLocalAccessSection", () => {
       path: "~/Desktop/notes.md",
       buttonText: "Take back",
       buttonAria: "Take back notes.md for Yui",
+    });
+  });
+
+  it("formats a read_write folder row with Read & edit, subfolders included", () => {
+    const rows: FolderAccessRow[] = [
+      {
+        id: "write-1",
+        preset_id: "default",
+        name: "docs",
+        display_path: "~/Desktop/docs",
+        kind: "folder",
+        access: "read_write",
+      },
+    ];
+    const { host } = mountSection(rows);
+
+    const row = host.querySelector<HTMLElement>('[data-access-id="write-1"]');
+    expect({
+      label: row?.querySelector(".yui-local-access__label")?.textContent,
+      sub: row?.querySelector(".yui-local-access__sub")?.textContent,
+      path: row?.querySelector(".yui-local-access__path")?.textContent,
+      buttonText: row?.querySelector("button")?.textContent,
+      buttonAria: row?.querySelector("button")?.getAttribute("aria-label"),
+    }).toEqual({
+      label: "docs · Yui",
+      sub: "~/Desktop/docs · Read & edit, subfolders included",
+      path: "~/Desktop/docs",
+      buttonText: "Take back",
+      buttonAria: "Take back docs for Yui",
     });
   });
 

@@ -36,6 +36,8 @@ const en: Record<string, string> = {
   "tool.write_file": "Writing…",
   "tool.yui_read_file": "Reading files…",
   "tool.yui_search_files": "Searching files…",
+  "tool.yui_write_file": "Writing files…",
+  "tool.yui_edit_file": "Editing files…",
 
   // voice state labels
   "voice.state.idle": "Idle",
@@ -1278,8 +1280,11 @@ const en: Record<string, string> = {
   "local_access.open_privacy": "Open Privacy settings",
   "local_access.timed_out": "Access timed out",
   "local_access.ask.title_read": "{name} wants to read files",
+  "local_access.ask.title_write": "{name} wants to edit files",
   "local_access.ask.aria_folder": "Folder access request waiting for your answer",
   "local_access.ask.scope_read": "Read files in this folder and its subfolders for this session",
+  "local_access.ask.scope_write":
+    "Read and edit files in this folder and its subfolders for this session",
   "local_access.ask.foot_folder": "Take back any time in Settings › Permissions.",
   "local_access.ask.expired": "Time ran out, so access was not granted",
   "local_access.perms.title": "Folder access",
@@ -1289,7 +1294,9 @@ const en: Record<string, string> = {
   "local_access.perms.note": "Allowed for this session only. Quitting YUI clears them all.",
   "local_access.perms.scope_read": "Read, subfolders included",
   "local_access.perms.scope_read_dropped": "Read (dropped)",
-  "local_access.perms.empty": "No folders allowed yet. Allow one when she asks to read files.",
+  "local_access.perms.scope_read_write": "Read & edit, subfolders included",
+  "local_access.perms.empty":
+    "No folders allowed yet. Allow one when she asks to read or edit files.",
   "local_access.perms.err_take_back": "Could not take back access. Try again.",
 
   // system tray

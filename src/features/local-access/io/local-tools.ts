@@ -1,4 +1,4 @@
-/** The read and search client tools backed by the Rust local access store. */
+/** The local read, write, edit and search client tools backed by the Rust local access store. */
 
 import type {
   LocalAccessOutcome,
@@ -25,7 +25,10 @@ export interface LocalAccessAsksPort {
 }
 
 export interface LocalAccessToolsDeps {
-  client: Pick<PetLocalAccessClient, "readFile" | "searchFiles" | "wait" | "cancel">;
+  client: Pick<
+    PetLocalAccessClient,
+    "readFile" | "searchFiles" | "writeFile" | "editFile" | "wait" | "cancel"
+  >;
   /** The active preset, read on every call: main follows the active preset. */
   presetId: () => string;
   /** The pet window's Ask queue where pending folder requests appear. */
@@ -41,10 +44,17 @@ export interface LocalAccessToolsDeps {
 type ToolArgs = Record<string, unknown>;
 
 const WHY_DESCRIPTION = "why this call is made, shown when the user is asked for access";
-/** 60 s Ask card plus up to 10 s for the read or 5,000-file search after Allow. */
+/** 60 s Ask card plus up to 10 s for the operation after Allow. */
 const TOOL_WAIT_MS = 70_000;
 
 const stringArg = (args: ToolArgs, key: string): string => String(args[key] ?? "");
+/** The string arguments a tool requires, or the first key's error: absence here must not reach Rust. */
+function requiredStrings(args: ToolArgs, keys: readonly string[]): Record<string, string> | string {
+  for (const key of keys) {
+    if (typeof args[key] !== "string") return `error: ${key} must be a string`;
+  }
+  return args as Record<string, string>;
+}
 const numberArg = (args: ToolArgs, key: string): number | undefined =>
   typeof args[key] === "number" ? args[key] : undefined;
 const booleanArg = (args: ToolArgs, key: string): boolean | undefined =>
@@ -258,6 +268,56 @@ export function createLocalAccessTools({
             ),
           signal,
         ),
+    },
+    {
+      name: "yui_write_file",
+      definition: definition(
+        "yui_write_file",
+        "Create or overwrite a local UTF-8 text file. Paths are absolute.",
+        {
+          path: { type: "string", description: "absolute file path" },
+          content: { type: "string", description: "the UTF-8 text to write" },
+        },
+        ["path", "content"],
+      ),
+      waitMs: TOOL_WAIT_MS,
+      execute: async (args, signal) => {
+        const checked = requiredStrings(args, ["path", "content"]);
+        if (typeof checked === "string") return checked;
+        return run(
+          (preset) => client.writeFile(preset, checked.path, checked.content, whyArg(args)),
+          signal,
+        );
+      },
+    },
+    {
+      name: "yui_edit_file",
+      definition: definition(
+        "yui_edit_file",
+        "Replace one exact, unique substring in a local UTF-8 text file. Paths are absolute.",
+        {
+          path: { type: "string", description: "absolute file path" },
+          old_string: { type: "string", description: "the exact text to replace" },
+          new_string: { type: "string", description: "the text that replaces it" },
+        },
+        ["path", "old_string", "new_string"],
+      ),
+      waitMs: TOOL_WAIT_MS,
+      execute: async (args, signal) => {
+        const checked = requiredStrings(args, ["path", "old_string", "new_string"]);
+        if (typeof checked === "string") return checked;
+        return run(
+          (preset) =>
+            client.editFile(
+              preset,
+              checked.path,
+              checked.old_string,
+              checked.new_string,
+              whyArg(args),
+            ),
+          signal,
+        );
+      },
     },
   ];
 }

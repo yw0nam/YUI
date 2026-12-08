@@ -36,6 +36,8 @@ const ko: Record<string, string> = {
   "tool.write_file": "Writing…",
   "tool.yui_read_file": "Reading files…",
   "tool.yui_search_files": "Searching files…",
+  "tool.yui_write_file": "Writing files…",
+  "tool.yui_edit_file": "Editing files…",
 
   // voice state labels
   "voice.state.idle": "대기 중",
@@ -1267,8 +1269,10 @@ const ko: Record<string, string> = {
   "local_access.open_privacy": "개인정보 설정 열기",
   "local_access.timed_out": "접근 요청 시간이 지났어요",
   "local_access.ask.title_read": "{name}이(가) 파일을 읽고 싶어 해요",
+  "local_access.ask.title_write": "{name}이(가) 파일을 편집하고 싶어 해요",
   "local_access.ask.aria_folder": "답변을 기다리는 폴더 접근 요청",
   "local_access.ask.scope_read": "이번 세션 동안 이 폴더와 하위 폴더의 파일을 읽어요",
+  "local_access.ask.scope_write": "이번 세션 동안 이 폴더와 하위 폴더의 파일을 읽고 편집해요",
   "local_access.ask.foot_folder": "설정 › 권한에서 언제든 거둘 수 있어요.",
   "local_access.ask.expired": "시간이 지나 접근을 허용하지 않았어요",
   "local_access.perms.title": "폴더 접근",
@@ -1278,7 +1282,9 @@ const ko: Record<string, string> = {
   "local_access.perms.note": "이번 세션에만 허용돼요. YUI를 종료하면 모두 지워져요.",
   "local_access.perms.scope_read": "읽기, 하위 폴더 포함",
   "local_access.perms.scope_read_dropped": "읽기 (첨부됨)",
-  "local_access.perms.empty": "아직 허용된 폴더가 없어요. 파일을 읽으려고 요청할 때 허용해 주세요.",
+  "local_access.perms.scope_read_write": "읽기 및 편집, 하위 폴더 포함",
+  "local_access.perms.empty":
+    "아직 허용된 폴더가 없어요. 파일을 읽거나 편집하려고 요청할 때 허용해 주세요.",
   "local_access.perms.err_take_back": "접근을 거두지 못했어요. 다시 시도해 주세요.",
 
   // system tray

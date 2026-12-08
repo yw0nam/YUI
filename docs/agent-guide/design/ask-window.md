@@ -5,7 +5,7 @@ It shows the cards waiting for the user's answer: her Asks, Settings requests, P
 
 The head holds her face (32px) and the card title, then the pager and 나중에 in Text dim at the sub size. Request titles use the name on her speech bubble's plate. The pager's ‹ › are 28px round buttons; it shows only while two or more cards wait, and the arrow keys page too. An arrow toward a card under 10 s from its deadline carries a Danger dot.
 
-A folder access request's head title is "{name} wants to read files". Its card puts the folder path over "Read files in this folder and its subfolders for this session", an optional `why`, and the footer "Take back any time in Settings › Permissions.", with a note field and Deny / Allow below.
+A folder access request's head title is "{name} wants to read files", or "{name} wants to edit files" for a write or edit. Its card puts the folder path over "Read files in this folder and its subfolders for this session" (or "Read and edit files in this folder and its subfolders for this session"), an optional `why`, and the footer "Take back any time in Settings › Permissions.", with a note field and Deny / Allow below.
 
 A press on the head drags the window, and the spot it is dragged to holds until the window closes; the next open places it beside her again.
 

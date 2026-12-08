@@ -66,6 +66,8 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
       client: {
         readFile: vi.fn(async () => ({ status: "ok" as const, text: "" })),
         searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
+        writeFile: vi.fn(async () => ({ status: "ok" as const, text: "wrote 0 bytes to /tmp/a" })),
+        editFile: vi.fn(async () => ({ status: "ok" as const, text: "edited /tmp/a" })),
         wait: vi.fn(async () => ({ outcome: "allowed" as const })),
         cancel: vi.fn(async () => {}),
       },
@@ -151,8 +153,11 @@ it("declares yui_look_screen in main under Tauri and in no bound or browser wind
   expect(build().tools.map((tool) => tool.name)).not.toContain("yui_look_screen");
 });
 
-it("declares yui_read_file and yui_search_files in main and bound Tauri windows and runs reads through the window's client", async () => {
-  const readFile = vi.fn(async () => ({ status: "ok" as const, text: "1\thi" }));
+it("declares the local tools in main and bound Tauri windows and runs a write through the window's client", async () => {
+  const writeFile = vi.fn(async () => ({
+    status: "ok" as const,
+    text: "wrote 2 bytes to /tmp/a.txt",
+  }));
   const make = (bound: boolean) =>
     createPetWindowTools({
       bound,
@@ -180,8 +185,10 @@ it("declares yui_read_file and yui_search_files in main and bound Tauri windows 
       run: stubYuiRunPorts(),
       localAccess: {
         client: {
-          readFile,
+          readFile: vi.fn(async () => ({ status: "ok" as const, text: "1\thi" })),
           searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
+          writeFile,
+          editFile: vi.fn(async () => ({ status: "ok" as const, text: "edited /tmp/a.txt" })),
           wait: vi.fn(async () => ({ outcome: "allowed" as const })),
           cancel: vi.fn(async () => {}),
         },
@@ -197,18 +204,16 @@ it("declares yui_read_file and yui_search_files in main and bound Tauri windows 
   const boundTools = make(true).tools;
   const boundNames = boundTools.map((t) => t.name);
 
-  expect(mainNames).toContain("yui_read_file");
-  expect(mainNames).toContain("yui_search_files");
-  expect(boundNames).toContain("yui_read_file");
-  expect(boundNames).toContain("yui_search_files");
+  for (const names of [mainNames, boundNames]) {
+    expect(names).toContain("yui_read_file");
+    expect(names).toContain("yui_search_files");
+    expect(names).toContain("yui_write_file");
+    expect(names).toContain("yui_edit_file");
+  }
 
-  const readTool = boundTools.find((t) => t.name === "yui_read_file")!;
-  expect(await readTool.execute({ path: "/tmp/a.txt" })).toBe("1\thi");
-  expect(readFile).toHaveBeenCalledExactlyOnceWith(
-    "mio",
-    "/tmp/a.txt",
-    undefined,
-    undefined,
-    undefined,
+  const writeTool = boundTools.find((t) => t.name === "yui_write_file")!;
+  expect(await writeTool.execute({ path: "/tmp/a.txt", content: "hi" })).toBe(
+    "wrote 2 bytes to /tmp/a.txt",
   );
+  expect(writeFile).toHaveBeenCalledExactlyOnceWith("mio", "/tmp/a.txt", "hi", undefined);
 });

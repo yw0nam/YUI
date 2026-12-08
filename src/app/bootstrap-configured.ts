@@ -150,7 +150,7 @@ export interface ConfiguredBootstrapHandles {
   sitter: Pick<Sitter, "sitDown">;
   /** The avatar executor and her seat, which Thread reactions read. */
   locomotion: Pick<ReturnType<typeof wireLocomotion>, "getAvatarExecutor" | "armedSit">;
-  /** The tools beside generate_express: yui_run, yui_read_file, yui_search_files, and in main body_action and yui_look_screen; none outside Tauri. */
+  /** The tools beside generate_express: yui_run, yui_read_file, yui_search_files, yui_write_file and yui_edit_file, and in main body_action and yui_look_screen; none outside Tauri. */
   windowTools: readonly ClientTool[];
   /** Cancels the in-flight turn, cuts the outstanding push turns and stops the queued speech. */
   stopTurn: () => void;

@@ -21,12 +21,22 @@ it.each([
       "yui_run",
       "yui_read_file",
       "yui_search_files",
+      "yui_write_file",
+      "yui_edit_file",
     ],
   ],
   [
     true,
     true,
-    ["rate_relation", "address_character", "yui_run", "yui_read_file", "yui_search_files"],
+    [
+      "rate_relation",
+      "address_character",
+      "yui_run",
+      "yui_read_file",
+      "yui_search_files",
+      "yui_write_file",
+      "yui_edit_file",
+    ],
   ],
   [false, false, ["rate_relation", "address_character"]],
 ])("a pet window (tauri: %s, bound: %s) declares %j", async (tauri, bound, names) => {

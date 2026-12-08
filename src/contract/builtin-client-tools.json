@@ -3,8 +3,10 @@
   "body_action",
   "generate_express",
   "rate_relation",
+  "yui_edit_file",
   "yui_look_screen",
   "yui_read_file",
   "yui_run",
-  "yui_search_files"
+  "yui_search_files",
+  "yui_write_file"
 ]

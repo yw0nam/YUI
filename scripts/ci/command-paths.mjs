@@ -13,6 +13,14 @@ const ALLOWED_LOCAL_ACCESS_COMMANDS = new Map([
     "src-tauri/src/local_access/commands.rs:local_search_files",
     "gates every search through LocalAccessStore folder access and cap_std::fs::Dir",
   ],
+  [
+    "src-tauri/src/local_access/commands.rs:local_write_file",
+    "gates every write through LocalAccessStore folder access and cap_std::fs::Dir",
+  ],
+  [
+    "src-tauri/src/local_access/commands.rs:local_edit_file",
+    "gates every edit through LocalAccessStore folder access and cap_std::fs::Dir",
+  ],
 ]);
 
 const files = [];
