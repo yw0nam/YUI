@@ -4,6 +4,8 @@ import {
   CHAT,
   type Client,
   type Frame,
+  fixtures,
+  gate,
   HELLO,
   READY,
   startYui,
@@ -40,16 +42,34 @@ type DropRow = {
   frame: Frame;
   /** The oversize frame is the socket's first frame, its hello. */
   first?: boolean;
-  /** What the frame would have changed, and still has not. */
-  unchanged: (yui: Yui, client: Client) => unknown;
+  /** What the frame would have changed, and still has not; a frame with no other effect proves itself by its warning. */
+  unchanged?: (yui: Yui, client: Client) => unknown;
 };
 
+/** The call's answer, or "unanswered" when none comes within a second. */
+const answered = (result: Promise<unknown> | undefined) =>
+  Promise.race([result, new Promise((resolve) => setTimeout(() => resolve("unanswered"), 1000))]);
+
 describe("the YUI socket", () => {
+  it("drops a text-only tool_result frame over 256 KiB before it answers a pending call", async () => {
+    const release = gate();
+    yui = await startYui({ key: fixtures.client.hello.key, dispatch: () => release.promise });
+    const client = await yui.ready(fixtures.client.hello);
+    await client.send(turn("1"));
+    await until(() => yui?.dispatched.length === 1);
+    const answer = toolNamed("body_action")?.execute("call-1", { action: "stand" });
+    const [call] = await client.take(1);
+    await client.send(frameOfSize({ type: "tool_result", id: call?.id, turn_id: "1", result: "ok" }, SIZE));
+    expect(await answered(answer)).toBe("unanswered");
+    expect(yui.warns).toEqual([`yui: dropped an oversize tool_result frame (${SIZE} bytes)`]);
+    await client.send({ type: "tool_result", id: call?.id, turn_id: "1", result: "ok" });
+    expect(await answer).toMatchObject({ content: [{ type: "text", text: "ok" }] });
+  });
+
   it.each<DropRow>([
     {
       type: "tool_result",
-      frame: frameOfSize({ type: "tool_result", id: "c-1", turn_id: "1", result: "ok" }, SIZE),
-      unchanged: (yui) => expect(yui.dispatched).toEqual([]),
+      frame: frameOfSize({ type: "tool_result", id: "c-1", turn_id: "1", result: "ok", images: [1] }, SIZE),
     },
     {
       type: "vocabulary",
@@ -68,7 +88,7 @@ describe("the YUI socket", () => {
     if (!first) await client.take(1);
     await client.send(frame);
     await until(() => yui !== undefined && yui.warns.length > 0);
-    await unchanged(yui, client);
+    await unchanged?.(yui, client);
     expect(yui.warns).toEqual([`yui: dropped an oversize ${type} frame (${SIZE} bytes)`]);
     if (first) await client.send(HELLO);
     await client.send(turn("1"));
