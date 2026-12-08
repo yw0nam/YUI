@@ -30,7 +30,7 @@ function ports(): ScreenQueryPorts {
 }
 
 describe("createLookScreenTool", () => {
-  it("is a yui_look_screen function tool with an optional monitor and a 70 s wait", () => {
+  it("is a yui_look_screen function tool with an optional monitor and a 15 s wait", () => {
     const look = createLookScreenTool(ports());
 
     expect(look.name).toBe("yui_look_screen");
@@ -46,7 +46,7 @@ describe("createLookScreenTool", () => {
       },
       additionalProperties: false,
     });
-    expect(look.waitMs).toBe(70_000);
+    expect(look.waitMs).toBe(15_000);
     expect(look.failed?.("error: screen capture is off")).toBe(true);
     expect(look.failed?.("ok")).toBe(false);
   });

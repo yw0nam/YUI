@@ -148,8 +148,8 @@
   the character, `yui_look_screen` to see her screen, and `yui_run` to reach her yui API: her
   state, Threads, terminals, plugins and the guides.
   Each call sends one `tool_call` frame and blocks the handler's worker thread on
-  the `tool_result`: 20 s for `body_action`, 7 s for `rate_relation` and
-  `address_character`, 75 s for `yui_look_screen`, and 125 s for `yui_run`, counted from the
+  the `tool_result`: 20 s for `body_action` and `yui_look_screen`, 7 s for `rate_relation` and
+  `address_character`, and 125 s for `yui_run`, counted from the
   send; the client's own bound is
   5 s lower for every tool but `yui_run`, which is
   4 s lower. One call runs at a time per chat;

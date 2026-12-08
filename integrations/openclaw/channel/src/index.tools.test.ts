@@ -139,16 +139,16 @@ describe("client tools on the YUI socket", () => {
     expect(await answered(result)).toMatchObject({ content: [{ type: "text", text: "error: no reply from the client within 20 s" }] });
   });
 
-  it("forwards yui_look_screen and answers it after its 75 s wait", async () => {
+  it("forwards yui_look_screen and answers it after its 20 s wait", async () => {
     const client = await runningChat(ALL_TOOLS_HELLO);
     const tool = toolNamed("yui_look_screen");
     expect(tool?.name).toBe("yui_look_screen");
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
     const result = tool!.execute("call-1", {});
     await client.take(1);
-    await vi.advanceTimersByTimeAsync(80_000);
+    await vi.advanceTimersByTimeAsync(25_000);
     expect(await answered(result)).toMatchObject({
-      content: [{ type: "text", text: "error: no reply from the client within 75 s" }],
+      content: [{ type: "text", text: "error: no reply from the client within 20 s" }],
     });
   });
 
