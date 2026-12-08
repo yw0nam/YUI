@@ -2,7 +2,8 @@
 
 use super::fs_ops::LocalOpResponse;
 use super::store::{
-    ActivateOutcome, DroppedItemDto, LocalAccessOutcome, LocalAccessSnapshot, LocalAccessStore,
+    ActivateOutcome, Answer, DroppedItemDto, LocalAccessOutcome, LocalAccessSnapshot,
+    LocalAccessStore,
 };
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State, Window};
@@ -104,10 +105,10 @@ pub fn local_access_answer(
     window: Window,
     store: StoreState<'_>,
     request_id: String,
-    allow: bool,
+    decision: Answer,
     note: Option<String>,
 ) -> Result<(), String> {
-    store.answer(&request_id, window.label(), allow, note)
+    store.answer(&request_id, window.label(), decision, note)
 }
 
 #[tauri::command]

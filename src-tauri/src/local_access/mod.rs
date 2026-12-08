@@ -1,6 +1,7 @@
 //! Session-scoped local file access for preset backends.
 
 pub mod commands;
+pub mod exec;
 pub mod fs_ops;
 pub mod path_guard;
 pub mod store;
