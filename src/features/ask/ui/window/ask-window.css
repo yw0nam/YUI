@@ -23,7 +23,6 @@ html.yui-ask-page #app {
   padding: 30px 30px 28px;
   color: var(--yui-text);
   font-family: var(--yui-font);
-  word-break: keep-all;
   outline: none;
   /* She sits on the left unless the window is on her left. */
   transform-origin: 0% 40%;
@@ -32,6 +31,11 @@ html.yui-ask-page #app {
   transition:
     opacity var(--yui-dur) var(--yui-ease),
     transform var(--yui-dur) var(--yui-ease);
+}
+
+/* Korean breaks between words; Japanese and other locales keep default wrapping for kana, kanji and kinsoku. */
+.yui-ask-window:lang(ko) {
+  word-break: keep-all;
 }
 
 .yui-ask-window[data-side="left"] {
