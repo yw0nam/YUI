@@ -16,12 +16,12 @@ import {
 // The fixture hello declares body_action and a vocabulary.
 const BODY_ACTION = fixtures.client.hello.tools[0].function;
 
-/** A hello declaring every forwarded client tool beside body_action, so a YUI run assembles all five. */
+/** A hello declaring every forwarded client tool beside body_action, so a YUI run assembles all six. */
 const ALL_TOOLS_HELLO = {
   ...fixtures.client.hello,
   tools: [
     ...fixtures.client.hello.tools,
-    ...["address_character", "rate_relation", "yui_run"].map((name) => ({
+    ...["address_character", "rate_relation", "yui_look_screen", "yui_run"].map((name) => ({
       type: "function",
       function: {
         name,
@@ -89,6 +89,7 @@ describe("client tools on the YUI socket", () => {
       "body_action",
       "generate_express",
       "rate_relation",
+      "yui_look_screen",
       "yui_run",
     ]);
     for (const tool of tools) expect(tool.catalogMode).toBe("direct-only");
@@ -136,6 +137,19 @@ describe("client tools on the YUI socket", () => {
     await client.take(1);
     await vi.advanceTimersByTimeAsync(20_000);
     expect(await answered(result)).toMatchObject({ content: [{ type: "text", text: "error: no reply from the client within 20 s" }] });
+  });
+
+  it("forwards yui_look_screen and answers it after its 20 s wait", async () => {
+    const client = await runningChat(ALL_TOOLS_HELLO);
+    const tool = toolNamed("yui_look_screen");
+    expect(tool?.name).toBe("yui_look_screen");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+    const result = tool!.execute("call-1", {});
+    await client.take(1);
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(await answered(result)).toMatchObject({
+      content: [{ type: "text", text: "error: no reply from the client within 20 s" }],
+    });
   });
 
   it.each([

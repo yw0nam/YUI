@@ -1,6 +1,6 @@
 ---
 name: yui-control
-description: "YUI: screen, Threads, terminals, plugins, guides, settings via yui_run, the tool for the desktop app your character lives in: its settings (voice, look, pace, what it may see), its state, the character's body and the screen, the user's Threads, terminals, plugin tools and skills, and YUI's guides. Use when the user asks for any of these, or when what YUI shows would change what you say."
+description: "YUI: the screen through yui_look_screen, and Threads, terminals, plugins, guides, settings via yui_run, the tool for the desktop app your character lives in: its settings (voice, look, pace, what it may see), its state, the character's body and the screen, the user's Threads, terminals, plugin tools and skills, and YUI's guides. Use when the user asks for any of these, or when what YUI shows would change what you say."
 license: PolyForm-Noncommercial-1.0.0
 ---
 
@@ -17,20 +17,20 @@ and follow its output. It prints the `yui` API this window has, every setting wi
 ## Remote brain, local eyes and hands
 
 You decide; YUI sees and acts on this computer. These three playbooks cover the requests
-that come up most. Run each script through `yui_run` and answer from its result.
+that come up most. Run each script through `yui_run` and answer from its result; call
+`yui_look_screen` directly for the screen.
 
 ### Look at the user's screen
 
-`yui.look` is in `main` only.
+The `yui_look_screen` tool is in `main` only. Call it once per request that asks about the screen:
 
-```js
-const shot = await yui.look.screen();
-return shot;
+```
+yui_look_screen({ monitor?: number })
 ```
 
-`shot` holds `text` and `images: [{ image: 1 }]`. Return it at the top level, as above: the
-pixels reach you only when the `{ image: n }` handle sits in the script's returned value.
-`yui.look.screen(monitor)` reads another display by its index from `yui.info.read()`.
+The result holds `text` and `images` as data URLs, which reach you directly. Omit `monitor` to
+read the display she is on; `monitor` picks another display by its index from
+`yui.info.read().monitors`, read through `yui_run`.
 
 Two answers need the user:
 

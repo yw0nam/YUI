@@ -377,7 +377,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
   skills/                            # Skill folders for the character's backend agent, copied into the agent's skill folder or fetched by raw URL
     README.md                        # The skills for readers: what each one teaches and how an agent takes it
     thread-producer/                 # Backend-agnostic skill: a producer posts outside conversations (PRs, mail, chat) as view-only Threads, and the backend acts in the source when the user asks
-    yui-control/                     # Backend-agnostic skill: the `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads and settings
+    yui-control/                     # Backend-agnostic skill: the `yui_look_screen` and `yui_run` playbooks — screen, signed-in pages through the browser plugin, local MCP apps, terminals, Threads and settings
     yui-daily-briefing/              # Backend-agnostic skill: scheduled producers write dated markdown briefings (scripts/briefing.py) that the backend agent speaks on first activity
     yui-routine/                     # Backend-agnostic skill: co-working Focus, check-ins over push or `/signals`, daily goals and dated reflections in the agent's own memory
   mocks/                             # Standalone HTML mocks, one folder per screen; they link src/ui stylesheets by relative path (README.md)

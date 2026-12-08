@@ -262,7 +262,7 @@ The `yui.screenshot` settings hold two independent booleans. Both default to fal
 | Setting | What it does |
 |---|---|
 | `enabled` | Attaches the selected source automatically at the start of a turn. |
-| `allowRequests` | Permits `yui.look.screen()` calls in a `yui_run` script (`privacy.screen_requests`). |
+| `allowRequests` | Permits `yui_look_screen` calls (`privacy.screen_requests`). |
 
 The selected `source` governs automatic attachment only.
 
