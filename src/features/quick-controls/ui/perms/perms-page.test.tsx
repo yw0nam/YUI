@@ -116,7 +116,7 @@ describe("createPermsPage", () => {
     const { page } = build({
       localAccessSection: () => (
         <div className="yui-sec" data-test-local-access="true">
-          <h2 className="yui-sec__title">Folder access</h2>
+          <h2 className="yui-sec__title">Local files and commands</h2>
         </div>
       ),
     });
@@ -306,7 +306,7 @@ describe("createQuickControls — monitor picker error/empty state", () => {
     const qc = await openQc({
       localAccessSection: () => (
         <div className="yui-sec" data-test-local-access="true">
-          <h2 className="yui-sec__title">Folder access</h2>
+          <h2 className="yui-sec__title">Local files and commands</h2>
         </div>
       ),
     });

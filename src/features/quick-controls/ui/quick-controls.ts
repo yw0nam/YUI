@@ -340,7 +340,7 @@ interface QuickControlsOptions {
   onFirstConversationConnected?: () => void;
   /** General's Replay button: the pet window replays the first conversation. */
   onReplayFirstConversation?: () => void;
-  /** Optional folder access section rendered below Screen capture on the Permissions page. */
+  /** Optional Local files and commands section rendered below Screen capture on the Permissions page. */
   localAccessSection?: () => ReactNode;
   /** Clears the edited preset's folder access on Start fresh. */
   clearLocalAccess?: () => Promise<void> | void;

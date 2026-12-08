@@ -218,3 +218,100 @@ it("shows Time ran out, so access was not granted and no buttons in the expired 
   expect(view.queryByRole("status")?.textContent).toBe("Time ran out, so access was not granted");
   expect(view.queryAllByRole("button")).toHaveLength(0);
 });
+
+function execFrame(over: Partial<LocalAccessRequestFrame> = {}): LocalAccessRequestFrame {
+  return frame({
+    kind: "exec",
+    folder_path: "~/Desktop/app",
+    target_path: "",
+    command: "pnpm vitest run --project unit",
+    why: "Run the unit tests you asked about",
+    ...over,
+  });
+}
+
+it("renders command, cwd, risk, why, session scope note and no footer for an exec request", () => {
+  const f = execFrame();
+  const { host, view } = renderCard(f);
+  const card = host.querySelector("section");
+
+  expect({
+    title: localAccessRequestTitle(f),
+    ariaLabel: card?.getAttribute("aria-label"),
+    command: host.querySelector("code.yui-local-card__command")?.textContent,
+    cwd: host.querySelector(".yui-local-card__cwd")?.textContent,
+    risk: host.querySelector(".yui-settings-card__change")?.textContent,
+    why: host.querySelector(".yui-settings-card__why")?.textContent,
+    scopeNote: host.querySelector(".yui-local-card__scope-note")?.textContent,
+    hasFooter: host.querySelector(".yui-settings-card__shared") !== null,
+    buttons: view.queryAllByRole("button").map((b) => b.textContent),
+  }).toEqual({
+    title: "Yui wants to run a command",
+    ariaLabel: "Command request waiting for your answer",
+    command: "pnpm vitest run --project unit",
+    cwd: "in ~/Desktop/app",
+    risk: "This command runs with your account's permissions. It can change files outside this folder and use the network.",
+    why: "“Run the unit tests you asked about”",
+    scopeNote:
+      "Runs again without asking, only this exact command in this folder, until you quit YUI.",
+    hasFooter: false,
+    buttons: ["Add a note", "Deny", "Run once", "Allow this command here for this session"],
+  });
+});
+
+it("sends deny with the trimmed note once on an exec request and shows the Deny-only note hint", () => {
+  const answer = vi.fn<LocalAccessAnswerPort>(async () => {});
+  const { host, view } = renderCard(execFrame({ request_id: "e1" }), answer);
+  const addNote = view.queryByRole("button", { name: "Add a note" });
+  expect(addNote).not.toBeNull();
+
+  act(() => fireEvent.click(addNote!));
+  expect(host.querySelector(".yui-settings-card__hint")?.textContent).toBe(
+    "Sent only with Deny. Enter sends Deny, Shift+Enter starts a new line",
+  );
+  const field = view.queryByRole<HTMLTextAreaElement>("textbox");
+  expect(field).not.toBeNull();
+  act(() => fireEvent.input(field!, { target: { value: "  Only the render tests, please  " } }));
+
+  const denyBtn = view.queryByRole("button", { name: "Deny" });
+  expect(denyBtn).not.toBeNull();
+  act(() => {
+    fireEvent.click(denyBtn!);
+    fireEvent.click(denyBtn!);
+  });
+
+  expect(answer).toHaveBeenCalledExactlyOnceWith("e1", "deny", "Only the render tests, please");
+});
+
+it.each([
+  ["Run once", "once"],
+  ["Allow this command here for this session", "allow"],
+] as const)("sends %s once without any typed note on an exec request", (label, decision) => {
+  const answer = vi.fn<LocalAccessAnswerPort>(async () => {});
+  const { view } = renderCard(execFrame({ request_id: "e2" }), answer);
+  const addNote = view.queryByRole("button", { name: "Add a note" });
+  expect(addNote).not.toBeNull();
+  act(() => fireEvent.click(addNote!));
+  const field = view.queryByRole<HTMLTextAreaElement>("textbox");
+  expect(field).not.toBeNull();
+  act(() => fireEvent.input(field!, { target: { value: "Ignored note" } }));
+
+  const btn = view.queryByRole("button", { name: label });
+  expect(btn).not.toBeNull();
+  act(() => {
+    fireEvent.click(btn!);
+    fireEvent.click(btn!);
+  });
+
+  expect(answer).toHaveBeenCalledExactlyOnceWith("e2", decision);
+});
+
+it("shows Time ran out, so it was not run and no buttons for an expired exec request", () => {
+  const { host, view } = renderCard(execFrame({ phase: "expired", expires_at: undefined }));
+
+  expect(host.querySelector("section")?.getAttribute("aria-label")).toBe(
+    "Command request waiting for your answer",
+  );
+  expect(view.queryByRole("status")?.textContent).toBe("Time ran out, so it was not run");
+  expect(view.queryAllByRole("button")).toHaveLength(0);
+});

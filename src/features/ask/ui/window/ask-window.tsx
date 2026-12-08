@@ -3,7 +3,14 @@
 import "../../../../ui/controls/check-line/check-line.css";
 import "./ask-window.css";
 import clsx from "clsx";
-import { type MouseEvent, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import {
+  type MouseEvent,
+  type Ref,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import type {
   AskWindowAnswer,
   AskWindowFrame,
@@ -60,7 +67,17 @@ export interface AskWindowProps {
 }
 
 /** A page's title in the head: a request's title, a 1-question Ask's prompt, or a multi-question Ask's heading. */
-function PageTitle({ frame, id, hidden }: { frame: AskWindowFrame; id: string; hidden: boolean }) {
+function PageTitle({
+  frame,
+  id,
+  hidden,
+  titleRef,
+}: {
+  frame: AskWindowFrame;
+  id: string;
+  hidden: boolean;
+  titleRef?: Ref<HTMLDivElement>;
+}) {
   if (frame.type === "ask") {
     if (frame.ask.questions.length === 1) {
       return (
@@ -79,7 +96,12 @@ function PageTitle({ frame, id, hidden }: { frame: AskWindowFrame; id: string; h
     );
   }
   return (
-    <div className="yui-ask-window__title yui-settings-card__title" hidden={hidden}>
+    <div
+      ref={titleRef}
+      className="yui-ask-window__title yui-settings-card__title"
+      tabIndex={-1}
+      hidden={hidden}
+    >
       {frame.type === "settings_request"
         ? settingsRequestTitle(frame)
         : frame.type === "plugin_request"
@@ -106,12 +128,25 @@ export function AskWindow({
   const { frames } = state;
   const at = shownIndex(state);
   const shown = frames[at];
+  const shownKey = shown ? keyOf(shown) : undefined;
+  const isExecShown =
+    !state.hidden &&
+    !state.leaving &&
+    shown?.type === "local_access_request" &&
+    shown.kind === "exec" &&
+    shown.phase === undefined;
   const cards = useRef(new Map<string, AskCardHandle>());
+  const titles = useRef(new Map<string, HTMLDivElement>());
   const height = useAskHeight({ mount, shown: !state.hidden, report: onHeight });
   useLayoutEffect(() => {
     const section = height.element;
     if (section) return mountCloudFrame(section, ASK_CLOUD).dispose;
   }, [height]);
+  useLayoutEffect(() => {
+    if (isExecShown && shownKey) {
+      titles.current.get(shownKey)?.focus({ preventScroll: true });
+    }
+  }, [isExecShown, shownKey]);
 
   function later(): void {
     // The window hides at once, so the page drops to its entrance's start without a transition.
@@ -162,14 +197,21 @@ export function AskWindow({
         )}
         <div className="yui-ask-window__titles">
           <div className="yui-ask-window__title-row">
-            {frames.map((frame, i) => (
-              <PageTitle
-                key={keyOf(frame)}
-                frame={frame}
-                id={`${ids}-prompt-${i}`}
-                hidden={i !== at}
-              />
-            ))}
+            {frames.map((frame, i) => {
+              const key = keyOf(frame);
+              return (
+                <PageTitle
+                  key={key}
+                  frame={frame}
+                  id={`${ids}-prompt-${i}`}
+                  hidden={i !== at}
+                  titleRef={(node) => {
+                    if (node) titles.current.set(key, node);
+                    else titles.current.delete(key);
+                  }}
+                />
+              );
+            })}
             <button
               type="button"
               className="yui-ask-window__later"

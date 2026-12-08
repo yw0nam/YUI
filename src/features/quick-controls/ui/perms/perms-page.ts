@@ -19,7 +19,7 @@ export function createPermsPage(deps: {
   settings: ScreenshotSettingsStore;
   sourceProvider: ScreenSourceProvider;
   log: Logger;
-  /** Optional folder access section rendered below Screen capture. */
+  /** Optional Local files and commands section rendered below Screen capture. */
   localAccessSection?: () => ReactNode;
 }): PermsPage {
   const { settings, sourceProvider, log, localAccessSection } = deps;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * local-access-section.test.tsx — Settings › Permissions › Folder access through its facade:
- * empty state, folder and file rows, post-resolve take-back with focus movement, failed take-back error,
+ * local-access-section.test.tsx — Settings › Permissions › Local files and commands through its facade:
+ * empty state, folder, file and command rows, post-resolve take-back with focus movement, failed take-back error,
  * and live snapshot feed updates.
  */
 
@@ -10,7 +10,7 @@ import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FolderAccessRow, LocalAccessSnapshot } from "../../../../contract";
+import type { CommandAccessRow, FolderAccessRow, LocalAccessSnapshot } from "../../../../contract";
 import { setLocale } from "../../../../ui/i18n";
 import { createLocalAccessSection, type FolderAccessPort } from "./local-access-section";
 
@@ -18,8 +18,12 @@ import { createLocalAccessSection, type FolderAccessPort } from "./local-access-
 
 const mounted: Array<{ unmount(): void }> = [];
 
-function fakeFolderAccessPort(initial: FolderAccessRow[] = [], revision = 1) {
-  let current: LocalAccessSnapshot | null = { revision, folders: initial, commands: [] };
+function fakeFolderAccessPort(
+  initial: FolderAccessRow[] = [],
+  revision = 1,
+  commands: CommandAccessRow[] = [],
+) {
+  let current: LocalAccessSnapshot | null = { revision, folders: initial, commands };
   const listeners = new Set<(snapshot: LocalAccessSnapshot) => void>();
   const unsub = vi.fn();
   const takeBack = vi.fn(async (_id: string) => {});
@@ -55,8 +59,9 @@ function fakeFolderAccessPort(initial: FolderAccessRow[] = [], revision = 1) {
 function mountSection(
   initial: FolderAccessRow[] = [],
   names: Record<string, string> = { default: "Yui", mio: "Mio" },
+  commands: CommandAccessRow[] = [],
 ) {
-  const fake = fakeFolderAccessPort(initial);
+  const fake = fakeFolderAccessPort(initial, 1, commands);
   const renderSection = createLocalAccessSection({
     client: fake.client,
     presetName: (id) => names[id] ?? id,
@@ -86,7 +91,7 @@ describe("createLocalAccessSection", () => {
     const { host } = mountSection([]);
 
     const heading = host.querySelector<HTMLHeadingElement>("h2.yui-sec__title");
-    expect(heading?.textContent).toBe("Folder access");
+    expect(heading?.textContent).toBe("Local files and commands");
     expect(heading?.tabIndex).toBe(-1);
     expect(host.querySelector(".yui-sec__note")?.textContent).toBe(
       "Allowed for this session only. Quitting YUI clears them all.",
@@ -97,7 +102,7 @@ describe("createLocalAccessSection", () => {
     const empty = host.querySelector(".yui-local-empty");
     expect(empty?.tagName).toBe("P");
     expect(empty?.textContent).toBe(
-      "No folders allowed yet. Allow one when she asks to read or edit files.",
+      "No folders or commands allowed yet. Allow one when she asks, or drop a file onto her window.",
     );
     expect(host.querySelector(".yui-local-empty__title")).toBeNull();
     expect(host.querySelector(".yui-local-empty__sub")).toBeNull();
@@ -389,5 +394,82 @@ describe("createLocalAccessSection", () => {
 
     unmount();
     expect(unsub).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders a command allowance row with mono label, sub-line and Take back aria, and calls takeBack", async () => {
+    const commands: CommandAccessRow[] = [
+      {
+        id: "cmd-1",
+        preset_id: "default",
+        command: "pnpm vitest run --project unit",
+        display_cwd: "~/Desktop/app",
+      },
+    ];
+    const { host, takeBack } = mountSection([], { default: "Yui" }, commands);
+
+    const row = host.querySelector<HTMLElement>('[data-access-id="cmd-1"]');
+    expect(row).not.toBeNull();
+    const cmdEl = row?.querySelector("code.yui-local-access__command");
+    expect({
+      command: cmdEl?.textContent,
+      title: cmdEl?.getAttribute("title"),
+      sub: row?.querySelector(".yui-local-access__sub")?.textContent,
+      buttonText: row?.querySelector("button")?.textContent,
+      buttonAria: row?.querySelector("button")?.getAttribute("aria-label"),
+      takeBackAllHidden: host.querySelector<HTMLButtonElement>("button.yui-reset")?.hidden,
+    }).toEqual({
+      command: "pnpm vitest run --project unit",
+      title: "pnpm vitest run --project unit",
+      sub: "Yui · ~/Desktop/app · this exact command",
+      buttonText: "Take back",
+      buttonAria: "Take back pnpm vitest run --project unit for Yui",
+      takeBackAllHidden: true,
+    });
+
+    const btn = row?.querySelector<HTMLButtonElement>("button");
+    expect(btn).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(btn!);
+    });
+    expect(takeBack).toHaveBeenCalledExactlyOnceWith("cmd-1");
+    expect(host.querySelectorAll("[data-access-id]")).toHaveLength(0);
+    expect(host.querySelector(".yui-local-empty")).not.toBeNull();
+    expect(document.activeElement).toBe(host.querySelector("h2.yui-sec__title"));
+  });
+
+  it("shows Take back all when one folder row and one command row exist and clears both on click", async () => {
+    const folders: FolderAccessRow[] = [
+      {
+        id: "f1",
+        preset_id: "default",
+        name: "docs",
+        display_path: "~/Desktop/docs",
+        kind: "folder",
+        access: "read",
+      },
+    ];
+    const commands: CommandAccessRow[] = [
+      {
+        id: "c1",
+        preset_id: "default",
+        command: "pnpm test",
+        display_cwd: "~/Desktop/app",
+      },
+    ];
+    const { host, takeBackAll } = mountSection(folders, { default: "Yui" }, commands);
+
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-access-id]")].map((r) => r.dataset.accessId),
+    ).toEqual(["f1", "c1"]);
+    const allBtn = host.querySelector<HTMLButtonElement>("button.yui-reset");
+    expect(allBtn?.hidden).toBe(false);
+
+    await act(async () => {
+      fireEvent.click(allBtn!);
+    });
+    expect(takeBackAll).toHaveBeenCalledTimes(1);
+    expect(host.querySelectorAll("[data-access-id]")).toHaveLength(0);
+    expect(allBtn?.hidden).toBe(true);
+    expect(document.activeElement).toBe(host.querySelector("h2.yui-sec__title"));
   });
 });
