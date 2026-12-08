@@ -1,6 +1,7 @@
 //! Path validation, canonicalization, symlink containment, and display formatting.
 
 use super::fs_ops::LocalOpResponse;
+use std::ffi::OsString;
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
@@ -54,6 +55,32 @@ pub fn resolve_parent_and_name(
                 std::fs::canonicalize(path).map_err(|err| Box::new(map_io_error(path, err)))?;
             Ok((canonical, None))
         }
+    }
+}
+
+/// Resolves a write or edit target whose parent must already be a directory.
+pub fn resolve_existing_parent(raw: &str) -> Result<(PathBuf, OsString), Box<LocalOpResponse>> {
+    let path =
+        validate_raw_path(raw).map_err(|message| Box::new(LocalOpResponse::Error { message }))?;
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+        return Err(Box::new(parent_missing()));
+    };
+    let canonical_parent = std::fs::canonicalize(parent).map_err(|err| {
+        if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) {
+            Box::new(parent_missing())
+        } else {
+            Box::new(map_io_error(path, err))
+        }
+    })?;
+    if !canonical_parent.is_dir() {
+        return Err(Box::new(parent_missing()));
+    }
+    Ok((canonical_parent, name.to_os_string()))
+}
+
+fn parent_missing() -> LocalOpResponse {
+    LocalOpResponse::Error {
+        message: "error: parent directory does not exist".into(),
     }
 }
 

@@ -1,12 +1,15 @@
 //! Session-scoped local folder access, pending requests, and anchored operations.
 
 use super::fs_ops::{self, LocalOpResponse};
-use super::path_guard::{display_path, folder_for_request, map_io_error, resolve_parent_and_name};
-use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt};
-use cap_std::fs::{Dir, OpenOptions};
+use super::path_guard::{
+    display_path, folder_for_request, map_io_error, resolve_existing_parent,
+    resolve_parent_and_name,
+};
+use cap_std::fs::Dir;
 use serde::Serialize;
 use std::collections::HashMap;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -23,6 +26,29 @@ pub enum AccessKind {
 pub enum AccessLevel {
     Read,
     ReadDropped,
+    ReadWrite,
+}
+
+/// What an operation needs from a grant.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Need {
+    Read,
+    Write,
+}
+
+impl Need {
+    fn of_request(kind: &str) -> Self {
+        if kind == "folder_write" {
+            Need::Write
+        } else {
+            Need::Read
+        }
+    }
+}
+
+/// Whether `level` on a row of `kind` grants `need`.
+fn covers(level: AccessLevel, kind: AccessKind, need: Need) -> bool {
+    need == Need::Read || (level == AccessLevel::ReadWrite && kind == AccessKind::Folder)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -156,24 +182,31 @@ impl State {
         }
     }
 
-    fn find_folder(&self, preset_id: &str, canonical_path: &Path) -> Option<PathBuf> {
+    fn find_folder(&self, preset_id: &str, canonical_path: &Path, need: Need) -> Option<PathBuf> {
         self.folders
             .iter()
             .filter(|f| {
                 f.preset_id == preset_id
                     && f.kind == AccessKind::Folder
+                    && covers(f.access, f.kind, need)
                     && canonical_path.starts_with(&f.canonical_path)
             })
             .map(|f| f.canonical_path.clone())
             .max_by_key(|p| p.as_os_str().len())
     }
 
-    fn find_exact_folder(&self, preset_id: &str, canonical_path: &Path) -> Option<PathBuf> {
+    fn find_exact_folder(
+        &self,
+        preset_id: &str,
+        canonical_path: &Path,
+        need: Need,
+    ) -> Option<PathBuf> {
         self.folders
             .iter()
             .find(|f| {
                 f.preset_id == preset_id
                     && f.kind == AccessKind::Folder
+                    && covers(f.access, f.kind, need)
                     && f.canonical_path == canonical_path
             })
             .map(|f| f.canonical_path.clone())
@@ -193,9 +226,13 @@ impl State {
         canonical: PathBuf,
         access: AccessLevel,
     ) -> FolderAccessRow {
-        // Remove narrower accesses inside this folder so revoking the parent leaves zero access.
-        self.folders
-            .retain(|f| f.preset_id != preset_id || !f.canonical_path.starts_with(&canonical));
+        // A row removes what it grants, so taking the parent back never revives a narrower row.
+        let grants_write = covers(access, AccessKind::Folder, Need::Write);
+        self.folders.retain(|f| {
+            f.preset_id != preset_id
+                || !f.canonical_path.starts_with(&canonical)
+                || (!grants_write && covers(f.access, f.kind, Need::Write))
+        });
 
         self.insert_row(preset_id, canonical, AccessKind::Folder, access)
     }
@@ -236,16 +273,6 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-#[cfg(unix)]
-fn is_symlink_refusal(error: &std::io::Error) -> bool {
-    error.raw_os_error() == Some(nix::libc::ELOOP)
-}
-
-#[cfg(windows)]
-fn is_symlink_refusal(error: &std::io::Error) -> bool {
-    error.raw_os_error() == Some(windows::Win32::Foundation::ERROR_STOPPED_ON_SYMLINK.0 as i32)
-}
-
 /// Reads a `File` row's exact entry without following a symlink or accepting a directory.
 fn read_file_row(
     dir: &Dir,
@@ -254,41 +281,37 @@ fn read_file_row(
     offset: Option<usize>,
     limit: Option<usize>,
 ) -> LocalOpResponse {
-    let meta = match dir.symlink_metadata(name) {
-        Ok(meta) => meta,
-        Err(e) => return map_io_error(display_target, e),
+    match fs_ops::open_regular(dir, name, display_target) {
+        Ok((file, len)) => fs_ops::read_opened_file(file, display_target, len, offset, limit),
+        Err(resp) => *resp,
+    }
+}
+
+/// Refuses a doomed write or edit before it raises an Ask or uses a grant.
+fn check_write_target(
+    canonical_parent: &Path,
+    name: &Option<OsString>,
+    display_target: &Path,
+    must_exist: bool,
+) -> Result<(), Box<LocalOpResponse>> {
+    let Some(name) = name else {
+        return Err(Box::new(LocalOpResponse::Error {
+            message: "error: not a regular file".into(),
+        }));
     };
-    if meta.file_type().is_symlink() {
-        return LocalOpResponse::Error {
-            message: "error: refused to follow symlink".into(),
-        };
-    }
-    if !meta.is_file() {
-        return LocalOpResponse::Error {
-            message: "error: unsupported file type".into(),
-        };
-    }
-    let mut options = OpenOptions::new();
-    options.read(true).follow(FollowSymlinks::No);
-    let file = match dir.open_with(name, &options) {
-        Ok(file) => file,
-        Err(e) if is_symlink_refusal(&e) => {
-            return LocalOpResponse::Error {
-                message: "error: refused to follow symlink".into(),
+    match std::fs::symlink_metadata(canonical_parent.join(name)) {
+        Ok(meta) => {
+            match fs_ops::target_refusal(&cap_std::fs::Metadata::from_just_metadata(meta)) {
+                Some(resp) => Err(Box::new(resp)),
+                None => Ok(()),
             }
         }
-        Err(e) => return map_io_error(display_target, e),
-    };
-    let opened = match file.metadata() {
-        Ok(meta) if meta.is_file() => meta,
-        Ok(_) => {
-            return LocalOpResponse::Error {
-                message: "error: unsupported file type".into(),
-            }
-        }
-        Err(e) => return map_io_error(display_target, e),
-    };
-    fs_ops::read_opened_file(file.into_std(), display_target, opened.len(), offset, limit)
+        Err(e) if e.kind() == ErrorKind::NotFound && !must_exist => Ok(()),
+        Err(e) if e.kind() == ErrorKind::NotFound => Err(Box::new(LocalOpResponse::Error {
+            message: "error: file does not exist".into(),
+        })),
+        Err(e) => Err(Box::new(map_io_error(display_target, e))),
+    }
 }
 
 fn path_name(path: &Path) -> String {
@@ -461,7 +484,7 @@ impl LocalAccessStore {
                 continue;
             };
             let covered = state
-                .find_folder(preset_id, &dropped.canonical_path)
+                .find_folder(preset_id, &dropped.canonical_path, Need::Read)
                 .is_some()
                 || (dropped.kind == AccessKind::File
                     && state
@@ -506,34 +529,46 @@ impl LocalAccessStore {
         window_label: &str,
         raw_path: &str,
         why: Option<&str>,
+        need: Need,
+        must_exist: bool,
     ) -> Result<(Dir, PathBuf, PathBuf), Box<LocalOpResponse>> {
-        let (canonical_parent, name) = resolve_parent_and_name(raw_path)?;
+        let (canonical_parent, name) = match need {
+            Need::Read => resolve_parent_and_name(raw_path)?,
+            Need::Write => {
+                let (parent, name) = resolve_existing_parent(raw_path)?;
+                (parent, Some(name))
+            }
+        };
         let display_target = match &name {
             Some(n) => canonical_parent.join(n),
             None => canonical_parent.clone(),
         };
+        if need == Need::Write {
+            check_write_target(&canonical_parent, &name, &display_target, must_exist)?;
+        }
 
         let mut state = lock(&self.state);
         let now = Instant::now();
         state
             .pending
             .retain(|p| p.until.checked_add(self.limit).is_none_or(|t| t > now));
-        let matched = if let Some(folder_root) = state.find_folder(preset_id, &canonical_parent) {
-            let mut rel = canonical_parent
-                .strip_prefix(&folder_root)
-                .unwrap_or_else(|_| Path::new(""))
-                .to_path_buf();
-            if let Some(n) = &name {
-                rel.push(n);
-            }
-            Some((folder_root, rel))
-        } else if name.is_some() {
-            state
-                .find_exact_folder(preset_id, &display_target)
-                .map(|folder_root| (folder_root, PathBuf::new()))
-        } else {
-            None
-        };
+        let matched =
+            if let Some(folder_root) = state.find_folder(preset_id, &canonical_parent, need) {
+                let mut rel = canonical_parent
+                    .strip_prefix(&folder_root)
+                    .unwrap_or_else(|_| Path::new(""))
+                    .to_path_buf();
+                if let Some(n) = &name {
+                    rel.push(n);
+                }
+                Some((folder_root, rel))
+            } else if name.is_some() {
+                state
+                    .find_exact_folder(preset_id, &display_target, need)
+                    .map(|folder_root| (folder_root, PathBuf::new()))
+            } else {
+                None
+            };
         if let Some((folder_root, rel)) = matched {
             drop(state);
             let dir = Dir::open_ambient_dir(&folder_root, cap_std::ambient_authority())
@@ -542,14 +577,21 @@ impl LocalAccessStore {
         }
         drop(state);
 
-        let canonical_folder = folder_for_request(&display_target, &canonical_parent)?;
+        // A write always asks for the target's parent folder, never the target itself.
+        let canonical_folder = match need {
+            Need::Read => folder_for_request(&display_target, &canonical_parent)?,
+            Need::Write => canonical_parent.clone(),
+        };
 
         let mut state = lock(&self.state);
         state.asked += 1;
         let request = LocalAccessRequest {
             id: format!("r{}", state.asked),
             preset_id: preset_id.to_owned(),
-            kind: "folder_read".into(),
+            kind: match need {
+                Need::Read => "folder_read".into(),
+                Need::Write => "folder_write".into(),
+            },
             folder_path: display_path(&canonical_folder),
             target_path: display_path(&display_target),
             why: why.map(str::to_owned),
@@ -577,11 +619,17 @@ impl LocalAccessStore {
         if let Some(response) = self.read_exact_file_row(preset_id, path, offset, limit) {
             return response;
         }
-        let (dir, rel, display_target) =
-            match self.authorize_or_request(preset_id, window_label, path, why) {
-                Ok(triple) => triple,
-                Err(resp) => return *resp,
-            };
+        let (dir, rel, display_target) = match self.authorize_or_request(
+            preset_id,
+            window_label,
+            path,
+            why,
+            Need::Read,
+            false,
+        ) {
+            Ok(triple) => triple,
+            Err(resp) => return *resp,
+        };
         fs_ops::read_file(&dir, &rel, &display_target, offset, limit)
     }
 
@@ -613,6 +661,46 @@ impl LocalAccessStore {
         ))
     }
 
+    pub fn write_file(
+        &self,
+        preset_id: &str,
+        window_label: &str,
+        path: &str,
+        content: &str,
+        why: Option<&str>,
+    ) -> LocalOpResponse {
+        let (dir, rel, display_target) =
+            match self.authorize_or_request(preset_id, window_label, path, why, Need::Write, false)
+            {
+                Ok(triple) => triple,
+                Err(resp) => return *resp,
+            };
+        fs_ops::write_file(&dir, &rel, &display_target, content)
+    }
+
+    pub fn edit_file(
+        &self,
+        preset_id: &str,
+        window_label: &str,
+        path: &str,
+        old_string: &str,
+        new_string: &str,
+        why: Option<&str>,
+    ) -> LocalOpResponse {
+        let (dir, rel, display_target) = match self.authorize_or_request(
+            preset_id,
+            window_label,
+            path,
+            why,
+            Need::Write,
+            true,
+        ) {
+            Ok(triple) => triple,
+            Err(resp) => return *resp,
+        };
+        fs_ops::edit_file(&dir, &rel, &display_target, old_string, new_string)
+    }
+
     pub fn search_files(
         &self,
         preset_id: &str,
@@ -627,11 +715,17 @@ impl LocalAccessStore {
                 message: "error: query must not be empty".into(),
             };
         }
-        let (dir, rel, display_root) =
-            match self.authorize_or_request(preset_id, window_label, path, why) {
-                Ok(triple) => triple,
-                Err(resp) => return *resp,
-            };
+        let (dir, rel, display_root) = match self.authorize_or_request(
+            preset_id,
+            window_label,
+            path,
+            why,
+            Need::Read,
+            false,
+        ) {
+            Ok(triple) => triple,
+            Err(resp) => return *resp,
+        };
         fs_ops::search_files(&dir, &rel, &display_root, query, regex)
     }
 
@@ -705,16 +799,26 @@ impl LocalAccessStore {
 
         let preset_id = state.pending[index].request.preset_id.clone();
         let canonical_folder = state.pending[index].canonical_folder.clone();
+        let need = Need::of_request(&state.pending[index].request.kind);
+        let level = match need {
+            Need::Read => AccessLevel::Read,
+            Need::Write => AccessLevel::ReadWrite,
+        };
         state.pending[index].outcome = Some(LocalAccessOutcome::Allowed);
         for pending in &mut state.pending {
             if pending.outcome.is_none()
                 && pending.request.preset_id == preset_id
                 && pending.canonical_folder.starts_with(&canonical_folder)
+                && covers(
+                    level,
+                    AccessKind::Folder,
+                    Need::of_request(&pending.request.kind),
+                )
             {
                 pending.outcome = Some(LocalAccessOutcome::Allowed);
             }
         }
-        state.insert_folder(&preset_id, canonical_folder, AccessLevel::Read);
+        state.insert_folder(&preset_id, canonical_folder, level);
         self.publish(state);
         Ok(())
     }

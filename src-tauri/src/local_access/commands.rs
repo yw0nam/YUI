@@ -49,6 +49,38 @@ pub fn local_search_files(
     )
 }
 
+#[tauri::command(async)]
+pub fn local_write_file(
+    window: Window,
+    store: StoreState<'_>,
+    preset_id: String,
+    path: String,
+    content: String,
+    why: Option<String>,
+) -> LocalOpResponse {
+    store.write_file(&preset_id, window.label(), &path, &content, why.as_deref())
+}
+
+#[tauri::command(async)]
+pub fn local_edit_file(
+    window: Window,
+    store: StoreState<'_>,
+    preset_id: String,
+    path: String,
+    old_string: String,
+    new_string: String,
+    why: Option<String>,
+) -> LocalOpResponse {
+    store.edit_file(
+        &preset_id,
+        window.label(),
+        &path,
+        &old_string,
+        &new_string,
+        why.as_deref(),
+    )
+}
+
 #[tauri::command]
 pub async fn local_access_wait(app: AppHandle, request_id: String) -> LocalAccessOutcome {
     let store = app.state::<Arc<LocalAccessStore>>().inner().clone();

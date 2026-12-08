@@ -89,6 +89,7 @@ dependencies = [
  "block2",
  "cap-fs-ext",
  "cap-std",
+ "cap-tempfile",
  "core-graphics",
  "crc32fast",
  "http-body-util",
@@ -695,6 +696,19 @@ dependencies = [
  "io-extras",
  "io-lifetimes",
  "rustix",
+]
+
+[[package]]
+name = "cap-tempfile"
+version = "3.4.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c9eb8f97b6ccd9f1a2f8841309202c80d3b5e3f77c582946731652c653a8b007"
+dependencies = [
+ "cap-std",
+ "rand 0.8.6",
+ "rustix",
+ "rustix-linux-procfs",
+ "uuid",
 ]
 
 [[package]]
