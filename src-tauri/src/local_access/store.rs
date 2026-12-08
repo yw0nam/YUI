@@ -1355,4 +1355,362 @@ mod tests {
             other => panic!("expected Ok, got {other:?}"),
         }
     }
+
+    fn take_tokens(
+        store: &LocalAccessStore,
+        window: &str,
+        preset_id: &str,
+        paths: &[PathBuf],
+    ) -> Vec<DroppedItemDto> {
+        store.record_window_drop(window, paths.to_vec());
+        store.take_window_dropped(window, preset_id)
+    }
+
+    #[test]
+    fn a_taken_token_activates_once_from_the_window_that_took_it() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("notes.md");
+        std::fs::write(&file, "hello").unwrap();
+        let canonical = std::fs::canonicalize(&file).unwrap();
+        let store = store(Duration::from_secs(5));
+
+        let items = take_tokens(&store, "pet-a", "p1", &[file.clone()]);
+        assert_eq!(items.len(), 1);
+        let token = items[0].token.clone();
+        assert_eq!(items[0].name, "notes.md");
+        assert_eq!(items[0].kind, AccessKind::File);
+        assert_eq!(items[0].display_path, display_path(&canonical));
+
+        assert_eq!(
+            store.activate_dropped("pet-b", "p1", &[token.clone()]),
+            ActivateOutcome::Unknown {
+                tokens: vec![token.clone()]
+            }
+        );
+        assert!(store.snapshot().folders.is_empty());
+
+        assert_eq!(
+            store.activate_dropped("pet-a", "p1", &[token.clone()]),
+            ActivateOutcome::Attached {
+                files: vec![AttachedFile {
+                    kind: AccessKind::File,
+                    path: display_path(&canonical),
+                }],
+            }
+        );
+        let rows = store.snapshot().folders;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].kind, AccessKind::File);
+        assert_eq!(rows[0].access, AccessLevel::ReadDropped);
+        assert_eq!(rows[0].display_path, display_path(&canonical));
+
+        assert_eq!(
+            store.activate_dropped("pet-a", "p1", &[token.clone()]),
+            ActivateOutcome::Unknown { tokens: vec![token] }
+        );
+    }
+
+    #[test]
+    fn an_unknown_or_repeated_token_changes_nothing_and_is_reported() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("notes.md");
+        std::fs::write(&file, "hello").unwrap();
+        let store = store(Duration::from_secs(5));
+        let token = take_tokens(&store, "main", "p1", &[file])[0].token.clone();
+
+        assert_eq!(
+            store.activate_dropped("main", "p2", &[token.clone()]),
+            ActivateOutcome::Unknown {
+                tokens: vec![token.clone()]
+            }
+        );
+        assert!(store.snapshot().folders.is_empty());
+
+        assert_eq!(
+            store.activate_dropped("main", "p1", &[token.clone(), "drop-999".into()]),
+            ActivateOutcome::Unknown {
+                tokens: vec!["drop-999".into()]
+            }
+        );
+        assert!(store.snapshot().folders.is_empty());
+
+        assert_eq!(
+            store.activate_dropped("main", "p1", &[token.clone(), token.clone()]),
+            ActivateOutcome::Unknown {
+                tokens: vec![token.clone()]
+            }
+        );
+        assert!(store.snapshot().folders.is_empty());
+
+        assert!(matches!(
+            store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Attached { .. }
+        ));
+        assert_eq!(store.snapshot().folders.len(), 1);
+    }
+
+    #[test]
+    fn a_dropped_file_reads_exactly_that_file_and_its_folder_still_asks() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("notes.md");
+        std::fs::write(&file, "hello").unwrap();
+        let canonical_dir = std::fs::canonicalize(dir.path()).unwrap();
+        let store = store(Duration::from_secs(5));
+        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+            .token
+            .clone();
+        assert!(matches!(
+            store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Attached { .. }
+        ));
+
+        match store.read_file("p1", "main", &file.to_string_lossy(), None, None, None) {
+            LocalOpResponse::Ok { text, .. } => assert_eq!(text, "1\thello"),
+            other => panic!("expected Ok, got {other:?}"),
+        }
+
+        let parent = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &canonical_dir.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(parent.folder_path, display_path(&canonical_dir));
+
+        let search = require_needs_access(store.search_files(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            "hello",
+            None,
+            None,
+        ));
+        assert_eq!(search.folder_path, display_path(&canonical_dir));
+    }
+
+    #[test]
+    fn a_file_row_refuses_a_read_once_the_entry_becomes_a_directory_or_a_link() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("doc.txt");
+        std::fs::write(&file, "hello").unwrap();
+        let store = store(Duration::from_secs(5));
+        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+            .token
+            .clone();
+        assert!(matches!(
+            store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Attached { .. }
+        ));
+
+        std::fs::remove_file(&file).unwrap();
+        std::fs::create_dir(&file).unwrap();
+        assert_eq!(
+            store.read_file("p1", "main", &file.to_string_lossy(), None, None, None),
+            LocalOpResponse::Error {
+                message: "error: unsupported file type".into()
+            }
+        );
+
+        #[cfg(unix)]
+        {
+            std::fs::remove_dir(&file).unwrap();
+            let target = dir.path().join("other.txt");
+            std::fs::write(&target, "other").unwrap();
+            std::os::unix::fs::symlink(&target, &file).unwrap();
+            assert_eq!(
+                store.read_file("p1", "main", &file.to_string_lossy(), None, None, None),
+                LocalOpResponse::Error {
+                    message: "error: refused to follow symlink".into()
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn a_dropped_folder_reads_under_it_until_an_ask_granted_parent_replaces_it() {
+        let dir = tempdir().unwrap();
+        let sub = dir.path().join("docs");
+        std::fs::create_dir(&sub).unwrap();
+        let note = sub.join("note.txt");
+        std::fs::write(&note, "hi").unwrap();
+        let sibling = dir.path().join("other.txt");
+        std::fs::write(&sibling, "other").unwrap();
+        let canonical_dir = std::fs::canonicalize(dir.path()).unwrap();
+        let canonical_sub = std::fs::canonicalize(&sub).unwrap();
+        let store = store(Duration::from_secs(5));
+
+        let items = take_tokens(&store, "main", "p1", &[sub]);
+        assert_eq!(items[0].kind, AccessKind::Folder);
+        assert_eq!(items[0].name, "docs");
+        let token = items[0].token.clone();
+        assert_eq!(
+            store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Attached {
+                files: vec![AttachedFile {
+                    kind: AccessKind::Folder,
+                    path: display_path(&canonical_sub),
+                }],
+            }
+        );
+        let rows = store.snapshot().folders;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].kind, AccessKind::Folder);
+        assert_eq!(rows[0].access, AccessLevel::ReadDropped);
+        assert!(matches!(
+            store.read_file("p1", "main", &note.to_string_lossy(), None, None, None),
+            LocalOpResponse::Ok { .. }
+        ));
+
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &sibling.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(req.folder_path, display_path(&canonical_dir));
+        store.answer(&req.id, "ask", true, None).unwrap();
+        assert_eq!(store.wait(&req.id), LocalAccessOutcome::Allowed);
+
+        let rows = store.snapshot().folders;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].kind, AccessKind::Folder);
+        assert_eq!(rows[0].access, AccessLevel::Read);
+        assert!(matches!(
+            store.read_file("p1", "main", &note.to_string_lossy(), None, None, None),
+            LocalOpResponse::Ok { .. }
+        ));
+
+        store.take_back(&rows[0].id).unwrap();
+        assert!(store.snapshot().folders.is_empty());
+        assert!(matches!(
+            store.read_file("p1", "main", &note.to_string_lossy(), None, None, None),
+            LocalOpResponse::NeedsAccess { .. }
+        ));
+    }
+
+    #[test]
+    fn a_drop_covered_by_an_existing_row_adds_no_row_but_is_attached() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("notes.md");
+        std::fs::write(&file, "hello").unwrap();
+        let canonical = std::fs::canonicalize(&file).unwrap();
+        let attached = AttachedFile {
+            kind: AccessKind::File,
+            path: display_path(&canonical),
+        };
+
+        let store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&store, "p1", dir.path());
+        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+            .token
+            .clone();
+        assert_eq!(
+            store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Attached {
+                files: vec![attached.clone()]
+            }
+        );
+        assert_eq!(store.snapshot().folders.len(), 1);
+
+        let store = store(Duration::from_secs(5));
+        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+            .token
+            .clone();
+        assert!(matches!(
+            store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Attached { .. }
+        ));
+        assert_eq!(store.snapshot().folders.len(), 1);
+        let token = take_tokens(&store, "main", "p1", &[file])[0].token.clone();
+        assert_eq!(
+            store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Attached {
+                files: vec![attached]
+            }
+        );
+        assert_eq!(store.snapshot().folders.len(), 1);
+    }
+
+    #[test]
+    fn two_drops_before_one_take_are_both_returned() {
+        let dir = tempdir().unwrap();
+        let first = dir.path().join("first.txt");
+        let second = dir.path().join("second.txt");
+        std::fs::write(&first, "one").unwrap();
+        std::fs::write(&second, "two").unwrap();
+        let store = store(Duration::from_secs(5));
+        store.record_window_drop("main", vec![first.clone()]);
+        store.record_window_drop("main", vec![second.clone()]);
+
+        let items = store.take_window_dropped("main", "p1");
+        let names: Vec<&str> = items.iter().map(|item| item.name.as_str()).collect();
+        assert_eq!(names, vec!["first.txt", "second.txt"]);
+
+        let tokens: Vec<String> = items.into_iter().map(|item| item.token).collect();
+        assert!(matches!(
+            store.activate_dropped("main", "p1", &tokens),
+            ActivateOutcome::Attached { files } if files.len() == 2
+        ));
+        assert_eq!(store.snapshot().folders.len(), 2);
+        for path in [first, second] {
+            assert!(matches!(
+                store.read_file("p1", "main", &path.to_string_lossy(), None, None, None),
+                LocalOpResponse::Ok { .. }
+            ));
+        }
+    }
+
+    #[test]
+    fn discard_close_take_back_all_and_clear_preset_orphan_tokens() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("notes.md");
+        std::fs::write(&file, "hello").unwrap();
+
+        let store = store(Duration::from_secs(5));
+        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+            .token
+            .clone();
+        store.discard_dropped("main", &[token.clone()]);
+        assert_eq!(
+            store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Unknown {
+                tokens: vec!["drop-1".into()]
+            }
+        );
+
+        let store = store(Duration::from_secs(5));
+        store.record_window_drop("pet-z", vec![file.clone()]);
+        store.window_closed("pet-z");
+        assert!(store.take_window_dropped("pet-z", "p1").is_empty());
+        let token = take_tokens(&store, "pet-z", "p1", &[file.clone()])[0]
+            .token
+            .clone();
+        store.window_closed("pet-z");
+        assert!(matches!(
+            store.activate_dropped("pet-z", "p1", &[token]),
+            ActivateOutcome::Unknown { .. }
+        ));
+
+        let store = store(Duration::from_secs(5));
+        let token = take_tokens(&store, "main", "p1", &[file.clone()])[0]
+            .token
+            .clone();
+        store.take_back_all();
+        assert!(matches!(
+            store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Unknown { .. }
+        ));
+
+        let store = store(Duration::from_secs(5));
+        let token = take_tokens(&store, "main", "p1", &[file])[0].token.clone();
+        store.clear_preset("p1");
+        assert!(matches!(
+            store.activate_dropped("main", "p1", &[token]),
+            ActivateOutcome::Unknown { .. }
+        ));
+    }
 }
