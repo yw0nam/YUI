@@ -40,11 +40,7 @@ import { createTriggerLine } from "../message/trigger-line";
 import { createUserQuote } from "../message/user-quote";
 import { anchorWithInputSlots, attachAskChipClearance, liftWithInputSlots } from "./input-slots";
 
-export interface Surfaces
-  extends Omit<
-    TextInput,
-    "interceptSubmit" | "onSubmit" | "takeDraft" | "setFilePills" | "onFileRemove"
-  > {
+export interface Surfaces extends Omit<TextInput, "interceptSubmit" | "onSubmit" | "takeDraft"> {
   /** The cards waiting in her Ask window, oldest first. */
   setAsks(frames: AskWindowFrame[]): void;
   /** Register a submit callback: the TextInput's, and a Skill command's typed text with its skill. */
@@ -263,6 +259,8 @@ export function createSurfaces({
     restoreInput: input.restoreInput,
     setThreads: input.setThreads,
     onThreadRemove: input.onThreadRemove,
+    setFilePills: input.setFilePills,
+    onFileRemove: input.onFileRemove,
     setInputAnchor: anchorWithInputSlots(el, input.setInputAnchor),
     dispose,
   };

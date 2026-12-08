@@ -22,7 +22,7 @@ import type { ToolStatus } from "../chips/status-label";
 import { transcriptBacklog } from "../message/backlog";
 import type { MessagePlate } from "../message/message-plate";
 import { createSurfaces, type Surfaces } from "./surfaces";
-import { createSurfacesRouter } from "./surfaces-router";
+import { createSurfacesRouter, type RoutedSurfaces } from "./surfaces-router";
 
 export function wireMessageSurfaces(deps: {
   boundId?: string | null;
@@ -44,7 +44,7 @@ export function wireMessageSurfaces(deps: {
   shown: UnifiedShown;
   register: (fn: () => void) => void;
 }): {
-  surfaces: Surfaces;
+  surfaces: RoutedSurfaces;
   local: Surfaces & { readonly plate: MessagePlate };
   remote: RemoteSurfaces | null;
   getMode(): MessageWindowMode;

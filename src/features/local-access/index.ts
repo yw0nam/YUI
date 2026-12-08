@@ -8,3 +8,10 @@ export {
   type LocalAccessAsksPort,
   type LocalAccessToolsDeps,
 } from "./io/local-tools";
+export { createDropCue, type DropCue } from "./ui/drop-cue/drop-cue";
+export {
+  type PetFileDropClient,
+  type PetFileDropSurfaces,
+  type WirePetFileDropDeps,
+  wirePetFileDrop,
+} from "./wire/wire-pet-file-drop";

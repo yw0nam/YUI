@@ -59,6 +59,7 @@ export type MessageControlOp =
       skill?: SkillCall;
     }
   | { op: "stop" }
+  | { op: "file-remove"; token: string }
   | { op: "input-open"; open: boolean }
   | { op: "input-draft"; id: number; draft?: InputDraft }
   | { op: "input-error-action" }
@@ -103,7 +104,10 @@ export function createMessageBridge(
       return core.on<MessageControlOp>(
         CH_MESSAGE_CONTROL,
         (op) => {
-          if (op && typeof op.op === "string") cb(op);
+          if (!op || typeof op.op !== "string") return;
+          // The pill's × carries a token, and a malformed one names nothing to remove.
+          if (op.op === "file-remove" && typeof op.token !== "string") return;
+          cb(op);
         },
         { scoped: true },
       );
