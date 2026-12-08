@@ -610,6 +610,33 @@ mod tests {
     }
 
     #[test]
+    fn answer_checks_caller_label_before_expiry() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "hello").unwrap();
+
+        let store = store(Duration::from_millis(10));
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "pet-a",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        thread::sleep(Duration::from_millis(25));
+
+        assert_eq!(
+            store.answer(&req.id, "pet-a", true, None),
+            Err("error: only the Ask window can answer".into())
+        );
+        assert_eq!(
+            store.answer(&req.id, "ask-a", true, None),
+            Err("error: request expired".into())
+        );
+    }
+
+    #[test]
     fn deny_with_note_returns_denied_and_grants_no_access() {
         let dir = tempdir().unwrap();
         let file = dir.path().join("a.txt");
