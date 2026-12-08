@@ -409,3 +409,30 @@ it("renders a local access card through the Ask window facade, answers Rust dire
   expect(w.button("Later")).toBeNull();
   expect(w.timer()).toBeNull();
 });
+
+it("focuses the active head title when an exec request becomes current and routes Run once and Escape", () => {
+  setLocale("en");
+  const execFrame: AskWindowFrame = {
+    type: "local_access_request",
+    request_id: "ex1",
+    name: "Yui",
+    kind: "exec",
+    folder_path: "~/Desktop/app",
+    target_path: "",
+    command: "pnpm vitest run --project unit",
+    why: "Run unit tests.",
+    expires_at: 60_000,
+  };
+  const w = build([execFrame]);
+
+  expect(w.prompt()).toBe("Yui wants to run a command");
+  expect(document.activeElement).toBe(w.title());
+
+  w.key("Escape");
+  expect(w.later).toHaveBeenCalledTimes(1);
+
+  const runOnce = w.button("Run once");
+  expect(runOnce).not.toBeNull();
+  w.click(runOnce);
+  expect(w.localAccessAnswers).toHaveBeenCalledExactlyOnceWith("ex1", "once");
+});
