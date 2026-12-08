@@ -28,7 +28,7 @@ pub enum LocalOpResponse {
         #[serde(skip_serializing_if = "Option::is_none")]
         images: Option<Vec<String>>,
     },
-    NeedsGrant {
+    NeedsAccess {
         request: LocalAccessRequest,
     },
     OsPermissionDenied {
@@ -37,6 +37,10 @@ pub enum LocalOpResponse {
     Error {
         message: String,
     },
+}
+
+fn is_symlink_escape(err: &std::io::Error) -> bool {
+    err.kind() == std::io::ErrorKind::PermissionDenied
 }
 
 pub fn read_file(
@@ -50,15 +54,23 @@ pub fn read_file(
         return read_directory(root, display_target, offset, limit);
     }
 
-    let meta = match root.symlink_metadata(rel) {
+    let sym_meta = match root.symlink_metadata(rel) {
         Ok(m) => m,
         Err(e) => return map_io_error(display_target, e),
     };
-    if meta.file_type().is_symlink() {
-        return LocalOpResponse::Error {
-            message: "error: refused to follow symlink".into(),
-        };
-    }
+    let meta = if sym_meta.file_type().is_symlink() {
+        match root.metadata(rel) {
+            Ok(m) => m,
+            Err(e) if is_symlink_escape(&e) => {
+                return LocalOpResponse::Error {
+                    message: "error: refused to follow symlink".into(),
+                };
+            }
+            Err(e) => return map_io_error(display_target, e),
+        }
+    } else {
+        sym_meta
+    };
 
     if meta.is_dir() {
         let sub = match root.open_dir(rel) {
@@ -66,6 +78,11 @@ pub fn read_file(
             Err(e) => return map_io_error(display_target, e),
         };
         return read_directory(&sub, display_target, offset, limit);
+    }
+    if !meta.is_file() {
+        return LocalOpResponse::Error {
+            message: "error: unsupported file type".into(),
+        };
     }
     read_regular_file(root, rel, display_target, meta.len(), offset, limit)
 }
@@ -329,7 +346,19 @@ pub fn search_files(
     let start_dir = if rel.as_os_str().is_empty() {
         root.open_dir(".")
     } else {
-        root.open_dir(rel)
+        let is_symlink = root
+            .symlink_metadata(rel)
+            .map(|m| m.file_type().is_symlink())
+            .unwrap_or(false);
+        match root.open_dir(rel) {
+            Ok(d) => Ok(d),
+            Err(e) if is_symlink && is_symlink_escape(&e) => {
+                return LocalOpResponse::Error {
+                    message: "error: refused to follow symlink".into(),
+                };
+            }
+            Err(e) => Err(e),
+        }
     };
     let start_dir = match start_dir {
         Ok(d) => d,
@@ -356,7 +385,7 @@ pub fn search_files(
         for entry_res in entries {
             let Ok(entry) = entry_res else { continue };
             let Ok(ft) = entry.file_type() else { continue };
-            if ft.is_symlink() {
+            if ft.is_symlink() || (!ft.is_dir() && !ft.is_file()) {
                 continue;
             }
             let name_os = entry.file_name();
@@ -399,7 +428,7 @@ pub fn search_files(
             let Ok(meta) = dir.symlink_metadata(&name_os) else {
                 continue;
             };
-            if meta.len() > MAX_SEARCH_FILE_BYTES {
+            if !meta.is_file() || meta.len() > MAX_SEARCH_FILE_BYTES {
                 continue;
             }
             let Ok(mut file) = dir.open(&name_os) else {

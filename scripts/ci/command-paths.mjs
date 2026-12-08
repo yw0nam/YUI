@@ -5,9 +5,12 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const ALLOWED_LOCAL_ACCESS_COMMANDS = new Map([
-  ["local_read_file", "gates every read through LocalAccessStore folder access and cap_std::fs::Dir"],
   [
-    "local_search_files",
+    "src-tauri/src/local_access/commands.rs:local_read_file",
+    "gates every read through LocalAccessStore folder access and cap_std::fs::Dir",
+  ],
+  [
+    "src-tauri/src/local_access/commands.rs:local_search_files",
     "gates every search through LocalAccessStore folder access and cap_std::fs::Dir",
   ],
 ]);
@@ -30,7 +33,8 @@ const bad = [];
 for (const file of files) {
   const src = stripComments(readFileSync(file, "utf8"));
   for (const m of src.matchAll(command)) {
-    if (ALLOWED_LOCAL_ACCESS_COMMANDS.has(m[1])) continue;
+    const key = `${file.replaceAll("\\", "/")}:${m[1]}`;
+    if (ALLOWED_LOCAL_ACCESS_COMMANDS.has(key)) continue;
     if (pathParam.test(m[2])) bad.push(`${file}: ${m[1]}(${m[2].trim()})`);
   }
 }
