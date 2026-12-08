@@ -1321,7 +1321,7 @@ const ja: Record<string, string> = {
   "local_access.perms.scope_read": "読み取り（サブフォルダを含む）",
   "local_access.perms.scope_read_dropped": "読み取り（添付）",
   "local_access.perms.scope_read_write": "読み取り・編集（サブフォルダを含む）",
-  "local_access.perms.command_sub": "{preset} · {folder} · まったく同じコマンドのみ",
+  "local_access.perms.command_sub": "{preset} · {folder}でまったく同じコマンドのみ",
   "local_access.perms.empty":
     "許可されたフォルダやコマンドはまだありません。求められたときに許可するか、キャラクターウィンドウにファイルをドロップしてください。",
   "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",

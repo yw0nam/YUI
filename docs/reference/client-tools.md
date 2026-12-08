@@ -785,7 +785,7 @@ Run once is a one-shot bound to the request id, and only the tool's retry redeem
 
 A Command allowance is this preset's session right to run one exact command in one folder without the Ask. A later call skips the card only on an exact command and canonical cwd match; there is no prefix, regex or shell parsing. Take back, Take back all, Start fresh and quitting YUI end it, while a window close does not.
 
-Settings › Permissions lists each allowance under Local files and commands as the command over `<preset> · <folder> · this exact command`.
+Settings › Permissions lists each allowance under Local files and commands as the command over `<preset> · this exact command in <folder>`.
 
 ### Stop and cancel
 

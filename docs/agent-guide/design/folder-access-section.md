@@ -6,7 +6,7 @@ The section opens with the 0.875rem title "Local files and commands" at weight 6
 
 Folder access rows render first in the page's borderless group: "{name} · {preset}" over "{path} · <scope>" ("Read, subfolders included" for `read`, "Read (dropped)" for `read_dropped`, or "Read & edit, subfolders included" for `read_write`), the label at the body size in weight 500 and the sub-line in Text mute at the sub size. The name and path wrap anywhere, and the path keeps the UI sans.
 
-Command allowance rows follow the folder rows. Each row sets the exact command alone in `.yui-local-access__command` (`--yui-font-mono` at the sub size, weight 500, `overflow-wrap: break-word` so commands wrap at spaces first, with `title` holding the full command) over "{preset} · {folder} · this exact command" in UI sans on the sub-line.
+Command allowance rows follow the folder rows. Each row sets the exact command alone in `.yui-local-access__command` (`--yui-font-mono` at the sub size, weight 500, `overflow-wrap: break-word` so commands wrap at spaces first, with `title` holding the full command) over "{preset} · this exact command in {folder}" in UI sans on the sub-line.
 
 Each row's control is a `Take back` pill on the right in the `.yui-pill yui-pill--go` treatment, with `aria-label` "Take back {name} for {preset}" (using the command as `{name}` on command rows) and calling the same `takeBack(id)`. Both `Take back` and `Take back all` dim to 0.5 opacity with default cursor and no hover fill while disabled.
 

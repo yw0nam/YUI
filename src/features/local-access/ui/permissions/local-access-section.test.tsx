@@ -420,7 +420,7 @@ describe("createLocalAccessSection", () => {
     }).toEqual({
       command: "pnpm vitest run --project unit",
       title: "pnpm vitest run --project unit",
-      sub: "Yui · ~/Desktop/app · this exact command",
+      sub: "Yui · this exact command in ~/Desktop/app",
       buttonText: "Take back",
       buttonAria: "Take back pnpm vitest run --project unit for Yui",
       takeBackAllHidden: true,

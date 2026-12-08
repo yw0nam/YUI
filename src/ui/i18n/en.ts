@@ -1312,7 +1312,7 @@ const en: Record<string, string> = {
   "local_access.perms.scope_read": "Read, subfolders included",
   "local_access.perms.scope_read_dropped": "Read (dropped)",
   "local_access.perms.scope_read_write": "Read & edit, subfolders included",
-  "local_access.perms.command_sub": "{preset} · {folder} · this exact command",
+  "local_access.perms.command_sub": "{preset} · this exact command in {folder}",
   "local_access.perms.empty":
     "No folders or commands allowed yet. Allow one when she asks, or drop a file onto her window.",
   "local_access.perms.err_take_back": "Could not take back access. Try again.",
