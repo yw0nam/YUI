@@ -19,7 +19,10 @@ export type LocalAccessAnswerPort = (
 
 /** The request's title for the Ask window's head. */
 export const localAccessRequestTitle = (frame: LocalAccessRequestFrame): string =>
-  t("local_access.ask.title_read", { name: oneLine(frame.name) });
+  t(
+    frame.kind === "folder_write" ? "local_access.ask.title_write" : "local_access.ask.title_read",
+    { name: oneLine(frame.name) },
+  );
 
 export interface LocalAccessRequestCardProps {
   frame: LocalAccessRequestFrame;
@@ -99,7 +102,13 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
           <span className="yui-local-card__path">{frame.folder_path}</span>
           {target && <span className="yui-local-card__target">{target}</span>}
         </div>
-        <p className="yui-settings-card__change">{t("local_access.ask.scope_read")}</p>
+        <p className="yui-settings-card__change">
+          {t(
+            frame.kind === "folder_write"
+              ? "local_access.ask.scope_write"
+              : "local_access.ask.scope_read",
+          )}
+        </p>
         {why && <p className="yui-settings-card__why">{why}</p>}
         <p className="yui-settings-card__shared">{t("local_access.ask.foot_folder")}</p>
       </div>
