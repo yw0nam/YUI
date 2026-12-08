@@ -37,10 +37,33 @@ pub fn validate_raw_path(raw: &str) -> Result<&Path, String> {
 }
 
 /// Canonicalizes an existing path, returning `Err` on invalid path or I/O failure.
-pub fn canonicalize_existing(raw: &str) -> Result<PathBuf, Box<LocalOpResponse>> {
+pub fn canonicalize_existing_path(path: &Path) -> Result<PathBuf, Box<LocalOpResponse>> {
+    std::fs::canonicalize(path).map_err(|err| Box::new(map_io_error(path, err)))
+}
+
+/// Validates a raw path and canonicalizes only its parent directory, keeping the last component
+/// as given so `cap_std::fs::Dir` can enforce symlink containment at open time.
+pub fn resolve_parent_and_name(
+    raw: &str,
+) -> Result<(PathBuf, Option<std::ffi::OsString>, PathBuf), Box<LocalOpResponse>> {
     let path =
         validate_raw_path(raw).map_err(|message| Box::new(LocalOpResponse::Error { message }))?;
-    std::fs::canonicalize(path).map_err(|err| Box::new(map_io_error(path, err)))
+    match (path.parent(), path.file_name()) {
+        (Some(parent), Some(name)) => {
+            let canonical_parent =
+                std::fs::canonicalize(parent).map_err(|err| Box::new(map_io_error(path, err)))?;
+            Ok((
+                canonical_parent,
+                Some(name.to_os_string()),
+                path.to_path_buf(),
+            ))
+        }
+        _ => {
+            let canonical =
+                std::fs::canonicalize(path).map_err(|err| Box::new(map_io_error(path, err)))?;
+            Ok((canonical, None, path.to_path_buf()))
+        }
+    }
 }
 
 /// Maps an OS I/O error into `OsPermissionDenied` or `Error`.

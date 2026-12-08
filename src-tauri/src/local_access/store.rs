@@ -1,7 +1,10 @@
 //! Session-scoped local folder access, pending requests, and anchored operations.
 
 use super::fs_ops::{self, LocalOpResponse};
-use super::path_guard::{canonicalize_existing, display_path, folder_for_request, map_io_error};
+use super::path_guard::{
+    canonicalize_existing_path, display_path, folder_for_request, map_io_error,
+    resolve_parent_and_name,
+};
 use cap_std::fs::Dir;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -104,6 +107,13 @@ impl State {
             .max_by_key(|p| p.as_os_str().len())
     }
 
+    fn find_exact_folder(&self, preset_id: &str, canonical_path: &Path) -> Option<PathBuf> {
+        self.folders
+            .iter()
+            .find(|f| f.preset_id == preset_id && f.canonical_path == canonical_path)
+            .map(|f| f.canonical_path.clone())
+    }
+
     fn insert_folder(&mut self, preset_id: &str, canonical: PathBuf) -> FolderAccessRow {
         // Remove narrower folder accesses inside this folder so revoking the parent leaves zero access.
         self.folders
@@ -192,29 +202,51 @@ impl LocalAccessStore {
         &self,
         preset_id: &str,
         window_label: &str,
-        canonical: &Path,
+        raw_path: &str,
         why: Option<&str>,
-    ) -> Result<(Dir, PathBuf), Box<LocalOpResponse>> {
-        let mut state = lock(&self.state);
-        if let Some(folder_root) = state.find_folder(preset_id, canonical) {
-            drop(state);
-            let rel = canonical
+    ) -> Result<(Dir, PathBuf, PathBuf), Box<LocalOpResponse>> {
+        let (canonical_parent, name, validated_raw) = resolve_parent_and_name(raw_path)?;
+        let display_target = match &name {
+            Some(n) => canonical_parent.join(n),
+            None => canonical_parent.clone(),
+        };
+
+        let state = lock(&self.state);
+        let matched = if let Some(folder_root) = state.find_folder(preset_id, &canonical_parent) {
+            let mut rel = canonical_parent
                 .strip_prefix(&folder_root)
                 .unwrap_or_else(|_| Path::new(""))
                 .to_path_buf();
+            if let Some(n) = &name {
+                rel.push(n);
+            }
+            Some((folder_root, rel))
+        } else if name.is_some() {
+            state
+                .find_exact_folder(preset_id, &display_target)
+                .map(|folder_root| (folder_root, PathBuf::new()))
+        } else {
+            None
+        };
+        if let Some((folder_root, rel)) = matched {
+            drop(state);
             let dir = Dir::open_ambient_dir(&folder_root, cap_std::ambient_authority())
                 .map_err(|e| Box::new(map_io_error(&folder_root, e)))?;
-            return Ok((dir, rel));
+            return Ok((dir, rel, display_target));
         }
+        drop(state);
 
-        let canonical_folder = folder_for_request(canonical);
+        let canonical = canonicalize_existing_path(&validated_raw)?;
+        let canonical_folder = folder_for_request(&canonical);
+
+        let mut state = lock(&self.state);
         state.asked += 1;
         let request = LocalAccessRequest {
             id: format!("r{}", state.asked),
             preset_id: preset_id.to_owned(),
             kind: "folder_read".into(),
             folder_path: display_path(&canonical_folder),
-            target_path: display_path(canonical),
+            target_path: display_path(&canonical),
             why: why.map(str::to_owned),
             deadline: now_ms() + self.limit.as_millis() as u64,
         };
@@ -237,15 +269,12 @@ impl LocalAccessStore {
         limit: Option<usize>,
         why: Option<&str>,
     ) -> LocalOpResponse {
-        let canonical = match canonicalize_existing(path) {
-            Ok(p) => p,
-            Err(resp) => return *resp,
-        };
-        let (dir, rel) = match self.authorize_or_request(preset_id, window_label, &canonical, why) {
-            Ok(pair) => pair,
-            Err(resp) => return *resp,
-        };
-        fs_ops::read_file(&dir, &rel, &canonical, offset, limit)
+        let (dir, rel, display_target) =
+            match self.authorize_or_request(preset_id, window_label, path, why) {
+                Ok(triple) => triple,
+                Err(resp) => return *resp,
+            };
+        fs_ops::read_file(&dir, &rel, &display_target, offset, limit)
     }
 
     pub fn search_files(
@@ -262,15 +291,12 @@ impl LocalAccessStore {
                 message: "error: query must not be empty".into(),
             };
         }
-        let canonical = match canonicalize_existing(path) {
-            Ok(p) => p,
-            Err(resp) => return *resp,
-        };
-        let (dir, rel) = match self.authorize_or_request(preset_id, window_label, &canonical, why) {
-            Ok(pair) => pair,
-            Err(resp) => return *resp,
-        };
-        fs_ops::search_files(&dir, &rel, &canonical, query, regex)
+        let (dir, rel, display_root) =
+            match self.authorize_or_request(preset_id, window_label, path, why) {
+                Ok(triple) => triple,
+                Err(resp) => return *resp,
+            };
+        fs_ops::search_files(&dir, &rel, &display_root, query, regex)
     }
 
     pub fn wait(&self, request_id: &str) -> LocalAccessOutcome {
@@ -850,7 +876,7 @@ mod tests {
             let inside_target = allowed.path().join("inside.txt");
             std::fs::write(&inside_target, "safe inside").unwrap();
             let inside_link = allowed.path().join("inside_link.txt");
-            std::os::unix::fs::symlink(&inside_target, &inside_link).unwrap();
+            std::os::unix::fs::symlink("inside.txt", &inside_link).unwrap();
             match store.read_file(
                 "p1",
                 "main",
