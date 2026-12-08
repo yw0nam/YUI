@@ -2630,4 +2630,122 @@ mod tests {
         ));
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
+
+    #[test]
+    fn a_grant_at_a_path_that_is_already_covered_adds_no_row() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("notes.txt");
+        let canonical_dir = std::fs::canonicalize(dir.path()).unwrap();
+        let store = store(Duration::from_secs(5));
+        allow_write(&store, "p1", &file);
+
+        // answer() releases a same-folder pending read, so the merge rule is pinned at the grant.
+        lock(&store.state).insert_folder("p1", canonical_dir.clone(), AccessLevel::Read);
+
+        let rows = store.snapshot().folders;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].access, AccessLevel::ReadWrite);
+        assert_eq!(rows[0].display_path, display_path(&canonical_dir));
+    }
+
+    #[test]
+    fn an_oversized_write_or_edit_records_no_request() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("big.txt");
+        std::fs::write(&file, "one").unwrap();
+        let store = store(Duration::from_secs(5));
+
+        assert_eq!(
+            store.write_file(
+                "p1",
+                "main",
+                &file.to_string_lossy(),
+                &"a".repeat(32 * 1024 + 1),
+                None
+            ),
+            LocalOpResponse::Error {
+                message: "error: content is larger than 32 KiB".into()
+            }
+        );
+        assert_eq!(
+            store.edit_file(
+                "p1",
+                "main",
+                &file.to_string_lossy(),
+                &"a".repeat(32 * 1024),
+                "b",
+                None
+            ),
+            LocalOpResponse::Error {
+                message: "error: edit strings are larger than 32 KiB".into()
+            }
+        );
+
+        // Both refused calls raised no Ask, so the session is still on its first request.
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &dir.path().to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(req.id, "r1");
+    }
+
+    #[test]
+    fn a_read_only_target_in_an_ungranted_folder_records_no_request() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("locked.txt");
+        std::fs::write(&file, "keep").unwrap();
+        let mut permissions = std::fs::metadata(&file).unwrap().permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(&file, permissions).unwrap();
+        let store = store(Duration::from_secs(5));
+
+        assert_eq!(
+            store.write_file("p1", "main", &file.to_string_lossy(), "overwritten", None),
+            LocalOpResponse::Error {
+                message: "error: file is read-only".into()
+            }
+        );
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &dir.path().to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(req.id, "r1");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlink_target_in_an_ungranted_folder_records_no_request() {
+        use std::os::unix::fs::symlink;
+
+        let dir = tempdir().unwrap();
+        let secret = dir.path().join("secret.txt");
+        std::fs::write(&secret, "keep").unwrap();
+        let link = dir.path().join("link.txt");
+        symlink(&secret, &link).unwrap();
+        let store = store(Duration::from_secs(5));
+
+        assert_eq!(
+            store.write_file("p1", "main", &link.to_string_lossy(), "overwritten", None),
+            LocalOpResponse::Error {
+                message: "error: refused to follow symlink".into()
+            }
+        );
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &dir.path().to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(req.id, "r1");
+    }
 }
