@@ -105,8 +105,22 @@ describe("createLocalAccessSection", () => {
 
   it("formats each read folder row with preset name, path, Read label, and Take back button", () => {
     const rows: FolderAccessRow[] = [
-      { id: "access-1", preset_id: "default", name: "docs", display_path: "~/Desktop/docs", kind: "folder", access: "read" },
-      { id: "access-2", preset_id: "mio", name: "notes", display_path: "~/Documents/notes", kind: "folder", access: "read" },
+      {
+        id: "access-1",
+        preset_id: "default",
+        name: "docs",
+        display_path: "~/Desktop/docs",
+        kind: "folder",
+        access: "read",
+      },
+      {
+        id: "access-2",
+        preset_id: "mio",
+        name: "notes",
+        display_path: "~/Documents/notes",
+        kind: "folder",
+        access: "read",
+      },
     ];
     const { host } = mountSection(rows);
 
@@ -143,11 +157,61 @@ describe("createLocalAccessSection", () => {
     ]);
   });
 
+  it("formats a read_dropped file row with its file path and Read (dropped) label", () => {
+    const rows: FolderAccessRow[] = [
+      {
+        id: "drop-1",
+        preset_id: "default",
+        name: "notes.md",
+        display_path: "~/Desktop/notes.md",
+        kind: "file",
+        access: "read_dropped",
+      },
+    ];
+    const { host } = mountSection(rows);
+
+    const row = host.querySelector<HTMLElement>('[data-access-id="drop-1"]');
+    expect({
+      label: row?.querySelector(".yui-local-access__label")?.textContent,
+      sub: row?.querySelector(".yui-local-access__sub")?.textContent,
+      path: row?.querySelector(".yui-local-access__path")?.textContent,
+      buttonText: row?.querySelector("button")?.textContent,
+      buttonAria: row?.querySelector("button")?.getAttribute("aria-label"),
+    }).toEqual({
+      label: "notes.md · Yui",
+      sub: "~/Desktop/notes.md · Read (dropped)",
+      path: "~/Desktop/notes.md",
+      buttonText: "Take back",
+      buttonAria: "Take back notes.md for Yui",
+    });
+  });
+
   it("keeps a row until takeBack resolves, then removes it, hides Take back all below 2 rows, and moves focus", async () => {
     const rows: FolderAccessRow[] = [
-      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs", kind: "folder", access: "read" },
-      { id: "a2", preset_id: "default", name: "src", display_path: "~/src", kind: "folder", access: "read" },
-      { id: "a3", preset_id: "default", name: "tmp", display_path: "~/tmp", kind: "folder", access: "read" },
+      {
+        id: "a1",
+        preset_id: "default",
+        name: "docs",
+        display_path: "~/docs",
+        kind: "folder",
+        access: "read",
+      },
+      {
+        id: "a2",
+        preset_id: "default",
+        name: "src",
+        display_path: "~/src",
+        kind: "folder",
+        access: "read",
+      },
+      {
+        id: "a3",
+        preset_id: "default",
+        name: "tmp",
+        display_path: "~/tmp",
+        kind: "folder",
+        access: "read",
+      },
     ];
     const { host, takeBack } = mountSection(rows);
     let resolveFirst!: () => void;
@@ -203,7 +267,14 @@ describe("createLocalAccessSection", () => {
 
   it("keeps the row and shows an inline error when takeBack rejects", async () => {
     const rows: FolderAccessRow[] = [
-      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs", kind: "folder", access: "read" },
+      {
+        id: "a1",
+        preset_id: "default",
+        name: "docs",
+        display_path: "~/docs",
+        kind: "folder",
+        access: "read",
+      },
     ];
     const { host, view, takeBack } = mountSection(rows);
     takeBack.mockRejectedValueOnce(new Error("ipc failed"));
@@ -225,8 +296,22 @@ describe("createLocalAccessSection", () => {
 
   it("clears all rows after takeBackAll resolves and focuses the section heading", async () => {
     const rows: FolderAccessRow[] = [
-      { id: "a1", preset_id: "default", name: "docs", display_path: "~/docs", kind: "folder", access: "read" },
-      { id: "a2", preset_id: "mio", name: "notes", display_path: "~/notes", kind: "folder", access: "read" },
+      {
+        id: "a1",
+        preset_id: "default",
+        name: "docs",
+        display_path: "~/docs",
+        kind: "folder",
+        access: "read",
+      },
+      {
+        id: "a2",
+        preset_id: "mio",
+        name: "notes",
+        display_path: "~/notes",
+        kind: "folder",
+        access: "read",
+      },
     ];
     const { host, takeBackAll } = mountSection(rows);
 
