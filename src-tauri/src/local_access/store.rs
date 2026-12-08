@@ -226,8 +226,22 @@ impl State {
         canonical: PathBuf,
         access: AccessLevel,
     ) -> FolderAccessRow {
-        // A row removes what it grants, so taking the parent back never revives a narrower row.
         let grants_write = covers(access, AccessKind::Folder, Need::Write);
+        // A folder that already holds this grant adds no row, so a late lower-level answer changes nothing.
+        let needed = if grants_write {
+            Need::Write
+        } else {
+            Need::Read
+        };
+        if let Some(existing) = self.folders.iter().find(|f| {
+            f.preset_id == preset_id
+                && f.kind == AccessKind::Folder
+                && f.canonical_path == canonical
+                && covers(f.access, f.kind, needed)
+        }) {
+            return existing.to_row();
+        }
+        // A row removes what it grants, so taking the parent back never revives a narrower row.
         self.folders.retain(|f| {
             f.preset_id != preset_id
                 || !f.canonical_path.starts_with(&canonical)
@@ -669,6 +683,9 @@ impl LocalAccessStore {
         content: &str,
         why: Option<&str>,
     ) -> LocalOpResponse {
+        if let Some(resp) = fs_ops::content_refusal(content) {
+            return resp;
+        }
         let (dir, rel, display_target) =
             match self.authorize_or_request(preset_id, window_label, path, why, Need::Write, false)
             {
@@ -687,6 +704,9 @@ impl LocalAccessStore {
         new_string: &str,
         why: Option<&str>,
     ) -> LocalOpResponse {
+        if let Some(resp) = fs_ops::edit_strings_refusal(old_string, new_string) {
+            return resp;
+        }
         let (dir, rel, display_target) = match self.authorize_or_request(
             preset_id,
             window_label,

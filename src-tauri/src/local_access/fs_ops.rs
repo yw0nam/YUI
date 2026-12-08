@@ -413,12 +413,30 @@ pub fn read_opened_file(
     }
 }
 
+/// Refuses write content over the 32 KiB per-call cap.
+pub fn content_refusal(content: &str) -> Option<LocalOpResponse> {
+    if content.len() > TEXT_CAP_BYTES {
+        return Some(LocalOpResponse::Error {
+            message: "error: content is larger than 32 KiB".into(),
+        });
+    }
+    None
+}
+
+/// Refuses edit strings over the 32 KiB per-call cap.
+pub fn edit_strings_refusal(old_string: &str, new_string: &str) -> Option<LocalOpResponse> {
+    if old_string.len() + new_string.len() > TEXT_CAP_BYTES {
+        return Some(LocalOpResponse::Error {
+            message: "error: edit strings are larger than 32 KiB".into(),
+        });
+    }
+    None
+}
+
 /// Writes UTF-8 content to `rel`, replacing an existing regular file atomically.
 pub fn write_file(root: &Dir, rel: &Path, display_target: &Path, content: &str) -> LocalOpResponse {
-    if content.len() > TEXT_CAP_BYTES {
-        return LocalOpResponse::Error {
-            message: "error: content is larger than 32 KiB".into(),
-        };
+    if let Some(resp) = content_refusal(content) {
+        return resp;
     }
     let Some(leaf) = rel.file_name() else {
         return LocalOpResponse::Error {
@@ -463,10 +481,8 @@ pub fn edit_file(
             message: "error: old_string must not be empty".into(),
         };
     }
-    if old_string.len() + new_string.len() > TEXT_CAP_BYTES {
-        return LocalOpResponse::Error {
-            message: "error: edit strings are larger than 32 KiB".into(),
-        };
+    if let Some(resp) = edit_strings_refusal(old_string, new_string) {
+        return resp;
     }
     let Some(leaf) = rel.file_name() else {
         return LocalOpResponse::Error {
