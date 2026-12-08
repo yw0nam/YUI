@@ -1194,7 +1194,7 @@ mod tests {
         let file = dir.path().join("a.txt");
         std::fs::write(&file, "hello").unwrap();
 
-        let store = store(Duration::from_millis(20));
+        let store = store(Duration::from_millis(40));
         let old_req = require_needs_access(store.read_file(
             "p1",
             "main",
@@ -1204,9 +1204,9 @@ mod tests {
             None,
         ));
 
-        thread::sleep(Duration::from_millis(40));
-
-        let _new_req = require_needs_access(store.read_file(
+        // Past deadline (40ms) but before until + limit (80ms): new request does not prune it.
+        thread::sleep(Duration::from_millis(55));
+        let _mid_req = require_needs_access(store.read_file(
             "p1",
             "main",
             &file.to_string_lossy(),
@@ -1214,8 +1214,27 @@ mod tests {
             None,
             None,
         ));
+        assert_eq!(store.wait(&old_req.id), LocalAccessOutcome::Expired);
 
-        assert_eq!(store.wait(&old_req.id), LocalAccessOutcome::Stopped);
+        // Past until + limit (80ms): new request prunes the abandoned entry.
+        let abandoned_req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        thread::sleep(Duration::from_millis(95));
+        let _late_req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(store.wait(&abandoned_req.id), LocalAccessOutcome::Stopped);
     }
 
     #[cfg(unix)]
