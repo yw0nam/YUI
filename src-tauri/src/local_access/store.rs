@@ -1190,4 +1190,53 @@ mod tests {
 
         assert_eq!(store.wait(&old_req.id), LocalAccessOutcome::Stopped);
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn special_files_are_refused_in_read_and_skipped_in_search() {
+        let dir = tempdir().unwrap();
+        let fifo = dir.path().join("pipe");
+        let status = std::process::Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        std::fs::write(dir.path().join("ok.txt"), "needle\n").unwrap();
+
+        let store = Arc::new(store(Duration::from_secs(5)));
+        allow_folder_via_answer(&store, "p1", dir.path());
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        let s = store.clone();
+        let fifo_str = fifo.to_string_lossy().into_owned();
+        thread::spawn(move || {
+            let _ = tx.send(s.read_file("p1", "main", &fifo_str, None, None, None));
+        });
+        let read_res = rx
+            .recv_timeout(Duration::from_millis(500))
+            .expect("read_file blocked on FIFO instead of refusing unsupported file type");
+        assert_eq!(
+            read_res,
+            LocalOpResponse::Error {
+                message: "error: unsupported file type".into()
+            }
+        );
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        let s = store.clone();
+        let dir_str = dir.path().to_string_lossy().into_owned();
+        thread::spawn(move || {
+            let _ = tx.send(s.search_files("p1", "main", &dir_str, "needle", None, None));
+        });
+        let search_res = rx
+            .recv_timeout(Duration::from_millis(500))
+            .expect("search_files blocked on FIFO instead of skipping it");
+        match search_res {
+            LocalOpResponse::Ok { text, .. } => {
+                assert!(text.contains("L\t\"ok.txt\"\t1\tneedle"));
+                assert!(!text.contains("pipe"));
+            }
+            other => panic!("expected Ok, got {other:?}"),
+        }
+    }
 }
