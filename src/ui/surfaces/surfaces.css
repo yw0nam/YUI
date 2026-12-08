@@ -939,17 +939,22 @@
 .yui-input__tray:empty {
   display: none;
 }
-/* Attached Threads — their own row above the image tray, one amber-edged pill per Thread. */
-.yui-input__threads {
+/* Attached Threads and dropped files — their own rows above the image tray, one amber-edged pill per item. */
+.yui-input__threads,
+.yui-input__files {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
+  margin: 0;
   padding: 0.4rem 0.45rem 0.1rem;
+  list-style: none;
 }
-.yui-input__threads[hidden] {
+.yui-input__threads[hidden],
+.yui-input__files[hidden] {
   display: none;
 }
-.yui-input__thread {
+.yui-input__thread,
+.yui-input__file {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -961,13 +966,15 @@
   font-size: var(--yui-fs-caption);
   font-weight: 600;
 }
-.yui-input__thread-label {
+.yui-input__thread-label,
+.yui-input__file-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.yui-input__thread-remove {
+.yui-input__thread-remove,
+.yui-input__file-remove {
   flex: none;
   width: 18px;
   height: 18px;
@@ -980,14 +987,19 @@
   color: inherit;
   cursor: pointer;
 }
-.yui-input__thread-remove:hover {
-  background: var(--yui-hover);
+@media (hover: hover) and (pointer: fine) {
+  .yui-input__thread-remove:hover,
+  .yui-input__file-remove:hover {
+    background: var(--yui-hover);
+  }
 }
-.yui-input__thread-remove:focus-visible {
+.yui-input__thread-remove:focus-visible,
+.yui-input__file-remove:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--yui-accent-soft);
 }
-.yui-input__thread-remove svg {
+.yui-input__thread-remove svg,
+.yui-input__file-remove svg {
   width: 10px;
   height: 10px;
 }

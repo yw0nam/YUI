@@ -1289,17 +1289,13 @@ describe("dropped-file pills — createTextInput", () => {
 
   it("draws file and folder pills in order, hides the row when empty, and reports removal by token", () => {
     const { input, mount } = makeInput();
-    const api = input as unknown as {
-      setFilePills?: (items: DroppedItem[]) => void;
-      onFileRemove?: (cb: (token: string) => void) => void;
-    };
     const removed: string[] = [];
     try {
-      api.onFileRemove?.((token) => removed.push(token));
+      input.onFileRemove((token) => removed.push(token));
       const row = mount.querySelector<HTMLElement>('[aria-label="Attached files"]');
       expect(row?.hidden).toBe(true);
 
-      api.setFilePills?.([FILE_PILL, FOLDER_PILL]);
+      input.setFilePills([FILE_PILL, FOLDER_PILL]);
       expect(row?.hidden).toBe(false);
 
       const labels = Array.from(row?.querySelectorAll(".yui-input__file-label") ?? []).map(
@@ -1317,7 +1313,7 @@ describe("dropped-file pills — createTextInput", () => {
       buttons[1]?.click();
       expect(removed).toEqual(["tok-file", "tok-folder"]);
 
-      api.setFilePills?.([]);
+      input.setFilePills([]);
       expect(row?.hidden).toBe(true);
       expect(row?.querySelectorAll(".yui-input__file")).toHaveLength(0);
     } finally {
@@ -1328,13 +1324,10 @@ describe("dropped-file pills — createTextInput", () => {
 
   it("sends a pill-only message with empty text and keeps pills across takeDraft, summonInput and restoreInput", async () => {
     const { input, mount } = makeInput();
-    const api = input as unknown as {
-      setFilePills?: (items: DroppedItem[]) => void;
-    };
     const submitted: Array<[string, string[], unknown[]]> = [];
     try {
       input.onSubmit((text, images, threads) => submitted.push([text, images, threads]));
-      api.setFilePills?.([FILE_PILL]);
+      input.setFilePills([FILE_PILL]);
 
       expect(input.takeDraft()).toBeNull();
       input.summonInput({ text: "", images: [] });

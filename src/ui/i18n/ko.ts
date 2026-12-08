@@ -1251,6 +1251,17 @@ const ko: Record<string, string> = {
   "think.chip": "추론",
 
   // folder access
+  "local_access.drop_cue": "놓아서 첨부 · 전송할 때 읽기 권한이 열려요",
+  "local_access.pill_file": "파일 · {name}",
+  "local_access.pill_folder": "폴더 · {name}",
+  "local_access.pills_aria": "첨부된 파일",
+  "local_access.pill_remove": "{name} 제거",
+  "local_access.cap_error": "추가하지 못했어요: {dropped}개 놓음 (최대 {max}개).",
+  "local_access.unified_refused":
+    "통합 채팅창이 켜져 있는 동안은 파일을 첨부할 수 없어요. 끄고 다시 놓아 주세요.",
+  "local_access.unified_off": "통합 채팅창 끄기",
+  "local_access.cap_dismiss": "닫기",
+  "local_access.activate_failed": "놓았던 파일이 더 이상 첨부되어 있지 않아요. 다시 보내 주세요.",
   "local_access.os_blocked": "macOS가 폴더 접근을 막았어요",
   "local_access.os_blocked_other": "OS가 폴더 접근을 막았어요",
   "local_access.open_privacy": "개인정보 설정 열기",
@@ -1266,6 +1277,7 @@ const ko: Record<string, string> = {
   "local_access.perms.take_back_all": "모두 거두기",
   "local_access.perms.note": "이번 세션에만 허용돼요. YUI를 종료하면 모두 지워져요.",
   "local_access.perms.scope_read": "읽기, 하위 폴더 포함",
+  "local_access.perms.scope_read_dropped": "읽기 (첨부됨)",
   "local_access.perms.empty": "아직 허용된 폴더가 없어요. 파일을 읽으려고 요청할 때 허용해 주세요.",
   "local_access.perms.err_take_back": "접근을 거두지 못했어요. 다시 시도해 주세요.",
 

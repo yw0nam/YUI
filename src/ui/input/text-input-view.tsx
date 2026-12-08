@@ -1,7 +1,7 @@
-/** The input box as drawn: the Thread chips, the image chips, and the row with the field and its buttons. */
+/** The input box as drawn: the Thread chips, dropped-file pills, image chips, and the row with the field and its buttons. */
 
 import { type ChangeEvent, type ClipboardEvent, useRef, useSyncExternalStore } from "react";
-import type { AttachedThread } from "../../contract";
+import type { AttachedThread, DroppedItem } from "../../contract";
 import { Glyph } from "../glyph/glyph";
 import { BOLD_ICON_ATTRS, LINE_ATTRS, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
@@ -19,6 +19,7 @@ export interface InputDraw {
   /** Changes on a locale switch, so the labels render again. */
   locale: Locale;
   threads: AttachedThread[];
+  filePills: DroppedItem[];
   attachments: InputAttachment[];
   busy: boolean;
   /** The attach-time caps have arrived. */
@@ -39,6 +40,7 @@ interface TextInputViewProps {
   onFiles(files: FileList): void;
   onRemoveAttachment(id: number): void;
   onRemoveThread(thread: AttachedThread): void;
+  onRemoveFile(token: string): void;
   onStop(): void;
 }
 
@@ -50,9 +52,10 @@ export function TextInputView({
   onFiles,
   onRemoveAttachment,
   onRemoveThread,
+  onRemoveFile,
   onStop,
 }: TextInputViewProps) {
-  const { threads, attachments, busy, attachReady } = useSyncExternalStore(
+  const { threads, filePills, attachments, busy, attachReady } = useSyncExternalStore(
     store.subscribe,
     store.get,
   );
@@ -87,6 +90,29 @@ export function TextInputView({
           </span>
         ))}
       </div>
+      <ul
+        className="yui-input__files"
+        aria-label={t("local_access.pills_aria")}
+        hidden={filePills.length === 0}
+      >
+        {filePills.map((item) => (
+          <li key={item.token} className="yui-input__file">
+            <span className="yui-input__file-label">
+              {t(item.kind === "folder" ? "local_access.pill_folder" : "local_access.pill_file", {
+                name: item.name,
+              })}
+            </span>
+            <button
+              type="button"
+              className="yui-input__file-remove"
+              aria-label={t("local_access.pill_remove", { name: item.name })}
+              onClick={() => onRemoveFile(item.token)}
+            >
+              <RemoveGlyph />
+            </button>
+          </li>
+        ))}
+      </ul>
       <div className="yui-input__tray">
         {attachments.map(({ id, url }) => (
           <div key={id} className="yui-chip">
