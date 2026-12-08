@@ -60,7 +60,6 @@ describe("RelationsEditSection", () => {
           self: "default",
           presets: () => PRESETS,
           preview: onPreview,
-          isOpen: () => true,
           log,
         })}
       />

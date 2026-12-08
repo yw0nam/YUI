@@ -15,7 +15,7 @@ After the gateway restarts, run `openclaw config get channels.yui.key` in your o
 ## What works
 
 - Turns: a user turn goes to the chat's OpenClaw session, and the reply comes back as push frames.
-- Client tools on a YUI chat's run: `generate_express`, `rate_relation`, `address_character`, `yui_run` and `body_action`. Runs in other channels do not see them (`clientTools` in `registerClientTools`, `channel/src/tools/register.ts`).
+- Client tools on a YUI chat's run: `generate_express`, `rate_relation`, `address_character`, `yui_look_screen`, `yui_run` and `body_action`. Runs in other channels do not see them (`clientTools` in `registerClientTools`, `channel/src/tools/register.ts`).
 - Replies the agent starts on its own reach the chat as backend-started speech. A cron announcement sent to a `yui:<chat_id>` target and a sub-agent completion were both measured on the Codex runtime (2026-12-01, `gpt-6.1-terra`): each arrived as a `render` under an `openclaw-<ms>-<n>` turn id, and the sub-agent completion carried the child's result.
 - An OpenClaw automation or cron job that targets `--channel yui --to yui:<chat_id>` delivers its text straight to that chat over Push, which is how [yui-routine](../../skills/yui-routine/SKILL.md) check-ins arrive. A script that should wait quietly in YUI's buffers during Rest or Focus posts to `POST /signals` instead ([signals-ingress.md](../../docs/reference/signals-ingress.md)).
 - `delegations` and `tool_status` frames for a turn that starts a sub-agent or calls a tool.

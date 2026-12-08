@@ -31,7 +31,6 @@ describe("ServerLine", () => {
       watch: () => "https://h.test/v1",
       subscribe: () => () => {},
       subscribeKey: () => () => {},
-      isOpen: () => true,
     });
     const text = () => section.querySelector<HTMLElement>(".yui-chat-status__text")!.textContent;
 
@@ -59,7 +58,6 @@ describe("ServerLine", () => {
         return () => {};
       },
       subscribeKey: () => () => {},
-      isOpen: () => true,
     });
 
     run();
@@ -83,7 +81,6 @@ describe("ServerLine", () => {
         keyNotify = cb;
         return () => {};
       },
-      isOpen: () => true,
     });
 
     run();
@@ -104,7 +101,6 @@ describe("ServerLine", () => {
       watch: () => hostValue,
       subscribe: () => () => {},
       subscribeKey: () => () => {},
-      isOpen: () => true,
     });
     const lineEl = section.querySelector<HTMLElement>(".yui-chat-status")!;
 

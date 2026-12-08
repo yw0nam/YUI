@@ -11,6 +11,7 @@ import {
   THREAD_TURNS,
   type ThreadTurnsSettingsStore,
 } from "../../../../../settings/threads/thread-turns-settings";
+import { Row } from "../../../../../ui/controls/row/row";
 import { Segment } from "../../../../../ui/controls/segment/segment";
 import { t } from "../../../../../ui/i18n";
 import { NumberRow } from "../../sections/number-row/number-row";
@@ -74,11 +75,7 @@ export function SignalsGroup({
 function ThreadTurnsRow({ store }: { store: ThreadTurnsSettingsStore }) {
   const level = useSyncExternalStore(store.subscribe, () => store.get().level);
   return (
-    <div className="yui-row">
-      <div className="yui-row__main">
-        <span className="yui-row__label">{t("threadTurns.label")}</span>
-        <span className="yui-row__sub">{t("threadTurns.sub")}</span>
-      </div>
+    <Row label={t("threadTurns.label")} sub={t("threadTurns.sub")}>
       <Segment
         className="yui-threadturns-seg"
         options={THREAD_TURNS.map((turn) => ({ value: turn, label: t(`threadTurns.${turn}`) }))}
@@ -86,6 +83,6 @@ function ThreadTurnsRow({ store }: { store: ThreadTurnsSettingsStore }) {
         label={t("threadTurns.aria")}
         onValueChange={store.setLevel}
       />
-    </div>
+    </Row>
   );
 }

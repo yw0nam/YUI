@@ -89,7 +89,7 @@ YUI is the body; the model or agent you plug in is the brain. YUI notices what h
 
 YUI ships no model of its own. Choose the brain by what it can do.
 
-Her settings, the screen, your Threads, terminals and plugins all go through one tool, `yui_run`, in which the brain writes a short script. That asks a lot of the model's tool calling and coding. Claude Sonnet 5.5 through Hermes Agent handled it in all 40 of our test turns. Models such as GPT-OSS-120B and Gemma-4-26B sometimes lost their results or made up calls, so these features are less reliable with them.
+Her settings, your Threads, terminals and plugins all go through one tool, `yui_run`, in which the brain writes a short script; looking at the screen is the separate tool `yui_look_screen`. Writing the script asks a lot of the model's tool calling and coding. Claude Sonnet 5.5 through Hermes Agent handled it in all 40 of our test turns. Models such as GPT-OSS-120B and Gemma-4-26B sometimes lost their results or made up calls, so these features are less reliable with them.
 
 ### An open-source agent (recommended)
 

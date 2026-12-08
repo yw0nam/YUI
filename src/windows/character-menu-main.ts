@@ -29,6 +29,7 @@ async function bootstrap(): Promise<void> {
     bridge: createSettingsBridge(undefined, { windowKind: "character-menu" }),
     win: {
       setFrame: (rect) => frame.setFrame(rect),
+      frame: () => frame.frame(),
       show: () => win.show(),
       setFocus: () => win.setFocus(),
       hide: () => win.hide(),

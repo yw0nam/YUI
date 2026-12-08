@@ -3,7 +3,6 @@
 import type { AvatarExecutor } from "../../bridge/inbox/avatar-executor";
 import type { ClientTool } from "./client-tools";
 import type { YuiNamespace } from "./run/namespace";
-import { queryScreen, type ScreenQueryPorts } from "./screen-query";
 
 /** The moves the executor parses, in the words the model reads. */
 const BODY_ACTION_DESCRIPTION =
@@ -81,15 +80,10 @@ const LOOK_DECLARATION = `  look: {
     body(): Promise<{ position: { x: number; y: number; monitor: number | null } | null; posture: string; vrm: { id: string; label: string } | null; moving: boolean } | "error: unsupported">;
     /** Windows she can sit on and the sides of the frontmost window she can peek from. */
     perch_targets(): Promise<{ windows: { app: string | null; title: string | null; rect: { x: number; y: number; width: number; height: number } }[]; edges: ("left" | "right")[] } | "error: unsupported">;
-    /** A screenshot of the display she is on, or of display monitor (yui.info.read().monitors). Needs privacy.screen_requests. */
-    screen(monitor?: number): Promise<{ text: string; images: ImageHandle[] } | \`error: \${string}\`>;
   };`;
 
-/** yui.look: her body, perch targets and screen, reached through the run sandbox. */
-export function createLookApi(
-  getExecutor: () => AvatarExecutor | null,
-  screen?: ScreenQueryPorts,
-): YuiNamespace {
+/** yui.look: her body and perch targets, reached through the run sandbox. */
+export function createLookApi(getExecutor: () => AvatarExecutor | null): YuiNamespace {
   // An executor read that fails is a value: only a wrong argument throws.
   const read = async (query: (executor: AvatarExecutor) => Promise<unknown>): Promise<unknown> => {
     const executor = getExecutor();
@@ -104,12 +98,6 @@ export function createLookApi(
     methods: {
       body: () => read((executor) => executor.state()),
       perch_targets: () => read((executor) => executor.perchTargets()),
-      screen: async (_signal, monitor?) => {
-        if (monitor !== null && monitor !== undefined && !Number.isInteger(monitor))
-          throw new TypeError("yui.look.screen: monitor must be an integer");
-        if (!screen) return "error: unsupported";
-        return queryScreen(screen, monitor ?? undefined);
-      },
     },
     declaration: LOOK_DECLARATION,
   };

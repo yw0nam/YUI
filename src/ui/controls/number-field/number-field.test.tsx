@@ -31,7 +31,7 @@ function Caller({
         if (next === null || (next >= min && next <= max)) setValue(next);
       }}
     >
-      <span className="yui-cue__suffix">min</span>
+      <span className="yui-num__unit">min</span>
     </NumberField>
   );
 }

@@ -123,7 +123,7 @@ describe("createQuickControls — settings layout", () => {
     [
       "conn",
       [
-        '.yui-start__choice [role="radio"]',
+        '.yui-setup__choice [role="radio"]',
         ".yui-conn-hand > summary",
         '.yui-conn-hand [data-svc="chat"] [data-ep-field="chat_model"]',
         ".yui-conn-hand .yui-effort-seg",
@@ -132,7 +132,7 @@ describe("createQuickControls — settings layout", () => {
     [
       "voice",
       [
-        ".yui-voice-server #yui-start-voice-key",
+        ".yui-voice-server #yui-voice-step-key",
         '.yui-voice-server details [data-svc="tts"] .yui-tts-provider',
         ".yui-tts-switch",
         ".yui-spks",
@@ -542,7 +542,7 @@ describe("createQuickControls — Reactions tab layout", () => {
 
     expect(advanced?.open).toBe(false);
     expect(
-      [...(advanced?.querySelectorAll(".yui-input-row__label") ?? [])].map((l) => l.textContent),
+      [...(advanced?.querySelectorAll(".yui-row__label") ?? [])].map((l) => l.textContent),
     ).toEqual([
       "Wait after a conversation",
       "Present when idle for",
@@ -550,9 +550,7 @@ describe("createQuickControls — Reactions tab layout", () => {
       "Urgent signal turns per hour",
     ]);
     const wait = panel.querySelector("#yui-pacer-gap")!.closest(".yui-row")!;
-    expect(
-      [...wait.querySelectorAll(".yui-input-row__sub, .yui-row__sub")].map((s) => s.textContent),
-    ).toEqual([
+    expect([...wait.querySelectorAll(".yui-row__sub")].map((s) => s.textContent)).toEqual([
       "How long she waits after any conversation before speaking up on her own. Normal uses this; Less and More scale it.",
       "0 lets every source speak up without waiting.",
     ]);

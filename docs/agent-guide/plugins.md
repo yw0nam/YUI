@@ -6,6 +6,8 @@ Coding-agent plugins (yui-notify, yui-dev) live in `coding-agents/` and install 
 
 `plugins/catalog.json` lists the official and community plugins; the plugin release workflow opens a PR that writes the official entries (`docs/agent-guide/build-run.md` § Plugin releases).
 
+Check the four-tier selection bar in `docs/guide/contribute-a-plugin.md` § Choose the right path before creating an official Rust plugin crate: Official `YUI-hosted` Plugin, `Backend-attached` MCP, Portable `Skill`, and Agent-added & Community `Catalog`.
+
 ## Adding a Rust plugin crate
 
 To add a Rust plugin crate `<id>`:

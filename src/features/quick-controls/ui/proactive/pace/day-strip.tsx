@@ -4,9 +4,7 @@ import {
   type CSSProperties,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -18,8 +16,7 @@ import { paceAt, toMinutes } from "../../../../../settings/active-hours/spans";
 import type { createAgentSettings } from "../../../../../settings/backend/agent-settings";
 import type { ProactiveSettings } from "../../../../../settings/cues/proactive-settings";
 import type { ScheduleSettings } from "../../../../../settings/cues/schedule-settings";
-import type { PresetEntry } from "../../../../../settings/preset/active-preset";
-import { avatarEl } from "../../../../../ui/avatar/avatar";
+import { Face } from "../../../../../ui/avatar/face";
 import { getLocale, t } from "../../../../../ui/i18n";
 import { presetDisplayName } from "../../../../../ui/preset-display-name";
 import { presetEntry } from "../../persona/card/card-entry";
@@ -44,13 +41,6 @@ function At({ x, edge, children }: { x: number; edge?: "start" | "end"; children
       {children}
     </span>
   );
-}
-
-/** The edited character's face, mounted as a vanilla element. */
-function Face({ entry, x }: { entry: PresetEntry; x: number }) {
-  const host = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => host.current?.replaceChildren(avatarEl(entry, 24)), [entry]);
-  return <span ref={host} className="yui-day__face" style={at(x)} aria-hidden="true" />;
 }
 
 /** The local minute of the day, read on each render and redrawn every minute. */
@@ -113,7 +103,13 @@ export function DayStrip({
         })}
       </p>
       <div className="yui-day__marks">
-        <Face entry={entry} x={now / DAY} />
+        <Face
+          entry={entry}
+          size={24}
+          className="yui-day__face"
+          style={at(now / DAY)}
+          aria-hidden="true"
+        />
         {greetings.map((g) => (
           <At key={g.id} x={toMinutes(g.time) / DAY}>
             {g.time}

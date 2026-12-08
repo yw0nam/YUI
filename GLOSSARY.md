@@ -382,7 +382,7 @@ Wiring for one backend agent, kept under `integrations/<agent>/` (the Hermes pla
 _Avoid_: adapter, connector
 
 **Client tool**:
-A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, address_character and yui_run.
+A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, address_character, yui_look_screen and yui_run.
 _Avoid_: in-app tool, local tool
 
 **yui API**:

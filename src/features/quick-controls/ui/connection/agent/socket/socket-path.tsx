@@ -74,18 +74,16 @@ export function SocketPath({
       />
       {replaces ? <ReplacesLine name={agent.name} /> : null}
       <PasteKeyRow
-        id="yui-start-gateway-key"
+        id="yui-agent-gateway-key"
         labelKey="start.gateway_key"
         subKey="start.gateway_key_hint"
         placeholderKey="start.gateway_key"
         before={<CommandLine command={agent.agent.keyCommand ?? ""} />}
         actionKey="start.connect"
         classes={{
-          row: "yui-start__paste yui-start__rise",
-          action: "yui-start__connect",
+          row: "yui-agent__rise",
           checking: "yui-check__checking",
           error: "yui-check__err",
-          reopen: "yui-start__reopen",
         }}
         inputRef={paste.inputRef}
         busy={false}

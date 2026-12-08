@@ -2,12 +2,12 @@
 
 import type { Logger } from "../../../../../logger";
 import { t } from "../../../../../ui/i18n";
+import { SectionHead } from "../../sections/section-head/section-head";
 
 export function ViewpointRow({ onReset, log }: { onReset(): void; log: Logger }) {
   return (
     <div className="yui-sec">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("viewpoint.section")}</h2>
+      <SectionHead title={t("viewpoint.section")} note={t("viewpoint.sub")}>
         <button
           className="yui-link-btn yui-viewpoint-reset"
           type="button"
@@ -18,8 +18,7 @@ export function ViewpointRow({ onReset, log }: { onReset(): void; log: Logger })
         >
           {t("viewpoint.reset")}
         </button>
-      </div>
-      <p className="yui-sec__note">{t("viewpoint.sub")}</p>
+      </SectionHead>
     </div>
   );
 }

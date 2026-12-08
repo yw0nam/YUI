@@ -41,10 +41,10 @@ function setup(
   /** The connected row's label and line, the status line, and the Next rows' labels. */
   const state = () => ({
     row: s
-      .text(".yui-start__connected .yui-row__label")
-      .concat(s.text(".yui-start__connected .yui-row__sub")),
-    status: s.text(".yui-start__connected .yui-chat-status__text"),
-    next: s.text(".yui-start__next .yui-row__label"),
+      .text(".yui-connected__group .yui-row__label")
+      .concat(s.text(".yui-connected__group .yui-row__sub")),
+    status: s.text(".yui-connected__group .yui-chat-status__text"),
+    next: s.text(".yui-connected__next .yui-row__label"),
   });
   return { ...s, state, port };
 }
@@ -100,15 +100,15 @@ describe("createConnectionPage — connected", () => {
     await s.settle();
 
     expect(s.state()).toEqual(shown);
-    expect(s.shown(".yui-start__choice")).toEqual([]);
-    expect(s.text(".yui-start__done")).toEqual([]);
+    expect(s.shown(".yui-setup__choice")).toEqual([]);
+    expect(s.text(".yui-connected__done")).toEqual([]);
   });
 
   it("the done line shows right after a connect until the page is entered again, then the status line", async () => {
     const s = setup({ url: "" }, undefined, { kind: "disconnected" });
     s.pick("OpenClaw");
     act(() => {
-      fireEvent.change(s.el.querySelector("#yui-start-gateway-key")!, {
+      fireEvent.change(s.el.querySelector("#yui-agent-gateway-key")!, {
         target: { value: "k-1" },
       });
     });
@@ -116,13 +116,13 @@ describe("createConnectionPage — connected", () => {
     s.port.emit({ kind: "connecting" });
     s.port.emit(READY_OC);
     await s.settle();
-    expect(s.text(".yui-start__done")).toEqual(["Connected. You can start talking now."]);
+    expect(s.text(".yui-connected__done")).toEqual(["Connected. You can start talking now."]);
     expect(s.state().status).toEqual([]);
 
     s.entered();
     await s.settle();
 
-    expect(s.text(".yui-start__done")).toEqual([]);
+    expect(s.text(".yui-connected__done")).toEqual([]);
     expect(s.state().status).toEqual(["Connected · yui-1"]);
   });
 
@@ -132,9 +132,9 @@ describe("createConnectionPage — connected", () => {
     s.click("Change");
 
     expect(s.hand().open).toBe(false);
-    expect(s.text('.yui-start__choice [role="radio"][aria-checked="true"]')).toEqual(["OpenClaw"]);
-    expect(s.shown("#yui-start-gateway-key")).toHaveLength(1);
-    expect(s.text(".yui-start__connected .yui-row__label")).toEqual(["OpenClaw"]);
+    expect(s.text('.yui-setup__choice [role="radio"][aria-checked="true"]')).toEqual(["OpenClaw"]);
+    expect(s.shown("#yui-agent-gateway-key")).toHaveLength(1);
+    expect(s.text(".yui-connected__group .yui-row__label")).toEqual(["OpenClaw"]);
   });
 
   it.each<[string, (s: ReturnType<typeof setup>) => void]>([
@@ -144,13 +144,13 @@ describe("createConnectionPage — connected", () => {
   ])("after an agent's Change, %s closes row 1", (_, close) => {
     const s = setup({ url: OC_URL, api: "push", key: "k-1" }, undefined, READY_OC);
     s.click("Change");
-    expect(s.shown(".yui-start__choice")).toHaveLength(1);
+    expect(s.shown(".yui-setup__choice")).toHaveLength(1);
 
     close(s);
 
-    expect(s.shown(".yui-start__choice")).toEqual([]);
+    expect(s.shown(".yui-setup__choice")).toEqual([]);
     s.click("Change");
-    expect(s.text('.yui-start__choice [role="radio"][aria-checked="true"]')).toEqual(["OpenClaw"]);
+    expect(s.text('.yui-setup__choice [role="radio"][aria-checked="true"]')).toEqual(["OpenClaw"]);
   });
 
   it("Change on a server set by hand opens Set it by hand", () => {
@@ -162,7 +162,7 @@ describe("createConnectionPage — connected", () => {
     s.click("Change");
 
     expect(s.hand().open).toBe(true);
-    expect(s.shown(".yui-start__choice")).toEqual([]);
+    expect(s.shown(".yui-setup__choice")).toEqual([]);
   });
 
   it("Change on a ready socket agent shows its prompt row and no waiting line", () => {
@@ -170,13 +170,11 @@ describe("createConnectionPage — connected", () => {
 
     s.click("Change");
 
-    expect(s.text('.yui-start__choice [role="radio"][aria-checked="true"]')).toEqual([
+    expect(s.text('.yui-setup__choice [role="radio"][aria-checked="true"]')).toEqual([
       "Hermes Agent",
     ]);
-    expect(s.text(".yui-start__agent-row .yui-row__label")).toEqual([
-      "Let your agent set up its side",
-    ]);
-    expect(s.shown(".yui-start__wait")).toEqual([]);
+    expect(s.text(".yui-agent__row .yui-row__label")).toEqual(["Let your agent set up its side"]);
+    expect(s.shown(".yui-agent__wait")).toEqual([]);
   });
 
   it("Give her a voice opens the Voice page, and Ask asks her for the controls guide", () => {
@@ -194,9 +192,9 @@ describe("createConnectionPage — connected", () => {
 
     s.click("Connect it");
 
-    expect(s.shown('.yui-start__choice [role="radio"][aria-checked="true"]')).toEqual([]);
-    const choice = s.el.querySelector(".yui-start__choice")!;
-    const row = s.el.querySelector(".yui-start__connected")!;
+    expect(s.shown('.yui-setup__choice [role="radio"][aria-checked="true"]')).toEqual([]);
+    const choice = s.el.querySelector(".yui-setup__choice")!;
+    const row = s.el.querySelector(".yui-connected__group")!;
     expect(choice.compareDocumentPosition(row)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });

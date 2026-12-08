@@ -1,7 +1,7 @@
 // Cases: a core `ask_user` question presented as an Ask, and the sends that fall back to text.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionGateway } from "./test-support/gateway.js";
-import { CHAT, MINTED, gate, render, startYui, turn, turnEnd, until, type DispatchParams, type Frame, type Yui } from "./test-support/yui.js";
+import { CHAT, MINTED, gate, READY, render, startYui, turn, turnEnd, until, type DispatchParams, type Frame, type Yui } from "./test-support/yui.js";
 
 vi.mock("openclaw/plugin-sdk/gateway-runtime", async (importOriginal) => {
   const actual = await importOriginal<typeof import("openclaw/plugin-sdk/gateway-runtime")>();
@@ -366,7 +366,7 @@ describe("the replay of open Asks", () => {
     await first.take(1);
     first.close();
     const second = await yui.connect(HELLO_ASK);
-    expect(await second.take(2)).toEqual([{ type: "ready", chat_id: CHAT }, singleSelectFrame]);
+    expect(await second.take(2)).toEqual([READY, singleSelectFrame]);
     expect(await second.take(1, 100)).toEqual([]);
   });
 });
@@ -461,7 +461,7 @@ describe("the replay of an Ask whose answer is in flight", () => {
     await until(() => questionGateway.calls.some((call) => call.method === "question.resolve"));
     first.close();
     const second = await yui.connect(HELLO_ASK);
-    expect(await second.take(1)).toEqual([{ type: "ready", chat_id: CHAT }]);
+    expect(await second.take(1)).toEqual([READY]);
     expect(await second.take(1, 100)).toEqual([]);
     release.open();
   });

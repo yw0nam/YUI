@@ -34,7 +34,6 @@ describe("createHistoryPage", () => {
         isPushMode: () => false,
         delegations: createDelegationFeed(),
         agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
-        isOpen: () => true,
         log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
       }),
     );

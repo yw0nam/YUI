@@ -38,6 +38,9 @@ export function createConnectionPage(deps: {
   const detailHandle = createRef<DetailSettingsHandle>();
   const revision = createPageRevision();
 
+  // The view's pre-paint check: the guided part is mounted by the time the page's layout effect runs.
+  const opensHand = (): boolean => guidedHandle.current?.opensHand() ?? false;
+
   const shown = (): boolean => !!stack.current && !stack.current.closest("[hidden]");
   const handEntry = createHandEntry({
     isOpen: () => !!hand.current?.open,
@@ -61,6 +64,7 @@ export function createConnectionPage(deps: {
             guidedHandle,
             detailHandle,
             hand,
+            opensHand,
             openHand: () => void openHand(".yui-chat-type"),
             onHandToggle: handEntry.toggled,
           }),

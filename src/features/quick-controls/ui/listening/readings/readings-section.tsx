@@ -4,6 +4,8 @@ import { type FormEvent, useLayoutEffect, useRef, useSyncExternalStore } from "r
 import { parseReadings } from "../../../../../io/voice/tts/readings";
 import type { createReadingsSettings } from "../../../../../settings/voice/readings-settings";
 import { t } from "../../../../../ui/i18n";
+import { SectionHead } from "../../sections/section-head/section-head";
+import { setValue } from "../../sections/set-value/set-value";
 import "./readings-section.css";
 
 type ReadingsSettingsStore = ReturnType<typeof createReadingsSettings>;
@@ -18,11 +20,9 @@ export function ReadingsSection({ store }: { store: ReadingsSettingsStore }) {
   const { skipped } = parseReadings(text);
   const invalid = skipped.length > 0;
 
-  // A redraw under the cursor would drop the caret, so the focused textarea keeps what is typed.
+  // The store's text lands in the textarea unless this window is typing in it.
   useLayoutEffect(() => {
-    const textarea = textareaRef.current;
-    if (!textarea || document.activeElement === textarea) return;
-    textarea.value = text;
+    setValue(textareaRef.current, text);
   }, [text]);
 
   // The search marks this row with is-match, so the invalid state rides its class list.
@@ -36,10 +36,7 @@ export function ReadingsSection({ store }: { store: ReadingsSettingsStore }) {
 
   return (
     <div className="yui-sec yui-reading">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("reading.section")}</h2>
-      </div>
-      <p className="yui-sec__note">{t("reading.note")}</p>
+      <SectionHead title={t("reading.section")} note={t("reading.note")} />
       <div className="yui-group">
         <div className="yui-stack yui-input-row yui-reading__entry" ref={entryRef}>
           <span className="yui-row__sub">{t("reading.sub")}</span>

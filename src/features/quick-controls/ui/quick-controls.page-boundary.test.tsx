@@ -12,6 +12,7 @@ import type { TabsHandle } from "../../../ui/controls/tabs";
 import type { TooltipHostHandle } from "../../../ui/controls/tooltip";
 import { setLocale } from "../../../ui/i18n";
 import { mountReactRoot } from "../../../ui/react-root/mount-react-root";
+import type { PageRecord } from "./page-lifecycle";
 import { createQuickControls } from "./quick-controls";
 import { SettingsPanel } from "./settings-panel";
 import { defaultQcArgs, fakePlugins } from "./test-helpers";
@@ -184,12 +185,15 @@ describe("createQuickControls — a settings page that fails to render", () => {
       mountReactRoot(
         el,
         <SettingsPanel
-          pages={["plugins"]}
-          views={{
-            plugins: () => {
-              throw new Error("bad view factory");
-            },
-          }}
+          pages={
+            {
+              plugins: {
+                view: () => {
+                  throw new Error("bad view factory");
+                },
+              },
+            } as unknown as PageRecord
+          }
           initial="plugins"
           tabs={createRef<TabsHandle>()}
           onSelect={() => {}}

@@ -58,7 +58,6 @@ function buildRoot(fillerSettings: FillerSettingsStore) {
       canReuploadVoices: () => true,
       canPasteVoiceId: () => false,
       log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-      isOpen: () => true,
     }),
   );
   pages.push(page);
@@ -179,6 +178,35 @@ describe("the thinking-filler section", () => {
     textarea(root, "tool").value = "";
     act(() => page.refresh());
     expect(textarea(root, "tool").value).toBe("checking...\nterminal = running it");
+  });
+
+  it("keeps what the user is typing in a pool textarea", () => {
+    const fs = seededFiller({ customPools: { ja: { first: ["a", "b", "c"] } } });
+    const { el: root } = buildRoot(fs);
+    const first = textarea(root, "first");
+    expect(first.value).toBe("a\nb\nc");
+
+    first.focus();
+    first.value = "a\n\nc";
+    act(() => fireEvent.input(first));
+
+    expect(first.value).toBe("a\n\nc");
+  });
+
+  it("writes the new language's pool into a focused textarea, and typing saves there only", () => {
+    const fs = seededFiller({ customPools: { ja: { first: ["うーん"] }, en: EN_POOL } });
+    const { el: root } = buildRoot(fs);
+    const first = textarea(root, "first");
+    first.focus();
+
+    act(() => fs.setLanguage("en"));
+    expect(first.value).toBe("Hmm...");
+
+    first.value = "Hmm?\nOkay";
+    act(() => fireEvent.input(first));
+
+    expect(fs.get().customPools.en?.first).toEqual(["Hmm?", "Okay"]);
+    expect(fs.get().customPools.ja).toEqual({ first: ["うーん"] });
   });
 
   it("an open writes the store's values over the textareas", () => {

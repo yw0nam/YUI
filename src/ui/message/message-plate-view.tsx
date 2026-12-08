@@ -2,12 +2,11 @@
 
 import { useSyncExternalStore } from "react";
 import type { PresetEntry } from "../../settings/preset/active-preset";
-import { avatarEl } from "../avatar/avatar";
+import { Face } from "../avatar/face";
 import { Glyph } from "../glyph/glyph";
 import { BOLD_ICON_ATTRS } from "../glyph/glyph-markup";
 import { type Locale, t } from "../i18n";
 import type { DrawStore } from "../react-root/draw-store";
-import { usePrepended } from "../use-prepended/use-prepended";
 
 type PlateState = "idle" | "responding" | "waiting" | "thinking";
 export type PlateConnection = "up" | "reconnecting" | "failed";
@@ -34,18 +33,6 @@ function stateTextOf(state: PlateState, conn: PlateConnection): string {
   return "";
 }
 
-interface FaceProps {
-  entry: PresetEntry;
-}
-
-function Face({ entry }: FaceProps) {
-  const { host } = usePrepended<HTMLSpanElement>(
-    () => avatarEl(entry, 20),
-    [entry.id, entry.thumbnail, entry.crop?.x, entry.crop?.y, entry.crop?.size],
-  );
-  return <span ref={host} className="yui-plate__face" aria-hidden="true" />;
-}
-
 interface MessagePlateViewProps {
   store: DrawStore<MessagePlateDraw>;
   /** Docks the surfaces back into the character window; without it the button is absent. */
@@ -56,7 +43,11 @@ export function MessagePlateView({ store, onDock }: MessagePlateViewProps) {
   const { name, face, state, conn } = useSyncExternalStore(store.subscribe, store.get);
   return (
     <>
-      {face ? <Face entry={face} /> : <span className="yui-plate__face" aria-hidden="true" />}
+      {face ? (
+        <Face entry={face} size={20} className="yui-plate__face" aria-hidden="true" />
+      ) : (
+        <span className="yui-plate__face" aria-hidden="true" />
+      )}
       <span className="yui-plate__name">{name}</span>
       <span className="yui-plate__dot" aria-hidden="true" />
       <span className="yui-plate__state">{stateTextOf(state, conn)}</span>

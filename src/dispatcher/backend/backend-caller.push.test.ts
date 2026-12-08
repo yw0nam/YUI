@@ -205,12 +205,12 @@ describe("backend_caller — push transport", () => {
 
   it("carries the tools line in the frame's client_context", async () => {
     const caller = callerWith(true, PUSH_CONFIG, undefined, undefined, () => [
-      { id: "look.screen", on: false },
+      { id: "relations", on: false },
     ]);
 
     await caller.call(turnOf(userEnv("look"), 7));
 
-    expect(sent[0]!.client_context).toContain("tool switches: look.screen=off");
+    expect(sent[0]!.client_context).toContain("tool switches: relations=off");
   });
 
   it("carries the do not disturb line in the frame's client_context", async () => {

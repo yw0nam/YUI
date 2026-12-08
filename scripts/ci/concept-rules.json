@@ -27,6 +27,10 @@
       {
         "regex": "\\{\\s*current:\\s*null\\b",
         "paths": ["src/**"]
+      },
+      {
+        "regex": "\\bRefObject<[A-Z]\\w*(?:Handle|Commit)\\b",
+        "paths": ["src/**/*.tsx"]
       }
     ],
     "baseline": [],
@@ -42,8 +46,16 @@
         "paths": ["src/features/quick-controls/ui/**/*-page.ts"]
       },
       {
-        "regex": "\\b\\w+Page\\??\\.(?:commit|reflect|loadMonitorsIfEnabled)\\(",
-        "paths": ["src/features/quick-controls/ui/quick-controls.ts"]
+        "regex": "\\b\\w+Page\\??\\.\\s*(?:commit|reflect|loadMonitorsIfEnabled|refresh|entered|close|dispose)\\(",
+        "paths": [
+          "src/features/quick-controls/ui/**/*.ts",
+          "src/features/quick-controls/ui/**/*.tsx"
+        ],
+        "exclude": [
+          "src/features/quick-controls/ui/page-lifecycle.ts",
+          "src/features/quick-controls/ui/**/*.test.ts",
+          "src/features/quick-controls/ui/**/*.test.tsx"
+        ]
       }
     ],
     "baseline": [],
@@ -66,33 +78,7 @@
         ]
       }
     ],
-    "baseline": [
-      {
-        "file": "src/features/quick-controls/ui/motion/express-motion/express-motion-section.tsx",
-        "text": "<Switch",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/motion/idle-motion/idle-motion-section.tsx",
-        "text": "<Switch",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/perms/perms-page-view.tsx",
-        "text": "<Switch",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/plugins/plugin-group.tsx",
-        "text": "<Switch",
-        "count": 1
-      },
-      {
-        "file": "src/features/quick-controls/ui/proactive/cue-list/cue-list-group.tsx",
-        "text": "<Switch",
-        "count": 1
-      }
-    ],
+    "baseline": [],
     "reason": "https://github.com/yw0nam/YUI/issues/2142 — excluded: cue-row.tsx is a list row with a trigger field and delete, characters-section.tsx a face with two sub lines, filler-section.tsx a section-head switch"
   },
   {
@@ -218,11 +204,6 @@
       },
       { "file": "src/ui/input/text-input.test.ts", "text": "vi.mock(\".", "count": 1 },
       { "file": "src/ui/message/speech-bubble.test.ts", "text": "vi.mock(\".", "count": 1 },
-      {
-        "file": "src/features/quick-controls/ui/quick-controls.open-order.test.ts",
-        "text": "vi.mock(\".",
-        "count": 7
-      },
       { "file": "src/ui/surfaces/wire.test.ts", "text": "vi.mock(\".", "count": 6 }
     ],
     "reason": "https://github.com/yw0nam/YUI/issues/2250"
@@ -417,5 +398,122 @@
       }
     ],
     "reason": "https://github.com/yw0nam/YUI/issues/2399"
+  },
+  {
+    "id": "settings-row",
+    "concept": "a settings row: the label, the sub and the control's column",
+    "owner": "src/ui/controls/row/row.tsx:Row",
+    "patterns": [
+      {
+        "regex": "yui-row__main",
+        "paths": ["src/features/quick-controls/ui/**/*.tsx"],
+        "exclude": [
+          "src/features/quick-controls/ui/**/*.test.tsx",
+          "src/features/quick-controls/ui/connection/quick-start/**",
+          "src/features/quick-controls/ui/body/relations/relation-row.tsx",
+          "src/features/quick-controls/ui/history/start-fresh.tsx",
+          "src/features/quick-controls/ui/together/characters/characters-section.tsx"
+        ]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2430 — excluded: relation-row.tsx draws an imperative hearts icon, start-fresh.tsx keeps its session action classes so search results do not change, characters-section.tsx leads with a character face"
+  },
+  {
+    "id": "section-head",
+    "concept": "a settings section heading: the title, its right-side control and the note under it",
+    "owner": "src/features/quick-controls/ui/sections/section-head/section-head.tsx:SectionHead",
+    "patterns": [
+      {
+        "regex": "className=\"yui-sec__head\"",
+        "paths": ["src/features/quick-controls/ui/**/*.tsx"],
+        "exclude": [
+          "src/features/quick-controls/ui/sections/section-head/section-head.tsx",
+          "src/features/quick-controls/ui/**/*.test.tsx",
+          "src/features/quick-controls/ui/connection/quick-start/**"
+        ]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2430"
+  },
+  {
+    "id": "number-row",
+    "concept": "a settings number row: the field, its unit slot and the row around them",
+    "owner": "src/features/quick-controls/ui/sections/number-row/number-row.tsx:NumberRow",
+    "patterns": [
+      {
+        "regex": "<NumberField\\b",
+        "paths": ["src/features/quick-controls/ui/**/*.tsx"],
+        "exclude": [
+          "src/features/quick-controls/ui/sections/number-row/number-row.tsx",
+          "src/features/quick-controls/ui/connection/quick-start/**"
+        ]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2430"
+  },
+  {
+    "id": "input-sync",
+    "concept": "how a store value reaches a control the user may be typing in",
+    "owner": "src/features/quick-controls/ui/sections/set-value/set-value.ts:setValue",
+    "patterns": [
+      {
+        "regex": "\\b(?:document|ownerDocument)\\.activeElement\\s*(?:===|!==)\\s*(?:el|input|textarea|field)\\b",
+        "paths": [
+          "src/features/quick-controls/ui/**/*.ts",
+          "src/features/quick-controls/ui/**/*.tsx"
+        ],
+        "exclude": [
+          "src/features/quick-controls/ui/sections/set-value/set-value.ts",
+          "src/features/quick-controls/ui/**/*.test.ts",
+          "src/features/quick-controls/ui/**/*.test.tsx",
+          "src/features/quick-controls/ui/connection/quick-start/**"
+        ]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2430"
+  },
+  {
+    "id": "glyph-markup",
+    "concept": "how a line glyph's constant markup reaches the DOM",
+    "owner": "src/ui/glyph/glyph.tsx:Glyph",
+    "patterns": [
+      {
+        "regex": "\\bdangerouslySetInnerHTML\\b",
+        "paths": ["src/features/quick-controls/ui/**/*.tsx"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2430"
+  },
+  {
+    "id": "yui-start",
+    "concept": "the Quick Start block's classes, kept for the flow that retires with #2370",
+    "owner": "src/features/quick-controls/ui/connection/quick-start/quick-start.css:.yui-start__rise",
+    "patterns": [
+      {
+        "regex": "(?<![A-Za-z0-9_-])yui-start(?:__[A-Za-z0-9_-]+|-rise)(?![A-Za-z0-9_-])",
+        "paths": ["src/**", "DESIGN.md"],
+        "exclude": ["src/features/quick-controls/ui/connection/quick-start/**"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2430"
+  },
+  {
+    "id": "avatar-face",
+    "concept": "how a preset's face reaches an element",
+    "owner": "src/ui/avatar/face.tsx:Face",
+    "patterns": [
+      {
+        "regex": "replaceChildren\\(\\s*avatarEl\\(",
+        "paths": ["src/**/*.tsx"]
+      }
+    ],
+    "baseline": [],
+    "reason": "https://github.com/yw0nam/YUI/issues/2430"
   }
 ]

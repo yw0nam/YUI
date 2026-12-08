@@ -6,6 +6,7 @@ import type { VrmInspection } from "../../../../../io/assets/preset-file/preset-
 import type { SpeakerOption } from "../../../../../io/voice/voices/speaker-selection";
 import type { Logger } from "../../../../../logger";
 import type { PresetEntry } from "../../../../../settings/preset/active-preset";
+import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
 import type { CardIoPorts, PresetExportParts } from "./card-io";
@@ -20,7 +21,7 @@ interface RowState {
   status: string;
   sub?: string;
 }
-interface Row extends RowState {
+interface ExportRow extends RowState {
   label: string;
 }
 
@@ -126,7 +127,7 @@ export function PresetExportPanel({
 
   const included = t("preset_export.included");
   const request = parts();
-  const rows: Row[] = [
+  const rows: ExportRow[] = [
     { label: t("preset_export.card"), tone: "in", status: included, sub: cardLabel() },
     ...(request.thumbnailPresetId
       ? [{ label: t("preset_export.thumbnail"), tone: "in" as const, status: included }]
@@ -159,26 +160,19 @@ export function PresetExportPanel({
       <p className="yui-preset-export__title">{t("preset_export.title")}</p>
       <div className="yui-group yui-preset-export__items">
         {rows.map(({ label, tone, status, sub }) => (
-          <div className="yui-row yui-preset-export__item" key={label}>
-            <div className="yui-row__main">
-              <span className="yui-row__label">{label}</span>
-              {sub && (
-                <span className={tone === "in" ? "yui-row__sub" : `yui-row__sub is-${tone}`}>
-                  {sub}
-                </span>
-              )}
-            </div>
+          <Row
+            className="yui-preset-export__item"
+            key={label}
+            label={label}
+            sub={sub && (tone === "in" ? sub : <span className={`is-${tone}`}>{sub}</span>)}
+          >
             <span className={`yui-preset-export__status is-${tone}`}>{status}</span>
-          </div>
+          </Row>
         ))}
       </div>
       <p className="yui-sec__foot">{t("preset_export.foot")}</p>
       <div className="yui-group yui-preset-export__rights">
-        <div className="yui-row">
-          <div className="yui-row__main">
-            <span className="yui-row__label">{t("preset_export.rights")}</span>
-            <span className="yui-row__sub">{t("preset_export.rights_sub")}</span>
-          </div>
+        <Row label={t("preset_export.rights")} sub={t("preset_export.rights_sub")}>
           {/* biome-ignore lint/a11y/useSemanticElements: the rights control is a switch-styled button */}
           <button
             className="yui-switch"
@@ -188,7 +182,7 @@ export function PresetExportPanel({
             aria-label={t("preset_export.rights")}
             onClick={() => setRights((r) => !r)}
           />
-        </div>
+        </Row>
       </div>
       <div className="yui-preset-export__acts">
         <button className="yui-pill yui-preset-export__cancel" type="button" onClick={onClose}>

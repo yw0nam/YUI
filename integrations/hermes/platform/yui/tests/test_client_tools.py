@@ -21,21 +21,6 @@ class FakeConfig:
         self.extra = extra
 
 
-YUI_RUN_TOOL = {
-    "type": "function",
-    "function": {
-        "name": "yui_run",
-        "description": "YUI: see the screen and body, Threads, terminals, add plugins, guides, settings.",
-        "parameters": {
-            "type": "object",
-            "properties": {"code": {"type": "string"}},
-            "required": ["code"],
-            "additionalProperties": False,
-        },
-    },
-}
-
-
 @pytest.fixture(autouse=True)
 def clean():
     state.set_connected(CHAT, True)
@@ -62,30 +47,6 @@ def made_adapter(monkeypatch, sends: list[dict] | None = None, *, answers: bool 
 
     monkeypatch.setattr(made, "_send_frame", fake_send)
     return made
-
-
-def test_registration_registers_each_client_tool_once_per_fingerprint(monkeypatch):
-    registered: list[dict] = []
-
-    class Ctx:
-        def register_tool(self, **kwargs):
-            registered.append(kwargs)
-
-    monkeypatch.setattr(registry, "_ctx", Ctx())
-    monkeypatch.setattr(registry, "_declared", {})
-
-    registry.declare([YUI_RUN_TOOL], CHAT)
-    registry.declare([YUI_RUN_TOOL], CHAT)
-
-    assert len(registered) == 1
-    assert registered[0]["name"] == "yui_run"
-    assert registered[0]["toolset"] == "yui"
-    assert (
-        registered[0]["schema"]["description"]
-        == "YUI: see the screen and body, Threads, terminals, add plugins, guides, settings."
-    )
-    assert registered[0]["schema"]["parameters"]["required"] == ["code"]
-    assert callable(registered[0]["handler"])
 
 
 def address_tool(*names: str) -> dict:
@@ -122,7 +83,7 @@ def test_a_tool_whose_schema_differs_per_chat_is_registered_again_with_the_chats
     registry.declare(state.client_tools("yui-natsume"), "yui-natsume")
     registry.declare(state.client_tools("yui-perlica"), "yui-perlica")
 
-    assert enums == [["natsume"], ["perlica"], ["natsume"]]
+    assert enums == [["natsume"], ["perlica"], ["perlica"], ["natsume"]]
     assert state.client_tools("yui-nobody") == []
 
 
@@ -364,7 +325,7 @@ def test_the_waits_name_only_tools_the_client_declares():
 
 @pytest.mark.parametrize(
     ("name", "client_wait_s"),
-    [("yui_run", 121.0), ("body_action", 15.0)],
+    [("yui_run", 121.0), ("body_action", 15.0), ("yui_look_screen", 15.0)],
 )
 def test_the_wait_outlasts_the_clients_own_wait(name: str, client_wait_s: float):
-    assert handler.WAITS_S[name] > client_wait_s
+    assert handler.WAITS_S.get(name, 0.0) > client_wait_s

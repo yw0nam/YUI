@@ -37,7 +37,6 @@ export interface SpeakerSectionProps {
   /** On shows the paste-a-voice-id field. */
   canPasteVoiceId: () => boolean;
   log: Logger;
-  isOpen: () => boolean;
   /** Moves on each open; the list is read again and an armed remove drops. */
   revision: number;
   audition: Audition;
@@ -54,7 +53,6 @@ export function SpeakerSection({
   canReuploadVoices,
   canPasteVoiceId,
   log,
-  isOpen,
   revision,
   audition,
 }: SpeakerSectionProps) {
@@ -63,7 +61,6 @@ export function SpeakerSection({
     swap: swapSpeaker,
     removeFile: removeVoice,
     removeFromStore: (id) => removeSpeakerOption(speakerSelection, id),
-    isOpen,
     revision,
     log,
     logPrefix: "voice",
