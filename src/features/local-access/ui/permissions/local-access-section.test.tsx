@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * local-access-section.test.tsx — Settings › Permissions › Folder access through its facade:
- * empty state, folder and file rows, post-resolve take-back with focus movement, failed take-back error,
+ * local-access-section.test.tsx — Settings › Permissions › Local files and commands through its facade:
+ * empty state, folder, file and command rows, post-resolve take-back with focus movement, failed take-back error,
  * and live snapshot feed updates.
  */
 
