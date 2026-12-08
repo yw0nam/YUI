@@ -440,22 +440,26 @@ impl LocalAccessStore {
             return ActivateOutcome::Unknown { tokens: unknown };
         }
 
-        let mut held = state.drops.remove(window_label).unwrap_or_default();
-        let mut selected = Vec::with_capacity(tokens.len());
-        for token in tokens {
-            let index = held
-                .iter()
-                .position(|d| &d.token == token)
-                .expect("every token was validated above");
-            selected.push(held.remove(index));
+        let held = state.drops.remove(window_label).unwrap_or_default();
+        let mut selected = HashMap::with_capacity(tokens.len());
+        let mut remaining = Vec::with_capacity(held.len());
+        for dropped in held {
+            if tokens.contains(&dropped.token) {
+                selected.insert(dropped.token.clone(), dropped);
+            } else {
+                remaining.push(dropped);
+            }
         }
-        if !held.is_empty() {
-            state.drops.insert(window_label.to_owned(), held);
+        if !remaining.is_empty() {
+            state.drops.insert(window_label.to_owned(), remaining);
         }
 
-        let mut files = Vec::with_capacity(selected.len());
+        let mut files = Vec::with_capacity(tokens.len());
         let mut changed = false;
-        for dropped in selected {
+        for token in tokens {
+            let Some(dropped) = selected.remove(token) else {
+                continue;
+            };
             let covered = state
                 .find_folder(preset_id, &dropped.canonical_path)
                 .is_some()
