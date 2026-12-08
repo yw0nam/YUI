@@ -638,6 +638,41 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn ungranted_symlink_requests_its_parent_folder_and_refuses_on_retry() {
+        let dir_a = tempdir().unwrap();
+        let dir_b = tempdir().unwrap();
+        let target_b = dir_b.path().join("f.txt");
+        std::fs::write(&target_b, "secret").unwrap();
+        let link = dir_a.path().join("link");
+        std::os::unix::fs::symlink(&target_b, &link).unwrap();
+
+        let canonical_a = std::fs::canonicalize(dir_a.path()).unwrap();
+        let expected_target = canonical_a.join("link");
+
+        let store = store(Duration::from_secs(5));
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &link.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(req.folder_path, display_path(&canonical_a));
+        assert_eq!(req.target_path, display_path(&expected_target));
+
+        store.answer(&req.id, "ask", true, None).unwrap();
+        assert_eq!(store.wait(&req.id), LocalAccessOutcome::Allowed);
+        assert_eq!(
+            store.read_file("p1", "main", &link.to_string_lossy(), None, None, None),
+            LocalOpResponse::Error {
+                message: "error: refused to follow symlink".into()
+            }
+        );
+    }
+
     #[test]
     fn deny_with_note_returns_denied_and_grants_no_access() {
         let dir = tempdir().unwrap();
