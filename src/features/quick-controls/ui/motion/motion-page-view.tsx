@@ -1,7 +1,7 @@
 /** The Motion page: the mouth gain, the idle and express motions, then the motion switch rows. */
 
 import type { Logger } from "../../../../logger";
-import { SwitchRow } from "../switches/switch-row";
+import { StoreSwitchRow } from "../switches/store-switch-row";
 import { ExpressMotionSection } from "./express-motion/express-motion-section";
 import type { GainPreview } from "./gain/gain-preview";
 import { GainRow } from "./gain/gain-row";
@@ -25,7 +25,7 @@ export function MotionPageView({ ports, preview, log }: MotionPageViewProps) {
       <div className="yui-sec yui-motion-switches">
         <div className="yui-group">
           {ports.gaze ? (
-            <SwitchRow
+            <StoreSwitchRow
               className="yui-gaze-switch"
               labelKey="gaze.label"
               subKey="gaze.sub"
@@ -36,7 +36,7 @@ export function MotionPageView({ ports, preview, log }: MotionPageViewProps) {
             />
           ) : null}
           {ports.climb ? (
-            <SwitchRow
+            <StoreSwitchRow
               className="yui-climb-switch"
               labelKey="climb.label"
               subKey="climb.sub"
@@ -47,7 +47,7 @@ export function MotionPageView({ ports, preview, log }: MotionPageViewProps) {
             />
           ) : null}
           {ports.fall ? (
-            <SwitchRow
+            <StoreSwitchRow
               className="yui-fall-switch"
               labelKey="fall.label"
               subKey="fall.sub"
@@ -57,7 +57,7 @@ export function MotionPageView({ ports, preview, log }: MotionPageViewProps) {
               log={log}
             />
           ) : null}
-          <SwitchRow
+          <StoreSwitchRow
             className="yui-idle-throttle-switch"
             labelKey="perf.idle_label"
             subKey="perf.idle_sub"

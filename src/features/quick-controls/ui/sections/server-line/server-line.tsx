@@ -23,8 +23,6 @@ export function ServerLine(props: {
   subscribe: (cb: () => void) => () => void;
   /** The service's key store — re-checks on every notify. */
   subscribeKey: (cb: () => void) => () => void;
-  /** The panel's open state; notifications read nothing while it is closed. */
-  isOpen: () => boolean;
   run: Ref<ServerLineRun>;
   /** The refused state's action in place of the recheck, where the line has one. */
   refusedAction?: { label: string; run: () => void };
@@ -33,7 +31,7 @@ export function ServerLine(props: {
   const [refused, setRefused] = useState(false);
   // The line keeps the getters and subscriptions it mounted with.
   const [line] = useState(() => {
-    const { check, host, watch, subscribe, subscribeKey, isOpen } = props;
+    const { check, host, watch, subscribe, subscribeKey } = props;
     let seq = 0;
     let watched = "";
     async function run(): Promise<void> {
@@ -55,10 +53,10 @@ export function ServerLine(props: {
       run,
       bind(): () => void {
         const off = subscribe(() => {
-          if (isOpen() && watch() !== watched) void run();
+          if (watch() !== watched) void run();
         });
         const offKey = subscribeKey(() => {
-          if (isOpen()) void run();
+          void run();
         });
         return () => {
           off();

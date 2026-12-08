@@ -73,7 +73,6 @@ describe("createConnectionPage — Set it by hand", () => {
           endpointsSettings,
           chatKeySettings,
           agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
-          isOpen: () => true,
           ...extra,
           log: {
             debug: () => {},

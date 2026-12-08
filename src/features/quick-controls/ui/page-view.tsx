@@ -14,6 +14,8 @@ export interface PageView {
   entered?(): void;
   /** Lands (commits) unsaved input and stops running work: the window closed. */
   close?(): void;
+  /** Releases what the page holds for the window's life: the window is going away. */
+  dispose?(): void;
 }
 
 interface PageRevision {

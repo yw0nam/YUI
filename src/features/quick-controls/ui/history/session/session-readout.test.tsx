@@ -23,7 +23,7 @@ const RUNNING: DelegationItem = { id: "d-1", title: "work d-1", started_at: 0, s
 
 const pages: { unmount(): void }[] = [];
 
-function build({ open = true, pushMode = true }: { open?: boolean; pushMode?: boolean } = {}) {
+function build({ pushMode = true }: { pushMode?: boolean } = {}) {
   const sessionDiagnostics = createSessionDiagnosticsStore();
   const sessionCounts = countSubscriptions(sessionDiagnostics);
 
@@ -54,7 +54,6 @@ function build({ open = true, pushMode = true }: { open?: boolean; pushMode?: bo
       isPushMode: () => pushMode,
       delegations: createDelegationFeed({ get: () => [RUNNING], subscribe: () => () => {} }),
       agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
-      isOpen: () => open,
       log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } satisfies Logger,
     }),
   );
@@ -86,13 +85,7 @@ describe("the Session section", () => {
     document.body.innerHTML = "";
   });
 
-  it("a push-state or diagnostics change redraws while open and not while closed", () => {
-    const closed = build({ open: false });
-    closed.setPushState({ kind: "connecting" });
-    act(() => closed.sessionDiagnostics.setUsage(18200, 200000));
-    expect(closed.lostLine().hidden).toBe(true);
-    expect(closed.readout().textContent).toBe("—");
-
+  it("a push-state or diagnostics change redraws", () => {
     const opened = build();
     opened.setPushState({ kind: "connecting" });
     act(() => opened.sessionDiagnostics.setUsage(18200, 200000));

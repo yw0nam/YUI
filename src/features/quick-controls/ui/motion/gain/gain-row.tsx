@@ -8,6 +8,7 @@ import {
 } from "../../../../../settings/avatar/lipsync-settings";
 import { Slider } from "../../../../../ui/controls/slider";
 import { t } from "../../../../../ui/i18n";
+import { SectionHead } from "../../sections/section-head/section-head";
 import type { MotionPorts } from "../motion-ports";
 import type { GainPreview } from "./gain-preview";
 
@@ -46,9 +47,7 @@ export function GainRow({
 
   return (
     <div className="yui-sec">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("expression.section")}</h2>
-      </div>
+      <SectionHead title={t("expression.section")} />
       <div className="yui-group">
         <div className="yui-gain">
           <div className="yui-gain__head">

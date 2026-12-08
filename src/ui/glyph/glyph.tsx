@@ -6,6 +6,7 @@ interface GlyphProps {
   paths: string;
 }
 
+// concept-owner: glyph-markup
 export function Glyph({ attrs, paths }: GlyphProps) {
   return (
     <svg

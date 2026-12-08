@@ -140,13 +140,15 @@
   later `tools` frame, under the `yui` toolset: `rate_relation` and `address_character` from every
   pet window, `yui_run` from every Tauri pet window, and `body_action` and `yui_look_screen` from
   `main` alone.
-  Registration is once per schema fingerprint, and a name whose schema differs per chat is
-  registered again at turn start with that chat's schema, because Hermes keeps one schema per
-  tool name. A `tools` frame only replaces the tools stored for the chat; the next turn start
-  registers them, so a description that changed while connected reaches the model from the next
-  turn, and a name the new list omits stays registered. So the model calls `body_action` to move
-  the character, `yui_look_screen` to see her screen, and `yui_run` to reach her yui API: her
-  state, Threads, terminals, plugins and the guides.
+  Client tools register at hello and at every turn start, and `generate_express` at plugin load
+  and at every turn start with the chat's vocabulary; every registration happens again even when
+  nothing changed, so a Hermes plugin reload that dropped them is repaired at the next turn start.
+  A name whose schema differs per chat is registered again at turn start with that chat's schema,
+  because Hermes keeps one schema per tool name. A `tools` frame only replaces the tools stored for
+  the chat; the next turn start registers them, so a description that changed while connected
+  reaches the model from the next turn, and a name the new list omits stays registered. So the
+  model calls `body_action` to move the character, `yui_look_screen` to see her screen, and
+  `yui_run` to reach her yui API: her state, Threads, terminals, plugins and the guides.
   Each call sends one `tool_call` frame and blocks the handler's worker thread on
   the `tool_result`: 20 s for `body_action` and `yui_look_screen`, 7 s for `rate_relation` and
   `address_character`, and 125 s for `yui_run`, counted from the

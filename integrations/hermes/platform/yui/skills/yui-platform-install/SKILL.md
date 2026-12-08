@@ -81,7 +81,10 @@ hermes -p <profile> plugins list
 ```
 
 To move to another release, run this step again with that release's tag. `hermes plugins update yui`
-does not move a pinned plugin: it exits 1 and prints the install command to run.
+does not move a pinned plugin: it exits 1 and prints the install command to run. On Hermes v0.23.2
+the install also reloads the plugin inside a running gateway, while the connected YUI clients keep
+the copy the gateway loaded at its start until it restarts. After a replacement, skip step 2 when
+the profile is already configured and go on to step 3's restart at once.
 
 ## 2. Configure the platform
 
@@ -175,9 +178,9 @@ line per entry; and `- yui`.
 
 ## 3. Ask the user to restart the gateway, then to paste the key in YUI
 
-The gateway loads the plugin only when it starts. The restart belongs to the user. Do not run
-`hermes gateway` yourself. Per the Hermes source (not run): from your shell it can refuse while sessions
-are live, interrupt the user's turns when forced, or start a gateway inside your shell.
+The gateway runs the installed plugin fully only after a restart. The restart belongs to the user.
+Do not run `hermes gateway` yourself. Per the Hermes source (not run): from your shell it can refuse
+while sessions are live, interrupt the user's turns when forced, or start a gateway inside your shell.
 
 - **If you run inside the gateway** (a Hermes chat on a messaging platform), reply to the user:
   "Send `/restart` in this chat. Hermes restarts when it is idle." The user may run

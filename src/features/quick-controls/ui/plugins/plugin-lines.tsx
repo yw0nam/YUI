@@ -15,7 +15,7 @@ const DOT_CLASS: Record<PluginHostServer["status"], string> = {
   stopped: "is-off",
 };
 
-export function ServerLine({
+export function PluginServerLine({
   server,
   busy,
   onRetry,

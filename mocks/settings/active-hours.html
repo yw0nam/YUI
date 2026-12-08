@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/preset/preset.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/persona/card/card-section.css">
 <link rel="stylesheet" href="../../src/features/quick-controls/ui/proactive/cue-list/cue-list.css">
+<link rel="stylesheet" href="../../src/ui/controls/number-field/number-field.css">
 <style>
 @font-face { font-family: "Pretendard JP Variable"; src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
 /* Staging: demo controls beside two settings windows at the real 760px width (src-tauri/src/tray.rs). */
@@ -162,11 +163,11 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
                       <div class="yui-row">
                         <div class="yui-row__main">
                           <label class="yui-input-row__label" for="yui-pacer-gap">Proactive gap</label>
-                          <span class="yui-input-row__sub">Minimum quiet gap after any turn before YUI speaks up on her own</span><span class="yui-row__sub">0 lets every source speak up without waiting.</span><span class="yui-row__sub">Each character's active hours scale this wait and the quiet-for-a-while reactions.</span>
+                          <span class="yui-row__sub">Minimum quiet gap after any turn before YUI speaks up on her own</span><span class="yui-row__sub">0 lets every source speak up without waiting.</span><span class="yui-row__sub">Each character's active hours scale this wait and the quiet-for-a-while reactions.</span>
                         </div>
                         <div class="yui-num">
                           <input class="yui-num-input" id="yui-pacer-gap" type="number" min="0" max="180" inputmode="numeric" data-digits="3" value="10" />
-                          <span class="yui-cue__suffix">min</span>
+                          <span class="yui-num__unit">min</span>
                         </div>
                       </div>
                     </div>
@@ -219,7 +220,7 @@ h1 { margin: 0; font-size: var(--yui-fs-title); font-weight: 600; text-wrap: bal
     del.addEventListener("click", () => { state.spans.splice(i, 1); edit(); });
     return el("div", { class: "yui-row yui-cue yui-hours__span", "data-span": `${s.start}–${s.end}` },
       el("div", { class: "yui-hours__range" }, start, el("span", { class: "yui-hours__dash", "aria-hidden": "true", text: "–" }), end,
-        wraps(s) ? el("span", { class: "yui-cue__suffix", text: "next day" }) : null),
+        wraps(s) ? el("span", { class: "yui-num__unit", text: "next day" }) : null),
       sel,
       del);
   }

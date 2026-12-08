@@ -4,9 +4,12 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { FillerLang } from "../../../../../config/validators/filler";
 import type { createFillerSettings } from "../../../../../settings/voice/filler-settings";
 import { Disclosure } from "../../../../../ui/controls/disclosure";
+import { Row } from "../../../../../ui/controls/row/row";
 import { Segment } from "../../../../../ui/controls/segment";
 import { Switch } from "../../../../../ui/controls/switch";
 import { t } from "../../../../../ui/i18n";
+import { SectionHead } from "../../sections/section-head/section-head";
+import { setValue } from "../../sections/set-value/set-value";
 import { parseToolLines, serializeToolLines } from "./filler-tool-lines";
 
 type FillerSettingsStore = ReturnType<typeof createFillerSettings>;
@@ -71,19 +74,24 @@ export function FillerSection({
 }) {
   const state = useSyncExternalStore(settings.subscribe, settings.current);
   const refs = useRef<Partial<Record<PoolField["key"], HTMLTextAreaElement | null>>>({});
+  const writtenLanguage = useRef<FillerLang | null>(null);
   const setRef = (key: PoolField["key"], el: HTMLTextAreaElement | null): void => {
     refs.current[key] = el;
   };
 
-  // The textareas are uncontrolled, so each change of the store writes the current language's pool into them.
+  // A language change writes every field, so a focused one cannot save the old language's text into the new pool.
   // biome-ignore lint/correctness/useExhaustiveDependencies: an open writes them again
   useLayoutEffect(() => {
     const pool = state.customPools[state.language];
+    const languageChanged = writtenLanguage.current !== state.language;
+    writtenLanguage.current = state.language;
     for (const { key } of FIELDS) {
       const el = refs.current[key];
       if (!el) continue;
-      el.value =
+      const text =
         key === "tool" ? serializeToolLines(pool?.tool ?? {}) : (pool?.[key] ?? []).join("\n");
+      if (languageChanged) el.value = text;
+      else setValue(el, text);
     }
   }, [state, revision]);
 
@@ -114,22 +122,16 @@ export function FillerSection({
         if (event.target instanceof HTMLTextAreaElement) writePool();
       }}
     >
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("filler.section")}</h2>
+      <SectionHead title={t("filler.section")} note={t("filler.enable_sub")}>
         <Switch
           className="yui-filler-switch"
           checked={state.enabled}
           label={t("filler.enable_label")}
           onCheckedChange={(next) => settings.setEnabled(next)}
         />
-      </div>
-      <p className="yui-sec__note">{t("filler.enable_sub")}</p>
+      </SectionHead>
       <div className="yui-group">
-        <div className="yui-row">
-          <div className="yui-row__main">
-            <span className="yui-row__label">{t("filler.lang_label")}</span>
-            <span className="yui-row__sub">{t("filler.lang_sub")}</span>
-          </div>
+        <Row label={t("filler.lang_label")} sub={t("filler.lang_sub")}>
           <Segment
             className="yui-filler-lang-seg"
             options={LANG_OPTIONS}
@@ -137,7 +139,7 @@ export function FillerSection({
             label={t("filler.lang_aria")}
             onValueChange={(language) => settings.setLanguage(language)}
           />
-        </div>
+        </Row>
         {fields(FIELDS.slice(0, 2))}
       </div>
       <p className="yui-sec__foot">{t("filler.hint")}</p>

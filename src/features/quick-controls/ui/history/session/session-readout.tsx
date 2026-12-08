@@ -3,6 +3,7 @@
 import { type ReactNode, useSyncExternalStore } from "react";
 import { t } from "../../../../../ui/i18n";
 import type { DelegationFeed } from "../../delegations/delegation-feed";
+import { SectionHead } from "../../sections/section-head/section-head";
 import type { HistoryPorts } from "../history-ports";
 import { DelegatedRows } from "./delegated-rows";
 import "./session-section.css";
@@ -70,9 +71,7 @@ export function SessionReadout({
   const items = delegations.get();
   return (
     <div className="yui-sec">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("session.section")}</h2>
-      </div>
+      <SectionHead title={t("session.section")} />
       <div className="yui-group yui-session">
         <Occupancy diagnostics={diagnostics} />
         <div className="yui-stack yui-session__deleg" hidden={!isLost && items.length === 0}>

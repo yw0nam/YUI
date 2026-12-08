@@ -2,6 +2,8 @@
 
 Hermes keeps one schema per tool name, so a tool whose schema differs per client is registered
 again with the chat's own schema when that chat's turn starts, the way ``generate_express`` is.
+Every call registers the tools again; the fingerprint only gates the log, so a Hermes plugin reload
+that dropped them is repaired at the next turn start.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ def set_context(ctx: Any) -> None:
 
 
 def declare(tools: object, chat_id: str = "") -> None:
-    """Register every function tool the client declared; a name whose schema changed is registered again."""
+    """Register every function tool on every call; the fingerprint only gates the log."""
     if _ctx is None or not isinstance(tools, list):
         return
     for entry in tools:
@@ -42,8 +44,7 @@ def declare(tools: object, chat_id: str = "") -> None:
             "parameters": function["parameters"] if isinstance(function.get("parameters"), dict) else {},
         }
         fingerprint = json.dumps({"name": name, **schema}, sort_keys=True, ensure_ascii=False)
-        if _declared.get(name) == fingerprint:
-            continue
         _ctx.register_tool(name=name, toolset=TOOLSET, schema=schema, handler=handler.handle(name))
-        _declared[name] = fingerprint
-        logger.info("yui: client tool declared tool=%s chat=%s", name, chat_id)
+        if _declared.get(name) != fingerprint:
+            _declared[name] = fingerprint
+            logger.info("yui: client tool declared tool=%s chat=%s", name, chat_id)

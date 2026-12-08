@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("../ui/character-menu.css", () => ({}));
 
+import type { ScreenRect } from "../../../contract";
 import type { CharacterMenu } from "../../../io/bridge/settings-bridge";
 import { setLocale } from "../../../ui/i18n";
 import { createMenuWindowSession } from "./menu-window-session";
@@ -61,8 +62,13 @@ afterEach(() => {
 function wired() {
   const calls: unknown[] = [];
   let blur: () => void = () => {};
+  let lastFrame: ScreenRect = { x: 0, y: 0, width: 0, height: 0 };
   const win = {
-    setFrame: vi.fn(async (rect: unknown) => void calls.push(["frame", rect])),
+    setFrame: vi.fn(async (rect: ScreenRect) => {
+      lastFrame = rect;
+      calls.push(["frame", rect]);
+    }),
+    frame: vi.fn(async () => lastFrame),
     show: vi.fn(async () => void calls.push("show")),
     setFocus: vi.fn(async () => void calls.push("focus")),
     // Hiding the focused window blurs it.

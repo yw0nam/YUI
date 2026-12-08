@@ -66,7 +66,6 @@ describe("chat type row", () => {
           endpointsSettings,
           chatKeySettings,
           agentSettings: createAgentSettings({ storage: inMemoryAgentStorage() }),
-          isOpen: () => true,
           log: { debug() {}, info() {}, warn() {}, error() {} },
         },
       }),

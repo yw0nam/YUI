@@ -2,6 +2,7 @@
 
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { isValidEndpointUrl } from "../../../../../settings/backend/endpoints-settings";
+import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { ENDPOINT_FIELDS } from "../../constants";
 import type { EndpointForm } from "./endpoint-form";
@@ -48,14 +49,16 @@ export function EndpointRow<K extends string>({
   }, [invalid]);
 
   return (
-    <div className="yui-row yui-input-row" data-ep-field={field} ref={row}>
-      <div className="yui-row__main">
-        <label className="yui-input-row__label" htmlFor={`yui-ep-${field}`} id={labelId}>
-          {t(def.labelKey)}
-        </label>
-        <span className="yui-input-row__sub">{t(subKey)}</span>
-        {reason}
-      </div>
+    <Row
+      className="yui-input-row"
+      htmlFor={`yui-ep-${field}`}
+      labelId={labelId}
+      label={t(def.labelKey)}
+      sub={t(subKey)}
+      detail={reason}
+      data-ep-field={field}
+      ref={row}
+    >
       <div className="yui-input-wrap">
         {control ?? (
           <input
@@ -92,6 +95,6 @@ export function EndpointRow<K extends string>({
           {t("endpoints.url_error")}
         </p>
       ) : null}
-    </div>
+    </Row>
   );
 }

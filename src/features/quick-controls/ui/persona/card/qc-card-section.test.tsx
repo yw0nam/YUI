@@ -231,6 +231,11 @@ describe("createQuickControls — card section", () => {
     expect(sec().querySelector<HTMLElement>(".yui-reset")!.hidden).toBe(true);
   });
 
+  it("shows no face beside the name while the character has no picture", () => {
+    build();
+    expect(sec().querySelector(".yui-card-thumb")!.childElementCount).toBe(0);
+  });
+
   it("collapses the body and the aside while the switch is off", () => {
     build();
     fireEvent.click(sec().querySelector<HTMLButtonElement>(".yui-card-switch")!);

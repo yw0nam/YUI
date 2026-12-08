@@ -292,9 +292,13 @@ export function createAvatarExecutor(deps: AvatarExecutorDeps): AvatarExecutor {
     moving = true;
     interrupted = false;
     try {
-      return await runCommand(command);
+      const result = await runCommand(command);
+      // The agent-move cancel may have stopped a climb or a fall mid-air.
+      if (!result.ok && !aborted()) dropFromHere();
+      return result;
     } catch (err) {
       log.warn("command_failed", { action: command.action, error: String(err) });
+      if (!aborted()) dropFromHere();
       return fail("unsupported");
     } finally {
       moving = false;
