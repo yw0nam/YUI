@@ -79,6 +79,11 @@ pub fn read_file(
         };
         return read_directory(&sub, display_target, offset, limit);
     }
+    if !meta.is_file() {
+        return LocalOpResponse::Error {
+            message: "error: unsupported file type".into(),
+        };
+    }
     read_regular_file(root, rel, display_target, meta.len(), offset, limit)
 }
 
@@ -380,7 +385,7 @@ pub fn search_files(
         for entry_res in entries {
             let Ok(entry) = entry_res else { continue };
             let Ok(ft) = entry.file_type() else { continue };
-            if ft.is_symlink() {
+            if ft.is_symlink() || (!ft.is_dir() && !ft.is_file()) {
                 continue;
             }
             let name_os = entry.file_name();
@@ -423,7 +428,7 @@ pub fn search_files(
             let Ok(meta) = dir.symlink_metadata(&name_os) else {
                 continue;
             };
-            if meta.len() > MAX_SEARCH_FILE_BYTES {
+            if !meta.is_file() || meta.len() > MAX_SEARCH_FILE_BYTES {
                 continue;
             }
             let Ok(mut file) = dir.open(&name_os) else {
