@@ -386,6 +386,17 @@ mod tests {
         panic!("the command wrote no pid file");
     }
 
+    /// Waits until the command has started, proven by its marker file.
+    async fn await_file(path: &Path) {
+        for _ in 0..40 {
+            if path.exists() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("the command did not start");
+    }
+
     #[tokio::test]
     async fn a_pipe_at_eof_is_read_without_a_drain_cut_after_the_bound() {
         use tokio::io::{duplex, AsyncWriteExt};
@@ -526,7 +537,9 @@ mod tests {
     async fn take_back_kills_a_running_command() {
         let dir = dir();
         let store = Arc::new(new_store());
-        let request = needs_access(run(&store, "c1", "sleep 30", &dir, None).await);
+        let marker = dir.join("started");
+        let command = format!("touch {}; sleep 30", marker.display());
+        let request = needs_access(run(&store, "c1", &command, &dir, None).await);
         store
             .answer(&request.id, "ask", Answer::Allow, None)
             .unwrap();
@@ -535,9 +548,11 @@ mod tests {
 
         let running = {
             let store = store.clone();
-            tokio::spawn(async move { run(&store, "c2", "sleep 30", &dir, None).await })
+            let command = command.clone();
+            let dir = dir.clone();
+            tokio::spawn(async move { run(&store, "c2", &command, &dir, None).await })
         };
-        tokio::time::sleep(Duration::from_millis(300)).await;
+        await_file(&marker).await;
         store.take_back(&id).unwrap();
         let response = tokio::time::timeout(Duration::from_secs(2), running)
             .await
@@ -549,6 +564,76 @@ mod tests {
                 message: "error: command cancelled".into()
             }
         );
+    }
+
+    #[tokio::test]
+    async fn take_back_all_kills_a_running_command() {
+        let dir = dir();
+        let store = Arc::new(new_store());
+        let marker = dir.join("started");
+        let command = format!("touch {}; sleep 30", marker.display());
+        let request = needs_access(run(&store, "c1", &command, &dir, None).await);
+        store
+            .answer(&request.id, "ask", Answer::Allow, None)
+            .unwrap();
+        assert_eq!(store.snapshot().commands.len(), 1);
+
+        let running = {
+            let store = store.clone();
+            let command = command.clone();
+            let dir = dir.clone();
+            tokio::spawn(async move { run(&store, "c2", &command, &dir, None).await })
+        };
+        await_file(&marker).await;
+        store.take_back_all();
+        let response = tokio::time::timeout(Duration::from_secs(2), running)
+            .await
+            .expect("the running command returns after Take back all")
+            .unwrap();
+        assert_eq!(
+            response,
+            LocalOpResponse::Error {
+                message: "error: command cancelled".into()
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn a_run_once_answer_runs_the_retry_once_and_then_asks_again() {
+        let dir = dir();
+        let store = new_store();
+        let request = needs_access(run(&store, "c1", "echo hi", &dir, None).await);
+        store
+            .answer(&request.id, "ask", Answer::Once, None)
+            .unwrap();
+
+        let cwd = dir.to_string_lossy();
+        let result = ok_result(
+            exec(
+                &store,
+                None,
+                ExecArgs {
+                    window: "main",
+                    call_id: "c1",
+                    preset_id: "p1",
+                    command: "echo hi",
+                    cwd: &cwd,
+                    timeout_ms: None,
+                    once: Some(&request.id),
+                    why: None,
+                },
+            )
+            .await,
+        );
+        assert_eq!(result["exit_code"], json!(0));
+        assert_eq!(result["stdout"], json!("hi\n"));
+        assert!(store.snapshot().commands.is_empty());
+
+        // The Run once answer is one-shot; a later call asks again.
+        assert!(matches!(
+            run(&store, "c2", "echo hi", &dir, None).await,
+            LocalOpResponse::NeedsAccess { .. }
+        ));
     }
 
     #[tokio::test]
