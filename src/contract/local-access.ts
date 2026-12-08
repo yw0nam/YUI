@@ -1,4 +1,4 @@
-/** Local folder access: the session rows, pending requests, outcomes, and operation results Rust returns. */
+/** Local files and commands: the session folder and command rows, pending requests, outcomes, and operation results Rust returns. */
 
 /** One active session access to a folder or a single file, as Settings › Permissions lists it. */
 export interface FolderAccessRow {

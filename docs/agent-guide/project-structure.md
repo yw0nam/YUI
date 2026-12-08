@@ -216,7 +216,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
           window/                    # The Ask window's page, the pager and the cloud frame
           plugin-request/            # The Plugin request card: an agent's add, update or remove, with a password field per secret
           settings-request/          # The Settings request card
-          local-access-request/      # The folder access request card: one folder's read for the session, with Deny, Allow and a note
+          local-access-request/      # The local access request card: a folder's read or edit with Deny and Allow, or a command with Deny, Run once and the session allowance; a note
         wire/                        # The pet side of the Ask window and the request adapters
           requests/                  # The Ask queue, and the Settings and Plugin request adapters
           page/                      # The Ask window's page wiring: her face, the view linked to its owner pet window, the watch on its owner, theme and language
@@ -228,13 +228,13 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # The pet side: the right-click, its ports for the picks, the hold while it is open, and the window's sessions
       devtools/                      # Developer Tools window, one React root
         ui/                          # The window's tabs, wording overrides, and the motion preview that loads on first use
-      local-access/                  # Local files behind Rust's session folder access: the read and search tools, the Ask request, and the Permissions section
+      local-access/                  # Local files and commands behind Rust's session consent: the file, search and exec tools, the Ask request, and the Permissions section
         index.ts                     # The pet window's and app's entry: the client, the two tools, and the Ask queue port
         ask-window.ts                # The Ask window's entry: the Allow and Deny answer that goes straight to Rust
-        settings-window.ts           # The settings window's entry: the snapshot client and the Folder access section
+        settings-window.ts           # The settings window's entry: the snapshot client and the Local files and commands section
         io/                          # The webview side of the Rust store: the read, search, wait and cancel commands, the snapshot feed, and the two tools with their Ask request
         ui/                          # The settings window's view of the session
-          permissions/               # The Folder access section in Settings › Permissions: the session's rows, Take back and Take back all
+          permissions/               # The Local files and commands section in Settings › Permissions: the session's folder and command rows, Take back and Take back all
       plugins/                       # yui.plugins: the enabled plugins' tools, their results and their argument checks; plugin-changes.ts holds add and remove for agent plugins
         io/                          # The yui.plugins namespace: the argument checks, the plugin tools' calls, and add and remove for agent plugins
       proactive/                     # The self-started firing sources the Proactive page configures, driven by the OS idle tick
