@@ -331,6 +331,8 @@ def test_the_waits_name_only_tools_the_client_declares():
         ("yui_look_screen", 15.0),
         ("yui_read_file", 70.0),
         ("yui_search_files", 70.0),
+        ("yui_write_file", 70.0),
+        ("yui_edit_file", 70.0),
     ],
 )
 def test_the_wait_outlasts_the_clients_own_wait(name: str, client_wait_s: float):

@@ -1,4 +1,4 @@
-/** local-tools.test.ts — yui_read_file and yui_search_files through ClientTool.execute() with a fake client port. */
+/** local-tools.test.ts — the local read, write, edit and search tools through ClientTool.execute() with a fake client port. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -33,6 +33,8 @@ function harness({
   name = "Yui",
   readFile,
   searchFiles,
+  writeFile,
+  editFile,
   wait,
   cancel,
 }: {
@@ -40,6 +42,8 @@ function harness({
   name?: string;
   readFile?: PetLocalAccessClient["readFile"];
   searchFiles?: PetLocalAccessClient["searchFiles"];
+  writeFile?: PetLocalAccessClient["writeFile"];
+  editFile?: PetLocalAccessClient["editFile"];
   wait?: PetLocalAccessClient["wait"];
   cancel?: PetLocalAccessClient["cancel"];
 } = {}) {
@@ -49,6 +53,17 @@ function harness({
   const searchSpy = vi.fn(
     searchFiles ??
       (async (): Promise<LocalOpResponse> => ({ status: "ok", text: 'F\t"notes.md"' })),
+  );
+  const writeSpy = vi.fn(
+    writeFile ??
+      (async (): Promise<LocalOpResponse> => ({
+        status: "ok",
+        text: "Wrote 12 bytes to /tmp/notes.md",
+      })),
+  );
+  const editSpy = vi.fn(
+    editFile ??
+      (async (): Promise<LocalOpResponse> => ({ status: "ok", text: "Edited /tmp/notes.md" })),
   );
   const waitSpy = vi.fn(
     wait ?? (async (): Promise<LocalAccessOutcome> => ({ outcome: "allowed" })),
@@ -72,6 +87,8 @@ function harness({
     client: {
       readFile: readSpy,
       searchFiles: searchSpy,
+      writeFile: writeSpy,
+      editFile: editSpy,
       wait: waitSpy,
       cancel: cancelSpy,
     },
@@ -93,6 +110,8 @@ function harness({
     tool,
     readSpy,
     searchSpy,
+    writeSpy,
+    editSpy,
     waitSpy,
     cancelSpy,
     putCalls,
@@ -107,11 +126,13 @@ afterEach(() => {
 });
 
 describe("createLocalAccessTools", () => {
-  it("declares yui_read_file and yui_search_files in order with their schemas and 70 s wait", () => {
+  it("declares the local tools in order with their schemas and 70 s wait", () => {
     const { tools } = harness();
     expect(tools.map((t) => ({ name: t.name, waitMs: t.waitMs }))).toEqual([
       { name: "yui_read_file", waitMs: 70_000 },
       { name: "yui_search_files", waitMs: 70_000 },
+      { name: "yui_write_file", waitMs: 70_000 },
+      { name: "yui_edit_file", waitMs: 70_000 },
     ]);
 
     expect(tools[0]?.definition).toEqual({
@@ -162,9 +183,53 @@ describe("createLocalAccessTools", () => {
         },
       },
     });
+
+    expect(tools[2]?.definition).toEqual({
+      type: "function",
+      function: {
+        name: "yui_write_file",
+        description: "Create or overwrite a local UTF-8 text file. Paths are absolute.",
+        parameters: {
+          type: "object",
+          properties: {
+            path: { type: "string", description: "absolute file path" },
+            content: { type: "string", description: "the UTF-8 text to write" },
+            why: {
+              type: "string",
+              description: "why this call is made, shown when the user is asked for access",
+            },
+          },
+          additionalProperties: false,
+          required: ["path", "content"],
+        },
+      },
+    });
+
+    expect(tools[3]?.definition).toEqual({
+      type: "function",
+      function: {
+        name: "yui_edit_file",
+        description:
+          "Replace one exact, unique substring in a local UTF-8 text file. Paths are absolute.",
+        parameters: {
+          type: "object",
+          properties: {
+            path: { type: "string", description: "absolute file path" },
+            old_string: { type: "string", description: "the exact text to replace" },
+            new_string: { type: "string", description: "the text that replaces it" },
+            why: {
+              type: "string",
+              description: "why this call is made, shown when the user is asked for access",
+            },
+          },
+          additionalProperties: false,
+          required: ["path", "old_string", "new_string"],
+        },
+      },
+    });
   });
 
-  it("forwards arguments for read and search and reads the active preset on every call", async () => {
+  it("forwards arguments for every local tool and reads the active preset on every call", async () => {
     let active = "default";
     const h = harness({ preset: () => active });
 
@@ -181,9 +246,22 @@ describe("createLocalAccessTools", () => {
       regex: true,
       why: "Find open items",
     });
+    const writeOut = await h.tool("yui_write_file").execute({
+      path: "/tmp/today.md",
+      content: "hello\n",
+      why: "Save the note",
+    });
+    const editOut = await h.tool("yui_edit_file").execute({
+      path: "/tmp/today.md",
+      old_string: "hello",
+      new_string: "hi",
+      why: "Fix the greeting",
+    });
 
     expect(readOut).toBe("1\thello");
     expect(searchOut).toBe('F\t"notes.md"');
+    expect(writeOut).toBe("Wrote 12 bytes to /tmp/notes.md");
+    expect(editOut).toBe("Edited /tmp/notes.md");
     expect(h.readSpy).toHaveBeenCalledExactlyOnceWith(
       "default",
       "/tmp/notes.md",
@@ -198,6 +276,82 @@ describe("createLocalAccessTools", () => {
       true,
       "Find open items",
     );
+    expect(h.writeSpy).toHaveBeenCalledExactlyOnceWith(
+      "mio",
+      "/tmp/today.md",
+      "hello\n",
+      "Save the note",
+    );
+    expect(h.editSpy).toHaveBeenCalledExactlyOnceWith(
+      "mio",
+      "/tmp/today.md",
+      "hello",
+      "hi",
+      "Fix the greeting",
+    );
+  });
+
+  it.each([
+    ["yui_write_file", "content", { path: "/tmp/a.md" }],
+    ["yui_write_file", "content", { path: "/tmp/a.md", content: 3 }],
+    ["yui_edit_file", "old_string", { path: "/tmp/a.md", new_string: "x" }],
+    ["yui_edit_file", "new_string", { path: "/tmp/a.md", old_string: "x" }],
+    ["yui_edit_file", "path", { old_string: "x", new_string: "y" }],
+  ])("refuses %s without a string %s without invoking Rust", async (name, key, args) => {
+    const h = harness();
+
+    const out = await h.tool(name).execute(args);
+
+    expect(out).toBe(`error: ${key} must be a string`);
+    expect(h.writeSpy).not.toHaveBeenCalled();
+    expect(h.editSpy).not.toHaveBeenCalled();
+  });
+
+  it("asks at the folder level for a write, retries once after Allow and returns the text", async () => {
+    const req = requestFixture({ kind: "folder_write" });
+    let calls = 0;
+    const h = harness({
+      writeFile: async () => {
+        calls += 1;
+        return calls === 1
+          ? { status: "needs_access", request: req }
+          : { status: "ok", text: "Wrote 6 bytes to ~/Desktop/docs/notes.md" };
+      },
+      wait: async () => ({ outcome: "allowed" }),
+    });
+
+    const out = await h.tool("yui_write_file").execute({
+      path: "/Users/alice/Desktop/docs/notes.md",
+      content: "hello\n",
+      why: "Checking the launch notes.",
+    });
+
+    expect(out).toBe("Wrote 6 bytes to ~/Desktop/docs/notes.md");
+    expect(h.writeSpy).toHaveBeenCalledTimes(2);
+    expect(h.waitSpy).toHaveBeenCalledExactlyOnceWith("r1");
+    expect(h.putCalls[0]?.frame.kind).toBe("folder_write");
+    expect(h.removeCalls).toHaveLength(1);
+  });
+
+  it("returns denied: <note> for a denied edit and removes the frame", async () => {
+    const h = harness({
+      editFile: async () => ({
+        status: "needs_access",
+        request: requestFixture({ id: "r7", kind: "folder_write" }),
+      }),
+      wait: async () => ({ outcome: "denied", note: "Ask me first" }),
+    });
+
+    const out = await h.tool("yui_edit_file").execute({
+      path: "/Users/alice/Desktop/docs/notes.md",
+      old_string: "hello",
+      new_string: "hi",
+    });
+
+    expect(out).toBe("denied: Ask me first");
+    expect(h.editSpy).toHaveBeenCalledTimes(1);
+    expect(h.removeCalls).toHaveLength(1);
+    expect(h.removeCalls[0]?.id).toBe("r7");
   });
 
   it("asks through the Ask port with Rust's folder, target and why, waits for allow, removes the frame, and retries once", async () => {

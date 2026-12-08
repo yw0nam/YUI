@@ -47,6 +47,8 @@ function windowTools(bound = false, relationsEnabled = false) {
       client: {
         readFile: vi.fn(async () => ({ status: "ok" as const, text: "" })),
         searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
+        writeFile: vi.fn(async () => ({ status: "ok" as const, text: "Wrote 0 bytes to /tmp/a" })),
+        editFile: vi.fn(async () => ({ status: "ok" as const, text: "Edited /tmp/a" })),
         wait: vi.fn(async () => ({ outcome: "allowed" as const })),
         cancel: vi.fn(async () => {}),
       },
@@ -81,6 +83,8 @@ describe("builtin-client-tools.json", () => {
       "yui_run",
       "yui_read_file",
       "yui_search_files",
+      "yui_write_file",
+      "yui_edit_file",
     ]);
     expect(windowTools(true, enabled).map((tool) => tool.name)).toEqual([
       "rate_relation",
@@ -88,6 +92,8 @@ describe("builtin-client-tools.json", () => {
       "yui_run",
       "yui_read_file",
       "yui_search_files",
+      "yui_write_file",
+      "yui_edit_file",
     ]);
   });
 
