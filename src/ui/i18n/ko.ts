@@ -1294,7 +1294,7 @@ const ko: Record<string, string> = {
   "local_access.perms.scope_read": "읽기, 하위 폴더 포함",
   "local_access.perms.scope_read_dropped": "읽기 (첨부됨)",
   "local_access.perms.scope_read_write": "읽기 및 편집, 하위 폴더 포함",
-  "local_access.perms.command_sub": "{preset} · {folder} · 이 명령만",
+  "local_access.perms.command_sub": "{preset} · {folder} · 똑같은 명령만",
   "local_access.perms.empty":
     "아직 허용된 폴더나 명령이 없어요. 요청할 때 허용하거나 캐릭터 창에 파일을 놓아 주세요.",
   "local_access.perms.err_take_back": "접근을 거두지 못했어요. 다시 시도해 주세요.",

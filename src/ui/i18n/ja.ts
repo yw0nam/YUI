@@ -1303,7 +1303,7 @@ const ja: Record<string, string> = {
   "local_access.ask.allow_session": "このセッション中、このフォルダでこのコマンドを許可",
   "local_access.ask.allow_session_note":
     "YUIを終了するまで、このフォルダでまったく同じコマンドを確認なしで再実行します。",
-  "local_access.ask.cwd": "{folder} で",
+  "local_access.ask.cwd": "{folder}で",
   "local_access.ask.note_hint_exec": "拒否時のみ送信されます。Enterで拒否、Shift+Enterで改行",
   "local_access.ask.foot_folder": "設定 › 権限でいつでも取り消せます。",
   "local_access.ask.expired": "時間切れのためアクセスを許可しませんでした",
@@ -1316,7 +1316,7 @@ const ja: Record<string, string> = {
   "local_access.perms.scope_read": "読み取り（サブフォルダを含む）",
   "local_access.perms.scope_read_dropped": "読み取り（添付）",
   "local_access.perms.scope_read_write": "読み取り・編集（サブフォルダを含む）",
-  "local_access.perms.command_sub": "{preset} · {folder} · このコマンドのみ",
+  "local_access.perms.command_sub": "{preset} · {folder} · まったく同じコマンドのみ",
   "local_access.perms.empty":
     "許可されたフォルダやコマンドはまだありません。求められたときに許可するか、キャラクターウィンドウにファイルをドロップしてください。",
   "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",
