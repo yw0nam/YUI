@@ -2,7 +2,7 @@
 
 A client tool is a tool YUI runs itself when the backend calls it, and this page is the contract for its built-in tools: arguments, results, the transports that carry each call, and the code that declares and runs it. A backend author reads it to make a call; a client author reads it to add a tool.
 
-Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character`, `rate_relation`, `yui_look_screen` and `yui_run`. `yui_run` reaches everything else through the `yui` API: YUI's settings, state, info, Threads, terminals, plugins and guides.
+Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character`, `rate_relation`, `yui_look_screen`, `yui_run`, `yui_read_file` and `yui_search_files`. `yui_run` reaches everything else through the `yui` API: YUI's settings, state, info, Threads, terminals, plugins and guides.
 
 ```mermaid
 flowchart TB
@@ -10,7 +10,7 @@ flowchart TB
   A --> C["The schema the model reads"]
   A --> D["Tool-call round trip"]
   D --> E["Results, images and unanswered calls"]
-  A --> F["Per-tool contracts: rate_relation, address_character, body_action, yui_look_screen, yui_run"]
+  A --> F["Per-tool contracts: rate_relation, address_character, body_action, yui_look_screen, yui_read_file, yui_search_files, yui_run"]
   A --> G["Backend capability and adding a tool"]
 ```
 
@@ -24,6 +24,8 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 | `address_character` | Names the character this reply is for, so that character receives a turn after the reply's playback; a reply without this call ends the characters' exchange | Arguments `to` (string: a name from the `open characters:` line) and optional boolean `handoff`, which passes the user's message to that character to answer. Result: `ok`, `ignored: already addressed <name>`, `error: unknown target` | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createAddressCharacterTool` in `src/io/chat/tools/address-character.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 | `yui_look_screen` | Screenshots a display for the model: the one she is on, or one named by index | Argument `monitor` (integer: the display index from `yui.info.read().monitors`; omit to capture the one she is on). Result: `{ "text": "screenshot of display <n>", "images": [<data URL>] }`, or an `error:` string such as `error: screen capture is off`, `error: screen recording permission is off`, `error: invalid field monitor` or `error: yui_look_screen: monitor must be an integer` | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createLookScreenTool` in `src/io/chat/tools/look-screen.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 | `yui_run` | Runs a backend script against the `yui` API: YUI's settings, state and info, and the namespaces the window has ([The yui API](#the-yui-api)) | Argument `code` (string: an async function body). Result: a JSON object with `status`, `result` or `error`, `logs`, and the optional `note`, `writes` and `images` ([details](#yui_run)); `error: timed out after 121 s` when the wait passes | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createYuiRunTool` in `src/io/chat/tools/run/yui-run-tool.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
+| `yui_read_file` | Reads a UTF-8 text file, lists a directory, or returns a PNG/JPEG image | Arguments `path` (absolute), optional `offset` and `limit`, and optional `why`. Result: numbered lines, directory rows, or text with an image data URL; refusals and the Ask card are in [Folder access](#folder-access-and-the-ask-card) | Responses, Chat Completions, and Push; every Tauri pet window | `src/features/local-access/io/local-tools.ts` | `local_read_file` in `src-tauri/src/local_access` |
+| `yui_search_files` | Searches file names and UTF-8 lines under a local folder | Arguments `path` (absolute directory), `query`, optional `regex` and `why`. Result: `F` and `L` rows, or `No matches.`; refusals and the Ask card are in [Folder access](#folder-access-and-the-ask-card) | Responses, Chat Completions, and Push; every Tauri pet window | `src/features/local-access/io/local-tools.ts` | `local_search_files` in `src-tauri/src/local_access` |
 
 ## Declaration per transport
 
@@ -43,9 +45,9 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 
 | Window | Tools it hands to `createClientTools` |
 |---|---|
-| Every pet window | `rate_relation` and `address_character`, and under Tauri `yui_run` |
+| Every pet window | `rate_relation` and `address_character`, and under Tauri `yui_run`, `yui_read_file` and `yui_search_files` |
 | `main` | the tools of every pet window, plus `body_action` and `yui_look_screen` |
-| A bound pet window | `rate_relation`, `address_character`, and under Tauri `yui_run` |
+| A bound pet window | `rate_relation`, `address_character`, and under Tauri `yui_run`, `yui_read_file` and `yui_search_files` |
 | The browser build | `rate_relation` and `address_character` |
 
 `main` alone creates the avatar executor, the screen-query ports and the Threads client, so only that window runs `body_action` and `yui_look_screen` and has the `yui.look` and `yui.threads` namespaces.
@@ -86,7 +88,7 @@ Chat Completions nests the schema: `{"type":"function","function":{"name","descr
 
 ### Cost per request
 
-Each request of a turn carries the whole declared set again, round trips included. The main window declares six tool schemas: `generate_express`, `rate_relation`, `address_character`, `body_action`, `yui_look_screen` and `yui_run`.
+Each request of a turn carries the whole declared set again, round trips included. The main window declares eight tool schemas: `generate_express`, `rate_relation`, `address_character`, `body_action`, `yui_look_screen`, `yui_read_file`, `yui_search_files` and `yui_run`.
 
 The schema bytes change only when the vocabulary does: the emotion registry, the motion catalog or the user's motion selection, or the TTS provider or its model. Between those changes every request repeats the same prefix, which a provider's prompt cache can match.
 
@@ -610,6 +612,87 @@ Allow gives that preset access until the user presses Take back, or until anothe
 
 Reads and writes have no client wait of their own, and the run's 121 s bounds them. A stopped turn, or a run that ends, cancels a waiting read or write through `terminal_tool_cancel`, and the call answers `error: turn stopped`.
 
+## yui_read_file
+
+Reads a local file and returns its text to the model, lists a directory, or returns a PNG or JPEG image. Every Tauri pet window (`main` and `pet-*`) declares it; the browser build does not.
+
+### Arguments
+
+| Argument | Shape |
+|---|---|
+| `path` | A string: an absolute file or directory path |
+| `offset` | An integer: the 1-based first line, or first directory entry. Defaults to 1 |
+| `limit` | An integer: the most lines or directory entries to return |
+| `why` | A string: why the call is made, shown on the Ask card |
+
+### Result
+
+A text file returns its lines as `<line number>\t<line>`, with no other wrapper. `offset` and `limit` page the lines.
+
+A directory returns one sorted row per entry, the name JSON-quoted: `[dir] "…"`, `[file] "…"` or `[link] "…"`. An empty folder returns `(empty directory)`, and an offset past the end returns `(offset <n> is past end of directory; <m> entries)`.
+
+A PNG or JPEG returns `Image (<mime>, <w>x<h>, <bytes> bytes)` as the text and the image as one data URL. An image refuses `offset` and `limit`.
+
+### Limits
+
+- Text: `limit` defaults to 200 lines and caps at 1000. The body caps at 32 KiB, then `[truncated; use offset=<n> to continue]` follows.
+- A first line longer than 32 KiB is cut and marked `[line cut at 32 KiB]`, and the continuation offset is the next line.
+- A directory page holds at most 200 entries, in 32 KiB. A cut listing ends with `[truncated; use offset=<n> to continue (<m> remaining)]`.
+- An image is at most 2 MiB and 16 megapixels. Other binary or non-UTF-8 files answer `error: unsupported file type`.
+
+### Refusals
+
+A path that is relative, empty, holds a NUL byte or holds a `..` component is refused with an `error: ` message. So is a missing path.
+
+A symlink inside the folder is listed as `[link]`. A path that resolves outside the folder becomes an Access request for the folder it resolves under ([Folder access](#folder-access-and-the-ask-card)).
+
+## yui_search_files
+
+Searches file names and UTF-8 lines under a local folder and returns the hits. Every Tauri pet window declares it; the browser build does not.
+
+### Arguments
+
+| Argument | Shape |
+|---|---|
+| `path` | A string: an absolute directory path |
+| `query` | A string: the text or pattern to find. An empty query is refused |
+| `regex` | A boolean: treat `query` as a Rust regular expression. Literal text by default |
+| `why` | A string: why the call is made, shown on the Ask card |
+
+### Result
+
+A file-name hit is one row `F\t"<path>"`, the path relative to `path` and JSON-quoted. A line hit is one row `L\t"<path>"\t<line number>\t<preview>`, the preview cut at 200 characters.
+
+No hit answers `No matches.`. A search cut at 5 000 files with no hit answers `No matches in first 5000 scanned files (search truncated).` Hits cut at 100 or 32 KiB end with `[results truncated; refine your query]`.
+
+### Limits
+
+The walk covers at most 5 000 files and returns at most 100 hits in 32 KiB. It skips symlinks and the `.git`, `node_modules` and `target` folders, files over 1 MiB, and non-UTF-8 or NUL-containing files.
+
+An unreadable starting folder is an `error: ` message; an unreadable folder below it is skipped. An invalid pattern answers `error: invalid regex`. A folder the preset has no Folder access to asks the user, as `yui_read_file` does.
+
+## Folder access and the Ask card
+
+### Asking
+
+The first read or search under a folder the preset has no Folder access to records a pending Access request in Rust and sends no result. The client shows an Ask card in that pet window's Ask window with the folder, the target path and the optional `why`, counting down 60 s. Only that pet window's Ask window answers it.
+
+### Outcomes
+
+Allow gives the preset Folder access to the folder for the session, and every other pending request of the preset under it also goes ahead. The tool retries its operation once.
+
+Deny answers `denied`, or `denied: <note>` when the user adds a note of at most 200 code points. No answer in 60 s answers `denied: no answer in 60 s`; the card shows `Time ran out, so access was not granted` and the client raises the `Access timed out` notice. A stopped turn answers `error: turn stopped`.
+
+A retry that needs access again answers `error: access was not granted`. An `error` result is Rust's message unchanged, which already starts `error: `. A system refusal answers `error: OS denied access to <path>`.
+
+### Take back
+
+`Settings → Permissions` lists each Folder access with Take back. Take back ends that access, Take back all ends every one, and Start fresh clears the preset's access before the new session. The next read under a folder whose access ended asks again.
+
+### Waits
+
+Both tools run for 70 s on the client and 75 s on the backend adapter. A client wait that passes answers `error: timed out after 70 s`; a backend wait that passes answers `error: no reply from the client within 75 s` ([push-transport.md](push-transport.md#tool-call-waits)).
+
 ## Backend capability
 
 A screenshot from `yui_look_screen` needs an image-capable model and provider on the backend.
@@ -620,7 +703,7 @@ On Chat Completions and Responses every declared schema rides every request, and
 
 ### Hermes api-server
 
-The Hermes api-server does not pass a request's `tools` to its model on either transport, so its backend receives `body_action`, `rate_relation`, `address_character`, `yui_look_screen` and `yui_run` on the push transport only. `generate_express` is not declared on push: its cues ride the `render` and `speech` segments.
+The Hermes api-server does not pass a request's `tools` to its model on either transport, so its backend receives `body_action`, `rate_relation`, `address_character`, `yui_look_screen`, `yui_read_file`, `yui_search_files` and `yui_run` on the push transport only. `generate_express` is not declared on push: its cues ride the `render` and `speech` segments.
 
 Its `/v1/chat/completions` surfaces no tool calls and emits a `hermes.tool.progress` telemetry event with name and status.
 
