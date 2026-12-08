@@ -43,6 +43,19 @@ function windowTools(bound = false, relationsEnabled = false) {
       ...stubYuiRunPorts(),
       help: (declarations) => helpText((key) => key, [], declarations),
     },
+    localAccess: {
+      client: {
+        readFile: vi.fn(async () => ({ status: "ok" as const, text: "" })),
+        searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
+        wait: vi.fn(async () => ({ outcome: "allowed" as const })),
+        cancel: vi.fn(async () => {}),
+      },
+      presetId: () => "default",
+      asks: { put: vi.fn(), remove: vi.fn() },
+      characterName: () => "Yui",
+      onOsPermissionDenied: vi.fn(),
+      onAccessTimedOut: vi.fn(),
+    },
   });
   return petTools.tools;
 }
@@ -66,11 +79,15 @@ describe("builtin-client-tools.json", () => {
       "body_action",
       "yui_look_screen",
       "yui_run",
+      "yui_read_file",
+      "yui_search_files",
     ]);
     expect(windowTools(true, enabled).map((tool) => tool.name)).toEqual([
       "rate_relation",
       "address_character",
       "yui_run",
+      "yui_read_file",
+      "yui_search_files",
     ]);
   });
 

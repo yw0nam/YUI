@@ -1,0 +1,98 @@
+/** The webview side of the local access store, split by window capability. */
+
+import { invoke } from "@tauri-apps/api/core";
+import type { LocalAccessOutcome, LocalAccessSnapshot, LocalOpResponse } from "../../../contract";
+import { createSnapshotFeed, type SnapshotFeed } from "../../../io/snapshot-feed/snapshot-feed";
+import { isTauri } from "../../../tauri-env";
+
+const NOT_RUNNING: LocalOpResponse = {
+  status: "error",
+  message: "error: local access is only available in the desktop app",
+};
+
+export interface PetLocalAccessClient {
+  readFile(
+    presetId: string,
+    path: string,
+    offset?: number,
+    limit?: number,
+    why?: string,
+  ): Promise<LocalOpResponse>;
+  searchFiles(
+    presetId: string,
+    path: string,
+    query: string,
+    regex?: boolean,
+    why?: string,
+  ): Promise<LocalOpResponse>;
+  wait(requestId: string): Promise<LocalAccessOutcome>;
+  cancel(requestId: string): Promise<void>;
+  clearPreset(presetId: string): Promise<void>;
+}
+
+export interface SettingsLocalAccessClient extends SnapshotFeed<LocalAccessSnapshot> {
+  takeBack(id: string): Promise<void>;
+  takeBackAll(): Promise<void>;
+  clearPreset(presetId: string): Promise<void>;
+}
+
+export type LocalAccessAnswer = (requestId: string, allow: boolean, note?: string) => Promise<void>;
+
+async function call<T = void>(
+  command: string,
+  args?: Record<string, unknown>,
+): Promise<T | undefined> {
+  return isTauri() ? await invoke<T>(command, args) : undefined;
+}
+
+async function operation(command: string, args: Record<string, unknown>): Promise<LocalOpResponse> {
+  return (await call<LocalOpResponse>(command, args)) ?? NOT_RUNNING;
+}
+
+/** Pet-window commands: read, search, wait/cancel pending requests, and clear a preset on reset. */
+export function createPetLocalAccessClient(): PetLocalAccessClient {
+  return {
+    readFile: (presetId, path, offset, limit, why) =>
+      operation("local_read_file", {
+        presetId,
+        path,
+        ...(offset === undefined ? {} : { offset }),
+        ...(limit === undefined ? {} : { limit }),
+        ...(why === undefined ? {} : { why }),
+      }),
+    searchFiles: (presetId, path, query, regex, why) =>
+      operation("local_search_files", {
+        presetId,
+        path,
+        query,
+        ...(regex === undefined ? {} : { regex }),
+        ...(why === undefined ? {} : { why }),
+      }),
+    wait: async (requestId) =>
+      (await call<LocalAccessOutcome>("local_access_wait", { requestId })) ?? {
+        outcome: "stopped",
+      },
+    cancel: async (requestId) => void (await call("local_access_cancel", { requestId })),
+    clearPreset: async (presetId) => void (await call("local_access_clear_preset", { presetId })),
+  };
+}
+
+/** Settings-window client: live folder access snapshot feed, take-back commands, and preset clear. */
+export function createSettingsLocalAccessClient(): SettingsLocalAccessClient {
+  return {
+    ...createSnapshotFeed<LocalAccessSnapshot>("local-access-snapshot", "local_access_snapshot"),
+    takeBack: async (id) => void (await call("local_access_take_back", { id })),
+    takeBackAll: async () => void (await call("local_access_take_back_all")),
+    clearPreset: async (presetId) => void (await call("local_access_clear_preset", { presetId })),
+  };
+}
+
+/** Ask-window answer command: answers a pending folder request directly in Rust. */
+export function createLocalAccessAnswer(): LocalAccessAnswer {
+  return async (requestId, allow, note) =>
+    void (await call("local_access_answer", {
+      requestId,
+      allow,
+      ...(note === undefined ? {} : { note }),
+    }));
+}

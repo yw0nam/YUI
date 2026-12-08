@@ -3,6 +3,7 @@
 import "../styles.css";
 import { createDisposers } from "../app/disposers";
 import { wireAskPage } from "../features/ask/ask-window";
+import { createLocalAccessAnswer } from "../features/local-access/ask-window";
 import { createLogger, initLogger } from "../logger";
 import { getLocale } from "../ui/i18n";
 
@@ -13,7 +14,11 @@ async function bootstrap(): Promise<void> {
   const app = document.querySelector<HTMLDivElement>("#app");
   if (!app) throw new Error("#app mount point not found");
   document.documentElement.lang = getLocale();
-  await wireAskPage({ app, lifecycle: createDisposers() });
+  await wireAskPage({
+    app,
+    lifecycle: createDisposers(),
+    answerLocalAccess: createLocalAccessAnswer(),
+  });
 }
 
 void bootstrap().catch((error) => {

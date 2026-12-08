@@ -22,49 +22,55 @@ export function PermsPageView({
   monitors,
   log,
   onSettingsChange,
+  localAccessSection,
 }: {
   settings: ScreenshotSettingsStore;
   monitors: MonitorLoad;
   log: Logger;
   /** A store change while the page is mounted: the list loads if the panel is open. */
   onSettingsChange(): void;
+  /** Optional folder access section rendered below Screen capture. */
+  localAccessSection?: () => ReactNode;
 }): ReactNode {
   useEffect(() => settings.subscribe(onSettingsChange), [settings, onSettingsChange]);
   const enabled = useSyncExternalStore(settings.subscribe, () => settings.current().enabled);
   const allowed = useSyncExternalStore(settings.subscribe, () => settings.current().allowRequests);
   return (
-    <div className="yui-sec">
-      <div className="yui-group">
-        <SwitchRow
-          className="yui-screenshot-switch"
-          icon={SCREEN_ICON}
-          label={t("screenshot.label")}
-          sub={t(enabled ? "screenshot.foot_on" : "screenshot.foot_off")}
-          ariaLabel={t("screenshot.label")}
-          checked={enabled}
-          onCheckedChange={(on) => {
-            settings.setEnabled(on);
-            log.info("screenshot_attach_toggle", { enabled: on });
-            if (on && !monitors.isLoaded()) void monitors.load();
-          }}
-        />
-        <div className="yui-stack yui-source" data-on={enabled}>
-          <span className="yui-row__label">{t("screenshot.source_label")}</span>
-          <MonitorList settings={settings} monitors={monitors} />
+    <>
+      <div className="yui-sec">
+        <div className="yui-group">
+          <SwitchRow
+            className="yui-screenshot-switch"
+            icon={SCREEN_ICON}
+            label={t("screenshot.label")}
+            sub={t(enabled ? "screenshot.foot_on" : "screenshot.foot_off")}
+            ariaLabel={t("screenshot.label")}
+            checked={enabled}
+            onCheckedChange={(on) => {
+              settings.setEnabled(on);
+              log.info("screenshot_attach_toggle", { enabled: on });
+              if (on && !monitors.isLoaded()) void monitors.load();
+            }}
+          />
+          <div className="yui-stack yui-source" data-on={enabled}>
+            <span className="yui-row__label">{t("screenshot.source_label")}</span>
+            <MonitorList settings={settings} monitors={monitors} />
+          </div>
+          <SwitchRow
+            className="yui-screenshot-requests-switch"
+            icon={SCREEN_ICON}
+            label={t("screenshot.request_label")}
+            sub={t(allowed ? "screenshot.request_foot_on" : "screenshot.request_foot_off")}
+            ariaLabel={t("screenshot.request_label")}
+            checked={allowed}
+            onCheckedChange={(on) => {
+              settings.setAllowRequests(on);
+              log.info("screenshot_request_toggle", { allowed: on });
+            }}
+          />
         </div>
-        <SwitchRow
-          className="yui-screenshot-requests-switch"
-          icon={SCREEN_ICON}
-          label={t("screenshot.request_label")}
-          sub={t(allowed ? "screenshot.request_foot_on" : "screenshot.request_foot_off")}
-          ariaLabel={t("screenshot.request_label")}
-          checked={allowed}
-          onCheckedChange={(on) => {
-            settings.setAllowRequests(on);
-            log.info("screenshot_request_toggle", { allowed: on });
-          }}
-        />
       </div>
-    </div>
+      {localAccessSection?.()}
+    </>
   );
 }

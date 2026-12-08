@@ -30,7 +30,9 @@ function build(card = false) {
   const off = vi.fn();
   const mount = document.createElement("div");
   document.body.append(mount);
-  const view = card ? createAskWindowView({ mount, startDragging: vi.fn() }) : undefined;
+  const view = card
+    ? createAskWindowView({ mount, startDragging: vi.fn(), answerLocalAccess: vi.fn() })
+    : undefined;
   view?.onAnswer((a) => ("ask_id" in a ? answer(a) : false));
   const setAsks = vi.fn((frames: AskFrame[]) => view?.set(frames, "Rin"));
   const asks = createAskQueue({

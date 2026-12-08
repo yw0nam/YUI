@@ -29,9 +29,11 @@ const pages: { unmount(): void }[] = [];
 function build({
   enabled = false,
   listMonitors = vi.fn(async (): Promise<MonitorInfo[]> => [{ index: 0, primary: true }]),
+  localAccessSection,
 }: {
   enabled?: boolean;
   listMonitors?: () => Promise<MonitorInfo[]>;
+  localAccessSection?: () => import("react").ReactNode;
 } = {}) {
   const settings = newSettings();
   if (enabled) settings.setEnabled(true);
@@ -41,6 +43,7 @@ function build({
       settings,
       sourceProvider: { listMonitors },
       log,
+      localAccessSection,
     }),
   );
   pages.push(page);
@@ -107,6 +110,21 @@ describe("createPermsPage", () => {
 
     expect(listMonitors).not.toHaveBeenCalled();
     expect(document.querySelector(".yui-screenshot-switch")).toBeNull();
+  });
+
+  it("renders the injected localAccessSection directly below the Screen capture section", () => {
+    const { page } = build({
+      localAccessSection: () => (
+        <div className="yui-sec" data-test-local-access="true">
+          <h2 className="yui-sec__title">Folder access</h2>
+        </div>
+      ),
+    });
+
+    const sections = [...page.el.querySelectorAll<HTMLElement>(":scope > .yui-sec")];
+    expect(sections).toHaveLength(2);
+    expect(sections[0]?.querySelector(".yui-screenshot-switch")).not.toBeNull();
+    expect(sections[1]?.dataset.testLocalAccess).toBe("true");
   });
 });
 
@@ -282,5 +300,24 @@ describe("createQuickControls — monitor picker error/empty state", () => {
     expect(qc.el.querySelectorAll(".yui-mon[role=radio]")).toHaveLength(0);
 
     act(() => qc.dispose());
+  });
+
+  it("threads localAccessSection from createQuickControls into the Permissions page", async () => {
+    const qc = await openQc({
+      localAccessSection: () => (
+        <div className="yui-sec" data-test-local-access="true">
+          <h2 className="yui-sec__title">Folder access</h2>
+        </div>
+      ),
+    });
+    try {
+      const injected = qc.el.querySelector<HTMLElement>("[data-test-local-access='true']");
+      expect(injected).not.toBeNull();
+      expect(
+        injected?.previousElementSibling?.querySelector(".yui-screenshot-switch"),
+      ).not.toBeNull();
+    } finally {
+      act(() => qc.dispose());
+    }
   });
 });

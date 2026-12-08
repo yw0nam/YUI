@@ -59,7 +59,11 @@ export const cardButton = (root: ParentNode, label: string) =>
 export function buildAskCard() {
   const mount = document.createElement("div");
   document.body.append(mount);
-  const cards = createAskWindowView({ mount, startDragging: vi.fn() });
+  const cards = createAskWindowView({
+    mount,
+    startDragging: vi.fn(),
+    answerLocalAccess: vi.fn(),
+  });
   let answer!: (answer: AskWindowAnswer) => boolean;
   const setAsks = vi.fn((frames: AskWindowFrame[]) => act(() => cards.set(frames, "Rin")));
   const asks = createAskQueue({

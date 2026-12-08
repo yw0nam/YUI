@@ -92,6 +92,7 @@ export function createCharacterMenuPorts(deps: {
   pushSocket?: Pick<PushSocket, "sendReset">;
   threads: Pick<ThreadsClient, "threads"> | null;
   stopTurn: () => void;
+  clearLocalAccess?: () => Promise<void> | void;
 }): { read(): MenuState; actions: MenuActions } {
   const { host, stores, surfaces, vrm, speaker } = deps;
   const isPush = () =>
@@ -136,6 +137,7 @@ export function createCharacterMenuPorts(deps: {
           sessionStore: deps.conversation.sessionStore,
           sessionDiagnostics: deps.conversation.sessionDiagnostics,
           stopTurn: deps.stopTurn,
+          clearLocalAccess: deps.clearLocalAccess,
           announceSessionReset: host.announceSessionReset,
           push: isPush() ? deps.pushSocket : undefined,
           log,

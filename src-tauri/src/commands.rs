@@ -111,5 +111,23 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::terminal::commands::terminal_tool_close,
         #[cfg(desktop)]
         crate::terminal::commands::terminal_tool_cancel,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_read_file,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_search_files,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_wait,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_cancel,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_clear_preset,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_answer,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_snapshot,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_take_back,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_take_back_all,
     ]
 }

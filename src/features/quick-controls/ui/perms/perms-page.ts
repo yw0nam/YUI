@@ -1,6 +1,6 @@
 /** The Permissions page: its view, and when the monitor list loads. */
 
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import type { ScreenSourceProvider } from "../../../../io/window/capture/screen-source-provider";
 import type { Logger } from "../../../../logger";
 import type { createScreenshotSettings } from "../../../../settings/capture/screenshot-settings";
@@ -19,8 +19,10 @@ export function createPermsPage(deps: {
   settings: ScreenshotSettingsStore;
   sourceProvider: ScreenSourceProvider;
   log: Logger;
+  /** Optional folder access section rendered below Screen capture. */
+  localAccessSection?: () => ReactNode;
 }): PermsPage {
-  const { settings, sourceProvider, log } = deps;
+  const { settings, sourceProvider, log, localAccessSection } = deps;
   const monitors = createMonitorLoad({ sourceProvider, log });
 
   function refresh(): void {
@@ -32,7 +34,15 @@ export function createPermsPage(deps: {
 
   return {
     view: () =>
-      pageStack(() => createElement(PermsPageView, { settings, monitors, log, onSettingsChange })),
+      pageStack(() =>
+        createElement(PermsPageView, {
+          settings,
+          monitors,
+          log,
+          onSettingsChange,
+          localAccessSection,
+        }),
+      ),
     refresh,
   };
 }

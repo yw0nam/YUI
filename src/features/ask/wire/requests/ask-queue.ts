@@ -1,6 +1,6 @@
 /** The cards one pet window holds open, the push socket's Asks and the client's Settings and Plugin requests, oldest first: the user's pick on any of them goes to its owner. */
 
-import type { AskAnswer } from "../../../../contract";
+import type { AskAnswer, LocalAccessRequestFrame } from "../../../../contract";
 import type { AskFrame } from "../../../../io/chat/push/push-frames";
 import type {
   PluginRequestDecision,
@@ -28,6 +28,7 @@ export interface AskQueue {
   put(owner: AskOwner<AskAnswer>, frame: AskFrame): void;
   put(owner: AskOwner<SettingsRequestDecision>, frame: SettingsRequestFrame): void;
   put(owner: AskOwner<PluginRequestDecision>, frame: PluginRequestFrame): void;
+  put(owner: AskOwner, frame: LocalAccessRequestFrame): void;
   /** Closes this owner's frame of `id`, or every frame it owns when `id` is omitted. */
   remove(owner: AskOwner, id?: string): void;
   /** Closes the Plugin request of `id` while it shows a failure; any other frame stays. */
@@ -38,9 +39,10 @@ export interface AskQueue {
 const idOf = (frame: AskWindowFrame): string =>
   frame.type === "ask" ? frame.ask.ask_id : frame.request_id;
 
-/** A Plugin request past its answer: its owner removes it, and it takes no answer. */
+/** A Plugin or Local access request past its answer: its owner removes it, and it takes no answer. */
 const phased = (frame: AskWindowFrame): boolean =>
-  frame.type === "plugin_request" && frame.phase !== undefined;
+  (frame.type === "plugin_request" || frame.type === "local_access_request") &&
+  frame.phase !== undefined;
 
 export function createAskQueue({
   surfaces,
@@ -63,7 +65,10 @@ export function createAskQueue({
     clearTimeout(timer);
     const time = now();
     const expired = open.filter(
-      ({ frame }) => frame.expires_at !== undefined && frame.expires_at <= time,
+      ({ frame }) =>
+        frame.type !== "local_access_request" &&
+        frame.expires_at !== undefined &&
+        frame.expires_at <= time,
     );
     // Owners hear first, so a same-id put from `expired` replaces the frame in its place.
     expiring = true;
@@ -72,7 +77,9 @@ export function createAskQueue({
     open = open.filter((entry) => !expired.includes(entry));
     surfaces.setAsks(open.map((entry) => entry.frame));
     const deadlines = open.flatMap(({ frame }) =>
-      frame.expires_at === undefined ? [] : [frame.expires_at],
+      frame.type === "local_access_request" || frame.expires_at === undefined
+        ? []
+        : [frame.expires_at],
     );
     if (deadlines.length) timer = setTimeout(publish, Math.min(...deadlines) - time);
   }

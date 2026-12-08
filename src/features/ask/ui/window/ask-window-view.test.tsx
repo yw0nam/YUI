@@ -380,3 +380,32 @@ it("submits one batch Answer when window-level Enter is pressed after all questi
     },
   });
 });
+
+it("renders a local access card through the Ask window facade, answers Rust directly, and hides Later when expired", () => {
+  setLocale("en");
+  const localFrame: AskWindowFrame = {
+    type: "local_access_request",
+    request_id: "la1",
+    name: "Yui",
+    kind: "folder_read",
+    folder_path: "~/Desktop/docs",
+    target_path: "~/Desktop/docs/notes.md",
+    why: "Checking notes.",
+    expires_at: 60_000,
+  };
+  const w = build([localFrame]);
+
+  expect(w.prompt()).toBe("Yui wants to read files");
+  expect(w.button("Later")?.hidden).toBe(false);
+  const allowBtn = w.button("Allow");
+  expect(allowBtn).not.toBeNull();
+  w.click(allowBtn);
+
+  expect(w.localAccessAnswers).toHaveBeenCalledExactlyOnceWith("la1", true);
+  expect(w.answers).not.toHaveBeenCalled();
+
+  w.set([{ ...localFrame, phase: "expired", expires_at: undefined }]);
+  expect(w.screen.getByRole("status").textContent).toBe("Time ran out, so access was not granted");
+  expect(w.button("Later")).toBeNull();
+  expect(w.timer()).toBeNull();
+});

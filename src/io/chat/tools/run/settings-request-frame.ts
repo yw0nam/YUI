@@ -1,6 +1,6 @@
 /** A Settings request as the Ask window carries it, and the user's decision on it, beside the push Ask and its Answer. */
 
-import type { AskAnswer } from "../../../../contract";
+import type { AskAnswer, LocalAccessRequestFrame } from "../../../../contract";
 import type { SettingsChange } from "../../../../settings/agent-access/document";
 import type { AskFrame } from "../../push/push-frames";
 import type { PluginRequestDecision, PluginRequestFrame } from "./plugin-request-frame";
@@ -20,6 +20,9 @@ export interface SettingsRequestFrame {
 /** Code points a decision's note keeps, the cap the why has on the card. */
 export const NOTE_MAX = 200;
 
+/** How long an expired or stopped request card stays visible before it leaves the Ask window. */
+export const ASK_LINGER_MS = 2_200;
+
 /** The user's pick on one Settings request: the paths they allowed (empty on Deny), and their trimmed note. */
 export interface SettingsRequestDecision {
   type: "settings_request";
@@ -28,7 +31,11 @@ export interface SettingsRequestDecision {
   note?: string;
 }
 
-/** What the Ask window shows: a push Ask, a Settings request or a Plugin request. */
-export type AskWindowFrame = AskFrame | SettingsRequestFrame | PluginRequestFrame;
-/** What the Ask window answers: an Ask's Answer, matched by ask_id, or a request's decision, matched by its type and request_id. */
+/** What the Ask window shows: a push Ask, a Settings request, a Plugin request, or a folder access request. */
+export type AskWindowFrame =
+  | AskFrame
+  | SettingsRequestFrame
+  | PluginRequestFrame
+  | LocalAccessRequestFrame;
+/** What the Ask window answers through the bridge: an Ask's Answer or a settings/plugin decision. */
 export type AskWindowAnswer = AskAnswer | SettingsRequestDecision | PluginRequestDecision;

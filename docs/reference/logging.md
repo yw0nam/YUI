@@ -288,6 +288,15 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 | `thread-reaction` | `reaction_tap.unlisted` | `cause` | The Threads window never got listed under a tap; the tap is dropped after ten tries (`debug` level). |
 | `thread-reaction` | `reaction_failed` | `cause`, `threadId?`, `error` | A reaction threw (`warn` level). |
 
+## Local access
+
+`src/io/chat/conversation/reset-conversation.ts` logs on Start fresh with the namespace of its caller, and the Rust store logs under no namespace.
+
+| Namespace | Event | Fields | When |
+|---|---|---|---|
+| `character-menu-ports`, `quick-controls` | `local_access_clear_failed` | `error` | Clearing the preset's folder access on Start fresh rejected; the new session still opens (`warn` level). |
+| Rust `local_access/mod.rs` | `local_access_snapshot_emit_failed` | `error` | Emitting the `local-access-snapshot` event failed (`warn` level). |
+
 ## Settings visit
 
 `features/settings-visit/ambient/settings-visit.ts` (namespace `settings-visit`) and `app/stage/wire-settings-visit.ts` (namespace `wire-settings-visit`) log in each pet window. `io/window/geometry/stage-spot.ts` (namespace `stage-spot`) logs in each settings window. `src-tauri/src/window_dock.rs` logs the native link, with no namespace.

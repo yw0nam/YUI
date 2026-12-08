@@ -275,8 +275,14 @@ One preset's right to read and write one Terminal, given by the user's Allow and
 _Avoid_: permission, grant, control
 
 **Access request**:
-A preset's pending read or write on a Terminal it has no access to, shown as the Allow / Deny card.
+A preset's pending read or write on a Terminal it has no access to, or its first read or search under a folder it has no Folder access to, shown as the Allow / Deny card in the Ask window. It ends with the user's answer, a timeout, a stopped turn, a closed window, Start fresh or Take back all.
 _Avoid_: prompt, approval dialog
+
+### Local files
+
+**Folder access**:
+One preset's right to read files under one folder for the session, given by the user's Allow on an Access request and ended by Take back, Take back all, Start fresh or quitting the app.
+_Avoid_: grant, permission
 
 ### Surfaces & periphery
 
@@ -382,7 +388,7 @@ Wiring for one backend agent, kept under `integrations/<agent>/` (the Hermes pla
 _Avoid_: adapter, connector
 
 **Client tool**:
-A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, address_character, yui_look_screen and yui_run.
+A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, address_character, yui_look_screen, yui_run, yui_read_file and yui_search_files.
 _Avoid_: in-app tool, local tool
 
 **yui API**:

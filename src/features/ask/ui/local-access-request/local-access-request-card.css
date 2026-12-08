@@ -1,0 +1,39 @@
+/* The folder access request card in the Ask window; shares layout and buttons with settings-request-card.css. Tokens in ../../../../ui/tokens.css. */
+
+/* Folder and target paths stay in Pretendard UI sans, never monospace. */
+.yui-local-card__box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-row);
+  background: var(--yui-field);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.yui-local-card__path {
+  font-family: var(--yui-font);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.yui-local-card__target {
+  color: var(--yui-text-dim);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-sub);
+  overflow-wrap: anywhere;
+}
+
+/* Expired phase line under the title, matching the Plugin request card's status line. */
+.yui-local-card__result {
+  margin: 0;
+  color: var(--yui-text-dim);
+  font-size: var(--yui-fs-body);
+  overflow-wrap: anywhere;
+}

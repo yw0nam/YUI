@@ -34,6 +34,8 @@ const ja: Record<string, string> = {
   "tool.file": "Reading…",
   "tool.read_file": "Reading…",
   "tool.write_file": "Writing…",
+  "tool.yui_read_file": "Reading files…",
+  "tool.yui_search_files": "Searching files…",
 
   // voice state labels
   "voice.state.idle": "待機中",
@@ -1267,6 +1269,26 @@ const ja: Record<string, string> = {
 
   // reasoning
   "think.chip": "思考",
+
+  // folder access
+  "local_access.os_blocked": "macOSがフォルダへのアクセスを止めました",
+  "local_access.os_blocked_other": "OSがフォルダへのアクセスを止めました",
+  "local_access.open_privacy": "プライバシー設定を開く",
+  "local_access.timed_out": "アクセス要求がタイムアウトしました",
+  "local_access.ask.title_read": "{name}がファイルを読もうとしています",
+  "local_access.ask.aria_folder": "返答を待っているフォルダアクセス要求",
+  "local_access.ask.scope_read": "このセッション中、このフォルダとサブフォルダのファイルを読みます",
+  "local_access.ask.foot_folder": "設定 › 権限でいつでも取り消せます。",
+  "local_access.ask.expired": "時間切れのためアクセスを許可しませんでした",
+  "local_access.perms.title": "フォルダアクセス",
+  "local_access.perms.take_back": "取り消す",
+  "local_access.perms.take_back_aria": "{preset}の{name}を取り消す",
+  "local_access.perms.take_back_all": "すべて取り消す",
+  "local_access.perms.note": "このセッション中だけ許可されます。YUIを終了するとすべて消えます。",
+  "local_access.perms.scope_read": "読み取り（サブフォルダを含む）",
+  "local_access.perms.empty":
+    "許可されたフォルダはまだありません。ファイルの読み取りを求められたときに許可してください。",
+  "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",
 
   // system tray
   "tray.toggle": "キャラクターを表示 / 非表示",

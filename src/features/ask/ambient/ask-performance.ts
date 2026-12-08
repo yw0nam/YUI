@@ -49,9 +49,12 @@ export interface AskPerformance {
   dispose(): void;
 }
 
-/** A card still waiting for the user's answer; a Plugin request past its answer takes none. */
+/** A card still waiting for the user's answer; a request past its answer takes none. */
 const answerable = (frame: AskWindowFrame): boolean =>
-  !(frame.type === "plugin_request" && frame.phase !== undefined);
+  !(
+    (frame.type === "plugin_request" || frame.type === "local_access_request") &&
+    frame.phase !== undefined
+  );
 
 export function createAskPerformance(deps: AskPerformanceDeps): AskPerformance {
   const allowBag = createShuffleBag();

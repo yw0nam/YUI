@@ -7,12 +7,11 @@ import type {
   PluginRequestFrame,
   RequestPlugin,
 } from "../../../../io/chat/tools/run/plugin-request-frame";
+import { ASK_LINGER_MS } from "../../../../io/chat/tools/run/settings-request-frame";
 import type { AskOwner, AskQueue } from "./ask-queue";
 
 /** How long the card waits from its arrival. */
 const WAIT_MS = 60_000;
-/** How long a card the turn stopped, or that expired, stays before it leaves. */
-const STOPPED_MS = 2_200;
 /** How long a card whose change succeeded stays before it leaves. */
 const DONE_MS = 1_200;
 
@@ -97,12 +96,12 @@ export function createPluginRequest(deps: {
         expired: () => {
           if (done) return;
           finish("no answer");
-          linger("expired", STOPPED_MS);
+          linger("expired", ASK_LINGER_MS);
         },
       };
       const stop = (): void => {
         finish("no answer");
-        linger("stopped", STOPPED_MS);
+        linger("stopped", ASK_LINGER_MS);
       };
       signal.addEventListener("abort", stop);
       deps.asks.put(owner, frame);

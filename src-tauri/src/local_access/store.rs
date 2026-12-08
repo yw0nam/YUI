@@ -1,0 +1,1358 @@
+//! Session-scoped local folder access, pending requests, and anchored operations.
+
+use super::fs_ops::{self, LocalOpResponse};
+use super::path_guard::{display_path, folder_for_request, map_io_error, resolve_parent_and_name};
+use cap_std::fs::Dir;
+use serde::Serialize;
+use std::path::{Path, PathBuf};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct FolderAccessRow {
+    pub id: String,
+    pub preset_id: String,
+    pub name: String,
+    pub display_path: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct LocalAccessRequest {
+    pub id: String,
+    pub preset_id: String,
+    pub kind: String,
+    pub folder_path: String,
+    pub target_path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
+    pub deadline: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+pub enum LocalAccessOutcome {
+    Allowed,
+    Denied {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        note: Option<String>,
+    },
+    Expired,
+    Stopped,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct LocalAccessSnapshot {
+    pub revision: u64,
+    pub folders: Vec<FolderAccessRow>,
+}
+
+#[derive(Clone, Debug)]
+struct FolderAccess {
+    id: String,
+    preset_id: String,
+    name: String,
+    canonical_path: PathBuf,
+    display_path: String,
+}
+
+impl FolderAccess {
+    fn to_row(&self) -> FolderAccessRow {
+        FolderAccessRow {
+            id: self.id.clone(),
+            preset_id: self.preset_id.clone(),
+            name: self.name.clone(),
+            display_path: self.display_path.clone(),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct Pending {
+    request: LocalAccessRequest,
+    window_label: String,
+    canonical_folder: PathBuf,
+    until: Instant,
+    outcome: Option<LocalAccessOutcome>,
+}
+
+struct State {
+    folders: Vec<FolderAccess>,
+    pending: Vec<Pending>,
+    next_id: u64,
+    asked: u64,
+    revision: u64,
+}
+
+impl State {
+    fn alloc_id(&mut self) -> String {
+        self.next_id += 1;
+        format!("access-{}", self.next_id)
+    }
+
+    fn snapshot(&self) -> LocalAccessSnapshot {
+        LocalAccessSnapshot {
+            revision: self.revision,
+            folders: self.folders.iter().map(FolderAccess::to_row).collect(),
+        }
+    }
+
+    fn find_folder(&self, preset_id: &str, canonical_path: &Path) -> Option<PathBuf> {
+        self.folders
+            .iter()
+            .filter(|f| f.preset_id == preset_id && canonical_path.starts_with(&f.canonical_path))
+            .map(|f| f.canonical_path.clone())
+            .max_by_key(|p| p.as_os_str().len())
+    }
+
+    fn find_exact_folder(&self, preset_id: &str, canonical_path: &Path) -> Option<PathBuf> {
+        self.folders
+            .iter()
+            .find(|f| f.preset_id == preset_id && f.canonical_path == canonical_path)
+            .map(|f| f.canonical_path.clone())
+    }
+
+    fn insert_folder(&mut self, preset_id: &str, canonical: PathBuf) -> FolderAccessRow {
+        // Remove narrower folder accesses inside this folder so revoking the parent leaves zero access.
+        self.folders
+            .retain(|f| f.preset_id != preset_id || !f.canonical_path.starts_with(&canonical));
+
+        let id = self.alloc_id();
+        let entry = FolderAccess {
+            id,
+            preset_id: preset_id.to_owned(),
+            name: path_name(&canonical),
+            display_path: display_path(&canonical),
+            canonical_path: canonical,
+        };
+        let row = entry.to_row();
+        self.folders.push(entry);
+        row
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn path_name(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| display_path(path))
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
+}
+
+fn ask_label(window_label: &str) -> Option<String> {
+    if window_label == "main" {
+        Some("ask".into())
+    } else {
+        window_label
+            .strip_prefix("pet-")
+            .map(|id| format!("ask-{id}"))
+    }
+}
+
+pub struct LocalAccessStore {
+    state: Mutex<State>,
+    changed: Condvar,
+    emit: Box<dyn Fn(&LocalAccessSnapshot) + Send + Sync>,
+    limit: Duration,
+}
+
+impl LocalAccessStore {
+    pub fn new(
+        limit: Duration,
+        emit: impl Fn(&LocalAccessSnapshot) + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            state: Mutex::new(State {
+                folders: Vec::new(),
+                pending: Vec::new(),
+                next_id: 0,
+                asked: 0,
+                revision: 0,
+            }),
+            changed: Condvar::new(),
+            emit: Box::new(emit),
+            limit,
+        }
+    }
+
+    fn publish(&self, mut state: MutexGuard<'_, State>) {
+        state.revision += 1;
+        let snapshot = state.snapshot();
+        drop(state);
+        self.changed.notify_all();
+        (self.emit)(&snapshot);
+    }
+
+    pub fn snapshot(&self) -> LocalAccessSnapshot {
+        lock(&self.state).snapshot()
+    }
+
+    fn authorize_or_request(
+        &self,
+        preset_id: &str,
+        window_label: &str,
+        raw_path: &str,
+        why: Option<&str>,
+    ) -> Result<(Dir, PathBuf, PathBuf), Box<LocalOpResponse>> {
+        let (canonical_parent, name) = resolve_parent_and_name(raw_path)?;
+        let display_target = match &name {
+            Some(n) => canonical_parent.join(n),
+            None => canonical_parent.clone(),
+        };
+
+        let mut state = lock(&self.state);
+        let now = Instant::now();
+        state
+            .pending
+            .retain(|p| p.until.checked_add(self.limit).is_none_or(|t| t > now));
+        let matched = if let Some(folder_root) = state.find_folder(preset_id, &canonical_parent) {
+            let mut rel = canonical_parent
+                .strip_prefix(&folder_root)
+                .unwrap_or_else(|_| Path::new(""))
+                .to_path_buf();
+            if let Some(n) = &name {
+                rel.push(n);
+            }
+            Some((folder_root, rel))
+        } else if name.is_some() {
+            state
+                .find_exact_folder(preset_id, &display_target)
+                .map(|folder_root| (folder_root, PathBuf::new()))
+        } else {
+            None
+        };
+        if let Some((folder_root, rel)) = matched {
+            drop(state);
+            let dir = Dir::open_ambient_dir(&folder_root, cap_std::ambient_authority())
+                .map_err(|e| Box::new(map_io_error(&folder_root, e)))?;
+            return Ok((dir, rel, display_target));
+        }
+        drop(state);
+
+        let canonical_folder = folder_for_request(&display_target, &canonical_parent)?;
+
+        let mut state = lock(&self.state);
+        state.asked += 1;
+        let request = LocalAccessRequest {
+            id: format!("r{}", state.asked),
+            preset_id: preset_id.to_owned(),
+            kind: "folder_read".into(),
+            folder_path: display_path(&canonical_folder),
+            target_path: display_path(&display_target),
+            why: why.map(str::to_owned),
+            deadline: now_ms() + self.limit.as_millis() as u64,
+        };
+        state.pending.push(Pending {
+            request: request.clone(),
+            window_label: window_label.to_owned(),
+            canonical_folder,
+            until: Instant::now() + self.limit,
+            outcome: None,
+        });
+        Err(Box::new(LocalOpResponse::NeedsAccess { request }))
+    }
+
+    pub fn read_file(
+        &self,
+        preset_id: &str,
+        window_label: &str,
+        path: &str,
+        offset: Option<usize>,
+        limit: Option<usize>,
+        why: Option<&str>,
+    ) -> LocalOpResponse {
+        let (dir, rel, display_target) =
+            match self.authorize_or_request(preset_id, window_label, path, why) {
+                Ok(triple) => triple,
+                Err(resp) => return *resp,
+            };
+        fs_ops::read_file(&dir, &rel, &display_target, offset, limit)
+    }
+
+    pub fn search_files(
+        &self,
+        preset_id: &str,
+        window_label: &str,
+        path: &str,
+        query: &str,
+        regex: Option<bool>,
+        why: Option<&str>,
+    ) -> LocalOpResponse {
+        if query.is_empty() {
+            return LocalOpResponse::Error {
+                message: "error: query must not be empty".into(),
+            };
+        }
+        let (dir, rel, display_root) =
+            match self.authorize_or_request(preset_id, window_label, path, why) {
+                Ok(triple) => triple,
+                Err(resp) => return *resp,
+            };
+        fs_ops::search_files(&dir, &rel, &display_root, query, regex)
+    }
+
+    pub fn wait(&self, request_id: &str) -> LocalAccessOutcome {
+        let mut state = lock(&self.state);
+        loop {
+            let Some(index) = state
+                .pending
+                .iter()
+                .position(|p| p.request.id == request_id)
+            else {
+                return LocalAccessOutcome::Stopped;
+            };
+            if let Some(outcome) = state.pending[index].outcome.clone() {
+                state.pending.remove(index);
+                return outcome;
+            }
+            let remaining = state.pending[index]
+                .until
+                .saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                state.pending.remove(index);
+                return LocalAccessOutcome::Expired;
+            }
+            state = self
+                .changed
+                .wait_timeout(state, remaining)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+    }
+
+    pub fn answer(
+        &self,
+        request_id: &str,
+        caller_label: &str,
+        allow: bool,
+        note: Option<String>,
+    ) -> Result<(), String> {
+        let mut state = lock(&self.state);
+        let Some(index) = state
+            .pending
+            .iter()
+            .position(|p| p.request.id == request_id)
+        else {
+            return Err(format!("error: unknown request: {request_id}"));
+        };
+        if state.pending[index].outcome.is_some() {
+            return Err(format!("error: unknown request: {request_id}"));
+        }
+        let expected_ask = ask_label(&state.pending[index].window_label);
+        if expected_ask.as_deref() != Some(caller_label) {
+            return Err("error: only the Ask window can answer".into());
+        }
+        if Instant::now() >= state.pending[index].until {
+            state.pending[index].outcome = Some(LocalAccessOutcome::Expired);
+            drop(state);
+            self.changed.notify_all();
+            return Err("error: request expired".into());
+        }
+
+        if !allow {
+            let note = note
+                .filter(|n| !n.is_empty())
+                .map(|n| n.chars().take(200).collect());
+            state.pending[index].outcome = Some(LocalAccessOutcome::Denied { note });
+            drop(state);
+            self.changed.notify_all();
+            return Ok(());
+        }
+
+        let preset_id = state.pending[index].request.preset_id.clone();
+        let canonical_folder = state.pending[index].canonical_folder.clone();
+        state.pending[index].outcome = Some(LocalAccessOutcome::Allowed);
+        for pending in &mut state.pending {
+            if pending.outcome.is_none()
+                && pending.request.preset_id == preset_id
+                && pending.canonical_folder.starts_with(&canonical_folder)
+            {
+                pending.outcome = Some(LocalAccessOutcome::Allowed);
+            }
+        }
+        state.insert_folder(&preset_id, canonical_folder);
+        self.publish(state);
+        Ok(())
+    }
+
+    pub fn cancel(&self, request_id: &str) {
+        let mut state = lock(&self.state);
+        if let Some(pending) = state
+            .pending
+            .iter_mut()
+            .find(|p| p.request.id == request_id && p.outcome.is_none())
+        {
+            pending.outcome = Some(LocalAccessOutcome::Stopped);
+            drop(state);
+            self.changed.notify_all();
+        }
+    }
+
+    pub fn window_closed(&self, label: &str) {
+        let mut state = lock(&self.state);
+        let mut changed = false;
+        for pending in &mut state.pending {
+            if pending.outcome.is_none()
+                && (pending.window_label == label
+                    || ask_label(&pending.window_label).as_deref() == Some(label))
+            {
+                pending.outcome = Some(LocalAccessOutcome::Stopped);
+                changed = true;
+            }
+        }
+        if changed {
+            drop(state);
+            self.changed.notify_all();
+        }
+    }
+
+    pub fn clear_preset(&self, preset_id: &str) {
+        let mut state = lock(&self.state);
+        let before = state.folders.len();
+        state.folders.retain(|f| f.preset_id != preset_id);
+        let mut pending_changed = false;
+        for pending in &mut state.pending {
+            if pending.outcome.is_none() && pending.request.preset_id == preset_id {
+                pending.outcome = Some(LocalAccessOutcome::Denied { note: None });
+                pending_changed = true;
+            }
+        }
+        if state.folders.len() != before {
+            self.publish(state);
+        } else if pending_changed {
+            drop(state);
+            self.changed.notify_all();
+        }
+    }
+
+    pub fn take_back(&self, id: &str) -> Result<(), String> {
+        let mut state = lock(&self.state);
+        let idx = state
+            .folders
+            .iter()
+            .position(|f| f.id == id)
+            .ok_or_else(|| format!("error: unknown folder access: {id}"))?;
+        state.folders.remove(idx);
+        self.publish(state);
+        Ok(())
+    }
+
+    pub fn take_back_all(&self) {
+        let mut state = lock(&self.state);
+        let had_folders = !state.folders.is_empty();
+        state.folders.clear();
+        let mut pending_changed = false;
+        for pending in &mut state.pending {
+            if pending.outcome.is_none() {
+                pending.outcome = Some(LocalAccessOutcome::Denied { note: None });
+                pending_changed = true;
+            }
+        }
+        if had_folders {
+            self.publish(state);
+        } else if pending_changed {
+            drop(state);
+            self.changed.notify_all();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+    use std::thread;
+    use tempfile::tempdir;
+
+    fn store(limit: Duration) -> LocalAccessStore {
+        LocalAccessStore::new(limit, |_| {})
+    }
+
+    fn require_needs_access(resp: LocalOpResponse) -> LocalAccessRequest {
+        match resp {
+            LocalOpResponse::NeedsAccess { request } => request,
+            other => panic!("expected NeedsAccess, got {other:?}"),
+        }
+    }
+
+    fn allow_folder_via_answer(
+        store: &LocalAccessStore,
+        preset_id: &str,
+        folder: &Path,
+    ) -> FolderAccessRow {
+        let req = require_needs_access(store.read_file(
+            preset_id,
+            "main",
+            &folder.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        store.answer(&req.id, "ask", true, None).unwrap();
+        assert_eq!(store.wait(&req.id), LocalAccessOutcome::Allowed);
+        assert!(matches!(
+            store.read_file(
+                preset_id,
+                "main",
+                &folder.to_string_lossy(),
+                None,
+                None,
+                None
+            ),
+            LocalOpResponse::Ok { .. }
+        ));
+        let expected_display = display_path(&std::fs::canonicalize(folder).unwrap());
+        store
+            .snapshot()
+            .folders
+            .into_iter()
+            .find(|row| row.preset_id == preset_id && row.display_path == expected_display)
+            .expect("expected granted folder in snapshot")
+    }
+
+    #[test]
+    fn ungranted_read_records_separate_requests_with_display_paths() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("hello.txt");
+        std::fs::write(&file, "world").unwrap();
+        let canonical_dir = std::fs::canonicalize(dir.path()).unwrap();
+        let canonical_file = std::fs::canonicalize(&file).unwrap();
+
+        let store = store(Duration::from_secs(5));
+        let req1 = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            Some("check notes"),
+        ));
+        assert_eq!(req1.preset_id, "p1");
+        assert_eq!(req1.kind, "folder_read");
+        assert_eq!(req1.folder_path, canonical_dir.to_string_lossy());
+        assert_eq!(req1.target_path, canonical_file.to_string_lossy());
+        assert_eq!(req1.why.as_deref(), Some("check notes"));
+        assert!(req1.id.starts_with('r'));
+
+        let req2 = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_ne!(req1.id, req2.id);
+    }
+
+    #[test]
+    fn answer_from_ask_allows_read_and_consumes_request_once() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "hello").unwrap();
+        let store = Arc::new(store(Duration::from_secs(5)));
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+
+        let wait_store = store.clone();
+        let req_id = req.id.clone();
+        let waiter = thread::spawn(move || wait_store.wait(&req_id));
+
+        store.answer(&req.id, "ask", true, None).unwrap();
+        assert_eq!(waiter.join().unwrap(), LocalAccessOutcome::Allowed);
+        assert!(matches!(
+            store.read_file("p1", "main", &file.to_string_lossy(), None, None, None),
+            LocalOpResponse::Ok { .. }
+        ));
+        assert_eq!(store.snapshot().folders.len(), 1);
+        assert!(store.answer(&req.id, "ask", true, None).is_err());
+    }
+
+    #[test]
+    fn answer_from_non_ask_or_wrong_pet_ask_is_refused_and_stays_pending() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "hello").unwrap();
+
+        let store = Arc::new(store(Duration::from_secs(5)));
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "pet-a",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+
+        assert!(store.answer(&req.id, "pet-a", true, None).is_err());
+        assert!(store.answer(&req.id, "ask-b", true, None).is_err());
+        assert!(store.answer(&req.id, "settings", true, None).is_err());
+
+        // Still pending: the matching Ask window can still answer it.
+        store.answer(&req.id, "ask-a", true, None).unwrap();
+        assert_eq!(store.wait(&req.id), LocalAccessOutcome::Allowed);
+    }
+
+    #[test]
+    fn answer_checks_caller_label_before_expiry() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "hello").unwrap();
+
+        let store = store(Duration::from_millis(10));
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "pet-a",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        thread::sleep(Duration::from_millis(25));
+
+        assert_eq!(
+            store.answer(&req.id, "pet-a", true, None),
+            Err("error: only the Ask window can answer".into())
+        );
+        assert_eq!(
+            store.answer(&req.id, "ask-a", true, None),
+            Err("error: request expired".into())
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ungranted_symlink_requests_its_parent_folder_and_refuses_on_retry() {
+        let dir_a = tempdir().unwrap();
+        let dir_b = tempdir().unwrap();
+        let target_b = dir_b.path().join("f.txt");
+        std::fs::write(&target_b, "secret").unwrap();
+        let link = dir_a.path().join("link");
+        std::os::unix::fs::symlink(&target_b, &link).unwrap();
+
+        let canonical_a = std::fs::canonicalize(dir_a.path()).unwrap();
+        let expected_target = canonical_a.join("link");
+
+        let store = store(Duration::from_secs(5));
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &link.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(req.folder_path, display_path(&canonical_a));
+        assert_eq!(req.target_path, display_path(&expected_target));
+
+        store.answer(&req.id, "ask", true, None).unwrap();
+        assert_eq!(store.wait(&req.id), LocalAccessOutcome::Allowed);
+        assert_eq!(
+            store.read_file("p1", "main", &link.to_string_lossy(), None, None, None),
+            LocalOpResponse::Error {
+                message: "error: refused to follow symlink".into()
+            }
+        );
+    }
+
+    #[test]
+    fn deny_with_note_returns_denied_and_grants_no_access() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "hello").unwrap();
+        let store = Arc::new(store(Duration::from_secs(5)));
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+
+        store
+            .answer(&req.id, "ask", false, Some("not that folder".into()))
+            .unwrap();
+        assert_eq!(
+            store.wait(&req.id),
+            LocalAccessOutcome::Denied {
+                note: Some("not that folder".into()),
+            }
+        );
+        assert!(matches!(
+            store.read_file("p1", "main", &file.to_string_lossy(), None, None, None),
+            LocalOpResponse::NeedsAccess { .. }
+        ));
+        assert!(store.snapshot().folders.is_empty());
+    }
+
+    #[test]
+    fn unanswered_request_expires_after_limit() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "hello").unwrap();
+
+        let store = store(Duration::from_millis(30));
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+
+        assert_eq!(store.wait(&req.id), LocalAccessOutcome::Expired);
+    }
+
+    #[test]
+    fn cancel_stops_pending_request() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "a").unwrap();
+
+        let store = store(Duration::from_secs(5));
+        let req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        store.cancel(&req.id);
+        assert_eq!(store.wait(&req.id), LocalAccessOutcome::Stopped);
+    }
+
+    #[test]
+    fn window_closed_stops_matching_pet_and_ask_requests() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "a").unwrap();
+
+        let store = store(Duration::from_secs(5));
+        let r_pet = require_needs_access(store.read_file(
+            "p1",
+            "pet-1",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        store.window_closed("pet-1");
+        assert_eq!(store.wait(&r_pet.id), LocalAccessOutcome::Stopped);
+
+        let r_ask = require_needs_access(store.read_file(
+            "p1",
+            "pet-2",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        store.window_closed("ask-2");
+        assert_eq!(store.wait(&r_ask.id), LocalAccessOutcome::Stopped);
+    }
+
+    #[test]
+    fn allowing_parent_allows_sibling_pending_request_under_it() {
+        let dir = tempdir().unwrap();
+        let sub = dir.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        let f1 = dir.path().join("a.txt");
+        let f2 = sub.join("b.txt");
+        std::fs::write(&f1, "a").unwrap();
+        std::fs::write(&f2, "b").unwrap();
+
+        let store = store(Duration::from_secs(5));
+        let r_parent = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &f1.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        let r_child = require_needs_access(store.read_file(
+            "p1",
+            "pet-3",
+            &f2.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        store.answer(&r_parent.id, "ask", true, None).unwrap();
+        assert_eq!(store.wait(&r_parent.id), LocalAccessOutcome::Allowed);
+        assert_eq!(store.wait(&r_child.id), LocalAccessOutcome::Allowed);
+    }
+
+    #[test]
+    fn clear_preset_denies_pending_and_removes_only_target_preset_access() {
+        let dir = tempdir().unwrap();
+        let f1 = dir.path().join("a.txt");
+        std::fs::write(&f1, "a").unwrap();
+
+        let other = tempdir().unwrap();
+        let other_file = other.path().join("c.txt");
+        std::fs::write(&other_file, "c").unwrap();
+
+        let store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&store, "p1", dir.path());
+        allow_folder_via_answer(&store, "p2", other.path());
+
+        let r_p1_pending = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &other_file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        store.clear_preset("p1");
+        assert_eq!(
+            store.wait(&r_p1_pending.id),
+            LocalAccessOutcome::Denied { note: None }
+        );
+        assert!(matches!(
+            store.read_file("p1", "main", &f1.to_string_lossy(), None, None, None),
+            LocalOpResponse::NeedsAccess { .. }
+        ));
+        assert!(matches!(
+            store.read_file(
+                "p2",
+                "main",
+                &other_file.to_string_lossy(),
+                None,
+                None,
+                None
+            ),
+            LocalOpResponse::Ok { .. }
+        ));
+        assert_eq!(store.snapshot().folders.len(), 1);
+    }
+
+    #[test]
+    fn take_back_all_clears_all_access_and_denies_pending_requests() {
+        let dir = tempdir().unwrap();
+        let f1 = dir.path().join("a.txt");
+        std::fs::write(&f1, "a").unwrap();
+
+        let other = tempdir().unwrap();
+        let other_file = other.path().join("c.txt");
+        std::fs::write(&other_file, "c").unwrap();
+
+        let store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&store, "p2", other.path());
+        let r_p2_pending = require_needs_access(store.read_file(
+            "p2",
+            "main",
+            &f1.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        store.take_back_all();
+        assert_eq!(
+            store.wait(&r_p2_pending.id),
+            LocalAccessOutcome::Denied { note: None }
+        );
+        assert!(store.snapshot().folders.is_empty());
+        assert!(matches!(
+            store.read_file(
+                "p2",
+                "main",
+                &other_file.to_string_lossy(),
+                None,
+                None,
+                None
+            ),
+            LocalOpResponse::NeedsAccess { .. }
+        ));
+    }
+
+    #[test]
+    fn parent_folder_access_replaces_child_and_take_back_leaves_no_access() {
+        let dir = tempdir().unwrap();
+        let sub = dir.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        let file = sub.join("note.txt");
+        std::fs::write(&file, "hi").unwrap();
+
+        let revisions = Arc::new(Mutex::new(Vec::new()));
+        let rev_clone = revisions.clone();
+        let store = LocalAccessStore::new(Duration::from_secs(5), move |snap| {
+            rev_clone.lock().unwrap().push(snap.revision);
+        });
+
+        allow_folder_via_answer(&store, "p1", &sub);
+        let parent_access = allow_folder_via_answer(&store, "p1", dir.path());
+
+        assert_eq!(store.snapshot().folders.len(), 1);
+        assert!(matches!(
+            store.read_file("p1", "main", &file.to_string_lossy(), None, None, None),
+            LocalOpResponse::Ok { .. }
+        ));
+
+        store.take_back(&parent_access.id).unwrap();
+        assert!(store.snapshot().folders.is_empty());
+        assert!(matches!(
+            store.read_file("p1", "main", &file.to_string_lossy(), None, None, None),
+            LocalOpResponse::NeedsAccess { .. }
+        ));
+        assert!(store.take_back(&parent_access.id).is_err());
+        assert_eq!(*revisions.lock().unwrap(), vec![1, 2, 3]);
+    }
+
+    #[test]
+    fn containment_and_truncation_through_store() {
+        let allowed = tempdir().unwrap();
+        let outside = tempdir().unwrap();
+        let secret = outside.path().join("secret.txt");
+        std::fs::write(&secret, "top secret").unwrap();
+
+        let store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&store, "p1", allowed.path());
+
+        // .. path traversal is refused.
+        let traversal = format!("{}/../secret.txt", allowed.path().to_string_lossy());
+        assert_eq!(
+            store.read_file("p1", "main", &traversal, None, None, None),
+            LocalOpResponse::Error {
+                message: "error: path traversal (..) is not allowed".into()
+            }
+        );
+
+        // Symlink inside allowed pointing outside is refused (not needs_access),
+        // while a symlink to a file inside the same folder is read.
+        #[cfg(unix)]
+        {
+            let escape_link = allowed.path().join("escape.txt");
+            std::os::unix::fs::symlink(&secret, &escape_link).unwrap();
+            assert_eq!(
+                store.read_file(
+                    "p1",
+                    "main",
+                    &escape_link.to_string_lossy(),
+                    None,
+                    None,
+                    None
+                ),
+                LocalOpResponse::Error {
+                    message: "error: refused to follow symlink".into()
+                }
+            );
+
+            let escape_dir = allowed.path().join("escape_dir");
+            std::os::unix::fs::symlink(outside.path(), &escape_dir).unwrap();
+            assert_eq!(
+                store.search_files(
+                    "p1",
+                    "main",
+                    &escape_dir.to_string_lossy(),
+                    "secret",
+                    None,
+                    None
+                ),
+                LocalOpResponse::Error {
+                    message: "error: refused to follow symlink".into()
+                }
+            );
+
+            let inside_target = allowed.path().join("inside.txt");
+            std::fs::write(&inside_target, "safe inside").unwrap();
+            let inside_link = allowed.path().join("inside_link.txt");
+            std::os::unix::fs::symlink("inside.txt", &inside_link).unwrap();
+            match store.read_file(
+                "p1",
+                "main",
+                &inside_link.to_string_lossy(),
+                None,
+                None,
+                None,
+            ) {
+                LocalOpResponse::Ok { text, .. } => assert!(text.contains("safe inside")),
+                other => panic!("expected Ok for internal symlink, got {other:?}"),
+            }
+        }
+
+        // First line > 32 KiB is returned cut with [line cut at 32 KiB] and offset=2.
+        let long_file = allowed.path().join("long.txt");
+        let long_line = "a".repeat(40 * 1024);
+        std::fs::write(&long_file, format!("{long_line}\nsecond\n")).unwrap();
+        match store.read_file(
+            "p1",
+            "main",
+            &long_file.to_string_lossy(),
+            Some(1),
+            None,
+            None,
+        ) {
+            LocalOpResponse::Ok { text, .. } => {
+                assert!(text.len() <= 32 * 1024);
+                assert!(text.contains("[line cut at 32 KiB]"));
+                assert!(text.contains("[truncated; use offset=2 to continue]"));
+            }
+            other => panic!("expected Ok, got {other:?}"),
+        }
+
+        // Truncated directory listing stays within 32 KiB.
+        let big_dir = allowed.path().join("big_dir");
+        std::fs::create_dir(&big_dir).unwrap();
+        for i in 0..250 {
+            let name = format!("file_{i:03}_{}.txt", "x".repeat(160));
+            std::fs::write(big_dir.join(name), "").unwrap();
+        }
+        match store.read_file(
+            "p1",
+            "main",
+            &big_dir.to_string_lossy(),
+            None,
+            Some(250),
+            None,
+        ) {
+            LocalOpResponse::Ok { text, .. } => {
+                assert!(text.len() <= 32 * 1024);
+                assert!(text.contains("[truncated; use offset="));
+            }
+            other => panic!("expected Ok, got {other:?}"),
+        }
+
+        // Unreadable search root is an error, not "No matches.".
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let locked = allowed.path().join("locked");
+            std::fs::create_dir(&locked).unwrap();
+            std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+            let res = store.search_files("p1", "main", &locked.to_string_lossy(), "q", None, None);
+            std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
+            assert!(matches!(
+                res,
+                LocalOpResponse::OsPermissionDenied { .. } | LocalOpResponse::Error { .. }
+            ));
+        }
+    }
+
+    #[test]
+    fn read_file_supports_line_paging_dirs_images_and_rejects_binaries() {
+        let dir = tempdir().unwrap();
+        let store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&store, "p1", dir.path());
+
+        let txt = dir.path().join("lines.txt");
+        std::fs::write(&txt, "alpha\nbeta\ngamma\n").unwrap();
+        match store.read_file("p1", "main", &txt.to_string_lossy(), Some(2), Some(2), None) {
+            LocalOpResponse::Ok { text, images } => {
+                assert!(images.is_none());
+                assert!(text.contains("2\tbeta"));
+                assert!(text.contains("3\tgamma"));
+                assert!(!text.contains("1\talpha"));
+            }
+            other => panic!("expected Ok, got {other:?}"),
+        }
+
+        let sub = dir.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        match store.read_file(
+            "p1",
+            "main",
+            &dir.path().to_string_lossy(),
+            None,
+            None,
+            None,
+        ) {
+            LocalOpResponse::Ok { text, .. } => {
+                assert!(text.contains("[file] \"lines.txt\""));
+                assert!(text.contains("[dir] \"sub\""));
+            }
+            other => panic!("expected Ok, got {other:?}"),
+        }
+
+        let png_path = dir.path().join("dot.png");
+        let img = image::RgbaImage::new(1, 1);
+        img.save(&png_path).unwrap();
+        match store.read_file("p1", "main", &png_path.to_string_lossy(), None, None, None) {
+            LocalOpResponse::Ok { images, .. } => {
+                let imgs = images.expect("expected image data url");
+                assert_eq!(imgs.len(), 1);
+                assert!(imgs[0].starts_with("data:image/png;base64,"));
+            }
+            other => panic!("expected Ok image, got {other:?}"),
+        }
+        assert!(matches!(
+            store.read_file(
+                "p1",
+                "main",
+                &png_path.to_string_lossy(),
+                Some(1),
+                None,
+                None
+            ),
+            LocalOpResponse::Error { .. }
+        ));
+
+        let bin = dir.path().join("blob.bin");
+        std::fs::write(&bin, [0xff, 0xfe, 0x00, 0x01]).unwrap();
+        assert_eq!(
+            store.read_file("p1", "main", &bin.to_string_lossy(), None, None, None),
+            LocalOpResponse::Error {
+                message: "error: unsupported file type".into()
+            }
+        );
+    }
+
+    #[test]
+    fn search_files_supports_literal_regex_skips_ignored_dirs_and_reports_no_matches() {
+        let dir = tempdir().unwrap();
+        std::fs::create_dir(dir.path().join(".git")).unwrap();
+        std::fs::write(dir.path().join(".git").join("config"), "needle").unwrap();
+        std::fs::write(dir.path().join("hello.txt"), "first\nneedle here\n").unwrap();
+
+        let store = store(Duration::from_secs(5));
+        allow_folder_via_answer(&store, "p1", dir.path());
+
+        match store.search_files(
+            "p1",
+            "main",
+            &dir.path().to_string_lossy(),
+            "needle",
+            None,
+            None,
+        ) {
+            LocalOpResponse::Ok { text, .. } => {
+                assert!(text.contains("L\t\"hello.txt\"\t2\tneedle here"));
+                assert!(!text.contains(".git"));
+            }
+            other => panic!("expected Ok, got {other:?}"),
+        }
+
+        assert_eq!(
+            store.search_files(
+                "p1",
+                "main",
+                &dir.path().to_string_lossy(),
+                "[",
+                Some(true),
+                None,
+            ),
+            LocalOpResponse::Error {
+                message: "error: invalid regex".into()
+            }
+        );
+
+        match store.search_files(
+            "p1",
+            "main",
+            &dir.path().to_string_lossy(),
+            "absent_xyz",
+            None,
+            None,
+        ) {
+            LocalOpResponse::Ok { text, .. } => assert_eq!(text, "No matches."),
+            other => panic!("expected Ok, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn error_message_carries_single_error_prefix() {
+        let dir = tempdir().unwrap();
+        let missing = dir.path().join("does_not_exist.txt");
+        let store = store(Duration::from_secs(5));
+        match store.read_file("p1", "main", &missing.to_string_lossy(), None, None, None) {
+            LocalOpResponse::Error { message } => {
+                assert!(message.starts_with("error: "));
+                assert!(!message.starts_with("error: error: "));
+            }
+            other => panic!("expected Error, got {other:?}"),
+        }
+        assert_eq!(
+            store.read_file("p1", "main", "", None, None, None),
+            LocalOpResponse::Error {
+                message: "error: path must not be empty".into()
+            }
+        );
+    }
+
+    #[test]
+    fn blocked_waiter_wakes_on_every_outcome_path() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "hello").unwrap();
+
+        type TriggerFn = Box<dyn Fn(&LocalAccessStore, &str)>;
+        let cases: Vec<(&str, TriggerFn, LocalAccessOutcome)> = vec![
+            (
+                "allow",
+                Box::new(|s, id| s.answer(id, "ask", true, None).unwrap()),
+                LocalAccessOutcome::Allowed,
+            ),
+            (
+                "deny",
+                Box::new(|s, id| s.answer(id, "ask", false, Some("no".into())).unwrap()),
+                LocalAccessOutcome::Denied {
+                    note: Some("no".into()),
+                },
+            ),
+            (
+                "cancel",
+                Box::new(|s, id| s.cancel(id)),
+                LocalAccessOutcome::Stopped,
+            ),
+            (
+                "window_closed",
+                Box::new(|s, _id| s.window_closed("ask")),
+                LocalAccessOutcome::Stopped,
+            ),
+            (
+                "clear_preset",
+                Box::new(|s, _id| s.clear_preset("p1")),
+                LocalAccessOutcome::Denied { note: None },
+            ),
+            (
+                "take_back_all",
+                Box::new(|s, _id| s.take_back_all()),
+                LocalAccessOutcome::Denied { note: None },
+            ),
+        ];
+
+        for (name, trigger, expected) in cases {
+            let store = Arc::new(store(Duration::from_secs(5)));
+            let req = require_needs_access(store.read_file(
+                "p1",
+                "main",
+                &file.to_string_lossy(),
+                None,
+                None,
+                None,
+            ));
+
+            let wait_store = store.clone();
+            let req_id = req.id.clone();
+            let waiter = thread::spawn(move || wait_store.wait(&req_id));
+
+            thread::sleep(Duration::from_millis(50));
+            let started = Instant::now();
+            trigger(&store, &req.id);
+            let outcome = waiter.join().unwrap();
+            let elapsed = started.elapsed();
+
+            assert_eq!(outcome, expected, "{name}");
+            assert!(
+                elapsed < Duration::from_secs(1),
+                "{name} waited {elapsed:?} instead of waking immediately"
+            );
+        }
+    }
+
+    #[test]
+    fn expired_pending_entries_are_pruned_on_new_request() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "hello").unwrap();
+
+        let store = store(Duration::from_millis(40));
+        let old_req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+
+        // Past deadline (40ms) but before until + limit (80ms): new request does not prune it.
+        thread::sleep(Duration::from_millis(55));
+        let _mid_req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(store.wait(&old_req.id), LocalAccessOutcome::Expired);
+
+        // Past until + limit (80ms): new request prunes the abandoned entry.
+        let abandoned_req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        thread::sleep(Duration::from_millis(95));
+        let _late_req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+        assert_eq!(store.wait(&abandoned_req.id), LocalAccessOutcome::Stopped);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn special_files_are_refused_in_read_and_skipped_in_search() {
+        let dir = tempdir().unwrap();
+        let fifo = dir.path().join("pipe");
+        let status = std::process::Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        std::fs::write(dir.path().join("ok.txt"), "needle\n").unwrap();
+
+        let store = Arc::new(store(Duration::from_secs(5)));
+        allow_folder_via_answer(&store, "p1", dir.path());
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        let s = store.clone();
+        let fifo_str = fifo.to_string_lossy().into_owned();
+        thread::spawn(move || {
+            let _ = tx.send(s.read_file("p1", "main", &fifo_str, None, None, None));
+        });
+        let read_res = rx
+            .recv_timeout(Duration::from_millis(500))
+            .expect("read_file blocked on FIFO instead of refusing unsupported file type");
+        assert_eq!(
+            read_res,
+            LocalOpResponse::Error {
+                message: "error: unsupported file type".into()
+            }
+        );
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        let s = store.clone();
+        let dir_str = dir.path().to_string_lossy().into_owned();
+        thread::spawn(move || {
+            let _ = tx.send(s.search_files("p1", "main", &dir_str, "needle", None, None));
+        });
+        let search_res = rx
+            .recv_timeout(Duration::from_millis(500))
+            .expect("search_files blocked on FIFO instead of skipping it");
+        match search_res {
+            LocalOpResponse::Ok { text, .. } => {
+                assert!(text.contains("L\t\"ok.txt\"\t1\tneedle"));
+                assert!(!text.contains("pipe"));
+            }
+            other => panic!("expected Ok, got {other:?}"),
+        }
+    }
+}

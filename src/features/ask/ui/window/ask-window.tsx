@@ -14,6 +14,11 @@ import { RefMount } from "../../../../ui/ref-mount/ref-mount";
 import type { AskCardHandle } from "../card/ask-card";
 import { AskCard } from "../card/ask-card";
 import { AskPrompt } from "../card/ask-prompt";
+import {
+  type LocalAccessAnswerPort,
+  LocalAccessRequestCard,
+  localAccessRequestTitle,
+} from "../local-access-request/local-access-request-card";
 import { PluginRequestCard, pluginRequestTitle } from "../plugin-request/plugin-request-card";
 import {
   SettingsRequestCard,
@@ -43,6 +48,8 @@ export interface AskWindowProps {
   face?: HTMLElement;
   /** Sends an answer; the first handler's result says whether it went out. */
   onAnswer(answer: AskWindowAnswer): boolean;
+  /** Sends a folder access answer directly to Rust. */
+  onLocalAccessAnswer: LocalAccessAnswerPort;
   /** 나중에, or Escape on a waiting card. */
   onLater(): void;
   /** A failed Plugin request's 닫기, or Escape on it. */
@@ -73,7 +80,11 @@ function PageTitle({ frame, id, hidden }: { frame: AskWindowFrame; id: string; h
   }
   return (
     <div className="yui-ask-window__title yui-settings-card__title" hidden={hidden}>
-      {frame.type === "settings_request" ? settingsRequestTitle(frame) : pluginRequestTitle(frame)}
+      {frame.type === "settings_request"
+        ? settingsRequestTitle(frame)
+        : frame.type === "plugin_request"
+          ? pluginRequestTitle(frame)
+          : localAccessRequestTitle(frame)}
     </div>
   );
 }
@@ -83,6 +94,7 @@ export function AskWindow({
   mount,
   face,
   onAnswer,
+  onLocalAccessAnswer,
   onLater,
   onDismiss,
   onHeight,
@@ -172,7 +184,10 @@ export function AskWindow({
               <span key={keyOf(frame)} className="yui-ask-window__time-slot" hidden={i !== at}>
                 <Countdown
                   expiresAt={
-                    frame.type === "plugin_request" && frame.phase ? undefined : frame.expires_at
+                    (frame.type === "plugin_request" || frame.type === "local_access_request") &&
+                    frame.phase
+                      ? undefined
+                      : frame.expires_at
                   }
                 />
               </span>
@@ -199,8 +214,10 @@ export function AskWindow({
                 />
               ) : frame.type === "settings_request" ? (
                 <SettingsRequestCard frame={frame} onDecision={onAnswer} />
-              ) : (
+              ) : frame.type === "plugin_request" ? (
                 <PluginRequestCard frame={frame} onDecision={onAnswer} onDismiss={onDismiss} />
+              ) : (
+                <LocalAccessRequestCard frame={frame} answer={onLocalAccessAnswer} />
               )}
             </div>
           );

@@ -1,0 +1,64 @@
+/* Session folder access rows inside Settings › Permissions › Folder access. */
+
+.yui-local-access__label {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yui-local-access__sub {
+  overflow-wrap: anywhere;
+}
+
+.yui-local-access__path {
+  font-family: var(--yui-font);
+  overflow-wrap: anywhere;
+}
+
+.yui-local-access__revoke {
+  flex: none;
+  white-space: nowrap;
+}
+
+.yui-local-access__revoke:disabled,
+.yui-local-access__revoke-all:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.yui-local-access__revoke:disabled:hover {
+  background: transparent;
+  border-color: var(--yui-danger-soft);
+  color: var(--yui-danger);
+}
+
+.yui-local-access__revoke-all:disabled:hover {
+  color: var(--yui-text-dim);
+}
+
+.yui-local-access__revoke-all:disabled:active {
+  transform: none;
+}
+
+.yui-local-access__title:focus {
+  outline: none;
+}
+
+.yui-local-access__title:focus-visible {
+  outline: 2px solid var(--yui-accent-soft);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius-link);
+}
+
+/* Aligns the shared error line with the section note above it. */
+.yui-local-access__err {
+  margin: 0 0.25rem 0.5rem;
+}
+
+.yui-local-empty {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+}

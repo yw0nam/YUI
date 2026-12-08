@@ -24,12 +24,15 @@ import { reloadFromStorage as reloadLocale } from "../../../../ui/i18n";
 import { applyTextScale } from "../../../../ui/theme/apply-text-scale";
 import { applyTheme } from "../../../../ui/theme/apply-theme";
 import { createAskBridge } from "../../io/bridge/ask-bridge";
+import type { LocalAccessAnswerPort } from "../../ui/local-access-request/local-access-request-card";
 import { createAskWindowView } from "../../ui/window/ask-window-view";
 import { linkAskPage } from "./link-ask-page";
 
 export async function wireAskPage(deps: {
   app: HTMLElement;
   lifecycle: { register(teardown: () => void): void; dispose(): void };
+  /** Sends a folder access answer directly to Rust. */
+  answerLocalAccess: LocalAccessAnswerPort;
 }): Promise<void> {
   const { register } = deps.lifecycle;
   document.documentElement.classList.add("yui-ask-page");
@@ -44,6 +47,7 @@ export async function wireAskPage(deps: {
     mount: deps.app,
     face: avatarEl(presetEntryFor(registry.get(), boundId), 32),
     startDragging: () => void startDragging("ask"),
+    answerLocalAccess: deps.answerLocalAccess,
   });
 
   // Drains LIFO, so registered in reverse of the teardown order.

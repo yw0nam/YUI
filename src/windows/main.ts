@@ -50,7 +50,7 @@ import { createWindowActiveHours, wireFocusEnded } from "../features/active-hour
 import { openCharacterMenuWindow } from "../features/character-menu";
 import { createMainThreads, wireThreadReactions, wireThreadsChip } from "../features/threads";
 import { micSettingsOpener } from "../io/voice/open-mic-settings";
-import { screenSettingsOpener } from "../io/window/capture/open-screen-settings";
+import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
 import { resolveScreenCapturer } from "../io/window/capture/tauri-screen";
 import { listenCurrentWindowBlur } from "../io/window/current-window";
 import { createDevtoolsWindowOpener } from "../io/window/openers/devtools-window";
@@ -206,7 +206,7 @@ async function bootstrap(): Promise<BootstrapHandle> {
 
   const screenCapturer = resolveScreenCapturer(() =>
     turnNotice.show(
-      screenBlockedNotice(screenSettingsOpener({ tauri: isTauri(), mac: isMacOS() })),
+      screenBlockedNotice(privacySettingsOpener("screen", { tauri: isTauri(), mac: isMacOS() })),
     ),
   );
   // Settings opens the current pet window's companion in Tauri or a browser popup.
