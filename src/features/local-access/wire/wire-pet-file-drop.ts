@@ -36,7 +36,7 @@ export interface WirePetFileDropDeps {
   unifiedShown: { get(): boolean; subscribe(cb: (shown: boolean) => void): () => void };
   setUnifiedEnabled(enabled: boolean): void;
   /** The stop sources the user can press: the composer's and the unified window's. */
-  stopSources: ReadonlyArray<(cb: () => void) => (() => void) | void>;
+  stopSources: ReadonlyArray<(cb: () => void) => (() => void) | undefined>;
   onSessionReset(cb: (presetId: string) => void): () => void;
 }
 
@@ -54,7 +54,7 @@ export function wirePetFileDrop({
   let disposed = false;
   let unlisten: (() => void) | undefined;
   let pills: DroppedItem[] = [];
-  // Bumped when a drop's tokens are dropped from under a late take.
+  // Bumped when a stop, Start fresh or the unified window invalidates an unsent token.
   let lifecycle = 0;
 
   const redraw = (): void => surfaces.setFilePills(pills);
@@ -83,7 +83,7 @@ export function wirePetFileDrop({
       discard(batch.map((item) => item.token));
       return;
     }
-    // A stop or a removal while the take waited: the batch is no longer wanted.
+    // A stop or Start fresh while the take waited: the batch is no longer wanted.
     if (generation !== lifecycle) {
       discard(batch.map((item) => item.token));
       return;
