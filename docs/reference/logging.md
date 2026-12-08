@@ -314,6 +314,7 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 | Rust `window_dock.rs` | `settings_stage_ended_emit_failed` | `window`, `error` | Telling the pet windows that the settings window `window` closed or miniaturized failed (`warn` level). |
 | Rust `window_dock.rs` | `window_dock_hide_unlink_failed` | `window`, `error` | Unlinking a docked window before the tray hides it failed (`warn` level). |
 | Rust `window_dock.rs` | `window_dock_show_relink_failed` | `window`, `error` | Linking a docked window again after the tray shows it failed (`warn` level). |
+| Rust `every_space.rs` | `every_space_failed` | `label`, `error` | Letting her floating window `label` join every macOS Space failed; it stays on the Space it opened on (`warn` level). |
 
 ## Render-failure fallback
 

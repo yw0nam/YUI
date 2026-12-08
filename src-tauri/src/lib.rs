@@ -67,6 +67,10 @@ mod window_frame;
 #[cfg(desktop)]
 mod threads_window;
 
+// Her floating windows join every macOS Space, fullscreen apps included.
+#[cfg(any(target_os = "macos", test))]
+mod every_space;
+
 // A pet window's native child link to its settings window (macOS).
 #[cfg(desktop)]
 mod window_dock;
