@@ -644,7 +644,13 @@ A PNG or JPEG returns `Image (<mime>, <w>x<h>, <bytes> bytes)` as the text and t
 
 A path that is relative, empty, holds a NUL byte or holds a `..` component is refused with an `error: ` message. So is a missing path.
 
-A symlink inside the folder is listed as `[link]`. A path that resolves outside the folder becomes an Access request for the folder it resolves under ([Folder access](#folder-access-and-the-ask-card)).
+A symlink as the last part of the path is followed while its target stays inside the folder the preset can read. It answers `error: refused to follow symlink` when the target leaves that folder.
+
+A symlink inside a searched folder is skipped, never followed, and a search whose starting path is a symlink that leaves the folder answers `error: refused to follow symlink`.
+
+When no folder the preset can read contains the path's parent, the whole path is resolved first, symlinks followed, and the Access request names the folder the resolved target sits in ([Folder access](#folder-access-and-the-ask-card)).
+
+A FIFO or other special file answers `error: unsupported file type` on a read, and a search skips it.
 
 ## yui_search_files
 
@@ -667,7 +673,7 @@ No hit answers `No matches.`. A search cut at 5 000 files with no hit answers `N
 
 ### Limits
 
-The walk covers at most 5 000 files and returns at most 100 hits in 32 KiB. It skips symlinks and the `.git`, `node_modules` and `target` folders, files over 1 MiB, and non-UTF-8 or NUL-containing files.
+The walk covers at most 5 000 files and returns at most 100 hits in 32 KiB. It skips symlinks, FIFOs and other special files, the `.git`, `node_modules` and `target` folders, files over 1 MiB, and non-UTF-8 or NUL-containing files.
 
 An unreadable starting folder is an `error: ` message; an unreadable folder below it is skipped. An invalid pattern answers `error: invalid regex`. A folder the preset has no Folder access to asks the user, as `yui_read_file` does.
 
@@ -675,7 +681,9 @@ An unreadable starting folder is an `error: ` message; an unreadable folder belo
 
 ### Asking
 
-The first read or search under a folder the preset has no Folder access to records a pending Access request in Rust and sends no result. The client shows an Ask card in that pet window's Ask window with the folder, the target path and the optional `why`, counting down 60 s. Only that pet window's Ask window answers it.
+The first read or search under a folder the preset has no Folder access to records a pending Access request in Rust and sends no result. The client shows an Ask card in that pet window's Ask window.
+
+The card carries the folder, the target path when it differs, and the optional `why`, and counts down 60 s. Only that pet window's Ask window answers it.
 
 ### Outcomes
 
