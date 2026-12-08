@@ -130,7 +130,6 @@ export function wirePetFileDrop({
 
   surfaces.onFileRemove((token) => {
     if (disposed) return;
-    lifecycle += 1;
     pills = pills.filter((item) => item.token !== token);
     redraw();
     discard([token]);
@@ -139,21 +138,46 @@ export function wirePetFileDrop({
   surfaces.setSubmitGate(() => {
     if (pills.length === 0) return null;
     const submitted = pills;
+    const generation = lifecycle;
+    // The send takes its pills now, so a × cannot race the activation.
+    pills = [];
+    redraw();
     return client
       .activateDropped(
         presetIdForWindow(),
         submitted.map((item) => item.token),
       )
-      .then((result) => {
-        const removed = new Set(
-          result.outcome === "attached" ? submitted.map((item) => item.token) : result.tokens,
-        );
-        // A pill dropped while the send waited is not part of what was sent, so it stays.
-        pills = pills.filter((item) => !removed.has(item.token));
-        redraw();
-        if (result.outcome === "attached") return { ok: true as const, files: result.files };
-        return { ok: false as const, message: t("local_access.activate_failed") };
-      });
+      .then(
+        (result) => {
+          if (lifecycle !== generation) {
+            // A stop, Start fresh or the unified window dropped what it could while the activation ran.
+            if (result.outcome === "unknown") {
+              const valid = submitted.filter((item) => !result.tokens.includes(item.token));
+              discard(valid.map((item) => item.token));
+            }
+            return result.outcome === "attached"
+              ? { ok: true as const, files: result.files }
+              : { ok: false as const, message: t("local_access.activate_failed") };
+          }
+          if (result.outcome === "attached") {
+            return { ok: true as const, files: result.files };
+          }
+          // Rust changed nothing, so its pills come back ahead of any pill dropped meanwhile.
+          const valid = submitted.filter((item) => !result.tokens.includes(item.token));
+          pills = [...valid, ...pills];
+          redraw();
+          return { ok: false as const, message: t("local_access.activate_failed") };
+        },
+        (error) => {
+          if (lifecycle === generation) {
+            pills = [...submitted, ...pills];
+            redraw();
+          } else {
+            discard(submitted.map((item) => item.token));
+          }
+          throw error;
+        },
+      );
   });
 
   const offStops = stopSources.map((subscribe) =>
