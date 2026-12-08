@@ -19,8 +19,6 @@ export type GatedSubmitHandler = (
 
 export interface SubmitGateRunner {
   set(gate: SubmitGate | null): void;
-  /** Whether a gate is registered, so a bare composer keeps its four-argument submit. */
-  has(): boolean;
   /** Delivers one submit through the gate; a later submit waits for every earlier one. */
   submit(run: (files: AttachedFile[]) => void, fail: (message: string) => void): void;
 }
@@ -42,32 +40,55 @@ export function createSubmitGateRunner(): SubmitGateRunner {
     else fail(result.message);
   };
 
+  const invokeGate = (
+    run: (files: AttachedFile[]) => void,
+    fail: (message: string) => void,
+  ): Promise<void> | void => {
+    let result: Promise<SubmitGateResult> | null;
+    try {
+      result = gate?.() ?? null;
+    } catch {
+      fail(t("local_access.activate_failed"));
+      return;
+    }
+    if (result === null) {
+      run([]);
+      return;
+    }
+    return settle(result).then((outcome) => apply(outcome, run, fail));
+  };
+
+  const queue = (run: (files: AttachedFile[]) => void, fail: (message: string) => void): void => {
+    pending += 1;
+    tail = tail
+      .then(() => invokeGate(run, fail))
+      .finally(() => {
+        pending -= 1;
+      })
+      .catch(() => {});
+  };
+
   return {
     set(next) {
       gate = next;
     },
-    has: () => gate !== null,
     submit(run, fail) {
+      // A send already waiting on activation takes this one behind it, so the later send cannot land first.
+      if (pending > 0) {
+        queue(run, fail);
+        return;
+      }
       if (!gate) {
         run([]);
         return;
       }
-      // A send already waiting on activation takes this one behind it, so the later send cannot land first.
-      if (pending > 0) {
-        pending += 1;
-        tail = tail
-          .then(async () => {
-            const next = gate?.() ?? null;
-            if (next === null) run([]);
-            else apply(await settle(next), run, fail);
-          })
-          .finally(() => {
-            pending -= 1;
-          })
-          .catch(() => {});
+      let next: Promise<SubmitGateResult> | null;
+      try {
+        next = gate();
+      } catch {
+        fail(t("local_access.activate_failed"));
         return;
       }
-      const next = gate();
       if (next === null) {
         run([]);
         return;
