@@ -1,5 +1,6 @@
-# Permissions page
-The Permissions page (`features/quick-controls/ui/perms/`) is the "Applies to every character" page. The screen capture switches sit in the first section; the Folder access section renders below them from `createLocalAccessSection` (`src/features/local-access/ui/permissions`).
+# Folder access section
+
+The Folder access section of Settings › Permissions (`features/local-access/ui/permissions/local-access-section.css`), below Screen capture: the session's folder rows, each with Take back, and Take back all once two rows exist. It renders from `createLocalAccessSection` on the "Applies to every character" page (`features/quick-controls/ui/perms/`).
 
 The section opens with the 0.875rem title "Folder access" at weight 600. A quiet "Take back all" button sits at its right and shows only while two or more rows exist. The Text-mute note reads "Allowed for this session only. Quitting YUI clears every row."
 

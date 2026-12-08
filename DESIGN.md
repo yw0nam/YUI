@@ -366,7 +366,7 @@ The settings panel (`quick-controls.css`, its rail tabs, rows and controls in `r
 
 The Folder access section of Settings › Permissions (`features/local-access/ui/permissions/local-access-section.css`), below Screen capture: the session's folder rows, each with Take back, and Take back all once two rows exist.
 
-- **Spec:** [`docs/agent-guide/design/permissions-page.md`](docs/agent-guide/design/permissions-page.md)
+- **Spec:** [`docs/agent-guide/design/folder-access-section.md`](docs/agent-guide/design/folder-access-section.md)
 - **Surface:** `src/features/local-access/ui/permissions`
 
 ### Plugin request card
@@ -378,7 +378,7 @@ The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.
 
 ### Folder access request card
 
-The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user allows or denies a character reading files in one folder for the session. It shares the Settings request card's layout, body rhythm, note field and Deny / Allow buttons, and adds no selected state or checkbox. The folder path sits on `--yui-field` in the UI sans, and an expired request leaves one Text-dim line with no buttons.
+The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user allows or denies a character reading files in one folder for the session. It shares the Settings request card's layout, body rhythm, note field and Deny / Allow buttons, and adds no selected state or checkbox. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own.
 
 - **Spec:** [`docs/agent-guide/design/local-access-request-card.md`](docs/agent-guide/design/local-access-request-card.md)
 - **Surface:** `src/features/ask/ui/local-access-request`
