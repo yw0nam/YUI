@@ -1017,4 +1017,75 @@ mod tests {
             }
         );
     }
+
+    #[test]
+    fn blocked_waiter_wakes_on_every_outcome_path() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "hello").unwrap();
+
+        type TriggerFn = Box<dyn Fn(&LocalAccessStore, &str)>;
+        let cases: Vec<(&str, TriggerFn, LocalAccessOutcome)> = vec![
+            (
+                "allow",
+                Box::new(|s, id| s.answer(id, "ask", true, None).unwrap()),
+                LocalAccessOutcome::Allowed,
+            ),
+            (
+                "deny",
+                Box::new(|s, id| s.answer(id, "ask", false, Some("no".into())).unwrap()),
+                LocalAccessOutcome::Denied {
+                    note: Some("no".into()),
+                },
+            ),
+            (
+                "cancel",
+                Box::new(|s, id| s.cancel(id)),
+                LocalAccessOutcome::Stopped,
+            ),
+            (
+                "window_closed",
+                Box::new(|s, _id| s.window_closed("ask")),
+                LocalAccessOutcome::Stopped,
+            ),
+            (
+                "clear_preset",
+                Box::new(|s, _id| s.clear_preset("p1")),
+                LocalAccessOutcome::Denied { note: None },
+            ),
+            (
+                "take_back_all",
+                Box::new(|s, _id| s.take_back_all()),
+                LocalAccessOutcome::Denied { note: None },
+            ),
+        ];
+
+        for (name, trigger, expected) in cases {
+            let store = Arc::new(store(Duration::from_secs(5)));
+            let req = require_needs_access(store.read_file(
+                "p1",
+                "main",
+                &file.to_string_lossy(),
+                None,
+                None,
+                None,
+            ));
+
+            let wait_store = store.clone();
+            let req_id = req.id.clone();
+            let waiter = thread::spawn(move || wait_store.wait(&req_id));
+
+            thread::sleep(Duration::from_millis(50));
+            let started = Instant::now();
+            trigger(&store, &req.id);
+            let outcome = waiter.join().unwrap();
+            let elapsed = started.elapsed();
+
+            assert_eq!(outcome, expected, "{name}");
+            assert!(
+                elapsed < Duration::from_secs(1),
+                "{name} waited {elapsed:?} instead of waking immediately"
+            );
+        }
+    }
 }
