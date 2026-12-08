@@ -2,8 +2,15 @@
 
 import type { ActivateDroppedResult, DroppedItem } from "../../../contract";
 import type { SubscribeFileDrop } from "../../../io/window/file-drop/file-drop";
+import { createLogger } from "../../../logger";
+import { t } from "../../../ui/i18n";
 import type { SubmitGate } from "../../../ui/surfaces/submit-gate";
 import type { DropCue } from "../ui/drop-cue/drop-cue";
+
+/** The most dropped items the character window holds at once. */
+const MAX_PILLS = 8;
+
+const log = createLogger("wire-pet-file-drop");
 
 /** The composer calls the drop wire drives. */
 export interface PetFileDropSurfaces {
@@ -36,8 +43,133 @@ export interface WirePetFileDropDeps {
   onSessionReset(cb: (presetId: string) => void): () => void;
 }
 
-export function wirePetFileDrop(_deps: WirePetFileDropDeps): { dispose(): void } {
+export function wirePetFileDrop({
+  subscribeFileDrop,
+  client,
+  surfaces,
+  presetIdForWindow,
+  cue,
+  unifiedShown,
+  setUnifiedEnabled,
+  onStop,
+  onSessionReset,
+}: WirePetFileDropDeps): { dispose(): void } {
+  let disposed = false;
+  let unlisten: (() => void) | undefined;
+  let pills: DroppedItem[] = [];
+  // Bumped when a drop's tokens are dropped from under a late take.
+  let lifecycle = 0;
+
+  const redraw = (): void => surfaces.setFilePills(pills);
+
+  const discard = (items: DroppedItem[]): void => {
+    if (items.length > 0) void client.discardDropped(items.map((item) => item.token));
+  };
+
+  const clear = (discardTokens: boolean): void => {
+    lifecycle += 1;
+    const dropped = pills;
+    pills = [];
+    redraw();
+    if (discardTokens) discard(dropped);
+  };
+
+  async function handleDrop(): Promise<void> {
+    const generation = lifecycle;
+    const batch = await client.takeDropped(presetIdForWindow());
+    if (disposed || batch.length === 0) return;
+    // A stop or a removal while the take waited: the batch is no longer wanted.
+    if (generation !== lifecycle) {
+      discard(batch);
+      return;
+    }
+    if (unifiedShown.get()) {
+      discard(batch);
+      surfaces.showInputError(t("local_access.unified_refused"), {
+        label: t("local_access.unified_off"),
+        onClick: () => setUnifiedEnabled(false),
+      });
+      return;
+    }
+    if (pills.length + batch.length > MAX_PILLS) {
+      discard(batch);
+      surfaces.summonInput();
+      surfaces.showInputError(
+        t("local_access.cap_error", { dropped: batch.length, max: MAX_PILLS }),
+        { label: t("local_access.cap_dismiss"), onClick: () => {} },
+      );
+      return;
+    }
+    pills = [...pills, ...batch];
+    redraw();
+    surfaces.summonInput();
+  }
+
+  void subscribeFileDrop((event) => {
+    if (disposed) return;
+    if (event.type === "enter") {
+      cue.show();
+      return;
+    }
+    cue.hide();
+    if (event.type === "drop") {
+      void handleDrop().catch((error) => log.warn("drop_failed", { error: String(error) }));
+    }
+  }).then(
+    (stop) => {
+      if (disposed) stop();
+      else unlisten = stop;
+    },
+    (error) => log.warn("subscribe_failed", { error: String(error) }),
+  );
+
+  surfaces.onFileRemove((token) => {
+    lifecycle += 1;
+    pills = pills.filter((item) => item.token !== token);
+    redraw();
+    void client.discardDropped([token]);
+  });
+
+  surfaces.setSubmitGate(() => {
+    if (pills.length === 0) return null;
+    const submitted = pills;
+    return client
+      .activateDropped(
+        presetIdForWindow(),
+        submitted.map((item) => item.token),
+      )
+      .then((result) => {
+        const removed = new Set(
+          result.outcome === "attached" ? submitted.map((item) => item.token) : result.tokens,
+        );
+        // A pill dropped while the send waited is not part of what was sent, so it stays.
+        pills = pills.filter((item) => !removed.has(item.token));
+        redraw();
+        if (result.outcome === "attached") return { ok: true as const, files: result.files };
+        return { ok: false as const, message: t("local_access.activate_failed") };
+      });
+  });
+
+  const offStop = onStop(() => clear(true));
+  const offReset = onSessionReset((presetId) => {
+    if (presetId !== presetIdForWindow()) return;
+    // Rust's clear_preset already dropped the preset's unsent tokens.
+    clear(false);
+  });
+  const offShown = unifiedShown.subscribe((shown) => {
+    if (shown) clear(true);
+  });
+
   return {
-    dispose() {},
+    dispose() {
+      disposed = true;
+      unlisten?.();
+      unlisten = undefined;
+      offStop();
+      offReset();
+      offShown();
+      surfaces.setSubmitGate(null);
+      cue.dispose();
+    },
   };
 }

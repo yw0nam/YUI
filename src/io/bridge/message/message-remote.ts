@@ -117,6 +117,7 @@ export function createRemoteSurfaces(
   const openSettingsHandlers: Array<() => void> = [];
   const commandReplyCloseHandlers: Array<() => void> = [];
   const commandHandlers: Array<(name: string, args: string) => boolean> = [];
+  const fileRemoveHandlers: Array<(token: string) => void> = [];
   const inputDraftHandlers: Array<(reply: { id: number; draft: InputDraft | null }) => void> = [];
   let inputOpen = false;
   // The last summon until the window reports its input open, or a dismiss, hand-over or clear drops it.
@@ -142,6 +143,9 @@ export function createRemoteSurfaces(
         break;
       case "stop":
         for (const cb of stopHandlers) cb();
+        break;
+      case "file-remove":
+        for (const cb of fileRemoveHandlers) cb(op.token);
         break;
       case "input-open":
         inputOpen = op.open;
@@ -176,11 +180,8 @@ export function createRemoteSurfaces(
 
   return {
     ...sender.methods,
-    setFilePills(items) {
-      void items;
-    },
     onFileRemove(cb) {
-      void cb;
+      fileRemoveHandlers.push(cb);
     },
     summonInput(draft) {
       sender.methods.summonInput(draft);
@@ -259,6 +260,7 @@ export function createRemoteSurfaces(
       pendingErrorAction = null;
       speechActionClicks = [];
       inputDraftHandlers.length = 0;
+      fileRemoveHandlers.length = 0;
       heldSummon = null;
     },
   };

@@ -59,6 +59,7 @@ export type MessageControlOp =
       skill?: SkillCall;
     }
   | { op: "stop" }
+  | { op: "file-remove"; token: string }
   | { op: "input-open"; open: boolean }
   | { op: "input-draft"; id: number; draft?: InputDraft }
   | { op: "input-error-action" }
