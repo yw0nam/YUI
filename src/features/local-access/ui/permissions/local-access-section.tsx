@@ -8,7 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { LocalAccessSnapshot } from "../../../../contract";
+import type { FolderAccessRow, LocalAccessSnapshot } from "../../../../contract";
 import type { SnapshotFeed } from "../../../../io/snapshot-feed/snapshot-feed";
 import { t } from "../../../../ui/i18n";
 import "../../../../ui/controls/check-line/check-line.css";
@@ -34,6 +34,12 @@ interface ResolvedRemoval {
 }
 
 const EMPTY_REMOVAL: ResolvedRemoval = { revision: null, all: false, ids: new Set() };
+
+const SCOPE_KEY: Record<FolderAccessRow["access"], string> = {
+  read: "local_access.perms.scope_read",
+  read_dropped: "local_access.perms.scope_read_dropped",
+  read_write: "local_access.perms.scope_read_write",
+};
 
 export function LocalAccessSection({ client, presetName }: LocalAccessSectionProps): ReactNode {
   const snapshot = useSyncExternalStore(client.subscribe, client.snapshot);
@@ -165,11 +171,7 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
                   </span>
                   <span className="yui-row__sub yui-local-access__sub">
                     <span className="yui-local-access__path">{row.display_path}</span>
-                    {` · ${t(
-                      row.access === "read_dropped"
-                        ? "local_access.perms.scope_read_dropped"
-                        : "local_access.perms.scope_read",
-                    )}`}
+                    {` · ${t(SCOPE_KEY[row.access])}`}
                   </span>
                 </div>
                 <button

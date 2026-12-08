@@ -85,6 +85,19 @@ it("renders folder, target, scope, why and footer as plain text without code ele
   });
 });
 
+it("renders the Read & edit title and scope for a folder_write request", () => {
+  const f = frame({ kind: "folder_write" });
+  const { host } = renderCard(f);
+
+  expect({
+    title: localAccessRequestTitle(f),
+    scope: host.querySelector(".yui-settings-card__change")?.textContent,
+  }).toEqual({
+    title: "Yui wants to edit files",
+    scope: "Read and edit files in this folder and its subfolders for this session",
+  });
+});
+
 it("shows only the path under the folder as target, the full path otherwise, and omits it when equal", () => {
   const cases = [
     "~/Desktop/docs/a.txt",
