@@ -275,7 +275,7 @@ One preset's right to read and write one Terminal, given by the user's Allow and
 _Avoid_: permission, grant, control
 
 **Access request**:
-A preset's pending read or write on a Terminal it has no access to, or its first read under a folder it has no Folder access to, shown as the Allow / Deny card in the Ask window. It ends with the user's answer, a timeout, a stopped turn, a closed window, Start fresh or Take back all.
+A preset's pending read or write on a Terminal it has no access to, or its first read or search under a folder it has no Folder access to, shown as the Allow / Deny card in the Ask window. It ends with the user's answer, a timeout, a stopped turn, a closed window, Start fresh or Take back all.
 _Avoid_: prompt, approval dialog
 
 ### Local files
