@@ -32,9 +32,9 @@ A preset file is one `.yui` file holding the card, the photo with its framing, t
 - **Voice on import.** The clip is registered with your TTS server and selected when the provider takes reference clips (Irodori, Fish Audio). Otherwise the preset keeps the default voice, and a line under the buttons says the voice could not be registered.
 - **Voice names.** On Irodori, a name your list or the server already holds becomes `name 2`, then `name 3`, so no voice is replaced.
 
-## Share a preset
+## Share a character
 
-Share a character file (`.yui`) in [Profiles](https://github.com/yw0nam/YUI/discussions/categories/profiles) in GitHub Discussions.
+Share a character file (`.yui`) in the [Profiles](https://github.com/yw0nam/YUI/discussions/categories/profiles) category of GitHub Discussions.
 
 Bundle only assets you have the right to redistribute in the `.yui` file. For a VRM or voice you cannot share, such as a BOOTH or VRoid Hub model, post a recipe that links to the original creator's page instead.
 

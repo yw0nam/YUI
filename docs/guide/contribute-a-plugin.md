@@ -12,13 +12,12 @@ Take the community route when the plugin stays in your own GitHub repository. Ta
 
 ## Choose the right path
 
-Pick the tier that fits:
+Pick the one of the four tiers that fits:
 
 - **Official `YUI-hosted` plugin** (`plugins/<id>/`) ships in the YUI repository only when all three hold: it runs locally on the user's desktop with a remote backend, it uses features only YUI offers (per-character isolation, pushing signals to her, returning images, in-app consent and install; [Write a plugin](./write-a-plugin.md) names each contract), and it serves a proven multi-user workflow.
 - **`Backend-attached` MCP** covers external SaaS and API integrations (mail, calendar, Slack, Notion) and backend-machine tools. They attach directly to the backend agent, so YUI holds no third-party OAuth tokens.
 - **Portable `Skill`** (`skills/<name>/SKILL.md`) is a backend-agnostic workflow built from existing YUI surfaces: `/threads`, `/signals`, `first_activity`, `yui_run`. See [Skills](https://github.com/yw0nam/YUI/blob/main/skills/README.md).
-- **Agent-added plugin** (`yui.plugins.add`) is a personal local tool: a character's agent writes it into `plugins/agent/`, and you approve it on a card.
-- **Community `Catalog` plugin** is a third-party plugin from its author's repository, listed in `plugins/catalog.json`.
+- **Agent-added and Community `Catalog` plugins** stay outside the YUI repository. An agent-added plugin (`yui.plugins.add`) is a personal local tool: a character's agent writes it into the app data's `plugins/agent/`, and you approve it on a card. A Community `Catalog` plugin is a third-party plugin from its author's repository, listed in `plugins/catalog.json`.
 
 ## List a community plugin
 
@@ -71,8 +70,8 @@ To build the plugin itself first, see [Write a plugin](./write-a-plugin.md).
 
 GitHub Discussions holds the sharing hub for plugins, skills, and character files. It is a place to publish and discuss, not a storefront.
 
-- **Plugins.** A Community entry reaches the Catalog only through a curated pull request review of `plugins/catalog.json`, a `sha256` check of the release's `checksums.txt`, and a fresh consent on update. There is no unmoderated open-upload marketplace. Share a plugin in [Plugins](https://github.com/yw0nam/YUI/discussions/categories/plugins).
+- **Plugins.** A Community entry is listed in the Catalog only through a curated pull request review of `plugins/catalog.json`, a `sha256` check of the release's `checksums.txt`, and a fresh consent on update. There is no unmoderated open-upload marketplace. Share a plugin in [Plugins](https://github.com/yw0nam/YUI/discussions/categories/plugins).
 - **Skills.** Share portable `SKILL.md` workflows in [Skills](https://github.com/yw0nam/YUI/discussions/categories/skills). Treat every shared `SKILL.md` as executable code, and read its shell and external commands before you install it into a backend agent.
-- **Characters.** Share a character file (`.yui`) in [Profiles](https://github.com/yw0nam/YUI/discussions/categories/profiles). Bundle only assets you have the right to redistribute. For a VRM or voice you cannot share, such as a BOOTH or VRoid Hub model, post a recipe that links the original creator's page.
+- **Characters.** Share a character file (`.yui`) in the [Profiles](https://github.com/yw0nam/YUI/discussions/categories/profiles) category. Bundle only assets you have the right to redistribute. For a VRM or voice you cannot share, such as a BOOTH or VRoid Hub model, post a recipe that links the original creator's page.
 
 YUI has no in-app list of shared characters.

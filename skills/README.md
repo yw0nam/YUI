@@ -14,7 +14,7 @@ Skills for a coding agent that extends YUI, such as building a plugin, ship in t
 
 ## Choosing what to share
 
-Write a portable `Skill` when the workflow runs on any backend and combines YUI's existing surfaces (`/threads`, `/signals`, `first_activity`, `yui_run`). [`Choose the right path`](../docs/guide/contribute-a-plugin.md#choose-the-right-path) tells you when a plugin or an MCP server fits instead.
+Write a portable `Skill` when the workflow runs on any backend and combines YUI's existing surfaces (`/threads`, `/signals`, `first_activity`, `yui_run`). [Choose the right path](../docs/guide/contribute-a-plugin.md#choose-the-right-path) tells you when a plugin or an MCP server fits instead.
 
 Share a skill in [Skills](https://github.com/yw0nam/YUI/discussions/categories/skills); [Contribute a plugin § Community sharing hub](../docs/guide/contribute-a-plugin.md#community-sharing-hub) links the category for plugins and characters too.
 

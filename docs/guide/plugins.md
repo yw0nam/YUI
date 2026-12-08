@@ -76,4 +76,4 @@ To write a plugin, see [Write a plugin](./write-a-plugin.md). To share one, see 
 
 ## Share and discover
 
-A **Community** plugin reaches the Catalog only through a curated pull request review of `plugins/catalog.json`, a `sha256` check of the release's `checksums.txt`, and a fresh consent when it updates. Share a plugin in [Plugins](https://github.com/yw0nam/YUI/discussions/categories/plugins); [Contribute a plugin § Community sharing hub](./contribute-a-plugin.md#community-sharing-hub) holds the full rules.
+A **Community** plugin is reviewed before it is listed and asks for your consent again on every update. Share a plugin in [Plugins](https://github.com/yw0nam/YUI/discussions/categories/plugins); [Contribute a plugin § Community sharing hub](./contribute-a-plugin.md#community-sharing-hub) holds the full rules.
