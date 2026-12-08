@@ -68,6 +68,8 @@ const COMMANDS: &[&str] = &[
     "terminal_tool_cancel",
     "local_read_file",
     "local_search_files",
+    "local_write_file",
+    "local_edit_file",
     "local_access_wait",
     "local_access_cancel",
     "local_access_clear_preset",
