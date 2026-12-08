@@ -255,13 +255,15 @@ pub async fn exec(
         }
     };
     // A backgrounded grandchild would keep the group alive after a normal exit.
+    let deadline = Instant::now() + DRAIN_LIMIT;
     tree.kill();
     if !matches!(end, End::Exited(_)) {
-        let _ = child.inner_mut().wait().await;
+        // killpg can fail; the child's own kill keeps the reap from hanging.
+        let _ = child.inner_mut().start_kill();
+        let _ = timeout_at(deadline, child.inner_mut().wait()).await;
     }
     store.exec_finished(args.window, args.call_id);
 
-    let deadline = Instant::now() + DRAIN_LIMIT;
     let (stdout_cut, stderr_cut) = tokio::join!(
         drain(&mut stdout_pipe, &mut stdout, &mut stdout_open, deadline),
         drain(&mut stderr_pipe, &mut stderr, &mut stderr_open, deadline),
@@ -628,6 +630,29 @@ mod tests {
         assert_eq!(result["exit_code"], json!(0));
         assert_eq!(result["stdout"], json!("hi\n"));
         assert!(store.snapshot().commands.is_empty());
+
+        // The same answer cannot run a second time.
+        let refused = exec(
+            &store,
+            None,
+            ExecArgs {
+                window: "main",
+                call_id: "c1",
+                preset_id: "p1",
+                command: "echo hi",
+                cwd: &cwd,
+                timeout_ms: None,
+                once: Some(&request.id),
+                why: None,
+            },
+        )
+        .await;
+        assert_eq!(
+            refused,
+            LocalOpResponse::Error {
+                message: "error: the Run once answer was used, stopped or expired".into()
+            }
+        );
 
         // The Run once answer is one-shot; a later call asks again.
         assert!(matches!(
