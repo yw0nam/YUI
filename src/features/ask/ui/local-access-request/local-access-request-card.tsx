@@ -26,6 +26,16 @@ export interface LocalAccessRequestCardProps {
   answer: LocalAccessAnswerPort;
 }
 
+function targetDisplay(folderPath: string, targetPath: string): string | null {
+  if (!targetPath || targetPath === folderPath) return null;
+  const prefix = `${folderPath}/`;
+  if (targetPath.startsWith(prefix)) {
+    const rest = targetPath.slice(prefix.length);
+    return rest || null;
+  }
+  return targetPath;
+}
+
 export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCardProps) {
   const hintId = useId();
   const [noteOpen, setNoteOpen] = useState(false);
@@ -58,7 +68,7 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
   const why = whyLine(frame.why);
   const deny = t("settings_request.deny");
   const allow = t("settings_request.allow");
-  const showTarget = Boolean(frame.target_path) && frame.target_path !== frame.folder_path;
+  const target = targetDisplay(frame.folder_path, frame.target_path);
 
   function emit(allowed: boolean): void {
     if (busy.current) return;
@@ -87,7 +97,7 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
       <div className="yui-settings-card__body">
         <div className="yui-local-card__box">
           <span className="yui-local-card__path">{frame.folder_path}</span>
-          {showTarget && <span className="yui-local-card__target">{frame.target_path}</span>}
+          {target && <span className="yui-local-card__target">{target}</span>}
         </div>
         <p className="yui-settings-card__change">{t("local_access.ask.scope_read")}</p>
         {why && <p className="yui-settings-card__why">{why}</p>}

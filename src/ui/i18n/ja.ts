@@ -1277,19 +1277,18 @@ const ja: Record<string, string> = {
   "local_access.timed_out": "アクセス要求がタイムアウトしました",
   "local_access.ask.title_read": "{name}がファイルを読もうとしています",
   "local_access.ask.aria_folder": "返答を待っているフォルダアクセス要求",
-  "local_access.ask.scope_read": "このセッション中、このフォルダのファイルを読む",
+  "local_access.ask.scope_read": "このセッション中、このフォルダとサブフォルダのファイルを読みます",
   "local_access.ask.foot_folder": "設定 › 権限でいつでも取り消せます。",
   "local_access.ask.expired": "時間切れのためアクセスを許可しませんでした",
   "local_access.perms.title": "フォルダアクセス",
   "local_access.perms.take_back": "取り消す",
-  "local_access.perms.take_back_aria": "{name}を取り消す",
+  "local_access.perms.take_back_aria": "{preset}の{name}を取り消す",
   "local_access.perms.take_back_all": "すべて取り消す",
   "local_access.perms.note": "このセッション中だけ許可されます。YUIを終了するとすべて消えます。",
-  "local_access.perms.scope_read": "読み取り",
-  "local_access.perms.empty_title": "このセッションで許可されたフォルダはありません。",
-  "local_access.perms.empty_sub":
-    "ファイルの読み取りを求められたときにフォルダを許可してください。",
-  "local_access.perms.err_take_back": "アクセスを取り消せませんでした。",
+  "local_access.perms.scope_read": "読み取り（サブフォルダを含む）",
+  "local_access.perms.empty":
+    "許可されたフォルダはまだありません。ファイルの読み取りを求められたときに許可してください。",
+  "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",
 
   // system tray
   "tray.toggle": "キャラクターを表示 / 非表示",

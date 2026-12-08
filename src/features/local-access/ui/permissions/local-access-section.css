@@ -20,6 +20,26 @@
   white-space: nowrap;
 }
 
+.yui-local-access__revoke:disabled,
+.yui-local-access__revoke-all:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.yui-local-access__revoke:disabled:hover {
+  background: transparent;
+  border-color: var(--yui-danger-soft);
+  color: var(--yui-danger);
+}
+
+.yui-local-access__revoke-all:disabled:hover {
+  color: var(--yui-text-dim);
+}
+
+.yui-local-access__revoke-all:disabled:active {
+  transform: none;
+}
+
 .yui-local-access__title:focus {
   outline: none;
 }
@@ -30,28 +50,15 @@
   border-radius: var(--yui-radius-link);
 }
 
-.yui-local-access__error {
-  margin: 0 0 0.5rem;
-  font-size: var(--yui-fs-sub);
-  color: var(--yui-danger);
-  line-height: 1.45;
+/* Aligns the shared error line with the section note above it. */
+.yui-local-access__err {
+  margin: 0 0.25rem 0.5rem;
 }
 
 .yui-local-empty {
-  padding: 0.75rem 0.875rem;
-}
-
-.yui-local-empty__title {
   margin: 0;
-  font-size: var(--yui-fs-body);
-  font-weight: 500;
+  padding: 0.625rem 0.875rem;
   color: var(--yui-text-mute);
-  line-height: 1.4;
-}
-
-.yui-local-empty__sub {
-  margin: 0.2rem 0 0;
   font-size: var(--yui-fs-sub);
-  color: var(--yui-text-mute);
   line-height: 1.45;
 }

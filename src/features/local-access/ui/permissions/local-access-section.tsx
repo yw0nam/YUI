@@ -11,6 +11,7 @@ import {
 import type { LocalAccessSnapshot } from "../../../../contract";
 import type { SnapshotFeed } from "../../../../io/snapshot-feed/snapshot-feed";
 import { t } from "../../../../ui/i18n";
+import "../../../../ui/controls/check-line/check-line.css";
 import "./local-access-section.css";
 
 export interface FolderAccessPort
@@ -136,7 +137,7 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
         </h2>
         <button
           type="button"
-          className="yui-reset"
+          className="yui-reset yui-local-access__revoke-all"
           hidden={rows.length < 2}
           disabled={busyAll}
           onClick={() => void handleTakeBackAll()}
@@ -146,45 +147,43 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
       </div>
       <p className="yui-sec__note">{t("local_access.perms.note")}</p>
       {error && (
-        <p className="yui-local-access__error" role="alert">
+        <p className="yui-check__err yui-check__fade yui-local-access__err" role="alert">
           {error}
         </p>
       )}
       <div className="yui-group">
         {rows.length === 0 ? (
-          <div className="yui-local-empty">
-            <p className="yui-local-empty__title">{t("local_access.perms.empty_title")}</p>
-            <p className="yui-local-empty__sub">{t("local_access.perms.empty_sub")}</p>
-          </div>
+          <p className="yui-local-empty">{t("local_access.perms.empty")}</p>
         ) : (
-          rows.map((row) => (
-            <div key={row.id} className="yui-row" data-access-id={row.id}>
-              <div className="yui-row__main">
-                <span className="yui-row__label">
-                  <span className="yui-local-access__label">
-                    {`${row.name} · ${presetName(row.preset_id)}`}
+          rows.map((row) => {
+            const preset = presetName(row.preset_id);
+            return (
+              <div key={row.id} className="yui-row" data-access-id={row.id}>
+                <div className="yui-row__main">
+                  <span className="yui-row__label">
+                    <span className="yui-local-access__label">{`${row.name} · ${preset}`}</span>
                   </span>
-                </span>
-                <span className="yui-row__sub yui-local-access__sub">
-                  <span className="yui-local-access__path">{row.display_path}</span>
-                  {` · ${t("local_access.perms.scope_read")}`}
-                </span>
+                  <span className="yui-row__sub yui-local-access__sub">
+                    <span className="yui-local-access__path">{row.display_path}</span>
+                    {` · ${t("local_access.perms.scope_read")}`}
+                  </span>
+                </div>
+                <button
+                  ref={(node) => {
+                    if (node) revokeButtonsRef.current.set(row.id, node);
+                    else revokeButtonsRef.current.delete(row.id);
+                  }}
+                  type="button"
+                  className="yui-pill yui-pill--go yui-local-access__revoke"
+                  aria-label={t("local_access.perms.take_back_aria", { name: row.name, preset })}
+                  disabled={busyAll || busyIds.has(row.id)}
+                  onClick={() => void handleTakeBack(row.id)}
+                >
+                  {t("local_access.perms.take_back")}
+                </button>
               </div>
-              <button
-                ref={(node) => {
-                  if (node) revokeButtonsRef.current.set(row.id, node);
-                  else revokeButtonsRef.current.delete(row.id);
-                }}
-                type="button"
-                className="yui-pill yui-pill--go yui-local-access__revoke"
-                aria-label={t("local_access.perms.take_back_aria", { name: row.name })}
-                disabled={busyAll || busyIds.has(row.id)}
-                onClick={() => void handleTakeBack(row.id)}
-              >
-                {t("local_access.perms.take_back")}
-              </button>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>
