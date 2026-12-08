@@ -55,6 +55,47 @@ fn hold(capture: &Mutex<Capture>) -> MutexGuard<'_, Capture> {
     capture.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Reads one pipe chunk into `capture`; `open` turns false at EOF or an error.
+async fn read_once<R: AsyncRead + Unpin>(
+    pipe: &mut Option<R>,
+    capture: &mut Capture,
+    open: &mut bool,
+) {
+    let Some(reader) = pipe.as_mut() else {
+        *open = false;
+        return;
+    };
+    let mut chunk = [0u8; 8192];
+    match reader.read(&mut chunk).await {
+        Ok(0) => *open = false,
+        Ok(n) => push(capture, &chunk[..n]),
+        Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+        Err(_) => *open = false,
+    }
+}
+
+fn push(capture: &mut Capture, chunk: &[u8]) {
+    let room = STREAM_CAP.saturating_sub(capture.bytes.len());
+    if chunk.len() > room {
+        capture.over = true;
+    }
+    capture
+        .bytes
+        .extend_from_slice(&chunk[..chunk.len().min(room)]);
+}
+
+/// Reads a killed command's pipe until EOF or `deadline`; returns whether the bound cut it.
+#[allow(dead_code)]
+async fn drain<R: AsyncRead + Unpin>(
+    pipe: &mut Option<R>,
+    capture: &mut Capture,
+    open: &mut bool,
+    deadline: tokio::time::Instant,
+) -> bool {
+    let _ = (pipe, capture, open, deadline);
+    true
+}
+
 /// Reads a pipe past the cap, keeping only its first `STREAM_CAP` bytes.
 fn capture<R>(mut pipe: R, shared: Arc<Mutex<Capture>>) -> tokio::task::JoinHandle<()>
 where
@@ -385,6 +426,26 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
         gone(pid)
+    }
+
+    #[tokio::test]
+    async fn a_pipe_at_eof_is_read_without_a_drain_cut_after_the_bound() {
+        use tokio::io::{duplex, AsyncWriteExt};
+
+        let (read, mut write) = duplex(64);
+        write.write_all(b"hi\n").await.unwrap();
+        drop(write);
+        let mut pipe = Some(read);
+        let mut capture = Capture::default();
+        let mut open = true;
+        read_once(&mut pipe, &mut capture, &mut open).await;
+        assert_eq!(capture.bytes, b"hi\n");
+        assert!(open, "the writer is gone but EOF is not read yet");
+
+        let deadline = tokio::time::Instant::now() - Duration::from_secs(1);
+        let cut = drain(&mut pipe, &mut capture, &mut open, deadline).await;
+        assert!(!cut, "output already at EOF must not be cut");
+        assert_eq!(capture.bytes, b"hi\n");
     }
 
     #[tokio::test]
