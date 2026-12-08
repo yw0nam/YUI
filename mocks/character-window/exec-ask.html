@@ -1,0 +1,1407 @@
+<!doctype html>
+<html lang="en" data-theme="dawn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>yui_exec Command Ask Storyboard Mock (#2420)</title>
+<!-- Storyboard mock for #2420 slice 4 (D-181): yui_exec command Ask card with three answers
+     (Deny, Run once, Allow this command here for this session), Layout A vs B comparison,
+     exact-match boundary, Deny with note, and Later / Danger countdown / expiry recovery.
+     Links the real stylesheets from ../../src/...; mock-only staging and clearly marked
+     proposed #2420 rules live in <style>. -->
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/surfaces/surfaces.css">
+<link rel="stylesheet" href="../../src/ui/cloud/cloud.css">
+<link rel="stylesheet" href="../../src/ui/chips/status-label.css">
+<link rel="stylesheet" href="../../src/ui/message/message-plate.css">
+<link rel="stylesheet" href="../../src/ui/avatar/avatar.css">
+<link rel="stylesheet" href="../../src/ui/controls/check-line/check-line.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/window/ask-window.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/card/ask-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/settings-request/settings-request-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/local-access-request/local-access-request-card.css">
+<link rel="stylesheet" href="../../src/features/ask/ui/chip/ask-chip.css">
+<style>
+@font-face {
+  font-family: "Pretendard JP Variable";
+  src: url("../../public/fonts/PretendardJPVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
+/* ── Mock-only staging (page chrome, toolbar, desktop backdrop) ── */
+:root {
+  --mock-desk-a: oklch(0.88 0.01 80);
+  --mock-desk-b: oklch(0.56 0.03 240);
+  --mock-win-edge: oklch(0.28 0.02 60 / 0.38);
+}
+:root[data-theme="hearth"] {
+  --mock-desk-a: oklch(0.22 0.012 70);
+  --mock-desk-b: oklch(0.34 0.022 240);
+  --mock-win-edge: oklch(0.95 0.01 80 / 0.3);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  background: var(--yui-panel-bg);
+  color: var(--yui-text);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-body);
+  line-height: 1.5;
+}
+body {
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+  padding-block: 24px 56px;
+}
+
+.mock-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+}
+.mock-eyebrow {
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+}
+.mock-head {
+  display: grid;
+  gap: 4px;
+}
+.mock-head h1 {
+  margin: 0;
+  font-size: var(--yui-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.mock-lede {
+  margin: 2px 0 0;
+  color: var(--yui-text-dim);
+  max-width: 78ch;
+}
+.mock-lede code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+}
+
+/* Toolbar */
+.mock-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  padding: 12px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-tg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mock-tg__lbl {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.mock-seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-panel-bg);
+}
+.mock-seg button,
+.mock-btn {
+  border: 0;
+  border-radius: var(--yui-radius-compact);
+  background: transparent;
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  height: 28px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mock-btn {
+  border: 1px solid var(--yui-edge-strong);
+  background: var(--yui-panel-bg);
+  border-radius: var(--yui-radius-control);
+}
+.mock-seg button[aria-pressed="true"] {
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mock-seg button:hover,
+  .mock-btn:hover:not(:disabled) {
+    background: var(--yui-hover);
+    color: var(--yui-text);
+  }
+}
+.mock-seg button:focus-visible,
+.mock-btn:focus-visible,
+.mock-switch:focus-visible,
+.mock-frame-pill:focus-visible {
+  outline: 2px solid var(--yui-accent-ink);
+  outline-offset: 2px;
+}
+.mock-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  cursor: pointer;
+}
+.mock-switch i {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-track);
+  transition: background-color var(--yui-dur) var(--yui-ease);
+}
+.mock-switch i::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--yui-knob);
+  box-shadow: 0 1px 2px var(--yui-knob-shadow);
+  transition: transform var(--yui-dur) var(--yui-ease);
+}
+.mock-switch[aria-checked="true"] i {
+  background: var(--yui-accent);
+}
+.mock-switch[aria-checked="true"] i::after {
+  transform: translateX(14px);
+}
+
+/* Storyboard stepper */
+.mock-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+}
+.mock-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mock-frame-pill {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-pill);
+  background: var(--yui-group-bg);
+  color: var(--yui-text-dim);
+  font: inherit;
+  font-size: var(--yui-fs-sub);
+  cursor: pointer;
+}
+.mock-frame-pill[aria-current="step"] {
+  border-color: var(--yui-accent);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+  font-weight: 600;
+}
+.mock-count {
+  margin-left: auto;
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Per-frame sub-state bar */
+.mock-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 8px 12px;
+  border: 1px dashed var(--yui-edge-strong);
+  border-radius: var(--yui-radius-control);
+  background: var(--yui-group-bg);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+}
+.mock-subbar[hidden] {
+  display: none;
+}
+
+/* Desktop stage: 400x600 Character window + 12px gap + 458px Ask window */
+.mock-stagewrap {
+  width: 100%;
+  overflow: hidden;
+}
+.mock-desk {
+  position: relative;
+  width: 918px;
+  height: 648px;
+  transform-origin: 0 0;
+  border-radius: var(--yui-radius-group);
+  background: linear-gradient(135deg, var(--mock-desk-a) 0%, var(--mock-desk-a) 54%, var(--mock-desk-b) 100%);
+  overflow: hidden;
+}
+.mock-win-tag {
+  position: absolute;
+  top: 6px;
+  z-index: 3;
+  font-size: var(--yui-fs-caption);
+  color: var(--yui-text-mute);
+  background: var(--yui-scrim);
+  padding: 2px 8px;
+  border-radius: var(--yui-radius-pill);
+  pointer-events: none;
+  line-height: 1.3;
+}
+.mock-win-tag--pet { left: 24px; }
+.mock-win-tag--ask { left: 436px; }
+.mock-win-tag[hidden] { display: none; }
+.mock-pet {
+  position: absolute;
+  left: 24px;
+  top: 28px;
+  width: 400px;
+  height: 600px;
+  outline: 1px dashed var(--mock-win-edge);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+.mock-pet__her {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  height: 95%;
+  width: auto;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.mock-pet .yui-ui {
+  --yui-bubble-max-h: 204px;
+  --yui-input-bottom: 24px;
+  --yui-input-slot-bottom: 24px;
+}
+.mock-pet .yui-bubble.is-above-input {
+  bottom: var(--yui-bubble-bottom, 96px);
+}
+
+/* Real character face crop (pet.png framed on face inside avatar circle) */
+.mock-face-crop {
+  flex: none;
+  width: var(--face-size, 32px);
+  height: var(--face-size, 32px);
+  border-radius: 50%;
+  overflow: hidden;
+  background: oklch(var(--yui-avatar-l) var(--yui-avatar-c) 40);
+  position: relative;
+}
+.mock-face-crop img {
+  position: absolute;
+  left: 50%;
+  top: -12%;
+  transform: translateX(-50%);
+  width: 240%;
+  height: auto;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Ask window host: real 458px width, 12px beside character window (24 + 400 + 12 = 436).
+   The real Ask window is "as tall as its page" (ask-window.md), so the mock lets it grow naturally. */
+.mock-ask-host {
+  position: absolute;
+  left: 436px;
+  top: 28px;
+  width: 458px;
+  padding: 24px;
+}
+.mock-ask-host[hidden] {
+  display: none;
+}
+.mock-ask-host .yui-ask-window {
+  max-height: none;
+}
+
+/* ── Proposed for #2420 slice 4 (D-181 yui_exec command card) ── */
+/* Approved command string uses mono at the sub size (DESIGN.md mono exception, matching .yui-plugin-card__cmd). */
+.yui-local-card__cmd {
+  display: block;
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Starting folder stays in Pretendard UI sans (never mono). */
+.yui-local-card__cwd {
+  padding-top: 4px;
+  border-top: 1px solid var(--yui-edge);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-sub);
+  color: var(--yui-text-dim);
+  overflow-wrap: anywhere;
+}
+.yui-local-card__cwd-pre {
+  color: var(--yui-text-mute);
+}
+
+/* Quiet Deny pill: visually lighter than Run once while staying in the flat neutral vocabulary (DESIGN.md). */
+.yui-exec-card__deny {
+  border-color: var(--yui-edge-strong);
+  color: var(--yui-text-dim);
+}
+.yui-exec-card__deny:hover:not(:disabled) {
+  border-color: var(--yui-text-mute);
+  color: var(--yui-text);
+}
+
+/* Layout A: one flex-wrapping row (Add a note + quiet Deny + Run once + primary Allow this command here for this session).
+   Allows button labels to wrap inside the pill so 140% text never overflows the 350px card column. */
+.yui-settings-card__actions.yui-exec-actions--a {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.yui-exec-actions--a .yui-settings-card__button {
+  white-space: normal;
+  text-align: center;
+  padding: 6px 14px;
+  line-height: 1.3;
+  max-width: 100%;
+}
+
+/* Layout B: two explicit rows.
+   Row 1 holds Add a note (left) + quiet Deny + Run once (right), preserving the standard 2-pill row rhythm.
+   Row 2 holds Allow this command here for this session as its own full-width primary pill (Text fill). */
+.yui-exec-actions--b {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.yui-exec-actions--b__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.yui-exec-actions--b .yui-settings-card__button {
+  white-space: normal;
+  text-align: center;
+  padding: 6px 14px;
+  line-height: 1.3;
+  max-width: 100%;
+}
+.yui-exec-actions--b__primary {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 16px;
+}
+
+/* Reduced motion override via toolbar switch: keeps opacity-only fades, drops slide/scale/pulse (DESIGN.md). */
+.is-reduced .yui-bubble,
+.is-reduced .yui-input,
+.is-reduced .yui-status,
+.is-reduced .yui-ask-window,
+.is-reduced .yui-askchip {
+  transition-property: opacity !important;
+  transition-duration: var(--yui-dur-fast) !important;
+}
+.is-reduced .yui-ask-window,
+.is-reduced .yui-ask-window.is-entered,
+.is-reduced .yui-askchip,
+.is-reduced .yui-askchip.is-in {
+  transform: none !important;
+}
+.is-reduced .yui-bubble,
+.is-reduced .yui-bubble.is-visible {
+  transform: translateX(-50%) !important;
+}
+.is-reduced .yui-input,
+.is-reduced .yui-input.is-open {
+  transform: translate(-50%, 0) !important;
+}
+.is-reduced .yui-status,
+.is-reduced .yui-status.is-visible {
+  transform: translate(-50%, 0) !important;
+}
+.is-reduced .yui-bubble__float,
+.is-reduced .yui-bubble__caret,
+.is-reduced .yui-bubble__next,
+.is-reduced .yui-status__dot,
+.is-reduced .yui-cloud__puff {
+  animation: none !important;
+}
+.is-reduced .mock-switch i,
+.is-reduced .mock-switch i::after {
+  transition-property: opacity !important;
+}
+
+/* Storyboard caption */
+.mock-cap {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--yui-edge);
+  border-radius: var(--yui-radius-group);
+  background: var(--yui-group-bg);
+}
+.mock-cap__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.mock-cap__head b {
+  font-size: var(--yui-fs-head);
+}
+.mock-cap dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+}
+.mock-cap dt {
+  font-size: var(--yui-fs-sub);
+  font-weight: 600;
+  color: var(--yui-text-mute);
+}
+.mock-cap dd {
+  margin: 0;
+  max-width: 78ch;
+  color: var(--yui-text-dim);
+}
+.mock-cap dd code {
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-inline-code);
+  padding: 1px 4px;
+  border-radius: var(--yui-radius-link);
+  background: var(--yui-selected);
+  color: var(--yui-text);
+}
+</style>
+</head>
+<body>
+<main class="mock-page" id="root">
+  <header class="mock-head">
+    <span class="mock-eyebrow">mocks/character-window · #2420 · D-181</span>
+    <h1>yui_exec Command Ask with Three Answers (#2420)</h1>
+    <p class="mock-lede">Nine-frame storyboard at the real <code>400 × 600</code> character window and <code>458px</code> Ask window (<code>12px</code> gap). Compares <b>Layout A</b> (single wrapping row) and <b>Layout B</b> (secondary row over full-width primary row) across <code>Deny</code>, <code>Run once</code>, and <code>Allow this command here for this session</code>, plus exact-match boundaries, Deny with a note, and Later/expiry.</p>
+  </header>
+
+  <section class="mock-toolbar" aria-label="Mock display controls">
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Theme</span>
+      <div class="mock-seg" role="group" aria-label="Theme">
+        <button type="button" data-theme-pick="dawn" aria-pressed="true">Dawn</button>
+        <button type="button" data-theme-pick="hearth" aria-pressed="false">Hearth</button>
+      </div>
+    </div>
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Text size</span>
+      <div class="mock-seg" role="group" aria-label="Text size">
+        <button type="button" data-scale-pick="1" aria-pressed="true">100%</button>
+        <button type="button" data-scale-pick="1.4" aria-pressed="false">140%</button>
+      </div>
+    </div>
+    <div class="mock-tg">
+      <span class="mock-tg__lbl">Answer row</span>
+      <div class="mock-seg" role="group" aria-label="Answer row layout">
+        <button type="button" data-layout-pick="A" aria-pressed="true">Layout A (wrap)</button>
+        <button type="button" data-layout-pick="B" aria-pressed="false">Layout B (2-row)</button>
+      </div>
+    </div>
+    <button type="button" class="mock-switch" id="toggle-reduced" role="switch" aria-checked="false">
+      <i></i>Reduced motion
+    </button>
+    <button type="button" class="mock-btn" id="replay-motion">Replay motion</button>
+  </section>
+
+  <nav class="mock-stepper" aria-label="Storyboard frames">
+    <button type="button" class="mock-btn" id="step-prev">‹ Prev frame</button>
+    <div class="mock-frames" id="frame-pills"></div>
+    <button type="button" class="mock-btn" id="step-next">Next frame ›</button>
+    <span class="mock-count" id="frame-count"></span>
+  </nav>
+
+  <div class="mock-subbar" id="subbar" hidden></div>
+
+  <div class="mock-stagewrap" id="stage-wrap">
+    <div class="mock-desk" id="desk">
+      <span class="mock-win-tag mock-win-tag--pet">Character window (400 × 600)</span>
+      <span class="mock-win-tag mock-win-tag--ask" id="ask-tag" hidden>Ask window (458 px · 12 px gap)</span>
+      <!-- Character window (400 x 600) -->
+      <section class="mock-pet" aria-label="Character window (400 by 600)">
+        <img class="mock-pet__her" src="../../docs/public/shots/pet.png" alt="">
+        <div class="yui-ui" id="pet-ui"></div>
+      </section>
+
+      <!-- Ask window (458px wide, 12px beside Character window) -->
+      <div class="mock-ask-host" id="ask-host" hidden></div>
+    </div>
+  </div>
+
+  <section class="mock-cap" aria-live="polite">
+    <div class="mock-cap__head">
+      <b id="cap-title"></b>
+      <span class="mock-count" id="cap-badge"></span>
+    </div>
+    <dl>
+      <dt>What shows</dt>
+      <dd id="cap-shows"></dd>
+      <dt>User action</dt>
+      <dd id="cap-action"></dd>
+      <dt>Layout / motion</dt>
+      <dd id="cap-beat"></dd>
+    </dl>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => [...(root || document).querySelectorAll(sel)];
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+  // ── Inline line icons (Two-Stroke Rule: stroke 1.5 at >=0.9rem, stroke 2 below) ──
+  const ATTACH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
+  const POP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6M4 20l8-8"/></svg>';
+  const SEND_SVG = '<svg class="icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  const STOP_SVG = '<svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
+  const CROSS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  // ── Exact strings from src/ui/i18n/en.ts + flagged proposed strings ──
+  const T = {
+    later: "Later",
+    askChipWaiting: "Request waiting",
+    deny: "Deny",
+    addNote: "Add a note",
+    notePlaceholder: "Tell her why (optional)",
+    noteAria: "Note for Yui",
+    enterHint: "Enter sends Deny, Shift+Enter starts a new line",
+    footPermissions: "Take back any time in Settings › Permissions.",
+    timedOutNotice: "Access timed out",
+    inputPlaceholder: "Say something…",
+    // Settled by D-181:
+    execRisk: "This command runs with your account's permissions. It can change files outside this folder and use the network.",
+    runOnce: "Run once",
+    allowSession: "Allow this command here for this session",
+    // Proposed for #2420 slice 4 (flagged in report):
+    titleCommand: "Yui wants to run a command",
+    ariaCommand: "Command request waiting for your answer",
+    cwdPre: "in",
+    expiredCommand: "Time ran out, so it was not run",
+    statusWaiting: "Waiting for your OK",
+    statusRunning: "Running command…",
+    statusDone: "Ran command",
+  };
+
+  // ── Real cloud frame geometry (copied from src/ui/cloud/cloud-path.ts + cloud-frame.ts) ──
+  const CLOUD_MARGIN = 24;
+  const CLOUD_DEFAULTS = { spacing: 34, lift: 1.08, corner: 46, jitter: 0.3, seed: 7 };
+  const RADIUS_JITTER = 0.12;
+  const RADIUS_CHANNEL = 0x5bd1e995;
+  const CLOUD_TAIL = [{ dx: 4, dy: -14, r: 7 }, { dx: 16, dy: -32, r: 4.5 }];
+  const CLOUD_TAIL_AT = 0.7;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const round1 = (n) => Math.round(n * 10) / 10;
+
+  function jitterFor(seed, index, spread) {
+    let st = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
+    st = (Math.imul(st, 1664525) + 1013904223) >>> 0;
+    return ((st / 4294967296) * 2 - 1) * spread;
+  }
+  function roundedOutline(x, y, width, height, radius) {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    const pts = [];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2));
+      for (let i = 0; i < n; i++) pts.push([x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+    };
+    const arc = (cx, cy, from) => {
+      const n = Math.max(2, Math.ceil((r * Math.PI) / 4));
+      for (let i = 0; i < n; i++) {
+        const a = from + ((Math.PI / 2) * i) / n;
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    line(x + r, y, x + width - r, y);
+    arc(x + width - r, y + r, -Math.PI / 2);
+    line(x + width, y + r, x + width, y + height - r);
+    arc(x + width - r, y + height - r, 0);
+    line(x + width - r, y + height, x + r, y + height);
+    arc(x + r, y + height - r, Math.PI / 2);
+    line(x, y + height - r, x, y + r);
+    arc(x + r, y + r, Math.PI);
+    return pts;
+  }
+  function walker(points) {
+    const cumulative = [0];
+    for (let i = 1; i <= points.length; i++) {
+      const a = points[i % points.length];
+      const b = points[i - 1];
+      cumulative.push(cumulative[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+    const length = cumulative[cumulative.length - 1];
+    const at = (distance) => {
+      const s = ((distance % length) + length) % length;
+      let i = 1;
+      while (cumulative[i] < s) i++;
+      const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
+      const a = points[i - 1];
+      const b = points[i % points.length];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    };
+    return { length, at };
+  }
+  function cloudPath(width, height, options) {
+    const o = { ...CLOUD_DEFAULTS, ...(options || {}) };
+    const x = o.x || 0;
+    const y = o.y || 0;
+    const half = o.spacing / 2;
+    const radius = half * o.lift;
+    const inset = Math.min(radius - Math.sqrt(radius * radius - half * half), width / 2 - 1, height / 2 - 1);
+    if (!(inset > 0)) return "";
+    const { length, at } = walker(roundedOutline(x + inset, y + inset, width - 2 * inset, height - 2 * inset, o.corner));
+    const chords = [];
+    let total = 0;
+    while (total < length - o.spacing * 0.5) {
+      const chord = o.spacing * (1 + jitterFor(o.seed, chords.length, o.jitter));
+      chords.push(chord);
+      total += chord;
+    }
+    if (chords.length === 0) return "";
+    let walked = 0;
+    const pts = chords.map((chord) => {
+      const point = at(walked);
+      walked += chord;
+      return point;
+    });
+    let d = `M${round1(pts[0][0])} ${round1(pts[0][1])}`;
+    pts.forEach((a, i) => {
+      const b = pts[(i + 1) % pts.length];
+      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const r = Math.max(chord / 2 + 0.01, (chord / 2) * o.lift * (1 + jitterFor(o.seed ^ RADIUS_CHANNEL, i, RADIUS_JITTER)));
+      d += `A${round1(r)} ${round1(r)} 0 0 1 ${round1(b[0])} ${round1(b[1])}`;
+    });
+    return `${d}Z`;
+  }
+  const activeObservers = [];
+  function clearObservers() {
+    while (activeObservers.length) activeObservers.pop().disconnect();
+  }
+  function mountCloudFrame(host, opts = {}) {
+    const { tail = true } = opts;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.classList.add("yui-cloud");
+    svg.setAttribute("aria-hidden", "true");
+    const shape = document.createElementNS(SVG_NS, "path");
+    shape.setAttribute("class", "yui-cloud__shape");
+    svg.append(shape);
+
+    let tailGroup = null;
+    if (tail) {
+      tailGroup = document.createElementNS(SVG_NS, "g");
+      tailGroup.classList.add("yui-cloud__tail");
+      CLOUD_TAIL.forEach(({ dx, dy, r }) => {
+        const puff = document.createElementNS(SVG_NS, "path");
+        puff.setAttribute("class", "yui-cloud__puff");
+        puff.setAttribute("d", cloudPath(r * 2, r * 2, { x: dx - r, y: dy - r, spacing: Math.max(5, r * 0.9), lift: 1.05, corner: r, jitter: 0.2, seed: Math.round(r * 13) }));
+        tailGroup.append(puff);
+      });
+      svg.append(tailGroup);
+    }
+
+    const glow = document.createElementNS(SVG_NS, "svg");
+    glow.classList.add("yui-cloud-glow");
+    glow.setAttribute("aria-hidden", "true");
+    const line = document.createElementNS(SVG_NS, "path");
+    line.setAttribute("class", "yui-cloud__line");
+    glow.append(line);
+
+    host.prepend(svg, glow);
+
+    function draw() {
+      const w = Math.ceil(host.offsetWidth);
+      const h = Math.ceil(host.offsetHeight);
+      if (w < 8 || h < 8) return;
+      const bw = w + CLOUD_MARGIN * 2;
+      const bh = h + CLOUD_MARGIN * 2;
+      for (const layer of [svg, glow]) {
+        layer.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+        layer.style.left = `${-CLOUD_MARGIN}px`;
+        layer.style.top = `${-CLOUD_MARGIN}px`;
+        layer.style.width = `${bw}px`;
+        layer.style.height = `${bh}px`;
+      }
+      const d = cloudPath(w, h, { x: CLOUD_MARGIN, y: CLOUD_MARGIN });
+      shape.setAttribute("d", d);
+      line.setAttribute("d", d);
+      if (tailGroup) tailGroup.setAttribute("transform", `translate(${CLOUD_MARGIN + w * CLOUD_TAIL_AT} ${CLOUD_MARGIN})`);
+    }
+
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(draw);
+      ro.observe(host);
+      activeObservers.push(ro);
+    }
+    draw();
+  }
+
+  // ── 9 Storyboard Frames (D-181) ──
+  const FRAMES = [
+    {
+      id: "ask-open",
+      pill: "1. Command Ask",
+      title: "Frame 1: yui_exec raises the 60 s Command Ask card",
+      shows: "She calls <code>yui_exec</code> for <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code> (why: <i>“Run the unit tests you asked about”</i>). Because no session allowance matches <code>(Yui, exact command, canonical cwd)</code>, the <code>458px</code> Ask window opens <code>12px</code> beside her window with the command in mono, starting folder in Pretendard, D-181 OS-access wording, Settings › Permissions footer, and the three answers. The Ask chip reads <code>Request waiting →</code>.",
+      action: "Switch <b>Layout A</b> vs <b>Layout B</b> and <b>100%</b> vs <b>140%</b> above. Click <b>Add a note</b> (Frame 2), <b>Run once</b> (Frame 3), <b>Allow this command here for this session</b> (Frame 5), <b>Deny</b> (Frame 8), or <b>Later</b> (Frame 9).",
+      beat: "Reuses existing Ask window motion (scale <code>0.94</code> → <code>1</code> over <code>--yui-dur</code>) and Ask chip rise (<code>4px</code> fade); opacity-only under Reduced motion. No new motion added.",
+    },
+    {
+      id: "note-open",
+      pill: "2. Add a note",
+      title: "Frame 2: Add a note expanded",
+      shows: "Clicking <b>Add a note</b> opens the shared note field (capped at 200 code points, 4 lines) pre-filled with <code>Only the render tests, please</code> while hiding the <b>Add a note</b> link. The Enter hint (shown while focused) names <code>Deny</code>.",
+      action: "Edit the note text, compare Layout A and B at 140% with the note open, or click <b>Deny</b> to step to Frame 8.",
+      beat: "The note field opens in place inside the scrollable Ask page; all three answer buttons remain visible and reachable at 140% with zero horizontal overflow.",
+    },
+    {
+      id: "run-once-result",
+      pill: "3. Run once result",
+      title: "Frame 3: Run once closes the card and reports the result (nothing stored)",
+      shows: "<b>Run once</b> runs this single held invocation and closes the Ask window. Her status label shows completion and her speech bubble reports <i>“All 412 tests passed.”</i> <b>Nothing is stored</b> in Rust session allowances; Settings › Permissions stays unchanged.",
+      action: "Advance to Frame 4 to see what happens when she calls the same command again.",
+      beat: "Ask window closes cleanly; Ask chip leaves with its <code>4px</code> reverse fade over <code>--yui-dur</code>; speech bubble enters over <code>--yui-dur</code>.",
+    },
+    {
+      id: "ask-again-after-once",
+      pill: "4. Asks again",
+      title: "Frame 4: Same command in the same folder asks again",
+      shows: "Because Frame 3 chose <b>Run once</b> and stored nothing, calling <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code> a second time raises the exact same 60 s Command Ask card again.",
+      action: "Click <b>Allow this command here for this session</b> to store the exact-match session allowance (Frame 5).",
+      beat: "Same Ask window entrance and Ask chip state as Frame 1.",
+    },
+    {
+      id: "allow-session-runs",
+      pill: "5. Allowed (session)",
+      title: "Frame 5: Allow this command here for this session closes the card and runs",
+      shows: "The Ask card closes, Rust stores the session allowance for <code>(Yui, \"pnpm vitest run --project unit\", \"~/Desktop/app\")</code> (now listed in Settings › Permissions), and she runs the command immediately.",
+      action: "Toggle <b>Running</b> vs <b>Finished</b> above, or advance to Frame 6 to see a repeat call skip the card.",
+      beat: "Only the status label's dot pulses while running (One-Pulse Rule; still under Reduced motion).",
+    },
+    {
+      id: "exact-match-skip",
+      pill: "6. Exact match skips",
+      title: "Frame 6: Same command and folder runs with no Ask card",
+      shows: "She calls <code>pnpm vitest run --project unit</code> in <code>~/Desktop/app</code> again. Exact match of preset, exact command string, and canonical folder skips the Ask window and Ask chip completely.",
+      action: "Advance to Frame 7 to verify that changing either the folder or a single flag asks again.",
+      beat: "Zero permission chrome appears; the character surface stays invisible-by-default until she speaks.",
+    },
+    {
+      id: "mismatch-asks",
+      pill: "7. Mismatch asks",
+      title: "Frame 7: Different folder or slightly different command asks again (no prefix matching)",
+      shows: "Session allowances match the <b>exact</b> command string and canonical folder only: no prefix matching, no regex, no shell parsing. Running the same command in <code>~/Desktop/other</code> (7a) or a shorter command <code>pnpm vitest run</code> in <code>~/Desktop/app</code> (7b) raises the Ask card again.",
+      action: "Switch between <b>7a · Different folder</b> and <b>7b · Different command</b> above to inspect both mismatches.",
+      beat: "Ask window opens immediately on any non-matching pair; character window composer remains usable.",
+    },
+    {
+      id: "denied-note",
+      pill: "8. Deny with note",
+      title: "Frame 8: Deny with a note returns denied: <note> and she does not retry",
+      shows: "Clicking <b>Deny</b> with a note closes the Ask window and returns <code>denied: Only the render tests, please</code> to the backend. Nothing is stored, and she acknowledges calmly in her bubble without retrying the command.",
+      action: "Advance to Frame 9 to inspect Later, the Danger countdown under 10 s, and expiry.",
+      beat: "Ask window dismisses immediately; speech bubble enters over <code>--yui-dur</code> (opacity-only under Reduced motion).",
+    },
+    {
+      id: "later-expiry",
+      pill: "9. Later & expiry",
+      title: "Frame 9: Later (Ask chip 0:42), Danger under 10 s, and expiry with client notice",
+      shows: "<b>9a (Later)</b> hides the Ask window and switches the Ask chip to <code>Request waiting · 0:42</code> (no arrow). <b>9b (7s left)</b> reopens the card under 10 s with <code>7s left</code> in Danger (chip returns to <code>Request waiting →</code>). <b>9c (Expired)</b> shows <code>Time ran out, so it was not run</code> (proposed command wording; shipped folder key is <code>local_access.ask.expired</code>) on the card before it closes, and leaves the client status-label notice <code>Access timed out</code> with the composer ready.",
+      action: "Step through <b>9a · Later (0:42)</b>, <b>9b · 7s left (Danger)</b>, and <b>9c · Expired</b> above, or click the Ask chip in 9a to reopen.",
+      beat: "Countdown shifts to Danger over <code>--yui-dur-fast</code>; expired line fades in via <code>yui-check-fade</code> before closing after 2,200 ms. Status-label failure dot holds still (One-Pulse Rule).",
+    },
+  ];
+
+  // ── Live state (with URL query params for deterministic screenshots) ──
+  const params = new URLSearchParams(window.location.search);
+  const clampFrame = (n) => Math.max(0, Math.min(FRAMES.length - 1, n));
+  const initialFrame = params.has("frame") ? clampFrame(Number(params.get("frame")) - 1) : 0;
+  const initialLayout = params.get("layout") === "B" ? "B" : "A";
+  const initialScale = params.get("scale") === "1.4" ? 1.4 : 1;
+  const initialTheme = params.get("theme") === "hearth" ? "hearth" : "dawn";
+  const initialReduced = params.get("reduced") === "1";
+  const initialSub = params.get("sub") || "";
+
+  const state = {
+    frameIdx: Number.isFinite(initialFrame) ? initialFrame : 0,
+    theme: initialTheme,
+    scale: initialScale,
+    layout: initialLayout,
+    reduced: initialReduced,
+    noteText: "Only the render tests, please",
+    f5Mode: initialSub === "done" ? "done" : "running",
+    f7Mode: initialSub === "cmd" ? "cmd" : "folder",
+    f9Mode: ["later", "low", "expired"].includes(initialSub) ? initialSub : "expired",
+  };
+
+  function faceCropHTML(size) {
+    return `<span class="mock-face-crop" style="--face-size:${size}px" aria-hidden="true"><img src="../../docs/public/shots/pet.png" alt=""></span>`;
+  }
+
+  function plateHTML() {
+    return `<div class="yui-plate"><span class="yui-plate__face">${faceCropHTML(20)}</span><span class="yui-plate__name">Yui</span><span class="yui-plate__dot" aria-hidden="true"></span><span class="yui-plate__state"></span></div>`;
+  }
+
+  function bubbleHTML({ text, quote = null, typing = false, aboveInput = false }) {
+    const quoteHtml = quote
+      ? `<div class="yui-bubble__quote">
+          <span class="yui-bubble__quote-who">You</span>
+          <span class="yui-bubble__quote-text">${esc(quote)}</span>
+        </div>`
+      : "";
+    return `
+      <div class="yui-bubble is-visible ${typing ? "is-typing" : ""} ${aboveInput ? "is-above-input" : ""}">
+        <div class="yui-bubble__float">
+          <div class="yui-bubble__tools">
+            <button class="yui-bubble__pop" type="button" aria-label="Move speech to the message window">${POP_SVG}</button>
+            <button class="yui-bubble__close" type="button" aria-label="Dismiss speech bubble">${CROSS_SVG}</button>
+          </div>
+          <div class="yui-bubble__frame">
+            ${plateHTML()}
+            <div class="yui-bubble__box">
+              <div class="yui-bubble__scroll">
+                ${quoteHtml}
+                <div class="yui-bubble__text"><span><p>${esc(text)}</p></span>${typing ? '<span class="yui-bubble__caret">▍</span>' : ""}</div>
+              </div>
+            </div>
+            ${typing ? "" : '<span class="yui-bubble__next" aria-hidden="true">▼</span>'}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function composerHTML({ draft = "" } = {}) {
+    return `
+      <div class="yui-input is-open" id="pet-composer">
+        <div class="yui-input__row">
+          <button type="button" class="yui-input__btn yui-input__attach" aria-label="Attach image">${ATTACH_SVG}</button>
+          <textarea class="yui-input__field" id="pet-field" rows="1" placeholder="${esc(T.inputPlaceholder)}">${esc(draft)}</textarea>
+          <button type="button" class="yui-input__btn yui-input__pop" aria-label="Move speech to the message window">${POP_SVG}</button>
+          <button type="button" class="yui-input__btn yui-input__send" aria-label="Send">${SEND_SVG}${STOP_SVG}</button>
+        </div>
+      </div>`;
+  }
+
+  function askChipHTML({ label = T.askChipWaiting, time = "", arrow = "" } = {}) {
+    return `<div class="yui-askchip-slot" id="ask-chip-slot">
+      <button type="button" class="yui-askchip is-in" id="ask-chip-btn" data-side="right">
+        <span class="yui-askchip__dot" aria-hidden="true"></span>
+        <span class="yui-askchip__text">${esc(label)}${time ? `<span class="yui-askchip__time">${esc(time)}</span>` : ""}</span>
+        ${arrow ? `<span class="yui-askchip__arrow" aria-hidden="true">${esc(arrow)}</span>` : ""}
+      </button>
+    </div>`;
+  }
+
+  function askWindowHTML({ title, timeText = "", timeLow = false, bodyHtml = "", expiredText = null }) {
+    const timeRow = expiredText
+      ? ""
+      : `<div class="yui-ask-window__time-row">
+          <span class="yui-ask-window__time ${timeLow ? "is-low" : ""}">${esc(timeText)}</span>
+        </div>`;
+    const laterBtn = expiredText
+      ? ""
+      : `<button type="button" class="yui-ask-window__later" id="ask-later">${esc(T.later)}</button>`;
+    const pageContent = expiredText
+      ? `<section class="yui-ask-card yui-settings-card" aria-label="${esc(T.ariaCommand)}">
+          <p class="yui-local-card__result" role="status">${esc(expiredText)}</p>
+        </section>`
+      : bodyHtml;
+    return `
+      <section class="yui-ask-window is-entered" id="ask-win" role="dialog" aria-label="${esc(title)}">
+        <div class="yui-ask-window__head">
+          ${faceCropHTML(32)}
+          <div class="yui-ask-window__titles">
+            <div class="yui-ask-window__title-row">
+              <h2 class="yui-ask-window__title">${esc(title)}</h2>
+              ${laterBtn}
+            </div>
+            ${timeRow}
+          </div>
+        </div>
+        <div class="yui-ask-window__pages" id="ask-pages">
+          <div class="yui-ask-window__page">
+            ${pageContent}
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function actionsHTML({ noteOpen }) {
+    const addNoteBtn = noteOpen
+      ? ""
+      : `<button type="button" class="yui-settings-card__link" id="card-add-note">${esc(T.addNote)}</button>`;
+
+    if (state.layout === "B") {
+      return `
+        <div class="yui-exec-actions--b" data-layout="B">
+          <div class="yui-exec-actions--b__row">
+            ${addNoteBtn}
+            <button type="button" class="yui-settings-card__button yui-exec-card__deny" id="card-deny">${esc(T.deny)}</button>
+            <button type="button" class="yui-settings-card__button" id="card-run-once">${esc(T.runOnce)}</button>
+          </div>
+          <button type="button" class="yui-settings-card__button yui-settings-card__allow yui-exec-actions--b__primary" id="card-allow-session">${esc(T.allowSession)}</button>
+        </div>`;
+    }
+
+    return `
+      <div class="yui-settings-card__actions yui-exec-actions--a" data-layout="A">
+        ${addNoteBtn}
+        <button type="button" class="yui-settings-card__button yui-exec-card__deny" id="card-deny">${esc(T.deny)}</button>
+        <button type="button" class="yui-settings-card__button" id="card-run-once">${esc(T.runOnce)}</button>
+        <button type="button" class="yui-settings-card__button yui-settings-card__allow" id="card-allow-session">${esc(T.allowSession)}</button>
+      </div>`;
+  }
+
+  function commandCardHTML({ cmd, cwd, why, noteOpen = false, noteText = "" }) {
+    return `
+      <section class="yui-ask-card yui-settings-card" id="exec-card" aria-label="${esc(T.ariaCommand)}">
+        <div class="yui-settings-card__body">
+          <div class="yui-local-card__box">
+            <code class="yui-local-card__cmd">${esc(cmd)}</code>
+            <span class="yui-local-card__cwd"><span class="yui-local-card__cwd-pre">${esc(T.cwdPre)}</span> ${esc(cwd)}</span>
+          </div>
+          <p class="yui-settings-card__change">${esc(T.execRisk)}</p>
+          ${why ? `<p class="yui-settings-card__why">“${esc(why)}”</p>` : ""}
+          <p class="yui-settings-card__shared">${esc(T.footPermissions)}</p>
+        </div>
+        <div class="yui-settings-card__note" id="card-note-wrap" ${noteOpen ? "" : "hidden"}>
+          <textarea class="yui-settings-card__field" id="card-note-field" rows="1" placeholder="${esc(T.notePlaceholder)}" aria-label="${esc(T.noteAria)}">${esc(noteText)}</textarea>
+          <small class="yui-settings-card__hint">${esc(T.enterHint)}</small>
+        </div>
+        ${actionsHTML({ noteOpen })}
+      </section>`;
+  }
+
+  function renderSubbar(frame) {
+    const subbar = $("#subbar");
+    if (frame.id === "allow-session-runs") {
+      subbar.hidden = false;
+      subbar.innerHTML = `
+        <span>Execution beat:</span>
+        <div class="mock-seg" role="group" aria-label="Execution beat">
+          <button type="button" data-sub="running" aria-pressed="${state.f5Mode === "running"}">Running command…</button>
+          <button type="button" data-sub="done" aria-pressed="${state.f5Mode === "done"}">Result reported</button>
+        </div>`;
+      $$("[data-sub]", subbar).forEach((b) => b.addEventListener("click", () => {
+        state.f5Mode = b.dataset.sub;
+        render();
+      }));
+    } else if (frame.id === "mismatch-asks") {
+      subbar.hidden = false;
+      subbar.innerHTML = `
+        <span>Exact-match boundary:</span>
+        <div class="mock-seg" role="group" aria-label="Mismatch case">
+          <button type="button" data-sub="folder" aria-pressed="${state.f7Mode === "folder"}">7a · Different folder (~/Desktop/other)</button>
+          <button type="button" data-sub="cmd" aria-pressed="${state.f7Mode === "cmd"}">7b · Slightly different command (pnpm vitest run)</button>
+        </div>`;
+      $$("[data-sub]", subbar).forEach((b) => b.addEventListener("click", () => {
+        state.f7Mode = b.dataset.sub;
+        render();
+      }));
+    } else if (frame.id === "later-expiry") {
+      subbar.hidden = false;
+      subbar.innerHTML = `
+        <span>Lifecycle stage:</span>
+        <div class="mock-seg" role="group" aria-label="Later and expiry stages">
+          <button type="button" data-sub="later" aria-pressed="${state.f9Mode === "later"}">9a · Later (Ask chip 0:42)</button>
+          <button type="button" data-sub="low" aria-pressed="${state.f9Mode === "low"}">9b · 7s left (Danger)</button>
+          <button type="button" data-sub="expired" aria-pressed="${state.f9Mode === "expired"}">9c · Expired (client notice)</button>
+        </div>`;
+      $$("[data-sub]", subbar).forEach((b) => b.addEventListener("click", () => {
+        state.f9Mode = b.dataset.sub;
+        render();
+      }));
+    } else {
+      subbar.hidden = true;
+      subbar.innerHTML = "";
+    }
+  }
+
+  function render() {
+    clearObservers();
+    const frame = FRAMES[state.frameIdx];
+    const petUi = $("#pet-ui");
+    const askHost = $("#ask-host");
+
+    // Sync document state
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.style.setProperty("--yui-text-scale", String(state.scale));
+    $("#root").classList.toggle("is-reduced", state.reduced);
+    $$("[data-theme-pick]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.themePick === state.theme)));
+    $$("[data-scale-pick]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.scalePick) === state.scale)));
+    $$("[data-layout-pick]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.layoutPick === state.layout)));
+    $("#toggle-reduced").setAttribute("aria-checked", String(state.reduced));
+
+    // Stepper & caption
+    $("#frame-count").textContent = `${state.frameIdx + 1} / ${FRAMES.length}`;
+    $("#step-prev").disabled = state.frameIdx === 0;
+    $("#step-next").disabled = state.frameIdx === FRAMES.length - 1;
+    $$(".mock-frame-pill").forEach((p, idx) => p.setAttribute("aria-current", idx === state.frameIdx ? "step" : "false"));
+    $("#cap-title").textContent = frame.title;
+    $("#cap-shows").innerHTML = frame.id === "denied-note"
+      ? `Clicking <b>Deny</b> with a note closes the Ask window and returns <code>denied: ${esc(state.noteText || "Only the render tests, please")}</code> to the backend. Nothing is stored, and she acknowledges calmly in her bubble without retrying the command.`
+      : frame.shows;
+    $("#cap-action").innerHTML = frame.action;
+    $("#cap-beat").innerHTML = frame.beat;
+    renderSubbar(frame);
+
+    let petHtml = "";
+    let askHtml = "";
+
+    const baseCmd = "pnpm vitest run --project unit";
+    const baseCwd = "~/Desktop/app";
+    const baseWhy = "Run the unit tests you asked about";
+
+    if (frame.id === "ask-open") {
+      petHtml = `
+        <div class="yui-status is-visible" role="status">
+          <span class="yui-status__dot" data-tool="running"></span>
+          <span class="yui-status__label">${esc(T.statusWaiting)}</span>
+        </div>
+        ${askChipHTML({ label: T.askChipWaiting, arrow: "→" })}
+        ${composerHTML()}`;
+      askHtml = askWindowHTML({
+        title: T.titleCommand,
+        timeText: "58s left",
+        bodyHtml: commandCardHTML({ cmd: baseCmd, cwd: baseCwd, why: baseWhy, noteOpen: false }),
+      });
+    } else if (frame.id === "note-open") {
+      petHtml = `
+        <div class="yui-status is-visible" role="status">
+          <span class="yui-status__dot" data-tool="running"></span>
+          <span class="yui-status__label">${esc(T.statusWaiting)}</span>
+        </div>
+        ${askChipHTML({ label: T.askChipWaiting, arrow: "→" })}
+        ${composerHTML()}`;
+      askHtml = askWindowHTML({
+        title: T.titleCommand,
+        timeText: "51s left",
+        bodyHtml: commandCardHTML({ cmd: baseCmd, cwd: baseCwd, why: baseWhy, noteOpen: true, noteText: state.noteText }),
+      });
+    } else if (frame.id === "run-once-result") {
+      petHtml = `
+        <div class="yui-status is-visible" role="status">
+          <span class="yui-status__dot" data-tool="done"></span>
+          <span class="yui-status__label">${esc(T.statusDone)}</span>
+        </div>
+        ${bubbleHTML({
+          quote: "Can you run the unit tests in app?",
+          text: "All 412 tests passed.",
+        })}`;
+    } else if (frame.id === "ask-again-after-once") {
+      petHtml = `
+        <div class="yui-status is-visible" role="status">
+          <span class="yui-status__dot" data-tool="running"></span>
+          <span class="yui-status__label">${esc(T.statusWaiting)}</span>
+        </div>
+        ${askChipHTML({ label: T.askChipWaiting, arrow: "→" })}
+        ${composerHTML()}`;
+      askHtml = askWindowHTML({
+        title: T.titleCommand,
+        timeText: "59s left",
+        bodyHtml: commandCardHTML({ cmd: baseCmd, cwd: baseCwd, why: "Re-running the unit tests after your edit", noteOpen: false }),
+      });
+    } else if (frame.id === "allow-session-runs") {
+      const running = state.f5Mode === "running";
+      petHtml = `
+        <div class="yui-status is-visible" role="status">
+          <span class="yui-status__dot" data-tool="${running ? "running" : "done"}"></span>
+          <span class="yui-status__label">${esc(running ? T.statusRunning : T.statusDone)}</span>
+        </div>
+        ${bubbleHTML({
+          text: running
+            ? "Running the unit tests in ~/Desktop/app now…"
+            : "All 412 tests passed.",
+          typing: running,
+        })}`;
+    } else if (frame.id === "exact-match-skip") {
+      petHtml = `
+        <div class="yui-status is-visible" role="status">
+          <span class="yui-status__dot" data-tool="done"></span>
+          <span class="yui-status__label">${esc(T.statusDone)}</span>
+        </div>
+        ${bubbleHTML({
+          quote: "Run them once more after that tweak.",
+          text: "Ran the unit tests again. All 412 tests still pass.",
+        })}`;
+    } else if (frame.id === "mismatch-asks") {
+      const isFolder = state.f7Mode === "folder";
+      petHtml = `
+        <div class="yui-status is-visible" role="status">
+          <span class="yui-status__dot" data-tool="running"></span>
+          <span class="yui-status__label">${esc(T.statusWaiting)}</span>
+        </div>
+        ${askChipHTML({ label: T.askChipWaiting, arrow: "→" })}
+        ${composerHTML()}`;
+      askHtml = askWindowHTML({
+        title: T.titleCommand,
+        timeText: "57s left",
+        bodyHtml: commandCardHTML({
+          cmd: isFolder ? baseCmd : "pnpm vitest run",
+          cwd: isFolder ? "~/Desktop/other" : baseCwd,
+          why: isFolder ? "Run the unit tests in the other checkout" : "Run the full test suite",
+          noteOpen: false,
+        }),
+      });
+    } else if (frame.id === "denied-note") {
+      petHtml = bubbleHTML({
+        text: "Understood. I skipped the full unit suite and did not retry. Say the word if you want me to run only the render tests instead.",
+      });
+    } else if (frame.id === "later-expiry") {
+      if (state.f9Mode === "later") {
+        petHtml = `
+          ${askChipHTML({ label: T.askChipWaiting, time: " · 0:42" })}
+          ${composerHTML()}`;
+      } else if (state.f9Mode === "low") {
+        petHtml = `
+          ${askChipHTML({ label: T.askChipWaiting, arrow: "→" })}
+          ${composerHTML()}`;
+        askHtml = askWindowHTML({
+          title: T.titleCommand,
+          timeText: "7s left",
+          timeLow: true,
+          bodyHtml: commandCardHTML({ cmd: baseCmd, cwd: baseCwd, why: baseWhy, noteOpen: false }),
+        });
+      } else {
+        petHtml = `
+          <div class="yui-status is-visible" role="status">
+            <span class="yui-status__dot" data-tool="failed"></span>
+            <span class="yui-status__label">${esc(T.timedOutNotice)}</span>
+          </div>
+          ${composerHTML()}`;
+        askHtml = askWindowHTML({
+          title: T.titleCommand,
+          expiredText: T.expiredCommand,
+        });
+      }
+    }
+
+    petUi.innerHTML = petHtml;
+    const askTag = $("#ask-tag");
+    if (askHtml) {
+      askHost.hidden = false;
+      askHost.innerHTML = askHtml;
+      if (askTag) askTag.hidden = false;
+    } else {
+      askHost.hidden = true;
+      askHost.innerHTML = "";
+      if (askTag) askTag.hidden = true;
+    }
+
+    // Auto-grow note textarea to fit prefilled text
+    const noteEl = $("#card-note-field", askHost);
+    if (noteEl && noteEl.value) {
+      noteEl.style.height = "auto";
+      noteEl.style.height = `${noteEl.scrollHeight + 2}px`;
+    }
+
+    // Position Ask chip dynamically above the live composer height
+    const inputEl = $("#pet-composer", petUi);
+    const askSlot = $("#ask-chip-slot", petUi);
+    if (inputEl && askSlot) {
+      const inputH = Math.ceil(inputEl.getBoundingClientRect().height);
+      askSlot.style.bottom = `${24 + inputH + 10}px`;
+    }
+
+    // Mount real SVG cloud frames
+    const bubbleBox = $(".yui-bubble__box", petUi);
+    if (bubbleBox) mountCloudFrame(bubbleBox, { tail: true });
+    const askWin = $("#ask-win", askHost);
+    if (askWin) mountCloudFrame(askWin, { tail: false });
+
+    bindInteractive(frame);
+    fitDesk();
+
+    // Measure Ask window / card overflow for verification badge after cloud & fonts settle
+    requestAnimationFrame(() => {
+      fitDesk();
+      const pages = $("#ask-pages", askHost);
+      const card = $("#exec-card", askHost);
+      let badge = `Frame ${state.frameIdx + 1} of ${FRAMES.length} · Layout ${state.layout} · ${Math.round(state.scale * 100)}% text`;
+      if (pages && card) {
+        const horiz = Math.max(0, pages.scrollWidth - pages.clientWidth, card.scrollWidth - card.clientWidth);
+        const vert = Math.max(0, pages.scrollHeight - pages.clientHeight);
+        badge += ` · Overflow: ${horiz} px H / ${vert} px V`;
+      }
+      $("#cap-badge").textContent = badge;
+    });
+  }
+
+  function bindInteractive(frame) {
+    const addNoteBtn = $("#card-add-note");
+    if (addNoteBtn) {
+      addNoteBtn.addEventListener("click", () => {
+        goFrame(1);
+        const f = $("#card-note-field");
+        if (f) f.focus();
+      });
+    }
+    const noteField = $("#card-note-field");
+    if (noteField) {
+      noteField.addEventListener("input", () => {
+        state.noteText = noteField.value;
+        noteField.style.height = "auto";
+        noteField.style.height = noteField.value ? `${noteField.scrollHeight + 2}px` : "";
+      });
+    }
+    const runOnceBtn = $("#card-run-once");
+    if (runOnceBtn) {
+      runOnceBtn.addEventListener("click", () => goFrame(2));
+    }
+    const allowSessionBtn = $("#card-allow-session");
+    if (allowSessionBtn) {
+      allowSessionBtn.addEventListener("click", () => goFrame(4));
+    }
+    const denyBtn = $("#card-deny");
+    if (denyBtn) {
+      denyBtn.addEventListener("click", () => goFrame(7));
+    }
+    const laterBtn = $("#ask-later");
+    if (laterBtn) {
+      laterBtn.addEventListener("click", () => {
+        state.f9Mode = "later";
+        goFrame(8);
+      });
+    }
+    const chipBtn = $("#ask-chip-btn");
+    if (chipBtn && frame.id === "later-expiry" && state.f9Mode === "later") {
+      chipBtn.addEventListener("click", () => {
+        state.f9Mode = "low";
+        render();
+      });
+    }
+  }
+
+  function goFrame(idx) {
+    state.frameIdx = clampFrame(idx);
+    render();
+  }
+
+  // Responsive scaling for narrow viewports (keeps 1:1 on desktop >= 950px)
+  // Expands desk height when the 140% Ask window grows taller than the 600px pet window.
+  function fitDesk() {
+    const wrap = $("#stage-wrap");
+    const desk = $("#desk");
+    const askHost = $("#ask-host");
+    if (!wrap || !desk) return;
+    const askBottom = askHost && !askHost.hidden ? 28 + Math.ceil(askHost.offsetHeight) + 20 : 0;
+    const deskH = Math.max(648, askBottom);
+    desk.style.height = `${deskH}px`;
+    const avail = wrap.clientWidth;
+    const scale = Math.min(1, avail / 918);
+    desk.style.transform = scale < 1 ? `scale(${scale})` : "";
+    wrap.style.height = `${Math.ceil(deskH * scale)}px`;
+  }
+
+  // Build frame pills
+  const pillsHost = $("#frame-pills");
+  FRAMES.forEach((f, idx) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mock-frame-pill";
+    b.textContent = f.pill;
+    b.addEventListener("click", () => goFrame(idx));
+    pillsHost.append(b);
+  });
+
+  // Wire toolbar controls
+  $$("[data-theme-pick]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.theme = b.dataset.themePick;
+      render();
+    });
+  });
+
+  $$("[data-scale-pick]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.scale = Number(b.dataset.scalePick);
+      render();
+    });
+  });
+
+  $$("[data-layout-pick]").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.layout = b.dataset.layoutPick;
+      render();
+    });
+  });
+
+  $("#toggle-reduced").addEventListener("click", () => {
+    state.reduced = !state.reduced;
+    render();
+  });
+
+  $("#replay-motion").addEventListener("click", () => {
+    const askWin = $("#ask-win");
+    const chip = $("#ask-chip-btn");
+    if (askWin) {
+      askWin.classList.remove("is-entered");
+      void askWin.offsetWidth;
+      requestAnimationFrame(() => askWin.classList.add("is-entered"));
+    }
+    if (chip) {
+      chip.classList.remove("is-in");
+      void chip.offsetWidth;
+      requestAnimationFrame(() => chip.classList.add("is-in"));
+    }
+  });
+
+  $("#step-prev").addEventListener("click", () => goFrame(state.frameIdx - 1));
+  $("#step-next").addEventListener("click", () => goFrame(state.frameIdx + 1));
+
+  document.addEventListener("keydown", (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === "TEXTAREA" || tag === "INPUT") return;
+    if (e.key === "ArrowLeft") goFrame(state.frameIdx - 1);
+    else if (e.key === "ArrowRight") goFrame(state.frameIdx + 1);
+  });
+
+  window.addEventListener("resize", fitDesk);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => render());
+  }
+  render();
+})();
+</script>
+</body>
+</html>
