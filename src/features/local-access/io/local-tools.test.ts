@@ -470,7 +470,7 @@ describe("createLocalAccessTools", () => {
           finish = resolve;
         }),
       cancelExec: async () => {
-        finish({ status: "ok", text: EXEC_OK });
+        finish({ status: "error", message: "error: command cancelled" });
       },
     });
     const controller = new AbortController();
@@ -485,6 +485,43 @@ describe("createLocalAccessTools", () => {
     expect(await pending).toBe("error: turn stopped");
     expect(h.cancelExecSpy).toHaveBeenCalledExactlyOnceWith(callId);
     expect(h.onExecEnded).toHaveBeenCalledExactlyOnceWith({ kind: "stopped" });
+  });
+
+  it("cancels only the pending request when the turn stops during the command Ask", async () => {
+    let releaseWait!: (outcome: LocalAccessOutcome) => void;
+    const h = harness({
+      exec: async () => ({
+        status: "needs_access",
+        request: requestFixture({ kind: "exec", command: "ls", folder_path: "/tmp", target_path: "" }),
+      }),
+      wait: () =>
+        new Promise<LocalAccessOutcome>((resolve) => {
+          releaseWait = resolve;
+        }),
+      cancel: async () => {
+        releaseWait({ outcome: "stopped" });
+      },
+    });
+    const controller = new AbortController();
+    const pending = h.tool("yui_exec").execute(
+      { command: "ls", cwd: "/tmp" },
+      controller.signal,
+    );
+    await vi.waitFor(() => expect(h.waitSpy).toHaveBeenCalledTimes(1));
+    controller.abort();
+
+    expect(await pending).toBe("error: turn stopped");
+    expect(h.cancelSpy).toHaveBeenCalledExactlyOnceWith("r1");
+    expect(h.cancelExecSpy).not.toHaveBeenCalled();
+    expect(h.onExecEnded).not.toHaveBeenCalled();
+  });
+
+  it("leaves an unrecognized result unchanged without a notice", async () => {
+    for (const text of ["error: boom", "null"]) {
+      const h = harness({ exec: async () => ({ status: "ok", text }) });
+      await expect(h.tool("yui_exec").execute({ command: "ls", cwd: "/tmp" })).resolves.toBe(text);
+      expect(h.onExecEnded).not.toHaveBeenCalled();
+    }
   });
 
   it.each([
