@@ -73,3 +73,7 @@ A later plugin with a taken name keeps running and hides that name. The page nam
 - Changing the files in a local plugin's folder does not ask for consent again.
 
 To write a plugin, see [Write a plugin](./write-a-plugin.md). To share one, see [Contribute a plugin](./contribute-a-plugin.md).
+
+## Share and discover
+
+A **Community** plugin is reviewed before it is listed and asks for your consent again on every update. Share a plugin in [Plugins](https://github.com/yw0nam/YUI/discussions/categories/plugins); [Contribute a plugin § Community sharing hub](./contribute-a-plugin.md#community-sharing-hub) holds the full rules.
