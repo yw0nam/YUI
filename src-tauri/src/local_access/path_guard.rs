@@ -63,8 +63,8 @@ pub fn map_io_error(path: &Path, err: std::io::Error) -> LocalOpResponse {
     }
 }
 
-/// Computes the canonical folder path for a `NeedsGrant` prompt.
-pub fn parent_folder_for_grant(canonical: &Path) -> PathBuf {
+/// Computes the canonical folder path for a `NeedsAccess` prompt.
+pub fn folder_for_request(canonical: &Path) -> PathBuf {
     if canonical.is_dir() {
         canonical.to_path_buf()
     } else {

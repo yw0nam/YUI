@@ -1,11 +1,9 @@
-//! Session-scoped local access grants, pending requests, and anchored operations.
+//! Session-scoped local folder access, pending requests, and anchored operations.
 
 use super::fs_ops::{self, LocalOpResponse};
 #[cfg(test)]
 use super::path_guard::canonicalize_existing_str;
-use super::path_guard::{
-    canonicalize_existing, display_path, map_io_error, parent_folder_for_grant,
-};
+use super::path_guard::{canonicalize_existing, display_path, folder_for_request, map_io_error};
 use cap_std::fs::Dir;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -211,7 +209,7 @@ impl LocalAccessStore {
             return Ok((dir, rel));
         }
 
-        let canonical_folder = parent_folder_for_grant(canonical);
+        let canonical_folder = folder_for_request(canonical);
         state.asked += 1;
         let request = LocalAccessRequest {
             id: format!("r{}", state.asked),
@@ -229,7 +227,7 @@ impl LocalAccessStore {
             until: Instant::now() + self.limit,
             outcome: None,
         });
-        Err(Box::new(LocalOpResponse::NeedsGrant { request }))
+        Err(Box::new(LocalOpResponse::NeedsAccess { request }))
     }
 
     pub fn read_file(
@@ -478,10 +476,10 @@ mod tests {
         LocalAccessStore::new(limit, |_| {})
     }
 
-    fn require_needs_grant(resp: LocalOpResponse) -> LocalAccessRequest {
+    fn require_needs_access(resp: LocalOpResponse) -> LocalAccessRequest {
         match resp {
-            LocalOpResponse::NeedsGrant { request } => request,
-            other => panic!("expected NeedsGrant, got {other:?}"),
+            LocalOpResponse::NeedsAccess { request } => request,
+            other => panic!("expected NeedsAccess, got {other:?}"),
         }
     }
 
@@ -494,7 +492,7 @@ mod tests {
         let canonical_file = std::fs::canonicalize(&file).unwrap();
 
         let store = store(Duration::from_secs(5));
-        let req1 = require_needs_grant(store.read_file(
+        let req1 = require_needs_access(store.read_file(
             "p1",
             "main",
             &file.to_string_lossy(),
@@ -509,7 +507,7 @@ mod tests {
         assert_eq!(req1.why.as_deref(), Some("check notes"));
         assert!(req1.id.starts_with('r'));
 
-        let req2 = require_needs_grant(store.read_file(
+        let req2 = require_needs_access(store.read_file(
             "p1",
             "main",
             &file.to_string_lossy(),
@@ -528,7 +526,7 @@ mod tests {
         let canonical_file = std::fs::canonicalize(&file).unwrap();
 
         let store = Arc::new(store(Duration::from_secs(5)));
-        let req = require_needs_grant(store.read_file(
+        let req = require_needs_access(store.read_file(
             "p1",
             "main",
             &file.to_string_lossy(),
@@ -555,7 +553,7 @@ mod tests {
         std::fs::write(&file, "hello").unwrap();
 
         let store = Arc::new(store(Duration::from_secs(5)));
-        let req = require_needs_grant(store.read_file(
+        let req = require_needs_access(store.read_file(
             "p1",
             "pet-a",
             &file.to_string_lossy(),
@@ -581,7 +579,7 @@ mod tests {
         let canonical_file = std::fs::canonicalize(&file).unwrap();
 
         let store = Arc::new(store(Duration::from_secs(5)));
-        let req = require_needs_grant(store.read_file(
+        let req = require_needs_access(store.read_file(
             "p1",
             "main",
             &file.to_string_lossy(),
@@ -610,7 +608,7 @@ mod tests {
         std::fs::write(&file, "hello").unwrap();
 
         let store = store(Duration::from_millis(30));
-        let req = require_needs_grant(store.read_file(
+        let req = require_needs_access(store.read_file(
             "p1",
             "main",
             &file.to_string_lossy(),
@@ -640,7 +638,7 @@ mod tests {
         let store = store(Duration::from_secs(5));
 
         // cancel -> Stopped
-        let r_cancel = require_needs_grant(store.read_file(
+        let r_cancel = require_needs_access(store.read_file(
             "p1",
             "main",
             &f1.to_string_lossy(),
@@ -652,7 +650,7 @@ mod tests {
         assert_eq!(store.wait(&r_cancel.id), LocalAccessOutcome::Stopped);
 
         // window_closed on pet label and ask label -> Stopped
-        let r_pet = require_needs_grant(store.read_file(
+        let r_pet = require_needs_access(store.read_file(
             "p1",
             "pet-1",
             &f1.to_string_lossy(),
@@ -663,7 +661,7 @@ mod tests {
         store.window_closed("pet-1");
         assert_eq!(store.wait(&r_pet.id), LocalAccessOutcome::Stopped);
 
-        let r_ask = require_needs_grant(store.read_file(
+        let r_ask = require_needs_access(store.read_file(
             "p1",
             "pet-2",
             &f1.to_string_lossy(),
@@ -675,7 +673,7 @@ mod tests {
         assert_eq!(store.wait(&r_ask.id), LocalAccessOutcome::Stopped);
 
         // Allow on parent also allows sibling pending request of same preset under it.
-        let r_parent = require_needs_grant(store.read_file(
+        let r_parent = require_needs_access(store.read_file(
             "p1",
             "main",
             &f1.to_string_lossy(),
@@ -683,7 +681,7 @@ mod tests {
             None,
             None,
         ));
-        let r_child = require_needs_grant(store.read_file(
+        let r_child = require_needs_access(store.read_file(
             "p1",
             "pet-3",
             &f2.to_string_lossy(),
@@ -699,7 +697,7 @@ mod tests {
         store
             .allow_folder("p2", &other.path().to_string_lossy())
             .unwrap();
-        let r_p1_pending = require_needs_grant(store.read_file(
+        let r_p1_pending = require_needs_access(store.read_file(
             "p1",
             "main",
             &other_file.to_string_lossy(),
@@ -716,7 +714,7 @@ mod tests {
         assert_eq!(store.snapshot().folders.len(), 1);
 
         // take_back_all clears all access and denies pending requests.
-        let r_p2_pending = require_needs_grant(store.read_file(
+        let r_p2_pending = require_needs_access(store.read_file(
             "p2",
             "main",
             &f1.to_string_lossy(),
@@ -790,7 +788,7 @@ mod tests {
             let link = allowed.path().join("escape.txt");
             std::os::unix::fs::symlink(&secret, &link).unwrap();
             let res = store.read_file("p1", "main", &link.to_string_lossy(), None, None, None);
-            assert!(matches!(res, LocalOpResponse::NeedsGrant { .. }));
+            assert!(matches!(res, LocalOpResponse::NeedsAccess { .. }));
         }
 
         // First line > 32 KiB is returned cut with [line cut at 32 KiB] and offset=2.
