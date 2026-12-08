@@ -226,22 +226,8 @@ impl State {
         canonical: PathBuf,
         access: AccessLevel,
     ) -> FolderAccessRow {
-        let grants_write = covers(access, AccessKind::Folder, Need::Write);
-        // A folder that already holds this grant adds no row, so a late lower-level answer changes nothing.
-        let needed = if grants_write {
-            Need::Write
-        } else {
-            Need::Read
-        };
-        if let Some(existing) = self.folders.iter().find(|f| {
-            f.preset_id == preset_id
-                && f.kind == AccessKind::Folder
-                && f.canonical_path == canonical
-                && covers(f.access, f.kind, needed)
-        }) {
-            return existing.to_row();
-        }
         // A row removes what it grants, so taking the parent back never revives a narrower row.
+        let grants_write = covers(access, AccessKind::Folder, Need::Write);
         self.folders.retain(|f| {
             f.preset_id != preset_id
                 || !f.canonical_path.starts_with(&canonical)
@@ -2651,23 +2637,6 @@ mod tests {
             LocalOpResponse::Ok { .. }
         ));
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
-    }
-
-    #[test]
-    fn a_grant_at_a_path_that_is_already_covered_adds_no_row() {
-        let dir = tempdir().unwrap();
-        let file = dir.path().join("notes.txt");
-        let canonical_dir = std::fs::canonicalize(dir.path()).unwrap();
-        let store = store(Duration::from_secs(5));
-        allow_write(&store, "p1", &file);
-
-        // answer() releases a same-folder pending read, so the merge rule is pinned at the grant.
-        lock(&store.state).insert_folder("p1", canonical_dir.clone(), AccessLevel::Read);
-
-        let rows = store.snapshot().folders;
-        assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].access, AccessLevel::ReadWrite);
-        assert_eq!(rows[0].display_path, display_path(&canonical_dir));
     }
 
     #[test]
