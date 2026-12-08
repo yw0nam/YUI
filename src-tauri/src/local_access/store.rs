@@ -1158,4 +1158,34 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn expired_pending_entries_are_pruned_on_new_request() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, "hello").unwrap();
+
+        let store = store(Duration::from_millis(20));
+        let old_req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+
+        thread::sleep(Duration::from_millis(40));
+
+        let _new_req = require_needs_access(store.read_file(
+            "p1",
+            "main",
+            &file.to_string_lossy(),
+            None,
+            None,
+            None,
+        ));
+
+        assert_eq!(store.wait(&old_req.id), LocalAccessOutcome::Stopped);
+    }
 }
