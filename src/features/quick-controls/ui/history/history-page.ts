@@ -42,8 +42,6 @@ export function createHistoryPage(deps: {
   /** With the persona, names the character's lines. */
   agentSettings: Pick<ReturnType<typeof createAgentSettings>, "get">;
   getPersona?: () => PersonaConfig | undefined;
-  /** The sources redraw the page only while the panel is open. */
-  isOpen: () => boolean;
   log: Logger;
 }): HistoryPage {
   const { transcript, sessionDiagnostics, sessionStore, pushSocket } = deps;

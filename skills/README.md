@@ -12,3 +12,11 @@ Skills belong to the brain, not to the app. Install one in the agent you connect
 | [yui-routine](yui-routine/SKILL.md) | Run a co-working Focus and standing check-ins, keep daily goals and dated reflections in the agent's own memory, and carry them between the desk and the user's phone. |
 
 Skills for a coding agent that extends YUI, such as building a plugin, ship in the `yui-dev` plugin ([Coding agents](../coding-agents/README.md)). For the plugin guide, see [Write a plugin](../docs/guide/write-a-plugin.md).
+
+## Choosing what to share
+
+Write a portable `Skill` when the workflow runs on any backend and combines YUI's existing surfaces (`/threads`, `/signals`, `first_activity`, `yui_run`). [Choose the right path](../docs/guide/contribute-a-plugin.md#choose-the-right-path) tells you when a plugin or an MCP server fits instead.
+
+Share a skill in [Skills](https://github.com/yw0nam/YUI/discussions/categories/skills); [Contribute a plugin § Community sharing hub](../docs/guide/contribute-a-plugin.md#community-sharing-hub) links the category for plugins and characters too.
+
+A shared `SKILL.md` is executable code. Read its shell and external commands before you install it into a backend agent.

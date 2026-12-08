@@ -118,14 +118,14 @@ describe("context builder", () => {
 describe("context builder — tool switches", () => {
   it("carries the switch list from the provider, read again every turn", async () => {
     let allowRequests = true;
-    const read = () => [{ id: "look.screen", on: allowRequests }];
+    const read = () => [{ id: "relations", on: allowRequests }];
 
     const first = await buildContext(ENV, { getToolSwitches: read });
-    expect(first.clientContext.tool_switches).toEqual([{ id: "look.screen", on: true }]);
+    expect(first.clientContext.tool_switches).toEqual([{ id: "relations", on: true }]);
 
     allowRequests = false;
     const second = await buildContext(ENV, { getToolSwitches: read });
-    expect(second.clientContext.tool_switches).toEqual([{ id: "look.screen", on: false }]);
+    expect(second.clientContext.tool_switches).toEqual([{ id: "relations", on: false }]);
   });
 
   it("omits the field when the provider returns an empty list or is absent", async () => {

@@ -7,10 +7,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { AvatarExecutor } from "../../bridge/inbox/avatar-executor";
-import type { ScreenCapture } from "../../window/capture/screenshot-context";
 import { createAvatarTools, createLookApi } from "./avatar";
 import type { ClientTool } from "./client-tools";
-import { runNamespace } from "./run/namespace-test-run";
 
 function executor(over: Partial<AvatarExecutor> = {}): AvatarExecutor {
   const base = {
@@ -35,21 +33,6 @@ const toolNamed = (name: string, getExecutor: () => AvatarExecutor | null): Clie
   createAvatarTools(getExecutor).find((tool) => tool.name === name)!;
 const createBodyActionTool = (getExecutor: () => AvatarExecutor | null) =>
   toolNamed("body_action", getExecutor);
-
-const bounds = (x: number, y: number, width: number, height: number, scaleFactor: number) => ({
-  bounds: { x, y, width, height },
-  workArea: { x, y, width, height },
-  scaleFactor,
-});
-// The §2 measured layout in screen points: a 2x built-in and two 1x displays above it.
-const MAC_MONITORS = [
-  bounds(0, 0, 1728, 1117, 2),
-  bounds(878, -1080, 1920, 1080, 1),
-  bounds(-1042, -1080, 1920, 1080, 1),
-];
-const pet = (x: number, y: number, width: number, height: number) => ({
-  frame: async () => ({ x, y, width, height }),
-});
 
 describe("createAvatarTools", () => {
   it("declares body_action alone", () => {
@@ -131,115 +114,8 @@ describe("body_action — execute", () => {
   });
 });
 
-describe("yui.look screen geometry", () => {
-  const signal = new AbortController().signal;
-
-  function screenMethod(
-    allowRequests = true,
-    capture = vi.fn(
-      async (): Promise<ScreenCapture | "blocked" | null> => ({
-        data_url: "data:image/jpeg;base64,YQ==",
-      }),
-    ),
-    layout: {
-      window?: ReturnType<typeof pet>;
-      monitors?: ReturnType<typeof bounds>[];
-    } = {},
-  ) {
-    const ports = {
-      allowRequests: () => allowRequests,
-      getWindow: () => layout.window ?? pet(1600, -600, 300, 400),
-      listMonitors: async () => layout.monitors ?? MAC_MONITORS,
-      capturer: { capture: vi.fn(), captureAt: capture },
-      footprint: async () => null,
-      floorTolerancePx: () => 24,
-    };
-    const { methods } = createLookApi(() => executor(), ports);
-    return { screen: (monitor?: unknown) => methods.screen(signal, monitor), capture };
-  }
-
-  it("screen without monitor captures the centre of a window on an external display", async () => {
-    const { screen, capture } = screenMethod();
-    await expect(screen()).resolves.toEqual({
-      text: "screenshot of display 1",
-      images: ["data:image/jpeg;base64,YQ=="],
-    });
-    expect(capture).toHaveBeenCalledWith({ x: 1750, y: -400 }, 1);
-  });
-
-  it("screen without monitor uses a built-in window's centre and the display's scale", async () => {
-    const { screen, capture } = screenMethod(true, undefined, {
-      window: pet(1000, 200, 600, 800),
-    });
-    await expect(screen()).resolves.toMatchObject({ text: "screenshot of display 0" });
-    expect(capture).toHaveBeenCalledWith({ x: 1300, y: 600 }, 2);
-  });
-
-  it("screen follows the window centre when the corner lies on the other display", async () => {
-    const { screen, capture } = screenMethod(true, undefined, {
-      window: pet(700, -600, 400, 300),
-    });
-    await expect(screen()).resolves.toMatchObject({ text: "screenshot of display 1" });
-    expect(capture).toHaveBeenCalledWith({ x: 900, y: -450 }, 1);
-  });
-
-  it("screen hands a fractional centre and the display scale to the capturer", async () => {
-    const { screen, capture } = screenMethod(true, undefined, {
-      window: pet(1600, -650, 301, 401),
-    });
-    await expect(screen()).resolves.toMatchObject({ text: "screenshot of display 1" });
-    expect(capture).toHaveBeenCalledWith({ x: 1750.5, y: -449.5 }, 1);
-  });
-
-  it.each([
-    [0, { x: 864, y: 558.5 }, 2],
-    [1, { x: 1838, y: -540 }, 1],
-  ])("screen with monitor %i captures that display's centre and names it", async (monitor, point, scale) => {
-    const { screen, capture } = screenMethod();
-    await expect(screen(monitor)).resolves.toEqual({
-      text: `screenshot of display ${monitor}`,
-      images: ["data:image/jpeg;base64,YQ=="],
-    });
-    expect(capture).toHaveBeenCalledWith(point, scale);
-  });
-
-  it("screen answers the denied Screen Recording permission", async () => {
-    const capture = vi.fn(async (): Promise<ScreenCapture | "blocked" | null> => "blocked");
-    const { screen } = screenMethod(true, capture);
-
-    await expect(screen()).resolves.toBe("error: screen recording permission is off");
-  });
-
-  it.each([
-    null,
-    new Error("capture denied"),
-  ])("screen capture failure returns an error string: %s", async (result) => {
-    const capture = vi.fn(async () => {
-      if (result instanceof Error) throw result;
-      return result;
-    });
-    const { screen } = screenMethod(true, capture);
-    await expect(screen()).resolves.toMatch(/^error:/);
-    expect(capture).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe("yui.look", () => {
   const signal = new AbortController().signal;
-  const shot = async (): Promise<ScreenCapture> => ({ data_url: "data:image/jpeg;base64,YQ==" });
-
-  function screenPorts(
-    over: { allowRequests?: boolean; capture?: () => Promise<ScreenCapture | null> } = {},
-  ) {
-    return {
-      allowRequests: () => over.allowRequests ?? true,
-      getWindow: () => pet(1600, -600, 300, 400),
-      listMonitors: async () => MAC_MONITORS,
-      capturer: { captureAt: over.capture ?? shot },
-      footprint: async () => null,
-      floorTolerancePx: () => 24,
-    };
-  }
 
   it("pins the help block to the spec's look declaration, with no trailing newline", () => {
     expect(createLookApi(() => null).declaration).toBe(`  look: {
@@ -247,8 +123,6 @@ describe("yui.look", () => {
     body(): Promise<{ position: { x: number; y: number; monitor: number | null } | null; posture: string; vrm: { id: string; label: string } | null; moving: boolean } | "error: unsupported">;
     /** Windows she can sit on and the sides of the frontmost window she can peek from. */
     perch_targets(): Promise<{ windows: { app: string | null; title: string | null; rect: { x: number; y: number; width: number; height: number } }[]; edges: ("left" | "right")[] } | "error: unsupported">;
-    /** A screenshot of the display she is on, or of display monitor (yui.info.read().monitors). Needs privacy.screen_requests. */
-    screen(monitor?: number): Promise<{ text: string; images: ImageHandle[] } | \`error: \${string}\`>;
   };`);
   });
 
@@ -296,67 +170,5 @@ describe("yui.look", () => {
       }),
     );
     await expect(methods.body(signal)).resolves.toBe("error: ipc failed");
-  });
-
-  it("screen answers error: screen capture is off while the permission is off", async () => {
-    const capture = vi.fn(shot);
-    const { methods } = createLookApi(
-      () => executor(),
-      screenPorts({ allowRequests: false, capture }),
-    );
-    await expect(methods.screen(signal)).resolves.toBe("error: screen capture is off");
-    expect(capture).not.toHaveBeenCalled();
-  });
-
-  it("screen answers error: unsupported with no screen port", async () => {
-    const { methods } = createLookApi(() => executor());
-    await expect(methods.screen(signal)).resolves.toBe("error: unsupported");
-  });
-
-  it("screen returns the screenshot text and its image", async () => {
-    const { methods } = createLookApi(() => executor(), screenPorts());
-    await expect(methods.screen(signal)).resolves.toEqual({
-      text: "screenshot of display 1",
-      images: ["data:image/jpeg;base64,YQ=="],
-    });
-  });
-
-  it.each([
-    9, -1,
-  ])("screen(%s) with two displays answers error: invalid field monitor", async (monitor) => {
-    const capture = vi.fn(shot);
-    const { methods } = createLookApi(() => executor(), screenPorts({ capture }));
-    await expect(methods.screen(signal, monitor)).resolves.toBe("error: invalid field monitor");
-    expect(capture).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    0.5,
-    "1",
-  ])("screen(%s) throws yui.look.screen for a monitor that is not an integer", async (monitor) => {
-    const { methods } = createLookApi(() => executor(), screenPorts());
-    await expect(methods.screen(signal, monitor)).rejects.toThrow(
-      "yui.look.screen: monitor must be an integer",
-    );
-  });
-
-  it('through the sandbox, screen("1") ends the run as an Error naming the call', async () => {
-    const { methods } = createLookApi(() => executor(), screenPorts());
-    const run = await runNamespace("look", methods, 'return await yui.look.screen("1")');
-    expect(run).toEqual({
-      status: "error",
-      error: "Error: yui.look.screen: monitor must be an integer",
-      logs: [],
-    });
-  });
-
-  it("through the sandbox, screen(undefined) captures the window's display", async () => {
-    const { methods } = createLookApi(() => executor(), screenPorts());
-    const run = await runNamespace("look", methods, "return await yui.look.screen(undefined)");
-    expect(run).toEqual({
-      status: "completed",
-      result: { text: "screenshot of display 1", images: ["data:image/jpeg;base64,YQ=="] },
-      logs: [],
-    });
   });
 });

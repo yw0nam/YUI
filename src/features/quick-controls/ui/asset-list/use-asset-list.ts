@@ -41,8 +41,6 @@ export interface AssetListDeps<T extends AssetOption> {
   /** Delete the option's file (idempotent), before the store drops it. */
   removeFile: (id: string) => Promise<void>;
   removeFromStore: (id: string) => void;
-  /** The store's repaints reach the list only while the tab is open. */
-  isOpen: () => boolean;
   /** Moves on each open; the list is read again and an armed remove drops. */
   revision: number;
   log: Logger;
@@ -104,7 +102,6 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
     swap,
     removeFile,
     removeFromStore,
-    isOpen,
     revision,
     log,
     logPrefix,
@@ -134,9 +131,9 @@ export function useAssetList<T extends AssetOption>(deps: AssetListDeps<T>): Ass
   useEffect(
     () =>
       selection.subscribe(() => {
-        if (isOpen() && !swapping.current) repaint();
+        if (!swapping.current) repaint();
       }),
-    [selection, isOpen, repaint],
+    [selection, repaint],
   );
 
   const options = selection.list();

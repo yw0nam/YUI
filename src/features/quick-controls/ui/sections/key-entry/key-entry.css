@@ -1,27 +1,23 @@
 /* The key's label takes a line; the field and its pill share the next. */
-.yui-start__paste .yui-row__main,
-.yui-voice-step__paste .yui-row__main {
+.yui-key-entry__paste .yui-row__main {
   flex-basis: 100%;
 }
 
-.yui-start__paste > .yui-input-wrap,
-.yui-voice-step__paste > .yui-input-wrap {
+.yui-key-entry__paste > .yui-input-wrap {
   flex: 1 1 12rem;
 }
 
 /* The key field carries its own hairline: the group row's edge stops at the field. */
-.yui-start__paste .yui-chatkey__wrap,
-.yui-voice-step__paste .yui-chatkey__wrap {
+.yui-key-entry__paste .yui-chatkey__wrap {
   box-shadow: inset 0 0 0 1px var(--yui-edge);
 }
 
-.yui-start__key-link {
+.yui-key-entry__link {
   flex: none;
   font-size: var(--yui-fs-sub);
 }
 
-.yui-start__connect:disabled,
-.yui-voice-step__turn:disabled {
+.yui-key-entry__action:disabled {
   opacity: 0.5;
   cursor: default;
 }

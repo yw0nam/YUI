@@ -6,6 +6,7 @@
 import type { PushSocketState } from "../../../../../io/chat/push/push-socket";
 import type { createProactiveSettings } from "../../../../../settings/cues/proactive-settings";
 import type { createScheduleSettings } from "../../../../../settings/cues/schedule-settings";
+import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { DONE_GLYPH, WARN_GLYPH } from "../../glyphs";
 import { hostOf } from "../../sections/server-line/host";
@@ -14,6 +15,8 @@ import { FreeConversationsRow } from "../quick-start/free-conversations-row";
 import { GeminiRows } from "../quick-start/gemini-rows";
 import type { QuickStart } from "../quick-start/quick-start";
 import type { ChatReading } from "../setup/chat-reading";
+import "../../../../../ui/controls/check-line/check-line.css";
+import "./connected.css";
 
 export function ConnectedState({
   chat,
@@ -51,14 +54,14 @@ export function ConnectedState({
   const status = push && pushState !== undefined ? pushStatusView(pushState) : null;
   const rejected = free && quick.view.rejected;
   return (
-    <div className="yui-start__key-stack">
+    <div className="yui-connected__stack">
       {rejected ? (
-        <p className="yui-start__rejected yui-check__fade" role="alert">
+        <p className="yui-connected__rejected yui-check__fade" role="alert">
           {WARN_GLYPH}
           <span>{t("start.key_rejected")}</span>
         </p>
       ) : done ? (
-        <p className="yui-start__done yui-check__fade" role="status">
+        <p className="yui-connected__done yui-check__fade" role="status">
           {DONE_GLYPH}
           <span>{t(done)}</span>
         </p>
@@ -71,19 +74,15 @@ export function ConnectedState({
           />
         </div>
       ) : null}
-      <div className="yui-group yui-start__connected">
+      <div className="yui-group yui-connected__group">
         {free ? (
           <GeminiRows quick={quick} />
         ) : (
-          <div className="yui-row">
-            <div className="yui-row__main">
-              <span className="yui-row__label">{chat.preset?.name ?? host}</span>
-              <span className="yui-row__sub">{sub}</span>
-            </div>
+          <Row label={chat.preset?.name ?? host} sub={sub}>
             <button className="yui-link-btn yui-help-btn" type="button" onClick={onChange}>
               {t("start.agent_change")}
             </button>
-          </div>
+          </Row>
         )}
         {/* Right after a connect the done line says it. */}
         {status && !done ? <StatusLine view={status} onAction={reconnectPush} /> : null}

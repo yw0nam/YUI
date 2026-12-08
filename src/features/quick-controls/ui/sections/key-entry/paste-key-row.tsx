@@ -3,6 +3,7 @@
  * checking line, and the error with its key page link.
  */
 
+import { clsx } from "clsx";
 import {
   type ReactNode,
   type RefObject,
@@ -11,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Row } from "../../../../../ui/controls/row/row";
 import { t } from "../../../../../ui/i18n";
 import { WARN_GLYPH } from "../../glyphs";
 import { RevealToggle } from "../key-row/reveal-toggle";
@@ -77,8 +79,8 @@ export function PasteKeyRow({
   checkingKey?: string;
   /** The key page the error line links to; absent draws no link. */
   keyUrl?: string;
-  /** The row's own hooks: the row, the pill, the checking line, the error and the key page link. */
-  classes: { row: string; action: string; checking: string; error: string; reopen: string };
+  /** Extra classes for the row, the action and the key page link. */
+  classes: { row?: string; action?: string; checking: string; error: string; reopen?: string };
   inputRef: RefObject<HTMLInputElement | null>;
   /** The key is being checked: the field and the pill are locked. */
   busy: boolean;
@@ -90,13 +92,13 @@ export function PasteKeyRow({
 }) {
   const [revealed, setRevealed] = useState(false);
   return (
-    <div className={`yui-row yui-chatkey ${classes.row}`} hidden={hidden}>
-      <div className="yui-row__main">
-        <label className="yui-input-row__label" htmlFor={id}>
-          {t(labelKey)}
-        </label>
-        {subKey ? <span className="yui-row__sub">{t(subKey)}</span> : null}
-      </div>
+    <Row
+      className={clsx("yui-chatkey yui-key-entry__paste", classes.row)}
+      htmlFor={id}
+      label={t(labelKey)}
+      sub={subKey ? t(subKey) : undefined}
+      hidden={hidden}
+    >
       {before}
       <div className="yui-input-wrap yui-chatkey__wrap">
         <input
@@ -117,7 +119,7 @@ export function PasteKeyRow({
         />
       </div>
       <button
-        className={`yui-pill yui-pill--ok ${classes.action}`}
+        className={clsx("yui-pill yui-pill--ok yui-key-entry__action", classes.action)}
         type="button"
         disabled={busy}
         onClick={onAction}
@@ -145,6 +147,6 @@ export function PasteKeyRow({
           ) : null}
         </div>
       </div>
-    </div>
+    </Row>
   );
 }

@@ -3,7 +3,9 @@
 import { type FormEvent, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { PersonaConfig } from "../../../../../config/validators/persona/types";
 import type { createUserNameSettings } from "../../../../../settings/identity/user-name-settings";
+import { Row } from "../../../../../ui/controls/row/row";
 import { getLocale, subscribe as subscribeLocale, t } from "../../../../../ui/i18n";
+import { setValue } from "../../sections/set-value/set-value";
 
 type UserNameSettingsStore = ReturnType<typeof createUserNameSettings>;
 
@@ -20,8 +22,7 @@ export function UserNameRow({
 
   // The store trims, so a focused field keeps the raw text and takes the stored name on blur.
   useLayoutEffect(() => {
-    const input = inputRef.current;
-    if (input && document.activeElement !== input) input.value = name;
+    setValue(inputRef.current, name);
   }, [name]);
 
   function handleInput(event: FormEvent<HTMLInputElement>): void {
@@ -34,13 +35,12 @@ export function UserNameRow({
   }
 
   return (
-    <div className="yui-row yui-input-row">
-      <div className="yui-row__main">
-        <label className="yui-input-row__label" htmlFor="yui-user-name">
-          {t("card.user_name")}
-        </label>
-        <span className="yui-row__sub">{t("card.user_name_sub")}</span>
-      </div>
+    <Row
+      className="yui-input-row"
+      htmlFor="yui-user-name"
+      label={t("card.user_name")}
+      sub={t("card.user_name_sub")}
+    >
       <div className="yui-input-wrap">
         <input
           className="yui-ep-input"
@@ -55,6 +55,6 @@ export function UserNameRow({
           onBlur={handleBlur}
         />
       </div>
-    </div>
+    </Row>
   );
 }

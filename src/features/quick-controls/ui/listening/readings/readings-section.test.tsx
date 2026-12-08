@@ -31,7 +31,6 @@ function setup(text = "") {
       vad: createVadSettings({ storage: { load: () => null, save: () => {} } }),
       sttKeySettings: createSttKeySettings({ storage: inMemoryApiKeyStorage() }),
       sttServerSettings: createSttServerSettings(),
-      isOpen: () => true,
       readingsSettings: store,
       log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } satisfies Logger,
     }),
@@ -53,6 +52,7 @@ describe("ReadingsSection", () => {
       for (const page of pages.splice(0)) page.unmount();
     });
     document.body.innerHTML = "";
+    vi.restoreAllMocks();
   });
 
   it("commits what is typed to the store", () => {
@@ -73,6 +73,14 @@ describe("ReadingsSection", () => {
     textarea.value = "typing";
     act(() => store.setText("穂穂=スイスイ"));
     expect(textarea.value).toBe("typing");
+  });
+
+  it("takes another window's write while the textarea is focused", () => {
+    const { store, textarea } = setup();
+    textarea.focus();
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    act(() => store.setText("穂穂=スイスイ"));
+    expect(textarea.value).toBe("穂穂=スイスイ");
   });
 
   it("shows the stored text and flags its skipped line, until it is fixed", () => {

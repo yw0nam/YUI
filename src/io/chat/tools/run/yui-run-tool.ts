@@ -36,7 +36,7 @@ const HOW =
 
 // Hermes's tool search shows only a description's first sentence, cut at 80 characters, so it names what the window can do.
 const CAN = [
-  ["look", "see the screen and body"],
+  ["look", "see the body"],
   ["threads", "Threads"],
   ["terminal", "terminals"],
   ["plugins", "add plugins"],

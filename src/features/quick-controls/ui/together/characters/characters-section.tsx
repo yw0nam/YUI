@@ -1,26 +1,20 @@
 /** The Together page's character rows: one row per preset with its face, state, and an "On the desktop" switch. */
 
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import type { PersonaConfig } from "../../../../../config/validators/persona/types";
 import type { Logger } from "../../../../../logger";
 import type { PresetEntry } from "../../../../../settings/preset/active-preset";
 import { OPEN_PRESET_CAP, type PetWindows } from "../../../../../settings/preset/pet-windows";
 import type { PresetRegistry } from "../../../../../settings/preset/preset-registry";
-import { avatarEl } from "../../../../../ui/avatar/avatar";
+import { Face } from "../../../../../ui/avatar/face";
 import { Switch } from "../../../../../ui/controls/switch";
 import { t } from "../../../../../ui/i18n";
 import { presetDisplayName } from "../../../../../ui/preset-display-name";
 import { useSnapshot } from "../../../../../ui/use-snapshot/use-snapshot";
+import { SectionHead } from "../../sections/section-head/section-head";
 import "./characters-section.css";
 
 export type WindowsPort = Pick<PetWindows, "get" | "open" | "close" | "subscribe" | "invalidate">;
-
-/** The preset's face, mounted as a vanilla element the re-renders keep in place. */
-function Face({ entry }: { entry: PresetEntry }) {
-  const host = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => host.current?.replaceChildren(avatarEl(entry, 28)), [entry]);
-  return <span ref={host} />;
-}
 
 function CharacterRow({
   entry,
@@ -56,7 +50,7 @@ function CharacterRow({
   return (
     // Search owns a row's classes, so the off state rides a data attribute.
     <div className="yui-row yui-chars__row" data-off={on ? undefined : ""}>
-      <Face entry={entry} />
+      <Face entry={entry} size={28} />
       <div className="yui-row__main">
         <span className="yui-row__label">{display}</span>
         <span className="yui-row__sub yui-chars__meta">
@@ -100,12 +94,11 @@ export function CharactersSection({
   const persona = getPersona?.();
   return (
     <div className="yui-sec yui-chars">
-      <div className="yui-sec__head">
-        <h2 className="yui-sec__title">{t("chars.section")}</h2>
+      <SectionHead title={t("chars.section")}>
         <span className="yui-sec__state yui-chars__count">
           {t("chars.count", { n: count, cap: OPEN_PRESET_CAP })}
         </span>
-      </div>
+      </SectionHead>
       {/* biome-ignore lint/a11y/useSemanticElements: the row group the panel's shared row CSS styles */}
       <div className="yui-group yui-chars__rows" role="group" aria-label={t("chars.section")}>
         {list.map((entry) => (
