@@ -51,6 +51,7 @@ describe("wirePetFileDrop", () => {
   let gate: Gate | null;
   let remove: (token: string) => void;
   let stop: () => void;
+  let stopUnified: () => void;
   let reset: (presetId: string) => void;
   let shown: (shown: boolean) => void;
   let shownNow: boolean;
@@ -75,6 +76,7 @@ describe("wirePetFileDrop", () => {
     gate = null;
     remove = () => {};
     stop = () => {};
+    stopUnified = () => {};
     reset = () => {};
     shown = () => {};
     shownNow = false;
@@ -114,10 +116,16 @@ describe("wirePetFileDrop", () => {
         },
       },
       setUnifiedEnabled,
-      onStop(cb) {
-        stop = cb;
-        return () => {};
-      },
+      stopSources: [
+        (cb) => {
+          stop = cb;
+          return () => {};
+        },
+        (cb) => {
+          stopUnified = cb;
+          return () => {};
+        },
+      ],
       onSessionReset(cb) {
         reset = cb;
         return () => {};
@@ -200,6 +208,7 @@ describe("wirePetFileDrop", () => {
 
   it.each([
     ["Stop", () => stop(), true],
+    ["the unified window's stop", () => stopUnified(), true],
     ["Start fresh", () => reset("default"), false],
     ["the unified window showing", () => shown(true), true],
   ] as const)("%s clears every pill", async (_, trigger, discards) => {

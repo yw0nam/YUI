@@ -35,8 +35,8 @@ export interface WirePetFileDropDeps {
   cue: Pick<DropCue, "show" | "hide" | "dispose">;
   unifiedShown: { get(): boolean; subscribe(cb: (shown: boolean) => void): () => void };
   setUnifiedEnabled(enabled: boolean): void;
-  /** Both stop sources: the composer's and the unified window's. */
-  onStop(cb: () => void): () => void;
+  /** The stop sources the user can press: the composer's and the unified window's. */
+  stopSources: ReadonlyArray<(cb: () => void) => (() => void) | void>;
   onSessionReset(cb: (presetId: string) => void): () => void;
 }
 
@@ -48,7 +48,7 @@ export function wirePetFileDrop({
   cue,
   unifiedShown,
   setUnifiedEnabled,
-  onStop,
+  stopSources,
   onSessionReset,
 }: WirePetFileDropDeps): { dispose(): void } {
   let disposed = false;
@@ -59,8 +59,11 @@ export function wirePetFileDrop({
 
   const redraw = (): void => surfaces.setFilePills(pills);
 
-  const discard = (items: DroppedItem[]): void => {
-    if (items.length > 0) void client.discardDropped(items.map((item) => item.token));
+  const discard = (tokens: string[]): void => {
+    if (tokens.length === 0) return;
+    void client
+      .discardDropped(tokens)
+      .catch((error) => log.warn("discard_failed", { error: String(error) }));
   };
 
   const clear = (discardTokens: boolean): void => {
@@ -68,20 +71,25 @@ export function wirePetFileDrop({
     const dropped = pills;
     pills = [];
     redraw();
-    if (discardTokens) discard(dropped);
+    if (discardTokens) discard(dropped.map((item) => item.token));
   };
 
   async function handleDrop(): Promise<void> {
     const generation = lifecycle;
     const batch = await client.takeDropped(presetIdForWindow());
-    if (disposed || batch.length === 0) return;
+    if (batch.length === 0) return;
+    // The window closed while the take waited: its tokens are no longer wanted.
+    if (disposed) {
+      discard(batch.map((item) => item.token));
+      return;
+    }
     // A stop or a removal while the take waited: the batch is no longer wanted.
     if (generation !== lifecycle) {
-      discard(batch);
+      discard(batch.map((item) => item.token));
       return;
     }
     if (unifiedShown.get()) {
-      discard(batch);
+      discard(batch.map((item) => item.token));
       surfaces.showInputError(t("local_access.unified_refused"), {
         label: t("local_access.unified_off"),
         onClick: () => setUnifiedEnabled(false),
@@ -89,7 +97,7 @@ export function wirePetFileDrop({
       return;
     }
     if (pills.length + batch.length > MAX_PILLS) {
-      discard(batch);
+      discard(batch.map((item) => item.token));
       surfaces.summonInput();
       surfaces.showInputError(
         t("local_access.cap_error", { dropped: batch.length, max: MAX_PILLS }),
@@ -121,10 +129,11 @@ export function wirePetFileDrop({
   );
 
   surfaces.onFileRemove((token) => {
+    if (disposed) return;
     lifecycle += 1;
     pills = pills.filter((item) => item.token !== token);
     redraw();
-    void client.discardDropped([token]);
+    discard([token]);
   });
 
   surfaces.setSubmitGate(() => {
@@ -147,7 +156,11 @@ export function wirePetFileDrop({
       });
   });
 
-  const offStop = onStop(() => clear(true));
+  const offStops = stopSources.map((subscribe) =>
+    subscribe(() => {
+      if (!disposed) clear(true);
+    }),
+  );
   const offReset = onSessionReset((presetId) => {
     if (presetId !== presetIdForWindow()) return;
     // Rust's clear_preset already dropped the preset's unsent tokens.
@@ -162,7 +175,7 @@ export function wirePetFileDrop({
       disposed = true;
       unlisten?.();
       unlisten = undefined;
-      offStop();
+      for (const off of offStops) off?.();
       offReset();
       offShown();
       surfaces.setSubmitGate(null);

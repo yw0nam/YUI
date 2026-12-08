@@ -353,10 +353,7 @@ const realFactories: ConfiguredBootstrapFactories = {
           cue: createDropCue(stage),
           unifiedShown: phase1.unifiedShown,
           setUnifiedEnabled: (enabled) => settings.unifiedChatSwitch.setEnabled(enabled),
-          onStop: (cb) => {
-            surfaces.onStop(cb);
-            return phase1.onStopTurns(cb);
-          },
+          stopSources: [(cb) => surfaces.onStop(cb), (cb) => phase1.onStopTurns(cb)],
           onSessionReset: phase1.onSessionReset,
         }).dispose,
       );
