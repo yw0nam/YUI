@@ -10,9 +10,9 @@ use std::ffi::OsString;
 use std::io;
 use std::path::Path;
 use std::process::Stdio;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt};
+use tokio::time::{sleep_until, timeout_at, Instant};
 
 /// A 60 s Ask plus a 60 s command stays inside the adapters' 135 s wait.
 pub const DEFAULT_TIMEOUT_MS: u64 = 30_000;
@@ -51,10 +51,6 @@ struct Capture {
     over: bool,
 }
 
-fn hold(capture: &Mutex<Capture>) -> MutexGuard<'_, Capture> {
-    capture.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 /// Reads one pipe chunk into `capture`; `open` turns false at EOF or an error.
 async fn read_once<R: AsyncRead + Unpin>(
     pipe: &mut Option<R>,
@@ -85,40 +81,39 @@ fn push(capture: &mut Capture, chunk: &[u8]) {
 }
 
 /// Reads a killed command's pipe until EOF or `deadline`; returns whether the bound cut it.
-#[allow(dead_code)]
 async fn drain<R: AsyncRead + Unpin>(
     pipe: &mut Option<R>,
     capture: &mut Capture,
     open: &mut bool,
-    deadline: tokio::time::Instant,
+    deadline: Instant,
 ) -> bool {
-    let _ = (pipe, capture, open, deadline);
-    true
-}
-
-/// Reads a pipe past the cap, keeping only its first `STREAM_CAP` bytes.
-fn capture<R>(mut pipe: R, shared: Arc<Mutex<Capture>>) -> tokio::task::JoinHandle<()>
-where
-    R: AsyncRead + Unpin + Send + 'static,
-{
-    tokio::spawn(async move {
+    while *open {
+        let Some(reader) = pipe.as_mut() else {
+            *open = false;
+            return false;
+        };
         let mut chunk = [0u8; 8192];
-        loop {
-            match pipe.read(&mut chunk).await {
-                Ok(0) => break,
-                Ok(n) => {
-                    let mut held = hold(&shared);
-                    let room = STREAM_CAP.saturating_sub(held.bytes.len());
-                    if n > room {
-                        held.over = true;
-                    }
-                    held.bytes.extend_from_slice(&chunk[..n.min(room)]);
+        match timeout_at(deadline, reader.read(&mut chunk)).await {
+            // The read is polled before the deadline, so an EOF already ready wins.
+            Err(_) => return true,
+            Ok(Ok(0)) => {
+                *open = false;
+                return false;
+            }
+            Ok(Ok(n)) => {
+                push(capture, &chunk[..n]);
+                if Instant::now() >= deadline {
+                    return true;
                 }
-                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-                Err(_) => break,
+            }
+            Ok(Err(error)) if error.kind() == io::ErrorKind::Interrupted => {}
+            Ok(Err(_)) => {
+                *open = false;
+                return false;
             }
         }
-    })
+    }
+    false
 }
 
 /// Decodes lossily and cuts on a char boundary so the text plus its marker fits the cap.
@@ -146,10 +141,6 @@ fn finish(capture: Capture, drained: bool) -> (String, bool) {
     }
     text.push_str(marker);
     (text, true)
-}
-
-fn take(capture: &Arc<Mutex<Capture>>) -> Capture {
-    std::mem::take(&mut *hold(capture))
 }
 
 #[cfg(unix)]
@@ -211,32 +202,6 @@ fn ok(result: ExecResult) -> LocalOpResponse {
     }
 }
 
-/// Joins both readers within the drain bound; returns whether the bound elapsed.
-async fn join_readers(
-    mut stdout: Option<tokio::task::JoinHandle<()>>,
-    mut stderr: Option<tokio::task::JoinHandle<()>>,
-) -> bool {
-    let joined = tokio::time::timeout(DRAIN_LIMIT, async {
-        if let Some(handle) = stdout.as_mut() {
-            let _ = handle.await;
-        }
-        if let Some(handle) = stderr.as_mut() {
-            let _ = handle.await;
-        }
-    })
-    .await;
-    if joined.is_ok() {
-        return false;
-    }
-    if let Some(handle) = stdout {
-        handle.abort();
-    }
-    if let Some(handle) = stderr {
-        handle.abort();
-    }
-    true
-}
-
 enum End {
     Exited(io::Result<std::process::ExitStatus>),
     TimedOut,
@@ -270,45 +235,53 @@ pub async fn exec(
     };
     let prepared = shell(args.command, path.as_ref(), &cwd);
     let (mut child, tree, mut cancel) = match store.exec_spawn(ticket, || Tree::start(prepared)) {
-        Ok((child, tree, cancel)) => (child, tree, cancel),
+        Ok(spawned) => spawned,
         Err(response) => return response,
     };
 
-    let stdout = Arc::new(Mutex::new(Capture::default()));
-    let stderr = Arc::new(Mutex::new(Capture::default()));
-    let stdout_task = child
-        .stdout()
-        .take()
-        .map(|pipe| capture(pipe, stdout.clone()));
-    let stderr_task = child
-        .stderr()
-        .take()
-        .map(|pipe| capture(pipe, stderr.clone()));
-
+    let mut stdout_pipe = child.stdout().take();
+    let mut stderr_pipe = child.stderr().take();
+    let mut stdout = Capture::default();
+    let mut stderr = Capture::default();
+    let mut stdout_open = stdout_pipe.is_some();
+    let mut stderr_open = stderr_pipe.is_some();
     let limit = Duration::from_millis(
         args.timeout_ms
             .unwrap_or(DEFAULT_TIMEOUT_MS)
             .clamp(1, MAX_TIMEOUT_MS),
     );
-    let end = tokio::select! {
-        biased;
-        _ = &mut cancel => End::Cancelled,
-        status = child.inner_mut().wait() => End::Exited(status),
-        _ = tokio::time::sleep(limit) => End::TimedOut,
+    let limit_at = Instant::now() + limit;
+    let end = loop {
+        tokio::select! {
+            biased;
+            _ = &mut cancel => break End::Cancelled,
+            status = child.inner_mut().wait() => break End::Exited(status),
+            _ = sleep_until(limit_at) => break End::TimedOut,
+            _ = read_once(&mut stdout_pipe, &mut stdout, &mut stdout_open), if stdout_open => {}
+            _ = read_once(&mut stderr_pipe, &mut stderr, &mut stderr_open), if stderr_open => {}
+        }
     };
     // A backgrounded grandchild would keep the group alive after a normal exit.
     tree.kill();
+    if !matches!(end, End::Exited(_)) {
+        let _ = child.inner_mut().wait().await;
+    }
     store.exec_finished(args.window, args.call_id);
 
-    let drained = join_readers(stdout_task, stderr_task).await;
+    let deadline = Instant::now() + DRAIN_LIMIT;
+    let (stdout_cut, stderr_cut) = tokio::join!(
+        drain(&mut stdout_pipe, &mut stdout, &mut stdout_open, deadline),
+        drain(&mut stderr_pipe, &mut stderr, &mut stderr_open, deadline),
+    );
+    let drained = stdout_cut || stderr_cut;
     if drained {
         match tree.group_id() {
             Some(pgid) => log::warn!("exec_drain_cut pgid={pgid}"),
             None => log::warn!("exec_drain_cut pgid=none"),
         }
     }
-    let (stdout, stdout_cut) = finish(take(&stdout), drained);
-    let (stderr, stderr_cut) = finish(take(&stderr), drained);
+    let (stdout, stdout_cut) = finish(stdout, drained);
+    let (stderr, stderr_cut) = finish(stderr, drained);
     let truncated = stdout_cut || stderr_cut;
 
     match end {
@@ -428,6 +401,19 @@ mod tests {
         gone(pid)
     }
 
+    /// Waits for the command to write its background pid, then reads it.
+    async fn await_pid(path: &Path) -> i32 {
+        for _ in 0..40 {
+            if let Ok(text) = std::fs::read_to_string(path) {
+                if let Ok(pid) = text.trim().parse() {
+                    return pid;
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("the command wrote no pid file");
+    }
+
     #[tokio::test]
     async fn a_pipe_at_eof_is_read_without_a_drain_cut_after_the_bound() {
         use tokio::io::{duplex, AsyncWriteExt};
@@ -463,11 +449,7 @@ mod tests {
         assert_eq!(result["exit_code"], json!(0));
         assert_eq!(result["timed_out"], json!(false));
         assert_eq!(result["stdout"], json!("hi\n"));
-        let pid: i32 = std::fs::read_to_string(&pidfile)
-            .unwrap()
-            .trim()
-            .parse()
-            .unwrap();
+        let pid = await_pid(&pidfile).await;
         assert!(
             eventually_gone(pid).await,
             "the process group is killed after the wait"
@@ -481,15 +463,11 @@ mod tests {
         let command = format!("sleep 30 & echo $! > {}; wait", pidfile.display());
         let store = new_store();
         let started = Instant::now();
-        let result = allowed_result(&store, &command, &dir, Some(300)).await;
-        assert!(started.elapsed() < Duration::from_secs(5));
+        let result = allowed_result(&store, &command, &dir, Some(1_500)).await;
+        assert!(started.elapsed() < Duration::from_secs(6));
         assert_eq!(result["timed_out"], json!(true));
         assert_eq!(result["exit_code"], Value::Null);
-        let pid: i32 = std::fs::read_to_string(&pidfile)
-            .unwrap()
-            .trim()
-            .parse()
-            .unwrap();
+        let pid = await_pid(&pidfile).await;
         assert!(eventually_gone(pid).await);
     }
 
@@ -526,20 +504,46 @@ mod tests {
     async fn a_setsid_child_holding_stdout_is_cut_at_the_drain_bound() {
         require_python();
         let dir = dir();
+        let ready = dir.join("ready");
         let script = dir.join("hold.py");
         std::fs::write(
             &script,
-            "import os, time\nos.setsid()\nprint('held', flush=True)\ntime.sleep(30)\n",
+            format!(
+                "import os, time\nos.setsid()\nopen({:?}, 'w').close()\nprint('held', flush=True)\ntime.sleep(30)\n",
+                ready.to_string_lossy()
+            ),
         )
         .unwrap();
         let command = format!("python3 {} & wait", script.display());
-        let store = new_store();
+        let store = Arc::new(new_store());
+        let allowance = needs_access(run(&store, "c1", &command, &dir, None).await);
+        store
+            .answer(&allowance.id, "ask", Answer::Allow, None)
+            .unwrap();
+
         let started = Instant::now();
-        let result = allowed_result(&store, &command, &dir, Some(500)).await;
-        assert!(
-            started.elapsed() < Duration::from_secs(4),
-            "the drain bound ends the wait"
-        );
+        let call = {
+            let store = store.clone();
+            let command = command.clone();
+            let dir = dir.clone();
+            tokio::spawn(async move { run(&store, "c2", &command, &dir, Some(2_000)).await })
+        };
+        // The timeout must not beat python's detach, or the cut would not be the drain's.
+        let mut detached = false;
+        for _ in 0..30 {
+            if ready.exists() {
+                detached = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert!(detached, "python3 did not detach before the timeout");
+        let response = tokio::time::timeout(Duration::from_secs(10), call)
+            .await
+            .expect("the drain bound ends the wait")
+            .unwrap();
+        assert!(started.elapsed() < Duration::from_secs(8));
+        let result = ok_result(response);
         assert_eq!(result["timed_out"], json!(true));
         assert_eq!(result["truncated"], json!(true));
         let stdout = result["stdout"].as_str().unwrap();
