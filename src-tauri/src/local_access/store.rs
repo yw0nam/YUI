@@ -6,7 +6,7 @@ use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt};
 use cap_std::fs::{Dir, OpenOptions};
 use serde::Serialize;
 use std::collections::HashMap;
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -168,10 +168,23 @@ impl State {
             .max_by_key(|p| p.as_os_str().len())
     }
 
-    fn find_exact_row(&self, preset_id: &str, canonical_path: &Path) -> Option<&FolderAccess> {
+    fn find_exact_folder(&self, preset_id: &str, canonical_path: &Path) -> Option<PathBuf> {
         self.folders
             .iter()
-            .find(|f| f.preset_id == preset_id && f.canonical_path == canonical_path)
+            .find(|f| {
+                f.preset_id == preset_id
+                    && f.kind == AccessKind::Folder
+                    && f.canonical_path == canonical_path
+            })
+            .map(|f| f.canonical_path.clone())
+    }
+
+    fn find_file_row(&self, preset_id: &str, canonical_path: &Path) -> Option<&FolderAccess> {
+        self.folders.iter().find(|f| {
+            f.preset_id == preset_id
+                && f.kind == AccessKind::File
+                && f.canonical_path == canonical_path
+        })
     }
 
     fn insert_folder(
@@ -289,25 +302,6 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as u64
-}
-
-/// Where an authorized operation runs: inside a folder row's directory, or on a single file row.
-enum Authorized {
-    Folder {
-        dir: Dir,
-        rel: PathBuf,
-        display_target: PathBuf,
-    },
-    File {
-        dir: Dir,
-        name: OsString,
-        display_target: PathBuf,
-    },
-}
-
-enum Matched {
-    Folder { root: PathBuf, rel: PathBuf },
-    File { root: PathBuf, name: OsString },
 }
 
 fn ask_label(window_label: &str) -> Option<String> {
@@ -467,8 +461,8 @@ impl LocalAccessStore {
                 .is_some()
                 || (dropped.kind == AccessKind::File
                     && state
-                        .find_exact_row(preset_id, &dropped.canonical_path)
-                        .is_some_and(|row| row.kind == AccessKind::File));
+                        .find_file_row(preset_id, &dropped.canonical_path)
+                        .is_some());
             if !covered {
                 match dropped.kind {
                     AccessKind::Folder => {
@@ -508,8 +502,7 @@ impl LocalAccessStore {
         window_label: &str,
         raw_path: &str,
         why: Option<&str>,
-        file_row: bool,
-    ) -> Result<Authorized, Box<LocalOpResponse>> {
+    ) -> Result<(Dir, PathBuf, PathBuf), Box<LocalOpResponse>> {
         let (canonical_parent, name) = resolve_parent_and_name(raw_path)?;
         let display_target = match &name {
             Some(n) => canonical_parent.join(n),
@@ -529,52 +522,19 @@ impl LocalAccessStore {
             if let Some(n) = &name {
                 rel.push(n);
             }
-            Some(Matched::Folder {
-                root: folder_root,
-                rel,
-            })
+            Some((folder_root, rel))
         } else if name.is_some() {
-            match state.find_exact_row(preset_id, &display_target) {
-                Some(row) if row.kind == AccessKind::Folder => Some(Matched::Folder {
-                    root: row.canonical_path.clone(),
-                    rel: PathBuf::new(),
-                }),
-                Some(row) if row.kind == AccessKind::File && file_row => {
-                    match (row.canonical_path.parent(), row.canonical_path.file_name()) {
-                        (Some(parent), Some(file_name)) => Some(Matched::File {
-                            root: parent.to_path_buf(),
-                            name: file_name.to_os_string(),
-                        }),
-                        _ => None,
-                    }
-                }
-                _ => None,
-            }
+            state
+                .find_exact_folder(preset_id, &display_target)
+                .map(|folder_root| (folder_root, PathBuf::new()))
         } else {
             None
         };
-        if let Some(matched) = matched {
+        if let Some((folder_root, rel)) = matched {
             drop(state);
-            return match matched {
-                Matched::Folder { root, rel } => {
-                    let dir = Dir::open_ambient_dir(&root, cap_std::ambient_authority())
-                        .map_err(|e| Box::new(map_io_error(&root, e)))?;
-                    Ok(Authorized::Folder {
-                        dir,
-                        rel,
-                        display_target,
-                    })
-                }
-                Matched::File { root, name } => {
-                    let dir = Dir::open_ambient_dir(&root, cap_std::ambient_authority())
-                        .map_err(|e| Box::new(map_io_error(&root, e)))?;
-                    Ok(Authorized::File {
-                        dir,
-                        name,
-                        display_target,
-                    })
-                }
-            };
+            let dir = Dir::open_ambient_dir(&folder_root, cap_std::ambient_authority())
+                .map_err(|e| Box::new(map_io_error(&folder_root, e)))?;
+            return Ok((dir, rel, display_target));
         }
         drop(state);
 
@@ -610,19 +570,43 @@ impl LocalAccessStore {
         limit: Option<usize>,
         why: Option<&str>,
     ) -> LocalOpResponse {
-        match self.authorize_or_request(preset_id, window_label, path, why, true) {
-            Ok(Authorized::Folder {
-                dir,
-                rel,
-                display_target,
-            }) => fs_ops::read_file(&dir, &rel, &display_target, offset, limit),
-            Ok(Authorized::File {
-                dir,
-                name,
-                display_target,
-            }) => read_file_row(&dir, &name, &display_target, offset, limit),
-            Err(resp) => *resp,
+        if let Some(response) = self.read_exact_file_row(preset_id, path, offset, limit) {
+            return response;
         }
+        let (dir, rel, display_target) =
+            match self.authorize_or_request(preset_id, window_label, path, why) {
+                Ok(triple) => triple,
+                Err(resp) => return *resp,
+            };
+        fs_ops::read_file(&dir, &rel, &display_target, offset, limit)
+    }
+
+    /// Reads the exact file an existing `File` row grants, before any folder-scoped request.
+    fn read_exact_file_row(
+        &self,
+        preset_id: &str,
+        raw_path: &str,
+        offset: Option<usize>,
+        limit: Option<usize>,
+    ) -> Option<LocalOpResponse> {
+        let (canonical_parent, name) = resolve_parent_and_name(raw_path).ok()?;
+        let display_target = canonical_parent.join(name?);
+        let state = lock(&self.state);
+        let row = state.find_file_row(preset_id, &display_target)?;
+        let root = row.canonical_path.parent()?.to_path_buf();
+        let file_name = row.canonical_path.file_name()?.to_os_string();
+        drop(state);
+        let dir = match Dir::open_ambient_dir(&root, cap_std::ambient_authority()) {
+            Ok(dir) => dir,
+            Err(e) => return Some(map_io_error(&display_target, e)),
+        };
+        Some(read_file_row(
+            &dir,
+            &file_name,
+            &display_target,
+            offset,
+            limit,
+        ))
     }
 
     pub fn search_files(
@@ -639,17 +623,12 @@ impl LocalAccessStore {
                 message: "error: query must not be empty".into(),
             };
         }
-        match self.authorize_or_request(preset_id, window_label, path, why, false) {
-            Ok(Authorized::Folder {
-                dir,
-                rel,
-                display_target,
-            }) => fs_ops::search_files(&dir, &rel, &display_target, query, regex),
-            Ok(Authorized::File { .. }) => LocalOpResponse::Error {
-                message: "error: search needs a folder".into(),
-            },
-            Err(resp) => *resp,
-        }
+        let (dir, rel, display_root) =
+            match self.authorize_or_request(preset_id, window_label, path, why) {
+                Ok(triple) => triple,
+                Err(resp) => return *resp,
+            };
+        fs_ops::search_files(&dir, &rel, &display_root, query, regex)
     }
 
     pub fn wait(&self, request_id: &str) -> LocalAccessOutcome {
