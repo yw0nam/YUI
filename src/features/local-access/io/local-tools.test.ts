@@ -58,12 +58,12 @@ function harness({
     writeFile ??
       (async (): Promise<LocalOpResponse> => ({
         status: "ok",
-        text: "Wrote 12 bytes to /tmp/notes.md",
+        text: "wrote 12 bytes to /tmp/notes.md",
       })),
   );
   const editSpy = vi.fn(
     editFile ??
-      (async (): Promise<LocalOpResponse> => ({ status: "ok", text: "Edited /tmp/notes.md" })),
+      (async (): Promise<LocalOpResponse> => ({ status: "ok", text: "edited /tmp/notes.md" })),
   );
   const waitSpy = vi.fn(
     wait ?? (async (): Promise<LocalAccessOutcome> => ({ outcome: "allowed" })),
@@ -260,8 +260,8 @@ describe("createLocalAccessTools", () => {
 
     expect(readOut).toBe("1\thello");
     expect(searchOut).toBe('F\t"notes.md"');
-    expect(writeOut).toBe("Wrote 12 bytes to /tmp/notes.md");
-    expect(editOut).toBe("Edited /tmp/notes.md");
+    expect(writeOut).toBe("wrote 12 bytes to /tmp/notes.md");
+    expect(editOut).toBe("edited /tmp/notes.md");
     expect(h.readSpy).toHaveBeenCalledExactlyOnceWith(
       "default",
       "/tmp/notes.md",
@@ -315,7 +315,7 @@ describe("createLocalAccessTools", () => {
         calls += 1;
         return calls === 1
           ? { status: "needs_access", request: req }
-          : { status: "ok", text: "Wrote 6 bytes to ~/Desktop/docs/notes.md" };
+          : { status: "ok", text: "wrote 6 bytes to ~/Desktop/docs/notes.md" };
       },
       wait: async () => ({ outcome: "allowed" }),
     });
@@ -326,7 +326,7 @@ describe("createLocalAccessTools", () => {
       why: "Checking the launch notes.",
     });
 
-    expect(out).toBe("Wrote 6 bytes to ~/Desktop/docs/notes.md");
+    expect(out).toBe("wrote 6 bytes to ~/Desktop/docs/notes.md");
     expect(h.writeSpy).toHaveBeenCalledTimes(2);
     expect(h.waitSpy).toHaveBeenCalledExactlyOnceWith("r1");
     expect(h.putCalls[0]?.frame.kind).toBe("folder_write");

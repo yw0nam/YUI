@@ -66,8 +66,8 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
       client: {
         readFile: vi.fn(async () => ({ status: "ok" as const, text: "" })),
         searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
-        writeFile: vi.fn(async () => ({ status: "ok" as const, text: "Wrote 0 bytes to /tmp/a" })),
-        editFile: vi.fn(async () => ({ status: "ok" as const, text: "Edited /tmp/a" })),
+        writeFile: vi.fn(async () => ({ status: "ok" as const, text: "wrote 0 bytes to /tmp/a" })),
+        editFile: vi.fn(async () => ({ status: "ok" as const, text: "edited /tmp/a" })),
         wait: vi.fn(async () => ({ outcome: "allowed" as const })),
         cancel: vi.fn(async () => {}),
       },
@@ -156,7 +156,7 @@ it("declares yui_look_screen in main under Tauri and in no bound or browser wind
 it("declares the local tools in main and bound Tauri windows and runs a write through the window's client", async () => {
   const writeFile = vi.fn(async () => ({
     status: "ok" as const,
-    text: "Wrote 2 bytes to /tmp/a.txt",
+    text: "wrote 2 bytes to /tmp/a.txt",
   }));
   const make = (bound: boolean) =>
     createPetWindowTools({
@@ -188,7 +188,7 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
           readFile: vi.fn(async () => ({ status: "ok" as const, text: "1\thi" })),
           searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
           writeFile,
-          editFile: vi.fn(async () => ({ status: "ok" as const, text: "Edited /tmp/a.txt" })),
+          editFile: vi.fn(async () => ({ status: "ok" as const, text: "edited /tmp/a.txt" })),
           wait: vi.fn(async () => ({ outcome: "allowed" as const })),
           cancel: vi.fn(async () => {}),
         },
@@ -213,7 +213,7 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
 
   const writeTool = boundTools.find((t) => t.name === "yui_write_file")!;
   expect(await writeTool.execute({ path: "/tmp/a.txt", content: "hi" })).toBe(
-    "Wrote 2 bytes to /tmp/a.txt",
+    "wrote 2 bytes to /tmp/a.txt",
   );
   expect(writeFile).toHaveBeenCalledExactlyOnceWith("mio", "/tmp/a.txt", "hi", undefined);
 });

@@ -47,8 +47,8 @@ function windowTools(bound = false, relationsEnabled = false) {
       client: {
         readFile: vi.fn(async () => ({ status: "ok" as const, text: "" })),
         searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
-        writeFile: vi.fn(async () => ({ status: "ok" as const, text: "Wrote 0 bytes to /tmp/a" })),
-        editFile: vi.fn(async () => ({ status: "ok" as const, text: "Edited /tmp/a" })),
+        writeFile: vi.fn(async () => ({ status: "ok" as const, text: "wrote 0 bytes to /tmp/a" })),
+        editFile: vi.fn(async () => ({ status: "ok" as const, text: "edited /tmp/a" })),
         wait: vi.fn(async () => ({ outcome: "allowed" as const })),
         cancel: vi.fn(async () => {}),
       },
