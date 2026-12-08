@@ -275,14 +275,18 @@ One preset's right to read and write one Terminal, given by the user's Allow and
 _Avoid_: permission, grant, control
 
 **Access request**:
-A preset's pending read or write on a Terminal it has no access to, or its first read or search under a folder it has no Folder access to, shown as the Allow / Deny card in the Ask window. It ends with the user's answer, a timeout, a stopped turn, a closed window, Start fresh or Take back all.
+A preset's pending read or write on a Terminal it has no access to, or its first read, write or edit under a folder it has no access to, shown as the Allow / Deny card in the Ask window. It ends with the user's answer, a timeout, a stopped turn, a closed window, Start fresh or Take back all.
 _Avoid_: prompt, approval dialog
 
 ### Local files
 
 **Folder access**:
-One preset's right to read files under one folder for the session, given by the user's Allow on an Access request and ended by Take back, Take back all, Start fresh or quitting the app.
+One preset's right to read files under one folder for the session, given by the user's Allow on an Access request and ended by Take back, Take back all, Start fresh or quitting the app. The session row reads `Read` or `Read (dropped)`.
 _Avoid_: grant, permission
+
+**Read & edit**:
+One preset's right to read, write and edit files under one folder for the session, given by the user's Allow on a write or edit request. Approving it supersedes the narrower `Read` and `Read (dropped)` rows inside the folder, and it ends like Folder access.
+_Avoid_: write access, full access
 
 **Dropped item**:
 A file or folder the user dropped onto a character window. Rust holds it behind an opaque token until the user sends the turn, and a drop the user never sends is discarded.
@@ -396,7 +400,7 @@ Wiring for one backend agent, kept under `integrations/<agent>/` (the Hermes pla
 _Avoid_: adapter, connector
 
 **Client tool**:
-A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, address_character, yui_look_screen, yui_run, yui_read_file and yui_search_files.
+A tool the client runs itself and declares to the backend: generate_express, body_action, rate_relation, address_character, yui_look_screen, yui_run, yui_read_file, yui_write_file, yui_edit_file and yui_search_files.
 _Avoid_: in-app tool, local tool
 
 **yui API**:
