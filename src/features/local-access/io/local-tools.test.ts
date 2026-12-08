@@ -322,9 +322,13 @@ describe("createLocalAccessTools", () => {
     expect(hWait.removeCalls[0]?.id).toBe("r9");
   });
 
-  it("returns error: access was not granted when the retry still needs access", async () => {
+  it("cancels the retry request and returns error: access was not granted when the retry still needs access", async () => {
+    let calls = 0;
     const h = harness({
-      readFile: async () => ({ status: "needs_access", request: requestFixture() }),
+      readFile: async () => {
+        calls += 1;
+        return { status: "needs_access", request: requestFixture({ id: `r${calls}` }) };
+      },
       wait: async () => ({ outcome: "allowed" }),
     });
 
@@ -332,6 +336,7 @@ describe("createLocalAccessTools", () => {
 
     expect(out).toBe("error: access was not granted");
     expect(h.readSpy).toHaveBeenCalledTimes(2);
+    expect(h.cancelSpy).toHaveBeenCalledExactlyOnceWith("r2");
   });
 
   it("returns an error response unchanged without doubling the error prefix", async () => {
