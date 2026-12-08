@@ -179,7 +179,6 @@ export function createLocalAccessTools({
     retry: () => Promise<LocalOpResponse>,
     onceRetry: ((request: LocalAccessRequest) => Promise<LocalOpResponse>) | undefined,
     signal: AbortSignal | undefined,
-    onExpired: (() => ClientToolResult) | undefined,
   ): Promise<ClientToolResult> {
     if (signal?.aborted) {
       void client.cancel(request.id).catch(() => {});
@@ -230,7 +229,7 @@ export function createLocalAccessTools({
         const { expires_at: _, ...withoutDeadline } = frame;
         asks.put(owner, { ...withoutDeadline, phase: "expired" });
         setTimeout(() => asks.remove(owner, request.id), ASK_LINGER_MS);
-        if (onExpired) onExpired();
+        if (request.kind === "exec") onExecEnded({ kind: "not_run" });
         else onAccessTimedOut();
         return "denied: no answer in 60 s";
       }
@@ -244,7 +243,6 @@ export function createLocalAccessTools({
     call: (preset: string) => Promise<LocalOpResponse>,
     signal?: AbortSignal,
     once?: (preset: string, request: LocalAccessRequest) => Promise<LocalOpResponse>,
-    onExpired?: () => ClientToolResult,
   ): Promise<ClientToolResult> {
     if (signal?.aborted) return TURN_STOPPED;
     const preset = presetId();
@@ -256,7 +254,6 @@ export function createLocalAccessTools({
           () => call(preset),
           once ? (request) => once(preset, request) : undefined,
           signal,
-          onExpired,
         );
       }
       return result(response);
@@ -389,49 +386,37 @@ export function createLocalAccessTools({
         }
         if (signal?.aborted) return TURN_STOPPED;
         const callId = crypto.randomUUID();
-        const onAbort = (): void => {
-          void client.cancelExec(callId).catch(() => {});
+        const runCommand = (preset: string, once?: string): Promise<LocalOpResponse> => {
+          const onAbort = (): void => {
+            void client.cancelExec(callId).catch(() => {});
+          };
+          signal?.addEventListener("abort", onAbort, { once: true });
+          return client
+            .exec(
+              preset,
+              callId,
+              checked.command,
+              checked.cwd,
+              numberArg(args, "timeout_ms"),
+              whyArg(args),
+              once,
+            )
+            .finally(() => signal?.removeEventListener("abort", onAbort));
         };
-        signal?.addEventListener("abort", onAbort, { once: true });
-        try {
-          const out = await run(
-            (preset) =>
-              client.exec(
-                preset,
-                callId,
-                checked.command,
-                checked.cwd,
-                numberArg(args, "timeout_ms"),
-                whyArg(args),
-              ),
-            signal,
-            (preset, request) =>
-              client.exec(
-                preset,
-                callId,
-                checked.command,
-                checked.cwd,
-                numberArg(args, "timeout_ms"),
-                whyArg(args),
-                request.id,
-              ),
-            () => {
-              onExecEnded({ kind: "not_run" });
-              return "denied: no answer in 60 s";
-            },
-          );
-          if (out === TURN_STOPPED || signal?.aborted) {
-            onExecEnded({ kind: "stopped" });
-            return TURN_STOPPED;
-          }
-          if (typeof out === "string") {
-            const ended = execEndedFrom(out);
-            if (ended) onExecEnded(ended);
-          }
-          return out;
-        } finally {
-          signal?.removeEventListener("abort", onAbort);
+        const out = await run(
+          (preset) => runCommand(preset),
+          signal,
+          (preset, request) => runCommand(preset, request.id),
+        );
+        if (out === "error: command cancelled") {
+          onExecEnded({ kind: "stopped" });
+          return TURN_STOPPED;
         }
+        if (typeof out === "string") {
+          const ended = execEndedFrom(out);
+          if (ended) onExecEnded(ended);
+        }
+        return out;
       },
     },
   ];

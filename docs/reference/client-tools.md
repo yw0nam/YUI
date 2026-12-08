@@ -758,7 +758,18 @@ Unix runs the command with `/bin/sh -c` and Windows with `cmd.exe /d /s /c`; std
 
 The runner kills the command's process tree after every wait, a normal exit included, and on a timeout or Stop. A timeout answers `timed_out: true` with `exit_code: null`.
 
-Each stream keeps 16 KiB and the two hold 32 KiB together, cut at a UTF-8 boundary; `truncated` is true when either stream was cut. The default timeout is 30 s and the maximum after approval is 60 s.
+Each stream keeps 16 KiB and the two hold 32 KiB together, cut at a UTF-8 boundary. A cut stream ends with `[output truncated at 16 KiB]`; a stream whose reader outlived the command past the 2 s drain ends with `[output cut: a background process outlived the command]`. Either marker sets `truncated: true`.
+
+The default timeout is 30 s and the maximum after approval is 60 s.
+
+### Errors
+
+The model can see these errors:
+
+- `error: cwd is not a directory` when `cwd` is not a directory.
+- `error: command cancelled` when the call is stopped and its process tree killed.
+- `error: the Run once answer was used, stopped or expired` when a retry redeems a Run once answer it no longer holds.
+- `error: call id already running` when the same call id is already running.
 
 ### The three-answer Ask
 

@@ -28,8 +28,7 @@ function requestFixture(over: Partial<LocalAccessRequest> = {}): LocalAccessRequ
   };
 }
 
-const EXEC_OK =
-  '{"exit_code":0,"timed_out":false,"stdout":"","stderr":"","truncated":false}';
+const EXEC_OK = '{"exit_code":0,"timed_out":false,"stdout":"","stderr":"","truncated":false}';
 
 function harness({
   preset = "default",
@@ -360,7 +359,11 @@ describe("createLocalAccessTools", () => {
   it.each([
     ["command", { cwd: "/tmp" }, "error: command must be a string"],
     ["cwd", { command: "ls", cwd: 4 }, "error: cwd must be a string"],
-    ["timeout_ms", { command: "ls", cwd: "/tmp", timeout_ms: 1.5 }, "error: timeout_ms must be an integer"],
+    [
+      "timeout_ms",
+      { command: "ls", cwd: "/tmp", timeout_ms: 1.5 },
+      "error: timeout_ms must be an integer",
+    ],
   ])("refuses a yui_exec call with an invalid %s without invoking Rust", async (_key, args, expected) => {
     const h = harness();
 
@@ -448,7 +451,12 @@ describe("createLocalAccessTools", () => {
     const h = harness({
       exec: async () => ({
         status: "needs_access",
-        request: requestFixture({ kind: "exec", command: "ls", folder_path: "/tmp", target_path: "" }),
+        request: requestFixture({
+          kind: "exec",
+          command: "ls",
+          folder_path: "/tmp",
+          target_path: "",
+        }),
       }),
       wait: async () => ({ outcome: "expired" }),
     });
@@ -474,10 +482,9 @@ describe("createLocalAccessTools", () => {
       },
     });
     const controller = new AbortController();
-    const pending = h.tool("yui_exec").execute(
-      { command: "sleep 5", cwd: "/tmp" },
-      controller.signal,
-    );
+    const pending = h
+      .tool("yui_exec")
+      .execute({ command: "sleep 5", cwd: "/tmp" }, controller.signal);
     await vi.waitFor(() => expect(h.execSpy).toHaveBeenCalledTimes(1));
     const callId = h.execSpy.mock.calls[0]![1];
     controller.abort();
@@ -492,7 +499,12 @@ describe("createLocalAccessTools", () => {
     const h = harness({
       exec: async () => ({
         status: "needs_access",
-        request: requestFixture({ kind: "exec", command: "ls", folder_path: "/tmp", target_path: "" }),
+        request: requestFixture({
+          kind: "exec",
+          command: "ls",
+          folder_path: "/tmp",
+          target_path: "",
+        }),
       }),
       wait: () =>
         new Promise<LocalAccessOutcome>((resolve) => {
@@ -503,10 +515,7 @@ describe("createLocalAccessTools", () => {
       },
     });
     const controller = new AbortController();
-    const pending = h.tool("yui_exec").execute(
-      { command: "ls", cwd: "/tmp" },
-      controller.signal,
-    );
+    const pending = h.tool("yui_exec").execute({ command: "ls", cwd: "/tmp" }, controller.signal);
     await vi.waitFor(() => expect(h.waitSpy).toHaveBeenCalledTimes(1));
     controller.abort();
 

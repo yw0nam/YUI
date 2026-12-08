@@ -289,12 +289,11 @@ Folder access's edit level: the right to read, write and edit files under one fo
 _Avoid_: write access, full access
 
 **Command allowance**:
-One preset's session right to run one exact command in one folder without the Ask. The user's Allow this command answer on the command Ask card gives it; a later call matches only the exact command and canonical folder, with no prefix, regex or shell parsing. Take back, Take back all, Start fresh or quitting the app ends it, and Settings › Permissions lists it under Local files and commands.
+One preset's session right to run one exact command in one folder without the Ask. The user's Allow this command here for this session answer on the command Ask card gives it; a later call matches only the exact command and canonical folder, with no prefix, regex or shell parsing. Take back, Take back all, Start fresh or quitting the app ends it, and Settings › Permissions lists it under Local files and commands.
 _Avoid_: exec grant, command permission
 
 **Run once**:
 The command Ask card's answer that runs the held command once and stores nothing. It is bound to that request and redeemed only by the tool's retry.
-_Avoid_: allow once, temporary grant
 
 **Dropped item**:
 A file or folder the user dropped onto a character window. Rust holds it behind an opaque token until the user sends the turn, and a drop the user never sends is discarded.
