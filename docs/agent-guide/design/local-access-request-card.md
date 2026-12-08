@@ -1,5 +1,5 @@
 # Folder access request card
-The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user allows or denies a character reading files in one folder and its subfolders for the session. It shares the Settings request card's layout, body rhythm, note field and Deny / Allow buttons, and adds no selected state or checkbox. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own.
+The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user allows or denies a character reading, or reading and editing, files in one folder and its subfolders for the session. It shares the Settings request card's layout, body rhythm, note field and Deny / Allow buttons, and adds no selected state or checkbox. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own.
 
 Its head title is "{name} wants to read files" for `folder_read` and "{name} wants to edit files" for `folder_write`, the name through `oneLine`, so a hostile preset name stays on one line. The section's `aria-label` is "Folder access request waiting for your answer".
 

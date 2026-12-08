@@ -385,7 +385,7 @@ The card in the Ask window (`features/ask/ui/plugin-request/plugin-request-card.
 
 ### Folder access request card
 
-The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user allows or denies a character reading files in one folder and its subfolders for the session. It shares the Settings request card's layout, body rhythm, note field and Deny / Allow buttons, and adds no selected state or checkbox. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own.
+The card in the Ask window (`features/ask/ui/local-access-request/local-access-request-card.css`) on which the user allows or denies a character reading, or reading and editing, files in one folder and its subfolders for the session. It shares the Settings request card's layout, body rhythm, note field and Deny / Allow buttons, and adds no selected state or checkbox. The window's opaque cloud outline is its chrome; the card draws no edge, plate or shadow of its own.
 
 - **Spec:** [`docs/agent-guide/design/local-access-request-card.md`](docs/agent-guide/design/local-access-request-card.md)
 - **Surface:** `src/features/ask/ui/local-access-request`
