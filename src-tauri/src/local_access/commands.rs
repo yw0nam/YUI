@@ -1,9 +1,12 @@
 //! Tauri IPC commands for `local_access`.
 
+use super::exec::{self, ExecArgs};
 use super::fs_ops::LocalOpResponse;
 use super::store::{
-    ActivateOutcome, DroppedItemDto, LocalAccessOutcome, LocalAccessSnapshot, LocalAccessStore,
+    ActivateOutcome, Answer, DroppedItemDto, LocalAccessOutcome, LocalAccessSnapshot,
+    LocalAccessStore,
 };
+use crate::process::shell_path::LoginPath;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State, Window};
 
@@ -81,6 +84,43 @@ pub fn local_edit_file(
     )
 }
 
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+pub async fn local_exec(
+    window: Window,
+    app: AppHandle,
+    preset_id: String,
+    call_id: String,
+    command: String,
+    cwd: String,
+    timeout_ms: Option<u64>,
+    once: Option<String>,
+    why: Option<String>,
+) -> LocalOpResponse {
+    let store = app.state::<Arc<LocalAccessStore>>().inner().clone();
+    let path = app.state::<Arc<LoginPath>>().inner().ready();
+    exec::exec(
+        &store,
+        path,
+        ExecArgs {
+            window: window.label(),
+            call_id: &call_id,
+            preset_id: &preset_id,
+            command: &command,
+            cwd: &cwd,
+            timeout_ms,
+            once: once.as_deref(),
+            why: why.as_deref(),
+        },
+    )
+    .await
+}
+
+#[tauri::command]
+pub fn local_exec_cancel(window: Window, store: StoreState<'_>, call_id: String) {
+    store.exec_cancel(window.label(), &call_id);
+}
+
 #[tauri::command]
 pub async fn local_access_wait(app: AppHandle, request_id: String) -> LocalAccessOutcome {
     let store = app.state::<Arc<LocalAccessStore>>().inner().clone();
@@ -104,10 +144,10 @@ pub fn local_access_answer(
     window: Window,
     store: StoreState<'_>,
     request_id: String,
-    allow: bool,
+    decision: Answer,
     note: Option<String>,
 ) -> Result<(), String> {
-    store.answer(&request_id, window.label(), allow, note)
+    store.answer(&request_id, window.label(), decision, note)
 }
 
 #[tauri::command]

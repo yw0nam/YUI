@@ -5,7 +5,7 @@
 //! whose leader is gone and that still has members belongs to this app.
 
 use super::store;
-use super::tree::Tree;
+use crate::process::tree::Tree;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
