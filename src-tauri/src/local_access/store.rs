@@ -2,7 +2,8 @@
 
 use super::fs_ops::{self, LocalOpResponse};
 use super::path_guard::{display_path, folder_for_request, map_io_error, resolve_parent_and_name};
-use cap_std::fs::Dir;
+use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt};
+use cap_std::fs::{Dir, OpenOptions};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
@@ -225,6 +226,16 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+#[cfg(unix)]
+fn is_symlink_refusal(error: &std::io::Error) -> bool {
+    error.raw_os_error() == Some(nix::libc::ELOOP)
+}
+
+#[cfg(windows)]
+fn is_symlink_refusal(error: &std::io::Error) -> bool {
+    error.raw_os_error() == Some(windows::Win32::Foundation::ERROR_STOPPED_ON_SYMLINK.0 as i32)
+}
+
 /// Reads a `File` row's exact entry without following a symlink or accepting a directory.
 fn read_file_row(
     dir: &Dir,
@@ -247,8 +258,15 @@ fn read_file_row(
             message: "error: unsupported file type".into(),
         };
     }
-    let file = match dir.open(name) {
+    let mut options = OpenOptions::new();
+    options.read(true).follow(FollowSymlinks::No);
+    let file = match dir.open_with(name, &options) {
         Ok(file) => file,
+        Err(e) if is_symlink_refusal(&e) => {
+            return LocalOpResponse::Error {
+                message: "error: refused to follow symlink".into(),
+            }
+        }
         Err(e) => return map_io_error(display_target, e),
     };
     let opened = match file.metadata() {
