@@ -1800,7 +1800,7 @@ mod tests {
     }
 
     #[test]
-    fn a_dropped_file_reads_exactly_that_file_and_its_folder_still_asks() {
+    fn a_dropped_file_reads_only_that_file_and_never_a_search_or_its_folder() {
         let dir = tempdir().unwrap();
         let file = dir.path().join("notes.md");
         std::fs::write(&file, "hello").unwrap();
