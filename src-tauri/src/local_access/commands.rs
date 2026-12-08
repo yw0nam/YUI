@@ -1,7 +1,9 @@
 //! Tauri IPC commands for `local_access`.
 
 use super::fs_ops::LocalOpResponse;
-use super::store::{LocalAccessOutcome, LocalAccessSnapshot, LocalAccessStore};
+use super::store::{
+    ActivateOutcome, DroppedItemDto, LocalAccessOutcome, LocalAccessSnapshot, LocalAccessStore,
+};
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State, Window};
 
@@ -89,4 +91,28 @@ pub fn local_access_take_back(store: StoreState<'_>, id: String) -> Result<(), S
 #[tauri::command]
 pub fn local_access_take_back_all(store: StoreState<'_>) {
     store.take_back_all();
+}
+
+#[tauri::command(async)]
+pub fn local_access_take_dropped(
+    window: Window,
+    store: StoreState<'_>,
+    preset_id: String,
+) -> Vec<DroppedItemDto> {
+    store.take_window_dropped(window.label(), &preset_id)
+}
+
+#[tauri::command(async)]
+pub fn local_access_activate_dropped(
+    window: Window,
+    store: StoreState<'_>,
+    preset_id: String,
+    tokens: Vec<String>,
+) -> ActivateOutcome {
+    store.activate_dropped(window.label(), &preset_id, &tokens)
+}
+
+#[tauri::command]
+pub fn local_access_discard_dropped(window: Window, store: StoreState<'_>, tokens: Vec<String>) {
+    store.discard_dropped(window.label(), &tokens);
 }

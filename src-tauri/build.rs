@@ -75,6 +75,9 @@ const COMMANDS: &[&str] = &[
     "local_access_snapshot",
     "local_access_take_back",
     "local_access_take_back_all",
+    "local_access_take_dropped",
+    "local_access_activate_dropped",
+    "local_access_discard_dropped",
 ];
 
 fn main() {
