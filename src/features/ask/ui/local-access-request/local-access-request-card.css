@@ -1,4 +1,4 @@
-/* The folder access request card in the Ask window; shares layout and buttons with settings-request-card.css. Tokens in ../../../../ui/tokens.css. */
+/* The folder and command access request card in the Ask window; shares layout and buttons with settings-request-card.css. Tokens in ../../../../ui/tokens.css. */
 
 /* Folder and target paths stay in Pretendard UI sans, never monospace. */
 .yui-local-card__box {
@@ -17,6 +17,11 @@
   user-select: text;
 }
 
+/* Command boxes break at spaces first and only break inside a token wider than the line. */
+[data-kind="exec"] .yui-local-card__box {
+  overflow-wrap: break-word;
+}
+
 .yui-local-card__path {
   font-family: var(--yui-font);
   font-weight: 500;
@@ -28,6 +33,53 @@
   font-family: var(--yui-font);
   font-size: var(--yui-fs-sub);
   overflow-wrap: anywhere;
+}
+
+.yui-local-card__command {
+  display: block;
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* Starting folder stays in Pretendard UI sans, never monospace. */
+.yui-local-card__cwd {
+  padding-top: 4px;
+  border-top: 1px solid var(--yui-edge);
+  color: var(--yui-text-dim);
+  font-family: var(--yui-font);
+  font-size: var(--yui-fs-sub);
+  overflow-wrap: break-word;
+}
+
+/* Keeps the Deny-only note hint visible whenever the note field is open. */
+[data-kind="exec"] .yui-settings-card__note:not([hidden]) .yui-settings-card__hint {
+  display: block;
+}
+
+[data-kind="exec"] .yui-settings-card__actions {
+  flex-wrap: wrap;
+}
+
+/* Only the full-width session allowance button wraps its label so it fits at 140% text size. */
+[data-kind="exec"] .yui-settings-card__button[data-role="allow-session"] {
+  flex: 1 0 100%;
+  width: 100%;
+  padding-block: 5px;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+}
+
+.yui-local-card__scope-note {
+  flex: 1 0 100%;
+  margin: -4px 0 0;
+  color: var(--yui-text-mute);
+  font-size: var(--yui-fs-sub);
+  line-height: 1.45;
+  overflow-wrap: break-word;
 }
 
 /* Expired phase line under the title, matching the Plugin request card's status line. */

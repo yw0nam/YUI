@@ -1291,13 +1291,24 @@ const ja: Record<string, string> = {
   "local_access.timed_out": "アクセス要求がタイムアウトしました",
   "local_access.ask.title_read": "{name}がファイルを読もうとしています",
   "local_access.ask.title_write": "{name}がファイルを編集しようとしています",
+  "local_access.ask.title_exec": "{name}がコマンドを実行しようとしています",
   "local_access.ask.aria_folder": "返答を待っているフォルダアクセス要求",
+  "local_access.ask.aria_exec": "返答を待っているコマンド実行要求",
   "local_access.ask.scope_read": "このセッション中、このフォルダとサブフォルダのファイルを読みます",
   "local_access.ask.scope_write":
     "このセッション中、このフォルダとサブフォルダのファイルを読み取り・編集します",
+  "local_access.ask.risk_exec":
+    "このコマンドはあなたのアカウント権限で実行されます。このフォルダ外のファイルを変更したり、ネットワークを使ったりできます。",
+  "local_access.ask.run_once": "今回だけ実行",
+  "local_access.ask.allow_session": "このセッション中、このフォルダでこのコマンドを許可",
+  "local_access.ask.allow_session_note":
+    "YUIを終了するまで、このフォルダでまったく同じコマンドを確認なしで再実行します。",
+  "local_access.ask.cwd": "{folder} で",
+  "local_access.ask.note_hint_exec": "拒否時のみ送信されます。Enterで拒否、Shift+Enterで改行",
   "local_access.ask.foot_folder": "設定 › 権限でいつでも取り消せます。",
   "local_access.ask.expired": "時間切れのためアクセスを許可しませんでした",
-  "local_access.perms.title": "フォルダアクセス",
+  "local_access.ask.expired_exec": "時間切れのため実行しませんでした",
+  "local_access.perms.title": "ローカルファイルとコマンド",
   "local_access.perms.take_back": "取り消す",
   "local_access.perms.take_back_aria": "{preset}の{name}を取り消す",
   "local_access.perms.take_back_all": "すべて取り消す",
@@ -1305,8 +1316,9 @@ const ja: Record<string, string> = {
   "local_access.perms.scope_read": "読み取り（サブフォルダを含む）",
   "local_access.perms.scope_read_dropped": "読み取り（添付）",
   "local_access.perms.scope_read_write": "読み取り・編集（サブフォルダを含む）",
+  "local_access.perms.command_sub": "{preset} · {folder} · このコマンドのみ",
   "local_access.perms.empty":
-    "許可されたフォルダはまだありません。ファイルの読み取りや編集を求められたときに許可してください。",
+    "許可されたフォルダやコマンドはまだありません。求められたときに許可するか、キャラクターウィンドウにファイルをドロップしてください。",
   "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",
 
   // system tray

@@ -108,6 +108,16 @@ html.yui-ask-page #app {
   text-wrap: pretty;
 }
 
+.yui-ask-window__title:focus {
+  outline: none;
+}
+
+.yui-ask-window__title:focus-visible {
+  outline: 2px solid var(--yui-ask-ring);
+  outline-offset: 2px;
+  border-radius: var(--yui-radius-link);
+}
+
 /* A long prompt scrolls in the head rather than pushing the card away. */
 .yui-ask-window__title.yui-answer__prompt {
   max-height: 8lh;
