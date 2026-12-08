@@ -629,6 +629,29 @@ mod tests {
         assert_eq!(result["stdout"], json!("hi\n"));
         assert!(store.snapshot().commands.is_empty());
 
+        // The same answer cannot run a second time.
+        let refused = exec(
+            &store,
+            None,
+            ExecArgs {
+                window: "main",
+                call_id: "c1",
+                preset_id: "p1",
+                command: "echo hi",
+                cwd: &cwd,
+                timeout_ms: None,
+                once: Some(&request.id),
+                why: None,
+            },
+        )
+        .await;
+        assert_eq!(
+            refused,
+            LocalOpResponse::Error {
+                message: "error: the Run once answer was used, stopped or expired".into()
+            }
+        );
+
         // The Run once answer is one-shot; a later call asks again.
         assert!(matches!(
             run(&store, "c2", "echo hi", &dir, None).await,
