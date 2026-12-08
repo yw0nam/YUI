@@ -20,6 +20,9 @@ export interface SettingsRequestFrame {
 /** Code points a decision's note keeps, the cap the why has on the card. */
 export const NOTE_MAX = 200;
 
+/** How long an expired or stopped request card stays visible before it leaves the Ask window. */
+export const ASK_LINGER_MS = 2_200;
+
 /** The user's pick on one Settings request: the paths they allowed (empty on Deny), and their trimmed note. */
 export interface SettingsRequestDecision {
   type: "settings_request";

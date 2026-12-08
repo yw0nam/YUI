@@ -39,7 +39,7 @@ import { createMcpHost } from "../io/mcp-host/mcp-host";
 import { watchSkillCommands } from "../io/mcp-host/skill-commands";
 import type { ThreadsClient } from "../io/threads/threads-client";
 import { threadsWaitingProvider } from "../io/threads/threads-waiting";
-import { filesSettingsOpener } from "../io/window/capture/open-screen-settings";
+import { privacySettingsOpener } from "../io/window/capture/open-screen-settings";
 import type { ScreenCapturer } from "../io/window/capture/screen-source-provider";
 import { createFrontmostTracker } from "../io/window/frontmost-tracker";
 import { createFootprintReader } from "../io/window/geometry/footprint";
@@ -293,7 +293,9 @@ const realFactories: ConfiguredBootstrapFactories = {
         characterName: phase1.menuHost.name,
         onOsPermissionDenied: () => {
           phase1.turnNotice.show(
-            localAccessBlockedNotice(filesSettingsOpener({ tauri: isTauri(), mac: isMacOS() })),
+            localAccessBlockedNotice(
+              privacySettingsOpener("files", { tauri: isTauri(), mac: isMacOS() }),
+            ),
           );
         },
         onAccessTimedOut: () => {

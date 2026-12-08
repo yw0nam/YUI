@@ -2,7 +2,6 @@
 
 import "../settings-request/settings-request-card.css";
 import "./local-access-request-card.css";
-import clsx from "clsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { LocalAccessRequestFrame } from "../../../../contract";
@@ -45,7 +44,7 @@ export function LocalAccessRequestCard({ frame, answer }: LocalAccessRequestCard
   if (frame.phase === "expired") {
     return (
       <section
-        className={clsx("yui-ask-card yui-settings-card", "is-phase")}
+        className="yui-ask-card yui-settings-card"
         aria-label={t("local_access.ask.aria_folder")}
       >
         <p className="yui-local-card__result" role="status">

@@ -32,7 +32,7 @@ export async function wireAskPage(deps: {
   app: HTMLElement;
   lifecycle: { register(teardown: () => void): void; dispose(): void };
   /** Sends a folder access answer directly to Rust. */
-  answerLocalAccess?: LocalAccessAnswerPort;
+  answerLocalAccess: LocalAccessAnswerPort;
 }): Promise<void> {
   const { register } = deps.lifecycle;
   document.documentElement.classList.add("yui-ask-page");

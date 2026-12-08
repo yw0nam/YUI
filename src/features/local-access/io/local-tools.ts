@@ -12,6 +12,7 @@ import {
   type ClientToolResult,
   TURN_STOPPED,
 } from "../../../io/chat/tools/client-tools";
+import { ASK_LINGER_MS } from "../../../io/chat/tools/run/settings-request-frame";
 import type { PetLocalAccessClient } from "./local-access-client";
 
 export interface LocalAccessAskOwner {
@@ -42,8 +43,6 @@ type ToolArgs = Record<string, unknown>;
 const WHY_DESCRIPTION = "why this call is made, shown when the user is asked for access";
 /** 60 s Ask card plus up to 10 s for the read or 5,000-file search after Allow. */
 const TOOL_WAIT_MS = 70_000;
-/** Matches the plugin request card's expired-phase linger duration before removal. */
-const EXPIRED_LINGER_MS = 2_200;
 
 const stringArg = (args: ToolArgs, key: string): string => String(args[key] ?? "");
 const numberArg = (args: ToolArgs, key: string): number | undefined =>
@@ -180,7 +179,7 @@ export function createLocalAccessTools({
       case "expired": {
         const { expires_at: _, ...withoutDeadline } = frame;
         asks.put(owner, { ...withoutDeadline, phase: "expired" });
-        setTimeout(() => asks.remove(owner, request.id), EXPIRED_LINGER_MS);
+        setTimeout(() => asks.remove(owner, request.id), ASK_LINGER_MS);
         onAccessTimedOut();
         return "denied: no answer in 60 s";
       }

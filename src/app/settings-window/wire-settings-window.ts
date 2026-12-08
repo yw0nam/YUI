@@ -2,6 +2,7 @@
 import { CHAT_API_KEY_SECRET, STT_API_KEY_SECRET } from "../../config/secrets";
 import {
   createLocalAccessSection,
+  createPresetNameResolver,
   createSettingsLocalAccessClient,
 } from "../../features/local-access/settings-window";
 import { createQuickControls, createSettingsStage } from "../../features/quick-controls";
@@ -18,14 +19,13 @@ import { sendStageSpot } from "../../io/window/geometry/stage-spot";
 import { closeSettingsWindow, titleSettingsWindow } from "../../io/window/openers/settings-window";
 import { createLogger } from "../../logger";
 import type { PageRequest } from "../../settings/panels/settings-pages";
-import { presetIdForWindow, readPresetName } from "../../settings/preset/active-preset";
+import { presetIdForWindow } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
 import type { PresetRegistry } from "../../settings/preset/preset-registry";
 import { createUnifiedShown } from "../../settings/unified/unified-shown";
 import { isTauri } from "../../tauri-env";
 import { createVoiceInputStatus } from "../../ui/chips/voice-input-status";
 import { subscribe as subscribeLocale, t } from "../../ui/i18n";
-import { presetDisplayName } from "../../ui/preset-display-name";
 import { createImportGate } from "../card-io/import-gate";
 import { wireCardIo } from "../card-io/wire-card-io";
 import type { Disposers } from "../disposers";
@@ -193,12 +193,10 @@ export async function wireSettingsWindow(deps: {
   register(localAccess.dispose);
   const localAccessSection = createLocalAccessSection({
     client: localAccess,
-    presetName: (presetId) => {
-      const entry = presetRegistry.get().list.find((p) => p.id === presetId);
-      return entry
-        ? presetDisplayName(entry, { persona: quickControlsConfigDefaults(config).getPersona() })
-        : readPresetName(presetId);
-    },
+    presetName: createPresetNameResolver({
+      getPresets: presetRegistry.get,
+      getPersona: quickControlsConfigDefaults(config).getPersona,
+    }),
   });
 
   // The window is a row: the stage, then the panel's host.

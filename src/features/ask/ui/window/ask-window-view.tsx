@@ -32,7 +32,7 @@ export function createAskWindowView(deps: {
   /** Starts the OS window drag from a press on the head. */
   startDragging(): void;
   /** Sends a folder access answer directly to Rust. */
-  answerLocalAccess?: LocalAccessAnswerPort;
+  answerLocalAccess: LocalAccessAnswerPort;
 }): AskWindowView {
   const answerHandlers: Array<(answer: AskWindowAnswer) => boolean> = [];
   const laterHandlers: Array<() => void> = [];
@@ -52,7 +52,7 @@ export function createAskWindowView(deps: {
       mount={deps.mount}
       face={deps.face}
       onAnswer={(answer) => answerHandlers.map((cb) => cb(answer))[0] ?? false}
-      onLocalAccessAnswer={deps.answerLocalAccess ?? (() => {})}
+      onLocalAccessAnswer={deps.answerLocalAccess}
       onLater={() => {
         for (const cb of laterHandlers) cb();
       }}
