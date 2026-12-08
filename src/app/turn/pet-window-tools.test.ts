@@ -68,6 +68,8 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
         searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
         writeFile: vi.fn(async () => ({ status: "ok" as const, text: "wrote 0 bytes to /tmp/a" })),
         editFile: vi.fn(async () => ({ status: "ok" as const, text: "edited /tmp/a" })),
+        exec: vi.fn(async () => ({ status: "ok" as const, text: "{}" })),
+        cancelExec: vi.fn(async () => {}),
         wait: vi.fn(async () => ({ outcome: "allowed" as const })),
         cancel: vi.fn(async () => {}),
       },
@@ -76,6 +78,7 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
       characterName: () => "Yui",
       onOsPermissionDenied: vi.fn(),
       onAccessTimedOut: vi.fn(),
+      onExecEnded: vi.fn(),
     },
   });
 }
@@ -189,6 +192,8 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
           searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
           writeFile,
           editFile: vi.fn(async () => ({ status: "ok" as const, text: "edited /tmp/a.txt" })),
+          exec: vi.fn(async () => ({ status: "ok" as const, text: "{}" })),
+          cancelExec: vi.fn(async () => {}),
           wait: vi.fn(async () => ({ outcome: "allowed" as const })),
           cancel: vi.fn(async () => {}),
         },
@@ -197,6 +202,7 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
         characterName: () => "Mio",
         onOsPermissionDenied: vi.fn(),
         onAccessTimedOut: vi.fn(),
+        onExecEnded: vi.fn(),
       },
     });
 
@@ -209,6 +215,7 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
     expect(names).toContain("yui_search_files");
     expect(names).toContain("yui_write_file");
     expect(names).toContain("yui_edit_file");
+    expect(names).toContain("yui_exec");
   }
 
   const writeTool = boundTools.find((t) => t.name === "yui_write_file")!;

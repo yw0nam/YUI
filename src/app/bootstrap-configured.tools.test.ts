@@ -23,6 +23,7 @@ it.each([
       "yui_search_files",
       "yui_write_file",
       "yui_edit_file",
+      "yui_exec",
     ],
   ],
   [
@@ -36,6 +37,7 @@ it.each([
       "yui_search_files",
       "yui_write_file",
       "yui_edit_file",
+      "yui_exec",
     ],
   ],
   [false, false, ["rate_relation", "address_character"]],

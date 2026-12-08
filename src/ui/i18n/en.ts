@@ -38,6 +38,7 @@ const en: Record<string, string> = {
   "tool.yui_search_files": "Searching files…",
   "tool.yui_write_file": "Writing files…",
   "tool.yui_edit_file": "Editing files…",
+  "tool.yui_exec": "Running command…",
 
   // voice state labels
   "voice.state.idle": "Idle",
@@ -1279,15 +1280,31 @@ const en: Record<string, string> = {
   "local_access.os_blocked_other": "OS blocked folder",
   "local_access.open_privacy": "Open Privacy settings",
   "local_access.timed_out": "Access timed out",
+  "local_access.exec.failed": "Command failed (exit {code})",
+  "local_access.exec.timed_out": "Command timed out",
+  "local_access.exec.stopped": "Command stopped",
+  "local_access.exec.not_run": "Command was not run",
   "local_access.ask.title_read": "{name} wants to read files",
   "local_access.ask.title_write": "{name} wants to edit files",
+  "local_access.ask.title_exec": "{name} wants to run a command",
   "local_access.ask.aria_folder": "Folder access request waiting for your answer",
+  "local_access.ask.aria_exec": "Command request waiting for your answer",
   "local_access.ask.scope_read": "Read files in this folder and its subfolders for this session",
   "local_access.ask.scope_write":
     "Read and edit files in this folder and its subfolders for this session",
+  "local_access.ask.risk_exec":
+    "This command runs with your account's permissions. It can change files outside this folder and use the network.",
+  "local_access.ask.run_once": "Run once",
+  "local_access.ask.allow_session": "Allow this command here for this session",
+  "local_access.ask.allow_session_note":
+    "Runs again without asking, only this exact command in this folder, until you quit YUI.",
+  "local_access.ask.cwd": "in {folder}",
+  "local_access.ask.note_hint_exec":
+    "Sent only with Deny. Enter sends Deny, Shift+Enter starts a new line",
   "local_access.ask.foot_folder": "Take back any time in Settings › Permissions.",
   "local_access.ask.expired": "Time ran out, so access was not granted",
-  "local_access.perms.title": "Folder access",
+  "local_access.ask.expired_exec": "Time ran out, so it was not run",
+  "local_access.perms.title": "Local files and commands",
   "local_access.perms.take_back": "Take back",
   "local_access.perms.take_back_aria": "Take back {name} for {preset}",
   "local_access.perms.take_back_all": "Take back all",
@@ -1295,8 +1312,9 @@ const en: Record<string, string> = {
   "local_access.perms.scope_read": "Read, subfolders included",
   "local_access.perms.scope_read_dropped": "Read (dropped)",
   "local_access.perms.scope_read_write": "Read & edit, subfolders included",
+  "local_access.perms.command_sub": "{preset} · this exact command in {folder}",
   "local_access.perms.empty":
-    "No folders allowed yet. Allow one when she asks to read or edit files.",
+    "No folders or commands allowed yet. Allow one when she asks, or drop a file onto her window.",
   "local_access.perms.err_take_back": "Could not take back access. Try again.",
 
   // system tray

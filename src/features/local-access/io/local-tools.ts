@@ -1,4 +1,4 @@
-/** The local read, write, edit and search client tools backed by the Rust local access store. */
+/** The local read, write, edit, search and exec client tools backed by the Rust local access store. */
 
 import type {
   LocalAccessOutcome,
@@ -24,10 +24,24 @@ export interface LocalAccessAsksPort {
   remove(owner: LocalAccessAskOwner, id?: string): void;
 }
 
+/** How a yui_exec call ended, for the status label's notice. */
+export type ExecEnd =
+  | { kind: "failed"; code: number }
+  | { kind: "timed_out" }
+  | { kind: "stopped" }
+  | { kind: "not_run" };
+
 export interface LocalAccessToolsDeps {
   client: Pick<
     PetLocalAccessClient,
-    "readFile" | "searchFiles" | "writeFile" | "editFile" | "wait" | "cancel"
+    | "readFile"
+    | "searchFiles"
+    | "writeFile"
+    | "editFile"
+    | "exec"
+    | "cancelExec"
+    | "wait"
+    | "cancel"
   >;
   /** The active preset, read on every call: main follows the active preset. */
   presetId: () => string;
@@ -39,6 +53,8 @@ export interface LocalAccessToolsDeps {
   onOsPermissionDenied(path: string): void;
   /** Shows the status label's timed-out notice when an Ask card expires. */
   onAccessTimedOut(): void;
+  /** Shows the status label's notice for a finished yui_exec call. */
+  onExecEnded(end: ExecEnd): void;
 }
 
 type ToolArgs = Record<string, unknown>;
@@ -46,6 +62,8 @@ type ToolArgs = Record<string, unknown>;
 const WHY_DESCRIPTION = "why this call is made, shown when the user is asked for access";
 /** 60 s Ask card plus up to 10 s for the operation after Allow. */
 const TOOL_WAIT_MS = 70_000;
+/** 60 s Ask card, 60 s of command, and 10 s for the 2 s drain and the IPC. */
+const EXEC_WAIT_MS = 130_000;
 
 const stringArg = (args: ToolArgs, key: string): string => String(args[key] ?? "");
 /** The string arguments a tool requires, or the first key's error: absence here must not reach Rust. */
@@ -88,6 +106,20 @@ function formatError(error: unknown): string {
   return message.startsWith("error: ") ? message : `error: ${message}`;
 }
 
+/** The ending a yui_exec result JSON reports, or null for an exit that needs no notice. */
+function execEndedFrom(text: string): ExecEnd | null {
+  try {
+    const parsed = JSON.parse(text) as { exit_code?: unknown; timed_out?: unknown };
+    if (parsed.timed_out === true) return { kind: "timed_out" };
+    if (typeof parsed.exit_code === "number" && parsed.exit_code !== 0) {
+      return { kind: "failed", code: parsed.exit_code };
+    }
+  } catch {
+    // Not the exec result JSON.
+  }
+  return null;
+}
+
 export function createLocalAccessTools({
   client,
   presetId,
@@ -95,6 +127,7 @@ export function createLocalAccessTools({
   characterName,
   onOsPermissionDenied,
   onAccessTimedOut,
+  onExecEnded,
 }: LocalAccessToolsDeps): ClientTool[] {
   function result(response: LocalOpResponse): ClientToolResult {
     switch (response.status) {
@@ -144,6 +177,7 @@ export function createLocalAccessTools({
   async function askAndRetry(
     request: LocalAccessRequest,
     retry: () => Promise<LocalOpResponse>,
+    onceRetry: ((request: LocalAccessRequest) => Promise<LocalOpResponse>) | undefined,
     signal: AbortSignal | undefined,
   ): Promise<ClientToolResult> {
     if (signal?.aborted) {
@@ -159,6 +193,7 @@ export function createLocalAccessTools({
       kind: request.kind,
       folder_path: request.folder_path,
       target_path: request.target_path,
+      ...(request.command === undefined ? {} : { command: request.command }),
       ...(request.why === undefined ? {} : { why: request.why }),
       expires_at: request.deadline,
     };
@@ -175,9 +210,13 @@ export function createLocalAccessTools({
       return TURN_STOPPED;
     }
     switch (outcome.outcome) {
-      case "allowed": {
+      case "allowed":
+      case "allowed_once": {
         asks.remove(owner, request.id);
-        const retried = await retry();
+        const retried =
+          outcome.outcome === "allowed_once" && onceRetry
+            ? await onceRetry(request)
+            : await retry();
         if (retried.status === "needs_access") {
           await client.cancel(retried.request.id).catch(() => {});
         }
@@ -190,7 +229,8 @@ export function createLocalAccessTools({
         const { expires_at: _, ...withoutDeadline } = frame;
         asks.put(owner, { ...withoutDeadline, phase: "expired" });
         setTimeout(() => asks.remove(owner, request.id), ASK_LINGER_MS);
-        onAccessTimedOut();
+        if (request.kind === "exec") onExecEnded({ kind: "not_run" });
+        else onAccessTimedOut();
         return "denied: no answer in 60 s";
       }
       case "stopped":
@@ -202,13 +242,19 @@ export function createLocalAccessTools({
   async function run(
     call: (preset: string) => Promise<LocalOpResponse>,
     signal?: AbortSignal,
+    once?: (preset: string, request: LocalAccessRequest) => Promise<LocalOpResponse>,
   ): Promise<ClientToolResult> {
     if (signal?.aborted) return TURN_STOPPED;
     const preset = presetId();
     try {
       const response = await call(preset);
       if (response.status === "needs_access") {
-        return await askAndRetry(response.request, () => call(preset), signal);
+        return await askAndRetry(
+          response.request,
+          () => call(preset),
+          once ? (request) => once(preset, request) : undefined,
+          signal,
+        );
       }
       return result(response);
     } catch (error) {
@@ -317,6 +363,60 @@ export function createLocalAccessTools({
             ),
           signal,
         );
+      },
+    },
+    {
+      name: "yui_exec",
+      definition: definition(
+        "yui_exec",
+        "Run a non-interactive shell command in a local folder and return its exit code and output. Unix runs /bin/sh -c, Windows cmd.exe /d /s /c. stdin is empty. Default timeout 30 s, max 60 s.",
+        {
+          command: { type: "string", description: "the shell command line" },
+          cwd: { type: "string", description: "absolute folder to run in" },
+          timeout_ms: { type: "integer", description: "1 to 60000; default 30000" },
+        },
+        ["command", "cwd"],
+      ),
+      waitMs: EXEC_WAIT_MS,
+      execute: async (args, signal) => {
+        const checked = requiredStrings(args, ["command", "cwd"]);
+        if (typeof checked === "string") return checked;
+        if (args.timeout_ms !== undefined && !Number.isInteger(args.timeout_ms)) {
+          return "error: timeout_ms must be an integer";
+        }
+        if (signal?.aborted) return TURN_STOPPED;
+        const callId = crypto.randomUUID();
+        const runCommand = (preset: string, once?: string): Promise<LocalOpResponse> => {
+          const onAbort = (): void => {
+            void client.cancelExec(callId).catch(() => {});
+          };
+          signal?.addEventListener("abort", onAbort, { once: true });
+          return client
+            .exec(
+              preset,
+              callId,
+              checked.command,
+              checked.cwd,
+              numberArg(args, "timeout_ms"),
+              whyArg(args),
+              once,
+            )
+            .finally(() => signal?.removeEventListener("abort", onAbort));
+        };
+        const out = await run(
+          (preset) => runCommand(preset),
+          signal,
+          (preset, request) => runCommand(preset, request.id),
+        );
+        if (out === "error: command cancelled" && signal?.aborted) {
+          onExecEnded({ kind: "stopped" });
+          return TURN_STOPPED;
+        }
+        if (typeof out === "string") {
+          const ended = execEndedFrom(out);
+          if (ended) onExecEnded(ended);
+        }
+        return out;
       },
     },
   ];

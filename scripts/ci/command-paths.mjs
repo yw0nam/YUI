@@ -1,6 +1,6 @@
 // A path from the webview may name a target; only Rust-held state authorizes access to it.
 // Fails on a `#[command]` fn whose parameters carry `FilePath`, `PathBuf`, `&Path`, or a name
-// containing `path`, except commands that gate through the `local_access` store.
+// containing `path`, except commands whose allowlist entry states how the path is safe.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -21,6 +21,18 @@ const ALLOWED_LOCAL_ACCESS_COMMANDS = new Map([
     "src-tauri/src/local_access/commands.rs:local_edit_file",
     "gates every edit through LocalAccessStore folder access and cap_std::fs::Dir",
   ],
+  [
+    "src-tauri/src/local_access/commands.rs:local_exec",
+    "Rust canonicalizes cwd and holds the consent; only an allowance or a Run once answer runs it",
+  ],
+  [
+    "src-tauri/src/terminal/commands.rs:terminal_open",
+    "the folder only names the user's own shell's starting directory; no file operation runs on it",
+  ],
+  [
+    "src-tauri/src/terminal/commands.rs:terminal_tool_open",
+    "the folder only starts a shell; reading and writing that terminal gates through the terminal access request",
+  ],
 ]);
 
 const files = [];
@@ -36,7 +48,7 @@ walk("src-tauri/src");
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
 const command =
   /#\[(?:tauri::)?command(?:\([^)]*\))?\]\s*pub\s+(?:async\s+)?fn\s+(\w+)\s*(?:<[^>]*>)?\s*\(([^)]*)\)/g;
-const pathParam = /FilePath|PathBuf|&\s*Path\b|\w*path\w*\s*:/;
+const pathParam = /FilePath|PathBuf|&\s*Path\b|\w*path\w*\s*:|cwd\s*:/;
 const bad = [];
 for (const file of files) {
   const src = stripComments(readFileSync(file, "utf8"));

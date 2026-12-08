@@ -49,6 +49,8 @@ function windowTools(bound = false, relationsEnabled = false) {
         searchFiles: vi.fn(async () => ({ status: "ok" as const, text: "No matches." })),
         writeFile: vi.fn(async () => ({ status: "ok" as const, text: "wrote 0 bytes to /tmp/a" })),
         editFile: vi.fn(async () => ({ status: "ok" as const, text: "edited /tmp/a" })),
+        exec: vi.fn(async () => ({ status: "ok" as const, text: "{}" })),
+        cancelExec: vi.fn(async () => {}),
         wait: vi.fn(async () => ({ outcome: "allowed" as const })),
         cancel: vi.fn(async () => {}),
       },
@@ -57,6 +59,7 @@ function windowTools(bound = false, relationsEnabled = false) {
       characterName: () => "Yui",
       onOsPermissionDenied: vi.fn(),
       onAccessTimedOut: vi.fn(),
+      onExecEnded: vi.fn(),
     },
   });
   return petTools.tools;
@@ -85,6 +88,7 @@ describe("builtin-client-tools.json", () => {
       "yui_search_files",
       "yui_write_file",
       "yui_edit_file",
+      "yui_exec",
     ]);
     expect(windowTools(true, enabled).map((tool) => tool.name)).toEqual([
       "rate_relation",
@@ -94,6 +98,7 @@ describe("builtin-client-tools.json", () => {
       "yui_search_files",
       "yui_write_file",
       "yui_edit_file",
+      "yui_exec",
     ]);
   });
 

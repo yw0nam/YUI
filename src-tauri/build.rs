@@ -70,6 +70,8 @@ const COMMANDS: &[&str] = &[
     "local_search_files",
     "local_write_file",
     "local_edit_file",
+    "local_exec",
+    "local_exec_cancel",
     "local_access_wait",
     "local_access_cancel",
     "local_access_clear_preset",

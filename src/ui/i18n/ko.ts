@@ -38,6 +38,7 @@ const ko: Record<string, string> = {
   "tool.yui_search_files": "Searching files…",
   "tool.yui_write_file": "Writing files…",
   "tool.yui_edit_file": "Editing files…",
+  "tool.yui_exec": "Running command…",
 
   // voice state labels
   "voice.state.idle": "대기 중",
@@ -1268,14 +1269,29 @@ const ko: Record<string, string> = {
   "local_access.os_blocked_other": "OS가 폴더 접근을 막았어요",
   "local_access.open_privacy": "개인정보 설정 열기",
   "local_access.timed_out": "접근 요청 시간이 지났어요",
+  "local_access.exec.failed": "명령이 실패했어요 (종료 {code})",
+  "local_access.exec.timed_out": "명령 시간이 초과됐어요",
+  "local_access.exec.stopped": "명령을 중지했어요",
+  "local_access.exec.not_run": "명령을 실행하지 않았어요",
   "local_access.ask.title_read": "{name}이(가) 파일을 읽고 싶어 해요",
   "local_access.ask.title_write": "{name}이(가) 파일을 편집하고 싶어 해요",
+  "local_access.ask.title_exec": "{name}이(가) 명령을 실행하고 싶어 해요",
   "local_access.ask.aria_folder": "답변을 기다리는 폴더 접근 요청",
+  "local_access.ask.aria_exec": "답변을 기다리는 명령 실행 요청",
   "local_access.ask.scope_read": "이번 세션 동안 이 폴더와 하위 폴더의 파일을 읽어요",
   "local_access.ask.scope_write": "이번 세션 동안 이 폴더와 하위 폴더의 파일을 읽고 편집해요",
+  "local_access.ask.risk_exec":
+    "이 명령은 내 계정 권한으로 실행돼요. 이 폴더 밖의 파일을 바꾸거나 네트워크를 쓸 수 있어요.",
+  "local_access.ask.run_once": "한 번 실행",
+  "local_access.ask.allow_session": "이번 세션 동안 이 폴더에서 이 명령 허용",
+  "local_access.ask.allow_session_note":
+    "YUI를 종료할 때까지 이 폴더에서 똑같은 명령을 다시 묻지 않고 실행해요.",
+  "local_access.ask.cwd": "{folder}에서",
+  "local_access.ask.note_hint_exec": "거부할 때만 전달돼요. Enter로 거부, Shift+Enter로 줄 바꿈",
   "local_access.ask.foot_folder": "설정 › 권한에서 언제든 거둘 수 있어요.",
   "local_access.ask.expired": "시간이 지나 접근을 허용하지 않았어요",
-  "local_access.perms.title": "폴더 접근",
+  "local_access.ask.expired_exec": "시간이 지나 실행하지 않았어요",
+  "local_access.perms.title": "로컬 파일 및 명령",
   "local_access.perms.take_back": "거두기",
   "local_access.perms.take_back_aria": "{preset}의 {name} 접근 거두기",
   "local_access.perms.take_back_all": "모두 거두기",
@@ -1283,8 +1299,9 @@ const ko: Record<string, string> = {
   "local_access.perms.scope_read": "읽기, 하위 폴더 포함",
   "local_access.perms.scope_read_dropped": "읽기 (첨부됨)",
   "local_access.perms.scope_read_write": "읽기 및 편집, 하위 폴더 포함",
+  "local_access.perms.command_sub": "{preset} · {folder}에서 똑같은 명령만",
   "local_access.perms.empty":
-    "아직 허용된 폴더가 없어요. 파일을 읽거나 편집하려고 요청할 때 허용해 주세요.",
+    "아직 허용된 폴더나 명령이 없어요. 요청할 때 허용하거나 캐릭터 창에 파일을 놓아 주세요.",
   "local_access.perms.err_take_back": "접근을 거두지 못했어요. 다시 시도해 주세요.",
 
   // system tray

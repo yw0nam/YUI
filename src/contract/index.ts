@@ -5,8 +5,10 @@
 export type {
   ActivateDroppedResult,
   AttachedFile,
+  CommandAccessRow,
   DroppedItem,
   FolderAccessRow,
+  LocalAccessDecision,
   LocalAccessOutcome,
   LocalAccessRequest,
   LocalAccessRequestFrame,

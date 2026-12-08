@@ -29,7 +29,7 @@ export function PermsPageView({
   log: Logger;
   /** A store change while the page is mounted: the list loads if the panel is open. */
   onSettingsChange(): void;
-  /** Optional folder access section rendered below Screen capture. */
+  /** Optional Local files and commands section rendered below Screen capture. */
   localAccessSection?: () => ReactNode;
 }): ReactNode {
   useEffect(() => settings.subscribe(onSettingsChange), [settings, onSettingsChange]);

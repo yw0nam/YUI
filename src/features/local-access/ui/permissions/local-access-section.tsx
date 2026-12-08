@@ -1,4 +1,4 @@
-/** Settings › Permissions section listing active session folder access. */
+/** Settings › Permissions section listing active session folder access and command allowances. */
 
 import {
   type ReactNode,
@@ -8,7 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { FolderAccessRow, LocalAccessSnapshot } from "../../../../contract";
+import type { CommandAccessRow, FolderAccessRow, LocalAccessSnapshot } from "../../../../contract";
 import type { SnapshotFeed } from "../../../../io/snapshot-feed/snapshot-feed";
 import { t } from "../../../../ui/i18n";
 import "../../../../ui/controls/check-line/check-line.css";
@@ -32,6 +32,10 @@ interface ResolvedRemoval {
   all: boolean;
   ids: ReadonlySet<string>;
 }
+
+type DisplayRow =
+  | { kind: "folder"; id: string; row: FolderAccessRow }
+  | { kind: "command"; id: string; row: CommandAccessRow };
 
 const EMPTY_REMOVAL: ResolvedRemoval = { revision: null, all: false, ids: new Set() };
 
@@ -62,7 +66,10 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
   }, []);
 
   // Resolved removals bridge the gap until the snapshot feed emits a newer revision.
-  const baseRows = snapshot?.folders ?? [];
+  const baseRows: DisplayRow[] = [
+    ...(snapshot?.folders ?? []).map((row) => ({ kind: "folder" as const, id: row.id, row })),
+    ...(snapshot?.commands ?? []).map((row) => ({ kind: "command" as const, id: row.id, row })),
+  ];
   const activeRemoval = removed.revision === revision ? removed : EMPTY_REMOVAL;
   const rows = activeRemoval.all
     ? []
@@ -161,29 +168,48 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
         {rows.length === 0 ? (
           <p className="yui-local-empty">{t("local_access.perms.empty")}</p>
         ) : (
-          rows.map((row) => {
-            const preset = presetName(row.preset_id);
+          rows.map((item) => {
+            const preset = presetName(item.row.preset_id);
+            const isCommand = item.kind === "command";
+            const ariaName = isCommand ? item.row.command : item.row.name;
             return (
-              <div key={row.id} className="yui-row" data-access-id={row.id}>
+              <div key={item.id} className="yui-row" data-access-id={item.id}>
                 <div className="yui-row__main">
                   <span className="yui-row__label">
-                    <span className="yui-local-access__label">{`${row.name} · ${preset}`}</span>
+                    <span className="yui-local-access__label">
+                      {isCommand ? (
+                        <code className="yui-local-access__command" title={item.row.command}>
+                          {item.row.command}
+                        </code>
+                      ) : (
+                        `${item.row.name} · ${preset}`
+                      )}
+                    </span>
                   </span>
                   <span className="yui-row__sub yui-local-access__sub">
-                    <span className="yui-local-access__path">{row.display_path}</span>
-                    {` · ${t(SCOPE_KEY[row.access])}`}
+                    {isCommand ? (
+                      t("local_access.perms.command_sub", {
+                        preset,
+                        folder: item.row.display_cwd,
+                      })
+                    ) : (
+                      <>
+                        <span className="yui-local-access__path">{item.row.display_path}</span>
+                        {` · ${t(SCOPE_KEY[item.row.access])}`}
+                      </>
+                    )}
                   </span>
                 </div>
                 <button
                   ref={(node) => {
-                    if (node) revokeButtonsRef.current.set(row.id, node);
-                    else revokeButtonsRef.current.delete(row.id);
+                    if (node) revokeButtonsRef.current.set(item.id, node);
+                    else revokeButtonsRef.current.delete(item.id);
                   }}
                   type="button"
                   className="yui-pill yui-pill--go yui-local-access__revoke"
-                  aria-label={t("local_access.perms.take_back_aria", { name: row.name, preset })}
-                  disabled={busyAll || busyIds.has(row.id)}
-                  onClick={() => void handleTakeBack(row.id)}
+                  aria-label={t("local_access.perms.take_back_aria", { name: ariaName, preset })}
+                  disabled={busyAll || busyIds.has(item.id)}
+                  onClick={() => void handleTakeBack(item.id)}
                 >
                   {t("local_access.perms.take_back")}
                 </button>

@@ -1,9 +1,20 @@
-/* Session folder access rows inside Settings › Permissions › Folder access. */
+/* Session folder access and command allowance rows inside Settings › Permissions › Local files and commands. */
 
 .yui-local-access__label {
   display: block;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* Command allowances use mono at the sub size and wrap at spaces first. */
+.yui-local-access__command {
+  display: block;
+  font-family: var(--yui-font-mono);
+  font-size: var(--yui-fs-sub);
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+  white-space: normal;
 }
 
 .yui-local-access__sub {

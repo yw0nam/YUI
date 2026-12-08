@@ -3,6 +3,7 @@
 import { act, fireEvent, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type { AskWindowFrame } from "../../../../io/chat/tools/run/settings-request-frame";
+import type { LocalAccessAnswerPort } from "../local-access-request/local-access-request-card";
 import { type AskWindowView, createAskWindowView } from "./ask-window-view";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -22,7 +23,7 @@ export function buildAskWindow(frames: AskWindowFrame[] = [], { name = "Rin", se
   const mount = document.createElement("div");
   document.body.append(mount);
   const startDragging = vi.fn<() => void>();
-  const localAccessAnswers = vi.fn<(requestId: string, allow: boolean, note?: string) => void>();
+  const localAccessAnswers = vi.fn<LocalAccessAnswerPort>();
   const view = createAskWindowView({ mount, startDragging, answerLocalAccess: localAccessAnswers });
   views.push(view);
   const answers = vi.fn(() => sent);

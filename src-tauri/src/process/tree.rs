@@ -39,7 +39,7 @@ impl Tree {
         };
         match killpg(nix::unistd::Pid::from_raw(pgid as i32), Signal::SIGKILL) {
             Ok(()) | Err(nix::errno::Errno::ESRCH) => {}
-            Err(e) => log::warn!("mcp_host_killpg_failed pgid={pgid} error={e}"),
+            Err(e) => log::warn!("process_killpg_failed pgid={pgid} error={e}"),
         }
     }
 }
@@ -64,7 +64,7 @@ impl Tree {
     /// Ends every process in the job.
     pub fn kill(&self) {
         if let Err(e) = self.job.terminate() {
-            log::warn!("mcp_host_job_kill_failed error={e}");
+            log::warn!("process_job_kill_failed error={e}");
         }
     }
 }

@@ -10,6 +10,7 @@
       "generate_express",
       "rate_relation",
       "yui_edit_file",
+      "yui_exec",
       "yui_look_screen",
       "yui_read_file",
       "yui_run",
