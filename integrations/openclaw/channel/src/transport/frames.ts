@@ -7,6 +7,12 @@ export const MAX_FRAME_BYTES = 262_144;
 export const MAX_TURN_BYTES = 4 * 1024 * 1024;
 const SOURCE = "openclaw";
 
+/** The largest inbound frame of its type, in UTF-8 bytes: `turn`, and `tool_result` with images, may carry images up to the turn cap. */
+export function inboundFrameCap(frame: Frame): number {
+  const images = frame.type === "tool_result" && Array.isArray(frame.images) && frame.images.length > 0;
+  return frame.type === "turn" || images ? MAX_TURN_BYTES : MAX_FRAME_BYTES;
+}
+
 export function renderFrame(turnId: unknown, segments: Segment[]): Frame {
   return { type: "render", turn_id: turnId, source: SOURCE, segments };
 }
