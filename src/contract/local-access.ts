@@ -8,7 +8,7 @@ export interface FolderAccessRow {
   display_path: string;
   kind: "folder" | "file";
   /** `read` was answered in the Ask window; `read_dropped` came from a drop the user sent. */
-  access: "read" | "read_dropped";
+  access: "read" | "read_dropped" | "read_write";
 }
 
 /** One file or folder dropped onto a character window, held in Rust behind its token until sent. */
@@ -37,7 +37,7 @@ export interface LocalAccessSnapshot {
 }
 
 /** What an unapproved operation asks the user for: reading a folder. */
-export type LocalAccessRequestKind = "folder_read";
+export type LocalAccessRequestKind = "folder_read" | "folder_write";
 
 /** A pending folder access request recorded by Rust until answered, cancelled, or expired. */
 export interface LocalAccessRequest {
