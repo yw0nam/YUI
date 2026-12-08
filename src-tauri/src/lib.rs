@@ -44,6 +44,10 @@ mod preset_file;
 #[cfg(desktop)]
 mod passthrough;
 
+// Process trees and the login-shell PATH shared by local commands and the MCP host.
+#[cfg(desktop)]
+mod process;
+
 // Runs local plugins' MCP servers and answers their tool calls and skill reads.
 #[cfg(desktop)]
 mod mcp_host;

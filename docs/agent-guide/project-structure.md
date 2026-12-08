@@ -357,6 +357,7 @@ YUI/                                 # The repository: the app, the Rust shell, 
       agent_ingress/                 # The agent-facing HTTP server: signals, avatar RPC, and Threads routes behind the host and origin guard
         threads/                     # The ingress Threads routes: the PUT /threads/<id> parse and its upsert into the ThreadStore
       local_access/                  # Session folder access behind the Ask window: pending read requests, the local_read_file and local_search_files commands, and the local-access-snapshot event
+      process/                       # Process trees and the login-shell PATH shared by the MCP host and local commands
       terminal/                      # The PTY terminals: the terminal_* commands, one Pty per terminal, its ordered input, and the screen reads
       threads/                       # The user's Threads: the model and store, the snapshot commands, and the dated jsonl disk
       preset_file/                   # The preset file (.yui): its manifest and validation, the VRM license inspection, and the PNG card export

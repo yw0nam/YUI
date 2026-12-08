@@ -3,9 +3,9 @@
 
 use super::catalog;
 use super::host::Host;
-use super::shell_path::LoginPath;
 use super::snapshot::Snapshot;
 use crate::agent_ingress::SignalsPayload;
+use crate::process::shell_path::LoginPath;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::ffi::OsString;

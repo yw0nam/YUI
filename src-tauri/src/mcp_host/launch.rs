@@ -1,7 +1,7 @@
 //! Builds the command for one MCP server: placeholder expansion, no shell.
 
 use super::manifest::ServerSpec;
-use super::shell_path;
+use crate::process::shell_path;
 use process_wrap::tokio::CommandWrap;
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::OsStr;
@@ -115,8 +115,8 @@ mod tests {
 
 #[cfg(all(test, windows))]
 mod windows_tests {
-    use super::super::tree::Tree;
     use super::*;
+    use crate::process::tree::Tree;
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[tokio::test]
