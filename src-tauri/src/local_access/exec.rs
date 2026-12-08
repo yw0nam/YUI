@@ -1,14 +1,14 @@
 //! Runs one non-interactive local command under the store's Ask, Run once or session allowance.
 
 use super::fs_ops::LocalOpResponse;
-use super::path_guard::validate_raw_path;
+use super::path_guard::{display_path, validate_raw_path};
 use super::store::LocalAccessStore;
 use crate::process::tree::Tree;
 use process_wrap::tokio::CommandWrap;
 use serde::Serialize;
 use std::ffi::OsString;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt};
@@ -233,7 +233,9 @@ pub async fn exec(
         Ok(ticket) => ticket,
         Err(response) => return response,
     };
-    let prepared = shell(args.command, path.as_ref(), &cwd);
+    // cmd.exe refuses a \\?\ verbatim cwd; the canonical path stays for allowance matching.
+    let spawn_cwd = PathBuf::from(display_path(&cwd));
+    let prepared = shell(args.command, path.as_ref(), &spawn_cwd);
     let (mut child, tree, mut cancel) = match store.exec_spawn(ticket, || Tree::start(prepared)) {
         Ok(spawned) => spawned,
         Err(response) => return response,
@@ -695,11 +697,15 @@ mod windows_tests {
     #[tokio::test]
     async fn exec_preserves_quoted_command_and_cwd() {
         let dir = dir();
+        let cwd = std::fs::canonicalize(&dir).unwrap();
         let store = new_store();
         let command = r#""%SystemRoot%\System32\cmd.exe" /d /s /c cd"#;
         let result = allowed_result(&store, command, &dir).await;
         assert_eq!(result["exit_code"], json!(0));
         let stdout = result["stdout"].as_str().unwrap();
-        assert_eq!(stdout.trim_end(), dir.display().to_string());
+        assert_eq!(
+            stdout.trim_end(),
+            crate::local_access::path_guard::display_path(&cwd)
+        );
     }
 }
