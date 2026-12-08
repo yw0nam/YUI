@@ -207,7 +207,7 @@ describe("createLocalAccessTools", () => {
       readFile: async () => {
         calls += 1;
         return calls === 1
-          ? { status: "needs_grant", request: req }
+          ? { status: "needs_access", request: req }
           : { status: "ok", text: "1\tlaunch checklist" };
       },
       wait: async () => ({ outcome: "allowed" }),
@@ -244,7 +244,7 @@ describe("createLocalAccessTools", () => {
     ],
   ])("returns %s when the Ask outcome is %j and removes the frame", async (expected, outcome) => {
     const h = harness({
-      readFile: async () => ({ status: "needs_grant", request: requestFixture() }),
+      readFile: async () => ({ status: "needs_access", request: requestFixture() }),
       wait: async () => outcome,
     });
 
@@ -261,7 +261,7 @@ describe("createLocalAccessTools", () => {
   it("shows the expired phase, lingers 2200 ms before removing, raises the timed-out notice, and returns denied: no answer in 60 s", async () => {
     vi.useFakeTimers();
     const h = harness({
-      readFile: async () => ({ status: "needs_grant", request: requestFixture() }),
+      readFile: async () => ({ status: "needs_access", request: requestFixture() }),
       wait: async () => ({ outcome: "expired" }),
     });
 
@@ -302,7 +302,7 @@ describe("createLocalAccessTools", () => {
 
     let releaseWait!: (outcome: LocalAccessOutcome) => void;
     const hWait = harness({
-      readFile: async () => ({ status: "needs_grant", request: requestFixture({ id: "r9" }) }),
+      readFile: async () => ({ status: "needs_access", request: requestFixture({ id: "r9" }) }),
       wait: () =>
         new Promise<LocalAccessOutcome>((resolve) => {
           releaseWait = resolve;
@@ -324,7 +324,7 @@ describe("createLocalAccessTools", () => {
 
   it("returns error: access was not granted when the retry still needs access", async () => {
     const h = harness({
-      readFile: async () => ({ status: "needs_grant", request: requestFixture() }),
+      readFile: async () => ({ status: "needs_access", request: requestFixture() }),
       wait: async () => ({ outcome: "allowed" }),
     });
 

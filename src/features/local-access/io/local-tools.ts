@@ -96,7 +96,7 @@ export function createLocalAccessTools({
         return `error: OS denied access to ${response.path}`;
       case "error":
         return response.message;
-      case "needs_grant":
+      case "needs_access":
         return "error: access was not granted";
     }
   }
@@ -194,7 +194,7 @@ export function createLocalAccessTools({
     const preset = presetId();
     try {
       const response = await call(preset);
-      if (response.status === "needs_grant") {
+      if (response.status === "needs_access") {
         return await askAndRetry(response.request, () => call(preset), signal);
       }
       return result(response);

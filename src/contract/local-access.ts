@@ -55,6 +55,6 @@ export interface LocalAccessRequestFrame {
 /** What a local file operation returns: its output, the request it recorded, OS refusal, or an error. */
 export type LocalOpResponse =
   | { status: "ok"; text: string; images?: string[] }
-  | { status: "needs_grant"; request: LocalAccessRequest }
+  | { status: "needs_access"; request: LocalAccessRequest }
   | { status: "os_permission_denied"; path: string }
   | { status: "error"; message: string };
