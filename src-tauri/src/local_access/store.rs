@@ -354,9 +354,11 @@ impl LocalAccessStore {
     }
 
     pub fn take_window_dropped(&self, window_label: &str, preset_id: &str) -> Vec<DroppedItemDto> {
-        let mut state = lock(&self.state);
-        let paths = state.recorded.remove(window_label).unwrap_or_default();
-        let mut items = Vec::new();
+        let paths = lock(&self.state)
+            .recorded
+            .remove(window_label)
+            .unwrap_or_default();
+        let mut resolved = Vec::new();
         for path in paths {
             let Ok(canonical) = std::fs::canonicalize(&path) else {
                 continue;
@@ -371,9 +373,15 @@ impl LocalAccessStore {
             } else {
                 continue;
             };
-            let token = state.alloc_drop_token();
             let name = path_name(&canonical);
             let display = display_path(&canonical);
+            resolved.push((canonical, kind, name, display));
+        }
+
+        let mut state = lock(&self.state);
+        let mut items = Vec::with_capacity(resolved.len());
+        for (canonical, kind, name, display) in resolved {
+            let token = state.alloc_drop_token();
             items.push(DroppedItemDto {
                 token: token.clone(),
                 name: name.clone(),
