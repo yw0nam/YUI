@@ -156,7 +156,7 @@ YUI's interface is the glow of a fireplace: it burns warmly in a corner of the r
 
 The glow comes in two themes, and the app follows the OS appearance until the user picks one. **Dawn** is the light theme: warm paper over the desktop, dark ink on it, its Plate keeping it readable over any window. **Hearth** is the dark theme: the dying embers, a dark scrim under light warm text.
 
-Every surface floats over an arbitrary desktop background in a transparent window, always on top but for the Threads window, so each must be legible against any backdrop without a heavy container. The surfaces that ever appear (speech bubble, text input, status label, delegation chip, signal chips, Threads chip, Ask chip, message window, Threads window, boot-failure notice, render-failure fallback, Character menu) are the system's entirety and its signature.
+Every surface floats over an arbitrary desktop background in a transparent window, always on top but for the Threads window, so each must be legible against any backdrop without a heavy container. The surfaces that ever appear (speech bubble, text input, drop cue, status label, delegation chip, signal chips, Threads chip, Ask chip, message window, Threads window, boot-failure notice, render-failure fallback, Character menu) are the system's entirety and its signature.
 
 This system explicitly rejects the bottom-right SaaS chatbot widget (Intercom/Drift), the messenger chat list (Discord/Slack/KakaoTalk), and the pushy speech bubbles of the old desktop mascot (Clippy). YUI is not a widget, not a messenger, not a mascot.
 
@@ -303,6 +303,13 @@ A slim field summoned by hotkey, sliding up from the bottom (`surfaces.css`). Cl
 
 - **Spec:** [`docs/agent-guide/design/text-input.md`](docs/agent-guide/design/text-input.md)
 - **Surface:** `src/ui/input`
+
+### Drop cue
+
+A passive drag-hover overlay over the character stage (`features/local-access/ui/drop-cue/drop-cue.css`), anchored at the composer's bottom edge while OS files are dragged onto the character window. It sits on Cloud plate with a 1.5px dashed Cloud-line border, 20px composer corners and one Float shadow, sized to `min(42ch, 84%)` with 14px 16px padding.
+
+- **Spec:** [`docs/agent-guide/design/drop-cue.md`](docs/agent-guide/design/drop-cue.md)
+- **Surface:** `src/features/local-access/ui/drop-cue`
 
 ### Message window
 

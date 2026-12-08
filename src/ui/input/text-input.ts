@@ -7,7 +7,7 @@
 
 import { createElement } from "react";
 import type { AttachmentLimits } from "../../config/validators/guardrails";
-import type { AttachedThread } from "../../contract";
+import type { AttachedThread, DroppedItem } from "../../contract";
 import type { InputDraft } from "../../io/bridge/message/message-bridge";
 import type { InputErrorOffer } from "../../io/bridge/message/message-remote";
 import { BOLD_ICON_ATTRS, glyph, SMALL_CROSS_PATHS } from "../glyph/glyph-markup";
@@ -48,6 +48,10 @@ export interface TextInput {
   setThreads(threads: AttachedThread[]): void;
   /** Register a callback for a Thread chip's ×. */
   onThreadRemove(cb: (thread: AttachedThread) => void): void;
+  /** Draws dropped files and folders as pills in their own row above the field. */
+  setFilePills(items: DroppedItem[]): void;
+  /** Register a callback for a dropped-file pill's ×. */
+  onFileRemove(cb: (token: string) => void): void;
   /**
    * Set the input's bottom offset (px) for tracking the character's feet. Overrides
    * the CSS `bottom: var(--yui-input-bottom, 4%)` in pixels. null clears the var,
@@ -96,6 +100,7 @@ export function createTextInput(
     [];
   const stopHandlers: Array<() => void> = [];
   const threadRemoveHandlers: Array<(thread: AttachedThread) => void> = [];
+  const fileRemoveHandlers: Array<(token: string) => void> = [];
   let submitInterceptor: ((text: string, images: string[]) => SubmitInterception) | undefined;
   // Ids the image chips are keyed by; one image may be attached twice.
   let nextAttachmentId = 0;
@@ -126,6 +131,7 @@ export function createTextInput(
   const draw = createDrawStore<InputDraw>({
     locale: getLocale(),
     threads: [],
+    filePills: [],
     attachments: [],
     busy: false,
     attachReady: false,
@@ -141,6 +147,9 @@ export function createTextInput(
       onRemoveAttachment: removeAttachment,
       onRemoveThread(thread) {
         for (const cb of threadRemoveHandlers) cb(thread);
+      },
+      onRemoveFile(token) {
+        for (const cb of fileRemoveHandlers) cb(token);
       },
       onStop() {
         for (const cb of stopHandlers) cb();
@@ -256,8 +265,13 @@ export function createTextInput(
   }
 
   function hasDraft(): boolean {
-    const { attachments, threads } = draw.get();
-    return field.value.trim() !== "" || attachments.length > 0 || threads.length > 0;
+    const { attachments, threads, filePills } = draw.get();
+    return (
+      field.value.trim() !== "" ||
+      attachments.length > 0 ||
+      threads.length > 0 ||
+      filePills.length > 0
+    );
   }
 
   function showInputError(message: string, action?: InputErrorOffer): void {
@@ -307,6 +321,11 @@ export function createTextInput(
 
   function setThreads(threads: AttachedThread[]): void {
     draw.set({ threads });
+    if (!formEl.hidden) liftBubbleAboveInput();
+  }
+
+  function setFilePills(items: DroppedItem[]): void {
+    draw.set({ filePills: items });
     if (!formEl.hidden) liftBubbleAboveInput();
   }
 
@@ -400,8 +419,9 @@ export function createTextInput(
 
   function submitCurrent(): void {
     const text = field.value.trim();
-    const { attachments, threads } = draw.get();
-    if (text === "" && attachments.length === 0 && threads.length === 0) return;
+    const { attachments, threads, filePills } = draw.get();
+    if (text === "" && attachments.length === 0 && threads.length === 0 && filePills.length === 0)
+      return;
     const images = attachments.map((a) => a.url);
     const intercepted = submitInterceptor?.(text, images);
     if (intercepted === "refused") {
@@ -503,6 +523,7 @@ export function createTextInput(
     submitHandlers.length = 0;
     stopHandlers.length = 0;
     threadRemoveHandlers.length = 0;
+    fileRemoveHandlers.length = 0;
   }
 
   return {
@@ -525,6 +546,10 @@ export function createTextInput(
     setThreads,
     onThreadRemove(cb) {
       threadRemoveHandlers.push(cb);
+    },
+    setFilePills,
+    onFileRemove(cb) {
+      fileRemoveHandlers.push(cb);
     },
     setInputAnchor,
     dispose,
