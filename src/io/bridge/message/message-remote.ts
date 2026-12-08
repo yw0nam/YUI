@@ -9,7 +9,7 @@
  */
 
 import type { AttachmentLimits } from "../../../config/validators/guardrails";
-import type { AttachedThread, SkillCall, UtteranceIdentity } from "../../../contract";
+import type { AttachedThread, DroppedItem, SkillCall, UtteranceIdentity } from "../../../contract";
 import { createLogger } from "../../../logger";
 import type { BackendCommand } from "../../chat/push/push-frames";
 import { createCoalescingBridge } from "./coalesce-pushes";
@@ -92,6 +92,10 @@ export interface RemoteSurfaces {
   restoreInput(text: string, images: string[]): void;
   /** Main's attached Threads, drawn as chips in the message window's composer. */
   setThreads(threads: AttachedThread[]): void;
+  /** The character window's dropped items, drawn as pills in the message window's composer. */
+  setFilePills(items: DroppedItem[]): void;
+  /** A drop pill's × in the message window, answered in the character window. */
+  onFileRemove(cb: (token: string) => void): void;
   onSubmit(cb: SubmitCallback): void;
   onStop(cb: () => void): void;
   /** The dock button on the message window's plate. */
@@ -172,6 +176,12 @@ export function createRemoteSurfaces(
 
   return {
     ...sender.methods,
+    setFilePills(items) {
+      void items;
+    },
+    onFileRemove(cb) {
+      void cb;
+    },
     summonInput(draft) {
       sender.methods.summonInput(draft);
       // A summon with no draft keeps the draft a held summon already carries.

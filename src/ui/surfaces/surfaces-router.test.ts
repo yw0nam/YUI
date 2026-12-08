@@ -16,12 +16,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { wireMessageSurfaceOps } from "../../app/message/wire-message-surface-ops";
 import { wireBackendCommands } from "../../app/turn/push/wire-backend-commands";
 import { guardrailsFixture } from "../../config/load-test-helpers";
+import type { AttachedFile, SkillCall } from "../../contract";
 import type { BridgeTransport } from "../../io/bridge/core/bridge-core";
 import { createMessageBridge } from "../../io/bridge/message/message-bridge";
 import { createRemoteSurfaces, type RemoteSurfaces } from "../../io/bridge/message/message-remote";
 import type { CommandReplyFrame } from "../../io/chat/push/push-frames";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { SkillSubmitHandler } from "../commands/command-input";
+import { setLocale } from "../i18n";
 import { createMessagePlate } from "../message/message-plate";
 import { withPlateState } from "../message/plate-state";
 import { createSurfaces, type DraftSurfaces, type Surfaces } from "./surfaces";
@@ -49,6 +51,7 @@ interface SideFake {
     commandReplyClose?: () => void;
     submit?: SkillSubmitHandler;
     stop?: () => void;
+    fileRemove?: (token: string) => void;
     inputDraft?: (reply: { id: number; draft: { text: string; images: string[] } | null }) => void;
   };
 }
@@ -114,6 +117,9 @@ function makeLocal(): DraftSurfaces & SideFake {
     restoreInput: record("restoreInput"),
     setThreads: record("setThreads"),
     onThreadRemove: record("onThreadRemove"),
+    setFilePills: record("setFilePills"),
+    onFileRemove: keep("onFileRemove", "fileRemove"),
+    setSubmitGate: record("setSubmitGate"),
     setInputAnchor: record("setInputAnchor"),
     dispose: record("dispose"),
   };
@@ -168,6 +174,8 @@ function makeRemote(): RemoteSurfaces & SideFake {
     setAttachmentLimits: record("setAttachmentLimits"),
     restoreInput: record("restoreInput"),
     setThreads: record("setThreads"),
+    setFilePills: record("setFilePills"),
+    onFileRemove: keep("onFileRemove", "fileRemove"),
     onSubmit: keep("onSubmit", "submit"),
     onStop: keep("onStop", "stop"),
     onDock: record("onDock"),
@@ -563,10 +571,111 @@ describe("createSurfacesRouter", () => {
     local.callbacks.stop!();
     remote.callbacks.stop!();
     expect(submitted.mock.calls).toEqual([
-      ["from pet", [], []],
-      ["from message", ["data:x"], []],
+      ["from pet", [], [], undefined, []],
+      ["from message", ["data:x"], [], undefined, []],
     ]);
     expect(stopped.mock.calls).toEqual([[], []]);
+  });
+
+  describe("the send gate", () => {
+    type GateResult = { ok: true; files: AttachedFile[] } | { ok: false; message: string };
+    type Gate = () => Promise<GateResult> | null;
+    const FILES: AttachedFile[] = [{ kind: "file", path: "/Users/me/notes.md" }];
+
+    /** A gate whose each call parks until the test resolves it. */
+    function deferredGate(): { gate: Gate; calls: Array<(result: GateResult) => void> } {
+      const calls: Array<(result: GateResult) => void> = [];
+      return {
+        gate: () => new Promise<GateResult>((resolve) => calls.push(resolve)),
+        calls,
+      };
+    }
+
+    const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it("waits for the gate on either side and hands the handler the files it activated", async () => {
+      setLocale("en");
+      const submitted = vi.fn();
+      router.onSubmit(submitted);
+      const { gate, calls } = deferredGate();
+      router.setSubmitGate(gate);
+
+      local.callbacks.submit!("from pet", [], []);
+      expect(submitted).not.toHaveBeenCalled();
+      calls[0]!({ ok: true, files: FILES });
+      await flush();
+      expect(submitted).toHaveBeenLastCalledWith("from pet", [], [], undefined, FILES);
+
+      remote.callbacks.submit!("from message", ["data:x"], []);
+      expect(submitted).toHaveBeenCalledTimes(1);
+      calls[1]!({ ok: true, files: FILES });
+      await flush();
+      expect(submitted).toHaveBeenLastCalledWith("from message", ["data:x"], [], undefined, FILES);
+    });
+
+    it("holds a second submit behind one waiting on activation, so no send overtakes it", async () => {
+      const seen: string[] = [];
+      router.onSubmit((text) => {
+        seen.push(text);
+      });
+      const { gate, calls } = deferredGate();
+      router.setSubmitGate(gate);
+
+      local.callbacks.submit!("first", [], []);
+      local.callbacks.submit!("second", [], []);
+      expect(calls).toHaveLength(1);
+      expect(seen).toEqual([]);
+
+      calls[0]!({ ok: true, files: [] });
+      await flush();
+      expect(seen).toEqual(["first"]);
+
+      calls[1]!({ ok: true, files: [] });
+      await flush();
+      expect(seen).toEqual(["first", "second"]);
+    });
+
+    it("shows a refused activation on the side that sent and puts its Skill command back", async () => {
+      setLocale("en");
+      const submitted = vi.fn();
+      router.onSubmit(submitted);
+      const skill: SkillCall = { name: "herdr", pluginId: "herdr", args: "watch the build" };
+      router.setSubmitGate(async () => ({ ok: false, message: "A dropped file is gone." }));
+
+      remote.callbacks.submit!("watch the build", ["data:x"], [], skill);
+      await flush();
+
+      expect(submitted).not.toHaveBeenCalled();
+      expect(argsOf(remote, "showInputError")).toEqual([["A dropped file is gone."]]);
+      expect(argsOf(remote, "restoreInput")).toEqual([
+        ["/herdr:herdr watch the build", ["data:x"]],
+      ]);
+      expect(argsOf(local, "restoreInput")).toEqual([]);
+    });
+
+    it("treats a rejected gate as a failed activation and restores the text", async () => {
+      setLocale("en");
+      router.onSubmit(vi.fn());
+      router.setSubmitGate(() => Promise.reject(new Error("boom")));
+
+      local.callbacks.submit!("hello", [], []);
+      await flush();
+
+      expect(argsOf(local, "showInputError")).toEqual([
+        ["A dropped file is no longer attached. Send again."],
+      ]);
+      expect(argsOf(local, "restoreInput")).toEqual([["hello", []]]);
+    });
+
+    it("runs the handler at once with no files when the gate has nothing to activate", () => {
+      const submitted = vi.fn();
+      router.onSubmit(submitted);
+      router.setSubmitGate(() => null);
+
+      local.callbacks.submit!("now", [], []);
+
+      expect(submitted).toHaveBeenCalledExactlyOnceWith("now", [], [], undefined, []);
+    });
   });
 
   it("stops listening for mode changes once disposed", () => {
@@ -905,7 +1014,7 @@ describe("createSurfacesRouter over the message bridge", () => {
     expect(messageWindow.form.classList.contains("is-running")).toBe(false);
     messageWindow.field.value = "hi";
     messageWindow.form.dispatchEvent(new Event("submit", { cancelable: true }));
-    expect(submitted).toHaveBeenCalledWith("hi", [], []);
+    expect(submitted).toHaveBeenCalledWith("hi", [], [], undefined, []);
   });
 
   it("shows thinking when the window pops out during a turn started docked", () => {

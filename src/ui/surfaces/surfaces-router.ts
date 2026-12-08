@@ -6,6 +6,7 @@
  * stop callbacks register once and fire from whichever side the user types on.
  */
 
+import type { AttachedFile, AttachedThread, SkillCall } from "../../../contract";
 import type { RemoteSurfaces } from "../../io/bridge/message/message-remote";
 import type { MessageWindowMode } from "../../settings/panels/message-window-settings";
 import type { UnifiedShown } from "../../settings/unified/unified-shown";
@@ -48,6 +49,8 @@ export function createSurfacesRouter({
   subscribeMode,
   shown,
 }: SurfacesRouterOptions): Surfaces {
+  type GateResult = { ok: true; files: AttachedFile[] } | { ok: false; message: string };
+  let gate: (() => Promise<GateResult> | null) | null = null;
   const speech = (): SpeechSide & Pick<Surfaces, "showSpeechActions"> =>
     getMode() === "popped" ? remote : local;
   const input = (): Pick<
@@ -68,6 +71,42 @@ export function createSurfacesRouter({
   const line = (): LineSide =>
     lineSide === "stream" ? stream : lineSide === "pet" ? speech() : noLine;
   const quote = (): SpeechSide => (shown.get() ? stream : speech());
+
+  const submitHandlers: Array<(
+    text: string,
+    images: string[],
+    threads: AttachedThread[],
+    skill: SkillCall | undefined,
+    files: AttachedFile[],
+  ) => void> = [];
+  let submitWired = false;
+  const wireSubmit = (): void => {
+    if (submitWired) return;
+    submitWired = true;
+    local.onSubmit(submit);
+    remote.onSubmit(submit);
+  };
+  const submit = (
+    text: string,
+    images: string[],
+    threads: AttachedThread[],
+    skill?: SkillCall,
+  ): void => {
+    const deliver = (): void => {
+      for (const cb of submitHandlers) cb(text, images, threads, skill, []);
+    };
+    if (!gate) {
+      deliver();
+      return;
+    }
+    const result = gate();
+    if (result === null) {
+      void Promise.resolve().then(deliver);
+      return;
+    }
+    void result.catch(() => {});
+    deliver();
+  };
 
   // Speech left behind on the side being abandoned would hang there with nothing to dismiss it,
   // and a typing session follows the user across rather than closing under them.
@@ -205,8 +244,11 @@ export function createSurfacesRouter({
         });
     },
     onSubmit(cb) {
-      local.onSubmit(cb);
-      remote.onSubmit(cb);
+      submitHandlers.push(cb);
+      wireSubmit();
+    },
+    setSubmitGate(next) {
+      gate = next;
     },
     onStop(cb) {
       local.onStop(cb);
