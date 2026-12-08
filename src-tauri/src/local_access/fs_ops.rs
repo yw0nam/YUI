@@ -493,23 +493,20 @@ pub fn edit_file(
         Ok(parent) => parent,
         Err(resp) => return *resp,
     };
-    let meta = match parent.symlink_metadata(leaf) {
-        Ok(meta) => meta,
-        Err(e) => return map_io_error(display_target, e),
+    let (file, len) = match open_regular(&parent, leaf, display_target) {
+        Ok(opened) => opened,
+        Err(resp) => return *resp,
     };
-    if let Some(resp) = target_refusal(&meta) {
-        return resp;
-    }
-    if meta.len() > MAX_EDIT_SOURCE_BYTES {
+    if len > MAX_EDIT_SOURCE_BYTES {
         return LocalOpResponse::Error {
             message: "error: file is larger than 1 MiB".into(),
         };
     }
-    let (file, _) = match open_regular(&parent, leaf, display_target) {
-        Ok(opened) => opened,
-        Err(resp) => return *resp,
+    let permissions = match file.metadata() {
+        Ok(meta) => Permissions::from_std(meta.permissions()),
+        Err(e) => return map_io_error(display_target, e),
     };
-    let mut bytes = Vec::with_capacity(meta.len() as usize);
+    let mut bytes = Vec::with_capacity(len as usize);
     if let Err(e) = file.take(MAX_EDIT_SOURCE_BYTES + 1).read_to_end(&mut bytes) {
         return map_io_error(display_target, e);
     }
@@ -535,7 +532,7 @@ pub fn edit_file(
         };
     }
     let updated = text.replacen(old_string, new_string, 1);
-    if let Err(e) = atomic_replace(&parent, leaf, updated.as_bytes(), Some(meta.permissions())) {
+    if let Err(e) = atomic_replace(&parent, leaf, updated.as_bytes(), Some(permissions)) {
         return map_io_error(display_target, e);
     }
     LocalOpResponse::Ok {

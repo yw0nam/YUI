@@ -8,7 +8,7 @@ use super::path_guard::{
 use cap_std::fs::Dir;
 use serde::Serialize;
 use std::collections::HashMap;
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
@@ -304,15 +304,10 @@ fn read_file_row(
 /// Refuses a doomed write or edit before it raises an Ask or uses a grant.
 fn check_write_target(
     canonical_parent: &Path,
-    name: &Option<OsString>,
+    name: &OsStr,
     display_target: &Path,
     must_exist: bool,
 ) -> Result<(), Box<LocalOpResponse>> {
-    let Some(name) = name else {
-        return Err(Box::new(LocalOpResponse::Error {
-            message: "error: not a regular file".into(),
-        }));
-    };
     match std::fs::symlink_metadata(canonical_parent.join(name)) {
         Ok(meta) => {
             match fs_ops::target_refusal(&cap_std::fs::Metadata::from_just_metadata(meta)) {
@@ -546,20 +541,23 @@ impl LocalAccessStore {
         need: Need,
         must_exist: bool,
     ) -> Result<(Dir, PathBuf, PathBuf), Box<LocalOpResponse>> {
-        let (canonical_parent, name) = match need {
-            Need::Read => resolve_parent_and_name(raw_path)?,
+        // A write resolves its existing parent and leaf; a read may target the folder itself.
+        let (canonical_parent, name, display_target) = match need {
+            Need::Read => {
+                let (parent, name) = resolve_parent_and_name(raw_path)?;
+                let display = match &name {
+                    Some(name) => parent.join(name),
+                    None => parent.clone(),
+                };
+                (parent, name, display)
+            }
             Need::Write => {
-                let (parent, name) = resolve_existing_parent(raw_path)?;
-                (parent, Some(name))
+                let (parent, leaf) = resolve_existing_parent(raw_path)?;
+                let display = parent.join(&leaf);
+                check_write_target(&parent, &leaf, &display, must_exist)?;
+                (parent, Some(leaf), display)
             }
         };
-        let display_target = match &name {
-            Some(n) => canonical_parent.join(n),
-            None => canonical_parent.clone(),
-        };
-        if need == Need::Write {
-            check_write_target(&canonical_parent, &name, &display_target, must_exist)?;
-        }
 
         let mut state = lock(&self.state);
         let now = Instant::now();
@@ -576,7 +574,7 @@ impl LocalAccessStore {
                     rel.push(n);
                 }
                 Some((folder_root, rel))
-            } else if name.is_some() {
+            } else if need == Need::Read && name.is_some() {
                 state
                     .find_exact_folder(preset_id, &display_target, need)
                     .map(|folder_root| (folder_root, PathBuf::new()))
@@ -2352,7 +2350,7 @@ mod tests {
         let write_target = dir.path().join("new.txt");
         let read_target = dir.path().join("old.txt");
         std::fs::write(&read_target, "old").unwrap();
-        let store = store(Duration::from_millis(80));
+        let store = store(Duration::from_secs(5));
 
         let write_req = require_needs_access(store.write_file(
             "p1",
@@ -2373,18 +2371,13 @@ mod tests {
 
         store.answer(&read_req.id, "ask", true, None).unwrap();
         assert_eq!(store.wait(&read_req.id), LocalAccessOutcome::Allowed);
-        assert_eq!(store.wait(&write_req.id), LocalAccessOutcome::Expired);
-        assert_eq!(
-            require_needs_access(store.write_file(
-                "p1",
-                "main",
-                &write_target.to_string_lossy(),
-                "x",
-                None,
-            ))
-            .kind,
-            "folder_write"
-        );
+
+        // A read approval released no write, so the pending write is still answerable.
+        store.answer(&write_req.id, "ask", true, None).unwrap();
+        assert_eq!(store.wait(&write_req.id), LocalAccessOutcome::Allowed);
+        let rows = store.snapshot().folders;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].access, AccessLevel::ReadWrite);
     }
 
     #[test]
@@ -2534,10 +2527,58 @@ mod tests {
         );
     }
 
+    #[test]
+    fn write_and_edit_refuse_a_directory_or_read_only_target() {
+        let dir = tempdir().unwrap();
+        let store = store(Duration::from_secs(5));
+        allow_write(&store, "p1", &dir.path().join("grant.txt"));
+
+        let sub = dir.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        assert_eq!(
+            store.write_file("p1", "main", &sub.to_string_lossy(), "x", None),
+            LocalOpResponse::Error {
+                message: "error: not a regular file".into()
+            }
+        );
+        assert_eq!(
+            store.edit_file("p1", "main", &sub.to_string_lossy(), "x", "y", None),
+            LocalOpResponse::Error {
+                message: "error: not a regular file".into()
+            }
+        );
+
+        let locked = dir.path().join("locked.txt");
+        std::fs::write(&locked, "keep").unwrap();
+        let mut permissions = std::fs::metadata(&locked).unwrap().permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(&locked, permissions).unwrap();
+        assert_eq!(
+            store.write_file("p1", "main", &locked.to_string_lossy(), "overwritten", None),
+            LocalOpResponse::Error {
+                message: "error: file is read-only".into()
+            }
+        );
+        assert_eq!(
+            store.edit_file(
+                "p1",
+                "main",
+                &locked.to_string_lossy(),
+                "keep",
+                "changed",
+                None
+            ),
+            LocalOpResponse::Error {
+                message: "error: file is read-only".into()
+            }
+        );
+        assert_eq!(std::fs::read_to_string(&locked).unwrap(), "keep");
+    }
+
     #[cfg(unix)]
     #[test]
-    fn write_and_edit_refuse_symlink_directory_and_read_only_targets() {
-        use std::os::unix::fs::{symlink, PermissionsExt};
+    fn write_and_edit_refuse_a_symlink_target() {
+        use std::os::unix::fs::symlink;
 
         let dir = tempdir().unwrap();
         let store = store(Duration::from_secs(5));
@@ -2566,47 +2607,7 @@ mod tests {
                 message: "error: refused to follow symlink".into()
             }
         );
-
-        let sub = dir.path().join("sub");
-        std::fs::create_dir(&sub).unwrap();
-        assert_eq!(
-            store.write_file("p1", "main", &sub.to_string_lossy(), "x", None),
-            LocalOpResponse::Error {
-                message: "error: not a regular file".into()
-            }
-        );
-        assert_eq!(
-            store.edit_file("p1", "main", &sub.to_string_lossy(), "x", "y", None),
-            LocalOpResponse::Error {
-                message: "error: not a regular file".into()
-            }
-        );
-
-        let locked = dir.path().join("locked.txt");
-        std::fs::write(&locked, "keep").unwrap();
-        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o444)).unwrap();
-        assert_eq!(
-            store.write_file("p1", "main", &locked.to_string_lossy(), "overwritten", None),
-            LocalOpResponse::Error {
-                message: "error: file is read-only".into()
-            }
-        );
-        assert_eq!(
-            store.edit_file(
-                "p1",
-                "main",
-                &locked.to_string_lossy(),
-                "keep",
-                "changed",
-                None
-            ),
-            LocalOpResponse::Error {
-                message: "error: file is read-only".into()
-            }
-        );
-
         assert_eq!(std::fs::read_to_string(&secret).unwrap(), "keep");
-        assert_eq!(std::fs::read_to_string(&locked).unwrap(), "keep");
     }
 
     #[cfg(unix)]
@@ -2631,7 +2632,7 @@ mod tests {
     }
 
     #[test]
-    fn a_refused_or_failed_edit_leaves_no_temporary_file() {
+    fn a_refused_edit_keeps_the_file_and_leaves_no_temporary_entry() {
         let dir = tempdir().unwrap();
         let file = dir.path().join("note.txt");
         std::fs::write(&file, "one two").unwrap();
@@ -2642,6 +2643,7 @@ mod tests {
             store.edit_file("p1", "main", &file.to_string_lossy(), "absent", "x", None),
             LocalOpResponse::Error { .. }
         ));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "one two");
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
 
         assert!(matches!(
