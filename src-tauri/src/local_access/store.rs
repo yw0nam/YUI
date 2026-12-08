@@ -114,9 +114,6 @@ impl FolderAccess {
 struct Dropped {
     token: String,
     preset_id: String,
-    #[allow(dead_code)]
-    // The pill name is returned when taken; activation attaches only kind and path.
-    name: String,
     kind: AccessKind,
     canonical_path: PathBuf,
     display_path: String,
@@ -413,7 +410,6 @@ impl LocalAccessStore {
                 .push(Dropped {
                     token,
                     preset_id: preset_id.to_owned(),
-                    name,
                     kind,
                     canonical_path: canonical,
                     display_path: display,
