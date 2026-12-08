@@ -165,7 +165,11 @@ export function LocalAccessSection({ client, presetName }: LocalAccessSectionPro
                   </span>
                   <span className="yui-row__sub yui-local-access__sub">
                     <span className="yui-local-access__path">{row.display_path}</span>
-                    {` · ${t("local_access.perms.scope_read")}`}
+                    {` · ${t(
+                      row.access === "read_dropped"
+                        ? "local_access.perms.scope_read_dropped"
+                        : "local_access.perms.scope_read",
+                    )}`}
                   </span>
                 </div>
                 <button

@@ -3,6 +3,9 @@
  * Other modules access them via `import { ... } from "../contract"`.
  */
 export type {
+  ActivateDroppedResult,
+  AttachedFile,
+  DroppedItem,
   FolderAccessRow,
   LocalAccessOutcome,
   LocalAccessRequest,

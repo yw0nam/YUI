@@ -1,7 +1,13 @@
 /** The webview side of the local access store, split by window capability. */
 
 import { invoke } from "@tauri-apps/api/core";
-import type { LocalAccessOutcome, LocalAccessSnapshot, LocalOpResponse } from "../../../contract";
+import type {
+  ActivateDroppedResult,
+  DroppedItem,
+  LocalAccessOutcome,
+  LocalAccessSnapshot,
+  LocalOpResponse,
+} from "../../../contract";
 import { createSnapshotFeed, type SnapshotFeed } from "../../../io/snapshot-feed/snapshot-feed";
 import { isTauri } from "../../../tauri-env";
 
@@ -28,6 +34,12 @@ export interface PetLocalAccessClient {
   wait(requestId: string): Promise<LocalAccessOutcome>;
   cancel(requestId: string): Promise<void>;
   clearPreset(presetId: string): Promise<void>;
+  /** The window's recorded drop, taken once when the drop event fires. */
+  takeDropped(presetId: string): Promise<DroppedItem[]>;
+  /** Activates the sent tokens all-or-nothing; unknown tokens come back unattached. */
+  activateDropped(presetId: string, tokens: string[]): Promise<ActivateDroppedResult>;
+  /** Invalidates unsent tokens: ×, an over-cap refusal, Stop, Start fresh and a hidden unified window. */
+  discardDropped(tokens: string[]): Promise<void>;
 }
 
 export interface SettingsLocalAccessClient extends SnapshotFeed<LocalAccessSnapshot> {
@@ -74,6 +86,17 @@ export function createPetLocalAccessClient(): PetLocalAccessClient {
       },
     cancel: async (requestId) => void (await call("local_access_cancel", { requestId })),
     clearPreset: async (presetId) => void (await call("local_access_clear_preset", { presetId })),
+    takeDropped: async (presetId) =>
+      (await call<DroppedItem[]>("local_access_take_dropped", { presetId })) ?? [],
+    activateDropped: async (presetId, tokens) =>
+      (await call<ActivateDroppedResult>("local_access_activate_dropped", {
+        presetId,
+        tokens,
+      })) ?? {
+        outcome: "unknown",
+        tokens,
+      },
+    discardDropped: async (tokens) => void (await call("local_access_discard_dropped", { tokens })),
   };
 }
 

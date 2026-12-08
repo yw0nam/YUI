@@ -687,6 +687,12 @@ The first read or search under a folder the preset has no Folder access to recor
 
 The card carries the folder, the target path when it differs, and the optional `why`, and counts down 60 s. Only that pet window's Ask window answers it.
 
+### Dropped files
+
+A file or folder the user dropped onto a character window and sent is readable from that turn on, with no Ask. `yui_read_file` reads the dropped file, and `yui_read_file` and `yui_search_files` work under the dropped folder. An Ask-granted parent folder replaces the narrower dropped rows inside it.
+
+The grant is a session row beside an allowed folder. Take back, Take back all, Start fresh and quitting the app end it.
+
 ### Outcomes
 
 Allow gives the preset Folder access to the folder for the session, and every other pending request of the preset under it also goes ahead. The tool retries its operation once.

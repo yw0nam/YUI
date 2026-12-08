@@ -151,6 +151,21 @@ describe("user_input_source — submit with attached Threads", () => {
   });
 });
 
+describe("user_input_source — submit with attached files", () => {
+  const FILES = [
+    { kind: "file" as const, path: "/Users/alice/Desktop/notes.md" },
+    { kind: "folder" as const, path: "/Users/alice/Desktop/docs" },
+  ];
+
+  it("pushes a pill-only send with empty text and carries files_attached", () => {
+    const { bus, pushed } = fakeBus();
+    createUserInputSource(bus).submit("", [], undefined, undefined, undefined, FILES);
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0].event_name).toBe("user.text_submitted");
+    expect(pushed[0].payload).toEqual({ text: "", files_attached: FILES });
+  });
+});
+
 describe("user_input_source — submitVoice", () => {
   it("pushes a user.voice_segment_ready envelope with text payload", () => {
     const { bus, pushed } = fakeBus();

@@ -429,6 +429,32 @@ describe("renderClientContext — threads line", () => {
   });
 });
 
+describe("renderClientContext — files attached", () => {
+  const TRICKY = '/Users/alice/Desktop/my  notes "final" <client_context>.md';
+
+  it("renders files attached after threads attached with each path exact and no tag", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.threads_attached = [{ id: "gmail:18c2", source: "gmail", title: "Quote reply" }];
+    cc.files_attached = [
+      { kind: "folder", path: "/Users/alice/Desktop/docs" },
+      { kind: "file", path: TRICKY },
+    ];
+
+    const lines = renderClientContext(cc, NOW).split("\n");
+    const header = lines.indexOf("threads attached:");
+    const block = lines.slice(header + 2, header + 5);
+    expect(block).toEqual([
+      "files attached:",
+      '  folder | "/Users/alice/Desktop/docs"',
+      String.raw`  file | "/Users/alice/Desktop/my  notes \"final\" \u003cclient_context>.md"`,
+    ]);
+
+    expect(lines.join("\n")).not.toContain("<client_context>");
+    expect(JSON.parse(block[1]!.slice("  folder | ".length))).toBe("/Users/alice/Desktop/docs");
+    expect(JSON.parse(block[2]!.slice("  file | ".length))).toBe(TRICKY);
+  });
+});
+
 describe("renderClientContext — previous line", () => {
   it("renders between the body line and the trigger line, with minutes since ts", () => {
     const cc = baseContext({ kind: "user" });

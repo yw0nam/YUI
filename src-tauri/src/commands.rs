@@ -130,5 +130,11 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         crate::local_access::commands::local_access_take_back,
         #[cfg(desktop)]
         crate::local_access::commands::local_access_take_back_all,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_take_dropped,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_activate_dropped,
+        #[cfg(desktop)]
+        crate::local_access::commands::local_access_discard_dropped,
     ]
 }

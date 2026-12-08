@@ -1271,6 +1271,18 @@ const ja: Record<string, string> = {
   "think.chip": "思考",
 
   // folder access
+  "local_access.drop_cue": "ドロップして添付 · 送信時に読み取り権限が開きます",
+  "local_access.pill_file": "ファイル · {name}",
+  "local_access.pill_folder": "フォルダ · {name}",
+  "local_access.pills_aria": "添付ファイル",
+  "local_access.pill_remove": "{name}を外す",
+  "local_access.cap_error": "追加されませんでした: {dropped}件ドロップ (上限{max}件)。",
+  "local_access.unified_refused":
+    "統合チャットがオンの間はファイルを添付できません。オフにしてからもう一度ドロップしてください。",
+  "local_access.unified_off": "統合チャットをオフにする",
+  "local_access.cap_dismiss": "閉じる",
+  "local_access.activate_failed":
+    "ドロップしたファイルはもう添付されていません。もう一度送信してください。",
   "local_access.os_blocked": "macOSがフォルダへのアクセスを止めました",
   "local_access.os_blocked_other": "OSがフォルダへのアクセスを止めました",
   "local_access.open_privacy": "プライバシー設定を開く",
@@ -1286,6 +1298,7 @@ const ja: Record<string, string> = {
   "local_access.perms.take_back_all": "すべて取り消す",
   "local_access.perms.note": "このセッション中だけ許可されます。YUIを終了するとすべて消えます。",
   "local_access.perms.scope_read": "読み取り（サブフォルダを含む）",
+  "local_access.perms.scope_read_dropped": "読み取り（添付）",
   "local_access.perms.empty":
     "許可されたフォルダはまだありません。ファイルの読み取りを求められたときに許可してください。",
   "local_access.perms.err_take_back": "アクセスを取り消せませんでした。もう一度お試しください。",

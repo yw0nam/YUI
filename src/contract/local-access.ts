@@ -1,12 +1,34 @@
 /** Local folder access: the session rows, pending requests, outcomes, and operation results Rust returns. */
 
-/** One active session folder access, as Settings › Permissions lists it. */
+/** One active session access to a folder or a single file, as Settings › Permissions lists it. */
 export interface FolderAccessRow {
   id: string;
   preset_id: string;
   name: string;
   display_path: string;
+  kind: "folder" | "file";
+  /** `read` was answered in the Ask window; `read_dropped` came from a drop the user sent. */
+  access: "read" | "read_dropped";
 }
+
+/** One file or folder dropped onto a character window, held in Rust behind its token until sent. */
+export interface DroppedItem {
+  token: string;
+  name: string;
+  kind: "folder" | "file";
+  display_path: string;
+}
+
+/** A dropped file or folder a sent turn made readable, as `files attached:` lists it. */
+export interface AttachedFile {
+  kind: "folder" | "file";
+  path: string;
+}
+
+/** What activating dropped tokens on send returns: the attached files, or the tokens Rust no longer holds. */
+export type ActivateDroppedResult =
+  | { outcome: "attached"; files: AttachedFile[] }
+  | { outcome: "unknown"; tokens: string[] };
 
 /** The active session folder access rows as the shell emits them, highest revision last. */
 export interface LocalAccessSnapshot {

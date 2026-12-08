@@ -9,7 +9,7 @@
  */
 
 import type { AttachmentLimits } from "../../../config/validators/guardrails";
-import type { AttachedThread, SkillCall, UtteranceIdentity } from "../../../contract";
+import type { AttachedThread, DroppedItem, SkillCall, UtteranceIdentity } from "../../../contract";
 import { createLogger } from "../../../logger";
 import type { BackendCommand } from "../../chat/push/push-frames";
 import { createCoalescingBridge } from "./coalesce-pushes";
@@ -92,6 +92,10 @@ export interface RemoteSurfaces {
   restoreInput(text: string, images: string[]): void;
   /** Main's attached Threads, drawn as chips in the message window's composer. */
   setThreads(threads: AttachedThread[]): void;
+  /** The character window's dropped items, drawn as pills in the message window's composer. */
+  setFilePills(items: DroppedItem[]): void;
+  /** A drop pill's × in the message window, answered in the character window. */
+  onFileRemove(cb: (token: string) => void): void;
   onSubmit(cb: SubmitCallback): void;
   onStop(cb: () => void): void;
   /** The dock button on the message window's plate. */
@@ -113,6 +117,7 @@ export function createRemoteSurfaces(
   const openSettingsHandlers: Array<() => void> = [];
   const commandReplyCloseHandlers: Array<() => void> = [];
   const commandHandlers: Array<(name: string, args: string) => boolean> = [];
+  const fileRemoveHandlers: Array<(token: string) => void> = [];
   const inputDraftHandlers: Array<(reply: { id: number; draft: InputDraft | null }) => void> = [];
   let inputOpen = false;
   // The last summon until the window reports its input open, or a dismiss, hand-over or clear drops it.
@@ -138,6 +143,9 @@ export function createRemoteSurfaces(
         break;
       case "stop":
         for (const cb of stopHandlers) cb();
+        break;
+      case "file-remove":
+        if (typeof op.token === "string") for (const cb of fileRemoveHandlers) cb(op.token);
         break;
       case "input-open":
         inputOpen = op.open;
@@ -172,6 +180,9 @@ export function createRemoteSurfaces(
 
   return {
     ...sender.methods,
+    onFileRemove(cb) {
+      fileRemoveHandlers.push(cb);
+    },
     summonInput(draft) {
       sender.methods.summonInput(draft);
       // A summon with no draft keeps the draft a held summon already carries.
@@ -249,6 +260,7 @@ export function createRemoteSurfaces(
       pendingErrorAction = null;
       speechActionClicks = [];
       inputDraftHandlers.length = 0;
+      fileRemoveHandlers.length = 0;
       heldSummon = null;
     },
   };

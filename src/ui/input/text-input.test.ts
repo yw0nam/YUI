@@ -15,10 +15,12 @@ vi.mock("../tokens.css", () => ({}));
 vi.mock("./image-resize", () => ({ downscaleToJpeg: vi.fn() }));
 
 import { guardrailsFixture } from "../../config/load-test-helpers";
+import type { DroppedItem } from "../../contract";
 import { setLocale, t } from "../i18n";
 import { createSurfaces } from "../surfaces/surfaces";
 import { noTool } from "../surfaces/test-helpers";
 import { downscaleToJpeg } from "./image-resize";
+import { createTextInput } from "./text-input";
 
 const downscale = vi.mocked(downscaleToJpeg);
 
@@ -1255,4 +1257,95 @@ it("clears an inline error when an interceptor accepts a submit", () => {
     s.dispose();
     mount.remove();
   }
+});
+
+describe("dropped-file pills — createTextInput", () => {
+  const FILE_PILL: DroppedItem = {
+    token: "tok-file",
+    name: "notes.md",
+    kind: "file",
+    display_path: "~/Desktop/notes.md",
+  };
+  const FOLDER_PILL: DroppedItem = {
+    token: "tok-folder",
+    name: "Q4-Report",
+    kind: "folder",
+    display_path: "~/Desktop/Q4-Report",
+  };
+
+  function makeInput() {
+    const mount = document.createElement("div");
+    document.body.appendChild(mount);
+    const input = createTextInput(
+      { mount, images: true, pop: false },
+      { liftAboveInput() {}, resetPosition() {} },
+    );
+    return { input, mount };
+  }
+
+  afterEach(() => {
+    setLocale("en");
+  });
+
+  it("draws file and folder pills in order, hides the row when empty, and reports removal by token", () => {
+    const { input, mount } = makeInput();
+    const removed: string[] = [];
+    try {
+      input.onFileRemove((token) => removed.push(token));
+      const row = mount.querySelector<HTMLElement>('[aria-label="Attached files"]');
+      expect(row?.hidden).toBe(true);
+
+      input.setFilePills([FILE_PILL, FOLDER_PILL]);
+      expect(row?.hidden).toBe(false);
+
+      const labels = Array.from(row?.querySelectorAll(".yui-input__file-label") ?? []).map(
+        (el) => el.textContent,
+      );
+      expect(labels).toEqual(["File · notes.md", "Folder · Q4-Report"]);
+
+      const buttons = Array.from(row?.querySelectorAll<HTMLButtonElement>("button") ?? []);
+      expect(buttons.map((btn) => btn.getAttribute("aria-label"))).toEqual([
+        "Remove notes.md",
+        "Remove Q4-Report",
+      ]);
+
+      buttons[0]?.click();
+      buttons[1]?.click();
+      expect(removed).toEqual(["tok-file", "tok-folder"]);
+
+      input.setFilePills([]);
+      expect(row?.hidden).toBe(true);
+      expect(row?.querySelectorAll(".yui-input__file")).toHaveLength(0);
+    } finally {
+      input.dispose();
+      mount.remove();
+    }
+  });
+
+  it("sends a pill-only message with empty text and keeps pills across takeDraft, summonInput and restoreInput", async () => {
+    const { input, mount } = makeInput();
+    const submitted: Array<[string, string[], unknown[]]> = [];
+    try {
+      input.onSubmit((text, images, threads) => submitted.push([text, images, threads]));
+      input.setFilePills([FILE_PILL]);
+
+      expect(input.takeDraft()).toBeNull();
+      input.summonInput({ text: "", images: [] });
+      await new Promise((r) => requestAnimationFrame(r));
+      input.restoreInput("", []);
+
+      input.showInputError("Send failed", "retry");
+      const retry = mount.querySelector<HTMLButtonElement>(".yui-input__error-action");
+      expect(retry?.hidden).toBe(false);
+
+      input.form.dispatchEvent(new Event("submit", { cancelable: true }));
+      expect(submitted).toEqual([["", [], []]]);
+      expect(
+        Array.from(mount.querySelectorAll(".yui-input__file-label")).map((el) => el.textContent),
+      ).toEqual(["File · notes.md"]);
+    } finally {
+      input.dispose();
+      mount.remove();
+    }
+  });
 });

@@ -87,6 +87,7 @@ version = "0.7.0"
 dependencies = [
  "base64 0.22.1",
  "block2",
+ "cap-fs-ext",
  "cap-std",
  "core-graphics",
  "crc32fast",
@@ -652,6 +653,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e629a66d692cb9ff1a1c664e41771b3dcaf961985a9774c0eb0bd1b51cf60a48"
 dependencies = [
  "serde_core",
+]
+
+[[package]]
+name = "cap-fs-ext"
+version = "3.4.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "476f0d0003a760918ed4b1e039a59e11769030416f79c8222551d22785f7f70d"
+dependencies = [
+ "cap-primitives",
+ "cap-std",
+ "io-lifetimes",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

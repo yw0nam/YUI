@@ -125,6 +125,8 @@ async function bootstrap(): Promise<void> {
   surfaces.onThreadRemove((thread) =>
     settingsBridge.emitThreadsAttachRequest({ op: "remove", thread }),
   );
+  // The character window holds the dropped items; its × discards the token there.
+  surfaces.onFileRemove((token) => bridge.emitControl({ op: "file-remove", token }));
   surfaces.onCommand((name, args) => {
     bridge.emitControl({ op: "command", name, args });
     return true;
