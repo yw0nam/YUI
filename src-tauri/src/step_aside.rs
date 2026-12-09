@@ -39,6 +39,11 @@ pub fn hidden(state: StepAsideState) -> bool {
     state.manual || state.presentation
 }
 
+/// Whether a hide scheduled under one generation still belongs to the state now in force.
+fn should_hide(_scheduled: u64, _current: u64, _state: StepAsideState) -> bool {
+    false
+}
+
 /// Hides a pet window created while she is away, as soon as its label exists.
 pub fn watch_created_windows(app: &AppHandle) {
     let handle = app.clone();
@@ -240,5 +245,61 @@ mod tests {
         assert!(hidden(state(true, false)));
         assert!(hidden(state(false, true)));
         assert!(hidden(state(true, true)));
+    }
+
+    #[test]
+    fn the_pet_window_matcher_takes_main_and_a_named_pet_window() {
+        for label in ["main", "pet-x"] {
+            assert!(is_pet(label), "{label} is her window");
+        }
+        for label in [
+            "message",
+            "message-a",
+            "ask",
+            "ask-a",
+            "character-menu",
+            "settings",
+            "settings-a",
+            "threads",
+            "unified",
+            "devtools",
+            "petal",
+            "pet-",
+        ] {
+            assert!(!is_pet(label), "{label} is not her window");
+        }
+    }
+
+    #[test]
+    fn the_companion_matcher_takes_only_her_floating_windows() {
+        for label in ["message", "message-a", "ask", "ask-a", "character-menu"] {
+            assert!(is_companion(label), "{label} is her companion");
+        }
+        for label in [
+            "main",
+            "pet-x",
+            "settings",
+            "settings-a",
+            "threads",
+            "unified",
+            "devtools",
+            "petal",
+            "pet-",
+        ] {
+            assert!(!is_companion(label), "{label} is not her companion");
+        }
+    }
+
+    #[test]
+    fn a_delayed_hide_runs_only_for_the_state_it_was_scheduled_for() {
+        let hidden = StepAsideState {
+            manual: true,
+            presentation: false,
+        };
+        let shown = StepAsideState::default();
+        assert!(should_hide(3, 3, hidden));
+        assert!(!should_hide(3, 4, hidden));
+        assert!(!should_hide(3, 3, shown));
+        assert!(!should_hide(3, 4, shown));
     }
 }

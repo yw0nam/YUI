@@ -22,9 +22,20 @@ export interface StepAsideClient {
   subscribe(cb: (state: StepAsideState) => void): () => void;
   /** Settles once the first read of the holds is in. */
   ready: Promise<void>;
+  /** Stops listening and drops every subscriber. */
+  dispose(): void;
 }
 
-export function createStepAsideClient(): StepAsideClient {
+/** The shell seams a test can replace; the real command and event when omitted. */
+export interface StepAsideClientDeps {
+  invoke?: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
+  listen?: (
+    event: string,
+    handler: (event: { payload: StepAsideState }) => void,
+  ) => Promise<() => void>;
+}
+
+export function createStepAsideClient(_deps: StepAsideClientDeps = {}): StepAsideClient {
   let state: StepAsideState = { manual: false, presentation: false };
   const listeners = new Set<(state: StepAsideState) => void>();
   let heard = false;
@@ -65,5 +76,6 @@ export function createStepAsideClient(): StepAsideClient {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
+    dispose() {},
   };
 }
