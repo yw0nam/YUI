@@ -121,7 +121,7 @@ describe("createEmotionCrossfade — timing and held target", () => {
 
     expect(setValue).toHaveBeenCalledTimes(1);
     expect(setValue).toHaveBeenCalledWith("sad", 1);
-    expect(crossfade.isFading()).toBe(true);
+    expect(crossfade.isFading()).toBe(false);
   });
 });
 
@@ -164,5 +164,96 @@ describe("createEmotionCrossfade — retargeting", () => {
     crossfade.step(0.016);
     expect(lastWeight(setValue, "sad")).toBeCloseTo(0.4);
     expect(lastWeight(setValue, "happy")).toBeCloseTo(0.16);
+  });
+});
+
+describe("createEmotionCrossfade — the rest, and the end of a fade", () => {
+  it("stops reporting a fade once the transition ends, still holding the target", () => {
+    const { crossfade, setTime, setValue } = createFixture();
+    crossfade.setEmotion({ id: "happy", transition_ms: 100 });
+    setTime(100);
+    crossfade.step(0.016);
+
+    expect(crossfade.isFading()).toBe(false);
+
+    setValue.mockClear();
+    setTime(200);
+    crossfade.step(0.016);
+    expect(setValue).toHaveBeenCalledWith("happy", 1);
+  });
+
+  it("zeroes every expression but the last target and the one fading out", () => {
+    const { crossfade, setTime, setValue } = createFixture();
+    crossfade.setEmotion({ id: "happy", transition_ms: 1000 });
+    setTime(100);
+    crossfade.step(0.016);
+    crossfade.setEmotion({ id: "sad", transition_ms: 1000 });
+    setTime(200);
+    crossfade.step(0.016);
+    crossfade.setEmotion({ id: "angry", transition_ms: 1000 });
+    setTime(300);
+    crossfade.step(0.016);
+    crossfade.setEmotion({ id: "relaxed", transition_ms: 1000 });
+    setTime(400);
+    crossfade.step(0.016);
+
+    expect(lastWeight(setValue, "relaxed")).toBeCloseTo(0.1);
+    expect(lastWeight(setValue, "angry")).toBeCloseTo(0.09);
+    expect(lastWeight(setValue, "happy")).toBe(0);
+    expect(lastWeight(setValue, "sad")).toBe(0);
+  });
+
+  it("eases to the rest's expression at its weight, leaving the cue at zero", () => {
+    const { crossfade, setTime, setValue } = createFixture();
+    crossfade.setRest({ id: "happy", weight: 0.35 });
+    crossfade.setEmotion({ id: "sad", transition_ms: 100 });
+    setTime(100);
+    crossfade.step(0.016);
+
+    crossfade.easeToRest(1000);
+    setTime(1100);
+    crossfade.step(0.016);
+
+    expect(lastWeight(setValue, "happy")).toBeCloseTo(0.35);
+    expect(lastWeight(setValue, "sad")).toBe(0);
+  });
+
+  it("eases to neutral when nothing rests", () => {
+    const { crossfade, setTime, setValue } = createFixture();
+    crossfade.setRest(null);
+    crossfade.setEmotion({ id: "sad", transition_ms: 100 });
+    setTime(100);
+    crossfade.step(0.016);
+
+    crossfade.easeToRest(1000);
+    setTime(1100);
+    crossfade.step(0.016);
+
+    expect(lastWeight(setValue, "neutral")).toBeCloseTo(1);
+    expect(lastWeight(setValue, "sad")).toBe(0);
+  });
+
+  it("is at rest before a cue, and again after an ease, but not while a cue owns the face", () => {
+    const { crossfade } = createFixture();
+    expect(crossfade.isAtRest()).toBe(true);
+
+    crossfade.setEmotion({ id: "sad" });
+    expect(crossfade.isAtRest()).toBe(false);
+
+    crossfade.easeToRest();
+    expect(crossfade.isAtRest()).toBe(true);
+  });
+
+  it("applies the rest again when the VRM loads anew", () => {
+    const { crossfade, setTime, setValue } = createFixture();
+    crossfade.setRest({ id: "happy", weight: 0.35 });
+
+    setTime(1000);
+    crossfade.onVrmLoaded();
+    setValue.mockClear();
+    setTime(2000);
+    crossfade.step(0.016);
+
+    expect(lastWeight(setValue, "happy")).toBeCloseTo(0.35);
   });
 });

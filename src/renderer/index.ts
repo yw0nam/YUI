@@ -17,7 +17,7 @@ import { type VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { VRMAnimationLoaderPlugin } from "@pixiv/three-vrm-animation";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { EmotionRegistry, MotionRegistry } from "../contract";
+import type { EmotionId, EmotionRegistry, MotionRegistry } from "../contract";
 import { createLogger } from "../logger";
 import { routeDirective } from "./apply-directive";
 import { clampPixelRatio, watchPixelRatio } from "./camera/pixel-ratio";
@@ -297,6 +297,11 @@ export function createRenderer(options: RendererOptions): Renderer {
     emotion.easeToNeutral(durationMs);
   }
 
+  /** The expression her face rests on while no cue owns it. */
+  function setRestingEmotion(rest: { id: EmotionId; weight: number } | null): void {
+    emotion.setRest(rest);
+  }
+
   function setEmotionRegistry(registry: EmotionRegistry): void {
     emotion.setRegistry(registry);
   }
@@ -326,6 +331,13 @@ export function createRenderer(options: RendererOptions): Renderer {
     },
     setEmotion,
     easeEmotionToNeutral,
+    setRestingEmotion,
+    isEmotionAtRest() {
+      return emotion.isAtRest();
+    },
+    easeEmotionToRest(durationMs?: number) {
+      emotion.easeToRest(durationMs);
+    },
     setMouthOpen(value) {
       mouth.setOpen(value);
     },

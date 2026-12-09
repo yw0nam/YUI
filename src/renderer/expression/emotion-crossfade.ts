@@ -10,7 +10,7 @@
  */
 
 import type { VRM } from "@pixiv/three-vrm";
-import type { EmotionRegistry } from "../../contract";
+import type { EmotionId, EmotionRegistry } from "../../contract";
 import { revertEmotionToNeutral } from "./ease-emotion";
 import {
   createEmotionResolver,
@@ -45,6 +45,12 @@ export interface EmotionCrossfade {
   setEmotion(emotion: RenderEmotionSignal | null): void;
   /** Slowly ease the prior emotion back to neutral via an explicit neutral transition. */
   easeToNeutral(durationMs?: number): void;
+  /** The expression her face rests on while no cue owns it; null rests on neutral. */
+  setRest(rest: { id: EmotionId; weight: number } | null): void;
+  /** Ease to the rest, or to neutral when nothing rests. */
+  easeToRest(durationMs?: number): void;
+  /** True while the last target was the rest, or nothing was ever set. */
+  isAtRest(): boolean;
   /** Inject/replace the registry, then recompute the has-expression predicate + resolver. */
   setRegistry(registry: EmotionRegistry): void;
   /** VRM load hook — recomputes the per-model predicate + resolver when a registry is present; otherwise leaves the predicate untouched. */
@@ -196,6 +202,14 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
     revertEmotionToNeutral(durationMs, { setEmotion });
   }
 
+  function setRest(rest: { id: EmotionId; weight: number } | null): void {
+    void rest;
+  }
+
+  function easeToRest(durationMs?: number): void {
+    void durationMs;
+  }
+
   function setRegistry(registry: EmotionRegistry): void {
     emotionRegistry = registry;
     // Recompute existence predicate for current VRM + regenerate resolver.
@@ -206,6 +220,11 @@ export function createEmotionCrossfade(deps: EmotionCrossfadeDeps): EmotionCross
     step,
     setEmotion,
     easeToNeutral,
+    setRest,
+    easeToRest,
+    isAtRest() {
+      return true;
+    },
     setRegistry,
     onVrmLoaded() {
       // Recompute only when a registry is present.

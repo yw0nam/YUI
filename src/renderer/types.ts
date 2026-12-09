@@ -1,7 +1,7 @@
 /** Public types of the renderer: its options, the per-frame tick context, and the Renderer surface. */
 import type { VRM } from "@pixiv/three-vrm";
 import type { FramingConfig, GazeKnobs } from "../config/validators/avatar/types";
-import type { ControlEnvelope, EmotionRegistry, MotionRegistry } from "../contract";
+import type { ControlEnvelope, EmotionId, EmotionRegistry, MotionRegistry } from "../contract";
 import type { OrbitAngles } from "./camera/camera-fit";
 import type { RenderEmotionSignal } from "./expression/emotion-resolver";
 import type { ScreenAnchor } from "./geometry/probe/project-anchor";
@@ -80,6 +80,15 @@ export interface Renderer {
    * If durationMs unspecified, uses slow default. If registry/VRM not injected, setEmotion no-ops.
    */
   easeEmotionToNeutral(durationMs?: number): void;
+  /**
+   * The expression her face rests on while no cue owns it: the Mood's emotion at its resting
+   * weight, or null for neutral. Applied on the next VRM load too.
+   */
+  setRestingEmotion(rest: { id: EmotionId; weight: number } | null): void;
+  /** True while the last target was the rest, or nothing was ever set; false after a cue. */
+  isEmotionAtRest(): boolean;
+  /** Ease the face to the rest (its emotion at its weight) or to neutral; slow by default. */
+  easeEmotionToRest(durationMs?: number): void;
   /**
    * Inject (or replace) emotion registry. When injected, recomputes hasExpression predicate
    * relative to current VRM and (re)generates EmotionResolver.
