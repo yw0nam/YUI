@@ -21,14 +21,31 @@ pub(super) fn session_event_name(code: u32) -> Option<&'static str> {
     }
 }
 
-/// The presentation event a sample produces.
+const PRESENTATION_REPEAT_POLLS: u32 = 5;
+
+/// Event for a sample: a first presenting sample or any change emits at once, and presenting repeats every fifth poll.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub(super) fn presentation_event(
-    _previous: Option<bool>,
-    _polls_since_emit: u32,
-    _current: bool,
+    previous: Option<bool>,
+    polls_since_emit: u32,
+    current: bool,
 ) -> Option<OsEventPayload> {
-    None
+    let emit = match previous {
+        None => current, // Listeners start from "not presenting".
+        Some(last) if last != current => true,
+        Some(_) => current && polls_since_emit >= PRESENTATION_REPEAT_POLLS,
+    };
+    if !emit {
+        return None;
+    }
+    Some(OsEventPayload {
+        event_name: "os_presentation_mode".into(),
+        ts: epoch_ms(),
+        data: OsEventData {
+            presenting: Some(current),
+            ..Default::default()
+        },
+    })
 }
 
 /// Converts idle seconds (f64) to milliseconds (u64), clamping negative to 0.

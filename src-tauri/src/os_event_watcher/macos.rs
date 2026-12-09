@@ -50,7 +50,7 @@ pub(super) fn start_lock_probe(app: &super::AppHandle) {
                 );
             });
             let name = NSString::from_str(name);
-            // SAFETY: registered once on the main thread, and the token lives for the app's lifetime.
+            // SAFETY: registered on the main thread; with no queue the block runs on that thread's run loop, and the token lives for the app's lifetime.
             let token = unsafe {
                 center.addObserverForName_object_queue_usingBlock(Some(&name), None, None, &block)
             };

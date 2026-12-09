@@ -26,6 +26,7 @@ export function createFrontmostTracker(): FrontmostTracker {
   let clearedAt: number | undefined;
   return {
     onTick(payload) {
+      if (payload.event_name !== "os_idle_tick") return;
       const app = payload.data.frontmost_app ?? undefined;
       const windowTitle = payload.data.frontmost_title ?? undefined;
       if (app === undefined && windowTitle === undefined) {

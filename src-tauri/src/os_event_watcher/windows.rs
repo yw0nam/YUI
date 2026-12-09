@@ -22,10 +22,8 @@ use windows::Win32::{
         Gdi::{MonitorFromWindow, HMONITOR, MONITOR_DEFAULTTONEAREST},
     },
     System::{
-        RemoteDesktop::{
-            WTSRegisterSessionNotification, WTSUnRegisterSessionNotification,
-            NOTIFY_FOR_THIS_SESSION,
-        },
+        LibraryLoader::GetModuleHandleW,
+        RemoteDesktop::{WTSRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION},
         SystemInformation::GetTickCount,
         Threading::{
             OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
@@ -37,12 +35,11 @@ use windows::Win32::{
         Input::KeyboardAndMouse::{GetAsyncKeyState, GetLastInputInfo, LASTINPUTINFO, VK_LBUTTON},
         Shell::SHQueryUserNotificationState,
         WindowsAndMessaging::{
-            CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EnumWindows,
-            GetClassNameW, GetForegroundWindow, GetMessageW, GetWindowLongW, GetWindowRect,
-            GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
-            PostQuitMessage, RegisterClassW, TranslateMessage, UnregisterClassW, GWL_EXSTYLE,
-            HWND_MESSAGE, MSG, WINDOW_EX_STYLE, WINDOW_STYLE, WM_DESTROY, WM_WTSSESSION_CHANGE,
-            WNDCLASSW, WS_EX_TOOLWINDOW,
+            CreateWindowExW, DefWindowProcW, DispatchMessageW, EnumWindows, GetClassNameW,
+            GetForegroundWindow, GetMessageW, GetWindowLongW, GetWindowRect, GetWindowTextW,
+            GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, RegisterClassW,
+            TranslateMessage, GWL_EXSTYLE, HWND_MESSAGE, MSG, WINDOW_EX_STYLE, WINDOW_STYLE,
+            WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_TOOLWINDOW,
         },
     },
 };
@@ -375,16 +372,6 @@ const PRESENTATION_POLL: Duration = Duration::from_secs(1);
 /// The app the session-window procedure emits through; set once when the probe starts.
 static LOCK_APP: OnceLock<super::AppHandle> = OnceLock::new();
 
-#[link(name = "kernel32")]
-extern "system" {
-    /// Module handle for the window class; the windows crate feature for it is not enabled.
-    fn GetModuleHandleW(module_name: *const u16) -> isize;
-}
-
-fn instance_handle() -> HINSTANCE {
-    HINSTANCE(unsafe { GetModuleHandleW(std::ptr::null()) } as *mut c_void)
-}
-
 fn emit_session_event(code: u32) {
     let Some(event_name) = super::pure_helpers::session_event_name(code) else {
         return;
@@ -414,17 +401,17 @@ unsafe extern "system" fn session_window_proc(
             emit_session_event(wparam.0 as u32);
             LRESULT(0)
         }
-        WM_DESTROY => {
-            PostQuitMessage(0);
-            LRESULT(0)
-        }
         _ => DefWindowProcW(hwnd, msg, wparam, lparam),
     }
 }
 
-/// Creates the message-only window, registers it for session changes, and pumps its messages.
+/// Creates the message-only window, registers it for session changes, and pumps its messages for the process's lifetime.
 fn session_thread() {
-    let instance = instance_handle();
+    let Ok(module) = (unsafe { GetModuleHandleW(None) }) else {
+        log::warn!("session_module_handle_failed skipped=true");
+        return;
+    };
+    let instance = HINSTANCE::from(module);
     let class = WNDCLASSW {
         lpfnWndProc: Some(session_window_proc),
         hInstance: instance,
@@ -454,12 +441,12 @@ fn session_thread() {
         Ok(hwnd) => hwnd,
         Err(e) => {
             log::warn!("session_window_create_failed error={e}");
-            let _ = unsafe { UnregisterClassW(SESSION_CLASS_NAME, Some(instance)) };
             return;
         }
     };
     if let Err(e) = unsafe { WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) } {
         log::warn!("wts_register_session_notification_failed error={e}");
+        return;
     }
     let mut msg = MSG::default();
     while unsafe { GetMessageW(&mut msg, None, 0, 0) }.0 > 0 {
@@ -468,9 +455,6 @@ fn session_thread() {
             DispatchMessageW(&msg);
         }
     }
-    let _ = unsafe { WTSUnRegisterSessionNotification(hwnd) };
-    let _ = unsafe { DestroyWindow(hwnd) };
-    let _ = unsafe { UnregisterClassW(SESSION_CLASS_NAME, Some(instance)) };
 }
 
 /// Emits `os_screen_lock` / `os_screen_unlock` from the session's change notifications.
@@ -482,22 +466,36 @@ pub(super) fn start_lock_probe(app: &super::AppHandle) {
         .unwrap_or_else(|e| panic!("failed to spawn os_session_watcher thread: {e}"));
 }
 
-/// Polls `SHQueryUserNotificationState` once a second and emits each presentation change.
+/// Polls `SHQueryUserNotificationState` once a second and emits each presentation change and repeat.
 pub(super) fn start_presentation_probe(app: &super::AppHandle) {
     let app = app.clone();
     thread::Builder::new()
         .name("os_presentation_watcher".into())
         .spawn(move || {
             let mut previous = None;
+            let mut polls_since_emit = 0u32;
+            let mut failure_logged = false;
             loop {
-                if let Ok(state) = unsafe { SHQueryUserNotificationState() } {
-                    let current = super::pure_helpers::presenting_from_query_state(state.0);
-                    if let Some(payload) =
-                        super::pure_helpers::presentation_event(previous, current)
-                    {
-                        let _ = super::emit_os_event(&app, payload);
+                match unsafe { SHQueryUserNotificationState() } {
+                    Ok(state) => {
+                        let current = super::pure_helpers::presenting_from_query_state(state.0);
+                        polls_since_emit += 1;
+                        if let Some(payload) = super::pure_helpers::presentation_event(
+                            previous,
+                            polls_since_emit,
+                            current,
+                        ) {
+                            let _ = super::emit_os_event(&app, payload);
+                            polls_since_emit = 0;
+                        }
+                        previous = Some(current);
                     }
-                    previous = Some(current);
+                    Err(e) => {
+                        if !failure_logged {
+                            log::warn!("sh_query_user_notification_state_failed error={e}");
+                            failure_logged = true;
+                        }
+                    }
                 }
                 thread::sleep(PRESENTATION_POLL);
             }
