@@ -10,6 +10,7 @@ import { createSkillTurns, type SkillTurnSubmit } from "../../dispatcher/sources
 import type { UserInputSource } from "../../dispatcher/sources/user-input-source";
 import type { WindowActiveHours } from "../../features/active-hours";
 import type { AskQueue } from "../../features/ask";
+import type { EffectiveHold } from "../../features/step-aside";
 import { wireThreadsAttach } from "../../features/threads";
 import type { DelegationHistory } from "../../io/bridge/delegations/delegation-history";
 import type { DelegationsStore } from "../../io/bridge/delegations/delegations-store";
@@ -141,8 +142,10 @@ export async function wireTurnCore(
     onTurnClosed?: DispatcherDeps["onTurnClosed"];
     /** The preset a turn's reply was addressed to, recorded on its transcript entry. */
     addressedTo?: (turnId: string) => string | undefined;
-    /** The window's ask queue; the push socket's Asks join it. */
+    /** This pet window's ask queue; the push socket's Asks join it. */
     asks: Pick<AskQueue, "put" | "remove">;
+    /** This pet window's effective hold: Rest, Step aside, presentation and the lock. */
+    hold: Pick<EffectiveHold, "held">;
     /** Reads a Skill command's body from the MCP host. */
     readSkill: (call: Omit<SkillCall, "args">) => Promise<string>;
     register: (dispose: () => void) => void;
@@ -268,6 +271,7 @@ export async function wireTurnCore(
     getCardText: deps.getCardText,
     guardrailsSettings: settings.guardrailsSettings,
     activeHours: phase1.activeHours,
+    hold: deps.hold,
     oneVoiceSettings: settings.oneVoiceSettings,
     proactiveSettings: settings.proactiveSettings,
     scheduleSettings: settings.scheduleSettings,
@@ -360,7 +364,7 @@ export async function wireTurnCore(
             signalHistory: signalHistoryStore,
             reportSpokeText: (turnId, spoke) => turnLog.setSpokeText(turnId, spoke),
             onUsage,
-            isHeld: () => phase1.activeHours.dnd.get().enabled,
+            isHeld: () => deps.hold.held(),
             log,
           }),
         );

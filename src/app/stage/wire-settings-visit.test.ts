@@ -76,6 +76,7 @@ async function wire(boundId: string | null, listening: Promise<void> = Promise.r
       getAvatarExecutor: () => null,
     } as never,
     peek: { active: () => false, exit: async () => {} },
+    away: () => false,
     renderer: {} as never,
     hitTest: { setMoving: vi.fn() },
     getStageConfig: () => avatarFixture().stage,

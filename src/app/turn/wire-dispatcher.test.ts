@@ -139,6 +139,7 @@ describe("wireDispatcher", () => {
         subscribe: vi.fn(() => guardrailsOverrideDisposer),
       } as never,
       activeHours,
+      hold: { held: () => activeHours.dnd.get().enabled },
       oneVoiceSettings: { get: () => ({ enabled: false }) } as never,
       proactiveSettings: { get: () => ({ enabled: false, entries: [] }), setEnabled: vi.fn() },
       scheduleSettings: { get: () => ({ enabled: false, entries: [] }), setEnabled: vi.fn() },

@@ -23,6 +23,7 @@ it.each([true, false])("only main registers shortcuts (bound: %s)", async (bound
     accelerator: "CmdOrCtrl+Shift+Y",
     surfaces: { summonInput: () => {} },
     bus: createEventBus(),
+    resume: async () => {},
     peek: { active: () => false, exit: async () => {} },
     log: createLogger("test"),
   });

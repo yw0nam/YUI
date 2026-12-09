@@ -40,6 +40,8 @@ export function wireSettingsVisit(deps: {
     | "ready"
   >;
   peek: { active(): boolean; exit(): Promise<void> };
+  /** Whether she is hidden; a visit does not start while she is away. */
+  away: () => boolean;
   renderer: Renderer;
   hitTest: Pick<HitTestController, "setMoving">;
   getStageConfig: () => StageConfig;
@@ -52,7 +54,7 @@ export function wireSettingsVisit(deps: {
   const settingsVisit = createSettingsVisit({
     settingsLabel,
     storage: sessionStorage,
-    isBusy: () => locomotion.getAvatarExecutor()?.isBusy() ?? false,
+    isBusy: () => deps.away() || (locomotion.getAvatarExecutor()?.isBusy() ?? false),
     peek: deps.peek,
     locomotion,
     renderer: deps.renderer,

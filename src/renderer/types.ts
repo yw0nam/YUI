@@ -256,6 +256,10 @@ export interface Renderer {
    * is always on and unaffected by this toggle.
    */
   setIdleThrottleEnabled(enabled: boolean): void;
+  /** Stops stepping and drawing at once, whatever the document's visibility. */
+  suspend(): void;
+  /** Restarts the frame loop, or waits for the document to be visible when it is hidden. */
+  resume(): void;
   /** Replace the cursor-gaze tracking thresholds; applies from the next frame. */
   setGaze(gaze: GazeKnobs): void;
   /**

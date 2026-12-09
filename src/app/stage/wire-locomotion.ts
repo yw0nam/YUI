@@ -63,7 +63,8 @@ export function wireLocomotion(deps: {
   peekActive: () => boolean;
   fallSettings: FlagSettingsStore;
   climbSettings: FlagSettingsStore;
-  dnd: Pick<FlagSettingsStore, "get">;
+  /** The effective hold: Rest, Step aside, presentation and the lock. */
+  hold: { held(): boolean };
   agentNotifySettings: ReturnType<typeof createAgentNotifySettings>;
   vrmSelection: Pick<ReturnType<typeof createVrmSelection>, "getActive">;
   onStrollEnd: (bodyReleased: boolean) => void;
@@ -128,7 +129,7 @@ export function wireLocomotion(deps: {
     peekActive,
     fallSettings,
     climbSettings,
-    dnd,
+    hold,
     agentNotifySettings,
     vrmSelection,
     onStrollEnd,
@@ -192,7 +193,7 @@ export function wireLocomotion(deps: {
     footprint,
     travelFrame,
     isEnabled: () => fallSettings.get().enabled,
-    isDndOn: () => dnd.get().enabled,
+    isDndOn: () => hold.held(),
     getFallConfig: () => getConfig().avatar.fall,
     getMotionKind: (id) => getConfig().motions[id]?.kind,
     getFloorTolerancePx: () => getConfig().avatar.walk.floor_tolerance_px,

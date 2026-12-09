@@ -2,7 +2,10 @@
 
 import type { EffectiveHold } from "../dispatcher/effective-hold";
 
-export function createSuspension(_deps: {
+/** The fade the stage runs before the shell hides the window, from --yui-dur-fast. */
+const LEAVE_MS = 140;
+
+export function createSuspension(deps: {
   hold: Pick<EffectiveHold, "suspended" | "away" | "subscribe">;
   frameLoop: { suspend(): void; resume(): void };
   locomotion: { hold(holder: string, on: boolean): void };
@@ -11,5 +14,50 @@ export function createSuspension(_deps: {
   setTimeout?: typeof globalThis.setTimeout;
   clearTimeout?: typeof globalThis.clearTimeout;
 }): { dispose(): void } {
-  return { dispose() {} };
+  const setTimer = deps.setTimeout ?? globalThis.setTimeout;
+  const clearTimer = deps.clearTimeout ?? globalThis.clearTimeout;
+  let suspended = deps.hold.suspended();
+  let left = false;
+  let fade: ReturnType<typeof globalThis.setTimeout> | undefined;
+
+  const clearFade = (): void => {
+    if (fade === undefined) return;
+    clearTimer(fade);
+    fade = undefined;
+  };
+
+  const onChange = (): void => {
+    const next = deps.hold.suspended();
+    if (next === suspended) return;
+    suspended = next;
+    if (next) {
+      deps.stopTurn();
+      deps.locomotion.hold("step-aside", true);
+      if (!deps.hold.away()) {
+        deps.frameLoop.suspend();
+        return;
+      }
+      deps.stage.leave();
+      left = true;
+      fade = setTimer(() => {
+        fade = undefined;
+        deps.frameLoop.suspend();
+      }, LEAVE_MS);
+      return;
+    }
+    clearFade();
+    deps.frameLoop.resume();
+    deps.locomotion.hold("step-aside", false);
+    if (!left) return;
+    left = false;
+    deps.stage.arrive();
+  };
+
+  const unsubscribe = deps.hold.subscribe(onChange);
+  return {
+    dispose() {
+      unsubscribe();
+      clearFade();
+    },
+  };
 }

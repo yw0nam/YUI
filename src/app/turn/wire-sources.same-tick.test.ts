@@ -27,7 +27,6 @@ import type { ScheduleSource } from "../../features/proactive";
 import type { OsEventListen, OsEventPayload } from "../../io/window/tauri-listen";
 import type { ProactiveSettings } from "../../settings/cues/proactive-settings";
 import type { ScheduleSettings } from "../../settings/cues/schedule-settings";
-import { createFlagSettings } from "../../settings/persisted-store";
 import { wireDispatcherSources } from "./wire-sources";
 
 // The fake Tauri channel every real source subscribes to.
@@ -167,7 +166,7 @@ function startPipeline(): {
     }),
     pipelineBusy: { isBusy: () => false, subscribe: () => () => {} },
     pacer,
-    dnd: createFlagSettings(false),
+    hold: { held: () => false, subscribe: () => () => {} },
     paceFactor: () => 1,
     onCharacterAddressed: () => () => {},
     onUserTurnRouted: () => () => {},

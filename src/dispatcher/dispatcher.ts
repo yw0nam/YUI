@@ -522,7 +522,8 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
     const wasFree = catchupFree;
     catchupFree = free && admission.admissible(catchupOf([], now));
     if (!free) return false;
-    const nextFocus = focusQueue[0];
+    // A Focus that ended under a hold speaks once the hold lets go.
+    const nextFocus = dndOn ? undefined : focusQueue[0];
     const plan = planRelease({
       list,
       focus: nextFocus,
