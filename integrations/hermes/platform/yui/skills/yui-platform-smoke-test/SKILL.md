@@ -37,8 +37,10 @@ starts with a `model:` block.
 
 ## 3. Configure the platform
 
-In `~/.hermes/profiles/<profile>/config.yaml`, replace `plugins:` / `  enabled: []` with the block
-below, or add the block at the end when the file has no `plugins:` key:
+In `~/.hermes/profiles/<profile>/config.yaml`, delete the `plugins:` key together with all its
+indented lines (`enabled:`, `disabled:` and any other subkey), up to the next line that starts at
+column 0. Then add the block below at the end of the file. On Hermes v1.0.0 a new profile lists the
+default catalog plugins under `enabled:`; the block drops them so the profile stays bare:
 
 ```yaml
 gateway:
@@ -67,7 +69,8 @@ place cues, and `no_mcp` excludes MCP tools from the turn. A profile meant to us
 `platform_toolsets.yui`.
 
 Check: `grep -A6 '^platforms:' ~/.hermes/profiles/<profile>/config.yaml` prints the `yui` block
-with `<port>`.
+with `<port>`, and `grep -A3 '^plugins:' ~/.hermes/profiles/<profile>/config.yaml` prints only
+`- yui` under `enabled:`.
 
 ## 4. Link the plugin and the model grant
 

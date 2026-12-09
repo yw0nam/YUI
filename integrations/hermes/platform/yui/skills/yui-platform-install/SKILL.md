@@ -40,8 +40,9 @@ hermes --version
 ```
 
 Check: `config path` prints the full path of a file named `config.yaml`; its folder is `<hermes home>`.
-`--version` prints `Hermes Agent v0.23.2` or a later version. This skill was checked on 0.23.2. On a
-later version, tell the user it has not been checked there.
+`--version` prints `Hermes Agent v0.23.2` or a later version. This skill was checked on 0.23.2. On
+1.0.0, steps 0 to 2 and 4 were checked; steps 3 and 5 were not run there. On any other version, tell
+the user it has not been checked there.
 
 ## 1. Install the plugin from the release
 
@@ -174,7 +175,7 @@ hermes -p <profile> config get plugins.enabled
 ```
 
 Expected output: `<port>`; the list with `hermes-cli`, `delegation`, `skills` and `yui`, one `- item`
-line per entry; and `- yui`.
+line per entry; and a list with one `- yui` line, which may also hold other plugins.
 
 ## 3. Ask the user to restart the gateway, then to paste the key in YUI
 
