@@ -34,6 +34,7 @@
 
 .yui-cmenu__pill {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -57,11 +58,13 @@
   transition: background-color var(--yui-dur-fast) var(--yui-ease);
 }
 
-/* The hover wash fades over the fill, so the tint never snaps in. */
+/* The hover wash fades over the fill, so the tint never snaps in; it sits behind the pill's text
+   and icons instead of tinting them. */
 .yui-cmenu__pill::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: -1;
   border-radius: inherit;
   background: var(--yui-hover);
   opacity: 0;

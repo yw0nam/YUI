@@ -19,7 +19,7 @@ const log = createLogger("request-card");
 const TICK_MS = 1_000;
 /** Pairs with the card's leave in request-card.css. */
 const LEAVE_MS = 140;
-/** A floor for the leave: a hidden window or an interrupted animation may never settle, and the card must leave. */
+/** A margin past the leave's duration: a hidden window or an interrupted animation may never settle, and the card must leave. */
 const FLOOR_MS = 60;
 
 export function createRequestCard(deps: {
@@ -90,7 +90,8 @@ export function createRequestCard(deps: {
       easing: ease,
       fill: "forwards",
     });
-    leaveTimer = setTimeout(settle, FLOOR_MS);
+    // The leave's own duration plus the floor: a shorter timer would cut a healthy fade off.
+    leaveTimer = setTimeout(settle, LEAVE_MS + FLOOR_MS);
     leaveAnimation.finished.then(settle, () => {});
   }
 

@@ -59,12 +59,12 @@ export function createComposer(deps: {
   allowed: (mention: Mention) => boolean;
 }): Composer {
   const dock = deps.mount;
-  // No summon hotkey here: a dismissed field opens again at once.
+  // Always open (keepOpen), so it takes no summon hotkey and never reports a close.
   const input = createTextInput(
     { mount: dock, images: false, pop: false, keepOpen: true },
-    { liftAboveInput() {}, resetPosition() {} },
-    (open) => {
-      if (!open) input.summonInput();
+    {
+      liftAboveInput() {},
+      resetPosition() {},
     },
   );
   const { form, field } = input;

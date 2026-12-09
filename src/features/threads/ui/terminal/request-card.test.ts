@@ -78,7 +78,7 @@ afterEach(() => {
 });
 
 describe("createRequestCard — leaving the card", () => {
-  it("hides the card at the leave floor when the animation never finishes", () => {
+  it("hides the card a floor after the leave finishes when the animation never finishes", () => {
     const calls = stubAnimate();
     const card = build();
     card.render([request("r1")], [terminal()], "t1");
@@ -87,7 +87,8 @@ describe("createRequestCard — leaving the card", () => {
     card.render([], [terminal()], "t1");
     expect(card.el.hidden).toBe(false);
 
-    vi.advanceTimersByTime(59);
+    // The leave's 140ms plays out; the floor adds 60ms on top of it.
+    vi.advanceTimersByTime(199);
     expect(card.el.hidden).toBe(false);
     vi.advanceTimersByTime(1);
     expect(card.el.hidden).toBe(true);

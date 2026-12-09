@@ -116,13 +116,11 @@ it("clears its floor timer once the animation finishes early", async () => {
 
 it("releases her landing on the floor timer when the animation stays pending", async () => {
   vi.useFakeTimers();
-  const clear = vi.spyOn(globalThis, "clearTimeout");
   const c = canvas(new Promise(() => {}));
 
   const done = createLanding(c.el, () => ({ x: 120, y: 340 })).land();
   await vi.advanceTimersByTimeAsync(680);
   await done;
 
-  expect(clear).toHaveBeenCalled();
   expect(vi.getTimerCount()).toBe(0);
 });

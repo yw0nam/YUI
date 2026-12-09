@@ -218,6 +218,26 @@ describe("createDelegationChip", () => {
     expect(listEl().hidden).toBe(true);
   });
 
+  it("keeps the list open when a tap reopens it before the close fade settles", () => {
+    const { store } = build();
+    store.replace([running("d-1", 60_000)]);
+
+    chipButton().click();
+    chipButton().click();
+    expect(listEl().hidden).toBe(false);
+
+    chipButton().click();
+    expect(chipButton().getAttribute("aria-expanded")).toBe("true");
+
+    // Past the closed list's fallback: its fade must not hide the list that reopened.
+    settle();
+
+    expect({ hidden: listEl().hidden, open: listEl().classList.contains("is-open") }).toEqual({
+      hidden: false,
+      open: true,
+    });
+  });
+
   it("closes the open list popover on Escape", () => {
     const { store } = build();
     store.replace([running("d-1", 60_000)]);
