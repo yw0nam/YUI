@@ -50,13 +50,13 @@ let applyDirective: ReturnType<typeof vi.fn>;
 let setPerchTarget: ReturnType<typeof vi.fn>;
 let setPeekTarget: ReturnType<typeof vi.fn>;
 let setMotionMirror: ReturnType<typeof vi.fn>;
-let easeEmotionToNeutral: ReturnType<typeof vi.fn>;
+let easeEmotionToRest: ReturnType<typeof vi.fn>;
 let renderer: {
   applyDirective: typeof applyDirective;
   setPerchTarget: typeof setPerchTarget;
   setPeekTarget: typeof setPeekTarget;
   setMotionMirror: typeof setMotionMirror;
-  easeEmotionToNeutral: typeof easeEmotionToNeutral;
+  easeEmotionToRest: typeof easeEmotionToRest;
 };
 let peekEnter: ReturnType<typeof vi.fn<() => Promise<void>>>;
 let peekExit: ReturnType<typeof vi.fn<() => Promise<void>>>;
@@ -75,7 +75,7 @@ beforeEach(() => {
   setPerchTarget = vi.fn();
   setPeekTarget = vi.fn();
   setMotionMirror = vi.fn();
-  easeEmotionToNeutral = vi.fn();
+  easeEmotionToRest = vi.fn();
   peekEnter = vi.fn().mockResolvedValue(undefined);
   peekExit = vi.fn().mockResolvedValue(undefined);
   renderer = {
@@ -83,7 +83,7 @@ beforeEach(() => {
     setPerchTarget,
     setPeekTarget,
     setMotionMirror,
-    easeEmotionToNeutral,
+    easeEmotionToRest,
   };
   callDeferred = [];
   backendCaller = makeDeferredBackendCaller(callDeferred);

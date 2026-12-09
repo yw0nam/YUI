@@ -144,7 +144,7 @@ describe("dispatcher — turn admission across the amplitude flag (#512)", () =>
       renderer: {
         setMouthOpen: vi.fn(),
         stopMouth: vi.fn(),
-        easeEmotionToNeutral: vi.fn(),
+        easeEmotionToRest: vi.fn(),
         applyDirective: vi.fn(),
         setEmotion: vi.fn(),
         playMotion: vi.fn(),
@@ -194,7 +194,7 @@ describe("dispatcher — turn admission across the amplitude flag (#512)", () =>
         setPerchTarget: vi.fn(),
         setPeekTarget: vi.fn(),
         setMotionMirror: vi.fn(),
-        easeEmotionToNeutral: vi.fn(),
+        easeEmotionToRest: vi.fn(),
         getCurrentMotion: vi.fn(() => null),
       },
       peekConfig: () => PEEK_CONFIG,

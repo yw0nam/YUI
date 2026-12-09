@@ -188,7 +188,7 @@ function setup(over: SetupOptions = {}) {
   const renderer = {
     setMouthOpen: vi.fn(),
     stopMouth: vi.fn(),
-    easeEmotionToNeutral: vi.fn(),
+    easeEmotionToRest: vi.fn(),
     applyDirective: vi.fn(),
     setEmotion: vi.fn(),
     playMotion: vi.fn(),

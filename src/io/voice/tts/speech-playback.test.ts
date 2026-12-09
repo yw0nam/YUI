@@ -99,7 +99,7 @@ function fakeRenderer() {
       stopMouth: () => {
         state.mouthOpen = 0;
       },
-      easeEmotionToNeutral: (durationMs?: number) => {
+      easeEmotionToRest: (durationMs?: number) => {
         state.emotion = "neutral";
         state.eases.push(durationMs);
       },

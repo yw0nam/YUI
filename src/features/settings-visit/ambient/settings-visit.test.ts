@@ -35,9 +35,9 @@ function harness(
     storage?: Storage;
     /** Her feet's y in her window at its starting size, fit by her height, by default at its bottom; null with no VRM loaded. */
     feet?: number | null;
-    /** The last backend emotion, by default neutral. */
-    emotion?: string;
-    /** What the stay roll and the entry pick draw, in [0, 1). */
+    /** Her Mood emotion, by default neutral. */
+    mood?: string;
+    /** What the entry pick draws, in [0, 1). */
     roll?: number;
     /** Her on-screen height in px at her window's starting size; null with no probe. */
     charHpx?: number | null;
@@ -214,8 +214,7 @@ function harness(
     }),
     // configs/motions.json registers peek as a state, the clip the motion controller returns to.
     getMotionKind: (id) => (id === "peek" ? "state" : "oneshot"),
-    // The fixture's stage.emotion_decay_min is 30.
-    lastEmotion: (decayMs) => (decayMs === 30 * 60_000 ? (opts.emotion ?? "neutral") : "neutral"),
+    mood: () => opts.mood ?? "neutral",
     random: () => opts.roll ?? 0,
   });
   // A hook added during a tick runs on that tick, as in the renderer's frame loop.
@@ -711,31 +710,22 @@ describe("createSettingsVisit", () => {
     expect(h.dock.detach).toHaveBeenCalledOnce();
   });
 
-  it("stays on the desktop and sulks when angry and the roll falls under stay_chance", async () => {
-    const storage = fakeStorage();
-    const h = harness({ emotion: "angry", roll: 0.59, storage });
+  it.each([
+    ["angry", 0, { id: "sulk" }],
+    ["angry", 0.99, { id: "sulk" }],
+    ["happy", 0, { id: "excited" }],
+  ])("visits the stage with a %s Mood at roll %s and plays %o", async (mood, roll, expected) => {
+    const h = harness({ mood, roll });
 
     await h.finish(h.settingsVisit.onStage(stageSpot));
 
-    expect(h.locomotion.widen).not.toHaveBeenCalled();
-    expect(h.dock.attach).not.toHaveBeenCalled();
-    expect(h.playMotion.mock.calls).toEqual([[{ id: "sulk" }]]);
-    expect(storage.getItem("yui.settings-visit.settings")).toBe('{"stays":true}');
+    expect(h.locomotion.widen).toHaveBeenCalled();
+    expect(h.dock.attach).toHaveBeenCalledOnce();
+    expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [expected]]);
   });
 
-  it("visits and sulks on the stage when angry and the roll reaches stay_chance", async () => {
-    const h = harness({ emotion: "angry", roll: 0.6 });
-
-    await h.finish(h.settingsVisit.onStage(stageSpot));
-
-    expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "sulk" }]]);
-    expect(h.dock.attach.mock.invocationCallOrder[0]).toBeLessThan(
-      h.playMotion.mock.invocationCallOrder[1]!,
-    );
-  });
-
-  it("plays one entry clip of her emotion's set once docked, never the set's last one", async () => {
-    const h = await docked({ emotion: "sad" });
+  it("plays one entry clip of her Mood's set once docked, never the set's last one", async () => {
+    const h = await docked({ mood: "sad" });
 
     expect(h.playMotion.mock.calls).toEqual([[{ id: "drag" }], [{ id: "stretch" }]]);
     expect(h.dock.attach.mock.invocationCallOrder[0]).toBeLessThan(

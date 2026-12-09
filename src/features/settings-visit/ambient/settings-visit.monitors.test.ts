@@ -106,7 +106,7 @@ function cycle(at = { x: -48, y: 860 }) {
     refitTo: async () => {},
     reducedMotion: () => false,
     stage: () => avatarFixture().stage,
-    lastEmotion: () => "neutral",
+    mood: () => "neutral",
     random: () => 0,
     getMotionKind: () => undefined,
   });

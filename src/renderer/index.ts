@@ -17,7 +17,7 @@ import { type VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { VRMAnimationLoaderPlugin } from "@pixiv/three-vrm-animation";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import type { EmotionRegistry, MotionRegistry } from "../contract";
+import type { EmotionId, EmotionRegistry, MotionRegistry } from "../contract";
 import { createLogger } from "../logger";
 import { routeDirective } from "./apply-directive";
 import { clampPixelRatio, watchPixelRatio } from "./camera/pixel-ratio";
@@ -292,9 +292,14 @@ export function createRenderer(options: RendererOptions): Renderer {
     emotion.setEmotion(signal);
   }
 
-  /** Slowly ease prior emotion back to neutral via explicit transition (on TTS end). */
-  function easeEmotionToNeutral(durationMs?: number): void {
-    emotion.easeToNeutral(durationMs);
+  /** Slowly ease prior emotion back to her rest via the crossfade (on TTS end). */
+  function easeEmotionToRest(durationMs?: number): void {
+    emotion.easeToRest(durationMs);
+  }
+
+  /** The expression her face rests on while no cue owns it. */
+  function setRestingEmotion(rest: { id: EmotionId; weight: number } | null): void {
+    emotion.setRest(rest);
   }
 
   function setEmotionRegistry(registry: EmotionRegistry): void {
@@ -325,7 +330,11 @@ export function createRenderer(options: RendererOptions): Renderer {
       routeDirective(env, { setEmotion, playMotion: motion.playMotion });
     },
     setEmotion,
-    easeEmotionToNeutral,
+    setRestingEmotion,
+    isEmotionAtRest() {
+      return emotion.isAtRest();
+    },
+    easeEmotionToRest,
     setMouthOpen(value) {
       mouth.setOpen(value);
     },

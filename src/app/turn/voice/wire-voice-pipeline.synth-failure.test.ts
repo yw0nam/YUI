@@ -66,7 +66,7 @@ function setup(over: { ttsEnabled?: () => boolean } = {}): VoicePipeline {
     renderer: {
       setMouthOpen: vi.fn(),
       stopMouth: vi.fn(),
-      easeEmotionToNeutral: vi.fn(),
+      easeEmotionToRest: vi.fn(),
       applyDirective: vi.fn(),
       setEmotion: vi.fn(),
       playMotion: vi.fn(),

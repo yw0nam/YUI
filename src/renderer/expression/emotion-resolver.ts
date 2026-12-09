@@ -26,7 +26,7 @@ const log = createLogger("emotion-resolver");
 
 /**
  * Renderer-local emotion signal. The wire only carries the id; the playback knobs are
- * local callers (ease-emotion revert, devtools preview).
+ * local callers (the rest ease, devtools preview).
  */
 export interface RenderEmotionSignal extends EmotionSignal {
   /** 0.0~1.0, default 1.0. Clamped with a warning if out of range. */
