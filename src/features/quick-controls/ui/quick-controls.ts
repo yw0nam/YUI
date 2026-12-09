@@ -156,6 +156,10 @@ interface QuickControlsOptions {
   settings: ScreenshotSettingsStore;
   /** Idle power-save (30fps cap) on/off store. When off, always full frame. */
   idleThrottleSettings: FlagSettingsStore;
+  /** Step aside in presentations on/off store, Windows only. */
+  stepAsidePresentationsSettings: FlagSettingsStore;
+  /** The presentation signal exists on Windows only. */
+  windows: boolean;
   /** Proactive speech on/off + cue list store. */
   proactiveSettings: ProactiveSettingsStore;
   /** Time-based schedule cue on/off + cue list store. */
@@ -371,6 +375,8 @@ export function createQuickControls({
   mount,
   settings,
   idleThrottleSettings,
+  stepAsidePresentationsSettings,
+  windows,
   proactiveSettings,
   scheduleSettings,
   workflowSettings,
@@ -595,6 +601,8 @@ export function createQuickControls({
     climbSettings,
     fallSettings,
     idleThrottleSettings,
+    stepAsidePresentationsSettings,
+    windows,
     lipsync,
     onPreview: onGainPreview,
     onPreviewEnd: onGainPreviewEnd,

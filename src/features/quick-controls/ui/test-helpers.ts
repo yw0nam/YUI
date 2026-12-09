@@ -184,6 +184,8 @@ export function defaultQcArgs(mount: HTMLElement) {
     mount,
     settings: makeSettings(),
     idleThrottleSettings: createFlagSettings(true),
+    stepAsidePresentationsSettings: createFlagSettings(true),
+    windows: false,
     relationsSwitch: createFlagSettings(true),
     sourceProvider: makeSourceProvider(),
     voiceStatus: makeVoiceStatus(),

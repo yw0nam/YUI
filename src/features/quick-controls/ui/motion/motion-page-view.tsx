@@ -12,11 +12,13 @@ export interface MotionPageViewProps {
   ports: MotionPorts;
   preview: GainPreview;
   log: Logger;
+  /** The presentation signal exists on Windows only. */
+  windows: boolean;
   /** Moves on each open; every source is read again. */
   revision: number;
 }
 
-export function MotionPageView({ ports, preview, log }: MotionPageViewProps) {
+export function MotionPageView({ ports, preview, log, windows }: MotionPageViewProps) {
   return (
     <>
       <GainRow lipsync={ports.lipsync} preview={preview} log={log} />
@@ -66,6 +68,17 @@ export function MotionPageView({ ports, preview, log }: MotionPageViewProps) {
             logKey="idle_throttle_toggle"
             log={log}
           />
+          {windows ? (
+            <StoreSwitchRow
+              className="yui-presentation-switch"
+              labelKey="presentation.label"
+              subKey="presentation.sub"
+              ariaKey="presentation.aria"
+              store={ports.stepAsidePresentations}
+              logKey="presentation_toggle"
+              log={log}
+            />
+          ) : null}
         </div>
       </div>
     </>

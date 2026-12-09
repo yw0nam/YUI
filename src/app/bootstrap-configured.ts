@@ -29,7 +29,7 @@ import {
 import { wireRelationShift, wireShiftStaging } from "../features/relation-shift";
 import { wireRelations } from "../features/relations";
 import { wireSignalChips } from "../features/signals";
-import { createStepAsideClient } from "../features/step-aside";
+import { createStepAsideClient, wirePresentationHold } from "../features/step-aside";
 import type { ThreadReactionDeps } from "../features/threads";
 import { threadEventId, wireThreadTurns } from "../features/threads";
 import { createUserTurnDone, wireUnifiedWindow } from "../features/unified";
@@ -579,6 +579,13 @@ const realFactories: ConfiguredBootstrapFactories = {
       );
       register(wireTrayDnd({ rest: phase1.activeHours, restSettings: settings.restSettings, log }));
       register(wireTrayLabels({ log }));
+      register(
+        wirePresentationHold({
+          client: stepAside,
+          setting: settings.stepAsidePresentationsSettings,
+          log,
+        }),
+      );
     }
     // Every pet window marks its root: do-not-disturb stills the urgent chip pulse.
     register(wireDndRoot({ dnd: phase1.activeHours.dnd, root: document.documentElement }));
