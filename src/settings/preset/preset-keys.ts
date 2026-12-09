@@ -37,6 +37,8 @@ export const PRESET_KEYS: readonly string[] = [
   "yui.previous-turn",
   "yui.overheard",
   "yui.relations",
+  "yui.mood",
+  "yui.together",
   // Written once by a card import; the bound pet window consumes it at its next boot.
   "yui.greeting-pending",
 ];
