@@ -40,9 +40,9 @@ hermes --version
 ```
 
 Check: `config path` prints the full path of a file named `config.yaml`; its folder is `<hermes home>`.
-`--version` prints `Hermes Agent v0.23.2` or a later version. This skill was checked on 0.23.2. On
-1.0.0, steps 0 to 2 and 4 were checked; steps 3 and 5 were not run there. On any other version, tell
-the user it has not been checked there.
+`--version` prints `Hermes Agent v1.0.0` or a later version; an older Hermes skips the plugin. On 1.0.0,
+steps 0 to 2 and 4 were checked; steps 3 and 5 were last run on 0.23.2. On any other version, tell the
+user it has not been checked there.
 
 ## 1. Install the plugin from the release
 
@@ -82,9 +82,9 @@ hermes -p <profile> plugins list
 ```
 
 To move to another release, run this step again with that release's tag. `hermes plugins update yui`
-does not move a pinned plugin: it exits 1 and prints the install command to run. On Hermes v0.23.2
-the install also reloads the plugin inside a running gateway, while the connected YUI clients keep
-the copy the gateway loaded at its start until it restarts. After a replacement, skip step 2 when
+does not move a pinned plugin: it exits 1 and prints the install command to run. The install also
+reloads the plugin inside a running gateway, while the connected YUI clients keep the copy the gateway
+loaded at its start until it restarts (measured on Hermes v0.23.2). After a replacement, skip step 2 when
 the profile is already configured and go on to step 3's restart at once.
 
 ## 2. Configure the platform
@@ -244,3 +244,4 @@ Say this to the user, in your words:
 | The character replies, but no expression or tool arrives; no `yui: client tool declared` line | The plugin is from a different release than the app, or `yui` is missing from `platform_toolsets.yui` | Run step 1 with the app's release tag, then steps 2 and 3 |
 | `agent.log` says `yui: refusing to serve` with the host and no key | The host is not `127.0.0.1` and no key is set | Set `platforms.yui.extra.host` to `127.0.0.1`, run step 2, then steps 3 and 4 |
 | After the restart the plugin does not appear as loaded | The plugin failed to load, for example a missing dependency | Read `<hermes home>/logs/errors.log` and report the error text to the user. The fix is not verified |
+| `agent.log` says `requires hermes >=1.0.0, running <version>` | Hermes is older than v1.0.0, so it skips the plugin | Update Hermes Agent to v1.0.0 or later, then step 3 |
