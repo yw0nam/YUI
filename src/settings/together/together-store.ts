@@ -87,6 +87,6 @@ export function createTogetherStore(opts?: { storage?: TogetherStorage }) {
 
 export type TogetherStore = ReturnType<typeof createTogetherStore>;
 
-export function localStorageTogether(key = "yui.together"): TogetherStorage {
-  return localStorageStore<TogetherRecord | null>(key);
+export function localStorageTogether(): TogetherStorage {
+  return localStorageStore<TogetherRecord | null>("yui.together");
 }

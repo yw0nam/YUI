@@ -54,7 +54,10 @@ export interface ActiveMood {
   floor_at: number;
 }
 
-export type MoodStorage = PersistedStorage<MoodRecord | null>;
+/** The stored Mood, or the empty record a cleared one leaves; a reload rejects a stored null. */
+export type StoredMood = MoodRecord | Record<string, never>;
+
+export type MoodStorage = PersistedStorage<StoredMood>;
 
 function isMoodEmotion(v: unknown): v is MoodEmotion {
   return MOOD_EMOTIONS.includes(v as MoodEmotion);
@@ -64,10 +67,16 @@ function isMoodIntensity(v: unknown): v is MoodIntensity {
   return MOOD_INTENSITIES.includes(v as MoodIntensity);
 }
 
-/** The stored record, or null for a value that is not one. */
-function parse(raw: unknown): MoodRecord | null {
+function isMoodRecord(stored: StoredMood): stored is MoodRecord {
+  return "emotion_id" in stored;
+}
+
+/** The stored Mood, the empty record of a cleared one, or null for a value that is neither. */
+function parse(raw: unknown): StoredMood | null {
   if (!isPlainObject(raw)) return null;
-  const { emotion_id, intensity, reason, updated_at } = raw as Record<string, unknown>;
+  const stored = raw as Record<string, unknown>;
+  if (!("emotion_id" in stored)) return {};
+  const { emotion_id, intensity, reason, updated_at } = stored;
   if (!isMoodEmotion(emotion_id) || !isMoodIntensity(intensity)) return null;
   if (typeof reason !== "string" || typeof updated_at !== "number") return null;
   return { emotion_id, intensity, reason, updated_at };
@@ -101,20 +110,20 @@ function readingOf(record: MoodRecord, level: number): ActiveMood {
 
 /** One character's lasting Mood, written by set_mood and read as it decays. */
 export function createMoodStore(opts?: { storage?: MoodStorage }) {
-  const core = createPersistedStore<MoodRecord | null>({
+  const core = createPersistedStore<StoredMood>({
     storage: opts?.storage,
-    defaults: null,
+    defaults: {},
     parse,
     equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
-    clone: (v) => (v === null ? null : { ...v }),
+    clone: (v) => ({ ...v }),
   });
 
   return {
     read(nowMs: number): ActiveMood | null {
-      const record = core.current();
-      if (!record) return null;
-      const level = levelOf(record, nowMs);
-      return level < FLOOR ? null : readingOf(record, level);
+      const stored = core.current();
+      if (!isMoodRecord(stored)) return null;
+      const level = levelOf(stored, nowMs);
+      return level < FLOOR ? null : readingOf(stored, level);
     },
     /** Replaces the record outright, so one write per turn is all a Mood holds. */
     set(
@@ -131,7 +140,7 @@ export function createMoodStore(opts?: { storage?: MoodStorage }) {
       return readingOf(record, levelOf(record, nowMs));
     },
     clear(): void {
-      core.commit(null);
+      core.commit({});
     },
     reloadFromStorage: core.reloadFromStorage,
     subscribe: core.subscribe,
@@ -143,8 +152,8 @@ export type MoodStore = ReturnType<typeof createMoodStore>;
 
 /** `yui.mood` for this window's preset, or for `presetId` when a window shows another character. */
 export function localStorageMood(opts?: { presetId?: string }): MoodStorage {
-  if (!opts?.presetId) return localStorageStore<MoodRecord | null>(MOOD_KEY);
-  return localStorageStore<MoodRecord | null>(resolveStorageKey(MOOD_KEY, opts.presetId), {
+  if (!opts?.presetId) return localStorageStore<StoredMood>(MOOD_KEY);
+  return localStorageStore<StoredMood>(resolveStorageKey(MOOD_KEY, opts.presetId), {
     resolve: false,
   });
 }
