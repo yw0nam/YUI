@@ -388,6 +388,10 @@ describe("createQuickControls — presets", () => {
     act(() => {
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
+    // The open tip takes the first Escape; the next one closes the window.
+    act(() => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
 
     expect(atClose).toEqual([undefined, true]);
   });
