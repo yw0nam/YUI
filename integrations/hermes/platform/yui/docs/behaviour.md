@@ -137,9 +137,9 @@
   schema the chat's own vocabulary carries, whichever tool schema the model saw. Each switch between
   chats whose vocabularies differ rebuilds the gateway's cached agents.
 - Registers the tools the client declares in its `hello.tools` frame and replaces them with each
-  later `tools` frame, under the `yui` toolset: `rate_relation` and `address_character` from every
-  pet window, `yui_run` from every Tauri pet window, and `body_action` and `yui_look_screen` from
-  `main` alone.
+  later `tools` frame, under the `yui` toolset: `rate_relation`, `set_mood` and `address_character`
+  from every pet window, `yui_run` from every Tauri pet window, and `body_action` and
+  `yui_look_screen` from `main` alone.
   Client tools register at hello and at every turn start, and `generate_express` at plugin load
   and at every turn start with the chat's vocabulary; every registration happens again even when
   nothing changed, so a Hermes plugin reload that dropped them is repaired at the next turn start.
@@ -150,8 +150,8 @@
   model calls `body_action` to move the character, `yui_look_screen` to see her screen, and
   `yui_run` to reach her yui API: her state, Threads, terminals, plugins and the guides.
   Each call sends one `tool_call` frame and blocks the handler's worker thread on
-  the `tool_result`: 20 s for `body_action` and `yui_look_screen`, 7 s for `rate_relation` and
-  `address_character`, 75 s for `yui_read_file`, `yui_search_files`, `yui_write_file`
+  the `tool_result`: 20 s for `body_action` and `yui_look_screen`, 7 s for `rate_relation`,
+  `set_mood` and `address_character`, 75 s for `yui_read_file`, `yui_search_files`, `yui_write_file`
   and `yui_edit_file`, 135 s for `yui_exec`, and 125 s for
   `yui_run`, counted from the
   send; the client's own bound is
