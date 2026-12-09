@@ -1,6 +1,7 @@
 /** The stage foot's Mood reader: reuses the window's store for the same preset, or keys its own store to the foot's character. */
 
-import type { ActiveMood, MoodStorage, MoodStore } from "./mood-store";
+import { createActiveMood } from "./active-mood";
+import { createMoodStore, localStorageMood, type MoodStorage, type MoodStore } from "./mood-store";
 
 export interface StageMoodDeps {
   /** The preset id the stage foot names (`boundId ?? active`). */
@@ -18,20 +19,23 @@ export interface StageMoodDeps {
   storageFor?: (presetId: string) => MoodStorage;
 }
 
-export function createStageMood(_deps: StageMoodDeps): {
-  reader: {
-    read(nowMs: number): ActiveMood | null;
-    subscribe(cb: () => void): () => void;
-  };
-  reload(): void;
-  dispose(): void;
-} {
+export function createStageMood(deps: StageMoodDeps) {
+  const { footPresetId, windowPresetId, windowStore, moodSwitch } = deps;
+  const storageFor = deps.storageFor ?? ((presetId: string) => localStorageMood({ presetId }));
+  const reused = footPresetId === windowPresetId;
+  const store = reused ? windowStore : createMoodStore({ storage: storageFor(footPresetId) });
+  const reader = createActiveMood({
+    store,
+    enabled: () => moodSwitch.get().enabled,
+    subscribeEnabled: moodSwitch.subscribe,
+  });
   return {
-    reader: {
-      read: () => null,
-      subscribe: () => () => {},
+    reader,
+    reload(): void {
+      if (!reused) store.reloadFromStorage();
     },
-    reload() {},
-    dispose() {},
+    dispose(): void {
+      if (!reused) store.dispose();
+    },
   };
 }

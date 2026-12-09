@@ -65,12 +65,27 @@ export function StageFoot({
   const now = Date.now();
   const activeMood = mood?.read(now) ?? null;
   const floorAt = activeMood?.floor_at;
-  // One timeout re-renders the Mood away when read-time decay crosses the floor; nothing is written.
+  // One timeout re-renders the Mood away when read-time decay crosses the floor; re-arms if it fires early.
   useEffect(() => {
     if (floorAt === undefined) return;
-    const delay = Math.max(0, floorAt - Date.now());
-    const timer = setTimeout(() => setFloorTick((n) => n + 1), delay);
-    return () => clearTimeout(timer);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const arm = (): void => {
+      const remaining = floorAt - Date.now();
+      timer = setTimeout(
+        () => {
+          if (Date.now() < floorAt) {
+            arm();
+            return;
+          }
+          setFloorTick((n) => n + 1);
+        },
+        Math.max(0, remaining),
+      );
+    };
+    arm();
+    return () => {
+      if (timer !== undefined) clearTimeout(timer);
+    };
   }, [floorAt]);
 
   const state = presetRegistry.get();
@@ -85,12 +100,7 @@ export function StageFoot({
     agentSettings && entry.id === presetIdForWindow() ? agentSettings.current().card : undefined;
   const name = presetDisplayName(entry, { card: ownCard, persona: getPersona?.() });
   const moodLabel = activeMood ? t(`mood.label.${activeMood.emotion_id}.${activeMood.band}`) : null;
-  const moodAriaName =
-    moodLabel && activeMood
-      ? activeMood.reason
-        ? `${moodLabel}, ${activeMood.reason}`
-        : moodLabel
-      : undefined;
+  const reason = activeMood?.reason.trim() ?? "";
 
   return (
     <div ref={footRef} className="yui-settings-stage__foot">
@@ -99,40 +109,45 @@ export function StageFoot({
         <span className="yui-settings-stage__meta">{line}</span>
       </div>
       {activeMood && moodLabel ? (
-        <Popover.Root>
-          <Popover.Trigger className="yui-settings-stage__mood" aria-label={moodAriaName}>
-            <span className="yui-settings-stage__mood-label">{moodLabel}</span>
-            {activeMood.reason ? (
-              <>
-                <span className="yui-settings-stage__mood-sep" aria-hidden="true">
-                  ·
-                </span>
-                <span className="yui-settings-stage__mood-reason">{activeMood.reason}</span>
-              </>
-            ) : null}
-          </Popover.Trigger>
-          {/* Portaled outside the overflow-hidden stage column and anchored to the foot so it clears the docked pet window. */}
-          <Popover.Portal>
-            <Popover.Positioner
-              className="yui-settings-stage__mood-pos"
-              anchor={footRef}
-              side="right"
-              align="end"
-              sideOffset={8}
-              collisionPadding={8}
-              collisionAvoidance={{ side: "none", align: "shift", fallbackAxisSide: "none" }}
+        reason ? (
+          <Popover.Root>
+            <Popover.Trigger
+              className="yui-settings-stage__mood yui-settings-stage__mood--btn"
+              aria-label={`${moodLabel}, ${reason}`}
             >
-              <Popover.Popup className="yui-settings-stage__mood-pop">
-                <Popover.Title className="yui-settings-stage__mood-pop-title">
-                  {moodLabel}
-                </Popover.Title>
-                <Popover.Description className="yui-settings-stage__mood-pop-reason">
-                  {activeMood.reason}
-                </Popover.Description>
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
+              <span className="yui-settings-stage__mood-label">{moodLabel}</span>
+              <span className="yui-settings-stage__mood-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="yui-settings-stage__mood-reason">{reason}</span>
+            </Popover.Trigger>
+            {/* Portaled outside the overflow-hidden stage column and anchored to the foot so it clears the docked pet window. */}
+            <Popover.Portal>
+              <Popover.Positioner
+                className="yui-settings-stage__mood-pos"
+                anchor={footRef}
+                side="right"
+                align="end"
+                sideOffset={8}
+                collisionPadding={8}
+                collisionAvoidance={{ side: "none", align: "shift", fallbackAxisSide: "none" }}
+              >
+                <Popover.Popup className="yui-settings-stage__mood-pop">
+                  <Popover.Title className="yui-settings-stage__mood-pop-title">
+                    {moodLabel}
+                  </Popover.Title>
+                  <Popover.Description className="yui-settings-stage__mood-pop-reason">
+                    {reason}
+                  </Popover.Description>
+                </Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
+        ) : (
+          <span className="yui-settings-stage__mood">
+            <span className="yui-settings-stage__mood-label">{moodLabel}</span>
+          </span>
+        )
       ) : null}
     </div>
   );

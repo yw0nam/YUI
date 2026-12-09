@@ -25,7 +25,7 @@
   border-top: 1px solid var(--yui-edge);
 }
 
-/* Unfolded, name and window state stack directly inside the foot. */
+/* Unfolded, and folded without a Mood, name and window state flow directly inside the foot. */
 .yui-settings-stage__row1 {
   display: contents;
 }
@@ -65,11 +65,10 @@
   align-items: baseline;
   gap: 0.3rem;
   min-width: 0;
-  max-width: calc(100% + 8px);
-  margin: 0 -4px;
-  padding: 0 4px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
   border: 0;
-  border-radius: var(--yui-radius-link);
   background: transparent;
   font: inherit;
   font-size: var(--yui-fs-sub);
@@ -78,17 +77,24 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.yui-settings-stage__mood--btn {
+  max-width: calc(100% + 8px);
+  margin: 0 -4px;
+  padding: 0 4px;
+  border-radius: var(--yui-radius-link);
   cursor: pointer;
   transition: background-color var(--yui-dur-fast) var(--yui-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .yui-settings-stage__mood:hover {
+  .yui-settings-stage__mood--btn:hover {
     background: var(--yui-hover);
   }
 }
 
-.yui-settings-stage__mood:focus-visible {
+.yui-settings-stage__mood--btn:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--yui-accent-soft);
 }
@@ -177,26 +183,18 @@
   }
 }
 
-/* Under 680px tall, the 80px foot folds to two lines: name · state, then Mood · reason. */
+/* Under 680px tall, a foot with no Mood folds to one line (name · state); with a Mood it folds to two lines. */
 @media (height < 680px) {
   .yui-settings-stage__foot {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
-    gap: 2px;
-    padding: 0 1rem;
-  }
-
-  .yui-settings-stage__row1 {
-    display: flex;
+    flex-direction: row;
     align-items: baseline;
-    gap: 0.45rem;
-    min-width: 0;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding: 0 1rem;
   }
 
   .yui-settings-stage__name {
     flex: 0 1 auto;
-    max-width: 55%;
     font-size: var(--yui-fs-head);
     letter-spacing: 0;
   }
@@ -209,6 +207,24 @@
 
   .yui-settings-stage__meta::before {
     content: "· ";
+  }
+
+  .yui-settings-stage__foot:has(.yui-settings-stage__mood) {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .yui-settings-stage__foot:has(.yui-settings-stage__mood) .yui-settings-stage__row1 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .yui-settings-stage__foot:has(.yui-settings-stage__mood) .yui-settings-stage__name {
+    max-width: 55%;
   }
 
   .yui-settings-stage__mood {

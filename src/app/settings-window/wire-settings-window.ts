@@ -22,8 +22,7 @@ import {
   wireStorageSync,
 } from "../../io/window/openers/settings-window";
 import { createLogger } from "../../logger";
-import { createActiveMood } from "../../settings/mood/active-mood";
-import { createMoodStore, localStorageMood } from "../../settings/mood/mood-store";
+import { createStageMood } from "../../settings/mood/stage-mood";
 import type { PageRequest } from "../../settings/panels/settings-pages";
 import { presetIdForWindow } from "../../settings/preset/active-preset";
 import { readBoundPresetId } from "../../settings/preset/bound-preset";
@@ -182,26 +181,17 @@ export async function wireSettingsWindow(deps: {
   const unsubscribeDelegationHistory = delegations.subscribe(() =>
     delegationHistory.reloadFromStorage(),
   );
-  // The foot names the window's own character, which differs from the edited preset while `?edit=` is set.
-  const stagePresetId = boundId ?? presetRegistry.get().active;
-  const stageMoodStore =
-    stagePresetId === presetIdForWindow()
-      ? conversationStores.moodStore
-      : createMoodStore({ storage: localStorageMood({ presetId: stagePresetId }) });
-  const reloadStageMood =
-    stageMoodStore === conversationStores.moodStore
-      ? () => {}
-      : () => stageMoodStore.reloadFromStorage();
-  const stageMood = createActiveMood({
-    store: stageMoodStore,
-    enabled: () => moodSwitch.get().enabled,
-    subscribeEnabled: moodSwitch.subscribe,
+  const stageMood = createStageMood({
+    footPresetId: boundId ?? presetRegistry.get().active,
+    windowPresetId: presetIdForWindow(),
+    windowStore: conversationStores.moodStore,
+    moodSwitch,
   });
 
   const onWindowFocus = (): void => {
     delegations.refresh();
     delegationHistory.reloadFromStorage();
-    reloadStageMood();
+    stageMood.reload();
     quickControls.windowFocused();
   };
   window.addEventListener("focus", onWindowFocus);
@@ -233,7 +223,7 @@ export async function wireSettingsWindow(deps: {
     agentSettings,
     getPersona: quickControlsConfigDefaults(config).getPersona,
     onSettingsChanged: bridge.onSettingsChanged,
-    mood: stageMood,
+    mood: stageMood.reader,
   });
   const panelHost = app.appendChild(document.createElement("div"));
   panelHost.className = "yui-settings-panel";
@@ -391,11 +381,9 @@ export async function wireSettingsWindow(deps: {
   register(unsubscribeDelegationHistory);
   register(() => delegations.dispose());
   register(unsubscribeLocale);
-  if (stageMoodStore !== conversationStores.moodStore) {
-    register(() => stageMoodStore.dispose());
-    register(wireStorageSync([stageMoodStore]));
-    register(bridge.onSettingsChanged(reloadStageMood));
-  }
+  register(stageMood.dispose);
+  register(wireStorageSync([{ reloadFromStorage: stageMood.reload }]));
+  register(bridge.onSettingsChanged(stageMood.reload));
   register(stage.dispose);
   register(
     sendStageSpot({
