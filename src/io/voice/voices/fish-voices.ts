@@ -3,6 +3,7 @@
  * deletes one. Pagination follows `has_more`, falling back to `total`.
  */
 
+import { joinUrl } from "../../../config/server-url";
 import { createLogger } from "../../../logger";
 import type { ServerFailure } from "../../chat/models/server-check";
 import { createDeadlineSignal, untilAborted } from "../deadline";
@@ -45,7 +46,7 @@ export async function listFishVoices(
     const voices: VoiceEntry[] = [];
     for (let page = 1; ; page++) {
       const body = (await fetchPage(
-        `${opts.baseUrl}/model?self=true&page_size=${PAGE_SIZE}&page_number=${page}`,
+        joinUrl(opts.baseUrl, `/model?self=true&page_size=${PAGE_SIZE}&page_number=${page}`),
       )) as {
         total?: unknown;
         has_more?: unknown;
@@ -94,7 +95,7 @@ export async function upsertFishVoice(opts: UpsertVoiceOptions): Promise<string>
     form.append("train_mode", "fast");
     form.append("voices", blob, `voice.${clipExtensionOf(opts.refUrl)}`);
     const res = await untilAborted(
-      fetchImpl(`${opts.baseUrl}/model`, {
+      fetchImpl(joinUrl(opts.baseUrl, "/model"), {
         method: "POST",
         body: form,
         headers: await authHeaders(opts.getApiKey),
@@ -124,7 +125,7 @@ export async function deleteFishVoice(opts: VoicesRequestOptions & { id: string 
   const deadline = createDeadlineSignal(VOICES_REQUEST_TIMEOUT_MS, "Fish voice delete timed out");
   try {
     const res = await untilAborted(
-      fetchImpl(`${opts.baseUrl}/model/${encodeURIComponent(opts.id)}`, {
+      fetchImpl(joinUrl(opts.baseUrl, `/model/${encodeURIComponent(opts.id)}`), {
         method: "DELETE",
         headers: await authHeaders(opts.getApiKey),
         signal: deadline.signal,

@@ -1,5 +1,6 @@
 /** One TTS provider: the shared synth HTTP call, plus the provider's own request, voices and health. */
 
+import { joinUrl } from "../../../config/server-url";
 import type { VoiceSchema } from "../../../contract";
 import { shortHash, voiceIdFromName } from "../../assets/safe-id";
 import type { ServerCheck, ServerFailure } from "../../chat/models/server-check";
@@ -147,7 +148,7 @@ export abstract class TtsProviderAdapter {
       voice: target.voice,
       params: target.params ?? {},
     });
-    const url = `${target.baseUrl.replace(/\/+$/, "")}${request.path}`;
+    const url = joinUrl(target.baseUrl, request.path);
     const key = (await target.getApiKey?.())?.trim() || undefined;
     const deadline = createDeadlineSignal(TTS_SYNTH_TIMEOUT_MS, "TTS request timed out");
     const requestSignal = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal;

@@ -17,7 +17,7 @@ export interface FillerSettings {
 
 export type FillerStorage = PersistedStorage<FillerSettings>;
 
-const LIST_TIERS = [
+export const LIST_TIERS = [
   "first",
   "repeat",
   "long_wait",

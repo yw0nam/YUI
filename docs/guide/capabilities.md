@@ -18,7 +18,7 @@ Each character keeps a Relation toward you and toward every other character. Her
 
 ## Her voice and expressions
 
-She speaks her replies aloud in a voice you choose or import, and her mouth, face, and body follow her words.
+She speaks her replies aloud in a voice you choose or import, and her mouth, face, and body follow her words. Her agent can rewrite the short lines she says while a reply is pending — and her timeout, connection-lost, Threads, and Ask lines — in her own words.
 
 ## She speaks first
 

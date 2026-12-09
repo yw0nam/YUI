@@ -1,5 +1,6 @@
 /** OpenAI: the hosted /v1/audio speech endpoint and its built-in voices. */
 
+import { joinUrl, trimTrailingSlashes } from "../../../config/server-url";
 import type { VoiceSchema } from "../../../contract";
 import { checkServer, type ServerCheck, type ServerFailure } from "../../chat/models/server-check";
 import type { VoiceEntry, VoicesRequestOptions } from "../voices/tts-voices";
@@ -83,7 +84,7 @@ export class OpenAiAdapter extends TtsProviderAdapter {
       return undefined;
     }
     if (url.origin === this.defaultUrl) return undefined;
-    return `${url.origin}${url.pathname}`.replace(/\/$/, "");
+    return trimTrailingSlashes(`${url.origin}${url.pathname}`);
   }
 
   async listVoices(
@@ -100,7 +101,7 @@ export class OpenAiAdapter extends TtsProviderAdapter {
   }): Promise<ServerCheck> {
     // The TTS URL carries no /v1; the speech path adds it.
     return checkServer({
-      baseUrl: `${server.baseUrl.replace(/\/+$/, "")}/v1`,
+      baseUrl: joinUrl(server.baseUrl, "v1"),
       apiKey: server.apiKey,
       fetch: server.fetch,
     });

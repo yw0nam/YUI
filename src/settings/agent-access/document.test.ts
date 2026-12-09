@@ -1,7 +1,7 @@
 /**
  * document.test.ts — the settings document an agent reads and patches.
  *
- * Pins the exposed path set, a direct write, validation through each store's own parse, the allow
+ * Pins the exposed path set, a direct write, validation, the filler phrase limits, the allow
  * rows that wait for the user, and the merge of a partial nested patch.
  */
 
@@ -44,6 +44,15 @@ const EXPOSED_PATHS = [
   "user.name",
   "voice.filler.enabled",
   "voice.filler.language",
+  "voice.filler.phrases.ask_allow",
+  "voice.filler.phrases.ask_choose",
+  "voice.filler.phrases.first",
+  "voice.filler.phrases.long_wait",
+  "voice.filler.phrases.repeat",
+  "voice.filler.phrases.threads_open",
+  "voice.filler.phrases.threads_raise",
+  "voice.filler.phrases.timeout",
+  "voice.filler.phrases.unreachable",
   "voice.one_at_a_time",
   "voice.output",
   "voice.readings",
@@ -228,6 +237,70 @@ describe("applyPatch", () => {
 
     expect(result.direct).toEqual({ "bubble.keep": "error: invalid bubble.keep" });
     expect(stores.bubblePersistSettings.get()).toEqual({ enabled: false });
+  });
+});
+
+describe("voice.filler.phrases", () => {
+  const phrasesOf = (stores: ReturnType<typeof createSettingsStores>) =>
+    (readDocument(stores).voice as { filler: { phrases: Record<string, unknown> } }).filler.phrases;
+
+  it("reads and writes one tier of the current language, and [] clears it", async () => {
+    const stores = createSettingsStores();
+    stores.fillerSettings.setLanguage("en");
+    stores.fillerSettings.setCustomPool("en", { first: ["Hmm."], repeat: ["Wait."] });
+    stores.fillerSettings.setCustomPool("ja", { first: ["うーん…"] });
+
+    expect(phrasesOf(stores)).toMatchObject({
+      first: ["Hmm."],
+      repeat: ["Wait."],
+      timeout: [],
+    });
+
+    const result = await applyPatch(stores, {
+      voice: { filler: { phrases: { first: ["One sec.", "Let me see."] } } },
+    });
+
+    expect(result.direct).toEqual({ "voice.filler.phrases.first": "ok" });
+    expect(stores.fillerSettings.get().customPools).toEqual({
+      en: { first: ["One sec.", "Let me see."], repeat: ["Wait."] },
+      ja: { first: ["うーん…"] },
+    });
+
+    const cleared = await applyPatch(stores, { voice: { filler: { phrases: { first: [] } } } });
+
+    expect(cleared.direct).toEqual({ "voice.filler.phrases.first": "ok" });
+    expect(phrasesOf(stores).first).toEqual([]);
+  });
+
+  it("rejects a list outside the limits, and takes 80 characters and 10 items", async () => {
+    const stores = createSettingsStores();
+    const write = (value: unknown) =>
+      applyPatch(stores, { voice: { filler: { phrases: { first: value } } } });
+
+    for (const value of [
+      [1],
+      [" Hmm."],
+      [""],
+      ["a\nb"],
+      ["x".repeat(81)],
+      Array(11).fill("x"),
+      "Hmm.",
+      null,
+    ]) {
+      const result = await write(value);
+
+      expect(result.direct).toEqual({
+        "voice.filler.phrases.first": "error: invalid voice.filler.phrases.first",
+      });
+      expect(stores.fillerSettings.get().customPools).toEqual({});
+    }
+
+    expect((await write(["x".repeat(80)])).direct).toEqual({
+      "voice.filler.phrases.first": "ok",
+    });
+    expect((await write(Array(10).fill("y"))).direct).toEqual({
+      "voice.filler.phrases.first": "ok",
+    });
   });
 });
 

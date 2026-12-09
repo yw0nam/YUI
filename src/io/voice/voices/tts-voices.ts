@@ -1,5 +1,6 @@
 /** Irodori's `/v1/audio/voices` API — lists, uploads, and deletes reference voices. */
 
+import { joinUrl } from "../../../config/server-url";
 import { createLogger, type Logger } from "../../../logger";
 import type { ServerFailure } from "../../chat/models/server-check";
 import { createDeadlineSignal, untilAborted } from "../deadline";
@@ -121,7 +122,7 @@ export async function listVoices(
 ): Promise<{ kind: "ok"; ids: string[] } | ServerFailure> {
   const log = opts.logger ?? createLogger("tts-voices");
   return runVoiceList(opts, "TTS voice list timed out", log, async (fetchPage) => {
-    const body = (await fetchPage(`${opts.baseUrl}/v1/audio/voices`)) as {
+    const body = (await fetchPage(joinUrl(opts.baseUrl, "/v1/audio/voices"))) as {
       data?: Array<{ id?: unknown }>;
     };
     const ids = (body.data ?? [])
@@ -168,7 +169,7 @@ export async function upsertVoice(opts: UpsertVoiceOptions): Promise<string | un
       deadline.signal,
     );
     const headers = await authHeaders(opts.getApiKey);
-    const voicesUrl = `${opts.baseUrl}/v1/audio/voices`;
+    const voicesUrl = joinUrl(opts.baseUrl, "/v1/audio/voices");
 
     const createForm = new FormData();
     createForm.append("file", blob, filename);
@@ -212,14 +213,11 @@ export async function deleteVoice(opts: VoicesRequestOptions & { id: string }): 
   const deadline = createDeadlineSignal(VOICES_REQUEST_TIMEOUT_MS, "TTS voice delete timed out");
   try {
     const res = await untilAborted(
-      fetchImpl(
-        `${opts.baseUrl.replace(/\/+$/, "")}/v1/audio/voices/${encodeURIComponent(opts.id)}`,
-        {
-          method: "DELETE",
-          headers: await authHeaders(opts.getApiKey),
-          signal: deadline.signal,
-        },
-      ),
+      fetchImpl(joinUrl(opts.baseUrl, `/v1/audio/voices/${encodeURIComponent(opts.id)}`), {
+        method: "DELETE",
+        headers: await authHeaders(opts.getApiKey),
+        signal: deadline.signal,
+      }),
       deadline.signal,
     );
     const detail = res.ok ? "" : await errorDetail(res, deadline.signal);

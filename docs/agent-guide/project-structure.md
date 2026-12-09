@@ -360,11 +360,12 @@ YUI/                                 # The repository: the app, the Rust shell, 
       agent_ingress/                 # The agent-facing HTTP server: signals, avatar RPC, and Threads routes behind the host and origin guard
         threads/                     # The ingress Threads routes: the PUT /threads/<id> parse and its upsert into the ThreadStore
       local_access/                  # Session folder access and command allowances behind the Ask window: the local_* commands, the exec runner, and the local-access-snapshot event
-      process/                       # Process trees and the login-shell PATH shared by the MCP host and local commands
+      process/                       # Process trees, the login-shell PATH shared by the MCP host and local commands, and the exec guard that ends a command when the app is gone
       terminal/                      # The PTY terminals: the terminal_* commands, one Pty per terminal, its ordered input, and the screen reads
       threads/                       # The user's Threads: the model and store, the snapshot commands, and the dated jsonl disk
       preset_file/                   # The preset file (.yui): its manifest and validation, the VRM license inspection, and the PNG card export
       os_event_watcher/              # The OS polling loop: os_event to the webview, the frontmost and idle witness, and the drop-release probe
+    tests/                           # The built app's guard mode, run as a real process
   fixtures/                          # JSON case tables the TS and Rust sanitizer tests both read
   plugins/                           # Plugins, independent of the app runtime: Rust crates (own `plugins-rust` CI job)
     README.md                        # The official plugins for readers, with the browser demo

@@ -121,7 +121,7 @@ describe("pluginLines", () => {
     });
 
     expect(pluginLines(snapshot)).toEqual({
-      tools: [{ name: "echo_args", summary: "" }],
+      tools: [{ name: "echo_args", summary: "", skills: ["hello"] }],
       skills: [
         { name: "hello", description: "Says hello." },
         {
@@ -179,15 +179,16 @@ describe("pluginLines", () => {
 });
 
 describe("findPluginTool", () => {
-  it("finds an enabled plugin's tool and ignores a disabled one's", () => {
+  it("finds an enabled plugin's tool with its plugin, and ignores a disabled one's", () => {
+    const enabled = PLUGIN({ id: "p1", enabled: true, tools: [TOOL()], skills: [] });
     const snapshot = SNAPSHOT({
       plugins: [
-        PLUGIN({ id: "p1", enabled: true, tools: [TOOL()], skills: [] }),
+        enabled,
         PLUGIN({ id: "p2", enabled: false, tools: [TOOL({ name: "hidden_tool" })], skills: [] }),
       ],
     });
 
-    expect(findPluginTool(snapshot, "echo_args")?.name).toBe("echo_args");
+    expect(findPluginTool(snapshot, "echo_args")).toStrictEqual({ tool: TOOL(), plugin: enabled });
     expect(findPluginTool(snapshot, "hidden_tool")).toBeUndefined();
   });
 });

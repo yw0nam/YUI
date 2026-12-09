@@ -521,8 +521,8 @@ An `id` that is not a non-empty string throws.
 
 `yui.plugins` reaches the enabled plugins' tools, in every pet window under Tauri.
 
-- `list()` returns `{ name, summary }` for each enabled tool.
-- `describe(name)` returns the tool's description and JSON input schema, or `error: unknown tool: <name>`.
+- `list()` returns `{ name, summary }` for each enabled tool, plus `skills` — the names of its plugin's skills the `yui_run` description lists — when the plugin has any.
+- `describe(name)` returns the tool's description, JSON input schema and the same `skills`, or `error: unknown tool: <name>`.
 - `call(name, args?)` runs the tool and returns `{ text, images }`. A `null` `args` counts as absent, and `args` that is not an object throws.
 - `add(plugin)` and `remove(name)` change the plugins an agent added, after the user's answer on a Plugin request ([Adding and removing plugins](#adding-and-removing-plugins)).
 
@@ -629,7 +629,7 @@ Each Plugin tool call carries the preset id of the calling window: the host send
 
 A refused topic does not throw: `help()` resolves to `error: ` and the host's text (`src/features/plugins/io/plugins-api.ts`).
 
-- `unknown plugin skill: <topic>` when no declared skill matches.
+- `unknown plugin skill: <topic>` when no declared skill matches, followed by `; skills: ` and the names the `yui_run` description lists.
 - `invalid skill file: <name>/<path>` when the path is not one or two parts of letters, digits, `.`, `_` and `-` (never `.` or `..`) ending in `.md`. It also answers a symlinked folder or file, a file that is not regular, one over 256 KiB, or one that is not UTF-8 text.
 - `unknown skill file: <name>/<path>` when the file is missing.
 
@@ -795,6 +795,8 @@ Unix runs the command with `/bin/sh -c` and Windows with `cmd.exe /d /s /c`; std
 ### Limits and markers
 
 The runner kills the command's process tree after every wait, a normal exit included, and on a timeout or Stop. A timeout answers `timed_out: true` with `exit_code: null`.
+
+On macOS and Linux the command runs under a guard process of the app. When the app ends without quitting (a crash or a force quit), the guard kills the command's process group within about a second. A command that moved itself to another process group or session is not reached, as on a timeout or Stop.
 
 Each stream keeps 16 KiB and the two hold 32 KiB together, cut at a UTF-8 boundary. A cut stream ends with `[output truncated at 16 KiB]`; a stream whose reader outlived the command past the 2 s drain ends with `[output cut: a background process outlived the command]`. Either marker sets `truncated: true`.
 

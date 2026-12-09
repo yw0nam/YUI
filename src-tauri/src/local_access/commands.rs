@@ -99,9 +99,11 @@ pub async fn local_exec(
 ) -> LocalOpResponse {
     let store = app.state::<Arc<LocalAccessStore>>().inner().clone();
     let path = app.state::<Arc<LoginPath>>().inner().ready();
+    let guard = crate::process::guard::exe();
     exec::exec(
         &store,
         path,
+        guard.as_deref(),
         ExecArgs {
             window: window.label(),
             call_id: &call_id,
