@@ -501,10 +501,8 @@ const realFactories: ConfiguredBootstrapFactories = {
     core.setStrolling(locomotion.walker);
     // On the settings stage her framing is the stage's, so the wheel leaves her zoom alone.
     phase1.lockWheelZoom(locomotion.keepsGeometry);
-    const activeMood = wireMood({
-      store: phase1.conversation.moodStore,
-      enabled: () => settings.moodSwitch.get().enabled,
-      subscribeEnabled: settings.moodSwitch.subscribe,
+    wireMood({
+      mood: activeMood,
       renderer,
       hasOutstandingSpeech: () => voice.speechPlayback.hasOutstandingSpeech(),
       register,
