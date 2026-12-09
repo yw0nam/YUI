@@ -77,8 +77,8 @@ Every key, click, and menu that moves her.
 
 | Action | What happens |
 | --- | --- |
-| Step aside | The Character menu's **Step aside**, or the tray's first item: she leaves the screen. Her windows, and the message, Character menu and Ask windows she has open, hide in place; she stops moving and talking, and her own turns wait |
-| Resume | The tray's first item while she is away, or `CmdOrCtrl+Shift+Y`: she comes back where she was |
+| Step aside | The Character menu's **Step aside**, or the tray's first item: she leaves the screen. Her windows, and the message, Character menu and Ask windows she has open, leave the screen where they stand; she stops moving and talking, and her own turns wait |
+| Resume | The tray's first item while she has stepped aside, or `CmdOrCtrl+Shift+Y`: she comes back where she was |
 
 Step aside does not change Do Not Disturb, and it is not kept when YUI restarts. On Windows, **Step aside in presentations** on the Motion and desktop page also steps her aside while a presentation runs; it ends when the presentation does, or on Resume. It is not shown on macOS.
 
@@ -91,6 +91,6 @@ When the screen locks she stops moving and talking until it unlocks, and her win
 | Click-through | The Character menu's **Click-through**: her window ignores the mouse, so clicks reach the app behind her. It is kept across restarts |
 | Tray check | **Click-through** in the tray turns it on or off for every character window at once |
 
-While it is on, the status label reads "Click-through". She takes no mouse clicks then, so reach the text input from the keyboard: press `CmdOrCtrl+Shift+Y`, or `/` while her window has focus, then type.
+While it is on, the status label reads "Click-through". The mouse cannot reach her, so type through the summon hotkey: `CmdOrCtrl+Shift+Y` by default ([change it](../reference/configuration.md)). It shows and focuses her window, then type. `/` works only while her window already has focus.
 
 Next: [Settings](settings.md), [Cards](cards.md), [Plugins](plugins.md).
