@@ -47,6 +47,7 @@ import { createUnifiedChatSwitch } from "../unified/unified-chat-switch";
 import { createFillerSettings } from "../voice/filler-settings";
 import { createReadingsSettings } from "../voice/readings-settings";
 import { createVadSettings, VAD_SILENCE_MAX, VAD_SILENCE_MIN } from "../voice/vad-settings";
+import { FILLER_PHRASE_ROWS } from "./filler-phrase-rows";
 import { getIn } from "./paths";
 import { validate } from "./validate";
 
@@ -152,10 +153,12 @@ export const ROWS: readonly SettingRow[] = [
     scope: "char",
     access: "direct",
     labelKey: "filler.lang_label",
+    note: "phrases below are for this language; [] uses the default; up to 10 lines of 80 characters each",
     values: FILLER_LANGS,
     write: (stores, value) => stores.fillerSettings.setLanguage(value as FillerLang),
     factory: (storage) => createFillerSettings({ storage }),
   }),
+  ...FILLER_PHRASE_ROWS,
   row({
     path: "voice.readings",
     store: "readingsSettings",
