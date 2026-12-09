@@ -87,7 +87,7 @@ globalThis.YUI_MAP =
     {"id":"contract","module":"wiring","label":"contract","role":"TypeScript types of the wire schema between YUI and the backend.","paths":["src/contract"]},
     {"id":"tauri-env","module":"wiring","label":"tauri-env","role":"Detects whether the page runs inside the Tauri runtime.","paths":["src/tauri-env.ts"]},
     {"id":"logger","module":"wiring","label":"logger","role":"Namespaced frontend logger with a runtime level.","paths":["src/logger.ts"]},
-    {"id":"config","module":"settings","label":"config","role":"Loads and validates configs/*.json, holds the reactive snapshot with hot reload, and names the secrets.","paths":["src/config"]},
+    {"id":"config","module":"settings","label":"config","role":"Loads and validates configs/*.json, holds the reactive snapshot with hot reload, names the secrets, and joins a server base URL with a request path.","paths":["src/config"]},
     {"id":"renderer","module":"renderer","label":"renderer core","role":"The three.js scene and frame loop: VRM load and swap, control envelopes into emotion and motion, and the landing, fade and perch animations.","paths":["src/renderer"]},
     {"id":"renderer/camera","module":"renderer","label":"camera","role":"Camera framing: fit to bounds, zoom, orbit, the stage framing, the travel view window and the clamped pixel ratio.","paths":["src/renderer/camera"]},
     {"id":"renderer/expression","module":"renderer","label":"expression","role":"Emotion crossfade, amplitude lip sync, and cursor gaze on the face.","paths":["src/renderer/expression"]},
