@@ -274,6 +274,9 @@ const ja: Record<string, string> = {
   "devtools.advanced.wording_field_screenshot_blocked": "スクリーンショット無効時の注記",
   "devtools.advanced.wording_field_waited_intro_one": "待機リスト冒頭（1件）",
   "devtools.advanced.wording_field_waited_intro": "待機リスト冒頭（複数）",
+  "devtools.advanced.wording_field_mood_direction": "気分の指示",
+  "devtools.advanced.wording_field_mood_direction_ph":
+    "現在の気分をどう表すかの任意ガイド（空にすると送信されません）",
 
   // render-failure fallback
   "root_fallback.settings_title": "設定を読み込めませんでした",

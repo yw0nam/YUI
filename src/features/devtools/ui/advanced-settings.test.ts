@@ -104,7 +104,7 @@ describe("Advanced Settings", () => {
     expect(endpoints.get().chat_model_context_window).toBe("64000");
   });
 
-  it("renders all 13 context-wording fields grouped under Triggers and Status & waiting with locked prefixes and default placeholders", async () => {
+  it("renders all 14 context-wording fields grouped under Triggers and Status & waiting with locked prefixes and default placeholders", async () => {
     await openAdvanced();
 
     expect(screen.queryByRole("heading", { name: "Client context wording" })).not.toBeNull();
@@ -121,10 +121,11 @@ describe("Advanced Settings", () => {
     expect(screen.queryByRole("textbox", { name: "Long session trigger headline" })).not.toBeNull();
     expect(screen.queryByRole("textbox", { name: "Cue note wording" })).not.toBeNull();
 
-    expect(screen.getAllByText("Locked prefix:")).toHaveLength(13);
+    expect(screen.getAllByText("Locked prefix:")).toHaveLength(14);
     expect(screen.getByText("trigger: screen app_switched;")).not.toBeNull();
     expect(screen.getByText("cue note")).not.toBeNull();
     expect(screen.getByText("screenshot source: <source>")).not.toBeNull();
+    expect(screen.getByText("mood direction:")).not.toBeNull();
 
     const waitedOne = screen.queryByRole<HTMLTextAreaElement>("textbox", {
       name: "Waiting list intro (one)",
@@ -132,6 +133,14 @@ describe("Advanced Settings", () => {
     expect(waitedOne).not.toBeNull();
     expect(waitedOne!.placeholder).toBe(
       "1 candidate is still open; the character has not spoken to it yet and may take it up or not",
+    );
+
+    const moodDirection = screen.queryByRole<HTMLTextAreaElement>("textbox", {
+      name: "Mood direction",
+    });
+    expect(moodDirection).not.toBeNull();
+    expect(moodDirection!.placeholder).toBe(
+      "Optional guidance for how the character carries her current mood (leave empty to omit)",
     );
   });
 

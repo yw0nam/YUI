@@ -567,6 +567,16 @@ export interface ClientContext {
     at: number;
     note?: string;
   }[];
+  /** This character's Mood in force; absent while the Mood switch is off or the Mood decayed under its floor. */
+  mood?: {
+    emotion_id: "sad" | "happy" | "relaxed" | "sleepy" | "angry" | "embarrassed";
+    /** The strength after decay: `low`, `medium`, or `high`. */
+    band: "low" | "medium" | "high";
+    reason: string;
+    updated_at: number;
+  };
+  /** The day the character first met the user and the calendar day count; absent until a first meeting. */
+  together?: { first_met_on: string; day: number };
   /** The other open presets' names as the tools accept them, read this turn; absent when none. */
   open_characters?: string[];
   /** The waiting Threads, read this turn; main's window only, on user-started turns. */

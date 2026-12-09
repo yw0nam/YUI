@@ -273,6 +273,9 @@ const ko: Record<string, string> = {
   "devtools.advanced.wording_field_screenshot_blocked": "화면 캡처 차단 안내",
   "devtools.advanced.wording_field_waited_intro_one": "대기 목록 안내 (1개)",
   "devtools.advanced.wording_field_waited_intro": "대기 목록 안내 (여러 개)",
+  "devtools.advanced.wording_field_mood_direction": "기분 지침",
+  "devtools.advanced.wording_field_mood_direction_ph":
+    "현재 기분을 어떻게 드러낼지에 대한 선택 지침 (비워 두면 보내지 않음)",
 
   // render-failure fallback
   "root_fallback.settings_title": "설정을 불러오지 못했어요",

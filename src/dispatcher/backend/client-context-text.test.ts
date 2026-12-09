@@ -327,6 +327,76 @@ describe("renderClientContext — relation line", () => {
   });
 });
 
+describe("renderClientContext — mood and together lines", () => {
+  const MIN = 60_000;
+
+  function mood(
+    over: Partial<NonNullable<ClientContext["mood"]>> = {},
+  ): NonNullable<ClientContext["mood"]> {
+    return {
+      emotion_id: "happy",
+      band: "medium",
+      reason: "Finished the release checklist ahead of lunch",
+      updated_at: NOW - 12 * MIN,
+      ...over,
+    };
+  }
+
+  it("renders the Mood line right after the relation lines", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.relations = [
+      { target: "user", attitude: "warm", delta: 1, why: "", at: NOW },
+      { target: "perlica", attitude: "cold", delta: 0, why: "", at: NOW },
+    ];
+    cc.mood = mood();
+    const lines = renderClientContext(cc, NOW).split("\n");
+    const lastRelation = lines.indexOf("relation: toward perlica cold");
+    expect(lines.slice(lastRelation + 1, lastRelation + 2)).toEqual([
+      'mood: happy (medium, for 12min) — "Finished the release checklist ahead of lunch"',
+    ]);
+  });
+
+  it("renders a mood line only when the context carries a Mood", () => {
+    const moodLines = (cc: ClientContext) =>
+      renderClientContext(cc, NOW)
+        .split("\n")
+        .filter((line) => line.startsWith("mood:"));
+
+    const withMood = baseContext({ kind: "user" });
+    withMood.mood = mood();
+    expect(moodLines(withMood)).toEqual([
+      'mood: happy (medium, for 12min) — "Finished the release checklist ahead of lunch"',
+    ]);
+    expect(moodLines(baseContext({ kind: "user" }))).toEqual([]);
+  });
+
+  it("renders the day together and the first date", () => {
+    const cc = baseContext({ kind: "user" });
+    cc.together = { first_met_on: "2026-11-02", day: 38 };
+    expect(renderClientContext(cc, NOW).split("\n")).toContain(
+      "together: day 38, since 2026-11-02",
+    );
+  });
+
+  it("renders the stored mood direction after the mood line, only when non-empty and a Mood shows", () => {
+    const mooded = baseContext({ kind: "user" });
+    mooded.mood = mood();
+    const directionLines = (cc: ClientContext, wording: { mood_direction?: string }) =>
+      renderClientContext(cc, NOW, wording)
+        .split("\n")
+        .filter((line) => line.startsWith("mood direction:"));
+
+    const wording = { mood_direction: "Keep her mood subtle in tone." };
+    const lines = renderClientContext(mooded, NOW, wording).split("\n");
+    const moodAt = lines.indexOf(
+      'mood: happy (medium, for 12min) — "Finished the release checklist ahead of lunch"',
+    );
+    expect(lines[moodAt + 1]).toBe("mood direction: Keep her mood subtle in tone.");
+    expect(directionLines(baseContext({ kind: "user" }), wording)).toEqual([]);
+    expect(directionLines(mooded, {})).toEqual([]);
+  });
+});
+
 describe("renderClientContext — open characters line", () => {
   const openLine = (names: string[] | undefined) => {
     const cc = baseContext({ kind: "user" });
