@@ -10,6 +10,7 @@
 //!   other  — idle-source error emitted, no panic
 
 use serde::Serialize;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use std::{thread, time::Duration};
@@ -24,6 +25,9 @@ pub const OS_EVENT_CHANNEL: &str = "os_event";
 /// Channel for the drag-drop release signal emitted after `start_dragging()`.
 #[allow(dead_code)] // consumed by platform drop-release probes; dead on unsupported targets
 pub const WINDOW_DROP_RELEASE_CHANNEL: &str = "window_drop_release";
+
+/// The screen lock as last heard from the OS; false until the lock is heard.
+static SCREEN_LOCKED: AtomicBool = AtomicBool::new(false);
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 const POLL_INTERVAL: Duration = Duration::from_secs(5);
@@ -76,11 +80,20 @@ pub fn sanitise_window_title(raw: &str) -> Option<String> {
 
 /// Emits one OS event to the webview (fire-and-forget).
 pub fn emit_os_event(app: &AppHandle, payload: OsEventPayload) -> tauri::Result<()> {
+    if let Some(locked) = pure_helpers::lock_state_of(&payload.event_name) {
+        SCREEN_LOCKED.store(locked, Ordering::Relaxed);
+    }
     let result = app.emit(OS_EVENT_CHANNEL, payload);
     if let Err(e) = &result {
         log::warn!("os_event_emit_failed error={e}");
     }
     result
+}
+
+/// The screen lock as last heard from the OS, false at start.
+#[command]
+pub fn screen_lock_state() -> bool {
+    SCREEN_LOCKED.load(Ordering::Relaxed)
 }
 
 // ─── Window-sit drop: release signal + window list ───────────────────────────

@@ -11,6 +11,7 @@
     "allow-step-aside-resume",
     "allow-step-aside-presentation",
     "allow-step-aside-state",
+    "allow-screen-lock-state",
     "allow-set-tray-click-through"
   ]
 }

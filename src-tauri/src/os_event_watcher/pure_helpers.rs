@@ -21,6 +21,15 @@ pub(super) fn session_event_name(code: u32) -> Option<&'static str> {
     }
 }
 
+/// The lock state an `os_event` name reports, `None` for any other event.
+pub(super) fn lock_state_of(event_name: &str) -> Option<bool> {
+    match event_name {
+        "os_screen_lock" => Some(true),
+        "os_screen_unlock" => Some(false),
+        _ => None,
+    }
+}
+
 const PRESENTATION_REPEAT_POLLS: u32 = 5;
 
 /// Event for a sample: a first presenting sample or any change emits at once, and presenting repeats every fifth poll.
