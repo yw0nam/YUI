@@ -76,7 +76,53 @@ describe("helpText", () => {
       {
         path: "voice.filler.language",
         type: '"ja" | "en" | "ko"',
-        comment: "L(filler.lang_label) [char, direct]",
+        comment:
+          "L(filler.lang_label) [char, direct]; phrases below are for this language; [] uses the default; up to 10 lines of 80 characters each",
+      },
+      {
+        path: "voice.filler.phrases.first",
+        type: "string[]",
+        comment: "L(filler.first_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.repeat",
+        type: "string[]",
+        comment: "L(filler.repeat_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.long_wait",
+        type: "string[]",
+        comment: "L(filler.long_wait_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.timeout",
+        type: "string[]",
+        comment: "L(filler.timeout_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.unreachable",
+        type: "string[]",
+        comment: "L(filler.unreachable_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.threads_open",
+        type: "string[]",
+        comment: "L(filler.threads_open_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.threads_raise",
+        type: "string[]",
+        comment: "L(filler.threads_raise_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.ask_allow",
+        type: "string[]",
+        comment: "L(filler.ask_allow_label) [char, direct]",
+      },
+      {
+        path: "voice.filler.phrases.ask_choose",
+        type: "string[]",
+        comment: "L(filler.ask_choose_label) [char, direct]",
       },
       {
         path: "voice.readings",
