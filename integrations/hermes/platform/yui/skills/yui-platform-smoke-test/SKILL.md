@@ -37,8 +37,10 @@ starts with a `model:` block.
 
 ## 3. Configure the platform
 
-In `~/.hermes/profiles/<profile>/config.yaml`, replace `plugins:` / `  enabled: []` with the block
-below, or add the block at the end when the file has no `plugins:` key:
+In `~/.hermes/profiles/<profile>/config.yaml`, replace the `plugins:` key and every line under it with
+the block below, or add the block at the end when the file has no `plugins:` key. On Hermes v1.0.0 a
+new profile lists the default catalog plugins under `enabled:`; the block drops them so the profile
+stays bare:
 
 ```yaml
 gateway:
