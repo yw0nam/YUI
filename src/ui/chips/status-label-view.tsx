@@ -26,9 +26,9 @@ export interface StatusLabelDraw {
   turn: boolean;
   separator: boolean;
   dot: { shown: boolean; tool?: ToolMark; voice?: VoiceInputState };
-  label: { text: string; shown: boolean };
+  label: { text: string; shown: boolean; kind?: "voice" | "tool" | "notice" };
   action: { shown: boolean; tabIndex: number; label: string; glyph: boolean };
-  dnd: { shown: boolean; text: string };
+  dnd: { shown: boolean; text: string; collapsed: boolean };
   dndSeparator: boolean;
   passthrough: { shown: boolean; text: string };
   passthroughSeparator: boolean;
@@ -116,7 +116,7 @@ export function StatusLabelView({
       </span>
       <span
         className="yui-status__sep"
-        data-voice-sep={voice.shown ? "" : undefined}
+        data-voice-sep={voice.shown && label.kind === "voice" ? "" : undefined}
         hidden={!separator}
         aria-hidden="true"
       />
@@ -127,7 +127,7 @@ export function StatusLabelView({
         data-tool={dot.tool}
         data-voice={dot.voice}
       />
-      <span className="yui-status__label" hidden={!label.shown}>
+      <span className="yui-status__label" data-kind={label.kind} hidden={!label.shown}>
         {label.text}
       </span>
       <button
@@ -149,7 +149,13 @@ export function StatusLabelView({
         />
       </button>
       <span className="yui-status__sep" data-dnd="" hidden={!dndSeparator} aria-hidden="true" />
-      <span className="yui-status__dnd" hidden={!dnd.shown}>
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-label is set only with role="img" while Rest is collapsed */}
+      <span
+        className="yui-status__dnd"
+        hidden={!dnd.shown}
+        role={dnd.collapsed ? "img" : undefined}
+        aria-label={dnd.collapsed ? dnd.text : undefined}
+      >
         <Glyph attrs={{ className: "yui-status__icon", ...ICON_ATTRS }} paths={DND_PATHS} />
         <span className="yui-status__dnd-label">{dnd.text}</span>
       </span>

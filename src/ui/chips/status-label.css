@@ -312,10 +312,25 @@
   margin-left: auto;
 }
 
-/* When Click-through would push the pill past its width cap, sibling segments drop their text
-   and keep their icons (and voice dot) before any label truncates. */
-.yui-status.is-compact-siblings .yui-status__label,
+/* When Click-through would push the pill past its width cap, only voice state and Rest drop their
+   text while keeping icons; notices and tool names never collapse, so Click-through ellipsizes instead. */
+.yui-status.is-compact-siblings .yui-status__label[data-kind="voice"],
 .yui-status.is-compact-siblings .yui-status__sep[data-voice-sep],
 .yui-status.is-compact-siblings .yui-status__dnd-label {
   display: none;
+}
+
+.yui-status.is-truncate-passthrough .yui-status__label {
+  flex: 0 0 auto;
+}
+
+.yui-status.is-truncate-passthrough .yui-status__passthrough {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.yui-status.is-truncate-passthrough .yui-status__passthrough-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

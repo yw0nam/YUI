@@ -12,6 +12,8 @@
  *   (src/io/window/pet/cursor-source.ts) delivers the window-local cursor, and
  *   debounce_samples consecutive interactive samples → ignore=false, CAPTURE.
  *   A null sample (cursor unavailable, document hidden) returns to CAPTURE at once.
+ * - Passthrough hold (`setPassthrough(true)`): stops toggling (including `suspend`)
+ *   and holds `ignore=true` until cleared, while leaving the shared cursor source running.
  *
  * Hysteresis: leaving CAPTURE rejects only when the cursor is outside the box
  * OUTSET by hysteresis_margin_px (within-margin counts as still interactive);

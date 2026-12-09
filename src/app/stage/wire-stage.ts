@@ -24,6 +24,7 @@ export function wireHitTest(deps: {
     moveTarget: window,
     getConfig,
   });
+  if (deps.passthrough) hitTest.setPassthrough(true);
   hitTest.start();
   return hitTest;
 }

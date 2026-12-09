@@ -136,7 +136,7 @@ export function createStatusLabel({
     dot: { shown: false },
     label: { text: "", shown: false },
     action: { shown: false, tabIndex: -1, label: "", glyph: false },
-    dnd: { shown: false, text: "" },
+    dnd: { shown: false, text: "", collapsed: false },
     dndSeparator: false,
     passthrough: { shown: false, text: "" },
     passthroughSeparator: false,
@@ -160,39 +160,64 @@ export function createStatusLabel({
     }
   }
 
-  /** True when Click-through is on and sibling text would overflow the pill or clip a label. */
-  function needsCompactSiblings(): boolean {
-    if (!passthroughOn || el.dataset.wrap === "true") return false;
+  /** True when any visible segment label or the pill itself clips at the pill's width cap. */
+  function overflows(): boolean {
     const lbl = el.querySelector<HTMLElement>(".yui-status__label");
     const dnd = el.querySelector<HTMLElement>(".yui-status__dnd");
     const dndLbl = el.querySelector<HTMLElement>(".yui-status__dnd-label");
     const ptLbl = el.querySelector<HTMLElement>(".yui-status__passthrough-label");
-    const hasSiblingText =
-      (lbl !== null && !lbl.hidden) || (dnd !== null && !dnd.hidden && dndLbl !== null);
-    if (!hasSiblingText) return false;
+    const compact = el.classList.contains("is-compact-siblings");
+    const lblVisible = lbl !== null && !lbl.hidden && !(compact && lbl.dataset.kind === "voice");
+    const dndVisible = dnd !== null && !dnd.hidden && !compact;
     const clipped = (node: HTMLElement | null): boolean =>
       node !== null && !node.hidden && node.scrollWidth > node.clientWidth + 1;
     return (
-      clipped(lbl) ||
-      (dnd !== null && !dnd.hidden && clipped(dndLbl)) ||
+      (lblVisible && clipped(lbl)) ||
+      (dndVisible && clipped(dndLbl)) ||
       clipped(ptLbl) ||
       el.scrollWidth > el.clientWidth + 1
     );
   }
 
-  /** Drops sibling text before any label cuts, and restores it once the pill fits again. */
+  /**
+   * Fits Click-through within the pill cap in order: collapse voice/Rest text (keeping icons and
+   * Rest's accessible name), drop the 5 s hint to the short label, then ellipsize Click-through
+   * so notices and tool names stay visible.
+   */
   function syncCompactSiblings(): void {
     if (measuring) return;
     measuring = true;
     try {
-      if (el.hidden) {
-        el.classList.remove("is-compact-siblings");
-        return;
+      el.classList.remove("is-compact-siblings", "is-truncate-passthrough");
+      const current = draw.get();
+      const fullPassthroughText = passthroughOn
+        ? t(passthroughHint ? "status.click_through_long_hint" : "status.click_through")
+        : current.passthrough.text;
+      if (current.dnd.collapsed || current.passthrough.text !== fullPassthroughText) {
+        draw.set({
+          dnd: { ...current.dnd, collapsed: false },
+          passthrough: { ...current.passthrough, text: fullPassthroughText },
+        });
       }
-      el.classList.remove("is-compact-siblings");
-      if (needsCompactSiblings()) {
+      if (el.hidden || !passthroughOn || el.dataset.wrap === "true") return;
+      if (!overflows()) return;
+
+      const latest = draw.get();
+      const canCollapseVoice = latest.label.shown && latest.label.kind === "voice";
+      const canCollapseDnd = latest.dnd.shown;
+      if (canCollapseVoice || canCollapseDnd) {
         el.classList.add("is-compact-siblings");
+        if (canCollapseDnd) draw.set({ dnd: { ...latest.dnd, collapsed: true } });
+        if (!overflows()) return;
       }
+
+      if (passthroughHint) {
+        const shortText = t("status.click_through");
+        draw.set({ passthrough: { ...draw.get().passthrough, text: shortText } });
+        if (!overflows()) return;
+      }
+
+      el.classList.add("is-truncate-passthrough");
     } finally {
       measuring = false;
     }
@@ -254,6 +279,13 @@ export function createStatusLabel({
         : snapshot.visible
           ? voiceLabel
           : "";
+    const labelKind: StatusLabelDraw["label"]["kind"] = tool
+      ? "tool"
+      : turnNotice
+        ? "notice"
+        : snapshot.visible
+          ? "voice"
+          : undefined;
     const segment = label !== "";
     // A typed turn has no mic to lead its notice, so the notice brings its own mark.
     const turnMark = turnNotice !== null && !tool && !snapshot.visible;
@@ -292,7 +324,7 @@ export function createStatusLabel({
       turn: turnMark,
       separator: segment && (screenOn || captureOn || snapshot.visible || turnMark),
       dot: { shown: segment, ...mark },
-      label: { text: label, shown: segment },
+      label: { text: label, shown: segment, kind: labelKind },
       action: {
         shown: offered !== undefined,
         tabIndex: offered ? 0 : -1,
@@ -300,7 +332,11 @@ export function createStatusLabel({
         glyph: micBlocked,
       },
       // A still segment: no dot, no pulse; it follows the other tells after its own separator.
-      dnd: { shown: dndOn, text: restState ? restTextOf(restState) : draw.get().dnd.text },
+      dnd: {
+        shown: dndOn,
+        text: restState ? restTextOf(restState) : draw.get().dnd.text,
+        collapsed: false,
+      },
       dndSeparator: dndOn && (screenOn || captureOn || snapshot.visible || segment),
       // Still Click-through segment: 5 s onset exit hint, then short label; no dot, no pulse.
       passthrough: {
@@ -354,7 +390,7 @@ export function createStatusLabel({
     cancelFade = afterFadeOut(el, () => {
       cancelFade = null;
       el.hidden = true;
-      el.classList.remove("is-compact-siblings");
+      el.classList.remove("is-compact-siblings", "is-truncate-passthrough");
     });
   }
 

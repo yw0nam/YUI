@@ -468,6 +468,7 @@ const realFactories: ConfiguredBootstrapFactories = {
       renderer,
       cursor,
       getConfig: () => config.get().avatar.hit_test,
+      passthrough: phase1.clickThroughSettings.get().enabled,
     });
     register(hitTest.stop);
     register(
