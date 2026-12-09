@@ -104,6 +104,8 @@ These names belong to declared client tools: `address_character`, `body_action`,
 
 YUI checks `arguments` against the tool's `inputSchema` before it sends a call, and it sends no `arguments` field when that object is empty. It also sends `notifications/cancelled` when a wait has passed or a turn stops ([Client Tools](../reference/client-tools.md)).
 
+### Skills
+
 A skill is `skills/<folder>/SKILL.md`, one level deep. Its frontmatter sits between `---` lines:
 
 ```markdown
