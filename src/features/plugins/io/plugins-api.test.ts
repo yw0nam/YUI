@@ -363,7 +363,15 @@ describe("yui.plugins skill and listing", () => {
   it("skill returns the body, or the error text when the host rejects", async () => {
     await expect(api().skill("hello")).resolves.toBe("# hello");
     const host = fakeHost({ skill: vi.fn(async () => Promise.reject("unknown plugin skill: x")) });
-    await expect(api(host).skill("x")).resolves.toBe("error: unknown plugin skill: x");
+    await expect(api(host).skill("x")).resolves.toBe(
+      "error: unknown plugin skill: x; skills: hello, add-plugin",
+    );
+    const missing = fakeHost({
+      skill: vi.fn(async () => Promise.reject("unknown skill file: hello/x.md")),
+    });
+    await expect(api(missing).skill("hello/x.md")).resolves.toBe(
+      "error: unknown skill file: hello/x.md",
+    );
   });
 
   it("listing names the enabled tools and skills and drops a disabled plugin's", () => {

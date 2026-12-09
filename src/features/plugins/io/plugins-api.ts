@@ -86,6 +86,16 @@ export function createPluginsApi({
     }
   };
 
+  const skill = (name: string): Promise<string> =>
+    host.skill(name).catch((error: unknown) => {
+      const text = failure(error);
+      if (!text.startsWith("error: unknown plugin skill: ")) return text;
+      const names = pluginLines(host.snapshot())
+        .skills.map((entry) => entry.name)
+        .join(", ");
+      return `${text}; skills: ${names}`;
+    });
+
   return {
     methods: {
       list,
@@ -94,7 +104,7 @@ export function createPluginsApi({
       ...createPluginChanges({ host, presetId, request }),
     },
     declaration: PLUGINS_DECLARATION,
-    skill: (name: string): Promise<string> => host.skill(name).catch(failure),
+    skill,
     listing: (): string => {
       const lines = pluginLines(host.snapshot());
       const sentence = (lead: string, entries: string[]) => {
