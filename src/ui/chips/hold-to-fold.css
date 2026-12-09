@@ -1,0 +1,32 @@
+/* YUI hold-to-fold — the neutral perimeter ring a held chip press traces, shared by the signal,
+   Threads and delegation chips. Tokens live in ../tokens.css. */
+
+/* The chip's own box anchors the ring; isolation keeps the ring above the chip's material. */
+.yui-hold-ring-host {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Out of the chip's flow, under its text and badges, and never a pointer target. */
+.yui-hold-ring {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.yui-hold-ring__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A hairline in the neutral text colour: warmth stays a point, and the chip itself never scales. */
+.yui-hold-ring__rect {
+  fill: none;
+  stroke: var(--yui-text-dim);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}

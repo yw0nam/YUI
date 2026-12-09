@@ -83,7 +83,7 @@ describe("createSignalChips", () => {
   const srcOf = (chip: HTMLElement) => chip.querySelector(".yui-sigchip__src")!.textContent;
   const click = (el: Element) => el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   const press = (el: Element, type: "pointerdown" | "pointerup") =>
-    el.dispatchEvent(new Event(type, { bubbles: true }));
+    el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1 }));
 
   it("urgent chips keep a row each and the batched ones share one +N row that expands in place", () => {
     build([

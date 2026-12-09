@@ -36,7 +36,9 @@ function parts(opts: { jelly?: "pending" } = {}) {
     el.animate = vi.fn((frames: Keyframe[], options: KeyframeAnimationOptions) => {
       traces.push({ el, frames, options });
       const pending = options.duration === 560 && opts.jelly === "pending";
-      const finished = pending ? new Promise<Animation>(() => {}) : Promise.resolve<Animation>({});
+      const finished = pending
+        ? new Promise<Animation>(() => {})
+        : Promise.resolve<Animation>({} as Animation);
       return { finished, cancel: vi.fn() } as unknown as Animation;
     }) as never;
   return { parts: { root, panel, content }, traces };

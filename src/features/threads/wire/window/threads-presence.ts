@@ -20,6 +20,8 @@ export function createThreadsPresence(deps: {
     close(): Promise<void>;
     select(tab: ThreadsTab): void;
     hop(): Promise<void>;
+    /** Stops a bounce the window still carries before it takes focus. */
+    cancelBounce?(): void;
   };
   /** Places and shows the window; resolves where the grow starts (window-local px), or null with no chip. */
   show(chip?: ScreenRect, opts?: PresenceOpen): Promise<ScreenRect | null>;
@@ -50,6 +52,7 @@ export function createThreadsPresence(deps: {
           await deps.view.hop();
         } else if (shown) {
           if (tab) deps.view.select(tab);
+          deps.view.cancelBounce?.();
           await deps
             .focus()
             .catch((error) => log.warn("threads_focus_failed", { error: String(error) }));

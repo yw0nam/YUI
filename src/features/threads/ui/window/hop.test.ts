@@ -58,7 +58,9 @@ it("starts the hop from where a live jelly left the panel", async () => {
   el.animate = vi.fn((frames: Keyframe[], options: KeyframeAnimationOptions) => {
     traces.push({ frames, options });
     const pending = options.duration === 560;
-    const finished = pending ? new Promise<Animation>(() => {}) : Promise.resolve<Animation>({});
+    const finished = pending
+      ? new Promise<Animation>(() => {})
+      : Promise.resolve<Animation>({} as Animation);
     return { finished, cancel: vi.fn() } as unknown as Animation;
   }) as never;
   el.getBoundingClientRect = () =>

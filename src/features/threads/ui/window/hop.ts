@@ -2,16 +2,21 @@
 
 import { prefersReducedMotion } from "../../../../ambient/liveliness/tier1";
 import { THREADS_PANEL_INSET_PX } from "../../../../io/window/geometry/threads-position";
-import { run } from "./grow";
+import { cancelBounce, run } from "./grow";
 
 const HOP_MS = 480;
 
 export async function hop(panel: HTMLElement): Promise<void> {
-  if (prefersReducedMotion() || typeof panel.animate !== "function") return;
-  await run(
+  if (prefersReducedMotion() || typeof panel.animate !== "function") {
+    cancelBounce(panel, { recover: false });
+    return;
+  }
+  // A jelly still running would fight the hop; the hop starts from where it left the panel.
+  const sampled = cancelBounce(panel, { recover: false });
+  const handle = run(
     panel,
     [
-      { transform: "translateY(0px)" },
+      { transform: sampled ?? "translateY(0px)" },
       { transform: `translateY(-${THREADS_PANEL_INSET_PX}px)`, offset: 0.35 },
       { transform: "translateY(3px)", offset: 0.7 },
       { transform: "translateY(0px)" },
@@ -19,6 +24,8 @@ export async function hop(panel: HTMLElement): Promise<void> {
     HOP_MS,
     "ease-out",
   );
+  await handle.done;
   // The end frame is the panel at rest; cancelling drops the held fill.
-  for (const anim of panel.getAnimations?.() ?? []) anim.cancel();
+  handle.cancel();
+  panel.style.transformOrigin = "";
 }
