@@ -197,4 +197,61 @@ describe("StageFoot — Mood", () => {
     expect(button!.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(button);
   });
+
+  it("re-arms the floor timer when it fires 1 ms early and removes the Mood line on the final millisecond", () => {
+    vi.useFakeTimers();
+    const t0 = 1_000_000;
+    vi.setSystemTime(t0);
+    const { storage } = memoryMoodStorage();
+    const store = createMoodStore({ storage });
+    const moodSwitch = createFlagSettings(true);
+    const active = store.set(
+      { emotion_id: "embarrassed", intensity: "low", reason: "Spilled tea on the desk" },
+      t0,
+    );
+
+    mountFoot(
+      createActiveMood({
+        store,
+        enabled: () => moodSwitch.get().enabled,
+        subscribeEnabled: moodSwitch.subscribe,
+      }),
+    );
+
+    // Shift wall clock back 1 ms so the armed timeout runs at floor_at - 1 ms.
+    vi.setSystemTime(t0 - 1);
+    act(() => {
+      vi.advanceTimersByTime(active.floor_at - t0);
+    });
+
+    expect(Date.now()).toBe(active.floor_at - 1);
+    expect(
+      screen.queryByRole("button", { name: "A little embarrassed, Spilled tea on the desk" }),
+    ).not.toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    expect(Date.now()).toBe(active.floor_at);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("renders the label alone with no button or popover when the stored reason is empty", () => {
+    const { storage } = memoryMoodStorage();
+    const store = createMoodStore({ storage });
+    const moodSwitch = createFlagSettings(true);
+    store.set({ emotion_id: "happy", intensity: "medium", reason: "" }, Date.now());
+
+    mountFoot(
+      createActiveMood({
+        store,
+        enabled: () => moodSwitch.get().enabled,
+        subscribeEnabled: moodSwitch.subscribe,
+      }),
+    );
+
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText("Happy")).not.toBeNull();
+  });
 });
