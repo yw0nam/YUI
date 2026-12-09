@@ -15,11 +15,14 @@ struct TrayMenuItems {
     quit: MenuItem<tauri::Wry>,
 }
 
-/// Localized labels for the five system tray menu items.
-#[derive(Deserialize)]
+/// Localized labels for the system tray menu items, and the tooltip a hidden character shows.
+#[derive(Clone, Default, Deserialize)]
 pub struct TrayLabels {
-    toggle: String,
+    step_aside: String,
+    resume: String,
     dnd: String,
+    click_through: String,
+    tooltip_stepped_aside: String,
     settings: String,
     terminal: String,
     quit: String,
@@ -27,8 +30,9 @@ pub struct TrayLabels {
 
 #[derive(Debug, PartialEq, Eq)]
 enum TrayAction {
-    ToggleVisibility,
+    StepAside,
     ToggleDnd,
+    ToggleClickThrough,
     OpenSettings,
     OpenTerminal,
     Quit,
@@ -42,13 +46,28 @@ fn tray_icon() -> tauri::Result<tauri::image::Image<'static>> {
 
 fn action_for(menu_id: &str) -> Option<TrayAction> {
     match menu_id {
-        "toggle-visibility" => Some(TrayAction::ToggleVisibility),
         "dnd" => Some(TrayAction::ToggleDnd),
         "settings" => Some(TrayAction::OpenSettings),
         "terminal" => Some(TrayAction::OpenTerminal),
         "quit" => Some(TrayAction::Quit),
         _ => None,
     }
+}
+
+fn first_item_label<'a>(_labels: &'a TrayLabels, _hidden: bool) -> &'a str {
+    ""
+}
+
+fn tray_tooltip<'a>(_labels: &'a TrayLabels, _app_name: &'a str, _hidden: bool) -> &'a str {
+    ""
+}
+
+fn record_click_through(
+    _click_through_windows: &mut std::collections::BTreeSet<String>,
+    _label: &str,
+    _on: bool,
+) -> bool {
+    false
 }
 
 fn toggle_visibility(app: &AppHandle) {
@@ -128,7 +147,7 @@ pub fn set_tray_labels(app: AppHandle, labels: TrayLabels) -> Result<(), String>
         .ok_or_else(|| "tray not set up".to_string())?;
     let mut errors = Vec::new();
     let updates: [(&str, tauri::Result<()>); 5] = [
-        ("toggle", items.toggle.set_text(&labels.toggle)),
+        ("toggle", items.toggle.set_text(&labels.step_aside)),
         ("dnd", items.dnd.set_text(&labels.dnd)),
         ("settings", items.settings.set_text(&labels.settings)),
         ("terminal", items.terminal.set_text(&labels.terminal)),
@@ -236,7 +255,8 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match action_for(event.id().as_ref()) {
-            Some(TrayAction::ToggleVisibility) => toggle_visibility(app),
+            Some(TrayAction::StepAside) => {}
+            Some(TrayAction::ToggleClickThrough) => {}
             Some(TrayAction::OpenSettings) => open_settings(app),
             Some(TrayAction::OpenTerminal) => {
                 if let Err(error) = app.emit("terminal-open", ()) {
@@ -298,12 +318,54 @@ mod tests {
         );
     }
 
+    fn labels() -> TrayLabels {
+        TrayLabels {
+            step_aside: "Step aside".into(),
+            resume: "Resume".into(),
+            dnd: "Do Not Disturb".into(),
+            click_through: "Click-through".into(),
+            tooltip_stepped_aside: "YUI · Stepped aside (click to Resume)".into(),
+            settings: "Settings…".into(),
+            terminal: "Terminal".into(),
+            quit: "Quit YUI".into(),
+        }
+    }
+
     #[test]
-    fn action_for_maps_toggle_visibility() {
+    fn action_for_maps_step_aside() {
+        assert_eq!(action_for("step-aside"), Some(TrayAction::StepAside));
+    }
+
+    #[test]
+    fn action_for_maps_click_through() {
         assert_eq!(
-            action_for("toggle-visibility"),
-            Some(TrayAction::ToggleVisibility)
+            action_for("click-through"),
+            Some(TrayAction::ToggleClickThrough)
         );
+    }
+
+    #[test]
+    fn the_first_item_names_step_aside_or_resume() {
+        assert_eq!(first_item_label(&labels(), false), "Step aside");
+        assert_eq!(first_item_label(&labels(), true), "Resume");
+    }
+
+    #[test]
+    fn the_tooltip_names_resume_only_while_she_is_away() {
+        assert_eq!(tray_tooltip(&labels(), "YUI", false), "YUI");
+        assert_eq!(
+            tray_tooltip(&labels(), "YUI", true),
+            "YUI · Stepped aside (click to Resume)"
+        );
+    }
+
+    #[test]
+    fn the_click_through_check_follows_the_pet_windows_that_report_it() {
+        let mut labels = std::collections::BTreeSet::new();
+        assert!(record_click_through(&mut labels, "main", true));
+        assert!(record_click_through(&mut labels, "pet-mio", true));
+        assert!(record_click_through(&mut labels, "main", false));
+        assert!(!record_click_through(&mut labels, "pet-mio", false));
     }
 
     #[test]

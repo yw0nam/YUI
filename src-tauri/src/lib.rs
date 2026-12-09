@@ -68,6 +68,10 @@ mod threads;
 #[cfg(desktop)]
 mod tray;
 
+// The manual and presentation holds that hide every character window.
+#[cfg(desktop)]
+mod step_aside;
+
 // Lifts AppKit's frame-constrain-to-screen on the pet window (macOS only).
 mod window_frame;
 
