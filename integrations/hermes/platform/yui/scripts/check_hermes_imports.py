@@ -21,7 +21,7 @@ def report(name: str, error: BaseException) -> None:
 def load(name: str) -> bool:
     try:
         importlib.import_module(name)
-    except Exception as error:  # noqa: BLE001 - an import can raise anything, and each failure is the finding
+    except (Exception, SystemExit) as error:  # noqa: BLE001 - an import can raise anything or call sys.exit
         report(name, error)
         return False
     return True
@@ -38,11 +38,8 @@ def main(argv: list[str]) -> int:
     yui = sys.modules["yui"]
     count = 1
 
-    def onerror(name: str) -> None:
-        # walk_packages hands over only the name: import it again for the exception it raises.
-        load(name)
-
-    for module in pkgutil.walk_packages(yui.__path__, "yui.", onerror):
+    # walk_packages imports each package again and calls onerror on failure; the loop already reported it.
+    for module in pkgutil.walk_packages(yui.__path__, "yui.", lambda _name: None):
         if load(module.name):
             count += 1
 
