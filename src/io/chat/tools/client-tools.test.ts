@@ -15,6 +15,7 @@ import { createAddressCharacterTool } from "./address-character";
 import { createAvatarTools } from "./avatar";
 import { type ClientTool, createClientToolRegistry, createClientTools } from "./client-tools";
 import { createGenerateExpressTool } from "./express";
+import { createSetMoodTool } from "./mood";
 import { createRateRelationTool } from "./relation";
 import { stubYuiRunPorts } from "./run/yui-run-test-ports";
 import { createYuiRunTool } from "./run/yui-run-tool";
@@ -191,6 +192,7 @@ describe("docs/reference/client-tools.md catalog", () => {
     const rows = new Set([...catalog.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]));
     const names = createClientTools(vocab(), [
       createRateRelationTool({ store: { rate: vi.fn() }, targets: () => [] }),
+      createSetMoodTool({ store: { set: vi.fn(), clear: vi.fn() } }),
       createAddressCharacterTool({ targets: () => [], record: vi.fn() }),
       ...createAvatarTools(() => null),
       createYuiRunTool(stubYuiRunPorts()),
@@ -199,6 +201,7 @@ describe("docs/reference/client-tools.md catalog", () => {
     expect(names).toEqual([
       "generate_express",
       "rate_relation",
+      "set_mood",
       "address_character",
       "body_action",
       "yui_run",

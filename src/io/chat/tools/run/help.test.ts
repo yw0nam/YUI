@@ -272,7 +272,7 @@ describe("helpText", () => {
       "monitors: { index: number; name?: string; width?: number; height?: number }[]",
     );
     expect(text).toContain(
-      '{ running_since: string; last_together: string | null; characters: { name: string; open: boolean; me: boolean }[]; permissions: { screen_recording: "granted" | "denied" | "unknown" } }',
+      '{ running_since: string; last_together: string | null; characters: { name: string; open: boolean; me: boolean }[]; permissions: { screen_recording: "granted" | "denied" | "unknown" }; mood: { emotion_id: string; intensity: "low" | "medium" | "high"; reason: string; for_min: number } | null; together: { first_met_on: string; day: number } | null }',
     );
 
     // The printed shapes cannot drift from the real docs.
@@ -281,6 +281,13 @@ describe("helpText", () => {
       last_together: string | null;
       characters: { name: string; open: boolean; me: boolean }[];
       permissions: { screen_recording: "granted" | "denied" | "unknown" };
+      mood: {
+        emotion_id: string;
+        intensity: "low" | "medium" | "high";
+        reason: string;
+        for_min: number;
+      } | null;
+      together: { first_met_on: string; day: number } | null;
     }>();
     expectTypeOf<InfoDoc>().toEqualTypeOf<{
       os: "macos" | "windows" | "other";
@@ -305,7 +312,7 @@ describe("helpText", () => {
     );
   });
 
-  it("declares the yui API and nine rules in 10,370 bytes, under 10,432", () => {
+  it("declares the yui API and nine rules in 10,302 bytes, under 10,432", () => {
     expect(main).toContain("declare const yui:");
     expect(main).not.toContain("declare function help(): string;");
     expect(main).toContain("  waiting: {");

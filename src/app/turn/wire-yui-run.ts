@@ -9,9 +9,11 @@ import { createSettingsApi } from "../../io/chat/tools/run/settings-api";
 import { createStateApi } from "../../io/chat/tools/run/state-api";
 import type { YuiRunWindowPorts } from "../../io/chat/tools/run/yui-run-tool";
 import { createTauriScreenSourceProvider } from "../../io/window/capture/tauri-screen";
+import type { ActiveMood } from "../../settings/mood/mood-store";
 import { presetIdForWindow, readPresetList } from "../../settings/preset/active-preset";
 import { readOpenPresetIds } from "../../settings/preset/pet-windows";
 import type { SettingsStores } from "../../settings/settings-stores";
+import type { TogetherReading } from "../../settings/together/together-store";
 import { currentOs } from "../../tauri-env";
 import { t } from "../../ui/i18n";
 import type { wireSpeakerSelection, wireVrmSelection } from "../settings/wire-avatar";
@@ -37,6 +39,9 @@ export function wireYuiRun(deps: {
   asks: Pick<AskQueue, "put" | "remove">;
   name(): string;
   lastTogether: { get(): { at: number | null } };
+  /** The Mood in force; the reader pairs the store with the Mood switch. */
+  mood: { read(nowMs: number): ActiveMood | null };
+  together: { read(nowMs: number): TogetherReading | null };
   vrm: Pick<ReturnType<typeof wireVrmSelection>, "vrmSelection" | "swapVrm">;
   speaker: Pick<ReturnType<typeof wireSpeakerSelection>, "speakerSelection" | "swapSpeaker">;
 }): YuiRunWindowPorts {
@@ -61,6 +66,8 @@ export function wireYuiRun(deps: {
       openIds: readOpenPresetIds,
       selfId: presetIdForWindow,
       screenRecording: async () => invoke<string>("screen_recording_permission"),
+      mood: () => deps.mood.read(Date.now()),
+      together: () => deps.together.read(Date.now()),
     }),
     info: createInfoApi({
       os: currentOs,

@@ -329,12 +329,12 @@ The duration moves only when the posture itself changes or the avatar relocates.
 The line carries the on/off state of every switchable in-app tool the window declares. It is rendered every turn. It holds one `id=state` entry per tool, comma-separated, in declaration order. The values are `on` and `off`:
 
 ```text
-tool switches: relations=on
+tool switches: relations=on, mood=on
 ```
 
 The line names the switch state only. The switch gates the tool's execution, and the client reads it at the moment the call runs. A state line that the request outlives can therefore still end in a refusal.
 
-The line is omitted when the turn declares no switchable tool. Every pet window and the browser build declare `relations`. Tool ids carry the same sanitization as the other sampled fields.
+The line is omitted when the turn declares no switchable tool. Every pet window and the browser build declare `relations` and `mood`. Tool ids carry the same sanitization as the other sampled fields.
 
 ### `previous turn`
 

@@ -56,6 +56,7 @@ import type { SummonHotkey } from "../io/window/pet/summon-hotkey";
 import { subscribeOsEvent } from "../io/window/tauri-listen";
 import { createLogger } from "../logger";
 import { mergeScreen } from "../settings/capture/screen-settings";
+import { createActiveMood } from "../settings/mood/active-mood";
 import type { DelegationChipSettingsStore } from "../settings/panels/delegation-chip-settings";
 import type { SettingsFocus, SettingsPage } from "../settings/panels/settings-pages";
 import { presetIdForWindow, readPresetName } from "../settings/preset/active-preset";
@@ -266,6 +267,11 @@ const realFactories: ConfiguredBootstrapFactories = {
     });
     register(asks.dispose);
     const localAccess = createPetLocalAccessClient();
+    const activeMood = createActiveMood({
+      store: phase1.conversation.moodStore,
+      enabled: () => settings.moodSwitch.get().enabled,
+      subscribeEnabled: settings.moodSwitch.subscribe,
+    });
     const petTools = createPetWindowTools({
       bound: phase1.bound === true,
       footprint,
@@ -276,6 +282,8 @@ const realFactories: ConfiguredBootstrapFactories = {
       },
       relationsEnabled: () => settings.relationsSwitch.get().enabled,
       relations: phase1.conversation.relationsStore,
+      mood: phase1.conversation.moodStore,
+      moodEnabled: () => settings.moodSwitch.get().enabled,
       targets: relations.targets,
       recordAddressed: addressed.record,
       mcpHost,
@@ -289,6 +297,8 @@ const realFactories: ConfiguredBootstrapFactories = {
         asks,
         name: phase1.menuHost.name,
         lastTogether: lastTogetherSettings,
+        mood: activeMood,
+        together: phase1.conversation.togetherStore,
         vrm: phase1.vrm,
         speaker: phase1.speaker,
       }),
