@@ -681,7 +681,7 @@ describe("createQuickControls — card section", () => {
     const notice = sec().querySelector<HTMLElement>(".yui-card__io-notice");
     expect([notice?.hidden, notice?.textContent]).toEqual([
       false,
-      "The voice could not be registered with your TTS, so the new character uses the default voice",
+      "The voice could not be registered with your TTS. Add the character's voice on the Voice page",
     ]);
     expect(sessionStorage.getItem("yui.card-import-notice")).toBe(null);
   });
