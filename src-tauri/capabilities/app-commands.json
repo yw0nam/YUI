@@ -53,7 +53,6 @@
     "allow-terminal-input",
     "allow-terminal-resize",
     "allow-terminal-attach",
-    "allow-terminal-answer",
     "allow-terminal-take-back",
     "allow-terminal-tool-open",
     "allow-terminal-tool-list",

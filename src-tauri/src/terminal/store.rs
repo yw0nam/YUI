@@ -240,7 +240,10 @@ impl<P> TerminalStore<P> {
     }
 
     /// Allow moves access to the request's preset and frees its calls; Deny refuses one call.
-    pub fn answer(&self, request_id: &str, _caller_label: &str, allow: bool) -> Result<(), String> {
+    pub fn answer(&self, request_id: &str, caller_label: &str, allow: bool) -> Result<(), String> {
+        if caller_label != crate::threads_window::LABEL {
+            return Err("error: only the Threads window can answer".into());
+        }
         self.update(|state| {
             let index = state
                 .pending
