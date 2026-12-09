@@ -137,4 +137,32 @@ mod tests {
         );
         assert_eq!(display_path(Path::new("/tmp/plain")), "/tmp/plain");
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn maps_eacces_to_permission_denied_and_eperm_to_os_permission_denied() {
+        let path = Path::new("/tmp/x");
+        let cases = [
+            // EPERM: a TCC refusal.
+            (
+                1,
+                LocalOpResponse::OsPermissionDenied {
+                    path: "/tmp/x".into(),
+                },
+            ),
+            // EACCES: a file-permission refusal.
+            (
+                13,
+                LocalOpResponse::Error {
+                    message: "error: permission denied: /tmp/x".into(),
+                },
+            ),
+        ];
+        for (errno, expected) in cases {
+            assert_eq!(
+                map_io_error(path, std::io::Error::from_raw_os_error(errno)),
+                expected
+            );
+        }
+    }
 }
