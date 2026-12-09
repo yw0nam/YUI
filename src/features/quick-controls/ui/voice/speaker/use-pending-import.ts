@@ -1,7 +1,6 @@
 /** The two-phase import: the pick stages a copy, a naming row names it, Enter uploads it and Esc discards it. */
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { voiceIdFromName } from "../../../../../io/assets/safe-id";
 import { VoiceUploadError } from "../../../../../io/voice/voices/tts-voices";
 import type {
   PickedVoiceImport,
@@ -16,8 +15,6 @@ export function usePendingImport(deps: {
   dropImport: () => Promise<PickedVoiceImport | null>;
   /** Uploads the staged copy under the typed name, then adds the option and selects it. */
   commitImport: (stagedId: string, name: string, details?: VoiceImportDetails) => Promise<void>;
-  /** An id the import may not take: the naming row warns and Enter keeps it open. */
-  isImportBlocked: (id: string) => boolean;
   /** Whether a listed option already holds this id: the naming row warns of the overwrite. */
   hasId: (id: string) => boolean;
   subscribeFileDrop?: SubscribeFileDrop;
@@ -25,7 +22,7 @@ export function usePendingImport(deps: {
   /** Redraws the list around each step, as any list redraw does. */
   repaint: () => void;
 }) {
-  const { dropImport, commitImport, isImportBlocked, hasId, log } = deps;
+  const { dropImport, commitImport, hasId, log } = deps;
   const [state, setState] = useState<{
     pending: PickedVoiceImport | null;
     committing: boolean;
@@ -110,8 +107,7 @@ export function usePendingImport(deps: {
   function commit(name: string, details?: VoiceImportDetails): boolean {
     if (committing.current || pending.current === null) return true;
     const staged = pending.current;
-    const id = (staged.importIdFromName ?? voiceIdFromName)(name);
-    if ((staged.isIdBlocked ?? isImportBlocked)(id)) return false;
+    if (staged.isIdBlocked(staged.importIdFromName(name))) return false;
     // Cleared before the render: a blur fired by the row's removal finds nothing to commit again.
     pending.current = null;
     committing.current = true;
@@ -119,8 +115,7 @@ export function usePendingImport(deps: {
     setState({ pending: null, committing: true, importError: null });
     void (async () => {
       try {
-        if (details) await commitImport(staged.stagedId, name, details);
-        else await commitImport(staged.stagedId, name);
+        await commitImport(staged.stagedId, name, details);
       } catch (err) {
         const message = err instanceof VoiceUploadError && err.serverMessage;
         setState((s) => ({ ...s, importError: message || t("speaker.import_error") }));
@@ -136,9 +131,9 @@ export function usePendingImport(deps: {
 
   // A name whose id matches a listed one replaces that clip, and the seed is the filename: warn live.
   function warnFor(name: string): string | null {
-    const id = (pending.current?.importIdFromName ?? voiceIdFromName)(name);
-    if ((pending.current?.isIdBlocked ?? isImportBlocked)(id))
-      return t(`speaker.import_taken_warn`);
+    if (pending.current === null) return null;
+    const id = pending.current.importIdFromName(name);
+    if (pending.current.isIdBlocked(id)) return t(`speaker.import_taken_warn`);
     return hasId(id) ? t(`speaker.import_overwrite_warn`) : null;
   }
 

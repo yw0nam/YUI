@@ -3,6 +3,7 @@ import { fireEvent } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import type { AvatarOption } from "../../../../../config/validators/avatar/types";
+import { voiceIdFromName } from "../../../../../io/assets/safe-id";
 import type { createVrmSelection } from "../../../../../io/assets/vrm-selection";
 import {
   createSpeakerSelection,
@@ -67,6 +68,9 @@ describe("createQuickControls — speaker section", () => {
   const stagedPick = (stagedId: string, seedName: string): PickedVoiceImport => ({
     stagedId,
     seedName,
+    requiresConsentId: false,
+    importIdFromName: voiceIdFromName,
+    isIdBlocked: () => false,
     discard: vi.fn(async () => {}),
   });
 
@@ -832,7 +836,7 @@ describe("createQuickControls — speaker section", () => {
     await flush();
 
     expect(commitVoiceImport).toHaveBeenCalledOnce();
-    expect(commitVoiceImport).toHaveBeenCalledWith("import-natsume", "My Voice");
+    expect(commitVoiceImport).toHaveBeenCalledWith("import-natsume", "My Voice", undefined);
     expect(spkNamingInput(qc)).toBeNull();
     expect(qc.el.querySelector('.yui-spk[data-spk-id="myvoice"]')).not.toBeNull();
   });

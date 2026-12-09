@@ -30,9 +30,9 @@ export type VoiceImportDetails = Pick<UpsertVoiceOptions, "consent" | "refText">
 export interface PickedVoiceImport {
   stagedId: string;
   seedName: string;
-  requiresConsentId?: boolean;
-  importIdFromName?: (name: string) => string;
-  isIdBlocked?: (id: string) => boolean;
+  requiresConsentId: boolean;
+  importIdFromName: (name: string) => string;
+  isIdBlocked: (id: string) => boolean;
   discard: () => Promise<void>;
 }
 

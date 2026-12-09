@@ -16,7 +16,7 @@ import { useAssetList } from "../../asset-list/use-asset-list";
 import type { Audition } from "./audition";
 import { ConsentImportForm } from "./consent-import-form";
 import { ManualVoiceId } from "./manual-voice-id";
-import { heldElsewhere, removeSpeakerOption } from "./speaker-rules";
+import { removeSpeakerOption } from "./speaker-rules";
 import "./speaker-list.css";
 import { SpeakerRow } from "./speaker-row";
 import { useAudition } from "./use-audition";
@@ -85,8 +85,6 @@ export function SpeakerSection({
     dropImport: dropVoiceImport,
     subscribeFileDrop,
     commitImport: commitVoiceImport,
-    // A provider that keeps the caller's id files the clip under the name-derived id, which must not be another provider's voice.
-    isImportBlocked: (id) => canReuploadVoices() && heldElsewhere(speakerSelection, id),
     hasId: (id) => list.options.some((o) => o.id === id),
     log,
     repaint: list.repaint,
