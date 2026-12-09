@@ -133,8 +133,11 @@ describe("wireDispatcher", () => {
       contextHistory: {} as never,
       overheardStore: {} as never,
       relationsStore: {} as never,
+      moodStore: {} as never,
+      togetherStore: {} as never,
       agentSettings: {} as never,
       relationsSwitch: {} as never,
+      moodSwitch: {} as never,
       guardrailsSettings: {
         subscribe: vi.fn(() => guardrailsOverrideDisposer),
       } as never,

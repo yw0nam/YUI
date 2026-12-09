@@ -108,6 +108,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         tts-params/                  # Each character's TTS parameter values, by provider
       preset/                        # Presets: keys, active preset, registry, card rename sync, and bound windows
       relations/                     # Each preset's relation toward the user and the other presets
+      mood/                          # Each preset's lasting Mood under yui.<id>.mood: its read-time decay, the Mood switch, the switch-aware reader, and the stage foot's reader
+      together/                      # Each preset's first meeting under yui.<id>.together, and the day count from it
       unified/                       # The unified chat window's switch and position
       identity/                      # Who the user is to the character
       threads/                       # The Threads window's own state
@@ -126,7 +128,6 @@ YUI/                                 # The repository: the app, the Rust shell, 
           overheard/                   # What this window has heard of the other open presets
         models/                        # The chat server's model list
         record/                        # The turn-record JSONL log
-        last-emotion/                  # The last emotion a backend cue carried in this window, in memory only
       threads/                         # The Thread store's client
       presence/                        # The user's presence for main's pet window
       mcp-host/                        # The MCP host client, enabled plugin summaries and skills, and the built-in add-plugin skill's name and description (builtin-skill.ts)
@@ -312,6 +313,8 @@ YUI/                                 # The repository: the app, the Rust shell, 
         wire/                        # Wires this pet window's relation shift: the relation store, the Relations switch and the settings preview, and the staging on the stage
       relations/                     # This window's relations wiring
         wire/                        # rate_relation's targets and the ingress relations RPC
+      mood/                          # Her resting face: the Mood in force at its resting weight while no cue owns the face
+        ambient/                     # The resting-face watcher: the Mood read, one floor-crossing timer, and the ease
       settings-visit/                # Her Settings visit onto the settings stage
         ambient/                     # Her travel onto the stage spot and back, the entry pick, and the stage pin
       signals/                       # The signal chips and the inbox-push firing source

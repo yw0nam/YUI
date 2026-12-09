@@ -142,7 +142,9 @@ describe("buildVrmParticipants", () => {
     const emotion: EmotionCrossfade = {
       step: vi.fn(),
       setEmotion: vi.fn(),
-      easeToNeutral: vi.fn(),
+      setRest: vi.fn(),
+      easeToRest: vi.fn(),
+      isAtRest: vi.fn(() => true),
       setRegistry: vi.fn(),
       onVrmLoaded: vi.fn(),
       reset: vi.fn(),

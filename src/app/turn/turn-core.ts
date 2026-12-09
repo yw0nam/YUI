@@ -181,6 +181,8 @@ export async function wireTurnCore(
     signalHistoryStore,
     overheardStore,
     relationsStore,
+    moodStore,
+    togetherStore,
   } = conversation;
   const closenessStores = { relations: relationsStore, relationsSwitch: settings.relationsSwitch };
   const { vrmSelection, loadVrmSerialized } = vrm;
@@ -262,9 +264,12 @@ export async function wireTurnCore(
     contextHistory,
     overheardStore,
     relationsStore,
+    moodStore,
+    togetherStore,
     agentSettings: settings.agentSettings,
     contextWordingSettings: settings.contextWordingSettings,
     relationsSwitch: settings.relationsSwitch,
+    moodSwitch: settings.moodSwitch,
     getCardText: deps.getCardText,
     guardrailsSettings: settings.guardrailsSettings,
     activeHours: phase1.activeHours,

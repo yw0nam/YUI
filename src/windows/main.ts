@@ -171,6 +171,8 @@ async function bootstrap(): Promise<BootstrapHandle> {
     log,
   });
   register(() => disposeCrossWindowSync());
+  // Written after the sync wiring, so the windows already open hear the first meeting.
+  conversationStores.togetherStore.meet(Date.now());
   const unifiedShown = createUnifiedShown({
     switch: settingsStores.unifiedChatSwitch,
     onPetWindowsChanged: windowBridge.onPetWindowsChanged,

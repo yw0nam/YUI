@@ -38,8 +38,10 @@ export function createPanelShell(deps: PanelShellDeps): PanelShell {
     focusFirst();
   }
 
-  function handleDocKeydown(e: KeyboardEvent): void {
+  function handleKeydown(e: KeyboardEvent): void {
     if (!openState || e.key !== "Escape" || !closeWindow) return;
+    // An open layer that took the Escape (a popover, a listbox) closes instead of the window.
+    if (e.defaultPrevented) return;
     // An Escape that cancels an IME composition belongs to the IME (WKWebView reports keyCode 229).
     if (e.isComposing || e.keyCode === 229) return;
     // A modal dialog over the panel owns its keys.
@@ -49,10 +51,11 @@ export function createPanelShell(deps: PanelShellDeps): PanelShell {
     closeWindow();
   }
 
-  document.addEventListener("keydown", handleDocKeydown);
+  // window, not document: a layer's document listener stops the Escape before it can bubble here.
+  window.addEventListener("keydown", handleKeydown);
 
   function dispose(): void {
-    document.removeEventListener("keydown", handleDocKeydown);
+    window.removeEventListener("keydown", handleKeydown);
   }
 
   return { open, dispose };

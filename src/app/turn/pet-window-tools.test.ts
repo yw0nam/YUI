@@ -4,6 +4,7 @@ import type { AvatarExecutor } from "../../io/bridge/inbox/avatar-executor";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { stubYuiRunPorts } from "../../io/chat/tools/run/yui-run-test-ports";
 import { noopScreenCapturer } from "../../io/window/capture/screen-source-provider";
+import { createMoodStore } from "../../settings/mood/mood-store";
 import { createRelationsStore } from "../../settings/relations/relations-store";
 import { createPetWindowTools } from "./pet-window-tools";
 
@@ -45,6 +46,8 @@ function build(capturer = noopScreenCapturer, { bound = false } = {}) {
     },
     relations: createRelationsStore(),
     relationsEnabled: () => true,
+    mood: createMoodStore(),
+    moodEnabled: () => true,
     targets: () => [],
     recordAddressed: vi.fn(),
     mcpHost: {
@@ -169,6 +172,8 @@ it("declares the local tools in main and bound Tauri windows and runs a write th
       screen: { allowRequests: () => true, capturer: noopScreenCapturer },
       relations: createRelationsStore(),
       relationsEnabled: () => true,
+      mood: createMoodStore(),
+      moodEnabled: () => true,
       targets: () => [],
       recordAddressed: vi.fn(),
       mcpHost: {

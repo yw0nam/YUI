@@ -130,6 +130,7 @@ The backend cuts `title` and `summary` to their limits, counting Unicode code po
 |---|---|
 | `tool_call` wait, body action | 15 s on the client, 20 s on the backend adapter |
 | `tool_call` wait, rate_relation | 2 s on the client, 7 s on the backend adapter |
+| `tool_call` wait, set_mood | 2 s on the client, 7 s on the backend adapter |
 | `tool_call` wait, address_character | 2 s on the client, 7 s on the backend adapter |
 | `tool_call` wait, yui_look_screen | 15 s on the client, 20 s on the backend adapter |
 | `tool_call` wait, yui_read_file | 70 s on the client, 75 s on the backend adapter |
@@ -215,7 +216,7 @@ For `tools`:
 
 - Absent when the client declares none. A `tools` frame replaces the list while connected.
 - The `yui_run` description lists the enabled plugin tools and skills ([client-tools.md](client-tools.md#the-lists-in-the-descriptions)), so it changes with the enabled plugins.
-- Every pet window declares `rate_relation` and `address_character`.
+- Every pet window declares `rate_relation`, `set_mood` and `address_character`.
 - A pet window under Tauri also declares `yui_run`.
 - `main` also declares `body_action` and `yui_look_screen`.
 

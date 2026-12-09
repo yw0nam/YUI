@@ -2,7 +2,7 @@
 
 A client tool is a tool YUI runs itself when the backend calls it, and this page is the contract for its built-in tools: arguments, results, the transports that carry each call, and the code that declares and runs it. A backend author reads it to make a call; a client author reads it to add a tool.
 
-Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character`, `rate_relation`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`. `yui_run` reaches everything else through the `yui` API: YUI's settings, state, info, Threads, terminals, plugins and guides.
+Facts the backend needs to judge a turn arrive in `client_context` ([client-context.md](client-context.md)). Declared tools are the actions a reply performs: `generate_express`, `body_action`, `address_character`, `rate_relation`, `set_mood`, `yui_look_screen`, `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec`. `yui_run` reaches everything else through the `yui` API: YUI's settings, state, info, Threads, terminals, plugins and guides.
 
 ```mermaid
 flowchart TB
@@ -10,7 +10,7 @@ flowchart TB
   A --> C["The schema the model reads"]
   A --> D["Tool-call round trip"]
   D --> E["Results, images and unanswered calls"]
-  A --> F["Per-tool contracts: rate_relation, address_character, body_action, yui_look_screen, yui_read_file, yui_write_file, yui_edit_file, yui_search_files, yui_exec, yui_run"]
+  A --> F["Per-tool contracts: rate_relation, set_mood, address_character, body_action, yui_look_screen, yui_read_file, yui_write_file, yui_edit_file, yui_search_files, yui_exec, yui_run"]
   A --> G["Backend capability and adding a tool"]
 ```
 
@@ -21,6 +21,7 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 | `generate_express` | Places an Express cue (face, body motion, voice direction) on the speech around the call | Arguments `emotion_id`, `motion_id`, `voice`, each optional ([cue contract](client-context.md#tool-arguments)). Result: the string `ok` | Responses and Chat Completions as a declared tool. Push as cues inside `render` and `speech` segments | `createGenerateExpressTool` in `src/io/chat/tools/express.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts` |
 | `body_action` | Moves the body: sit on a window's top edge, peek around its edge, move to a named spot, or stand up | Arguments `action` plus the field it needs: `app` for `sit_on_window`, `side` for `peek`, `spot` and an optional `monitor` for `move_to`; `stand` needs none. Result: `ok`, or one of the words `not_found`, `blocked`, `interrupted`, `busy`, `unsupported`, `timeout` after its 15 s wait, or `error: missing field <app\|side\|spot>` and `error: invalid field <app\|side\|spot>` for an absent or invalid argument | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createAvatarTools` in `src/io/chat/tools/avatar.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 | `rate_relation` | Moves this character's relation toward the user or another open character by one small step, with the reason | Arguments `toward`, `delta` and `why`. Result: the attitude word after the change, `clamped: <attitude>` when the cap or the range held the value, or a refusal such as `error: unknown target` ([details](#rate-relation)) | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createRateRelationTool` in `src/io/chat/tools/relation.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
+| `set_mood` | Sets this character's lasting Mood, with a reason, or clears it | Arguments `emotion_id` (one of `sad`, `happy`, `relaxed`, `sleepy`, `angry`, `embarrassed`, or `null` to clear), `intensity` (`low`, `medium` or `high`) and `reason`. Result: `<emotion> (<band>)` such as `happy (medium)`, `neutral` for a clear, or a refusal such as `error: mood is off` ([details](#set_mood)) | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createSetMoodTool` in `src/io/chat/tools/mood.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 | `address_character` | Names the character this reply is for, so that character receives a turn after the reply's playback; a reply without this call ends the characters' exchange | Arguments `to` (string: a name from the `open characters:` line) and optional boolean `handoff`, which passes the user's message to that character to answer. Result: `ok`, `ignored: already addressed <name>`, `error: unknown target` | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createAddressCharacterTool` in `src/io/chat/tools/address-character.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 | `yui_look_screen` | Screenshots a display for the model: the one she is on, or one named by index | Argument `monitor` (integer: the display index from `yui.info.read().monitors`; omit to capture the one she is on). Result: `{ "text": "screenshot of display <n>", "images": [<data URL>] }`, or an `error:` string such as `error: screen capture is off`, `error: screen recording permission is off`, `error: invalid field monitor` or `error: yui_look_screen: monitor must be an integer` | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createLookScreenTool` in `src/io/chat/tools/look-screen.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
 | `yui_run` | Runs a backend script against the `yui` API: YUI's settings, state and info, and the namespaces the window has ([The yui API](#the-yui-api)) | Argument `code` (string: an async function body). Result: a JSON object with `status`, `result` or `error`, `logs`, and the optional `note`, `writes` and `images` ([details](#yui_run)); `error: timed out after 121 s` when the wait passes | Responses, Chat Completions, and Push (`tool_call`/`tool_result`) | `createYuiRunTool` in `src/io/chat/tools/run/yui-run-tool.ts` | `runClientCall` in `src/io/chat/stream/client-tool-run.ts`; on Push the consumer in `src/io/chat/push/tool-calls.ts` |
@@ -48,10 +49,10 @@ Each row gives one tool's purpose, its arguments and result, the transports that
 
 | Window | Tools it hands to `createClientTools` |
 |---|---|
-| Every pet window | `rate_relation` and `address_character`, and under Tauri `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
+| Every pet window | `rate_relation`, `set_mood` and `address_character`, and under Tauri `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
 | `main` | the tools of every pet window, plus `body_action` and `yui_look_screen` |
-| A bound pet window | `rate_relation`, `address_character`, and under Tauri `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
-| The browser build | `rate_relation` and `address_character` |
+| A bound pet window | `rate_relation`, `set_mood`, `address_character`, and under Tauri `yui_run`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files` and `yui_exec` |
+| The browser build | `rate_relation`, `set_mood` and `address_character` |
 
 `main` alone creates the avatar executor, the screen-query ports and the Threads client, so only that window runs `body_action` and `yui_look_screen` and has the `yui.look` and `yui.threads` namespaces.
 
@@ -63,7 +64,7 @@ Under Tauri every pet window has `yui.guide`, `yui.terminal`, `yui.plugins` and 
 
 Every switchable in-app tool is declared in every switch state: the declared set (`tools[]` on Chat Completions and Responses, `hello.tools` on push) is identical whether the switch is on or off, so provider prompt caches keep matching the request prefix.
 
-The switch is read when a call executes, so a tool whose switch went off after the request went out still refuses the call. `rate_relation` answers `error: relations are off` while the Relations switch is off. `yui_look_screen` has no switch: it answers `error: screen capture is off` while `privacy.screen_requests` is off.
+The switch is read when a call executes, so one turned off after the request went out still refuses the call. `rate_relation` answers `error: relations are off` while the Relations switch is off. `set_mood` answers `error: mood is off` while the Mood switch is off. `yui_look_screen` has no switch: it answers `error: screen capture is off` while `privacy.screen_requests` is off.
 
 Each turn's client context carries one `tool switches:` line stating the on/off state of every switchable tool the window declares ([client-context.md](client-context.md)).
 
@@ -91,7 +92,7 @@ Chat Completions nests the schema: `{"type":"function","function":{"name","descr
 
 ### Cost per request
 
-Each request of a turn carries the whole declared set again, round trips included. The main window declares eleven tool schemas: `generate_express`, `rate_relation`, `address_character`, `body_action`, `yui_look_screen`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run`.
+Each request of a turn carries the whole declared set again, round trips included. The main window declares twelve tool schemas: `generate_express`, `rate_relation`, `set_mood`, `address_character`, `body_action`, `yui_look_screen`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run`.
 
 The schema bytes change only when the vocabulary does: the emotion registry, the motion catalog or the user's motion selection, or the TTS provider or its model. Between those changes every request repeats the same prefix, which a provider's prompt cache can match.
 
@@ -292,6 +293,41 @@ In the same section the user sets a value by hand with a slider: the change is l
 
 That reason is reserved for the user: a call whose `why` is `set by the user` answers `error: reserved reason` and changes nothing.
 
+## set_mood
+
+The backend sets this character's lasting Mood: one of six lasting emotions at one of three strengths, with the reason the user reads. The client decays it from the write, and a read reports the strength it has fallen to. The store is `yui.mood`, or `yui.<id>.mood` on a preset other than the default.
+
+### Arguments and result
+
+| Argument | Shape |
+|---|---|
+| `emotion_id` | One of `sad`, `happy`, `relaxed`, `sleepy`, `angry` or `embarrassed`, or `null` to clear |
+| `intensity` | `low`, `medium` or `high` |
+| `reason` | A string; it is made one line, and a longer text is cut to 80 characters |
+
+`emotion_id` is required. A set also takes `intensity` and `reason`; a clear takes `emotion_id: null` and nothing else.
+
+The result is `<emotion> (<band>)` after a set, such as `happy (medium)`, where `<band>` is `low`, `medium` or `high`; a clear answers `neutral`.
+
+One committed call per turn: a second call with the same arguments answers the first result again, and one with other arguments answers `ignored: mood already set this turn` and changes nothing. A call that fails validation spends no allowance, so a valid call may follow it in the same turn.
+
+A call on a turn the user stopped answers `error: turn stopped` and commits nothing. On the push transport a call that arrives after the stopped turn's `turn_end` is not caught yet ([#2474](https://github.com/yw0nam/YUI/issues/2474)).
+
+A refusal is one of these strings:
+
+- `error: mood is off`, while the Mood switch is off
+- `error: emotion_id null takes no other field`, for a clear with any other argument
+- `error: <id> is a beat, not a lasting mood`, for `surprised`, `thinking` or `curious`
+- `error: use emotion_id null to clear`, for `neutral`
+- `error: invalid field emotion_id`, for any other value or an absent one
+- `error: invalid field intensity`, for an `intensity` outside the three
+- `error: invalid field reason`, for a missing, non-string or blank `reason`
+- `error: unknown field <key>`, for an argument the tool does not declare
+
+### The Mood switch
+
+The Mood switch (settings → Together → Mood, on by default, one switch for every preset) turns Moods off as a whole. While it is off, `set_mood` stays declared, carries the switch id `mood`, and answers `error: mood is off`; the stored record is kept and keeps decaying.
+
 ## address_character
 
 The backend names, per reply, which other open character the reply speaks to. `to` names one of the other presets open at that moment (main's active preset and the open pet windows), as the `open characters:` line of the turn lists them ([client-context.md](client-context.md#open-characters)).
@@ -355,7 +391,9 @@ The browser build has no `yui_run`, so it has none of these.
 
 - `yui.settings.read()` returns the exposed settings document: this character's settings and the global ones.
 - `yui.settings.write(patch, { why })` applies a JSON merge patch (RFC 7396) to that document and answers one result per path in the patch. `why` is a string the user reads on the card.
-- `yui.state.read()` returns `running_since`, `last_together`, the `characters` with their `open` and `me` flags, and `permissions.screen_recording`.
+- `yui.state.read()` returns `running_since`, `last_together`, the `characters` with their `open` and `me` flags, `permissions.screen_recording`, and the `mood` and `together` readings.
+- `mood` is `{ emotion_id, intensity, reason, for_min }`, where `intensity` is the decayed band and `for_min` the whole minutes since the write, or `null` when none is in force or the Mood switch is off.
+- `together` is `{ first_met_on, day }`, or `null` before the first meeting.
 - `yui.info.read()` returns `os` as `"macos"`, `"windows"` or `"other"`, and the `bodies`, `voices` and `monitors` a setting can name, each with its id or index.
 
 A yui call that fails returns its error text as a value. Only a wrong argument throws: each namespace checks its own arguments and throws a `TypeError` whose message starts `yui.<namespace>.<method>:`. The guest reads that as `Error: yui.<namespace>.<method>: …`, because the sandbox hands a host rejection over as a plain `Error`.
@@ -548,7 +586,7 @@ The description is read once per turn, when the turn builds its declared tools, 
 
 A plugin tool name resolves against the newest snapshot when the call runs (`plugins-api.ts`; `src/io/mcp-host/enabled-plugins.ts`).
 
-Six client-tool names and the skill name `add-plugin` are reserved. `src/contract/builtin-client-tools.json` lists `address_character`, `body_action`, `generate_express`, `rate_relation`, `yui_look_screen` and `yui_run`, and the MCP host hides a plugin tool that takes one of them.
+Twelve client-tool names and the skill name `add-plugin` are reserved. `src/contract/builtin-client-tools.json` lists `address_character`, `body_action`, `generate_express`, `rate_relation`, `set_mood`, `yui_edit_file`, `yui_exec`, `yui_look_screen`, `yui_read_file`, `yui_run`, `yui_search_files` and `yui_write_file`, and the MCP host hides a plugin tool that takes one of them.
 
 The built-in skill holds `add-plugin`, so the host hides a plugin skill of that name (`src-tauri/src/mcp_host/snapshot.rs`). Plugins resolve in enable order (`enabled_seq`), so the plugin enabled earlier keeps a name two plugins share.
 
@@ -845,7 +883,7 @@ On Chat Completions and Responses every declared schema rides every request, and
 
 ### Hermes api-server
 
-The Hermes api-server does not pass a request's `tools` to its model on either transport, so its backend receives `body_action`, `rate_relation`, `address_character`, `yui_look_screen`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run` on the push transport only. `generate_express` is not declared on push: its cues ride the `render` and `speech` segments.
+The Hermes api-server does not pass a request's `tools` to its model on either transport, so its backend receives `body_action`, `rate_relation`, `set_mood`, `address_character`, `yui_look_screen`, `yui_read_file`, `yui_write_file`, `yui_edit_file`, `yui_search_files`, `yui_exec` and `yui_run` on the push transport only. `generate_express` is not declared on push: its cues ride the `render` and `speech` segments.
 
 Its `/v1/chat/completions` surfaces no tool calls and emits a `hermes.tool.progress` telemetry event with name and status.
 

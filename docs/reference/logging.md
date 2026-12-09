@@ -93,6 +93,7 @@ Turning Relations off leaves any shift already waiting for the cross-window turn
 | `relations_replaced` | `targets` | An ingress `PUT /relations` replaced the window's store; `targets` lists its keys. |
 | `relation_set` | `target`, `value`, `attitude` | The user released a Relations slider at a value other than the stored one. See the field notes below. |
 | `relations_toggle` | `enabled` | The user flipped the Relations switch. |
+| `mood_toggle` | `enabled` | The user flipped the Mood switch. |
 | `relation_shift` | `from`, `to`, `cause`, `steps` | Her relation toward the user crossed into another attitude. See the field notes below. |
 
 Field notes for `relation_rated`:
@@ -307,7 +308,6 @@ The rest runs in the Threads window. `windows/threads-main.ts` boots it, `featur
 | `settings-visit` | `settings_visit_move` | `mode`, `from`, `to`, `ms`, `wallMs?`, `frames?` | A move onto the stage or home ended. `mode` is `carry`, `vanish` (across monitors or over `stage.carry_full_pt`) or `fade` (reduced motion). A carry's `ms` is the curve's time and `wallMs` the time it took, longer while the renderer was paused; a vanish or fade's `ms` is the time it took (`info` level). |
 | `settings-visit` | `settings_visit_placed` | `stageSpot`, `frame`, `px?` | A new stage spot moved her; `frame` is her window's frame in screen points, and `px` marks a write in the settings window's physical px (`info` level). |
 | `settings-visit` | `settings_visit_stayed` | none | A drag or an agent command ran when the settings window showed, so she stays for that session (`info` level). |
-| `settings-visit` | `settings_visit_sulked` | none | The last backend emotion was angry and the stay roll fell under `stage.stay_chance`, so she stays on the desktop and sulks for that session (`info` level). |
 | `settings-visit` | `settings_visit_taken` | none | A drag or an agent move took her off the stage or her carry (`info` level). |
 | `settings-visit` | `settings_visit_home` | none | She arrived home after the window minimised or closed (`info` level). |
 | `settings-visit` | `settings_visit_home_gone` | `spot` | No monitor holds her spot any more, so she goes to the nearest floor (`info` level). |

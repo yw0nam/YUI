@@ -1,8 +1,8 @@
 /**
  * settings-visit — one settings window's session on its pet window. On the window's first stage spot
  * she leaves her desktop spot, travels onto the stage spot and docks: as a native child where the shell links one,
- * else by following each later stage spot herself, then plays one entry clip of her last backend emotion's
- * Entry set. On the stage her window is the stage spot, framed by the renderer's stage framing (her
+ * else by following each later stage spot herself, then plays one entry clip of the Entry set of her Mood in
+ * force. On the stage her window is the stage spot, framed by the renderer's stage framing (her
  * height alone, head-on, no wheel zoom), her feet on its bottom edge, and follows every stage spot the
  * settings window sends. A null stage spot or the close sends her home at her desktop size and framing.
  * She is picked up and carried on her own monitor, her size and framing easing with her, vanishes
@@ -17,8 +17,8 @@
  * move. Her home and that opt-out sit in session storage, so a reload of her window finds the open
  * session again.
  *
- * While the last backend emotion is angry she sulks: she stays on the desktop with `stay_chance`
- * probability, the same opt-out as a drag at the open, else she visits and sulks on the stage.
+ * While her Mood is angry she comes to the stage like any visit, with no entry clip: she plays
+ * `sulk` once docked.
  */
 
 import type { HoldOptions } from "../../../ambient/locomotion/hold/holds";
@@ -101,11 +101,11 @@ export interface SettingsVisitDeps {
   /** Settles once her page is `width` × `height` and the renderer has refit to it. */
   refitTo(width: number, height: number): Promise<void>;
   reducedMotion(): boolean;
-  /** The travel and staying tuning, read at use. */
+  /** The travel and entry tuning, read at use. */
   stage(): StageConfig;
-  /** The last backend emotion, neutral once older than `decayMs`. */
-  lastEmotion(decayMs: number): string;
-  /** A draw in [0, 1) for the stay roll and the entry pick. */
+  /** Her Mood in force: the emotion id, or neutral when none. */
+  mood(): string;
+  /** A draw in [0, 1) for the entry pick. */
   random(): number;
   /** A registered motion's kind. */
   getMotionKind(id: string): MotionKind | undefined;
@@ -412,19 +412,15 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       return;
     }
     /** She stays on the desktop for this window's session. */
-    const stay = (event: "settings_visit_stayed" | "settings_visit_sulked"): void => {
+    const stay = (): void => {
       session = "staying";
       store({ stays: true });
-      log.info(event);
+      log.info("settings_visit_stayed");
     };
-    if (deps.isBusy()) return stay("settings_visit_stayed");
+    if (deps.isBusy()) return stay();
     const stage = deps.stage();
-    const emotion = deps.lastEmotion(stage.emotion_decay_min * 60_000);
-    const angry = emotion === "angry";
-    if (angry && deps.random() < stage.stay_chance) {
-      renderer.playMotion({ id: SULK_MOTION_ID });
-      return stay("settings_visit_sulked");
-    }
+    const mood = deps.mood();
+    const angry = mood === "angry";
     session = "on-stage";
     const id = takeOver();
     // Whoever moves her owns her; on the stage her bounds are the stage spot's, not her desktop spot's.
@@ -450,7 +446,7 @@ export function createSettingsVisit(deps: SettingsVisitDeps): {
       // A trip home that this window interrupted keeps the desktop spot and size she left from.
       home ??= { ...at, ...size };
       store({ home });
-      if (!angry) entry = pickEntry(stage.entry_sets, emotion, lastClips, deps.random);
+      if (!angry) entry = pickEntry(stage.entry_sets, mood, lastClips, deps.random);
       pin.plan((entry && stage.edge_entries[entry.clip]) ?? null);
       await travel(id, target, 1);
     }

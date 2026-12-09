@@ -170,6 +170,28 @@ function renderRelations(relations: ClientContext["relations"], nowMs: number): 
   });
 }
 
+/** The Mood line, and the user's mood direction under it only when they wrote one. */
+function renderMood(
+  mood: ClientContext["mood"],
+  nowMs: number,
+  wording: ContextWordingOverrides | undefined,
+): string[] {
+  if (!mood) return [];
+  const lines = [
+    `mood: ${mood.emotion_id} (${mood.band}, for ${minutesSince(mood.updated_at, nowMs)}min) — "${oneLine(mood.reason)}"`,
+  ];
+  if (wordingOverride(wording, "mood_direction")) {
+    lines.push(renderWordingLine("mood direction: ", "mood_direction", {}, wording));
+  }
+  return lines;
+}
+
+/** The calendar day count and the first date. */
+function renderTogether(together: ClientContext["together"]): string | undefined {
+  if (!together) return undefined;
+  return `together: day ${together.day}, since ${together.first_met_on}`;
+}
+
 function renderOpenCharacters(names: ClientContext["open_characters"]): string | undefined {
   if (!names || names.length === 0) return undefined;
   return `open characters: ${names.map((name) => `"${oneLine(name)}"`).join(", ")}`;
@@ -510,6 +532,9 @@ export function renderClientContext(
   if (body) lines.push(body);
 
   lines.push(...renderRelations(clientContext.relations, nowMs));
+  lines.push(...renderMood(clientContext.mood, nowMs, wording));
+  const together = renderTogether(clientContext.together);
+  if (together) lines.push(together);
 
   const openCharacters = renderOpenCharacters(clientContext.open_characters);
   if (openCharacters) lines.push(openCharacters);

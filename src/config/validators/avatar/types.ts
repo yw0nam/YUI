@@ -210,7 +210,7 @@ export interface EdgeEntry {
   play_ms?: number;
 }
 
-/** Her travel onto the settings stage and back, her entry on it, and her staying away from it. */
+/** Her travel onto the settings stage and back, and her entry on it. */
 export interface StageConfig {
   /** Shortest carry (ms). */
   carry_ms: number;
@@ -218,10 +218,6 @@ export interface StageConfig {
   carry_extra_ms: number;
   /** Distance (logical pt) at which a carry takes its full time; a longer move vanishes and appears. */
   carry_full_pt: number;
-  /** Chance [0, 1] that she stays on the desktop while the last backend emotion is angry. */
-  stay_chance: number;
-  /** Minutes after which the last backend emotion counts as neutral. */
-  emotion_decay_min: number;
   /** Entry sets by name; an emotion in no set takes `plain`. */
   entry_sets: Record<string, EntrySet> & { plain: EntrySet };
   /** Entry clips that play pinned at her window's right edge, by motion id. */

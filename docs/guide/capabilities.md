@@ -16,6 +16,8 @@ She answers in a speech bubble or the message window. With two or more character
 
 Each character keeps a Relation toward you and toward every other character. Her backend moves it with the `rate_relation` tool, and you can also set it by hand on the Body page. With **Relations** off, no one is rated.
 
+Her backend can also give her a lasting Mood with the `set_mood` tool. It fades by itself, shows under her name on the Settings stage, and colours her resting face. The **Mood** switch on the Together page turns it off.
+
 ## Her voice and expressions
 
 She speaks her replies aloud in a voice you choose or import, and her mouth, face, and body follow her words. Her agent can rewrite the short lines she says while a reply is pending — and her timeout, connection-lost, Threads, and Ask lines — in her own words.

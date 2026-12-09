@@ -33,6 +33,10 @@ export interface ContextProviders {
   getOverheard?: () => OverheardBlock[];
   /** This character's relation toward each rated target, read once per turn. */
   getRelations?: () => ClientContext["relations"];
+  /** This character's Mood in force, read once per turn. */
+  getMood?: () => ClientContext["mood"];
+  /** This character's first meeting and day count, read once per turn. */
+  getTogether?: () => ClientContext["together"];
   /** The other open presets' names, read once per turn. */
   getOpenCharacters?: () => string[];
   /** The waiting Threads, read once per turn. */
@@ -366,6 +370,8 @@ export async function buildContext(
   const switches = providers.getToolSwitches?.();
   const overheard = providers.getOverheard?.() ?? [];
   const relations = providers.getRelations?.();
+  const mood = providers.getMood?.();
+  const together = providers.getTogether?.();
   const openCharacters = providers.getOpenCharacters?.();
   const threadsWaiting = providers.getThreadsWaiting?.();
   const rest = providers.getRest?.();
@@ -387,6 +393,17 @@ export async function buildContext(
       ? { overheard: overheard.map(({ preset, name, entries }) => ({ preset, name, entries })) }
       : {}),
     ...(relations?.length ? { relations } : {}),
+    ...(mood
+      ? {
+          mood: {
+            emotion_id: mood.emotion_id,
+            band: mood.band,
+            reason: mood.reason,
+            updated_at: mood.updated_at,
+          },
+        }
+      : {}),
+    ...(together ? { together } : {}),
     ...(openCharacters?.length ? { open_characters: openCharacters } : {}),
     ...(userTurn && threadsWaiting && threadsWaiting.total > 0
       ? { threads_waiting: threadsWaiting }

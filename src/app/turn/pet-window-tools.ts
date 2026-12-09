@@ -9,6 +9,7 @@ import { createAddressCharacterTool } from "../../io/chat/tools/address-characte
 import { createAvatarTools, createLookApi } from "../../io/chat/tools/avatar";
 import type { ClientTool } from "../../io/chat/tools/client-tools";
 import { createLookScreenTool } from "../../io/chat/tools/look-screen";
+import { createSetMoodTool } from "../../io/chat/tools/mood";
 import { createRateRelationTool } from "../../io/chat/tools/relation";
 import type { RequestPlugin } from "../../io/chat/tools/run/plugin-request-frame";
 import { createWaitingApi, type WaitingItem } from "../../io/chat/tools/run/waiting-api";
@@ -19,6 +20,7 @@ import type { McpHost } from "../../io/mcp-host/mcp-host";
 import type { ThreadsClient } from "../../io/threads/threads-client";
 import type { ReadFootprint } from "../../io/window/geometry/footprint";
 import type { ScreenMonitor } from "../../io/window/geometry/screen-geometry";
+import type { MoodStore } from "../../settings/mood/mood-store";
 import { type PresetEntry, presetIdForWindow } from "../../settings/preset/active-preset";
 import type { RelationsStore } from "../../settings/relations/relations-store";
 import { isTauri } from "../../tauri-env";
@@ -42,6 +44,10 @@ export function createPetWindowTools(deps: {
   relations: RelationsStore;
   /** The Relations switch, read when a call runs. */
   relationsEnabled: () => boolean;
+  /** This character's lasting Mood that set_mood writes and clears. */
+  mood: Pick<MoodStore, "set" | "clear">;
+  /** The Mood switch, read when a call runs. */
+  moodEnabled: () => boolean;
   /** The other open presets rate_relation can name. */
   targets: () => PresetEntry[];
   /** Records the reply's recipient for the addressed producer; returns the id recorded earlier, if any. */
@@ -79,11 +85,15 @@ export function createPetWindowTools(deps: {
     targets: deps.targets,
     enabled: deps.relationsEnabled,
   });
+  const mood = createSetMoodTool({
+    store: deps.mood,
+    enabled: deps.moodEnabled,
+  });
   const address = createAddressCharacterTool({
     targets: deps.targets,
     record: deps.recordAddressed,
   });
-  if (!isTauri()) return { tools: [rate, address], setLocomotion() {}, setWaiting() {} };
+  if (!isTauri()) return { tools: [rate, mood, address], setLocomotion() {}, setWaiting() {} };
   const namespaces = {
     guide: createGuideApi(),
     terminal: createTerminalApi({ presetId: presetIdForWindow, invoke }),
@@ -98,6 +108,7 @@ export function createPetWindowTools(deps: {
   };
   const tools = [
     rate,
+    mood,
     address,
     ...(deps.bound ? [] : [...createAvatarTools(getExecutor), createLookScreenTool(screen)]),
     createYuiRunTool({ ...deps.run, namespaces }),
