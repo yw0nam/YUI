@@ -41,13 +41,15 @@ const fakeCursor = () => {
 const setupHitTest = (opts: {
   hit?: (x: number, y: number) => boolean;
   overlays?: Record<string, DOMRect[]>;
+  passthrough?: boolean;
 }) => {
+  const order: string[] = [];
   const controller = {
-    start: vi.fn(),
+    start: vi.fn(() => void order.push("start")),
     stop: vi.fn(),
     suspend: vi.fn(),
     resume: vi.fn(),
-    setPassthrough: vi.fn(),
+    setPassthrough: vi.fn((on: boolean) => void order.push(`passthrough:${on}`)),
     setMoving: vi.fn(),
   };
   createHitTestController.mockImplementation(() => controller);
@@ -62,10 +64,12 @@ const setupHitTest = (opts: {
     renderer: { hitTest: opts.hit ?? (() => false) },
     cursor,
     getConfig: knobs,
+    ...(opts.passthrough !== undefined ? { passthrough: opts.passthrough } : {}),
   });
   return {
     hitTest,
     controller,
+    order,
     cursor,
     querySelectorAll,
     isOverInteractive: createHitTestController.mock.calls[0][0].isOverInteractive,
@@ -141,6 +145,11 @@ describe("wireHitTest", () => {
     const opts = createHitTestController.mock.calls[0][0];
     expect(opts.moveTarget).toBe(window);
     expect(opts.cursor).toBe(s.cursor);
+  });
+
+  it("sets passthrough before start when booted with passthrough on", () => {
+    const s = setupHitTest({ passthrough: true });
+    expect(s.order).toEqual(["passthrough:true", "start"]);
   });
 });
 

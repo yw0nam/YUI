@@ -148,11 +148,17 @@ it.each([
     "a close request",
     false,
     (h: ReturnType<typeof wired>) => h.deliver({ type: "close", id: "main#1" }),
+    [],
   ],
-  ["Esc", true, () => press("Escape")],
-  ["Step aside", false, () => pill("step_aside")?.click()],
-  ["its window losing focus", false, (h: ReturnType<typeof wired>) => h.blur()],
-])("on %s stops click-through, hides and reports closed with refocus %s", async (_name, refocus, act) => {
+  ["Esc", true, () => press("Escape"), []],
+  [
+    "Step aside",
+    false,
+    () => pill("step_aside")?.click(),
+    [["emit", { type: "action", id: "main#1", action: "stepAside" }]],
+  ],
+  ["its window losing focus", false, (h: ReturnType<typeof wired>) => h.blur(), []],
+])("on %s stops click-through, hides and reports closed with refocus %s", async (_name, refocus, act, extra) => {
   const handle = wired();
   handle.deliver(open(1));
   await handle.shown(1);
@@ -160,12 +166,9 @@ it.each([
 
   act(handle);
 
-  await vi.waitFor(() => expect(handle.calls.length).toBeGreaterThanOrEqual(3));
-  expect(handle.calls.slice(0, 3)).toEqual([
-    "stop",
-    "hide",
-    ["emit", { type: "closed", id: "main#1", refocus }],
-  ]);
+  const expected = ["stop", "hide", ["emit", { type: "closed", id: "main#1", refocus }], ...extra];
+  await vi.waitFor(() => expect(handle.calls).toHaveLength(expected.length));
+  expect(handle.calls).toEqual(expected);
 });
 
 it("flips a toggle at once on each press, before the pet sends its state", async () => {

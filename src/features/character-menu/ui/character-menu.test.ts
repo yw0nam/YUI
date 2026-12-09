@@ -577,3 +577,27 @@ it("redraws an open Rest list at 08:00 without a click, offering Until tonight a
 
   expect([before, labels("right").includes("Until tonight")]).toEqual([false, true]);
 });
+
+it("closes with refocus false and then calls stepAside when Step aside is picked", async () => {
+  const { menu, actions, restore, order } = build();
+  await menu.open();
+
+  click("step_aside");
+
+  await vi.waitFor(() => expect(order).toEqual(["restore", "stepAside"]));
+  expect(restore).toHaveBeenCalledExactlyOnceWith({ refocus: false });
+  expect(actions.stepAside).toHaveBeenCalledOnce();
+  expect(menu.isOpen()).toBe(false);
+});
+
+it("sets clickThrough and closes the menu when Click-through is picked", async () => {
+  const { menu, actions, restore } = build({ clickThrough: false });
+  await menu.open();
+
+  click("click_through");
+
+  expect(actions.clickThrough).toHaveBeenCalledExactlyOnceWith(true);
+  expect(menuRoot().hidden).toBe(true);
+  await vi.waitFor(() => expect(restore).toHaveBeenCalledOnce());
+  expect(menu.isOpen()).toBe(false);
+});

@@ -13,6 +13,7 @@ export function wireHitTest(deps: {
   renderer: Pick<Renderer, "hitTest">;
   cursor: CursorSource;
   getConfig: () => HitTestKnobs;
+  passthrough?: boolean;
 }): HitTestController {
   const { root, renderer, cursor, getConfig } = deps;
   const hitTest = createHitTestController({

@@ -431,6 +431,16 @@ describe("createHitTestController — setPassthrough", () => {
     expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[false]]);
     s.c.stop();
   });
+
+  it("passthrough set before start() sends ignore: true and never false", async () => {
+    const s = setup({ interactive: () => true });
+    s.c.setPassthrough(true);
+    s.c.start();
+    await flushIpc();
+
+    expect(s.win.setIgnoreCursorEvents.mock.calls).toEqual([[true]]);
+    s.c.stop();
+  });
 });
 
 // ─── createTauriHitTestWindow — IPC contract ──────────────────────────────────
