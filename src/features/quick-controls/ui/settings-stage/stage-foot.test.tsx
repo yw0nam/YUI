@@ -14,6 +14,7 @@ import { createFlagSettings } from "../../../../settings/persisted-store";
 import { createPetWindows } from "../../../../settings/preset/pet-windows";
 import { createPresetRegistry } from "../../../../settings/preset/preset-registry";
 import { setLocale } from "../../../../ui/i18n";
+import { createPanelShell } from "../panel-shell";
 import { StageFoot } from "./stage-foot";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -36,10 +37,13 @@ function memoryMoodStorage(): { storage: MoodStorage; writes: () => number } {
   };
 }
 
-function mountFoot(mood: {
-  read(nowMs: number): ActiveMood | null;
-  subscribe(cb: () => void): () => void;
-}) {
+function mountFoot(
+  mood: {
+    read(nowMs: number): ActiveMood | null;
+    subscribe(cb: () => void): () => void;
+  },
+  container?: HTMLElement,
+) {
   return render(
     <StageFoot
       presetRegistry={createPresetRegistry()}
@@ -48,6 +52,7 @@ function mountFoot(mood: {
       onSettingsChanged={() => () => {}}
       mood={mood}
     />,
+    container ? { container } : undefined,
   );
 }
 
@@ -196,6 +201,50 @@ describe("StageFoot — Mood", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(button!.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(button);
+  });
+
+  it("the first Escape closes the Mood popover and leaves Settings open; the next closes the window", async () => {
+    const closeWindow = vi.fn();
+    const onClose = vi.fn();
+    const root = document.body.appendChild(document.createElement("div"));
+    const shell = createPanelShell({ root, closeWindow, onOpen: () => {}, onClose });
+    shell.open();
+    const { storage } = memoryMoodStorage();
+    const store = createMoodStore({ storage });
+    const moodSwitch = createFlagSettings(true);
+    store.set({ emotion_id: "happy", intensity: "medium", reason: REASON_80 }, Date.now());
+
+    mountFoot(
+      createActiveMood({
+        store,
+        enabled: () => moodSwitch.get().enabled,
+        subscribeEnabled: moodSwitch.subscribe,
+      }),
+      root,
+    );
+
+    const button = screen.queryByRole("button", { name: `Happy, ${REASON_80}` });
+    expect(button).not.toBeNull();
+
+    await act(async () => {
+      fireEvent.click(button!);
+    });
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+
+    await act(async () => {
+      fireEvent.keyDown(document.activeElement ?? button!, { key: "Escape", bubbles: true });
+    });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(closeWindow).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.keyDown(button!, { key: "Escape", bubbles: true });
+    });
+
+    expect(closeWindow).toHaveBeenCalledTimes(1);
+    shell.dispose();
   });
 
   it("re-arms the floor timer when it fires 1 ms early and removes the Mood line on the final millisecond", () => {
