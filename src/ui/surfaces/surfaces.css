@@ -141,12 +141,14 @@
   .yui-chip-column {
     transition-property: opacity;
   }
-  .yui-bubble,
   .yui-input {
     transition-duration: var(--yui-dur-fast) !important;
     transition-property: opacity !important;
   }
+  /* The aside keeps its visibility delay under the fade; the bubble drops only vertical motion. */
   .yui-bubble {
+    transition-duration: var(--yui-dur-fast) !important;
+    transition-property: opacity, visibility !important;
     /* Drop only vertical slide/scale — keep horizontal centering (-50%) */
     transform: translateX(-50%) !important;
   }
@@ -156,7 +158,6 @@
     transform: translateX(-50%) !important;
   }
   .yui-bubble__caret,
-  .yui-bubble__next,
   .yui-bubble__float,
   .yui-bubble__think-text.is-live::after {
     animation: none !important;
@@ -192,7 +193,8 @@
   pointer-events: none; /* Display-only — passthrough for character drag */
   transition:
     opacity var(--yui-dur) var(--yui-ease),
-    transform var(--yui-dur) var(--yui-ease);
+    transform var(--yui-dur) var(--yui-ease),
+    visibility 0s;
 }
 
 /* The cloud frame draws the plate, the outline and the float; the box holds only its content. */
@@ -259,11 +261,6 @@
   transform: translateX(-50%) scale(1);
 }
 
-/* While a Command reply or the command list shows, the bubble steps aside; its line keeps playing and typing underneath. */
-.yui-ui:has(.yui-cmd-reply:not([hidden]), .yui-cmd-list:not([hidden])) .yui-bubble {
-  visibility: hidden;
-}
-
 /* The whole bubble floats while it shows; the wrapper's own transform places and fades it. */
 .yui-bubble.is-visible .yui-bubble__float {
   animation: yui-bob 6s ease-in-out infinite;
@@ -282,6 +279,23 @@
 /* A click on the box completes the line; around it the wrapper still passes pointers through. */
 .yui-bubble.is-visible .yui-bubble__box {
   pointer-events: auto;
+}
+
+/* The bubble steps aside while the command list or a Command reply shows; its line keeps playing
+   and typing underneath. surfaces.ts derives data-cmd-aside; returning restores visibility at once. */
+.yui-bubble[data-cmd-aside],
+.yui-bubble.is-visible[data-cmd-aside] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    visibility 0s linear var(--yui-dur-fast);
+}
+/* The box and its scroller normally take their own pointers; aside, nothing inside does. */
+.yui-bubble[data-cmd-aside] *,
+.yui-bubble.is-visible[data-cmd-aside] * {
+  pointer-events: none;
 }
 
 /* Screen-reader-only narration area — not visible on screen. */
@@ -456,28 +470,6 @@
   top: -15px;
   left: 14px;
   z-index: 1;
-}
-
-/* ▼ — the line finished. An indicator only. */
-.yui-bubble__next {
-  position: absolute;
-  right: 26px;
-  bottom: 16px;
-  color: var(--yui-accent-ink);
-  font-size: var(--yui-fs-sub);
-  line-height: 1;
-  pointer-events: none;
-  animation: yui-nudge 1.4s ease-in-out infinite;
-}
-
-@keyframes yui-nudge {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(3px);
-  }
 }
 
 @keyframes yui-caret-blink {
@@ -902,7 +894,7 @@
   position: absolute;
   left: 50%;
   bottom: var(--yui-input-bottom, 4%);
-  transform: translate(-50%, 130%);
+  transform: translate(-50%, 8px);
   width: min(42ch, 84%);
 
   display: flex;
@@ -916,9 +908,13 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    opacity var(--yui-dur) var(--yui-ease),
-    transform var(--yui-dur) var(--yui-ease),
+    opacity var(--yui-dur-fast) var(--yui-ease),
+    transform var(--yui-dur-fast) var(--yui-ease),
     border-color var(--yui-dur-fast) var(--yui-ease);
+}
+/* display: flex beats the UA's [hidden] rule, so a closed composer leaves the layout outright. */
+.yui-input[hidden] {
+  display: none;
 }
 .yui-input.is-open {
   opacity: 1;

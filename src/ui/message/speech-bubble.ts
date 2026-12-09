@@ -134,7 +134,6 @@ export function createSpeechBubble(
     locale: getLocale(),
     actions: [],
     actionsKey: 0,
-    next: false,
   });
   const view = mountReactRoot(
     bubbleEl,
@@ -167,7 +166,6 @@ export function createSpeechBubble(
     revealed = count;
     renderSpeech();
     bubbleEl.classList.remove("is-typing");
-    draw.set({ next: speechRaw !== "" });
     settleIntoDwell();
     onAllShown?.();
   });
@@ -268,13 +266,12 @@ export function createSpeechBubble(
     else renderTimer ??= setTimeout(renderSpeech, wait);
   }
 
-  // Drops the line's typing: no reveal, caret or marker outlives it.
+  // Drops the line's typing: no reveal or caret outlives it.
   function stopTyping(): void {
     typer.stop();
     clearRenderTimer();
     clearParseTimer();
     bubbleEl.classList.remove("is-typing");
-    draw.set({ next: false });
   }
 
   // Drops the line's text and its rendering.
@@ -300,7 +297,6 @@ export function createSpeechBubble(
     clearRenderTimer();
     clearParseTimer();
     bubbleSr.textContent = "";
-    draw.set({ next: false });
     clearSpeechActions();
     typer.begin();
     if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) typer.flush();

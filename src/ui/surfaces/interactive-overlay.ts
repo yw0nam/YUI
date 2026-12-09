@@ -1,6 +1,5 @@
 /** The shown bubble, which steps aside while a Command reply or the command list shows. */
-export const BUBBLE =
-  ".yui-ui:not(:has(.yui-cmd-reply:not([hidden]), .yui-cmd-list:not([hidden]))) .yui-bubble.is-visible";
+export const BUBBLE = ".yui-bubble.is-visible:not([data-cmd-aside])";
 
 /** The UI layer's attribute while the Character menu shows over her; the stylesheet fades the chip column on it. */
 export const MENU_OPEN_ATTR = "data-menu-open";
