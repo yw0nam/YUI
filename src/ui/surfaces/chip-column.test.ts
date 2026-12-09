@@ -194,6 +194,31 @@ describe("attachChipColumn", () => {
     expect([aside, column.style.transform]).toEqual(["", "translateY(-34px)"]);
   });
 
+  it("a shown bubble stepping aside for the command list drops its clearance at once", async () => {
+    layout(180, [
+      [180, 28],
+      [214, 28],
+      [248, 28],
+    ]);
+    attach();
+    bubble.style.top = "250px";
+    bubble.classList.add("is-visible");
+    await settle();
+    const clearOfBubble = column.style.transform;
+
+    bubble.setAttribute("data-cmd-aside", "");
+    await settle();
+    const aside = column.style.transform;
+    bubble.removeAttribute("data-cmd-aside");
+    await settle();
+
+    expect([clearOfBubble, aside, column.style.transform]).toEqual([
+      "translateY(-34px)",
+      "",
+      "translateY(-34px)",
+    ]);
+  });
+
   it("folds the rows that still do not fit into one +N row, and dispose removes everything", async () => {
     layout(40, [
       [40, 28],

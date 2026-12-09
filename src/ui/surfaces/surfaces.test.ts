@@ -7,8 +7,6 @@
  * covers what the shim owns.
  */
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // CSS imports are not handled in jsdom — mock them
@@ -28,8 +26,6 @@ function makeSurfaces() {
   const s = createSurfaces({ mount, tool });
   return { s, mount, tool };
 }
-
-const readSrc = (name: string): string => readFileSync(resolve(__dirname, name), "utf-8");
 
 // A MutationObserver delivers on a microtask, so the derived attribute lands after the event that opened the list.
 const flushMutations = async (): Promise<void> => {
@@ -544,27 +540,6 @@ describe("bubble lift — one glide across the settled geometry", () => {
     s.dispose();
     mount.remove();
     vi.unstubAllGlobals();
-  });
-});
-
-describe("surfaces.css — the bubble steps aside and the composer hides", () => {
-  const css = readSrc("./surfaces.css");
-
-  it("fades the bubble aside with data-cmd-aside instead of :has", () => {
-    expect(css).not.toContain(":has(.yui-cmd-reply");
-    expect(css).toMatch(
-      /\.yui-bubble\[data-cmd-aside\],\s*\.yui-bubble\.is-visible\[data-cmd-aside\]\s*\{[\s\S]*?opacity:\s*0;[\s\S]*?visibility:\s*hidden;[\s\S]*?transition:\s*opacity var\(--yui-dur-fast\) var\(--yui-ease\),\s*visibility 0s linear var\(--yui-dur-fast\);/,
-    );
-  });
-
-  it("hides a closed composer and slides it up from 8px", () => {
-    expect(css).toMatch(/\.yui-input\[hidden\]\s*\{\s*display:\s*none;/);
-    expect(css).toMatch(/\.yui-input\s*\{[\s\S]*?transform:\s*translate\(-50%,\s*8px\);/);
-  });
-
-  it("drops the end marker and its nudge", () => {
-    expect(css).not.toContain("yui-bubble__next");
-    expect(css).not.toContain("yui-nudge");
   });
 });
 

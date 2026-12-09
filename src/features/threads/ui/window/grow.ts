@@ -109,9 +109,13 @@ function track(
 
 /**
  * Stops the panel's live bounce: a jelly is sampled first, and `recover` runs the panel back to rest
- * from where it stood. Returns the sampled transform, or null.
+ * from where it stood. `keepOrigin` leaves the sampled jelly's transform origin for a step that
+ * replays its matrix. Returns the sampled transform, or null.
  */
-export function cancelBounce(panel: HTMLElement, opts: { recover?: boolean } = {}): string | null {
+export function cancelBounce(
+  panel: HTMLElement,
+  opts: { recover?: boolean; keepOrigin?: boolean } = {},
+): string | null {
   const active = bounces.get(panel);
   let sampled: string | null = null;
   if (active) {
@@ -137,7 +141,7 @@ export function cancelBounce(panel: HTMLElement, opts: { recover?: boolean } = {
     track(panel, "recovery", anim, RECOVER_MS + FLOOR_MS, () => {
       panel.style.transformOrigin = "";
     });
-  } else {
+  } else if (!(opts.keepOrigin === true && from !== null)) {
     panel.style.transformOrigin = "";
   }
   return sampled;

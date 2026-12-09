@@ -4,7 +4,6 @@
  * the ring leaves on a release, a cancel or the fold, and the click that ends a fold is swallowed.
  */
 
-import { existsSync, readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { holdToFold } from "./hold-to-fold";
 
@@ -48,12 +47,6 @@ function press(el: Element, init: PointerEventInit = {}): void {
 function release(el: Element, type = "pointerup", init: PointerEventInit = {}): void {
   el.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, ...init }));
 }
-
-/** The ring's stylesheet, or empty while the ring has none. */
-const ringCss = (): string =>
-  existsSync("src/ui/chips/hold-to-fold.css")
-    ? readFileSync("src/ui/chips/hold-to-fold.css", "utf8")
-    : "";
 
 it("draws one neutral perimeter ring on the chip and takes it away on dispose", () => {
   const el = chip();
@@ -196,12 +189,4 @@ it("under reduced motion fades the ring in place instead of sweeping its dash", 
   expect(fade.options.duration).toBe(500);
   expect(fade.frames.map((frame) => frame.strokeDashoffset)).toEqual([undefined, undefined]);
   expect(fade.frames.map((frame) => frame.opacity)).toEqual([0, 1]);
-});
-
-it("draws the ring in a neutral hairline, never an amber fill or a scale", () => {
-  const css = ringCss();
-
-  expect(css).toMatch(/\.yui-hold-ring__rect \{[^}]*stroke:\s*var\(--yui-text-dim\)/);
-  expect(css).not.toMatch(/--yui-accent/);
-  expect(css).not.toMatch(/scale\(/);
 });

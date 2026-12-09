@@ -150,6 +150,9 @@ export function holdToFold(
   function fold(): void {
     timer = null;
     folded = true;
+    // The fold may re-lay-out or hide the chip, so no pointer end reaches it; a held pointer id
+    // would then ignore every later press. `swallowClick` reads `folded`, not this.
+    activePointerId = null;
     collapsed.setCollapsed(true);
     releaseRing();
   }

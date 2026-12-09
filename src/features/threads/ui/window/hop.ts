@@ -11,8 +11,9 @@ export async function hop(panel: HTMLElement): Promise<void> {
     cancelBounce(panel, { recover: false });
     return;
   }
-  // A jelly still running would fight the hop; the hop starts from where it left the panel.
-  const sampled = cancelBounce(panel, { recover: false });
+  // A jelly still running would fight the hop; the hop starts from where it left the panel and
+  // replays that matrix about the jelly's own origin, which clears once the hop settles.
+  const sampled = cancelBounce(panel, { recover: false, keepOrigin: true });
   const handle = run(
     panel,
     [

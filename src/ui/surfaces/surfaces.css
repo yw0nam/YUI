@@ -147,7 +147,7 @@
   }
   /* The aside keeps its visibility delay under the fade; the bubble drops only vertical motion. */
   .yui-bubble {
-    transition-duration: var(--yui-dur-fast) !important;
+    transition-duration: var(--yui-dur-fast), 0s !important;
     transition-property: opacity, visibility !important;
     /* Drop only vertical slide/scale — keep horizontal centering (-50%) */
     transform: translateX(-50%) !important;
