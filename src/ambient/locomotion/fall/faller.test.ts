@@ -699,6 +699,67 @@ describe("createFaller", () => {
     expect(h.ends).not.toHaveBeenCalled();
   });
 
+  it("runs a drop requested during a cancelled start once that start has stopped", async () => {
+    const read = deferred<Footprint | null>();
+    let readStarted = false;
+    const h = makeHarness({
+      footprintRead: () => {
+        readStarted = true;
+        return read.promise;
+      },
+    });
+    const first = h.faller.drop({ place: true });
+    await vi.waitFor(() => expect(readStarted).toBe(true));
+    h.faller.cancel();
+    const second = h.faller.drop({ place: true });
+
+    read.resolve({
+      feet: { x: WINDOW_POS.x + 200, y: WINDOW_POS.y + FEET_Y },
+      box: {
+        x: WINDOW_POS.x + 200 - 80,
+        y: WINDOW_POS.y + FEET_Y - CHAR_HPX,
+        width: CHAR_WPX,
+        height: CHAR_HPX,
+      },
+      seat: { x: WINDOW_POS.x + 200, y: WINDOW_POS.y + 300 },
+    });
+
+    await expect(first).resolves.toBe(false);
+    await expect(second).resolves.toBe(true);
+    expect(h.positions).toEqual([{ x: WINDOW_POS.x, y: GROUNDED_Y }]);
+  });
+
+  it("refuses a waiting drop when another cancel lands", async () => {
+    const read = deferred<Footprint | null>();
+    let readStarted = false;
+    const h = makeHarness({
+      footprintRead: () => {
+        readStarted = true;
+        return read.promise;
+      },
+    });
+    const first = h.faller.drop({ place: true });
+    await vi.waitFor(() => expect(readStarted).toBe(true));
+    h.faller.cancel();
+    const second = h.faller.drop({ place: true });
+    h.faller.cancel();
+
+    read.resolve({
+      feet: { x: WINDOW_POS.x + 200, y: WINDOW_POS.y + FEET_Y },
+      box: {
+        x: WINDOW_POS.x + 200 - 80,
+        y: WINDOW_POS.y + FEET_Y - CHAR_HPX,
+        width: CHAR_WPX,
+        height: CHAR_HPX,
+      },
+      seat: { x: WINDOW_POS.x + 200, y: WINDOW_POS.y + 300 },
+    });
+
+    await expect(first).resolves.toBe(false);
+    await expect(second).resolves.toBe(false);
+    expect(h.positions).toEqual([]);
+  });
+
   it("ignores a drop while a fall is already running", async () => {
     const h = makeHarness();
     const { done } = await h.beginFall();
