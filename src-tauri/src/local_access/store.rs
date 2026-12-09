@@ -3002,6 +3002,30 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn write_into_a_read_only_folder_answers_permission_denied() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempdir().unwrap();
+        let folder = std::fs::canonicalize(dir.path()).unwrap();
+        let mode = std::fs::metadata(&folder).unwrap().permissions().mode();
+        let store = store(Duration::from_secs(5));
+        allow_write(&store, "p1", &folder.join("grant.txt"));
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o555)).unwrap();
+        let target = folder.join("new.txt");
+
+        let response = store.write_file("p1", "main", &target.to_string_lossy(), "x", None);
+        std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(mode)).unwrap();
+
+        assert_eq!(
+            response,
+            LocalOpResponse::Error {
+                message: format!("error: permission denied: {}", target.display())
+            }
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn write_and_edit_refuse_a_symlink_target() {
         use std::os::unix::fs::symlink;
 

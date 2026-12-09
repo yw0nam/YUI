@@ -823,7 +823,7 @@ The tool retries its operation once.
 
 Deny answers `denied`, or `denied: <note>` when the user adds a note of at most 200 code points. No answer in 60 s answers `denied: no answer in 60 s`; the card shows `Time ran out, so access was not granted` and the client raises the `Access timed out` notice. A stopped turn answers `error: turn stopped`.
 
-A retry that needs access again answers `error: access was not granted`. An `error` result is Rust's message unchanged, which already starts `error: `. A system refusal answers `error: OS denied access to <path>`.
+A retry that needs access again answers `error: access was not granted`. An `error` result is Rust's message unchanged, which already starts `error: `. A system refusal answers `error: OS denied access to <path>`; a file-permission refusal answers `error: permission denied: <path>`.
 
 ### Take back
 
