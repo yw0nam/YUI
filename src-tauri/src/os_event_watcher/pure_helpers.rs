@@ -182,6 +182,14 @@ mod tests {
     }
 
     #[test]
+    fn lock_event_maps_lock_state_only() {
+        assert_eq!(lock_state_of("os_screen_lock"), Some(true));
+        assert_eq!(lock_state_of("os_screen_unlock"), Some(false));
+        assert_eq!(lock_state_of("os_presentation_mode"), None);
+        assert_eq!(lock_state_of("os_idle_tick"), None);
+    }
+
+    #[test]
     fn presentation_event_emits_on_the_first_presenting_sample_and_each_change() {
         assert!(presentation_event(None, 1, false).is_none());
 

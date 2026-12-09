@@ -59,6 +59,7 @@ describe("app command permissions", () => {
       "step_aside_resume",
       "step_aside_presentation",
       "step_aside_state",
+      "screen_lock_state",
       "set_tray_click_through",
     ];
     for (const command of commands) {
