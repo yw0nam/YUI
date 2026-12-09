@@ -591,7 +591,7 @@ Each Plugin tool call carries the preset id of the calling window: the host send
 
 A refused topic does not throw: `help()` resolves to `error: ` and the host's text (`src/features/plugins/io/plugins-api.ts`).
 
-- `unknown plugin skill: <topic>` when no declared skill matches.
+- `unknown plugin skill: <topic>` when no declared skill matches, followed by `; skills: ` and the names the `yui_run` description lists.
 - `invalid skill file: <name>/<path>` when the path is not one or two parts of letters, digits, `.`, `_` and `-` (never `.` or `..`) ending in `.md`. It also answers a symlinked folder or file, a file that is not regular, one over 256 KiB, or one that is not UTF-8 text.
 - `unknown skill file: <name>/<path>` when the file is missing.
 
